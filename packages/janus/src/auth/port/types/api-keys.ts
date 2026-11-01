@@ -1,0 +1,118 @@
+/**
+ * API keys: a key's record, and the port a store implements for them.
+ *
+ * **A port of its own, not a slot of `JanusStores`.** API keys are opt-in
+ * (`janus({ apiKeys })`), and a new required slot would break every adapter
+ * that has not written it yet. An application that configures keys hands the
+ * store to that block; one that does not never needs it. The rules every
+ * implementation keeps are the store port's, in `./index`.
+ */
+
+import type { Id } from '../../../ids/id';
+import type { CursorPage } from '../../../pagination/cursor-page';
+
+/** A key's id: a UUIDv7 minted by the core, as a user's is. */
+export type ApiKeyId = string;
+
+/**
+ * An API key, as a store holds it.
+ *
+ * **The secret is never stored.** The core mints 32 random bytes, hands the
+ * store `sha256(secret)` as `secretHash`, and gives the plain token to the
+ * application once. A dump of the store cannot be replayed.
+ */
+export interface ApiKeyRecord {
+	readonly id: ApiKeyId;
+	readonly userId: Id;
+	/** A label the owner chose, to tell their keys apart. */
+	readonly name: string;
+	/** `sha256` of the secret, hex. */
+	readonly secretHash: string;
+	readonly createdAt: Date;
+	/** Every key expires: there is no unlimited key. */
+	readonly expiresAt: Date;
+	/** When the key last authenticated a request, within the throttle; `null` if never. */
+	readonly lastUsedAt: Date | null;
+	/** `null` while the key stands. */
+	readonly revokedAt: Date | null;
+}
+
+/** Which keys of one user a page lists, and how much of it to read. */
+export interface ApiKeyPageRequest {
+	/**
+	 * Page size, already bounded by the core, between 1 and `MAX_PAGE_SIZE`.
+	 */
+	readonly first: number;
+	/**
+	 * The last id of the previous page, or `null` for the first. It need not
+	 * name a stored key: the page is every id strictly greater than it.
+	 */
+	readonly after: ApiKeyId | null;
+}
+
+/**
+ * API keys. Every method is atomic on its own, and `null`, `false` and `0`
+ * are answers: only a failure throws (`StoreFailure`).
+ *
+ * **Expiry is the core's decision, not the store's.** A read answers a present
+ * record **verbatim**, lapsed or revoked, and may answer `null` once a store's
+ * own expiry has dropped it. It must never answer a record it has *changed*.
+ */
+export interface ApiKeyStore {
+	/**
+	 * Stores a new key. Idempotent under retry: when a key with this id
+	 * exists, it writes nothing.
+	 */
+	insertApiKey(record: ApiKeyRecord): Promise<void>;
+
+	/** The key with this id, verbatim, or `null`. */
+	findApiKey(id: ApiKeyId): Promise<ApiKeyRecord | null>;
+
+	/**
+	 * One user's keys — standing, revoked or lapsed — in id order, which is
+	 * creation order. `nextCursor` is the last id of the page, or `null` on the
+	 * last page. A user without keys has an empty page, never `null`.
+	 */
+	listUserApiKeys(
+		userId: Id,
+		page: ApiKeyPageRequest,
+	): Promise<CursorPage<ApiKeyRecord>>;
+
+	/**
+	 * Moves `lastUsedAt` to `at` — **a conditional write**, so a busy key does
+	 * not cost a write per request. It writes only while the key exists, is
+	 * not revoked, and has never been used or was last used strictly before
+	 * `staleBefore`.
+	 *
+	 * Answers `true` when this call wrote and `false` when it did not (no such
+	 * key, revoked, or used recently enough). Of concurrent calls on a stale
+	 * key, exactly one answers `true`.
+	 */
+	touchApiKey(id: ApiKeyId, at: Date, staleBefore: Date): Promise<boolean>;
+
+	/**
+	 * Revokes one key. `true` when the key exists — revoked by this call or
+	 * already — and `false` when there is none. A key already revoked keeps its
+	 * first `revokedAt`.
+	 */
+	revokeApiKey(id: ApiKeyId, at: Date): Promise<boolean>;
+
+	/**
+	 * Revokes every standing key of one user and answers how many this call
+	 * revoked; `0` is an answer, not a failure.
+	 */
+	revokeUserApiKeys(userId: Id, at: Date): Promise<number>;
+
+	/**
+	 * Deletes every key of one user — standing, revoked or lapsed — and answers
+	 * how many. `0` is an answer, not a failure. What deleting a user calls.
+	 */
+	deleteUserApiKeys(userId: Id): Promise<number>;
+
+	/**
+	 * **Optional capability.** Deletes every key whose `expiresAt` is at or
+	 * before `before`, and answers how many. A store with its own expiry — a
+	 * TTL index — does not implement it.
+	 */
+	deleteExpiredApiKeys?(before: Date): Promise<number>;
+}

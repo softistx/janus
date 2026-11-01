@@ -20,9 +20,27 @@
  * reads: `relationStoreCases`, `relationOutageCases`, `allRelationCases`;
  * `runRelationCase`; `describeRelationStores`.
  *
+ * And for an API key store, the opt-in port `janus({ apiKeys })` reads:
+ * `apiKeyStoreCases`, `apiKeyOutageCases`, `allApiKeyCases`; `runApiKeyCase`;
+ * `describeApiKeyStores`.
+ *
  * It imports no test framework and no assertion library.
  */
 
+export {
+	type ApiKeyCase,
+	type ApiKeyContext,
+	type ApiKeyFaults,
+	type ApiKeyHarness,
+	type ApiKeyMethod,
+	allApiKeyCases,
+	apiKeyOutageCases,
+	apiKeyStoreCases,
+	describeApiKeyStores,
+	type OpenedApiKeys,
+	referenceApiKeyHarness,
+	runApiKeyCase,
+} from './api-keys';
 export { outageCases } from './cases/outage';
 export { sessionStoreCases } from './cases/sessions';
 export { tokenStoreCases } from './cases/tokens';
