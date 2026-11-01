@@ -51,7 +51,7 @@ export function assertFresh(
 	if ('via' in subject) {
 		if (subject.via === 'apiKey') {
 			throw new StepUpRequiredError(
-				'assertFresh: an API key is never fresh — sign in or confirm a step-up',
+				'assertFresh: an API key is never fresh — the caller needs a signed-in session',
 				{ userId: subject.apiKey.userId, reason: 'apiKey' },
 			);
 		}

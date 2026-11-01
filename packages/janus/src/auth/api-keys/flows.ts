@@ -57,7 +57,9 @@ export function apiKeysApi(
 			// Another user's key is no key at all: a request-supplied id must
 			// not tell which keys exist.
 			if (
-				options?.owner !== undefined &&
+				typeof options === 'object' &&
+				options !== null &&
+				'owner' in options &&
 				record.userId !== refId(options.owner)
 			) {
 				throw missing();

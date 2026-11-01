@@ -5,7 +5,7 @@ import { emit } from '../events';
 import type { UserRef } from '../types';
 
 /**
- * Deletes the user, then every session, token and tuple naming them. `true`
+ * Deletes the user, then every session, token, API key and tuple naming them. `true`
  * when this call deleted them; a replay finds nobody, answers `false`, and
  * still deletes what was left.
  */

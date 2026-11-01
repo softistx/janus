@@ -44,6 +44,16 @@ export const apiKeyTouchCases: readonly ApiKeyCase[] = [
 				'touchApiKey: a key last used before staleBefore is written',
 			);
 			equal(
+				await store.touchApiKey(key.id, at('2026-04-01T14:00:00.000Z'), t3),
+				false,
+				'touchApiKey: a key last used exactly at staleBefore is left alone',
+			);
+			equal(
+				(await store.findApiKey(key.id))?.lastUsedAt,
+				t3,
+				'touchApiKey: a key used exactly at staleBefore keeps its lastUsedAt',
+			);
+			equal(
 				await store.touchApiKey(mintId(), t3, t3),
 				false,
 				'touchApiKey: an unknown key is false, not a failure',

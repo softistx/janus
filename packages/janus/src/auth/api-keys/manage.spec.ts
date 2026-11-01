@@ -117,6 +117,26 @@ describe('apiKeys.revoke', () => {
 		).toBeNull();
 	});
 
+	it('refuses an owner that resolves to nothing, rather than revoking any key', async () => {
+		const context = setup();
+		const { current, user } = await signedIn(context);
+		const { apiKey } = await context.auth.apiKeys.create(current, {
+			name: 'a',
+			lifetime,
+		});
+		// A request's missing user, passed along as `owner`.
+		const nobody = undefined as unknown as typeof user;
+
+		const refusal = await rejection(
+			context.auth.apiKeys.revoke(apiKey.id, { owner: nobody }),
+		);
+
+		expect(refusal).toMatchObject({ code: 'NOT_FOUND' });
+		expect(
+			(await context.auth.apiKeys.list(user)).items[0]?.revokedAt,
+		).toBeNull();
+	});
+
 	it("revokes any key without an owner: the administrator's path", async () => {
 		const context = setup();
 		const { current, user } = await signedIn(context);
@@ -145,6 +165,8 @@ describe('apiKeys.revokeAll', () => {
 			name: 'Grace',
 			password: 'correct horse',
 		});
+		const proof = await auth.verifyEmail.send(grace.user);
+		await auth.verifyEmail.confirm(proof.token);
 		const graceCurrent = await auth.authenticate({
 			authorization: `Bearer ${grace.token}`,
 		});

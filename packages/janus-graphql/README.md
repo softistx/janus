@@ -380,13 +380,14 @@ createYoga({
 
 ## Type safety, counted
 
-Forty-one plausible mistakes are refused by the compiler, each with a
+Forty-three plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
-- five in `context.ts`: reading the user or the session where either may be
+- seven in `context.ts`: reading the user or the session where either may be
   `null` (twice), a field of another user type once `JanusContext` is narrowed,
   `ctx.janus.access` where `useJanus()` was given none, and a context narrowed
-  to a user type the instance does not know;
+  to a user type the instance does not know, and `principal()` and `apiKey()`
+  read where `useJanus({ apiKey: true })` was not given;
 - nine in `helpers.ts`: `requireUser()` — a field of another user type once
   narrowed, a user type the instance does not know, an empty list of user
   types — and `can()` — a

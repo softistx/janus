@@ -61,6 +61,8 @@ async function setUp(options: { readonly apiKey?: boolean } = {}) {
 		name: 'Ada',
 		password,
 	});
+	const proof = await auth.patient.verifyEmail.send(ada.user);
+	await auth.patient.verifyEmail.confirm(proof.token);
 	const current = await auth.authenticate({
 		authorization: `Bearer ${ada.token}`,
 	});

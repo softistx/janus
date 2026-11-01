@@ -9,7 +9,7 @@ import { type AnyUser, type Context, toUser } from '../context';
 import type { SessionRecord } from '../port/types';
 import type { Principal, RequestLike } from '../types';
 import { toSession } from './open-session';
-import { presentedToken } from './presented-token';
+import { presentedCredential } from './presented-token';
 import { standingSession } from './standing';
 
 /** Answers the user and the session `request` presents, or `null` for anonymous. */
@@ -30,12 +30,13 @@ export async function authenticate(
 		);
 	}
 	if (settings !== null && context.apiKeys !== null) {
-		const bearer = presentedToken(request, config.cookie.name);
+		const presented = presentedCredential(request, config.cookie.name);
 		// A key-shaped credential is a key, never a session: it is accepted
-		// only where the caller asked, and anonymous everywhere else.
-		if (bearer !== null && isKeyShaped(settings.prefix, bearer)) {
-			return options?.apiKey === true
-				? authenticateKey(context, context.apiKeys, bearer, options)
+		// only where the caller asked, and only from `Authorization: Bearer` —
+		// in the cookie or `X-Session-Token` it is anonymous, with the option too.
+		if (presented !== null && isKeyShaped(settings.prefix, presented.token)) {
+			return options?.apiKey === true && presented.from === 'authorization'
+				? authenticateKey(context, context.apiKeys, presented.token, options)
 				: null;
 		}
 	}

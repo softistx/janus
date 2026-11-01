@@ -124,14 +124,20 @@ export function session<
 	const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
 >(
 	auth: A,
-	options: SessionOptions<T> & { readonly required: true },
+	options: SessionOptions<T> & {
+		readonly required: true;
+		readonly apiKey?: false;
+	},
 ): MiddlewareHandler<SessionEnv<A, T, true>>;
 export function session<
 	A extends Auth<{ readonly type: string }>,
 	const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
 >(
 	auth: A,
-	options?: SessionOptions<T> & { readonly required?: false },
+	options?: SessionOptions<T> & {
+		readonly required?: false;
+		readonly apiKey?: false;
+	},
 ): MiddlewareHandler<SessionEnv<A, T>>;
 export function session<
 	A extends Auth<{ readonly type: string }>,

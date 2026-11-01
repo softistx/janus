@@ -1,29 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { rejection } from '../../../test/rejection';
-import {
-	type JanusError,
-	StepUpRequiredError,
-	StoreFailure,
-} from '../../errors/janus-error';
-import { createMemoryApiKeys } from '../port/memory';
-import type { ApiKeyStore } from '../port/types';
+import { StepUpRequiredError } from '../../errors/janus-error';
 import { assertFresh } from '../sessions/fresh';
-import { DAY, MINUTE, setup, signedIn } from './api-keys.fixtures';
-
-/** A signed-in user holding one key: its token and its request. */
-async function withKey(context: ReturnType<typeof setup>) {
-	const { user, current } = await signedIn(context);
-	const { apiKey, token } = await context.auth.apiKeys.create(current, {
-		name: 'CI',
-		lifetime: '30d',
-	});
-	return {
-		user,
-		apiKey,
-		token,
-		request: { authorization: `Bearer ${token}` },
-	};
-}
+import { DAY, MINUTE, setup, signedIn, withKey } from './api-keys.fixtures';
 
 describe('authenticate with apiKey: true', () => {
 	it('answers the key principal: via apiKey, the key, no session, no renewal', async () => {
@@ -42,6 +21,51 @@ describe('authenticate with apiKey: true', () => {
 		expect(principal.renewed).toBe(false);
 		expect(JSON.stringify(principal.apiKey)).not.toContain('secretHash');
 	});
+
+	for (const [route, headers] of [
+		[
+			'the session cookie',
+			(token: string, name: string) => ({ cookie: `${name}=${token}` }),
+		],
+		[
+			'X-Session-Token',
+			(token: string, _name: string) => ({ 'x-session-token': token }),
+		],
+	] as const) {
+		it(`answers anonymous for a key in ${route}, with apiKey: true too`, async () => {
+			const context = setup();
+			const { token } = await withKey(context);
+
+			expect(
+				await context.auth.authenticate(
+					headers(token, context.auth.cookie.name),
+					{
+						apiKey: true,
+					},
+				),
+			).toBeNull();
+			expect(
+				await context.auth.authenticate(
+					headers(token, context.auth.cookie.name),
+				),
+			).toBeNull();
+		});
+
+		it(`still answers a session token in ${route}`, async () => {
+			const context = setup();
+			await signedIn(context);
+			const signed = await context.auth.signIn({
+				email: 'ada@example.test',
+				password: 'correct horse',
+			});
+
+			const principal = await context.auth.authenticate(
+				headers(signed.token, context.auth.cookie.name),
+				{ apiKey: true },
+			);
+			expect(principal?.via).toBe('session');
+		});
+	}
 
 	it('still answers a session as via session', async () => {
 		const context = setup();
@@ -141,10 +165,17 @@ describe('authenticate with apiKey: true', () => {
 
 	it('does not read the cookie or X-Session-Token when a bearer key is present: the first credential wins', async () => {
 		const context = setup();
-		const { token } = await withKey(context);
+		const { current } = await signedIn(context);
+		const { token } = await context.auth.apiKeys.create(current, {
+			name: 'CI',
+			lifetime: '30d',
+		});
 
 		const principal = await context.auth.authenticate(
-			{ 'x-session-token': token },
+			{
+				authorization: `Bearer ${token}`,
+				'x-session-token': current.token,
+			},
 			{ apiKey: true },
 		);
 		expect(principal?.via).toBe('apiKey');
@@ -181,69 +212,6 @@ describe('authenticate without apiKey: true', () => {
 
 		expect((await context.keys.findApiKey(apiKey.id))?.lastUsedAt).toBeNull();
 	});
-});
-
-describe('authenticate: lastUsedAt', () => {
-	it('writes it on first use, then at most once per lastUsedEvery (1h)', async () => {
-		const context = setup();
-		const { apiKey, request } = await withKey(context);
-		const used = async () =>
-			(await context.keys.findApiKey(apiKey.id))?.lastUsedAt?.getTime() ?? null;
-		const start = context.clock.now().getTime();
-
-		const first = await context.auth.authenticate(request, { apiKey: true });
-		expect(first?.via === 'apiKey' && first.apiKey.lastUsedAt).toEqual(
-			new Date(start),
-		);
-		expect(await used()).toBe(start);
-
-		context.clock.advance(59 * MINUTE);
-		await context.auth.authenticate(request, { apiKey: true });
-		expect(await used()).toBe(start);
-
-		// Stale means strictly older than lastUsedEvery.
-		context.clock.advance(2 * MINUTE);
-		await context.auth.authenticate(request, { apiKey: true });
-		expect(await used()).toBe(start + 61 * MINUTE);
-	});
-
-	it('does not extend the key: expiresAt never moves', async () => {
-		const context = setup();
-		const { apiKey, request } = await withKey(context);
-		context.clock.advance(2 * DAY);
-		await context.auth.authenticate(request, { apiKey: true });
-
-		expect((await context.keys.findApiKey(apiKey.id))?.expiresAt).toEqual(
-			apiKey.expiresAt,
-		);
-	});
-});
-
-describe('authenticate: store outage', () => {
-	for (const method of ['findApiKey', 'touchApiKey'] as const) {
-		it(`rejects with STORE_FAILED when ${method} fails, never anonymous`, async () => {
-			const real = createMemoryApiKeys();
-			let down = false;
-			const keys: ApiKeyStore = {
-				...real,
-				[method]: async (...args: unknown[]) => {
-					if (down) throw new Error('connect ECONNREFUSED');
-					return (real[method] as (...a: unknown[]) => Promise<unknown>)(
-						...args,
-					);
-				},
-			};
-			const context = setup({ keys });
-			const { request } = await withKey(context);
-
-			down = true;
-			const error = await rejection(
-				context.auth.authenticate(request, { apiKey: true }),
-			);
-			expect(error).toBeInstanceOf(StoreFailure);
-			expect((error as JanusError).code).toBe('STORE_FAILED');
-		});
-	}
 });
 
 describe('assertFresh with a principal', () => {

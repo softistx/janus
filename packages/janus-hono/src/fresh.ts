@@ -61,7 +61,7 @@ export function fresh(
 		const principal = c.var.principal;
 		if (principal?.via === 'apiKey') {
 			throw new StepUpRequiredError(
-				'fresh(): an API key is never fresh — sign in or confirm a step-up',
+				'fresh(): an API key is never fresh — the caller needs a signed-in session',
 				{ userId: principal.apiKey.userId, reason: 'apiKey' },
 			);
 		}

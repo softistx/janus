@@ -4,6 +4,7 @@
  * user's type is only known once the token is spent.
  */
 
+import type { Id } from '../../ids/id';
 import type { ResolvedType } from '../config';
 import {
 	type AnyUser,
@@ -16,7 +17,7 @@ import {
 } from '../context';
 import { emit } from '../events';
 import { refuseStale, unknownOneTime } from '../one-time';
-import { endWhatThePasswordOpened } from '../password-written';
+import { endEach, endWhatThePasswordOpened } from '../password-written';
 import { redeemEmailToken } from './email-token';
 
 /**
@@ -94,20 +95,7 @@ export async function confirmReset(
 		},
 	);
 	try {
-		// First, so a later outage cannot leave the keys the old password made:
-		// whoever had it may have made keys with it.
-		if (context.config.apiKeys?.revokeOnPasswordReset) {
-			await context.apiKeys?.revokeUserApiKeys(written.id, context.clock.now());
-		}
-		// Whoever had the old password is signed out, a sign-in they
-		// left waiting on its second factor cannot be finished, and no
-		// other link replaces the password again — before the listener
-		// runs, however long it takes.
-		await context.store.sessions.revokeUserSessions(
-			written.id,
-			context.clock.now(),
-		);
-		await endWhatThePasswordOpened(context, written.id);
+		await endWhatTheResetEnds(context, written, newlyVerified);
 	} finally {
 		// Reported even when an outage interrupts the steps above:
 		// the link is spent, so a retry is refused and could not.
@@ -117,4 +105,37 @@ export async function confirmReset(
 		}
 	}
 	return toUser(written);
+}
+
+/**
+ * What a reset ends, each whatever the others do (the link is spent, so a
+ * retry is refused and could not make up for one an outage skipped). Whoever
+ * had the old password is signed out first, so no session of it can make a
+ * key after the keys are revoked; the keys follow — always when the link
+ * proved the e-mail (whoever signed up with the address may have made keys
+ * with a password that was not the inbox holder's), else when
+ * `revokeOnPasswordReset` says so. A sign-in left waiting on its second factor
+ * cannot be finished, and no other link replaces the password again.
+ */
+async function endWhatTheResetEnds(
+	context: Context,
+	written: { readonly id: Id },
+	newlyVerified: boolean,
+): Promise<void> {
+	await endEach([
+		() =>
+			context.store.sessions.revokeUserSessions(
+				written.id,
+				context.clock.now(),
+			),
+		async () => {
+			if (newlyVerified || context.config.apiKeys?.revokeOnPasswordReset) {
+				await context.apiKeys?.revokeUserApiKeys(
+					written.id,
+					context.clock.now(),
+				);
+			}
+		},
+		() => endWhatThePasswordOpened(context, written.id),
+	]);
 }

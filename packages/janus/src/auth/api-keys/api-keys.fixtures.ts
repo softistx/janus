@@ -43,14 +43,39 @@ export function setup(
 	return { auth, keys, clock };
 }
 
-/** Ada, signed up and signed in: the principal `create` takes. */
-export async function signedIn(context: ReturnType<typeof setup>) {
+/**
+ * Ada, signed up, e-mail verified and signed in: the principal `create` takes.
+ * `verified: false` leaves the address unproved.
+ */
+export async function signedIn(
+	context: ReturnType<typeof setup>,
+	options: { readonly verified?: boolean } = {},
+) {
 	const { auth } = context;
 	const { user } = await auth.signUp({ ...ada, password });
+	if (options.verified !== false) {
+		const link = await auth.verifyEmail.send(user);
+		await auth.verifyEmail.confirm(link.token);
+	}
 	const signed = await auth.signIn({ email: ada.email, password });
 	const current = await auth.authenticate({
 		authorization: `Bearer ${signed.token}`,
 	});
 	if (current === null) throw new Error('expected a session');
 	return { user, current };
+}
+
+/** A signed-in user holding one key: its token and its request. */
+export async function withKey(context: ReturnType<typeof setup>) {
+	const { user, current } = await signedIn(context);
+	const { apiKey, token } = await context.auth.apiKeys.create(current, {
+		name: 'CI',
+		lifetime: '30d',
+	});
+	return {
+		user,
+		apiKey,
+		token,
+		request: { authorization: `Bearer ${token}` },
+	};
 }

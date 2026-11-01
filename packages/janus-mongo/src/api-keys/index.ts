@@ -40,6 +40,28 @@ function toRecord(document: ApiKeyDocument): ApiKeyRecord {
 	};
 }
 
+/** One page of a user's keys in id order, whatever their state. */
+async function listPage(
+	db: Db,
+	userId: string,
+	first: number,
+	after: string | null,
+): Promise<{ items: ApiKeyRecord[]; nextCursor: Id | null }> {
+	// One more than the page, to know whether another follows.
+	const found = await getCollection(db, apiKeys).findMany({
+		filter: after === null ? { userId } : { userId, _id: { $gt: after } },
+		sort: { _id: 1 },
+		limit: first + 1,
+	});
+	const items = found.slice(0, first).map(toRecord);
+	const last = items.at(-1);
+
+	return {
+		items,
+		nextCursor: found.length > first && last !== undefined ? last.id : null,
+	};
+}
+
 /**
  * The `ApiKeyStore` of `@nxgt/janus`' opt-in API key port, over one MongoDB
  * database.
@@ -82,22 +104,7 @@ export function createMongoApiKeys(db: Db): ApiKeyStore {
 			}),
 
 		listUserApiKeys: (userId, { first, after }) =>
-			run$('listUserApiKeys', async () => {
-				// One more than the page, to know whether another follows.
-				const found = await collection.findMany({
-					filter: after === null ? { userId } : { userId, _id: { $gt: after } },
-					sort: { _id: 1 },
-					limit: first + 1,
-				});
-				const items = found.slice(0, first).map(toRecord);
-				const last = items.at(-1);
-
-				return {
-					items,
-					nextCursor:
-						found.length > first && last !== undefined ? last.id : null,
-				};
-			}),
+			run$('listUserApiKeys', () => listPage(db, userId, first, after)),
 
 		touchApiKey: (id, at, staleBefore) =>
 			run$('touchApiKey', async () => {

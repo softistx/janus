@@ -584,20 +584,20 @@ A runtime without `process.emitWarning` stays silent. Silence it with
 `ApiKeyLimitError`, 409, carrying `maxActive`.
 
 **When:** `apiKeys.create` for a user with `maxActive` standing keys (not revoked, not lapsed).
-**Why:** the key was inserted, the user's keys counted again, and past the limit the new one is revoked. Two creations racing at the limit are both refused.
+**Why:** the user's standing keys were counted before anything was written and already reached the limit. (Two creations racing at the limit are both refused too: each key is inserted, the keys are counted again, and the new one is revoked.)
 **Fix:** answer 409 with `maxActive`; the user revokes a key (`apiKeys.revoke(id, { owner })`) or waits for one to lapse, or raise `apiKeys.maxActive` (at most 100).
 
 ### `API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`
 
 `ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'`.
 
-**When:** `apiKeys.create` with a blank or over-long name, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
+**When:** `apiKeys.create` with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
 **Fix:** answer 400 with `field`; offer the user the configured lifetimes only.
 
 ### `STEP_UP_REQUIRED` with `reason: 'apiKey'`
 
 **When:** `apiKeys.create` or `assertFresh(principal, …)` was given a principal that came in by an API key.
-**Why:** a key never proves who anyone is, so it is never fresh and cannot create a key; a step-up does not help it.
+**Why:** a key never proves who anyone is, so it is never fresh and cannot create a key; a step-up does not help it. `apiKeys.create` can also answer `STEP_UP_REQUIRED` to a session without `reason`: the password was written after that session proved who it is (a reset or `changePassword`), or the session ended meanwhile (a reset or a first proof of the e-mail), and the key just made was revoked. Sign in again or confirm a step-up, then create the key.
 **Fix:** create keys from a signed-in session. Without `reason: 'apiKey'`, the session is merely stale: ask for a [step-up](guide/step-up.md).
 
 ### `TS2769: No overload matches this call` on `authenticate(request, { apiKey })`
@@ -1065,6 +1065,7 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 
 **When:** `signIn`, with the **right** password, on a user type configured with `password: { requireVerifiedEmail: true }`, for a user whose address was never verified.
 **Why:** the option refuses a session until `verifyEmail.confirm` (or a sign-in code or link, or `verifyEmail.proveFirst`) proved the address. It is checked after the password, so only somebody who knows it learns the address is unverified; a wrong password is still `CREDENTIALS_INVALID`. No session was opened.
+**Also:** `apiKeys.create` for a user whose address was never verified, whatever the type's options: nothing is written. A key outlives the session that made it, and there is no option to allow it. Verify the address first.
 **Fix:** answer 403 and offer a resend: `const pending = await auth.verifyEmail.prepare(email)` in the request, `pending.send()` off it. A new sign-up goes through `signUp.prepare`, which opens no session.
 
 ### `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`

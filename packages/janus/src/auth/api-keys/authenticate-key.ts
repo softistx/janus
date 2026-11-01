@@ -68,11 +68,13 @@ export async function authenticateKey(
 
 	// Throttled: one write per `lastUsedEvery`, so a busy key costs no write
 	// per request. The key stands either way.
-	const touched = await keys.touchApiKey(
-		record.id,
-		now,
-		new Date(now.getTime() - settings.lastUsedEveryMs),
-	);
+	// A key used within the window is not even asked: the record in hand says so.
+	const staleBefore = new Date(now.getTime() - settings.lastUsedEveryMs);
+	const stale =
+		record.lastUsedAt === null ||
+		record.lastUsedAt.getTime() < staleBefore.getTime();
+	const touched =
+		stale && (await keys.touchApiKey(record.id, now, staleBefore));
 
 	return {
 		via: 'apiKey',
