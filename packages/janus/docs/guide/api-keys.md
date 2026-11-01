@@ -58,19 +58,26 @@ const { apiKey, token } = await auth.apiKeys.create(current, {
   new key. `apiKey.hint` (`sl_0192ab…`) is what a list shows.
 - **Behind a fresh proof.** `current.session.authenticatedAt` must be less than
   `freshWithin` old, else `STEP_UP_REQUIRED`: ask for a [step-up](step-up.md),
-  then try again.
+  then try again. The password is checked again once the key is stored: a
+  password written since this session proved who it is (a reset, a
+  `changePassword`) revokes the new key and answers `STEP_UP_REQUIRED` — sign
+  in again or confirm a step-up.
 - **A key never creates a key.** A principal that came in by an API key is
   refused with `STEP_UP_REQUIRED` and `reason: 'apiKey'` — there is no
   step-up for it to do.
 - The user is read again: `USER_INACTIVE` for an inactive one, `NOT_FOUND` for a
   user who is gone or of a type `types` leaves out.
-- `name` is trimmed and must be 1 to 100 characters; `lifetime` must be one
+- `name` is trimmed and must be 1 to 100 characters, with no NUL character or
+  lone surrogate (no store can keep one); `lifetime` must be one
   of `lifetimes`. Either wrong is `API_KEY_INVALID` (400) with `field: 'name'`
   or `'lifetime'`, and nothing is written.
-- **At most `maxActive` standing keys** (not revoked, not lapsed). The key is
-  inserted, then the user's keys are counted again: past the limit the new
-  key is revoked and `API_KEY_LIMIT` (409) carries `maxActive`. Two creations
-  racing at the limit are both refused rather than one too many accepted.
+- **At most `maxActive` standing keys** (not revoked, not lapsed). A user at
+  the limit is refused with `API_KEY_LIMIT` (409, carrying `maxActive`) before
+  anything is written. The key is then inserted and the user's keys counted
+  again, which guards the race: two creations at the limit both count the
+  other and are both refused (their keys are revoked again) rather than one
+  too many accepted. A store failure after the insert revokes the new key
+  before the error reaches you, so no key stands that nobody holds.
 
 ## Listing and revoking
 
@@ -140,7 +147,8 @@ instance wired without `apiKeys` is a `TypeError`.
 
 | Event | Keys |
 | --- | --- |
-| `resetPassword.confirm` | Revoked, unless `revokeOnPasswordReset: false` — whoever had the old password may have made keys with it |
+| `resetPassword.confirm` | Revoked, unless `revokeOnPasswordReset: false` — whoever had the old password may have made keys with it. Always revoked when the link proved the e-mail for the first time. Each ending (sessions, keys, links) runs whatever the others do, and the first store failure is thrown after all were tried |
+| First proof of an e-mail (`magicLink.confirm`, `signInCode.confirm`, `verifyEmail.confirm(token, { firstProof: true })`, `verifyEmail.proveFirst`) | Revoked, whatever `revokeOnPasswordReset` says — whoever signed up with the address and a password may have made keys, and the holder of the inbox did not |
 | `changePassword`, `signOutEverywhere` | Left: the user is still who they were |
 | `delete(user)` | Deleted with the user |
 | `collectExpired()` | Lapsed keys are deleted, when the key store implements `deleteExpiredApiKeys` |
