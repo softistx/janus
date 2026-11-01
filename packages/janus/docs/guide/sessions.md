@@ -34,7 +34,7 @@ export async function me(request: Request): Promise<Response> {
 ```ts
 authenticate<T extends User['type'] = User['type']>(
 	request: RequestLike,
-	options?: { readonly type?: T },
+	options?: { readonly type?: T; readonly apiKey?: false },
 ): Promise<Authenticated<Extract<User, { type: T }>> | null>;
 // With `apiKey: true` (an instance wired with `apiKeys`): a Principal.
 authenticate<T extends User['type'] = User['type']>(

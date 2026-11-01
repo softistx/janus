@@ -11,7 +11,9 @@ dates here, and the version something shipped in is the only number.
   at most `maxActive` per user. A new optional `ApiKeyStore` port: no adapter
   breaks. The port, its in-memory store and its conformance suite are in, and so
   are `apiKeys.create`, `list`, `revoke` and `revokeAll`, and so is accepting a
-  key with `authenticate(request, { apiKey: true })`.
+  key with `authenticate(request, { apiKey: true })`. `@nxgt/janus-mongo` has
+  the store, `@nxgt/janus-hono` accepts keys on chosen routes and
+  `@nxgt/janus-graphql` puts the key's principal in the context.
 
 ## Next
 
