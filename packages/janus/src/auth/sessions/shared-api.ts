@@ -58,9 +58,13 @@ export function sharedApi(context: Context): InternalSharedApi {
 					? options.except
 					: undefined;
 			const issuedBefore = options?.issuedBefore;
-			// An invalid date cuts nothing off, so it would end every session:
-			// refuse it rather than guess.
-			if (issuedBefore !== undefined && Number.isNaN(issuedBefore.getTime())) {
+			// A date that is none has no cut-off: the stores would disagree on what
+			// it means, so refuse it rather than guess.
+			if (
+				issuedBefore !== undefined &&
+				(!(issuedBefore instanceof Date) ||
+					Number.isNaN(issuedBefore.getTime()))
+			) {
 				throw new TypeError(
 					'signOutEverywhere: issuedBefore is not a valid Date',
 				);

@@ -54,6 +54,7 @@ How the messages are shaped:
 - [`STORE_FAILED` — `tokens.insertToken: the store could not answer`, on `changeEmail.send` alone](#store_failed--tokensinserttoken-the-store-could-not-answer-on-changeemailsend-alone)
 - [`STORE_FAILED` — `<slot>.<method> answered undefined …`](#store_failed--slotmethod-answered-undefined-an-absence-is-null-so-this-store-forgot-to-answer)
 - [`STORE_FAILED` — `users.findUsers answered no list …`](#store_failed--usersfindusers-answered-no-list-an-absence-is-a-shorter-list-so-this-store-forgot-to-answer)
+- [`signOutEverywhere: issuedBefore is not a valid Date`](#signouteverywhere-issuedbefore-is-not-a-valid-date)
 - [`<call>: ids must be an array of user ids`](#call-ids-must-be-an-array-of-user-ids)
 - [`findMany` answers fewer users than ids](#findmany-answers-fewer-users-than-ids)
 - [`findByEmail` answers `null` for an address somebody holds](#findbyemail-answers-null-for-an-address-somebody-holds)
@@ -1137,6 +1138,19 @@ const page = await access.list(user, 'view', 'record', {
 **When:** `auth.collectExpired()`.
 **Why:** neither the sessions store implements the optional `deleteExpiredSessions` nor the tokens store the optional `deleteExpiredTokens` — usually because they expire records themselves (a MongoDB TTL index, a Redis `EXPIRE`). With one of the two, `collectExpired` collects that one and does not throw.
 **Fix:** do not schedule `collectExpired` for those stores. Expiry does not depend on it: the core compares `expiresAt` on every `authenticate` and on every redemption. If your database has no TTL, implement the methods ([adapters](guide/adapters.md#tokenstoredeleteexpiredtokens-optional)).
+
+### `signOutEverywhere: issuedBefore is not a valid Date`
+
+**When:** `auth.signOutEverywhere(user, { issuedBefore })` with an `issuedBefore` that is not a `Date`, or a `Date` with no time (`new Date('garbage')`). A `TypeError`, thrown before any store is asked.
+**Why:** there is no cut-off to apply, and the stores would disagree on what it means (a number, a string). Nothing is revoked.
+**Fix:** hand over a valid `Date`: the moment the credential changed, read back from your own record.
+
+```ts
+const changedAt = new Date(record.changedAt);
+await auth.signOutEverywhere(user, { except: current.id, issuedBefore: changedAt });
+```
+
+Only sessions created **strictly before** it end; one created at that very instant stands.
 
 ### `<call>: the <type> type does not sign in with a password — add password: { login } to it`
 

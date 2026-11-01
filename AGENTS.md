@@ -189,6 +189,10 @@ Declared here so the review agent does not flag them on every pass.
   a second `send()` on what one `prepare` answered is a `TypeError`. The
   count `prepare` made pays for one issue, and a call made twice is the
   application's bug, never a value from a request.
+  A third: `signOutEverywhere(user, { issuedBefore })` with an `issuedBefore`
+  that is no valid `Date` is a `TypeError` at call time. The cut-off is
+  the application's own value, read from its records, and a guess would end
+  sessions it did not mean to; nothing is revoked.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own

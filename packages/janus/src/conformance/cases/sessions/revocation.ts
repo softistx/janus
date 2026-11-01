@@ -145,6 +145,24 @@ export const sessionRevocationCases: readonly ConformanceCase[] = [
 				await revokedAt(newer),
 				'a session created after the cut-off stands',
 			);
+
+			// Without an except, the older session that was spared goes too.
+			equal(
+				await stores.sessions.revokeUserSessions(
+					userId,
+					now,
+					undefined,
+					cutoff,
+				),
+				1,
+				'revokeUserSessions with issuedBefore and no except: only the older session left',
+			);
+			equal(
+				await revokedAt(olderSpared),
+				now,
+				'without an except, the older session goes as well',
+			);
+			isNull(await revokedAt(atCutoff), 'still standing at the cut-off');
 		},
 	},
 ];
