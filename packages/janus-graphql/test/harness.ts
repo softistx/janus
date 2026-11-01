@@ -73,7 +73,7 @@ export function setup() {
 		cookie: auth.cookie,
 		authenticate: ((request, options) => {
 			calls.authenticate++;
-			return auth.authenticate(request, options);
+			return auth.authenticate(request, options as never);
 		}) as typeof auth.authenticate,
 	};
 

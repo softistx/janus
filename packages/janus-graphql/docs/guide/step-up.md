@@ -116,6 +116,13 @@ minutes by default): past that it throws `MAIL_THROTTLED`, answered 429 with a
 the user to use the last e-mail they received, or to wait. Limiting per client
 address stays yours (`@nxgt/redis` rate limits fit).
 
+## API keys are never fresh
+
+With `useJanus({ apiKey: true })`, `@fresh` and `requireFresh()` refuse a
+request authenticated by an API key with `STEP_UP_REQUIRED`, 403, like a stale
+session. Confirming a step-up cannot help: a key has no session, so the client
+must call with a signed-in session instead.
+
 ## In a resolver: `requireFresh(ctx, maxAge)`
 
 Where the rule depends on the arguments, ask in the resolver:
