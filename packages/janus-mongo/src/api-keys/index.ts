@@ -46,7 +46,7 @@ function toRecord(document: ApiKeyDocument): ApiKeyRecord {
  *
  * ```ts
  * await syncMongoApiKeys(db); // a deployment step: creates the indexes
- * const store = createMongoApiKeys(db); // for the `apiKeys` block of `janus()`
+ * const store = createMongoApiKeys(db); // an ApiKeyStore
  * ```
  *
  * Every conditional write is one driver call: `touchApiKey` is one
