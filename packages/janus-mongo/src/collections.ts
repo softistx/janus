@@ -10,7 +10,7 @@ import { z } from 'zod';
  * the code.
  *
  * Defining them registers them with `@nxgt/mongo`, so an application that
- * deploys with `syncAll(db)` creates these three with the rest of its own.
+ * deploys with `syncAll(db)` creates these (and the others of this package) with the rest of its own.
  *
  * `@nxgt/mongo`'s optimistic lock and soft delete stay off. The port keeps its
  * own `version`, because it must tell `NOT_FOUND` from `VERSION_CONFLICT`,

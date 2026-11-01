@@ -79,11 +79,11 @@ registered them with `@nxgt/mongo`. An application that already deploys with
 `syncAll(db)` gets them synced with its own collections:
 
 ```ts
-import '@nxgt/janus-mongo'; // importing it registers the four definitions
+import '@nxgt/janus-mongo'; // importing it registers the five definitions
 import { syncAll, syncCollections } from '@nxgt/mongo';
 import { janusCollections, relations } from '@nxgt/janus-mongo';
 
-await syncAll(db); // every registered collection: yours, and the four of this package
+await syncAll(db); // every registered collection: yours, and the five of this package
 
 // or name them yourself
 await syncCollections(db, [...janusCollections, relations]);

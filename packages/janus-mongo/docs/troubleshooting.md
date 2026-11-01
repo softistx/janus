@@ -95,7 +95,7 @@ await syncMongoAdapter(db); // users, sessions, tokens and relations: validators
 ```
 
 An application that deploys with `@nxgt/mongo`'s `syncAll(db)` already syncs
-the three stores' collections, since defining them registers them.
+the collections of the stores, relations and API keys, since defining them registers them.
 
 ### `STORE_FAILED` — `relations.write: the store could not answer` on a standalone mongod
 

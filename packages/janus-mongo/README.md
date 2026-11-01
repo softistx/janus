@@ -1,8 +1,8 @@
 # @nxgt/janus-mongo
 
 The MongoDB adapter for [`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus): its identity stores —
-users, sessions and one-time tokens — and the relation store of
-`@nxgt/janus/permissions`, over one database, on
+users, sessions and one-time tokens — the relation store of
+`@nxgt/janus/permissions`, and the opt-in API key store, over one database, on
 [`@nxgt/mongo`](https://www.npmjs.com/package/@nxgt/mongo).
 
 It passes both `@nxgt/janus/conformance` suites against a real mongod, outages

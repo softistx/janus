@@ -1,7 +1,7 @@
 # Wiring the stores and the relations
 
 This page is for connecting `@nxgt/janus` to MongoDB: the three user stores
-for `janus()`, the relation store for `permissions()`, and what each gives
+for `janus()`, the relation store for `permissions()`, the opt-in API key store, and what each gives
 back when the database cannot answer. Creating the collections and indexes is
 on [the sync page](sync.md).
 
