@@ -160,4 +160,17 @@ export type JanusErrorCode =
 	 * deep behind denials nobody can explain. A cycle in the data is not this —
 	 * it is cut, silently. Carries `permission` and `maxDepth`.
 	 */
-	| 'PERMISSION_DEPTH';
+	| 'PERMISSION_DEPTH'
+	/**
+	 * The user already holds `maxActive` standing API keys: `apiKeys.create`
+	 * made none (a key inserted by a race is revoked again). Revoke one, then
+	 * create. Carries `maxActive` and `userId`.
+	 */
+	| 'API_KEY_LIMIT'
+	/**
+	 * The name or the lifetime given to `apiKeys.create` is not acceptable: a
+	 * name that is empty or longer than 100 characters once trimmed, or a
+	 * lifetime `janus({ apiKeys: { lifetimes } })` does not list. Nothing was
+	 * written. Carries `field`, `'name'` or `'lifetime'`.
+	 */
+	| 'API_KEY_INVALID';

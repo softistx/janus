@@ -9,8 +9,9 @@ dates here, and the version something shipped in is the only number.
   `authenticate(request, { apiKey: true })` asks, shown once, stored as a hash,
   with a required expiry from the allowed lifetimes, created behind a step-up,
   at most `maxActive` per user. A new optional `ApiKeyStore` port: no adapter
-  breaks. The port, its in-memory store and its conformance suite are in; the
-  flows follow.
+  breaks. The port, its in-memory store and its conformance suite are in, and so
+  are `apiKeys.create`, `list`, `revoke` and `revokeAll`; accepting a key on a
+  request follows.
 
 ## Next
 

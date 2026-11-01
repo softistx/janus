@@ -6,12 +6,15 @@
  */
 
 import type { SessionRecord } from '../port/types/sessions';
+import type { ApiKey } from './api-keys';
 
 /** A session, as application code sees it: everything but the token's hash. */
 export type Session = Omit<SessionRecord, 'tokenHash'>;
 
 /** Who a request belongs to. */
 export interface Authenticated<U> {
+	/** Told apart from a key by this field: `'session'`. */
+	readonly via: 'session';
 	readonly user: U;
 	readonly session: Session;
 	/** The token the request presented. */
@@ -22,6 +25,24 @@ export interface Authenticated<U> {
 	 */
 	readonly renewed: boolean;
 }
+
+/**
+ * Who a request belongs to when it presented an API key. It has **no
+ * session**: nothing was signed in, so nothing is fresh and nothing renews.
+ */
+export interface KeyAuthenticated<U> {
+	readonly via: 'apiKey';
+	readonly user: U;
+	/** The key that authenticated the request. */
+	readonly apiKey: ApiKey;
+	readonly session: null;
+	/** The token the request presented. */
+	readonly token: string;
+	readonly renewed: false;
+}
+
+/** Whoever a request belongs to: a session, or an API key. Narrow on `via`. */
+export type Principal<U> = Authenticated<U> | KeyAuthenticated<U>;
 
 /** What `authenticate` and `signOut` read a session token from. */
 export type RequestLike =

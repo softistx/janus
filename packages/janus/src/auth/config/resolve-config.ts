@@ -11,6 +11,7 @@ import type {
 } from './janus-config';
 import { NAME } from './names';
 import { RESERVED_TYPES, SINGLE_TYPE } from './reserved';
+import { resolveApiKeys } from './resolve-api-keys';
 import { resolveCookie } from './resolve-cookie';
 import { resolveDevices } from './resolve-devices';
 import { resolveSecondFactor } from './resolve-second-factor';
@@ -48,6 +49,7 @@ export function resolveConfig(
 		mailThrottle: resolveMailThrottle(config.mail, where),
 		secondFactor: resolveSecondFactor(config.secondFactor, where),
 		devices: resolveDevices(config.devices, where),
+		apiKeys: resolveApiKeys(config.apiKeys, types, where),
 	};
 }
 

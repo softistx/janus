@@ -21,7 +21,7 @@ this one. It answers `JanusErrorStatus`, a union of the nine statuses it can
 give (`400 | 401 | 403 | 404 | 409 | 429 | 500 | 501 | 503`), so a framework whose
 response takes a narrower type than `number` accepts it as it is.
 
-`JanusErrorCode` is a union of twenty-two string literals, and `statusOf` is a
+`JanusErrorCode` is a union of twenty-five string literals, and `statusOf` is a
 `switch` over it that is exhaustive: when a code is added, it stops compiling
 instead of answering `undefined` — and so does a `switch` of your own.
 
@@ -60,7 +60,7 @@ that wired the library, so no handler needs to tell it apart.
 | `MAIL_THROTTLED` | `MailThrottledError` | 429 | A request that sends e-mail (`changeEmail.send` included, per user and per new address) was made too often for one address or one user in the window — see [the mail throttle](email-flows.md#requests-that-send-e-mail-are-throttled). **Nothing was issued, spent or rotated**: the last link or code sent still works | `retryAfter`, the whole seconds to the end of the window, at least 1; `userType`; `userId` for the per-user flows, and for `changeEmail.send` whichever of its two counts refused. No `reason` |
 | `USER_INACTIVE` | `UserInactiveError` | 403 | Deactivated; told only to someone who gave the right password, the right code, or a live sign-in link — or to the application, by `signInProven`, `verifyEmail.proveFirst` and `changeEmail.send` | `userId` |
 | `EMAIL_UNVERIFIED` | `EmailUnverifiedError` | 403 | The right password on an address never verified, on a type with [`password.requireVerifiedEmail`](email-flows.md#verifying-at-sign-up-without-revealing-taken-addresses). No session was opened. Told only to somebody who knows the password | `userId` |
-| `STEP_UP_REQUIRED` | `StepUpRequiredError` | 403 | `assertFresh`: the session proved who it is `maxAge` ago or more. Not a denial of the action — ask for a [step-up](step-up.md), then send the request again | `userId` |
+| `STEP_UP_REQUIRED` | `StepUpRequiredError` | 403 | `assertFresh`: the session proved who it is `maxAge` ago or more; `apiKeys.create` likewise, past `apiKeys.freshWithin`. Not a denial of the action — ask for a [step-up](step-up.md), then send the request again. With `reason: 'apiKey'`, the caller is an API key: it can never be fresh, so a step-up does not help | `userId`; `reason: 'apiKey'` for a key |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_STALE` | `TokenError` | 400 | See [e-mail flows](email-flows.md#what-a-token-refusal-means). For a second factor's challenge: sign in again; for a sign-in code's: request a new code — see [sign-in codes](sign-in-code.md#what-confirm-refuses); for a sign-in link: ask for a new link — see [sign-in links](magic-link.md#what-confirm-refuses) | `userId` on `TOKEN_STALE` |
 | `CODE_INVALID` | `TokenError` | 401 | A one-time code that does not match: a second factor's, or one already accepted — see [the second factor](second-factor.md#confirming-the-code-at-sign-in) — a recovery code not the user's, or already used — see [recovery codes](second-factor.md#signing-in-with-one) — or a sign-in code sent by e-mail — see [sign-in codes](sign-in-code.md#attempts) | `attemptsLeft` from either `confirm` and from `recover`: what the challenge has left, `0` once it is spent; from `regenerateRecoveryCodes`, what the user's 15-minute window has left, `0` past the fifth — see [regenerating them](second-factor.md#regenerating-them). None from `activate`. `userId` |
 | `SECOND_FACTOR_NOT_ENROLLED` | `SecondFactorError` | 409 | `activate` before `enroll`; `regenerateRecoveryCodes` without an active factor; `confirm` or `recover` after the factor was disabled | `userId` |
@@ -68,6 +68,8 @@ that wired the library, so no handler needs to tell it apart.
 | `INVALID_CURSOR` | `InvalidCursorError` | 400 | A cursor this store did not mint. Never a silent first page | |
 | `UNSUPPORTED` | `UnsupportedError` | 501 | The wired store lacks an optional capability — `collectExpired` with neither `deleteExpiredSessions` nor `deleteExpiredTokens` | `slot`, `operation` |
 | `PERMISSION_DEPTH` | `PermissionDepthError` | 500 | A check or list walked past `maxDepth`. **Not a denial** | `permission`, `maxDepth` |
+| `API_KEY_LIMIT` | `ApiKeyLimitError` | 409 | `apiKeys.create` for a user who already holds `maxActive` standing keys; the key a race inserted is revoked again. Revoke one, then create — see [API keys](api-keys.md#creating-a-key) | `maxActive`, `userId` |
+| `API_KEY_INVALID` | `ApiKeyInvalidError` | 400 | `apiKeys.create` with a name empty or over 100 characters once trimmed, or a lifetime not among `apiKeys.lifetimes`. Nothing was written | `field`: `'name'` or `'lifetime'` |
 
 Every class extends `JanusError`, which extends `Error`, so no `catch` block
 needs ordering. Every field listed above is on `JanusError` itself, `undefined`

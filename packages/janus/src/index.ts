@@ -23,6 +23,8 @@
 
 export * from './auth/index';
 export {
+	ApiKeyInvalidError,
+	ApiKeyLimitError,
 	AvatarIdInvalidError,
 	CredentialError,
 	type CredentialRefusal,

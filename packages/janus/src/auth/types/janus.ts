@@ -6,6 +6,7 @@
  */
 
 import type { JanusConfig, MultiTypeConfig, SingleTypeConfig } from '../config';
+import type { ApiKeysApi } from './api-keys';
 import type { AvatarApi } from './avatar';
 import type { AnyTypeChangeEmailApi, ChangeEmailApi } from './change-email';
 import type {
@@ -204,8 +205,19 @@ type ResetPasswordUsers<C extends MultiTypeConfig> = {
 			: UserOfType<K, C['users'][K]>;
 }[keyof C['users'] & string];
 
+/**
+ * `auth.apiKeys` — only when the configuration has the `apiKeys` block, with
+ * the lifetimes it lists as the only ones `create` takes.
+ */
+type ApiKeysOf<C extends JanusConfig> = C extends {
+	readonly apiKeys: { readonly lifetimes: readonly (infer L)[] };
+}
+	? ApiKeysApi<UserOf<C>, Extract<L, string | number>>
+	: unknown;
+
 /** What `janus(config)` answers. */
 export type Janus<C extends JanusConfig> = SharedApi<UserOf<C>> &
+	ApiKeysOf<C> &
 	(C extends MultiTypeConfig
 		? {
 				readonly [K in keyof C['users'] & string]: TypeApi<

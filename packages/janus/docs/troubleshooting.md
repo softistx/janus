@@ -49,6 +49,11 @@ How the messages are shaped:
 - [`janus: tokens.<flow> is 5m, shorter than mail.throttle.window, 10m …`](#janus-tokensflow-is-5m-shorter-than-mailthrottlewindow-10m-)
 - [Other `janus:` wiring messages](#other-janus-wiring-messages)
 
+**API keys**
+- [`API_KEY_LIMIT` — `apiKeys.create: the user already holds <n> API keys — revoke one first`](#api_key_limit--apikeyscreate-the-user-already-holds-n-api-keys--revoke-one-first)
+- [`API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`](#api_key_invalid--apikeyscreate-name-must-be-1-to-100-characters-once-trimmed--lifetime-is-not-one-of-the-configured-lifetimes)
+- [`STEP_UP_REQUIRED` with `reason: 'apiKey'`](#step_up_required-with-reason-apikey)
+
 **Users, sessions and tokens**
 - [`STORE_FAILED` — `<slot>.<method>: the store could not answer`](#store_failed--slotmethod-the-store-could-not-answer)
 - [`STORE_FAILED` — `tokens.insertToken: the store could not answer`, on `changeEmail.send` alone](#store_failed--tokensinserttoken-the-store-could-not-answer-on-changeemailsend-alone)
@@ -560,7 +565,38 @@ A runtime without `process.emitWarning` stays silent. Silence it with
 | --- | --- |
 | `janus: expected a configuration object` | Pass an object to `janus()`. |
 | `janus: password.minLength must be an integer of at least 1` | `password: { login: 'email', minLength: 12 }`. |
+| `janus: apiKeys.prefix must be lowercase letters and digits, starting with a letter, at most 16 characters, ending in "_"` | `apiKeys: { prefix: 'sl_', … }`. |
+| `janus: apiKeys.lifetimes must list at least one lifetime …` | List the lifetimes a key may have: `lifetimes: ['30d', '90d']`. There is no default and no unlimited key. |
+| `janus: apiKeys.lifetimes: "<value>" is under one day …` | Each lifetime is at least `'1d'`. |
+| `janus: apiKeys.maxActive must be an integer from 1 to 100` | `maxActive: 10`. |
+| `janus: apiKeys.types: "<name>" is not a user type of this instance` | Name types declared in `user`/`users`, or leave `types` out for every type. |
+| `janus: apiKeys.store: the API key store has no method <method> …` | Pass `createMemoryApiKeys()` or an adapter's `ApiKeyStore`; it is not a slot of `store`. |
 | `janus: password.normalize must be "none", "lowercase", "lowercaseTrim", "nfkcLowercaseTrim" or a function` | One of those names, or `(login) => string`. |
+
+---
+
+## API keys
+
+### `API_KEY_LIMIT` — `apiKeys.create: the user already holds <n> API keys — revoke one first`
+
+`ApiKeyLimitError`, 409, carrying `maxActive`.
+
+**When:** `apiKeys.create` for a user with `maxActive` standing keys (not revoked, not lapsed).
+**Why:** the key was inserted, the user's keys counted again, and past the limit the new one is revoked. Two creations racing at the limit are both refused.
+**Fix:** answer 409 with `maxActive`; the user revokes a key (`apiKeys.revoke(id, { owner })`) or waits for one to lapse, or raise `apiKeys.maxActive` (at most 100).
+
+### `API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`
+
+`ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'`.
+
+**When:** `apiKeys.create` with a blank or over-long name, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
+**Fix:** answer 400 with `field`; offer the user the configured lifetimes only.
+
+### `STEP_UP_REQUIRED` with `reason: 'apiKey'`
+
+**When:** `apiKeys.create` was given a principal that came in by an API key.
+**Why:** a key never proves who anyone is, so it is never fresh and cannot create a key; a step-up does not help it.
+**Fix:** create keys from a signed-in session. Without `reason: 'apiKey'`, the session is merely stale: ask for a [step-up](guide/step-up.md).
 
 ---
 

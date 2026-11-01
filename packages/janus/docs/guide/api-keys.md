@@ -1,0 +1,114 @@
+# API keys
+
+Personal keys that a user creates for their own scripts, and that act as that
+user. `janus({ apiKeys })` adds `auth.apiKeys` to the instance: **create**,
+**list**, **revoke**, **revokeAll**. Without the block there is no
+`auth.apiKeys` — not at run time, and not in the type.
+
+> **What exists today.** Creating, listing and revoking keys, and what ends
+> them. Accepting a key on a request (`authenticate`) is a later step of the
+> same effort: until it lands, a token created here authenticates nothing.
+
+## Wiring
+
+```ts
+import { createMemoryApiKeys, janus } from '@nxgt/janus';
+
+const auth = janus({
+	user: User,
+	password: { login: 'email' },
+	store, // users, sessions, tokens
+	hasher,
+	apiKeys: {
+		store: createMemoryApiKeys(), // or an adapter's
+		prefix: 'sl_',
+		lifetimes: ['30d', '90d', '365d'],
+	},
+});
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `store` | required | An [`ApiKeyStore`](adapters.md). A port of its own, **not** a slot of `store`: the three identity stores are unchanged |
+| `prefix` | required | The start of every token, so a leaked key can be recognised and scanned for. Lowercase letters and digits, starting with a letter, at most 16 characters, ending in `_` |
+| `lifetimes` | required | The lifetimes a key may be created with, each at least `'1d'`. **No default and no unlimited key**: every key expires, and the user picks one of these |
+| `maxActive` | `10` | Standing keys one user may hold, 1 to 100 |
+| `freshWithin` | `'10m'` | How recently the session must have proved who it is to create a key |
+| `lastUsedEvery` | `'1h'` | At most one write of `lastUsedAt` per key and per this span (used when keys are accepted) |
+| `types` | every type | The user types that may hold keys |
+| `revokeOnPasswordReset` | `true` | `resetPassword.confirm` revokes every key of the user. `false` leaves them |
+
+A wrong value is a `TypeError` naming it, at wiring: `janus: apiKeys.prefix …`,
+`janus: apiKeys.lifetimes: "12h" is under one day …`, `janus: apiKeys.store: the
+API key store has no method …`. `lifetime` in `create` is typed as the
+lifetimes you listed.
+
+## Creating a key
+
+```ts
+const current = await auth.authenticate(request);
+if (current === null) return new Response(null, { status: 401 });
+
+const { apiKey, token } = await auth.apiKeys.create(current, {
+	name: 'CI deploy',
+	lifetime: '90d',
+});
+// token: 'sl_0192ab…_…' — show it to the user now. Only its hash is stored.
+```
+
+- **The token is shown once.** It is `${prefix}${id}_${secret}`: the key's id
+  (a UUIDv7 without hyphens) and 256 bits of secret. The store holds
+  `sha256(secret)`, so a dump of it cannot be replayed, and a lost token is a
+  new key. `apiKey.hint` (`sl_0192ab…`) is what a list shows.
+- **Behind a fresh proof.** `current.session.authenticatedAt` must be less than
+  `freshWithin` old, else `STEP_UP_REQUIRED`: ask for a [step-up](step-up.md),
+  then try again.
+- **A key never creates a key.** A principal that came in by an API key is
+  refused with `STEP_UP_REQUIRED` and `reason: 'apiKey'` — there is no
+  step-up for it to do.
+- The user is read again: `USER_INACTIVE` for an inactive one, `NOT_FOUND` for a
+  user who is gone or of a type `types` leaves out.
+- `name` is trimmed and must be 1 to 100 characters; `lifetime` must be one
+  of `lifetimes`. Either wrong is `API_KEY_INVALID` (400) with `field: 'name'`
+  or `'lifetime'`, and nothing is written.
+- **At most `maxActive` standing keys** (not revoked, not lapsed). The key is
+  inserted, then the user's keys are counted again: past the limit the new
+  key is revoked and `API_KEY_LIMIT` (409) carries `maxActive`. Two creations
+  racing at the limit are both refused rather than one too many accepted.
+
+## Listing and revoking
+
+```ts
+const page = await auth.apiKeys.list(user, { limit: 20 }); // oldest first
+await auth.apiKeys.revoke(id, { owner: current.user }); // a request-supplied id
+await auth.apiKeys.revokeAll(user); // → how many
+```
+
+- `list` answers every key of the user — standing, revoked and lapsed — as
+  `ApiKey`s (no hash, no token), with the usual `limit` and `after` cursor. A
+  user without keys has an empty page.
+- `revoke(id, { owner })` makes a key of **another user** `NOT_FOUND`, the same
+  as an unknown or malformed id, so a request cannot tell which keys exist.
+  **Always pass `owner` when the id came from a request.** Without it any key
+  is revoked: the administrator's path. Revoking a revoked key is not an
+  error, and keeps its first `revokedAt`.
+- `revokeAll(user)` revokes every standing key and answers how many.
+
+## What else ends a key
+
+| Event | Keys |
+| --- | --- |
+| `resetPassword.confirm` | Revoked, unless `revokeOnPasswordReset: false` — whoever had the old password may have made keys with it |
+| `changePassword`, `signOutEverywhere` | Left: the user is still who they were |
+| `delete(user)` | Deleted with the user |
+| `collectExpired()` | Lapsed keys are deleted, when the key store implements `deleteExpiredApiKeys` |
+
+There is no e-mail notice when a key is created.
+
+## Types
+
+`ApiKey` (a key without its hash, with a `hint`), `CreatedApiKey`
+(`{ apiKey, token }`), `ApiKeysApi`, `ApiKeysConfig`, and for the principal of
+a request, `Principal<U> = Authenticated<U> | KeyAuthenticated<U>`, told apart
+by `via` (`'session'` or `'apiKey'`; a key's has `session: null`). `apiKeys`
+is a reserved name: a user type cannot be called that.

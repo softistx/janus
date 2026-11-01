@@ -94,6 +94,11 @@ export async function confirmReset(
 		},
 	);
 	try {
+		// First, so a later outage cannot leave the keys the old password made:
+		// whoever had it may have made keys with it.
+		if (context.config.apiKeys?.revokeOnPasswordReset) {
+			await context.apiKeys?.revokeUserApiKeys(written.id, context.clock.now());
+		}
 		// Whoever had the old password is signed out, a sign-in they
 		// left waiting on its second factor cannot be finished, and no
 		// other link replaces the password again — before the listener

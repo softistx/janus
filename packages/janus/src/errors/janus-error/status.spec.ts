@@ -27,6 +27,8 @@ const table = [
 	['INVALID_CURSOR', 400],
 	['UNSUPPORTED', 501],
 	['PERMISSION_DEPTH', 500],
+	['API_KEY_LIMIT', 409],
+	['API_KEY_INVALID', 400],
 ] as const satisfies readonly (readonly [JanusErrorCode, JanusErrorStatus])[];
 
 /** Fails the typecheck when a code is missing from the table. */

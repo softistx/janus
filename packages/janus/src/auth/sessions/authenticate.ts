@@ -37,6 +37,7 @@ export async function authenticate(
 	const type = config.types.get(user.type);
 	if (type === undefined || !renewalDue(type, session, now)) {
 		return {
+			via: 'session',
 			user: toUser(user),
 			session: toSession(session),
 			token,
@@ -52,6 +53,7 @@ export async function authenticate(
 	// brought back.
 	if (extended === null) return null;
 	return {
+		via: 'session',
 		user: toUser(user),
 		session: toSession(extended),
 		token,
