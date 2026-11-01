@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, describe, it } from 'bun:test';
 import type { ConformanceRunner, StoreFaults } from '@nxgt/janus/conformance';
 import {
+	describeApiKeyStores,
 	describeJanusStores,
 	describeRelationStores,
 } from '@nxgt/janus/conformance';
 import { startMongo, type TestServer } from '../test/server';
+import { createMongoApiKeys, syncMongoApiKeys } from './api-keys';
 import { createMongoRelations, syncMongoRelations } from './relations';
 import { createMongoStores, syncMongoStores } from './stores';
 
@@ -122,6 +124,46 @@ describeRelationStores({
 				faults: {
 					async fail(method) {
 						const commands = RELATION_COMMAND_OF[method];
+						if (commands === undefined) {
+							throw new TypeError(`no command is failed for ${method}`);
+						}
+						await server.failAlways(commands, 91);
+					},
+				},
+				close: async () => {
+					await server.clearFailures();
+					await db.dropDatabase();
+				},
+			};
+		},
+	},
+});
+
+/** The commands each API key store method sends, failed by the same fail point. */
+const API_KEY_COMMAND_OF: Record<string, readonly string[]> = {
+	insertApiKey: ['insert'],
+	findApiKey: ['find'],
+	listUserApiKeys: ['find'],
+	touchApiKey: ['update'],
+	revokeApiKey: ['update'],
+	revokeUserApiKeys: ['update'],
+	deleteUserApiKeys: ['delete'],
+};
+
+describeApiKeyStores({
+	name: '@nxgt/janus-mongo',
+	runner,
+	harness: {
+		async open() {
+			opened += 1;
+			const db = server.client.db(`janusApiKeys${opened}`);
+			await syncMongoApiKeys(db);
+
+			return {
+				store: createMongoApiKeys(db),
+				faults: {
+					async fail(method) {
+						const commands = API_KEY_COMMAND_OF[method];
 						if (commands === undefined) {
 							throw new TypeError(`no command is failed for ${method}`);
 						}

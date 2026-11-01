@@ -10,7 +10,7 @@ import { z } from 'zod';
  * the code.
  *
  * Defining them registers them with `@nxgt/mongo`, so an application that
- * deploys with `syncAll(db)` creates these three with the rest of its own.
+ * deploys with `syncAll(db)` creates these (and the others of this package) with the rest of its own.
  *
  * `@nxgt/mongo`'s optimistic lock and soft delete stay off. The port keeps its
  * own `version`, because it must tell `NOT_FOUND` from `VERSION_CONFLICT`,
@@ -139,6 +139,44 @@ export const tokens = defineCollection({
 		{ key: { expiresAt: 1 }, name: 'expiry', expireAfterSeconds: 0 },
 		/** `deleteUserTokens` reads one user's tokens. */
 		{ key: { userId: 1 }, name: 'userId' },
+	],
+});
+
+/**
+ * How long a lapsed API key stays in the database before the TTL monitor
+ * drops it: 30 days. The grace keeps a key that just expired listable — an
+ * owner sees "expired" rather than a key that vanished — and lets support
+ * answer "why was my key refused" after the fact.
+ */
+export const API_KEY_GRACE_SECONDS = 30 * 24 * 60 * 60;
+
+export const apiKeys = defineCollection({
+	name: 'apiKeys',
+	schema: z.object({
+		/** The UUIDv7 (32 hex) the core minted, the id in the token. */
+		_id: z.string(),
+		userId: z.string(),
+		name: z.string(),
+		/** `sha256` of the secret, hex. The secret itself is never stored. */
+		secretHash: z.string(),
+		createdAt: at,
+		expiresAt: at,
+		lastUsedAt: at.nullable(),
+		revokedAt: at.nullable(),
+	}),
+	indexes: [
+		/** `listUserApiKeys` reads one user's keys in `_id` order; its prefix serves the per-user revoke and delete. */
+		{ key: { userId: 1, _id: 1 }, name: 'userId' },
+		/**
+		 * Storage hygiene, **not** the expiry: dropped `API_KEY_GRACE_SECONDS`
+		 * after `expiresAt`, by a monitor that runs every sixty seconds. The
+		 * core compares `expiresAt` on every read, which is what expires a key.
+		 */
+		{
+			key: { expiresAt: 1 },
+			name: 'expiry',
+			expireAfterSeconds: API_KEY_GRACE_SECONDS,
+		},
 	],
 });
 

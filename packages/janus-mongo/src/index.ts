@@ -12,7 +12,14 @@ export {
 	type MongoAdapter,
 	syncMongoAdapter,
 } from './adapter';
-export { janusCollections, sessions, tokens, users } from './collections';
+export { createMongoApiKeys, syncMongoApiKeys } from './api-keys';
+export {
+	apiKeys,
+	janusCollections,
+	sessions,
+	tokens,
+	users,
+} from './collections';
 export {
 	createMongoRelations,
 	relations,
