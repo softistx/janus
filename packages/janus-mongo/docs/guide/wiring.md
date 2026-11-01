@@ -78,7 +78,7 @@ function createMongoApiKeys(db: Db): ApiKeyStore;
 ```
 
 The `ApiKeyStore` of `@nxgt/janus`' opt-in API key port (the flows that use
-it come with `@nxgt/janus`' API key work). It is **not** part of
+it are in the [API keys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md)). It is **not** part of
 `createMongoAdapter` or `createMongoStores`:
 
 ```ts

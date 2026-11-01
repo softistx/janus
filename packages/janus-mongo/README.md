@@ -16,7 +16,7 @@ import { janus, scryptHasher } from '@nxgt/janus';
 import { permissions } from '@nxgt/janus/permissions';
 import { createMongoAdapter, syncMongoAdapter } from '@nxgt/janus-mongo';
 
-await syncMongoAdapter(db); // a deployment step: creates the collections and indexes
+await syncMongoAdapter(db); // a deployment step: creates the collections and indexes (API keys: syncMongoApiKeys, apart)
 
 const mongo = createMongoAdapter(db); // { store, relations }
 

@@ -1626,7 +1626,7 @@ The API key store, `ApiKeyStore`, is a **separate, optional port**: no adapter
 has to implement it, and `JanusStores` does not change. Its suite is
 `describeApiKeyStores({ name, harness })` (`referenceApiKeyHarness()` is the
 example; `assertApiKeyStore` and `createMemoryApiKeys()` are its guard and
-reference store). The flows that use it are on the [roadmap](./docs/roadmap.md).
+reference store). The flows that use it are in the [API keys guide](./docs/guide/api-keys.md).
 
 ## Traps
 

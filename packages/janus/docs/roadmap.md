@@ -17,9 +17,16 @@ dates here, and the version something shipped in is the only number.
 
 ## Next
 
-Nothing yet.
+- **API keys in the remaining packages** — a table and migration in
+  `@nxgt/janus-drizzle`, the store wired by `@nxgt/janus-kit`, the
+  `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and
+  the way a request was authenticated (session or key) and the key's id on
+  `@nxgt/janus-telemetry` spans.
 
 ## Later
+
+- **A "new API key" e-mail notice** — to the user when a key is created; it
+  needs a template in the mail presets.
 
 - **A batch read across types** — `findMany` reads one user type, as `find`
   does. The shared `findUser(id)` has no batch counterpart yet; one on the
