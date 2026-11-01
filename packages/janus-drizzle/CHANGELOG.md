@@ -1,5 +1,16 @@
 # @nxgt/janus-drizzle
 
+## 0.12.0
+
+### Minor Changes
+
+- [#294](https://github.com/softistx/nxgt-janus/pull/294) [`c4f25d3`](https://github.com/softistx/nxgt-janus/commit/c4f25d32bbf0687d948682d5d30dcbb4f22a1221) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `signOutEverywhere(user, { except, issuedBefore })` takes an `issuedBefore: Date` that ends only the sessions created strictly before it, so a late retry after a credential change spares the sessions opened since. The `SessionStore.revokeUserSessions` port takes it as an optional fourth argument (`issuedBefore?: Date`); the memory, Mongo, Drizzle and Redis stores implement it and the conformance suite checks it. A custom store that ignores the argument would end every session: add the `createdAt < issuedBefore` condition.
+
+### Patch Changes
+
+- Updated dependencies [[`c4f25d3`](https://github.com/softistx/nxgt-janus/commit/c4f25d32bbf0687d948682d5d30dcbb4f22a1221)]:
+  - @nxgt/janus@0.35.0
+
 ## 0.11.4
 
 ### Patch Changes
