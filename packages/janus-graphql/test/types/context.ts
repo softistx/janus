@@ -13,6 +13,26 @@ type Ctx = YogaInitialContext & JanusContext<typeof auth, typeof access>;
 type StaffCtx = JanusContext<typeof auth, typeof access, 'staff'>;
 type NoAccess = JanusContext<typeof auth>;
 
+type KeyCtx = JanusContext<
+	typeof auth,
+	typeof access,
+	'patient' | 'staff',
+	true
+>;
+
+export async function keyResolvers(keyed: KeyCtx, plain: Ctx) {
+	// With `apiKey: true`, the principal narrows on `via`.
+	const principal = await keyed.janus.principal();
+	const key = principal?.via === 'apiKey' ? principal.apiKey.id : undefined;
+	const apiKey: string | undefined = (await keyed.janus.apiKey())?.id;
+	// 6. The principal is read where `apiKey: true` was not given.
+	// @ts-expect-error — no `principal()` without useJanus({ apiKey: true }).
+	plain.janus.principal();
+	// @ts-expect-error — no `apiKey()` without useJanus({ apiKey: true }).
+	plain.janus.apiKey();
+	return { key, apiKey };
+}
+
 export async function resolvers(ctx: Ctx, staff: StaffCtx, bare: NoAccess) {
 	const user = await ctx.janus.user();
 	// 1. An anonymous request reaches a resolver: the user may be null.
