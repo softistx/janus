@@ -77,16 +77,16 @@ implemented: one `find` on `{ _id: { $in: ids } }`, so
 function createMongoApiKeys(db: Db): ApiKeyStore;
 ```
 
-The `ApiKeyStore` of `@nxgt/janus`' opt-in API key port (the `apiKeys` block
-of `janus()` ships with the flows that use it, in a later `@nxgt/janus`
-release). API keys are opt-in, so it is **not** part of `createMongoAdapter` or `createMongoStores`:
+The `ApiKeyStore` of `@nxgt/janus`' opt-in API key port (the flows that use
+it come with `@nxgt/janus`' API key work). It is **not** part of
+`createMongoAdapter` or `createMongoStores`:
 
 ```ts
-import { createMongoApiKeys, createMongoAdapter, syncMongoApiKeys } from '@nxgt/janus-mongo';
+import { createMongoAdapter, createMongoApiKeys, syncMongoApiKeys } from '@nxgt/janus-mongo';
 
 await syncMongoApiKeys(db); // a deployment step, before the code that uses keys
-const apiKeyStore = createMongoApiKeys(db); // hand it to `janus({ apiKeys })` once your @nxgt/janus ships that block
-const auth = janus({ user, password: { login: 'email' }, hasher, ...createMongoAdapter(db) });
+const adapter = createMongoAdapter(db); // users, sessions, tokens, relations
+const apiKeys = createMongoApiKeys(db); // an ApiKeyStore, kept apart
 ```
 
 It connects to nothing. `touchApiKey` is one conditional `updateOne`, so a busy

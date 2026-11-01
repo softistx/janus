@@ -43,7 +43,7 @@ nothing.**
 - The relation store is a separate step because an application that uses
   identities alone keeps no tuples.
 - **API keys are a separate step too**, and `syncMongoAdapter` does not run it:
-  they are opt-in (the `apiKeys` block of `janus()`). An application that configures them
+  they are an opt-in port, separate from `JanusStores`. An application that configures them
   runs `syncMongoApiKeys(db)` beside the other sync, **before** it deploys the
   code that configures keys. `syncAll(db)` creates `apiKeys` as well, since
   importing the package registers its definition.
