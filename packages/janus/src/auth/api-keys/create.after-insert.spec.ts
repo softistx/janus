@@ -12,7 +12,7 @@ const lifetime = '30d';
 function hooked() {
 	const memory = createMemoryApiKeys();
 	const hooks: {
-		beforeInsert?: () => Promise<void>;
+		beforeInsert?: (() => Promise<void>) | undefined;
 		failListAt?: number;
 		lists: number;
 	} = { lists: 0 };

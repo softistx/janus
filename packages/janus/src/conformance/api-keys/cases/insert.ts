@@ -110,4 +110,57 @@ export const apiKeyInsertCases: readonly ApiKeyCase[] = [
 			);
 		},
 	},
+	{
+		id: 'apiKeys.list.after-unknown',
+		group,
+		name: 'listUserApiKeys with an after that names no stored key answers the keys past it in id order',
+		async run({ store }) {
+			const userId = mintId();
+			const [a, b, c] = [mintId(), mintId(), mintId()].sort() as [
+				string,
+				string,
+				string,
+			];
+			await store.insertApiKey(apiKey({ id: a, userId }));
+			await store.insertApiKey(apiKey({ id: c, userId }));
+
+			// `b` sorts between the two and was never stored.
+			const page = await store.listUserApiKeys(userId, {
+				first: 5,
+				after: b,
+			});
+
+			equal(
+				page.items.map((key) => key.id),
+				[c],
+				'listUserApiKeys: a cursor naming no stored key still pages past it',
+			);
+			equal(page.nextCursor, null, 'listUserApiKeys: and ends with null');
+		},
+	},
+	{
+		id: 'apiKeys.lapsed',
+		group,
+		name: 'a lapsed key is still found and listed: expiry is the core’s to read, not the store’s',
+		async run({ store }) {
+			const userId = mintId();
+			const key = apiKey({
+				userId,
+				createdAt: at('2020-01-01T00:00:00.000Z'),
+				expiresAt: at('2020-02-01T00:00:00.000Z'),
+			});
+			await store.insertApiKey(key);
+
+			equal(
+				await store.findApiKey(key.id),
+				key,
+				'findApiKey: a lapsed key is answered as written',
+			);
+			equal(
+				(await store.listUserApiKeys(userId, { first: 5, after: null })).items,
+				[key],
+				'listUserApiKeys: a lapsed key is listed',
+			);
+		},
+	},
 ];

@@ -54,3 +54,18 @@ export async function signedIn(context: ReturnType<typeof setup>) {
 	if (current === null) throw new Error('expected a session');
 	return { user, current };
 }
+
+/** A signed-in user holding one key: its token and its request. */
+export async function withKey(context: ReturnType<typeof setup>) {
+	const { user, current } = await signedIn(context);
+	const { apiKey, token } = await context.auth.apiKeys.create(current, {
+		name: 'CI',
+		lifetime: '30d',
+	});
+	return {
+		user,
+		apiKey,
+		token,
+		request: { authorization: `Bearer ${token}` },
+	};
+}

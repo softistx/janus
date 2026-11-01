@@ -98,7 +98,8 @@ async function endWhatTheSquatterOpened(
 	userId: Id,
 ): Promise<void> {
 	await endEach([
-		() => context.store.sessions.revokeUserSessions(userId, context.clock.now()),
+		() =>
+			context.store.sessions.revokeUserSessions(userId, context.clock.now()),
 		async () => {
 			await context.apiKeys?.revokeUserApiKeys(userId, context.clock.now());
 		},

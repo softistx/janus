@@ -49,6 +49,21 @@ new Hono().get('/maybe', session(auth, { required: strict }), (c) => {
 	return c.json({ signedIn: user !== null });
 });
 
+// A computed `apiKey` is not `true` and not `false`: `required: true` cannot
+// promise a user the middleware answers 401 for — and the key branch leaves
+// the session null — so the user stays nullable.
+declare const withKeys: boolean;
+new Hono().get(
+	'/either',
+	session(auth, { required: true, apiKey: withKeys }),
+	(c) => {
+		// 8. A computed `apiKey` beside `required: true`.
+		// @ts-expect-error — `c.var.user` is possibly null.
+		c.var.user.id;
+		return c.body(null);
+	},
+);
+
 // Typed once for an app that wires `app.use(session(auth))`.
 new Hono<SessionEnv<typeof auth>>().use(session(auth)).get('/', (c) => {
 	const type: 'patient' | 'staff' | undefined = c.var.user?.type;

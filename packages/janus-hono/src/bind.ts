@@ -37,10 +37,16 @@ export interface BoundSession<A> {
 		options: SessionOptions<T> & { readonly apiKey: true },
 	): MiddlewareHandler<PrincipalEnv<A, T>>;
 	<const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type']>(
-		options: SessionOptions<T> & { readonly required: true },
+		options: SessionOptions<T> & {
+			readonly required: true;
+			readonly apiKey?: false;
+		},
 	): MiddlewareHandler<SessionEnv<A, T, true>>;
 	<const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type']>(
-		options?: SessionOptions<T> & { readonly required?: false },
+		options?: SessionOptions<T> & {
+			readonly required?: false;
+			readonly apiKey?: false;
+		},
 	): MiddlewareHandler<SessionEnv<A, T>>;
 	<const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type']>(
 		options: SessionOptions<T>,

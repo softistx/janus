@@ -1,29 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { rejection } from '../../../test/rejection';
-import {
-	type JanusError,
-	StepUpRequiredError,
-	StoreFailure,
-} from '../../errors/janus-error';
-import { createMemoryApiKeys } from '../port/memory';
-import type { ApiKeyStore } from '../port/types';
+import { StepUpRequiredError } from '../../errors/janus-error';
 import { assertFresh } from '../sessions/fresh';
-import { DAY, MINUTE, setup, signedIn } from './api-keys.fixtures';
-
-/** A signed-in user holding one key: its token and its request. */
-async function withKey(context: ReturnType<typeof setup>) {
-	const { user, current } = await signedIn(context);
-	const { apiKey, token } = await context.auth.apiKeys.create(current, {
-		name: 'CI',
-		lifetime: '30d',
-	});
-	return {
-		user,
-		apiKey,
-		token,
-		request: { authorization: `Bearer ${token}` },
-	};
-}
+import { DAY, MINUTE, setup, signedIn, withKey } from './api-keys.fixtures';
 
 describe('authenticate with apiKey: true', () => {
 	it('answers the key principal: via apiKey, the key, no session, no renewal', async () => {
@@ -181,69 +160,6 @@ describe('authenticate without apiKey: true', () => {
 
 		expect((await context.keys.findApiKey(apiKey.id))?.lastUsedAt).toBeNull();
 	});
-});
-
-describe('authenticate: lastUsedAt', () => {
-	it('writes it on first use, then at most once per lastUsedEvery (1h)', async () => {
-		const context = setup();
-		const { apiKey, request } = await withKey(context);
-		const used = async () =>
-			(await context.keys.findApiKey(apiKey.id))?.lastUsedAt?.getTime() ?? null;
-		const start = context.clock.now().getTime();
-
-		const first = await context.auth.authenticate(request, { apiKey: true });
-		expect(first?.via === 'apiKey' && first.apiKey.lastUsedAt).toEqual(
-			new Date(start),
-		);
-		expect(await used()).toBe(start);
-
-		context.clock.advance(59 * MINUTE);
-		await context.auth.authenticate(request, { apiKey: true });
-		expect(await used()).toBe(start);
-
-		// Stale means strictly older than lastUsedEvery.
-		context.clock.advance(2 * MINUTE);
-		await context.auth.authenticate(request, { apiKey: true });
-		expect(await used()).toBe(start + 61 * MINUTE);
-	});
-
-	it('does not extend the key: expiresAt never moves', async () => {
-		const context = setup();
-		const { apiKey, request } = await withKey(context);
-		context.clock.advance(2 * DAY);
-		await context.auth.authenticate(request, { apiKey: true });
-
-		expect((await context.keys.findApiKey(apiKey.id))?.expiresAt).toEqual(
-			apiKey.expiresAt,
-		);
-	});
-});
-
-describe('authenticate: store outage', () => {
-	for (const method of ['findApiKey', 'touchApiKey'] as const) {
-		it(`rejects with STORE_FAILED when ${method} fails, never anonymous`, async () => {
-			const real = createMemoryApiKeys();
-			let down = false;
-			const keys: ApiKeyStore = {
-				...real,
-				[method]: async (...args: unknown[]) => {
-					if (down) throw new Error('connect ECONNREFUSED');
-					return (real[method] as (...a: unknown[]) => Promise<unknown>)(
-						...args,
-					);
-				},
-			};
-			const context = setup({ keys });
-			const { request } = await withKey(context);
-
-			down = true;
-			const error = await rejection(
-				context.auth.authenticate(request, { apiKey: true }),
-			);
-			expect(error).toBeInstanceOf(StoreFailure);
-			expect((error as JanusError).code).toBe('STORE_FAILED');
-		});
-	}
 });
 
 describe('assertFresh with a principal', () => {

@@ -153,7 +153,7 @@ export const API_KEY_GRACE_SECONDS = 30 * 24 * 60 * 60;
 export const apiKeys = defineCollection({
 	name: 'apiKeys',
 	schema: z.object({
-		/** The UUIDv7 (32 hex) the core minted, the id in the token. */
+		/** The id the core minted (a UUIDv7, hyphenated, 36 characters), the id in the token. */
 		_id: z.string(),
 		userId: z.string(),
 		name: z.string(),
