@@ -41,12 +41,12 @@ function toRecord(document: ApiKeyDocument): ApiKeyRecord {
 }
 
 /**
- * The `ApiKeyStore` `janus({ apiKeys: { store } })` takes, over one MongoDB
+ * The `ApiKeyStore` of `@nxgt/janus`' opt-in API key port, over one MongoDB
  * database.
  *
  * ```ts
  * await syncMongoApiKeys(db); // a deployment step: creates the indexes
- * const auth = janus({ …, apiKeys: { store: createMongoApiKeys(db), lifetimes: ['30d'] } });
+ * const store = createMongoApiKeys(db); // for the `apiKeys` block of `janus()`
  * ```
  *
  * Every conditional write is one driver call: `touchApiKey` is one

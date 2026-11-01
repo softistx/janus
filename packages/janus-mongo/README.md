@@ -62,7 +62,7 @@ run.
 | `createMongoRelations(db)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` as `relations`. Connects to nothing. |
 | `syncMongoRelations(db, options?)` | Creates the `relations` collection and its indexes. A separate step: an application that uses identities alone keeps no tuples. |
 | `relations` | Its `@nxgt/mongo` definition. |
-| `createMongoApiKeys(db)` | The `ApiKeyStore` that `janus({ apiKeys: { store } })` takes. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
+| `createMongoApiKeys(db)` | The `ApiKeyStore` of `@nxgt/janus`' opt-in API key port, for the `apiKeys` block of `janus()` once your `@nxgt/janus` ships it. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
 | `syncMongoApiKeys(db, options?)` | Creates the `apiKeys` collection and its indexes. A separate step, like `syncMongoRelations`: `syncMongoAdapter` does not run it. |
 | `apiKeys` | Its `@nxgt/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 
