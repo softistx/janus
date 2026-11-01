@@ -209,7 +209,6 @@ the user once `signOutEverywhere` passes a cut-off. Honour
 stands), run `describeJanusStores` (`sessions.revokeUserIssuedBefore`), and
 upgrade the adapters together with the core.
 
-
 `consumeToken` is the most important method on the port: it spends the token
 and answers it **as it was before the call**, in **one conditional write**.
 Twenty concurrent calls must produce exactly one answer with `spentAt: null`;
