@@ -3,7 +3,7 @@ import { rejection } from '../../../test/rejection';
 import { DAY, setup, signedIn } from './api-keys.fixtures';
 
 describe('apiKeys.create: maxActive', () => {
-	it('refuses the key past the limit with API_KEY_LIMIT and maxActive, leaving it revoked', async () => {
+	it('refuses the key past the limit with API_KEY_LIMIT and maxActive, writing nothing', async () => {
 		const context = setup({ maxActive: 2 });
 		const { current, user } = await signedIn(context);
 		const { auth } = context;
@@ -23,7 +23,6 @@ describe('apiKeys.create: maxActive', () => {
 		expect(items.map((key) => [key.name, key.revokedAt !== null])).toEqual([
 			['a', false],
 			['b', false],
-			['c', true],
 		]);
 	});
 

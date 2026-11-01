@@ -132,6 +132,19 @@ describe('apiKeys.create', () => {
 		},
 	);
 
+	it('refuses a name no store can keep with API_KEY_INVALID on name', async () => {
+		const context = setup();
+		const { current } = await signedIn(context);
+
+		for (const name of ['a\u0000b', 'lone \ud800 surrogate']) {
+			expect(
+				await rejection(
+					context.auth.apiKeys.create(current, { name, lifetime: '30d' }),
+				),
+			).toMatchObject({ code: 'API_KEY_INVALID', field: 'name' });
+		}
+	});
+
 	it('accepts a name of 100 characters once trimmed', async () => {
 		const context = setup();
 		const { current } = await signedIn(context);

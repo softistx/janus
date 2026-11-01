@@ -106,3 +106,23 @@ export async function heldByPassword(
 	}
 	return false;
 }
+
+/**
+ * Runs each ending in order, whatever the others do, and throws the first
+ * failure once all were tried: an outage in one must not leave the others
+ * undone, since the link or the proof that led here is spent and a retry is
+ * refused.
+ */
+export async function endEach(
+	steps: ReadonlyArray<() => Promise<unknown>>,
+): Promise<void> {
+	let failure: { reason: unknown } | null = null;
+	for (const step of steps) {
+		try {
+			await step();
+		} catch (reason) {
+			failure ??= { reason };
+		}
+	}
+	if (failure !== null) throw failure.reason;
+}

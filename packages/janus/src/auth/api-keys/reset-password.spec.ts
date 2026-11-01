@@ -10,6 +10,9 @@ const lifetime = '30d';
 async function keysAndLink(options: { revokeOnPasswordReset?: boolean }) {
 	const context = setup(options);
 	const { current, user } = await signedIn(context);
+	// An address already proved: only the reset itself ends the keys.
+	const proof = await context.auth.verifyEmail.send(user);
+	await context.auth.verifyEmail.confirm(proof.token);
 	await context.auth.apiKeys.create(current, { name: 'a', lifetime });
 	await context.auth.apiKeys.create(current, { name: 'b', lifetime });
 	const link = await context.auth.resetPassword.request(ada.email);
@@ -53,7 +56,7 @@ describe('resetPassword.confirm and API keys', () => {
 		expect(items.map((key) => key.revokedAt)).toEqual([null]);
 	});
 
-	it('revokes the keys before ending the sessions, so an outage never leaves keys behind', async () => {
+	it('still ends the sessions when the key store is down, and says so', async () => {
 		const memory = createMemoryApiKeys();
 		let failing = false;
 		const keys = {
@@ -66,7 +69,7 @@ describe('resetPassword.confirm and API keys', () => {
 			},
 		};
 		const context = setup({ keys });
-		const { current } = await signedIn(context);
+		const { current, user } = await signedIn(context);
 		await context.auth.apiKeys.create(current, { name: 'a', lifetime });
 		const link = await context.auth.resetPassword.request(ada.email);
 
@@ -79,11 +82,15 @@ describe('resetPassword.confirm and API keys', () => {
 		);
 
 		expect(refusal).toBeInstanceOf(StoreFailure);
-		// The session was not reached: the keys step comes first.
+		// The link is spent, so a retry could not finish the job: the session
+		// of the old password is gone whatever the key store did.
 		expect(
 			await context.auth.authenticate({
 				authorization: `Bearer ${current.token}`,
 			}),
-		).not.toBeNull();
+		).toBeNull();
+		failing = false;
+		const { items } = await context.auth.apiKeys.list(user);
+		expect(items.map((key) => key.revokedAt === null)).toEqual([true]);
 	});
 });

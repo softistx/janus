@@ -18,7 +18,7 @@ import type { Id } from '../ids/id';
 import type { ResolvedType } from './config';
 import { type Context, writeUser } from './context';
 import { emit } from './events';
-import { endWhatThePasswordOpened } from './password-written';
+import { endEach, endWhatThePasswordOpened } from './password-written';
 import type { UserRecord } from './port/types';
 import { isActive } from './second-factor/factor';
 
@@ -88,11 +88,20 @@ export async function proveFirstEmail(
 	return proved;
 }
 
-/** Every session of the user revoked, and what their password opened spent. */
+/**
+ * Every session of the user revoked, then every API key — whoever signed up
+ * with the address may have made keys with their password, whatever
+ * `revokeOnPasswordReset` says — and what their password opened spent.
+ */
 async function endWhatTheSquatterOpened(
 	context: Context,
 	userId: Id,
 ): Promise<void> {
-	await context.store.sessions.revokeUserSessions(userId, context.clock.now());
-	await endWhatThePasswordOpened(context, userId);
+	await endEach([
+		() => context.store.sessions.revokeUserSessions(userId, context.clock.now()),
+		async () => {
+			await context.apiKeys?.revokeUserApiKeys(userId, context.clock.now());
+		},
+		() => endWhatThePasswordOpened(context, userId),
+	]);
 }
