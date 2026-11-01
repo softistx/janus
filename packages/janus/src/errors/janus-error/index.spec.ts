@@ -88,6 +88,7 @@ describe('the codes a caller switches on', () => {
 				case 'PASSWORD_TOO_SHORT':
 				case 'HASH_UNSUPPORTED':
 				case 'INVALID_CURSOR':
+				case 'API_KEY_INVALID':
 				case 'TOKEN_UNKNOWN':
 				case 'TOKEN_SPENT':
 				case 'TOKEN_EXPIRED':
@@ -98,6 +99,7 @@ describe('the codes a caller switches on', () => {
 					return 401;
 				case 'SECOND_FACTOR_NOT_ENROLLED':
 				case 'SECOND_FACTOR_ACTIVE':
+				case 'API_KEY_LIMIT':
 					return 409;
 				case 'USER_INACTIVE':
 				case 'EMAIL_UNVERIFIED':

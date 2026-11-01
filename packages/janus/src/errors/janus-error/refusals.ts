@@ -122,3 +122,15 @@ export class PermissionDepthError extends JanusError {
 	override name = 'PermissionDepthError';
 	override readonly code = 'PERMISSION_DEPTH' as const;
 }
+
+/** The user already holds `maxActive` standing API keys; none was made. */
+export class ApiKeyLimitError extends JanusError {
+	override name = 'ApiKeyLimitError';
+	override readonly code = 'API_KEY_LIMIT' as const;
+}
+
+/** The name or the lifetime given to `apiKeys.create` is not acceptable. */
+export class ApiKeyInvalidError extends JanusError {
+	override name = 'ApiKeyInvalidError';
+	override readonly code = 'API_KEY_INVALID' as const;
+}

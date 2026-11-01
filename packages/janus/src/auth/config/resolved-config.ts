@@ -50,6 +50,16 @@ export interface ResolvedConfig {
 	} | null;
 	/** `null` without `devices`: no sign-in may be given a device. */
 	readonly devices: { readonly sealer: Sealer } | null;
+	/** `null` without `apiKeys`. */
+	readonly apiKeys: {
+		readonly prefix: string;
+		readonly lifetimesMs: readonly number[];
+		readonly maxActive: number;
+		readonly freshWithinMs: number;
+		readonly lastUsedEveryMs: number;
+		readonly types: ReadonlySet<string>;
+		readonly revokeOnPasswordReset: boolean;
+	} | null;
 	readonly cookie: {
 		readonly name: string;
 		readonly domain: string | null;

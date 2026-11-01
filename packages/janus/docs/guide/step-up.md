@@ -51,7 +51,7 @@ is fresh again once a step-up confirms it.
 
 `assertFresh(session, maxAge, clock?)` is that check, and reads nothing
 else: no store, no request. It throws `StepUpRequiredError`, code
-`STEP_UP_REQUIRED`, which `statusOf` answers 403, when the session proved
+`STEP_UP_REQUIRED`, which `statusOf` answers 403 (also from `apiKeys.create`, past `apiKeys.freshWithin`; with `reason: 'apiKey'` for a key, which no step-up helps), when the session proved
 who it is `maxAge` ago or more. Pass the `clock` you gave `janus()` when it
 is not the system's — `fixedClock` in a spec. A `maxAge` that is not a
 [duration](vocabulary.md) is a `TypeError`: it is written in the code.

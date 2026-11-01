@@ -11,6 +11,7 @@
 
 export type { PasswordHasher } from './hasher';
 export type {
+	ApiKeysConfig,
 	CookieConfig,
 	DevicesConfig,
 	JanusConfig,

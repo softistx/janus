@@ -27,7 +27,12 @@ export type StoreSlot = NonNullable<StoreFailure['slot']>;
  * not a forgotten `return`. Every other method answers a value, `null`,
  * `false`, `0` or a page — **never `undefined`**.
  */
-const ANSWERS_NOTHING = new Set(['insertSession', 'insertToken', 'write']);
+const ANSWERS_NOTHING = new Set([
+	'insertSession',
+	'insertToken',
+	'insertApiKey',
+	'write',
+]);
 
 export function guardStore<S extends object>(slot: StoreSlot, store: S): S {
 	const guarded: Record<string, unknown> = {};

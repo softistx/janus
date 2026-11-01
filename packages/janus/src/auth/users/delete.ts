@@ -32,6 +32,7 @@ export async function deleteUser(
 	try {
 		await store.sessions.deleteUserSessions(id);
 		await store.tokens.deleteUserTokens(id);
+		await context.apiKeys?.deleteUserApiKeys(id);
 		// Last, and on a replay too: the tuples naming them.
 		await context.relations?.deleteEntity({ type: type.name, id });
 	} finally {

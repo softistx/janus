@@ -42,8 +42,15 @@ interface Authenticated<U> {
 	readonly session: Session;  // the stored session, without its token hash
 	readonly token: string;     // the token the request presented
 	readonly renewed: boolean;  // true when this call moved session.expiresAt
+	readonly via: 'session';    // what tells it from an API key's principal, `Principal`
 }
 ```
+
+`Principal<U>` is `Authenticated<U> | KeyAuthenticated<U>`; narrow on `via`.
+A `KeyAuthenticated` (`via: 'apiKey'`) has `apiKey`, `session: null`,
+`renewed: false`: nothing was signed in, so nothing is fresh. `authenticate`
+answers `Authenticated` only today; keys are accepted on a request in a later
+release ([API keys](api-keys.md)).
 
 `request` is a `Request`, a `Headers`, anything with `headers` (a Node
 `IncomingMessage`), or a plain header record:

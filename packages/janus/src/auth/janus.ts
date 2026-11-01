@@ -1,7 +1,8 @@
-import { guardRelations } from '../stores/guard';
+import { guardRelations, guardStore } from '../stores/guard';
 import { systemClock } from '../time/clock';
+import { apiKeysApi } from './api-keys';
 import { anyTypeAvatar } from './avatar';
-import { type JanusConfig, resolveConfig } from './config';
+import { type ApiKeysConfig, type JanusConfig, resolveConfig } from './config';
 import { warnThrottleWindow } from './config/warn-throttle-window';
 import { createContext } from './context';
 import { anyTypeChangeEmail } from './email-flows/any-type-change-email';
@@ -9,7 +10,9 @@ import { anyTypeResetPassword } from './email-flows/any-type-reset-password';
 import { anyTypeVerifyEmail } from './email-flows/any-type-verify-email';
 import { resolveEvents } from './events';
 import { guardStores } from './outage';
+import { assertApiKeyStore } from './port/assert-api-keys';
 import { assertStores } from './port/assert-stores';
+import type { ApiKeyStore } from './port/types';
 import { sharedApi } from './sessions';
 import type { Checked, Janus } from './types';
 import { typeApi } from './users';
@@ -84,6 +87,11 @@ export function janus<const C extends JanusConfig>(
 		);
 	}
 
+	const apiKeys =
+		resolved.apiKeys === null
+			? null
+			: wireApiKeyStore(config.apiKeys as ApiKeysConfig, where);
+
 	const context = createContext(
 		resolved,
 		guardStores(config.store),
@@ -93,9 +101,13 @@ export function janus<const C extends JanusConfig>(
 		hasher,
 		verifiers,
 		resolveEvents(config.events, where),
+		apiKeys,
 	);
 
-	const shared = sharedApi(context);
+	const shared = {
+		...sharedApi(context),
+		...(apiKeys === null ? {} : { apiKeys: apiKeysApi(context, apiKeys) }),
+	};
 	const types = Object.fromEntries(
 		[...resolved.types.values()].map((type) => [
 			type.name,
@@ -116,4 +128,10 @@ export function janus<const C extends JanusConfig>(
 				...anyTypeResetPassword(context),
 			};
 	return surface as unknown as Janus<C>;
+}
+
+/** The API key store, checked and guarded: an outage there is `STORE_FAILED` too. */
+function wireApiKeyStore(config: ApiKeysConfig, where: string): ApiKeyStore {
+	assertApiKeyStore(config.store, `${where}: apiKeys.store`);
+	return guardStore('apiKeys', config.store);
 }
