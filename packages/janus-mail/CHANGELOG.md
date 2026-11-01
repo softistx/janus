@@ -1,5 +1,12 @@
 # @nxgt/janus-mail
 
+## 0.13.2
+
+### Patch Changes
+
+- Updated dependencies [[`c4f25d3`](https://github.com/softistx/nxgt-janus/commit/c4f25d32bbf0687d948682d5d30dcbb4f22a1221)]:
+  - @nxgt/janus@0.35.0
+
 ## 0.13.1
 
 ### Patch Changes
