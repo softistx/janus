@@ -1,4 +1,4 @@
-/** `apiKeys.create`: checks who asks and what for, inserts, then counts. */
+/** What `apiKeys.create` checks, before the insert and once the key is stored. */
 
 import {
 	ApiKeyInvalidError,
@@ -7,86 +7,21 @@ import {
 	NotFoundError,
 	StepUpRequiredError,
 	UserInactiveError,
-} from '../../errors/janus-error';
-import { mintId } from '../../ids/id';
-import { isStorable } from '../../stores/storable';
-import { parseDuration } from '../../time/duration';
-import type { ResolvedConfig } from '../config';
-import { type Context, emailOf } from '../context';
-import type { ApiKeyStore } from '../port/types';
-import { hashSecret, mintSecret } from '../secrets';
-import { assertFresh } from '../sessions/fresh';
-import type { CreatedApiKey, Principal } from '../types';
-import { countStanding } from './count';
-import { toApiKey } from './to-api-key';
-import { apiKeyToken } from './token';
+} from '../../../errors/janus-error';
+import { isStorable } from '../../../stores/storable';
+import { parseDuration } from '../../../time/duration';
+import type { ResolvedConfig } from '../../config';
+import { type Context, emailOf } from '../../context';
+import type { ApiKeyStore } from '../../port/types';
+import { hashSecret } from '../../secrets';
+import { assertFresh } from '../../sessions/fresh';
+import type { Principal } from '../../types';
+import { countStanding } from '../count';
 
 const NAME_MAX = 100;
-const WHERE = 'apiKeys.create';
+export const WHERE = 'apiKeys.create';
 
-type Settings = NonNullable<ResolvedConfig['apiKeys']>;
-
-export async function createApiKey(
-	context: Context,
-	settings: Settings,
-	keys: ApiKeyStore,
-	current: Principal<{ readonly id: string; readonly type: string }>,
-	input: { readonly name: string; readonly lifetime: string | number },
-): Promise<CreatedApiKey> {
-	const { clock } = context;
-	const { user, name, lifetimeMs } = await checkBeforeInsert(
-		context,
-		settings,
-		keys,
-		current,
-		input,
-	);
-
-	const secret = mintSecret();
-	const id = mintId();
-	const createdAt = clock.now();
-	const record = {
-		id,
-		userId: user.id,
-		name,
-		secretHash: hashSecret(secret),
-		createdAt,
-		expiresAt: new Date(createdAt.getTime() + lifetimeMs),
-		lastUsedAt: null,
-		revokedAt: null,
-	};
-
-	// The count after the insert stays as the race guard — two creations
-	// racing at the limit both insert, both count the other, and both are
-	// refused — so the limit is never exceeded.
-	await keys.insertApiKey(record);
-	const [after] = await Promise.allSettled([
-		checkAfterInsert(context, settings, keys, current, user.id),
-	]);
-	if (after.status === 'rejected') {
-		// No refusal and no outage leaves a standing key nobody holds: the
-		// token is only answered below.
-		const [revoked] = await Promise.allSettled([
-			keys.revokeApiKey(id, clock.now()),
-		]);
-		if (revoked.status === 'rejected') {
-			process.emitWarning(
-				`janus: an API key could not be revoked after its creation failed: ${
-					revoked.reason instanceof Error
-						? revoked.reason.name
-						: typeof revoked.reason
-				}`,
-				{ code: 'JANUS_API_KEY_REVOKE_FAILED' },
-			);
-		}
-		throw after.reason;
-	}
-
-	return {
-		apiKey: toApiKey(settings.prefix, record),
-		token: apiKeyToken(settings.prefix, id, secret),
-	};
-}
+export type Settings = NonNullable<ResolvedConfig['apiKeys']>;
 
 /**
  * Who asks and what for, before anything is written: a session fresh enough
@@ -94,7 +29,7 @@ export async function createApiKey(
  * can hold keys, and room under `maxActive`. A user at the limit is refused
  * with no write.
  */
-async function checkBeforeInsert(
+export async function checkBeforeInsert(
 	context: Context,
 	settings: Settings,
 	keys: ApiKeyStore,
@@ -193,7 +128,7 @@ function checkPasswordHeld(
  * the key being made is not the user's to keep. The password check stays
  * beside it.
  */
-async function checkAfterInsert(
+export async function checkAfterInsert(
 	context: Context,
 	settings: Settings,
 	keys: ApiKeyStore,
