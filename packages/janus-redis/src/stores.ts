@@ -176,11 +176,16 @@ function sessionStore(evaluate: Evaluate, prefix: string): SessionStore {
 				(reply, call) => count(reply, call) === 1,
 			),
 
-		revokeUserSessions: (userId, at, except) =>
+		revokeUserSessions: (userId, at, except, issuedBefore) =>
 			run(
 				'revokeUserSessions',
 				REVOKE_USER_SESSIONS,
-				[userId, stamp(at), except ?? ''],
+				[
+					userId,
+					stamp(at),
+					except ?? '',
+					issuedBefore === undefined ? '' : stamp(issuedBefore),
+				],
 				count,
 			),
 

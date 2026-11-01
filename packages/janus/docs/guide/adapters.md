@@ -182,7 +182,12 @@ interface SessionStore {
 	extendSession(id: SessionId, expiresAt: Date): Promise<SessionRecord | null>; // null once revoked
 	reauthenticateSession(id: SessionId, at: Date): Promise<SessionRecord | null>; // authenticatedAt only; null once revoked
 	revokeSession(id: SessionId, at: Date): Promise<boolean>;
-	revokeUserSessions(userId: Id, at: Date, except?: SessionId): Promise<number>;
+	revokeUserSessions(
+		userId: Id,
+		at: Date,
+		except?: SessionId,
+		issuedBefore?: Date, // only sessions with createdAt < issuedBefore
+	): Promise<number>;
 	deleteUserSessions(userId: Id): Promise<number>;
 	deleteExpiredSessions?(before: Date): Promise<number>; // optional: omit it if the database expires on its own
 }
@@ -196,6 +201,13 @@ interface TokenStore {
 	deleteExpiredTokens?(before: Date): Promise<number>; // optional: omit it if the database expires on its own
 }
 ```
+
+**Upgrading a store.** `issuedBefore` is a fourth, optional argument. A store
+still on the three-argument signature compiles, and ends **every** session of
+the user once `signOutEverywhere` passes a cut-off. Honour
+`createdAt < issuedBefore` (strictly: a session created at the cut-off
+stands), run `describeJanusStores` (`sessions.revokeUserIssuedBefore`), and
+upgrade the adapters together with the core.
 
 `consumeToken` is the most important method on the port: it spends the token
 and answers it **as it was before the call**, in **one conditional write**.
@@ -501,7 +513,7 @@ compile error naming the missing method.
 
 | Suite | Cases | Harness opens |
 | --- | --- | --- |
-| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 61: users, sessions, tokens, and one outage per method whose honest answer can be "nothing" — sixteen of them | `{ stores, faults?, close? }` |
+| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 63: users, sessions, tokens, and one outage per method whose honest answer can be "nothing" — sixteen of them | `{ stores, faults?, close? }` |
 | `describeRelationStores({ name, harness, runner?, faults?, skip? })` | 16: the relation store, ids of edge characters, and one outage per method | `{ store, faults?, close? }` |
 
 `harness.open()` is called **once per case** and must answer fresh, empty

@@ -53,9 +53,32 @@ export function sharedApi(context: Context): InternalSharedApi {
 			if (!isId(id)) return 0;
 			// An `except` that is no id this package minted names no session:
 			// every session goes, as it would for an unknown one.
-			return options?.except === undefined || !isId(options.except)
-				? store.sessions.revokeUserSessions(id, clock.now())
-				: store.sessions.revokeUserSessions(id, clock.now(), options.except);
+			const except =
+				options?.except !== undefined && isId(options.except)
+					? options.except
+					: undefined;
+			const issuedBefore = options?.issuedBefore;
+			// A date that is none has no cut-off: the stores would disagree on what
+			// it means, so refuse it rather than guess.
+			if (
+				issuedBefore !== undefined &&
+				(!(issuedBefore instanceof Date) ||
+					Number.isNaN(issuedBefore.getTime()))
+			) {
+				throw new TypeError(
+					'signOutEverywhere: issuedBefore is not a valid Date',
+				);
+			}
+			return issuedBefore === undefined
+				? except === undefined
+					? store.sessions.revokeUserSessions(id, clock.now())
+					: store.sessions.revokeUserSessions(id, clock.now(), except)
+				: store.sessions.revokeUserSessions(
+						id,
+						clock.now(),
+						except,
+						issuedBefore,
+					);
 		},
 
 		async findUser(id) {

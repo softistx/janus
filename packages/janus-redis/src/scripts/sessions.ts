@@ -94,19 +94,21 @@ return 1
 `;
 
 /**
- * `ARGV`: prefix, userId, at, except (`''` for none). Revokes every standing
- * session of the user but `except`, and answers how many. An id whose
+ * `ARGV`: prefix, userId, at, except (`''` for none), issuedBefore (epoch
+ * ms, `''` for none). Revokes every standing session of the user but
+ * `except`, created before `issuedBefore` when given, and answers how many. An id whose
  * session Redis already expired is dropped from the set on the way.
  */
 export const REVOKE_USER_SESSIONS = `
-local p, userId, at, except = ARGV[1], ARGV[2], ARGV[3], ARGV[4]
+local p, userId, at, except, before = ARGV[1], ARGV[2], ARGV[3], ARGV[4], ARGV[5]
 local sessions = p .. 'user:' .. userId .. ':sessions'
 local revoked = 0
 for _, id in ipairs(redis.call('SMEMBERS', sessions)) do
 	local key = p .. 'session:' .. id
 	if redis.call('EXISTS', key) == 0 then
 		redis.call('SREM', sessions, id)
-	elseif id ~= except and redis.call('HGET', key, 'revokedAt') == '' then
+	elseif id ~= except and redis.call('HGET', key, 'revokedAt') == ''
+		and (before == '' or tonumber(redis.call('HGET', key, 'createdAt')) < tonumber(before)) then
 		redis.call('HSET', key, 'revokedAt', at)
 		revoked = revoked + 1
 	end

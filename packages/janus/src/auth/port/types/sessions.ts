@@ -86,10 +86,17 @@ export interface SessionStore {
 
 	/**
 	 * Revokes every standing session of one user, except `except` when given —
-	 * "sign out everywhere else". Answers how many this call revoked; `0` is an
-	 * answer, not a failure.
+	 * "sign out everywhere else". When `issuedBefore` is given, only the
+	 * sessions whose `createdAt` is strictly earlier are revoked, so a session
+	 * opened since that instant stands. Answers how many this call revoked; `0`
+	 * is an answer, not a failure.
 	 */
-	revokeUserSessions(userId: Id, at: Date, except?: SessionId): Promise<number>;
+	revokeUserSessions(
+		userId: Id,
+		at: Date,
+		except?: SessionId,
+		issuedBefore?: Date,
+	): Promise<number>;
 
 	/**
 	 * Deletes every session of one user — standing, revoked or lapsed — and

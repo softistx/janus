@@ -135,10 +135,17 @@ export interface SharedApi<U extends { readonly type: string }> {
 	/** Revokes the session a request presents. `false` when it presents none, or an unknown one. */
 	signOut(request: RequestLike): Promise<boolean>;
 
-	/** Revokes every session of a user, but `except`. Answers how many. */
+	/**
+	 * Revokes every session of a user, but `except` and, when `issuedBefore` is
+	 * given, the ones created at or after it. Answers how many.
+	 */
 	signOutEverywhere(
 		user: UserRef,
-		options?: { readonly except?: string },
+		options?: {
+			readonly except?: string;
+			/** Revokes only the sessions created strictly before this instant. */
+			readonly issuedBefore?: Date;
+		},
 	): Promise<number>;
 
 	/** The user with this id, whatever their type, or `null`. */

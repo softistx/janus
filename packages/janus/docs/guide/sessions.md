@@ -190,6 +190,20 @@ if (current !== null) {
 }
 ```
 
+`issuedBefore` (a `Date`) narrows the call to the sessions **created strictly
+before** that instant; a session opened at or after it stands. Use it when the
+sign-out may run late — a retried queue job after a credential change — so it
+cannot end the sessions the user opened since. An invalid `Date` throws a
+`TypeError` rather than end every session.
+
+```ts
+// at the credential change: const changedAt = new Date();
+await auth.signOutEverywhere(userId, {
+	except: currentSessionId,
+	issuedBefore: changedAt,
+});
+```
+
 `changePassword` leaves other sessions open; call this after it when that is
 your policy. `resetPassword.confirm` signs out everywhere on its own, and so
 do `signInCode.confirm` and `magicLink.confirm` when they prove an e-mail

@@ -62,9 +62,9 @@ export function sessionStore(db: Db): SessionStore {
 		revokeSession: (id, at) =>
 			run$('revokeSession', () => revokeSession(collection, id, at)),
 
-		revokeUserSessions: (userId, at, except) =>
+		revokeUserSessions: (userId, at, except, issuedBefore) =>
 			run$('revokeUserSessions', () =>
-				revokeUserSessions(collection, userId, at, except),
+				revokeUserSessions(collection, userId, at, except, issuedBefore),
 			),
 
 		deleteUserSessions: (userId) =>
@@ -93,11 +93,17 @@ async function revokeUserSessions(
 	userId: string,
 	at: Date,
 	except: string | undefined,
+	issuedBefore: Date | undefined,
 ): Promise<number> {
 	const result = await collection.raw.updateMany(
-		except === undefined
-			? { userId, revokedAt: null }
-			: { userId, revokedAt: null, _id: { $ne: except } },
+		{
+			userId,
+			revokedAt: null,
+			...(except === undefined ? {} : { _id: { $ne: except } }),
+			...(issuedBefore === undefined
+				? {}
+				: { createdAt: { $lt: issuedBefore } }),
+		},
 		{ $set: { revokedAt: at } },
 	);
 	return result.modifiedCount;

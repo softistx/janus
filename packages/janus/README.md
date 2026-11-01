@@ -413,7 +413,10 @@ else reaches the store and is asynchronous.
   tokens that authenticate nobody. It is idempotent, and calling it again
   finishes the job. It answers `false` for an unknown id, or for one of another
   type, and leaves that user untouched.
-- **Shared**: `authenticate`, `signOut`, `signOutEverywhere(user, { except })`,
+- **Shared**: `authenticate`, `signOut`, `signOutEverywhere(user, { except, issuedBefore })`
+  (`issuedBefore` ends only the sessions created **strictly before** that
+  `Date`: one opened at that very millisecond stands, and anything but a valid
+  `Date` throws a `TypeError`),
   `findUser` and `getUser` across types, `cookie.serialize(token, session)` and
   `cookie.clear()` — `HttpOnly; SameSite=Lax; Secure` unless you say otherwise
   — and `collectExpired`, which deletes lapsed sessions and lapsed one-time
@@ -1504,7 +1507,7 @@ describeJanusStores({
 });
 ```
 
-There are 61 cases. They cover:
+There are 63 cases. They cover:
 - round-trip, byte for byte — including every edge character the core lets
   through (control characters, U+FFFF, a surrogate pair);
 - uniqueness, as a constraint: of twenty concurrent inserts of one login,
@@ -1515,7 +1518,9 @@ There are 61 cases. They cover:
 - pagination;
 - sessions: `reauthenticateSession` moves `authenticatedAt` and nothing else,
   and never brings back a revoked session, even one revoked at the same
-  moment;
+  moment; `revokeUserSessions` with `issuedBefore` revokes only the sessions
+  created strictly before the cut-off (one created at it stands), with or
+  without an `except`;
 - one-time tokens: a token of every kind the port names is stored, counted
   and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink` or `changeEmail` fails
   here — and neither a step-up nor a sign-in link is ever counted, spent nor
@@ -1573,6 +1578,14 @@ each of the six methods — a write that rejects must have changed nothing.
 runner-less layer.
 
 ## Traps
+
+**A custom `SessionStore` on the old signature ends every session once
+`issuedBefore` is passed.** `revokeUserSessions(userId, at, except?)` still
+compiles, but a store that ignores the fourth argument revokes every session
+of the user, the ones opened after the cut-off included. Honour
+`createdAt < issuedBefore`, run `describeJanusStores` (the
+`sessions.revokeUserIssuedBefore` case fails on it), and upgrade the adapters
+together with the core.
 
 **A sign-up with `signUp.prepare` can squat somebody's address.**
 Anybody can register an address they do not own and choose its password. If
@@ -2025,7 +2038,7 @@ that sends one, since it is awaited: queue the event and return.
 
 ## Type safety, counted
 
-**Two hundred and seventeen plausible mistakes, two hundred and seventeen refused at compile time — and
+**Two hundred and nineteen plausible mistakes, two hundred and nineteen refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2033,10 +2046,10 @@ mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other three
 are folders with one file per behaviour: `test/types/port/` (twenty-six, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and twelve, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and fourteen, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars and five on verified sign-up) and `test/types/permissions/` (fifty-seven, on the
+sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up and two on the cut-off of `signOutEverywhere`) and `test/types/permissions/` (fifty-seven, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@nxgt/mongo`, *seven of twelve plausible

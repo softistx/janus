@@ -93,4 +93,76 @@ export const sessionRevocationCases: readonly ConformanceCase[] = [
 			);
 		},
 	},
+	{
+		id: 'sessions.revokeUserIssuedBefore',
+		group,
+		name: 'revokes only the sessions created strictly before issuedBefore, and still spares the one excepted',
+		async run({ stores }) {
+			const userId = mintId();
+			const cutoff = at('2026-01-10T00:00:00.000Z');
+			const older = sessionRecord({
+				userId,
+				createdAt: at('2026-01-09T23:59:59.999Z'),
+			});
+			const olderSpared = sessionRecord({
+				userId,
+				createdAt: at('2026-01-05T00:00:00.000Z'),
+			});
+			const atCutoff = sessionRecord({ userId, createdAt: cutoff });
+			const newer = sessionRecord({
+				userId,
+				createdAt: at('2026-01-11T00:00:00.000Z'),
+			});
+			for (const record of [older, olderSpared, atCutoff, newer]) {
+				await stores.sessions.insertSession(record);
+			}
+			const now = at('2026-02-01T00:00:00.000Z');
+
+			equal(
+				await stores.sessions.revokeUserSessions(
+					userId,
+					now,
+					olderSpared.id,
+					cutoff,
+				),
+				1,
+				'revokeUserSessions with issuedBefore and except: how many this call revoked',
+			);
+			const revokedAt = async (record: typeof older) =>
+				(await stores.sessions.findSessionByTokenHash(record.tokenHash))
+					?.revokedAt ?? null;
+			equal(
+				await revokedAt(older),
+				now,
+				'a session created before the cut-off goes',
+			);
+			isNull(await revokedAt(olderSpared), 'the excepted session stands');
+			isNull(
+				await revokedAt(atCutoff),
+				'a session created at the cut-off stands',
+			);
+			isNull(
+				await revokedAt(newer),
+				'a session created after the cut-off stands',
+			);
+
+			// Without an except, the older session that was spared goes too.
+			equal(
+				await stores.sessions.revokeUserSessions(
+					userId,
+					now,
+					undefined,
+					cutoff,
+				),
+				1,
+				'revokeUserSessions with issuedBefore and no except: only the older session left',
+			);
+			equal(
+				await revokedAt(olderSpared),
+				now,
+				'without an except, the older session goes as well',
+			);
+			isNull(await revokedAt(atCutoff), 'still standing at the cut-off');
+		},
+	},
 ];
