@@ -22,6 +22,51 @@ describe('authenticate with apiKey: true', () => {
 		expect(JSON.stringify(principal.apiKey)).not.toContain('secretHash');
 	});
 
+	for (const [route, headers] of [
+		[
+			'the session cookie',
+			(token: string, name: string) => ({ cookie: `${name}=${token}` }),
+		],
+		[
+			'X-Session-Token',
+			(token: string, _name: string) => ({ 'x-session-token': token }),
+		],
+	] as const) {
+		it(`answers anonymous for a key in ${route}, with apiKey: true too`, async () => {
+			const context = setup();
+			const { token } = await withKey(context);
+
+			expect(
+				await context.auth.authenticate(
+					headers(token, context.auth.cookie.name),
+					{
+						apiKey: true,
+					},
+				),
+			).toBeNull();
+			expect(
+				await context.auth.authenticate(
+					headers(token, context.auth.cookie.name),
+				),
+			).toBeNull();
+		});
+
+		it(`still answers a session token in ${route}`, async () => {
+			const context = setup();
+			await signedIn(context);
+			const signed = await context.auth.signIn({
+				email: 'ada@example.test',
+				password: 'correct horse',
+			});
+
+			const principal = await context.auth.authenticate(
+				headers(signed.token, context.auth.cookie.name),
+				{ apiKey: true },
+			);
+			expect(principal?.via).toBe('session');
+		});
+	}
+
 	it('still answers a session as via session', async () => {
 		const context = setup();
 		await signedIn(context);
@@ -120,10 +165,17 @@ describe('authenticate with apiKey: true', () => {
 
 	it('does not read the cookie or X-Session-Token when a bearer key is present: the first credential wins', async () => {
 		const context = setup();
-		const { token } = await withKey(context);
+		const { current } = await signedIn(context);
+		const { token } = await context.auth.apiKeys.create(current, {
+			name: 'CI',
+			lifetime: '30d',
+		});
 
 		const principal = await context.auth.authenticate(
-			{ 'x-session-token': token },
+			{
+				authorization: `Bearer ${token}`,
+				'x-session-token': current.token,
+			},
 			{ apiKey: true },
 		);
 		expect(principal?.via).toBe('apiKey');

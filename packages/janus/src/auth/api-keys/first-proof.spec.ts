@@ -1,8 +1,25 @@
 import { describe, expect, it } from 'bun:test';
 import { ada } from '../../../test/auth';
-import { setup, signedIn } from './api-keys.fixtures';
+import { mintId } from '../../ids/id';
+import { DAY, setup, signedIn } from './api-keys.fixtures';
 
-const lifetime = '30d';
+/**
+ * A key the squatter's password made: `create` refuses an unverified user
+ * now, so it is written to the store as an older version would have.
+ */
+async function squatterKey(context: Context, userId: string) {
+	const now = context.clock.now();
+	await context.keys.insertApiKey({
+		id: mintId(),
+		userId,
+		name: 'squatted',
+		secretHash: 'a'.repeat(64),
+		createdAt: now,
+		expiresAt: new Date(now.getTime() + 30 * DAY),
+		lastUsedAt: null,
+		revokedAt: null,
+	});
+}
 
 type Context = ReturnType<typeof setup>;
 
@@ -29,8 +46,8 @@ for (const [name, prove] of Object.entries(proofs)) {
 	describe(`${name}, on an e-mail never proved, and API keys`, () => {
 		it('revokes the keys the squatter made with the password', async () => {
 			const context = setup();
-			const { current, user } = await signedIn(context);
-			await context.auth.apiKeys.create(current, { name: 'a', lifetime });
+			const { user } = await signedIn(context, { verified: false });
+			await squatterKey(context, user.id);
 
 			await prove(context, user);
 
@@ -44,8 +61,8 @@ for (const [name, prove] of Object.entries(proofs)) {
 describe('resetPassword.confirm on an e-mail never proved, and API keys', () => {
 	it('revokes the keys even with revokeOnPasswordReset: false', async () => {
 		const context = setup({ revokeOnPasswordReset: false });
-		const { current, user } = await signedIn(context);
-		await context.auth.apiKeys.create(current, { name: 'a', lifetime });
+		const { user } = await signedIn(context, { verified: false });
+		await squatterKey(context, user.id);
 		const link = await context.auth.resetPassword.request(ada.email);
 
 		await context.auth.resetPassword.confirm(

@@ -864,7 +864,8 @@ an API key (`Authorization: Bearer sl_…`, made by `auth.apiKeys.create`, see
 [`@nxgt/janus` — API keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md))
 and acts as its user. **Keys are opt-in per route group**: only a
 `session(auth, { apiKey: true })` accepts one. Everywhere else a key-shaped
-bearer is anonymous. The instance needs `janus({ apiKeys })`; without it the
+bearer is anonymous, and a key is accepted only from `Authorization: Bearer`:
+in the session cookie or `X-Session-Token` it is anonymous on these routes too. The instance needs `janus({ apiKeys })`; without it the
 first request is a `TypeError`.
 
 ```ts

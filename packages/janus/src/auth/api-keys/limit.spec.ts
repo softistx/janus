@@ -93,6 +93,8 @@ describe('apiKeys.create: maxActive', () => {
 			name: 'Grace',
 			password: 'correct horse',
 		});
+		const proof = await auth.verifyEmail.send(grace.user);
+		await auth.verifyEmail.confirm(proof.token);
 		const graceCurrent = await auth.authenticate({
 			authorization: `Bearer ${grace.token}`,
 		});

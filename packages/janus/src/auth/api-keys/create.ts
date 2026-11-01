@@ -3,6 +3,7 @@
 import {
 	ApiKeyInvalidError,
 	ApiKeyLimitError,
+	EmailUnverifiedError,
 	NotFoundError,
 	StepUpRequiredError,
 	UserInactiveError,
@@ -60,6 +61,14 @@ export async function createApiKey(
 	}
 	if (!user.active) {
 		throw new UserInactiveError(`${WHERE}: the user is inactive`, { userId });
+	}
+	// A key outlives the session that made it: whoever signed up with an
+	// address and not its inbox must not be able to hold one.
+	if (user.emailVerifiedAt === null) {
+		throw new EmailUnverifiedError(`${WHERE}: the e-mail is not verified`, {
+			userId,
+			userType: user.type,
+		});
 	}
 
 	const secret = mintSecret();

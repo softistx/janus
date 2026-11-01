@@ -145,6 +145,21 @@ describe('apiKeys.create', () => {
 		}
 	});
 
+	it('refuses a user whose e-mail is not verified with EMAIL_UNVERIFIED, writing nothing', async () => {
+		const context = setup();
+		const { current, user } = await signedIn(context, { verified: false });
+
+		const refusal = await rejection(
+			context.auth.apiKeys.create(current, { name: 'a', lifetime: '30d' }),
+		);
+
+		expect(refusal).toMatchObject({
+			code: 'EMAIL_UNVERIFIED',
+			userId: user.id,
+		});
+		expect((await context.auth.apiKeys.list(user)).items).toEqual([]);
+	});
+
 	it('accepts a name of 100 characters once trimmed', async () => {
 		const context = setup();
 		const { current } = await signedIn(context);

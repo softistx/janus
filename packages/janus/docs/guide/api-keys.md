@@ -65,6 +65,11 @@ const { apiKey, token } = await auth.apiKeys.create(current, {
 - **A key never creates a key.** A principal that came in by an API key is
   refused with `STEP_UP_REQUIRED` and `reason: 'apiKey'` — there is no
   step-up for it to do.
+- **The e-mail must be verified.** A user whose address was never proved is
+  refused with `EMAIL_UNVERIFIED` (403) and nothing is written: a key outlives
+  the session that made it, and an address someone signed up with is not yet
+  theirs. There is no option to allow it; verify the address first
+  ([`verifyEmail`](email-flows.md)).
 - The user is read again: `USER_INACTIVE` for an inactive one, `NOT_FOUND` for a
   user who is gone or of a type `types` leaves out.
 - `name` is trimmed and must be 1 to 100 characters, with no NUL character or
@@ -126,6 +131,11 @@ authenticates when all of these hold, and answers `null` otherwise:
 - it is not revoked, and `expiresAt` is after now;
 - its user exists, is active, is of an allowed type (`apiKeys.types`) and of
   `options.type` when given.
+
+**A key is accepted only from `Authorization: Bearer`.** A key-shaped token in
+the session cookie or in `X-Session-Token` answers `null`, with `apiKey: true`
+too: a cookie is sent by a browser without being asked, and a key is not meant
+to live there. A session token keeps all three routes.
 
 A token that merely starts with the prefix but is not shaped like a key goes
 to the session path. As for sessions, the first credential present wins.

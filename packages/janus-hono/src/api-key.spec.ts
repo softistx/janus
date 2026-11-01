@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { Hono } from 'hono';
-import { ada, bearer, password, setup } from '../test/app';
+import { ada, bearer, cookie, password, setup } from '../test/app';
 import { bodyOf, janusErrors } from './errors';
 import { fresh } from './fresh';
 import { session } from './session';
@@ -12,6 +12,8 @@ async function app() {
 		...ada,
 		password,
 	});
+	const proof = await auth.patient.verifyEmail.send(user);
+	await auth.patient.verifyEmail.confirm(proof.token);
 	const current = await auth.authenticate(bearer(sessionToken).headers);
 	if (current === null) throw new Error('expected a session');
 	const { token: keyToken, apiKey } = await auth.apiKeys.create(current, {
@@ -118,6 +120,36 @@ describe('session(auth, { apiKey: true })', () => {
 			401,
 		);
 	});
+
+	for (const [route, present] of [
+		['the session cookie', cookie],
+		[
+			'X-Session-Token',
+			(token: string) => ({ headers: { 'x-session-token': token } }),
+		],
+	] as const) {
+		it(`answers a key in ${route} anonymous, and a session token there as before`, async () => {
+			const { routes, keyToken, sessionToken, user } = await app();
+
+			const keyed = await routes.request('/keyed', present(keyToken));
+			expect(await keyed.json()).toEqual({
+				user: null,
+				via: null,
+				apiKey: null,
+				session: null,
+			});
+			expect(
+				(await routes.request('/required', present(keyToken))).status,
+			).toBe(401);
+
+			const viaSession = await routes.request('/keyed', present(sessionToken));
+			expect(await viaSession.json()).toMatchObject({
+				user: user.id,
+				via: 'session',
+				apiKey: null,
+			});
+		});
+	}
 
 	it('refuses a key on fresh() with STEP_UP_REQUIRED, a recent session passes', async () => {
 		const { routes, keyToken, sessionToken } = await app();
