@@ -857,6 +857,83 @@ app.post('/reset-password/confirm', async (c) => {
 });
 ```
 
+## API keys
+
+A script, a CI job or a partner calls your API without a browser: it presents
+an API key (`Authorization: Bearer sl_…`, made by `auth.apiKeys.create`, see
+[`@nxgt/janus` — API keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md))
+and acts as its user. **Keys are opt-in per route group**: only a
+`session(auth, { apiKey: true })` accepts one. Everywhere else a key-shaped
+bearer is anonymous. The instance needs `janus({ apiKeys })`; without it the
+first request is a `TypeError`.
+
+```ts
+import { type PrincipalEnv, session } from '@nxgt/janus-hono';
+
+const api = new Hono<PrincipalEnv<typeof auth>>();
+api.use(session(auth, { apiKey: true, required: true }));
+api.get('/reports', (c) => {
+	// c.var.user: whoever the key (or the session) belongs to
+	// c.var.principal.via: 'session' | 'apiKey'
+	// c.var.apiKey: the key, or null for a session
+	return c.json(reportsOf(c.var.user.id));
+});
+```
+
+| `c.var` | A session | An API key |
+| --- | --- | --- |
+| `user` | the user | the key's user |
+| `principal` | `{ via: 'session', … }` | `{ via: 'apiKey', apiKey, … }` |
+| `apiKey` | `null` | the key (never its secret) |
+| `session` | the session | `null` |
+
+Existing routes are unchanged: without the option `c.var.principal` and
+`c.var.apiKey` are not set and `c.var.session` means what it always did. On
+an `apiKey: true` route, read `c.var.principal.via` before `c.var.session`.
+A key is not renewed, so no cookie is sent for it.
+
+### A key is never fresh
+
+`fresh()` behind such a route throws `STEP_UP_REQUIRED` with
+`reason: 'apiKey'` for a key: `403 {"code":"STEP_UP_REQUIRED"}`. A step-up
+cannot make a key fresh, so a sensitive route (creating keys, deleting the
+account) stays a signed-in session's: keep it behind `session(auth)` without
+`apiKey`, or let the client fall back to a session.
+
+### A rate limit per key
+
+Key the limiter on `principal.apiKey.id`, not on the user or the IP: a user
+with several keys limits each separately, and a leaked key is throttled
+without locking its owner out.
+
+```ts
+import { createMiddleware } from 'hono/factory';
+
+// `limiter.hit(key)` is yours (for example @nxgt/redis's rate limit):
+// it answers whether the key may go on.
+const perKey = createMiddleware<PrincipalEnv<typeof auth, string, true>>(
+	async (c, next) => {
+		const { principal } = c.var;
+		if (principal.via === 'apiKey' && !(await limiter.hit(principal.apiKey.id))) {
+			return c.body(null, 429, { 'Retry-After': '60' });
+		}
+		await next();
+		return undefined;
+	},
+);
+
+api.use(session(auth, { apiKey: true, required: true }), perKey);
+```
+
+Sessions pass through untouched; give them their own limit if you want one.
+
+### Errors
+
+Creating a key can refuse with `API_KEY_LIMIT` (409,
+`{ "code": "API_KEY_LIMIT", "maxActive": 10 }`) and `API_KEY_INVALID` (400,
+`{ "code": "API_KEY_INVALID", "field": "name" }`, `field` being `name` or
+`lifetime`). `janusErrors()` and `bodyOf` carry `maxActive` and `field`.
+
 ## Several user types
 
 With `janus({ users: { patient, staff } })`, each type's flows are under its
@@ -882,6 +959,7 @@ as staff replaces the patient's cookie.
 ## See also
 
 - [`@nxgt/janus` — sessions](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sessions.md) — lifespans, renewal, the cookie's attributes
+- [`@nxgt/janus` — API keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md) — creating, listing, revoking, lifetimes
 - [`@nxgt/janus` — errors](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md) — every code
 - [`@nxgt/janus` — the second factor](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md) — keys, states, attempts
 - [`@nxgt/janus` — devices](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md) — the device token, the event, rotating the keys

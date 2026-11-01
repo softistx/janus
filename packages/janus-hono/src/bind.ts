@@ -15,6 +15,7 @@ import {
 import { provide } from './provide';
 import {
 	type Auth,
+	type PrincipalEnv,
 	type SendSessionOptions,
 	type SessionEnv,
 	type SessionOptions,
@@ -26,6 +27,15 @@ import {
 
 /** `session(auth, options?)`, with `auth` bound: the same three forms. */
 export interface BoundSession<A> {
+	<const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type']>(
+		options: SessionOptions<T> & {
+			readonly required: true;
+			readonly apiKey: true;
+		},
+	): MiddlewareHandler<PrincipalEnv<A, T, true>>;
+	<const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type']>(
+		options: SessionOptions<T> & { readonly apiKey: true },
+	): MiddlewareHandler<PrincipalEnv<A, T>>;
 	<const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type']>(
 		options: SessionOptions<T> & { readonly required: true },
 	): MiddlewareHandler<SessionEnv<A, T, true>>;

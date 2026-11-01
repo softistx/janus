@@ -131,3 +131,16 @@ export const bound = new Hono()
 export const requireStaff = session(auth, { type: 'staff', required: true });
 
 export const errors = janusErrors({ report: () => undefined });
+
+// A route that accepts an API key: the principal is never null, narrowed on `via`.
+export const keyed = new Hono().get(
+	'/keyed',
+	session(auth, { apiKey: true, required: true }),
+	(c) =>
+		c.json({
+			via: c.var.principal.via,
+			user: c.var.user.id,
+			key: c.var.principal.via === 'apiKey' ? c.var.principal.apiKey.id : null,
+			same: c.var.apiKey?.id ?? null,
+		}),
+);

@@ -30,6 +30,8 @@ for what causes each.
 - [`TypeError: fresh(): c.var.session is not set — put session(auth) before it`](#typeerror-fresh-cvarsession-is-not-set--put-sessionauth-before-it)
 - [`TypeError: fresh: maxAge: "<value>" is not a duration …`](#typeerror-fresh-maxage-value-is-not-a-duration-)
 - [`403 {"code":"STEP_UP_REQUIRED"}` for a signed-in user](#403-codestep_up_required-for-a-signed-in-user)
+- [`403 {"code":"STEP_UP_REQUIRED"}` for an API key](#403-codestep_up_required-for-an-api-key)
+- [`401` for a valid API key](#401-for-a-valid-api-key)
 - [`403` where the user should be allowed](#403-where-the-user-should-be-allowed)
 - [`401` with an empty body, for a signed-in user](#401-with-an-empty-body-for-a-signed-in-user)
 - [`503 {"code":"STORE_FAILED"}` on every route](#503-codestore_failed-on-every-route)
@@ -306,6 +308,31 @@ the system time, not `clock.advance()`'s.
 code)` — and send the same request again; see
 [the routes guide](guide/routes.md#a-step-up). In a spec, pass the clock:
 `fresh('10m', { clock })`.
+
+### `403 {"code":"STEP_UP_REQUIRED"}` for an API key
+
+**When:** a request presenting an API key reaches a route guarded by
+`fresh(maxAge)`.
+
+**Why:** a key proves nothing recent: it is never fresh, and a step-up cannot
+change that. `fresh()` throws `STEP_UP_REQUIRED` with `reason: 'apiKey'`.
+
+**Fix:** keep that route for a signed-in session — put it behind
+`session(auth)` without `apiKey: true`, or have the client sign in. Do not
+loosen `fresh()` for keys.
+
+### `401` for a valid API key
+
+**When:** a request with `Authorization: Bearer sl_…` is answered 401 (or
+`c.var.user` is `null`).
+
+**Why:** the route's `session()` was not given `{ apiKey: true }`, so the
+key-shaped bearer is anonymous there; or the key is revoked or lapsed; or the
+user is inactive or of another `type` than the route's.
+
+**Fix:** add `apiKey: true` to the `session()` of the routes meant for keys
+(`janus()` must be wired with `apiKeys`, or the first request is a
+`TypeError`). Check the key with `auth.apiKeys.list`.
 
 ### `403` where the user should be allowed
 
