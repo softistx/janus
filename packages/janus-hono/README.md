@@ -197,6 +197,9 @@ A route group that scripts and CI call accepts keys with
 `principal.apiKey.id`:
 
 ```ts
+import { type PrincipalEnv, session } from '@nxgt/janus-hono';
+import { Hono } from 'hono';
+
 const api = new Hono<PrincipalEnv<typeof auth>>();
 api.use(session(auth, { apiKey: true, required: true }));
 api.get('/reports', (c) =>

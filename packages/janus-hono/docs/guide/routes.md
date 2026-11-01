@@ -907,11 +907,12 @@ with several keys limits each separately, and a leaked key is throttled
 without locking its owner out.
 
 ```ts
+import { type PrincipalEnv, session, type UserOfAuth } from '@nxgt/janus-hono';
 import { createMiddleware } from 'hono/factory';
 
 // `limiter.hit(key)` is yours (for example @nxgt/redis's rate limit):
 // it answers whether the key may go on.
-const perKey = createMiddleware<PrincipalEnv<typeof auth, string, true>>(
+const perKey = createMiddleware<PrincipalEnv<typeof auth, UserOfAuth<typeof auth>['type'], true>>(
 	async (c, next) => {
 		const { principal } = c.var;
 		if (principal.via === 'apiKey' && !(await limiter.hit(principal.apiKey.id))) {
