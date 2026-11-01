@@ -8,6 +8,7 @@
 import {
 	assertFresh,
 	type Duration,
+	type Principal,
 	parseDuration,
 	type Session,
 } from '@nxgt/janus';
@@ -17,21 +18,34 @@ import { denial, rethrown } from './errors';
 /**
  * The request's session, once it proved who it is less than `maxAgeMs` ago
  * — or a denial: `UNAUTHENTICATED` 401 for an anonymous request,
- * `STEP_UP_REQUIRED` 403 for an older session. A store that cannot answer is
+ * `STEP_UP_REQUIRED` 403 for an older session or, under `apiKey: true`, an
+ * API key (which has no session and is never fresh). A store that cannot answer is
  * `SERVICE_UNAVAILABLE` 503, never either of them.
  */
 export async function freshSession(
-	janus: { session(): Promise<Session | null> },
+	janus: {
+		session(): Promise<Session | null>;
+		principal?(): Promise<Principal<{ readonly id: string }> | null>;
+	},
 	maxAgeMs: number,
 ): Promise<Session> {
-	const session = await janus.session().then(undefined, rethrown);
-	if (session === null) throw denial('UNAUTHENTICATED');
+	// With `apiKey: true`, ask who the request is: a key has no session, and
+	// is refused `STEP_UP_REQUIRED` (reason `apiKey`), not called anonymous.
+	const subject =
+		typeof janus.principal === 'function'
+			? await janus.principal().then(undefined, rethrown)
+			: await janus.session().then(undefined, rethrown);
+	if (subject === null) throw denial('UNAUTHENTICATED');
 	try {
-		assertFresh(session, maxAgeMs, clockOf(janus));
+		assertFresh(
+			subject as Principal<{ readonly id: string }>,
+			maxAgeMs,
+			clockOf(janus),
+		);
 	} catch (error) {
 		rethrown(error);
 	}
-	return session;
+	return 'via' in subject ? (subject.session as Session) : subject;
 }
 
 /**
@@ -53,6 +67,7 @@ export async function requireFresh(
 		readonly janus: {
 			user(): Promise<unknown>;
 			session(): Promise<Session | null>;
+			principal?(): Promise<Principal<{ readonly id: string }> | null>;
 		};
 	},
 	maxAge: Exclude<Duration, number>,

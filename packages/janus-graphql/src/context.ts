@@ -5,8 +5,8 @@
  */
 
 import {
-	type Authenticated,
 	type Clock,
+	type Principal,
 	type RequestLike,
 	systemClock,
 } from '@nxgt/janus';
@@ -27,8 +27,8 @@ type AnyUser = { readonly type: string; readonly id: string };
 type LooseAuth = {
 	authenticate(
 		request: RequestLike,
-		options?: { readonly type?: string },
-	): Promise<Authenticated<AnyUser> | null>;
+		options?: { readonly type?: string; readonly apiKey?: boolean },
+	): Promise<Principal<AnyUser> | null>;
 };
 
 type Built = JanusOnContext<AnyUser, unknown>;
@@ -51,7 +51,7 @@ const clocks = new WeakMap<object, Clock>();
  */
 const answers = new WeakMap<
 	object,
-	() => Promise<Authenticated<AnyUser> | null> | undefined
+	() => Promise<Principal<AnyUser> | null> | undefined
 >();
 
 /** What `createJanusContext` reads from `useJanus()`'s options. */
@@ -60,6 +60,8 @@ export interface ContextOptions {
 	readonly access?: { readonly can: unknown } | undefined;
 	readonly type?: string | undefined;
 	readonly clock?: Clock | undefined;
+	/** Accept an API key beside a session: `authenticate(request, { apiKey: true })`. */
+	readonly apiKey?: boolean | undefined;
 	/** The call the consumer wrote, named by the no-request `TypeError`. */
 	readonly caller?: string;
 }
@@ -78,8 +80,8 @@ export function createJanusContext(
 	request: RequestLike | undefined,
 	options: ContextOptions,
 ): Built {
-	const { auth, access, type, clock, caller = 'useJanus()' } = options;
-	let answer: Promise<Authenticated<AnyUser> | null>;
+	const { auth, access, type, clock, apiKey, caller = 'useJanus()' } = options;
+	let answer: Promise<Principal<AnyUser> | null>;
 	let asked = false;
 	const authenticated = () => {
 		if (!asked) {
@@ -91,10 +93,10 @@ export function createJanusContext(
 								`${caller}: the GraphQL context has no request to authenticate — build the context from an HTTP request, or accept a graphql-ws connection with janusConnection().onConnect`,
 							),
 						)
-					: auth.authenticate(
-							request,
-							type === undefined ? undefined : { type },
-						);
+					: auth.authenticate(request, {
+							...(type === undefined ? {} : { type }),
+							...(apiKey === true ? { apiKey: true } : {}),
+						});
 		}
 		return answer;
 	};
@@ -102,6 +104,16 @@ export function createJanusContext(
 	const janus = Object.freeze({
 		user: () => authenticated().then((current) => current?.user ?? null),
 		session: () => authenticated().then((current) => current?.session ?? null),
+		// Only when `apiKey: true`: a context without it keeps its three keys.
+		...(apiKey === true
+			? {
+					principal: () => authenticated(),
+					apiKey: () =>
+						authenticated().then((current) =>
+							current?.via === 'apiKey' ? current.apiKey : null,
+						),
+				}
+			: {}),
 		...(access === undefined ? {} : { access }),
 	});
 	if (access !== undefined) {
@@ -123,7 +135,7 @@ export function createJanusContext(
  */
 export function answerOf(
 	janus: object,
-): Promise<Authenticated<AnyUser> | null> | undefined {
+): Promise<Principal<AnyUser> | null> | undefined {
 	return answers.get(janus)?.();
 }
 

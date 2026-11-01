@@ -3,7 +3,7 @@
  * GraphQL context. Nothing here runs.
  */
 
-import type { Clock, Session, SharedApi } from '@nxgt/janus';
+import type { ApiKey, Clock, Principal, Session, SharedApi } from '@nxgt/janus';
 import type { PermissionWiringOf } from './wiring';
 
 /**
@@ -25,7 +25,7 @@ export type UserOfAuth<A> = A extends Auth<infer U> ? U : never;
  * needs beside `access`, typed from its model — see `Loaders` and
  * `Conditions`.
  */
-export type JanusOptions<A, P, T extends string> = {
+export type JanusOptions<A, P, T extends string, K extends boolean = false> = {
 	/** What `janus()` answered. */
 	readonly auth: A;
 	/**
@@ -41,12 +41,23 @@ export type JanusOptions<A, P, T extends string> = {
 	 * `janus()`, when it is not the system's — `fixedClock` in a spec.
 	 */
 	readonly clock?: Clock;
+	/**
+	 * Accept an API key beside a session (`authenticate(request, { apiKey:
+	 * true })`; needs `janus({ apiKeys })`). `ctx.janus` then also has
+	 * `principal()` and `apiKey()`. Off by default: a request that presented a
+	 * key is anonymous, and `session()` is never `null` for a signed-in user.
+	 *
+	 * With it on, `session()` is `null` for a key, so a resolver that reads
+	 * `session()` must expect it; `@fresh` refuses a key.
+	 */
+	readonly apiKey?: K;
 } & PermissionWiringOf<
 	P,
 	{
 		readonly janus: JanusOnContext<
 			Extract<UserOfAuth<A>, { readonly type: T }>,
-			P
+			P,
+			K
 		>;
 	}
 >;
@@ -58,7 +69,7 @@ export type JanusOptions<A, P, T extends string> = {
  * time either is asked, and never when neither is: a query that reads no
  * guarded field costs no store call. Both share that one answer.
  */
-export type JanusOnContext<U, P> = {
+export type JanusOnContext<U, P, K extends boolean = false> = {
 	/**
 	 * Who the request belongs to, or `null` for an anonymous one. **An outage
 	 * is not anonymous**: a store that cannot answer rejects with
@@ -67,7 +78,18 @@ export type JanusOnContext<U, P> = {
 	user(): Promise<U | null>;
 	/** The session the request presented, or `null` for an anonymous one. */
 	session(): Promise<Session | null>;
-} & ([P] extends [undefined] ? unknown : { readonly access: P });
+} & ([K] extends [true]
+	? {
+			/**
+			 * Whoever the request belongs to — a session or an API key, narrowed
+			 * on `via` — or `null` for an anonymous one. Shares `user()`'s answer.
+			 */
+			principal(): Promise<Principal<U> | null>;
+			/** The key the request presented, or `null` for a session or no one. */
+			apiKey(): Promise<ApiKey | null>;
+		}
+	: unknown) &
+	([P] extends [undefined] ? unknown : { readonly access: P });
 
 /**
  * The context `useJanus()` adds to, for your resolvers:
@@ -79,9 +101,11 @@ export type JanusContext<
 	A,
 	P = undefined,
 	T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
+	K extends boolean = false,
 > = {
 	readonly janus: JanusOnContext<
 		Extract<UserOfAuth<A>, { readonly type: T }>,
-		P
+		P,
+		K
 	>;
 };
