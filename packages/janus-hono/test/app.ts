@@ -5,6 +5,7 @@
  */
 
 import {
+	createMemoryApiKeys,
 	createMemoryStores,
 	fixedClock,
 	janus,
@@ -59,6 +60,12 @@ export function setup() {
 		},
 		hasher: scryptHasher({ cost: 10 }),
 		clock,
+		apiKeys: {
+			store: createMemoryApiKeys(),
+			prefix: 'sl_',
+			lifetimes: ['30d'],
+			maxActive: 1,
+		},
 	});
 
 	// A patient owns their records; the doctor named on one reads it too, and

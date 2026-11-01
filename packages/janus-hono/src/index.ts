@@ -4,9 +4,11 @@
  * - `session(auth, options?)` — middleware: `c.var.user` and `c.var.session`
  *   on every request, a 401 where a user is required, the renewed cookie sent
  *   again;
+ * - `session(auth, { apiKey: true })` also accepts an API key: `c.var.principal`
+ *   and `c.var.apiKey` say which one it was;
  * - `fresh(maxAge, options?)` — middleware, behind `session(auth)`: the
  *   route runs only for a session that proved who it is less than `maxAge`
- *   ago, `STEP_UP_REQUIRED` otherwise;
+ *   ago, `STEP_UP_REQUIRED` otherwise (always, for an API key);
  * - `sendSession(c, auth, signedIn, options?)` and `signOut(c, auth)` — the
  *   cookie, set and cleared; `sendSession` answers the user, and sets the
  *   device cookie when the sign-in answered a `deviceToken`;
@@ -52,6 +54,7 @@ export {
 } from './permission';
 export { type Instances, provide } from './provide';
 export {
+	type PrincipalEnv,
 	type SendSessionOptions,
 	type SessionEnv,
 	type SessionOptions,

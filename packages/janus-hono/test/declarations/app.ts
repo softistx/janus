@@ -20,13 +20,17 @@ import {
 	deviceOf,
 	fresh,
 	janusErrors,
+	type PrincipalEnv,
 	permission,
 	provide,
+	type SessionEnv,
 	sendSession,
 	session,
 	signOut,
+	type UserOfAuth,
 } from '@nxgt/janus-hono';
 import { Hono } from 'hono';
+import { createMiddleware } from 'hono/factory';
 
 /** A Standard Schema that takes its value at its word: no validator needed. */
 function schema<T>(): StandardSchemaV1<T, T> {
@@ -131,3 +135,56 @@ export const bound = new Hono()
 export const requireStaff = session(auth, { type: 'staff', required: true });
 
 export const errors = janusErrors({ report: () => undefined });
+
+// A route that accepts an API key: the principal is never null, narrowed on `via`.
+export const keyed = new Hono().get(
+	'/keyed',
+	session(auth, { apiKey: true, required: true }),
+	(c) =>
+		c.json({
+			via: c.var.principal.via,
+			user: c.var.user.id,
+			key: c.var.principal.via === 'apiKey' ? c.var.principal.apiKey.id : null,
+			same: c.var.apiKey?.id ?? null,
+		}),
+);
+
+// The guide's per-key limiter middleware typechecks against the same env.
+export const perKey = createMiddleware<
+	PrincipalEnv<typeof auth, UserOfAuth<typeof auth>['type'], true>
+>(async (c, next) => {
+	const { principal } = c.var;
+	if (principal.via === 'apiKey' && principal.apiKey.id === '') {
+		return c.body(null, 429, { 'Retry-After': '60' });
+	}
+	await next();
+	return undefined;
+});
+export const limited = new Hono().use(
+	session(auth, { apiKey: true, required: true }),
+	perKey,
+);
+
+// Without `apiKey: true` the route is typed as before: no principal, no key.
+export const plain = new Hono<SessionEnv<typeof auth, 'patient', true>>().get(
+	'/',
+	session(auth, { type: 'patient', required: true }),
+	(c) => {
+		// @ts-expect-error -- `principal` is only set by `session(auth, { apiKey: true })`.
+		c.var.principal;
+		// @ts-expect-error -- `apiKey` is only set by `session(auth, { apiKey: true })`.
+		c.var.apiKey;
+		return c.json({ id: c.var.user.id });
+	},
+);
+
+// Without `required: true` an API key route's principal stays nullable.
+export const optional = new Hono().get(
+	'/',
+	session(auth, { apiKey: true }),
+	(c) => {
+		// @ts-expect-error -- `c.var.principal` is possibly `null`.
+		const via = c.var.principal.via;
+		return c.json({ via });
+	},
+);
