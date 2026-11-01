@@ -16,7 +16,7 @@ import { janus, scryptHasher } from '@nxgt/janus';
 import { permissions } from '@nxgt/janus/permissions';
 import { createMongoAdapter, syncMongoAdapter } from '@nxgt/janus-mongo';
 
-await syncMongoAdapter(db); // a deployment step: creates the collections and indexes
+await syncMongoAdapter(db); // a deployment step: creates the collections and indexes (API keys: syncMongoApiKeys, apart)
 
 const mongo = createMongoAdapter(db); // { store, relations }
 
@@ -53,7 +53,7 @@ run.
 | Export | What it is |
 | --- | --- |
 | `createMongoAdapter(db)` | `{ store, relations }`: both of the below, keyed as `janus()` takes them, so `janus({ …, ...mongo })` wires both. Connects to nothing. |
-| `syncMongoAdapter(db, options?)` | `syncMongoStores` and `syncMongoRelations` in one step: the four collections. |
+| `syncMongoAdapter(db, options?)` | `syncMongoStores` and `syncMongoRelations` in one step: the four collections. It does not create `apiKeys`. `syncAll(db)` of `@nxgt/mongo` creates **five** (`users`, `sessions`, `tokens`, `relations` and `apiKeys`), since importing the package registers all five definitions. |
 | `MongoAdapter` | The type of what `createMongoAdapter` answers. |
 | `createMongoStores(db)` | The `{ users, sessions, tokens }` that `janus()` takes as `store`. Connects to nothing. Implements the optional `users.findUsers`, so `auth.<type>.findMany(ids)` is one `$in` query. |
 | `syncMongoStores(db, options?)` | Creates the three collections, their validators and indexes, and answers what it changed. Needs `dbAdmin`; run it when you deploy, never per request. |

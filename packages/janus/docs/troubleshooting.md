@@ -53,6 +53,7 @@ How the messages are shaped:
 - [`API_KEY_LIMIT` — `apiKeys.create: the user already holds <n> API keys — revoke one first`](#api_key_limit--apikeyscreate-the-user-already-holds-n-api-keys--revoke-one-first)
 - [`API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`](#api_key_invalid--apikeyscreate-name-must-be-1-to-100-characters-once-trimmed--lifetime-is-not-one-of-the-configured-lifetimes)
 - [`STEP_UP_REQUIRED` with `reason: 'apiKey'`](#step_up_required-with-reason-apikey)
+- [`TS2769: No overload matches this call` on `authenticate(request, { apiKey })`](#ts2769-no-overload-matches-this-call-on-authenticaterequest--apikey-)
 - [A valid API key answers `null` (anonymous)](#a-valid-api-key-answers-null-anonymous)
 
 **Users, sessions and tokens**
@@ -598,6 +599,18 @@ A runtime without `process.emitWarning` stays silent. Silence it with
 **When:** `apiKeys.create` or `assertFresh(principal, …)` was given a principal that came in by an API key.
 **Why:** a key never proves who anyone is, so it is never fresh and cannot create a key; a step-up does not help it.
 **Fix:** create keys from a signed-in session. Without `reason: 'apiKey'`, the session is merely stale: ask for a [step-up](guide/step-up.md).
+
+### `TS2769: No overload matches this call` on `authenticate(request, { apiKey })`
+
+**When:** the option is not the literal `true`, for example `authenticate(request, { apiKey: wantsKey })` with `wantsKey: boolean`. TypeScript reports `Type 'boolean' is not assignable to type 'true'` (and `'false'` for the first overload).
+**Why:** `authenticate` has two overloads. Without the option, or with `apiKey: false`, it answers `Authenticated | null`; with `apiKey: true` it answers `Principal | null`, whose `via` tells a session from a key. A `boolean` is neither, so the type of the answer would be a guess.
+**Fix:** branch on the condition and call with a literal each way:
+
+```ts
+const principal = wantsKey
+	? await auth.authenticate(request, { apiKey: true })
+	: await auth.authenticate(request);
+```
 
 ### A valid API key answers `null` (anonymous)
 

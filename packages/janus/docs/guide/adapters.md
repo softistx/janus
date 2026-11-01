@@ -456,7 +456,7 @@ and as the entity of a subject set.
 A port of its own, not a slot of `JanusStores`: an adapter that does not
 implement it breaks nothing. `insertApiKey` is idempotent by id; `findApiKey`
 answers a record verbatim or `null`; `listUserApiKeys(userId, { first, after })`
-pages in id order; `touchApiKey(id, at, staleBefore)` is a conditional write
+pages in id order (creation order); `touchApiKey(id, at, staleBefore)` is a conditional write
 that answers whether it wrote (one winner among concurrent calls, never on a
 revoked key); `revokeApiKey` keeps the first `revokedAt`;
 `revokeUserApiKeys` and `deleteUserApiKeys` answer counts; `deleteExpiredApiKeys`
