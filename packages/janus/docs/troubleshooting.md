@@ -605,6 +605,12 @@ A runtime without `process.emitWarning` stays silent. Silence it with
 **Why:** keys are opt-in per call. Without `apiKey: true`, a key-shaped bearer is anonymous. Otherwise the key is revoked or lapsed, its user is inactive, of a type outside `apiKeys.types` or other than `options.type`, or the token was cut or altered (it must be the prefix, 32 hex characters, `_`, 43 characters).
 **Fix:** `await auth.authenticate(request, { apiKey: true })` on the routes meant for scripts; check the key with `apiKeys.list(user)`. A store outage is not `null`: it rejects with `STORE_FAILED`. `apiKey: true` on an instance wired without `apiKeys` is a `TypeError`.
 
+### `authenticate: apiKey: true needs janus({ apiKeys }) — no API keys are configured`
+
+**When:** `authenticate(request, { apiKey: true })` on an instance wired without `apiKeys`.
+**Why:** a wiring mistake, so a `TypeError` rather than anonymous.
+**Fix:** add `apiKeys: { store, prefix, lifetimes }` to `janus()`, or drop `apiKey: true`.
+
 ---
 
 ## Users, sessions and tokens

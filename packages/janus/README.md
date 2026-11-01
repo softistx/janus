@@ -16,7 +16,7 @@ const auth = janus({
 });
 
 const { user, token } = await auth.signUp({ email, name, password });
-const current = await auth.authenticate(request); // { user, session, token, renewed } | null
+const current = await auth.authenticate(request); // { user, session, token, renewed } | null (a key-shaped bearer: null)
 ```
 
 > **0.x.** A minor version may still change the surface; the changelog says how.
@@ -321,7 +321,7 @@ const auth = janus({
 
 await auth.signUp({ email, name, password });      // { status: 'signedIn', user, session, token }
 await auth.signIn({ email, password });            // { status: 'signedIn', user, session, token }
-await auth.authenticate(request);                  // { user, session, token, renewed } | null
+await auth.authenticate(request);                  // { user, session, token, renewed } | null (a key-shaped bearer: null)
 await auth.signOut(request);
 await auth.verifyEmail.send(user);                 // { token, email, expiresAt } — sending it is yours
 await auth.verifyEmail.confirm(token);             // several types: also at the root, see Confirming a link at the root
@@ -1149,7 +1149,7 @@ session should not do alone.
   app's codes are also counted per user, five per 15-minute window, with
   `regenerateRecoveryCodes`. A request whose session is not a standing one
   of the challenge's user is `TOKEN_UNKNOWN`.
-- **`assertFresh(session, maxAge, clock?)`** reads `authenticatedAt` and
+- **`assertFresh(session, maxAge, clock?)`** (also takes the principal of `authenticate(request, { apiKey: true })`: a key always throws with `reason: 'apiKey'`) reads `authenticatedAt` and
   nothing else: `STEP_UP_REQUIRED` (403) when it is `maxAge` old or more. A
   fresh sign-in is fresh too.
 
@@ -1181,8 +1181,22 @@ block there is no `auth.apiKeys`, in the type too. The token (`sl_…`) is shown
 once and only its hash is stored; every key expires, from the `lifetimes` you
 list; `create` needs a session fresh within `freshWithin` (`'10m'`) and
 refuses past `maxActive` (`10`) keys with `API_KEY_LIMIT`. `resetPassword.confirm`
-revokes the user's keys unless `revokeOnPasswordReset: false`. Accepting a key
-on a request comes with a later step of the effort.
+revokes the user's keys unless `revokeOnPasswordReset: false`.
+
+Keys are accepted **only where you ask**. Without `apiKey: true`, a key-shaped
+bearer answers `null`:
+
+```ts
+const principal = await auth.authenticate(request, { apiKey: true });
+if (principal === null) return new Response(null, { status: 401 });
+if (principal.via === 'apiKey') principal.apiKey.id; // principal.session is null
+else principal.session.expiresAt;
+
+assertFresh(principal, '10m'); // a key always throws STEP_UP_REQUIRED, reason 'apiKey'
+```
+
+A key is never fresh and renews nothing; `lastUsedAt` is written at most once
+per `lastUsedEvery`; an outage is `STORE_FAILED`.
 [The API keys guide](docs/guide/api-keys.md) has every option and error.
 
 ### Devices — `devices`

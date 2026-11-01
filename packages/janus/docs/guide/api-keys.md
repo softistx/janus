@@ -5,10 +5,6 @@ user. `janus({ apiKeys })` adds `auth.apiKeys` to the instance: **create**,
 **list**, **revoke**, **revokeAll**. Without the block there is no
 `auth.apiKeys` — not at run time, and not in the type.
 
-> A key authenticates a request only where the code asks for it:
-> `authenticate(request, { apiKey: true })`. See
-> [Accepting a key](#accepting-a-key).
-
 ## Wiring
 
 ```ts

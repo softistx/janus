@@ -10,8 +10,8 @@ dates here, and the version something shipped in is the only number.
   with a required expiry from the allowed lifetimes, created behind a step-up,
   at most `maxActive` per user. A new optional `ApiKeyStore` port: no adapter
   breaks. The port, its in-memory store and its conformance suite are in, and so
-  are `apiKeys.create`, `list`, `revoke` and `revokeAll`; accepting a key on a
-  request follows.
+  are `apiKeys.create`, `list`, `revoke` and `revokeAll`, and so is accepting a
+  key with `authenticate(request, { apiKey: true })`.
 
 ## Next
 

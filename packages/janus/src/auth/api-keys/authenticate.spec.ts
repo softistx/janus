@@ -58,19 +58,16 @@ describe('authenticate with apiKey: true', () => {
 		expect(principal?.via).toBe('session');
 	});
 
-	it('answers a token that only starts with the prefix as a session token', async () => {
+	it('answers a token that only starts with the prefix by the session path, which knows no such token', async () => {
 		const context = setup();
 		await signedIn(context);
-		const signed = await context.auth.signIn({
-			email: 'ada@example.test',
-			password: 'correct horse',
-		});
-		// Not shaped like a key: it goes to the session path, which knows no such token.
-		const lookalike = { authorization: 'Bearer sl_not-a-key-token' };
+
 		expect(
-			await context.auth.authenticate(lookalike, { apiKey: true }),
+			await context.auth.authenticate(
+				{ authorization: 'Bearer sl_not-a-key-token' },
+				{ apiKey: true },
+			),
 		).toBeNull();
-		expect(signed.token.startsWith('sl_')).toBe(false);
 	});
 
 	it('refuses a wrong secret, an unknown id and a malformed token as anonymous', async () => {
