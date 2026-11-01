@@ -30,7 +30,13 @@ export class JanusError extends Error {
 	readonly issues: readonly Issue[] | undefined;
 	readonly minLength: number | undefined;
 	readonly operation: string | undefined;
-	readonly slot: 'users' | 'sessions' | 'tokens' | 'relations' | undefined;
+	readonly slot:
+		| 'users'
+		| 'sessions'
+		| 'tokens'
+		| 'relations'
+		| 'apiKeys'
+		| undefined;
 	readonly permission: string | undefined;
 	readonly maxDepth: number | undefined;
 	readonly attemptsLeft: number | undefined;

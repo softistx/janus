@@ -24,9 +24,17 @@ export type {
 } from './events';
 export { bunHasher, scryptHasher } from './hashers';
 export { janus } from './janus';
+export {
+	type ApiKeyStoreCapabilities,
+	assertApiKeyStore,
+} from './port/assert-api-keys';
 export { assertStores } from './port/assert-stores';
-export { createMemoryStores } from './port/memory';
+export { createMemoryApiKeys, createMemoryStores } from './port/memory';
 export type {
+	ApiKeyId,
+	ApiKeyPageRequest,
+	ApiKeyRecord,
+	ApiKeyStore,
 	AvatarRecord,
 	JanusStores,
 	Json,

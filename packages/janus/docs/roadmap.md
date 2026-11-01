@@ -5,7 +5,12 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **API keys** — personal keys acting as their user, accepted only where
+  `authenticate(request, { apiKey: true })` asks, shown once, stored as a hash,
+  with a required expiry from the allowed lifetimes, created behind a step-up,
+  at most `maxActive` per user. A new optional `ApiKeyStore` port: no adapter
+  breaks. The port, its in-memory store and its conformance suite are in; the
+  flows follow.
 
 ## Next
 

@@ -1,0 +1,111 @@
+import type { ApiKeyStore } from '../../../auth/port/types';
+import { JanusError, StoreFailure } from '../../../errors/janus-error';
+import { equal, isOurs, ok, rejects } from '../../assert';
+import { apiKey } from '../fixtures';
+import type { ApiKeyCase, ApiKeyMethod } from '../types';
+
+const seeded = apiKey({ id: '00000000-0000-7000-8000-000000000001' });
+const when = new Date('2026-09-01T00:00:00.000Z');
+
+/**
+ * For each method, a store that cannot answer must **reject** — never
+ * `null`, `false`, `0` or an empty page. A key store that answers `null` for
+ * an outage tells every holder of a valid key that it does not exist; one that
+ * answers `true` or resolves a revocation it did not make leaves a stolen key
+ * standing.
+ */
+function outage(
+	method: ApiKeyMethod,
+	call: (store: ApiKeyStore) => Promise<unknown>,
+	after?: (store: ApiKeyStore) => Promise<void>,
+): ApiKeyCase {
+	return {
+		id: `outage.${method}`,
+		group: 'outage',
+		name: `apiKeys.${method} rejects when the store cannot answer — never null, false, 0 or an empty page`,
+		needs: 'faults',
+		async run({ store, faults }) {
+			await store.insertApiKey(seeded);
+			await faults?.fail(method);
+
+			const error = await rejects(
+				call(store),
+				`apiKeys.${method} under an outage should reject`,
+			);
+			if (
+				error instanceof JanusError ||
+				(error as { name?: unknown })?.name === 'StoreFailure'
+			) {
+				isOurs(
+					error,
+					StoreFailure,
+					'StoreFailure',
+					`apiKeys.${method} under an outage`,
+				);
+			}
+			ok(
+				(error as { code?: unknown } | null)?.code !== 'NOT_FOUND',
+				`apiKeys.${method} under an outage rejected with NOT_FOUND: an outage is never an absence`,
+			);
+			await after?.(store);
+		},
+	};
+}
+
+/** A case about an optional method: passes for a store that does not have it. */
+function optional(apiKeyCase: ApiKeyCase): ApiKeyCase {
+	const method = apiKeyCase.id.slice('outage.'.length) as ApiKeyMethod;
+	return {
+		...apiKeyCase,
+		async run(context) {
+			if (context.store[method] === undefined) return;
+			await apiKeyCase.run(context);
+		},
+	};
+}
+
+/** A rejected write is one that did nothing. */
+const unrevoked = async (store: ApiKeyStore) =>
+	equal(
+		(await store.findApiKey(seeded.id))?.revokedAt,
+		null,
+		'a rejected revocation should have changed nothing',
+	);
+
+export const apiKeyOutageCases: readonly ApiKeyCase[] = [
+	outage('insertApiKey', (store) => store.insertApiKey(apiKey())),
+	outage('findApiKey', (store) => store.findApiKey(seeded.id)),
+	outage('listUserApiKeys', (store) =>
+		store.listUserApiKeys(seeded.userId, { first: 10, after: null }),
+	),
+	outage('touchApiKey', (store) => store.touchApiKey(seeded.id, when, when)),
+	outage(
+		'revokeApiKey',
+		(store) => store.revokeApiKey(seeded.id, when),
+		unrevoked,
+	),
+	outage(
+		'revokeUserApiKeys',
+		(store) => store.revokeUserApiKeys(seeded.userId, when),
+		unrevoked,
+	),
+	outage(
+		'deleteUserApiKeys',
+		(store) => store.deleteUserApiKeys(seeded.userId),
+		async (store) =>
+			equal(
+				(await store.findApiKey(seeded.id))?.id,
+				seeded.id,
+				'a rejected deletion should have deleted nothing',
+			),
+	),
+	optional(
+		outage('deleteExpiredApiKeys', (store) =>
+			(
+				store.deleteExpiredApiKeys as NonNullable<
+					typeof store.deleteExpiredApiKeys
+				>
+			)(new Date('2100-01-01T00:00:00.000Z')),
+		),
+	),
+];
