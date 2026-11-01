@@ -29,7 +29,7 @@ import type { PasswordApi, SignUpPrepareApi } from './password';
 import type { ProvenSignInApi } from './proven-sign-in';
 import type { AnyTypeResetPasswordApi } from './reset-password';
 import type { SecondFactorApi } from './second-factor';
-import type { Authenticated, RequestLike, Session } from './session';
+import type { Authenticated, Principal, RequestLike, Session } from './session';
 import type { SignedIn, SignInResult } from './sign-in';
 import type { StepUpApi, StepUpByApp, StepUpByEmail } from './step-up';
 import type { UserRef } from './user';
@@ -130,8 +130,19 @@ export interface SharedApi<U extends { readonly type: string }> {
 	 */
 	authenticate<T extends U['type'] = U['type']>(
 		request: RequestLike,
-		options?: { readonly type?: T },
+		options?: { readonly type?: T; readonly apiKey?: false },
 	): Promise<Authenticated<Extract<U, { readonly type: T }>> | null>;
+	/**
+	 * With `apiKey: true`, a key-shaped bearer is also accepted: it answers a
+	 * {@link Principal} you narrow on `via` (`'session'` or `'apiKey'`). A key
+	 * has no session, is never fresh and renews nothing. Without it, a
+	 * key-shaped bearer answers `null` (anonymous). Needs `janus({ apiKeys })`,
+	 * a `TypeError` otherwise.
+	 */
+	authenticate<T extends U['type'] = U['type']>(
+		request: RequestLike,
+		options: { readonly type?: T; readonly apiKey: true },
+	): Promise<Principal<Extract<U, { readonly type: T }>> | null>;
 
 	/** Revokes the session a request presents. `false` when it presents none, or an unknown one. */
 	signOut(request: RequestLike): Promise<boolean>;

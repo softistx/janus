@@ -3,20 +3,43 @@
  * anonymous — and the renewal of a session used past its `renewAfter`.
  */
 
+import { authenticateKey, isKeyShaped } from '../api-keys/authenticate-key';
 import type { ResolvedType } from '../config';
 import { type AnyUser, type Context, toUser } from '../context';
 import type { SessionRecord } from '../port/types';
-import type { Authenticated, RequestLike } from '../types';
+import type { Principal, RequestLike } from '../types';
 import { toSession } from './open-session';
+import { presentedToken } from './presented-token';
 import { standingSession } from './standing';
 
 /** Answers the user and the session `request` presents, or `null` for anonymous. */
 export async function authenticate(
 	context: Context,
 	request: RequestLike,
-	options?: { readonly type?: string },
-): Promise<Authenticated<AnyUser> | null> {
+	options?: { readonly type?: string; readonly apiKey?: boolean },
+): Promise<Principal<AnyUser> | null> {
 	const { store, clock, config } = context;
+
+	const settings = config.apiKeys;
+	if (
+		options?.apiKey === true &&
+		(settings === null || context.apiKeys === null)
+	) {
+		throw new TypeError(
+			'authenticate: apiKey: true needs janus({ apiKeys }) — no API keys are configured',
+		);
+	}
+	if (settings !== null && context.apiKeys !== null) {
+		const bearer = presentedToken(request, config.cookie.name);
+		// A key-shaped credential is a key, never a session: it is accepted
+		// only where the caller asked, and anonymous everywhere else.
+		if (bearer !== null && isKeyShaped(settings.prefix, bearer)) {
+			return options?.apiKey === true
+				? authenticateKey(context, context.apiKeys, bearer, options)
+				: null;
+		}
+	}
+
 	// Lapsed, revoked, or gone: anonymous.
 	const presented = await standingSession(context, request);
 	if (presented === null) return null;

@@ -36,6 +36,11 @@ authenticate<T extends User['type'] = User['type']>(
 	request: RequestLike,
 	options?: { readonly type?: T },
 ): Promise<Authenticated<Extract<User, { type: T }>> | null>;
+// With `apiKey: true` (an instance wired with `apiKeys`): a Principal.
+authenticate<T extends User['type'] = User['type']>(
+	request: RequestLike,
+	options: { readonly type?: T; readonly apiKey: true },
+): Promise<Principal<Extract<User, { type: T }>> | null>;
 
 interface Authenticated<U> {
 	readonly user: U;
@@ -49,8 +54,9 @@ interface Authenticated<U> {
 `Principal<U>` is `Authenticated<U> | KeyAuthenticated<U>`; narrow on `via`.
 A `KeyAuthenticated` (`via: 'apiKey'`) has `apiKey`, `session: null`,
 `renewed: false`: nothing was signed in, so nothing is fresh. `authenticate`
-answers `Authenticated` only today; keys are accepted on a request in a later
-release ([API keys](api-keys.md)).
+answers `Authenticated` unless called with `apiKey: true`; **without it, a
+key-shaped bearer answers `null`**, so existing routes never take a key
+([API keys](api-keys.md#accepting-a-key)).
 
 `request` is a `Request`, a `Headers`, anything with `headers` (a Node
 `IncomingMessage`), or a plain header record:

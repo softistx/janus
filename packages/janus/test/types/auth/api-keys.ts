@@ -1,7 +1,7 @@
 /**
  * API keys: no `auth.apiKeys` without the block, a lifetime the block does not
- * list, and a hand-built `Authenticated` with no `via`. Cases 115–117 of the
- * one hundred and seventeen — see `fixtures.ts`. The shapes that must keep
+ * list, and a hand-built `Authenticated` with no `via`. Cases 115–118 of the
+ * one hundred and eighteen — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -47,6 +47,10 @@ async function apiKeyMistakes() {
 		renewed: false,
 	};
 	void double;
+
+	// ── 118. The default overload never yields a key principal ────────────
+	// @ts-expect-error `via` is only 'session' without `apiKey: true`
+	void (current.via === 'apiKey');
 }
 
 /** What must keep compiling: no refusal lives below. */
@@ -66,6 +70,18 @@ async function allowedApiKeys() {
 	}
 	void token;
 	void hint;
+
+	// `apiKey: true` answers a Principal, narrowed on `via`.
+	const asked = await withKeys.authenticate(request, { apiKey: true });
+	if (asked?.via === 'apiKey') {
+		const id: string = asked.apiKey.id;
+		const noSession: null = asked.session;
+		void id;
+		void noSession;
+	} else if (asked !== null) {
+		const session: Date = asked.session.expiresAt;
+		void session;
+	}
 }
 
 export { allowedApiKeys, apiKeyMistakes };

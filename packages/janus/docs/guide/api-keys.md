@@ -5,9 +5,9 @@ user. `janus({ apiKeys })` adds `auth.apiKeys` to the instance: **create**,
 **list**, **revoke**, **revokeAll**. Without the block there is no
 `auth.apiKeys` — not at run time, and not in the type.
 
-> **What exists today.** Creating, listing and revoking keys, and what ends
-> them. Accepting a key on a request (`authenticate`) is a later step of the
-> same effort: until it lands, a token created here authenticates nothing.
+> A key authenticates a request only where the code asks for it:
+> `authenticate(request, { apiKey: true })`. See
+> [Accepting a key](#accepting-a-key).
 
 ## Wiring
 
@@ -93,6 +93,52 @@ await auth.apiKeys.revokeAll(user); // → how many
   is revoked: the administrator's path. Revoking a revoked key is not an
   error, and keeps its first `revokedAt`.
 - `revokeAll(user)` revokes every standing key and answers how many.
+
+## Accepting a key
+
+Keys are **opt-in per call**. Without `apiKey: true`, a key-shaped bearer
+answers `null` (anonymous), so a route written for sessions never accepts one:
+
+```ts
+// A route for scripts: a session or a key.
+const principal = await auth.authenticate(request, { apiKey: true });
+if (principal === null) return new Response(null, { status: 401 });
+
+if (principal.via === 'apiKey') {
+	principal.apiKey.id; // limit by key; principal.session is null
+} else {
+	principal.session.expiresAt; // a session, as before
+}
+
+// A route for people only: a key answers null here.
+const person = await auth.authenticate(request);
+```
+
+With `apiKey: true`, a token shaped like a key (`prefix`, 32 hex characters,
+`_`, 43 base64url characters) is looked up **before** any session. It
+authenticates when all of these hold, and answers `null` otherwise:
+
+- the key exists and the SHA-256 of the presented secret equals the stored
+  hash (compared in constant time);
+- it is not revoked, and `expiresAt` is after now;
+- its user exists, is active, is of an allowed type (`apiKeys.types`) and of
+  `options.type` when given.
+
+A token that merely starts with the prefix but is not shaped like a key goes
+to the session path. As for sessions, the first credential present wins.
+
+Nothing is renewed: a key's `expiresAt` never moves. `lastUsedAt` is written
+at most once per `lastUsedEvery` (default `1h`), so a busy key costs one write
+per hour; the principal's `apiKey.lastUsedAt` shows it when this call wrote.
+
+**An outage is not anonymous**: a key store that cannot answer rejects with
+`STORE_FAILED`, as the other stores do; answer 503.
+
+A key is **never fresh**. `assertFresh(principal, maxAge)` throws
+`STEP_UP_REQUIRED` with `reason: 'apiKey'` for one, whatever its age, and
+`apiKeys.create` refuses it likewise: guard sensitive actions with it, and
+the key gets a 403 that a step-up cannot clear. Passing `apiKey: true` on an
+instance wired without `apiKeys` is a `TypeError`.
 
 ## What else ends a key
 
