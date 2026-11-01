@@ -58,17 +58,20 @@ const { apiKey, token } = await auth.apiKeys.create(current, {
   new key. `apiKey.hint` (`sl_0192ab…`) is what a list shows.
 - **Behind a fresh proof.** `current.session.authenticatedAt` must be less than
   `freshWithin` old, else `STEP_UP_REQUIRED`: ask for a [step-up](step-up.md),
-  then try again. The password is checked again once the key is stored: a
+  then try again. The password and the session are checked again once the key is stored: a
   password written since this session proved who it is (a reset, a
-  `changePassword`) revokes the new key and answers `STEP_UP_REQUIRED` — sign
+  `changePassword`), or a session that no longer stands (a reset or a first
+  proof of the e-mail ended it), revokes the new key and answers
+  `STEP_UP_REQUIRED` — sign
   in again or confirm a step-up.
 - **A key never creates a key.** A principal that came in by an API key is
   refused with `STEP_UP_REQUIRED` and `reason: 'apiKey'` — there is no
   step-up for it to do.
-- **The e-mail must be verified.** A user whose address was never proved is
+- **The e-mail must be verified.** A user with an address that was never proved is
   refused with `EMAIL_UNVERIFIED` (403) and nothing is written: a key outlives
   the session that made it, and an address someone signed up with is not yet
-  theirs. There is no option to allow it; verify the address first
+  theirs. A user type with no e-mail (a username login) has nothing to squat and is not
+  asked. There is no option to allow it; verify the address first
   ([`verifyEmail`](email-flows.md)).
 - The user is read again: `USER_INACTIVE` for an inactive one, `NOT_FOUND` for a
   user who is gone or of a type `types` leaves out.
@@ -82,7 +85,9 @@ const { apiKey, token } = await auth.apiKeys.create(current, {
   again, which guards the race: two creations at the limit both count the
   other and are both refused (their keys are revoked again) rather than one
   too many accepted. A store failure after the insert revokes the new key
-  before the error reaches you, so no key stands that nobody holds.
+  before the error reaches you, so no key stands that nobody holds — unless
+  the revoke fails too, which is reported with `process.emitWarning` (code
+  `JANUS_API_KEY_REVOKE_FAILED`) while the first failure is the one thrown.
 
 ## Listing and revoking
 

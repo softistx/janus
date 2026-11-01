@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { ada } from '../../../test/auth';
+import { rejection } from '../../../test/rejection';
 import { mintId } from '../../ids/id';
 import { DAY, setup, signedIn } from './api-keys.fixtures';
 
 /**
- * A key the squatter's password made: `create` refuses an unverified user
- * now, so it is written to the store as an older version would have.
+ * A key of a user whose e-mail is not proved yet, written straight to the
+ * store: `create` refuses such a user, so this stands for a key that got
+ * there some other way (a store written to by hand).
  */
 async function squatterKey(context: Context, userId: string) {
 	const now = context.clock.now();
@@ -74,3 +76,21 @@ describe('resetPassword.confirm on an e-mail never proved, and API keys', () => 
 		expect(items.every((key) => key.revokedAt !== null)).toBe(true);
 	});
 });
+
+for (const [name, prove] of Object.entries(proofs)) {
+	describe(`${name}, between authenticate and create`, () => {
+		it('leaves the session that authenticated unable to make a key', async () => {
+			const context = setup();
+			const { current, user } = await signedIn(context, { verified: false });
+
+			await prove(context, user);
+			const refusal = await rejection(
+				context.auth.apiKeys.create(current, { name: 'a', lifetime: '30d' }),
+			);
+
+			expect(refusal).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+			const { items } = await context.auth.apiKeys.list(user);
+			expect(items.every((key) => key.revokedAt !== null)).toBe(true);
+		});
+	});
+}

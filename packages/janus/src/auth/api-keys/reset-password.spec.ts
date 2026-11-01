@@ -10,9 +10,6 @@ const lifetime = '30d';
 async function keysAndLink(options: { revokeOnPasswordReset?: boolean }) {
 	const context = setup(options);
 	const { current, user } = await signedIn(context);
-	// An address already proved: only the reset itself ends the keys.
-	const proof = await context.auth.verifyEmail.send(user);
-	await context.auth.verifyEmail.confirm(proof.token);
 	await context.auth.apiKeys.create(current, { name: 'a', lifetime });
 	await context.auth.apiKeys.create(current, { name: 'b', lifetime });
 	const link = await context.auth.resetPassword.request(ada.email);

@@ -118,11 +118,8 @@ export async function endEach(
 ): Promise<void> {
 	let failure: { reason: unknown } | null = null;
 	for (const step of steps) {
-		try {
-			await step();
-		} catch (reason) {
-			failure ??= { reason };
-		}
+		const [settled] = await Promise.allSettled([step()]);
+		if (settled.status === 'rejected') failure ??= { reason: settled.reason };
 	}
 	if (failure !== null) throw failure.reason;
 }

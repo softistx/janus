@@ -371,13 +371,14 @@ passes `{ subject: (c) => … }` to `permission()`; one without permissions uses
 
 ## Type safety, counted
 
-Twenty-eight plausible mistakes are refused by the compiler, each with a
+Twenty-nine plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
-- six in `session.ts`: reading `c.var.user` where it may be `null` (twice,
+- seven in `session.ts`: reading `c.var.user` where it may be `null` (twice,
   directly and through `SessionEnv`), a field of another user type, a user type
   the instance does not know (twice, in `session()` and in `SessionEnv`), and a
-  cookie sent without its session;
+  cookie sent without its session, and a computed `apiKey` beside
+  `required: true`, which leaves the user nullable;
 - ten in `permission.ts`: a permission the object type does not declare, an
   object type the model does not (twice: in a model of one object type and of
   several, each reported on the misspelled argument), an object loaded without

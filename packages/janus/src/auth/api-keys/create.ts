@@ -12,7 +12,7 @@ import { mintId } from '../../ids/id';
 import { isStorable } from '../../stores/storable';
 import { parseDuration } from '../../time/duration';
 import type { ResolvedConfig } from '../config';
-import type { Context } from '../context';
+import { type Context, emailOf } from '../context';
 import type { ApiKeyStore } from '../port/types';
 import { hashSecret, mintSecret } from '../secrets';
 import { assertFresh } from '../sessions/fresh';
@@ -33,6 +33,74 @@ export async function createApiKey(
 	current: Principal<{ readonly id: string; readonly type: string }>,
 	input: { readonly name: string; readonly lifetime: string | number },
 ): Promise<CreatedApiKey> {
+	const { clock } = context;
+	const { user, name, lifetimeMs } = await checkBeforeInsert(
+		context,
+		settings,
+		keys,
+		current,
+		input,
+	);
+
+	const secret = mintSecret();
+	const id = mintId();
+	const createdAt = clock.now();
+	const record = {
+		id,
+		userId: user.id,
+		name,
+		secretHash: hashSecret(secret),
+		createdAt,
+		expiresAt: new Date(createdAt.getTime() + lifetimeMs),
+		lastUsedAt: null,
+		revokedAt: null,
+	};
+
+	// The count after the insert stays as the race guard — two creations
+	// racing at the limit both insert, both count the other, and both are
+	// refused — so the limit is never exceeded.
+	await keys.insertApiKey(record);
+	const [after] = await Promise.allSettled([
+		checkAfterInsert(context, settings, keys, current, user.id),
+	]);
+	if (after.status === 'rejected') {
+		// No refusal and no outage leaves a standing key nobody holds: the
+		// token is only answered below.
+		const [revoked] = await Promise.allSettled([
+			keys.revokeApiKey(id, clock.now()),
+		]);
+		if (revoked.status === 'rejected') {
+			process.emitWarning(
+				`janus: an API key could not be revoked after its creation failed: ${
+					revoked.reason instanceof Error
+						? revoked.reason.name
+						: typeof revoked.reason
+				}`,
+				{ code: 'JANUS_API_KEY_REVOKE_FAILED' },
+			);
+		}
+		throw after.reason;
+	}
+
+	return {
+		apiKey: toApiKey(settings.prefix, record),
+		token: apiKeyToken(settings.prefix, id, secret),
+	};
+}
+
+/**
+ * Who asks and what for, before anything is written: a session fresh enough
+ * whose password is still the user's, a valid name and lifetime, a user who
+ * can hold keys, and room under `maxActive`. A user at the limit is refused
+ * with no write.
+ */
+async function checkBeforeInsert(
+	context: Context,
+	settings: Settings,
+	keys: ApiKeyStore,
+	current: Principal<{ readonly id: string; readonly type: string }>,
+	input: { readonly name: string; readonly lifetime: string | number },
+) {
 	const { store, clock } = context;
 	const userId = refOf(current);
 
@@ -63,52 +131,28 @@ export async function createApiKey(
 		throw new UserInactiveError(`${WHERE}: the user is inactive`, { userId });
 	}
 	// A key outlives the session that made it: whoever signed up with an
-	// address and not its inbox must not be able to hold one.
-	if (user.emailVerifiedAt === null) {
+	// address and not its inbox must not be able to hold one. A user with no
+	// address has nothing to squat, and could never verify one.
+	const type = context.config.types.get(user.type);
+	if (
+		user.emailVerifiedAt === null &&
+		type !== undefined &&
+		emailOf(type, user.fields) !== null
+	) {
 		throw new EmailUnverifiedError(`${WHERE}: the e-mail is not verified`, {
 			userId,
 			userType: user.type,
 		});
 	}
+	checkPasswordHeld(current, user);
 
-	const secret = mintSecret();
-	const id = mintId();
-	const createdAt = clock.now();
-	const record = {
-		id,
-		userId: user.id,
-		name,
-		secretHash: hashSecret(secret),
-		createdAt,
-		expiresAt: new Date(createdAt.getTime() + lifetimeMs),
-		lastUsedAt: null,
-		revokedAt: null,
-	};
-
-	// Counted before inserting: a user at the limit is refused with nothing
-	// written. The count after the insert stays as the race guard — two
-	// creations racing at the limit both insert, both count the other, and
-	// both are refused — so the limit is never exceeded.
 	if (
 		(await countStanding(keys, user.id, clock.now(), settings.maxActive)) >=
 		settings.maxActive
 	) {
 		throw limitReached(settings, userId);
 	}
-	await keys.insertApiKey(record);
-	try {
-		await checkAfterInsert(context, settings, keys, current, user.id);
-	} catch (error) {
-		// No refusal and no outage leaves a standing key nobody holds: the
-		// token is only answered below.
-		await keys.revokeApiKey(id, clock.now()).catch(() => undefined);
-		throw error;
-	}
-
-	return {
-		apiKey: toApiKey(settings.prefix, record),
-		token: apiKeyToken(settings.prefix, id, secret),
-	};
+	return { user, name, lifetimeMs };
 }
 
 function limitReached(settings: Settings, userId: string): ApiKeyLimitError {
@@ -118,11 +162,36 @@ function limitReached(settings: Settings, userId: string): ApiKeyLimitError {
 	);
 }
 
+/** A password written after the session proved who it is ends its right to a key. */
+function checkPasswordHeld(
+	current: Principal<{ readonly id: string }>,
+	user: {
+		readonly id: string;
+		readonly password: { readonly updatedAt: Date } | null;
+	},
+): void {
+	const written = user.password?.updatedAt;
+	if (
+		current.via !== 'apiKey' &&
+		written !== undefined &&
+		written.getTime() > current.session.authenticatedAt.getTime()
+	) {
+		throw new StepUpRequiredError(
+			`${WHERE}: the password changed since this session proved who it is — sign in or confirm a step-up`,
+			{ userId: user.id },
+		);
+	}
+}
+
 /**
- * What can only be known once the key is stored: the limit still holds against
- * a racing creation, and the password is still the one the session proved
- * (a reset that landed since the user was read has revoked the sessions and
- * the keys, not the key being made).
+ * What can only be known once the key is stored: the limit still holds
+ * against a racing creation, the user still can hold a key, and the session
+ * still stands. A reset or a first proof that landed since the user was read
+ * revoked the sessions first and the keys after, so a session that no longer
+ * stands (read again, since a tie in time hides a reset from the password
+ * check, and a first proof drops a password there is none to compare) means
+ * the key being made is not the user's to keep. The password check stays
+ * beside it.
  */
 async function checkAfterInsert(
 	context: Context,
@@ -149,14 +218,18 @@ async function checkAfterInsert(
 	if (!user.active) {
 		throw new UserInactiveError(`${WHERE}: the user is inactive`, { userId });
 	}
-	const written = user.password?.updatedAt;
+	checkPasswordHeld(current, user);
+	if (current.via === 'apiKey') return;
+	const session = await store.sessions.findSessionByTokenHash(
+		hashSecret(current.token),
+	);
 	if (
-		current.via !== 'apiKey' &&
-		written !== undefined &&
-		written.getTime() > current.session.authenticatedAt.getTime()
+		session === null ||
+		session.revokedAt !== null ||
+		session.expiresAt.getTime() <= clock.now().getTime()
 	) {
 		throw new StepUpRequiredError(
-			`${WHERE}: the password changed since this session proved who it is — sign in or confirm a step-up`,
+			`${WHERE}: the session ended while the key was made — sign in again`,
 			{ userId },
 		);
 	}
