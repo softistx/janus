@@ -14,7 +14,7 @@ import {
 	toUser,
 } from '../context';
 import { hashSecret } from '../secrets';
-import type { Authenticated, RequestLike, SharedApi } from '../types';
+import type { Principal, RequestLike, SharedApi } from '../types';
 import { authenticate } from './authenticate';
 import { collectExpired } from './collect-expired';
 import { cookieOf } from './cookie';
@@ -24,8 +24,8 @@ import { presentedToken } from './presented-token';
 export type InternalSharedApi = Omit<SharedApi<AnyUser>, 'authenticate'> & {
 	authenticate(
 		request: RequestLike,
-		options?: { readonly type?: string },
-	): Promise<Authenticated<AnyUser> | null>;
+		options?: { readonly type?: string; readonly apiKey?: boolean },
+	): Promise<Principal<AnyUser> | null>;
 };
 
 /** Everything `janus()` answers whatever its user types. */

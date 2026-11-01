@@ -53,6 +53,7 @@ How the messages are shaped:
 - [`API_KEY_LIMIT` — `apiKeys.create: the user already holds <n> API keys — revoke one first`](#api_key_limit--apikeyscreate-the-user-already-holds-n-api-keys--revoke-one-first)
 - [`API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`](#api_key_invalid--apikeyscreate-name-must-be-1-to-100-characters-once-trimmed--lifetime-is-not-one-of-the-configured-lifetimes)
 - [`STEP_UP_REQUIRED` with `reason: 'apiKey'`](#step_up_required-with-reason-apikey)
+- [A valid API key answers `null` (anonymous)](#a-valid-api-key-answers-null-anonymous)
 
 **Users, sessions and tokens**
 - [`STORE_FAILED` — `<slot>.<method>: the store could not answer`](#store_failed--slotmethod-the-store-could-not-answer)
@@ -594,9 +595,21 @@ A runtime without `process.emitWarning` stays silent. Silence it with
 
 ### `STEP_UP_REQUIRED` with `reason: 'apiKey'`
 
-**When:** `apiKeys.create` was given a principal that came in by an API key.
+**When:** `apiKeys.create` or `assertFresh(principal, …)` was given a principal that came in by an API key.
 **Why:** a key never proves who anyone is, so it is never fresh and cannot create a key; a step-up does not help it.
 **Fix:** create keys from a signed-in session. Without `reason: 'apiKey'`, the session is merely stale: ask for a [step-up](guide/step-up.md).
+
+### A valid API key answers `null` (anonymous)
+
+**When:** a script sends `Authorization: Bearer sl_…` and `authenticate` answers `null`.
+**Why:** keys are opt-in per call. Without `apiKey: true`, a key-shaped bearer is anonymous. Otherwise the key is revoked or lapsed, its user is inactive, of a type outside `apiKeys.types` or other than `options.type`, or the token was cut or altered (it must be the prefix, 32 hex characters, `_`, 43 characters).
+**Fix:** `await auth.authenticate(request, { apiKey: true })` on the routes meant for scripts; check the key with `apiKeys.list(user)`. A store outage is not `null`: it rejects with `STORE_FAILED`. `apiKey: true` on an instance wired without `apiKeys` is a `TypeError`.
+
+### `authenticate: apiKey: true needs janus({ apiKeys }) — no API keys are configured`
+
+**When:** `authenticate(request, { apiKey: true })` on an instance wired without `apiKeys`.
+**Why:** a wiring mistake, so a `TypeError` rather than anonymous.
+**Fix:** add `apiKeys: { store, prefix, lifetimes }` to `janus()`, or drop `apiKey: true`.
 
 ---
 

@@ -2,7 +2,7 @@
  * Signing up with a verified e-mail — `signUp.prepare` and
  * `password.requireVerifiedEmail`: a prepare on a type whose login is not its
  * e-mail, a verification required where there is no e-mail, a send that is
- * given a session. Cases 108–112 of the one hundred and seventeen — see
+ * given a session. Cases 108–112 of the one hundred and eighteen — see
  * `fixtures.ts`. The shapes that must keep compiling are at the end of this
  * file.
  */

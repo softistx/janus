@@ -69,6 +69,14 @@ try {
 }
 ```
 
+### A key is never fresh
+
+`assertFresh` also takes the principal of `authenticate(request, { apiKey: true })`.
+For a session it applies the rule above; for an API key it always throws
+`STEP_UP_REQUIRED` with `reason: 'apiKey'`, however recent the key: nothing was
+signed in, and a step-up cannot make a key fresh. Answer 403 and ask for a
+signed-in session ([API keys](api-keys.md#accepting-a-key)).
+
 ## Which types have it
 
 `stepUp` exists on every user type with an e-mail, as `signInCode` does. A
