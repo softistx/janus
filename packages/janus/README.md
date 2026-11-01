@@ -413,7 +413,7 @@ else reaches the store and is asynchronous.
   tokens that authenticate nobody. It is idempotent, and calling it again
   finishes the job. It answers `false` for an unknown id, or for one of another
   type, and leaves that user untouched.
-- **Shared**: `authenticate`, `signOut`, `signOutEverywhere(user, { except })`,
+- **Shared**: `authenticate`, `signOut`, `signOutEverywhere(user, { except, issuedBefore })`,
   `findUser` and `getUser` across types, `cookie.serialize(token, session)` and
   `cookie.clear()` — `HttpOnly; SameSite=Lax; Secure` unless you say otherwise
   — and `collectExpired`, which deletes lapsed sessions and lapsed one-time

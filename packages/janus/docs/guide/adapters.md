@@ -182,7 +182,12 @@ interface SessionStore {
 	extendSession(id: SessionId, expiresAt: Date): Promise<SessionRecord | null>; // null once revoked
 	reauthenticateSession(id: SessionId, at: Date): Promise<SessionRecord | null>; // authenticatedAt only; null once revoked
 	revokeSession(id: SessionId, at: Date): Promise<boolean>;
-	revokeUserSessions(userId: Id, at: Date, except?: SessionId): Promise<number>;
+	revokeUserSessions(
+		userId: Id,
+		at: Date,
+		except?: SessionId,
+		issuedBefore?: Date, // only sessions with createdAt < issuedBefore
+	): Promise<number>;
 	deleteUserSessions(userId: Id): Promise<number>;
 	deleteExpiredSessions?(before: Date): Promise<number>; // optional: omit it if the database expires on its own
 }

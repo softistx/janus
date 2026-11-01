@@ -134,6 +134,36 @@ describe('signing out', () => {
 		expect(await auth.signOutEverywhere('not-an-id')).toBe(0);
 	});
 
+	it('signs out only the sessions issued before a cut-off', async () => {
+		const { auth, clock } = setup();
+		const here = await auth.signUp({ ...ada, password });
+		const there = await auth.signIn({ email: ada.email, password });
+		clock.advance(HOUR);
+		const changedAt = new Date(clock.now());
+		clock.advance(5 * 60_000);
+		const fresh = await auth.signIn({ email: ada.email, password });
+
+		expect(
+			await auth.signOutEverywhere(here.user, {
+				except: here.session.id,
+				issuedBefore: changedAt,
+			}),
+		).toBe(1);
+		expect(await auth.authenticate(bearer(here.token))).not.toBeNull();
+		expect(await auth.authenticate(bearer(there.token))).toBeNull();
+		expect(await auth.authenticate(bearer(fresh.token))).not.toBeNull();
+	});
+
+	it('refuses an invalid issuedBefore instead of ending every session', async () => {
+		const { auth } = setup();
+		const here = await auth.signUp({ ...ada, password });
+
+		await expect(
+			auth.signOutEverywhere(here.user, { issuedBefore: new Date(Number.NaN) }),
+		).rejects.toThrow(TypeError);
+		expect(await auth.authenticate(bearer(here.token))).not.toBeNull();
+	});
+
 	it('reads an except that is no session id as none, without handing it to the store', async () => {
 		const { auth, store } = setup();
 		const here = await auth.signUp({ ...ada, password });

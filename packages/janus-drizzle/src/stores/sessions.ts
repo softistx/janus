@@ -1,6 +1,6 @@
 import type { PgDatabase } from '@nxgt/drizzle/pg';
 import type { SessionRecord, SessionStore } from '@nxgt/janus';
-import { and, eq, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, lte, ne, sql } from 'drizzle-orm';
 import { run } from '../translate';
 import { deleteAndCount } from './count-deleted';
 import type { IdentityTables } from './identity-tables';
@@ -55,9 +55,9 @@ export function sessionStore(
 		revokeSession: (id, at) =>
 			run$('revokeSession', () => revokeSession(db, tables, id, at)),
 
-		revokeUserSessions: (userId, at, except) =>
+		revokeUserSessions: (userId, at, except, issuedBefore) =>
 			run$('revokeUserSessions', () =>
-				revokeUserSessions(db, tables, userId, at, except),
+				revokeUserSessions(db, tables, userId, at, except, issuedBefore),
 			),
 
 		deleteUserSessions: (userId) =>
@@ -120,10 +120,14 @@ async function revokeUserSessions(
 	userId: string,
 	at: Date,
 	except: string | undefined,
+	issuedBefore: Date | undefined,
 ): Promise<number> {
 	const standing = and(
 		eq(tables.sessions.userId, userId),
 		isNull(tables.sessions.revokedAt),
+		issuedBefore === undefined
+			? undefined
+			: lt(tables.sessions.createdAt, issuedBefore),
 	);
 	const revoked = await db
 		.update(tables.sessions)

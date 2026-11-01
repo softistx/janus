@@ -46,14 +46,16 @@ export function memorySessionStore(): SessionStore {
 			return true;
 		},
 
-		async revokeUserSessions(userId, at, except) {
+		async revokeUserSessions(userId, at, except, issuedBefore) {
 			let revoked = 0;
 
 			for (const [id, stored] of byId) {
 				if (
 					stored.userId === userId &&
 					stored.revokedAt === null &&
-					id !== except
+					id !== except &&
+					(issuedBefore === undefined ||
+						stored.createdAt.getTime() < issuedBefore.getTime())
 				) {
 					revoke(index, id, stored, at);
 					revoked += 1;
