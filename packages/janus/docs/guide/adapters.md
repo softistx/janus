@@ -451,6 +451,19 @@ it. `pageOfHolders` is the reference. The relation suite checks it when present.
 `deleteEntity` removes every tuple naming the entity as object, as subject,
 and as the entity of a subject set.
 
+### `ApiKeyStore` (optional)
+
+A port of its own, not a slot of `JanusStores`: an adapter that does not
+implement it breaks nothing. `insertApiKey` is idempotent by id; `findApiKey`
+answers a record verbatim or `null`; `listUserApiKeys(userId, { first, after })`
+pages in id order; `touchApiKey(id, at, staleBefore)` is a conditional write
+that answers whether it wrote (one winner among concurrent calls, never on a
+revoked key); `revokeApiKey` keeps the first `revokedAt`;
+`revokeUserApiKeys` and `deleteUserApiKeys` answer counts; `deleteExpiredApiKeys`
+is optional. `assertApiKeyStore(store, where)` checks the shape and
+`createMemoryApiKeys()` is the reference store. Its suite is
+`describeApiKeyStores`, with `referenceApiKeyHarness()` as the example.
+
 ## The six rules
 
 Written on the port's types, and checked by the suites:
@@ -515,6 +528,7 @@ compile error naming the missing method.
 | --- | --- | --- |
 | `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 63: users, sessions, tokens, and one outage per method whose honest answer can be "nothing" — sixteen of them | `{ stores, faults?, close? }` |
 | `describeRelationStores({ name, harness, runner?, faults?, skip? })` | 16: the relation store, ids of edge characters, and one outage per method | `{ store, faults?, close? }` |
+| `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method | `{ store, faults?, close? }` |
 
 `harness.open()` is called **once per case** and must answer fresh, empty
 stores: a case that leaks into the next is the hardest failure to debug.

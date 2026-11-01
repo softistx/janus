@@ -1,6 +1,6 @@
 import { describeSuite, fromGlobals, SKIP_REASONS } from '../describe';
 import type { ConformanceRunner } from '../types';
-import { apiKeyStoreCases } from './cases/keys';
+import { apiKeyStoreCases } from './cases';
 import { apiKeyOutageCases } from './cases/outage';
 import type { ApiKeyCase, ApiKeyHarness } from './types';
 

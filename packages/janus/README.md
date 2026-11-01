@@ -38,7 +38,7 @@ supported.
 | --- | --- |
 | `@nxgt/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
 | `@nxgt/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
-| `@nxgt/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores`, `describeRelationStores` — their cases as data, and the reference harnesses |
+| `@nxgt/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores`, `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
 
 A subpath appears in `exports` only once it exports something you should call:
 a published entry point is a promise.
@@ -1576,6 +1576,12 @@ each of the six methods — a write that rejects must have changed nothing.
 `referenceRelationHarness()` is its example; `allRelationCases`,
 `relationStoreCases`, `relationOutageCases` and `runRelationCase` are the
 runner-less layer.
+
+The API key store, `ApiKeyStore`, is a **separate, optional port**: no adapter
+has to implement it, and `JanusStores` does not change. Its suite is
+`describeApiKeyStores({ name, harness })` (`referenceApiKeyHarness()` is the
+example; `assertApiKeyStore` and `createMemoryApiKeys()` are its guard and
+reference store). The flows that use it are on the [roadmap](./docs/roadmap.md).
 
 ## Traps
 

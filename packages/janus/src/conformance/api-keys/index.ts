@@ -11,7 +11,7 @@
  * ```
  */
 
-export { apiKeyStoreCases } from './cases/keys';
+export { apiKeyStoreCases } from './cases';
 export { apiKeyOutageCases } from './cases/outage';
 export {
 	allApiKeyCases,
