@@ -24,12 +24,13 @@ and creates no `relations` collection.
 Without `syncMongoStores` there is no unique index on logins, and nothing stops
 two concurrent sign-ups with one e-mail.
 
-## `syncMongoAdapter`, `syncMongoStores` and `syncMongoRelations`
+## `syncMongoAdapter`, `syncMongoStores`, `syncMongoRelations` and `syncMongoApiKeys`
 
 ```ts
 function syncMongoAdapter(db: Db, options?: SyncOptions): Promise<SyncReport[]>; // the two below, in one
 function syncMongoStores(db: Db, options?: SyncOptions): Promise<SyncReport[]>;
 function syncMongoRelations(db: Db, options?: SyncOptions): Promise<SyncReport[]>;
+function syncMongoApiKeys(db: Db, options?: SyncOptions): Promise<SyncReport[]>; // the apiKeys collection only
 ```
 
 Each creates its collections when they are missing, writes their `$jsonSchema`
@@ -41,6 +42,11 @@ nothing.**
   `dbAdmin` role, and neither it nor an index build may run in a transaction.
 - The relation store is a separate step because an application that uses
   identities alone keeps no tuples.
+- **API keys are a separate step too**, and `syncMongoAdapter` does not run it:
+  they are opt-in (`janus({ apiKeys })`). An application that configures them
+  runs `syncMongoApiKeys(db)` beside the other sync, **before** it deploys the
+  code that configures keys. `syncAll(db)` creates `apiKeys` as well, since
+  importing the package registers its definition.
 
 ```ts
 for (const report of await syncMongoStores(db)) {
@@ -67,7 +73,7 @@ if (pending.length > 0) process.exitCode = 1; // the database is behind the code
 
 ## With `@nxgt/mongo`'s `syncAll`
 
-The definitions are exported — `users`, `sessions`, `tokens`, `relations`, and
+The definitions are exported — `users`, `sessions`, `tokens`, `relations`, `apiKeys`, and
 `janusCollections` (the first three, in sync order) — and defining them
 registered them with `@nxgt/mongo`. An application that already deploys with
 `syncAll(db)` gets them synced with its own collections:
@@ -96,6 +102,7 @@ encoded: a document read in a shell reads like the record in the code.
 | `users` | one user: `type`, `fields`, `logins`, `password`, `secondFactor`, `avatar`, `emailVerifiedAt`, `version`, … | `loginUnique` on `{ type, logins }`, unique — a login is unique **per user type** · `typeId` on `{ type, _id }`, for listing |
 | `sessions` | one session, by the `sha256` of its token | `tokenHashUnique` · `userId` · `expiry`, a TTL index |
 | `tokens` | one one-time token; `_id` **is** its `sha256`, beside `kind`, `codeHash`, `attempts`, … | `userId` · `expiry`, a TTL index |
+| `apiKeys` | one API key; `_id` is the key's id, beside `userId`, `name`, `secretHash` (the `sha256` of the secret, never the secret), `createdAt`, `expiresAt`, `lastUsedAt`, `revokedAt` | `userId` on `{ userId, _id }`, for listing a user's keys in creation order · `expiry`, a TTL index with a 30-day grace |
 | `relations` | one tuple; `_id` **is** the tuple, `{ object: { type, id }, relation, subject: { type, id, relation? } }` | `objectRelation`, one hop forwards · `subjectObjects`, the reverse index `list()` walks |
 
 - **No secret is stored.** Sessions and tokens hold the `sha256` of the
@@ -119,7 +126,7 @@ encoded: a document read in a shell reads like the record in the code.
   its entity (`team:t1#members`, `team:t1`) are two different keys.
 - `findObjects` is served by `subjectObjects` with no in-memory sort —
   measured, 11 keys examined for a page of 10.
-- The collection names are fixed: `users`, `sessions`, `tokens`, `relations`.
+- The collection names are fixed: `users`, `sessions`, `tokens`, `relations`, `apiKeys`.
   Give the adapter a database of its own — `client.db('janus')` — so they
   never meet a collection of your application's.
 
@@ -168,6 +175,13 @@ only while no user has been given codes, which `@nxgt/janus` does from
 `secondFactor.activate` on.
 
 ## The TTL indexes are not the expiry
+
+**The `apiKeys` TTL index has a grace**: it drops a key 30 days *after*
+`expiresAt` (`expireAfterSeconds: 2592000`), not at it. The core refuses a
+lapsed key on every read, so the grace changes nothing about who can sign in;
+it keeps a key that just expired listable as expired, instead of vanishing from
+its owner's list. A store that dropped the document answers `null`, which the
+port allows. `deleteExpiredApiKeys` is not implemented either.
 
 MongoDB's TTL monitor runs every sixty seconds, so a lapsed session can stay
 readable for up to a minute. The core compares `expiresAt` on every read, and

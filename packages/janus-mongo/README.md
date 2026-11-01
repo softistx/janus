@@ -62,6 +62,9 @@ run.
 | `createMongoRelations(db)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` as `relations`. Connects to nothing. |
 | `syncMongoRelations(db, options?)` | Creates the `relations` collection and its indexes. A separate step: an application that uses identities alone keeps no tuples. |
 | `relations` | Its `@nxgt/mongo` definition. |
+| `createMongoApiKeys(db)` | The `ApiKeyStore` that `janus({ apiKeys: { store } })` takes. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
+| `syncMongoApiKeys(db, options?)` | Creates the `apiKeys` collection and its indexes. A separate step, like `syncMongoRelations`: `syncMongoAdapter` does not run it. |
+| `apiKeys` | Its `@nxgt/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 
 ## What the database holds
 
@@ -74,6 +77,7 @@ encoded. A document read in a shell reads like the record in the code.
 | `sessions` | `tokenHashUnique` · `userId` · `expiry`, a TTL index |
 | `tokens` | `_id` is the token's hash · `userId` · `expiry`, a TTL index |
 | `relations` | `_id` **is the tuple**, `{ object: { type, id }, relation, subject: { type, id, relation? } }` — unique by construction · `objectRelation` for one hop forwards · `subjectObjects` for `findObjects`, which it serves with no in-memory sort (measured: 11 keys examined for a page of 10) |
+| `apiKeys` | `_id` is the key's id · `userId` on `{ userId, _id }`, for listing a user's keys · `expiry`, a TTL index that drops a key 30 days **after** `expiresAt` (the grace keeps a lapsed key listable as "expired") |
 
 No secret is stored: sessions and tokens hold `sha256` of the secret,
 passwords a self-describing hash, and a user's `secondFactor.secret` a TOTP

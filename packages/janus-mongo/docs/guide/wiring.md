@@ -71,6 +71,30 @@ this adapter. Do not schedule it. The other optional method, `findUsers` (since 
 implemented: one `find` on `{ _id: { $in: ids } }`, so
 `auth.<type>.findMany(ids)` reads up to 100 users in one round trip.
 
+## `createMongoApiKeys(db)`
+
+```ts
+function createMongoApiKeys(db: Db): ApiKeyStore;
+```
+
+The store `janus({ apiKeys: { store, lifetimes } })` takes. API keys are
+opt-in, so it is **not** part of `createMongoAdapter` or `createMongoStores`:
+
+```ts
+import { createMongoApiKeys, createMongoAdapter, syncMongoApiKeys } from '@nxgt/janus-mongo';
+
+await syncMongoApiKeys(db); // a deployment step, before the code that uses keys
+const auth = janus({
+	user, password: { login: 'email' }, hasher,
+	...createMongoAdapter(db),
+	apiKeys: { store: createMongoApiKeys(db), lifetimes: ['30d', '90d'] },
+});
+```
+
+It connects to nothing. `touchApiKey` is one conditional `updateOne`, so a busy
+key costs one write per throttle window and, of concurrent calls, exactly one
+answers `true`. A failure is a `StoreFailure` with `slot: 'apiKeys'`.
+
 ## `createMongoRelations(db)`
 
 ```ts
@@ -170,5 +194,5 @@ await server.stop();
 
 ## See also
 
-- [Collections and indexes](sync.md) — `syncMongoAdapter`, `syncMongoStores`, `syncMongoRelations`, and what the database holds
+- [Collections and indexes](sync.md) — `syncMongoAdapter`, `syncMongoStores`, `syncMongoRelations`, `syncMongoApiKeys`, and what the database holds
 - [`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus) — its `docs/guide/` covers users, sessions and permissions

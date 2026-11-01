@@ -24,7 +24,7 @@ import { JanusError, StoreConflict, StoreFailure } from '@nxgt/janus';
 
 /** Runs one port method, and makes every rejection one the port allows. */
 export async function run<T>(
-	slot: 'users' | 'sessions' | 'tokens' | 'relations',
+	slot: 'users' | 'sessions' | 'tokens' | 'relations' | 'apiKeys',
 	operation: string,
 	body: () => Promise<T>,
 ): Promise<T> {
@@ -121,7 +121,7 @@ export function refuseDuplicate(
 
 /** A duplicate on an index the adapter never meant to collide on: a bug, reported as one. */
 export function unexpectedDuplicate(
-	slot: 'users' | 'sessions' | 'tokens',
+	slot: 'users' | 'sessions' | 'tokens' | 'apiKeys',
 	operation: string,
 	duplicate: DuplicateKey,
 ): StoreFailure {
