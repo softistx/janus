@@ -625,8 +625,9 @@ const principal = wantsKey
 **Fix:** revoke it through `apiKeys.revoke` (find it with `apiKeys.list(user)`; a key never used and not named by the user is the one), and look at the store outage behind the warning:
 
 ```ts
-const { items } = await auth.apiKeys.list(user);
-await auth.apiKeys.revoke(items[0].id, { owner: user });
+const { items } = await auth.apiKeys.list(user); // oldest first
+const stuck = items.findLast((key) => key.lastUsedAt === null && key.revokedAt === null);
+if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 ```
 
 ### `authenticate: apiKey: true needs janus({ apiKeys }) — no API keys are configured`
