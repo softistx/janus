@@ -1,5 +1,16 @@
 # @nxgt/janus-hono
 
+## 0.8.0
+
+### Minor Changes
+
+- [#309](https://github.com/softistx/nxgt-janus/pull/309) [`bebcfce`](https://github.com/softistx/nxgt-janus/commit/bebcfcebd0da3abf02078fceaef9fa8f151436f6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept API keys on chosen routes: `session(auth, { apiKey: true })` also accepts a key-shaped bearer and sets `c.var.principal` (`via: 'session' | 'apiKey'`) and `c.var.apiKey` (`null` for a session) beside `c.var.user`; `c.var.session` is `null` for a key. New `PrincipalEnv` type, also on `bindJanus`'s `j.session`. `fresh()` refuses a key with `STEP_UP_REQUIRED` (`reason: 'apiKey'`). `bodyOf` and `janusErrors()` carry `maxActive` on `API_KEY_LIMIT` and `field` on `API_KEY_INVALID`. Without the option nothing changes; a computed `apiKey` boolean beside `required: true` leaves `c.var.user` nullable. The routes guide gains an API keys section with a per-key rate-limit recipe keyed on `principal.apiKey.id`. Needs `@nxgt/janus` with `apiKeys`; the peer range moves with the workspace.
+
+### Patch Changes
+
+- Updated dependencies [[`f66234a`](https://github.com/softistx/nxgt-janus/commit/f66234a6d91a61d5fc08150d9b2fa24bc210885a), [`435a5ba`](https://github.com/softistx/nxgt-janus/commit/435a5ba6e076ccd9889f8480b67d40a192860b30), [`dc9854b`](https://github.com/softistx/nxgt-janus/commit/dc9854b70d3eb8277ccae5f7888261e521619bb5), [`1eea0ed`](https://github.com/softistx/nxgt-janus/commit/1eea0edf2f8234de7953db37c3f83a97ce101671)]:
+  - @nxgt/janus@0.36.0
+
 ## 0.7.18
 
 ### Patch Changes

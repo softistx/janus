@@ -1,5 +1,16 @@
 # @nxgt/janus-graphql
 
+## 0.8.0
+
+### Minor Changes
+
+- [#308](https://github.com/softistx/nxgt-janus/pull/308) [`f2995f0`](https://github.com/softistx/nxgt-janus/commit/f2995f0140073370e1cab293fb7d883d54255b74) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept API keys in the GraphQL context: `useJanus({ apiKey: true })` forwards `apiKey: true` to `auth.authenticate`, and `ctx.janus` gains `principal()` (a session or key `Principal`, narrow on `via`) and `apiKey()`. `user()` is the key's user, so `@authenticated` and `@permission` hold for a key; `session()` is `null` for one. `@fresh` and `requireFresh()` refuse a key with `STEP_UP_REQUIRED`. A refusal also carries `maxActive` (`API_KEY_LIMIT`) and `field` (`API_KEY_INVALID`) in its extensions. Off by default: without the option a key is anonymous and the context is unchanged. `JanusContext`, `JanusOnContext` and `JanusOptions` take a trailing `ApiKey` boolean (default `false`). Needs `@nxgt/janus` with API keys. HTTP only: `janusConnection()` (graphql-ws) still accepts a session only.
+
+### Patch Changes
+
+- Updated dependencies [[`f66234a`](https://github.com/softistx/nxgt-janus/commit/f66234a6d91a61d5fc08150d9b2fa24bc210885a), [`435a5ba`](https://github.com/softistx/nxgt-janus/commit/435a5ba6e076ccd9889f8480b67d40a192860b30), [`dc9854b`](https://github.com/softistx/nxgt-janus/commit/dc9854b70d3eb8277ccae5f7888261e521619bb5), [`1eea0ed`](https://github.com/softistx/nxgt-janus/commit/1eea0edf2f8234de7953db37c3f83a97ce101671)]:
+  - @nxgt/janus@0.36.0
+
 ## 0.7.6
 
 ### Patch Changes

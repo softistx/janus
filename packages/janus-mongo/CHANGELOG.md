@@ -1,5 +1,20 @@
 # @nxgt/janus-mongo
 
+## 0.13.0
+
+### Minor Changes
+
+- [#305](https://github.com/softistx/nxgt-janus/pull/305) [`571f3d4`](https://github.com/softistx/nxgt-janus/commit/571f3d444b91257e5537688fcb0320272dc1baa5) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the API key store for `@nxgt/janus`' opt-in `ApiKeyStore` port: `createMongoApiKeys(db)`, `syncMongoApiKeys(db)` and the `apiKeys` collection definition. `touchApiKey` is one conditional update, `revokeApiKey` keeps the first `revokedAt`, and a user's keys are listed in `_id` order from a `{ userId, _id }` index. A TTL index on `expiresAt` drops lapsed keys 30 days after they expire (storage hygiene, not the expiry); `deleteExpiredApiKeys` is not implemented. `syncMongoAdapter` and `createMongoAdapter` are unchanged: run `syncMongoApiKeys` as its own step, or `syncAll`, which now also creates `apiKeys`. Run the sync before deploying a version that configures `janus({ apiKeys })`.
+
+### Patch Changes
+
+- [#310](https://github.com/softistx/nxgt-janus/pull/310) [`1eea0ed`](https://github.com/softistx/nxgt-janus/commit/1eea0edf2f8234de7953db37c3f83a97ce101671) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: the API keys guide, errors and troubleshooting say what ends a key (first proofs, resets) and how `create` refuses; the API keys guide gains a vocabulary entry, the `authenticate` overload
+  trap and the roadmap line; `@nxgt/janus-mongo` documents `apiKeys` in its
+  duplicate-key entry, the unsynced `apiKeys` collection and the five
+  collections `syncAll` creates.
+- Updated dependencies [[`f66234a`](https://github.com/softistx/nxgt-janus/commit/f66234a6d91a61d5fc08150d9b2fa24bc210885a), [`435a5ba`](https://github.com/softistx/nxgt-janus/commit/435a5ba6e076ccd9889f8480b67d40a192860b30), [`dc9854b`](https://github.com/softistx/nxgt-janus/commit/dc9854b70d3eb8277ccae5f7888261e521619bb5), [`1eea0ed`](https://github.com/softistx/nxgt-janus/commit/1eea0edf2f8234de7953db37c3f83a97ce101671)]:
+  - @nxgt/janus@0.36.0
+
 ## 0.12.0
 
 ### Minor Changes
