@@ -1,5 +1,24 @@
 # @nxgt/janus
 
+## 0.36.0
+
+### Minor Changes
+
+- [#304](https://github.com/softistx/nxgt-janus/pull/304) [`f66234a`](https://github.com/softistx/nxgt-janus/commit/f66234a6d91a61d5fc08150d9b2fa24bc210885a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the `ApiKeyStore` port for API keys, a separate opt-in port (`JanusStores` is untouched, so no adapter breaks): `ApiKeyRecord`, `ApiKeyStore`, `assertApiKeyStore()`, the in-memory `createMemoryApiKeys()`, and the conformance suite adapters run, `describeApiKeyStores` with its cases and `referenceApiKeyHarness` from `@nxgt/janus/conformance`. `StoreFailure.slot` also accepts `apiKeys`.
+
+- [#307](https://github.com/softistx/nxgt-janus/pull/307) [`435a5ba`](https://github.com/softistx/nxgt-janus/commit/435a5ba6e076ccd9889f8480b67d40a192860b30) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept API keys on a request: `auth.authenticate(request, { type?, apiKey: true })` answers a `Principal` (narrow on `via`) and recognises a key-shaped bearer before any session — from `Authorization: Bearer` only: a key in the session cookie or `X-Session-Token` answers `null`, with `apiKey: true` too. A key authenticates while it is not revoked or lapsed and its user is active and of an allowed type; the token is compared by SHA-256 in constant time, nothing is renewed, `lastUsedAt` is written at most once per `lastUsedEvery`, and a key-store outage rejects with `STORE_FAILED`. Without `apiKey: true` the call is unchanged except that a key-shaped bearer answers `null`. `assertFresh` also takes a `Principal`: a key always throws `STEP_UP_REQUIRED` with `reason: 'apiKey'`. `apiKey: true` on an instance wired without `apiKeys` is a `TypeError`.
+
+- [#306](https://github.com/softistx/nxgt-janus/pull/306) [`dc9854b`](https://github.com/softistx/nxgt-janus/commit/dc9854b70d3eb8277ccae5f7888261e521619bb5) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add API keys: `janus({ apiKeys: { store, prefix, lifetimes, maxActive?, freshWithin?, lastUsedEvery?, types?, revokeOnPasswordReset? } })` adds `auth.apiKeys` (absent from the type without the block) with `create(current, { name, lifetime })`, `list`, `revoke(id, { owner? })` and `revokeAll`. The token (`sl_<id>_<secret>`) is shown once and only its SHA-256 hash is stored; every key expires from the configured `lifetimes`; `create` needs a session fresh within `freshWithin` and refuses past `maxActive` standing keys. `resetPassword.confirm` now revokes the user's keys unless `revokeOnPasswordReset: false` (always when the link proved the e-mail), and so does every first proof of an e-mail (sign-in code, sign-in link, `verifyEmail` with `firstProof`, `proveFirst`); sessions, keys and links are each ended whatever the others do, and the first store failure is thrown. A session whose password was written after it proved who it is, or that ended meanwhile, cannot keep a key it just made: `create` revokes it and answers `STEP_UP_REQUIRED`. `create` refuses a user whose e-mail is not verified with `EMAIL_UNVERIFIED` when its type holds an e-mail (a username-login type is not asked; no option allows it); a key is accepted only from `Authorization: Bearer` (see `authenticate`). A user at `maxActive` is refused before anything is written, and a name holding a NUL or a lone surrogate is `API_KEY_INVALID`; `delete` removes them and `collectExpired()` collects the lapsed ones. If the revoke after a failed `create` fails too, a `JANUS_API_KEY_REVOKE_FAILED` process warning names it: the key may still stand, holding a `maxActive` slot, and nobody holds its token, so revoke it through `apiKeys.revoke`. Wiring mistakes are a `TypeError` naming `apiKeys.…`. Also exports `ApiKey`, `CreatedApiKey`, `ApiKeysApi`, `ApiKeysConfig`, `Principal`, `KeyAuthenticated`, `ApiKeyLimitError` and `ApiKeyInvalidError`.
+  
+  Breaking for an exhaustive switch over `JanusErrorCode`: two new codes, `API_KEY_LIMIT` (409, `maxActive`) and `API_KEY_INVALID` (400, `field`). Breaking for a hand-built `Authenticated<U>` (a test double): it gains `via: 'session'`, and `JanusError.reason` also admits `'apiKey'`. `apiKeys` is now a reserved user type name.
+
+### Patch Changes
+
+- [#310](https://github.com/softistx/nxgt-janus/pull/310) [`1eea0ed`](https://github.com/softistx/nxgt-janus/commit/1eea0edf2f8234de7953db37c3f83a97ce101671) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: the API keys guide, errors and troubleshooting say what ends a key (first proofs, resets) and how `create` refuses; the API keys guide gains a vocabulary entry, the `authenticate` overload
+  trap and the roadmap line; `@nxgt/janus-mongo` documents `apiKeys` in its
+  duplicate-key entry, the unsynced `apiKeys` collection and the five
+  collections `syncAll` creates.
+
 ## 0.35.0
 
 ### Minor Changes

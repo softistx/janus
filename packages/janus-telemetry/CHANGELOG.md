@@ -1,5 +1,13 @@
 # @nxgt/janus-telemetry
 
+## 0.14.7
+
+### Patch Changes
+
+- [#306](https://github.com/softistx/nxgt-janus/pull/306) [`dc9854b`](https://github.com/softistx/nxgt-janus/commit/dc9854b70d3eb8277ccae5f7888261e521619bb5) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Classify the new `API_KEY_LIMIT` and `API_KEY_INVALID` error codes as refusals, not failures.
+- Updated dependencies [[`f66234a`](https://github.com/softistx/nxgt-janus/commit/f66234a6d91a61d5fc08150d9b2fa24bc210885a), [`435a5ba`](https://github.com/softistx/nxgt-janus/commit/435a5ba6e076ccd9889f8480b67d40a192860b30), [`dc9854b`](https://github.com/softistx/nxgt-janus/commit/dc9854b70d3eb8277ccae5f7888261e521619bb5), [`1eea0ed`](https://github.com/softistx/nxgt-janus/commit/1eea0edf2f8234de7953db37c3f83a97ce101671)]:
+  - @nxgt/janus@0.36.0
+
 ## 0.14.6
 
 ### Patch Changes
