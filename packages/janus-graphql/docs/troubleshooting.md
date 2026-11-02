@@ -442,6 +442,8 @@ ask for a step-up.
 It is also the answer to a request authenticated by an **API key**
 (`useJanus({ apiKey: true })`): a key is never fresh, and a step-up cannot
 change that. **Fix:** send a signed-in session instead of the key.
+A key is read from `Authorization: Bearer` only: one sent in the cookie or
+`X-Session-Token` is anonymous, not a key.
 
 **Fix:** in the client, on `extensions.code === 'STEP_UP_REQUIRED'`, run the
 step-up — `requestStepUp`, then `confirmStepUp(challenge, code)` — and send

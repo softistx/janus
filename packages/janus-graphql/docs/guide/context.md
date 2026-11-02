@@ -125,7 +125,7 @@ then absent from the type, as it is from the context.
 
 ## API keys: `useJanus({ apiKey: true })`
 
-Opt-in, and off by default. With `janus({ apiKeys })` wired on `auth`, pass
+Opt-in, and off by default. A key is read from `Authorization: Bearer` only, never from the cookie or `X-Session-Token`. With `janus({ apiKeys })` wired on `auth`, pass
 `apiKey: true` and a request that presents a key (`Authorization: Bearer
 sl_…`) is accepted as its owner:
 
