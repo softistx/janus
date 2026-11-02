@@ -8,6 +8,7 @@
  * dragging a type parameter through every internal function.
  */
 
+export type { ApiKey, ApiKeysApi, CreatedApiKey } from './api-keys';
 export type { AvatarApi } from './avatar';
 export type { AnyTypeChangeEmailApi, ChangeEmailApi } from './change-email';
 export type { Checked } from './checks';
@@ -49,6 +50,8 @@ export type {
 export type {
 	Authenticated,
 	HeaderRecord,
+	KeyAuthenticated,
+	Principal,
 	RequestLike,
 	Session,
 } from './session';

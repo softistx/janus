@@ -35,6 +35,7 @@ How the driver's errors become the port's:
 - [`STORE_FAILED` — `<slot>.<operation>: the store could not answer`](#store_failed--slotoperation-the-store-could-not-answer)
 - [`LOGIN_TAKEN` — `<operation>: the login is taken by another <type>`](#login_taken--operation-the-login-is-taken-by-another-type)
 - [`STORE_FAILED` — `<slot>.<operation>: a duplicate key on <fields>, which this adapter never writes on purpose`](#store_failed--slotoperation-a-duplicate-key-on-fields-which-this-adapter-never-writes-on-purpose)
+- [`janus({ apiKeys })` deployed without `syncMongoApiKeys`: keys work, but are never purged and listing scans](#janus-apikeys-deployed-without-syncmongoapikeys-keys-work-but-are-never-purged-and-listing-scans)
 - [`NOT_FOUND` / `VERSION_CONFLICT` — `updateUser: …`](#not_found--version_conflict--updateuser-)
 - [`UNSUPPORTED` — `collectExpired: store.sessions does not implement deleteExpiredSessions, nor store.tokens deleteExpiredTokens …`](#unsupported--collectexpired-storesessions-does-not-implement-deleteexpiredsessions-nor-storetokens-deleteexpiredtokens--)
 - [Lapsed sessions and tokens are still in the collection](#lapsed-sessions-and-tokens-are-still-in-the-collection)
@@ -95,7 +96,7 @@ await syncMongoAdapter(db); // users, sessions, tokens and relations: validators
 ```
 
 An application that deploys with `@nxgt/mongo`'s `syncAll(db)` already syncs
-the three stores' collections, since defining them registers them.
+the collections of the stores, relations and API keys, since defining them registers them.
 
 ### `STORE_FAILED` — `relations.write: the store could not answer` on a standalone mongod
 
@@ -124,7 +125,7 @@ idempotent, so retry it yourself.
 ### `STORE_FAILED` with `Document failed validation` as its cause
 
 **When:** a write — `insertUser`, `updateUser`, `insertSession`, … — rejected by the collection's `$jsonSchema` validator (MongoDB error code 121).
-**Why:** the core validates every record before it reaches the store, so a validator refusing one means the collection and the adapter disagree: the collection's validator was set by another version of this adapter, or a collection of the same name (`users`, `sessions`, `tokens`, `relations`) already belonged to your application, with its own validator. It is never the caller's fault, and never a 400.
+**Why:** the core validates every record before it reaches the store, so a validator refusing one means the collection and the adapter disagree: the collection's validator was set by another version of this adapter, or a collection of the same name (`users`, `sessions`, `tokens`, `relations`, `apiKeys`) already belonged to your application, with its own validator. It is never the caller's fault, and never a 400.
 **Fix:** after upgrading this package, run `syncMongoStores(db)` again — upgrading to 0.3 is exactly this case: the validator the previous sync wrote refuses `secondFactor`, `codeHash` and `attempts` until it runs; so is upgrading to 0.5, whose `secondFactor.recoveryCodes` it refuses on every write of a second factor, upgrading to 0.6, whose token kind `stepUp` it refuses on every step-up request, upgrading to 0.7, whose token kind `magicLink` it refuses on every `magicLink.request`, upgrading to 0.9, whose token kind `changeEmail` it refuses on the first write of one, and upgrading to 0.10, whose `avatar` it refuses on a write that sets one (`avatar.set`, and `avatar.remove`, which writes `avatar: null`) and on no other. See [sync before you deploy](guide/sync.md#upgrading-sync-before-you-deploy). If your application already has a `users` collection, the adapter is sharing its database: give it one of its own, `janus`:
 
 ```ts
@@ -162,9 +163,21 @@ if (error instanceof JanusError && error.code === 'STORE_FAILED') {
 
 ### `STORE_FAILED` — `<slot>.<operation>: a duplicate key on <fields>, which this adapter never writes on purpose`
 
-**When:** a write refused by a unique index that is not the login index — typically one you added to `users` or `sessions` yourself.
+**When:** a write refused by a unique index that is not the login index — typically one you added to `users`, `sessions` or `apiKeys` yourself (the slot in the message is then `users`, `sessions`, `tokens` or `apiKeys`, for example `apiKeys.insertApiKey`).
 **Why:** this adapter only ever collides on the login index and on `_id`. A duplicate anywhere else is reported as a failure, not as `LOGIN_TAKEN`: that would tell somebody their e-mail is in use when it is not.
 **Fix:** drop the extra unique index (`db.users.getIndexes()` lists them), or make it non-unique. Uniqueness of your own fields belongs in your own collection.
+
+### `janus({ apiKeys })` deployed without `syncMongoApiKeys`: keys work, but are never purged and listing scans
+
+**When:** the application wires `janus({ apiKeys: { store: createMongoApiKeys(db), … } })`, and `syncMongoApiKeys(db)` (or `syncAll(db)`) was never run on that database.
+**Why:** nothing fails, which is the trap. MongoDB creates the `apiKeys` collection on the first insert, without the `$jsonSchema` validator and without the `{ userId, _id }` and `expiry` indexes. Listing a user's keys then scans the collection, and lapsed keys are never dropped by the TTL index. `syncMongoAdapter` does not create it either: API keys are a separate, opt-in step.
+**Fix:** run the sync as a deployment step, before the code that configures keys; it is safe on a collection that already holds keys:
+
+```ts
+import { syncMongoApiKeys } from '@nxgt/janus-mongo';
+
+await syncMongoApiKeys(db); // or syncAll(db) from @nxgt/mongo
+```
 
 ### `NOT_FOUND` / `VERSION_CONFLICT` — `updateUser: …`
 

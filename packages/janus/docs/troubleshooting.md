@@ -49,6 +49,13 @@ How the messages are shaped:
 - [`janus: tokens.<flow> is 5m, shorter than mail.throttle.window, 10m …`](#janus-tokensflow-is-5m-shorter-than-mailthrottlewindow-10m-)
 - [Other `janus:` wiring messages](#other-janus-wiring-messages)
 
+**API keys**
+- [`API_KEY_LIMIT` — `apiKeys.create: the user already holds <n> API keys — revoke one first`](#api_key_limit--apikeyscreate-the-user-already-holds-n-api-keys--revoke-one-first)
+- [`API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`](#api_key_invalid--apikeyscreate-name-must-be-1-to-100-characters-once-trimmed--lifetime-is-not-one-of-the-configured-lifetimes)
+- [`STEP_UP_REQUIRED` with `reason: 'apiKey'`](#step_up_required-with-reason-apikey)
+- [`TS2769: No overload matches this call` on `authenticate(request, { apiKey })`](#ts2769-no-overload-matches-this-call-on-authenticaterequest--apikey-)
+- [A valid API key answers `null` (anonymous)](#a-valid-api-key-answers-null-anonymous)
+
 **Users, sessions and tokens**
 - [`STORE_FAILED` — `<slot>.<method>: the store could not answer`](#store_failed--slotmethod-the-store-could-not-answer)
 - [`STORE_FAILED` — `tokens.insertToken: the store could not answer`, on `changeEmail.send` alone](#store_failed--tokensinserttoken-the-store-could-not-answer-on-changeemailsend-alone)
@@ -560,7 +567,74 @@ A runtime without `process.emitWarning` stays silent. Silence it with
 | --- | --- |
 | `janus: expected a configuration object` | Pass an object to `janus()`. |
 | `janus: password.minLength must be an integer of at least 1` | `password: { login: 'email', minLength: 12 }`. |
+| `janus: apiKeys.prefix must be lowercase letters and digits, starting with a letter, at most 16 characters, ending in "_"` | `apiKeys: { prefix: 'sl_', … }`. |
+| `janus: apiKeys.lifetimes must list at least one lifetime …` | List the lifetimes a key may have: `lifetimes: ['30d', '90d']`. There is no default and no unlimited key. |
+| `janus: apiKeys.lifetimes: "<value>" is under one day …` | Each lifetime is at least `'1d'`. |
+| `janus: apiKeys.maxActive must be an integer from 1 to 100` | `maxActive: 10`. |
+| `janus: apiKeys.types: "<name>" is not a user type of this instance` | Name types declared in `user`/`users`, or leave `types` out for every type. |
+| `janus: apiKeys.store: the API key store has no method <method> …` | Pass `createMemoryApiKeys()` or an adapter's `ApiKeyStore`; it is not a slot of `store`. |
 | `janus: password.normalize must be "none", "lowercase", "lowercaseTrim", "nfkcLowercaseTrim" or a function` | One of those names, or `(login) => string`. |
+
+---
+
+## API keys
+
+### `API_KEY_LIMIT` — `apiKeys.create: the user already holds <n> API keys — revoke one first`
+
+`ApiKeyLimitError`, 409, carrying `maxActive`.
+
+**When:** `apiKeys.create` for a user with `maxActive` standing keys (not revoked, not lapsed).
+**Why:** the user's standing keys were counted before anything was written and already reached the limit. (Two creations racing at the limit are both refused too: each key is inserted, the keys are counted again, and the new one is revoked.)
+**Fix:** answer 409 with `maxActive`; the user revokes a key (`apiKeys.revoke(id, { owner })`) or waits for one to lapse, or raise `apiKeys.maxActive` (at most 100).
+
+### `API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`
+
+`ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'`.
+
+**When:** `apiKeys.create` with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
+**Fix:** answer 400 with `field`; offer the user the configured lifetimes only.
+
+### `STEP_UP_REQUIRED` with `reason: 'apiKey'`
+
+**When:** `apiKeys.create` or `assertFresh(principal, …)` was given a principal that came in by an API key.
+**Why:** a key never proves who anyone is, so it is never fresh and cannot create a key; a step-up does not help it. `apiKeys.create` can also answer `STEP_UP_REQUIRED` to a session without `reason`: the password was written after that session proved who it is (a reset or `changePassword`), or the session ended meanwhile (a reset or a first proof of the e-mail), and the key just made was revoked. Sign in again or confirm a step-up, then create the key.
+**Fix:** create keys from a signed-in session. Without `reason: 'apiKey'`, the session is merely stale: ask for a [step-up](guide/step-up.md).
+
+### `TS2769: No overload matches this call` on `authenticate(request, { apiKey })`
+
+**When:** the option is not the literal `true`, for example `authenticate(request, { apiKey: wantsKey })` with `wantsKey: boolean`. TypeScript reports `Type 'boolean' is not assignable to type 'true'` (and `'false'` for the first overload).
+**Why:** `authenticate` has two overloads. Without the option, or with `apiKey: false`, it answers `Authenticated | null`; with `apiKey: true` it answers `Principal | null`, whose `via` tells a session from a key. A `boolean` is neither, so the type of the answer would be a guess.
+**Fix:** branch on the condition and call with a literal each way:
+
+```ts
+const principal = wantsKey
+	? await auth.authenticate(request, { apiKey: true })
+	: await auth.authenticate(request);
+```
+
+### A valid API key answers `null` (anonymous)
+
+**When:** a script sends `Authorization: Bearer sl_…` and `authenticate` answers `null`.
+**Why:** keys are opt-in per call. Without `apiKey: true`, a key-shaped bearer is anonymous. A key is read from `Authorization: Bearer` and nowhere else: one sent in the session cookie or in `X-Session-Token` is not a key, and is anonymous. Otherwise the key is revoked or lapsed, its user is inactive, of a type outside `apiKeys.types` or other than `options.type`, or the token was cut or altered (it must be the prefix, 32 hex characters, `_`, 43 characters).
+**Fix:** `await auth.authenticate(request, { apiKey: true })` on the routes meant for scripts, and send the key as `Authorization: Bearer sl_…`; check the key with `apiKeys.list(user)`. A store outage is not `null`: it rejects with `STORE_FAILED`. `apiKey: true` on an instance wired without `apiKeys` is a `TypeError`.
+
+### `JANUS_API_KEY_REVOKE_FAILED` process warning
+
+**When:** `apiKeys.create` stored a key, then one of its checks after the insert failed (a refusal, such as a race at `maxActive`, or a store outage), and revoking the key failed too. Node prints `janus: an API key could not be revoked after its creation failed: <error name>` with the code `JANUS_API_KEY_REVOKE_FAILED`; the original error is still thrown.
+**Why:** the token is only answered when the checks pass, so nobody holds it. The key may still stand, though, and holds one of the user's `maxActive` slots until it lapses.
+**Fix:** revoke it through `apiKeys.revoke` (find it with `apiKeys.list(user)`; a key never used and not named by the user is the one), and look at the store outage behind the warning:
+
+```ts
+const { items } = await auth.apiKeys.list(user); // oldest first
+const stuck = items.findLast((key) => key.lastUsedAt === null && key.revokedAt === null);
+if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
+```
+
+### `authenticate: apiKey: true needs janus({ apiKeys }) — no API keys are configured`
+
+**When:** `authenticate(request, { apiKey: true })` on an instance wired without `apiKeys`.
+**Why:** a wiring mistake, so a `TypeError` rather than anonymous.
+**Fix:** add `apiKeys: { store, prefix, lifetimes }` to `janus()`, or drop `apiKey: true`.
 
 ---
 
@@ -1003,6 +1077,7 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 
 **When:** `signIn`, with the **right** password, on a user type configured with `password: { requireVerifiedEmail: true }`, for a user whose address was never verified.
 **Why:** the option refuses a session until `verifyEmail.confirm` (or a sign-in code or link, or `verifyEmail.proveFirst`) proved the address. It is checked after the password, so only somebody who knows it learns the address is unverified; a wrong password is still `CREDENTIALS_INVALID`. No session was opened.
+**Also:** `apiKeys.create` for a user whose address was never verified, whatever the type's options, when the type holds an e-mail: nothing is written. A type that signs in by username holds none, so it is not asked. A key outlives the session that made it, and there is no option to allow it. Verify the address first.
 **Fix:** answer 403 and offer a resend: `const pending = await auth.verifyEmail.prepare(email)` in the request, `pending.send()` off it. A new sign-up goes through `signUp.prepare`, which opens no session.
 
 ### `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`

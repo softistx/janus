@@ -46,19 +46,20 @@ declarations import without extensions, so `nodenext` is not supported.
 
 | Export | What it is |
 | --- | --- |
-| `session(auth, options?)` | Middleware. Reads who the request belongs to — `auth.authenticate(c.req.raw)` — and sets `c.var.user` and `c.var.session`, `null` for an anonymous request. `{ required: true }` answers an anonymous request 401 and types `c.var.user` as never `null`. `{ type: 'staff' }` treats a user of any other type as anonymous. Sends a renewed session's cookie again |
+| `session(auth, options?)` | Middleware. Reads who the request belongs to — `auth.authenticate(c.req.raw)` — and sets `c.var.user` and `c.var.session`, `null` for an anonymous request. `{ required: true }` answers an anonymous request 401 and types `c.var.user` as never `null`. `{ type: 'staff' }` treats a user of any other type as anonymous. `{ apiKey: true }` accepts an API key too and sets `c.var.principal` and `c.var.apiKey` (`c.var.session` is `null` for a key). Sends a renewed session's cookie again |
 | `sendSession(c, auth, signedIn, options?)` | Appends the session cookie to the response — after `signUp`, `signIn`, `secondFactor.confirm`, `secondFactor.recover`, or anything that answered `{ token, session, user }` — and answers the user. When the answer carries a `deviceToken` — the sign-in was given a `device` — it appends the device cookie too, or sets it again for another `maxAge`; `options.device` is its `DeviceCookieOptions`. With a second factor configured, narrow `signIn`'s answer on `status` first |
 | `deviceOf(c, options?)` | The device token the request's device cookie holds, or `null` when there is none or it is empty: what a sign-in takes as `device` — `auth.signIn(input, { device: deviceOf(c) })`. `options` are the `DeviceCookieOptions` given to `sendSession` |
 | `DeviceCookieOptions` | The device cookie: `{ name?, domain?, path?, sameSite?, secure?, maxAge? }` — `'janus-device'`, none, `'/'`, `'Lax'`, `true` and 400 days (`34560000` seconds) by default. Always `HttpOnly`. `sameSite` is Hono's capitalised `'Lax' \| 'Strict' \| 'None'` |
 | `DEVICE_COOKIE` | `'janus-device'`, the device cookie's default name |
 | `SendSessionOptions` | `{ device? }`, the options of `sendSession` — for a wrapper of your own |
-| `fresh(maxAge, { clock? })` | Middleware, after `session()`. The route runs only for a session that proved who it is less than `maxAge` ago — signed in, or confirmed since by `auth.stepUp.confirm`. An older one throws `STEP_UP_REQUIRED`, which `janusErrors()` answers 403; an anonymous request is 401 with no body. `clock` is the one given to `janus()`, in a spec |
+| `fresh(maxAge, { clock? })` | Middleware, after `session()`. The route runs only for a session that proved who it is less than `maxAge` ago — signed in, or confirmed since by `auth.stepUp.confirm`. An older one — and any API key — throws `STEP_UP_REQUIRED`, which `janusErrors()` answers 403; an anonymous request is 401 with no body. `clock` is the one given to `janus()`, in a spec |
 | `signOut(c, auth)` | Revokes the session the request presents and clears the cookie, whatever the answer. `false` when the request presented no session, or an unknown one |
 | `janusErrors({ report?, fallback? })` | An `app.onError` handler: every `JanusError` answered with `statusOf(code)` and `bodyOf(error)` — and a `Retry-After` header when it carries `retryAfter`, a throttled sign-in or a throttled e-mail request; anything else to `fallback`, or to Hono's own handling. `report(error, c)` sees every one answered 5xx first — `STORE_FAILED` and the like, for your logs — and cannot change the answer: one that throws or rejects is a warning, and the 503 is sent |
 | `statusOf(code)` | The status a code deserves — `@nxgt/janus`'s `statusOf`, typed as Hono's `ContentfulStatusCode`: `STORE_FAILED` 503, `CREDENTIALS_INVALID` and `CODE_INVALID` 401, `MAIL_THROTTLED` 429, `USER_INACTIVE`, `EMAIL_UNVERIFIED` and `STEP_UP_REQUIRED` 403, `LOGIN_TAKEN`, `SECOND_FACTOR_NOT_ENROLLED` and `SECOND_FACTOR_ACTIVE` 409, … Exhaustive over `JanusErrorCode` |
-| `bodyOf(error)` | `{ code }`, plus `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT` and `attemptsLeft` for any `CODE_INVALID` that carries it — `secondFactor.confirm`'s, `secondFactor.recover`'s, `signInCode.confirm`'s and `stepUp.confirm`'s — and `retryAfter` for a `CREDENTIALS_INVALID` whose login is throttled, and for `MAIL_THROTTLED` (429): what the client can act on, and nothing else |
-| `SessionOptions<Type>` | `{ type?, required? }`, the options of `session()` — for a wrapper of your own |
+| `bodyOf(error)` | `{ code }`, plus `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT` and `attemptsLeft` for any `CODE_INVALID` that carries it — `secondFactor.confirm`'s, `secondFactor.recover`'s, `signInCode.confirm`'s and `stepUp.confirm`'s — `maxActive` for `API_KEY_LIMIT`, `field` for `API_KEY_INVALID`, and `retryAfter` for a `CREDENTIALS_INVALID` whose login is throttled, and for `MAIL_THROTTLED` (429): what the client can act on, and nothing else |
+| `SessionOptions<Type>` | `{ type?, required?, apiKey? }`, the options of `session()` — for a wrapper of your own |
 | `SessionEnv<typeof auth, Type?, Required?>` | The `Env` `session()` sets, for `new Hono<SessionEnv<typeof auth>>()` |
+| `PrincipalEnv<typeof auth, Type?, Required?>` | The `Env` of `session(auth, { apiKey: true })`: `user`, `session`, `principal` and `apiKey` |
 | `UserOfAuth<typeof auth>` | The users an instance knows, as a union narrowed by `user.type` |
 | `permission(access, permission, type, load, options?)` | Middleware. Loads the object with `load(c)`, checks `access.can(c.var.user, permission, object)` with `type` added, and sets `c.var.object` to what `load` answered. Anonymous: 401, before loading. `load` answers `null`: 404. A denial: 403. `{ ctx: (c, object) => … }` is required exactly when the permission reaches a condition; `{ subject: (c) => … }` replaces `c.var.user`. One per route |
 | `byParam(name, find)` | A `load` for `permission()`: `find(c.req.param(name))`, or `null` — a 404 — when the route has no such parameter |
@@ -187,6 +188,26 @@ app.onError(janusErrors()); // 403 { code: 'STEP_UP_REQUIRED' }, 401 { code: 'CO
 `confirm` stamps the session the request presents and opens none: there is
 no cookie to send again. The whole flow is in
 [the routes guide](docs/guide/routes.md#a-step-up).
+
+## API keys
+
+A route group that scripts and CI call accepts keys with
+`session(auth, { apiKey: true })`; every other route still ignores them.
+`fresh()` refuses a key, and a per-key rate limit keys on
+`principal.apiKey.id`:
+
+```ts
+import { type PrincipalEnv, session } from '@nxgt/janus-hono';
+import { Hono } from 'hono';
+
+const api = new Hono<PrincipalEnv<typeof auth>>();
+api.use(session(auth, { apiKey: true, required: true }));
+api.get('/reports', (c) =>
+	c.json({ user: c.var.user.id, via: c.var.principal.via, key: c.var.apiKey?.id ?? null }),
+);
+```
+
+The recipe for the limiter is in [the routes guide](docs/guide/routes.md#api-keys).
 
 ## Permissions
 
@@ -350,13 +371,14 @@ passes `{ subject: (c) => … }` to `permission()`; one without permissions uses
 
 ## Type safety, counted
 
-Twenty-eight plausible mistakes are refused by the compiler, each with a
+Twenty-nine plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
-- six in `session.ts`: reading `c.var.user` where it may be `null` (twice,
+- seven in `session.ts`: reading `c.var.user` where it may be `null` (twice,
   directly and through `SessionEnv`), a field of another user type, a user type
   the instance does not know (twice, in `session()` and in `SessionEnv`), and a
-  cookie sent without its session;
+  cookie sent without its session, and a computed `apiKey` beside
+  `required: true`, which leaves the user nullable;
 - ten in `permission.ts`: a permission the object type does not declare, an
   object type the model does not (twice: in a model of one object type and of
   several, each reported on the misspelled argument), an object loaded without

@@ -35,6 +35,11 @@ import type { Auth, JanusContext, JanusOptions, UserOfAuth } from './types';
  * `loaders` and `conditions` are what `@permission` needs beside `access`:
  * the objects it checks by id, and the `ctx` of the conditions it reaches.
  *
+ * `apiKey: true` also accepts an API key (`Authorization: Bearer sl_…`):
+ * `ctx.janus` gains `principal()` and `apiKey()`, `user()` is the key's user,
+ * `session()` is `null` for a key, and `@fresh` refuses one with
+ * `STEP_UP_REQUIRED`. Off, a key is anonymous and nothing else changes.
+ *
  * A session `authenticate` renewed for a request that presented it as the
  * session cookie is sent again, `Set-Cookie` on Yoga's response
  * (`onResponse`), so a browser keeps the new expiry. Not to a bearer token or
@@ -49,15 +54,16 @@ export function useJanus<
 	A extends Auth<{ readonly type: string; readonly id: string }>,
 	P extends object | undefined = undefined,
 	const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
+	const K extends boolean = false,
 >(
-	options: JanusOptions<A, P, T>,
-): Plugin<JanusContext<A, P, T>> & {
+	options: JanusOptions<A, P, T, K>,
+): Plugin<JanusContext<A, P, T, K>> & {
 	readonly onResponse: (payload: {
 		readonly request: Request;
 		readonly response: Response;
 	}) => Promise<void>;
 } {
-	const { auth, access, type, clock, loaders, conditions } = options;
+	const { auth, access, type, clock, apiKey, loaders, conditions } = options;
 	checkWiring('useJanus()', { auth, access, clock });
 	const applied = new WeakSet<GraphQLSchema>();
 
@@ -69,11 +75,12 @@ export function useJanus<
 				access: access as { readonly can: unknown } | undefined,
 				type,
 				clock,
+				apiKey,
 			});
 			if (typeof request === 'object' && request !== null) {
 				track(request, janus);
 			}
-			extendContext({ janus } as unknown as Partial<JanusContext<A, P, T>>);
+			extendContext({ janus } as unknown as Partial<JanusContext<A, P, T, K>>);
 		},
 		// `replaceSchema` calls this hook again with the schema it was given:
 		// the one it made is remembered, or it would transform it for ever.

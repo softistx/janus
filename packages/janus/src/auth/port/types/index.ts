@@ -64,6 +64,12 @@
 // Brought into scope for the `{@link JsonObject}` above; re-exported below.
 import type { JsonObject } from './json';
 
+export type {
+	ApiKeyId,
+	ApiKeyPageRequest,
+	ApiKeyRecord,
+	ApiKeyStore,
+} from './api-keys';
 export type { PasswordRecord, SecondFactorRecord } from './credentials';
 export type { Json } from './json';
 export type { SessionId, SessionRecord, SessionStore } from './sessions';

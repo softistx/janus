@@ -22,7 +22,7 @@ export function statusOf(code: JanusErrorCode): ContentfulStatusCode {
 /**
  * The body a refusal is answered with: its `code`, and only what the client
  * can act on — the fields that failed the schema, the policy's minimum, the
- * attempts a challenge has left, the seconds a throttled sign-in or a
+ * attempts a challenge has left, the key limit a user hit, the field of an API key that was refused, the seconds a throttled sign-in or a
  * throttled request for an e-mail waits.
  * Never `reason`, `login`, a hash prefix or a cause: those are for your logs.
  */
@@ -32,6 +32,8 @@ export function bodyOf(error: JanusError): {
 	readonly minLength?: number;
 	readonly attemptsLeft?: number;
 	readonly retryAfter?: number;
+	readonly maxActive?: number;
+	readonly field?: 'name' | 'lifetime';
 } {
 	switch (error.code) {
 		case 'USER_INVALID':
@@ -49,6 +51,14 @@ export function bodyOf(error: JanusError): {
 			return error.retryAfter === undefined
 				? { code: error.code }
 				: { code: error.code, retryAfter: error.retryAfter };
+		case 'API_KEY_LIMIT':
+			return error.maxActive === undefined
+				? { code: error.code }
+				: { code: error.code, maxActive: error.maxActive };
+		case 'API_KEY_INVALID':
+			return error.field === undefined
+				? { code: error.code }
+				: { code: error.code, field: error.field };
 		default:
 			return { code: error.code };
 	}

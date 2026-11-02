@@ -45,7 +45,9 @@ the table `@nxgt/janus-hono` answers with too.
 What a refusal carries beyond `code` is only what the client can act on:
 `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT`,
 `attemptsLeft` for `CODE_INVALID`, `retryAfter` for a throttled
-`CREDENTIALS_INVALID` or `MAIL_THROTTLED` — with its `Retry-After` header. **Never** `reason`, `login`, `slot`,
+`CREDENTIALS_INVALID` or `MAIL_THROTTLED` — with its `Retry-After` header —
+`maxActive` for `API_KEY_LIMIT` (409, the standing keys a user may hold) and
+`field` (`'name'` or `'lifetime'`) for `API_KEY_INVALID` (400). **Never** `reason`, `login`, `slot`,
 `operation`, a hash prefix or a cause — those are for your logs. **The
 message is never the core's**: `@nxgt/janus`'s messages name a hash prefix or
 a record's versions, so every `JanusError` gets the fixed message of its

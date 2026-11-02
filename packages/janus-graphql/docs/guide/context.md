@@ -123,6 +123,36 @@ type StaffContext = YogaInitialContext & JanusContext<typeof auth, typeof access
 Without `access`, write `JanusContext<typeof auth>`: `ctx.janus.access` is
 then absent from the type, as it is from the context.
 
+## API keys: `useJanus({ apiKey: true })`
+
+Opt-in, and off by default. A key is read from `Authorization: Bearer` only, never from the cookie or `X-Session-Token`. With `janus({ apiKeys })` wired on `auth`, pass
+`apiKey: true` and a request that presents a key (`Authorization: Bearer
+sl_…`) is accepted as its owner:
+
+```ts
+useJanus({ auth, access, apiKey: true });
+
+type Context = YogaInitialContext &
+	JanusContext<typeof auth, typeof access, UserType, true>; // the 4th argument
+
+const principal = await ctx.janus.principal(); // Principal<User> | null — narrow on `via`
+if (principal?.via === 'apiKey') principal.apiKey.id;
+await ctx.janus.apiKey(); // the ApiKey, or null for a session or no one
+```
+
+| With `apiKey: true` | |
+| --- | --- |
+| `user()` | The key's user, as for a session: `@authenticated` and `@permission` hold for a key |
+| `session()` | `null` for a key — it has no session. A resolver that reads `session()` must expect it |
+| `principal()`, `apiKey()` | Added; share `user()`'s one lazy `authenticate` |
+| `@fresh`, `requireFresh()` | Refuse a key with `STEP_UP_REQUIRED`, 403 (`reason: 'apiKey'` in your logs): a step-up cannot make a key fresh, so the client needs a signed-in session |
+
+Without the option nothing changes: a key-shaped bearer is anonymous,
+`session()` is never `null` for a signed-in user, and `principal()` and
+`apiKey()` are absent from the context and the type. A key is not renewed,
+so it never sends a cookie. Over graphql-ws, `janusConnection().onConnect`
+still accepts a session only; keys are an HTTP matter.
+
 ## A sign-in mutation and the device cookie
 
 `@nxgt/janus-graphql` runs no sign-in: a mutation of yours calls
@@ -245,7 +275,7 @@ const resolvers = {
 The request's session, once it proved who it is less than `maxAge` ago —
 signed in, or confirmed since by `auth.stepUp.confirm` — or a denial:
 `UNAUTHENTICATED` for an anonymous request, `STEP_UP_REQUIRED`, 403, for an
-older session. A store that cannot answer is `SERVICE_UNAVAILABLE`. It is
+older session or, under `apiKey: true`, for an API key. A store that cannot answer is `SERVICE_UNAVAILABLE`. It is
 `@fresh` in a resolver, for a rule that depends on the arguments, on
 `useJanus({ clock })`'s clock.
 

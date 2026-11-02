@@ -34,16 +34,29 @@ export async function me(request: Request): Promise<Response> {
 ```ts
 authenticate<T extends User['type'] = User['type']>(
 	request: RequestLike,
-	options?: { readonly type?: T },
+	options?: { readonly type?: T; readonly apiKey?: false },
 ): Promise<Authenticated<Extract<User, { type: T }>> | null>;
+// With `apiKey: true` (an instance wired with `apiKeys`): a Principal.
+authenticate<T extends User['type'] = User['type']>(
+	request: RequestLike,
+	options: { readonly type?: T; readonly apiKey: true },
+): Promise<Principal<Extract<User, { type: T }>> | null>;
 
 interface Authenticated<U> {
 	readonly user: U;
 	readonly session: Session;  // the stored session, without its token hash
 	readonly token: string;     // the token the request presented
 	readonly renewed: boolean;  // true when this call moved session.expiresAt
+	readonly via: 'session';    // what tells it from an API key's principal, `Principal`
 }
 ```
+
+`Principal<U>` is `Authenticated<U> | KeyAuthenticated<U>`; narrow on `via`.
+A `KeyAuthenticated` (`via: 'apiKey'`) has `apiKey`, `session: null`,
+`renewed: false`: nothing was signed in, so nothing is fresh. `authenticate`
+answers `Authenticated` unless called with `apiKey: true`; **without it, a
+key-shaped bearer answers `null`**, so existing routes never take a key
+([API keys](api-keys.md#accepting-a-key)).
 
 `request` is a `Request`, a `Headers`, anything with `headers` (a Node
 `IncomingMessage`), or a plain header record:

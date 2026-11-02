@@ -19,6 +19,20 @@ export function presentedToken(
 	request: RequestLike,
 	cookieName: string,
 ): string | null {
+	return presentedCredential(request, cookieName)?.token ?? null;
+}
+
+/**
+ * The same credential with where it came from: only `authorization` may carry
+ * an API key.
+ */
+export function presentedCredential(
+	request: RequestLike,
+	cookieName: string,
+): {
+	readonly token: string;
+	readonly from: 'authorization' | 'header' | 'cookie';
+} | null {
 	const headers = headersOf(request);
 	const read = (name: string): string | null => {
 		if (headers instanceof Headers) return headers.get(name);
@@ -32,18 +46,18 @@ export function presentedToken(
 	const authorization = read('authorization');
 	if (authorization !== null) {
 		const match = /^bearer(?:\s+(.*))?$/i.exec(authorization.trim());
-		if (match) return match[1]?.trim() ?? '';
+		if (match) return { token: match[1]?.trim() ?? '', from: 'authorization' };
 	}
 
 	const header = read('x-session-token');
-	if (header !== null) return header.trim();
+	if (header !== null) return { token: header.trim(), from: 'header' };
 
 	const cookie = read('cookie');
 	if (cookie !== null) {
 		for (const pair of cookie.split(';')) {
 			const at = pair.indexOf('=');
 			if (at !== -1 && pair.slice(0, at).trim() === cookieName) {
-				return pair.slice(at + 1).trim();
+				return { token: pair.slice(at + 1).trim(), from: 'cookie' };
 			}
 		}
 	}

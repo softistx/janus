@@ -1,4 +1,4 @@
-import type { Session, SharedApi } from '@nxgt/janus';
+import type { ApiKey, Principal, Session, SharedApi } from '@nxgt/janus';
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { type DeviceCookieOptions, sendDevice } from './device';
@@ -36,6 +36,35 @@ export type SessionEnv<
 			};
 };
 
+/**
+ * What `session(auth, { apiKey: true })` sets: `c.var.user` of whoever was
+ * authenticated, and beside them `c.var.principal` (narrow on `via`),
+ * `c.var.apiKey` (`null` for a session) and `c.var.session` — **`null` for a
+ * key**, which has none. Read `c.var.principal.via` before `c.var.session`.
+ */
+export type PrincipalEnv<
+	A,
+	T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
+	Required extends boolean = false,
+> = {
+	// biome-ignore lint/style/useNamingConvention: Hono's `Env` names the key, not us.
+	Variables: Required extends true
+		? {
+				user: Extract<UserOfAuth<A>, { readonly type: T }>;
+				session: Session | null;
+				principal: Principal<Extract<UserOfAuth<A>, { readonly type: T }>>;
+				apiKey: ApiKey | null;
+			}
+		: {
+				user: Extract<UserOfAuth<A>, { readonly type: T }> | null;
+				session: Session | null;
+				principal: Principal<
+					Extract<UserOfAuth<A>, { readonly type: T }>
+				> | null;
+				apiKey: ApiKey | null;
+			};
+};
+
 export interface SessionOptions<T extends string> {
 	/** Only a user of this type is authenticated here; any other is anonymous. */
 	readonly type?: T;
@@ -45,11 +74,23 @@ export interface SessionOptions<T extends string> {
 	 * `true` types it so: a computed `boolean` leaves `c.var.user` nullable.
 	 */
 	readonly required?: boolean;
+	/**
+	 * `true`: a bearer shaped like an API key is accepted too, and the route
+	 * runs for the key's user. Opt-in per route group — a key reaches only
+	 * the routes behind a `session(auth, { apiKey: true })`. Sets
+	 * `c.var.principal` and `c.var.apiKey`; `c.var.session` is `null` for a
+	 * key. Needs `janus({ apiKeys })`, a `TypeError` at the first request
+	 * otherwise. Only a literal `true` types the extra variables.
+	 */
+	readonly apiKey?: boolean;
 }
 
 /**
  * The middleware that reads who a request belongs to — `auth.authenticate`
  * on the request — and sets `c.var.user` and `c.var.session`.
+ *
+ * With `apiKey: true` a key-shaped bearer is accepted as well, and
+ * `c.var.principal` / `c.var.apiKey` say which one it was (see `PrincipalEnv`).
  *
  * **An outage is not anonymous**: a store that cannot answer rejects with
  * `STORE_FAILED`, and this middleware lets it through to `app.onError` —
@@ -66,14 +107,37 @@ export function session<
 	const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
 >(
 	auth: A,
-	options: SessionOptions<T> & { readonly required: true },
+	options: SessionOptions<T> & {
+		readonly required: true;
+		readonly apiKey: true;
+	},
+): MiddlewareHandler<PrincipalEnv<A, T, true>>;
+export function session<
+	A extends Auth<{ readonly type: string }>,
+	const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
+>(
+	auth: A,
+	options: SessionOptions<T> & { readonly apiKey: true },
+): MiddlewareHandler<PrincipalEnv<A, T>>;
+export function session<
+	A extends Auth<{ readonly type: string }>,
+	const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
+>(
+	auth: A,
+	options: SessionOptions<T> & {
+		readonly required: true;
+		readonly apiKey?: false;
+	},
 ): MiddlewareHandler<SessionEnv<A, T, true>>;
 export function session<
 	A extends Auth<{ readonly type: string }>,
 	const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
 >(
 	auth: A,
-	options?: SessionOptions<T> & { readonly required?: false },
+	options?: SessionOptions<T> & {
+		readonly required?: false;
+		readonly apiKey?: false;
+	},
 ): MiddlewareHandler<SessionEnv<A, T>>;
 export function session<
 	A extends Auth<{ readonly type: string }>,
@@ -84,16 +148,24 @@ export function session(
 	options: SessionOptions<string> = {},
 ): MiddlewareHandler {
 	return async (c, next) => {
-		const current = await auth.authenticate(
-			c.req.raw,
-			options.type === undefined ? undefined : { type: options.type },
-		);
+		const type = options.type === undefined ? {} : { type: options.type };
+		const current =
+			options.apiKey === true
+				? await auth.authenticate(c.req.raw, { ...type, apiKey: true })
+				: await auth.authenticate(
+						c.req.raw,
+						options.type === undefined ? undefined : { type: options.type },
+					);
 
 		if (current === null && options.required === true) {
 			return c.body(null, 401);
 		}
 		c.set('user', current?.user ?? null);
 		c.set('session', current?.session ?? null);
+		if (options.apiKey === true) {
+			c.set('principal', current);
+			c.set('apiKey', current?.via === 'apiKey' ? current.apiKey : null);
+		}
 
 		await next();
 
@@ -101,6 +173,7 @@ export function session(
 		// middleware must not be undone by the session it replaced.
 		const name = `${auth.cookie.name}=`;
 		if (
+			current?.via !== 'apiKey' &&
 			current?.renewed === true &&
 			getCookie(c, auth.cookie.name) === current.token &&
 			!c.res.headers.getSetCookie().some((value) => value.startsWith(name))

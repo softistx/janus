@@ -32,7 +32,11 @@ export interface JanusErrorOptions {
 	readonly userType?: string;
 	/** The login a conflict names: an address, never a secret. */
 	readonly login?: string;
-	readonly reason?: CredentialRefusal;
+	/**
+	 * Why a sign-in was refused; or `'apiKey'` on `STEP_UP_REQUIRED`, when the
+	 * caller is an API key, which can never be fresh.
+	 */
+	readonly reason?: CredentialRefusal | 'apiKey';
 	/** The prefix of a hash whose format is unknown. Never the hash. */
 	readonly hashPrefix?: string;
 	readonly expectedVersion?: number;
@@ -43,11 +47,15 @@ export interface JanusErrorOptions {
 	/** The port method being called: `insertUser`, `consumeToken`. */
 	readonly operation?: string;
 	/** Which store slot: the sentence should say which store to change. */
-	readonly slot?: 'users' | 'sessions' | 'tokens' | 'relations';
+	readonly slot?: 'users' | 'sessions' | 'tokens' | 'relations' | 'apiKeys';
 	/** The permission being checked, in the notation: `record:r1#view`. */
 	readonly permission?: string;
 	/** The depth a check may walk. */
 	readonly maxDepth?: number;
+	/** The standing API keys one user may hold. */
+	readonly maxActive?: number;
+	/** Which input `API_KEY_INVALID` refuses. */
+	readonly field?: 'name' | 'lifetime';
 	/**
 	 * What is left of a challenge's attempts after a code that did not match
 	 * — or of the user's window, for `regenerateRecoveryCodes`.

@@ -7,7 +7,7 @@
 import { StepUpRequiredError } from '../../errors/janus-error';
 import { type Clock, systemClock } from '../../time/clock';
 import { type Duration, parseDuration } from '../../time/duration';
-import type { Session } from '../types';
+import type { Principal, Session } from '../types';
 
 /**
  * Refuses a session whose credentials were last presented `maxAge` ago or
@@ -28,8 +28,35 @@ import type { Session } from '../types';
 export function assertFresh(
 	session: Pick<Session, 'authenticatedAt' | 'userId'>,
 	maxAge: Duration,
+	clock?: Clock,
+): void;
+/**
+ * The same check on whoever `authenticate(request, { apiKey: true })`
+ * answered. **A key is never fresh**: it always refuses with
+ * `STEP_UP_REQUIRED` and `reason: 'apiKey'` — a step-up cannot make a key
+ * fresh, so the caller needs a signed-in session instead.
+ */
+export function assertFresh(
+	principal: Principal<{ readonly id: string }>,
+	maxAge: Duration,
+	clock?: Clock,
+): void;
+export function assertFresh(
+	subject:
+		| Pick<Session, 'authenticatedAt' | 'userId'>
+		| Principal<{ readonly id: string }>,
+	maxAge: Duration,
 	clock: Clock = systemClock,
 ): void {
+	if ('via' in subject) {
+		if (subject.via === 'apiKey') {
+			throw new StepUpRequiredError(
+				'assertFresh: an API key is never fresh — the caller needs a signed-in session',
+				{ userId: subject.apiKey.userId, reason: 'apiKey' },
+			);
+		}
+	}
+	const session = 'via' in subject ? subject.session : subject;
 	const maxAgeMs = parseDuration(maxAge, 'assertFresh: maxAge');
 	const age = clock.now().getTime() - session.authenticatedAt.getTime();
 	if (age >= maxAgeMs) {

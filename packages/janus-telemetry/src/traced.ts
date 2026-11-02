@@ -33,6 +33,8 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'SECOND_FACTOR_NOT_ENROLLED':
 		case 'SECOND_FACTOR_ACTIVE':
 		case 'INVALID_CURSOR':
+		case 'API_KEY_LIMIT':
+		case 'API_KEY_INVALID':
 			return 'refusal';
 	}
 }

@@ -1,7 +1,7 @@
 # Wiring the stores and the relations
 
 This page is for connecting `@nxgt/janus` to MongoDB: the three user stores
-for `janus()`, the relation store for `permissions()`, and what each gives
+for `janus()`, the relation store for `permissions()`, the opt-in API key store, and what each gives
 back when the database cannot answer. Creating the collections and indexes is
 on [the sync page](sync.md).
 
@@ -70,6 +70,28 @@ sessions and tokens, so `auth.collectExpired()` answers `UNSUPPORTED` with
 this adapter. Do not schedule it. The other optional method, `findUsers` (since 0.8), is
 implemented: one `find` on `{ _id: { $in: ids } }`, so
 `auth.<type>.findMany(ids)` reads up to 100 users in one round trip.
+
+## `createMongoApiKeys(db)`
+
+```ts
+function createMongoApiKeys(db: Db): ApiKeyStore;
+```
+
+The `ApiKeyStore` of `@nxgt/janus`' opt-in API key port (the flows that use
+it are in the [API keys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md)). It is **not** part of
+`createMongoAdapter` or `createMongoStores`:
+
+```ts
+import { createMongoAdapter, createMongoApiKeys, syncMongoApiKeys } from '@nxgt/janus-mongo';
+
+await syncMongoApiKeys(db); // a deployment step, before the code that uses keys
+const adapter = createMongoAdapter(db); // users, sessions, tokens, relations
+const apiKeys = createMongoApiKeys(db); // an ApiKeyStore, kept apart
+```
+
+It connects to nothing. `touchApiKey` is one conditional `updateOne`, so a busy
+key costs one write per throttle window and, of concurrent calls, exactly one
+answers `true`. A failure is a `StoreFailure` with `slot: 'apiKeys'`.
 
 ## `createMongoRelations(db)`
 
@@ -170,5 +192,5 @@ await server.stop();
 
 ## See also
 
-- [Collections and indexes](sync.md) — `syncMongoAdapter`, `syncMongoStores`, `syncMongoRelations`, and what the database holds
+- [Collections and indexes](sync.md) — `syncMongoAdapter`, `syncMongoStores`, `syncMongoRelations`, `syncMongoApiKeys`, and what the database holds
 - [`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus) — its `docs/guide/` covers users, sessions and permissions

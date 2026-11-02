@@ -1,6 +1,7 @@
 import {
 	type Clock,
 	type Duration,
+	type Principal,
 	parseDuration,
 	type Session,
 	StepUpRequiredError,
@@ -29,6 +30,11 @@ export interface FreshOptions {
  * step-up, then sends the request again. An anonymous request is answered
  * 401, with no body, as `session(auth, { required: true })` answers it.
  *
+ * **A key is never fresh**: behind `session(auth, { apiKey: true })`, a
+ * request that presented an API key throws `STEP_UP_REQUIRED` with
+ * `reason: 'apiKey'` (a 403 `{ code: 'STEP_UP_REQUIRED' }`) — a step-up cannot
+ * make a key fresh, so the client must use a signed-in session.
+ *
  * A `maxAge` that is not a duration is a `TypeError` here, when the app is
  * wired — not on the first request.
  * No `session()` before it is a `TypeError` at the first request — a
@@ -39,7 +45,10 @@ export function fresh(
 	options: FreshOptions = {},
 ): MiddlewareHandler<{
 	// biome-ignore lint/style/useNamingConvention: Hono's `Env` names the key, not us.
-	Variables: { session: Session | null };
+	Variables: {
+		session: Session | null;
+		principal?: Principal<{ readonly id: string }> | null;
+	};
 }> {
 	const maxAgeMs = parseDuration(maxAge, 'fresh: maxAge');
 	return async (c, next) => {
@@ -47,6 +56,13 @@ export function fresh(
 		if (current === undefined) {
 			throw new TypeError(
 				'fresh(): c.var.session is not set — put session(auth) before it',
+			);
+		}
+		const principal = c.var.principal;
+		if (principal?.via === 'apiKey') {
+			throw new StepUpRequiredError(
+				'fresh(): an API key is never fresh — the caller needs a signed-in session',
+				{ userId: principal.apiKey.userId, reason: 'apiKey' },
 			);
 		}
 		if (current === null) return c.body(null, 401);

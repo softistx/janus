@@ -439,10 +439,25 @@ its sign-in, or at its last `auth.stepUp.confirm`. Renewing a sliding
 session does not count. This is the answer working: it tells the client to
 ask for a step-up.
 
+It is also the answer to a request authenticated by an **API key**
+(`useJanus({ apiKey: true })`): a key is never fresh, and a step-up cannot
+change that. **Fix:** send a signed-in session instead of the key.
+A key is read from `Authorization: Bearer` only: one sent in the cookie or
+`X-Session-Token` is anonymous, not a key.
+
 **Fix:** in the client, on `extensions.code === 'STEP_UP_REQUIRED'`, run the
 step-up — `requestStepUp`, then `confirmStepUp(challenge, code)` — and send
 the request again. The mutations are in
 [the step-up over GraphQL](guide/step-up.md).
+
+### `Property 'principal' does not exist on type …`
+
+**Why:** `ctx.janus.principal()` and `apiKey()` are typed only when the
+context type says so, though `useJanus({ apiKey: true })` adds them at run
+time.
+
+**Fix:** pass `true` as the fourth argument:
+`JanusContext<typeof auth, typeof access, UserType, true>`.
 
 ### `STEP_UP_REQUIRED` for a user who just signed in
 

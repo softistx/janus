@@ -307,8 +307,8 @@ The proof can land on an account its owner did not create. `signUp` does
 not wait for the e-mail to be proved, so anyone can register
 `ada@example.com` with a password of theirs — and enrol a second factor on
 their own phone. When Ada later signs in by link, `confirm` proves an e-mail
-never verified, and **drops the password and the second factor, and signs
-out every session** before it opens hers — as a
+never verified, and **drops the password and the second factor, signs out
+every session and revokes every API key** before it opens hers — as a
 [password reset](email-flows.md) does. The same holds for a
 [code](sign-in-code.md), and for
 [`verifyEmail.proveFirst`](email-flows.md#proving-an-e-mail-on-your-own-proof--provefirst),

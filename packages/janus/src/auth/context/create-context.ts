@@ -8,7 +8,11 @@ import type { RelationStore } from '../../permissions/port/types';
 import type { Clock } from '../../time/clock';
 import type { PasswordHasher, ResolvedConfig } from '../config';
 import type { UserEventListener } from '../events';
-import type { JanusStores, StoreCapabilities } from '../port/types';
+import type {
+	ApiKeyStore,
+	JanusStores,
+	StoreCapabilities,
+} from '../port/types';
 
 export interface Context {
 	readonly config: ResolvedConfig;
@@ -25,6 +29,8 @@ export interface Context {
 	dummyHash(): Promise<string>;
 	/** What `janus({ events })` was given, or `null`. */
 	readonly events: UserEventListener | null;
+	/** Already guarded. `null` without `janus({ apiKeys })`. */
+	readonly apiKeys: ApiKeyStore | null;
 }
 
 export function createContext(
@@ -36,6 +42,7 @@ export function createContext(
 	hasher: PasswordHasher | null,
 	verifiers: readonly PasswordHasher[],
 	events: UserEventListener | null = null,
+	apiKeys: ApiKeyStore | null = null,
 ): Context {
 	let dummy: Promise<string> | null = null;
 
@@ -48,6 +55,7 @@ export function createContext(
 		hasher,
 		verifiers,
 		events,
+		apiKeys,
 		dummyHash: () => {
 			if (hasher === null) {
 				throw new TypeError('janus: no hasher to compare a dummy hash with');

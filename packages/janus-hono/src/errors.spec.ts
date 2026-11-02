@@ -184,6 +184,8 @@ describe('statusOf()', () => {
 			'INVALID_CURSOR',
 			'UNSUPPORTED',
 			'PERMISSION_DEPTH',
+			'API_KEY_LIMIT',
+			'API_KEY_INVALID',
 		];
 		expect(codes.filter((code) => statusOf(code) === 503)).toEqual([
 			'STORE_FAILED',

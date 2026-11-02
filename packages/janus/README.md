@@ -16,7 +16,7 @@ const auth = janus({
 });
 
 const { user, token } = await auth.signUp({ email, name, password });
-const current = await auth.authenticate(request); // { user, session, token, renewed } | null
+const current = await auth.authenticate(request); // { user, session, token, renewed } | null (a key-shaped bearer: null)
 ```
 
 > **0.x.** A minor version may still change the surface; the changelog says how.
@@ -38,7 +38,7 @@ supported.
 | --- | --- |
 | `@nxgt/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
 | `@nxgt/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
-| `@nxgt/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores`, `describeRelationStores` — their cases as data, and the reference harnesses |
+| `@nxgt/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores`, `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
 
 A subpath appears in `exports` only once it exports something you should call:
 a published entry point is a promise.
@@ -165,7 +165,7 @@ async function signIn(email: string, password: string): Promise<Response> {
 ```
 
 `JanusError` is the base of everything thrown at call time. It extends `Error`,
-so no consumer has to order their `catch` blocks. `code` is a union of twenty-two
+so no consumer has to order their `catch` blocks. `code` is a union of twenty-five
 string literals, so a `switch` over it is exhaustive and adding a code breaks the
 compilation of callers that exhaust it. `statusOf(code)` answers the status
 below, as `JanusErrorStatus` — a union of the nine literals, which a
@@ -193,17 +193,19 @@ if (error instanceof JanusError) {
 | `USER_INACTIVE` | 403 |
 | `EMAIL_UNVERIFIED` | 403 — the right password on an address never verified, on a type with `password.requireVerifiedEmail`; no session was opened. Only told to somebody who knows the password |
 | `MAIL_THROTTLED` | 429 — too many e-mails asked for one address or one user in the window; `retryAfter` belongs in the body and a `Retry-After` header. Tell the visitor to use the last e-mail they received (it still works) or to wait. Safe to show: it reveals nothing about accounts |
-| `STEP_UP_REQUIRED` | 403 — the session proved who it is too long ago for this action: ask for a step-up, then send the request again |
+| `STEP_UP_REQUIRED` | 403 — the session proved who it is too long ago for this action: ask for a step-up, then send the request again. With `reason: 'apiKey'` the caller is an API key, which is never fresh: a step-up does not help |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_STALE` | 400 |
 | `INVALID_CURSOR` | 400 |
 | `UNSUPPORTED` | 501 — a wiring mistake, and the message names the store to change |
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
+| `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
+| `API_KEY_INVALID` | 400 — a key's name or lifetime is refused; `field` says which |
 
 Each code has its class, all exported: `StoreFailure`, `StoreConflict` (`on:
 'login' | 'version'`), `NotFoundError`, `UserInvalidError`, `AvatarIdInvalidError`, `CredentialError`,
 `UserInactiveError`, `StepUpRequiredError`, `MailThrottledError`, `TokenError` (the `TOKEN_*` codes and `CODE_INVALID`),
-`SecondFactorError`, `InvalidCursorError`, `UnsupportedError` and
-`PermissionDepthError`. `StoreFailure` and `StoreConflict` are exported
+`SecondFactorError`, `InvalidCursorError`, `UnsupportedError`,
+`PermissionDepthError`, `ApiKeyLimitError` and `ApiKeyInvalidError`. `StoreFailure` and `StoreConflict` are exported
 **because an adapter throws them**. An adapter defines no error class of its own, so `instanceof` holds
 across the two packages.
 
@@ -319,7 +321,7 @@ const auth = janus({
 
 await auth.signUp({ email, name, password });      // { status: 'signedIn', user, session, token }
 await auth.signIn({ email, password });            // { status: 'signedIn', user, session, token }
-await auth.authenticate(request);                  // { user, session, token, renewed } | null
+await auth.authenticate(request);                  // { user, session, token, renewed } | null (a key-shaped bearer: null)
 await auth.signOut(request);
 await auth.verifyEmail.send(user);                 // { token, email, expiresAt } — sending it is yours
 await auth.verifyEmail.confirm(token);             // several types: also at the root, see Confirming a link at the root
@@ -700,7 +702,7 @@ A six-digit code sent to the user's e-mail signs them in, with no password.
   spends it. An e-mail changed since is `TOKEN_STALE`; a user deactivated
   since is `USER_INACTIVE`.
 - **An e-mail proved for the first time drops the password and the second
-  factor, and signs out every session** before the new one opens, as
+  factor, signs out every session and revokes every API key** before the new one opens, as
   `resetPassword.confirm` does for the password: whoever registered the
   address without holding its inbox keeps nothing, and the owner is asked
   for no factor they never set. `user.passwordChanged` follows
@@ -745,7 +747,7 @@ to type.
   the session. A link lives `'15m'` (`tokens.magicLink`); there are no
   attempts, since there is nothing to guess. `TOKEN_STALE`, `USER_INACTIVE`,
   an active second factor and **an e-mail proved for the first time — the
-  password and the second factor dropped, every session signed out** — are
+  password and the second factor dropped, every session signed out, every API key revoked** — are
   handled as for a code.
 - **Not ended by a password write, nor limited by the sign-in throttle**:
   the password proves nothing a link does, and that throttle counts
@@ -1088,7 +1090,7 @@ type with an e-mail; `signInProven` alone proves nothing.
 
 - **On an e-mail never proved, in one write**: marks it verified and drops
   the password and the second factor — active or waiting, with its recovery
-  codes. It revokes every session and spends the reset links and
+  codes. It revokes every session and every API key and spends the reset links and
   second-factor challenges, before the write and after it, and sends
   `user.emailVerified`, then `user.passwordChanged` when a password was
   dropped and `user.secondFactorDisabled` when an active factor was.
@@ -1147,12 +1149,60 @@ session should not do alone.
   app's codes are also counted per user, five per 15-minute window, with
   `regenerateRecoveryCodes`. A request whose session is not a standing one
   of the challenge's user is `TOKEN_UNKNOWN`.
-- **`assertFresh(session, maxAge, clock?)`** reads `authenticatedAt` and
+- **`assertFresh(session, maxAge, clock?)`** (also takes the principal of `authenticate(request, { apiKey: true })`: a key always throws with `reason: 'apiKey'`) reads `authenticatedAt` and
   nothing else: `STEP_UP_REQUIRED` (403) when it is `maxAge` old or more. A
   fresh sign-in is fresh too.
 
 [The step-up guide](docs/guide/step-up.md) has the two requests, every
 error, and the codes an app confirms.
+
+### API keys — `apiKeys`
+
+```ts
+import { createMemoryApiKeys } from '@nxgt/janus';
+
+const auth = janus({
+	user: User,
+	password: { login: 'email' },
+	store,
+	hasher,
+	apiKeys: { store: createMemoryApiKeys(), prefix: 'sl_', lifetimes: ['30d', '90d'] },
+});
+
+const current = await auth.authenticate(request); // a fresh session
+if (current === null) return new Response(null, { status: 401 });
+const { apiKey, token } = await auth.apiKeys.create(current, { name: 'CI', lifetime: '90d' });
+const { items } = await auth.apiKeys.list(current.user);
+await auth.apiKeys.revoke(apiKey.id, { owner: current.user });
+```
+
+Personal keys that act as their user. **Opt-in**: without the `apiKeys`
+block there is no `auth.apiKeys`, in the type too. The token (`sl_…`) is shown
+once and only its hash is stored; every key expires, from the `lifetimes` you
+list; `create` needs a session fresh within `freshWithin` (`'10m'`) and
+refuses past `maxActive` (`10`) keys with `API_KEY_LIMIT`. `resetPassword.confirm`
+revokes the user's keys unless `revokeOnPasswordReset: false`, and always does
+when the link proved the e-mail. The first proof of an e-mail (sign-in code,
+sign-in link, `verifyEmail` with `firstProof`, `proveFirst`) revokes them too.
+`create` refuses a user whose e-mail is not verified with `EMAIL_UNVERIFIED`
+when the type holds an e-mail. A key is read from `Authorization: Bearer`
+only, never from the cookie or `X-Session-Token`.
+
+Keys are accepted **only where you ask**. Without `apiKey: true`, a key-shaped
+bearer answers `null`:
+
+```ts
+const principal = await auth.authenticate(request, { apiKey: true });
+if (principal === null) return new Response(null, { status: 401 });
+if (principal.via === 'apiKey') principal.apiKey.id; // principal.session is null
+else principal.session.expiresAt;
+
+assertFresh(principal, '10m'); // a key always throws STEP_UP_REQUIRED, reason 'apiKey'
+```
+
+A key is never fresh and renews nothing; `lastUsedAt` is written at most once
+per `lastUsedEvery`; an outage is `STORE_FAILED`.
+[The API keys guide](docs/guide/api-keys.md) has every option and error.
 
 ### Devices — `devices`
 
@@ -1576,6 +1626,12 @@ each of the six methods — a write that rejects must have changed nothing.
 `referenceRelationHarness()` is its example; `allRelationCases`,
 `relationStoreCases`, `relationOutageCases` and `runRelationCase` are the
 runner-less layer.
+
+The API key store, `ApiKeyStore`, is a **separate, optional port**: no adapter
+has to implement it, and `JanusStores` does not change. Its suite is
+`describeApiKeyStores({ name, harness })` (`referenceApiKeyHarness()` is the
+example; `assertApiKeyStore` and `createMemoryApiKeys()` are its guard and
+reference store). The flows that use it are in the [API keys guide](./docs/guide/api-keys.md).
 
 ## Traps
 
@@ -2038,7 +2094,7 @@ that sends one, since it is awaited: queue the event and return.
 
 ## Type safety, counted
 
-**Two hundred and nineteen plausible mistakes, two hundred and nineteen refused at compile time — and
+**Two hundred and twenty-three plausible mistakes, two hundred and twenty-three refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2046,10 +2102,10 @@ mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other three
 are folders with one file per behaviour: `test/types/port/` (twenty-six, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and fourteen, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and twenty-two, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up and two on the cut-off of `signOutEverywhere`) and `test/types/permissions/` (fifty-seven, on the
+sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` and four on API keys) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@nxgt/mongo`, *seven of twelve plausible

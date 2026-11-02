@@ -38,6 +38,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'VERSION_CONFLICT':
 		case 'SECOND_FACTOR_NOT_ENROLLED':
 		case 'SECOND_FACTOR_ACTIVE':
+		case 'API_KEY_LIMIT':
 			return 409;
 		case 'USER_INVALID':
 		case 'AVATAR_ID_INVALID':
@@ -48,6 +49,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'TOKEN_SPENT':
 		case 'TOKEN_EXPIRED':
 		case 'TOKEN_STALE':
+		case 'API_KEY_INVALID':
 			return 400;
 		case 'CREDENTIALS_INVALID':
 		case 'CODE_INVALID':

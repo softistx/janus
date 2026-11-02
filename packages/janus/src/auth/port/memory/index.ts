@@ -5,4 +5,5 @@
  * step (`user-update.ts`), and what they all share (`copy.ts`).
  */
 
+export { createMemoryApiKeys } from './api-keys';
 export { createMemoryStores } from './stores';

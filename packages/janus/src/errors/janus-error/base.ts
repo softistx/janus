@@ -23,16 +23,24 @@ export class JanusError extends Error {
 	readonly userId: string | undefined;
 	readonly userType: string | undefined;
 	readonly login: string | undefined;
-	readonly reason: CredentialRefusal | undefined;
+	readonly reason: CredentialRefusal | 'apiKey' | undefined;
 	readonly hashPrefix: string | undefined;
 	readonly expectedVersion: number | undefined;
 	readonly actualVersion: number | undefined;
 	readonly issues: readonly Issue[] | undefined;
 	readonly minLength: number | undefined;
 	readonly operation: string | undefined;
-	readonly slot: 'users' | 'sessions' | 'tokens' | 'relations' | undefined;
+	readonly slot:
+		| 'users'
+		| 'sessions'
+		| 'tokens'
+		| 'relations'
+		| 'apiKeys'
+		| undefined;
 	readonly permission: string | undefined;
 	readonly maxDepth: number | undefined;
+	readonly maxActive: number | undefined;
+	readonly field: 'name' | 'lifetime' | undefined;
 	readonly attemptsLeft: number | undefined;
 	readonly retryAfter: number | undefined;
 
@@ -51,6 +59,8 @@ export class JanusError extends Error {
 		this.slot = options?.slot;
 		this.permission = options?.permission;
 		this.maxDepth = options?.maxDepth;
+		this.maxActive = options?.maxActive;
+		this.field = options?.field;
 		this.attemptsLeft = options?.attemptsLeft;
 		this.retryAfter = options?.retryAfter;
 	}
