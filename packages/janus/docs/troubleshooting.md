@@ -615,8 +615,19 @@ const principal = wantsKey
 ### A valid API key answers `null` (anonymous)
 
 **When:** a script sends `Authorization: Bearer sl_…` and `authenticate` answers `null`.
-**Why:** keys are opt-in per call. Without `apiKey: true`, a key-shaped bearer is anonymous. Otherwise the key is revoked or lapsed, its user is inactive, of a type outside `apiKeys.types` or other than `options.type`, or the token was cut or altered (it must be the prefix, 32 hex characters, `_`, 43 characters).
-**Fix:** `await auth.authenticate(request, { apiKey: true })` on the routes meant for scripts; check the key with `apiKeys.list(user)`. A store outage is not `null`: it rejects with `STORE_FAILED`. `apiKey: true` on an instance wired without `apiKeys` is a `TypeError`.
+**Why:** keys are opt-in per call. Without `apiKey: true`, a key-shaped bearer is anonymous. A key is read from `Authorization: Bearer` and nowhere else: one sent in the session cookie or in `X-Session-Token` is not a key, and is anonymous. Otherwise the key is revoked or lapsed, its user is inactive, of a type outside `apiKeys.types` or other than `options.type`, or the token was cut or altered (it must be the prefix, 32 hex characters, `_`, 43 characters).
+**Fix:** `await auth.authenticate(request, { apiKey: true })` on the routes meant for scripts, and send the key as `Authorization: Bearer sl_…`; check the key with `apiKeys.list(user)`. A store outage is not `null`: it rejects with `STORE_FAILED`. `apiKey: true` on an instance wired without `apiKeys` is a `TypeError`.
+
+### `JANUS_API_KEY_REVOKE_FAILED` process warning
+
+**When:** `apiKeys.create` stored a key, then one of its checks after the insert failed (a refusal, such as a race at `maxActive`, or a store outage), and revoking the key failed too. Node prints `janus: an API key could not be revoked after its creation failed: <error name>` with the code `JANUS_API_KEY_REVOKE_FAILED`; the original error is still thrown.
+**Why:** the token is only answered when the checks pass, so nobody holds it. The key may still stand, though, and holds one of the user's `maxActive` slots until it lapses.
+**Fix:** revoke it through `apiKeys.revoke` (find it with `apiKeys.list(user)`; a key never used and not named by the user is the one), and look at the store outage behind the warning:
+
+```ts
+const { items } = await auth.apiKeys.list(user);
+await auth.apiKeys.revoke(items[0].id, { owner: user });
+```
 
 ### `authenticate: apiKey: true needs janus({ apiKeys }) — no API keys are configured`
 
@@ -1065,7 +1076,7 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 
 **When:** `signIn`, with the **right** password, on a user type configured with `password: { requireVerifiedEmail: true }`, for a user whose address was never verified.
 **Why:** the option refuses a session until `verifyEmail.confirm` (or a sign-in code or link, or `verifyEmail.proveFirst`) proved the address. It is checked after the password, so only somebody who knows it learns the address is unverified; a wrong password is still `CREDENTIALS_INVALID`. No session was opened.
-**Also:** `apiKeys.create` for a user whose address was never verified, whatever the type's options: nothing is written. A key outlives the session that made it, and there is no option to allow it. Verify the address first.
+**Also:** `apiKeys.create` for a user whose address was never verified, whatever the type's options, when the type holds an e-mail: nothing is written. A type that signs in by username holds none, so it is not asked. A key outlives the session that made it, and there is no option to allow it. Verify the address first.
 **Fix:** answer 403 and offer a resend: `const pending = await auth.verifyEmail.prepare(email)` in the request, `pending.send()` off it. A new sign-up goes through `signUp.prepare`, which opens no session.
 
 ### `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`

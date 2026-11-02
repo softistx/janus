@@ -360,7 +360,7 @@ verification link would, and a [`user.emailVerified` event](events.md) is
 sent. A user already verified is not written, and nothing is sent.
 
 **An e-mail proved for the first time drops the password and the second
-factor, and signs out every session** before the new one opens: the proof
+factor, signs out every session and revokes every API key** before the new one opens: the proof
 can land on an account someone else registered, with a password — and maybe
 a second factor — of theirs. `user.passwordChanged` follows
 `user.emailVerified` when a password was dropped, then

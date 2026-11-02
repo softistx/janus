@@ -169,13 +169,13 @@ and, for an address never proved, the link does what `magicLink.confirm` does:
 ```ts
 // POST handler behind the link
 const user = await auth.verifyEmail.confirm(token, { firstProof: true });
-// the squatter's password and second factor are gone, every session is revoked;
+// the squatter's password and second factor are gone, every session and API key is revoked;
 // the holder sets a password through resetPassword
 ```
 
 One write marks the e-mail verified and drops the password and the second
-factor (active or waiting, with its recovery codes); every session is revoked
-and the reset links and second-factor challenges are spent, before and after
+factor (active or waiting, with its recovery codes); every session and API key
+is revoked and the reset links and second-factor challenges are spent, before and after
 the write. Events: `user.emailVerified`, then `user.passwordChanged` and
 `user.secondFactorDisabled` when something was dropped. An address **already
 proved** is confirmed exactly as without the option, and a stale token is still
@@ -214,7 +214,7 @@ On an e-mail **never proved**, it is exactly the ending of
 - one write, under the version it read, marks the e-mail verified and drops
   the password and the second factor, active or waiting, with its recovery
   codes;
-- every session is revoked, and the reset links and second-factor
+- every session and every API key is revoked, and the reset links and second-factor
   challenges are spent — before the write, so an outage there leaves the
   e-mail unproved and a retry runs it all again, and after it, so a sign-in
   landing in between is ended too;

@@ -702,7 +702,7 @@ A six-digit code sent to the user's e-mail signs them in, with no password.
   spends it. An e-mail changed since is `TOKEN_STALE`; a user deactivated
   since is `USER_INACTIVE`.
 - **An e-mail proved for the first time drops the password and the second
-  factor, and signs out every session** before the new one opens, as
+  factor, signs out every session and revokes every API key** before the new one opens, as
   `resetPassword.confirm` does for the password: whoever registered the
   address without holding its inbox keeps nothing, and the owner is asked
   for no factor they never set. `user.passwordChanged` follows
@@ -747,7 +747,7 @@ to type.
   the session. A link lives `'15m'` (`tokens.magicLink`); there are no
   attempts, since there is nothing to guess. `TOKEN_STALE`, `USER_INACTIVE`,
   an active second factor and **an e-mail proved for the first time — the
-  password and the second factor dropped, every session signed out** — are
+  password and the second factor dropped, every session signed out, every API key revoked** — are
   handled as for a code.
 - **Not ended by a password write, nor limited by the sign-in throttle**:
   the password proves nothing a link does, and that throttle counts
@@ -1090,7 +1090,7 @@ type with an e-mail; `signInProven` alone proves nothing.
 
 - **On an e-mail never proved, in one write**: marks it verified and drops
   the password and the second factor — active or waiting, with its recovery
-  codes. It revokes every session and spends the reset links and
+  codes. It revokes every session and every API key and spends the reset links and
   second-factor challenges, before the write and after it, and sends
   `user.emailVerified`, then `user.passwordChanged` when a password was
   dropped and `user.secondFactorDisabled` when an active factor was.
@@ -1181,7 +1181,12 @@ block there is no `auth.apiKeys`, in the type too. The token (`sl_…`) is shown
 once and only its hash is stored; every key expires, from the `lifetimes` you
 list; `create` needs a session fresh within `freshWithin` (`'10m'`) and
 refuses past `maxActive` (`10`) keys with `API_KEY_LIMIT`. `resetPassword.confirm`
-revokes the user's keys unless `revokeOnPasswordReset: false`.
+revokes the user's keys unless `revokeOnPasswordReset: false`, and always does
+when the link proved the e-mail. The first proof of an e-mail (sign-in code,
+sign-in link, `verifyEmail` with `firstProof`, `proveFirst`) revokes them too.
+`create` refuses a user whose e-mail is not verified with `EMAIL_UNVERIFIED`
+when the type holds an e-mail. A key is read from `Authorization: Bearer`
+only, never from the cookie or `X-Session-Token`.
 
 Keys are accepted **only where you ask**. Without `apiKey: true`, a key-shaped
 bearer answers `null`:

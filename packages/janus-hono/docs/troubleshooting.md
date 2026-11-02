@@ -327,7 +327,9 @@ loosen `fresh()` for keys.
 `c.var.user` is `null`).
 
 **Why:** the route's `session()` was not given `{ apiKey: true }`, so the
-key-shaped bearer is anonymous there; or the key is revoked or lapsed; or the
+key-shaped bearer is anonymous there; or the key was sent in the session
+cookie or in `X-Session-Token` (a key is read from `Authorization: Bearer`
+and nowhere else); or the key is revoked or lapsed; or the
 user is inactive or of another `type` than the route's.
 
 **Fix:** add `apiKey: true` to the `session()` of the routes meant for keys
