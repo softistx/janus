@@ -1,0 +1,12 @@
+# @nxgt/janus-oauth-mongo
+
+## 0.1.0
+
+### Minor Changes
+
+- [#333](https://github.com/softistx/nxgt-janus/pull/333) [`c7fb5ee`](https://github.com/softistx/nxgt-janus/commit/c7fb5eeaa0b2e98602f8f1b26071806f182741fd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The first release: the MongoDB store for `@nxgt/janus-oauth` on `@nxgt/mongo`. `createMongoOAuth(db)` implements the `OAuthStore` port with single-document atomic spends of codes and refresh tokens and a transaction for rotation; `syncMongoOAuth(db)` creates the collections, validators and TTL indexes. It passes the `@nxgt/janus-oauth/conformance` suite against a real `mongod`, outages included. Needs a replica set or sharded cluster.
+
+### Patch Changes
+
+- Updated dependencies [[`c7fb5ee`](https://github.com/softistx/nxgt-janus/commit/c7fb5eeaa0b2e98602f8f1b26071806f182741fd)]:
+  - @nxgt/janus-oauth@0.1.0
