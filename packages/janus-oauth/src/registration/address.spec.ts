@@ -56,6 +56,8 @@ describe('isPublicAddress', () => {
 		'2001:db8::1',
 		'2001::1',
 		'100::1',
+		'2001:2::1',
+		'2001:20::1',
 	])('%s is not', (address) => {
 		expect(isPublicAddress(address)).toBe(false);
 	});

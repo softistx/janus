@@ -477,6 +477,15 @@ describe('Client ID Metadata Documents', () => {
 		});
 	});
 
+	it('share one fetch between concurrent authorizations of the same client', async () => {
+		const t = transport();
+		const { oauth } = setup({ registration: withDocuments(t) });
+		const ask = () =>
+			oauth.authorize(query({ client_id: clientUrl, redirect_uri: callback }));
+		await Promise.all([ask(), ask(), ask()]);
+		expect(t.calls).toHaveLength(1);
+	});
+
 	describe('a document that cannot be used', () => {
 		it('is invalid_client with a generic message, the reason kept as the cause', async () => {
 			const t = transport(

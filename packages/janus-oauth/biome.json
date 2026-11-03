@@ -15,7 +15,8 @@
 				"src/server/flow.fixtures.ts",
 				"src/registration/dynamic.ts",
 				"src/registration/metadata.ts",
-				"src/registration/*.spec.ts"
+				"src/registration/*.spec.ts",
+				"src/registration/document.ts"
 			],
 			"linter": {
 				"rules": {

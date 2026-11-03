@@ -84,7 +84,7 @@ defaults to `["authorization_code"]`.
 
 `registerClient()` takes a parsed body and a registration is anonymous: **rate
 limit your endpoint**, and prefer the restricted mode, since every call stores
-a client. Registered clients never expire.
+a client. Registered clients never expire and `'open'` has no cap: rate limit the endpoint and prune old clients (`store.deleteClient`).
 
 ## Client ID Metadata Documents
 
@@ -138,7 +138,12 @@ Only `authorize` fetches: the consent screen and the token endpoint read the
 stored record, so a document that changes mid-flow cannot change the flow.
 When a refetch fails, the stale client is **not** served: a client that
 withdrew a redirect URI is not kept alive by an outage, and the user retries.
-Two `authorize` calls at once for an unknown client fetch twice.
+Concurrent `authorize` calls for the same client share one fetch. A failure is
+not cached, and `no-store` documents are fetched every time: **rate limit
+your `authorize` route**, since each call with a new URL `client_id` makes an
+outbound request (3 s and 5 KB at most). A `client_id` is compared as written,
+so `https://EXAMPLE.com/x` and `https://example.com/x` are two clients, and a
+non-default port is allowed.
 
 ### Name resolution is not the connection
 

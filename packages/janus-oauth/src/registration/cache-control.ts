@@ -26,8 +26,11 @@ export function freshnessMs(
 		.find((match) => match !== null);
 	if (maxAge?.[1] !== undefined) ttl = Number(maxAge[1]) * 1000;
 	else {
-		const expires = Date.parse(headers.get('expires') ?? '');
-		if (!Number.isNaN(expires)) {
+		const header = headers.get('expires');
+		const expires = Date.parse(header ?? '');
+		if (header !== null && Number.isNaN(expires))
+			ttl = 0; // invalid: already expired (RFC 9111)
+		else if (!Number.isNaN(expires)) {
 			const sent = Date.parse(headers.get('date') ?? '');
 			ttl = Math.max(0, expires - (Number.isNaN(sent) ? now.getTime() : sent));
 		}

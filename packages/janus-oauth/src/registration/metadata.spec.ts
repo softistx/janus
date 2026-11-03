@@ -68,6 +68,8 @@ describe('isMetadataClientId', () => {
 		'https://client.example',
 		'https://client.example/',
 		'https://client.example/a#f',
+		'https://localhost./a',
+		'https://foo.localhost./a',
 		'https://u:p@client.example/a',
 		'https://client.example/a/../b',
 		'https://client.example/a/./b',

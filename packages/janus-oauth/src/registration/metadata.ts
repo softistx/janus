@@ -8,39 +8,14 @@
 import { lookup } from 'node:dns/promises';
 import { type Duration, parseDuration } from '@nxgt/janus';
 import type { OAuthClientRecord } from '../store/types';
+
+export { ClientMetadataError, type MetadataFailure } from './errors';
+
 import { isPublicAddress } from './address';
+import { readCapped } from './body';
 import { type CacheRules, freshnessMs } from './cache-control';
-import { clientName } from './client-name';
-import { redirectUriProblem } from './redirect-uri';
-
-/** Why a document was not used. A reason for your logs: callers of the protocol see a generic refusal. */
-export type MetadataFailure =
-	| 'invalid_client_id'
-	| 'host_not_allowed'
-	| 'blocked_address'
-	| 'unresolvable'
-	| 'redirect'
-	| 'status'
-	| 'content_type'
-	| 'too_large'
-	| 'timeout'
-	| 'network'
-	| 'invalid_json'
-	| 'client_id_mismatch'
-	| 'invalid_document';
-
-/** A metadata document could not be fetched or is not acceptable. */
-export class ClientMetadataError extends Error {
-	override readonly name = 'ClientMetadataError';
-	readonly reason: MetadataFailure;
-	readonly clientId: string;
-
-	constructor(reason: MetadataFailure, clientId: string, message: string) {
-		super(`${clientId}: ${message}`);
-		this.reason = reason;
-		this.clientId = clientId;
-	}
-}
+import { describeDocument } from './document';
+import { ClientMetadataError } from './errors';
 
 export interface OAuthMetadataDocumentOptions {
 	/**
@@ -99,6 +74,7 @@ function metadataUrl(clientId: string): URL | null {
 		clientId.includes('#') ||
 		url.username !== '' ||
 		url.password !== '' ||
+		url.hostname.endsWith('.') || // `localhost.` is `localhost`
 		// the path as written is the path as the URL parser reads it: no dot segments, no odd escapes
 		clientId.slice(clientId.indexOf('/', 8)) !==
 			`${url.pathname}${url.search}` ||
@@ -133,80 +109,6 @@ async function systemResolve(hostname: string): Promise<readonly string[]> {
 	return (await lookup(hostname, { all: true, verbatim: true })).map(
 		(entry) => entry.address,
 	);
-}
-
-/** Reads at most `max` bytes; `null` when the body is longer. */
-async function readCapped(
-	response: Response,
-	max: number,
-): Promise<string | null> {
-	const length = Number(response.headers.get('content-length'));
-	if (Number.isFinite(length) && length > max) {
-		await response.body?.cancel();
-		return null;
-	}
-	if (response.body === null) return '';
-	const reader = response.body.getReader();
-	const chunks: Uint8Array[] = [];
-	let size = 0;
-	for (;;) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		size += value.byteLength;
-		if (size > max) {
-			await reader.cancel();
-			return null;
-		}
-		chunks.push(value);
-	}
-	return new TextDecoder('utf-8', { fatal: true }).decode(
-		Buffer.concat(chunks),
-	);
-}
-
-function describe(clientId: string, document: unknown, hostname: string) {
-	const fail = (message: string) =>
-		new ClientMetadataError('invalid_document', clientId, message);
-	if (
-		typeof document !== 'object' ||
-		document === null ||
-		Array.isArray(document)
-	) {
-		throw fail('the document is not a JSON object');
-	}
-	const body = document as {
-		readonly client_id?: unknown;
-		readonly redirect_uris?: unknown;
-		readonly token_endpoint_auth_method?: unknown;
-		readonly client_name?: unknown;
-	};
-	if (body.client_id !== clientId) {
-		throw new ClientMetadataError(
-			'client_id_mismatch',
-			clientId,
-			'client_id in the document is not the URL it was fetched from',
-		);
-	}
-	const uris = body.redirect_uris;
-	if (!Array.isArray(uris) || uris.length === 0 || uris.length > 20) {
-		throw fail('redirect_uris must be a list of 1 to 20 URIs');
-	}
-	for (const uri of uris) {
-		const problem =
-			typeof uri === 'string' ? redirectUriProblem(uri) : 'is not a string';
-		if (problem !== null)
-			throw fail(`redirect_uris: ${String(uri)} ${problem}`);
-	}
-	const method = body.token_endpoint_auth_method;
-	if (method !== undefined && method !== 'none') {
-		throw fail('token_endpoint_auth_method must be "none": a public client');
-	}
-	const name = clientName(body.client_name);
-	if ('problem' in name) throw fail(name.problem);
-	return {
-		name: name.name ?? hostname,
-		redirectUris: [...new Set(uris as string[])],
-	};
 }
 
 /**
@@ -376,7 +278,7 @@ export function createClientMetadataFetcher(
 				'the document is not JSON',
 			);
 		}
-		const described = describe(clientId, document, hostname);
+		const described = describeDocument(clientId, document, hostname);
 		return {
 			response,
 			described,

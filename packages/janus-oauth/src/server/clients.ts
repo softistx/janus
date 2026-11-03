@@ -8,6 +8,36 @@ import type { OAuthClientRecord } from '../store/types';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
 
+const inFlight = new WeakMap<
+	ServerContext,
+	Map<string, Promise<OAuthClientRecord>>
+>();
+
+/** One fetch per client id at a time: concurrent `authorize` calls share it. */
+function refetch(
+	ctx: ServerContext,
+	fetchMetadata: NonNullable<ServerContext['fetchMetadata']>,
+	clientId: string,
+	now: Date,
+): Promise<OAuthClientRecord> {
+	let pending = inFlight.get(ctx);
+	if (pending === undefined) {
+		pending = new Map();
+		inFlight.set(ctx, pending);
+	}
+	const running = pending.get(clientId);
+	if (running !== undefined) return running;
+	const started = (async () => {
+		const fetched = await fetchMetadata(clientId, now);
+		await ctx.store.upsertClient(fetched);
+		return fetched;
+	})();
+	pending.set(clientId, started);
+	const done = () => pending.delete(clientId);
+	started.then(done, done);
+	return started;
+}
+
 /**
  * The client `clientId` names, or `null` when it is unknown.
  *
@@ -31,9 +61,7 @@ export async function resolveClient(
 	const now = ctx.clock.now();
 	if (stored?.expiresAt != null && stored.expiresAt > now) return stored;
 	try {
-		const fetched = await ctx.fetchMetadata(clientId, now);
-		await ctx.store.upsertClient(fetched);
-		return fetched;
+		return await refetch(ctx, ctx.fetchMetadata, clientId, now);
 	} catch (error) {
 		if (error instanceof ClientMetadataError) {
 			throw new OAuthError(

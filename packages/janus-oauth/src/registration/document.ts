@@ -1,0 +1,54 @@
+/** What a client metadata document must say, checked. */
+
+import { clientName } from './client-name';
+import { ClientMetadataError } from './errors';
+import { redirectUriProblem } from './redirect-uri';
+
+export function describeDocument(
+	clientId: string,
+	document: unknown,
+	hostname: string,
+) {
+	const fail = (message: string) =>
+		new ClientMetadataError('invalid_document', clientId, message);
+	if (
+		typeof document !== 'object' ||
+		document === null ||
+		Array.isArray(document)
+	) {
+		throw fail('the document is not a JSON object');
+	}
+	const body = document as {
+		readonly client_id?: unknown;
+		readonly redirect_uris?: unknown;
+		readonly token_endpoint_auth_method?: unknown;
+		readonly client_name?: unknown;
+	};
+	if (body.client_id !== clientId) {
+		throw new ClientMetadataError(
+			'client_id_mismatch',
+			clientId,
+			'client_id in the document is not the URL it was fetched from',
+		);
+	}
+	const uris = body.redirect_uris;
+	if (!Array.isArray(uris) || uris.length === 0 || uris.length > 20) {
+		throw fail('redirect_uris must be a list of 1 to 20 URIs');
+	}
+	for (const uri of uris) {
+		const problem =
+			typeof uri === 'string' ? redirectUriProblem(uri) : 'is not a string';
+		if (problem !== null)
+			throw fail(`redirect_uris: ${String(uri)} ${problem}`);
+	}
+	const method = body.token_endpoint_auth_method;
+	if (method !== undefined && method !== 'none') {
+		throw fail('token_endpoint_auth_method must be "none": a public client');
+	}
+	const name = clientName(body.client_name);
+	if ('problem' in name) throw fail(name.problem);
+	return {
+		name: name.name ?? hostname,
+		redirectUris: [...new Set(uris as string[])],
+	};
+}

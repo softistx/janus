@@ -27,7 +27,7 @@ describe('freshnessMs', () => {
 			}),
 		).toBe(600_000);
 		expect(fresh({ expires: 'Tue, 03 Nov 2026 11:00:00 GMT' })).toBe(0);
-		expect(fresh({ expires: 'garbage' })).toBe(3_600_000);
+		expect(fresh({ expires: 'garbage' })).toBe(0);
 	});
 	it('prefers max-age to Expires', () => {
 		expect(

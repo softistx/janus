@@ -92,6 +92,8 @@ function publicV6(groups: readonly number[]): boolean {
 	if (g0 === 0x2001 && g1 === 0) return false; // Teredo
 	if (g0 === 0x2001 && g1 === 0xdb8) return false; // documentation
 	if (g0 === 0x2001 && (g1 & 0xfff0) === 0x10) return false; // ORCHID
+	if (g0 === 0x2001 && (g1 & 0xfff0) === 0x20) return false; // ORCHIDv2
+	if (g0 === 0x2001 && g1 === 2 && g2 === 0) return false; // benchmarking
 	if (g0 === 0x3fff && (g1 & 0xf000) === 0) return false; // documentation
 	return true;
 }
