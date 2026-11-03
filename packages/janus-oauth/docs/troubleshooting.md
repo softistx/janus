@@ -9,7 +9,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 
 ## Index
 
-- Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
+- Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver)
@@ -66,6 +66,14 @@ const oauth = createOAuthServer({
 **Why:** the match is exact, query included. Only a loopback IP literal may change its port (`http://127.0.0.1/callback`).
 
 **Fix:** register the URI the client sends, and send the same one on `/authorize` and `/token`. For a native client, register `http://127.0.0.1/callback` (see [Loopback redirect URIs](guide/authorization.md#loopback-redirect-uris)).
+
+### `scope is longer than 1024 characters` / `state is longer than 1024 characters`
+
+**When:** `/authorize`. A long `scope` is answered `invalid_scope` (`scope is longer than 1024 characters`) on the redirect; a long `state` is `invalid_request` (`state is longer than 1024 characters`), shown to the user and never redirected.
+
+**Why:** both are echoed back and kept with the pending request, so the server caps each at 1024 characters.
+
+**Fix:** send the scopes the resource offers (a space-separated list, each once) and a short opaque `state`, such as a random id kept in the client's session rather than the state itself.
 
 ### The `iss` or the metadata `issuer` is not the public origin
 
@@ -174,7 +182,7 @@ registration: {
 
 ### `invalid_client_metadata`
 
-**When:** `POST /register` with a body that is not `application/json` (`the body must be application/json`), is not valid JSON (`the body is not valid JSON`), is not an object (`the registration request must be a JSON object`), or asks for something this server does not offer (a client secret, another grant type).
+**When:** `POST /register` with a body that is not `application/json` (`the body must be application/json`), is not valid JSON (`the body is not valid JSON`), is not an object (`the registration request must be a JSON object`), or asks for something this server does not offer (a client secret, another grant type). More descriptions: `grant_types may only hold authorization_code and refresh_token`, `response_types may only hold code`, and for `client_name`: `client_name must be a string`, `client_name must not contain control characters`, `client_name must not contain bidirectional controls` (U+202A to U+202E, U+2066 to U+2069), `client_name is longer than 100 characters`.
 
 **Why:** only public clients using `authorization_code` and `refresh_token` are registered.
 

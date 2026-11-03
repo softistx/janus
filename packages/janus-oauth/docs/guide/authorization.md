@@ -42,7 +42,10 @@ OAuth 2.1 refuses: `response_type` other than `code`, a missing or non-`S256`
 PKCE challenge, a `redirect_uri` that is not a match of one the client
 registered (exact, except loopback: [any port](#loopback-redirect-uris)), a missing `resource` (`invalid_target`, RFC 8707), a resource this
 server does not serve, a scope that resource does not offer. A parameter given
-twice is refused. A valid request is kept pending and answered as an
+twice is refused. `state` and `scope` are each capped at 1024 characters: a longer
+`state` is `invalid_request` (`state is longer than 1024 characters`, shown to
+the user, not redirected), a longer `scope` is `invalid_scope` (`scope is longer
+than 1024 characters`). A valid request is kept pending and answered as an
 `AuthorizationView`: `requestId`, `client`, `resource`, `scopes`, `redirectUri`,
 `expiresAt`.
 
@@ -99,8 +102,9 @@ the latest consent sets.
 route must therefore check a CSRF token on the approve and deny POST, and the
 page must refuse framing (`Content-Security-Policy: frame-ancestors 'none'`),
 or another site could approve in the user's name. `approve` does not re-check
-that the client or the user is still active; a token's user is checked at each
-`authenticate`, so the exposure is one code lifetime.
+that the client or the user is still active; `exchangeCode` does (and the
+grant), and `authenticate` checks the user at each call, so the exposure is one
+code lifetime.
 
 ### 4. `exchangeCode(params)` and `authenticate(request, { resource })`
 
@@ -119,7 +123,10 @@ try {
 `access_token` and `refresh_token` (opaque, stored as `sha256`), `token_type`,
 `expires_in` and `scope`. The refresh token is used through
 [`exchange()`](refresh-and-grants.md). Every mismatch is `invalid_grant`: the client, the redirect URI, the
-resource, the PKCE verifier. **A code is single use**: any try spends it, and a
+resource, the PKCE verifier. So is a standing that lapsed since `approve`: the
+grant was revoked (`the grant was revoked`), the user is gone or inactive
+(`the user is gone or inactive`), or a narrower re-consent left none of the
+code's scopes (`the grant no longer allows any scope of this code`). **A code is single use**: any try spends it, and a
 replay revokes the grant and the tokens it opened (RFC 9700).
 
 Your API asks who a bearer token belongs to:
@@ -131,7 +138,8 @@ if (who === null) return new Response(null, { status: 401 });
 ```
 
 `null` for no bearer, an unknown, lapsed or revoked token, a token for another
-resource (tokens are audience-bound), or a user who is gone or inactive. **A
+resource (tokens are audience-bound), a user who is gone or inactive, or a grant that is revoked or no longer allows
+any of the token's scopes (the `scopes` returned are those the grant still allows). **A
 store outage rejects**: answer 503, never 401.
 
 ### Loopback redirect URIs
