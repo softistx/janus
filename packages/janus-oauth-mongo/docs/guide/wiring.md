@@ -1,0 +1,86 @@
+# Wiring the store to MongoDB
+
+```ts
+import { createMongoOAuth, syncMongoOAuth } from '@nxgt/janus-oauth-mongo';
+
+await syncMongoOAuth(db); // once per deployment
+const store = createMongoOAuth(db); // an OAuthStore, for createOAuthServer({ store })
+```
+
+`db` is the `Db` of the connection your application opened with
+`@nxgt/mongo`. The store opens no connection of its own and creates nothing at
+request time.
+
+## What MongoDB must be
+
+**A replica set or a sharded cluster.** `rotateRefreshToken` stores the new
+access and refresh tokens and marks the old one rotated in one transaction,
+because the port asks for all or nothing. On a standalone `mongod` the first
+rotation rejects with a `StoreFailure`; every other method works there. A
+single-node replica set is enough for development.
+
+## Collections and indexes: `syncMongoOAuth`
+
+```ts
+function syncMongoOAuth(db: Db, options?: SyncOptions): Promise<SyncReport[]>;
+```
+
+It creates the six collections, writes their `$jsonSchema` validators and
+creates or rebuilds their indexes, then answers one report per collection.
+**Run it twice and the second run sends nothing.** It is a deployment step,
+never a request-time one: it needs the `dbAdmin` role. `dryRun` reports
+without sending; `dropUnknownIndexes` drops indexes no definition names.
+An application that deploys with `@nxgt/mongo`'s `syncAll(db)` already syncs
+these collections, since importing the package registers them.
+
+| Collection | Indexes |
+| --- | --- |
+| `oauthClients` | TTL on `expiresAt`, 24 h grace (`CLIENT_GRACE_SECONDS`) |
+| `oauthRequests` | TTL on `expiresAt` |
+| `oauthCodes` | `userId`; TTL on `expiresAt`, 24 h grace (`CODE_GRACE_SECONDS`) |
+| `oauthGrants` | unique `(userId, clientId, resource)` |
+| `oauthAccessTokens` | `grantId`, `userId`; TTL on `expiresAt` |
+| `oauthRefreshTokens` | `grantId`, `userId`; TTL on `absoluteExpiresAt` |
+
+**The unique index on each secret hash is `_id`**: a code and a token are keyed
+by `sha256(secret)`, so a duplicate hash cannot exist.
+
+## Expiry: TTL indexes are hygiene
+
+MongoDB's TTL monitor runs about every 60 seconds, and can run later under load.
+A record is therefore **readable for a minute or more after it lapsed**. The
+store answers it as it is stored (rule 3 of the port) and the server compares
+`expiresAt` on every read, so nothing relies on the monitor. `consumeOAuthCode`
+and `rotateRefreshToken` compare `expiresAt` with the `now` they are given, in
+the same conditional write.
+
+- **Codes keep 24 hours past `expiresAt`**: a code spent and presented again
+  must answer `replayed`, which revokes its grant, not `absent`.
+- **Refresh tokens expire on `absoluteExpiresAt`**, not on the sliding
+  `expiresAt`: a token rotated long ago must stay as long as its chain can live
+  (30 days sliding, 90 days at most), or a stolen copy replayed after it
+  lapsed would not be recognised as reuse.
+- **Metadata clients keep 24 hours**, so a stale copy can serve a failed refetch.
+- Grants never expire: they are what a user allowed.
+
+`deleteExpiredOAuthRecords` is not implemented; the TTL indexes replace it.
+
+## How each method stays atomic
+
+| Method | One driver call |
+| --- | --- |
+| `consumeOAuthCode` | `findOneAndUpdate` on `{ _id, consumedAt: null, expiresAt > now }`; on no match, one read tells `replayed` from `absent` |
+| `consumeAuthorizationRequest` | `findOneAndDelete` |
+| `rotateRefreshToken` | transaction: `findOneAndUpdate` on `{ _id, rotatedAt: null, revokedAt: null, expiresAt > now }`, then the new pair; the loser reads `reused` or `absent` |
+| `upsertGrant` | upsert on the unique key, `$setOnInsert` for `id` and `createdAt` |
+| `revokeGrant` | a pipeline update keeping the first `revokedAt`, then the grant's tokens still standing |
+| `revokeAccessToken`, `revokeRefreshToken` | a pipeline update keeping the first `revokedAt` |
+| `insert…` | `insertOne`; a duplicate `_id` is a retry and writes nothing |
+
+## Failures
+
+Every rejection from the driver is a `StoreFailure` from `@nxgt/janus`, with the
+driver's error as `cause` and `operation` the method. Nothing answers `null`,
+`false`, `0` or `absent` for an error. A duplicate key on an index other than
+`_id` is reported as a failure too: it means an index this adapter never wrote
+on purpose.

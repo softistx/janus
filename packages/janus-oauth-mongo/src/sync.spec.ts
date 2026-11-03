@@ -1,0 +1,53 @@
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { startMongo, type TestServer } from '../test/server';
+import { CODE_GRACE_SECONDS } from './collections';
+import { syncMongoOAuth } from './index';
+
+let server: TestServer;
+
+beforeAll(async () => {
+	server = await startMongo();
+}, 120_000);
+
+afterAll(async () => {
+	await server.stop();
+}, 30_000);
+
+describe('syncMongoOAuth', () => {
+	it('creates the six collections and their indexes, and a second run sends nothing', async () => {
+		const db = server.client.db('oauthSync');
+		const first = await syncMongoOAuth(db);
+		expect(first.map((report) => report.name).sort()).toEqual([
+			'oauthAccessTokens',
+			'oauthClients',
+			'oauthCodes',
+			'oauthGrants',
+			'oauthRefreshTokens',
+			'oauthRequests',
+		]);
+
+		const again = await syncMongoOAuth(db, { dryRun: true });
+		for (const report of again) {
+			expect(report.created).toBe(false);
+			expect(report.indexes.created ?? []).toEqual([]);
+		}
+	}, 30_000);
+
+	it('puts the TTL on the refresh chain cap, and a grace on codes', async () => {
+		const db = server.client.db('oauthSync');
+		await syncMongoOAuth(db);
+		const refresh = await db.collection('oauthRefreshTokens').indexes();
+		expect(refresh.find((one) => one.name === 'expiry')).toMatchObject({
+			key: { absoluteExpiresAt: 1 },
+			expireAfterSeconds: 0,
+		});
+		const codes = await db.collection('oauthCodes').indexes();
+		expect(codes.find((one) => one.name === 'expiry')).toMatchObject({
+			expireAfterSeconds: CODE_GRACE_SECONDS,
+		});
+		const grants = await db.collection('oauthGrants').indexes();
+		expect(
+			grants.find((one) => one.name === 'userClientResourceUnique'),
+		).toMatchObject({ unique: true });
+	}, 30_000);
+});
