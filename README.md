@@ -24,6 +24,7 @@ packages/janus-redis   @nxgt/janus-redis — sessions and one-time tokens in Red
 packages/janus-webhooks-redis @nxgt/janus-webhooks-redis — the durable webhook queue in Redis, on @nxgt/redis
 packages/janus-kit     @nxgt/janus-kit — Janus wired in one call, one subpath per database (/drizzle, /mongo), with Redis, telemetry, health and close
 packages/janus-mail    @nxgt/janus-mail — the flows' e-mails, prebuilt in en and fr, sent through any @nxgt/mail transport
+packages/janus-oauth   @nxgt/janus-oauth — OAuth 2.1 authorization server add-on: the OAuthStore port, its memory store and conformance suite (not yet published)
 ```
 
 ## Two things it is trying to be

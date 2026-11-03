@@ -1,0 +1,39 @@
+/**
+ * `@nxgt/janus-oauth` — an OAuth 2.1 authorization server for `@nxgt/janus`,
+ * as an add-on package: `@nxgt/janus` itself is unchanged.
+ *
+ * This version holds the storage:
+ *
+ * - `OAuthStore` — the port a database implements: clients, pending
+ *   authorization requests, authorization codes, grants, and access and
+ *   refresh tokens, stored as hashes only; `assertOAuthStore()` checks one at
+ *   wiring time;
+ * - `createMemoryOAuthStore()` — its reference, in memory;
+ * - `hashOAuthSecret()` and `mintOAuthSecret()` — the sha256 hex a store
+ *   holds, and a new secret to hash;
+ * - `@nxgt/janus-oauth/conformance` — the suite a store runs.
+ */
+
+export { hashOAuthSecret, mintOAuthSecret } from './secrets';
+export { createMemoryOAuthStore } from './store/memory';
+export {
+	assertOAuthStore,
+	OAUTH_STORE_METHODS,
+	type OAuthStoreMethod,
+} from './store/methods';
+export type {
+	OAuthAccessTokenRecord,
+	OAuthAuthorizationRequestRecord,
+	OAuthClientId,
+	OAuthClientRecord,
+	OAuthClientSource,
+	OAuthCodeConsumption,
+	OAuthCodeRecord,
+	OAuthGrantId,
+	OAuthGrantRecord,
+	OAuthRefreshTokenRecord,
+	OAuthRotation,
+	OAuthStore,
+	OAuthTokenPair,
+	SecretHash,
+} from './store/types';
