@@ -5,6 +5,7 @@ import { OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { verifyPkce } from './pkce';
+import { standingScopes } from './standing';
 import { buildTokens, tokenResponse } from './tokens';
 
 /** The token endpoint's answer (RFC 6749 §5.1). */
@@ -73,19 +74,7 @@ export async function exchangeCode(
 	if (!verifyPkce(verifier, stored.codeChallenge)) {
 		throw grantFailed('code_verifier does not match the code_challenge');
 	}
-	const grant = await ctx.store.findGrant(stored.grantId);
-	if (grant === null || grant.revokedAt !== null) {
-		throw grantFailed('the grant was revoked');
-	}
-	const user = await ctx.auth.findUser(stored.userId);
-	if (user === null || !user.active) {
-		throw grantFailed('the user is gone or inactive');
-	}
-	// A later, narrower consent shrinks the grant: the code opens no more than it allows.
-	const scopes = stored.scopes.filter((s) => grant.scopes.includes(s));
-	if (scopes.length === 0) {
-		throw grantFailed('the grant no longer allows any scope of this code');
-	}
+	const scopes = await standingScopes(ctx, stored, 'code');
 
 	const tokens = buildTokens(ctx, {
 		grantId: stored.grantId,

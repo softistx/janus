@@ -210,6 +210,27 @@ describe('refresh_token grant', () => {
 				await refused(oauth.exchange(refreshRequest(first.refresh_token))),
 			).toMatchObject({ code: 'invalid_grant' });
 		});
+
+		it('re-approving with the same scopes keeps the first refresh token usable', async () => {
+			const { oauth, user, first } = await opened();
+			const { requestId } = await oauth.authorize(query());
+			await oauth.approve(user, requestId);
+			expect(
+				(await oauth.exchange(refreshRequest(first.refresh_token))).scope,
+			).toBe('read write');
+		});
+
+		it('refuses a refresh token whose scopes the grant no longer shares', async () => {
+			const { oauth, store, grantId, first } = await opened();
+			const grant = await store.findGrant(grantId);
+			await store.upsertGrant({
+				...(grant as NonNullable<typeof grant>),
+				scopes: ['admin'],
+			});
+			expect(
+				await refused(oauth.exchange(refreshRequest(first.refresh_token))),
+			).toMatchObject({ code: 'invalid_grant' });
+		});
 	});
 
 	it('a grant revoked while the rotation runs leaves no live token', async () => {

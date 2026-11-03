@@ -5,6 +5,7 @@ import { OAuthError, type OAuthErrorCode } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
+import { standingScopes } from './standing';
 import { buildTokens, tokenResponse } from './tokens';
 
 export async function exchangeRefreshToken(
@@ -41,15 +42,7 @@ export async function exchangeRefreshToken(
 			'resource differs from the one the token was issued for',
 		);
 	}
-	const grant = await ctx.store.findGrant(current.grantId);
-	if (grant === null || grant.revokedAt !== null) {
-		throw grantFailed('the grant was revoked');
-	}
-	// A later, narrower consent shrinks the grant: what it no longer allows is not renewed.
-	const allowed = current.scopes.filter((s) => grant.scopes.includes(s));
-	if (allowed.length === 0) {
-		throw grantFailed('the grant no longer allows any scope of this token');
-	}
+	const allowed = await standingScopes(ctx, current, 'token');
 	let accessScopes = allowed;
 	if (scope !== undefined) {
 		const asked = [...new Set(scope.split(' ').filter((s) => s !== ''))];
@@ -59,10 +52,6 @@ export async function exchangeRefreshToken(
 			);
 		}
 		accessScopes = asked.sort();
-	}
-	const user = await ctx.auth.findUser(current.userId);
-	if (user === null || !user.active) {
-		throw grantFailed('the user is gone or inactive');
 	}
 
 	const tokens = buildTokens(ctx, {
