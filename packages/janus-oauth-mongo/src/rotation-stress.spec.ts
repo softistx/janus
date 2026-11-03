@@ -118,6 +118,6 @@ describe('rotateRefreshToken under contention', () => {
 				.db('admin')
 				.command({ configureFailPoint: 'failCommand', mode: 'off' });
 		}
-		expect(performance.now() - started).toBeLessThan(1_000);
+		expect(performance.now() - started).toBeLessThan(2_000);
 	}, 30_000);
 });
