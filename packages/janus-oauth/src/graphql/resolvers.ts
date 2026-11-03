@@ -98,7 +98,9 @@ function httpUrl(value: string): URL | null {
 
 /** The resolver map of `oauthTypeDefs` (and of `oauthAdminTypeDefs` with `admin`). */
 export interface OAuthResolvers {
+	// biome-ignore lint/style/useNamingConvention: GraphQL type names
 	readonly Query: Record<string, (...args: never[]) => Promise<unknown>>;
+	// biome-ignore lint/style/useNamingConvention: GraphQL type names
 	readonly Mutation: Record<string, (...args: never[]) => Promise<unknown>>;
 }
 
@@ -230,5 +232,6 @@ export function oauthResolvers<Ctx extends OAuthGraphQLContext>(
 			return true;
 		};
 	}
+	// biome-ignore lint/style/useNamingConvention: GraphQL type names
 	return { Query: query, Mutation: mutation };
 }

@@ -97,7 +97,7 @@ store with its own expiry does not implement it.
 
 `@nxgt/janus-oauth-mongo` is the MongoDB adapter: `createMongoOAuth(db)` and the
 `syncMongoOAuth(db)` deployment step. It needs a replica set, since a refresh
-rotation is a transaction. It ships with this package.
+rotation is a transaction. It is a separate package, `@nxgt/janus-oauth-mongo`.
 
 ## Writing an adapter
 

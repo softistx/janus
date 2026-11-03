@@ -142,7 +142,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 				? new OAuthError('invalid_request', 'grant_type is required')
 				: new OAuthError(
 						'unsupported_grant_type',
-						'grant_type must be "authorization_code" or "refresh_token"',
+						'grant_type must be authorization_code or refresh_token',
 					);
 		},
 		revoke: (params) => revoke(ctx, params),

@@ -65,7 +65,7 @@ the same conditional write.
   `expiresAt`: a token rotated long ago must stay as long as its chain can live
   (30 days sliding, 90 days at most), or a stolen copy replayed after it
   lapsed would not be recognised as reuse.
-- **Metadata clients keep 24 hours**, so a stale copy can serve a failed refetch.
+- **Metadata clients keep 24 hours** after `expiresAt`, as storage hygiene only: a lapsed copy is fetched again, and a failed refetch is `invalid_client`, never answered from the stale copy.
 - Grants never expire: they are what a user allowed.
 
 `deleteExpiredOAuthRecords` is not implemented; the TTL indexes replace it.

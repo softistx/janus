@@ -53,7 +53,7 @@ export function assertDynamicRegistration(
 		const problem = redirectUriProblem(uri);
 		if (problem !== null) {
 			throw new TypeError(
-				`createOAuthServer: registration.dynamic.redirectUris: "${uri}" ${problem}`,
+				`createOAuthServer: registration.dynamic.redirectUris: a URI ${problem}`,
 			);
 		}
 	}
@@ -130,13 +130,13 @@ export async function registerClient(
 		if (problem !== null) {
 			throw new OAuthError(
 				'invalid_redirect_uri',
-				`redirect_uris: ${uri} ${problem}`,
+				`redirect_uris: a URI ${problem}`,
 			);
 		}
 		if (policy !== 'open' && !redirectUriAllowed(uri, policy.redirectUris)) {
 			throw new OAuthError(
 				'invalid_redirect_uri',
-				`redirect_uris: ${uri} is not a redirect URI this server accepts`,
+				'redirect_uris: a URI is not one this server accepts',
 			);
 		}
 	}
@@ -144,18 +144,18 @@ export async function registerClient(
 	const method = metadata.token_endpoint_auth_method;
 	if (method !== undefined && method !== 'none') {
 		throw invalid(
-			'token_endpoint_auth_method must be "none": only public clients (with PKCE) register',
+			'token_endpoint_auth_method must be none: only public clients (with PKCE) register',
 		);
 	}
 	const grants = stringList(metadata, 'grant_types');
 	if (grants?.some((grant) => !GRANTS.includes(grant)) === true) {
 		throw invalid(
-			'grant_types may only hold "authorization_code" and "refresh_token"',
+			'grant_types may only hold authorization_code and refresh_token',
 		);
 	}
 	const responses = stringList(metadata, 'response_types');
 	if (responses?.some((type) => type !== 'code') === true) {
-		throw invalid('response_types may only hold "code"');
+		throw invalid('response_types may only hold code');
 	}
 	const name = clientName(metadata.client_name);
 	if ('problem' in name) throw invalid(name.problem);

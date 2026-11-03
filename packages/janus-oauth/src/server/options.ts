@@ -111,10 +111,10 @@ function absoluteUrl(value: string, where: string): URL {
 	try {
 		url = new URL(value);
 	} catch {
-		throw new TypeError(`${where}: "${value}" is not an absolute URL`);
+		throw new TypeError(`${where} is not an absolute URL`);
 	}
 	if (url.hash !== '' || value.includes('#')) {
-		throw new TypeError(`${where}: "${value}" must not carry a fragment`);
+		throw new TypeError(`${where} must not carry a fragment`);
 	}
 	return url;
 }
@@ -131,7 +131,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 			!(issuer.protocol === 'http:' && LOOPBACK.has(issuer.hostname)))
 	) {
 		throw new TypeError(
-			`createOAuthServer: issuer "${options.issuer}" must be an https: URL without a query (http: only for localhost)`,
+			`createOAuthServer: issuer must be an https: URL without a query (http: only for localhost)`,
 		);
 	}
 	const resources = new Map<string, OAuthResource>();

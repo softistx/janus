@@ -349,9 +349,21 @@ What this commits us to in the code:
 
 ## Layout
 
-Eleven packages under `packages/`, all published: the core `@nxgt/janus`, and
+Thirteen packages under `packages/`, all publishable: the core `@nxgt/janus`, and
 the adapters and integrations that peer it. The core has several entry
-points, below. A published entry point is a **public promise**, so a subpath appears in
+points, below.
+
+Two of the thirteen are the OAuth add-on, whose dependencies run differently
+from the rest. `@nxgt/janus-oauth` peers `@nxgt/janus` and has `@nxgt/janus-graphql`
+(with `graphql`) as an **optional peer**, needed only by its `/graphql` subpath;
+`@nxgt/janus-oauth-mongo` peers `@nxgt/janus-oauth`, whose `OAuthStore` port it
+implements. `@nxgt/janus-oauth` also **defines two error classes of its own**,
+`OAuthError` (an RFC 6749 refusal, with its `error` code and `error_description`)
+and `ClientMetadataError` (why a client metadata document was not used). Neither
+extends `JanusError`: a protocol answer is not a flow refusal, and rule 1 of
+*The highest packaging risk* bars an adapter or integration from defining a class,
+not an add-on with a protocol of its own. `janus-oauth-mongo` throws the core's
+`StoreFailure` and defines none. A published entry point is a **public promise**, so a subpath appears in
 `exports` only once it exports something a consumer should call.
 
 | Entry point | State |
@@ -640,7 +652,10 @@ The table that exists so a duplication is a decision rather than an accident.
   runs `@nxgt/janus-graphql` on `graphql` 16.9.0, `@envelop/core` 5.0.0,
   `@graphql-tools/utils` 10.0.0 and `graphql-ws` 6.0.0 — an optional peer,
   whose WebSocket specs run there too — one copy of graphql; graphql-yoga keeps
-  its own newer `@envelop/core` and `@graphql-tools/utils`, nested. A floor
+  its own newer `@envelop/core` and `@graphql-tools/utils`, nested. A second step
+  runs `@nxgt/janus-oauth` (its `/graphql` subpath) on `graphql` 16.9.0, its one
+  floor, one copy: `bun scripts/run-in-floor-project.ts janus-oauth
+  graphql@16.9.0 --single graphql -- bash -c 'bun test src && bun run typecheck'`. A floor
   outside the package's peer range, or not a peer of it, is refused before
   anything is made. Locally, after `bun run build`, with the scratch space
   under `TMPDIR`: `bun scripts/run-in-floor-project.ts janus-graphql

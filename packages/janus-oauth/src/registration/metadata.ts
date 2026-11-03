@@ -153,7 +153,7 @@ export function createClientMetadataFetcher(
 				throw new ClientMetadataError(
 					'blocked_address',
 					clientId,
-					`${hostname} is not a public address`,
+					'the host is a non-public address',
 				);
 			}
 			return;
@@ -162,7 +162,7 @@ export function createClientMetadataFetcher(
 			throw new ClientMetadataError(
 				'blocked_address',
 				clientId,
-				`${hostname} is a local name`,
+				'the host is a local name',
 			);
 		}
 		if (resolve === false) return;
@@ -173,14 +173,14 @@ export function createClientMetadataFetcher(
 			throw new ClientMetadataError(
 				'unresolvable',
 				clientId,
-				`${hostname} does not resolve`,
+				'the host does not resolve',
 			);
 		}
 		if (addresses.length === 0) {
 			throw new ClientMetadataError(
 				'unresolvable',
 				clientId,
-				`${hostname} does not resolve`,
+				'the host does not resolve',
 			);
 		}
 		const bad = addresses.find((address) => !isPublicAddress(address));
@@ -188,7 +188,7 @@ export function createClientMetadataFetcher(
 			throw new ClientMetadataError(
 				'blocked_address',
 				clientId,
-				`${hostname} resolves to ${bad}, which is not a public address`,
+				'the host resolves to a non-public address',
 			);
 		}
 	}
@@ -202,7 +202,7 @@ export function createClientMetadataFetcher(
 			throw new ClientMetadataError(
 				'host_not_allowed',
 				clientId,
-				`${hostname} is not an allowed host`,
+				'the host is not an allowed host',
 			);
 		}
 		await checkHost(clientId, hostname);

@@ -31,7 +31,7 @@ export async function exchangeCode(
 
 	if (param(params, 'grant_type', invalid) !== 'authorization_code') {
 		throw fail('unsupported_grant_type')(
-			'grant_type must be "authorization_code"',
+			'grant_type must be authorization_code',
 		);
 	}
 	const code = param(params, 'code', invalid);

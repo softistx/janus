@@ -26,7 +26,7 @@ const scopes = z.array(z.string());
 /** Seconds a lapsed authorization code stays, so a replay is still told from an unknown code: 24 hours. */
 export const CODE_GRACE_SECONDS = 24 * 60 * 60;
 
-/** Seconds a lapsed metadata client stays, so a stale copy outlives a failed refetch: 24 hours. */
+/** Seconds a lapsed metadata client stays before the TTL monitor drops it: 24 hours. Storage hygiene only: the server never serves a stale copy after a failed refetch. */
 export const CLIENT_GRACE_SECONDS = 24 * 60 * 60;
 
 export const oauthClients = defineCollection({

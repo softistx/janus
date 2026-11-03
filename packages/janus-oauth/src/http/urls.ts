@@ -6,7 +6,7 @@ export function checkedUrl(value: string, where: string): URL {
 	try {
 		url = new URL(value);
 	} catch {
-		throw new TypeError(`${where}: "${value}" is not an absolute URL`);
+		throw new TypeError(`${where} is not an absolute URL`);
 	}
 	const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
 	if (
@@ -14,7 +14,7 @@ export function checkedUrl(value: string, where: string): URL {
 		value.includes('#')
 	) {
 		throw new TypeError(
-			`${where}: "${value}" must be an https: URL without a fragment (http: only for localhost)`,
+			`${where} must be an https: URL without a fragment (http: only for localhost)`,
 		);
 	}
 	return url;
@@ -24,7 +24,7 @@ export function checkedUrl(value: string, where: string): URL {
 export function checkedIssuer(value: string, where: string): URL {
 	const url = checkedUrl(value, where);
 	if (url.search !== '' || value.includes('?')) {
-		throw new TypeError(`${where}: "${value}" must not carry a query`);
+		throw new TypeError(`${where} must not carry a query`);
 	}
 	return url;
 }
@@ -54,7 +54,7 @@ export function endpointUrl(
 	}
 	if (value.startsWith('/')) {
 		if (value.includes('#') || value.startsWith('//')) {
-			throw new TypeError(`${where}: "${value}" is not a path`);
+			throw new TypeError(`${where} is not a path`);
 		}
 		return new URL(value, issuer.origin);
 	}

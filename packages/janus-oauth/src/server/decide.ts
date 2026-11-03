@@ -61,7 +61,7 @@ export async function approve(
 	if (extra !== undefined) {
 		throw new OAuthError(
 			'invalid_scope',
-			`scope "${extra}" was not asked for: a user may allow fewer scopes, never more`,
+			'a scope was not asked for: a user may allow fewer scopes, never more',
 		);
 	}
 	// Only one concurrent caller gets the record: a double-submitted consent decides once.

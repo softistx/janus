@@ -427,3 +427,11 @@ jobs:
           bun scripts/run-in-floor-project.ts janus-graphql
           graphql@16.9.0 @envelop/core@5.0.0 @graphql-tools/utils@10.0.0 graphql-ws@6.0.0 --single graphql --
           bash -c 'set -e; bun test src; bun run typecheck'
+      # @nxgt/janus-oauth's `/graphql` subpath on its one floor, graphql 16.9.0
+      # (its other peers, @nxgt/janus and @nxgt/janus-graphql, are workspace
+      # siblings the script packs). Same single copy of graphql as above.
+      - name: Run janus-oauth on graphql 16.9.0
+        run: >-
+          bun scripts/run-in-floor-project.ts janus-oauth
+          graphql@16.9.0 --single graphql --
+          bash -c 'set -e; bun test src; bun run typecheck'
