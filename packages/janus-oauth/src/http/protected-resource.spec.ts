@@ -81,7 +81,7 @@ describe('protectedResource', () => {
 		});
 		expect(response.status).toBe(401);
 		expect(response.headers.get('www-authenticate')).toContain(
-			'error_description="caf    x: y "',
+			'error_description="caf     x: y "',
 		);
 	});
 
