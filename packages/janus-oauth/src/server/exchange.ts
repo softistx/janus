@@ -1,15 +1,18 @@
 /** The token endpoint's `authorization_code` grant (RFC 6749 §4.1.3, RFC 7636, RFC 8707). */
 
-import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
+import { hashOAuthSecret } from '../secrets';
 import { OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { verifyPkce } from './pkce';
+import { buildTokens, tokenResponse } from './tokens';
 
 /** The token endpoint's answer (RFC 6749 §5.1). */
 export interface OAuthTokenResponse {
 	readonly access_token: string;
 	readonly token_type: 'Bearer';
+	/** Rotated at each use: the previous one is then spent (a reuse revokes the grant). */
+	readonly refresh_token: string;
 	/** Seconds. */
 	readonly expires_in: number;
 	/** Space-separated; may be narrower than what the client asked. */
@@ -75,22 +78,16 @@ export async function exchangeCode(
 		throw grantFailed('the grant was revoked');
 	}
 
-	const token = mintOAuthSecret();
-	await ctx.store.insertAccessToken({
-		tokenHash: hashOAuthSecret(token),
+	const tokens = buildTokens(ctx, {
 		grantId: stored.grantId,
 		userId: stored.userId,
 		clientId: stored.clientId,
 		resource: stored.resource,
 		scopes: stored.scopes,
-		createdAt: now,
-		expiresAt: new Date(now.getTime() + ctx.accessTokenMs),
-		revokedAt: null,
+		now,
+		absoluteExpiresAt: new Date(now.getTime() + ctx.refreshMaxMs),
 	});
-	return {
-		access_token: token,
-		token_type: 'Bearer',
-		expires_in: Math.floor(ctx.accessTokenMs / 1000),
-		scope: stored.scopes.join(' '),
-	};
+	await ctx.store.insertAccessToken(tokens.pair.accessToken);
+	await ctx.store.insertRefreshToken(tokens.pair.refreshToken);
+	return tokenResponse(ctx, tokens, stored.scopes);
 }

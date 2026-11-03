@@ -6,6 +6,7 @@ these pages give the detail.
 | Page | Read it when |
 | --- | --- |
 | [Authorization](guide/authorization.md) | You wire `createOAuthServer()`: the options, the four steps, the errors, what is checked, and how the consent screen plugs in |
+| [Refresh, revocation and grants](guide/refresh-and-grants.md) | You serve the `refresh_token` grant, revoke tokens (RFC 7009), or build a "connected applications" screen |
 | [The store](guide/store.md) | You use `createMemoryOAuthStore()` or write an adapter for a database: the records, the rules, the atomic operations, a test |
 | [Roadmap](roadmap.md) | You want to know what is coming and what shipped |
 

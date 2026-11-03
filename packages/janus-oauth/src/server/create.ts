@@ -12,9 +12,13 @@ import {
 	type OAuthApprover,
 	type Redirection,
 } from './decide';
+import { OAuthError } from './errors';
 import { exchangeCode, type OAuthTokenResponse } from './exchange';
+import { createGrants, type OAuthGrants } from './grants';
 import { type OAuthServerOptions, resolveOptions } from './options';
-import type { OAuthParams } from './params';
+import { type OAuthParams, param } from './params';
+import { exchangeRefreshToken } from './refresh';
+import { revoke } from './revoke';
 
 /** What `consent` answers: the request, and who is signed in to decide it. */
 export interface Consent {
@@ -50,6 +54,14 @@ export interface OAuthServer {
 	deny(requestId: string): Promise<Redirection>;
 	/** The token endpoint's `authorization_code` grant. Throws `OAuthError` (`toJSON()` is the body, `status` the HTTP status). */
 	exchangeCode(params: OAuthParams): Promise<OAuthTokenResponse>;
+	/** The token endpoint's `refresh_token` grant: rotates the token (a reuse revokes the grant) and answers a new pair. Throws `OAuthError`. */
+	exchangeRefreshToken(params: OAuthParams): Promise<OAuthTokenResponse>;
+	/** The token endpoint: `exchangeCode` or `exchangeRefreshToken` by `grant_type`; any other is `unsupported_grant_type`. */
+	exchange(params: OAuthParams): Promise<OAuthTokenResponse>;
+	/** RFC 7009 revocation of an access or refresh token. Idempotent: an unknown token succeeds. A refresh token revokes its grant and every token of it. */
+	revoke(params: OAuthParams): Promise<void>;
+	/** What users allowed: list it, revoke one, revoke all. */
+	readonly grants: OAuthGrants;
 	/** Who a bearer token belongs to, for the API that is `options.resource`; `null` when it is no good. */
 	authenticate(
 		httpRequest: Request | Headers,
@@ -90,6 +102,24 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 			approve(ctx, who, id, approveOptions),
 		deny: (id) => deny(ctx, id),
 		exchangeCode: (params) => exchangeCode(ctx, params),
+		exchangeRefreshToken: (params) => exchangeRefreshToken(ctx, params),
+		async exchange(params) {
+			const type = param(
+				params,
+				'grant_type',
+				(d) => new OAuthError('invalid_request', d),
+			);
+			if (type === 'authorization_code') return exchangeCode(ctx, params);
+			if (type === 'refresh_token') return exchangeRefreshToken(ctx, params);
+			throw type === undefined
+				? new OAuthError('invalid_request', 'grant_type is required')
+				: new OAuthError(
+						'unsupported_grant_type',
+						'grant_type must be "authorization_code" or "refresh_token"',
+					);
+		},
+		revoke: (params) => revoke(ctx, params),
+		grants: createGrants(ctx),
 		authenticate: (httpRequest, authOptions) =>
 			authenticate(ctx, httpRequest, authOptions),
 	};

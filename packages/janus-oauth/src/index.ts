@@ -2,10 +2,12 @@
  * `@nxgt/janus-oauth` — an OAuth 2.1 authorization server for `@nxgt/janus`,
  * as an add-on package: `@nxgt/janus` itself is unchanged.
  *
- * This version holds the storage and the authorization-code flow:
+ * This version holds the storage, the authorization-code flow, refresh
+ * rotation, revocation and grants:
  *
- * - `createOAuthServer()` — authorize, consent, code exchange and
- *   `authenticate` for the API that accepts the tokens; `OAuthError`;
+ * - `createOAuthServer()` — authorize, consent, code and refresh exchange,
+ *   `revoke`, `grants` and `authenticate` for the API that accepts the
+ *   tokens; `OAuthError`;
  *
  * - `OAuthStore` — the port a database implements: clients, pending
  *   authorization requests, authorization codes, grants, and access and
@@ -40,6 +42,11 @@ export {
 	type OAuthErrorOptions,
 } from './server/errors';
 export type { OAuthTokenResponse } from './server/exchange';
+export type {
+	OAuthGrantOwner,
+	OAuthGrants,
+	OAuthGrantView,
+} from './server/grants';
 export type {
 	OAuthAuth,
 	OAuthLifetimes,
