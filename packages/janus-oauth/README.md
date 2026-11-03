@@ -258,7 +258,9 @@ process, and every connected application is signed out. Use
 
 **A store outage is a 503, never a 401.** `authenticate` rejects when the store
 cannot answer. Answering `401` there sends a healthy client to re-authorize;
-only `null` means "no valid token".
+only `null` means "no valid token" - and `null` also covers a token whose grant
+no longer allows any of its scopes (a narrower re-consent), which `scopes` in the
+answer never exceeds.
 
 **The client's name is whatever it claims.** The consent screen must show
 `client.id` and its `host`, and `redirectHost`, beside the name, or a phishing
