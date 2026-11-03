@@ -3,17 +3,15 @@ import {
 	type OAuthAuthenticateOptions,
 	type OAuthPrincipal,
 } from './authenticate';
+import { type AuthorizationView, authorize, request } from './authorize';
 import {
 	type Approved,
 	type ApproveOptions,
-	type AuthorizationView,
 	approve,
-	authorize,
 	deny,
 	type OAuthApprover,
 	type Redirection,
-	request,
-} from './authorize';
+} from './decide';
 import { exchangeCode, type OAuthTokenResponse } from './exchange';
 import { type OAuthServerOptions, resolveOptions } from './options';
 import type { OAuthParams } from './params';

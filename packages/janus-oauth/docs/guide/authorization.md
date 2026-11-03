@@ -27,7 +27,7 @@ const oauth = createOAuthServer({
 | `issuer` | Sent as `iss` on every redirect (RFC 9207). `https:` without query or fragment; `http:` for localhost |
 | `resources` | The protected APIs by URL, each with the scopes a token for it may carry |
 | `lifetimes` | `code` 60 s, `request` 10 min, `accessToken` 1 h. Durations as in `@nxgt/janus` |
-| `freshWithin` | `approve` refuses (`STEP_UP_REQUIRED`) a session that proved who it is longer ago than this |
+| `freshWithin` | `approve` refuses (`StepUpRequiredError` from `@nxgt/janus`, code `STEP_UP_REQUIRED`) a session that proved who it is longer ago than this |
 | `clock` | Pass the one given to `janus()` when it is not the system's |
 
 A wrong option is a `TypeError` at wiring time.
@@ -92,11 +92,20 @@ sign-in: `signIn` already asks for it when the user has one.
 Approving records the grant: one per user, client and resource, whose scopes
 the latest consent sets.
 
+### Protect the consent form
+
+`approve` trusts its caller: a request id is bound to no session. Your consent
+route must therefore check a CSRF token on the approve and deny POST, and the
+page must refuse framing (`Content-Security-Policy: frame-ancestors 'none'`),
+or another site could approve in the user's name. `approve` does not re-check
+that the client or the user is still active; a token's user is checked at each
+`authenticate`, so the exposure is one code lifetime.
+
 ### 4. `exchangeCode(params)` and `authenticate(request, { resource })`
 
 ```ts
 try {
-	return Response.json(await oauth.exchangeCode(await request.formData()));
+	return Response.json(await oauth.exchangeCode(new URLSearchParams(await request.text())));
 } catch (error) {
 	if (error instanceof OAuthError) return Response.json(error.toJSON(), { status: error.status });
 	throw error;
@@ -123,6 +132,11 @@ resource (tokens are audience-bound), or a user who is gone or inactive. **A
 store outage rejects**: answer 503, never 401.
 
 ## Errors
+
+`approve` and `deny` throw `OAuthError('invalid_request')` for a request that is
+unknown, already decided or lapsed. `authenticate` throws a `TypeError` for a
+`resource` that was not given to `createOAuthServer`: that is a wiring mistake.
+`s256Challenge(verifier)` computes the PKCE challenge, for clients and tests.
 
 `OAuthError` carries the protocol's `code` (`invalid_request`, `invalid_client`,
 `invalid_grant`, `invalid_scope`, `invalid_target`, `unsupported_grant_type`,

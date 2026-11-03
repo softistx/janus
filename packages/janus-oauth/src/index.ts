@@ -22,18 +22,18 @@ export type {
 	OAuthAuthenticateOptions,
 	OAuthPrincipal,
 } from './server/authenticate';
-export type {
-	Approved,
-	ApproveOptions,
-	AuthorizationView,
-	OAuthApprover,
-	Redirection,
-} from './server/authorize';
+export type { AuthorizationView } from './server/authorize';
 export {
 	type Consent,
 	createOAuthServer,
 	type OAuthServer,
 } from './server/create';
+export type {
+	Approved,
+	ApproveOptions,
+	OAuthApprover,
+	Redirection,
+} from './server/decide';
 export {
 	OAuthError,
 	type OAuthErrorCode,

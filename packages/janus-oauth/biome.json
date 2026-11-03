@@ -3,7 +3,14 @@
 	"extends": "//",
 	"overrides": [
 		{
-			"includes": ["src/server/**"],
+			"includes": [
+				"src/server/authorize.ts",
+				"src/server/decide.ts",
+				"src/server/errors.ts",
+				"src/server/exchange.ts",
+				"src/server/*.spec.ts",
+				"src/server/flow.fixtures.ts"
+			],
 			"linter": { "rules": { "style": { "useNamingConvention": "off" } } }
 		}
 	]

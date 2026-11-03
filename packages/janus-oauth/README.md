@@ -47,7 +47,7 @@ const pending = await oauth.authorize(url.searchParams); // OAuthError when refu
 const { redirectTo } = await oauth.approve(current, pending.requestId, { scopes: ['read'] });
 //    ...or: await oauth.deny(pending.requestId)
 // 3. /token: the client trades the code (PKCE verifier, resource) for a token.
-const token = await oauth.exchangeCode(form);
+const token = await oauth.exchangeCode(new URLSearchParams(await request.text()));
 // 4. Your API: who does this bearer token belong to?
 const who = await oauth.authenticate(request, { resource: 'https://api.example.com/mcp' });
 // { userId, clientId, grantId, scopes } or null
@@ -79,7 +79,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@nxgt/janus-oauth` | **The flow**: `createOAuthServer()` and `OAuthError`; **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@nxgt/janus-oauth` | **The flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
 | `@nxgt/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
 
 ## The store
