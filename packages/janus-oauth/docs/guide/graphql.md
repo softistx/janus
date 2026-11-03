@@ -1,0 +1,164 @@
+# GraphQL
+
+`@nxgt/janus-oauth/graphql` gives a GraphQL server the two screens an OAuth
+server needs: the **consent screen** (what is being asked, then allow or
+refuse) and the **connected applications** screen (what the user allowed,
+and taking it back). It is built on
+[`@nxgt/janus-graphql`](https://www.npmjs.com/package/@nxgt/janus-graphql): the
+signed-in user comes from `useJanus()`, and the refusals are its `denial()`
+codes.
+
+`@nxgt/janus-graphql` and `graphql` are **optional peers**: install them to
+use this subpath. The main entry works without them.
+
+## Wiring
+
+```ts
+import { janusTypeDefs, janusMaskError, useJanus } from '@nxgt/janus-graphql';
+import { oauthResolvers, oauthTypeDefs } from '@nxgt/janus-oauth/graphql';
+import { createSchema, createYoga } from 'graphql-yoga';
+
+const typeDefs = /* GraphQL */ `
+	type Query { me: String }
+	type Mutation { signOut: Boolean! }
+`;
+
+export const yoga = createYoga({
+	schema: createSchema({
+		typeDefs: [janusTypeDefs, oauthTypeDefs, typeDefs],
+		resolvers: [
+			oauthResolvers({
+				oauth, // createOAuthServer()'s result
+				scopeLabels: { read: 'Read your data', write: 'Change your data' },
+			}),
+			resolvers,
+		],
+	}),
+	plugins: [useJanus({ auth })],
+	maskedErrors: { maskError: janusMaskError() },
+});
+```
+
+`oauthTypeDefs` **extends** `Query` and `Mutation`, so your own type
+definitions must declare them. Dates are ISO-8601 strings: the package defines
+no scalar. The same SDL ships as `graphql/oauth.graphqls` (and
+`graphql/oauth-admin.graphqls`) for a code generator.
+
+## The consent screen
+
+```graphql
+query Consent($id: ID!) {
+	oauthRequest(id: $id) {
+		client { id name url host }
+		redirectHost
+		resource
+		scopes { name label }
+		expiresAt
+	}
+}
+```
+
+- **Show `client.id`, its `host` and `redirectHost`**, not only `client.name`:
+  the name is whatever the client claims, while the id of a client identified
+  by a metadata document is the URL its owner controls.
+- `scopes` carries the label you gave in `scopeLabels`; a scope without one is
+  labelled by its name.
+- An unknown, decided or lapsed request is `NOT_FOUND` (404).
+
+```graphql
+mutation Allow($id: ID!, $scopes: [String!]) {
+	approveOAuthRequest(id: $id, scopes: $scopes) { redirectTo grantId }
+}
+mutation Refuse($id: ID!) {
+	denyOAuthRequest(id: $id) { redirectTo }
+}
+```
+
+Both answer where to send the user agent (`redirectTo`, with the `code` or
+the `access_denied` error, `state` and `iss`). `scopes` is a subset of what
+was asked; more is `BAD_USER_INPUT` (400).
+
+### A session that is not fresh
+
+`approveOAuthRequest` needs a session that proved who it is less than
+`freshWithin` ago (default `'5m'`): an older one is `STEP_UP_REQUIRED` (403),
+the same code `@fresh` answers. The client then runs your step-up mutations
+(`auth.stepUp.request` and `auth.stepUp.confirm`; core asks for the
+authenticator app's code when the account has a second factor active, never a
+weaker e-mailed one) and repeats the mutation, whose request is still pending.
+Set `freshWithin` on `createOAuthServer()` too and the server checks it
+again.
+
+### Whose request is it?
+
+A pending request is created by an anonymous `/authorize` and names no
+account, so the package cannot tell whose it is. The request id is an
+unguessable value that only the user agent that was redirected holds, but to
+make it a strict rule, bind it yourself and say so with `ownsRequest`:
+
+```ts
+oauthResolvers({
+	oauth,
+	// the id you stored in a cookie at /authorize, for instance
+	ownsRequest: (viewer, request, ctx) => ctx.request.headers.get('cookie')?.includes(`oauth=${request.requestId}`) ?? false,
+});
+```
+
+A request it refuses is `NOT_FOUND` for `oauthRequest`, `approveOAuthRequest`
+and `denyOAuthRequest`, and is left pending.
+
+## Connected applications
+
+```graphql
+query { connectedApps { id client { id name host } resource scopes { label } createdAt updatedAt } }
+mutation Revoke($id: ID!) { revokeConnectedApp(id: $id) }
+```
+
+`connectedApps` lists the viewer's standing grants, oldest first.
+`updatedAt` is when the allowed scopes were last set by a consent. Revoking
+takes back the grant and every token it opened; a grant that is not the
+viewer's is `NOT_FOUND`, like an unknown one.
+
+## Another account's grants
+
+For support or an administrator, pass `admin` and put `oauthAdminTypeDefs` in
+the schema:
+
+```ts
+import { can } from '@nxgt/janus-graphql';
+import { oauthAdminTypeDefs } from '@nxgt/janus-oauth/graphql';
+
+oauthResolvers({
+	oauth,
+	admin: (_viewer, { userId }, ctx) => can(ctx, 'manage', { type: 'account', id: userId }),
+});
+```
+
+```graphql
+query { adminConnectedApps(userId: "…") { id client { name } } }
+mutation { adminRevokeConnectedApp(userId: "…", id: "…") }
+```
+
+`admin` answers whether this viewer may manage this account's grants; `false`
+is `FORBIDDEN` (403). Without `admin` the fields do not exist.
+
+## Options
+
+| Option | Default | Does |
+| --- | --- | --- |
+| `oauth` | required | `createOAuthServer()`'s result |
+| `freshWithin` | `'5m'` | How recently the session proved who it is, to approve |
+| `userType` | any | Only users of this type reach the fields; another is `FORBIDDEN` |
+| `scopeLabels` | none | A label per scope name |
+| `ownsRequest` | any signed-in viewer | Whether this viewer may see and decide this request |
+| `admin` | off | Turns on the admin fields; answers whether the viewer may manage that account |
+
+## Errors
+
+| Code | Status | When |
+| --- | --- | --- |
+| `UNAUTHENTICATED` | 401 | No signed-in user |
+| `STEP_UP_REQUIRED` | 403 | `approveOAuthRequest` with a session older than `freshWithin` |
+| `FORBIDDEN` | 403 | A user of another type than `userType`, or `admin` said no |
+| `NOT_FOUND` | 404 | An unknown, decided or lapsed request; a request `ownsRequest` refused; a grant that is not the account's |
+| `BAD_USER_INPUT` | 400 | A scope that was not asked for |

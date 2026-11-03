@@ -1,0 +1,16 @@
+extend type Query {
+	"""
+	The applications an account allowed. FORBIDDEN unless the application's
+	admin check allows the viewer.
+	"""
+	adminConnectedApps(userId: ID!): [OAuthConnectedApp!]!
+}
+
+extend type Mutation {
+	"""
+	Takes back one of an account's grants and every token it opened.
+	FORBIDDEN unless the application's admin check allows the viewer;
+	NOT_FOUND when the grant is not that account's.
+	"""
+	adminRevokeConnectedApp(userId: ID!, id: ID!): Boolean!
+}

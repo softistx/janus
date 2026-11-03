@@ -17,7 +17,8 @@
 				"src/registration/metadata.ts",
 				"src/registration/*.spec.ts",
 				"src/registration/document.ts",
-				"src/http/*.ts"
+				"src/http/*.ts",
+				"src/graphql/*.ts"
 			],
 			"linter": {
 				"rules": {
