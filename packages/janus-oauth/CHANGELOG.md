@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.2.0
+
+### Minor Changes
+
+- [#348](https://github.com/softistx/nxgt-janus/pull/348) [`5933354`](https://github.com/softistx/nxgt-janus/commit/59333544f98ba037043356f12b168e1f4b2abf18) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `oauthResolvers({ adminFreshWithin: '5m' })` makes `adminRevokeConnectedApp` require a session that proved who it is within that duration: an older one is `STEP_UP_REQUIRED`. Off by default; `admin` is still checked first. Fixes [#347](https://github.com/softistx/nxgt-janus/issues/347).
+
 ## 0.1.0
 
 ### Minor Changes

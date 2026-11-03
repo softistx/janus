@@ -1,6 +1,6 @@
 {
 	"name": "@nxgt/janus-oauth-mongo",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "The MongoDB store for @nxgt/janus-oauth: clients, authorization requests, codes, grants and hashed tokens, with single-document atomic spends and TTL indexes",
 	"license": "MIT",
 	"type": "module",
