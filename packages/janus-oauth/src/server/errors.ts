@@ -1,6 +1,7 @@
 /**
  * `OAuthError`: a refusal the protocol names — RFC 6749 §4.1.2.1 and §5.2,
- * RFC 8707 for `invalid_target`.
+ * RFC 8707 for `invalid_target`, RFC 7591 §3.2.2 for
+ * `invalid_redirect_uri` and `invalid_client_metadata`.
  */
 
 /** The error codes this server answers. */
@@ -12,6 +13,8 @@ export type OAuthErrorCode =
 	| 'invalid_target'
 	| 'unsupported_grant_type'
 	| 'unsupported_response_type'
+	| 'invalid_redirect_uri'
+	| 'invalid_client_metadata'
 	| 'access_denied';
 
 export interface OAuthErrorOptions {
@@ -21,6 +24,8 @@ export interface OAuthErrorOptions {
 	 * without it the application shows the error itself and never redirects.
 	 */
 	readonly redirectTo?: string;
+	/** What went wrong underneath, for your logs: not part of the answer. */
+	readonly cause?: unknown;
 }
 
 /**
@@ -50,7 +55,10 @@ export class OAuthError extends Error {
 		description: string,
 		options: OAuthErrorOptions = {},
 	) {
-		super(description);
+		super(
+			description,
+			options.cause === undefined ? undefined : { cause: options.cause },
+		);
 		this.code = code;
 		this.status = code === 'invalid_client' ? 401 : 400;
 		this.redirectTo = options.redirectTo;

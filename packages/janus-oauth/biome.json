@@ -12,9 +12,19 @@
 				"src/server/revoke.ts",
 				"src/server/tokens.ts",
 				"src/server/*.spec.ts",
-				"src/server/flow.fixtures.ts"
+				"src/server/flow.fixtures.ts",
+				"src/registration/dynamic.ts",
+				"src/registration/metadata.ts",
+				"src/registration/*.spec.ts",
+				"src/registration/document.ts"
 			],
-			"linter": { "rules": { "style": { "useNamingConvention": "off" } } }
+			"linter": {
+				"rules": {
+					"style": {
+						"useNamingConvention": "off"
+					}
+				}
+			}
 		}
 	]
 }

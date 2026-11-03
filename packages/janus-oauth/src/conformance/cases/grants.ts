@@ -185,6 +185,41 @@ export const grantCases: readonly OAuthStoreCase[] = [
 		},
 	},
 	{
+		id: 'grants.revokeAgain',
+		group,
+		name: 'revokes again the tokens stored after the grant was revoked, keeping the first revokedAt',
+		async run({ store }) {
+			const grant = grantOf();
+			await store.upsertGrant(grant);
+			await store.revokeGrant(grant.id, at(10));
+			await store.insertAccessToken(accessOf(grant, 'late'));
+			await store.insertRefreshToken(refreshOf(grant, 'late'));
+
+			equal(
+				await store.revokeGrant(grant.id, at(99)),
+				true,
+				'revokeGrant again',
+			);
+			equal(
+				(await store.findGrant(grant.id))?.revokedAt,
+				at(10),
+				'the grant keeps its first revokedAt',
+			);
+			equal(
+				(await store.findAccessToken(accessOf(grant, 'late').tokenHash))
+					?.revokedAt,
+				at(99),
+				'the access token stored since is revoked',
+			);
+			equal(
+				(await store.findRefreshToken(refreshOf(grant, 'late').tokenHash))
+					?.revokedAt,
+				at(99),
+				'the refresh token stored since is revoked',
+			);
+		},
+	},
+	{
 		id: 'grants.revokeUser',
 		group,
 		name: 'revokes the standing grants of one user and counts only those it revoked',

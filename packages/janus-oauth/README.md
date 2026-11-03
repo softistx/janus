@@ -8,8 +8,9 @@ protocol needs to remember.
 > **Not published yet.** This version holds the storage layer (the
 > `OAuthStore` port, its in-memory reference and the conformance suite) and
 > the authorization-code flow (authorize, consent, code exchange and
-> `authenticate`), rotating refresh tokens, revocation and grants. Client
-> registration and the HTTP endpoints arrive in later versions; see the [roadmap](docs/roadmap.md).
+> `authenticate`), rotating refresh tokens, revocation and grants, and client
+> registration (metadata documents and restricted dynamic registration). The
+> HTTP endpoints arrive in a later version; see the [roadmap](docs/roadmap.md).
 
 ```ts
 import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@nxgt/janus-oauth';
@@ -60,8 +61,31 @@ resource and stored as `sha256`, rotating refresh tokens whose reuse revokes the
 grant. Lifetimes: code 60 s, pending request 10 min, access token 1 h, refresh
 token 30 d sliding and 90 d at most (`lifetimes`). The consent screen is yours: the package is
 headless. The [authorization guide](docs/guide/authorization.md) has the
-detail. Clients are read from the store for now (`store.upsertClient`);
-registration arrives later.
+detail. Clients are the store's (`store.upsertClient`), or arrive through the
+registration paths below.
+
+## Client registration
+
+```ts
+const oauth = createOAuthServer({
+	// ...as above
+	registration: {
+		metadataDocuments: true, // client_id = the https URL of a JSON document
+		dynamic: { redirectUris: ['https://chat.example.com/oauth/callback'] }, // or 'open' | 'off'
+	},
+});
+
+// POST /register
+return Response.json(await oauth.registerClient(await request.json()), { status: 201 });
+```
+
+Two paths, both off until named: **Client ID Metadata Documents**, fetched at
+`authorize` over `https:` only, with no redirect, 5 KB, 3 s, public addresses
+only, an optional host allow-list, the HTTP cache headers honoured and an
+injectable `fetch`; and **Dynamic Client Registration** (RFC 7591) for public
+clients, `'off'`, `'open'` or restricted to the redirect URIs you list. A
+redirect URI is `https:` or loopback `http:`, never a fragment or a wildcard.
+See [client registration](docs/guide/registration.md).
 
 ## Refresh, revocation and grants
 
@@ -99,7 +123,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@nxgt/janus-oauth` | **The flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@nxgt/janus-oauth` | **The flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()` and `redirectUriAllowed()` (the redirect URI rules and the list match); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
 | `@nxgt/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
 
 ## The store

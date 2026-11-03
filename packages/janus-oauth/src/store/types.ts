@@ -244,7 +244,9 @@ export interface OAuthStore {
 	/**
 	 * Revokes one grant **and every access and refresh token it opened**, at
 	 * `at`. `true` when the grant exists, revoked by this call or already; a
-	 * grant already revoked keeps its first `revokedAt`.
+	 * grant already revoked keeps its first `revokedAt`, but **still revokes
+	 * the tokens stored since** (a rotation that raced the first revoke): a
+	 * second call is how the server closes that window.
 	 */
 	revokeGrant(id: OAuthGrantId, at: Date): Promise<boolean>;
 	/** Revokes every standing grant of a user, with their tokens; answers how many this call revoked. */
