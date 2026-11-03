@@ -5,8 +5,9 @@ import { GraphQLError } from 'graphql';
 import { OAuthError } from '../server/errors';
 
 /**
- * No `originalError`: Yoga's default masking hides a `GraphQLError` whose
- * original is not itself one, and would answer `INTERNAL_SERVER_ERROR`.
+ * No `originalError`: Yoga's default masking hides any error whose
+ * `originalError` is not a `GraphQLError`, and would answer
+ * `INTERNAL_SERVER_ERROR`.
  *
  * A request that is unknown, decided or lapsed is `NOT_FOUND` 404, as a
  * request that is not the viewer's; an `invalid_scope` is `BAD_USER_INPUT` 400.

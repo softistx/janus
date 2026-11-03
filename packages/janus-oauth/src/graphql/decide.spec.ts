@@ -96,6 +96,7 @@ describe('approveOAuthRequest', () => {
 		expect(status).toBe(400);
 		expect(codes(body)).toEqual(['BAD_USER_INPUT']);
 		expect(body.errors?.[0]?.message).not.toBe('Unexpected error.');
+		expect(body.errors?.[0]?.message).toContain('scope');
 	});
 
 	it('answers BAD_USER_INPUT for a scope that was not asked for', async () => {
