@@ -19,10 +19,11 @@ async function allowed(env: Env, user: { id: string }) {
 }
 
 /** `staffId` holds the permission, as the app's `can()` would answer. */
-async function adminSetup() {
+async function adminSetup(extra: { adminFreshWithin?: '5m' | '1h' } = {}) {
 	const checked: { viewer: string; target: string }[] = [];
 	let staffId = '';
 	const env = await graphqlSetup({
+		...extra,
 		admin: (viewer, target) => {
 			checked.push({ viewer: viewer.id, target: target.userId });
 			return viewer.id === staffId;
@@ -94,6 +95,48 @@ describe('the admin variant', () => {
 		});
 		expect(codes(body)).toEqual(['NOT_FOUND']);
 		expect((await env.store.findGrant(theirs))?.revokedAt).toBeNull();
+	});
+
+	it('asks for a step-up on the admin revoke when the session is older than adminFreshWithin', async () => {
+		const { env, staff, member } = await adminSetup({ adminFreshWithin: '5m' });
+		const grantId = await allowed(env, member.user);
+		env.clock.advance(6 * 60_000);
+
+		const refused = await ask(env.yoga, revoke, staff.token, {
+			userId: member.user.id,
+			id: grantId,
+		});
+		expect(refused.status).toBe(403);
+		expect(codes(refused.body)).toEqual(['STEP_UP_REQUIRED']);
+		expect((await env.store.findGrant(grantId))?.revokedAt).toBeNull();
+
+		// The read-only list stays open to a stale session.
+		const listed = await ask(env.yoga, list, staff.token, {
+			userId: member.user.id,
+		});
+		expect(listed.body.errors).toBeUndefined();
+	});
+
+	it('answers FORBIDDEN, not STEP_UP_REQUIRED, to a viewer without the permission', async () => {
+		const { env, member } = await adminSetup({ adminFreshWithin: '5m' });
+		const grantId = await allowed(env, member.user);
+		env.clock.advance(6 * 60_000);
+		const { body } = await ask(env.yoga, revoke, member.token, {
+			userId: member.user.id,
+			id: grantId,
+		});
+		expect(codes(body)).toEqual(['FORBIDDEN']);
+	});
+
+	it('does not ask for a fresh session unless adminFreshWithin is set', async () => {
+		const { env, staff, member } = await adminSetup();
+		const grantId = await allowed(env, member.user);
+		env.clock.advance(2 * 60 * 60_000);
+		const { body } = await ask(env.yoga, revoke, staff.token, {
+			userId: member.user.id,
+			id: grantId,
+		});
+		expect(body.data).toEqual({ adminRevokeConnectedApp: true });
 	});
 
 	it('is absent unless admin is given: the resolvers carry no admin field', async () => {
