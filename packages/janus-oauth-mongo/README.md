@@ -99,7 +99,7 @@ client refreshes, not at wiring.
 before the first request, never per request. Without it the collections have no
 validators, no TTL index and no unique index on a grant's `(userId, clientId,
 resource)`, and the store still starts: two concurrent approvals could then
-write two grants. Or let your own `syncAll` include `oauthCollections`.
+write two grants. Or let your own `syncAll(db)` do it, as above.
 
 **A TTL index is hygiene, not expiry.** MongoDB's monitor runs about every minute,
 so a lapsed record can be read for that long; the server compares `expiresAt`
