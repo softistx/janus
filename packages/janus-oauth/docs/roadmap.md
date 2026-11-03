@@ -23,10 +23,12 @@ are no dates here, and the version something shipped in is the only number.
 - **GraphQL** — `@nxgt/janus-oauth/graphql`: type definitions and resolvers
   for the consent screen, the connected applications and an administrator's
   view of another account's grants. Not yet published.
+- **A MongoDB store** — `@nxgt/janus-oauth-mongo`, passing the conformance
+  suite. Not yet published.
 
 ## Next
 
-- **A MongoDB store** — `@nxgt/janus-oauth-mongo`, written and passing the conformance suite; it ships with this package.
+Nothing queued.
 
 ## Later
 

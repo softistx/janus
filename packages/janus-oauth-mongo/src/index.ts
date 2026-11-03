@@ -18,4 +18,5 @@ export {
 	oauthRefreshTokens,
 	oauthRequests,
 } from './collections';
-export { createMongoOAuth, syncMongoOAuth } from './store';
+export { createMongoOAuth } from './store';
+export { syncMongoOAuth } from './sync';

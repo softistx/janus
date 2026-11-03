@@ -1,16 +1,10 @@
 import type { OAuthRotation, OAuthStore } from '@nxgt/janus-oauth';
-import {
-	getCollection,
-	type SyncOptions,
-	type SyncReport,
-	syncCollections,
-} from '@nxgt/mongo';
-import { type ClientSession, type Db, MongoError } from 'mongodb';
+import { getCollection } from '@nxgt/mongo';
+import type { ClientSession, Db } from 'mongodb';
 import {
 	oauthAccessTokens,
 	oauthClients,
 	oauthCodes,
-	oauthCollections,
 	oauthGrants,
 	oauthRefreshTokens,
 	oauthRequests,
@@ -29,6 +23,7 @@ import {
 	toRequest,
 	toRequestDocument,
 } from './records';
+import { inTransaction } from './transaction';
 import { duplicateOf, run, unexpectedDuplicate } from './translate';
 
 /**
@@ -370,54 +365,6 @@ export function createMongoOAuth(db: Db): OAuthStore {
 	}
 }
 
-/** Attempts a transaction gets when the server labels its failure transient (a write conflict between two rotations). */
-const TRANSACTION_ATTEMPTS = 5;
-
-/**
- * Runs `body` in a transaction and commits it, running it again when the
- * server labels the failure `TransientTransactionError`, at most
- * `TRANSACTION_ATTEMPTS` times. **Not the driver's `withTransaction`**, which
- * retries for up to 120 seconds: under an outage a request would hang that
- * long before the port heard of the failure.
- */
-async function inTransaction<T>(
-	db: Db,
-	body: (session: ClientSession) => Promise<T>,
-): Promise<T> {
-	return db.client.withSession(async (session) => {
-		for (let attempt = 1; ; attempt += 1) {
-			session.startTransaction();
-			try {
-				const result = await body(session);
-				await commit(session);
-				return result;
-			} catch (error) {
-				await session.abortTransaction().catch(() => undefined);
-				const transient =
-					error instanceof MongoError &&
-					error.hasErrorLabel('TransientTransactionError');
-				if (!transient || attempt === TRANSACTION_ATTEMPTS) throw error;
-			}
-		}
-	});
-}
-
-/** A commit, asked again once when the server could not say whether it landed (it is idempotent). */
-async function commit(session: ClientSession): Promise<void> {
-	try {
-		await session.commitTransaction();
-	} catch (error) {
-		if (
-			error instanceof MongoError &&
-			error.hasErrorLabel('UnknownTransactionCommitResult')
-		) {
-			await session.commitTransaction();
-			return;
-		}
-		throw error;
-	}
-}
-
 /** The duplicate is on `_id`, the key of every collection: the insert is a retry. */
 function onId(duplicate: { keyPattern?: Readonly<Record<string, unknown>> }) {
 	const keys = Object.keys(duplicate.keyPattern ?? {});
@@ -427,19 +374,4 @@ function onId(duplicate: { keyPattern?: Readonly<Record<string, unknown>> }) {
 /** The duplicate is on the grant's `(userId, clientId, resource)` index. */
 function onKey(duplicate: { keyPattern?: Readonly<Record<string, unknown>> }) {
 	return 'userId' in (duplicate.keyPattern ?? {});
-}
-
-/**
- * Creates the six collections, their validators and their indexes, and says
- * what it changed. Run it twice and the second run sends nothing.
- *
- * A deployment step, never a request-time one: it needs the `dbAdmin` role.
- * An application that deploys with `@nxgt/mongo`'s `syncAll(db)` already
- * syncs them with its own.
- */
-export function syncMongoOAuth(
-	db: Db,
-	options?: SyncOptions,
-): Promise<SyncReport[]> {
-	return syncCollections(db, oauthCollections, options);
 }

@@ -39,10 +39,10 @@ const db = (await connectMongo(process.env.MONGO_URI ?? 'mongodb://localhost:270
 await syncMongoOAuth(db); // a deployment step: collections, validators, indexes
 
 const oauth = createOAuthServer({
-	auth,
+	auth, // your janus() instance
 	store: createMongoOAuth(db),
 	issuer: 'https://auth.example.com',
-	resources: ['https://api.example.com/mcp'],
+	resources: { 'https://api.example.com/mcp': { scopes: ['read'] } },
 });
 ```
 
