@@ -80,6 +80,15 @@ Details, the sync options and failures are in the [documentation](docs/README.md
 | `oauthClients`, `oauthRequests`, `oauthCodes`, `oauthGrants`, `oauthAccessTokens`, `oauthRefreshTokens`, `oauthCollections` | The collection definitions, for `@nxgt/mongo`'s own `syncAll` |
 | `CODE_GRACE_SECONDS`, `CLIENT_GRACE_SECONDS` | How long a lapsed code and a lapsed metadata client stay before the TTL monitor drops them: 24 hours |
 
+To sync them with the rest of your collections, import the package before your own `syncAll`: importing registers the six collections.
+
+```ts
+import '@nxgt/janus-oauth-mongo'; // registers oauthCollections
+import { syncAll } from '@nxgt/mongo';
+
+await syncAll(db); // yours and the six OAuth collections, in one deployment step
+```
+
 ## Traps
 
 **MongoDB must be a replica set or a sharded cluster.** A refresh-token

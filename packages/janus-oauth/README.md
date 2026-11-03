@@ -14,6 +14,8 @@ protocol needs to remember.
 import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@nxgt/janus-oauth';
 
 const store = createMemoryOAuthStore();
+const now = new Date();
+const [grantId, userId, clientId] = ['grant-1', 'user-1', 'client-1']; // yours: the ids of your records
 
 // A secret is shown to its owner once; the store only ever sees its hash.
 const token = mintOAuthSecret();
@@ -28,7 +30,30 @@ await store.insertAccessToken({
 });
 ```
 
-## The authorization-code flow
+## Install
+
+```sh
+bun add @nxgt/janus-oauth @nxgt/janus
+bun add -d typescript
+```
+
+Two peers are required: `@nxgt/janus` — the exact range is in
+`peerDependencies` — and `typescript` (6 or 7). `@nxgt/janus-graphql` and
+`graphql` are optional: install them to use `@nxgt/janus-oauth/graphql`. `@nxgt/janus` is a **peer**, so
+one copy of it defines `StoreFailure`. It expects `"moduleResolution":
+"bundler"` and uses `node:crypto`: Bun or Node.
+
+## Subpaths
+
+| Import | What it holds |
+| --- | --- |
+| `@nxgt/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@nxgt/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer` and `OAuthViewer`. Needs the optional peers `@nxgt/janus-graphql` and `graphql` |
+| `@nxgt/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
+
+## Usage
+
+### The authorization-code flow
 
 ```ts
 import { createMemoryOAuthStore, createOAuthServer } from '@nxgt/janus-oauth';
@@ -62,7 +87,7 @@ headless. The [authorization guide](docs/guide/authorization.md) has the
 detail. Clients are the store's (`store.upsertClient`), or arrive through the
 registration paths below.
 
-## Client registration
+### Client registration
 
 ```ts
 const oauth = createOAuthServer({
@@ -85,7 +110,7 @@ clients, `'off'`, `'open'` or restricted to the redirect URIs you list. A
 redirect URI is `https:` or loopback `http:`, never a fragment or a wildcard.
 See [client registration](docs/guide/registration.md).
 
-## Refresh, revocation and grants
+### Refresh, revocation and grants
 
 ```ts
 // POST /token with grant_type=refresh_token: a new pair, the old refresh token spent.
@@ -103,7 +128,7 @@ await oauth.grants.revokeAll(user); // how many
 
 See [Refresh, revocation and grants](docs/guide/refresh-and-grants.md).
 
-## Endpoints and MCP
+### Endpoints and MCP
 
 ```ts
 import { createOAuthEndpoints, protectedResource } from '@nxgt/janus-oauth';
@@ -125,7 +150,7 @@ where a client's metadata document is fetched, and `register` is open to
 anyone when dynamic registration is on: rate-limit both. See
 [Endpoints and MCP](docs/guide/endpoints.md).
 
-## GraphQL
+### GraphQL
 
 `@nxgt/janus-oauth/graphql` is the consent screen's and the "connected
 applications" screen's API, ready-made on
@@ -168,28 +193,7 @@ list and revoke another account's grants. `@nxgt/janus-graphql` and `graphql`
 are optional peers, needed only for this subpath. See
 [GraphQL](docs/guide/graphql.md).
 
-## Install
-
-```sh
-bun add @nxgt/janus-oauth @nxgt/janus
-bun add -d typescript
-```
-
-Two peers are required: `@nxgt/janus` — the exact range is in
-`peerDependencies` — and `typescript` (6 or 7). `@nxgt/janus-graphql` and
-`graphql` are optional: install them to use `@nxgt/janus-oauth/graphql`. `@nxgt/janus` is a **peer**, so
-one copy of it defines `StoreFailure`. It expects `"moduleResolution":
-"bundler"` and uses `node:crypto`: Bun or Node.
-
-## Subpaths
-
-| Import | What it holds |
-| --- | --- |
-| `@nxgt/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
-| `@nxgt/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer` and `OAuthViewer`. Needs the optional peers `@nxgt/janus-graphql` and `graphql` |
-| `@nxgt/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
-
-## The store
+### The store
 
 `OAuthStore` holds six kinds of record:
 
@@ -208,7 +212,7 @@ stored as `sha256` hex hashes, never as the secret**; expiry and revocation are
 the caller's decision, so a read answers a record as it is; time is passed in.
 The [store guide](docs/guide/store.md) has the detail.
 
-## Testing a store
+### Testing a store
 
 ```ts
 import { describe, it } from 'bun:test';
@@ -284,18 +288,12 @@ older session is refused for your step-up to answer.
 store's lookups and records; a store that was given the token itself keeps a
 replayable secret.
 
-## Words
-
-When a message surprises you, [troubleshooting](docs/troubleshooting.md) has an entry per message.
-
-The words of [`@nxgt/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md)
-keep their meaning. See [docs](docs/README.md) for the words this package adds.
-
 ## Documentation
 
 - [Guides](docs/README.md) — the authorization flow, registration, refresh and grants, endpoints and MCP, GraphQL, the store, end to end
 - [Troubleshooting](docs/troubleshooting.md) — by the message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
+- Words: the words of [`@nxgt/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md) keep their meaning; [docs](docs/README.md) lists the words this package adds. When a message surprises you, troubleshooting has an entry per message.
 
 ## Type safety, counted
 

@@ -155,7 +155,7 @@ export async function registerClient(
 	}
 	const responses = stringList(metadata, 'response_types');
 	if (responses?.some((type) => type !== 'code') === true) {
-		throw invalid('response_types may only hold "code"');
+		throw invalid('response_types may only hold code');
 	}
 	const name = clientName(metadata.client_name);
 	if ('problem' in name) throw invalid(name.problem);
