@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { hashOAuthSecret } from '../secrets';
+import type { OAuthRefreshTokenRecord } from '../store/types';
 import { ada } from './consent.fixtures';
 import {
 	challenge,
@@ -77,7 +78,35 @@ describe('exchangeCode', () => {
 				oauth.exchangeCode(tokenRequest(code)),
 				oauth.exchangeCode(tokenRequest(code)),
 			]);
-			expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+			// The replay revokes the grant, which may also catch the winner's pair.
+			expect(
+				results.filter((r) => r.status === 'fulfilled').length,
+			).toBeLessThanOrEqual(1);
+			expect(results.filter((r) => r.status === 'rejected')).not.toHaveLength(
+				0,
+			);
+		});
+
+		it('a grant revoked while the exchange runs leaves no live token', async () => {
+			const { oauth, store, code, grantId, clock } = await approved();
+			const insert = store.insertRefreshToken.bind(store);
+			let stored: OAuthRefreshTokenRecord | undefined;
+			store.insertRefreshToken = async (token) => {
+				stored = token;
+				await insert(token);
+				await store.revokeGrant(grantId, clock.now()); // lands after the grant check, before the answer
+			};
+			expect(
+				await refused(oauth.exchangeCode(tokenRequest(code))),
+			).toMatchObject({ code: 'invalid_grant', status: 400 });
+			expect(stored).toBeDefined();
+			expect(
+				(
+					await store.findRefreshToken(
+						(stored as OAuthRefreshTokenRecord).tokenHash,
+					)
+				)?.revokedAt,
+			).not.toBeNull();
 		});
 	});
 
