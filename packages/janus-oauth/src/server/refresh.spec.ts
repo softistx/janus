@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { hashOAuthSecret } from '../secrets';
+import type { OAuthTokenPair } from '../store/types';
 import { ada } from './consent.fixtures';
 import {
 	bearer,
@@ -214,7 +215,9 @@ describe('refresh_token grant', () => {
 	it('a grant revoked while the rotation runs leaves no live token', async () => {
 		const { oauth, store, first, grantId } = await opened();
 		const rotate = store.rotateRefreshToken.bind(store);
+		let minted: OAuthTokenPair | undefined;
 		store.rotateRefreshToken = async (hash, next, now) => {
+			minted = next;
 			const answer = await rotate(hash, next, now);
 			await store.revokeGrant(grantId, now); // lands after the rotation's check, before its answer
 			return answer;
@@ -223,6 +226,14 @@ describe('refresh_token grant', () => {
 			await refused(oauth.exchange(refreshRequest(first.refresh_token))),
 		).toMatchObject({ code: 'invalid_grant' });
 		expect((await store.findGrant(grantId))?.revokedAt).not.toBeNull();
+		expect(minted).toBeDefined();
+		const dead = minted as OAuthTokenPair;
+		expect(
+			(await store.findAccessToken(dead.accessToken.tokenHash))?.revokedAt,
+		).not.toBeNull();
+		expect(
+			(await store.findRefreshToken(dead.refreshToken.tokenHash))?.revokedAt,
+		).not.toBeNull();
 	});
 
 	describe('scope narrowing', () => {
