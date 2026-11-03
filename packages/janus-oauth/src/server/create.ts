@@ -1,4 +1,8 @@
 import {
+	type OAuthRegisteredClient,
+	registerClient,
+} from '../registration/dynamic';
+import {
 	authenticate,
 	type OAuthAuthenticateOptions,
 	type OAuthPrincipal,
@@ -60,6 +64,21 @@ export interface OAuthServer {
 	exchange(params: OAuthParams): Promise<OAuthTokenResponse>;
 	/** RFC 7009 revocation of an access or refresh token. Idempotent: an unknown token succeeds. A refresh token revokes its grant and every token of it. */
 	revoke(params: OAuthParams): Promise<void>;
+	/**
+	 * Which registration paths are on, for the metadata document
+	 * (`registration_endpoint`, `client_id_metadata_document_supported`).
+	 */
+	readonly registration: {
+		readonly dynamic: 'off' | 'open' | 'restricted';
+		readonly metadataDocuments: boolean;
+	};
+	/**
+	 * RFC 7591 registration of a client from the request's parsed JSON body.
+	 * Throws `OAuthError` (`invalid_redirect_uri`, `invalid_client_metadata`;
+	 * `invalid_request` when registration is `'off'`). Public clients only. The
+	 * answer is the RFC 7591 §3.2.1 body, to send with status 201.
+	 */
+	registerClient(body: unknown): Promise<OAuthRegisteredClient>;
 	/** What users allowed: list it, revoke one, revoke all. */
 	readonly grants: OAuthGrants;
 	/** Who a bearer token belongs to, for the API that is `options.resource`; `null` when it is no good. */
@@ -119,6 +138,22 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 					);
 		},
 		revoke: (params) => revoke(ctx, params),
+		registration: {
+			dynamic:
+				ctx.dynamicRegistration === 'off' || ctx.dynamicRegistration === 'open'
+					? ctx.dynamicRegistration
+					: 'restricted',
+			metadataDocuments: ctx.fetchMetadata !== null,
+		},
+		registerClient: (body) =>
+			registerClient(
+				{
+					policy: ctx.dynamicRegistration,
+					store: ctx.store,
+					now: ctx.clock.now(),
+				},
+				body,
+			),
 		grants: createGrants(ctx),
 		authenticate: (httpRequest, authOptions) =>
 			authenticate(ctx, httpRequest, authOptions),

@@ -15,10 +15,12 @@ are no dates here, and the version something shipped in is the only number.
   detection (30 days sliding, 90 days at most), token revocation, and listing
   and revoking what a user allowed. Not yet published.
 
+- **Client registration** — clients identified by a metadata document URL
+  (fetched with SSRF guards and caching) and dynamic registration restricted
+  to known redirect URIs. Not yet published.
+
 ## Next
 
-- **Client registration** — clients identified by a metadata document URL, and
-  dynamic registration restricted to known redirect URIs.
 - **Endpoints and discovery** — fetch-style handlers and the protected-resource
   metadata document.
 - **A MongoDB store** — `@nxgt/janus-oauth-mongo`.

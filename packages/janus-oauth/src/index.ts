@@ -9,6 +9,11 @@
  *   `revoke`, `grants` and `authenticate` for the API that accepts the
  *   tokens; `OAuthError`;
  *
+ * - client registration: `registration` on the options turns on Client ID
+ *   Metadata Documents (`createClientMetadataFetcher()` is their guarded
+ *   fetcher) and `registerClient()`, RFC 7591 restricted to the redirect URIs
+ *   you list;
+ *
  * - `OAuthStore` — the port a database implements: clients, pending
  *   authorization requests, authorization codes, grants, and access and
  *   refresh tokens, stored as hashes only; `assertOAuthStore()` checks one at
@@ -19,6 +24,23 @@
  * - `@nxgt/janus-oauth/conformance` — the suite a store runs.
  */
 
+export { isPublicAddress } from './registration/address';
+export type {
+	OAuthDynamicRegistration,
+	OAuthRegisteredClient,
+} from './registration/dynamic';
+export {
+	ClientMetadataError,
+	type ClientMetadataFetcher,
+	createClientMetadataFetcher,
+	isMetadataClientId,
+	type MetadataFailure,
+	type OAuthMetadataDocumentOptions,
+} from './registration/metadata';
+export {
+	redirectUriAllowed,
+	redirectUriProblem,
+} from './registration/redirect-uri';
 export { hashOAuthSecret, mintOAuthSecret } from './secrets';
 export type {
 	OAuthAuthenticateOptions,
@@ -50,6 +72,7 @@ export type {
 export type {
 	OAuthAuth,
 	OAuthLifetimes,
+	OAuthRegistration,
 	OAuthResource,
 	OAuthServerOptions,
 } from './server/options';

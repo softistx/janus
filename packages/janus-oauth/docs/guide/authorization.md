@@ -24,6 +24,7 @@ const oauth = createOAuthServer({
 | --- | --- |
 | `auth` | Your `janus()` instance. Read for the signed-in user (`authenticate`) and to stop the tokens of a user who is gone or inactive (`findUser`) |
 | `store` | An `OAuthStore`; clients are read from it (`store.upsertClient`) |
+| `registration` | How other clients become known: metadata documents and dynamic registration, both off by default. See [Client registration](registration.md) |
 | `issuer` | Sent as `iss` on every redirect (RFC 9207). `https:` without query or fragment; `http:` for localhost |
 | `resources` | The protected APIs by URL, each with the scopes a token for it may carry |
 | `lifetimes` | `code` 60 s, `request` 10 min, `accessToken` 1 h, `refreshToken` 30 d sliding, `refreshTokenMax` 90 d. Durations as in `@nxgt/janus` |
@@ -142,13 +143,15 @@ unknown, already decided or lapsed. `authenticate` throws a `TypeError` for a
 
 `OAuthError` carries the protocol's `code` (`invalid_request`, `invalid_client`,
 `invalid_grant`, `invalid_scope`, `invalid_target`, `unsupported_grant_type`,
-`unsupported_response_type`, `access_denied`), a `message` for the
+`unsupported_response_type`, `access_denied`, and for registration
+`invalid_redirect_uri` and `invalid_client_metadata`), a `message` for the
 `error_description`, the HTTP `status`, `toJSON()` for a token endpoint's body,
 and `redirectTo` when the error goes back to the client.
 
 ## Next
 
 Rotating refresh tokens, revocation and the user's grants are in
-[Refresh, revocation and grants](refresh-and-grants.md). Client registration
-(metadata documents and registration) and the HTTP handlers are later slices;
+[Refresh, revocation and grants](refresh-and-grants.md). Clients that
+arrive by metadata document or dynamic registration are in
+[Client registration](registration.md). The HTTP handlers are a later slice;
 see the [roadmap](../roadmap.md).

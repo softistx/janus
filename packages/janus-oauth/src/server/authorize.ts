@@ -9,6 +9,7 @@ import type {
 	OAuthAuthorizationRequestRecord,
 	OAuthClientRecord,
 } from '../store/types';
+import { resolveClient } from './clients';
 import { OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param, redirectWith } from './params';
@@ -113,7 +114,7 @@ export async function authorize(
 	if (clientId === undefined) {
 		throw shown('invalid_request')('client_id is required');
 	}
-	const client = await ctx.store.findClient(clientId);
+	const client = await resolveClient(ctx, clientId);
 	if (client === null) throw shown('invalid_client')('unknown client');
 	const redirectUri = param(params, 'redirect_uri', shown('invalid_request'));
 	if (redirectUri === undefined) {

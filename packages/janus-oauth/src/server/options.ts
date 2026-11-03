@@ -4,6 +4,15 @@ import {
 	parseDuration,
 	systemClock,
 } from '@nxgt/janus';
+import {
+	assertDynamicRegistration,
+	type OAuthDynamicRegistration,
+} from '../registration/dynamic';
+import {
+	type ClientMetadataFetcher,
+	createClientMetadataFetcher,
+	type OAuthMetadataDocumentOptions,
+} from '../registration/metadata';
 import { assertOAuthStore } from '../store/methods';
 import type { OAuthStore } from '../store/types';
 
@@ -43,6 +52,22 @@ export interface OAuthLifetimes {
 	readonly refreshTokenMax?: Duration;
 }
 
+/** How clients become known besides `store.upsertClient`. Nothing is on unless named. */
+export interface OAuthRegistration {
+	/**
+	 * Dynamic Client Registration (RFC 7591), `registerClient()`: `'off'` (the
+	 * default), `'open'`, or `{ redirectUris }` to accept only those redirect
+	 * URIs.
+	 */
+	readonly dynamic?: OAuthDynamicRegistration;
+	/**
+	 * Client ID Metadata Documents: a `client_id` that is an https URL is
+	 * fetched on `authorize`, once per cache lifetime. `true` for the defaults,
+	 * or the fetcher's options (host allow-list, transport, caps).
+	 */
+	readonly metadataDocuments?: boolean | OAuthMetadataDocumentOptions;
+}
+
 export interface OAuthServerOptions {
 	readonly auth: OAuthAuth;
 	readonly store: OAuthStore;
@@ -59,6 +84,8 @@ export interface OAuthServerOptions {
 	 * Needs the `Authenticated` that `consent()` answers, not a bare user.
 	 */
 	readonly freshWithin?: Duration;
+	/** Client registration: dynamic, metadata documents, both or neither (the default). */
+	readonly registration?: OAuthRegistration;
 }
 
 /** What every flow reads: the options, validated once. */
@@ -73,6 +100,9 @@ export interface ServerContext {
 	readonly refreshMs: number;
 	readonly refreshMaxMs: number;
 	readonly freshWithin: Duration | undefined;
+	readonly dynamicRegistration: OAuthDynamicRegistration;
+	/** `null` when metadata documents are off. */
+	readonly fetchMetadata: ClientMetadataFetcher | null;
 	readonly clock: Clock;
 }
 
@@ -128,6 +158,9 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 			'createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken',
 		);
 	}
+	const dynamicRegistration = options.registration?.dynamic ?? 'off';
+	assertDynamicRegistration(dynamicRegistration);
+	const documents = options.registration?.metadataDocuments ?? false;
 	return {
 		auth: options.auth,
 		store: options.store,
@@ -142,6 +175,11 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		refreshMs,
 		refreshMaxMs,
 		freshWithin: options.freshWithin,
+		dynamicRegistration,
+		fetchMetadata:
+			documents === false
+				? null
+				: createClientMetadataFetcher(documents === true ? {} : documents),
 		clock: options.clock ?? systemClock,
 	};
 }

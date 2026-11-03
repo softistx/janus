@@ -60,8 +60,31 @@ resource and stored as `sha256`, rotating refresh tokens whose reuse revokes the
 grant. Lifetimes: code 60 s, pending request 10 min, access token 1 h, refresh
 token 30 d sliding and 90 d at most (`lifetimes`). The consent screen is yours: the package is
 headless. The [authorization guide](docs/guide/authorization.md) has the
-detail. Clients are read from the store for now (`store.upsertClient`);
-registration arrives later.
+detail. Clients are the store's (`store.upsertClient`), or arrive through the
+registration paths below.
+
+## Client registration
+
+```ts
+const oauth = createOAuthServer({
+	// ...as above
+	registration: {
+		metadataDocuments: true, // client_id = the https URL of a JSON document
+		dynamic: { redirectUris: ['https://chat.example.com/oauth/callback'] }, // or 'open' | 'off'
+	},
+});
+
+// POST /register
+return Response.json(await oauth.registerClient(await request.json()), { status: 201 });
+```
+
+Two paths, both off until named: **Client ID Metadata Documents**, fetched at
+`authorize` over `https:` only, with no redirect, 5 KB, 3 s, public addresses
+only, an optional host allow-list, the HTTP cache headers honoured and an
+injectable `fetch`; and **Dynamic Client Registration** (RFC 7591) for public
+clients, `'off'`, `'open'` or restricted to the redirect URIs you list. A
+redirect URI is `https:` or loopback `http:`, never a fragment or a wildcard.
+See [client registration](docs/guide/registration.md).
 
 ## Refresh, revocation and grants
 
