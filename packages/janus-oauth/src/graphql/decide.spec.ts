@@ -85,6 +85,20 @@ describe('approveOAuthRequest', () => {
 		expect(await env.oauth.request(id)).not.toBeNull();
 	});
 
+	it('keeps BAD_USER_INPUT for a refused scope under Yoga default masking', async () => {
+		const env = await graphqlSetup({}, { defaultMasking: true });
+		const { token } = await signedIn(env);
+		const id = await pendingRequest(env);
+		const { status, body } = await ask(env.yoga, approve, token, {
+			id,
+			scopes: ['admin'],
+		});
+		expect(status).toBe(400);
+		expect(codes(body)).toEqual(['BAD_USER_INPUT']);
+		expect(body.errors?.[0]?.message).not.toBe('Unexpected error.');
+		expect(body.errors?.[0]?.message).toContain('scope');
+	});
+
 	it('answers BAD_USER_INPUT for a scope that was not asked for', async () => {
 		const env = await graphqlSetup();
 		const { token } = await signedIn(env);

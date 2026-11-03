@@ -16,7 +16,10 @@ const appTypeDefs =
 export type Env = ReturnType<typeof setup>;
 type Options = Omit<OAuthResolversOptions, 'oauth'>;
 
-export async function graphqlSetup(options: Options = {}) {
+export async function graphqlSetup(
+	options: Options = {},
+	{ defaultMasking = false }: { defaultMasking?: boolean } = {},
+) {
 	const env = setup();
 	await env.ready;
 	const yoga = createYoga({
@@ -29,7 +32,8 @@ export async function graphqlSetup(options: Options = {}) {
 			resolvers: oauthResolvers({ oauth: env.oauth, ...options }) as never,
 		}),
 		plugins: [useJanus({ auth: env.auth, clock: env.clock })],
-		maskedErrors: { maskError: janusMaskError() },
+		// Yoga's own masking, as an application that wires no `janusMaskError()` has.
+		maskedErrors: defaultMasking ? true : { maskError: janusMaskError() },
 		logging: false,
 	});
 	return { ...env, yoga };
