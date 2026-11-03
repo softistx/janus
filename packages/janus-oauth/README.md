@@ -5,10 +5,11 @@ as an add-on package: `@nxgt/janus` itself does not change. Your application
 keeps its sign-in and its consent screen; this package keeps what the
 protocol needs to remember.
 
-> **Not published yet.** This is the storage layer only — the `OAuthStore`
-> port, its in-memory reference and the conformance suite. The authorization
-> server that uses it (authorize, token, refresh, revoke, client metadata and
-> registration) arrives in later versions; see the [roadmap](docs/roadmap.md).
+> **Not published yet.** This version holds the storage layer (the
+> `OAuthStore` port, its in-memory reference and the conformance suite) and
+> the authorization-code flow: authorize, consent, code exchange and
+> `authenticate`. Refresh and revocation, client registration and the HTTP
+> endpoints arrive in later versions; see the [roadmap](docs/roadmap.md).
 
 ```ts
 import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@nxgt/janus-oauth';
@@ -28,6 +29,38 @@ await store.insertAccessToken({
 });
 ```
 
+## The authorization-code flow
+
+```ts
+import { createMemoryOAuthStore, createOAuthServer } from '@nxgt/janus-oauth';
+
+const oauth = createOAuthServer({
+	auth, // your janus() instance
+	store: createMemoryOAuthStore(),
+	issuer: 'https://id.example.com',
+	resources: { 'https://api.example.com/mcp': { scopes: ['read', 'write'] } },
+});
+
+// 1. /authorize: validate, keep pending, show your consent screen.
+const pending = await oauth.authorize(url.searchParams); // OAuthError when refused
+// 2. The signed-in user decides on your screen.
+const { redirectTo } = await oauth.approve(current, pending.requestId, { scopes: ['read'] });
+//    ...or: await oauth.deny(pending.requestId)
+// 3. /token: the client trades the code (PKCE verifier, resource) for a token.
+const token = await oauth.exchangeCode(form);
+// 4. Your API: who does this bearer token belong to?
+const who = await oauth.authenticate(request, { resource: 'https://api.example.com/mcp' });
+// { userId, clientId, grantId, scopes } or null
+```
+
+OAuth 2.1 authorization code with PKCE `S256` only, a `resource` (RFC 8707) on
+every request, `redirect_uri` matched exactly, opaque access tokens bound to one
+resource and stored as `sha256`. Lifetimes: code 60 s, pending request 10 min,
+access token 1 h (`lifetimes`). The consent screen is yours: the package is
+headless. The [authorization guide](docs/guide/authorization.md) has the
+detail. Clients are read from the store for now (`store.upsertClient`);
+registration arrives later.
+
 ## Install
 
 Once published (it is a workspace package until then):
@@ -46,7 +79,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@nxgt/janus-oauth` | **The store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@nxgt/janus-oauth` | **The flow**: `createOAuthServer()` and `OAuthError`; **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
 | `@nxgt/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
 
 ## The store

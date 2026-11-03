@@ -1,1 +1,10 @@
-{ "root": false, "extends": "//" }
+{
+	"root": false,
+	"extends": "//",
+	"overrides": [
+		{
+			"includes": ["src/server/**"],
+			"linter": { "rules": { "style": { "useNamingConvention": "off" } } }
+		}
+	]
+}
