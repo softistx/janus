@@ -180,7 +180,7 @@
     },
     "packages/janus-oauth": {
       "name": "@nxgt/janus-oauth",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "devDependencies": {
         "@nxgt/janus": "workspace:^",
         "@nxgt/janus-graphql": "workspace:^",
@@ -202,7 +202,7 @@
     },
     "packages/janus-oauth-mongo": {
       "name": "@nxgt/janus-oauth-mongo",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "devDependencies": {
         "@nxgt/janus": "workspace:^",
         "@nxgt/janus-oauth": "workspace:^",
