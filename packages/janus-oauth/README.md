@@ -246,7 +246,7 @@ example to copy.
 | `hashOAuthSecret()`, `mintOAuthSecret()`, `s256Challenge()` | The `sha256` hex a store holds, a new secret, and the PKCE challenge of a verifier |
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
 | `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
-| `@nxgt/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth, freshWithin?, scopeLabels?, userType?, admin? })` |
+| `@nxgt/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin? })` |
 | `@nxgt/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS` |
 
 ## Traps
@@ -284,7 +284,7 @@ to exactly one.
 
 **An approval needs a fresh session when `freshWithin` is set.** `approve` then
 wants the `Authenticated` that `consent()` answers, not a bare user, and an
-older session is refused for your step-up to answer.
+older session is refused for your step-up to answer. In the GraphQL resolvers, `adminFreshWithin` opts the admin revoke into the same check (off by default).
 
 **A store holds hashes, never a secret.** Pass `hashOAuthSecret(token)` to the
 store's lookups and records; a store that was given the token itself keeps a

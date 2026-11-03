@@ -69,6 +69,15 @@ export interface OAuthResolversOptions<
 		target: { readonly userId: string },
 		ctx: Ctx,
 	) => boolean | Promise<boolean>;
+	/**
+	 * How recently the session must have proved who it is for
+	 * `adminRevokeConnectedApp`, a duration with its unit: an older session is
+	 * `STEP_UP_REQUIRED`, which the application's step-up answers. Checked after
+	 * `admin`, so a viewer without the permission still gets `FORBIDDEN`.
+	 * `adminConnectedApps` (read-only) and the viewer's own `revokeConnectedApp`
+	 * never ask. Default: none.
+	 */
+	readonly adminFreshWithin?: Exclude<Duration, number>;
 }
 
 interface Scope {
@@ -125,6 +134,7 @@ export function oauthResolvers<Ctx extends OAuthGraphQLContext>(
 		scopeLabels = {},
 		ownsRequest,
 		admin,
+		adminFreshWithin,
 	} = options;
 	const label = (name: string): Scope => ({
 		name,
@@ -226,6 +236,9 @@ export function oauthResolvers<Ctx extends OAuthGraphQLContext>(
 			ctx: Ctx,
 		) => {
 			await adminOf(ctx, userId);
+			if (adminFreshWithin !== undefined) {
+				await requireFresh(ctx, adminFreshWithin);
+			}
 			if (!(await oauth.grants.revoke({ id: userId }, id))) {
 				throw denial('NOT_FOUND', 'The connected application was not found');
 			}

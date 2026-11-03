@@ -142,6 +142,16 @@ mutation { adminRevokeConnectedApp(userId: "…", id: "…") }
 `admin` answers whether this viewer may manage this account's grants; `false`
 is `FORBIDDEN` (403). Without `admin` the fields do not exist.
 
+To require a recent sign-in before an administrator revokes someone else's
+grant, set `adminFreshWithin`: a session older than it gets `STEP_UP_REQUIRED`
+(403) from `adminRevokeConnectedApp`, for your step-up to answer. It is checked
+after `admin`, so a viewer without the permission still gets `FORBIDDEN`. The
+listing and the viewer's own `revokeConnectedApp` never ask. Off by default.
+
+```ts
+oauthResolvers({ oauth, admin: canManage, adminFreshWithin: '5m' });
+```
+
 ## Options
 
 | Option | Default | Does |
@@ -151,6 +161,7 @@ is `FORBIDDEN` (403). Without `admin` the fields do not exist.
 | `userType` | any | Only users of this type reach the fields; another is `FORBIDDEN` |
 | `scopeLabels` | none | A label per scope name |
 | `ownsRequest` | any signed-in viewer | Whether this viewer may see and decide this request |
+| `adminFreshWithin` | off | How recently the session proved who it is, to revoke another account's grant (needs `admin`) |
 | `admin` | off | Turns on the admin fields; answers whether the viewer may manage that account |
 
 ## Errors
@@ -158,7 +169,7 @@ is `FORBIDDEN` (403). Without `admin` the fields do not exist.
 | Code | Status | When |
 | --- | --- | --- |
 | `UNAUTHENTICATED` | 401 | No signed-in user |
-| `STEP_UP_REQUIRED` | 403 | `approveOAuthRequest` with a session older than `freshWithin` |
+| `STEP_UP_REQUIRED` | 403 | `approveOAuthRequest` with a session older than `freshWithin`, or `adminRevokeConnectedApp` with one older than `adminFreshWithin` |
 | `FORBIDDEN` | 403 | A user of another type than `userType`, or `admin` said no |
 | `NOT_FOUND` | 404 | An unknown, decided or lapsed request; a request `ownsRequest` refused; a grant that is not the account's |
 | `BAD_USER_INPUT` | 400 | A scope that was not asked for |
