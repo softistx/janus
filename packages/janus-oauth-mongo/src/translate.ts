@@ -67,3 +67,14 @@ export function unexpectedDuplicate(
 		{ operation, cause: duplicate },
 	);
 }
+
+/** The duplicate is on `_id`, the key of every collection: the insert is a retry. */
+export function onId(duplicate: DuplicateKey): boolean {
+	const keys = Object.keys(duplicate.keyPattern ?? {});
+	return keys.length === 1 && keys[0] === '_id';
+}
+
+/** The duplicate is on the grant's `(userId, clientId, resource)` index. */
+export function onKey(duplicate: DuplicateKey): boolean {
+	return 'userId' in (duplicate.keyPattern ?? {});
+}
