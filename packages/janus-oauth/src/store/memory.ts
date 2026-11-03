@@ -74,15 +74,16 @@ export function createMemoryOAuthStore(): OAuthStore {
 	const revoke = (id: string, at: Date): boolean => {
 		const grant = grants.get(id);
 		if (grant === undefined) return false;
-		if (grant.revokedAt === null) grants.set(id, { ...grant, revokedAt: at });
+		if (grant.revokedAt === null)
+			grants.set(id, { ...grant, revokedAt: new Date(at.getTime()) });
 		for (const [hash, token] of access) {
 			if (token.grantId === id && token.revokedAt === null) {
-				access.set(hash, { ...token, revokedAt: at });
+				access.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
 			}
 		}
 		for (const [hash, token] of refresh) {
 			if (token.grantId === id && token.revokedAt === null) {
-				refresh.set(hash, { ...token, revokedAt: at });
+				refresh.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
 			}
 		}
 		return true;
@@ -125,7 +126,7 @@ export function createMemoryOAuthStore(): OAuthStore {
 			if (found.expiresAt.getTime() <= now.getTime()) {
 				return { status: 'absent' };
 			}
-			codes.set(codeHash, { ...found, consumedAt: now });
+			codes.set(codeHash, { ...found, consumedAt: new Date(now.getTime()) });
 			return { status: 'consumed', code: copy(found) };
 		},
 
@@ -197,7 +198,7 @@ export function createMemoryOAuthStore(): OAuthStore {
 			const found = access.get(tokenHash);
 			if (found === undefined) return false;
 			if (found.revokedAt === null) {
-				access.set(tokenHash, { ...found, revokedAt: at });
+				access.set(tokenHash, { ...found, revokedAt: new Date(at.getTime()) });
 			}
 			return true;
 		},
@@ -215,7 +216,7 @@ export function createMemoryOAuthStore(): OAuthStore {
 			const found = refresh.get(tokenHash);
 			if (found === undefined) return false;
 			if (found.revokedAt === null) {
-				refresh.set(tokenHash, { ...found, revokedAt: at });
+				refresh.set(tokenHash, { ...found, revokedAt: new Date(at.getTime()) });
 			}
 			return true;
 		},
@@ -232,7 +233,10 @@ export function createMemoryOAuthStore(): OAuthStore {
 			if (found.expiresAt.getTime() <= now.getTime()) {
 				return { status: 'absent' };
 			}
-			refresh.set(currentHash, { ...found, rotatedAt: now });
+			refresh.set(currentHash, {
+				...found,
+				rotatedAt: new Date(now.getTime()),
+			});
 			if (!access.has(next.accessToken.tokenHash)) {
 				access.set(next.accessToken.tokenHash, copy(next.accessToken));
 			}

@@ -83,7 +83,7 @@ store with its own expiry does not implement it.
 
 ## Writing an adapter
 
-Implement `OAuthStore`, call `assertOAuthStore(store)` where it is wired, and
+Implement `OAuthStore`, call `assertOAuthStore(store)` where it is wired (`OAUTH_STORE_METHODS` lists the methods it checks), and
 run the suite against it:
 
 ```ts

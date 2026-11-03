@@ -30,6 +30,8 @@ await store.insertAccessToken({
 
 ## Install
 
+Once published (it is a workspace package until then):
+
 ```sh
 bun add @nxgt/janus-oauth @nxgt/janus
 bun add -d typescript
@@ -44,7 +46,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@nxgt/janus-oauth` | **The store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@nxgt/janus-oauth` | **The store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
 | `@nxgt/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
 
 ## The store
@@ -85,7 +87,7 @@ describeOAuthStores({
 
 The harness opens a fresh, empty store per case. Give it `faults` too, so the
 outage cases prove that a failure rejects rather than answering "absent"; with
-none, they are reported as skipped. `referenceOAuthStoreHarness()` is the
+none, they are reported as skipped. Without a test framework, loop over `allOAuthStoreCases` calling `runOAuthStoreCase(case, harness)`; `oauthStoreCases` and `oauthStoreOutageCases` are the two halves, and `SKIP_REASONS` the skip texts. `referenceOAuthStoreHarness()` is the
 example to copy.
 
 ## Words
