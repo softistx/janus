@@ -1,0 +1,141 @@
+# An OAuth server for an MCP server, end to end
+
+This page wires everything the other guides describe into one working
+authorization server that protects an MCP endpoint: the authorization-server
+(AS) endpoints, `protectedResource()` on the MCP route, the consent screen's
+GraphQL, and a MongoDB store. Values written in `example.com` are **yours**:
+replace the origins, the paths and the scope names.
+
+## The picture
+
+```text
+MCP client ──GET /mcp──────────────▶ MCP route      401 + WWW-Authenticate: resource_metadata=…
+           ──GET /.well-known/oauth-protected-resource/mcp──▶ names the AS
+           ──GET /.well-known/oauth-authorization-server────▶ AS metadata
+           ──POST /register (or a metadata-document client_id)
+           ──GET /authorize?…&resource=…──▶ 302 to your consent screen
+user       ──consent screen──▶ GraphQL oauthRequest / approveOAuthRequest ──▶ redirectTo (code)
+MCP client ──POST /token (code + verifier + resource)──▶ access + refresh token
+           ──GET /mcp, Authorization: Bearer …──▶ oauth.authenticate() ──▶ your MCP handler
+```
+
+## 1. The store
+
+```ts
+import { connectMongo } from '@nxgt/mongo';
+import { createMongoOAuth, syncMongoOAuth } from '@nxgt/janus-oauth-mongo';
+
+// MONGO_URI: your own, and it must point at a replica set (see Traps).
+const db = (await connectMongo(process.env.MONGO_URI ?? '')).db;
+await syncMongoOAuth(db); // a deployment step: collections, validators, indexes
+const store = createMongoOAuth(db);
+```
+
+## 2. The server
+
+```ts
+import { createOAuthServer } from '@nxgt/janus-oauth';
+
+// The public origin and the canonical MCP URL: yours.
+const ISSUER = 'https://id.example.com';
+const MCP = 'https://api.example.com/mcp';
+
+export const oauth = createOAuthServer({
+	auth, // your janus() instance
+	store,
+	issuer: ISSUER,
+	resources: { [MCP]: { scopes: ['read', 'write'] } },
+	registration: {
+		metadataDocuments: true, // MCP clients identify themselves by a URL
+		dynamic: { redirectUris: ['https://chat.example.com/oauth/callback'] }, // the redirect URIs you know
+	},
+	freshWithin: '5m', // approving needs a recent sign-in
+});
+```
+
+## 3. The authorization-server endpoints
+
+```ts
+import { createOAuthEndpoints } from '@nxgt/janus-oauth';
+
+const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' }); // /consent is your screen
+for (const { method, path, handler } of endpoints.routes)
+	app.on(method, path, (c) => handler(c.req.raw)); // Hono; any router that hands you a Request
+```
+
+`authorize` fetches a client's metadata document and `register` stores a
+client per call: rate-limit both ([Endpoints and MCP](endpoints.md#rate-limits-to-put-in-front)).
+
+## 4. The MCP route
+
+```ts
+import { protectedResource } from '@nxgt/janus-oauth';
+
+const mcp = protectedResource({ resource: MCP, issuer: ISSUER, scopes: ['read', 'write'] });
+
+app.get('/.well-known/oauth-protected-resource/mcp', (c) => mcp.metadata(c.req.raw));
+
+app.all('/mcp', async (c) => {
+	const who = await oauth.authenticate(c.req.raw, { resource: mcp.resourceUrl });
+	if (who === null) return mcp.challenge(); // 401: the client starts the flow
+	if (c.req.method === 'POST' && !who.scopes.includes('write')) {
+		return mcp.insufficientScope(['write']); // 403: the client asks for more
+	}
+	return handleMcp(c, who); // your MCP handler; who = { userId, clientId, grantId, scopes }
+});
+```
+
+## 5. The consent screen's GraphQL
+
+```ts
+import { janusTypeDefs, useJanus } from '@nxgt/janus-graphql';
+import { oauthResolvers, oauthTypeDefs } from '@nxgt/janus-oauth/graphql';
+import { createSchema, createYoga } from 'graphql-yoga';
+
+const yoga = createYoga({
+	schema: createSchema({
+		typeDefs: [janusTypeDefs, oauthTypeDefs, typeDefs], // typeDefs defines Query and Mutation
+		resolvers: [
+			oauthResolvers({
+				oauth,
+				scopeLabels: { read: 'Read your data', write: 'Change your data' }, // your wording
+				freshWithin: '5m',
+			}),
+			resolvers,
+		],
+	}),
+	plugins: [useJanus({ auth })],
+});
+```
+
+The screen at `/consent` reads `request_id` from its URL, asks
+`oauthRequest(id)` for the client, the redirect host and the scopes, shows
+`client.id` and `redirectHost` (a client's name is whatever it claims), and
+calls `approveOAuthRequest(id, scopes)` or `denyOAuthRequest(id)`, then sends
+the browser to `redirectTo`. A session older than `freshWithin` answers
+`STEP_UP_REQUIRED`: run your step-up, then call the mutation again. See
+[GraphQL](graphql.md).
+
+## Traps
+
+- **The issuer is the public origin.** `issuer` is what the metadata, every
+  `iss` and the clients see. Behind a proxy it is the `https:` origin users
+  reach, never the internal address. A client rejects a metadata document whose
+  `issuer` is not the URL it fetched it from ("issuer mismatch").
+  The handler answers only at the well-known path that issuer implies, so keep a
+  path prefix intact behind the proxy.
+- **The resource is the canonical URL, without a trailing slash.** Resources
+  are compared as exact strings: `https://api.example.com/mcp` and
+  `https://api.example.com/mcp/` are two resources, and the second is
+  `invalid_target` unless you listed it. Use one spelling in `resources`,
+  `protectedResource()`, and `authenticate()`.
+- **Consent requires a fresh session.** `approveOAuthRequest` refuses a
+  session older than `freshWithin` with `STEP_UP_REQUIRED` (403). The screen
+  must run your step-up and retry, or the user sees a dead end.
+- **Refresh rotation needs a Mongo replica set.** The rotation is a
+  transaction. On a standalone `mongod` the first refresh fails with a
+  `StoreFailure`; a single-node replica set is enough for development
+  ([wiring](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth-mongo/docs/guide/wiring.md#what-mongodb-must-be)).
+
+When something answers an error, the [troubleshooting page](../troubleshooting.md)
+has one entry per message.

@@ -5,14 +5,10 @@ as an add-on package: `@nxgt/janus` itself does not change. Your application
 keeps its sign-in and its consent screen; this package keeps what the
 protocol needs to remember.
 
-> **Not published yet.** This version holds the storage layer (the
-> `OAuthStore` port, its in-memory reference and the conformance suite), the
-> authorization-code flow (authorize, consent, code exchange and
-> `authenticate`), rotating refresh tokens, revocation and grants, client
-> registration (metadata documents and restricted dynamic registration), and
-> the fetch-style HTTP endpoints with the resource server's helpers, and ready-made
-> GraphQL for the consent and connected-applications screens. See the
-> [roadmap](docs/roadmap.md).
+> Replace what is written with `example.com` (the origins, the paths, the
+> scope names) with your own: each snippet below says so where a value is
+> yours. The whole recipe, store to consent screen, is in
+> [An MCP server, end to end](docs/guide/oauth.md).
 
 ```ts
 import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@nxgt/janus-oauth';
@@ -39,9 +35,9 @@ import { createMemoryOAuthStore, createOAuthServer } from '@nxgt/janus-oauth';
 
 const oauth = createOAuthServer({
 	auth, // your janus() instance
-	store: createMemoryOAuthStore(),
-	issuer: 'https://id.example.com',
-	resources: { 'https://api.example.com/mcp': { scopes: ['read', 'write'] } },
+	store: createMemoryOAuthStore(), // tests only: use @nxgt/janus-oauth-mongo in production
+	issuer: 'https://id.example.com', // yours: the public origin users reach
+	resources: { 'https://api.example.com/mcp': { scopes: ['read', 'write'] } }, // yours: canonical URL, no trailing slash
 });
 
 // 1. /authorize: validate, keep pending, show your consent screen.
@@ -174,8 +170,6 @@ are optional peers, needed only for this subpath. See
 
 ## Install
 
-Once published (it is a workspace package until then):
-
 ```sh
 bun add @nxgt/janus-oauth @nxgt/janus
 bun add -d typescript
@@ -237,6 +231,8 @@ none, they are reported as skipped. Without a test framework, loop over `allOAut
 example to copy.
 
 ## Words
+
+When a message surprises you, [troubleshooting](docs/troubleshooting.md) has an entry per message.
 
 The words of [`@nxgt/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md)
 keep their meaning. See [docs](docs/README.md) for the words this package adds.

@@ -1,0 +1,308 @@
+# Troubleshooting `@nxgt/janus-oauth`
+
+Each entry is headed by the text you see. Protocol refusals are an
+`OAuthError` with an RFC `code` (`error`) and a `description`
+(`error_description`); a refused client metadata document is a
+`ClientMetadataError` whose `reason` is for your logs. Wiring mistakes are
+`TypeError`s thrown when you call `createOAuthServer()` or
+`createOAuthEndpoints()`, before any request.
+
+## Index
+
+- Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
+- Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
+- Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
+- Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver)
+- Consent: [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve)
+
+---
+
+## Protocol
+
+### `invalid_target`: `resource is required (RFC 8707)`
+
+**When:** `/authorize` or the `authorization_code` grant arrives without a `resource` parameter.
+
+**Why:** the server issues a token for one named resource and does not guess one. The token request must repeat the `resource` of the authorization request.
+
+**Fix:**
+
+```ts
+const url = new URL('https://id.example.com/authorize');
+url.searchParams.set('resource', 'https://api.example.com/mcp'); // the resource, as you registered it
+// ...and send the same resource in the POST /token body
+```
+
+An MCP client takes the value from the protected resource metadata (`resource`), which `protectedResource()` serves.
+
+### `invalid_target`: `resource is not one this server issues tokens for`
+
+**When:** `/authorize` with a `resource` that is not a key of `resources`.
+
+**Why:** the comparison is on the exact string. `https://api.example.com/mcp` and `https://api.example.com/mcp/` are different resources, as are `http:` and `https:` or a different case in the path.
+
+**Fix:** give the client the same string you wrote as the key.
+
+```ts
+const oauth = createOAuthServer({
+	// ...
+	resources: { 'https://api.example.com/mcp': { scopes: ['read'] } }, // no trailing slash here ...
+});
+// ... so the client must send resource=https://api.example.com/mcp, no trailing slash
+```
+
+### `invalid_target`: `resource differs from the one the token was issued for`
+
+**When:** the `refresh_token` grant carries a `resource` other than the one the refresh token was issued for.
+
+**Why:** a refresh token stays bound to its resource; rotation never moves it to another.
+
+**Fix:** omit `resource` on refresh, or send exactly the one of the first token request. Another resource needs a new authorization.
+
+### `redirect_uri is not one the client registered`
+
+**When:** `/authorize` (shown to the user, never redirected) and, as `invalid_grant`, `redirect_uri differs from the authorization request` on `/token`.
+
+**Why:** the match is exact, query included. Only a loopback IP literal may change its port (`http://127.0.0.1/callback`).
+
+**Fix:** register the URI the client sends, and send the same one on `/authorize` and `/token`. For a native client, register `http://127.0.0.1/callback` (see [Loopback redirect URIs](guide/authorization.md#loopback-redirect-uris)).
+
+### The `iss` or the metadata `issuer` is not the public origin
+
+**When:** a client library refuses the authorization response or the metadata (RFC 9207 `iss` differs from the metadata `issuer`, or the metadata `issuer` differs from the URL the document was fetched from). Typical behind a reverse proxy.
+
+**Why:** `issuer` is returned verbatim as `iss` on every redirect and as `issuer` in the metadata. If you wrote the internal address (`http://localhost:3000`), clients see that. The metadata is also served only at the well-known path the issuer implies, so a proxy that strips the path prefix gives a 404.
+
+**Fix:**
+
+```ts
+const oauth = createOAuthServer({
+	issuer: process.env.PUBLIC_ORIGIN as string, // e.g. https://id.example.com, never the internal address
+	// ...
+});
+```
+
+Keep the path prefix intact when proxying, and give every client the same issuer string.
+
+---
+
+## Client metadata documents
+
+A `client_id` that is an `https:` URL is fetched when `registration.metadataDocuments` is on. Callers of the protocol only see a generic refusal; the cause is in the `ClientMetadataError`.
+
+### `invalid_client`: `the client metadata document could not be fetched or is not valid`
+
+**When:** `/authorize` or `/token` with a URL `client_id` whose document was refused.
+
+**Why:** any `ClientMetadataError` becomes this one `invalid_client`, on purpose, so the server is no oracle for probing your network. The reason is on `error.cause`.
+
+**Fix:** log it.
+
+```ts
+import { ClientMetadataError } from '@nxgt/janus-oauth';
+
+createOAuthEndpoints(oauth, {
+	consentUrl: '/consent',
+	onError(error) {
+		if (error.cause instanceof ClientMetadataError) {
+			console.warn(error.cause.reason, error.cause.message);
+		}
+	},
+});
+```
+
+Then see the three entries below by `reason`.
+
+### `ClientMetadataError`: `<hostname> is not a public address` / `is a local name` / `does not resolve`
+
+**When:** `reason` is `blocked_address`, `unresolvable`, `host_not_allowed` (`<hostname> is not an allowed host`) or `invalid_client_id` (`not a canonical https: URL with a path`).
+
+**Why:** the fetch refuses loopback, private and link-local addresses, local names, and a name that resolves to one of them (SSRF guard). A `client_id` must be an `https:` URL with a path and no fragment or dot segments.
+
+**Fix:** use a public host and a path (`https://client.example.com/oauth/client.json`). To limit who may be fetched, set `allowHosts`. Never turn the guard off for a development address; run the client on a public host or register it by hand.
+
+### `ClientMetadataError`: `a redirect is not followed` / `answered <status>` / `the content type is not application/json`
+
+**When:** `reason` is `redirect`, `status`, `content_type`, `too_large` (`the document is longer than <n> bytes`), `invalid_json` (`the document is not JSON`), `timeout` (`no complete answer within <n> ms`) or `network` (`the request failed`).
+
+**Why:** the fetch does not follow redirects, wants a `200` with `application/json`, reads a capped body and has a timeout.
+
+**Fix:** serve the document itself, not a redirect (a CDN or `www` redirect counts), with `content-type: application/json`, and keep it small.
+
+### `ClientMetadataError`: `client_id in the document is not the URL it was fetched from` / `redirect_uris …`
+
+**When:** `reason` is `client_id_mismatch` or `invalid_document` (`the document is not a JSON object`, `redirect_uris must be a list of 1 to 20 URIs`, `token_endpoint_auth_method must be "none": a public client`, or a redirect URI problem).
+
+**Why:** the document must name the URL it is served at, exactly, and describe a public client with 1 to 20 valid redirect URIs.
+
+**Fix:**
+
+```json
+{
+	"client_id": "https://client.example.com/oauth/client.json",
+	"client_name": "Example client",
+	"redirect_uris": ["https://client.example.com/callback"],
+	"token_endpoint_auth_method": "none"
+}
+```
+
+### A changed metadata document is not picked up
+
+**When:** you edited the document (a new redirect URI) and the server still refuses the new one.
+
+**Why:** the fetched document is cached for the freshness the response states (`max-age`, `Expires`), within the configured bounds; `no-store`, `no-cache` and `max-age=0` mean it is fetched again.
+
+**Fix:** serve `Cache-Control: max-age=<short>` or `no-cache` on the document while you change it, or wait for the stored copy to lapse.
+
+---
+
+## Dynamic registration
+
+### `invalid_redirect_uri`
+
+**When:** `POST /register` (or `oauth.registerClient()`). Descriptions: `redirect_uris must be a list of 1 to 10 URIs`; `redirect_uris: <uri> is not an absolute URL` / `must be an https: URL, or http: on localhost` / `must not carry a fragment` / `must not carry credentials` / `must not contain a wildcard`; `redirect_uris: <uri> is not a redirect URI this server accepts`.
+
+**Why:** a redirect URI must be absolute `https:` (or loopback `http:`), and, under a restricted policy, listed in the policy.
+
+**Fix:**
+
+```ts
+registration: {
+	dynamic: { redirectUris: ['https://app.example.com/callback', 'http://127.0.0.1/callback'] },
+},
+```
+
+### `invalid_client_metadata`
+
+**When:** `POST /register` with a body that is not `application/json` (`the body must be application/json`), is not valid JSON (`the body is not valid JSON`), is not an object (`the registration request must be a JSON object`), or asks for something this server does not offer (a client secret, another grant type).
+
+**Why:** only public clients using `authorization_code` and `refresh_token` are registered.
+
+**Fix:** send `content-type: application/json` and a body like this one.
+
+```json
+{ "redirect_uris": ["https://app.example.com/callback"], "token_endpoint_auth_method": "none", "client_name": "App" }
+```
+
+A server with dynamic registration `'off'` answers `invalid_request`: `dynamic client registration is not offered`.
+
+---
+
+## Wiring
+
+### `TypeError: createOAuthServer: …`
+
+**When:** calling `createOAuthServer()`. The messages are:
+
+- `createOAuthServer: issuer "<value>" must be an https: URL without a query (http: only for localhost)`; also `…: "<value>" is not an absolute URL` and `…: "<value>" must not carry a fragment`.
+- `createOAuthServer: resources needs at least one resource` (and a resource key that is not an absolute URL).
+- `createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken`.
+- `createOAuthServer: registration.dynamic.redirectUris needs at least one URI (use "off" to refuse registration)`, or `…redirectUris: "<uri>" <problem>`.
+- `metadata documents: timeoutMs and maxBytes must be positive`.
+
+**Why:** the options are checked once, at wiring time, so a bad value fails at startup and not at the first request.
+
+**Fix:**
+
+```ts
+const oauth = createOAuthServer({
+	store,
+	auth,
+	issuer: 'https://id.example.com',
+	resources: { 'https://api.example.com/mcp': { scopes: ['read'] } },
+	lifetimes: { refreshToken: '30d', refreshTokenMax: '90d' },
+});
+```
+
+### `TypeError: createOAuthEndpoints: …`
+
+**When:** calling `createOAuthEndpoints(oauth, options)`. The messages are:
+
+- `createOAuthEndpoints: consentUrl must be a path or an absolute URL` (empty, or starting with `//`).
+- `createOAuthEndpoints: issuer: "<value>" must be an https: URL without a fragment (http: only for localhost)`, or `…must not carry a query`.
+- `createOAuthEndpoints: endpoints.<name>: "<value>" is not a path` or `is not an absolute URL`.
+
+**Why:** the endpoint URLs are derived from the issuer and checked once.
+
+**Fix:**
+
+```ts
+const endpoints = createOAuthEndpoints(oauth, {
+	consentUrl: '/consent', // a path, or https://ui.example.com/consent
+	endpoints: { token: '/oauth/token' }, // a path from the origin, or an absolute https: URL
+});
+```
+
+### `TypeError: oauth store: pass an OAuthStore` / `the store has no <method>() method`
+
+**When:** `createOAuthServer()` (or `assertOAuthStore(store)` in your own code), with a value that is not a store, or an adapter missing a port method.
+
+**Why:** the store is checked against the full port at wiring time. A database adapter written by hand or an older adapter version lacks a method the port now has.
+
+**Fix:**
+
+```ts
+import { createMemoryOAuthStore } from '@nxgt/janus-oauth';
+
+const store = createMemoryOAuthStore(); // or the database adapter's factory, awaited if it is async
+```
+
+Update the adapter to the same version as this package.
+
+### `TypeError: <what> is not a sha256 hex hash — a store holds hashes, never a code or a token (hashOAuthSecret)`
+
+**When:** calling a method of `createMemoryOAuthStore()` directly (a test or an adapter) with a plain code or token.
+
+**Why:** the store never holds a secret; the server hashes first. The memory store checks it so a test cannot pass where a database adapter would leak.
+
+**Fix:**
+
+```ts
+import { hashOAuthSecret } from '@nxgt/janus-oauth';
+
+await store.consumeOAuthCode(hashOAuthSecret(code), new Date());
+```
+
+### `TypeError: authenticate: "<resource>" is not one of the resources given to createOAuthServer`
+
+**When:** `oauth.authenticate(request, { resource })`.
+
+**Why:** the resource must be a key of `resources`, written the same way (see the trailing slash above).
+
+**Fix:** pass the exact key.
+
+---
+
+## Consent
+
+### `TypeError: approve: freshWithin is set, so pass the Authenticated`
+
+**When:** `oauth.approve(...)` with a bare user while `freshWithin` is set.
+
+**Why:** the freshness is read from the session, so the server needs the `Authenticated` that `consent()` or `auth.authenticate()` answered.
+
+**Fix:**
+
+```ts
+const consent = await oauth.consent(request, requestId);
+if (consent?.signedIn) {
+	// pass signedIn itself, not signedIn.user
+	await oauth.approve(consent.signedIn, requestId, { scopes });
+}
+```
+
+### `STEP_UP_REQUIRED` on `approve`
+
+**When:** the user opens the consent screen with a session that proved who they are longer ago than `freshWithin`.
+
+**Why:** consent needs a fresh session. The server throws `StepUpRequiredError` from `@nxgt/janus` (code `STEP_UP_REQUIRED`, HTTP 403) and nothing is decided.
+
+**Fix:** have the UI ask for a step-up (password or second factor), then run `approve` again with the refreshed session. The pending request stays valid until it lapses.
+
+### `invalid_request`: `the authorization request is unknown, already decided, or lapsed`
+
+**When:** `approve` with a request id that was decided, expired (default 10 minutes) or never existed. A double-submitted consent decides once.
+
+**Why:** a request is consumed atomically by its first decision.
+
+**Fix:** restart from `/authorize`; lengthen `lifetimes.request` if users are slow.

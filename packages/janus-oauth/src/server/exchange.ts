@@ -89,5 +89,11 @@ export async function exchangeCode(
 	});
 	await ctx.store.insertAccessToken(tokens.pair.accessToken);
 	await ctx.store.insertRefreshToken(tokens.pair.refreshToken);
+	// A revoke may have run between the grant check and the inserts, missing the pair just stored.
+	const after = await ctx.store.findGrant(stored.grantId);
+	if (after === null || after.revokedAt !== null) {
+		await ctx.store.revokeGrant(stored.grantId, now);
+		throw grantFailed('the grant was revoked');
+	}
 	return tokenResponse(ctx, tokens, stored.scopes);
 }

@@ -5,8 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **The MongoDB store** — `createMongoOAuth` and `syncMongoOAuth`, passing the
-  shared conformance suite. Not yet published; it ships with `@nxgt/janus-oauth`.
+Nothing between releases.
 
 ## Next
 
@@ -25,4 +24,6 @@ Nothing yet.
 
 ## Shipped
 
-Nothing yet.
+Newest first; from the first release on, the package's CHANGELOG holds every one.
+
+- **The first release, v0.1.0.** `createMongoOAuth` and `syncMongoOAuth`, passing the shared conformance suite against a real `mongod`, with atomic spends and a transactional refresh rotation.
