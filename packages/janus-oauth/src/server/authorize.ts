@@ -60,6 +60,9 @@ function redirected(
 	});
 }
 
+/** The longest `state` or `scope` string `/authorize` takes (1 KiB). */
+const MAX_PARAM = 1024;
+
 type Fail = (code: OAuthErrorCode) => (description: string) => OAuthError;
 
 /** The `resource` (RFC 8707) and the scopes that resource offers. */
@@ -75,9 +78,11 @@ function checkTarget(ctx: ServerContext, params: OAuthParams, fail: Fail) {
 		);
 	}
 
-	const asked = (param(params, 'scope', fail('invalid_scope')) ?? '')
-		.split(' ')
-		.filter((scope) => scope !== '');
+	const scopeParam = param(params, 'scope', fail('invalid_scope')) ?? '';
+	if (scopeParam.length > MAX_PARAM) {
+		throw fail('invalid_scope')(`scope is longer than ${MAX_PARAM} characters`);
+	}
+	const asked = scopeParam.split(' ').filter((scope) => scope !== '');
 	const scopes = [...new Set(asked)];
 	const unknown = scopes.find((scope) => !resource.scopes.includes(scope));
 	if (unknown !== undefined) {
@@ -128,6 +133,11 @@ export async function authorize(
 	}
 
 	const state = param(params, 'state', shown('invalid_request')) ?? null;
+	if (state !== null && state.length > MAX_PARAM) {
+		throw shown('invalid_request')(
+			`state is longer than ${MAX_PARAM} characters`,
+		);
+	}
 	const fail = (code: OAuthErrorCode) => (description: string) =>
 		redirected(ctx, redirectUri, state, code, description);
 

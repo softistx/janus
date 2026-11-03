@@ -72,6 +72,18 @@ or — when it exists — keeps its `id` and `createdAt`, sets the scopes and
 `updatedAt`, and re-opens it if it was revoked. It answers what is stored,
 which may carry a different `id` from the one proposed.
 
+`revokeGrant` marks the grant revoked and makes that visible to `findGrant`
+**before** it sweeps the grant's tokens; never mark and sweep in one
+transaction or one unordered batch, and reads see the latest acknowledged
+write. The server stores a new token pair and then re-reads the grant
+(`exchangeCode`, `exchangeRefreshToken`): a pair stored after the sweep sees the
+mark and is revoked by a second `revokeGrant`, which only works if the mark was
+already readable.
+
+A narrower re-consent (`approve` with fewer scopes than the standing grant)
+revokes the grant first, so its broader tokens die, then re-opens it with the
+new scopes. Refresh and `authenticate` also cap a token's scopes by the grant's.
+
 `deleteUserGrants` is what deleting a user calls: it removes the user's
 grants, tokens and codes.
 

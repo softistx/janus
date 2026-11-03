@@ -5,6 +5,7 @@ import { OAuthError, type OAuthErrorCode } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
+import { standingScopes } from './standing';
 import { buildTokens, tokenResponse } from './tokens';
 
 export async function exchangeRefreshToken(
@@ -41,23 +42,16 @@ export async function exchangeRefreshToken(
 			'resource differs from the one the token was issued for',
 		);
 	}
-	let scopes = current.scopes;
+	const allowed = await standingScopes(ctx, current, 'token');
+	let accessScopes = allowed;
 	if (scope !== undefined) {
 		const asked = [...new Set(scope.split(' ').filter((s) => s !== ''))];
-		if (asked.length === 0 || asked.some((s) => !current.scopes.includes(s))) {
+		if (asked.length === 0 || asked.some((s) => !allowed.includes(s))) {
 			throw fail('invalid_scope')(
 				'scope must be a subset of what the refresh token carries',
 			);
 		}
-		scopes = asked.sort();
-	}
-	const grant = await ctx.store.findGrant(current.grantId);
-	if (grant === null || grant.revokedAt !== null) {
-		throw grantFailed('the grant was revoked');
-	}
-	const user = await ctx.auth.findUser(current.userId);
-	if (user === null || !user.active) {
-		throw grantFailed('the user is gone or inactive');
+		accessScopes = asked.sort();
 	}
 
 	const tokens = buildTokens(ctx, {
@@ -65,7 +59,8 @@ export async function exchangeRefreshToken(
 		userId: current.userId,
 		clientId: current.clientId,
 		resource: current.resource,
-		scopes,
+		scopes: allowed,
+		accessScopes,
 		now,
 		absoluteExpiresAt: current.absoluteExpiresAt,
 	});
@@ -90,5 +85,5 @@ export async function exchangeRefreshToken(
 		await ctx.store.revokeGrant(current.grantId, now);
 		throw grantFailed('the grant was revoked');
 	}
-	return tokenResponse(ctx, tokens, scopes);
+	return tokenResponse(ctx, tokens, accessScopes);
 }

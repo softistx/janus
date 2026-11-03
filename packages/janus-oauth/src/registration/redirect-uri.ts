@@ -57,7 +57,12 @@ export function redirectUriAllowed(
 		return false;
 	}
 	return allowed.some((entry) => {
-		const rule = new URL(entry);
+		let rule: URL;
+		try {
+			rule = new URL(entry);
+		} catch {
+			return false; // a malformed stored entry matches nothing
+		}
 		return (
 			isLoopback(rule) &&
 			PORTLESS.test(entry) &&

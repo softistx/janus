@@ -98,6 +98,8 @@ describe('dynamic client registration', () => {
 				client_id_issued_at: Math.floor(clock.now().getTime() / 1000),
 			});
 			expect(answer).not.toHaveProperty('client_secret');
+			const bare = await oauth.registerClient(body);
+			expect(bare.grant_types).toEqual(['authorization_code', 'refresh_token']);
 			expect(await store.findClient(answer.client_id)).toEqual({
 				id: answer.client_id,
 				name: 'Native tool',
@@ -173,6 +175,8 @@ describe('dynamic client registration', () => {
 				{ response_types: ['token'] },
 				{ client_name: 7 },
 				{ client_name: 'x\u0007' },
+				{ client_name: 'x\u202e' },
+				{ client_name: 'x\u2066' },
 				{ client_name: 'x'.repeat(101) },
 			]) {
 				expect(
