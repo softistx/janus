@@ -14,7 +14,6 @@ are no dates here, and the version something shipped in is the only number.
 - **Refresh, revocation and grants** — rotating refresh tokens with reuse
   detection (30 days sliding, 90 days at most), token revocation, and listing
   and revoking what a user allowed. Not yet published.
-
 - **Client registration** — clients identified by a metadata document URL
   (fetched with SSRF guards and caching) and dynamic registration restricted
   to known redirect URIs. Not yet published.

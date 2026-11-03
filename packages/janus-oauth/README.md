@@ -123,7 +123,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@nxgt/janus-oauth` | **The flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@nxgt/janus-oauth` | **The flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()` and `redirectUriAllowed()` (the redirect URI rules and the list match); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
 | `@nxgt/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
 
 ## The store
