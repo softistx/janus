@@ -39,8 +39,8 @@ served for an issuer it does not name: for `https://id.example.com/tenant-a`
 that is `/.well-known/oauth-authorization-server/tenant-a`. A proxy that strips
 a path prefix before your router needs that path to reach the handler intact.
 The document announces `S256` only, `token_endpoint_auth_methods_supported:
-["none"]` (public clients), both grants, `scopes_supported` (every scope any
-resource offers), `authorization_response_iss_parameter_supported`,
+["none"]` (public clients), both grants, `scopes_supported` (`oauth.scopes`: every scope any
+resource offers; `oauth.issuer` is the issuer), `authorization_response_iss_parameter_supported`,
 `registration_endpoint` when dynamic registration is on and
 `client_id_metadata_document_supported` when metadata documents are. It is
 public: `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`.

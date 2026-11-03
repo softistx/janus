@@ -89,17 +89,18 @@ export function redirectUriMatches(
 	candidate: string,
 	registered: readonly string[],
 ): boolean {
-	if (redirectUriAllowed(candidate, registered)) return true;
 	let url: URL;
 	try {
 		url = new URL(candidate);
 	} catch {
 		return false;
 	}
-	if (url.protocol !== 'http:' || !LOOPBACK_IPS.has(url.hostname)) return false;
+	// A request never carries a fragment or credentials (RFC 6749 §3.1.2), whatever the entry.
 	if (candidate.includes('#') || url.username !== '' || url.password !== '') {
 		return false;
 	}
+	if (redirectUriAllowed(candidate, registered)) return true;
+	if (url.protocol !== 'http:' || !LOOPBACK_IPS.has(url.hostname)) return false;
 	return registered.some((entry) => {
 		let rule: URL;
 		try {

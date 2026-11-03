@@ -143,6 +143,19 @@ describe('authorize', () => {
 				).toBe('http://localhost:6000/other');
 			});
 
+			it('refuses a fragment or credentials on localhost too', async () => {
+				const { oauth } = await withClient(['http://localhost/callback']);
+				for (const uri of [
+					'http://localhost:9/callback#x',
+					'http://a:b@localhost:9/callback',
+				]) {
+					expect(await refused(oauth.authorize(asks(uri)))).toMatchObject({
+						code: 'invalid_request',
+						redirectTo: undefined,
+					});
+				}
+			});
+
 			it('redirects later errors to the port that was asked', async () => {
 				const { oauth } = await withClient(['http://127.0.0.1/callback']);
 				const error = await refused(

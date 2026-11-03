@@ -3,7 +3,7 @@
  * as an add-on package: `@nxgt/janus` itself is unchanged.
  *
  * This version holds the storage, the authorization-code flow, refresh
- * rotation, revocation and grants:
+ * rotation, revocation, grants and the HTTP endpoints:
  *
  * - `createOAuthServer()` — authorize, consent, code and refresh exchange,
  *   `revoke`, `grants` and `authenticate` for the API that accepts the

@@ -57,7 +57,7 @@ const who = await oauth.authenticate(request, { resource: 'https://api.example.c
 ```
 
 OAuth 2.1 authorization code with PKCE `S256` only, a `resource` (RFC 8707) on
-every request, `redirect_uri` matched exactly, opaque access tokens bound to one
+every request, `redirect_uri` matched exactly (loopback IP literals: any port), opaque access tokens bound to one
 resource and stored as `sha256`, rotating refresh tokens whose reuse revokes the
 grant. Lifetimes: code 60 s, pending request 10 min, access token 1 h, refresh
 token 30 d sliding and 90 d at most (`lifetimes`). The consent screen is yours: the package is

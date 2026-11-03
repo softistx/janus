@@ -17,7 +17,12 @@ import {
 	publicJson,
 	redirect,
 } from './respond';
-import { checkedUrl, endpointUrl, wellKnownPath, wellKnownUrl } from './urls';
+import {
+	checkedIssuer,
+	endpointUrl,
+	wellKnownPath,
+	wellKnownUrl,
+} from './urls';
 
 export interface OAuthEndpointPaths {
 	/** Default: `<issuer>/authorize`. A path from the origin (`/oauth/authorize`) or an absolute URL. */
@@ -105,8 +110,8 @@ export function createOAuthEndpoints(
 	oauth: OAuthServer,
 	options: OAuthEndpointsOptions,
 ): OAuthEndpoints {
-	const issuer = checkedUrl(oauth.issuer, 'createOAuthEndpoints: issuer');
-	if (options.consentUrl === '') {
+	const issuer = checkedIssuer(oauth.issuer, 'createOAuthEndpoints: issuer');
+	if (options.consentUrl === '' || options.consentUrl.startsWith('//')) {
 		throw new TypeError('createOAuthEndpoints: consentUrl is required');
 	}
 	const paths = options.endpoints ?? {};

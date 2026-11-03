@@ -9,7 +9,7 @@ import {
 	type OAuthHandler,
 	publicJson,
 } from './respond';
-import { checkedUrl, wellKnownPath, wellKnownUrl } from './urls';
+import { checkedIssuer, checkedUrl, wellKnownPath, wellKnownUrl } from './urls';
 
 export interface ProtectedResourceOptions {
 	/** The resource's URL, as in `resources` of the authorization server and in the token's `resource`. */
@@ -22,7 +22,7 @@ export interface ProtectedResourceOptions {
 
 export interface ChallengeOptions {
 	/** `invalid_token` when a token was sent and is no good; omit when none was sent (RFC 6750 §3.1). */
-	readonly error?: 'invalid_request' | 'invalid_token';
+	readonly error?: 'invalid_token';
 	readonly description?: string;
 	/** Scopes to ask for; default: the resource's `scopes`. */
 	readonly scopes?: readonly string[];
@@ -45,7 +45,7 @@ export interface ProtectedResource {
 
 /** A quoted-string value (RFC 7230 §3.2.6). */
 function quoted(value: string): string {
-	return `"${value.replace(/[\\"]/g, '\\$&').replace(/[\r\n]/g, ' ')}"`;
+	return `"${value.replace(/[^\x20-\x7e]/g, ' ').replace(/[\\"]/g, '\\$&')}"`;
 }
 
 /**
@@ -65,7 +65,7 @@ export function protectedResource(
 	options: ProtectedResourceOptions,
 ): ProtectedResource {
 	const resource = checkedUrl(options.resource, 'protectedResource: resource');
-	checkedUrl(options.issuer, 'protectedResource: issuer');
+	checkedIssuer(options.issuer, 'protectedResource: issuer');
 	const scopes = [...new Set(options.scopes ?? [])];
 	const path = wellKnownPath('oauth-protected-resource', resource);
 	const metadataUrl = wellKnownUrl('oauth-protected-resource', resource);

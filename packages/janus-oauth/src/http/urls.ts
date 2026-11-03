@@ -20,6 +20,15 @@ export function checkedUrl(value: string, where: string): URL {
 	return url;
 }
 
+/** An issuer also carries no query (RFC 8414 §2). */
+export function checkedIssuer(value: string, where: string): URL {
+	const url = checkedUrl(value, where);
+	if (url.search !== '' || value.includes('?')) {
+		throw new TypeError(`${where}: "${value}" must not carry a query`);
+	}
+	return url;
+}
+
 function trimmed(pathname: string): string {
 	return pathname === '/' ? '' : pathname.replace(/\/+$/, '');
 }

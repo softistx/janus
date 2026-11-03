@@ -74,6 +74,17 @@ describe('protectedResource', () => {
 		);
 	});
 
+	it('keeps a description to printable ASCII, so the header is always valid', () => {
+		const response = mcp.challenge({
+			error: 'invalid_token',
+			description: 'caf\u00e9 \u20ac\r\nx: y\u0000',
+		});
+		expect(response.status).toBe(401);
+		expect(response.headers.get('www-authenticate')).toContain(
+			'error_description="caf    x: y "',
+		);
+	});
+
 	it('answers 403 insufficient_scope with the scopes needed', () => {
 		const response = mcp.insufficientScope(['write', 'write', 'admin']);
 		expect(response.status).toBe(403);

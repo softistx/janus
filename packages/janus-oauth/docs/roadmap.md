@@ -17,7 +17,6 @@ are no dates here, and the version something shipped in is the only number.
 - **Client registration** — clients identified by a metadata document URL
   (fetched with SSRF guards and caching) and dynamic registration restricted
   to known redirect URIs. Not yet published.
-
 - **Endpoints and discovery** — fetch-style handlers (metadata, authorize,
   token, register, revoke), the protected-resource metadata document and the
   `WWW-Authenticate` challenges of an MCP server. Not yet published.
