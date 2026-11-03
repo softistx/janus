@@ -1,0 +1,62 @@
+import type { OAuthStore } from './types';
+
+/**
+ * Every method of the required port, as a record the compiler checks: a
+ * method added to `OAuthStore` fails here until it is listed, so neither
+ * `assertOAuthStore` nor the conformance suite can go on missing it.
+ */
+const METHODS = {
+	upsertClient: true,
+	findClient: true,
+	deleteClient: true,
+	insertAuthorizationRequest: true,
+	findAuthorizationRequest: true,
+	consumeAuthorizationRequest: true,
+	insertOAuthCode: true,
+	consumeOAuthCode: true,
+	upsertGrant: true,
+	findGrant: true,
+	findUserGrant: true,
+	listUserGrants: true,
+	revokeGrant: true,
+	revokeUserGrants: true,
+	deleteUserGrants: true,
+	insertAccessToken: true,
+	findAccessToken: true,
+	revokeAccessToken: true,
+	insertRefreshToken: true,
+	findRefreshToken: true,
+	revokeRefreshToken: true,
+	rotateRefreshToken: true,
+} as const satisfies Record<
+	Exclude<keyof OAuthStore, 'deleteExpiredOAuthRecords'>,
+	true
+>;
+
+/** A required method of the store port, by name. */
+export type OAuthStoreMethod = keyof typeof METHODS;
+
+export const OAUTH_STORE_METHODS = Object.keys(
+	METHODS,
+) as readonly OAuthStoreMethod[];
+
+/**
+ * The store checked, or a wiring refusal: a `TypeError` naming the first
+ * method it lacks. For the code that takes a store, to call at wiring time
+ * rather than at the first request.
+ */
+export function assertOAuthStore(
+	store: unknown,
+	where = 'oauth store',
+): asserts store is OAuthStore {
+	if (typeof store !== 'object' || store === null) {
+		throw new TypeError(`${where}: pass an OAuthStore`);
+	}
+	const missing = OAUTH_STORE_METHODS.find(
+		(method) =>
+			typeof (store as Record<string, unknown>)[method] !== 'function',
+	);
+	if (missing !== undefined) {
+		throw new TypeError(`${where}: the store has no ${missing}() method`);
+	}
+}

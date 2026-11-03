@@ -1,0 +1,22 @@
+# @nxgt/janus-oauth — documentation
+
+The [README](../README.md) shows the store and its test in one example each;
+these pages give the detail.
+
+| Page | Read it when |
+| --- | --- |
+| [The store](guide/store.md) | You use `createMemoryOAuthStore()` or write an adapter for a database: the records, the rules, the atomic operations, a test |
+| [Roadmap](roadmap.md) | You want to know what is coming and what shipped |
+
+## Words
+
+| Word | Means | Not |
+| --- | --- | --- |
+| **client** | An application that asks a user for access: an `OAuthClientRecord`, known by its `client_id` | "app", "consumer" |
+| **resource** | The protected API a token is for, named by its URL | "audience", "API" |
+| **scope** | One permission a grant allows; a grant holds a set | "role" |
+| **authorization request** | A validated request waiting for the user's decision on a consent screen | "session", "flow" |
+| **code** | The single-use value a client trades for tokens | "ticket" |
+| **grant** | What one user allowed one client on one resource: an `OAuthGrantRecord`. Revoking it revokes its tokens | "consent", "authorization" |
+| **rotation** | Exchanging a refresh token for a new pair; the old token is then spent | "refresh" |
+| **replay / reuse** | A spent code (`replayed`) or a rotated refresh token (`reused`) presented again: the caller revokes the grant | "retry" |

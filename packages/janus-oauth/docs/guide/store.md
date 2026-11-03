@@ -1,0 +1,116 @@
+# The store
+
+`OAuthStore` is the port a database implements: everything an OAuth
+authorization server must remember. `createMemoryOAuthStore()` is its
+reference, kept in the process; an adapter keeps it in a database every
+process reaches.
+
+## No secret is stored
+
+A code, an access token and a refresh token are random strings handed out
+once. A record holds `hashOAuthSecret(secret)` — `sha256`, hex — and every
+lookup takes the hash:
+
+```ts
+import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@nxgt/janus-oauth';
+
+const store = createMemoryOAuthStore();
+const code = mintOAuthSecret(); // given to the client, kept nowhere
+await store.insertOAuthCode({
+	codeHash: hashOAuthSecret(code),
+	clientId,
+	userId,
+	grantId,
+	redirectUri,
+	resource,
+	scopes: ['read'],
+	codeChallenge,
+	codeChallengeMethod: 'S256',
+	createdAt: now,
+	expiresAt: new Date(now.getTime() + 60_000),
+	consumedAt: null,
+});
+
+const spent = await store.consumeOAuthCode(hashOAuthSecret(code), now);
+```
+
+The memory store refuses a hash field that is not 64 hex characters with a
+`TypeError`, so a code passed in plain is caught on the first call.
+
+## Rules
+
+1. **An absence is an answer; a failure throws.** `null`, `false`, `0`, `[]`
+   and `{ status: 'absent' }` say "nothing there". An outage throws
+   `StoreFailure` from `@nxgt/janus`, with its `cause`. A store that catches a
+   failure and answers "absent" refuses every client without a word.
+2. **Each method is atomic.** Two calls to `consumeOAuthCode` on one code answer
+   `consumed` once and `replayed` to the other; two to `rotateRefreshToken` on one
+   token answer `rotated` once and `reused` to the other, and only the winner's
+   new pair is stored; `consumeAuthorizationRequest` hands a request to one
+   caller; concurrent `upsertGrant` calls on one user, client and resource
+   leave one grant.
+3. **A read answers a record as it is**, lapsed or revoked. Expiry and
+   revocation are the caller's decision. The only fields a store writes
+   itself are `consumedAt` and `rotatedAt`, and `revokedAt` through the
+   `revoke…` methods. A store with its own expiry (a TTL index) may answer
+   `null` for a record that lapsed.
+4. **Bytes round-trip**: strings exactly, dates to the millisecond, lists in order.
+5. **Time is passed in.** A store never reads a clock: `consumeOAuthCode`
+   compares `expiresAt` with the `now` it is given.
+
+## Replays and reuse
+
+`consumeOAuthCode` answers `replayed`, with the record, for a code already
+spent, and `rotateRefreshToken` answers `reused` for a refresh token already
+rotated. Neither writes. The caller revokes the grant (`code.grantId`,
+`previous.grantId`) with `revokeGrant`, which revokes the grant's tokens too.
+
+## Grants
+
+There is one grant per user, client and resource. `upsertGrant` creates it,
+or — when it exists — keeps its `id` and `createdAt`, sets the scopes and
+`updatedAt`, and re-opens it if it was revoked. It answers what is stored,
+which may carry a different `id` from the one proposed.
+
+`deleteUserGrants` is what deleting a user calls: it removes the user's
+grants, tokens and codes.
+
+## Cleaning up
+
+`deleteExpiredOAuthRecords(before)` is optional: it deletes requests, codes,
+tokens and clients whose expiry is at or before `before`, never grants. A
+store with its own expiry does not implement it.
+
+## Writing an adapter
+
+Implement `OAuthStore`, call `assertOAuthStore(store)` where it is wired (`OAUTH_STORE_METHODS` lists the methods it checks), and
+run the suite against it:
+
+```ts
+import { describe, it } from 'bun:test';
+import { describeOAuthStores } from '@nxgt/janus-oauth/conformance';
+
+describeOAuthStores({
+	name: 'my store',
+	harness: {
+		async open() {
+			const store = await openMyStore(); // fresh and empty
+			return {
+				store,
+				faults: { fail: (method) => makeMethodFailLikeMyDatabase(method) },
+				close: () => closeMyStore(store),
+			};
+		},
+	},
+	runner: { describe, it },
+});
+```
+
+The `faults` must make the **database** fail — revoke a permission, cut the
+connection — and not wrap the store in a decorator that throws, which proves
+the decorator. Without `faults`, the outage cases are skipped with a reason,
+and the report says the outage rule is not proven for the adapter.
+`skip: { 'caseId': 'reason' }` skips a case, with its reason reported.
+
+Under vitest or jest with globals, `runner` may be left out. Under `bun test`
+pass `{ describe, it }` from `bun:test`.

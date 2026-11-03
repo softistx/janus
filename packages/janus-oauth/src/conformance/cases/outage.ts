@@ -1,0 +1,117 @@
+import { JanusError, StoreFailure } from '@nxgt/janus';
+import type { OAuthStoreMethod } from '../../store/methods';
+import type { OAuthStore } from '../../store/types';
+import { isOurs, rejects } from '../assert';
+import {
+	accessOf,
+	at,
+	clientOf,
+	codeOf,
+	grantOf,
+	hashOf,
+	refreshOf,
+	requestOf,
+} from '../fixtures';
+import type { OAuthStoreCase } from '../types';
+
+/**
+ * For each method, a store that cannot answer must **reject** — never
+ * `null`, `false`, `0`, `[]` or `absent`. Each case first seeds what the
+ * call reads, so a swallowed failure answers something false: a store that
+ * answers "absent" for an outage refuses every client without a word.
+ */
+function outage(
+	method: OAuthStoreMethod,
+	call: (store: OAuthStore) => Promise<unknown>,
+): OAuthStoreCase {
+	return {
+		id: `outage.${method}`,
+		group: 'outage',
+		name: `${method} rejects when the store cannot answer — never null, false, 0, [] or absent`,
+		needs: 'faults',
+		async run({ store, faults }) {
+			const grant = grantOf();
+			await store.upsertClient(clientOf());
+			await store.insertAuthorizationRequest(requestOf());
+			await store.insertOAuthCode(codeOf());
+			await store.upsertGrant(grant);
+			await store.insertAccessToken(accessOf(grant, 'a'));
+			await store.insertRefreshToken(refreshOf(grant, 'a'));
+			await faults?.fail(method);
+
+			const error = await rejects(
+				call(store),
+				`${method} under an outage should reject`,
+			);
+			if (
+				error instanceof JanusError ||
+				(error as { name?: unknown })?.name === 'StoreFailure'
+			) {
+				isOurs(
+					error,
+					StoreFailure,
+					'StoreFailure',
+					`${method} under an outage`,
+				);
+			}
+		},
+	};
+}
+
+const grant = grantOf();
+
+export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
+	outage('upsertClient', (s) => s.upsertClient(clientOf())),
+	outage('findClient', (s) => s.findClient('client-1')),
+	outage('deleteClient', (s) => s.deleteClient('client-1')),
+	outage('insertAuthorizationRequest', (s) =>
+		s.insertAuthorizationRequest(requestOf({ id: 'req-2' })),
+	),
+	outage('findAuthorizationRequest', (s) =>
+		s.findAuthorizationRequest('req-1'),
+	),
+	outage('consumeAuthorizationRequest', (s) =>
+		s.consumeAuthorizationRequest('req-1', at(0)),
+	),
+	outage('insertOAuthCode', (s) =>
+		s.insertOAuthCode(codeOf({ codeHash: hashOf('code-2') })),
+	),
+	outage('consumeOAuthCode', (s) =>
+		s.consumeOAuthCode(codeOf().codeHash, at(0)),
+	),
+	outage('upsertGrant', (s) => s.upsertGrant(grant)),
+	outage('findGrant', (s) => s.findGrant(grant.id)),
+	outage('findUserGrant', (s) =>
+		s.findUserGrant(grant.userId, grant.clientId, grant.resource),
+	),
+	outage('listUserGrants', (s) => s.listUserGrants(grant.userId)),
+	outage('revokeGrant', (s) => s.revokeGrant(grant.id, at(0))),
+	outage('revokeUserGrants', (s) => s.revokeUserGrants(grant.userId, at(0))),
+	outage('deleteUserGrants', (s) => s.deleteUserGrants(grant.userId)),
+	outage('insertAccessToken', (s) => s.insertAccessToken(accessOf(grant, 'b'))),
+	outage('findAccessToken', (s) =>
+		s.findAccessToken(accessOf(grant, 'a').tokenHash),
+	),
+	outage('revokeAccessToken', (s) =>
+		s.revokeAccessToken(accessOf(grant, 'a').tokenHash, at(0)),
+	),
+	outage('insertRefreshToken', (s) =>
+		s.insertRefreshToken(refreshOf(grant, 'b')),
+	),
+	outage('findRefreshToken', (s) =>
+		s.findRefreshToken(refreshOf(grant, 'a').tokenHash),
+	),
+	outage('revokeRefreshToken', (s) =>
+		s.revokeRefreshToken(refreshOf(grant, 'a').tokenHash, at(0)),
+	),
+	outage('rotateRefreshToken', (s) =>
+		s.rotateRefreshToken(
+			refreshOf(grant, 'a').tokenHash,
+			{
+				accessToken: accessOf(grant, 'c'),
+				refreshToken: refreshOf(grant, 'c'),
+			},
+			at(0),
+		),
+	),
+];
