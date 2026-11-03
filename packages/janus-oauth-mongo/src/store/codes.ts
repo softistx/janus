@@ -1,0 +1,42 @@
+import type { OAuthStore } from '@nxgt/janus-oauth';
+import { toCode, toCodeDocument } from '../records';
+import { duplicateOf, onId, run, unexpectedDuplicate } from '../translate';
+import type { StoreContext } from './context';
+
+type CodeMethods = Pick<OAuthStore, 'insertOAuthCode' | 'consumeOAuthCode'>;
+
+/** The authorization codes. */
+export function codeStore({ collections }: StoreContext): CodeMethods {
+	const { codes } = collections;
+	return {
+		insertOAuthCode: (code) =>
+			run('insertOAuthCode', async () => {
+				const duplicate = await duplicateOf(
+					codes.insertOne(toCodeDocument(code)),
+				);
+				if (duplicate !== null && !onId(duplicate)) {
+					throw unexpectedDuplicate('insertOAuthCode', duplicate);
+				}
+			}),
+
+		consumeOAuthCode: (codeHash, now) =>
+			run('consumeOAuthCode', async () => {
+				// **One conditional write**, answering the document as it was
+				// before: exactly one caller ever matches `consumedAt: null`.
+				const spent = await codes.findOneAndUpdate(
+					{ _id: codeHash, consumedAt: null, expiresAt: { $gt: now } },
+					{ $set: { consumedAt: new Date(now.getTime()) } },
+					{ returnDocument: 'before' },
+				);
+				if (spent !== null) return { status: 'consumed', code: toCode(spent) };
+
+				// Not matched: spent before (a replay, even a lapsed one),
+				// lapsed unspent, or never there.
+				const found = await codes.findOne({ _id: codeHash });
+				if (found !== null && found.consumedAt !== null) {
+					return { status: 'replayed', code: toCode(found) };
+				}
+				return { status: 'absent' };
+			}),
+	};
+}
