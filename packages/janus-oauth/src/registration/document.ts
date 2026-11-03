@@ -38,8 +38,7 @@ export function describeDocument(
 	for (const uri of uris) {
 		const problem =
 			typeof uri === 'string' ? redirectUriProblem(uri) : 'is not a string';
-		if (problem !== null)
-			throw fail(`redirect_uris: a URI ${problem}`);
+		if (problem !== null) throw fail(`redirect_uris: a URI ${problem}`);
 	}
 	const method = body.token_endpoint_auth_method;
 	if (method !== undefined && method !== 'none') {
