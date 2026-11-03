@@ -280,4 +280,31 @@ describe('exchangeCode', () => {
 			300,
 		);
 	});
+
+	it('refuses a deactivated user, like refresh does', async () => {
+		const { oauth, auth, user, code } = await approved();
+		await auth.setActive(user, false);
+		expect(await refused(oauth.exchangeCode(tokenRequest(code)))).toMatchObject(
+			{ code: 'invalid_grant' },
+		);
+	});
+
+	it('a first code exchanged after a narrower re-consent answers the narrower scope', async () => {
+		const { oauth, user, code } = await approved();
+		const { requestId } = await oauth.authorize(query());
+		await oauth.approve(user, requestId, { scopes: ['read'] });
+		expect((await oauth.exchangeCode(tokenRequest(code))).scope).toBe('read');
+	});
+
+	it('refuses a code whose scopes the grant no longer shares', async () => {
+		const { oauth, store, grantId, code } = await approved('read');
+		const grant = await store.findGrant(grantId);
+		await store.upsertGrant({
+			...(grant as NonNullable<typeof grant>),
+			scopes: ['write'],
+		});
+		expect(await refused(oauth.exchangeCode(tokenRequest(code)))).toMatchObject(
+			{ code: 'invalid_grant' },
+		);
+	});
 });

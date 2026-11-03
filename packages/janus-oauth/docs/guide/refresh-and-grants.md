@@ -25,8 +25,10 @@ try {
 `grant_type`; any other value is `unsupported_grant_type`. The refresh request
 carries `grant_type=refresh_token`, `refresh_token` and `client_id`, and
 optionally `resource` (it must be the token's own, else `invalid_target`) and
-`scope` (a subset of what the token carries, else `invalid_scope`; the new
-tokens keep the narrower set).
+`scope` (a subset of what the token carries, else `invalid_scope`). Only the
+new **access** token is narrowed to it (RFC 6749 §6); the new refresh token
+keeps the scopes of the one it replaces, so the client can later ask for them
+again. Both are capped by the scopes the user's grant still allows.
 
 ### Rotation and reuse
 

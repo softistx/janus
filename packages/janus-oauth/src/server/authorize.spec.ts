@@ -283,6 +283,18 @@ describe('authorize', () => {
 		});
 	});
 
+	it('refuses a state or scope string over 1 KiB', async () => {
+		const { oauth, ready } = setup();
+		await ready;
+		const big = 'a'.repeat(1025);
+		expect(await refused(oauth.authorize(query({ state: big })))).toMatchObject(
+			{ code: 'invalid_request' },
+		);
+		expect(await refused(oauth.authorize(query({ scope: big })))).toMatchObject(
+			{ code: 'invalid_scope' },
+		);
+	});
+
 	it('echoes no state when the client sent none', async () => {
 		const { oauth, ready } = setup();
 		await ready;

@@ -175,7 +175,7 @@ export async function registerClient(
 		client_name: record.name,
 		redirect_uris: record.redirectUris,
 		token_endpoint_auth_method: 'none',
-		grant_types: grants ?? ['authorization_code'],
+		grant_types: grants ?? ['authorization_code', 'refresh_token'],
 		response_types: ['code'],
 	};
 }

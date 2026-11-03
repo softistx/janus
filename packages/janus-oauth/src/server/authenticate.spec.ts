@@ -101,4 +101,14 @@ describe('authenticate', () => {
 			oauth.authenticate(bearer(token), { resource }),
 		).rejects.toThrow('down');
 	});
+
+	it('is anonymous when the grant no longer shares any scope of the token', async () => {
+		const { oauth, store, grantId, token } = await issued();
+		const grant = await store.findGrant(grantId);
+		await store.upsertGrant({
+			...(grant as NonNullable<typeof grant>),
+			scopes: ['write'],
+		});
+		expect(await oauth.authenticate(bearer(token), { resource })).toBeNull();
+	});
 });

@@ -11,7 +11,10 @@ export interface TokenBasis {
 	readonly userId: Id;
 	readonly clientId: string;
 	readonly resource: string;
+	/** The scopes of the refresh token (and of the access token unless `accessScopes` narrows it). */
 	readonly scopes: readonly string[];
+	/** A narrower set for the access token only (RFC 6749 §6). */
+	readonly accessScopes?: readonly string[];
 	readonly now: Date;
 	/** The cap of the refresh chain; the sliding expiry never passes it. */
 	readonly absoluteExpiresAt: Date;
@@ -47,6 +50,7 @@ export function buildTokens(
 		pair: {
 			accessToken: {
 				...shared,
+				scopes: [...(basis.accessScopes ?? basis.scopes)],
 				tokenHash: hashOAuthSecret(accessToken),
 				expiresAt: new Date(at + ctx.accessTokenMs),
 			},
