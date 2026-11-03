@@ -1,0 +1,63 @@
+/**
+ * `OAuthError`: a refusal the protocol names — RFC 6749 §4.1.2.1 and §5.2,
+ * RFC 8707 for `invalid_target`.
+ */
+
+/** The error codes this server answers. */
+export type OAuthErrorCode =
+	| 'invalid_request'
+	| 'invalid_client'
+	| 'invalid_grant'
+	| 'invalid_scope'
+	| 'invalid_target'
+	| 'unsupported_grant_type'
+	| 'unsupported_response_type'
+	| 'access_denied';
+
+export interface OAuthErrorOptions {
+	/**
+	 * Where to send the user agent with `error`, `error_description`, `state`
+	 * and `iss`. Set only once the client and its redirect URI are trusted;
+	 * without it the application shows the error itself and never redirects.
+	 */
+	readonly redirectTo?: string;
+}
+
+/**
+ * A refusal with the `error` code the protocol names. **`redirectTo` is set
+ * only when the redirect URI was checked**: redirecting an error to an
+ * unchecked URI would make the server an open redirector.
+ *
+ * ```ts
+ * try {
+ *   const prepared = await oauth.authorize(url.searchParams);
+ * } catch (error) {
+ *   if (error instanceof OAuthError && error.redirectTo)
+ *     return Response.redirect(error.redirectTo, 302);
+ *   throw error;
+ * }
+ * ```
+ */
+export class OAuthError extends Error {
+	override readonly name = 'OAuthError';
+	readonly code: OAuthErrorCode;
+	/** The HTTP status a token endpoint answers: 400, or 401 for `invalid_client`. */
+	readonly status: 400 | 401;
+	readonly redirectTo: string | undefined;
+
+	constructor(
+		code: OAuthErrorCode,
+		description: string,
+		options: OAuthErrorOptions = {},
+	) {
+		super(description);
+		this.code = code;
+		this.status = code === 'invalid_client' ? 401 : 400;
+		this.redirectTo = options.redirectTo;
+	}
+
+	/** The JSON body of a token endpoint's error answer (RFC 6749 §5.2). */
+	toJSON(): { error: OAuthErrorCode; error_description: string } {
+		return { error: this.code, error_description: this.message };
+	}
+}

@@ -1,0 +1,126 @@
+import {
+	type Clock,
+	type Duration,
+	parseDuration,
+	systemClock,
+} from '@nxgt/janus';
+import { assertOAuthStore } from '../store/methods';
+import type { OAuthStore } from '../store/types';
+
+/** The slice of an `@nxgt/janus` instance the server reads: `janus()`'s result fits. */
+export interface OAuthAuth {
+	/** The signed-in user of a request, or `null`. */
+	authenticate(request: Request | Headers): Promise<{
+		readonly via: 'session';
+		readonly user: { readonly id: string };
+		readonly session: {
+			readonly authenticatedAt: Date;
+			readonly userId: string;
+		};
+	} | null>;
+	/** A user by id, or `null`; checked on every token, so a deactivated user's tokens stop. */
+	findUser(
+		id: string,
+	): Promise<{ readonly id: string; readonly active: boolean } | null>;
+}
+
+/** A protected API the server issues tokens for. */
+export interface OAuthResource {
+	/** The scopes a token for this resource may carry. */
+	readonly scopes: readonly string[];
+}
+
+export interface OAuthLifetimes {
+	/** An authorization code. Default `'60s'`. */
+	readonly code?: Duration;
+	/** A pending authorization request, waiting for consent. Default `'10m'`. */
+	readonly request?: Duration;
+	/** An access token. Default `'1h'`. */
+	readonly accessToken?: Duration;
+}
+
+export interface OAuthServerOptions {
+	readonly auth: OAuthAuth;
+	readonly store: OAuthStore;
+	/** This server's issuer identifier (RFC 8414): an `https:` URL without query or fragment. `http:` is accepted for loopback hosts. Sent as `iss` on every redirect (RFC 9207). */
+	readonly issuer: string;
+	/** The protected resources, by URL (RFC 8707): a token is bound to exactly one. */
+	readonly resources: Readonly<Record<string, OAuthResource>>;
+	readonly lifetimes?: OAuthLifetimes;
+	/** Default: the system clock. Pass the one given to `janus()` when it is not. */
+	readonly clock?: Clock;
+	/**
+	 * Refuses `approve` unless the signed-in session proved who it is less than
+	 * this long ago (`assertFresh`): the application then asks for a step-up.
+	 * Needs the `Authenticated` that `consent()` answers, not a bare user.
+	 */
+	readonly freshWithin?: Duration;
+}
+
+/** What every flow reads: the options, validated once. */
+export interface ServerContext {
+	readonly auth: OAuthAuth;
+	readonly store: OAuthStore;
+	readonly issuer: string;
+	readonly resources: ReadonlyMap<string, OAuthResource>;
+	readonly codeMs: number;
+	readonly requestMs: number;
+	readonly accessTokenMs: number;
+	readonly freshWithin: Duration | undefined;
+	readonly clock: Clock;
+}
+
+function absoluteUrl(value: string, where: string): URL {
+	let url: URL;
+	try {
+		url = new URL(value);
+	} catch {
+		throw new TypeError(`${where}: "${value}" is not an absolute URL`);
+	}
+	if (url.hash !== '' || value.includes('#')) {
+		throw new TypeError(`${where}: "${value}" must not carry a fragment`);
+	}
+	return url;
+}
+
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** Validates the options once, at wiring time: every refusal is a `TypeError`. */
+export function resolveOptions(options: OAuthServerOptions): ServerContext {
+	assertOAuthStore(options.store);
+	const issuer = absoluteUrl(options.issuer, 'createOAuthServer: issuer');
+	if (
+		issuer.search !== '' ||
+		(issuer.protocol !== 'https:' &&
+			!(issuer.protocol === 'http:' && LOOPBACK.has(issuer.hostname)))
+	) {
+		throw new TypeError(
+			`createOAuthServer: issuer "${options.issuer}" must be an https: URL without a query (http: only for localhost)`,
+		);
+	}
+	const resources = new Map<string, OAuthResource>();
+	for (const [url, resource] of Object.entries(options.resources)) {
+		absoluteUrl(url, 'createOAuthServer: resources');
+		resources.set(url, { scopes: [...new Set(resource.scopes)] });
+	}
+	if (resources.size === 0) {
+		throw new TypeError(
+			'createOAuthServer: resources needs at least one resource',
+		);
+	}
+	const lifetimes = options.lifetimes ?? {};
+	return {
+		auth: options.auth,
+		store: options.store,
+		issuer: options.issuer,
+		resources,
+		codeMs: parseDuration(lifetimes.code ?? '60s', 'lifetimes.code'),
+		requestMs: parseDuration(lifetimes.request ?? '10m', 'lifetimes.request'),
+		accessTokenMs: parseDuration(
+			lifetimes.accessToken ?? '1h',
+			'lifetimes.accessToken',
+		),
+		freshWithin: options.freshWithin,
+		clock: options.clock ?? systemClock,
+	};
+}

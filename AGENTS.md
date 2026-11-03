@@ -252,6 +252,12 @@ A second override, **`scripts/close-released-issues*.ts`**, is not ours to
 rename: those four files are byte copies of nxgt-core's, and their environment
 names (`GH_TOKEN`) are the platform's. *Deliberate duplications* says why.
 
+A third override covers **the OAuth wire keys** in `packages/janus-oauth`
+(`access_token`, `error_description`, `redirect_uri`, …): RFC 6749 names them,
+and an OAuth client reads them as written. It is limited to the files that
+build or read a request or an answer, and their specs. Every record and option
+stays `camelCase`.
+
 Two places where the temptation will be strong:
 
 - **Permission tuples.** Zanzibar's words stay — `object`, `relation`,

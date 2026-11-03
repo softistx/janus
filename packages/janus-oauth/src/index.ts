@@ -2,7 +2,10 @@
  * `@nxgt/janus-oauth` — an OAuth 2.1 authorization server for `@nxgt/janus`,
  * as an add-on package: `@nxgt/janus` itself is unchanged.
  *
- * This version holds the storage:
+ * This version holds the storage and the authorization-code flow:
+ *
+ * - `createOAuthServer()` — authorize, consent, code exchange and
+ *   `authenticate` for the API that accepts the tokens; `OAuthError`;
  *
  * - `OAuthStore` — the port a database implements: clients, pending
  *   authorization requests, authorization codes, grants, and access and
@@ -15,6 +18,36 @@
  */
 
 export { hashOAuthSecret, mintOAuthSecret } from './secrets';
+export type {
+	OAuthAuthenticateOptions,
+	OAuthPrincipal,
+} from './server/authenticate';
+export type { AuthorizationView } from './server/authorize';
+export {
+	type Consent,
+	createOAuthServer,
+	type OAuthServer,
+} from './server/create';
+export type {
+	Approved,
+	ApproveOptions,
+	OAuthApprover,
+	Redirection,
+} from './server/decide';
+export {
+	OAuthError,
+	type OAuthErrorCode,
+	type OAuthErrorOptions,
+} from './server/errors';
+export type { OAuthTokenResponse } from './server/exchange';
+export type {
+	OAuthAuth,
+	OAuthLifetimes,
+	OAuthResource,
+	OAuthServerOptions,
+} from './server/options';
+export type { OAuthParams } from './server/params';
+export { s256Challenge } from './server/pkce';
 export { createMemoryOAuthStore } from './store/memory';
 export {
 	assertOAuthStore,

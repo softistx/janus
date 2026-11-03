@@ -1,0 +1,151 @@
+# Authorization
+
+`createOAuthServer()` is the OAuth 2.1 authorization-code flow on top of an
+`@nxgt/janus` instance. It has no HTTP layer: each step is a method you call
+from your own routes, and the consent screen is yours.
+
+## Options
+
+```ts
+const oauth = createOAuthServer({
+	auth,
+	store: createMemoryOAuthStore(),
+	issuer: 'https://id.example.com',
+	resources: {
+		'https://api.example.com/mcp': { scopes: ['read', 'write'] },
+		'https://api.example.com/admin': { scopes: ['read'] },
+	},
+	lifetimes: { code: '60s', request: '10m', accessToken: '1h' }, // the defaults
+	freshWithin: '10m', // optional
+});
+```
+
+| Option | Means |
+| --- | --- |
+| `auth` | Your `janus()` instance. Read for the signed-in user (`authenticate`) and to stop the tokens of a user who is gone or inactive (`findUser`) |
+| `store` | An `OAuthStore`; clients are read from it (`store.upsertClient`) |
+| `issuer` | Sent as `iss` on every redirect (RFC 9207). `https:` without query or fragment; `http:` for localhost |
+| `resources` | The protected APIs by URL, each with the scopes a token for it may carry |
+| `lifetimes` | `code` 60 s, `request` 10 min, `accessToken` 1 h. Durations as in `@nxgt/janus` |
+| `freshWithin` | `approve` refuses (`StepUpRequiredError` from `@nxgt/janus`, code `STEP_UP_REQUIRED`) a session that proved who it is longer ago than this |
+| `clock` | Pass the one given to `janus()` when it is not the system's |
+
+A wrong option is a `TypeError` at wiring time.
+
+## The four steps
+
+### 1. `authorize(params)`
+
+Takes the `/authorize` query (`URLSearchParams` or a record). It refuses what
+OAuth 2.1 refuses: `response_type` other than `code`, a missing or non-`S256`
+PKCE challenge, a `redirect_uri` that is not an exact match of one the client
+registered, a missing `resource` (`invalid_target`, RFC 8707), a resource this
+server does not serve, a scope that resource does not offer. A parameter given
+twice is refused. A valid request is kept pending and answered as an
+`AuthorizationView`: `requestId`, `client`, `resource`, `scopes`, `redirectUri`,
+`expiresAt`.
+
+```ts
+try {
+	const pending = await oauth.authorize(url.searchParams);
+	return redirect(`/consent?request=${pending.requestId}`);
+} catch (error) {
+	if (!(error instanceof OAuthError)) throw error;
+	// Redirect only when the redirect URI was checked; otherwise show the error.
+	return error.redirectTo ? redirect(error.redirectTo) : showError(error.message);
+}
+```
+
+An error before the client and its redirect URI are checked has no
+`redirectTo`: redirecting it would make the server an open redirector.
+
+### 2. The consent screen (yours)
+
+`oauth.request(requestId)` shows what to render (`null` when unknown, decided
+or lapsed). `oauth.consent(request, requestId)` does it together with the
+signed-in user: `{ authorization, signedIn }`, `signedIn` being `null` for an
+anonymous request, which you send to your sign-in and back.
+
+```ts
+const consent = await oauth.consent(request, requestId);
+if (consent === null) return showError('This request has expired.');
+if (consent.signedIn === null) return redirect(`/sign-in?next=/consent?request=${requestId}`);
+```
+
+### 3. `approve(who, requestId, { scopes })` or `deny(requestId)`
+
+```ts
+const { redirectTo } = await oauth.approve(consent.signedIn, requestId, { scopes: ['read'] });
+return redirect(redirectTo); // ?code=…&state=…&iss=…
+```
+
+`who` is the `Authenticated` that `consent()` or `auth.authenticate()` answered,
+or a bare `{ id }` user. `scopes` is a subset of what was asked: a user may
+allow fewer, never more (`invalid_scope`, and the request stays pending). A
+request is decided once, even under a double submit. With `freshWithin` set,
+pass the `Authenticated` (a bare user is a `TypeError`); a stale session throws
+`StepUpRequiredError` and consumes nothing. For a second factor, rely on your
+sign-in: `signIn` already asks for it when the user has one.
+
+`deny(requestId)` redirects with `error=access_denied`, `state` and `iss`.
+
+Approving records the grant: one per user, client and resource, whose scopes
+the latest consent sets.
+
+### Protect the consent form
+
+`approve` trusts its caller: a request id is bound to no session. Your consent
+route must therefore check a CSRF token on the approve and deny POST, and the
+page must refuse framing (`Content-Security-Policy: frame-ancestors 'none'`),
+or another site could approve in the user's name. `approve` does not re-check
+that the client or the user is still active; a token's user is checked at each
+`authenticate`, so the exposure is one code lifetime.
+
+### 4. `exchangeCode(params)` and `authenticate(request, { resource })`
+
+```ts
+try {
+	return Response.json(await oauth.exchangeCode(new URLSearchParams(await request.text())));
+} catch (error) {
+	if (error instanceof OAuthError) return Response.json(error.toJSON(), { status: error.status });
+	throw error;
+}
+```
+
+The token request carries `grant_type=authorization_code`, `code`,
+`redirect_uri`, `client_id`, `resource` and `code_verifier`. It answers
+`access_token` (opaque, stored as `sha256`), `token_type`, `expires_in` and
+`scope`. Every mismatch is `invalid_grant`: the client, the redirect URI, the
+resource, the PKCE verifier. **A code is single use**: any try spends it, and a
+replay revokes the grant and the tokens it opened (RFC 9700).
+
+Your API asks who a bearer token belongs to:
+
+```ts
+const who = await oauth.authenticate(request, { resource: 'https://api.example.com/mcp' });
+if (who === null) return new Response(null, { status: 401 });
+// { userId, clientId, grantId, scopes }
+```
+
+`null` for no bearer, an unknown, lapsed or revoked token, a token for another
+resource (tokens are audience-bound), or a user who is gone or inactive. **A
+store outage rejects**: answer 503, never 401.
+
+## Errors
+
+`approve` and `deny` throw `OAuthError('invalid_request')` for a request that is
+unknown, already decided or lapsed. `authenticate` throws a `TypeError` for a
+`resource` that was not given to `createOAuthServer`: that is a wiring mistake.
+`s256Challenge(verifier)` computes the PKCE challenge, for clients and tests.
+
+`OAuthError` carries the protocol's `code` (`invalid_request`, `invalid_client`,
+`invalid_grant`, `invalid_scope`, `invalid_target`, `unsupported_grant_type`,
+`unsupported_response_type`, `access_denied`), a `message` for the
+`error_description`, the HTTP `status`, `toJSON()` for a token endpoint's body,
+and `redirectTo` when the error goes back to the client.
+
+## Not here yet
+
+Refresh tokens and revocation, client registration (metadata documents and
+registration) and the HTTP handlers are later slices; see the
+[roadmap](../roadmap.md).

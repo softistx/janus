@@ -58,7 +58,8 @@
 	},
 	"devDependencies": {
 		"@nxgt/janus": "workspace:^",
-		"@types/bun": "^1.4.4"
+		"@types/bun": "^1.4.4",
+		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
 		"@nxgt/janus": "workspace:^",

@@ -7,13 +7,13 @@ are no dates here, and the version something shipped in is the only number.
 
 - **The store** — the `OAuthStore` port, its in-memory reference and the
   conformance suite for adapters. Not yet published.
+- **Authorization** — authorization with PKCE on top of your `@nxgt/janus`
+  sign-in, a headless consent step, the code exchange, and
+  `authenticate(request, { resource })` for the API that accepts the tokens.
+  Not yet published.
 
 ## Next
 
-- **The authorization server** — authorization with PKCE on top of your
-  `@nxgt/janus` sign-in, with a headless consent step your application
-  renders; the token endpoint; `authenticate(request)` for the API that
-  accepts the tokens.
 - **Refresh, revocation and grants** — rotating refresh tokens with reuse
   detection, token revocation, and listing and revoking what a user allowed.
 - **Client registration** — clients identified by a metadata document URL, and
