@@ -81,6 +81,12 @@ grants, tokens and codes.
 tokens and clients whose expiry is at or before `before`, never grants. A
 store with its own expiry does not implement it.
 
+## The MongoDB store
+
+`@nxgt/janus-oauth-mongo` is the MongoDB adapter: `createMongoOAuth(db)` and the
+`syncMongoOAuth(db)` deployment step. It needs a replica set, since a refresh
+rotation is a transaction. It ships with this package.
+
 ## Writing an adapter
 
 Implement `OAuthStore`, call `assertOAuthStore(store)` where it is wired (`OAUTH_STORE_METHODS` lists the methods it checks), and

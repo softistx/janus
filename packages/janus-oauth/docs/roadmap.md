@@ -26,7 +26,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Next
 
-- **A MongoDB store** — `@nxgt/janus-oauth-mongo`.
+- **A MongoDB store** — `@nxgt/janus-oauth-mongo`, written and passing the conformance suite; it ships with this package.
 
 ## Later
 
