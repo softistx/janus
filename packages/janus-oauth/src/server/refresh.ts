@@ -41,19 +41,24 @@ export async function exchangeRefreshToken(
 			'resource differs from the one the token was issued for',
 		);
 	}
-	let scopes = current.scopes;
+	const grant = await ctx.store.findGrant(current.grantId);
+	if (grant === null || grant.revokedAt !== null) {
+		throw grantFailed('the grant was revoked');
+	}
+	// A later, narrower consent shrinks the grant: what it no longer allows is not renewed.
+	const allowed = current.scopes.filter((s) => grant.scopes.includes(s));
+	if (allowed.length === 0) {
+		throw grantFailed('the grant no longer allows any scope of this token');
+	}
+	let accessScopes = allowed;
 	if (scope !== undefined) {
 		const asked = [...new Set(scope.split(' ').filter((s) => s !== ''))];
-		if (asked.length === 0 || asked.some((s) => !current.scopes.includes(s))) {
+		if (asked.length === 0 || asked.some((s) => !allowed.includes(s))) {
 			throw fail('invalid_scope')(
 				'scope must be a subset of what the refresh token carries',
 			);
 		}
-		scopes = asked.sort();
-	}
-	const grant = await ctx.store.findGrant(current.grantId);
-	if (grant === null || grant.revokedAt !== null) {
-		throw grantFailed('the grant was revoked');
+		accessScopes = asked.sort();
 	}
 	const user = await ctx.auth.findUser(current.userId);
 	if (user === null || !user.active) {
@@ -65,7 +70,8 @@ export async function exchangeRefreshToken(
 		userId: current.userId,
 		clientId: current.clientId,
 		resource: current.resource,
-		scopes,
+		scopes: allowed,
+		accessScopes,
 		now,
 		absoluteExpiresAt: current.absoluteExpiresAt,
 	});
@@ -90,5 +96,5 @@ export async function exchangeRefreshToken(
 		await ctx.store.revokeGrant(current.grantId, now);
 		throw grantFailed('the grant was revoked');
 	}
-	return tokenResponse(ctx, tokens, scopes);
+	return tokenResponse(ctx, tokens, accessScopes);
 }

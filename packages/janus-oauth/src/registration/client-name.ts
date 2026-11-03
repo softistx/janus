@@ -13,6 +13,9 @@ export function clientName(
 	// biome-ignore lint/suspicious/noControlCharactersInRegex: refusing them is the point
 	if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(name))
 		return { problem: 'client_name must not contain control characters' };
+	// Bidirectional controls can make a consent screen read other than it is.
+	if (/[\u202a-\u202e\u2066-\u2069]/.test(name))
+		return { problem: 'client_name must not contain bidirectional controls' };
 	if (name.length > MAX_NAME) {
 		return { problem: `client_name is longer than ${MAX_NAME} characters` };
 	}

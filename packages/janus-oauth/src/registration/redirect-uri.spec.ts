@@ -84,3 +84,11 @@ describe('redirectUriAllowed', () => {
 		).toBe(false);
 	});
 });
+
+describe('redirectUriAllowed with a malformed stored entry', () => {
+	it('matches nothing instead of throwing', () => {
+		expect(
+			redirectUriAllowed('http://localhost:8123/cb', ['not a url', '::']),
+		).toBe(false);
+	});
+});

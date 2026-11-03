@@ -19,6 +19,11 @@ because the port asks for all or nothing. On a standalone `mongod` the first
 rotation rejects with a `StoreFailure`; every other method works there. A
 single-node replica set is enough for development.
 
+**Reads go to the primary.** The store opens its six collections with
+`{ readPreference: 'primary' }` whatever the connection's default is: after it
+stores a token pair the server re-reads the grant, and a lagging secondary
+could answer the grant as standing when a revoke has just been acknowledged.
+
 ## Collections and indexes: `syncMongoOAuth`
 
 ```ts

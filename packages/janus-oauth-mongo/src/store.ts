@@ -1,6 +1,6 @@
 import type { OAuthRotation, OAuthStore } from '@nxgt/janus-oauth';
 import { getCollection } from '@nxgt/mongo';
-import type { ClientSession, Db } from 'mongodb';
+import type { ClientSession, Collection, Db, Document } from 'mongodb';
 import {
 	oauthAccessTokens,
 	oauthClients,
@@ -25,6 +25,14 @@ import {
 } from './records';
 import { inTransaction } from './transaction';
 import { duplicateOf, run, unexpectedDuplicate } from './translate';
+
+/** A collection opened on the primary, so a read sees the latest acknowledged write. */
+function primary<T extends Document>(
+	db: Db,
+	raw: Collection<T>,
+): Collection<T> {
+	return db.collection<T>(raw.collectionName, { readPreference: 'primary' });
+}
 
 /**
  * The `OAuthStore` of `@nxgt/janus-oauth`, over one MongoDB database.
@@ -55,6 +63,9 @@ import { duplicateOf, run, unexpectedDuplicate } from './translate';
  * `@nxgt/janus-mongo`'s relation store. A standalone `mongod` rejects it with
  * a `StoreFailure`.
  *
+ * The six collections are opened with `readPreference: 'primary'`: the server
+ * re-reads a grant after storing tokens and must see the latest revoke.
+ *
  * Reads reach for the driver's `findOne` and answer a lapsed or revoked
  * record as it is stored; an absence is `null`, and everything that rejects is
  * a `StoreFailure`.
@@ -63,12 +74,12 @@ import { duplicateOf, run, unexpectedDuplicate } from './translate';
  * records, which is what the port asks of a store with its own expiry.
  */
 export function createMongoOAuth(db: Db): OAuthStore {
-	const clients = getCollection(db, oauthClients).raw;
-	const requests = getCollection(db, oauthRequests).raw;
-	const codes = getCollection(db, oauthCodes).raw;
-	const grants = getCollection(db, oauthGrants).raw;
-	const access = getCollection(db, oauthAccessTokens).raw;
-	const refresh = getCollection(db, oauthRefreshTokens).raw;
+	const clients = primary(db, getCollection(db, oauthClients).raw);
+	const requests = primary(db, getCollection(db, oauthRequests).raw);
+	const codes = primary(db, getCollection(db, oauthCodes).raw);
+	const grants = primary(db, getCollection(db, oauthGrants).raw);
+	const access = primary(db, getCollection(db, oauthAccessTokens).raw);
+	const refresh = primary(db, getCollection(db, oauthRefreshTokens).raw);
 
 	return {
 		// ─── Clients ───────────────────────────────────────────────────────

@@ -77,13 +77,22 @@ export async function exchangeCode(
 	if (grant === null || grant.revokedAt !== null) {
 		throw grantFailed('the grant was revoked');
 	}
+	const user = await ctx.auth.findUser(stored.userId);
+	if (user === null || !user.active) {
+		throw grantFailed('the user is gone or inactive');
+	}
+	// A later, narrower consent shrinks the grant: the code opens no more than it allows.
+	const scopes = stored.scopes.filter((s) => grant.scopes.includes(s));
+	if (scopes.length === 0) {
+		throw grantFailed('the grant no longer allows any scope of this code');
+	}
 
 	const tokens = buildTokens(ctx, {
 		grantId: stored.grantId,
 		userId: stored.userId,
 		clientId: stored.clientId,
 		resource: stored.resource,
-		scopes: stored.scopes,
+		scopes,
 		now,
 		absoluteExpiresAt: new Date(now.getTime() + ctx.refreshMaxMs),
 	});
@@ -95,5 +104,5 @@ export async function exchangeCode(
 		await ctx.store.revokeGrant(stored.grantId, now);
 		throw grantFailed('the grant was revoked');
 	}
-	return tokenResponse(ctx, tokens, stored.scopes);
+	return tokenResponse(ctx, tokens, scopes);
 }

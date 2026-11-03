@@ -171,7 +171,10 @@ export interface OAuthTokenPair {
  *    and revocation are the server's decision. A store never changes a record
  *    it answers, except what `consumeOAuthCode` and `rotateRefreshToken`
  *    write. A store with its own expiry (a TTL index) may answer `null` for a
- *    record that lapsed.
+ *    record that lapsed. Two exceptions, which the server's reuse detection
+ *    needs: a **spent code** (`replayed`) and a **rotated refresh token**
+ *    (`reused`) are answered after their expiry too, for as long as the store
+ *    keeps them.
  * 4. **Bytes round-trip**: strings exactly as written, dates to the
  *    millisecond, lists in order.
  * 5. **Time is passed in.** A store never reads a clock of its own.
@@ -247,6 +250,14 @@ export interface OAuthStore {
 	 * grant already revoked keeps its first `revokedAt`, but **still revokes
 	 * the tokens stored since** (a rotation that raced the first revoke): a
 	 * second call is how the server closes that window.
+	 *
+	 * **Ordering.** Mark the grant revoked first and make that visible to
+	 * `findGrant` **before** sweeping its tokens; never mark and sweep in one
+	 * transaction or one unordered batch. Reads see the latest acknowledged
+	 * write. Why: `exchangeCode` and `exchangeRefreshToken` store a pair, then
+	 * re-read the grant; a pair stored after the sweep sees the mark and the
+	 * server revokes again, but a mark that is not yet readable would let that
+	 * re-check pass and leave the new pair alive.
 	 */
 	revokeGrant(id: OAuthGrantId, at: Date): Promise<boolean>;
 	/** Revokes every standing grant of a user, with their tokens; answers how many this call revoked. */

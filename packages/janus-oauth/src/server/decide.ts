@@ -68,6 +68,15 @@ export async function approve(
 	const taken = await ctx.store.consumeAuthorizationRequest(id, now);
 	if (taken === null) throw gone();
 
+	// A narrower consent must not leave broader tokens alive: sweep them before the grant re-opens.
+	const existing = await ctx.store.findUserGrant(
+		userId,
+		taken.clientId,
+		taken.resource,
+	);
+	if (existing?.scopes.some((s) => !scopes.includes(s))) {
+		await ctx.store.revokeGrant(existing.id, now);
+	}
 	const grant = await ctx.store.upsertGrant({
 		id: mintId(),
 		userId,

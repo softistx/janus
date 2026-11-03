@@ -54,10 +54,13 @@ export async function authenticate(
 	}
 	const user = await ctx.auth.findUser(token.userId);
 	if (user === null || !user.active) return null;
+	// A later, narrower consent shrinks the grant: a token never carries more than it allows.
+	const grant = await ctx.store.findGrant(token.grantId);
+	if (grant === null || grant.revokedAt !== null) return null;
 	return {
 		userId: token.userId,
 		clientId: token.clientId,
 		grantId: token.grantId,
-		scopes: [...token.scopes],
+		scopes: token.scopes.filter((s) => grant.scopes.includes(s)),
 	};
 }

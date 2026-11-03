@@ -280,4 +280,12 @@ describe('exchangeCode', () => {
 			300,
 		);
 	});
+
+	it('refuses a deactivated user, like refresh does', async () => {
+		const { oauth, auth, user, code } = await approved();
+		await auth.setActive(user, false);
+		expect(await refused(oauth.exchangeCode(tokenRequest(code)))).toMatchObject(
+			{ code: 'invalid_grant' },
+		);
+	});
 });
