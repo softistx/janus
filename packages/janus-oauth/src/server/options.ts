@@ -37,6 +37,10 @@ export interface OAuthLifetimes {
 	readonly request?: Duration;
 	/** An access token. Default `'1h'`. */
 	readonly accessToken?: Duration;
+	/** A refresh token, sliding: each rotation moves it forward. Default `'30d'`. */
+	readonly refreshToken?: Duration;
+	/** The cap no rotation passes, counted from the grant's first token. Default `'90d'`, never below `refreshToken`. */
+	readonly refreshTokenMax?: Duration;
 }
 
 export interface OAuthServerOptions {
@@ -66,6 +70,8 @@ export interface ServerContext {
 	readonly codeMs: number;
 	readonly requestMs: number;
 	readonly accessTokenMs: number;
+	readonly refreshMs: number;
+	readonly refreshMaxMs: number;
 	readonly freshWithin: Duration | undefined;
 	readonly clock: Clock;
 }
@@ -109,6 +115,19 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		);
 	}
 	const lifetimes = options.lifetimes ?? {};
+	const refreshMs = parseDuration(
+		lifetimes.refreshToken ?? '30d',
+		'lifetimes.refreshToken',
+	);
+	const refreshMaxMs = parseDuration(
+		lifetimes.refreshTokenMax ?? '90d',
+		'lifetimes.refreshTokenMax',
+	);
+	if (refreshMaxMs < refreshMs) {
+		throw new TypeError(
+			'createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken',
+		);
+	}
 	return {
 		auth: options.auth,
 		store: options.store,
@@ -120,6 +139,8 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 			lifetimes.accessToken ?? '1h',
 			'lifetimes.accessToken',
 		),
+		refreshMs,
+		refreshMaxMs,
 		freshWithin: options.freshWithin,
 		clock: options.clock ?? systemClock,
 	};

@@ -8,6 +8,9 @@
 				"src/server/decide.ts",
 				"src/server/errors.ts",
 				"src/server/exchange.ts",
+				"src/server/refresh.ts",
+				"src/server/revoke.ts",
+				"src/server/tokens.ts",
 				"src/server/*.spec.ts",
 				"src/server/flow.fixtures.ts"
 			],

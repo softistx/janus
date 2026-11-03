@@ -7,9 +7,9 @@ protocol needs to remember.
 
 > **Not published yet.** This version holds the storage layer (the
 > `OAuthStore` port, its in-memory reference and the conformance suite) and
-> the authorization-code flow: authorize, consent, code exchange and
-> `authenticate`. Refresh and revocation, client registration and the HTTP
-> endpoints arrive in later versions; see the [roadmap](docs/roadmap.md).
+> the authorization-code flow (authorize, consent, code exchange and
+> `authenticate`), rotating refresh tokens, revocation and grants. Client
+> registration and the HTTP endpoints arrive in later versions; see the [roadmap](docs/roadmap.md).
 
 ```ts
 import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@nxgt/janus-oauth';
@@ -48,6 +48,8 @@ const { redirectTo } = await oauth.approve(current, pending.requestId, { scopes:
 //    ...or: await oauth.deny(pending.requestId)
 // 3. /token: the client trades the code (PKCE verifier, resource) for a token.
 const token = await oauth.exchangeCode(new URLSearchParams(await request.text()));
+//    ...and later, rotating the refresh token it carries (same endpoint, by grant_type):
+//    await oauth.exchange(new URLSearchParams(await request.text()));
 // 4. Your API: who does this bearer token belong to?
 const who = await oauth.authenticate(request, { resource: 'https://api.example.com/mcp' });
 // { userId, clientId, grantId, scopes } or null
@@ -55,11 +57,30 @@ const who = await oauth.authenticate(request, { resource: 'https://api.example.c
 
 OAuth 2.1 authorization code with PKCE `S256` only, a `resource` (RFC 8707) on
 every request, `redirect_uri` matched exactly, opaque access tokens bound to one
-resource and stored as `sha256`. Lifetimes: code 60 s, pending request 10 min,
-access token 1 h (`lifetimes`). The consent screen is yours: the package is
+resource and stored as `sha256`, rotating refresh tokens whose reuse revokes the
+grant. Lifetimes: code 60 s, pending request 10 min, access token 1 h, refresh
+token 30 d sliding and 90 d at most (`lifetimes`). The consent screen is yours: the package is
 headless. The [authorization guide](docs/guide/authorization.md) has the
 detail. Clients are read from the store for now (`store.upsertClient`);
 registration arrives later.
+
+## Refresh, revocation and grants
+
+```ts
+// POST /token with grant_type=refresh_token: a new pair, the old refresh token spent.
+const next = await oauth.exchange(new URLSearchParams(await request.text()));
+// A spent refresh token shown again revokes the whole grant (OAuthError invalid_grant).
+
+// POST /revoke (RFC 7009): idempotent; a refresh token revokes its grant.
+await oauth.revoke(new URLSearchParams(await request.text()));
+
+// The user's "connected applications".
+const grants = await oauth.grants.list(user); // { id, clientName, resource, scopes, ... }[]
+await oauth.grants.revoke(user, grants[0].id); // only the user's own: true / false
+await oauth.grants.revokeAll(user); // how many
+```
+
+See [Refresh, revocation and grants](docs/guide/refresh-and-grants.md).
 
 ## Install
 

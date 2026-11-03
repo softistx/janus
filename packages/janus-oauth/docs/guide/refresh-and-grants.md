@@ -1,0 +1,105 @@
+# Refresh, revocation and grants
+
+After the code exchange the client holds an access token (1 h) and a refresh
+token. This page covers what happens next: rotating the refresh token,
+revoking tokens, and the user's list of what they allowed. Like the rest of
+the server these are methods you call from your own routes.
+
+## Refresh tokens
+
+`exchangeCode()` answers `refresh_token` beside `access_token`. The client
+trades it at the token endpoint:
+
+```ts
+// POST /token, grant_type=refresh_token
+try {
+	const body = new URLSearchParams(await request.text());
+	return Response.json(await oauth.exchange(body)); // by grant_type
+} catch (error) {
+	if (error instanceof OAuthError) return Response.json(error.toJSON(), { status: error.status });
+	throw error;
+}
+```
+
+`exchange(params)` picks `exchangeCode` or `exchangeRefreshToken` by
+`grant_type`; any other value is `unsupported_grant_type`. The refresh request
+carries `grant_type=refresh_token`, `refresh_token` and `client_id`, and
+optionally `resource` (it must be the token's own, else `invalid_target`) and
+`scope` (a subset of what the token carries, else `invalid_scope`; the new
+tokens keep the narrower set).
+
+### Rotation and reuse
+
+Every refresh **rotates**: the old refresh token is spent and the answer holds
+a new access token and a new refresh token. Rotation is atomic in the store, so
+two concurrent requests with one token produce one new pair.
+
+A spent refresh token presented again is a stolen token or a client that lost
+its answer; the server cannot tell which, so it **revokes the whole grant** and
+every token of it (RFC 9700 §4.14) and answers `invalid_grant`. The user is
+asked again by the next authorization. The legitimate client's newest token
+goes with the grant.
+
+A request that names the wrong client, resource or scope is refused before the
+token is touched: it spends nothing. A revoked grant and a deactivated or
+deleted user are `invalid_grant`.
+
+### Lifetimes
+
+| | Default | Means |
+| --- | --- | --- |
+| `lifetimes.refreshToken` | `'30d'` | Sliding: each rotation sets the new token's expiry 30 days ahead |
+| `lifetimes.refreshTokenMax` | `'90d'` | The cap: counted from the first token of the chain (the code exchange), no rotation goes past it |
+
+A client that stays away longer than the sliding window, or keeps going for
+the whole cap, has to ask the user again. `refreshTokenMax` below
+`refreshToken` is a `TypeError` at wiring time.
+
+## Revocation (RFC 7009)
+
+```ts
+// POST /revoke
+await oauth.revoke(new URLSearchParams(await request.text()));
+return new Response(null, { status: 200 });
+```
+
+The parameters are `token` (required), `token_type_hint` (accepted, ignored:
+both kinds are looked up) and `client_id`. Without a `token`, `OAuthError`
+(`invalid_request`).
+
+- **It is idempotent and says nothing about which tokens exist**: an unknown,
+  lapsed, already revoked token is a success, and so is a token of a client
+  other than the `client_id` given (nothing is revoked).
+- **An access token revokes only itself.** The client still holds its refresh
+  token and may get a new access token.
+- **A refresh token revokes its grant**, so every access and refresh token the
+  grant opened. RFC 7009 §2.1 asks that the access tokens of the same grant
+  are invalidated too; the server goes one step further and revokes the grant,
+  because a refresh token that stood alone would let the client rebuild the
+  session. The user's next consent re-opens the grant.
+
+## Grants: what the user allowed
+
+```ts
+const grants = await oauth.grants.list(user); // standing grants, oldest first
+// [{ id, clientId, clientName, resource, scopes, createdAt, updatedAt }]
+
+await oauth.grants.revoke(user, grants[0].id); // true
+await oauth.grants.revokeAll(user); // how many it revoked
+```
+
+`user` is anything with an `id`: the `Authenticated` your sign-in answers, or a
+`janus` user.
+
+- `list` answers the user's own grants that stand, with the client's name
+  (`null` when the client was deleted).
+- `revoke` revokes one grant and every token it opened. It answers `false`
+  for a grant that does not exist **and** for one that belongs to someone else,
+  so ids cannot be probed; `true` otherwise, also for a grant already revoked.
+- `revokeAll` revokes every standing grant of the user and answers how many.
+  Use it for "sign out of all connected applications", or after a password
+  reset.
+
+Access tokens are not rejected the instant the grant goes: `authenticate`
+reads the token's own record, which the store revokes with the grant, so the
+effect is immediate for any store that follows the port.

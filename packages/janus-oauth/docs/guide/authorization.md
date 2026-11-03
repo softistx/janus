@@ -15,7 +15,7 @@ const oauth = createOAuthServer({
 		'https://api.example.com/mcp': { scopes: ['read', 'write'] },
 		'https://api.example.com/admin': { scopes: ['read'] },
 	},
-	lifetimes: { code: '60s', request: '10m', accessToken: '1h' }, // the defaults
+	lifetimes: { code: '60s', request: '10m', accessToken: '1h', refreshToken: '30d', refreshTokenMax: '90d' }, // the defaults
 	freshWithin: '10m', // optional
 });
 ```
@@ -26,7 +26,7 @@ const oauth = createOAuthServer({
 | `store` | An `OAuthStore`; clients are read from it (`store.upsertClient`) |
 | `issuer` | Sent as `iss` on every redirect (RFC 9207). `https:` without query or fragment; `http:` for localhost |
 | `resources` | The protected APIs by URL, each with the scopes a token for it may carry |
-| `lifetimes` | `code` 60 s, `request` 10 min, `accessToken` 1 h. Durations as in `@nxgt/janus` |
+| `lifetimes` | `code` 60 s, `request` 10 min, `accessToken` 1 h, `refreshToken` 30 d sliding, `refreshTokenMax` 90 d. Durations as in `@nxgt/janus` |
 | `freshWithin` | `approve` refuses (`StepUpRequiredError` from `@nxgt/janus`, code `STEP_UP_REQUIRED`) a session that proved who it is longer ago than this |
 | `clock` | Pass the one given to `janus()` when it is not the system's |
 
@@ -114,8 +114,9 @@ try {
 
 The token request carries `grant_type=authorization_code`, `code`,
 `redirect_uri`, `client_id`, `resource` and `code_verifier`. It answers
-`access_token` (opaque, stored as `sha256`), `token_type`, `expires_in` and
-`scope`. Every mismatch is `invalid_grant`: the client, the redirect URI, the
+`access_token` and `refresh_token` (opaque, stored as `sha256`), `token_type`,
+`expires_in` and `scope`. The refresh token is used through
+[`exchange()`](refresh-and-grants.md). Every mismatch is `invalid_grant`: the client, the redirect URI, the
 resource, the PKCE verifier. **A code is single use**: any try spends it, and a
 replay revokes the grant and the tokens it opened (RFC 9700).
 
@@ -144,8 +145,9 @@ unknown, already decided or lapsed. `authenticate` throws a `TypeError` for a
 `error_description`, the HTTP `status`, `toJSON()` for a token endpoint's body,
 and `redirectTo` when the error goes back to the client.
 
-## Not here yet
+## Next
 
-Refresh tokens and revocation, client registration (metadata documents and
-registration) and the HTTP handlers are later slices; see the
-[roadmap](../roadmap.md).
+Rotating refresh tokens, revocation and the user's grants are in
+[Refresh, revocation and grants](refresh-and-grants.md). Client registration
+(metadata documents and registration) and the HTTP handlers are later slices;
+see the [roadmap](../roadmap.md).
