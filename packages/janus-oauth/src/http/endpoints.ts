@@ -111,8 +111,10 @@ export function createOAuthEndpoints(
 	options: OAuthEndpointsOptions,
 ): OAuthEndpoints {
 	const issuer = checkedIssuer(oauth.issuer, 'createOAuthEndpoints: issuer');
-	if (options.consentUrl === '' || options.consentUrl.startsWith('//')) {
-		throw new TypeError('createOAuthEndpoints: consentUrl is required');
+	if (options.consentUrl === '' || /^[/\\]{2}/.test(options.consentUrl)) {
+		throw new TypeError(
+			'createOAuthEndpoints: consentUrl must be a path or an absolute URL',
+		);
 	}
 	const paths = options.endpoints ?? {};
 	const where = (name: string) => `createOAuthEndpoints: endpoints.${name}`;

@@ -23,7 +23,7 @@ for (const { method, path, handler } of endpoints.routes)
 | `register` | `POST /register`, JSON body | RFC 7591 through `oauth.registerClient()`; only when dynamic registration is on |
 | `revoke` | `POST /revoke`, form body | RFC 7009 through `oauth.revoke()` |
 
-Options: `consentUrl` (a path or an absolute URL, required), `endpoints`
+Options: `consentUrl` (a path or an absolute URL, required; `//…` is refused), `endpoints`
 (`authorize`, `token`, `register`, `revoke`: a path from the origin, or an
 absolute `https:` URL; the default is the name above under the issuer's path),
 `errorPage` and `onError`. `endpoints.urls` holds the absolute URL of each, as
@@ -133,7 +133,7 @@ app.all('/mcp', async (c) => {
 | Helper | Answers |
 | --- | --- |
 | `metadata(request)` | The RFC 9728 document (`resource`, `authorization_servers`, `scopes_supported`, `bearer_methods_supported: ["header"]`) at `/.well-known/oauth-protected-resource` + the resource's path; 404 elsewhere |
-| `challenge({ error?, description?, scopes? })` | 401 with `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`. Pass `error: 'invalid_token'` when a token was sent and is no good |
+| `challenge({ error?, description?, scopes? })` | 401 with `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`. Pass `error: 'invalid_token'` when a token was sent and is no good; `description` is reduced to printable ASCII |
 | `insufficientScope(scopes)` | 403 with `WWW-Authenticate: Bearer error="insufficient_scope", scope="…", resource_metadata="…"`, so the client can ask for more |
 | `metadataUrl`, `resourceUrl`, `challengeHeader()` | The absolute metadata URL, the resource URL and the header value, for a framework that builds its own response |
 
