@@ -20,6 +20,9 @@ are no dates here, and the version something shipped in is the only number.
 - **Endpoints and discovery** — fetch-style handlers (metadata, authorize,
   token, register, revoke), the protected-resource metadata document and the
   `WWW-Authenticate` challenges of an MCP server. Not yet published.
+- **GraphQL** — `@nxgt/janus-oauth/graphql`: type definitions and resolvers
+  for the consent screen, the connected applications and an administrator's
+  view of another account's grants. Not yet published.
 
 ## Next
 

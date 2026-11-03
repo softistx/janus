@@ -183,13 +183,22 @@
       "version": "0.0.0",
       "devDependencies": {
         "@nxgt/janus": "workspace:^",
+        "@nxgt/janus-graphql": "workspace:^",
         "@types/bun": "^1.4.4",
+        "graphql": "^17.0.2",
+        "graphql-yoga": "^5.24.1",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
         "@nxgt/janus": "workspace:^",
+        "@nxgt/janus-graphql": "workspace:^",
+        "graphql": "^16.9.0 || ^17.0.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
+      "optionalPeers": [
+        "@nxgt/janus-graphql",
+        "graphql",
+      ],
     },
     "packages/janus-redis": {
       "name": "@nxgt/janus-redis",

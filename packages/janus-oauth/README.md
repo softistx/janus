@@ -10,7 +10,8 @@ protocol needs to remember.
 > authorization-code flow (authorize, consent, code exchange and
 > `authenticate`), rotating refresh tokens, revocation and grants, client
 > registration (metadata documents and restricted dynamic registration), and
-> the fetch-style HTTP endpoints with the resource server's helpers. See the
+> the fetch-style HTTP endpoints with the resource server's helpers, and ready-made
+> GraphQL for the consent and connected-applications screens. See the
 > [roadmap](docs/roadmap.md).
 
 ```ts
@@ -128,6 +129,49 @@ where a client's metadata document is fetched, and `register` is open to
 anyone when dynamic registration is on: rate-limit both. See
 [Endpoints and MCP](docs/guide/endpoints.md).
 
+## GraphQL
+
+`@nxgt/janus-oauth/graphql` is the consent screen's and the "connected
+applications" screen's API, ready-made on
+[`@nxgt/janus-graphql`](https://www.npmjs.com/package/@nxgt/janus-graphql):
+include its type definitions and resolvers instead of writing your own.
+
+```ts
+import { janusTypeDefs, useJanus } from '@nxgt/janus-graphql';
+import { oauthResolvers, oauthTypeDefs } from '@nxgt/janus-oauth/graphql';
+import { createSchema, createYoga } from 'graphql-yoga';
+
+const yoga = createYoga({
+	schema: createSchema({
+		typeDefs: [janusTypeDefs, oauthTypeDefs, typeDefs], // typeDefs defines Query and Mutation
+		resolvers: [
+			oauthResolvers({
+				oauth, // createOAuthServer()'s result
+				scopeLabels: { read: 'Read your data', write: 'Change your data' },
+				freshWithin: '5m', // approving needs a session that proved who it is this recently
+			}),
+			resolvers,
+		],
+	}),
+	plugins: [useJanus({ auth })],
+});
+```
+
+```graphql
+query { oauthRequest(id: "…") { client { id name host } redirectHost scopes { name label } expiresAt } }
+mutation { approveOAuthRequest(id: "…", scopes: ["read"]) { redirectTo } }
+query { connectedApps { id client { name } scopes { label } createdAt } }
+```
+
+`approveOAuthRequest` and `denyOAuthRequest` answer where to send the user
+agent; the screen must show `client.id` (and `host`) and `redirectHost`, as
+a client's name is whatever it claims. An older session is `STEP_UP_REQUIRED`:
+your step-up mutations answer it (with the authenticator app's code when the
+account has a second factor). Pass `admin` and add `oauthAdminTypeDefs` to
+list and revoke another account's grants. `@nxgt/janus-graphql` and `graphql`
+are optional peers, needed only for this subpath. See
+[GraphQL](docs/guide/graphql.md).
+
 ## Install
 
 Once published (it is a workspace package until then):
@@ -137,8 +181,9 @@ bun add @nxgt/janus-oauth @nxgt/janus
 bun add -d typescript
 ```
 
-Both peers are required: `@nxgt/janus` — the exact range is in
-`peerDependencies` — and `typescript` (6 or 7). `@nxgt/janus` is a **peer**, so
+Two peers are required: `@nxgt/janus` — the exact range is in
+`peerDependencies` — and `typescript` (6 or 7). `@nxgt/janus-graphql` and
+`graphql` are optional: install them to use `@nxgt/janus-oauth/graphql`. `@nxgt/janus` is a **peer**, so
 one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 "bundler"` and uses `node:crypto`: Bun or Node.
 
@@ -147,6 +192,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 | Import | What it holds |
 | --- | --- |
 | `@nxgt/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@nxgt/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer` and `OAuthViewer`. Needs the optional peers `@nxgt/janus-graphql` and `graphql` |
 | `@nxgt/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
 
 ## The store

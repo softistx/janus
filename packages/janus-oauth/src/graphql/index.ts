@@ -1,0 +1,24 @@
+/**
+ * `@nxgt/janus-oauth/graphql` — ready-made GraphQL for the OAuth screens, on
+ * `@nxgt/janus-graphql`'s guards:
+ *
+ * - `oauthTypeDefs` — `oauthRequest(id)` and `connectedApps`, and
+ *   `approveOAuthRequest`, `denyOAuthRequest` and `revokeConnectedApp`
+ *   (also shipped as `graphql/oauth.graphqls`);
+ * - `oauthAdminTypeDefs` — another account's grants, listed and revoked
+ *   (`graphql/oauth-admin.graphqls`);
+ * - `oauthResolvers({ oauth, … })` — their resolvers.
+ *
+ * `@nxgt/janus-graphql` and `graphql` are optional peers: install them to use
+ * this subpath; the main entry needs neither.
+ */
+
+export {
+	type OAuthGraphQLContext,
+	type OAuthGraphQLServer,
+	type OAuthResolvers,
+	type OAuthResolversOptions,
+	type OAuthViewer,
+	oauthResolvers,
+} from './resolvers';
+export { oauthAdminTypeDefs, oauthTypeDefs } from './sdl';
