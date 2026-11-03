@@ -11,7 +11,6 @@ are no dates here, and the version something shipped in is the only number.
   sign-in, a headless consent step, the code exchange, and
   `authenticate(request, { resource })` for the API that accepts the tokens.
   Not yet published.
-
 - **Refresh, revocation and grants** — rotating refresh tokens with reuse
   detection (30 days sliding, 90 days at most), token revocation, and listing
   and revoking what a user allowed. Not yet published.

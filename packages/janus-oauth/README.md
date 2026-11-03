@@ -47,9 +47,8 @@ const pending = await oauth.authorize(url.searchParams); // OAuthError when refu
 const { redirectTo } = await oauth.approve(current, pending.requestId, { scopes: ['read'] });
 //    ...or: await oauth.deny(pending.requestId)
 // 3. /token: the client trades the code (PKCE verifier, resource) for a token.
-const token = await oauth.exchangeCode(new URLSearchParams(await request.text()));
-//    ...and later, rotating the refresh token it carries (same endpoint, by grant_type):
-//    await oauth.exchange(new URLSearchParams(await request.text()));
+const token = await oauth.exchange(new URLSearchParams(await request.text())); // by grant_type
+//    The same call rotates the refresh token it carries (grant_type=refresh_token).
 // 4. Your API: who does this bearer token belong to?
 const who = await oauth.authenticate(request, { resource: 'https://api.example.com/mcp' });
 // { userId, clientId, grantId, scopes } or null

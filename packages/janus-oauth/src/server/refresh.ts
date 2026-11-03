@@ -84,5 +84,11 @@ export async function exchangeRefreshToken(
 	if (rotation.status === 'absent') {
 		throw grantFailed('the refresh token is unknown, lapsed or revoked');
 	}
+	// A revoke may have run between the grant check and the rotation, missing the pair just stored.
+	const after = await ctx.store.findGrant(current.grantId);
+	if (after === null || after.revokedAt !== null) {
+		await ctx.store.revokeGrant(current.grantId, now);
+		throw grantFailed('the grant was revoked');
+	}
 	return tokenResponse(ctx, tokens, scopes);
 }

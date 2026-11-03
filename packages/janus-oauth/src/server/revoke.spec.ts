@@ -94,6 +94,17 @@ describe('revoke (RFC 7009)', () => {
 		expect((await store.findGrant(grantId))?.revokedAt).not.toBeNull();
 	});
 
+	it('a spent refresh token, without client_id, still revokes the grant (public clients)', async () => {
+		const { oauth, store, tokens, grantId } = await opened();
+		await oauth.exchange({
+			grant_type: 'refresh_token',
+			refresh_token: tokens.refresh_token,
+			client_id: clientId,
+		});
+		await oauth.revoke({ token: tokens.refresh_token });
+		expect((await store.findGrant(grantId))?.revokedAt).not.toBeNull();
+	});
+
 	it('a missing token is invalid_request', async () => {
 		const { oauth } = await opened();
 		expect(await refused(oauth.revoke({}))).toMatchObject({

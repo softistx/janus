@@ -91,13 +91,16 @@ describe('refresh_token grant', () => {
 		).toBeNull();
 	});
 
-	it('two concurrent rotations of one token: one pair, then the grant is revoked on the loser', async () => {
+	it('two concurrent rotations of one token: at most one pair, and the grant is revoked', async () => {
 		const { oauth, store, first, grantId } = await opened();
 		const results = await Promise.allSettled([
 			oauth.exchangeRefreshToken(refreshRequest(first.refresh_token)),
 			oauth.exchangeRefreshToken(refreshRequest(first.refresh_token)),
 		]);
-		expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+		// The loser is a reuse and revokes the grant, which may catch the winner's pair too.
+		expect(
+			results.filter((r) => r.status === 'fulfilled').length,
+		).toBeLessThanOrEqual(1);
 		expect((await store.findGrant(grantId))?.revokedAt).not.toBeNull();
 	});
 
@@ -206,6 +209,20 @@ describe('refresh_token grant', () => {
 				await refused(oauth.exchange(refreshRequest(first.refresh_token))),
 			).toMatchObject({ code: 'invalid_grant' });
 		});
+	});
+
+	it('a grant revoked while the rotation runs leaves no live token', async () => {
+		const { oauth, store, first, grantId } = await opened();
+		const rotate = store.rotateRefreshToken.bind(store);
+		store.rotateRefreshToken = async (hash, next, now) => {
+			const answer = await rotate(hash, next, now);
+			await store.revokeGrant(grantId, now); // lands after the rotation's check, before its answer
+			return answer;
+		};
+		expect(
+			await refused(oauth.exchange(refreshRequest(first.refresh_token))),
+		).toMatchObject({ code: 'invalid_grant' });
+		expect((await store.findGrant(grantId))?.revokedAt).not.toBeNull();
 	});
 
 	describe('scope narrowing', () => {

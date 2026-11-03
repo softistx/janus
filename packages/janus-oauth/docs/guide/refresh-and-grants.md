@@ -100,6 +100,4 @@ await oauth.grants.revokeAll(user); // how many it revoked
   Use it for "sign out of all connected applications", or after a password
   reset.
 
-Access tokens are not rejected the instant the grant goes: `authenticate`
-reads the token's own record, which the store revokes with the grant, so the
-effect is immediate for any store that follows the port.
+Revoking a grant takes effect at once: the store revokes the grant's tokens, and `authenticate` reads the token record.

@@ -112,7 +112,8 @@ try {
 }
 ```
 
-The token request carries `grant_type=authorization_code`, `code`,
+`oauth.exchange(params)` serves the whole token endpoint: it picks
+`exchangeCode` or the refresh grant by `grant_type`. The code request carries `grant_type=authorization_code`, `code`,
 `redirect_uri`, `client_id`, `resource` and `code_verifier`. It answers
 `access_token` and `refresh_token` (opaque, stored as `sha256`), `token_type`,
 `expires_in` and `scope`. The refresh token is used through
