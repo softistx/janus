@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.2.1
+
+### Patch Changes
+
+- [#351](https://github.com/softistx/nxgt-janus/pull/351) [`1c89793`](https://github.com/softistx/nxgt-janus/commit/1c89793c0c1ed29ebe43c646e328dc8d6404e9db) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A refused scope on `approveOAuthRequest` now reaches the client as `BAD_USER_INPUT` (400) under Yoga's default error masking, instead of `INTERNAL_SERVER_ERROR` "Unexpected error.". Fixes [#350](https://github.com/softistx/nxgt-janus/issues/350).
+
 ## 0.2.0
 
 ### Minor Changes
