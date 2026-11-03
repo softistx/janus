@@ -6,11 +6,12 @@ keeps its sign-in and its consent screen; this package keeps what the
 protocol needs to remember.
 
 > **Not published yet.** This version holds the storage layer (the
-> `OAuthStore` port, its in-memory reference and the conformance suite) and
-> the authorization-code flow (authorize, consent, code exchange and
-> `authenticate`), rotating refresh tokens, revocation and grants, and client
-> registration (metadata documents and restricted dynamic registration). The
-> HTTP endpoints arrive in a later version; see the [roadmap](docs/roadmap.md).
+> `OAuthStore` port, its in-memory reference and the conformance suite), the
+> authorization-code flow (authorize, consent, code exchange and
+> `authenticate`), rotating refresh tokens, revocation and grants, client
+> registration (metadata documents and restricted dynamic registration), and
+> the fetch-style HTTP endpoints with the resource server's helpers. See the
+> [roadmap](docs/roadmap.md).
 
 ```ts
 import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@nxgt/janus-oauth';
@@ -105,6 +106,28 @@ await oauth.grants.revokeAll(user); // how many
 
 See [Refresh, revocation and grants](docs/guide/refresh-and-grants.md).
 
+## Endpoints and MCP
+
+```ts
+import { createOAuthEndpoints, protectedResource } from '@nxgt/janus-oauth';
+
+// Authorization server: metadata, authorize, token, revoke (and register).
+const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
+for (const { method, path, handler } of endpoints.routes)
+	app.on(method, path, (c) => handler(c.req.raw)); // Hono; any router that hands you a Request
+
+// Resource server (an MCP server): RFC 9728 metadata and the 401 that starts the flow.
+const mcp = protectedResource({ resource: 'https://api.example.com/mcp', issuer: 'https://id.example.com', scopes: ['read', 'write'] });
+app.get('/.well-known/oauth-protected-resource/mcp', (c) => mcp.metadata(c.req.raw));
+// no valid token: return mcp.challenge();  too few scopes: return mcp.insufficientScope(['write']);
+```
+
+Every handler is `(Request) => Promise<Response>`, with RFC 6749 error bodies,
+`Cache-Control: no-store` and `WWW-Authenticate` where due. `authorize` is also
+where a client's metadata document is fetched, and `register` is open to
+anyone when dynamic registration is on: rate-limit both. See
+[Endpoints and MCP](docs/guide/endpoints.md).
+
 ## Install
 
 Once published (it is a workspace package until then):
@@ -123,7 +146,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@nxgt/janus-oauth` | **The flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()` and `redirectUriAllowed()` (the redirect URI rules and the list match); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@nxgt/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
 | `@nxgt/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
 
 ## The store

@@ -16,7 +16,8 @@
 				"src/registration/dynamic.ts",
 				"src/registration/metadata.ts",
 				"src/registration/*.spec.ts",
-				"src/registration/document.ts"
+				"src/registration/document.ts",
+				"src/http/*.ts"
 			],
 			"linter": {
 				"rules": {

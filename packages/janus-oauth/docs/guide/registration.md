@@ -10,8 +10,10 @@ to make it known, and you choose which are on:
 | **Dynamic Client Registration** (RFC 7591): `oauth.registerClient()` | minted by the server | the request, checked against your list | no (`'off'`) |
 
 All three give public clients: no secret, PKCE `S256` on every flow. A
-`redirect_uri` is matched exactly at `authorize`, whichever way the client
-arrived.
+`redirect_uri` is matched exactly at `authorize` (loopback `127.0.0.1` and
+`[::1]` take any port, RFC 8252 §7.3: see
+[Loopback redirect URIs](authorization.md#loopback-redirect-uris)), whichever
+way the client arrived.
 
 ```ts
 import { createOAuthServer, OAuthError } from '@nxgt/janus-oauth';

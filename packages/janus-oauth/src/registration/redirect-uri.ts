@@ -68,3 +68,50 @@ export function redirectUriAllowed(
 		);
 	});
 }
+
+/** The loopback IP literals whose port a client picks at run time (RFC 8252 §7.3). */
+const LOOPBACK_IPS = new Set(['127.0.0.1', '[::1]']);
+
+/**
+ * Whether the `redirect_uri` of an `/authorize` request matches one the client
+ * registered. Exact, except for loopback (RFC 8252 §7.3: "MUST allow any port
+ * to be specified at the time of the request for loopback IP redirect URIs"):
+ *
+ * - an `http:` entry on `127.0.0.1` or `[::1]` matches the same host, path and
+ *   query on any port, whether or not the entry names one;
+ * - `localhost` is **not** any-port, unless its entry is written without a
+ *   port (see `redirectUriAllowed`): RFC 8252 §8.3 advises the IP literals,
+ *   since a name can resolve to something that is not the local machine.
+ *
+ * The IPv4 and IPv6 literals never match each other.
+ */
+export function redirectUriMatches(
+	candidate: string,
+	registered: readonly string[],
+): boolean {
+	if (redirectUriAllowed(candidate, registered)) return true;
+	let url: URL;
+	try {
+		url = new URL(candidate);
+	} catch {
+		return false;
+	}
+	if (url.protocol !== 'http:' || !LOOPBACK_IPS.has(url.hostname)) return false;
+	if (candidate.includes('#') || url.username !== '' || url.password !== '') {
+		return false;
+	}
+	return registered.some((entry) => {
+		let rule: URL;
+		try {
+			rule = new URL(entry);
+		} catch {
+			return false;
+		}
+		return (
+			rule.protocol === 'http:' &&
+			rule.hostname === url.hostname &&
+			rule.pathname === url.pathname &&
+			rule.search === url.search
+		);
+	});
+}

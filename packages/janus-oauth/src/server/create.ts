@@ -34,6 +34,10 @@ export interface Consent {
 }
 
 export interface OAuthServer {
+	/** The issuer identifier, as given to `createOAuthServer` (RFC 8414 `issuer`). */
+	readonly issuer: string;
+	/** Every scope any resource offers, sorted: the metadata's `scopes_supported`. */
+	readonly scopes: readonly string[];
 	/**
 	 * Validates an `/authorize` request — PKCE `S256`, an exact `redirect_uri`,
 	 * a `resource` this server serves, scopes that resource offers — and keeps
@@ -62,7 +66,7 @@ export interface OAuthServer {
 	exchangeRefreshToken(params: OAuthParams): Promise<OAuthTokenResponse>;
 	/** The token endpoint: `exchangeCode` or `exchangeRefreshToken` by `grant_type`; any other is `unsupported_grant_type`. */
 	exchange(params: OAuthParams): Promise<OAuthTokenResponse>;
-	/** RFC 7009 revocation of an access or refresh token. Idempotent: an unknown token succeeds. A refresh token revokes its grant and every token of it. */
+	/** RFC 7009 revocation of an access or refresh token; `client_id` is required (`invalid_request` without it) and must be the token's client. Idempotent: an unknown token succeeds. A refresh token revokes its grant and every token of it. */
 	revoke(params: OAuthParams): Promise<void>;
 	/**
 	 * Which registration paths are on, for the metadata document
@@ -107,6 +111,10 @@ export interface OAuthServer {
 export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 	const ctx = resolveOptions(options);
 	return {
+		issuer: ctx.issuer,
+		scopes: [
+			...new Set([...ctx.resources.values()].flatMap((r) => r.scopes)),
+		].sort(),
 		authorize: (params) => authorize(ctx, params),
 		request: (id) => request(ctx, id),
 		async consent(httpRequest, id) {

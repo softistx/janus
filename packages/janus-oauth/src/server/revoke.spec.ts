@@ -25,7 +25,7 @@ async function opened() {
 describe('revoke (RFC 7009)', () => {
 	it('an access token revokes only itself', async () => {
 		const { oauth, store, tokens, grantId } = await opened();
-		await oauth.revoke({ token: tokens.access_token });
+		await oauth.revoke({ token: tokens.access_token, client_id: clientId });
 		expect(
 			await oauth.authenticate(bearer(tokens.access_token), { resource }),
 		).toBeNull();
@@ -48,6 +48,7 @@ describe('revoke (RFC 7009)', () => {
 		});
 		await oauth.revoke({
 			token: next.refresh_token,
+			client_id: clientId,
 			token_type_hint: 'refresh_token',
 		});
 		expect((await store.findGrant(grantId))?.revokedAt).not.toBeNull();
@@ -71,14 +72,14 @@ describe('revoke (RFC 7009)', () => {
 
 	it('is idempotent: twice, and an unknown token, succeed', async () => {
 		const { oauth, store, tokens, grantId } = await opened();
-		await oauth.revoke({ token: tokens.access_token });
-		await oauth.revoke({ token: tokens.access_token });
-		await oauth.revoke({ token: tokens.refresh_token });
+		await oauth.revoke({ token: tokens.access_token, client_id: clientId });
+		await oauth.revoke({ token: tokens.access_token, client_id: clientId });
+		await oauth.revoke({ token: tokens.refresh_token, client_id: clientId });
 		const first = (await store.findGrant(grantId))?.revokedAt;
-		await oauth.revoke({ token: tokens.refresh_token });
+		await oauth.revoke({ token: tokens.refresh_token, client_id: clientId });
 		expect((await store.findGrant(grantId))?.revokedAt).toEqual(first ?? null);
 		await expect(
-			oauth.revoke({ token: 'never-issued' }),
+			oauth.revoke({ token: 'never-issued', client_id: clientId }),
 		).resolves.toBeUndefined();
 	});
 
@@ -94,21 +95,32 @@ describe('revoke (RFC 7009)', () => {
 		expect((await store.findGrant(grantId))?.revokedAt).not.toBeNull();
 	});
 
-	it('a spent refresh token, without client_id, still revokes the grant (public clients)', async () => {
+	it('a spent refresh token still revokes the grant', async () => {
 		const { oauth, store, tokens, grantId } = await opened();
 		await oauth.exchange({
 			grant_type: 'refresh_token',
 			refresh_token: tokens.refresh_token,
 			client_id: clientId,
 		});
-		await oauth.revoke({ token: tokens.refresh_token });
+		await oauth.revoke({ token: tokens.refresh_token, client_id: clientId });
 		expect((await store.findGrant(grantId))?.revokedAt).not.toBeNull();
 	});
 
 	it('a missing token is invalid_request', async () => {
 		const { oauth } = await opened();
-		expect(await refused(oauth.revoke({}))).toMatchObject({
+		expect(await refused(oauth.revoke({ client_id: clientId }))).toMatchObject({
 			code: 'invalid_request',
 		});
+	});
+
+	it('a missing client_id is invalid_request and revokes nothing', async () => {
+		const { oauth, store, tokens, grantId } = await opened();
+		expect(
+			await refused(oauth.revoke({ token: tokens.refresh_token })),
+		).toMatchObject({ code: 'invalid_request' });
+		expect(
+			await refused(oauth.revoke({ token: tokens.access_token })),
+		).toMatchObject({ code: 'invalid_request' });
+		expect((await store.findGrant(grantId))?.revokedAt).toBeNull();
 	});
 });

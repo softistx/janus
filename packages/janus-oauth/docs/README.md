@@ -8,6 +8,7 @@ these pages give the detail.
 | [Authorization](guide/authorization.md) | You wire `createOAuthServer()`: the options, the four steps, the errors, what is checked, and how the consent screen plugs in |
 | [Refresh, revocation and grants](guide/refresh-and-grants.md) | You serve the `refresh_token` grant, revoke tokens (RFC 7009), or build a "connected applications" screen |
 | [Client registration](guide/registration.md) | You decide how clients become known: by hand, by metadata document URL (what the fetch refuses, caching) or by dynamic registration restricted to redirect URIs |
+| [Endpoints and MCP](guide/endpoints.md) | You mount the fetch handlers (metadata, authorize, token, register, revoke), protect an MCP server with `protectedResource()`, or need the rate limits to put in front |
 | [The store](guide/store.md) | You use `createMemoryOAuthStore()` or write an adapter for a database: the records, the rules, the atomic operations, a test |
 | [Roadmap](roadmap.md) | You want to know what is coming and what shipped |
 
