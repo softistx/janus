@@ -230,9 +230,86 @@ outage cases prove that a failure rejects rather than answering "absent"; with
 none, they are reported as skipped. Without a test framework, loop over `allOAuthStoreCases` calling `runOAuthStoreCase(case, harness)`; `oauthStoreCases` and `oauthStoreOutageCases` are the two halves, and `SKIP_REASONS` the skip texts. `referenceOAuthStoreHarness()` is the
 example to copy.
 
+## API
+
+| Export | What it is |
+| --- | --- |
+| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`. A wiring mistake is a `TypeError` when it is called |
+| `OAuthError` | A refusal in RFC 6749 form: `code`, `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
+| `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`) and their `routes` |
+| `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |
+| `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check |
+| `hashOAuthSecret()`, `mintOAuthSecret()`, `s256Challenge()` | The `sha256` hex a store holds, a new secret, and the PKCE challenge of a verifier |
+| `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
+| `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
+| `@nxgt/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth, freshWithin?, scopeLabels?, userType?, admin? })` |
+| `@nxgt/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS` |
+
+## Traps
+
+**The memory store forgets on restart.** `createMemoryOAuthStore()` is for
+tests: every grant, refresh token and registered client is gone with the
+process, and every connected application is signed out. Use
+`@nxgt/janus-oauth-mongo`, or an adapter that passes the conformance suite.
+
+**A store outage is a 503, never a 401.** `authenticate` rejects when the store
+cannot answer. Answering `401` there sends a healthy client to re-authorize;
+only `null` means "no valid token".
+
+**The client's name is whatever it claims.** The consent screen must show
+`client.id` and its `host`, and `redirectHost`, beside the name, or a phishing
+client reads as a trusted one.
+
+**`authorize` and `register` take requests from anyone.** `authorize` fetches a
+client's metadata document when that path is on, and `register` creates a
+client when dynamic registration is `'open'`: rate-limit both.
+
+**A metadata fetch is checked, then connected.** With the default transport a
+host that answers differently the second time (DNS rebinding) is not caught.
+Restrict `allowHosts`, or inject a `fetch` that connects to the checked address.
+
+**A spent refresh token shown again revokes the grant.** A client that retries
+a refresh it did not see the answer of loses its access, by design: reuse is
+how a stolen token is told.
+
+**A resource is its canonical URL.** `resources` keys and the `resource` a
+client sends must be the same string, with no trailing slash: a token is bound
+to exactly one.
+
+**An approval needs a fresh session when `freshWithin` is set.** `approve` then
+wants the `Authenticated` that `consent()` answers, not a bare user, and an
+older session is refused for your step-up to answer.
+
+**A store holds hashes, never a secret.** Pass `hashOAuthSecret(token)` to the
+store's lookups and records; a store that was given the token itself keeps a
+replayable secret.
+
 ## Words
 
 When a message surprises you, [troubleshooting](docs/troubleshooting.md) has an entry per message.
 
 The words of [`@nxgt/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md)
 keep their meaning. See [docs](docs/README.md) for the words this package adds.
+
+## Documentation
+
+- [Guides](docs/README.md) — the authorization flow, registration, refresh and grants, endpoints and MCP, GraphQL, the store, end to end
+- [Troubleshooting](docs/troubleshooting.md) — by the message you see
+- [Roadmap](docs/roadmap.md) — what is next, and what is not planned
+
+## Type safety, counted
+
+**Twelve plausible mistakes, twelve refused at compile time.**
+`test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
+wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
+`oauthResolvers`, both registration policies): a `freshWithin` written as a bare
+number or as `'5 minutes'`, resolvers with no `oauth`, a registration policy
+that is `'closed'`, a `redirectUris` that is one string, a
+`codeChallengeMethod` other than `'S256'`, a client `source` that is neither
+`'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
+`issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
+code RFC 6749 does not define, and a push to a record's `redirectUris`.
+
+## Licence
+
+MIT

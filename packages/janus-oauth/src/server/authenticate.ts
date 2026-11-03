@@ -38,7 +38,7 @@ export async function authenticate(
 ): Promise<OAuthPrincipal | null> {
 	if (!ctx.resources.has(options.resource)) {
 		throw new TypeError(
-			`authenticate: "${options.resource}" is not one of the resources given to createOAuthServer`,
+			'authenticate: resource is not one of the resources given to createOAuthServer',
 		);
 	}
 	const match = BEARER.exec(authorizationOf(request) ?? '');

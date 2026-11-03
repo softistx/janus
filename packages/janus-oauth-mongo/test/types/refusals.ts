@@ -1,0 +1,63 @@
+/**
+ * What `@nxgt/janus-oauth-mongo` refuses at compile time, and what it fits:
+ * each `@ts-expect-error` is a mistake that must not compile. Checked by
+ * `tsc --noEmit`, never run.
+ */
+
+import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createOAuthServer, type OAuthStore } from '@nxgt/janus-oauth';
+import type { Db, MongoClient } from 'mongodb';
+import { z } from 'zod';
+import {
+	CODE_GRACE_SECONDS,
+	createMongoOAuth,
+	oauthCollections,
+	syncMongoOAuth,
+} from '../../src/index';
+
+declare const db: Db;
+declare const client: MongoClient;
+
+const auth = janus({
+	user: z.strictObject({ email: z.email() }),
+	password: { login: 'email' },
+	store: createMemoryStores(),
+	hasher: scryptHasher(),
+});
+
+// What it fits: the store is an OAuthStore, wired like any other, and the
+// sync is a deployment step that answers a report per collection.
+const store: OAuthStore = createMongoOAuth(db);
+createOAuthServer({
+	auth,
+	store: createMongoOAuth(db),
+	issuer: 'https://id.example.test',
+	resources: { 'https://api.example.test/mcp': { scopes: ['read'] } },
+});
+const reports: Promise<unknown[]> = syncMongoOAuth(db);
+const count: number = oauthCollections.length;
+const grace: number = CODE_GRACE_SECONDS;
+void store;
+void reports;
+void count;
+void grace;
+
+// A MongoClient is not a database: `client.db()` is.
+// @ts-expect-error createMongoOAuth takes a Db
+createMongoOAuth(client);
+
+// No database.
+// @ts-expect-error db is required
+createMongoOAuth();
+
+// The deployment step wants the same Db.
+// @ts-expect-error syncMongoOAuth takes a Db
+syncMongoOAuth(client);
+
+// The adapter answers the port and no more: no collection leaks out of it.
+// @ts-expect-error an OAuthStore has no collections
+store.collections;
+
+// A connection URI where a Db is wanted.
+// @ts-expect-error a URI is not a Db
+createMongoOAuth('mongodb://localhost:27017');

@@ -54,6 +54,7 @@ describe('oauthRequest', () => {
 			expiresAt: null,
 		});
 		const { requestId } = await env.oauth.authorize(
+			// biome-ignore lint/style/useNamingConvention: an OAuth wire key
 			query({ client_id: 'https://app.example.test/client.json' }),
 		);
 

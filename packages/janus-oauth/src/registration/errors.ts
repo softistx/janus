@@ -23,7 +23,7 @@ export class ClientMetadataError extends Error {
 	readonly clientId: string;
 
 	constructor(reason: MetadataFailure, clientId: string, message: string) {
-		super(`${clientId}: ${message}`);
+		super(message);
 		this.reason = reason;
 		this.clientId = clientId;
 	}

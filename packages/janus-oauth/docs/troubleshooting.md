@@ -113,9 +113,9 @@ createOAuthEndpoints(oauth, {
 
 Then see the three entries below by `reason`.
 
-### `ClientMetadataError`: `<hostname> is not a public address` / `is a local name` / `does not resolve`
+### `ClientMetadataError`: `the host is a non-public address` / `is a local name` / `does not resolve`
 
-**When:** `reason` is `blocked_address`, `unresolvable`, `host_not_allowed` (`<hostname> is not an allowed host`) or `invalid_client_id` (`not a canonical https: URL with a path`).
+**When:** `reason` is `blocked_address`, `unresolvable`, `host_not_allowed` (`the host is not an allowed host`) or `invalid_client_id` (`not a canonical https: URL with a path`).
 
 **Why:** the fetch refuses loopback, private and link-local addresses, local names, and a name that resolves to one of them (SSRF guard). A `client_id` must be an `https:` URL with a path and no fragment or dot segments.
 
@@ -131,7 +131,7 @@ Then see the three entries below by `reason`.
 
 ### `ClientMetadataError`: `client_id in the document is not the URL it was fetched from` / `redirect_uris …`
 
-**When:** `reason` is `client_id_mismatch` or `invalid_document` (`the document is not a JSON object`, `redirect_uris must be a list of 1 to 20 URIs`, `token_endpoint_auth_method must be "none": a public client`, or a redirect URI problem).
+**When:** `reason` is `client_id_mismatch` or `invalid_document` (`the document is not a JSON object`, `redirect_uris must be a list of 1 to 20 URIs`, `token_endpoint_auth_method must be none: a public client`, or a redirect URI problem).
 
 **Why:** the document must name the URL it is served at, exactly, and describe a public client with 1 to 20 valid redirect URIs.
 
@@ -160,7 +160,7 @@ Then see the three entries below by `reason`.
 
 ### `invalid_redirect_uri`
 
-**When:** `POST /register` (or `oauth.registerClient()`). Descriptions: `redirect_uris must be a list of 1 to 10 URIs`; `redirect_uris: <uri> is not an absolute URL` / `must be an https: URL, or http: on localhost` / `must not carry a fragment` / `must not carry credentials` / `must not contain a wildcard`; `redirect_uris: <uri> is not a redirect URI this server accepts`.
+**When:** `POST /register` (or `oauth.registerClient()`). Descriptions: `redirect_uris must be a list of 1 to 10 URIs`; `redirect_uris: a URI is not an absolute URL` / `must be an https: URL, or http: on localhost` / `must not carry a fragment` / `must not carry credentials` / `must not contain a wildcard`; `redirect_uris: a URI is not one this server accepts`. The message never repeats the URI: it is in the request you sent.
 
 **Why:** a redirect URI must be absolute `https:` (or loopback `http:`), and, under a restricted policy, listed in the policy.
 
@@ -194,10 +194,10 @@ A server with dynamic registration `'off'` answers `invalid_request`: `dynamic c
 
 **When:** calling `createOAuthServer()`. The messages are:
 
-- `createOAuthServer: issuer "<value>" must be an https: URL without a query (http: only for localhost)`; also `…: "<value>" is not an absolute URL` and `…: "<value>" must not carry a fragment`.
+- `createOAuthServer: issuer must be an https: URL without a query (http: only for localhost)`; also `…: issuer is not an absolute URL` and `…: issuer must not carry a fragment`.
 - `createOAuthServer: resources needs at least one resource` (and a resource key that is not an absolute URL).
 - `createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken`.
-- `createOAuthServer: registration.dynamic.redirectUris needs at least one URI (use "off" to refuse registration)`, or `…redirectUris: "<uri>" <problem>`.
+- `createOAuthServer: registration.dynamic.redirectUris needs at least one URI (use "off" to refuse registration)`, or `…redirectUris: a URI <problem>`.
 - `metadata documents: timeoutMs and maxBytes must be positive`.
 
 **Why:** the options are checked once, at wiring time, so a bad value fails at startup and not at the first request.
@@ -219,8 +219,8 @@ const oauth = createOAuthServer({
 **When:** calling `createOAuthEndpoints(oauth, options)`. The messages are:
 
 - `createOAuthEndpoints: consentUrl must be a path or an absolute URL` (empty, or starting with `//`).
-- `createOAuthEndpoints: issuer: "<value>" must be an https: URL without a fragment (http: only for localhost)`, or `…must not carry a query`.
-- `createOAuthEndpoints: endpoints.<name>: "<value>" is not a path` or `is not an absolute URL`.
+- `createOAuthEndpoints: issuer must be an https: URL without a fragment (http: only for localhost)`, or `…must not carry a query`.
+- `createOAuthEndpoints: endpoints.<name> is not a path` or `is not an absolute URL`.
 
 **Why:** the endpoint URLs are derived from the issuer and checked once.
 
@@ -263,7 +263,7 @@ import { hashOAuthSecret } from '@nxgt/janus-oauth';
 await store.consumeOAuthCode(hashOAuthSecret(code), new Date());
 ```
 
-### `TypeError: authenticate: "<resource>" is not one of the resources given to createOAuthServer`
+### `TypeError: authenticate: resource is not one of the resources given to createOAuthServer`
 
 **When:** `oauth.authenticate(request, { resource })`.
 

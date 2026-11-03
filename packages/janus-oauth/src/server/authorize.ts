@@ -82,7 +82,7 @@ function checkTarget(ctx: ServerContext, params: OAuthParams, fail: Fail) {
 	const unknown = scopes.find((scope) => !resource.scopes.includes(scope));
 	if (unknown !== undefined) {
 		throw fail('invalid_scope')(
-			`scope "${unknown}" is not offered for this resource`,
+			'a requested scope is not offered for this resource',
 		);
 	}
 	return { resourceUrl, scopes };
@@ -99,7 +99,7 @@ function checkPkce(params: OAuthParams, fail: Fail): string {
 	if (
 		param(params, 'code_challenge_method', fail('invalid_request')) !== 'S256'
 	) {
-		throw fail('invalid_request')('code_challenge_method must be "S256"');
+		throw fail('invalid_request')('code_challenge_method must be S256');
 	}
 	return challenge;
 }
@@ -132,7 +132,7 @@ export async function authorize(
 		redirected(ctx, redirectUri, state, code, description);
 
 	if (param(params, 'response_type', fail('invalid_request')) !== 'code') {
-		throw fail('unsupported_response_type')('response_type must be "code"');
+		throw fail('unsupported_response_type')('response_type must be code');
 	}
 
 	const { resourceUrl, scopes } = checkTarget(ctx, params, fail);

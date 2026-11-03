@@ -70,3 +70,55 @@ the server compares `expiresAt` on every read.
 - `upsertGrant` keeps the existing grant's `id` and `createdAt`.
 
 Details, the sync options and failures are in the [documentation](docs/README.md); an error message is looked up in [troubleshooting](docs/troubleshooting.md). The server it plugs into is wired end to end in [An MCP server, end to end](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/oauth.md).
+
+## API
+
+| Export | What it is |
+| --- | --- |
+| `createMongoOAuth(db)` | The `OAuthStore` of `@nxgt/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer` |
+| `syncMongoOAuth(db, options?)` | The deployment step: the six collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
+| `oauthClients`, `oauthRequests`, `oauthCodes`, `oauthGrants`, `oauthAccessTokens`, `oauthRefreshTokens`, `oauthCollections` | The collection definitions, for `@nxgt/mongo`'s own `syncAll` |
+| `CODE_GRACE_SECONDS`, `CLIENT_GRACE_SECONDS` | How long a lapsed code and a lapsed metadata client stay before the TTL monitor drops them: 24 hours |
+
+## Traps
+
+**MongoDB must be a replica set or a sharded cluster.** A refresh-token
+rotation is a transaction; on a standalone `mongod` it fails the first time a
+client refreshes, not at wiring.
+
+**Sync is a deployment step.** `syncMongoOAuth` needs the `dbAdmin` role and runs
+before the first request, never per request. Without it the collections have no
+validators, no TTL index and no unique index on a grant's `(userId, clientId,
+resource)`, and the store still starts: two concurrent approvals could then
+write two grants. Or let your own `syncAll` include `oauthCollections`.
+
+**A TTL index is hygiene, not expiry.** MongoDB's monitor runs about every minute,
+so a lapsed record can be read for that long; the server compares `expiresAt`
+itself. A metadata client stays 24 hours past `expiresAt`, and a failed refetch is
+`invalid_client`, never an answer from the stale copy.
+
+**Grants never expire.** They are what a user allowed, and only a revocation or
+`deleteUserGrants` removes one; there is no `deleteExpiredOAuthRecords`.
+
+**A secret is never in the database.** Every `_id` of a code or a token is its
+`sha256`; a dump cannot be replayed, and a record cannot be turned back into a
+token.
+
+## Documentation
+
+- [Guides](docs/README.md) — wiring, what the database holds, atomicity
+- [Troubleshooting](docs/troubleshooting.md) — by the message you see
+- [Roadmap](docs/roadmap.md) — what is next, and what is not planned
+
+## Type safety, counted
+
+**Five plausible mistakes, five refused at compile time.**
+`test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
+wiring that must keep compiling (`createMongoOAuth(db)` as the `store` of
+`createOAuthServer`, `syncMongoOAuth(db)`): a `MongoClient` where a `Db` is
+wanted, for the store and for the sync, no database at all, reading collections
+off the store, and a connection URI instead of a `Db`.
+
+## Licence
+
+MIT

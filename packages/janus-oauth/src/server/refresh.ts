@@ -17,7 +17,7 @@ export async function exchangeRefreshToken(
 	const grantFailed = fail('invalid_grant');
 
 	if (param(params, 'grant_type', invalid) !== 'refresh_token') {
-		throw fail('unsupported_grant_type')('grant_type must be "refresh_token"');
+		throw fail('unsupported_grant_type')('grant_type must be refresh_token');
 	}
 	const secret = param(params, 'refresh_token', invalid);
 	const clientId = param(params, 'client_id', invalid);
