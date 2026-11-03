@@ -2,8 +2,11 @@
  * `@nxgt/janus-oauth` — an OAuth 2.1 authorization server for `@nxgt/janus`,
  * as an add-on package: `@nxgt/janus` itself is unchanged.
  *
- * This version holds the storage, the authorization-code flow, refresh
- * rotation, revocation, grants and the HTTP endpoints:
+ * It holds the storage, the authorization-code flow, refresh rotation,
+ * revocation, grants, client registration and the HTTP endpoints; the consent
+ * screen's GraphQL is the `@nxgt/janus-oauth/graphql` subpath, and the
+ * MongoDB store is `@nxgt/janus-oauth-mongo`. The guide
+ * `docs/guide/oauth.md` wires them into an MCP server end to end:
  *
  * - `createOAuthServer()` — authorize, consent, code and refresh exchange,
  *   `revoke`, `grants` and `authenticate` for the API that accepts the
@@ -25,7 +28,9 @@
  * - `createMemoryOAuthStore()` — its reference, in memory;
  * - `hashOAuthSecret()` and `mintOAuthSecret()` — the sha256 hex a store
  *   holds, and a new secret to hash;
- * - `@nxgt/janus-oauth/conformance` — the suite a store runs.
+ * - `@nxgt/janus-oauth/conformance` — the suite a store runs;
+ * - `@nxgt/janus-oauth/graphql` — type definitions and resolvers for the
+ *   consent and connected-applications screens.
  */
 
 export {

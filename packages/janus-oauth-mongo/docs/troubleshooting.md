@@ -10,6 +10,9 @@ it throws `@nxgt/janus`'s `StoreFailure`, with `operation` the method and
 - [`STORE_FAILED` on `rotateRefreshToken`: `Transaction numbers are only allowed on a replica set member or mongos`](#store_failed-on-rotaterefreshtoken-transaction-numbers-are-only-allowed-on-a-replica-set-member-or-mongos)
 - [`STORE_FAILED`: `a duplicate key on … which this adapter never writes on purpose`](#store_failed-a-duplicate-key-on--which-this-adapter-never-writes-on-purpose)
 - [`Document failed validation` (code 121)](#document-failed-validation-code-121)
+- [`TypeError: Cannot read properties of undefined` from `createMongoOAuth`](#typeerror-cannot-read-properties-of-undefined-from-createmongooauth)
+- [`STORE_FAILED` after repeated `TransientTransactionError`](#store_failed-after-repeated-transienttransactionerror)
+- [`not authorized on <db> to execute command` from `syncMongoOAuth`](#not-authorized-on-db-to-execute-command-from-syncmongooauth)
 - [A lapsed code or token is still found](#a-lapsed-code-or-token-is-still-found)
 
 ---
@@ -28,9 +31,22 @@ it throws `@nxgt/janus`'s `StoreFailure`, with `operation` the method and
 
 **Why:** the rotation is a transaction, which MongoDB runs on a replica set or a sharded cluster only.
 
-**Fix:** run a replica set, a single-node one included (`mongod --replSet rs0`, then `rs.initiate()`).
+**Fix:** run a replica set, a single-node one included, and put `?replicaSet=rs0` in the connection string:
+
+```sh
+mongod --replSet rs0 --bind_ip localhost --dbpath ./data &
+mongosh --eval 'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] })'
+```
+
+```ts
+// mongodb://localhost:27017/app?replicaSet=rs0
+```
+
+Every other method works on a standalone server; only the refresh rotation needs the transaction.
 
 ### `STORE_FAILED`: `a duplicate key on … which this adapter never writes on purpose`
+
+The full text is `oauthStore.<method>: a duplicate key on <index keys>, which this adapter never writes on purpose`.
 
 **When:** an insert is refused by an index other than `_id`, or two grants collide on a different key.
 
@@ -45,6 +61,42 @@ it throws `@nxgt/janus`'s `StoreFailure`, with `operation` the method and
 **Why:** the collection's `$jsonSchema` validator is older than the code.
 
 **Fix:** run `syncMongoOAuth(db)` before deploying the new code.
+
+### `TypeError: Cannot read properties of undefined` from `createMongoOAuth`
+
+**When:** `createMongoOAuth(db)` or the first store call, with `db` undefined.
+
+**Why:** the store takes a `Db`, not a URL or a client, and validates no option; an unconnected or missing `db` fails inside the driver.
+
+**Fix:**
+
+```ts
+import { createMongoOAuth } from '@nxgt/janus-oauth-mongo';
+
+const store = createMongoOAuth(client.db('app')); // a Db from a connected client
+```
+
+### `STORE_FAILED` after repeated `TransientTransactionError`
+
+**When:** many refreshes of the same grant at once.
+
+**Why:** concurrent rotations conflict; the adapter retries a transaction five times, then gives up rather than hang as the driver's `withTransaction` can for 120 seconds. `error.cause` is the last conflict.
+
+**Fix:** the client may retry the refresh; a rotation that lost the race is answered as a replay by the server, which is the intended outcome.
+
+### `not authorized on <db> to execute command` from `syncMongoOAuth`
+
+**When:** the deployment step, or a request that created the collections itself.
+
+**Why:** creating collections, validators and indexes needs the `dbAdmin` role; the store never creates them at request time.
+
+**Fix:**
+
+```ts
+import { syncMongoOAuth } from '@nxgt/janus-oauth-mongo';
+
+await syncMongoOAuth(db); // with a deployment user holding dbAdmin
+```
 
 ### A lapsed code or token is still found
 

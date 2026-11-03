@@ -9,9 +9,6 @@ It implements the `OAuthStore` port and passes the
 `@nxgt/janus-oauth/conformance` suite against a real `mongod`, outages
 included, on every CI run.
 
-> **Not published yet.** This package is private at version 0.0.0 until
-> `@nxgt/janus-oauth` is published; both are released together.
-
 ## Install
 
 ```sh
@@ -34,6 +31,7 @@ import { createOAuthServer } from '@nxgt/janus-oauth';
 import { createMongoOAuth, syncMongoOAuth } from '@nxgt/janus-oauth-mongo';
 import { connectMongo } from '@nxgt/mongo';
 
+// MONGO_URI is yours and must point at a replica set; so are the issuer and the resource URL below.
 const db = (await connectMongo(process.env.MONGO_URI ?? 'mongodb://localhost:27017')).db;
 
 await syncMongoOAuth(db); // a deployment step: collections, validators, indexes
@@ -71,4 +69,4 @@ the server compares `expiresAt` on every read.
   the tokens stored since.
 - `upsertGrant` keeps the existing grant's `id` and `createdAt`.
 
-Details, the sync options and failures are in the [documentation](docs/README.md).
+Details, the sync options and failures are in the [documentation](docs/README.md); an error message is looked up in [troubleshooting](docs/troubleshooting.md). The server it plugs into is wired end to end in [An MCP server, end to end](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/oauth.md).
