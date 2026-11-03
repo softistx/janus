@@ -5,40 +5,24 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **The store** — the `OAuthStore` port, its in-memory reference and the
-  conformance suite for adapters. Not yet published.
-- **Authorization** — authorization with PKCE on top of your `@nxgt/janus`
-  sign-in, a headless consent step, the code exchange, and
-  `authenticate(request, { resource })` for the API that accepts the tokens.
-  Not yet published.
-- **Refresh, revocation and grants** — rotating refresh tokens with reuse
-  detection (30 days sliding, 90 days at most), token revocation, and listing
-  and revoking what a user allowed. Not yet published.
-- **Client registration** — clients identified by a metadata document URL
-  (fetched with SSRF guards and caching) and dynamic registration restricted
-  to known redirect URIs. Not yet published.
-- **Endpoints and discovery** — fetch-style handlers (metadata, authorize,
-  token, register, revoke), the protected-resource metadata document and the
-  `WWW-Authenticate` challenges of an MCP server. Not yet published.
-- **GraphQL** — `@nxgt/janus-oauth/graphql`: type definitions and resolvers
-  for the consent screen, the connected applications and an administrator's
-  view of another account's grants. Not yet published.
-- **A MongoDB store** — `@nxgt/janus-oauth-mongo`, passing the conformance
-  suite. Not yet published.
+Nothing between releases.
 
 ## Next
 
-Nothing queued.
+- **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.
+- **Events and webhooks** — OAuth events (grant created, revoked, token reuse) through `@nxgt/janus-webhooks`.
+- **Telemetry attributes** — spans and security events for the flow through `@nxgt/janus-telemetry`.
 
 ## Later
 
-Nothing queued.
+- **A Redis store** — only if the Mongo store's TTL indexes prove too coarse for the short-lived records (codes, requests).
 
 ## Not planned
 
 - **A consent screen** — your application renders it; the package is headless.
-- **A Redis store** — OAuth records are durable data, not cache.
 
 ## Shipped
 
-Nothing yet.
+Newest first; from the first release on, the package's CHANGELOG holds every one.
+
+- **The first release, v0.1.0.** The OAuth 2.1 authorization server add-on: the store port with its memory reference and conformance suite, authorization with PKCE and a headless consent step, rotating refresh tokens, revocation and grants, client registration (metadata documents and restricted dynamic registration), fetch-style endpoints with the protected-resource helpers of an MCP server, and GraphQL for the consent and connected-applications screens. The MongoDB store is `@nxgt/janus-oauth-mongo`.

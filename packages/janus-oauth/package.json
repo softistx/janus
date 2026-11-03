@@ -1,7 +1,6 @@
 {
 	"name": "@nxgt/janus-oauth",
 	"version": "0.0.0",
-	"private": true,
 	"description": "OAuth 2.1 authorization server add-on for @nxgt/janus: the OAuthStore port that holds clients, authorization requests, codes, grants and hashed tokens, with an in-memory reference and a conformance suite for adapters",
 	"license": "MIT",
 	"type": "module",
