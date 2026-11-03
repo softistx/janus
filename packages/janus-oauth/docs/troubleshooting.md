@@ -13,7 +13,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver)
-- Consent: [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve)
+- Consent: [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke)
 
 ---
 
@@ -301,11 +301,11 @@ if (consent?.signedIn) {
 
 ### `STEP_UP_REQUIRED` on `approve`
 
-**When:** the user opens the consent screen with a session that proved who they are longer ago than `freshWithin`.
+**When:** the user opens the consent screen with a session that proved who they are longer ago than `freshWithin`, or an administrator runs `adminRevokeConnectedApp` with a session older than `adminFreshWithin` (GraphQL option, off by default).
 
 **Why:** consent needs a fresh session. The server throws `StepUpRequiredError` from `@nxgt/janus` (code `STEP_UP_REQUIRED`, HTTP 403) and nothing is decided.
 
-**Fix:** have the UI ask for a step-up (password or second factor), then run `approve` again with the refreshed session. The pending request stays valid until it lapses.
+**Fix:** have the UI ask for a step-up (password or second factor), then run `approve` again with the refreshed session. The pending request stays valid until it lapses. For the admin revoke, run the step-up and retry the mutation; nothing was revoked.
 
 ### `invalid_request`: `the authorization request is unknown, already decided, or lapsed`
 

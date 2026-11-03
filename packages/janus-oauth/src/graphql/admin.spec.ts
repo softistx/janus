@@ -117,6 +117,17 @@ describe('the admin variant', () => {
 		expect(listed.body.errors).toBeUndefined();
 	});
 
+	it('revokes with a fresh session when adminFreshWithin is set', async () => {
+		const { env, staff, member } = await adminSetup({ adminFreshWithin: '5m' });
+		const grantId = await allowed(env, member.user);
+		env.clock.advance(4 * 60_000);
+		const { body } = await ask(env.yoga, revoke, staff.token, {
+			userId: member.user.id,
+			id: grantId,
+		});
+		expect(body.data).toEqual({ adminRevokeConnectedApp: true });
+	});
+
 	it('answers FORBIDDEN, not STEP_UP_REQUIRED, to a viewer without the permission', async () => {
 		const { env, member } = await adminSetup({ adminFreshWithin: '5m' });
 		const grantId = await allowed(env, member.user);
