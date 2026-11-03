@@ -3,11 +3,15 @@
  * as an add-on package: `@nxgt/janus` itself is unchanged.
  *
  * This version holds the storage, the authorization-code flow, refresh
- * rotation, revocation and grants:
+ * rotation, revocation, grants and the HTTP endpoints:
  *
  * - `createOAuthServer()` — authorize, consent, code and refresh exchange,
  *   `revoke`, `grants` and `authenticate` for the API that accepts the
  *   tokens; `OAuthError`;
+ *
+ * - `createOAuthEndpoints()` — the fetch-style HTTP handlers (metadata,
+ *   authorize, token, register, revoke) and `protectedResource()` for the
+ *   API: its RFC 9728 metadata and `WWW-Authenticate` challenges;
  *
  * - client registration: `registration` on the options turns on Client ID
  *   Metadata Documents (`createClientMetadataFetcher()` is their guarded
@@ -24,6 +28,21 @@
  * - `@nxgt/janus-oauth/conformance` — the suite a store runs.
  */
 
+export {
+	createOAuthEndpoints,
+	type OAuthEndpointPaths,
+	type OAuthEndpoints,
+	type OAuthEndpointsOptions,
+	type OAuthRoute,
+} from './http/endpoints';
+export type { AuthorizationServerMetadata } from './http/metadata';
+export {
+	type ChallengeOptions,
+	type ProtectedResource,
+	type ProtectedResourceOptions,
+	protectedResource,
+} from './http/protected-resource';
+export type { OAuthHandler } from './http/respond';
 export { isPublicAddress } from './registration/address';
 export type {
 	OAuthDynamicRegistration,
@@ -39,6 +58,7 @@ export {
 } from './registration/metadata';
 export {
 	redirectUriAllowed,
+	redirectUriMatches,
 	redirectUriProblem,
 } from './registration/redirect-uri';
 export { hashOAuthSecret, mintOAuthSecret } from './secrets';

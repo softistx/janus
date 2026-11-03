@@ -59,13 +59,15 @@ the whole cap, has to ask the user again. `refreshTokenMax` below
 
 ```ts
 // POST /revoke
-await oauth.revoke(new URLSearchParams(await request.text()));
+await oauth.revoke(new URLSearchParams(await request.text())); // token=...&client_id=...
 return new Response(null, { status: 200 });
 ```
 
-The parameters are `token` (required), `token_type_hint` (accepted, ignored:
-both kinds are looked up) and `client_id`. Without a `token`, `OAuthError`
-(`invalid_request`).
+The parameters are `token` and `client_id` (both required), and
+`token_type_hint` (accepted, ignored: both kinds are looked up). Without a
+`token` or a `client_id`, `OAuthError` (`invalid_request`). `client_id` is
+required because the clients are public: it is the only proof of who asks, so a
+bare token holder cannot revoke a grant without naming its client.
 
 - **It is idempotent and says nothing about which tokens exist**: an unknown,
   lapsed, already revoked token is a success, and so is a token of a client

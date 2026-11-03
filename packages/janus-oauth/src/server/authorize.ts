@@ -4,6 +4,7 @@
  * renders the consent screen between the two.
  */
 
+import { redirectUriMatches } from '../registration/redirect-uri';
 import { mintOAuthSecret } from '../secrets';
 import type {
 	OAuthAuthorizationRequestRecord,
@@ -120,7 +121,7 @@ export async function authorize(
 	if (redirectUri === undefined) {
 		throw shown('invalid_request')('redirect_uri is required');
 	}
-	if (!client.redirectUris.includes(redirectUri)) {
+	if (!redirectUriMatches(redirectUri, client.redirectUris)) {
 		throw shown('invalid_request')(
 			'redirect_uri is not one the client registered',
 		);

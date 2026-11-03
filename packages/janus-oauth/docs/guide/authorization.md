@@ -39,8 +39,8 @@ A wrong option is a `TypeError` at wiring time.
 
 Takes the `/authorize` query (`URLSearchParams` or a record). It refuses what
 OAuth 2.1 refuses: `response_type` other than `code`, a missing or non-`S256`
-PKCE challenge, a `redirect_uri` that is not an exact match of one the client
-registered, a missing `resource` (`invalid_target`, RFC 8707), a resource this
+PKCE challenge, a `redirect_uri` that is not a match of one the client
+registered (exact, except loopback: [any port](#loopback-redirect-uris)), a missing `resource` (`invalid_target`, RFC 8707), a resource this
 server does not serve, a scope that resource does not offer. A parameter given
 twice is refused. A valid request is kept pending and answered as an
 `AuthorizationView`: `requestId`, `client`, `resource`, `scopes`, `redirectUri`,
@@ -134,6 +134,28 @@ if (who === null) return new Response(null, { status: 401 });
 resource (tokens are audience-bound), or a user who is gone or inactive. **A
 store outage rejects**: answer 503, never 401.
 
+### Loopback redirect URIs
+
+A native client (a command-line tool, a desktop app) listens on a port it picks
+when it starts, so it cannot register that port in advance. RFC 8252 §7.3
+therefore has the server accept any port for a loopback redirect URI. `authorize`
+does:
+
+| Registered | Accepted | Refused |
+| --- | --- | --- |
+| `http://127.0.0.1/callback` or `http://127.0.0.1:5000/callback` | `http://127.0.0.1:61234/callback` | another path or query, `https:`, `localhost`, `[::1]`, `127.0.0.2` |
+| `http://[::1]/callback` | `http://[::1]:49152/callback` | `127.0.0.1` (the two literals never match each other) |
+| `http://localhost:5000/callback` | the same URL only | `http://localhost:6000/callback` |
+| `http://localhost/callback` (no port) | `http://localhost:6000/callback` | |
+
+**`localhost` is exact** unless you wrote its entry without a port: RFC 8252 §8.3
+recommends the IP literals because a name can resolve to something that is not
+the local machine, and a registered `localhost:5000` is a client that asked for
+that port. A client that wants any port on `localhost` registers
+`http://localhost/callback`. Host, path and query stay exact, and the redirect
+the server sends carries the port that was asked; the token request must repeat
+that same `redirect_uri`.
+
 ## Errors
 
 `approve` and `deny` throw `OAuthError('invalid_request')` for a request that is
@@ -153,5 +175,6 @@ and `redirectTo` when the error goes back to the client.
 Rotating refresh tokens, revocation and the user's grants are in
 [Refresh, revocation and grants](refresh-and-grants.md). Clients that
 arrive by metadata document or dynamic registration are in
-[Client registration](registration.md). The HTTP handlers are a later slice;
-see the [roadmap](../roadmap.md).
+[Client registration](registration.md). The fetch handlers that serve all of
+this over HTTP, and the resource server's metadata and challenges, are in
+[Endpoints and MCP](endpoints.md).
