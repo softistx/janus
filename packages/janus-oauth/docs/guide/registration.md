@@ -1,0 +1,199 @@
+# Client registration
+
+A client is known to the server before `authorize` runs. There are three ways
+to make it known, and you choose which are on:
+
+| Way | Client id | Redirect URIs come from | On by default |
+| --- | --- | --- | --- |
+| **You** register it: `store.upsertClient()` | any string you pick | you | always |
+| **Client ID Metadata Documents** | the `https:` URL of a JSON document the client hosts | that document | no |
+| **Dynamic Client Registration** (RFC 7591): `oauth.registerClient()` | minted by the server | the request, checked against your list | no (`'off'`) |
+
+All three give public clients: no secret, PKCE `S256` on every flow. A
+`redirect_uri` is matched exactly at `authorize` (loopback `127.0.0.1` and
+`[::1]` take any port, RFC 8252 §7.3: see
+[Loopback redirect URIs](authorization.md#loopback-redirect-uris)), whichever
+way the client arrived.
+
+```ts
+import { createOAuthServer, OAuthError } from '@nxgt/janus-oauth';
+
+const oauth = createOAuthServer({
+	auth,
+	store,
+	issuer: 'https://id.example.com',
+	resources: { 'https://api.example.com/mcp': { scopes: ['read', 'write'] } },
+	registration: {
+		metadataDocuments: true,
+		dynamic: {
+			redirectUris: [
+				'https://chat.example.com/oauth/callback', // exact
+				'http://127.0.0.1/callback', // a loopback entry without a port: any port
+			],
+		},
+	},
+});
+```
+
+`oauth.registration` says what is on (`{ dynamic: 'off' | 'open' | 'restricted',
+metadataDocuments: boolean }`), for the discovery document your endpoint serves
+(`registration_endpoint` only when dynamic registration is on,
+`client_id_metadata_document_supported` when documents are).
+
+## Redirect URI rules
+
+Everywhere a redirect URI is registered (documents and dynamic registration),
+it is an `https:` URL, or `http:` on `localhost`, `127.0.0.1` or `[::1]` for
+native clients (RFC 8252). It carries no fragment, no credentials and no
+wildcard, and is at most 2048 characters. Custom schemes (`myapp://`) are
+refused. `redirectUriProblem(uri)` tells why a URI is not allowed.
+
+## Dynamic Client Registration
+
+`registration.dynamic` is one of:
+
+- `'off'`, the default: `registerClient()` throws `invalid_request`, and you do
+  not offer the endpoint;
+- `'open'`: anyone may register, with any redirect URI that follows the rules;
+- `{ redirectUris: [...] }`: anyone may register, but every redirect URI must be
+  one of these. Matching is exact, except that an `http:` loopback entry
+  written **without a port** covers that URL on any port (a native client
+  picks its port at run time). A list that holds a URI the rules refuse is a
+  `TypeError` at wiring time. **This is the mode for a server that wants to
+  admit known applications** (a hosted assistant's callbacks, a local tool)
+  without letting a stranger register a callback of their own.
+
+```ts
+// POST /register: the JSON body, parsed.
+try {
+	return Response.json(await oauth.registerClient(await request.json()), { status: 201 });
+} catch (error) {
+	if (error instanceof OAuthError) return Response.json(error.toJSON(), { status: error.status });
+	throw error;
+}
+```
+
+The answer is the RFC 7591 body: `client_id`, `client_id_issued_at`,
+`client_name`, `redirect_uris`, `token_endpoint_auth_method: "none"`,
+`grant_types`, `response_types`. Errors are `invalid_redirect_uri` (a redirect
+URI the rules or your list refuse) and `invalid_client_metadata` (a
+`token_endpoint_auth_method` other than `none`, a `grant_types` outside
+`authorization_code` and `refresh_token`, a `response_types` other than `code`, a
+`client_name` that is not short plain text). Other fields are ignored. `redirect_uris` holds 1 to 10 entries (missing or not a
+list is `invalid_redirect_uri` too); `client_name` is at most 100 characters
+without control characters or bidirectional controls (U+202A to U+202E and
+U+2066 to U+2069, which can make a consent screen read other than it is),
+`'Unnamed client'` when absent; `grant_types` defaults to
+`["authorization_code", "refresh_token"]`.
+
+`registerClient()` takes a parsed body and a registration is anonymous: **rate
+limit your endpoint**, and prefer the restricted mode, since every call stores
+a client. Registered clients never expire and `'open'` has no cap: rate limit the endpoint and prune old clients (`store.deleteClient`).
+
+## Client ID Metadata Documents
+
+A client whose `client_id` is `https://app.example/oauth/client.json` hosts, at
+that URL:
+
+```json
+{
+	"client_id": "https://app.example/oauth/client.json",
+	"client_name": "Example app",
+	"redirect_uris": ["https://app.example/callback"],
+	"token_endpoint_auth_method": "none"
+}
+```
+
+At `authorize`, the server fetches the document, stores the client (`source:
+'metadata'`) and goes on. The consent screen shows `client_name`, or the
+document's host when it has none. No redirect URI list of yours is involved:
+the document names its own, so your consent screen is where the user decides.
+Show the client's id (a URL) with its name.
+
+### What the fetch refuses
+
+The server calls a URL an anonymous caller chose, so the fetch is narrow. Each
+refusal is a `ClientMetadataError` whose `reason` (the `MetadataFailure` union) is for your logs; the caller
+sees `invalid_client` with the same message for all of them, so the endpoint
+cannot be used to probe your network (`OAuthError.cause` holds the reason).
+
+| Rule | `reason` |
+| --- | --- |
+| The `client_id` is a canonical `https:` URL with a path, no fragment, credentials or dot segments, at most 2048 characters | `invalid_client_id` |
+| Optional `allowHosts`: exact names, or `*.example.com` for subdomains | `host_not_allowed` |
+| The host is not a public address: written as, or resolving to, a loopback, private, link-local (cloud metadata), CGNAT, multicast, documentation or reserved address (IPv4 and IPv6, including IPv4-mapped, NAT64 and 6to4 forms), or a name kept for local use (`localhost`, `.local`, `.internal`, a single label). Every address a name resolves to must be public | `blocked_address`, `unresolvable` |
+| No redirect is followed: any 3xx answer is refused | `redirect` |
+| The answer is `200` with `application/json` | `status`, `content_type` |
+| The body is at most 5 KB, counted in bytes, and reading stops there | `too_large` |
+| The whole fetch (resolution included) takes at most 3 s, then the request is aborted | `timeout` |
+| The transport itself fails (`fetch` rejects) | `network` |
+| The document is a JSON object whose `client_id` is exactly its URL, with 1 to 20 redirect URIs that follow the rules, no `token_endpoint_auth_method` but `none`, and a `client_name` that is short text | `invalid_json`, `client_id_mismatch`, `invalid_document` |
+
+Tune the fetch with `metadataDocuments: { allowHosts, timeoutMs, maxBytes,
+defaultTtl, maxTtl, fetch, resolve }`.
+
+### Caching
+
+The stored client is reused until its `expiresAt`, computed from the response:
+`Cache-Control: max-age` (less `Age`), else `Expires` (from `Date`), else
+`defaultTtl` (`'1h'`), never more than `maxTtl` (`'24h'`). `no-store`,
+`no-cache` and `max-age=0` mean the document is fetched at every `authorize`.
+Only `authorize` fetches: the consent screen and the token endpoint read the
+stored record, so a document that changes mid-flow cannot change the flow.
+When a refetch fails, the stale client is **not** served: a client that
+withdrew a redirect URI is not kept alive by an outage, and the user retries.
+Concurrent `authorize` calls for the same client share one fetch. A failure is
+not cached, and `no-store` documents are fetched every time: **rate limit
+your `authorize` route**, since each call with a new URL `client_id` makes an
+outbound request (3 s and 5 KB at most). A `client_id` is compared as written,
+so `https://EXAMPLE.com/x` and `https://example.com/x` are two clients, and a
+non-default port is allowed.
+
+### Name resolution is not the connection
+
+The default check resolves the host name, then `fetch` resolves it again to
+connect. A host that answers differently the second time (DNS rebinding) is not
+caught. Close that window one of two ways: `allowHosts`, to a few hosts you
+trust; or inject a transport that connects only to an address it checked
+(`fetch`, with `resolve: false` once it does the check itself). An address
+written in the URL is always checked, whatever `resolve` is.
+
+### Testing
+
+Inject both, so no spec touches the network:
+
+```ts
+const url = 'https://app.example/oauth/client.json';
+const callback = 'https://app.example/callback';
+// `fetch` receives (url: string, init: RequestInit).
+registration: {
+	metadataDocuments: {
+		resolve: async () => ['93.184.216.34'],
+		fetch: async () => Response.json({ client_id: url, redirect_uris: [callback] }),
+	},
+},
+```
+
+The fetcher by itself, and the address check:
+
+```ts
+import { createClientMetadataFetcher, isPublicAddress, redirectUriAllowed, isMetadataClientId } from '@nxgt/janus-oauth';
+
+const fetchClient = createClientMetadataFetcher({ allowHosts: ['*.example.com'] });
+const client = await fetchClient(url, new Date()); // OAuthClientRecord, or throws ClientMetadataError
+
+isPublicAddress('93.184.216.34'); // true
+isPublicAddress('::ffff:10.0.0.1'); // false
+isMetadataClientId(url); // true: a canonical https URL with a path
+redirectUriAllowed('http://127.0.0.1:5000/callback', ['http://127.0.0.1/callback']); // true
+```
+
+## Troubleshooting
+
+| You see | Why | Fix |
+| --- | --- | --- |
+| `invalid_request`, "dynamic client registration is not offered" | `registration.dynamic` is `'off'` (the default) | Set `'open'` or `{ redirectUris }`, or do not serve the endpoint |
+| `invalid_client`, "the client metadata document could not be fetched or is not valid" | The document fetch was refused; the message is the same for every cause | Read `error.cause.reason` (a `ClientMetadataError`) in your logs |
+| `invalid_redirect_uri` | A redirect URI breaks the rules, or is outside your `redirectUris` list | Register an `https:` or loopback URI from the list |
+| `invalid_client_metadata` | A secret-based auth method, other grant or response types, or a bad `client_name` | Send a public client's metadata |
+| `TypeError` at wiring, `redirectUris` | An empty list, or an entry the rules refuse | List at least one allowed URI; use `'off'` to refuse registration |

@@ -1,0 +1,127 @@
+/**
+ * `@nxgt/janus-oauth` — an OAuth 2.1 authorization server for `@nxgt/janus`,
+ * as an add-on package: `@nxgt/janus` itself is unchanged.
+ *
+ * It holds the storage, the authorization-code flow, refresh rotation,
+ * revocation, grants, client registration and the HTTP endpoints; the consent
+ * screen's GraphQL is the `@nxgt/janus-oauth/graphql` subpath, and the
+ * MongoDB store is `@nxgt/janus-oauth-mongo`. The guide
+ * `docs/guide/oauth.md` wires them into an MCP server end to end:
+ *
+ * - `createOAuthServer()` — authorize, consent, code and refresh exchange,
+ *   `revoke`, `grants` and `authenticate` for the API that accepts the
+ *   tokens; `OAuthError`;
+ *
+ * - `createOAuthEndpoints()` — the fetch-style HTTP handlers (metadata,
+ *   authorize, token, register, revoke) and `protectedResource()` for the
+ *   API: its RFC 9728 metadata and `WWW-Authenticate` challenges;
+ *
+ * - client registration: `registration` on the options turns on Client ID
+ *   Metadata Documents (`createClientMetadataFetcher()` is their guarded
+ *   fetcher) and `registerClient()`, RFC 7591 restricted to the redirect URIs
+ *   you list;
+ *
+ * - `OAuthStore` — the port a database implements: clients, pending
+ *   authorization requests, authorization codes, grants, and access and
+ *   refresh tokens, stored as hashes only; `assertOAuthStore()` checks one at
+ *   wiring time;
+ * - `createMemoryOAuthStore()` — its reference, in memory;
+ * - `hashOAuthSecret()` and `mintOAuthSecret()` — the sha256 hex a store
+ *   holds, and a new secret to hash;
+ * - `@nxgt/janus-oauth/conformance` — the suite a store runs;
+ * - `@nxgt/janus-oauth/graphql` — type definitions and resolvers for the
+ *   consent and connected-applications screens.
+ */
+
+export {
+	createOAuthEndpoints,
+	type OAuthEndpointPaths,
+	type OAuthEndpoints,
+	type OAuthEndpointsOptions,
+	type OAuthRoute,
+} from './http/endpoints';
+export type { AuthorizationServerMetadata } from './http/metadata';
+export {
+	type ChallengeOptions,
+	type ProtectedResource,
+	type ProtectedResourceOptions,
+	protectedResource,
+} from './http/protected-resource';
+export type { OAuthHandler } from './http/respond';
+export { isPublicAddress } from './registration/address';
+export type {
+	OAuthDynamicRegistration,
+	OAuthRegisteredClient,
+} from './registration/dynamic';
+export {
+	ClientMetadataError,
+	type ClientMetadataFetcher,
+	createClientMetadataFetcher,
+	isMetadataClientId,
+	type MetadataFailure,
+	type OAuthMetadataDocumentOptions,
+} from './registration/metadata';
+export {
+	redirectUriAllowed,
+	redirectUriMatches,
+	redirectUriProblem,
+} from './registration/redirect-uri';
+export { hashOAuthSecret, mintOAuthSecret } from './secrets';
+export type {
+	OAuthAuthenticateOptions,
+	OAuthPrincipal,
+} from './server/authenticate';
+export type { AuthorizationView } from './server/authorize';
+export {
+	type Consent,
+	createOAuthServer,
+	type OAuthServer,
+} from './server/create';
+export type {
+	Approved,
+	ApproveOptions,
+	OAuthApprover,
+	Redirection,
+} from './server/decide';
+export {
+	OAuthError,
+	type OAuthErrorCode,
+	type OAuthErrorOptions,
+} from './server/errors';
+export type { OAuthTokenResponse } from './server/exchange';
+export type {
+	OAuthGrantOwner,
+	OAuthGrants,
+	OAuthGrantView,
+} from './server/grants';
+export type {
+	OAuthAuth,
+	OAuthLifetimes,
+	OAuthRegistration,
+	OAuthResource,
+	OAuthServerOptions,
+} from './server/options';
+export type { OAuthParams } from './server/params';
+export { s256Challenge } from './server/pkce';
+export { createMemoryOAuthStore } from './store/memory';
+export {
+	assertOAuthStore,
+	OAUTH_STORE_METHODS,
+	type OAuthStoreMethod,
+} from './store/methods';
+export type {
+	OAuthAccessTokenRecord,
+	OAuthAuthorizationRequestRecord,
+	OAuthClientId,
+	OAuthClientRecord,
+	OAuthClientSource,
+	OAuthCodeConsumption,
+	OAuthCodeRecord,
+	OAuthGrantId,
+	OAuthGrantRecord,
+	OAuthRefreshTokenRecord,
+	OAuthRotation,
+	OAuthStore,
+	OAuthTokenPair,
+	SecretHash,
+} from './store/types';

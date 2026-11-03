@@ -109,7 +109,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/mongodb
-          key: mongod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts') }}
+          key: mongod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
       # @nxgt/janus-redis's specs start a real Redis, and so do
       # @nxgt/janus-kit's and @nxgt/janus-webhooks-redis's, from copies of the
       # same test/server.ts, pinned to the same version. Nobody publishes a
@@ -226,7 +226,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/mongodb
-          key: mongod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts') }}
+          key: mongod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
       - name: Cache the Redis build
         uses: actions/cache@v4
         with:
@@ -367,15 +367,16 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/mongodb
-          key: mongod-floor-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts') }}
+          key: mongod-floor-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
       # Both links move together: the kit loads @nxgt/janus-mongo, which
       # resolves @nxgt/mongo from its own directory, and two copies would be
       # two sets of classes. The kit's Redis is the 7.0 built above.
-      - name: Run janus-mongo and the kit's mongo specs on @nxgt/mongo 0.17.0
+      - name: Run janus-mongo, janus-oauth-mongo and the kit's mongo specs on @nxgt/mongo 0.17.0
         run: >-
-          bun scripts/run-on-peer-floor.ts @nxgt/mongo@0.17.0 janus-mongo janus-kit --
+          bun scripts/run-on-peer-floor.ts @nxgt/mongo@0.17.0 janus-mongo janus-oauth-mongo janus-kit --
           bash -c 'set -e;
           cd packages/janus-mongo; bun test src; bun run typecheck;
+          cd ../janus-oauth-mongo; bun test src; bun run typecheck;
           cd ../janus-kit; bun test src/mongo src/entries.spec.ts; bun run typecheck'
       # The kit moves with each: it loads the sibling adapter, which resolves
       # the library from its own directory, and two copies would be two sets
@@ -425,4 +426,12 @@ jobs:
         run: >-
           bun scripts/run-in-floor-project.ts janus-graphql
           graphql@16.9.0 @envelop/core@5.0.0 @graphql-tools/utils@10.0.0 graphql-ws@6.0.0 --single graphql --
+          bash -c 'set -e; bun test src; bun run typecheck'
+      # @nxgt/janus-oauth's `/graphql` subpath on its one floor, graphql 16.9.0
+      # (its other peers, @nxgt/janus and @nxgt/janus-graphql, are workspace
+      # siblings the script packs). Same single copy of graphql as above.
+      - name: Run janus-oauth on graphql 16.9.0
+        run: >-
+          bun scripts/run-in-floor-project.ts janus-oauth
+          graphql@16.9.0 --single graphql --
           bash -c 'set -e; bun test src; bun run typecheck'

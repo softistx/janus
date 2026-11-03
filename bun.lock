@@ -178,6 +178,49 @@
         "zod": ">=4.6.5 <5",
       },
     },
+    "packages/janus-oauth": {
+      "name": "@nxgt/janus-oauth",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@nxgt/janus": "workspace:^",
+        "@nxgt/janus-graphql": "workspace:^",
+        "@types/bun": "^1.4.4",
+        "graphql": "^17.0.2",
+        "graphql-yoga": "^5.24.1",
+        "zod": "^4.6.5",
+      },
+      "peerDependencies": {
+        "@nxgt/janus": "workspace:^",
+        "@nxgt/janus-graphql": "workspace:^",
+        "graphql": "^16.9.0 || ^17.0.0",
+        "typescript": "^6.0.3 || ^7.0.0",
+      },
+      "optionalPeers": [
+        "@nxgt/janus-graphql",
+        "graphql",
+      ],
+    },
+    "packages/janus-oauth-mongo": {
+      "name": "@nxgt/janus-oauth-mongo",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@nxgt/janus": "workspace:^",
+        "@nxgt/janus-oauth": "workspace:^",
+        "@nxgt/mongo": "^0.23.1",
+        "@types/bun": "^1.4.4",
+        "mongodb": "^7.6.0",
+        "mongodb-memory-server-core": "11.2.0",
+        "zod": "^4.6.5",
+      },
+      "peerDependencies": {
+        "@nxgt/janus": "workspace:^",
+        "@nxgt/janus-oauth": "workspace:^",
+        "@nxgt/mongo": ">=0.17.0 <1",
+        "mongodb": ">=7.0.0 <8",
+        "typescript": "^6.0.3 || ^7.0.0",
+        "zod": ">=4.6.5 <5",
+      },
+    },
     "packages/janus-redis": {
       "name": "@nxgt/janus-redis",
       "version": "0.5.1",
@@ -466,6 +509,10 @@
     "@nxgt/janus-mail": ["@nxgt/janus-mail@workspace:packages/janus-mail"],
 
     "@nxgt/janus-mongo": ["@nxgt/janus-mongo@workspace:packages/janus-mongo"],
+
+    "@nxgt/janus-oauth": ["@nxgt/janus-oauth@workspace:packages/janus-oauth"],
+
+    "@nxgt/janus-oauth-mongo": ["@nxgt/janus-oauth-mongo@workspace:packages/janus-oauth-mongo"],
 
     "@nxgt/janus-redis": ["@nxgt/janus-redis@workspace:packages/janus-redis"],
 

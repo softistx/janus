@@ -1,0 +1,185 @@
+import { defineCollection } from '@nxgt/mongo';
+import { z } from 'zod';
+
+/**
+ * The six collections, as `@nxgt/mongo` definitions.
+ *
+ * **What the database holds is the port's record**, with its key under `_id`:
+ * the id for a client, a request and a grant, and the `sha256` hash for a
+ * code and a token. `_id` is always unique, so **the unique index on each
+ * secret hash is the primary key itself**. Nothing else is renamed and
+ * nothing is encoded, so a record comes back byte for byte (rule 4).
+ *
+ * Defining them registers them with `@nxgt/mongo`, so an application that
+ * deploys with `syncAll(db)` creates these with the rest of its own.
+ *
+ * **Every TTL index is storage hygiene, not the expiry.** MongoDB's TTL
+ * monitor runs about every sixty seconds, so a lapsed record stays readable
+ * for up to a minute (more on a loaded server) past its time plus its grace.
+ * The server compares `expiresAt` on every read, which is what expires a
+ * record.
+ */
+
+const at = z.date();
+const scopes = z.array(z.string());
+
+/** Seconds a lapsed authorization code stays, so a replay is still told from an unknown code: 24 hours. */
+export const CODE_GRACE_SECONDS = 24 * 60 * 60;
+
+/** Seconds a lapsed metadata client stays before the TTL monitor drops it: 24 hours. Storage hygiene only: the server never serves a stale copy after a failed refetch. */
+export const CLIENT_GRACE_SECONDS = 24 * 60 * 60;
+
+export const oauthClients = defineCollection({
+	name: 'oauthClients',
+	schema: z.object({
+		/** The `client_id`: an opaque id, or the HTTPS URL of a metadata document. */
+		_id: z.string(),
+		name: z.string(),
+		redirectUris: z.array(z.string()),
+		source: z.enum(['registered', 'metadata']),
+		createdAt: at,
+		/** `null` for a registered client, which the TTL monitor then never drops. */
+		expiresAt: at.nullable(),
+	}),
+	indexes: [
+		{
+			key: { expiresAt: 1 },
+			name: 'expiry',
+			expireAfterSeconds: CLIENT_GRACE_SECONDS,
+		},
+	],
+});
+
+export const oauthRequests = defineCollection({
+	name: 'oauthRequests',
+	schema: z.object({
+		_id: z.string(),
+		clientId: z.string(),
+		redirectUri: z.string(),
+		resource: z.string(),
+		scopes,
+		state: z.string().nullable(),
+		codeChallenge: z.string(),
+		codeChallengeMethod: z.literal('S256'),
+		createdAt: at,
+		expiresAt: at,
+	}),
+	indexes: [{ key: { expiresAt: 1 }, name: 'expiry', expireAfterSeconds: 0 }],
+});
+
+export const oauthCodes = defineCollection({
+	name: 'oauthCodes',
+	schema: z.object({
+		/** `sha256(code)`. */
+		_id: z.string(),
+		clientId: z.string(),
+		userId: z.string(),
+		grantId: z.string(),
+		redirectUri: z.string(),
+		resource: z.string(),
+		scopes,
+		codeChallenge: z.string(),
+		codeChallengeMethod: z.literal('S256'),
+		createdAt: at,
+		expiresAt: at,
+		consumedAt: at.nullable(),
+	}),
+	indexes: [
+		/** `deleteUserGrants` removes one user's codes. */
+		{ key: { userId: 1 }, name: 'userId' },
+		{
+			key: { expiresAt: 1 },
+			name: 'expiry',
+			expireAfterSeconds: CODE_GRACE_SECONDS,
+		},
+	],
+});
+
+export const oauthGrants = defineCollection({
+	name: 'oauthGrants',
+	schema: z.object({
+		/** The UUIDv7 the server minted: `_id` order is creation order. */
+		_id: z.string(),
+		userId: z.string(),
+		clientId: z.string(),
+		resource: z.string(),
+		scopes,
+		createdAt: at,
+		updatedAt: at,
+		revokedAt: at.nullable(),
+	}),
+	indexes: [
+		/**
+		 * One grant per user x client x resource. It is what makes `upsertGrant`
+		 * atomic: of concurrent upserts, the index lets one insert, and the
+		 * others update it. Its prefix serves `findUserGrant`, the user's
+		 * listing and the per-user revoke and delete.
+		 */
+		{
+			key: { userId: 1, clientId: 1, resource: 1 },
+			name: 'userClientResourceUnique',
+			unique: true,
+		},
+	],
+});
+
+/** What an access token and a refresh token share. */
+const tokenFields = {
+	/** `sha256(token)`. */
+	_id: z.string(),
+	grantId: z.string(),
+	userId: z.string(),
+	clientId: z.string(),
+	resource: z.string(),
+	scopes,
+	createdAt: at,
+	expiresAt: at,
+	revokedAt: at.nullable(),
+};
+
+export const oauthAccessTokens = defineCollection({
+	name: 'oauthAccessTokens',
+	schema: z.object(tokenFields),
+	indexes: [
+		/** `revokeGrant` sweeps a grant's tokens. */
+		{ key: { grantId: 1 }, name: 'grantId' },
+		/** `revokeUserGrants` and `deleteUserGrants` sweep a user's. */
+		{ key: { userId: 1 }, name: 'userId' },
+		{ key: { expiresAt: 1 }, name: 'expiry', expireAfterSeconds: 0 },
+	],
+});
+
+export const oauthRefreshTokens = defineCollection({
+	name: 'oauthRefreshTokens',
+	schema: z.object({
+		...tokenFields,
+		absoluteExpiresAt: at,
+		rotatedAt: at.nullable(),
+	}),
+	indexes: [
+		{ key: { grantId: 1 }, name: 'grantId' },
+		{ key: { userId: 1 }, name: 'userId' },
+		/**
+		 * **On the 90-day cap, not on the sliding `expiresAt`.** A token that was
+		 * rotated has to stay as long as its chain can live, or a stolen copy
+		 * replayed after its own expiry would answer `absent` instead of
+		 * `reused`, and the grant would not be revoked. `absoluteExpiresAt` is
+		 * that bound: no token of the chain outlives it.
+		 */
+		{
+			key: { absoluteExpiresAt: 1 },
+			name: 'expiry',
+			expireAfterSeconds: 0,
+		},
+	],
+});
+
+/** The six definitions, in the order `syncMongoOAuth` syncs them. */
+export const oauthCollections = [
+	oauthClients,
+	oauthRequests,
+	oauthCodes,
+	oauthGrants,
+	oauthAccessTokens,
+	oauthRefreshTokens,
+] as const;

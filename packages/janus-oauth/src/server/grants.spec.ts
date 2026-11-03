@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'bun:test';
+import { ada } from './consent.fixtures';
+import {
+	clientId,
+	codeOf,
+	otherResource,
+	query,
+	resource,
+	setup,
+	tokenRequest,
+} from './flow.fixtures';
+
+async function consent(
+	env: ReturnType<typeof setup>,
+	user: { id: string },
+	overrides: Record<string, string> = {},
+) {
+	const { requestId } = await env.oauth.authorize(query(overrides));
+	const done = await env.oauth.approve(user, requestId);
+	return {
+		grantId: done.grantId,
+		tokens: await env.oauth.exchangeCode(
+			tokenRequest(codeOf(done.redirectTo), overrides),
+		),
+	};
+}
+
+async function twoUsers() {
+	const env = setup();
+	await env.ready;
+	const a = await env.auth.create(ada);
+	const b = await env.auth.create({ email: 'bob@example.test', name: 'Bob' });
+	return { ...env, a, b };
+}
+
+describe('grants', () => {
+	it('lists the user own standing grants with the client name, oldest first', async () => {
+		const env = await twoUsers();
+		const one = await consent(env, env.a);
+		env.clock.advance(1000);
+		const two = await consent(env, env.a, {
+			resource: otherResource,
+			scope: 'read',
+		});
+		await consent(env, env.b);
+		const listed = await env.oauth.grants.list(env.a);
+		expect(listed.map((g) => g.id)).toEqual([one.grantId, two.grantId].sort());
+		expect(listed.find((g) => g.id === one.grantId)).toMatchObject({
+			clientId,
+			clientName: 'Example client',
+			resource,
+			scopes: ['read', 'write'],
+		});
+		expect(await env.oauth.grants.list({ id: 'nobody' })).toEqual([]);
+	});
+
+	it('revoke takes back one grant and its tokens, and drops it from the list', async () => {
+		const env = await twoUsers();
+		const one = await consent(env, env.a);
+		const two = await consent(env, env.a, {
+			resource: otherResource,
+			scope: 'read',
+		});
+		expect(await env.oauth.grants.revoke(env.a, one.grantId)).toBe(true);
+		expect(
+			await env.oauth.authenticate(
+				new Headers({ authorization: `Bearer ${one.tokens.access_token}` }),
+				{ resource },
+			),
+		).toBeNull();
+		expect(
+			await env.oauth
+				.exchange({
+					grant_type: 'refresh_token',
+					refresh_token: one.tokens.refresh_token,
+					client_id: clientId,
+				})
+				.catch((e) => e.code),
+		).toBe('invalid_grant');
+		expect((await env.oauth.grants.list(env.a)).map((g) => g.id)).toEqual([
+			two.grantId,
+		]);
+		expect(await env.oauth.grants.revoke(env.a, one.grantId)).toBe(true); // again
+	});
+
+	it("revoke refuses another user's grant, and an unknown one, alike", async () => {
+		const env = await twoUsers();
+		const mine = await consent(env, env.a);
+		expect(await env.oauth.grants.revoke(env.b, mine.grantId)).toBe(false);
+		expect(await env.oauth.grants.revoke(env.b, 'unknown')).toBe(false);
+		expect((await env.store.findGrant(mine.grantId))?.revokedAt).toBeNull();
+		expect(await env.oauth.grants.list(env.a)).toHaveLength(1);
+	});
+
+	it('revokeAll revokes every grant of the user only, and counts the standing ones', async () => {
+		const env = await twoUsers();
+		await consent(env, env.a);
+		const other = await consent(env, env.a, {
+			resource: otherResource,
+			scope: 'read',
+		});
+		const bobs = await consent(env, env.b);
+		await env.oauth.grants.revoke(env.a, other.grantId);
+		expect(await env.oauth.grants.revokeAll(env.a)).toBe(1);
+		expect(await env.oauth.grants.revokeAll(env.a)).toBe(0);
+		expect(await env.oauth.grants.list(env.a)).toEqual([]);
+		expect(await env.oauth.grants.list(env.b)).toHaveLength(1);
+		expect((await env.store.findGrant(bobs.grantId))?.revokedAt).toBeNull();
+	});
+
+	it('a new consent re-opens a revoked grant', async () => {
+		const env = await twoUsers();
+		const first = await consent(env, env.a);
+		await env.oauth.grants.revoke(env.a, first.grantId);
+		const again = await consent(env, env.a);
+		expect(again.grantId).toBe(first.grantId);
+		expect(await env.oauth.grants.list(env.a)).toHaveLength(1);
+	});
+});

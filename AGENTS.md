@@ -252,6 +252,12 @@ A second override, **`scripts/close-released-issues*.ts`**, is not ours to
 rename: those four files are byte copies of nxgt-core's, and their environment
 names (`GH_TOKEN`) are the platform's. *Deliberate duplications* says why.
 
+A third override covers **the OAuth wire keys** in `packages/janus-oauth`
+(`access_token`, `error_description`, `redirect_uri`, …): RFC 6749 names them,
+and an OAuth client reads them as written. It is limited to the files that
+build or read a request or an answer, and their specs. Every record and option
+stays `camelCase`.
+
 Two places where the temptation will be strong:
 
 - **Permission tuples.** Zanzibar's words stay — `object`, `relation`,
@@ -343,9 +349,21 @@ What this commits us to in the code:
 
 ## Layout
 
-Eleven packages under `packages/`, all published: the core `@nxgt/janus`, and
+Thirteen packages under `packages/`, all publishable: the core `@nxgt/janus`, and
 the adapters and integrations that peer it. The core has several entry
-points, below. A published entry point is a **public promise**, so a subpath appears in
+points, below.
+
+Two of the thirteen are the OAuth add-on, whose dependencies run differently
+from the rest. `@nxgt/janus-oauth` peers `@nxgt/janus` and has `@nxgt/janus-graphql`
+(with `graphql`) as an **optional peer**, needed only by its `/graphql` subpath;
+`@nxgt/janus-oauth-mongo` peers `@nxgt/janus-oauth`, whose `OAuthStore` port it
+implements. `@nxgt/janus-oauth` also **defines two error classes of its own**,
+`OAuthError` (an RFC 6749 refusal, with its `error` code and `error_description`)
+and `ClientMetadataError` (why a client metadata document was not used). Neither
+extends `JanusError`: a protocol answer is not a flow refusal, and rule 1 of
+*The highest packaging risk* bars an adapter or integration from defining a class,
+not an add-on with a protocol of its own. `janus-oauth-mongo` throws the core's
+`StoreFailure` and defines none. A published entry point is a **public promise**, so a subpath appears in
 `exports` only once it exports something a consumer should call.
 
 | Entry point | State |
@@ -534,14 +552,14 @@ The table that exists so a duplication is a decision rather than an accident.
 | `test/server.ts`, the pinned Redis the specs start, and `test/build-lock.ts`, the lock around its build | `packages/janus-redis/test/`, `packages/janus-kit/test/`, `packages/janus-webhooks-redis/test/` | A test helper in one package cannot be imported by another's specs without a shared test package; three copies of 160 lines are cheaper. The Redis version in them keys the one `.cache/redis`, and `$JANUS_REDIS_VERSION` and `$REDIS_BIN` override it the same way in all three. Byte-identical, and both CI jobs, `ci` and `floors`, key their Redis cache on all three `server.ts` — not on `build-lock.ts`, which changes when the build runs, not what it builds. Change one, change all |
 | The Redis script runner and reply reader — `scriptsOver`, `isNoScript`, `runner` and its `Run`, `stamp`, `readerOf`, `unreadable` | `packages/janus-redis/src/{stores,replies}.ts`, `packages/janus-webhooks-redis/src/{queue,replies}.ts` | Two adapters of two ports in two packages, and neither may depend on the other; a shared package for 80 lines would be a third to publish. The runner is the same but for its failure's message: `webhookQueue.<method>: the queue could not answer` with `operation` only, where janus-redis says `<slot>.<operation>: the store could not answer` with `slot` too. `runner` takes no `slot` here, and this copy's `Run` takes a lazy `argsOf(operation)` builder where janus-redis's takes an eager `args` array, so a refusal names the operation before any I/O. The reader reads dates the same way — any number but `''` and `NaN` — and a count's digits the same way, with two differences: janus-redis's field `count` answers `0` for an absent field (a token of an earlier version) where this copy fails, and janus-redis's reply `count` takes any number where this copy's `toCount` requires a safe integer, 0 or more. `unreadable` differs in the same way as the runner. The webhook copy adds `type` and `failure`, and refuses before any I/O what it could not read back. Change one, change both |
 | `test/case.ts`, a case as a Redis user of its own prefix, its faults by `ACL SETUSER` | `packages/janus-redis/test/`, adapted in `packages/janus-webhooks-redis/test/` | Same. The adapted copy opens one user per method, since that port's fault fails one method and not the store, and fails the insert half-way by key permissions. Both end with the same `redisPerFile()`, the file's server started and stopped around its cases. A change to how a case opens or fails belongs in both |
-| `test/mongo.ts`, the pinned replica set the specs start | `packages/janus-mongo/test/server.ts`, `packages/janus-kit/test/mongo.ts` | Same; the mongod version in both keys the one `.cache/mongodb` |
+| `test/mongo.ts`, the pinned replica set the specs start | `packages/janus-mongo/test/server.ts`, `packages/janus-kit/test/mongo.ts`, `packages/janus-oauth-mongo/test/server.ts` | Same; the mongod version in all three keys the one `.cache/mongodb` |
 | The DDL helper, drizzle-kit's `generateMigration` over `defineJanusTables()` | `packages/janus-drizzle/test/db.ts`, `packages/janus-kit/test/postgres.ts` | Same |
 | The integrations' reading of `janus()` and of a refusal — `Auth`, `UserOfAuth`, and the fields a client may read from a `JanusError` (`issues`, `minLength`, `attemptsLeft`, `retryAfter`, and its `Retry-After` header) | `packages/janus-hono/src/{session,errors}.ts` (`bodyOf`), `packages/janus-graphql/src/{types,errors}.ts` (`actionable`) | Each is a few lines typed against its framework — Hono's `Env`, GraphQL's `extensions` — and the rule behind the fields is `@nxgt/janus`'s: never `reason`, `login` or a cause. The status table is **not** duplicated: both answer `@nxgt/janus`'s `statusOf`, moved there so a third integration does not copy it. A field added to what a client may read belongs in both |
 | The characters no object id may hold — `@`, `#`, parentheses — and the empty id; and what no store keeps — a NUL character, a lone surrogate | `packages/janus/src/permissions/input.ts` (`RESERVED`, `idOf`) and `packages/janus/src/stores/storable.ts` (`isStorable`), `packages/janus-graphql/src/directives/permission/enforce.ts` (`UNNAMEABLE`, `isNameable`) | `@nxgt/janus/permissions` exports no predicate for either, and a regular expression and a two-term test are not worth a public promise. `can()` refuses the first with a `TypeError` and holds the second for nobody; `@permission` reads ids a client sent, so it answers both `NOT_FOUND` before asking, and never hands them to the application's loader. Change one, change both, or an id the core refuses becomes a 500 |
 | The renewed cookie — sent only when `authenticate` answered `renewed`, only to a request that presented the token as the session cookie, never over a `Set-Cookie` of the same name — the reading of the `Cookie` header, and the `report` of a 5xx whose failure is a `process.emitWarning` | `packages/janus-hono/src/session.ts` (`session`) and `src/errors.ts` (`janusErrors`, `reportSafely`), `packages/janus-graphql/src/renewal.ts` (`resendRenewed`, `cookieOf`, `sets`) and `src/report.ts` (`reporting`), `packages/janus/src/auth/sessions/presented-token.ts` (`presentedToken`) | `@nxgt/janus` exports no cookie reader, and a predicate would be a public promise for a dozen lines; each integration answers through its framework's response — Hono's `c.header`, Yoga's `onResponse`. The GraphQL copy reads the header raw, as `presentedToken` does, since it compares with the token `authenticate` read; Hono's `getCookie` decodes percent escapes, and the two agree because a token is base64url (`packages/janus/src/auth/secrets.ts`). Both guards match `<cookie name>=`. The GraphQL `report` also sees each error once, since a lazy `authenticate` fails several fields with one. Change one, change all |
 | Freshness: `now - authenticatedAt >= maxAge` refuses with `StepUpRequiredError` | `packages/janus/src/auth/sessions/fresh.ts` (`assertFresh`), `packages/janus-hono/src/fresh.ts` (`fresh`) | One comparison, repeated so that the Hono middleware's refusal names `fresh()`, the call the consumer wrote, rather than `assertFresh`; a `where` parameter on `assertFresh` would be a public promise for one message. Both refuse **at** `maxAge`, and a spec in each pins that boundary. Change one, change both. A principal that came in by an API key (`via === 'apiKey'`) is refused before any comparison, with `reason: 'apiKey'`, in both (`assertFresh` takes the principal, `fresh()` reads `c.var.principal`): a key is never fresh at any age, and a step-up cannot change that. `@nxgt/janus-graphql` calls `assertFresh` rather than copying it: a client reads only the fixed message of the status, so the call named in the logged cause does not matter, and `fresh.fields.spec.ts` pins the boundary there too |
 | An avatar's two shapes: `AvatarRecord` (what a store holds) and `UserAvatar` (what `user.avatar` hands the application) | `packages/janus/src/auth/port/types/users.ts`, `src/auth/types/user.ts` | The same two fields today, kept apart on purpose, as a store record is from the user a flow answers (`UserRecord` and `UserBase`): a port field an adapter must round-trip is a promise to implementers, and `user.avatar` one to every application, and either may grow without the other (a store-side checksum, a derived `url`). `janus-graphql` takes the application's side from the peer (`Pick<UserBase, 'id' \| 'avatar'>`) rather than restating it |
-| The conformance helpers — `equal`, `ok`, `rejects`, `isOurs`, `describeSuite`, `fromGlobals` | `packages/janus/src/conformance/{assert,describe}.ts`, `packages/janus-webhooks/src/conformance/{assert,describe}.ts` | `@nxgt/janus/conformance` exports its suites, not its helpers, and a second port's suite in another package needs them; exporting them would make them a public promise for 150 lines. Both `isOurs` take the error's `name` rather than reading `cls.name`, since `@nxgt/janus`'s bundle renames `StoreFailure` to `StoreFailure2`, and their bodies are identical. The copy has no `isNull`: a queue answers no `null`. Change one, change both |
+| The conformance helpers — `equal`, `ok`, `rejects`, `isOurs`, `describeSuite`, `fromGlobals` | `packages/janus/src/conformance/{assert,describe}.ts`, `packages/janus-webhooks/src/conformance/{assert,describe}.ts`, `packages/janus-oauth/src/conformance/{assert,describe}.ts` | `@nxgt/janus/conformance` exports its suites, not its helpers, and a second and third port's suite in another package need them; exporting them would make them a public promise for 150 lines. Both `isOurs` take the error's `name` rather than reading `cls.name`, since `@nxgt/janus`'s bundle renames `StoreFailure` to `StoreFailure2`, and their bodies are identical. The copies have no `isNull`: a queue answers no `null`, and the OAuth store's specs compare with `equal`. Change one, change all |
 
 ---
 
@@ -634,7 +652,10 @@ The table that exists so a duplication is a decision rather than an accident.
   runs `@nxgt/janus-graphql` on `graphql` 16.9.0, `@envelop/core` 5.0.0,
   `@graphql-tools/utils` 10.0.0 and `graphql-ws` 6.0.0 — an optional peer,
   whose WebSocket specs run there too — one copy of graphql; graphql-yoga keeps
-  its own newer `@envelop/core` and `@graphql-tools/utils`, nested. A floor
+  its own newer `@envelop/core` and `@graphql-tools/utils`, nested. A second step
+  runs `@nxgt/janus-oauth` (its `/graphql` subpath) on `graphql` 16.9.0, its one
+  floor, one copy: `bun scripts/run-in-floor-project.ts janus-oauth
+  graphql@16.9.0 --single graphql -- bash -c 'bun test src && bun run typecheck'`. A floor
   outside the package's peer range, or not a peer of it, is refused before
   anything is made. Locally, after `bun run build`, with the scratch space
   under `TMPDIR`: `bun scripts/run-in-floor-project.ts janus-graphql

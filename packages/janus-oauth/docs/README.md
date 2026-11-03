@@ -1,0 +1,30 @@
+# @nxgt/janus-oauth — documentation
+
+The [README](../README.md) shows the flow, the store and its test in one example each;
+these pages give the detail.
+
+| Page | Read it when |
+| --- | --- |
+| [An MCP server, end to end](guide/oauth.md) | You want the whole recipe in one page: store, server, endpoints, the MCP route, the consent GraphQL, and the traps |
+| [Authorization](guide/authorization.md) | You wire `createOAuthServer()`: the options, the four steps, the errors, what is checked, and how the consent screen plugs in |
+| [Refresh, revocation and grants](guide/refresh-and-grants.md) | You serve the `refresh_token` grant, revoke tokens (RFC 7009), or build a "connected applications" screen |
+| [Client registration](guide/registration.md) | You decide how clients become known: by hand, by metadata document URL (what the fetch refuses, caching) or by dynamic registration restricted to redirect URIs |
+| [Endpoints and MCP](guide/endpoints.md) | You mount the fetch handlers (metadata, authorize, token, register, revoke), protect an MCP server with `protectedResource()`, or need the rate limits to put in front |
+| [GraphQL](guide/graphql.md) | You add the consent screen's and the connected-applications screen's API to a GraphQL server: the schema, `oauthResolvers()`, step-up, who may decide a request, and the admin variant |
+| [The store](guide/store.md) | You use `createMemoryOAuthStore()` or write an adapter for a database: the records, the rules, the atomic operations, a test |
+| [Troubleshooting](troubleshooting.md) | You paste an error message into a search box: `invalid_target`, an issuer mismatch, a refused client metadata document, a wiring `TypeError` |
+| [Roadmap](roadmap.md) | You want to know what is coming and what shipped |
+
+## Words
+
+| Word | Means | Not |
+| --- | --- | --- |
+| **client** | An application that asks a user for access: an `OAuthClientRecord`, known by its `client_id` | "app", "consumer" |
+| **resource** | The protected API a token is for, named by its URL | "audience", "API" |
+| **scope** | One permission a grant allows; a grant holds a set | "role" |
+| **authorization request** | A validated request waiting for the user's decision on a consent screen | "session", "flow" |
+| **code** | The single-use value a client trades for tokens | "ticket" |
+| **client metadata document** | The JSON document at a `client_id` that is an `https:` URL, naming the client and its redirect URIs | "client manifest" |
+| **grant** | What one user allowed one client on one resource: an `OAuthGrantRecord`. Revoking it revokes its tokens | "consent", "authorization" |
+| **rotation** | Exchanging a refresh token for a new pair; the old token is then spent | "refresh" |
+| **replay / reuse** | A spent code (`replayed`) or a rotated refresh token (`reused`) presented again: the caller revokes the grant | "retry" |

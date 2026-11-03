@@ -1,0 +1,315 @@
+# @nxgt/janus-oauth
+
+An OAuth 2.1 authorization server for [`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus),
+as an add-on package: `@nxgt/janus` itself does not change. Your application
+keeps its sign-in and its consent screen; this package keeps what the
+protocol needs to remember.
+
+> Replace what is written with `example.com` (the origins, the paths, the
+> scope names) with your own: each snippet below says so where a value is
+> yours. The whole recipe, store to consent screen, is in
+> [An MCP server, end to end](docs/guide/oauth.md).
+
+```ts
+import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@nxgt/janus-oauth';
+
+const store = createMemoryOAuthStore();
+const now = new Date();
+const [grantId, userId, clientId] = ['grant-1', 'user-1', 'client-1']; // yours: the ids of your records
+
+// A secret is shown to its owner once; the store only ever sees its hash.
+const token = mintOAuthSecret();
+await store.insertAccessToken({
+	tokenHash: hashOAuthSecret(token),
+	grantId, userId, clientId,
+	resource: 'https://api.example.com/mcp',
+	scopes: ['read'],
+	createdAt: now,
+	expiresAt: new Date(now.getTime() + 3_600_000),
+	revokedAt: null,
+});
+```
+
+## Install
+
+```sh
+bun add @nxgt/janus-oauth @nxgt/janus
+bun add -d typescript
+```
+
+Two peers are required: `@nxgt/janus` — the exact range is in
+`peerDependencies` — and `typescript` (6 or 7). `@nxgt/janus-graphql` and
+`graphql` are optional: install them to use `@nxgt/janus-oauth/graphql`. `@nxgt/janus` is a **peer**, so
+one copy of it defines `StoreFailure`. It expects `"moduleResolution":
+"bundler"` and uses `node:crypto`: Bun or Node.
+
+## Subpaths
+
+| Import | What it holds |
+| --- | --- |
+| `@nxgt/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@nxgt/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer` and `OAuthViewer`. Needs the optional peers `@nxgt/janus-graphql` and `graphql` |
+| `@nxgt/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
+
+## Usage
+
+### The authorization-code flow
+
+```ts
+import { createMemoryOAuthStore, createOAuthServer } from '@nxgt/janus-oauth';
+
+const oauth = createOAuthServer({
+	auth, // your janus() instance
+	store: createMemoryOAuthStore(), // tests only: use @nxgt/janus-oauth-mongo in production
+	issuer: 'https://id.example.com', // yours: the public origin users reach
+	resources: { 'https://api.example.com/mcp': { scopes: ['read', 'write'] } }, // yours: canonical URL, no trailing slash
+});
+
+// 1. /authorize: validate, keep pending, show your consent screen.
+const pending = await oauth.authorize(url.searchParams); // OAuthError when refused
+// 2. The signed-in user decides on your screen.
+const { redirectTo } = await oauth.approve(current, pending.requestId, { scopes: ['read'] });
+//    ...or: await oauth.deny(pending.requestId)
+// 3. /token: the client trades the code (PKCE verifier, resource) for a token.
+const token = await oauth.exchange(new URLSearchParams(await request.text())); // by grant_type
+//    The same call rotates the refresh token it carries (grant_type=refresh_token).
+// 4. Your API: who does this bearer token belong to?
+const who = await oauth.authenticate(request, { resource: 'https://api.example.com/mcp' });
+// { userId, clientId, grantId, scopes } or null
+```
+
+OAuth 2.1 authorization code with PKCE `S256` only, a `resource` (RFC 8707) on
+every request, `redirect_uri` matched exactly (loopback IP literals: any port), opaque access tokens bound to one
+resource and stored as `sha256`, rotating refresh tokens whose reuse revokes the
+grant. Lifetimes: code 60 s, pending request 10 min, access token 1 h, refresh
+token 30 d sliding and 90 d at most (`lifetimes`). The consent screen is yours: the package is
+headless. The [authorization guide](docs/guide/authorization.md) has the
+detail. Clients are the store's (`store.upsertClient`), or arrive through the
+registration paths below.
+
+### Client registration
+
+```ts
+const oauth = createOAuthServer({
+	// ...as above
+	registration: {
+		metadataDocuments: true, // client_id = the https URL of a JSON document
+		dynamic: { redirectUris: ['https://chat.example.com/oauth/callback'] }, // or 'open' | 'off'
+	},
+});
+
+// POST /register
+return Response.json(await oauth.registerClient(await request.json()), { status: 201 });
+```
+
+Two paths, both off until named: **Client ID Metadata Documents**, fetched at
+`authorize` over `https:` only, with no redirect, 5 KB, 3 s, public addresses
+only, an optional host allow-list, the HTTP cache headers honoured and an
+injectable `fetch`; and **Dynamic Client Registration** (RFC 7591) for public
+clients, `'off'`, `'open'` or restricted to the redirect URIs you list. A
+redirect URI is `https:` or loopback `http:`, never a fragment or a wildcard.
+See [client registration](docs/guide/registration.md).
+
+### Refresh, revocation and grants
+
+```ts
+// POST /token with grant_type=refresh_token: a new pair, the old refresh token spent.
+const next = await oauth.exchange(new URLSearchParams(await request.text()));
+// A spent refresh token shown again revokes the whole grant (OAuthError invalid_grant).
+
+// POST /revoke (RFC 7009): idempotent; a refresh token revokes its grant.
+await oauth.revoke(new URLSearchParams(await request.text()));
+
+// The user's "connected applications".
+const grants = await oauth.grants.list(user); // { id, clientName, resource, scopes, ... }[]
+await oauth.grants.revoke(user, grants[0].id); // only the user's own: true / false
+await oauth.grants.revokeAll(user); // how many
+```
+
+See [Refresh, revocation and grants](docs/guide/refresh-and-grants.md).
+
+### Endpoints and MCP
+
+```ts
+import { createOAuthEndpoints, protectedResource } from '@nxgt/janus-oauth';
+
+// Authorization server: metadata, authorize, token, revoke (and register).
+const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
+for (const { method, path, handler } of endpoints.routes)
+	app.on(method, path, (c) => handler(c.req.raw)); // Hono; any router that hands you a Request
+
+// Resource server (an MCP server): RFC 9728 metadata and the 401 that starts the flow.
+const mcp = protectedResource({ resource: 'https://api.example.com/mcp', issuer: 'https://id.example.com', scopes: ['read', 'write'] });
+app.get('/.well-known/oauth-protected-resource/mcp', (c) => mcp.metadata(c.req.raw));
+// no valid token: return mcp.challenge();  too few scopes: return mcp.insufficientScope(['write']);
+```
+
+Every handler is `(Request) => Promise<Response>`, with RFC 6749 error bodies,
+`Cache-Control: no-store` and `WWW-Authenticate` where due. `authorize` is also
+where a client's metadata document is fetched, and `register` is open to
+anyone when dynamic registration is on: rate-limit both. See
+[Endpoints and MCP](docs/guide/endpoints.md).
+
+### GraphQL
+
+`@nxgt/janus-oauth/graphql` is the consent screen's and the "connected
+applications" screen's API, ready-made on
+[`@nxgt/janus-graphql`](https://www.npmjs.com/package/@nxgt/janus-graphql):
+include its type definitions and resolvers instead of writing your own.
+
+```ts
+import { janusTypeDefs, useJanus } from '@nxgt/janus-graphql';
+import { oauthResolvers, oauthTypeDefs } from '@nxgt/janus-oauth/graphql';
+import { createSchema, createYoga } from 'graphql-yoga';
+
+const yoga = createYoga({
+	schema: createSchema({
+		typeDefs: [janusTypeDefs, oauthTypeDefs, typeDefs], // typeDefs defines Query and Mutation
+		resolvers: [
+			oauthResolvers({
+				oauth, // createOAuthServer()'s result
+				scopeLabels: { read: 'Read your data', write: 'Change your data' },
+				freshWithin: '5m', // approving needs a session that proved who it is this recently
+			}),
+			resolvers,
+		],
+	}),
+	plugins: [useJanus({ auth })],
+});
+```
+
+```graphql
+query { oauthRequest(id: "…") { client { id name host } redirectHost scopes { name label } expiresAt } }
+mutation { approveOAuthRequest(id: "…", scopes: ["read"]) { redirectTo } }
+query { connectedApps { id client { name } scopes { label } createdAt } }
+```
+
+`approveOAuthRequest` and `denyOAuthRequest` answer where to send the user
+agent; the screen must show `client.id` (and `host`) and `redirectHost`, as
+a client's name is whatever it claims. An older session is `STEP_UP_REQUIRED`:
+your step-up mutations answer it (with the authenticator app's code when the
+account has a second factor). Pass `admin` and add `oauthAdminTypeDefs` to
+list and revoke another account's grants. `@nxgt/janus-graphql` and `graphql`
+are optional peers, needed only for this subpath. See
+[GraphQL](docs/guide/graphql.md).
+
+### The store
+
+`OAuthStore` holds six kinds of record:
+
+| Record | Holds | Atomic operation |
+| --- | --- | --- |
+| client | a `client_id`, its name and its redirect URIs | |
+| authorization request | a request waiting for the user's decision | `consumeAuthorizationRequest`: handed over once |
+| code | an authorization code, by hash | `consumeOAuthCode`: `consumed` once, then `replayed` |
+| grant | what one user allowed one client on one resource, with which scopes | `upsertGrant`: one grant per user, client and resource |
+| access token | an access token, by hash | |
+| refresh token | a refresh token, by hash | `rotateRefreshToken`: `rotated` once, then `reused` |
+
+Rules every store keeps: an absence is `null`, `false`, `0` or `[]` and a
+failure throws `StoreFailure`; each method is atomic; **codes and tokens are
+stored as `sha256` hex hashes, never as the secret**; expiry and revocation are
+the caller's decision, so a read answers a record as it is; time is passed in.
+The [store guide](docs/guide/store.md) has the detail.
+
+### Testing a store
+
+```ts
+import { describe, it } from 'bun:test';
+import { describeOAuthStores } from '@nxgt/janus-oauth/conformance';
+
+describeOAuthStores({
+	name: 'my store',
+	harness: {
+		async open() {
+			return { store: await openMyStore(), close: () => closeMyStore() };
+		},
+	},
+	runner: { describe, it },
+});
+```
+
+The harness opens a fresh, empty store per case. Give it `faults` too, so the
+outage cases prove that a failure rejects rather than answering "absent"; with
+none, they are reported as skipped. Without a test framework, loop over `allOAuthStoreCases` calling `runOAuthStoreCase(case, harness)`; `oauthStoreCases` and `oauthStoreOutageCases` are the two halves, and `SKIP_REASONS` the skip texts. `referenceOAuthStoreHarness()` is the
+example to copy.
+
+## API
+
+| Export | What it is |
+| --- | --- |
+| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`. A wiring mistake is a `TypeError` when it is called |
+| `OAuthError` | A refusal in RFC 6749 form: `code`, `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
+| `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`) and their `routes` |
+| `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |
+| `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check |
+| `hashOAuthSecret()`, `mintOAuthSecret()`, `s256Challenge()` | The `sha256` hex a store holds, a new secret, and the PKCE challenge of a verifier |
+| `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
+| `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
+| `@nxgt/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth, freshWithin?, scopeLabels?, userType?, admin? })` |
+| `@nxgt/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS` |
+
+## Traps
+
+**The memory store forgets on restart.** `createMemoryOAuthStore()` is for
+tests: every grant, refresh token and registered client is gone with the
+process, and every connected application is signed out. Use
+`@nxgt/janus-oauth-mongo`, or an adapter that passes the conformance suite.
+
+**A store outage is a 503, never a 401.** `authenticate` rejects when the store
+cannot answer. Answering `401` there sends a healthy client to re-authorize;
+only `null` means "no valid token" - and `null` also covers a token whose grant
+no longer allows any of its scopes (a narrower re-consent), which `scopes` in the
+answer never exceeds.
+
+**The client's name is whatever it claims.** The consent screen must show
+`client.id` and its `host`, and `redirectHost`, beside the name, or a phishing
+client reads as a trusted one.
+
+**`authorize` and `register` take requests from anyone.** `authorize` fetches a
+client's metadata document when that path is on, and `register` creates a
+client when dynamic registration is `'open'`: rate-limit both.
+
+**A metadata fetch is checked, then connected.** With the default transport a
+host that answers differently the second time (DNS rebinding) is not caught.
+Restrict `allowHosts`, or inject a `fetch` that connects to the checked address.
+
+**A spent refresh token shown again revokes the grant.** A client that retries
+a refresh it did not see the answer of loses its access, by design: reuse is
+how a stolen token is told.
+
+**A resource is its canonical URL.** `resources` keys and the `resource` a
+client sends must be the same string, with no trailing slash: a token is bound
+to exactly one.
+
+**An approval needs a fresh session when `freshWithin` is set.** `approve` then
+wants the `Authenticated` that `consent()` answers, not a bare user, and an
+older session is refused for your step-up to answer.
+
+**A store holds hashes, never a secret.** Pass `hashOAuthSecret(token)` to the
+store's lookups and records; a store that was given the token itself keeps a
+replayable secret.
+
+## Documentation
+
+- [Guides](docs/README.md) — the authorization flow, registration, refresh and grants, endpoints and MCP, GraphQL, the store, end to end
+- [Troubleshooting](docs/troubleshooting.md) — by the message you see
+- [Roadmap](docs/roadmap.md) — what is next, and what is not planned
+- Words: the words of [`@nxgt/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md) keep their meaning; [docs](docs/README.md) lists the words this package adds. When a message surprises you, troubleshooting has an entry per message.
+
+## Type safety, counted
+
+**Twelve plausible mistakes, twelve refused at compile time.**
+`test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
+wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
+`oauthResolvers`, both registration policies): a `freshWithin` written as a bare
+number or as `'5 minutes'`, resolvers with no `oauth`, a registration policy
+that is `'closed'`, a `redirectUris` that is one string, a
+`codeChallengeMethod` other than `'S256'`, a client `source` that is neither
+`'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
+`issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
+code RFC 6749 does not define, and a push to a record's `redirectUris`.
+
+## Licence
+
+MIT

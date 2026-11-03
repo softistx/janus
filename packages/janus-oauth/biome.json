@@ -1,0 +1,34 @@
+{
+	"root": false,
+	"extends": "//",
+	"overrides": [
+		{
+			"includes": [
+				"src/server/authorize.ts",
+				"src/server/decide.ts",
+				"src/server/errors.ts",
+				"src/server/exchange.ts",
+				"src/server/refresh.ts",
+				"src/server/revoke.ts",
+				"src/server/tokens.ts",
+				"src/server/*.spec.ts",
+				"src/server/flow.fixtures.ts",
+				"src/registration/dynamic.ts",
+				"src/registration/metadata.ts",
+				"src/registration/*.spec.ts",
+				"src/registration/document.ts",
+				"src/http/metadata.ts",
+				"src/http/respond.ts",
+				"src/http/protected-resource.ts",
+				"src/http/*.spec.ts"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"useNamingConvention": "off"
+					}
+				}
+			}
+		}
+	]
+}

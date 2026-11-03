@@ -1,0 +1,87 @@
+{
+	"name": "@nxgt/janus-oauth",
+	"version": "0.0.0",
+	"description": "OAuth 2.1 authorization server add-on for @nxgt/janus: the OAuthStore port that holds clients, authorization requests, codes, grants and hashed tokens, with an in-memory reference and a conformance suite for adapters",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"docs",
+		"graphql",
+		"README.md",
+		"package.json",
+		"LICENSE"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./conformance": {
+			"types": "./dist/conformance/index.d.ts",
+			"import": "./dist/conformance/index.js",
+			"default": "./dist/conformance/index.js"
+		},
+		"./graphql": {
+			"types": "./dist/graphql/index.d.ts",
+			"import": "./dist/graphql/index.js",
+			"default": "./dist/graphql/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"keywords": [
+		"identity",
+		"authentication",
+		"oauth",
+		"oauth2",
+		"authorization-server",
+		"janus",
+		"typescript"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/nxgt-janus.git",
+		"directory": "packages/janus-oauth"
+	},
+	"publishConfig": {
+		"registry": "https://registry.npmjs.org",
+		"access": "public"
+	},
+	"scripts": {
+		"build": "bun run ../../build.ts",
+		"test": "bun test src",
+		"typecheck": "tsc --noEmit"
+	},
+	"nxgt": {
+		"entrypoints": [
+			"src/index.ts",
+			"src/conformance/index.ts",
+			"src/graphql/index.ts"
+		]
+	},
+	"devDependencies": {
+		"@nxgt/janus": "workspace:^",
+		"@nxgt/janus-graphql": "workspace:^",
+		"@types/bun": "^1.4.4",
+		"graphql": "^17.0.2",
+		"graphql-yoga": "^5.24.1",
+		"zod": "^4.6.5"
+	},
+	"peerDependencies": {
+		"@nxgt/janus": "workspace:^",
+		"@nxgt/janus-graphql": "workspace:^",
+		"graphql": "^16.9.0 || ^17.0.0",
+		"typescript": "^6.0.3 || ^7.0.0"
+	},
+	"peerDependenciesMeta": {
+		"@nxgt/janus-graphql": {
+			"optional": true
+		},
+		"graphql": {
+			"optional": true
+		}
+	}
+}
