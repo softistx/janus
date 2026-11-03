@@ -14,6 +14,8 @@ All three give public clients: no secret, PKCE `S256` on every flow. A
 arrived.
 
 ```ts
+import { createOAuthServer, OAuthError } from '@nxgt/janus-oauth';
+
 const oauth = createOAuthServer({
 	auth,
 	store,
@@ -75,7 +77,10 @@ The answer is the RFC 7591 body: `client_id`, `client_id_issued_at`,
 URI the rules or your list refuse) and `invalid_client_metadata` (a
 `token_endpoint_auth_method` other than `none`, a `grant_types` outside
 `authorization_code` and `refresh_token`, a `response_types` other than `code`, a
-`client_name` that is not short plain text). Other fields are ignored.
+`client_name` that is not short plain text). Other fields are ignored. `redirect_uris` holds 1 to 10 entries (missing or not a
+list is `invalid_redirect_uri` too); `client_name` is at most 100 characters
+without control characters, `'Unnamed client'` when absent; `grant_types`
+defaults to `["authorization_code"]`.
 
 `registerClient()` takes a parsed body and a registration is anonymous: **rate
 limit your endpoint**, and prefer the restricted mode, since every call stores
@@ -104,7 +109,7 @@ Show the client's id (a URL) with its name.
 ### What the fetch refuses
 
 The server calls a URL an anonymous caller chose, so the fetch is narrow. Each
-refusal is a `ClientMetadataError` whose `reason` is for your logs; the caller
+refusal is a `ClientMetadataError` whose `reason` (the `MetadataFailure` union) is for your logs; the caller
 sees `invalid_client` with the same message for all of them, so the endpoint
 cannot be used to probe your network (`OAuthError.cause` holds the reason).
 
@@ -117,6 +122,7 @@ cannot be used to probe your network (`OAuthError.cause` holds the reason).
 | The answer is `200` with `application/json` | `status`, `content_type` |
 | The body is at most 5 KB, counted in bytes, and reading stops there | `too_large` |
 | The whole fetch (resolution included) takes at most 3 s, then the request is aborted | `timeout` |
+| The transport itself fails (`fetch` rejects) | `network` |
 | The document is a JSON object whose `client_id` is exactly its URL, with 1 to 20 redirect URIs that follow the rules, no `token_endpoint_auth_method` but `none`, and a `client_name` that is short text | `invalid_json`, `client_id_mismatch`, `invalid_document` |
 
 Tune the fetch with `metadataDocuments: { allowHosts, timeoutMs, maxBytes,
@@ -148,6 +154,9 @@ written in the URL is always checked, whatever `resolve` is.
 Inject both, so no spec touches the network:
 
 ```ts
+const url = 'https://app.example/oauth/client.json';
+const callback = 'https://app.example/callback';
+// `fetch` receives (url: string, init: RequestInit).
 registration: {
 	metadataDocuments: {
 		resolve: async () => ['93.184.216.34'],
@@ -156,5 +165,26 @@ registration: {
 },
 ```
 
-`createClientMetadataFetcher(options)` is the fetcher by itself, `(clientId, now)
-=> OAuthClientRecord`, and `isPublicAddress(address)` the address check.
+The fetcher by itself, and the address check:
+
+```ts
+import { createClientMetadataFetcher, isPublicAddress, redirectUriAllowed, isMetadataClientId } from '@nxgt/janus-oauth';
+
+const fetchClient = createClientMetadataFetcher({ allowHosts: ['*.example.com'] });
+const client = await fetchClient(url, new Date()); // OAuthClientRecord, or throws ClientMetadataError
+
+isPublicAddress('93.184.216.34'); // true
+isPublicAddress('::ffff:10.0.0.1'); // false
+isMetadataClientId(url); // true: a canonical https URL with a path
+redirectUriAllowed('http://127.0.0.1:5000/callback', ['http://127.0.0.1/callback']); // true
+```
+
+## Troubleshooting
+
+| You see | Why | Fix |
+| --- | --- | --- |
+| `invalid_request`, "dynamic client registration is not offered" | `registration.dynamic` is `'off'` (the default) | Set `'open'` or `{ redirectUris }`, or do not serve the endpoint |
+| `invalid_client`, "the client metadata document could not be fetched or is not valid" | The document fetch was refused; the message is the same for every cause | Read `error.cause.reason` (a `ClientMetadataError`) in your logs |
+| `invalid_redirect_uri` | A redirect URI breaks the rules, or is outside your `redirectUris` list | Register an `https:` or loopback URI from the list |
+| `invalid_client_metadata` | A secret-based auth method, other grant or response types, or a bad `client_name` | Send a public client's metadata |
+| `TypeError` at wiring, `redirectUris` | An empty list, or an entry the rules refuse | List at least one allowed URI; use `'off'` to refuse registration |

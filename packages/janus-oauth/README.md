@@ -8,8 +8,9 @@ protocol needs to remember.
 > **Not published yet.** This version holds the storage layer (the
 > `OAuthStore` port, its in-memory reference and the conformance suite) and
 > the authorization-code flow (authorize, consent, code exchange and
-> `authenticate`), rotating refresh tokens, revocation and grants. Client
-> registration and the HTTP endpoints arrive in later versions; see the [roadmap](docs/roadmap.md).
+> `authenticate`), rotating refresh tokens, revocation and grants, and client
+> registration (metadata documents and restricted dynamic registration). The
+> HTTP endpoints arrive in a later version; see the [roadmap](docs/roadmap.md).
 
 ```ts
 import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@nxgt/janus-oauth';
