@@ -39,6 +39,9 @@ type OAuthClient {
 One permission, with the label your application maps it to.
 """
 type OAuthScope {
+	"""
+	The scope's identifier as the client asked for it and as \`approveOAuthRequest\` takes it back, for example \`read\`.
+	"""
 	name: String!
 	"""
 	The label the server was given for this scope; the name itself when none.
@@ -51,7 +54,13 @@ An authorization request waiting for the viewer's decision: what the consent
 screen shows.
 """
 type OAuthRequest {
+	"""
+	The request's id, which \`oauthRequest\`, \`approveOAuthRequest\` and \`denyOAuthRequest\` take.
+	"""
 	id: ID!
+	"""
+	The application asking for access.
+	"""
 	client: OAuthClient!
 	"""
 	The protected API the access is for.
@@ -65,6 +74,9 @@ type OAuthRequest {
 	The host of \`redirectUri\`: show it beside the client.
 	"""
 	redirectHost: String!
+	"""
+	The permissions the client asked for, each with its label. \`approveOAuthRequest\` may allow all of them or a subset.
+	"""
 	scopes: [OAuthScope!]!
 	"""
 	When the request lapses, as an ISO-8601 string.
@@ -80,8 +92,17 @@ type OAuthConnectedApp {
 	The grant's id, which \`revokeConnectedApp\` takes.
 	"""
 	id: ID!
+	"""
+	The application the viewer allowed.
+	"""
 	client: OAuthClient!
+	"""
+	The protected API the access was granted on.
+	"""
 	resource: String!
+	"""
+	The permissions the viewer allowed, each with its label: the scopes of the last consent.
+	"""
 	scopes: [OAuthScope!]!
 	"""
 	When the viewer first allowed it, as an ISO-8601 string.
@@ -112,7 +133,12 @@ extend type Query {
 	The pending request \`id\` names, for the consent screen. NOT_FOUND for an
 	unknown, decided or lapsed request, and for one that is not the viewer's.
 	"""
-	oauthRequest(id: ID!): OAuthRequest!
+	oauthRequest(
+		"""
+		The id of the pending request, from the authorization redirect.
+		"""
+		id: ID!
+	): OAuthRequest!
 	"""
 	The applications the viewer allowed, oldest first.
 	"""
@@ -125,16 +151,35 @@ extend type Mutation {
 	STEP_UP_REQUIRED otherwise, which the application's step-up answers (the
 	authenticator app's code when the account has a second factor).
 	"""
-	approveOAuthRequest(id: ID!, scopes: [String!]): OAuthDecision!
+	approveOAuthRequest(
+		"""
+		The id of the pending request to allow.
+		"""
+		id: ID!
+		"""
+		The names of the scopes to allow, a subset of what the request asked for. Omit or pass null to allow all of them. BAD_USER_INPUT when one was not asked for.
+		"""
+		scopes: [String!]
+	): OAuthDecision!
 	"""
 	Refuses the request.
 	"""
-	denyOAuthRequest(id: ID!): OAuthDecision!
+	denyOAuthRequest(
+		"""
+		The id of the pending request to refuse.
+		"""
+		id: ID!
+	): OAuthDecision!
 	"""
 	Takes back one of the viewer's own grants and every token it opened.
 	NOT_FOUND for another account's grant.
 	"""
-	revokeConnectedApp(id: ID!): Boolean!
+	revokeConnectedApp(
+		"""
+		The grant's id: the \`id\` of an \`OAuthConnectedApp\`.
+		"""
+		id: ID!
+	): Boolean!
 }
 `;
 
@@ -147,7 +192,12 @@ export const oauthAdminTypeDefs: string = `extend type Query {
 	The applications an account allowed. FORBIDDEN unless the application's
 	admin check allows the viewer.
 	"""
-	adminConnectedApps(userId: ID!): [OAuthConnectedApp!]!
+	adminConnectedApps(
+		"""
+		The id of the account whose grants are listed.
+		"""
+		userId: ID!
+	): [OAuthConnectedApp!]!
 }
 
 extend type Mutation {
@@ -156,6 +206,15 @@ extend type Mutation {
 	FORBIDDEN unless the application's admin check allows the viewer;
 	NOT_FOUND when the grant is not that account's.
 	"""
-	adminRevokeConnectedApp(userId: ID!, id: ID!): Boolean!
+	adminRevokeConnectedApp(
+		"""
+		The id of the account that owns the grant.
+		"""
+		userId: ID!
+		"""
+		The grant's id: the \`id\` of one of that account's \`OAuthConnectedApp\`.
+		"""
+		id: ID!
+	): Boolean!
 }
 `;

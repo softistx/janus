@@ -3,7 +3,12 @@ extend type Query {
 	The applications an account allowed. FORBIDDEN unless the application's
 	admin check allows the viewer.
 	"""
-	adminConnectedApps(userId: ID!): [OAuthConnectedApp!]!
+	adminConnectedApps(
+		"""
+		The id of the account whose grants are listed.
+		"""
+		userId: ID!
+	): [OAuthConnectedApp!]!
 }
 
 extend type Mutation {
@@ -12,5 +17,14 @@ extend type Mutation {
 	FORBIDDEN unless the application's admin check allows the viewer;
 	NOT_FOUND when the grant is not that account's.
 	"""
-	adminRevokeConnectedApp(userId: ID!, id: ID!): Boolean!
+	adminRevokeConnectedApp(
+		"""
+		The id of the account that owns the grant.
+		"""
+		userId: ID!
+		"""
+		The grant's id: the `id` of one of that account's `OAuthConnectedApp`.
+		"""
+		id: ID!
+	): Boolean!
 }
