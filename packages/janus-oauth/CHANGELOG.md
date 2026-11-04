@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.2.2
+
+### Patch Changes
+
+- [#354](https://github.com/softistx/nxgt-janus/pull/354) [`4bfe04d`](https://github.com/softistx/nxgt-janus/commit/4bfe04dcb529619c3baa699a55516f6925b3f66c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Describe the rest of the shipped OAuth GraphQL SDL (`graphql/oauth.graphqls`, `graphql/oauth-admin.graphqls`, `oauthTypeDefs`, `oauthAdminTypeDefs`): `OAuthRequest.id/client/scopes`, `OAuthConnectedApp.client/resource/scopes`, `OAuthScope.name` and the arguments of `oauthRequest`, `approveOAuthRequest`, `denyOAuthRequest`, `revokeConnectedApp`, `adminConnectedApps` and `adminRevokeConnectedApp`. `sdl.spec.ts` now fails on any shipped element without a description.
+
 ## 0.2.1
 
 ### Patch Changes
