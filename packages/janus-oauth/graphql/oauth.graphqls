@@ -121,7 +121,7 @@ extend type Query {
 	"""
 	oauthRequest(
 		"""
-		The id of the pending request, from the authorization redirect.
+		The id of the pending request, as your authorization endpoint handed it to the consent screen.
 		"""
 		id: ID!
 	): OAuthRequest!
