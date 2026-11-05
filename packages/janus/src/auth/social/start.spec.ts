@@ -6,6 +6,7 @@ import { fakeProvider, social } from '../../../test/social';
 import { fixedClock } from '../../time/clock';
 import { janus } from '../janus';
 import { createMemoryStores } from '../port/memory';
+import { isReturnTo } from './return-to';
 
 describe('social.start', () => {
 	it('answers the provider URL, the flow, its expiry and the cookie', async () => {
@@ -98,6 +99,11 @@ describe('social.start', () => {
 		'/\uff0fevil.test',
 		'/caf\u00e9',
 		'/a b\u007f',
+		'/.//evil.test',
+		'/a/..//evil.test',
+		'/../x',
+		'/a/./b',
+		'/a//b',
 	])('refuses the returnTo %j', async (returnTo) => {
 		const { auth, google } = social();
 
@@ -105,6 +111,14 @@ describe('social.start', () => {
 			await rejection(auth.social.start({ provider: 'google', returnTo })),
 		).toMatchObject({ code: 'RETURN_TO_INVALID' });
 		expect(google.asked).toHaveLength(0);
+	});
+
+	it('exports the check it applies', () => {
+		expect(isReturnTo('/billing/')).toBe(true);
+		expect(isReturnTo('/a?x=//y#/.//z')).toBe(true);
+		for (const bad of ['/.//evil.test', '//x', '/a/..', 'x', null, 3]) {
+			expect(isReturnTo(bad)).toBe(false);
+		}
 	});
 
 	it('accepts a path of the site, query and fragment included', async () => {

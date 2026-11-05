@@ -5,7 +5,7 @@ import type {
 	ObjectTypeOf,
 	Permissions,
 } from '@softistx/janus/permissions';
-import type { Context, MiddlewareHandler } from 'hono';
+import type { Context, Hono, MiddlewareHandler } from 'hono';
 import {
 	type Awaitable,
 	type ObjectData,
@@ -24,6 +24,11 @@ import {
 	signOut,
 	type UserOfAuth,
 } from './session';
+import {
+	type SocialAuth,
+	type SocialRoutesOptions,
+	socialRoutes,
+} from './social';
 
 /** `session(auth, options?)`, with `auth` bound: the same three forms. */
 export interface BoundSession<A> {
@@ -86,6 +91,11 @@ export interface BoundAuth<A> {
 	readonly signOut: (c: Context) => Promise<boolean>;
 }
 
+/** `socialRoutes(auth, options)`, with `auth` bound: present when `auth` configures `social`. */
+export interface BoundSocial<A extends SocialAuth> {
+	readonly socialRoutes: (options: SocialRoutesOptions<A>) => Hono;
+}
+
 /** What `bindJanus()` takes: the `janus()` instance, the `permissions()` one, or both. */
 export interface Bindable {
 	readonly auth?: Auth<{ readonly type: string }>;
@@ -95,7 +105,7 @@ export interface Bindable {
 
 /**
  * What `bindJanus(instances)` answers: `provide()` always; `session`,
- * `sendSession` and `signOut` with `auth`; `permission` with `access`.
+ * `sendSession` and `signOut` with `auth`, `socialRoutes` when it configures `social`; `permission` with `access`.
  */
 export type Bound<I extends Bindable> = {
 	/** `provide(instances)`: every instance bound, on the context. */
@@ -104,7 +114,8 @@ export type Bound<I extends Bindable> = {
 		Variables: { [K in keyof I & keyof Bindable]: I[K] };
 	}>;
 } & (I['auth'] extends Auth<{ readonly type: string }>
-	? BoundAuth<I['auth']>
+	? BoundAuth<I['auth']> &
+			(I['auth'] extends SocialAuth ? BoundSocial<I['auth']> : unknown)
 	: unknown) &
 	(I['access'] extends Pick<Permissions<infer C>, 'can'>
 		? { readonly permission: BoundPermission<C> }
@@ -139,6 +150,11 @@ export function bindJanus<const I extends Bindable>(instances: I): Bound<I> {
 			options?: SendSessionOptions,
 		) => sendSession(c, auth, signedIn, options);
 		bound['signOut'] = (c: Context) => signOut(c, auth);
+		if ('social' in auth) {
+			const social = auth as SocialAuth;
+			bound['socialRoutes'] = (options: SocialRoutesOptions<SocialAuth>) =>
+				socialRoutes(social, options);
+		}
 	}
 	if (access !== undefined) {
 		const guard = permission as unknown as (

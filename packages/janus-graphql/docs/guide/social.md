@@ -1,0 +1,131 @@
+# Social sign-in
+
+This page is for letting users sign in, sign up and link accounts through an
+external provider (Google, GitHub, …) from a GraphQL API: the schema, the
+resolvers, who keeps the flow, the cookie, the errors and the guards. It is
+opt-in: nothing here is declared by `janusTypeDefs`, and a server without
+social sign-in imports none of it.
+
+The flow, the configuration, what `complete` decides and the providers are
+[`@softistx/janus`'s social guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
+This package only puts the five calls of `auth.social` in the schema.
+
+## The schema
+
+```ts
+import {
+	janusMaskError,
+	janusSocialTypeDefs,
+	janusTypeDefs,
+	socialResolvers,
+	useJanus,
+} from '@softistx/janus-graphql';
+import { createSchema, createYoga } from 'graphql-yoga';
+
+const typeDefs = /* GraphQL */ `
+	type Query { me: Viewer @authenticated }
+	type Mutation { noop: Boolean }
+	type Viewer { email: String! }
+	extend type SocialSignedIn { user: Viewer! }
+`;
+
+export const yoga = createYoga({
+	schema: createSchema({
+		typeDefs: [janusTypeDefs, janusSocialTypeDefs, typeDefs],
+		resolvers: {
+			...socialResolvers({ auth }),
+			SocialSignedIn: { user: (signedIn) => signedIn.user },
+		},
+	}),
+	plugins: [useJanus({ auth })],
+	maskedErrors: { maskError: janusMaskError() },
+});
+```
+
+`janusSocialTypeDefs` (also `graphql/janus-social.graphqls`) `extend`s your
+`Query` and `Mutation`, so both must exist, and it uses `@authenticated` and
+`@fresh`, so `janusTypeDefs` goes beside it. `socialResolvers` returns the
+keys `Query`, `Mutation` and `SocialSignInResult`: with resolvers of your own
+on `Query` or `Mutation`, merge the maps (`mergeResolvers` from
+`@graphql-tools/merge`) instead of spreading over them.
+
+| Field | Guard | Answers |
+| --- | --- | --- |
+| `socialSignInStart(provider: String!, returnTo: String)` | none | `SocialFlowStart!`: `url`, `flow`, `expiresAt` |
+| `socialSignInComplete(callbackUrl: String!, flow: String!)` | none | `SocialSignInResult!`: `SocialSignedIn`, `SocialSecondFactor` or `SocialLinked` |
+| `linkSocial(provider: String!, returnTo: String)` | `@authenticated @fresh(maxAge: 600)` | `SocialFlowStart!` |
+| `unlinkSocial(provider: String!, accountId: ID!)` | `@authenticated @fresh(maxAge: 600)` | `Boolean!`: whether this call removed the link |
+| `socialLinks` (on `Query`) | `@authenticated` | `[JanusSocialLink!]!`: `provider`, `accountId`, `email`, `linkedAt` (ISO-8601) |
+
+`socialResolvers({ auth, type? })` takes `type` when several user types
+configure `social` (it is passed to `start`, and `socialLinks`, `linkSocial`
+and `unlinkSocial` answer `FORBIDDEN` to a user of another type).
+
+`SocialSignedIn` has no `user` field: your `Viewer` is yours. Extend the type
+as above; its parent carries the signed-in user. It also has `userId`,
+`expiresAt`, `created`, `linked`, `newDevice` and `returnTo`.
+
+## Who keeps the flow
+
+The flow is a secret like a session token. **Yoga sets no flow cookie**:
+`socialSignInStart` hands `flow` to the backend-for-frontend that called it,
+which keeps it in its own `HttpOnly`, `SameSite=Lax` cookie, redirects the
+visitor to `url`, and on the callback route calls
+`socialSignInComplete(callbackUrl:, flow:)` with the cookie's value and the
+full callback URL (only its query is read). Never put `flow` in a URL, a log
+or a page.
+
+1. The BFF calls `socialSignInStart(provider: "google", returnTo: "/home")`,
+   stores `flow` in its cookie and redirects to `url`.
+2. The provider redirects to the BFF's callback route.
+3. The BFF calls `socialSignInComplete` with the cookie and the callback URL,
+   forwarding the visitor's session cookie when there is one (a link flow
+   needs it), and passes the response's `Set-Cookie` on to the browser.
+4. It sends the visitor to `returnTo`.
+
+## The session cookie
+
+A completed sign-in sets the session cookie, `auth.cookie.serialize(token,
+session)`, on the GraphQL HTTP response, through `useJanus()`'s `onResponse`
+as a renewed session is. So `useJanus()` is required, the server must be
+Yoga (envelop alone never calls `onResponse`), and the BFF must forward the
+response's `Set-Cookie`. A `SocialLinked` answer is not a sign-in and sets
+none. The device cookie is not handled here, as for the other sign-in
+mutations (see [the context](context.md#a-sign-in-mutation-and-the-device-cookie)).
+
+## Errors
+
+Every refusal is a `JanusError` answered through `janusMaskError()` with its
+code and status, and the fixed message of that status:
+
+| Code | Status | When |
+| --- | --- | --- |
+| `PROVIDER_ERROR` | 502 | The provider could not be reached, or refused the exchange. Its `cause` and `reason` stay in your logs |
+| `FLOW_MISMATCH`, `FLOW_EXPIRED` | 400 | No flow, a foreign `state`, a changed flow, a lapsed flow |
+| `RETURN_TO_INVALID` | 400 | `returnTo` is not a path of this site |
+| `SOCIAL_PROVIDER_UNKNOWN` | 404 | A provider the user type does not configure |
+| `SOCIAL_ACCOUNT_TAKEN` | 409 | The account is linked to another user |
+| `LAST_SIGN_IN_METHOD` | 409 | `unlinkSocial` of the user's only way to sign in |
+| `SIGN_UP_DISABLED`, `EMAIL_UNVERIFIED`, `EMAIL_NOT_VERIFIED_FOR_LINK`, `USER_INACTIVE` | per `statusOf` | `complete` refused the identity |
+| `STEP_UP_REQUIRED` | 403 | `linkSocial` or `unlinkSocial` on a session older than ten minutes |
+| `BAD_USER_INPUT` | 400 | `callbackUrl` is not a URL |
+
+A refusal of `complete` also carries, in `extensions`, what the BFF needs to
+answer the visitor: `flowSpent` (`false` means the flow was not spent: keep
+the cookie, the real callback may still come; anything else, clear it) and
+`returnTo`, the path the flow was started with, present only after the flow
+was authenticated, so a redirect to `returnTo?socialError=<code>` is safe.
+`returnTo` is never in the message and not for logs. The account id, the
+e-mail and the provider's error never reach the response.
+
+```json
+{ "errors": [{ "message": "Bad gateway", "extensions": { "code": "PROVIDER_ERROR", "returnTo": "/home", "flowSpent": true } }] }
+```
+
+## Guards
+
+`linkSocial` and `unlinkSocial` are `@fresh(maxAge: 600)`, ten minutes, the
+default `social.freshWithin` of the core, which `social.link` enforces
+itself. The SDL's directive is fixed text: if you set another
+`freshWithin`, or want `unlinkSocial` stricter, guard the field yourself
+(`requireFresh()`) or ship the SDL with another `maxAge`.

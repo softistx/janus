@@ -73,7 +73,9 @@ declarations import without extensions, so `nodenext` is not supported.
 | `UserOfAuth<typeof auth>` | The users an instance knows, as a union narrowed by `user.type` |
 | `permission(access, permission, type, load, options?)` | Middleware. Loads the object with `load(c)`, checks `access.can(c.var.user, permission, object)` with `type` added, and sets `c.var.object` to what `load` answered. Anonymous: 401, before loading. `load` answers `null`: 404. A denial: 403. `{ ctx: (c, object) => … }` is required exactly when the permission reaches a condition; `{ subject: (c) => … }` replaces `c.var.user`. One per route |
 | `byParam(name, find)` | A `load` for `permission()`: `find(c.req.param(name))`, or `null` — a 404 — when the route has no such parameter |
-| `bindJanus({ auth?, access? })` | The functions above with the instances bound: `session(options?)`, `sendSession(c, signedIn, options?)` and `signOut(c)` with `auth`; `permission(permission, type, load, options?)` with `access`; `provide()` always |
+| `bindJanus({ auth?, access? })` | The functions above with the instances bound: `session(options?)`, `sendSession(c, signedIn, options?)` and `signOut(c)` with `auth`; `socialRoutes(options)` when `auth` configures `social`; `permission(permission, type, load, options?)` with `access`; `provide()` always |
+| `socialRoutes(auth, options)` | A Hono sub-app for sign-in through an external provider: `GET /:provider` (the flow cookie and a 302 to the provider), `GET /:provider/callback` (completes the flow, sends the session cookie, 302 to the path the flow was started with), `POST /:provider/link` and `DELETE /links/:provider/:accountId` (behind `session()` and `fresh()`). `options` are `onSecondFactor` (required), `onRefusal?`, `defaultReturnTo?`, `type?`, `session?`, `device?`, `freshWithin?` and `clock?`. A refusal is a 302 with `?socialError=<code>`, never a body. See [Social sign-in](#social-sign-in) |
+| `SocialRoutesOptions<typeof auth>`, `SocialAuth`, `SocialSurface`, `SecondFactorOf<typeof auth>` | The types of `socialRoutes()`: its options, the `auth` it takes, the part of `auth.social` it calls, and the challenge `onSecondFactor` receives |
 | `provide({ auth?, access? })` | Middleware. Sets `c.var.auth` and `c.var.access` to the instances given — only those — for a route that writes users or tuples |
 | `ObjectData<C, Type>`, `PermissionOptions`, `Instances` | The types of `load`'s answer, of `permission()`'s options and of `provide()`'s argument |
 | `FreshOptions` | `{ clock? }`, the options of `fresh()` |
@@ -81,6 +83,7 @@ declarations import without extensions, so `nodenext` is not supported.
 | `Bound<I>` | What `bindJanus(instances)` answers, for `I` the type of `instances` — to pass a bound `j` to a module of routes |
 | `Bindable` | What `bindJanus()` takes: `{ auth?, access? }`, the constraint on `Bound`'s `I` |
 | `BoundAuth<typeof auth>` | The part of `Bound` that `auth` brings: `session`, `sendSession` and `signOut` |
+| `BoundSocial<typeof auth>` | `j.socialRoutes`: `socialRoutes(auth, options)` with `auth` bound; present when `auth` configures `social` |
 | `BoundSession<typeof auth>` | `j.session`: `session(auth, options?)` with `auth` bound, typed as `session()` is — `{ required: true }` types `c.var.user` as never `null` |
 | `BoundPermission<C>` | `j.permission`: `permission(access, …)` with `access` bound, for `C` the model's config: `ConfigOf<typeof model>` from `@softistx/janus/permissions`, or take the whole type as `Bound<…>['permission']` |
 
@@ -305,8 +308,53 @@ Each side is usable alone. An application that signs users in some other way
 passes `{ subject: (c) => … }` to `permission()`; one without permissions uses
 `session()` and `janusErrors()` only.
 
+## Social sign-in
+
+`socialRoutes()` mounts the four routes of a sign-in through Google, GitHub or
+any `SocialProvider` (see [`@softistx/janus-social`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-social/README.md)).
+Mount it under a prefix; the callback URL you register with the provider is
+`<origin>/auth/social/<provider>/callback`:
+
+```ts
+import { Hono } from 'hono';
+import { janusErrors, socialRoutes } from '@softistx/janus-hono';
+
+const app = new Hono();
+app.route(
+	'/auth/social',
+	socialRoutes(auth, {
+		defaultReturnTo: '/dashboard',
+		onSecondFactor: (c, result) => {
+			// keep result.challenge in a short-lived HttpOnly cookie, then ask for the code
+			return c.redirect('/two-factor');
+		},
+	}),
+);
+app.onError(janusErrors()); // an outage is a 503, never a redirect
+```
+
+A link `<a href="/auth/social/google?returnTo=/billing">` starts it. The
+callback clears the flow cookie, sends the session cookie and redirects to
+`returnTo`. A refusal redirects too: `/billing?socialError=SIGN_UP_DISABLED` —
+a code to show a message for, never the provider's message or cause.
+
+The flow cookie is read from `auth.social.cookie.name` (it is
+`__Host-janus-social-flow` on a secure cookie without a domain). A callback
+the core refused **before** spending the flow (no cookie, a forged `state`)
+leaves the cookie, so an attacker cannot burn a visitor's flow; any other
+outcome clears it. The redirect path comes only from the core's answer, and is
+checked again as a path of your site.
+
+Linking is for a signed-in user whose session proved who it is within
+`freshWithin` (ten minutes, as the core's `social.freshWithin`):
+`POST /auth/social/github/link` answers 303 to the provider, and
+`DELETE /auth/social/links/github/<accountId>` answers 204, or 404 for a link
+that is not theirs. See [the routes guide](docs/guide/routes.md#social-sign-in).
+
 ## Traps
 
+- **A social refusal is a redirect, not a JSON body.** Read `?socialError=<code>` on
+  the landing page; the callback never answers `error.message` or `cause`.
 - **With a second factor, `sendSession(c, auth, await auth.signIn(…))` does
   not compile.** A challenge has no session to send. Narrow first:
   `if (result.status === 'secondFactor') …`.

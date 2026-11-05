@@ -62,6 +62,7 @@ export type {
 } from './port/types';
 export type { SealingKey } from './sealing';
 export { assertFresh } from './sessions/fresh';
+export { isReturnTo } from './social/return-to';
 export type { StandardSchemaV1 } from './standard-schema';
 export type {
 	AnyTypeChangeEmailApi,

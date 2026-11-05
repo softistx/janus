@@ -36,7 +36,7 @@ function denialOf(code: DenialCode): readonly [number, string] {
 /**
  * A `JanusError` as the client may read it: its code and status, and only
  * what the client can act on — `issues`, `minLength`, `attemptsLeft`,
- * `retryAfter`, `maxActive`, `field`. Never `reason`, `login`, `slot` or a cause: those are for
+ * `retryAfter`, `maxActive`, `field`, and a social flow's `returnTo` and `flowSpent`. Never `reason`, `login`, `slot` or a cause: those are for
  * your logs. A throttled sign-in, and a request past its e-mails
  * (`MAIL_THROTTLED`, 429), also carry their `Retry-After` header in
  * `http.headers`, which Yoga answers with.
@@ -50,7 +50,12 @@ export function janusGraphQLError(error: JanusError): GraphQLError {
 		error.code === 'STORE_FAILED' ? 'SERVICE_UNAVAILABLE' : error.code;
 	return new GraphQLError(messageOf(status), {
 		originalError: error,
-		extensions: { code, http: httpOf(error, status), ...actionable(error) },
+		extensions: {
+			code,
+			http: httpOf(error, status),
+			...actionable(error),
+			...flowOf(error),
+		},
 	});
 }
 
@@ -119,6 +124,19 @@ function actionable(error: JanusError): Record<string, unknown> {
 		default:
 			return {};
 	}
+}
+
+/**
+ * What a social refusal tells the BFF: `returnTo`, the path the flow was
+ * started with — only when the error carries it, which is after the flow was
+ * authenticated — and `flowSpent`: `false` means keep the flow cookie.
+ * Neither is for logs; the account id, the e-mail and the cause never get here.
+ */
+function flowOf(error: JanusError): Record<string, unknown> {
+	return {
+		...(error.returnTo === undefined ? {} : { returnTo: error.returnTo }),
+		...(error.flowSpent === undefined ? {} : { flowSpent: error.flowSpent }),
+	};
 }
 
 /**

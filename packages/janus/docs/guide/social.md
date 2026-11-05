@@ -314,8 +314,18 @@ Events carry the `provider` only.
 It is checked at `start` and `link`, before anything is issued, and bound into
 the flow. It must start with a single `/` and be at most 2048 characters, with no
 `//` start, no `\`, no control character and no scheme: `//evil.test`,
-`/\evil.test` and `https://evil.test` are all `RETURN_TO_INVALID` (400). A query
+`/\evil.test`, `/.//evil.test` (a browser reads it as `//evil.test`) and `https://evil.test` are all `RETURN_TO_INVALID` (400); so is any empty, `.` or `..` segment before the query (`/a//b`, `/a/../b`). A query
 and a fragment are fine (`/billing?plan=pro#top`). Absent, `returnTo` is `null`.
+
+`isReturnTo(value)` is the same check as a predicate, exported for the code that
+redirects: run it again on a `returnTo` before you send the visitor there, even
+one `complete` or a refusal handed you.
+
+```ts
+import { isReturnTo } from '@softistx/janus';
+
+const target = isReturnTo(done.returnTo) ? done.returnTo : '/';
+```
 
 ## Writing a provider
 
