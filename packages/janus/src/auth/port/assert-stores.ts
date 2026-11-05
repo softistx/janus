@@ -32,7 +32,10 @@ const REQUIRED = {
 		'spendUserTokens',
 		'deleteUserTokens',
 	],
-} as const satisfies Partial<Record<keyof JanusStores, readonly string[]>>;
+} as const satisfies Record<
+	Exclude<keyof JanusStores, 'socialLinks'>,
+	readonly string[]
+>;
 
 /** The methods the optional `socialLinks` slot must answer, when it is there. */
 const SOCIAL_LINKS = [
@@ -82,7 +85,7 @@ export function assertStores(
 		}
 	}
 
-	assertSocialLinks((stores as Record<string, unknown>)['socialLinks'], where);
+	assertSocialLinks((stores as JanusStores).socialLinks, where);
 
 	const slots = stores as Record<
 		keyof typeof REQUIRED,

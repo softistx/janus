@@ -39,7 +39,7 @@ const SOCIAL_LINKS_ARE_NOT_OURS =
 const skip = Object.fromEntries([
 	...socialLinkStoreCases.map((c) => [c.id, SOCIAL_LINKS_ARE_NOT_OURS]),
 	...outageCases
-		.filter((c) => c.id.endsWith('SocialLink') || c.id.endsWith('SocialLinks'))
+		.filter((c) => [c.needs].flat().includes('socialLinks'))
 		.map((c) => [c.id, SOCIAL_LINKS_ARE_NOT_OURS]),
 	...userStoreCases.map((c) => [c.id, USERS_ARE_NOT_OURS]),
 	...outageCases
