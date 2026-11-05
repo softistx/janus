@@ -72,13 +72,18 @@ export async function signUpNew(
 
 	// The user exists but has no link yet: whatever stops the link — the
 	// account taken meanwhile, an outage — takes the user back, and rethrows.
+	// The rollback is settled, not awaited bare: if it fails too, the link's
+	// failure is the one thrown, not the rollback's. The leftover user has a
+	// verified e-mail and no link, so the next social sign-in links it.
 	let linked = false;
 	try {
 		const attached = await attachLink(context, written, provider, identity);
 		if (attached.taken) throw accountTaken(ending, provider);
 		linked = true;
 	} finally {
-		if (!linked) await deleteUser(context, type, written.id);
+		if (!linked) {
+			await Promise.allSettled([deleteUser(context, type, written.id)]);
+		}
 	}
 	return finishSocial(ending, written, {
 		provider,

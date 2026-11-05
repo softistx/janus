@@ -195,6 +195,33 @@ describe('social.complete: signing up', () => {
 		expect(await harness.auth.findByEmail(ada.email)).toBeNull();
 	});
 
+	it('rethrows the link failure, not the rollback own, when taking the user back fails too', async () => {
+		const stores = createMemoryStores();
+		const failing = {
+			...stores,
+			users: {
+				...stores.users,
+				deleteUser: async () => {
+					throw new Error('delete ECONNRESET');
+				},
+			},
+			socialLinks: {
+				...stores.socialLinks,
+				insertSocialLink: async () => {
+					throw new Error('connect ECONNREFUSED');
+				},
+			},
+		} as never;
+		const harness = social({ store: failing });
+
+		const error = await rejection(signInThrough(harness, adaGoogle));
+
+		expect(error).toMatchObject({ code: 'STORE_FAILED' });
+		expect(
+			JSON.stringify(error, Object.getOwnPropertyNames(error)),
+		).not.toContain('ECONNRESET');
+	});
+
 	it('carries the returnTo on the refusals of an authenticated flow', async () => {
 		const closed = social({ signUp: false });
 		const unverified = social();

@@ -183,7 +183,10 @@ For a sign-in flow, the provider's identity decides, in this order:
 
 The e-mail is compared the way a login is: `Ada@Example.test` matches
 `ada@example.test`. Two sign-ups racing for one address create one user; the
-loser is linked to it, as an e-mail match is.
+loser is linked to it, as an e-mail match is. A sign-up whose link cannot be
+written (the account taken meanwhile, a store outage) is rolled back: the user
+is deleted again, so the application sees `user.created` then `user.deleted`,
+and the original failure is the one thrown.
 
 **Two of these answers reveal that an account exists**:
 `EMAIL_NOT_VERIFIED_FOR_LINK` and `SIGN_UP_DISABLED` — as `findByEmail` does.
@@ -284,6 +287,10 @@ export async function link(request: Request): Promise<Response> {
 ```
 
 - **No e-mail match is required**: the account may carry any e-mail, or none.
+- **Do not use `sameSite: 'strict'` on the session cookie when you link.**
+  The provider's callback is a cross-site navigation, and a Strict cookie is
+  not sent on it: the callback sees no session, the link flow ends in
+  `FLOW_MISMATCH` and is spent. Use `lax` for the session cookie.
 - **A link flow is for the user who started it.** Completed with no `current`,
   or another user's, it is `FLOW_MISMATCH`, and the flow is spent; a link flow
   cannot be completed as a sign-in.
