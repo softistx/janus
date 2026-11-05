@@ -27,9 +27,20 @@ export const authOnly = createDrizzleStores(drizzle({ client }), {
 		logins: tables.logins,
 		sessions: tables.sessions,
 		tokens: tables.tokens,
+		socialLinks: tables.socialLinks,
 	},
 });
 
+// 7. the identity stores without the social_links table: the slot is wired
+createDrizzleStores(drizzle({ client }), {
+	// @ts-expect-error socialLinks is missing
+	tables: {
+		users: tables.users,
+		logins: tables.logins,
+		sessions: tables.sessions,
+		tokens: tables.tokens,
+	},
+});
 // @ts-expect-error 1. a connection string: the adapter connects to nothing
 createDrizzleAdapter('postgres://localhost/app');
 // @ts-expect-error 2. the driver's client, not the Drizzle instance over it

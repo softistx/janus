@@ -2,7 +2,7 @@
  * `@softistx/janus-drizzle` — the PostgreSQL adapter for `@softistx/janus`, on
  * Drizzle and `@nxgt/drizzle`.
  *
- * Implements all three stores of the `@softistx/janus` store port, and the
+ * Implements the stores of the `@softistx/janus` store port (the three required, and the optional `socialLinks`), and the
  * relation store of `@softistx/janus/permissions`, over one database. The tables
  * are exported for the application's own drizzle-kit migrations. It defines
  * **no error class**: every refusal is `@softistx/janus`'s own, from the peer the

@@ -1,7 +1,7 @@
 # The tables in your migrations
 
 This page covers:
-- adding the five tables to the schema drizzle-kit reads;
+- adding the six tables to the schema drizzle-kit reads;
 - what the migration creates;
 - upgrading: the migration a new version of the tables needs;
 - collecting lapsed sessions and tokens;
@@ -12,14 +12,14 @@ The core never manages a schema, and the stores create nothing per request.
 
 ## In your schema
 
-`defineJanusTables()` returns the five tables. Export them from the file, or
+`defineJanusTables()` returns the six tables. Export them from the file, or
 one of the files, that a drizzle-kit config names as `schema`:
 
 ```ts
 // src/janus/schema.ts
 import { defineJanusTables } from '@softistx/janus-drizzle';
 
-export const { users, logins, sessions, tokens, relations } = defineJanusTables();
+export const { users, logins, sessions, tokens, socialLinks, relations } = defineJanusTables();
 ```
 
 Which config, and which database, is the choice
@@ -42,13 +42,13 @@ drizzle-kit only picks up top-level table exports, so export each table: the
 object `defineJanusTables()` returns is not itself a table, and drizzle-kit
 finds nothing in it. Measured on drizzle-kit 1.0.0-rc.4.
 
-**Keep all five.** drizzle-kit writes a `DROP TABLE` for a table the schema no
+**Keep all six.** drizzle-kit writes a `DROP TABLE` for a table the schema no
 longer names, and that drops every user. Read the migration before you apply
 it, as with any other.
 
 An application that only authenticates can leave out `relations`, as long as
 it never passes `createDrizzleRelations`. `createDrizzleAdapter` needs all
-five.
+six.
 
 ## What the migration creates
 
@@ -98,8 +98,16 @@ CREATE TABLE "tokens" (
 	"expires_at" timestamp(3) with time zone NOT NULL,
 	"spent_at" timestamp(3) with time zone,
 	"created_at" timestamp(3) with time zone NOT NULL,
-	CONSTRAINT "tokens_kind" CHECK ("kind" in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail')),
+	CONSTRAINT "tokens_kind" CHECK ("kind" in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow')),
 	CONSTRAINT "tokens_attempts" CHECK ("attempts" >= 0)
+);
+CREATE TABLE "social_links" (
+	"provider" text collate "C",
+	"account_id" text collate "C",
+	"user_id" text collate "C" NOT NULL,
+	"email" text,
+	"created_at" timestamp(3) with time zone NOT NULL,
+	CONSTRAINT "social_links_pkey" PRIMARY KEY("provider","account_id")
 );
 -- sessions, relations, the indexes, and the foreign key from
 -- logins to users, on delete cascade.
@@ -341,6 +349,44 @@ Deployed before the migration, every query on `users` fails with
 `avatar.set` writes these columns and `avatar.remove` clears them. Apply the
 migration before deploying a version that reads or writes users: the columns
 are read on every query on `users`, not only when an avatar is set.
+
+### To 0.14: social links and the `socialFlow` kind
+
+**A migration is required.** One new table, `social_links`, which holds the
+external accounts linked to users (the optional `socialLinks` slot of
+`@softistx/janus` 0.38), and the check on `tokens.kind` admits `socialFlow`,
+the token of a social sign-in in progress. Both are additive: no row is
+rewritten.
+
+```sql
+CREATE TABLE "social_links" (
+	"provider" text collate "C",
+	"account_id" text collate "C",
+	"user_id" text collate "C" NOT NULL,
+	"email" text,
+	"created_at" timestamp(3) with time zone NOT NULL,
+	CONSTRAINT "social_links_pkey" PRIMARY KEY("provider","account_id")
+);
+CREATE INDEX "social_links_user_id" ON "social_links" ("user_id");
+ALTER TABLE "tokens" DROP CONSTRAINT "tokens_kind", ADD CONSTRAINT "tokens_kind" CHECK ("kind" in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow'));
+```
+
+Those are the statements drizzle-kit writes from the 0.13 tables to the 0.14
+ones (`"janus"."social_links"` with a PostgreSQL schema). Three things to know:
+
+- **Export `socialLinks` from your schema file** (`export const { users,
+  logins, sessions, tokens, socialLinks, relations } = defineJanusTables();`).
+  `createDrizzleStores` and `createDrizzleAdapter` wire the slot from the
+  tables you pass as `{ tables }`: an object without `socialLinks` no longer
+  compiles, and without the export drizzle-kit would not create the table.
+- **Deleting a user queries `social_links`**, so apply the migration before
+  deploying 0.14, whether or not you use social sign-in: until it is applied,
+  `auth.delete` fails with `STORE_FAILED`, caused by `relation "social_links"
+  does not exist`.
+- **Only the first write of a `socialFlow` token fails** against the old
+  check, with `STORE_FAILED`, caused by `new row for relation "tokens"
+  violates check constraint "tokens_kind"`. An instance still on 0.13 writes
+  no such token, so the two run side by side.
 
 ## Collecting lapsed sessions and tokens
 

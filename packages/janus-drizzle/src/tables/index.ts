@@ -3,16 +3,17 @@ import type { TableFactory } from './columns';
 import { loginsTable } from './logins';
 import { relationsTable } from './relations';
 import { sessionsTable } from './sessions';
+import { socialLinksTable } from './social-links';
 import { tokensTable } from './tokens';
 import { usersTable } from './users';
 
 /**
- * The five tables, as Drizzle definitions: **your migrations create them**.
+ * The six tables, as Drizzle definitions: **your migrations create them**.
  * Export them from the schema file drizzle-kit reads, and `drizzle-kit
  * generate` writes them into your next migration like any table of your own.
  *
  * **The names carry no prefix** — `users`, `logins`, `sessions`, `tokens`,
- * `relations` — because the setup this package recommends is **a database of
+ * `social_links`, `relations` — because the setup this package recommends is **a database of
  * its own**, backed up and restored on its own. Beside an application's own
  * tables, give them a PostgreSQL schema instead: `{ schema: pgSchema('janus') }`
  * makes them `janus.users` and the rest, and `pg_dump -n janus` backs them up
@@ -40,15 +41,15 @@ export interface JanusTablesOptions {
 }
 
 /**
- * The five tables, in the schema `options` names, or in none.
+ * The six tables, in the schema `options` names, or in none.
  *
  * ```ts
  * // src/janus/schema.ts — the schema file of Janus's own drizzle-kit config
- * export const { users, logins, sessions, tokens, relations } = defineJanusTables();
+ * export const { users, logins, sessions, tokens, socialLinks, relations } = defineJanusTables();
  *
  * // or, in a database the application's tables share
  * export const janus = pgSchema('janus');
- * export const { users, logins, sessions, tokens, relations } = defineJanusTables({ schema: janus });
+ * export const { users, logins, sessions, tokens, socialLinks, relations } = defineJanusTables({ schema: janus });
  * ```
  *
  * Pass what the schema file exports to `createDrizzleAdapter` as `{ tables }`,
@@ -61,11 +62,12 @@ export function defineJanusTables(options: JanusTablesOptions = {}) {
 	const logins = loginsTable(table, users);
 	const sessions = sessionsTable(table);
 	const tokens = tokensTable(table);
+	const socialLinks = socialLinksTable(table);
 	const relations = relationsTable(table);
-	return { users, logins, sessions, tokens, relations };
+	return { users, logins, sessions, tokens, socialLinks, relations };
 }
 
-/** The five tables `defineJanusTables` answers. */
+/** The six tables `defineJanusTables` answers. */
 export type JanusTables = ReturnType<typeof defineJanusTables>;
 
 /**
@@ -77,7 +79,7 @@ export type JanusTables = ReturnType<typeof defineJanusTables>;
  * // src/db/schema.ts
  * export const janus = pgSchema('janus');
  * export const janusTables = defineJanusTables({ schema: janus });
- * export const { users, logins, sessions, tokens, relations } = janusTables;
+ * export const { users, logins, sessions, tokens, socialLinks, relations } = janusTables;
  *
  * // where the adapter is wired
  * const postgres = createDrizzleAdapter(db, { tables: janusTables });

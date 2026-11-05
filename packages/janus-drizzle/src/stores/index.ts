@@ -3,12 +3,13 @@ import type { JanusStores } from '@softistx/janus';
 import { type DrizzleAdapterOptions, defineJanusTables } from '../tables';
 import type { IdentityTable } from './identity-tables';
 import { sessionStore } from './sessions';
+import { socialLinkStore } from './social-links';
 import { tokenStore } from './tokens';
 import { userStore } from './users';
 
 /**
- * The three stores `janus()` takes, over one PostgreSQL database through
- * Drizzle.
+ * The stores `janus()` takes — three, and the optional `socialLinks` — over
+ * one PostgreSQL database through Drizzle.
  *
  * ```ts
  * const db = drizzle(process.env.DATABASE_URL);
@@ -38,5 +39,6 @@ export function createDrizzleStores(
 		users: userStore(db, tables),
 		sessions: sessionStore(db, tables),
 		tokens: tokenStore(db, tables),
+		socialLinks: socialLinkStore(db, tables),
 	};
 }
