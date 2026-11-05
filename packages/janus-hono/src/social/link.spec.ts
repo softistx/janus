@@ -5,7 +5,7 @@ import {
 	cookieHeader,
 	jar,
 	setup,
-} from '../test/social';
+} from '../../test/social';
 
 async function member() {
 	const harness = setup();

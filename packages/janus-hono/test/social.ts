@@ -1,5 +1,5 @@
 /**
- * Social sign-in's shared setup for the specs of `src/social*.spec.ts`: a
+ * Social sign-in's shared setup for the specs of `src/social/*.spec.ts`: a
  * provider that does no HTTP, an instance wired with it, the routes mounted
  * under `/auth/social`, and the cookie jar a browser would keep.
  */
@@ -15,7 +15,7 @@ import {
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { janusErrors } from '../src/errors';
-import { socialRoutes } from '../src/social';
+import { socialRoutes } from '../src/social/routes';
 
 export const adaIdentity: SocialIdentity = {
 	accountId: 'google-ada',

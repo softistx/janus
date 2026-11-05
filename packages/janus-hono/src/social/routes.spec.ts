@@ -5,7 +5,7 @@ import {
 	cookieHeader,
 	jar,
 	setup,
-} from '../test/social';
+} from '../../test/social';
 
 describe('socialRoutes(): sign-in round trip', () => {
 	it('redirects to the provider with the flow cookie, then signs in on the callback', async () => {
