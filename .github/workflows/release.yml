@@ -39,8 +39,8 @@ permissions:
 jobs:
   release:
     name: Release
-    # The runner comes from the org variable CI_RUNNER (AGENTS.md).
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
+    # The runner comes from the org variable CI_RUNNER_LIBS (AGENTS.md).
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Read by close-issues below. `published-packages` is hyphenated: v2 builds
     # it from the `git-tag` events `scripts/publish.ts` writes to
     # $CHANGESETS_OUTPUT, and v1's camel-case `publishedPackages` is empty now.
@@ -86,7 +86,7 @@ jobs:
     name: Close released issues
     needs: release
     if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Unlike the release job's, cutting this one short loses nothing: a
     # manual `issues.ts released` redoes what it did not.
     timeout-minutes: 10

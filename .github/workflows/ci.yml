@@ -36,10 +36,10 @@ concurrency:
 jobs:
   ci:
     name: CI
-    # The runner comes from the org variable CI_RUNNER, JSON: a string or a label
+    # The runner comes from the org variable CI_RUNNER_LIBS, JSON: a string or a label
     # array; ubuntu-latest when unset (AGENTS.md). Nothing comes from the
     # runner's environment but Docker.
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Measured on 30 runs up to 2026-09-27: 6 to 8½ minutes, of which
     # `bun install` took 2½ to 3½ — a Redis nothing used, compiled by a
     # postinstall the setup action now skips; the install now takes about 4 s
@@ -185,7 +185,7 @@ jobs:
   # pinned Redis, as the first does.
   newest-peers:
     name: Newest peers
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
     # The same PostgreSQL as the `ci` job: @softistx/janus-drizzle's specs run on
     # it when JANUS_POSTGRES_URL names one.
@@ -256,7 +256,7 @@ jobs:
   floors:
     name: Floors
     # The Valkey binary below is built for Ubuntu 24.04 (`noble`) on x86_64.
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
     env:
       # Read by test/server.ts, which compiles this version instead of its pin.
