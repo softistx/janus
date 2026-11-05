@@ -136,7 +136,7 @@ methods live on its prototype and are refused — see
 `templates` is `Partial` while `locales` stays within `en` and `fr`: give
 any of the sixteen, and the defaults render the rest. Once `locales` holds
 another locale, it takes **all sixteen** — `stepUp` included, since 0.8,
-`newSignIn`, since 0.9, and `changeEmail`, since 0.10 — see
+`newSignIn`, since 0.9, `changeEmail`, since 0.10, `signUpAttempted`, since 0.11, and `socialLinked` and `socialUnlinked`, since 0.15 — see
 [Adding a locale](locales.md#adding-a-locale).
 
 `mail.templates` answers the sixteen in use — yours, and the defaults for the

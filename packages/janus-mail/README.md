@@ -479,7 +479,7 @@ and are refused with a `TypeError`; its fields (`signInCode = (variables) =>
 **A locale beyond `en` and `fr` needs every template.** The defaults are
 built in those two only, so `locales: ['en', 'fr', 'de']` without all sixteen
 templates — `recoveryCodeUsed` included, since 0.5, `magicLink`, since
-0.7, `stepUp`, since 0.8, `newSignIn`, since 0.9, and `changeEmail`, since 0.10 — is a compile error, and a `TypeError` in JavaScript.
+0.7, `stepUp`, since 0.8, `newSignIn`, since 0.9, `changeEmail`, since 0.10, `signUpAttempted`, since 0.11, and `socialLinked` and `socialUnlinked`, since 0.15 — is a compile error, and a `TypeError` in JavaScript.
 
 **The brand is text only.** `brand: 'Acme'` is written in the header, the
 body and the footer, escaped: no logo, no link, no markup. For those, replace

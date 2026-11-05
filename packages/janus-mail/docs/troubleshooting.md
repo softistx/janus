@@ -751,6 +751,17 @@ is the `janusMail: the default templates are built in en and fr only` error,
 with `signUpAttempted` among the names missing. See
 [Templates](guide/templates.md#what-each-template-is-given).
 
+### `TS2741: Property 'socialLinked' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`
+
+`templates` written before 0.15, with a locale beyond `en` and `fr`: since
+0.15.0 there are sixteen templates, and with such a locale every one is
+yours. Add `socialLinked` and `socialUnlinked` — each is given `brand`,
+`name`, `provider`, `when` and `link` — even if you never send them; in
+JavaScript the same `templates` is the `janusMail: the default templates are
+built in en and fr only` error, with `socialLinked` and `socialUnlinked`
+among the names missing. See
+[Templates](guide/templates.md#what-each-template-is-given).
+
 ### `TS2345: Argument of type 'StepUpByEmail<…> | StepUpByApp<…>' is not assignable to parameter of type 'Pick<StepUpByEmail<unknown>, …>'.`
 
 What `auth.stepUp.request(user)` answered, passed to `mail.stepUp` without
