@@ -4,7 +4,7 @@ import { UserInactiveError } from '../../errors/janus-error';
 import type { SocialIdentity } from '../config';
 import { getRecord, toUser } from '../context';
 import { accountTaken, attachLink, toSocialLink } from './attach';
-import type { Ending } from './finish';
+import { afterFlow, type Ending } from './finish';
 
 /**
  * Links the identity to the user the flow belongs to. **No e-mail match is
@@ -24,10 +24,11 @@ export async function completeLink(
 		throw new UserInactiveError(`${where}: the user is inactive`, {
 			userId: record.id,
 			userType: type.name,
+			...afterFlow(ending),
 		});
 	}
 	const attached = await attachLink(context, record, provider, identity);
-	if (attached.taken) throw accountTaken(provider, where);
+	if (attached.taken) throw accountTaken(ending, provider);
 	return {
 		status: 'linked' as const,
 		user: toUser(record),

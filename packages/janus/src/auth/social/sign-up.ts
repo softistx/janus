@@ -13,7 +13,7 @@ import type { JsonObject } from '../port/types';
 import { deleteUser } from '../users/delete';
 import { insert } from '../users/insert';
 import { accountTaken, attachLink } from './attach';
-import { type Ending, finishSocial } from './finish';
+import { afterFlow, type Ending, finishSocial } from './finish';
 import { linkHolder } from './link-holder';
 
 /**
@@ -37,13 +37,13 @@ export async function signUpNew(
 		throw new SocialError(
 			'SIGN_UP_DISABLED',
 			`${where}: nobody holds this account's e-mail, and the user type does not sign strangers up`,
-			{ provider },
+			afterFlow(ending, provider),
 		);
 	}
 	if (identity.email === null || !identity.emailVerified) {
 		throw new EmailUnverifiedError(
 			`${where}: the provider does not vouch for an e-mail, so no account is created`,
-			{ provider, userType: type.name },
+			{ ...afterFlow(ending, provider), userType: type.name },
 		);
 	}
 
@@ -75,7 +75,7 @@ export async function signUpNew(
 	let linked = false;
 	try {
 		const attached = await attachLink(context, written, provider, identity);
-		if (attached.taken) throw accountTaken(provider, where);
+		if (attached.taken) throw accountTaken(ending, provider);
 		linked = true;
 	} finally {
 		if (!linked) await deleteUser(context, type, written.id);

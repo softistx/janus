@@ -9,6 +9,7 @@ import {
 	signInThrough,
 	social,
 } from '../../../test/social';
+import type { SocialIdentity } from '../config';
 import { createMemoryStores } from '../port/memory';
 
 describe('social.complete: signing up', () => {
@@ -192,5 +193,49 @@ describe('social.complete: signing up', () => {
 			code: 'STORE_FAILED',
 		});
 		expect(await harness.auth.findByEmail(ada.email)).toBeNull();
+	});
+
+	it('carries the returnTo on the refusals of an authenticated flow', async () => {
+		const closed = social({ signUp: false });
+		const unverified = social();
+		const refusals: [ReturnType<typeof social>, SocialIdentity, string][] = [
+			[closed, adaGoogle, 'SIGN_UP_DISABLED'],
+			[unverified, { ...adaGoogle, emailVerified: false }, 'EMAIL_UNVERIFIED'],
+		];
+
+		for (const [harness, identity, code] of refusals) {
+			const start = await harness.auth.social.start({
+				provider: 'google',
+				returnTo: '/signup?plan=pro',
+			});
+			harness.google.answer('c1', identity);
+
+			expect(
+				await rejection(
+					harness.auth.social.complete({
+						callback: callbackOf(start, 'c1'),
+						flow: start.flow,
+					}),
+				),
+			).toMatchObject({ code, returnTo: '/signup?plan=pro', flowSpent: true });
+		}
+	});
+
+	it('forgets a link whose user is gone, and signs the account up as a stranger', async () => {
+		const harness = social();
+		const first = await signInThrough(harness, adaGoogle);
+		if (first.status !== 'signedIn') throw new Error('session');
+		// The user vanishes and leaves its link behind, as a taken-back sign-up
+		// would after a race.
+		await harness.store.users.deleteUser(first.user.id);
+		expect(
+			await harness.store.socialLinks?.findSocialLink('google', 'google-ada'),
+		).not.toBeNull();
+
+		const again = await signInThrough(harness, adaGoogle);
+
+		if (again.status !== 'signedIn') throw new Error('session');
+		expect(again).toMatchObject({ created: true, linked: true });
+		expect(again.user.id).not.toBe(first.user.id);
 	});
 });

@@ -12,11 +12,24 @@ import type { SocialApi } from '../types';
 /** The name of the flow cookie. */
 export const FLOW_COOKIE = 'janus-social-flow';
 
+/**
+ * The name the cookie is set under: `__Host-janus-social-flow` when the
+ * session cookie has no `Domain`, is `Secure` and its `Path` is `/` — the
+ * prefix browsers hold to exactly those terms — else `janus-social-flow`.
+ * Read it from `social.cookie.name`.
+ */
+function nameOf(cookie: Context['config']['cookie']): string {
+	return cookie.domain === null && cookie.secure && cookie.path === '/'
+		? `__Host-${FLOW_COOKIE}`
+		: FLOW_COOKIE;
+}
+
 /** `social.cookie`: how to set the flow cookie and clear it. */
 export function socialCookie(
 	context: Context,
 ): SocialApi<{ readonly type: string }, string, string>['social']['cookie'] {
 	const { domain, path, secure } = context.config.cookie;
+	const name = nameOf(context.config.cookie);
 	const attributes = [
 		`Path=${path}`,
 		...(domain === null ? [] : [`Domain=${domain}`]),
@@ -25,10 +38,10 @@ export function socialCookie(
 		...(secure ? ['Secure'] : []),
 	].join('; ');
 	return {
-		name: FLOW_COOKIE,
+		name,
 		serialize: (flow, expiresAt) =>
-			`${FLOW_COOKIE}=${flow}; Expires=${expiresAt.toUTCString()}; ${attributes}`,
+			`${name}=${flow}; Expires=${expiresAt.toUTCString()}; Max-Age=${Math.max(0, Math.ceil((expiresAt.getTime() - context.clock.now().getTime()) / 1000))}; ${attributes}`,
 		clear: () =>
-			`${FLOW_COOKIE}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; ${attributes}`,
+			`${name}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; ${attributes}`,
 	};
 }

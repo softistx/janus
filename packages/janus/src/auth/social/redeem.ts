@@ -27,8 +27,9 @@ export interface Redeemed {
 	readonly userId: string | null;
 }
 
-const mismatch = (where: string, why: string) =>
-	new SocialError('FLOW_MISMATCH', `${where}: ${why}`);
+/** `spent`: whether the flow was spent when this was refused. */
+const mismatch = (where: string, why: string, spent: boolean) =>
+	new SocialError('FLOW_MISMATCH', `${where}: ${why}`, { flowSpent: spent });
 
 /**
  * Parses the cookie and checks the callback's `state` — both before the token
@@ -53,13 +54,13 @@ export async function redeemFlow(
 ): Promise<Redeemed> {
 	const parsed = unpackFlow(input.flow);
 	if (parsed === null) {
-		throw mismatch(where, 'the flow cookie is missing or malformed');
+		throw mismatch(where, 'the flow cookie is missing or malformed', false);
 	}
 	const { secret, meta } = parsed;
 	const values = deriveFlow(secret);
 	const state = input.callback.get('state');
 	if (state === null || !sameText(state, values.state)) {
-		throw mismatch(where, "the callback's state is not this flow's");
+		throw mismatch(where, "the callback's state is not this flow's", false);
 	}
 
 	const now = context.clock.now();
@@ -76,21 +77,25 @@ export async function redeemFlow(
 		throw new SocialError(
 			'FLOW_EXPIRED',
 			`${where}: the flow is unknown, used or lapsed — start it again`,
+			{ flowSpent: true },
 		);
 	}
 	if (
 		token.codeHash === null ||
 		!sameText(token.codeHash, bindingOf(secret, meta, token.userId))
 	) {
-		throw mismatch(where, "the flow cookie's contents were changed");
+		throw mismatch(where, "the flow cookie's contents were changed", true);
 	}
 	if (meta.link && input.current?.user.id !== token.userId) {
-		throw mismatch(where, 'this link was started by another user');
+		throw mismatch(where, 'this link was started by another user', true);
 	}
 
 	const type = context.config.types.get(meta.type);
 	if (type?.social == null || !type.social.providers.has(meta.provider)) {
-		throw unknownProvider(meta.provider, where);
+		throw unknownProvider(meta.provider, where, {
+			returnTo: meta.returnTo,
+			flowSpent: true,
+		});
 	}
 	return { type, meta, values, userId: meta.link ? token.userId : null };
 }

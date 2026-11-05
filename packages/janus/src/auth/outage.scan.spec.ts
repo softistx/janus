@@ -112,7 +112,7 @@ describe('the scan: no catch around a store call, in auth, permissions or stores
 		// PROVIDER_ERROR — never an answer.
 		const provider = await catchBodies(PROVIDER);
 		expect(provider).toHaveLength(1);
-		expect(provider[0]).toContain('throw failure');
+		expect(provider[0]).toContain('throw providerFailure(');
 		expect(provider[0]).not.toContain('return');
 		const providerSource = await Bun.file(PROVIDER).text();
 		expect(

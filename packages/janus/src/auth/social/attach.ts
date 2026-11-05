@@ -6,6 +6,7 @@ import type { Context } from '../context';
 import { emit } from '../events';
 import type { SocialLinkRecord, SocialLinkStore } from '../port/types';
 import type { SocialLink } from '../types';
+import { afterFlow, type Ending } from './finish';
 
 /** The wired link store: `janus()` refused to start without it. */
 export function linkStore(context: Context): SocialLinkStore {
@@ -68,10 +69,10 @@ export async function attachLink(
 }
 
 /** `SOCIAL_ACCOUNT_TAKEN`: the account is another user's. */
-export function accountTaken(provider: string, where: string): SocialError {
+export function accountTaken(ending: Ending, provider: string): SocialError {
 	return new SocialError(
 		'SOCIAL_ACCOUNT_TAKEN',
-		`${where}: this social account is already linked to another user`,
-		{ provider },
+		`${ending.where}: this social account is already linked to another user`,
+		afterFlow(ending, provider),
 	);
 }

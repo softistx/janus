@@ -14,7 +14,8 @@ import { signUpNew } from './sign-up';
  * Signs in whoever holds the identity's account.
  *
  * 1. A linked account signs in its user: of this flow's type, else
- *    `SOCIAL_ACCOUNT_TAKEN`; inactive is `USER_INACTIVE`.
+ *    `SOCIAL_ACCOUNT_TAKEN`; inactive is `USER_INACTIVE`. A link whose user is
+ *    gone is deleted and the account treated as new.
  * 2. Otherwise a user of the type holding the identity's e-mail is linked and
  *    signed in — **only when the provider and the local account both vouch for
  *    the address**; either unverified is `EMAIL_NOT_VERIFIED_FOR_LINK`.
@@ -25,17 +26,18 @@ export async function signInAccount(
 	provider: string,
 	identity: SocialIdentity,
 ) {
-	const { context, type, where } = ending;
-	const link = await linkStore(context).findSocialLink(
-		provider,
-		identity.accountId,
-	);
+	const { context, type } = ending;
+	const store = linkStore(context);
+	const link = await store.findSocialLink(provider, identity.accountId);
 	if (link !== null) {
 		const record = await context.store.users.findUser(link.userId);
-		if (record === null || record.type !== type.name) {
-			throw accountTaken(provider, where);
+		if (record !== null) {
+			if (record.type !== type.name) throw accountTaken(ending, provider);
+			return finishSocial(ending, record, { created: false, linked: false });
 		}
-		return finishSocial(ending, record, { created: false, linked: false });
+		// The link outlived its user (a sign-up that was taken back mid-race):
+		// it belongs to nobody, so it goes, and the account is a stranger's.
+		await store.deleteSocialLink(link.userId, provider, identity.accountId);
 	}
 
 	const holder =

@@ -5,7 +5,7 @@ import type { SocialIdentity } from '../config';
 import { getRecord } from '../context';
 import type { UserRecord } from '../port/types';
 import { accountTaken, attachLink } from './attach';
-import { type Ending, finishSocial } from './finish';
+import { afterFlow, type Ending, finishSocial } from './finish';
 
 /**
  * Links a user matched by e-mail, and signs them in — **only when the
@@ -23,7 +23,7 @@ export async function linkHolder(
 		throw new SocialError(
 			'EMAIL_NOT_VERIFIED_FOR_LINK',
 			`${where}: a user holds this e-mail, and the provider or the account does not vouch for it — sign in another way, then link the account`,
-			{ provider },
+			afterFlow(ending, provider),
 		);
 	}
 	// Read again by id: the record handed in may be a login lookup's.
@@ -32,9 +32,10 @@ export async function linkHolder(
 		throw new UserInactiveError(`${where}: the user is inactive`, {
 			userId: record.id,
 			userType: record.type,
+			...afterFlow(ending),
 		});
 	}
 	const attached = await attachLink(context, record, provider, identity);
-	if (attached.taken) throw accountTaken(provider, where);
+	if (attached.taken) throw accountTaken(ending, provider);
 	return finishSocial(ending, record, { created: false, linked: attached.won });
 }

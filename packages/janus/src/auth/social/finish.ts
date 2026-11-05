@@ -19,6 +19,18 @@ export interface Ending {
 }
 
 /**
+ * What a refusal after the flow was authenticated carries: the `returnTo` the
+ * flow was started with, and that the flow is spent.
+ */
+export function afterFlow(ending: Pick<Ending, 'returnTo'>, provider?: string) {
+	return {
+		...(provider === undefined ? {} : { provider }),
+		returnTo: ending.returnTo,
+		flowSpent: true,
+	};
+}
+
+/**
  * Refuses an inactive user, then finishes: a session, or a second-factor
  * challenge when their factor is active — the provider's proof is a first
  * factor, as a password is. A new device is reported once the session opened.
@@ -33,6 +45,7 @@ export async function finishSocial(
 		throw new UserInactiveError(`${where}: the user is inactive`, {
 			userId: record.id,
 			userType: type.name,
+			...afterFlow(ending),
 		});
 	}
 	const result: SignInResult<ReturnType<typeof toUser>> = await finish(

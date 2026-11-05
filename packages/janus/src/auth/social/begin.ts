@@ -69,12 +69,20 @@ export async function beginFlow(
 }
 
 /** `SOCIAL_PROVIDER_UNKNOWN`: the provider is none the type configures. */
-export function unknownProvider(provider: unknown, where: string): SocialError {
+export function unknownProvider(
+	provider: unknown,
+	where: string,
+	after?: { readonly returnTo: string | null; readonly flowSpent: true },
+): SocialError {
 	return new SocialError(
 		'SOCIAL_PROVIDER_UNKNOWN',
 		`${where}: the user type configures no such social provider`,
-		typeof provider === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(provider)
-			? { provider }
-			: undefined,
+		{
+			...(typeof provider === 'string' &&
+			/^[a-z][a-z0-9-]{0,31}$/.test(provider)
+				? { provider }
+				: {}),
+			...after,
+		},
 	);
 }

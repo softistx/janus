@@ -15,7 +15,11 @@ describe('social.start', () => {
 
 		expect(start.url).toStartWith('https://google.test/authorize?state=');
 		expect(start.expiresAt.getTime()).toBe(clock.now().getTime() + 600_000);
-		expect(start.setCookie).toStartWith(`janus-social-flow=${start.flow}; `);
+		expect(auth.social.cookie.name).toBe('__Host-janus-social-flow');
+		expect(start.setCookie).toStartWith(
+			`__Host-janus-social-flow=${start.flow}; `,
+		);
+		expect(start.setCookie).toContain('Max-Age=600');
 		expect(start.setCookie).toContain('HttpOnly');
 		expect(start.setCookie).toContain('SameSite=Lax');
 		expect(google.asked).toHaveLength(1);
@@ -50,6 +54,8 @@ describe('social.start', () => {
 		expect(setCookie).toContain('Path=/auth');
 		expect(setCookie).toContain('Domain=example.test');
 		expect(setCookie).toContain('Secure');
+		expect(auth.social.cookie.name).toBe('janus-social-flow');
+		expect(setCookie).toStartWith('janus-social-flow=');
 		expect(auth.social.cookie.clear()).toContain('Max-Age=0');
 	});
 
@@ -87,6 +93,11 @@ describe('social.start', () => {
 		'',
 		'/a\nb',
 		'/a\\b',
+		'/a\u0085b',
+		'/a\u0000b',
+		'/\uff0fevil.test',
+		'/caf\u00e9',
+		'/a b\u007f',
 	])('refuses the returnTo %j', async (returnTo) => {
 		const { auth, google } = social();
 
@@ -149,5 +160,20 @@ describe('social.start', () => {
 			(await auth.social.start({ type: 'staff', provider: 'github' })).url,
 		).toStartWith('https://github.test/');
 		expect(github.asked).toHaveLength(1);
+	});
+
+	it('names the flow cookie plainly when the session cookie has a path or is not secure', async () => {
+		const google = fakeProvider('google');
+		for (const cookie of [{ path: '/auth' }, { secure: false }] as const) {
+			const auth = janus({
+				user: z.object({ email: z.email() }),
+				store: createMemoryStores(),
+				hasher,
+				cookie,
+				social: { providers: { google: google.provider } },
+			});
+
+			expect(auth.social.cookie.name).toBe('janus-social-flow');
+		}
 	});
 });

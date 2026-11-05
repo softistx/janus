@@ -64,9 +64,11 @@ export async function completeFlow(
 			() => configured.exchange({ callback: input.callback, ...values }),
 			meta.provider,
 			WHERE,
+			meta,
 		),
 		meta.provider,
 		WHERE,
+		meta,
 	);
 	const ending: Ending = {
 		context,

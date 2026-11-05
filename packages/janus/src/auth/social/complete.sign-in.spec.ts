@@ -198,4 +198,39 @@ describe('social.complete: signing in', () => {
 		expect(result.deviceToken).not.toBeNull();
 		expect(received).toContain('user.newDeviceSignedIn');
 	});
+
+	it('carries the returnTo on the refusals after the flow was authenticated', async () => {
+		const harness = await member();
+		const attempt = async (identity: typeof adaGoogle) => {
+			const start = await harness.auth.social.start({
+				provider: 'google',
+				returnTo: '/back',
+			});
+			harness.google.answer('c1', identity);
+			return rejection(
+				harness.auth.social.complete({
+					callback: callbackOf(start, 'c1'),
+					flow: start.flow,
+				}),
+			);
+		};
+
+		expect(await attempt({ ...adaGoogle, emailVerified: false })).toMatchObject(
+			{
+				code: 'EMAIL_NOT_VERIFIED_FOR_LINK',
+				returnTo: '/back',
+				flowSpent: true,
+			},
+		);
+		await harness.auth.setActive(harness.user, false);
+		expect(await attempt(adaGoogle)).toMatchObject({
+			code: 'USER_INACTIVE',
+			returnTo: '/back',
+			flowSpent: true,
+		});
+		expect(await attempt({ ...adaGoogle, accountId: '' })).toMatchObject({
+			code: 'PROVIDER_ERROR',
+			returnTo: '/back',
+		});
+	});
 });

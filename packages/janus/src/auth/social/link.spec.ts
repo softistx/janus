@@ -131,7 +131,12 @@ describe('social.link', () => {
 					current,
 				}),
 			),
-		).toMatchObject({ code: 'SOCIAL_ACCOUNT_TAKEN', provider: 'github' });
+		).toMatchObject({
+			code: 'SOCIAL_ACCOUNT_TAKEN',
+			provider: 'github',
+			flowSpent: true,
+			returnTo: null,
+		});
 	});
 
 	it('wants a fresh session: STEP_UP_REQUIRED past freshWithin', async () => {

@@ -1357,7 +1357,7 @@ const redirect = new Headers({ location: start.url });
 redirect.append('set-cookie', start.setCookie);
 
 // GET /auth/google/callback — the provider sends the visitor back
-const flow = (request.headers.get('cookie') ?? '').match(/(?:^|; )janus-social-flow=([^;]*)/)?.[1] ?? '';
+const flow = (request.headers.get('cookie') ?? '').match(/(?:^|; )(?:__Host-)?janus-social-flow=([^;]*)/)?.[1] ?? '';
 const done = await auth.social.complete({ callback: new URL(request.url).searchParams, flow });
 const headers = new Headers({ location: done.returnTo ?? '/' });
 headers.append('set-cookie', auth.social.cookie.clear()); // the flow is spent: clear its cookie
@@ -2228,7 +2228,13 @@ that sends one, since it is awaited: queue the event and return.
 **The flow cookie is a secret.** `social.start` answers `setCookie`, an
 `HttpOnly`, `SameSite=Lax` cookie (`Strict` would not travel on the provider's
 redirect) holding the flow: keep it out of URLs and logs, and send
-`auth.social.cookie.clear()` once `complete` has run, whatever it answered.
+`auth.social.cookie.clear()` once `complete` has run, unless it refused with
+`flowSpent: false` (a missing cookie or a foreign `state`: the real callback may
+still come). Its name is `auth.social.cookie.name` — `__Host-janus-social-flow`
+when the session cookie has no `Domain`, is `Secure` and has `Path=/`, else
+`janus-social-flow`. A refusal raised after the flow was authenticated carries
+`returnTo`, the path the flow was started with (not for logs); `FLOW_MISMATCH`
+and `FLOW_EXPIRED` never do.
 
 **A flow is single-use.** Once the `state` matched, every outcome (a refusal
 included) spends it, and so does a cookie whose contents were changed or a

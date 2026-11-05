@@ -66,8 +66,24 @@ interface SocialFlowStart {
 provider's redirect — with the session cookie's `Path`, `Domain` and `Secure`.
 Behind a backend-for-frontend, `flow` may be kept in that server's own cookie
 instead of `setCookie`; hand it back to `complete` unchanged.
+`setCookie` also carries `Max-Age` beside `Expires`. When the session cookie has
+no `Domain`, is `Secure` and has `Path=/` (the defaults), the cookie is named
+`__Host-janus-social-flow`, a prefix browsers hold to those terms; otherwise
+`janus-social-flow`. Always read the name from `auth.social.cookie.name`.
 `auth.social.cookie` has `name`, `serialize(flow, expiresAt)` and `clear()` for
 reading the cookie and for clearing it after `complete`.
+
+### What a refusal carries
+
+An error raised **after** the flow was authenticated (`SOCIAL_ACCOUNT_TAKEN`,
+`EMAIL_NOT_VERIFIED_FOR_LINK`, `SIGN_UP_DISABLED`, `EMAIL_UNVERIFIED`,
+`USER_INACTIVE`, and `PROVIDER_ERROR` from the exchange) has `returnTo`, the
+path the flow was started with (`null` for none), so a redirect can send the
+visitor back with `?socialError=<code>`. It is **not for logs**. `FLOW_MISMATCH`
+and `FLOW_EXPIRED` never carry it: nobody vouched for that cookie. Every
+refusal of `complete` also has `flowSpent`: `false` for a missing cookie or a
+foreign `state`, refused before anything was spent (keep the cookie, the real
+callback may still come), `true` once the flow was spent (clear it). Read `flowSpent === false` as the only reason to keep the cookie: any other error, `flowSpent` unset included, means the flow is gone.
 
 ## Configuration
 

@@ -10,22 +10,52 @@ import { JanusError, SocialError } from '../../errors/janus-error';
 import { isStorable } from '../../stores/storable';
 import type { SocialIdentity } from '../config';
 
+/** What a flow, once authenticated, adds to the failures of its provider. */
+interface Flow {
+	readonly returnTo: string | null;
+}
+
 /** Runs a provider's call, and turns what it throws into `PROVIDER_ERROR`. */
 export async function callProvider<T>(
 	call: () => Promise<T>,
 	provider: string,
 	where: string,
+	flow?: Flow,
 ): Promise<T> {
 	try {
 		return await call();
 	} catch (failure) {
-		if (failure instanceof JanusError) throw failure;
-		throw new SocialError(
-			'PROVIDER_ERROR',
-			`${where}: the provider "${provider}" failed`,
-			{ provider, reason: 'refused', cause: failure },
-		);
+		throw providerFailure(failure, provider, where, flow);
 	}
+}
+
+/**
+ * The error to throw for what a provider threw: a `JanusError` as it is —
+ * except a `PROVIDER_ERROR`, rebuilt to carry the flow's `returnTo` when the
+ * flow is authenticated — and anything else as `PROVIDER_ERROR`.
+ */
+function providerFailure(
+	failure: unknown,
+	provider: string,
+	where: string,
+	flow: Flow | undefined,
+): unknown {
+	const after =
+		flow === undefined ? {} : { returnTo: flow.returnTo, flowSpent: true };
+	if (failure instanceof JanusError) {
+		if (flow === undefined || failure.code !== 'PROVIDER_ERROR') return failure;
+		return new SocialError('PROVIDER_ERROR', failure.message, {
+			provider,
+			...(failure.reason === undefined ? {} : { reason: failure.reason }),
+			...after,
+			cause: failure,
+		});
+	}
+	return new SocialError(
+		'PROVIDER_ERROR',
+		`${where}: the provider "${provider}" failed`,
+		{ provider, reason: 'refused', ...after, cause: failure },
+	);
 }
 
 /** The provider's answer, or `PROVIDER_ERROR` when it is not an identity this core can keep. */
@@ -33,6 +63,7 @@ export function checkIdentity(
 	identity: unknown,
 	provider: string,
 	where: string,
+	flow?: Flow,
 ): SocialIdentity {
 	const found = identity as Partial<SocialIdentity> | null;
 	const { accountId, email, emailVerified } = found ?? {};
@@ -47,7 +78,13 @@ export function checkIdentity(
 		throw new SocialError(
 			'PROVIDER_ERROR',
 			`${where}: the provider "${provider}" answered no usable identity — accountId, email and emailVerified are required`,
-			{ provider, reason: 'refused' },
+			{
+				provider,
+				reason: 'refused',
+				...(flow === undefined
+					? {}
+					: { returnTo: flow.returnTo, flowSpent: true }),
+			},
 		);
 	}
 	return found as SocialIdentity;
