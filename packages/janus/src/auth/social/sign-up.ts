@@ -81,6 +81,7 @@ export async function signUpNew(
 		if (!linked) await deleteUser(context, type, written.id);
 	}
 	return finishSocial(ending, written, {
+		provider,
 		created: true,
 		linked: true,
 	});

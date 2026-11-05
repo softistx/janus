@@ -37,5 +37,9 @@ export async function linkHolder(
 	}
 	const attached = await attachLink(context, record, provider, identity);
 	if (attached.taken) throw accountTaken(ending, provider);
-	return finishSocial(ending, record, { created: false, linked: attached.won });
+	return finishSocial(ending, record, {
+		provider,
+		created: false,
+		linked: attached.won,
+	});
 }

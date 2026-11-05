@@ -29,6 +29,9 @@ export const events = {
 	recoveryCodesRegenerated: event(
 		'janus.secondFactor.recoveryCodesRegenerated',
 	),
+	socialSignedIn: event('janus.social.signIn'),
+	socialLinked: event('janus.social.linked'),
+	socialUnlinked: event('janus.social.unlinked'),
 	avatarSet: event('janus.avatar.set'),
 	avatarRemoved: event('janus.avatar.removed'),
 	signedOut: event('janus.signOut'),

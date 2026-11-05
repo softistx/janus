@@ -172,6 +172,28 @@ the `user.id` they were called for — `janus.avatar.set` and
 id again, no avatar to remove) writes the event all the same: the `@softistx/janus`
 user event is the one that says a write happened.
 
+### Social sign-in
+
+`social.start`, `social.link`, `social.complete`, `social.unlink` and
+`social.list` are spans like any flow (`janus.social.start`…). The one
+attribute they add is `janus.social.provider` — your name for the provider
+(`google`) — set when the call or its answer names it; an unknown provider
+name the visitor typed (`SOCIAL_PROVIDER_UNKNOWN`) is never repeated.
+`social.complete` is counted with the sign-ins: its answer sets
+`janus.signIn.status` (`signedIn`, `secondFactor`, or `linked`), writes
+`janus.social.signIn` for a session, `janus.signIn.secondFactor` for a second
+factor asked for, and `janus.social.linked` for a link flow; `social.unlink`
+writes `janus.social.unlinked` when it deleted a link.
+
+A refusal — `FLOW_MISMATCH`, `FLOW_EXPIRED`, `SOCIAL_ACCOUNT_TAKEN`,
+`EMAIL_NOT_VERIFIED_FOR_LINK`, `SIGN_UP_DISABLED`, `EMAIL_UNVERIFIED`,
+`USER_INACTIVE` — leaves its span `ok` and is a `janus.signIn.refused` warning
+with `janus.signIn.social: true`, **the code and the provider only**. A
+`PROVIDER_ERROR` is a failure: the span is `error` with `janus.error.code`.
+Nothing carries the provider's error (its `cause` may hold a token response),
+the `userId` of an inactive user, the `returnTo`, the account id, an e-mail,
+the callback URL, the flow or the authorization URL.
+
 ### A recovery code
 
 A sign-in with a recovery code instead of the app's code is the same two

@@ -103,7 +103,9 @@ see [the README](../../README.md#traps). `user.newDeviceSignedIn` arrives
 with `sessionId`, the session the new device opened, and is posted without
 it too: a session id stays in the process that wrote it. The same goes for
 `formerAvatarId` on `user.avatarChanged` and `user.avatarRemoved`: delete the
-former image from the `janus({ events })` listener.
+former image from the `janus({ events })` listener. `user.socialLinked` and
+`user.socialUnlinked` are the exception that proves it: they arrive with
+`provider`, a name of yours, and with nothing of the provider's account.
 
 #### The endpoint's id
 
@@ -450,12 +452,17 @@ The body is the Standard Webhooks envelope around the event, a
 interface WebhookBody {
 	readonly type: UserEventType;
 	readonly timestamp: string; // the event's occurredAt, ISO 8601: when the write landed
-	readonly data: { readonly userId: string; readonly userType: string };
+	readonly data: {
+		readonly userId: string;
+		readonly userType: string;
+		readonly provider?: string; // user.socialLinked and user.socialUnlinked only
+	};
 }
 ```
 
 It carries what the user event carries — **the user by id, and nothing
-else**: no login, no e-mail, no field. The event's `id` travels as the
+else**, but for the `provider` of the two social events (your name for it,
+`"google"`): no login, no e-mail, no field, no provider account id. The event's `id` travels as the
 `webhook-id` header, not in the body.
 
 The signature is the specification's: HMAC-SHA256, keyed by the base64 bytes

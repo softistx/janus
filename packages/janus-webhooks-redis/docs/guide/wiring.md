@@ -108,7 +108,7 @@ the keys `~janus:webhooks:*`, or `~<your prefix>*`.
 
 | Key | Holds |
 | --- | --- |
-| `<prefix>delivery:<event id>:<type>:<endpoint id>` | the delivery, as a hash: the event's five fields, the endpoint id, `attempts`, the claim's `lease`, and the last failure's `status` and `error` |
+| `<prefix>delivery:<event id>:<type>:<endpoint id>` | the delivery, as a hash: the event's five fields (and `provider`, on a social event), the endpoint id, `attempts`, the claim's `lease`, and the last failure's `status` and `error` |
 | `<prefix>due:<endpoint id>` | the endpoint's deliveries, as a sorted set scored by when each is due, or when its lease ends while claimed |
 | `<prefix>endpoints` | the endpoint ids with deliveries waiting, as a set: what the orphan claim walks |
 

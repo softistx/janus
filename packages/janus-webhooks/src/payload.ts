@@ -4,8 +4,8 @@ import { keyOf, signedBy } from './signature';
 
 /**
  * The body of a webhook: the Standard Webhooks envelope — `type`,
- * `timestamp`, `data` — around what the event carries. The user named by id,
- * and nothing else; the event's own id travels as the `webhook-id` header.
+ * `timestamp`, `data` — around what the event carries. The user named by id and,
+ * on the two social events, the provider; nothing else; the event's own id travels as the `webhook-id` header.
  */
 export interface WebhookBody {
 	readonly type: UserEventType;
@@ -14,14 +14,30 @@ export interface WebhookBody {
 	readonly data: {
 		readonly userId: string;
 		readonly userType: string;
+		/**
+		 * On `user.socialLinked` and `user.socialUnlinked` only: the application's
+		 * name for the provider. Never the provider's account id.
+		 */
+		readonly provider?: string;
 	};
+}
+
+/** The event types that name a provider. */
+function namesProvider(type: UserEventType): boolean {
+	return type === 'user.socialLinked' || type === 'user.socialUnlinked';
 }
 
 export function bodyOf(event: UserEvent): string {
 	const body: WebhookBody = {
 		type: event.type,
 		timestamp: event.occurredAt.toISOString(),
-		data: { userId: event.userId, userType: event.userType },
+		data: {
+			userId: event.userId,
+			userType: event.userType,
+			...(namesProvider(event.type) && typeof event.provider === 'string'
+				? { provider: event.provider }
+				: {}),
+		},
 	};
 	return JSON.stringify(body);
 }
@@ -109,8 +125,9 @@ function eventOf(id: string, body: string): UserEvent | null {
 	const occurredAt = new Date(timestamp);
 	if (Number.isNaN(occurredAt.getTime())) return null;
 	if (typeof data !== 'object' || data === null) return null;
-	const { userId, userType } = data as Record<string, unknown>;
+	const { userId, userType, provider } = data as Record<string, unknown>;
 	if (typeof userId !== 'string' || typeof userType !== 'string') return null;
+	if (provider !== undefined && typeof provider !== 'string') return null;
 
 	return Object.freeze({
 		id,
@@ -118,5 +135,6 @@ function eventOf(id: string, body: string): UserEvent | null {
 		occurredAt,
 		userId,
 		userType,
+		...(namesProvider(type) && provider !== undefined ? { provider } : {}),
 	});
 }

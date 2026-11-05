@@ -8,7 +8,7 @@
  *
  * | Key | Type | Holds |
  * | --- | --- | --- |
- * | `{p}delivery:{id}` | hash | `eventId type occurredAt userId userType endpoint attempts lease`, and `status error` once an attempt failed |
+ * | `{p}delivery:{id}` | hash | `eventId type occurredAt userId userType endpoint attempts lease`, `provider` on a social event, and `status error` once an attempt failed |
  * | `{p}due:{endpoint}` | sorted set | one member per delivery id, scored by when it is due — or, while claimed, when its lease ends |
  * | `{p}endpoints` | set | the endpoint ids with deliveries waiting: what an orphan claim walks |
  *
@@ -79,8 +79,8 @@ end
 `;
 
 /**
- * `ARGV`: prefix, eventId, type, occurredAt, userId, userType, dueAt, then
- * the endpoints. Answers how many deliveries were new. A delivery already
+ * `ARGV`: prefix, eventId, type, occurredAt, userId, userType, provider
+ * (`''` when the event has none), dueAt, then the endpoints. Answers how many deliveries were new. A delivery already
  * held — waiting, claimed or waiting for a retry — is kept as it is.
  *
  * **All or none**: Redis does not roll a script back when a command in it
@@ -89,7 +89,7 @@ end
  * every write before it, in reverse, before the script fails.
  */
 export const INSERT_DELIVERIES = `
-local p, eventId, eventType, dueAt = ARGV[1], ARGV[2], ARGV[3], ARGV[7]
+local p, eventId, eventType, dueAt = ARGV[1], ARGV[2], ARGV[3], ARGV[8]
 local undo = {}
 local function write(rollback, ...)
 	local reply = redis.call(...)
@@ -99,7 +99,7 @@ end
 local inserted = 0
 local ok, failure = pcall(function()
 	local endpoints = p .. 'endpoints'
-	for i = 8, #ARGV do
+	for i = 9, #ARGV do
 		local endpoint = ARGV[i]
 		local id = eventId .. ':' .. eventType .. ':' .. endpoint
 		local key = p .. 'delivery:' .. id
@@ -113,6 +113,7 @@ local ok, failure = pcall(function()
 				'eventId', eventId, 'type', eventType, 'occurredAt', ARGV[4],
 				'userId', ARGV[5], 'userType', ARGV[6], 'endpoint', endpoint,
 				'attempts', '0', 'lease', '')
+			if ARGV[7] ~= '' then redis.call('HSET', key, 'provider', ARGV[7]) end
 			inserted = inserted + 1
 		end
 	end

@@ -38,7 +38,11 @@ export function afterFlow(ending: Pick<Ending, 'returnTo'>, provider?: string) {
 export async function finishSocial(
 	ending: Ending,
 	record: UserRecord,
-	outcome: { readonly created: boolean; readonly linked: boolean },
+	outcome: {
+		readonly provider: string;
+		readonly created: boolean;
+		readonly linked: boolean;
+	},
 ) {
 	const { context, type, finish, device, returnTo, where } = ending;
 	if (!record.active) {
@@ -56,5 +60,5 @@ export async function finishSocial(
 	await reportNewDevice(context, result);
 	return result.status === 'signedIn'
 		? { ...result, ...outcome, returnTo }
-		: { ...result, returnTo };
+		: { ...result, provider: outcome.provider, returnTo };
 }

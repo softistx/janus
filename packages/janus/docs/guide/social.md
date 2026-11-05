@@ -153,8 +153,8 @@ await clinic.social.start({ provider: 'github' }); // only patient has social: `
 
 ```ts
 type SocialCompleted<U, Challenge extends SecondFactorRequired = SecondFactorRequired> =
-	| (SignedIn<U> & { created: boolean; linked: boolean; returnTo: string | null })
-	| (Challenge & { returnTo: string | null })
+	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; returnTo: string | null })
+	| (Challenge & { provider: string; returnTo: string | null })
 	| SocialLinked<U>;
 
 interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null }
@@ -164,6 +164,7 @@ interface SocialLink { provider: string; accountId: string; email: string | null
 Switch on `status`: `signedIn` has a `session` and a `token` like `signIn`,
 `created` (a user was made for this account) and `linked` (this call linked the
 account: a sign-up or an e-mail match; `false` for one linked already);
+Both sign-in variants carry `provider`, the name you gave the provider that vouched.
 `secondFactor` is a challenge; `linked` answers a link flow. `returnTo` is the
 path the flow was started with, or `null`.
 
