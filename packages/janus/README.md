@@ -1378,16 +1378,16 @@ isReturnTo('/billing');                                             // true; fal
 
 The core does **no HTTP and knows no protocol**: a provider is an object with
 two calls, `authorizationUrl` and `exchange`, the `SocialProvider` interface.
-A ready-made package of providers, `@softistx/janus-social`, follows; until
-then, write one against the interface (the guide has a skeleton and a fake for
-tests). `state`, `nonce` and the PKCE verifier are derived from a secret the
+Ready-made providers (Google, GitHub, Microsoft, any OpenID Connect or OAuth 2.0
+one) come in `@softistx/janus-social`; to write your own, implement the
+interface (the guide has a skeleton and a fake for tests). `state`, `nonce` and the PKCE verifier are derived from a secret the
 core keeps, so the provider only checks them.
 
 ```ts
 interface SocialFlowStart { readonly url: string; readonly flow: string; readonly expiresAt: Date; readonly setCookie: string }
 type SocialCompleted<U, Challenge extends SecondFactorRequired = SecondFactorRequired> =
-	| (SignedIn<U> & { created: boolean; linked: boolean; returnTo: string | null })
-	| (Challenge & { returnTo: string | null })
+	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; returnTo: string | null })
+	| (Challenge & { provider: string; returnTo: string | null })
 	| SocialLinked<U>;
 interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null }
 interface SocialLink { provider: string; accountId: string; email: string | null; linkedAt: Date }
@@ -1416,6 +1416,9 @@ interface SocialLink { provider: string; accountId: string; email: string | null
   `STEP_UP_REQUIRED` from the existing classes. See [Errors](#errors).
 - **Events**: `user.socialLinked` and `user.socialUnlinked`, carrying
   `provider`.
+- **Rate-limit the start route.** `social.start` is anonymous and writes a
+  token per request, so anyone can fill the token store. Put a rate limit in
+  front of it, for example with `@nxgt/redis`.
 
 [The social sign-in guide](docs/guide/social.md) has every case, the second
 factor, writing a provider, and a test with a fake one.
