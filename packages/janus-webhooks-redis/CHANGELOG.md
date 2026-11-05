@@ -1,5 +1,17 @@
 # @nxgt/janus-webhooks-redis
 
+## 0.8.0
+
+### Minor Changes
+
+- [#372](https://github.com/softistx/nxgt-janus/pull/372) [`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Read back the `user.socialLinked` and `user.socialUnlinked` events from the queue (15 event types), with their `provider`, stored as a field of the delivery's hash.
+
+### Patch Changes
+
+- Updated dependencies [[`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`30d0805`](https://github.com/softistx/nxgt-janus/commit/30d080504ba4248849ec5c1e0096625db7a04459)]:
+  - @softistx/janus@0.38.0
+  - @softistx/janus-webhooks@0.10.0
+
 ## 0.7.0
 
 ### Minor Changes

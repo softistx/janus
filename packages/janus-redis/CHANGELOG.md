@@ -1,5 +1,12 @@
 # @nxgt/janus-redis
 
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [[`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`30d0805`](https://github.com/softistx/nxgt-janus/commit/30d080504ba4248849ec5c1e0096625db7a04459)]:
+  - @softistx/janus@0.38.0
+
 ## 0.6.0
 
 ### Minor Changes

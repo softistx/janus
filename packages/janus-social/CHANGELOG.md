@@ -1,0 +1,14 @@
+# @softistx/janus-social
+
+## 0.1.0
+
+### Minor Changes
+
+- [#373](https://github.com/softistx/nxgt-janus/pull/373) [`1bbe2d3`](https://github.com/softistx/nxgt-janus/commit/1bbe2d35f5cd96df0243e8ea0bc66afd4fa8e2e9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The first release: social sign-in providers for `@softistx/janus` on oauth4webapi. `google()`, `github()` and `microsoft()` presets, `oidcProvider()` for any OpenID Connect provider and `oauth2Provider()` for a plain OAuth 2.0 one, with PKCE `S256`, `state` and `nonce`, and failures as the core's `SocialError` (`PROVIDER_ERROR`, with a `reason` for logs).
+  
+  Every request to the identity provider has a timeout: the `timeout` option (milliseconds, `10000` by default) on the presets, `oidcProvider()` and `oauth2Provider()` covers discovery, the token request, the JWKS, GitHub's API calls and the `fetch` handed to `identity`. A request past it fails as `PROVIDER_ERROR` with the reason `unreachable`.
+
+### Patch Changes
+
+- Updated dependencies [[`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`30d0805`](https://github.com/softistx/nxgt-janus/commit/30d080504ba4248849ec5c1e0096625db7a04459)]:
+  - @softistx/janus@0.38.0

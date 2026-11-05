@@ -1,5 +1,17 @@
 # @nxgt/janus-graphql
 
+## 0.10.0
+
+### Minor Changes
+
+- [#375](https://github.com/softistx/nxgt-janus/pull/375) [`8f0bb51`](https://github.com/softistx/nxgt-janus/commit/8f0bb51b1a04aebf0a462c994779001bd46df76d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the opt-in social sign-in SDL: `janusSocialTypeDefs` (`graphql/janus-social.graphqls`) and `socialResolvers({ auth, type? })`, with `socialSignInStart` (answers `{ url, flow, expiresAt }`; the BFF keeps `flow` in its own cookie), `socialSignInComplete(callbackUrl, flow)` (a `SocialSignInResult` union; a sign-in sets the session cookie through `useJanus()`'s `onResponse`), `linkSocial` and `unlinkSocial` (`@authenticated @fresh`) and a `socialLinks` query. A refusal of a social flow carries `returnTo` and `flowSpent` in its `extensions`; `PROVIDER_ERROR` is 502.
+
+### Patch Changes
+
+- [#372](https://github.com/softistx/nxgt-janus/pull/372) [`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Answer the new 502 status (`PROVIDER_ERROR`) with a fixed "Bad gateway" message, so the exhaustive status switch keeps compiling. The social fields follow.
+- Updated dependencies [[`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`30d0805`](https://github.com/softistx/nxgt-janus/commit/30d080504ba4248849ec5c1e0096625db7a04459)]:
+  - @softistx/janus@0.38.0
+
 ## 0.9.0
 
 ### Minor Changes

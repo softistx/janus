@@ -1,5 +1,20 @@
 # @nxgt/janus-kit
 
+## 0.3.0
+
+### Minor Changes
+
+- [#377](https://github.com/softistx/nxgt-janus/pull/377) [`20631af`](https://github.com/softistx/nxgt-janus/commit/20631af14ed74fad61584ee0fc8d0012419426ee) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Wire the social-login linked-accounts store. The Mongo kit now refuses to start until `syncMongoAdapter(db)` has created the `socialLinks` collection. The PostgreSQL kit wires `social_links` only when `postgres.tables` defines it, and `tables` is now typed as `DrizzleAdapterOptions['tables']`.
+
+### Patch Changes
+
+- Updated dependencies [[`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`2e1feb9`](https://github.com/softistx/nxgt-janus/commit/2e1feb9e8d21332824d160a56c9f097b25f5e803), [`30d0805`](https://github.com/softistx/nxgt-janus/commit/30d080504ba4248849ec5c1e0096625db7a04459), [`8c059c3`](https://github.com/softistx/nxgt-janus/commit/8c059c314da23455a8fbed9d2c6cd05ad61be22d)]:
+  - @softistx/janus@0.38.0
+  - @softistx/janus-telemetry@0.16.0
+  - @softistx/janus-drizzle@0.14.0
+  - @softistx/janus-mongo@0.15.0
+  - @softistx/janus-redis@0.6.1
+
 ## 0.2.0
 
 ### Minor Changes

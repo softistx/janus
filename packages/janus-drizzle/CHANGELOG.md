@@ -1,5 +1,16 @@
 # @nxgt/janus-drizzle
 
+## 0.14.0
+
+### Minor Changes
+
+- [#370](https://github.com/softistx/nxgt-janus/pull/370) [`2e1feb9`](https://github.com/softistx/nxgt-janus/commit/2e1feb9e8d21332824d160a56c9f097b25f5e803) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the `social_links` table (primary key `(provider, account_id)`, `collate "C"`) and the `socialFlow` token kind, for `@softistx/janus`' optional `socialLinks` slot. `defineJanusTables` returns six tables. The stores wire the slot only when the `{ tables }` you pass include `socialLinks`, so an application that does not use social sign-in needs no migration (`drizzle-kit generate` still shows a harmless `tokens_kind` check diff, required only when social login is on); to turn it on, export `socialLinks`, migrate, and pass it. See "To 0.14" in the migration guide.
+
+### Patch Changes
+
+- Updated dependencies [[`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`30d0805`](https://github.com/softistx/nxgt-janus/commit/30d080504ba4248849ec5c1e0096625db7a04459)]:
+  - @softistx/janus@0.38.0
+
 ## 0.13.0
 
 ### Minor Changes
