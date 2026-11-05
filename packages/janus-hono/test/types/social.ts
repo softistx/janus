@@ -13,8 +13,7 @@ const plain = withoutSocial().auth;
 // What must keep compiling: the second-factor answer is required; the other
 // options are optional.
 socialRoutes(auth, {
-	onSecondFactor: (c, result) =>
-		c.redirect(`/two-factor?c=${result.challenge}`),
+	onSecondFactor: (c) => c.redirect('/two-factor'),
 });
 socialRoutes(auth, {
 	type: 'user',
