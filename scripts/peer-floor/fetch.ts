@@ -30,11 +30,26 @@ export async function download(
 ): Promise<Uint8Array> {
 	const signal = AbortSignal.timeout(TIMEOUT_MS);
 	const { url, headers } = registryFor(name);
-	const meta = await fetch(`${url}/${name}/${version}`, { signal, headers });
+	type Dist = { tarball: string; integrity: string };
+	// GitHub Packages answers 405 to `/<name>/<version>`: read the packument.
+	const github = url === GITHUB;
+	const meta = await fetch(
+		github ? `${url}/${name.replace('/', '%2F')}` : `${url}/${name}/${version}`,
+		{
+			signal,
+			headers,
+		},
+	);
 	if (!meta.ok) throw new Error(`${name}@${version}: registry ${meta.status}`);
-	const { dist } = (await meta.json()) as {
-		dist: { tarball: string; integrity: string };
-	};
+	const body = (await meta.json()) as
+		| { dist: Dist }
+		| { versions?: Record<string, { dist: Dist }> };
+	const dist = github
+		? (body as { versions?: Record<string, { dist: Dist }> }).versions?.[
+				version
+			]?.dist
+		: (body as { dist: Dist }).dist;
+	if (!dist) throw new Error(`${name}@${version}: not in the registry`);
 	const tarball = await fetch(dist.tarball, {
 		signal,
 		headers: new URL(dist.tarball).origin === url ? headers : {},

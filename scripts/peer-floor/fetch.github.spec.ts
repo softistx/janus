@@ -30,7 +30,11 @@ describe('download from GitHub Packages', () => {
 			calls.push([url, init?.headers]);
 			return url.startsWith('https://npm.pkg.github.com/@softistx')
 				? Response.json({
-						dist: { tarball: 'https://elsewhere.test/t.tgz', integrity },
+						versions: {
+							'0.27.0': {
+								dist: { tarball: 'https://elsewhere.test/t.tgz', integrity },
+							},
+						},
 					})
 				: new Response(bytes);
 		}) as unknown as typeof fetch);
@@ -39,9 +43,7 @@ describe('download from GitHub Packages', () => {
 		} finally {
 			spy.mockRestore();
 		}
-		expect(calls[0]?.[0]).toBe(
-			'https://npm.pkg.github.com/@softistx/mongo/0.27.0',
-		);
+		expect(calls[0]?.[0]).toBe('https://npm.pkg.github.com/@softistx%2Fmongo');
 		expect(calls[0]?.[1]).toEqual({ authorization: 'Bearer tok' });
 		expect(calls[1]?.[1]).toEqual({});
 	});
