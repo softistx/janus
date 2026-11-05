@@ -358,8 +358,10 @@ table, `social_links`, which holds the external accounts linked to users (the
 optional `socialLinks` slot of `@softistx/janus` 0.38), and the check on
 `tokens.kind` admits `socialFlow`, the token of a social sign-in in progress.
 Both are additive: no row is rewritten. An application that does not use
-social login changes nothing: its schema file keeps exporting the five tables,
-`createDrizzleStores` wires no slot, and no migration is needed.
+social login needs no migration: its schema file keeps exporting the five
+tables and `createDrizzleStores` wires no slot. `drizzle-kit generate` will
+still show one harmless diff, the `tokens_kind` check admitting `socialFlow`:
+apply it or not, it is required only when social login is turned on.
 
 ```sql
 CREATE TABLE "social_links" (
