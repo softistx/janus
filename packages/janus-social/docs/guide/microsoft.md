@@ -136,3 +136,10 @@ export const auth = janus({
   that is Microsoft's page, not an error of this package.
 
 More in [troubleshooting](../troubleshooting.md).
+
+## A domain as the tenant
+
+`tenant: 'contoso.com'` is sent to Microsoft's endpoints, which restrict who may
+sign in. This package cannot map a domain to a tenant id, so it does **not**
+hold the ID token's `tid` to it, as it does for a tenant id, `consumers` and
+`organizations`. Use the tenant id when you want the check on your side too.

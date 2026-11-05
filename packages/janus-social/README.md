@@ -185,8 +185,8 @@ the core links accounts by e-mail on that word.
 sign-in asks again. A changed issuer document is seen after a restart.
 
 **One social account is one link, per instance.** A link is unique per
-`(provider, accountId)`: the same Google account cannot be both a patient's and a
-staff member's sign-in on one `janus()` instance. See the
+`(provider, accountId)`: the same Google account cannot be both a customer's and an
+admin's sign-in on one `janus()` instance. See the
 [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md)
 for linking.
 

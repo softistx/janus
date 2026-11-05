@@ -84,7 +84,7 @@ at "the ID token". An empty `hostedDomain` is a `TypeError` at wiring.
 ## Traps
 
 - A Google account is one link per instance. The same Google account cannot be a
-  patient's and a staff member's sign-in at once: see the
+  customer's and an admin's sign-in at once: see the
   [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
 - `redirect_uri_mismatch` on Google's own page is the registration and
   `redirectUri` differing: scheme, host, port, path, trailing slash.
