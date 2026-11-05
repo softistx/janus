@@ -13,7 +13,7 @@ no dates here, and the version something shipped in is the only number.
 
 ## Next
 
-Nothing yet.
+- **Social login** — the opt-in routes that start and complete a provider sign-in. Part of sign-in with Google, GitHub and Microsoft led by `@softistx/janus`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
 ## Later
 

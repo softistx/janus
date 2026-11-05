@@ -13,7 +13,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Next
 
-Nothing queued.
+- **Social login** — link and unlink events a webhook can subscribe to. Part of sign-in with Google, GitHub and Microsoft led by `@softistx/janus`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
 ## Later
 
