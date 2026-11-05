@@ -26,6 +26,7 @@ packages/janus-kit     @softistx/janus-kit — Janus wired in one call, one subp
 packages/janus-mail    @softistx/janus-mail — the flows' e-mails, prebuilt in en and fr, sent through any @nxgt/mail transport
 packages/janus-oauth   @softistx/janus-oauth — OAuth 2.1 authorization server add-on: the OAuthStore port, its memory store and conformance suite
 packages/janus-oauth-mongo @softistx/janus-oauth-mongo — the MongoDB store for @softistx/janus-oauth, on @nxgt/mongo
+packages/janus-social  @softistx/janus-social — social sign-in providers on oauth4webapi: Google, GitHub, Microsoft, any OpenID Connect or OAuth 2.0 provider
 ```
 
 ## Two things it is trying to be

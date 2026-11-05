@@ -1,0 +1,67 @@
+{
+	"name": "@softistx/janus-social",
+	"version": "0.0.0",
+	"description": "Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub and Microsoft presets, and OpenID Connect and OAuth 2.0 providers of your own",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"docs",
+		"README.md",
+		"package.json",
+		"LICENSE"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"keywords": [
+		"identity",
+		"authentication",
+		"oauth2",
+		"oidc",
+		"social-login",
+		"google",
+		"github",
+		"microsoft",
+		"janus",
+		"typescript"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/softistx/nxgt-janus.git",
+		"directory": "packages/janus-social"
+	},
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
+	},
+	"scripts": {
+		"build": "bun run ../../build.ts",
+		"test": "bun test src",
+		"typecheck": "tsc --noEmit"
+	},
+	"nxgt": {
+		"entrypoints": [
+			"src/index.ts"
+		]
+	},
+	"dependencies": {
+		"oauth4webapi": "^3.8.8"
+	},
+	"devDependencies": {
+		"@softistx/janus": "workspace:^",
+		"@types/bun": "^1.4.4",
+		"zod": "^4.6.5"
+	},
+	"peerDependencies": {
+		"@softistx/janus": "workspace:^",
+		"typescript": "^6.0.3 || ^7.0.0"
+	}
+}

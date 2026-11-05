@@ -1,0 +1,82 @@
+/** The options of every provider this package builds. */
+
+/**
+ * The `fetch` a provider calls the identity provider with: the global one
+ * when absent. Typed narrower than `typeof fetch` so a plain function fits.
+ */
+export type SocialFetch = (
+	input: string | URL | Request,
+	init?: RequestInit,
+) => Promise<Response>;
+
+/** What every provider needs to be a client of the identity provider. */
+export interface ProviderCredentials {
+	/** The client id the identity provider issued for this application. */
+	readonly clientId: string;
+	/** The client secret that goes with it. Never logged, never put in an error. */
+	readonly clientSecret: string;
+	/**
+	 * The callback URL registered with the identity provider. **It must be
+	 * exactly the one registered there**, scheme, host, port and path. `https`,
+	 * or `http` on a loopback host while developing.
+	 */
+	readonly redirectUri: string;
+	/** Replaces the global `fetch` for every request to the identity provider. */
+	readonly fetch?: SocialFetch;
+}
+
+/** An OpenID Connect provider found through its discovery document. */
+export interface OidcProviderOptions extends ProviderCredentials {
+	/** The issuer URL (`https`), whose `/.well-known/openid-configuration` is read on first use. */
+	readonly issuer: string;
+	/** Scopes to ask for; `openid` is always added. `['openid', 'email', 'profile']` when absent. */
+	readonly scopes?: readonly string[];
+}
+
+/** What a plain OAuth 2.0 provider tells the core about the account. */
+export interface OAuth2Identity {
+	readonly accountId: string;
+	readonly email: string | null;
+	readonly emailVerified: boolean;
+	readonly name?: string;
+	readonly picture?: string;
+}
+
+/** A plain OAuth 2.0 provider: no ID token, so you say how to read the account. */
+export interface OAuth2ProviderOptions extends ProviderCredentials {
+	/** The provider's authorization endpoint (`https`). */
+	readonly authorizationEndpoint: string;
+	/** The provider's token endpoint (`https`). */
+	readonly tokenEndpoint: string;
+	/** Scopes to ask for. */
+	readonly scopes: readonly string[];
+	/** How the client secret is sent to the token endpoint. `'post'` when absent. */
+	readonly clientAuthentication?: 'post' | 'basic';
+	/**
+	 * Reads the account with the access token. It is given the `fetch` to use
+	 * (yours, when you passed one). Throw to refuse; anything but a `SocialError`
+	 * becomes a `PROVIDER_ERROR`.
+	 */
+	readonly identity: (
+		accessToken: string,
+		fetch: SocialFetch,
+	) => Promise<OAuth2Identity>;
+}
+
+/** Google, through OpenID Connect. */
+export interface GoogleOptions extends ProviderCredentials {
+	/** Only accounts of this Google Workspace domain. Checked on the ID token's `hd`, not only asked for. */
+	readonly hostedDomain?: string;
+}
+
+/** GitHub, through OAuth 2.0. */
+export type GithubOptions = ProviderCredentials;
+
+/** Microsoft identity platform (Entra ID and personal accounts), through OpenID Connect. */
+export interface MicrosoftOptions extends ProviderCredentials {
+	/**
+	 * Whose accounts may sign in: `'common'` (any, the default), `'organizations'`,
+	 * `'consumers'`, a tenant id (a GUID) or a verified domain.
+	 */
+	readonly tenant?: string;
+}

@@ -258,6 +258,13 @@ and an OAuth client reads them as written. It is limited to the files that
 build or read a request or an answer, and their specs. Every record and option
 stays `camelCase`.
 
+A fourth override covers **the wire names of `packages/janus-social`**
+(`authorization_endpoint`, `code_challenge`, `avatar_url`, …): the OAuth and
+OpenID Connect parameters, the metadata and GitHub's answers are read and
+written as their specifications spell them. It lists the files that build a
+request or read an answer, and their specs. Every option and record stays
+`camelCase`.
+
 Two places where the temptation will be strong:
 
 - **Permission tuples.** Zanzibar's words stay — `object`, `relation`,
@@ -349,11 +356,11 @@ What this commits us to in the code:
 
 ## Layout
 
-Thirteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
+Fourteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
 the adapters and integrations that peer it. The core has several entry
 points, below.
 
-Two of the thirteen are the OAuth add-on, whose dependencies run differently
+Two of the fourteen are the OAuth add-on, whose dependencies run differently
 from the rest. `@softistx/janus-oauth` peers `@softistx/janus` and has `@softistx/janus-graphql`
 (with `graphql`) as an **optional peer**, needed only by its `/graphql` subpath;
 `@softistx/janus-oauth-mongo` peers `@softistx/janus-oauth`, whose `OAuthStore` port it
@@ -363,7 +370,22 @@ and `ClientMetadataError` (why a client metadata document was not used). Neither
 extends `JanusError`: a protocol answer is not a flow refusal, and rule 1 of
 *The highest packaging risk* bars an adapter or integration from defining a class,
 not an add-on with a protocol of its own. `janus-oauth-mongo` throws the core's
-`StoreFailure` and defines none. A published entry point is a **public promise**, so a subpath appears in
+`StoreFailure` and defines none.
+
+The fourteenth is `@softistx/janus-social`, the providers behind social sign-in
+(`google`, `github`, `microsoft`, `oidcProvider`, `oauth2Provider`). It peers
+`@softistx/janus`, whose `SocialProvider` it implements and whose `SocialError`
+it throws, and **defines no error class**. It declares one more divergence: its
+protocol library, **`oauth4webapi`, is a `dependency` and not a peer**. The
+package is the only code that speaks OAuth 2.0 and OpenID Connect, no other
+package shares that library's types or classes with it, and a consumer has no
+reason to pick its version: a peer would only make an application install what
+it never imports. Two rules keep it honest. `allowInsecureRequests` is **never
+set**, and no option reaches it: the specs run a `Bun.serve` fake and give the
+providers a `fetch` that rewrites `https://<host>` to it, so the code under
+test sees only `https`. And the ID token's signature is not verified for the
+direct code exchange (OpenID Connect Core §3.1.3.7; oauth4webapi does not
+either): the README's *Traps* says so. A published entry point is a **public promise**, so a subpath appears in
 `exports` only once it exports something a consumer should call.
 
 | Entry point | State |
