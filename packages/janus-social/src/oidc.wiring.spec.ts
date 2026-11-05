@@ -24,6 +24,16 @@ describe('oidcProvider wiring', () => {
 		bad({ scopes: ['a b'] }).toThrow(TypeError);
 	});
 
+	test('refuses a timeout that is not positive', () => {
+		bad({ timeout: 0 }).toThrow(TypeError);
+		bad({ timeout: -1 }).toThrow(TypeError);
+	});
+
+	test('refuses a timeout that is not finite', () => {
+		bad({ timeout: Number.NaN }).toThrow(TypeError);
+		bad({ timeout: Number.POSITIVE_INFINITY }).toThrow(TypeError);
+	});
+
 	test('accepts http on a loopback redirect URI', () => {
 		bad({ redirectUri: 'http://localhost:3000/cb' }).not.toThrow();
 	});
