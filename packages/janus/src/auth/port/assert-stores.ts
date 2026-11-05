@@ -32,7 +32,16 @@ const REQUIRED = {
 		'spendUserTokens',
 		'deleteUserTokens',
 	],
-} as const satisfies Record<keyof JanusStores, readonly string[]>;
+} as const satisfies Partial<Record<keyof JanusStores, readonly string[]>>;
+
+/** The methods the optional `socialLinks` slot must answer, when it is there. */
+const SOCIAL_LINKS = [
+	'insertSocialLink',
+	'findSocialLink',
+	'listUserSocialLinks',
+	'deleteSocialLink',
+	'deleteUserSocialLinks',
+] as const;
 
 /**
  * Checks that every slot answers every method the port declares, and reports
@@ -73,6 +82,8 @@ export function assertStores(
 		}
 	}
 
+	assertSocialLinks((stores as Record<string, unknown>)['socialLinks'], where);
+
 	const slots = stores as Record<
 		keyof typeof REQUIRED,
 		Record<string, unknown>
@@ -107,4 +118,25 @@ function optional(
 		);
 	}
 	return found !== undefined;
+}
+
+/**
+ * The optional `socialLinks` slot: absent is fine (`janus()` refuses it later
+ * for a type with `social`), but present it must answer the whole port.
+ */
+function assertSocialLinks(store: unknown, where: string): void {
+	if (store === undefined) return;
+	if (typeof store !== 'object' || store === null) {
+		throw new TypeError(
+			`${where}: store.socialLinks must be a social link store or absent`,
+		);
+	}
+
+	for (const method of SOCIAL_LINKS) {
+		if (typeof (store as Record<string, unknown>)[method] !== 'function') {
+			throw new TypeError(
+				`${where}: store.socialLinks has no method ${method}, which the port requires`,
+			);
+		}
+	}
 }

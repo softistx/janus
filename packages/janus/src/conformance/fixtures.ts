@@ -1,5 +1,7 @@
 import type {
 	SessionRecord,
+	SocialLinkRecord,
+	SocialLinkStore,
 	TokenRecord,
 	UserRecord,
 } from '../auth/port/types';
@@ -67,6 +69,36 @@ export function tokenRecord(overrides: Partial<TokenRecord> = {}): TokenRecord {
 		createdAt: at('2026-01-01T00:00:00.000Z'),
 		...overrides,
 	};
+}
+
+/** A link with its own minted account id, so no two collide by accident. */
+export function socialLinkRecord(
+	overrides: Partial<SocialLinkRecord> = {},
+): SocialLinkRecord {
+	return {
+		provider: 'google',
+		accountId: `acct-${mintId()}`,
+		userId: mintId(),
+		email: fresh(),
+		createdAt: at('2026-01-01T00:00:00.000Z'),
+		...overrides,
+	};
+}
+
+/**
+ * The `socialLinks` slot of the stores a case runs against. Every case that
+ * calls it declares `needs: 'socialLinks'`, so the runner has already skipped
+ * it when the slot is absent; the throw is for a case written without it.
+ */
+export function socialLinksOf(stores: {
+	readonly socialLinks?: SocialLinkStore;
+}): SocialLinkStore {
+	if (stores.socialLinks === undefined) {
+		throw new Error(
+			'this case needs stores.socialLinks: declare needs: "socialLinks"',
+		);
+	}
+	return stores.socialLinks;
 }
 
 /** A 64-character hex string, shaped like a `sha256`, unique per call. */

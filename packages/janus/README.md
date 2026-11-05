@@ -507,6 +507,18 @@ adapter. `assertStores(store, where)` is the check `janus()` runs on it, for an
 adapter that wants to fail as early. The six rules an adapter keeps are
 written on the port's types.
 
+**An optional fourth slot, `socialLinks`.** `JanusStores.socialLinks?` is a
+`SocialLinkStore` — the accounts a user has linked to an external provider,
+a `SocialLinkRecord` each: `{ provider, accountId, userId, email, createdAt }`.
+It is new in 0.38 and **optional**: an adapter that does not write it still
+compiles, and `assertStores` checks it only when it is there. The pair
+`(provider, accountId)` is unique and compared byte for byte, so `insertSocialLink` is
+one atomic insert-if-absent that answers the stored record — its own, or the
+holder's when the pair was already linked, in which case nothing is written;
+`deleteSocialLink` is conditional on the owner. Deleting a user deletes their
+links (`deleteUserSocialLinks`) after their API keys. `createMemoryStores()`
+provides the slot; the Mongo and Drizzle adapters wire it too.
+
 The port holds what one-time codes need: a user's `secondFactor` (a TOTP
 secret the core seals before a store sees it, or `null`), a token's
 `codeHash` and `attempts`, and `TokenStore.countAttempt`, which counts one
@@ -587,7 +599,11 @@ and must never sign anyone in as a link. A store that lists the kinds — a
 `changeEmail`, new in 0.23, is the link sent to a user's new address: its
 `address` is that new address and its `codeHash` the address it replaces,
 kept apart from `verifyEmail` so neither is redeemed as the other. The same
-store adds `changeEmail`.
+store adds `changeEmail`. A token of kind `socialFlow`, new in 0.38, is the
+state of a social sign-in or link between the redirect to the provider and its
+callback: its `address` is `''` and its `codeHash` the keyed hash that binds the
+flow cookie's contents. The same stores add `socialFlow` — **before** the
+version that writes it is deployed.
 
 An adapter written against `@softistx/janus` 0.3 does not compile against this
 port until it implements `countAttempt`, nor one written against 0.6 until it
@@ -1571,7 +1587,7 @@ describeJanusStores({
 });
 ```
 
-There are 63 cases. They cover:
+There are 77 cases. They cover:
 - round-trip, byte for byte — including every edge character the core lets
   through (control characters, U+FFFF, a surrogate pair);
 - uniqueness, as a constraint: of twenty concurrent inserts of one login,
@@ -1586,7 +1602,7 @@ There are 63 cases. They cover:
   created strictly before the cut-off (one created at it stands), with or
   without an `except`;
 - one-time tokens: a token of every kind the port names is stored, counted
-  and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink` or `changeEmail` fails
+  and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink`, `changeEmail` or `socialFlow` fails
   here — and neither a step-up nor a sign-in link is ever counted, spent nor
   answered as a sign-in code, nor an e-mail change as a verification; of twenty
   concurrent redemptions, exactly one succeeds; of twenty concurrent
@@ -1605,18 +1621,25 @@ There are 63 cases. They cover:
 - the optional `tokens.deleteExpiredTokens`: lapsed tokens deleted, spent or
   not, and a token one millisecond short of lapsing kept, still spent when it
   was;
-- **outages**, one case for each of the sixteen methods whose honest answer can
+- the optional `socialLinks` slot (8 cases, skipped with their reason when the
+  stores lack it): a link round-trips verbatim, `Abc` and `abc` are two accounts,
+  a pair is linked once (the second user is answered the holder's record and
+  nothing is written; of twenty concurrent inserts, one is stored and all are
+  answered it), a link is deleted only by its owner, and a user's links go
+  together and are counted;
+- a social flow's token, kept apart from a verification;
+- **outages**, one case for each of the twenty-one methods whose honest answer can
   be "nothing".
 
 **An optional method a store lacks skips its cases, with the reason** — a
-store without `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens`
-or `users.findUsers` passes the suite. A case's `needs` names what it cannot run without, one `CaseNeed` or a list
+store without `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens`,
+`users.findUsers` or the whole `socialLinks` slot passes the suite. A case's `needs` names what it cannot run without, one `CaseNeed` or a list
 (`outage.findUsers` needs `['faults', 'findUsers']`).
 
 The suite imports no test framework and no assertion library. It runs under
 `bun test`, vitest and jest. Its cases are also exported as data
 (`allCases`, or by store: `userStoreCases`, `sessionStoreCases`,
-`tokenStoreCases`, `outageCases`), with `runCase` to run one without any
+`tokenStoreCases`, `socialLinkStoreCases`, `outageCases`), with `runCase` to run one without any
 runner. `skip: { [caseId]: reason }` skips a case and reports why;
 `SKIP_REASONS` holds the reasons the suite gives itself.
 
@@ -1831,6 +1854,13 @@ is kept nowhere else.
 **Run the adapter's migration before using `changeEmail`.** The tokens store
 must list the `changeEmail` kind (janus-drizzle 0.8's migration, janus-mongo
 0.9's `syncMongoAdapter`); until then every `send` is `STORE_FAILED`.
+
+**Run the adapter's migration before the version that writes `socialFlow`
+tokens or uses the `socialLinks` slot.** The tokens store must list the
+`socialFlow` kind and the links table or collection must exist (janus-drizzle
+0.14's migration, janus-mongo 0.15's `syncMongoAdapter`); until then the first
+write of a `socialFlow` token is `STORE_FAILED`, and so is deleting a user on
+Drizzle, which queries the links table.
 
 **Every `janus()` that signs users in needs the same `secondFactor`.** An
 instance without keys never signs in a user whose factor is active: `signIn`
@@ -2108,13 +2138,13 @@ that sends one, since it is awaited: queue the event and return.
 
 ## Type safety, counted
 
-**Two hundred and twenty-three plausible mistakes, two hundred and twenty-three refused at compile time — and
+**Two hundred and twenty-seven plausible mistakes, two hundred and twenty-seven refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other three
-are folders with one file per behaviour: `test/types/port/` (twenty-six, on
+are folders with one file per behaviour: `test/types/port/` (thirty, on
 the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and twenty-two, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,

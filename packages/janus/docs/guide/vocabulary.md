@@ -96,7 +96,7 @@ either finds this row.
 
 | Word | Means | Not |
 | --- | --- | --- |
-| **store** | Where a side keeps its data, behind a port. The **identity stores** are `users`, `sessions` and `tokens`; the **relation store** holds the tuples | "database", "repository" |
+| **store** | Where a side keeps its data, behind a port. The **identity stores** are `users`, `sessions` and `tokens`, with an optional `socialLinks` (the accounts linked to an external provider); the **relation store** holds the tuples | "database", "repository" |
 | **port** | The interface a store implements: `JanusStores` for the identity stores — named after the package, not the side — and `RelationStore` | "driver" |
 | **adapter** | A package implementing the ports for one database: `@softistx/janus-mongo`, `@softistx/janus-drizzle`, `@softistx/janus-redis`. What its `create…Adapter(db)` answers is its stores, keyed as `janus()` takes them — `{ store, relations }` | "plugin", "connector" |
 | **integration** | A package fitting Janus into one web framework, one observability library or one mail toolkit: `@softistx/janus-hono`, `@softistx/janus-telemetry`, `@softistx/janus-mail`. It implements no port | "plugin", "adapter" |

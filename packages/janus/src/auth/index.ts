@@ -45,6 +45,8 @@ export type {
 	SessionId,
 	SessionRecord,
 	SessionStore,
+	SocialLinkRecord,
+	SocialLinkStore,
 	StoreCapabilities,
 	TokenKind,
 	TokenRecord,

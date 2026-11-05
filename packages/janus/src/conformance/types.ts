@@ -1,7 +1,9 @@
 import type { JanusStores } from '../auth/port/types';
 
 /** A port method of one slot, by name. */
-export type PortMethod<S extends keyof JanusStores> = keyof JanusStores[S] &
+export type PortMethod<S extends keyof JanusStores> = keyof NonNullable<
+	JanusStores[S]
+> &
 	string;
 
 /**
@@ -55,7 +57,8 @@ export type CaseNeed =
 	| 'faults'
 	| 'deleteExpiredSessions'
 	| 'deleteExpiredTokens'
-	| 'findUsers';
+	| 'findUsers'
+	| 'socialLinks';
 
 /** What a case runs against. */
 export interface CaseContext {
@@ -73,7 +76,7 @@ export interface CaseContext {
 export interface ConformanceCase {
 	/** Stable: `'users.omission'`. What `skip` names. */
 	readonly id: string;
-	readonly group: 'users' | 'sessions' | 'tokens' | 'outage';
+	readonly group: 'users' | 'sessions' | 'tokens' | 'socialLinks' | 'outage';
 	/** A sentence: what the store must do. */
 	readonly name: string;
 	/**
