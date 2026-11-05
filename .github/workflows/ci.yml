@@ -36,8 +36,10 @@ concurrency:
 jobs:
   ci:
     name: CI
-    # GitHub-hosted. The repository is public, so these minutes are free.
-    runs-on: ubuntu-latest
+    # The runner comes from the org variable CI_RUNNER_LIBS, JSON: a string or a label
+    # array; ubuntu-latest when unset (AGENTS.md). Nothing comes from the
+    # runner's environment but Docker.
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Measured on 30 runs up to 2026-09-27: 6 to 8½ minutes, of which
     # `bun install` took 2½ to 3½ — a Redis nothing used, compiled by a
     # postinstall the setup action now skips; the install now takes about 4 s
@@ -49,17 +51,6 @@ jobs:
     # twenty redemptions of one token — are serialised there and pass without
     # the lock that makes them pass here: measured, a `consumeToken` without
     # `for update` passes on PGlite and fails on this server every time.
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: janus
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -68,6 +59,10 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
+      - name: Start PostgreSQL
+        uses: ./.github/actions/postgres
+        with:
+          image: postgres:17-alpine
       # The Biome bun.lock resolved, as `bun run check` runs it locally: one
       # version, the one biome.json's $schema names, and never `latest`.
       - name: Lint code
@@ -127,7 +122,7 @@ jobs:
       - name: Run tests
         run: bun run test
         env:
-          JANUS_POSTGRES_URL: postgres://postgres:janus@localhost:5432/postgres
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       # The step above runs @softistx/janus-drizzle over Bun's own SQL. Every
       # driver shapes results, dates and errors its own way — measured: a
       # `Date` in a `sql` template passes on Bun's SQL and on node-postgres,
@@ -138,7 +133,7 @@ jobs:
           JANUS_DRIVER=node-postgres bun test src
           JANUS_DRIVER=postgres-js bun test src
         env:
-          JANUS_POSTGRES_URL: postgres://postgres:janus@localhost:5432/postgres
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       # And on PGlite, which the README and the adapters guide say it passes
       # on, and which is what a contributor without a server runs: with no
       # JANUS_POSTGRES_URL, test/db.ts opens one PGlite per case. About three
@@ -171,6 +166,9 @@ jobs:
           github.head_ref != 'changeset-release/develop'
         run: bun run changeset:status
 
+      - name: Stop PostgreSQL
+        if: ${{ always() }}
+        run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
   # The job above runs the lockfile's toolchain: the exact versions each
   # package pins as a devDependency, the oldest end of each peer range. This
   # one runs the newest end — the latest hono, mongodb, drizzle-orm, graphql
@@ -187,26 +185,19 @@ jobs:
   # pinned Redis, as the first does.
   newest-peers:
     name: Newest peers
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
     # The same PostgreSQL as the `ci` job: @softistx/janus-drizzle's specs run on
     # it when JANUS_POSTGRES_URL names one.
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: janus
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
+      - name: Start PostgreSQL
+        uses: ./.github/actions/postgres
+        with:
+          image: postgres:17-alpine
       # Rewrites the manifests in this checkout only, then installs what they
       # now name. The lockfile goes: its versions satisfy the rewritten
       # ranges, so an install that kept it would test the oldest end again.
@@ -237,10 +228,13 @@ jobs:
       - name: Run tests
         run: bun run test
         env:
-          JANUS_POSTGRES_URL: postgres://postgres:janus@localhost:5432/postgres
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       - name: Verify the built artifacts load
         run: bun run verify:artifacts
 
+      - name: Stop PostgreSQL
+        if: ${{ always() }}
+        run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
   # The minimum versions the READMEs promise — PostgreSQL 15, Redis 7.0, and
   # Valkey — measured rather than claimed: the job above runs PostgreSQL 17 and
   # Redis 7.4.1 only. It runs beside it, so the pull request waits for the
@@ -261,9 +255,8 @@ jobs:
   # README is then wrong, and that is a decision, not a CI change.
   floors:
     name: Floors
-    # Pinned rather than ubuntu-latest: the Valkey binary below is built for
-    # this release, and `latest` moves.
-    runs-on: ubuntu-24.04
+    # The Valkey binary below is built for Ubuntu 24.04 (`noble`) on x86_64.
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
     env:
       # Read by test/server.ts, which compiles this version instead of its pin.
@@ -275,22 +268,15 @@ jobs:
       # checked before it is extracted; a new version needs a new hash.
       VALKEY_VERSION: 7.2.14
       VALKEY_SHA256: fdfbd077802f02aace92f8c611f1851cddc71642c70f64840a25892f0a709712
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_PASSWORD: janus
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
+      - name: Start PostgreSQL
+        uses: ./.github/actions/postgres
+        with:
+          image: postgres:15-alpine
       # Every package's `exports` points at `./dist/*`; see the job above.
       - name: Build packages
         run: bun run build
@@ -328,12 +314,12 @@ jobs:
           JANUS_DRIVER=node-postgres bun test src
           JANUS_DRIVER=postgres-js bun test src
         env:
-          JANUS_POSTGRES_URL: postgres://postgres:janus@localhost:5432/postgres
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       - name: Run the kit's drizzle specs on Redis 7.0, and its URL case on PostgreSQL 15
         working-directory: packages/janus-kit
         run: bun test src/drizzle
         env:
-          JANUS_POSTGRES_URL: postgres://postgres:janus@localhost:5432/postgres
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       - name: Run the Redis adapters on Redis 7.0
         run: |
           (cd packages/janus-redis && bun test src)
@@ -360,7 +346,7 @@ jobs:
           bun scripts/run-on-peer-floor.ts @nxgt/mail@1.1.0 janus-mail --
           bash -c 'set -e; cd packages/janus-mail; bun test src scripts; bun run typecheck'
       # The mongod the job above caches, under a key of its own: that job runs
-      # on ubuntu-latest and this one on 24.04, and mongodb-memory-server
+      # on the runner's default distro and this one on a pinned key, and mongodb-memory-server
       # downloads a build per distribution, so one key would hand this job
       # the other's binary the day `latest` moves.
       - name: Cache the mongod binary
@@ -390,7 +376,7 @@ jobs:
           cd ../janus-webhooks-redis; bun test src; bun run typecheck;
           cd ../janus-kit; bun test src; bun run typecheck'
         env:
-          JANUS_POSTGRES_URL: postgres://postgres:janus@localhost:5432/postgres
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       - name: Run janus-drizzle and the kit on @nxgt/drizzle 0.6.1
         run: >-
           bun scripts/run-on-peer-floor.ts @nxgt/drizzle@0.6.1 janus-drizzle janus-kit --
@@ -398,7 +384,7 @@ jobs:
           cd packages/janus-drizzle; bun test src; bun run typecheck;
           cd ../janus-kit; bun test src; bun run typecheck'
         env:
-          JANUS_POSTGRES_URL: postgres://postgres:janus@localhost:5432/postgres
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       - name: Run janus-telemetry and the kit on @nxgt/telemetry 0.2.1
         run: >-
           bun scripts/run-on-peer-floor.ts @nxgt/telemetry@0.2.1 janus-telemetry janus-kit --
@@ -406,7 +392,7 @@ jobs:
           cd packages/janus-telemetry; bun test src; bun run typecheck;
           cd ../janus-kit; bun test src; bun run typecheck'
         env:
-          JANUS_POSTGRES_URL: postgres://postgres:janus@localhost:5432/postgres
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       # @softistx/janus-graphql's four peer floors, together — graphql-ws an
       # optional one, which its WebSocket specs run on. They cannot be
       # linked over as the two above are: graphql-yoga and the
@@ -435,3 +421,6 @@ jobs:
           bun scripts/run-in-floor-project.ts janus-oauth
           graphql@16.9.0 --single graphql --
           bash -c 'set -e; bun test src; bun run typecheck'
+      - name: Stop PostgreSQL
+        if: ${{ always() }}
+        run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true

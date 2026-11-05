@@ -471,13 +471,14 @@ spec renders from `dist/` alone.
 job's, a `read:packages` PAT locally), **never a committed `.npmrc`**: an unset
 variable in an `.npmrc` sends an **empty** token, which the registry answers with
 a 401. `bun publish` authenticates with `Bearer $GITHUB_TOKEN` from that
-bunfig entry (measured on Bun 1.4.4); the release job needs no `setup-node`.
+bunfig entry (measured on Bun 1.4.4); the release job needs no npmrc.
 
 **After the first publish of a package**, check its visibility —
 `gh api orgs/softistx/packages/npm/<name> --jq .visibility` must answer
 `private`. Consumers read the packages through an org secret
 `PACKAGES_TOKEN` (a classic PAT with `read:packages`, available to private
-repositories): the consumer's install step sets
+repositories; a **public** consumer repository is not covered, it needs the secret at
+repository level or the org secret's visibility widened): the consumer's install step sets
 `GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}`, which `bunfig.toml` reads. A job's
 own `GITHUB_TOKEN` cannot read another repository's private package without
 per-package access, which is why no per-package "Manage Actions access" is
@@ -485,6 +486,22 @@ granted. Locally, `gh auth refresh -s read:packages,write:packages` then
 `export GITHUB_TOKEN=$(gh auth token)`. This repository's release job keeps its
 job `GITHUB_TOKEN` with `packages: write`. The install error and its causes are
 in `packages/janus/docs/troubleshooting.md`.
+
+**Every job picks its runner from the org variable `CI_RUNNER_LIBS`** (libraries;
+applications read `CI_RUNNER_APPS`):
+`runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}`. Unset, jobs
+run on GitHub-hosted `ubuntu-latest`. The value is JSON, so one form serves both
+kinds of runner (quotes are required, a bare `ubuntu-latest` fails the run): a
+string such as `"ubuntu-latest"`, or an array such as
+`["self-hosted","Linux","X64","vps"]`. Escalation: GitHub-hosted until the
+month's quota is used up (the Team plan includes 3000 minutes; the org used about
+9000 in four days), then the vps runner `["self-hosted","Linux","X64","vps"]`; if vps saturates,
+the session reports to the owner. The session flips the variable on a
+usage alert at 100 %; the owner is warned at 80 %. A job needs nothing from its runner's environment, so Node 24 comes from
+`setup-node` and the PostgreSQL the specs use is started by the job
+(`.github/actions/postgres`: `docker run` on a free loopback port, removed at
+the end), not through `services:`; Docker is the one thing a runner must have.
+The check names stay `CI` and `Floors` (branch protection on `develop`).
 
 ### A new package starts private, and the flag is how
 

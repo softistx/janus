@@ -1,0 +1,36 @@
+name: 'Start PostgreSQL'
+description: 'Starts a PostgreSQL container on a free loopback port and exports JANUS_PG_URL and JANUS_PG_CONTAINER'
+
+inputs:
+  image:
+    description: 'The PostgreSQL image'
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    # A `services:` container leans on the runner's own Docker setup, and the
+    # runners of one machine share its ports. So: a free loopback port, a name
+    # unique to the run, attempt and job, and the URL kept in JANUS_PG_URL,
+    # which only the steps that want a real server pass on as
+    # JANUS_POSTGRES_URL (the others run on PGlite). Docker is a requirement of
+    # the runners; the step says so when it is missing.
+    - name: Start PostgreSQL
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: |
+        set -eo pipefail
+        docker info >/dev/null 2>&1 || { echo "::error::Docker is not usable on this runner"; exit 1; }
+        name="janus-pg-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB"
+        docker run -d --name "$name" -e POSTGRES_PASSWORD=janus -p 127.0.0.1::5432 "$IMAGE"
+        echo "JANUS_PG_CONTAINER=$name" >> "$GITHUB_ENV"
+        ready=0
+        for _ in $(seq 60); do
+          if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then ready=1; break; fi
+          sleep 1
+        done
+        [ "$ready" = 1 ] || { docker logs "$name"; exit 1; }
+        port=$(docker port "$name" 5432/tcp | head -n 1 | sed 's/.*://')
+        [[ "$port" =~ ^[0-9]+$ ]] || { echo "::error::no host port for $name"; exit 1; }
+        echo "JANUS_PG_URL=postgres://postgres:janus@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"
