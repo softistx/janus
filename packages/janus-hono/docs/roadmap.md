@@ -36,6 +36,9 @@ Nothing yet.
 
 Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **A throttled e-mail request's `retryAfter`, v0.7.0** — `janusErrors()`
   and `bodyOf()` answer `@softistx/janus`'s `MAIL_THROTTLED` with 429, `retryAfter`
   in the body and a `Retry-After` header. Needs `@softistx/janus` 0.18.0.

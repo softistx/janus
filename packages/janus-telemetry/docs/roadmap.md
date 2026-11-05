@@ -33,6 +33,9 @@ Nothing yet.
 
 Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **Tracing `replace`, v0.13.0** — `instrumentPermissions` traces
   `access.replace(object, relation, subjects)` like `grant` and `revoke`: a
   `janus.replace` span with the object and `janus.relation`, and one

@@ -31,6 +31,9 @@ Nothing queued.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **A sign-in from a new device, v0.7.0** — `user.newDeviceSignedIn`, from
   `@softistx/janus` 0.17, is signed, posted and verified like the other ten, and
   an endpoint's `types` may name it. It is posted without its `sessionId`:

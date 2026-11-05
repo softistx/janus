@@ -30,6 +30,9 @@ Nothing yet.
 
 ## Shipped
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **The first release, v0.1.0**: PostgreSQL through `@softistx/janus-drizzle`, at
   `@softistx/janus-kit/drizzle`, and MongoDB through `@softistx/janus-mongo`, at
   `@softistx/janus-kit/mongo`; sessions and one-time tokens in Redis through

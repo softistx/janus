@@ -36,6 +36,9 @@ Nothing yet.
 
 ## Shipped
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **Lapsed tokens collected, v0.9.0** — for `@softistx/janus` 0.25:
   `tokens.deleteExpiredTokens` is one `delete … where expires_at <= …
   returning`, so `auth.collectExpired()` deletes lapsed tokens, the

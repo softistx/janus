@@ -84,6 +84,9 @@ dates here, and the version something shipped in is the only number.
 The last ten, newest first, each with the version it came in. Everything
 before is in the [CHANGELOG](../CHANGELOG.md).
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **Verified sign-up without revealing taken addresses** (next minor) —
   `password.requireVerifiedEmail` refuses a correct password on an unverified
   address with `EMAIL_UNVERIFIED`; `signUp.prepare(input)` validates and counts

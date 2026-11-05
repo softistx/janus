@@ -41,6 +41,9 @@ Nothing yet.
 
 Each entry names the version it came in; `CHANGELOG.md` holds the rest.
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **Several users in one query, v0.8.0** — for `@softistx/janus` 0.18:
   `users.findUsers` is one `find` on `{ _id: { $in: ids } }`, so
   `auth.<type>.findMany(ids)` reads a list of up to 100 ids in one round

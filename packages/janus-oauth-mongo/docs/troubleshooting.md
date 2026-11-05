@@ -1,5 +1,8 @@
 # Troubleshooting `@softistx/janus-oauth-mongo`
 
+Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
+
 Each entry is headed by the text you see. This adapter defines no error class;
 it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 `cause` the driver's error.

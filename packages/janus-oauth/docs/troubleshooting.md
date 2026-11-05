@@ -1,5 +1,8 @@
 # Troubleshooting `@softistx/janus-oauth`
 
+Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
+
 Each entry is headed by the text you see. Protocol refusals are an
 `OAuthError` with an RFC `code` (`error`) and a `description`
 (`error_description`); a refused client metadata document is a

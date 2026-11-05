@@ -1,5 +1,8 @@
 # Troubleshooting `@softistx/janus-webhooks`
 
+Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
+
 Each entry is headed by the text you see: a message, a warning, a compiler
 error, or a symptom. Search this page for the words of your message.
 

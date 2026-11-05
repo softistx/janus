@@ -40,6 +40,9 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **Account avatars, v0.7.0.** An opt-in `JanusAvatar` type
   (`janusAvatarTypeDefs`, also `graphql/janus-avatar.graphqls`) for the
   avatar `@softistx/janus` 0.29.0 records: `toJanusAvatar(user)` is the parent of

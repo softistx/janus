@@ -18,6 +18,9 @@ How the messages are shaped:
 
 ## Index
 
+**Installing from GitHub Packages**
+- [`401` / `404` on `bun add` from GitHub Packages](#installing-from-github-packages)
+
 **Install and types**
 - [`TS2834: Relative import paths need explicit file extensions …`](#ts2834-relative-import-paths-need-explicit-file-extensions-in-ecmascript-imports-when---moduleresolution-is-node16-or-nodenext)
 - [`TS2305: Module '"@softistx/janus"' has no exported member '<name>'.`](#ts2305-module-nxgtjanus-has-no-exported-member-name)
@@ -187,6 +190,29 @@ How the messages are shaped:
 - [`consumeToken for a verifyEmail token redeemed as changeEmail`, in `tokens.changeEmailKind`](#consumetoken-for-a-verifyemail-token-redeemed-as-changeemail-in-tokenschangeemailkind)
 
 ---
+
+## Installing from GitHub Packages
+
+### `error: GET https://npm.pkg.github.com/@softistx%2fjanus - 401` (or `404 Not Found`) on `bun add` / `bun install`
+
+The `@softistx` packages are private on GitHub Packages, which answers 401 or
+404 to a request it cannot authorise. The causes, in the order to check them:
+
+- **The token is unset or expired.** `$GITHUB_TOKEN` is read from the
+  environment by `bunfig.toml`; an unset one sends no credential.
+- **The token lacks `read:packages`.** Locally use a classic personal access
+  token with that scope; a fine-grained token cannot read packages.
+- **The scope is not mapped.** Your `bunfig.toml` needs:
+
+  ```toml
+  [install.scopes]
+  "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+  ```
+
+- **In CI, the repository was not granted access.** In the package's settings →
+  Manage Actions access, add the consumer repository (read), for each
+  `@softistx/janus*` package it installs; then pass `GITHUB_TOKEN` to the
+  install step.
 
 ## Install and types
 

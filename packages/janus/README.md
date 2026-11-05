@@ -36,6 +36,10 @@ the job's `GITHUB_TOKEN` in CI):
 bun add @softistx/janus
 ```
 
+**Migrating from `@nxgt/janus*`:** these packages were published on npm under
+`@nxgt/janus*`. Swap each name for its `@softistx/janus*` twin in
+`package.json` and in your imports, and add the `bunfig.toml` scope above.
+
 No runtime dependency. `typescript` (6 or 7) is a required peer. Your tsconfig resolves as a
 bundler does (`"moduleResolution": "bundler"`, which Bun and every bundler
 use): the declarations import without extensions, so `nodenext` is not

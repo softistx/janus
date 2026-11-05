@@ -470,7 +470,15 @@ spec renders from `dist/` alone.
 `bunfig.toml` reads the registry token from `$GITHUB_TOKEN` (the release
 job's, a `read:packages` PAT locally), **never a committed `.npmrc`**: an unset
 variable in an `.npmrc` sends an **empty** token, which the registry answers with
-a 401. CI's `setup-node` writes its own temporary `.npmrc` for the publish.
+a 401. `bun publish` authenticates with `Bearer $GITHUB_TOKEN` from that
+bunfig entry (measured on Bun 1.4.4); the release job needs no `setup-node`.
+
+**After the first publish of a package**, check its visibility —
+`gh api orgs/softistx/packages/npm/<name> --jq .visibility` must answer
+`private` — and grant each consumer repository read access (Package settings →
+Manage Actions access), for all 13 packages. Consumers' local installs use a
+classic PAT with `read:packages`; the install error and its causes are in
+`packages/janus/docs/troubleshooting.md`.
 
 ### A new package starts private, and the flag is how
 

@@ -33,6 +33,9 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **A sign-in from a new device, v0.5.0** — a delivery of
   `user.newDeviceSignedIn`, from `@softistx/janus` 0.17, is written and read
   back like the other ten. No session id is stored: `@softistx/janus-webhooks`

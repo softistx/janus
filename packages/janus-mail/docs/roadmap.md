@@ -43,6 +43,9 @@ Nothing between releases.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **A sign-up attempted e-mail, v0.11.0.** `signUpAttempted(to, { device?,
   time? })`, built from `@nxgt/mail-presets` 1.3.0's `sign-up-attempted` in
   English and French: it tells the owner of an address that someone tried to

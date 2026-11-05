@@ -33,6 +33,9 @@ Nothing yet.
 
 ## Shipped
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **`reauthenticateSession` in one script, v0.4.0** — for `@softistx/janus`
   0.12: moves `authenticatedAt` only while `revokedAt` is empty, leaves
   every TTL as it was, with the commands the ACL already allows. The token

@@ -56,14 +56,9 @@ jobs:
         uses: ./.github/actions/setup
       - name: Build packages
         run: bun run build
-      # `registry-url` and `scope` make setup-node write the .npmrc that points
-      # @softistx at GitHub Packages and reads $NODE_AUTH_TOKEN; `bunfig.toml`
-      # reads the same variable for `bun publish`.
-      - name: Setup Node for GitHub Packages
-        uses: actions/setup-node@v4
-        with:
-          registry-url: https://npm.pkg.github.com
-          scope: '@softistx'
+      # No npmrc and no setup-node: `bun publish` authenticates with
+      # `Bearer $GITHUB_TOKEN` from the `[install.scopes]` entry of `bunfig.toml`
+      # (measured on Bun 1.4.4).
       - name: Version or publish
         id: changesets
         uses: changesets/action@v2
@@ -75,10 +70,9 @@ jobs:
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
-          # changelog-github still reads GITHUB_TOKEN while versioning.
+          # changelog-github reads GITHUB_TOKEN while versioning, and `bun publish`
+          # reads it through bunfig.toml to publish to GitHub Packages.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Publishes to GitHub Packages, read through bunfig.toml.
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # Closes the issues filed here that this release fixed: labels each
   # `released`, closes it, and comments "Fixed in <pkg>@<ver>" once. The
