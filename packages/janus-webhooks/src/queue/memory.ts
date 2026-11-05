@@ -146,7 +146,10 @@ function queuedOf(id: string, one: Held, lease: string): QueuedDelivery {
 	};
 }
 
-/** The five fields of an event, and nothing else: what an adapter stores. */
+/**
+ * The five fields of an event, and `provider` when it has one: what an adapter
+ * stores.
+ */
 function copyEvent(event: UserEvent): UserEvent {
 	return Object.freeze({
 		id: event.id,
@@ -154,5 +157,6 @@ function copyEvent(event: UserEvent): UserEvent {
 		occurredAt: new Date(event.occurredAt.getTime()),
 		userId: event.userId,
 		userType: event.userType,
+		...(event.provider === undefined ? {} : { provider: event.provider }),
 	});
 }

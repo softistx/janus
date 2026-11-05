@@ -135,7 +135,7 @@ function runner(evaluate: Evaluate, prefix: string): Run {
 	};
 }
 
-/** An event's five fields, when its deliveries fall due, then the endpoints. */
+/** An event's five fields and its provider (`''` when it has none), when its deliveries fall due, then the endpoints. */
 function insertArgsOf(
 	event: UserEvent,
 	endpoints: readonly string[],
@@ -147,6 +147,7 @@ function insertArgsOf(
 		stampOf(event.occurredAt, operation, 'event.occurredAt'),
 		event.userId,
 		event.userType,
+		event.provider ?? '',
 		stampOf(dueAt, operation, 'dueAt'),
 		...endpoints,
 	];

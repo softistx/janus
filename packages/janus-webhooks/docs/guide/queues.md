@@ -157,7 +157,8 @@ The rules an adapter keeps, each checked by the suite:
 2. **Each method is atomic.** Two claims running at once never answer the
    same delivery — a Lua script, a transaction, a `SELECT … FOR UPDATE SKIP
    LOCKED`.
-3. **Bytes round-trip**: the event's five fields exactly as written,
+3. **Bytes round-trip**: the event's five fields exactly as written — and its `provider`, on a
+   `user.socialLinked` or `user.socialUnlinked` —
    `occurredAt` to the millisecond, as a `Date`.
 4. **Time is passed in.** A queue never reads a clock of its own.
 5. **"The lease is no longer held"** means the lease stored differs from the

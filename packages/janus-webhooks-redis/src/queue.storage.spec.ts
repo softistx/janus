@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { connectRedis } from '@nxgt/redis';
+import type { UserEvent } from '@softistx/janus';
 import { redisPerFile } from '../test/case';
 import { createRedisWebhookQueue } from './queue';
 import { at, eventOf, settled, T0 } from './queue.fixtures';
@@ -48,6 +49,30 @@ describe('createRedisWebhookQueue(), beyond the port suite', () => {
 
 			await queue.deleteDelivery(claimed.id, claimed.lease);
 			expect(await send('KEYS', [`${prefix}*`])).toEqual([]);
+		}));
+
+	it('keeps the provider of a social event in its hash, and none for another event', () =>
+		withCase(async ({ redis, prefix }) => {
+			const queue = createRedisWebhookQueue(redis, { prefix });
+			const linked: UserEvent = {
+				...eventOf(),
+				type: 'user.socialLinked',
+				provider: 'google',
+			};
+			await queue.insertDeliveries(linked, ['crm'], at(0));
+			const stored = await redis.client.send('HGET', [
+				`${prefix}delivery:${linked.id}:user.socialLinked:crm`,
+				'provider',
+			]);
+			expect(stored).toBe('google');
+
+			const [claimed] = await queue.claimDeliveries(
+				['crm'],
+				at(0),
+				at(30_000),
+				1,
+			);
+			expect(claimed?.event).toEqual(linked);
 		}));
 
 	it('writes under janus:webhooks: when no prefix is given', async () => {

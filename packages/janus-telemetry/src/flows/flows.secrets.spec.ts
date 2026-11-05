@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { collect, rejection } from '../../test/collect';
-import { email, password, setup } from './flows.fixtures';
+import {
+	callbackOf,
+	email,
+	password,
+	setup,
+	socialSecrets,
+	socialSetup,
+} from './flows.fixtures';
 
 describe('instrumentJanus()', () => {
 	it('writes no login, password, token or session id in any signal', async () => {
@@ -84,5 +91,100 @@ describe('instrumentJanus()', () => {
 
 		const written = JSON.stringify(all);
 		for (const secret of secrets) expect(written).not.toContain(secret);
+	});
+});
+
+describe('instrumentJanus() social', () => {
+	it('writes no account id, e-mail, return path, callback, flow, URL or cause in any signal', async () => {
+		const { auth, answer } = socialSetup();
+		const secrets: string[] = [
+			email,
+			socialSecrets.accountId,
+			'google-second-account',
+			socialSecrets.cause,
+			socialSecrets.returnTo,
+			socialSecrets.code,
+			socialSecrets.hint,
+		];
+		const { all } = await collect(async () => {
+			const start = await auth.social.start({
+				provider: 'google',
+				returnTo: socialSecrets.returnTo,
+			});
+			secrets.push(start.flow, start.url, start.setCookie);
+			const done = await auth.social.complete({
+				callback: callbackOf(start.url),
+				flow: start.flow,
+			});
+			if (done.status !== 'signedIn') throw new Error('expected a session');
+			const { user } = done;
+			secrets.push(done.token);
+			const current = await auth.authenticate(
+				new Headers({ authorization: `Bearer ${done.token}` }),
+			);
+			if (current === null) throw new Error('expected a session');
+			answer.identity = {
+				accountId: 'google-second-account',
+				email: null,
+				emailVerified: false,
+			};
+			const linkStart = await auth.social.link(current, { provider: 'google' });
+			secrets.push(linkStart.flow, linkStart.url);
+			await auth.social.complete({
+				callback: callbackOf(linkStart.url),
+				flow: linkStart.flow,
+				current,
+			});
+			await auth.social.unlink(user, {
+				provider: 'google',
+				accountId: 'google-second-account',
+			});
+			answer.identity = {
+				accountId: socialSecrets.accountId,
+				email,
+				emailVerified: true,
+			};
+			// A provider that failed, a flow that is not the cookie's, an inactive user.
+			const failing = await auth.social.start({
+				provider: 'github',
+				returnTo: socialSecrets.returnTo,
+			});
+			secrets.push(failing.flow);
+			await rejection(
+				auth.social.complete({
+					callback: callbackOf(failing.url),
+					flow: failing.flow,
+				}),
+			);
+			await rejection(
+				auth.social.complete({
+					callback: callbackOf(start.url),
+					flow: 'a-flow-that-is-not-one',
+				}),
+			);
+			await auth.setActive(user, false);
+			const again = await auth.social.start({
+				provider: 'google',
+				returnTo: socialSecrets.returnTo,
+			});
+			secrets.push(again.flow);
+			await rejection(
+				auth.social.complete({
+					callback: callbackOf(again.url),
+					flow: again.flow,
+				}),
+			);
+		});
+
+		const written = JSON.stringify(all);
+		for (const secret of secrets) expect(written).not.toContain(secret);
+		for (const name of [
+			'janus.social.signIn',
+			'janus.social.linked',
+			'janus.social.unlinked',
+			'janus.signIn.refused',
+		]) {
+			expect(written).toContain(name);
+		}
 	});
 });

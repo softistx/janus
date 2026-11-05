@@ -94,6 +94,7 @@ function toDelivery(reply: unknown, operation: Method): QueuedDelivery {
 		occurredAt: read.date('occurredAt'),
 		userId: read.text('userId'),
 		userType: read.text('userType'),
+		...read.optionalProvider(),
 	};
 	return {
 		id,
@@ -164,6 +165,11 @@ function readerOf(reply: readonly unknown[], operation: Method) {
 			if (!Object.hasOwn(TYPES, value))
 				throw unreadable(operation, 'a user event type');
 			return value as UserEventType;
+		},
+		/** The provider a social event was written with; nothing for any other event. */
+		optionalProvider: (): { provider?: string } => {
+			const provider = fields.get('provider');
+			return provider === undefined || provider === '' ? {} : { provider };
 		},
 		/** `null` before any attempt failed: then neither field is written. */
 		failure: (): Failure | null => {
