@@ -3,6 +3,7 @@ import { createMemoryStores } from '@softistx/janus';
 import {
 	describeJanusStores,
 	outageCases,
+	socialLinkStoreCases,
 	userStoreCases,
 } from '@softistx/janus/conformance';
 import { openCase } from '../test/case';
@@ -33,7 +34,13 @@ afterAll(async () => {
 
 /** The cases about users, which the memory store answers here, not Redis. */
 const USERS_ARE_NOT_OURS = 'users are not a slot of @softistx/janus-redis';
+const SOCIAL_LINKS_ARE_NOT_OURS =
+	'social links are not a slot of @softistx/janus-redis';
 const skip = Object.fromEntries([
+	...socialLinkStoreCases.map((c) => [c.id, SOCIAL_LINKS_ARE_NOT_OURS]),
+	...outageCases
+		.filter((c) => [c.needs].flat().includes('socialLinks'))
+		.map((c) => [c.id, SOCIAL_LINKS_ARE_NOT_OURS]),
 	...userStoreCases.map((c) => [c.id, USERS_ARE_NOT_OURS]),
 	...outageCases
 		.filter((c) =>

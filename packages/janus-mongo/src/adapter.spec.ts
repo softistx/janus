@@ -51,13 +51,14 @@ describe('createMongoAdapter()', () => {
 });
 
 describe('syncMongoAdapter()', () => {
-	it('syncs the four collections, and a second run changes nothing', async () => {
+	it('syncs the five collections, and a second run changes nothing', async () => {
 		const db = server.client.db('janusAdapterSync');
 		const first = await syncMongoAdapter(db);
 		expect(first.map((report) => [report.name, report.created])).toEqual([
 			['users', true],
 			['sessions', true],
 			['tokens', true],
+			['socialLinks', true],
 			['relations', true],
 		]);
 

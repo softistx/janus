@@ -20,11 +20,13 @@ import { defineJanusTables, type JanusTablesOptions } from './tables';
  * error. A slot's methods all read or write its table, so failing the table
  * fails the method.
  */
-const TABLE_OF: Record<'users' | 'sessions' | 'tokens', Table> = {
-	users: 'users',
-	sessions: 'sessions',
-	tokens: 'tokens',
-};
+const TABLE_OF: Record<'users' | 'sessions' | 'tokens' | 'socialLinks', Table> =
+	{
+		users: 'users',
+		sessions: 'sessions',
+		tokens: 'tokens',
+		socialLinks: 'social_links',
+	};
 
 /**
  * Both layouts: the tables in a database of their own, unprefixed, and in a

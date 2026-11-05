@@ -20,6 +20,7 @@ const KINDS = Object.keys({
 	magicLink: true,
 	stepUp: true,
 	changeEmail: true,
+	socialFlow: true,
 } satisfies Record<TokenKind, true>) as TokenKind[];
 
 /**

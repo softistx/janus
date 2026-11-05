@@ -29,6 +29,11 @@ import type { Id } from '../../../ids/id';
  *   it. A kind of its own, so a verification link — which proves the address
  *   the user already holds — never changes an address, nor this one verifies
  *   the current one.
+ * - `socialFlow`: the state of one social sign-in or link in progress, held
+ *   between the redirect to the provider and its callback. Its secret is in
+ *   the flow cookie; `address` is `''` and `codeHash` is the keyed hash that
+ *   binds the cookie's contents. A kind of its own, so no e-mailed token
+ *   completes a social flow nor a flow's secret redeems as an e-mailed one.
  */
 export type TokenKind =
 	| 'verifyEmail'
@@ -37,7 +42,8 @@ export type TokenKind =
 	| 'signInCode'
 	| 'magicLink'
 	| 'stepUp'
-	| 'changeEmail';
+	| 'changeEmail'
+	| 'socialFlow';
 
 /** A one-time token, as a store holds it: its hash, never its secret. */
 export interface TokenRecord {

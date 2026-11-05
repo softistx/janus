@@ -7,11 +7,13 @@ import type { JanusStores } from '@softistx/janus';
 import type { Db } from 'mongodb';
 import { janusCollections } from '../collections';
 import { sessionStore } from './sessions';
+import { socialLinkStore } from './social-links';
 import { tokenStore } from './tokens';
 import { userStore } from './users';
 
 /**
- * The three stores `janus()` takes, over one MongoDB database.
+ * The stores `janus()` takes — three, and the optional `socialLinks` — over
+ * one MongoDB database.
  *
  * ```ts
  * const db = (await connectMongo(process.env.MONGO_URI)).db;
@@ -39,11 +41,12 @@ export function createMongoStores(db: Db): JanusStores {
 		users: userStore(db),
 		sessions: sessionStore(db),
 		tokens: tokenStore(db),
+		socialLinks: socialLinkStore(db),
 	};
 }
 
 /**
- * Creates the three collections, their validators and their indexes, and says
+ * Creates the four collections, their validators and their indexes, and says
  * what it changed. Run it twice and the second run sends nothing.
  *
  * A deployment step, never a request-time one: it needs the `dbAdmin` role,

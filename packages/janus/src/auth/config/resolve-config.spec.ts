@@ -57,7 +57,7 @@ describe('the defaults', () => {
 	it('connects to nothing: wiring never calls the store', () => {
 		const untouchable = new Proxy(createMemoryStores(), {
 			get: (target, slot) =>
-				new Proxy(target[slot as keyof typeof target], {
+				new Proxy(target[slot as keyof typeof target] as object, {
 					get: (inner, method) =>
 						typeof inner[method as keyof typeof inner] === 'function'
 							? () => {

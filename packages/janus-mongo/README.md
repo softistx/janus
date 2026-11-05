@@ -63,12 +63,12 @@ run.
 | Export | What it is |
 | --- | --- |
 | `createMongoAdapter(db)` | `{ store, relations }`: both of the below, keyed as `janus()` takes them, so `janus({ …, ...mongo })` wires both. Connects to nothing. |
-| `syncMongoAdapter(db, options?)` | `syncMongoStores` and `syncMongoRelations` in one step: the four collections. It does not create `apiKeys`. `syncAll(db)` of `@nxgt/mongo` creates **five** (`users`, `sessions`, `tokens`, `relations` and `apiKeys`), since importing the package registers all five definitions. |
+| `syncMongoAdapter(db, options?)` | `syncMongoStores` and `syncMongoRelations` in one step: the five collections. It does not create `apiKeys`. `syncAll(db)` of `@nxgt/mongo` creates **six** (`users`, `sessions`, `tokens`, `socialLinks`, `relations` and `apiKeys`), since importing the package registers all six definitions. |
 | `MongoAdapter` | The type of what `createMongoAdapter` answers. |
-| `createMongoStores(db)` | The `{ users, sessions, tokens }` that `janus()` takes as `store`. Connects to nothing. Implements the optional `users.findUsers`, so `auth.<type>.findMany(ids)` is one `$in` query. |
-| `syncMongoStores(db, options?)` | Creates the three collections, their validators and indexes, and answers what it changed. Needs `dbAdmin`; run it when you deploy, never per request. |
-| `users`, `sessions`, `tokens` | The `@nxgt/mongo` definitions. Defining them registers them, so `syncAll(db)` syncs them with your own collections. |
-| `janusCollections` | The three definitions, in sync order. |
+| `createMongoStores(db)` | The `{ users, sessions, tokens, socialLinks }` that `janus()` takes as `store` (`socialLinks` is the optional slot of social sign-in; it stays empty unless you configure it). Connects to nothing. Implements the optional `users.findUsers`, so `auth.<type>.findMany(ids)` is one `$in` query. |
+| `syncMongoStores(db, options?)` | Creates the four collections, their validators and indexes, and answers what it changed. Needs `dbAdmin`; run it when you deploy, never per request. |
+| `users`, `sessions`, `tokens`, `socialLinks` | The `@nxgt/mongo` definitions. Defining them registers them, so `syncAll(db)` syncs them with your own collections. |
+| `janusCollections` | The four definitions, in sync order. |
 | `createMongoRelations(db)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` as `relations`. Connects to nothing. |
 | `syncMongoRelations(db, options?)` | Creates the `relations` collection and its indexes. A separate step: an application that uses identities alone keeps no tuples. |
 | `relations` | Its `@nxgt/mongo` definition. |
@@ -86,6 +86,7 @@ encoded. A document read in a shell reads like the record in the code.
 | `users` | `loginUnique` on `{ type, logins }`, unique — a login is unique **per user type** · `typeId` on `{ type, _id }` for listing |
 | `sessions` | `tokenHashUnique` · `userId` · `expiry`, a TTL index |
 | `tokens` | `_id` is the token's hash · `userId` · `expiry`, a TTL index |
+| `socialLinks` | `_id` is generated, the key is the pair: `providerAccount` on `{ provider, accountId }`, unique — **an external account is linked once, and case counts** (binary comparison) · `userId`, for listing and deleting a user's links |
 | `relations` | `_id` **is the tuple**, `{ object: { type, id }, relation, subject: { type, id, relation? } }` — unique by construction · `objectRelation` for one hop forwards · `subjectObjects` for `findObjects`, which it serves with no in-memory sort (measured: 11 keys examined for a page of 10) |
 | `apiKeys` | `_id` is the key's id · `userId` on `{ userId, _id }`, for listing a user's keys · `expiry`, a TTL index that drops a key 30 days **after** `expiresAt` (the grace keeps a lapsed key listable as "expired") |
 
@@ -154,6 +155,14 @@ spend the same one.
   an avatar fails, with `STORE_FAILED`, caused by `Document failed validation`.
   Sign-up and every other write pass, and no document is rewritten.
   [The sync guide](docs/guide/sync.md) has the detail.
+- **Upgrading to 0.15: run the sync before deploying.** The token kind
+  `socialFlow` — `@softistx/janus` 0.38's state of a social sign-in in progress
+  — is new, and the `socialLinks` collection with its unique `providerAccount`
+  index must exist: until `syncMongoAdapter(db)` has run, the first write of a
+  `socialFlow` token fails with `STORE_FAILED`, caused by `Document failed
+  validation`, and a link could be created **without the unique index** (MongoDB
+  creates a collection on its first write). `connectKit` refuses to start on a
+  database that is not synced. No document is rewritten.
 - **The TTL indexes are storage hygiene, not the expiry.** MongoDB's TTL monitor
   runs every sixty seconds, so a lapsed session can stay readable for up to a
   minute. The core compares `expiresAt` on every read, and that is what expires

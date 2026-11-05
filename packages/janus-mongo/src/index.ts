@@ -1,7 +1,7 @@
 /**
  * `@softistx/janus-mongo` — the MongoDB adapter for `@softistx/janus`.
  *
- * Implements all three stores of the `@softistx/janus` store port, and the relation
+ * Implements the stores of the `@softistx/janus` store port (the three required, and the optional `socialLinks`), and the relation
  * store of `@softistx/janus/permissions`, over one database, on `@nxgt/mongo`. It defines **no error class**: every refusal is `@softistx/janus`'s
  * own, from the peer the application installed, so `instanceof` holds across
  * the two packages.
@@ -17,6 +17,7 @@ export {
 	apiKeys,
 	janusCollections,
 	sessions,
+	socialLinks,
 	tokens,
 	users,
 } from './collections';

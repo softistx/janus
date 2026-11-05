@@ -39,6 +39,28 @@ describe('delete', () => {
 		await auth.signUp({ ...ada, password });
 	});
 
+	it('deletes the user’s social links, and no one else’s', async () => {
+		const { auth, store } = setup();
+		const { user } = await auth.signUp({ ...ada, password });
+		const other = mintId();
+		const link = (userId: string, accountId: string) => ({
+			provider: 'google',
+			accountId,
+			userId,
+			email: null,
+			createdAt: new Date(),
+		});
+		await store.socialLinks?.insertSocialLink(link(user.id, 'a-1'));
+		await store.socialLinks?.insertSocialLink(link(other, 'a-2'));
+
+		expect(await auth.delete(user)).toBe(true);
+
+		expect(await store.socialLinks?.findSocialLink('google', 'a-1')).toBeNull();
+		expect(
+			await store.socialLinks?.findSocialLink('google', 'a-2'),
+		).not.toBeNull();
+	});
+
 	it('answers false for a malformed id, and for another type’s user, whom it leaves whole', async () => {
 		const { auth } = clinic();
 		const patient = await auth.patient.signUp({

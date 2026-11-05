@@ -1,10 +1,12 @@
 import type { JanusStores } from '../types';
 import { memorySessionStore } from './sessions';
+import { memorySocialLinkStore } from './social-links';
 import { memoryTokenStore } from './tokens';
 import { memoryUserStore } from './users';
 
 /**
- * The reference implementation of the store port, in memory.
+ * The reference implementation of the store port, in memory — the optional
+ * `socialLinks` slot included.
  *
  * **Shipped and documented, not a test helper.** It is what a consumer uses in
  * their own unit tests, and what an adapter author compares against when a
@@ -30,5 +32,6 @@ export function createMemoryStores(): JanusStores {
 		users: memoryUserStore(),
 		sessions: memorySessionStore(),
 		tokens: memoryTokenStore(),
+		socialLinks: memorySocialLinkStore(),
 	};
 }

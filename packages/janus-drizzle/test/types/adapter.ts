@@ -27,9 +27,28 @@ export const authOnly = createDrizzleStores(drizzle({ client }), {
 		logins: tables.logins,
 		sessions: tables.sessions,
 		tokens: tables.tokens,
+		socialLinks: tables.socialLinks,
 	},
 });
 
+// Must keep compiling: `socialLinks` is the one table that may be left out.
+export const withoutSocial = createDrizzleStores(drizzle({ client }), {
+	tables: {
+		users: tables.users,
+		logins: tables.logins,
+		sessions: tables.sessions,
+		tokens: tables.tokens,
+	},
+});
+// 7. any other table missing is still refused: tokens
+createDrizzleStores(drizzle({ client }), {
+	// @ts-expect-error tokens is missing
+	tables: {
+		users: tables.users,
+		logins: tables.logins,
+		sessions: tables.sessions,
+	},
+});
 // @ts-expect-error 1. a connection string: the adapter connects to nothing
 createDrizzleAdapter('postgres://localhost/app');
 // @ts-expect-error 2. the driver's client, not the Drizzle instance over it

@@ -26,7 +26,12 @@ import { JanusError, StoreConflict, StoreFailure } from '@softistx/janus';
  * port's first rule: nothing here answers `null` for an error.
  */
 
-export type Slot = 'users' | 'sessions' | 'tokens' | 'relations';
+export type Slot =
+	| 'users'
+	| 'sessions'
+	| 'tokens'
+	| 'socialLinks'
+	| 'relations';
 
 /** Runs one port method, and makes every rejection one the port allows. */
 export async function run<T>(

@@ -58,6 +58,33 @@ describe('connectKit() over MongoDB', () => {
 		expect(await db.collection('users').countDocuments()).toBe(0);
 	});
 
+	it('wires the socialLinks slot: deleting a user deletes the accounts linked to them', async () => {
+		const db = await database();
+		await using kit = await connectKit(defineConfig({ mongo: { db }, auth }));
+		const { user: ada } = await kit.auth.signUp({
+			email: 'ada@example.test',
+			password: 'correct horse',
+		});
+		const { user: bo } = await kit.auth.signUp({
+			email: 'bo@example.test',
+			password: 'correct horse',
+		});
+		const link = (userId: string, accountId: string) => ({
+			provider: 'google',
+			accountId,
+			userId,
+			email: null,
+			createdAt: new Date(),
+		});
+		const links = db.collection('socialLinks');
+		await links.insertMany([link(ada.id, 'a-1'), link(bo.id, 'b-1')]);
+
+		await kit.auth.delete(ada);
+
+		expect(await links.countDocuments({ userId: ada.id })).toBe(0);
+		expect(await links.countDocuments({ userId: bo.id })).toBe(1);
+	});
+
 	it('opens a URL, uses the database its path names, and closes it', async () => {
 		const db = await database();
 		const kit = await connectKit(

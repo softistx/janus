@@ -5,7 +5,7 @@ This page covers:
 - or **a PostgreSQL schema of its own**, beside your tables in one database;
 - backing up and restoring Janus's tables, in either setup.
 
-The five tables are `users`, `logins`, `sessions`, `tokens` and `relations`,
+The six tables are `users`, `logins`, `sessions`, `tokens`, `social_links` and `relations`,
 with no prefix. Where they live is the one choice you make:
 
 | | A database of its own | A schema of its own |
@@ -32,7 +32,7 @@ rolls the other back, and each is dumped, restored, moved or sized alone.
 // src/janus/schema.ts
 import { defineJanusTables } from '@softistx/janus-drizzle';
 
-export const { users, logins, sessions, tokens, relations } = defineJanusTables();
+export const { users, logins, sessions, tokens, socialLinks, relations } = defineJanusTables();
 ```
 
 ```ts
@@ -84,7 +84,7 @@ import { defineJanusTables } from '@softistx/janus-drizzle';
 import { pgSchema } from 'drizzle-orm/pg-core';
 
 export const janus = pgSchema('janus');
-export const { users, logins, sessions, tokens, relations } = defineJanusTables({ schema: janus });
+export const { users, logins, sessions, tokens, socialLinks, relations } = defineJanusTables({ schema: janus });
 
 // your own tables below
 ```
@@ -101,7 +101,7 @@ what your migration created:
 // src/db/schema.ts
 export const janus = pgSchema('janus');
 export const janusTables = defineJanusTables({ schema: janus });
-export const { users, logins, sessions, tokens, relations } = janusTables;
+export const { users, logins, sessions, tokens, socialLinks, relations } = janusTables;
 ```
 
 ```ts
@@ -111,7 +111,7 @@ const postgres = createDrizzleAdapter(db, { tables: janusTables });
 ```
 
 drizzle-kit ignores `janusTables`, an object and not a table, and creates the
-five from the exports below it. `createDrizzleStores(db, { tables })` and
+six from the exports below it. `createDrizzleStores(db, { tables })` and
 `createDrizzleRelations(db, { tables })` take them the same way.
 
 **Without `{ tables }`, the stores query `users`, `sessions`, … in the
@@ -154,7 +154,7 @@ pg_dump -Fc -n janus -f janus.dump app
 pg_restore --clean -n janus -d app janus.dump
 ```
 
-`-n janus` dumps the schema and its five tables only: your tables are neither
+`-n janus` dumps the schema and its six tables only: your tables are neither
 dumped nor touched by the restore. The migration journal is not in the dump,
 since it is your application's.
 

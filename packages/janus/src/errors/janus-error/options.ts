@@ -47,7 +47,13 @@ export interface JanusErrorOptions {
 	/** The port method being called: `insertUser`, `consumeToken`. */
 	readonly operation?: string;
 	/** Which store slot: the sentence should say which store to change. */
-	readonly slot?: 'users' | 'sessions' | 'tokens' | 'relations' | 'apiKeys';
+	readonly slot?:
+		| 'users'
+		| 'sessions'
+		| 'tokens'
+		| 'relations'
+		| 'apiKeys'
+		| 'socialLinks';
 	/** The permission being checked, in the notation: `record:r1#view`. */
 	readonly permission?: string;
 	/** The depth a check may walk. */

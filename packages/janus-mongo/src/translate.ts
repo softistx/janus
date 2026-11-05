@@ -24,7 +24,13 @@ import { JanusError, StoreConflict, StoreFailure } from '@softistx/janus';
 
 /** Runs one port method, and makes every rejection one the port allows. */
 export async function run<T>(
-	slot: 'users' | 'sessions' | 'tokens' | 'relations' | 'apiKeys',
+	slot:
+		| 'users'
+		| 'sessions'
+		| 'tokens'
+		| 'relations'
+		| 'apiKeys'
+		| 'socialLinks',
 	operation: string,
 	body: () => Promise<T>,
 ): Promise<T> {
@@ -121,7 +127,7 @@ export function refuseDuplicate(
 
 /** A duplicate on an index the adapter never meant to collide on: a bug, reported as one. */
 export function unexpectedDuplicate(
-	slot: 'users' | 'sessions' | 'tokens' | 'apiKeys',
+	slot: 'users' | 'sessions' | 'tokens' | 'apiKeys' | 'socialLinks',
 	operation: string,
 	duplicate: DuplicateKey,
 ): StoreFailure {

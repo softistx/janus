@@ -38,6 +38,7 @@ How PostgreSQL's errors become the port's:
 - [`STORE_FAILED` caused by `column "second_factor_method" does not exist`](#store_failed-caused-by-column-second_factor_method-does-not-exist)
 - [`STORE_FAILED` caused by `column "second_factor_recovery_codes" does not exist`](#store_failed-caused-by-column-second_factor_recovery_codes-does-not-exist)
 - [`STORE_FAILED` caused by `column "avatar_id" does not exist`](#store_failed-caused-by-column-avatar_id-does-not-exist)
+- [`STORE_FAILED` caused by `relation "social_links" does not exist`](#store_failed-caused-by-relation-social_links-does-not-exist)
 - [`STORE_FAILED` caused by `new row for relation "tokens" violates check constraint "tokens_kind"`](#store_failed-caused-by-new-row-for-relation-tokens-violates-check-constraint-tokens_kind)
 - [`STORE_FAILED` caused by `column "type" does not exist`](#store_failed-caused-by-column-type-does-not-exist)
 - [`schema "janus" does not exist` while migrating](#schema-janus-does-not-exist-while-migrating)
@@ -165,14 +166,14 @@ under it over Bun's `SQL`. It can name `logins`, `sessions`, `tokens` or
   Or the Drizzle instance is connected to your application's database while
   the tables are in Janus's own.
 
-**Fix:** export the five tables from a drizzle-kit schema file, then generate
+**Fix:** export the six tables from a drizzle-kit schema file, then generate
 and apply a migration.
 
 ```ts
 // src/janus/schema.ts
 import { defineJanusTables } from '@softistx/janus-drizzle';
 
-export const { users, logins, sessions, tokens, relations } = defineJanusTables();
+export const { users, logins, sessions, tokens, socialLinks, relations } = defineJanusTables();
 ```
 
 ```sh
@@ -250,6 +251,28 @@ bunx drizzle-kit generate --config drizzle.janus.config.ts
 bunx drizzle-kit migrate --config drizzle.janus.config.ts
 ```
 
+### `STORE_FAILED` caused by `relation "social_links" does not exist`
+
+The code is `42P01`.
+
+**When:** after passing `socialLinks` in `{ tables }` (0.14), on `auth.delete`
+— deleting a user is the first call that reaches the `socialLinks` slot — and
+on every social link call.
+
+**Why:** the slot is wired because the tables you passed include `socialLinks`,
+and the migration that creates `social_links` was not generated, or not
+applied. Most often the schema file does not export `socialLinks` yet, so
+drizzle-kit has nothing to generate.
+
+**Fix:** export `socialLinks` from the schema file, then generate and apply
+the migration (or stop passing it, if you do not use social sign-in); see
+[To 0.14](guide/migrations.md#to-014-social-links-and-the-socialflow-kind).
+
+```sh
+bunx drizzle-kit generate --config drizzle.janus.config.ts
+bunx drizzle-kit migrate --config drizzle.janus.config.ts
+```
+
 ### `STORE_FAILED` caused by `new row for relation "tokens" violates check constraint "tokens_kind"`
 
 The code is `23514`.
@@ -257,7 +280,8 @@ The code is `23514`.
 **When:** after upgrading to 0.5, on a step-up request — the first write of
 a token of kind `stepUp`; after upgrading to 0.6, on `magicLink.request` —
 the first write of a token of kind `magicLink`; after upgrading to 0.8, on
-the first write of a token of kind `changeEmail`. Every other flow still
+the first write of a token of kind `changeEmail`; after upgrading to 0.14,
+the first write of a token of kind `socialFlow`. Every other flow still
 works.
 
 **Why:** the `tokens_kind` check lists the kinds a token may have, and the
@@ -265,7 +289,8 @@ migration that adds the new kind to it was not generated, or not applied.
 
 **Fix:** generate and apply it. It re-creates the one check, and rewrites no
 row; see [To 0.5](guide/migrations.md#to-05-the-step-up-kind) and
-[To 0.6](guide/migrations.md#to-06-the-sign-in-link-kind).
+[To 0.6](guide/migrations.md#to-06-the-sign-in-link-kind), and
+[To 0.14](guide/migrations.md#to-014-social-links-and-the-socialflow-kind).
 
 ```sh
 bunx drizzle-kit generate --config drizzle.janus.config.ts
@@ -307,7 +332,7 @@ exist.
 ```ts
 export const janus = pgSchema('janus');
 export const janusTables = defineJanusTables({ schema: janus });
-export const { users, logins, sessions, tokens, relations } = janusTables;
+export const { users, logins, sessions, tokens, socialLinks, relations } = janusTables;
 ```
 
 ### `syntax error at or near "NULLS"` while migrating
@@ -326,13 +351,13 @@ can leave `relations` out of its schema file, and then never passes
 ### The migration drops Janus's tables
 
 **When:** `drizzle-kit generate` writes `DROP TABLE "users"` (or another of
-the five) into a migration.
+the six) into a migration.
 
 **Why:** the schema no longer exports that table: an export was removed, or
 the schema file moved out of the drizzle-kit config's `schema`. drizzle-kit
 drops what the schema no longer names.
 
-**Fix:** delete that migration before applying it, and export all five tables
+**Fix:** delete that migration before applying it, and export all six tables
 again. Applied, it deletes every user.
 
 ---

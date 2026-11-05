@@ -1,11 +1,18 @@
 import type { JanusStores } from '../../auth/port/types';
 import { JanusError, StoreFailure } from '../../errors/janus-error';
 import { isOurs, ok, rejects } from '../assert';
-import { at, sessionRecord, tokenRecord, userRecord } from '../fixtures';
+import {
+	at,
+	sessionRecord,
+	socialLinkRecord,
+	socialLinksOf,
+	tokenRecord,
+	userRecord,
+} from '../fixtures';
 import type { CaseContext, ConformanceCase, PortMethod } from '../types';
 
 /**
- * **The invariant, as cases.** For each of the sixteen methods whose honest
+ * **The invariant, as cases.** For each of the twenty-one methods whose honest
  * answer can be "nothing" — `null`, `false`, `0`, an empty page or list — a
  * store that cannot answer must **reject**, and the rejection must not be
  * `NOT_FOUND`.
@@ -59,6 +66,7 @@ function outage<S extends keyof JanusStores>(
 const user = userRecord();
 const session = sessionRecord({ userId: user.id });
 const token = tokenRecord({ userId: user.id });
+const link = socialLinkRecord({ userId: user.id });
 const now = at('2026-02-01T00:00:00.000Z');
 
 /** Each case writes the same three records, fresh stores every time. */
@@ -67,6 +75,25 @@ const seed = async ({ stores }: CaseContext) => {
 	await stores.sessions.insertSession(session);
 	await stores.tokens.insertToken(token);
 };
+
+/** The optional social link store's own seed: only when the slot is there. */
+const seedLink = async ({ stores }: CaseContext) => {
+	await socialLinksOf(stores).insertSocialLink(link);
+};
+
+/** One outage case per social link method; each needs the slot as well. */
+const socialLinkOutage = (
+	method: PortMethod<'socialLinks'>,
+	call: (links: ReturnType<typeof socialLinksOf>) => Promise<unknown>,
+): ConformanceCase => ({
+	...outage(
+		'socialLinks',
+		method,
+		({ stores }) => call(socialLinksOf(stores)),
+		seedLink,
+	),
+	needs: ['faults', 'socialLinks'],
+});
 
 export const outageCases: readonly ConformanceCase[] = [
 	outage(
@@ -182,4 +209,17 @@ export const outageCases: readonly ConformanceCase[] = [
 		),
 		needs: ['faults', 'deleteExpiredTokens'],
 	},
+	socialLinkOutage('insertSocialLink', (links) => links.insertSocialLink(link)),
+	socialLinkOutage('findSocialLink', (links) =>
+		links.findSocialLink(link.provider, link.accountId),
+	),
+	socialLinkOutage('listUserSocialLinks', (links) =>
+		links.listUserSocialLinks(user.id),
+	),
+	socialLinkOutage('deleteSocialLink', (links) =>
+		links.deleteSocialLink(user.id, link.provider, link.accountId),
+	),
+	socialLinkOutage('deleteUserSocialLinks', (links) =>
+		links.deleteUserSocialLinks(user.id),
+	),
 ];

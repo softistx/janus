@@ -49,7 +49,10 @@ export async function connectKit<A extends object, P extends object = never>(
 	checkConfig(config, 'connectKit');
 	return await assembleKit(config, async (closers) => {
 		const { db, opened } = openPostgres(config.postgres, closers);
-		const tables = config.postgres.tables ?? defineJanusTables();
+		// Without `tables`, the five tables every setup has: `social_links` is
+		// checked and wired only when the application's tables define it.
+		const { socialLinks: _, ...core } = defineJanusTables();
+		const tables = config.postgres.tables ?? core;
 		await assertTables(db, tables, opened);
 		const { store, relations } = createDrizzleAdapter(db, { tables });
 		return {
@@ -80,7 +83,7 @@ function openPostgres(
  */
 async function assertTables(
 	db: PgDatabase,
-	tables: JanusTables,
+	tables: Partial<JanusTables>,
 	opened: boolean,
 ) {
 	const names = Object.values(tables).map((table) => {
