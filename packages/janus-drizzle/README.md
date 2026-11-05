@@ -173,7 +173,7 @@ a code, in the order written; no codes are `null`, read as `[]`.
   [To 0.8](docs/guide/migrations.md#to-08-the-e-mail-change-kind) shows the
   statement.
 - **Upgrading to 0.14 needs a migration, whether or not you use social
-  sign-in.** A sixth table, `social_links`, joins the six exports, and the
+  sign-in.** A sixth table, `social_links`, joins the five existing ones, and the
   check on `tokens.kind` admits `socialFlow`. `createDrizzleStores` wires the
   `socialLinks` slot, which deleting a user queries: deployed without the
   table, `auth.delete` fails with `STORE_FAILED`, caused by `relation
