@@ -4,6 +4,7 @@ import { parseDuration } from '../../time/duration';
 import { fieldName } from './names';
 import { normalizer } from './normalize';
 import type { PasswordConfig } from './password-config';
+import { resolveSocial } from './resolve-social';
 import type { ResolvedType } from './resolved-config';
 import type { UserTypeConfig } from './user-type';
 
@@ -28,13 +29,14 @@ export function resolveType(
 		type.password === undefined ? null : resolvePassword(type.password, at);
 
 	const renewAfter = type.session?.renewAfter ?? '1d';
+	const email = fieldName(type.email ?? 'email', `${at}: email`);
 
 	return {
 		name,
 		schema: type.schema,
 		schemaVersion: type.schemaVersion ?? '1',
 		password,
-		email: fieldName(type.email ?? 'email', `${at}: email`),
+		email,
 		lifespanMs: parseDuration(
 			type.session?.lifespan ?? '7d',
 			`${at}: session.lifespan`,
@@ -43,6 +45,11 @@ export function resolveType(
 			renewAfter === false
 				? null
 				: parseDuration(renewAfter, `${at}: session.renewAfter`),
+		social: resolveSocial(
+			type.social,
+			{ login: password?.login ?? null, email },
+			at,
+		),
 	};
 }
 

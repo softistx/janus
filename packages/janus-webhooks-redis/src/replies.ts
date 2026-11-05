@@ -122,6 +122,8 @@ const TYPES = {
 	'user.newDeviceSignedIn': true,
 	'user.avatarChanged': true,
 	'user.avatarRemoved': true,
+	'user.socialLinked': true,
+	'user.socialUnlinked': true,
 	'user.deleted': true,
 } as const satisfies Record<UserEventType, true>;
 

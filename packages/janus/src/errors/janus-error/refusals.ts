@@ -134,3 +134,29 @@ export class ApiKeyInvalidError extends JanusError {
 	override name = 'ApiKeyInvalidError';
 	override readonly code = 'API_KEY_INVALID' as const;
 }
+
+/** A social flow that is expired, mismatched, refused, or that the provider failed. */
+export class SocialError extends JanusError {
+	override name = 'SocialError';
+	override readonly code: JanusErrorCode;
+
+	constructor(
+		code: Extract<
+			JanusErrorCode,
+			| 'FLOW_EXPIRED'
+			| 'FLOW_MISMATCH'
+			| 'RETURN_TO_INVALID'
+			| 'PROVIDER_ERROR'
+			| 'SOCIAL_PROVIDER_UNKNOWN'
+			| 'SIGN_UP_DISABLED'
+			| 'EMAIL_NOT_VERIFIED_FOR_LINK'
+			| 'SOCIAL_ACCOUNT_TAKEN'
+			| 'LAST_SIGN_IN_METHOD'
+		>,
+		message: string,
+		options?: JanusErrorOptions,
+	) {
+		super(message, options);
+		this.code = code;
+	}
+}

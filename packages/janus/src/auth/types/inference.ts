@@ -16,7 +16,7 @@ import type { User } from './user';
 export type OutputOf<S> = S extends StandardSchemaV1
 	? StandardSchemaV1.InferOutput<S>
 	: never;
-type InputOf<S> = S extends StandardSchemaV1
+export type InputOf<S> = S extends StandardSchemaV1
 	? StandardSchemaV1.InferInput<S>
 	: never;
 
@@ -25,6 +25,7 @@ export type SingleAsType<C extends SingleTypeConfig> = {
 	readonly schema: C['user'];
 	readonly password: C['password'];
 	readonly email: C['email'];
+	readonly social: C['social'];
 };
 
 /** Every user type a configuration declares, by name. */

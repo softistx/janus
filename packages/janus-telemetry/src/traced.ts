@@ -13,6 +13,7 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'UNSUPPORTED':
 		case 'PERMISSION_DEPTH':
 		case 'HASH_UNSUPPORTED':
+		case 'PROVIDER_ERROR':
 			return 'failure';
 		case 'NOT_FOUND':
 		case 'LOGIN_TAKEN':
@@ -35,6 +36,14 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'INVALID_CURSOR':
 		case 'API_KEY_LIMIT':
 		case 'API_KEY_INVALID':
+		case 'FLOW_EXPIRED':
+		case 'FLOW_MISMATCH':
+		case 'RETURN_TO_INVALID':
+		case 'SOCIAL_PROVIDER_UNKNOWN':
+		case 'SIGN_UP_DISABLED':
+		case 'EMAIL_NOT_VERIFIED_FOR_LINK':
+		case 'SOCIAL_ACCOUNT_TAKEN':
+		case 'LAST_SIGN_IN_METHOD':
 			return 'refusal';
 	}
 }

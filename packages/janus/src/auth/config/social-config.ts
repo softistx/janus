@@ -1,0 +1,87 @@
+/**
+ * Social sign-in, as a user type configures it, and the seam a provider
+ * plugs into. **The core does no HTTP and knows no protocol**: a provider
+ * (`@softistx/janus-social`, or the application's own) answers the two calls
+ * of `SocialProvider`, and everything else — the flow's state, the account
+ * links, the sessions — is this package's.
+ */
+
+import type { Duration } from '../../time/duration';
+
+/**
+ * What a provider vouches for about the account that signed in.
+ *
+ * `accountId` is the provider's own stable identifier of the account (an
+ * OIDC `sub`, a numeric GitHub id): the key of the link, written verbatim and
+ * compared byte for byte. **`emailVerified` is the provider's claim, and the
+ * only thing that lets an e-mail count**: a provider that cannot vouch for an
+ * address answers `false`, never `true` by default.
+ */
+export interface SocialIdentity {
+	readonly accountId: string;
+	/** The e-mail the provider reported, or `null`. */
+	readonly email: string | null;
+	/** Whether the provider vouches that the account holds `email`. */
+	readonly emailVerified: boolean;
+	readonly name?: string;
+	readonly picture?: string;
+}
+
+/** An identity with the provider it came from: what `social.signUp` is given. */
+export interface SocialProfile extends SocialIdentity {
+	/** The application's name for the provider (`'google'`). */
+	readonly provider: string;
+}
+
+/**
+ * One external identity provider. Both calls are asynchronous and may throw
+ * anything: a `JanusError` (a `SocialError` with `PROVIDER_ERROR`) passes
+ * through, any other failure becomes `PROVIDER_ERROR` with the original as its
+ * `cause`.
+ *
+ * The core mints and keeps the flow's secret; `state`, `nonce` and
+ * `codeVerifier` are derived from it and handed to the provider, which
+ * computes the S256 challenge, owns its redirect URI and its scopes, and
+ * checks the callback it is given against the same three values.
+ */
+export interface SocialProvider {
+	/** The URL to send the visitor to. */
+	authorizationUrl(flow: {
+		readonly state: string;
+		readonly nonce: string;
+		readonly codeVerifier: string;
+	}): Promise<URL>;
+	/**
+	 * Trades the callback's query parameters for the account's identity,
+	 * verifying them against `state`, `nonce` and `codeVerifier`. A refused
+	 * authorization (`error=access_denied`) is a failure here, not an identity.
+	 */
+	exchange(flow: {
+		readonly callback: URLSearchParams;
+		readonly state: string;
+		readonly nonce: string;
+		readonly codeVerifier: string;
+	}): Promise<SocialIdentity>;
+}
+
+/** Social sign-in for one user type. The type must have an e-mail field. */
+export interface SocialConfig {
+	/**
+	 * The providers, by the application's name for each: lowercase letters,
+	 * digits and `-`, starting with a letter, at most 32 characters.
+	 */
+	readonly providers: { readonly [name: string]: SocialProvider };
+	/**
+	 * Creates the user when nobody holds the provider's e-mail: given the
+	 * profile, it answers the fields of the new user (no password, no `active`).
+	 * The e-mail field must equal the provider's. **Absent or `false`, a stranger
+	 * is `SIGN_UP_DISABLED`.** Only on a type whose login is its e-mail — a
+	 * type with no password, or `password.login` naming the e-mail field.
+	 */
+	readonly signUp?: false | ((profile: SocialProfile) => unknown);
+	/**
+	 * How recently the session must have proved who it is to `social.link`.
+	 * `'10m'` when absent.
+	 */
+	readonly freshWithin?: Duration;
+}

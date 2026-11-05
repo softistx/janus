@@ -11,7 +11,12 @@ import type {
 	RESERVED_TYPES,
 	UserSchema,
 } from '../config';
-import type { OutputOf, RequiredStringKeys } from './inference';
+import type {
+	InputOf,
+	LoginOf,
+	OutputOf,
+	RequiredStringKeys,
+} from './inference';
 
 /**
  * Makes a value that names no key of `Keys` unassignable, and says why on that
@@ -40,20 +45,63 @@ type EmailKeyOf<Def, SchemaKey extends string> = Def extends {
 		? 'email'
 		: never;
 
-/** The checks on one user type: its login, its e-mail, and its field names. */
-type CheckType<Def, SchemaKey extends string> = (Def extends {
-	readonly password: { readonly login: infer L };
+/** A type's `social` block: it needs an e-mail, and a `signUp` needs the e-mail to be the login and to answer the type's fields. */
+type CheckSocial<Def, SchemaKey extends string> = Def extends {
+	readonly social: infer S;
 }
-	? {
-			readonly password: {
-				readonly login: CheckName<
-					L,
-					RequiredStringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
-					'a required string field'
-				>;
-			};
-		}
-	: unknown) &
+	? ([EmailKeyOf<Def, SchemaKey>] extends [never]
+			? {
+					readonly social: {
+						readonly [M in 'social needs an e-mail: the schema has no required string "email" field and no `email` names one']: never;
+					};
+				}
+			: unknown) &
+			(S extends {
+				readonly signUp: (...args: never[]) => infer R;
+			}
+				? CheckSignUp<Def, SchemaKey, R>
+				: unknown)
+	: unknown;
+
+/** `social.signUp`: only where the login is the e-mail, answering the type's fields. */
+type CheckSignUp<Def, SchemaKey extends string, R> = ([LoginOf<Def>] extends [
+	never,
+]
+	? unknown
+	: [LoginOf<Def>] extends [EmailKeyOf<Def, SchemaKey>]
+		? unknown
+		: {
+				readonly social: {
+					readonly signUp: {
+						readonly [M in 'social.signUp needs a type whose login is its e-mail: password.login names another field']: never;
+					};
+				};
+			}) &
+	([Awaited<R>] extends [InputOf<SchemaOf<Def, SchemaKey>>]
+		? unknown
+		: {
+				readonly social: {
+					readonly signUp: {
+						readonly [M in "social.signUp must answer the type's fields, as its schema reads them"]: never;
+					};
+				};
+			});
+
+/** The checks on one user type: its login, its e-mail, its field names and its social block. */
+type CheckType<Def, SchemaKey extends string> = CheckSocial<Def, SchemaKey> &
+	(Def extends {
+		readonly password: { readonly login: infer L };
+	}
+		? {
+				readonly password: {
+					readonly login: CheckName<
+						L,
+						RequiredStringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
+						'a required string field'
+					>;
+				};
+			}
+		: unknown) &
 	(Def extends {
 		readonly password: { readonly requireVerifiedEmail: true };
 	}

@@ -19,6 +19,8 @@ const TYPES: readonly UserEventType[] = [
 	'user.newDeviceSignedIn',
 	'user.avatarChanged',
 	'user.avatarRemoved',
+	'user.socialLinked',
+	'user.socialUnlinked',
 	'user.deleted',
 ];
 

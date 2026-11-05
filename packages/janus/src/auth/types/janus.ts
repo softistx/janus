@@ -31,6 +31,7 @@ import type { AnyTypeResetPasswordApi } from './reset-password';
 import type { SecondFactorApi } from './second-factor';
 import type { Authenticated, Principal, RequestLike, Session } from './session';
 import type { SignedIn, SignInResult } from './sign-in';
+import type { SocialOf } from './social';
 import type { StepUpApi, StepUpByApp, StepUpByEmail } from './step-up';
 import type { UserRef } from './user';
 import type { UserTypeApi } from './user-type';
@@ -229,6 +230,7 @@ type ApiKeysOf<C extends JanusConfig> = C extends {
 /** What `janus(config)` answers. */
 export type Janus<C extends JanusConfig> = SharedApi<UserOf<C>> &
 	ApiKeysOf<C> &
+	SocialOf<C, TwoFactorOf<C>> &
 	(C extends MultiTypeConfig
 		? {
 				readonly [K in keyof C['users'] & string]: TypeApi<

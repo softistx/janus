@@ -15,14 +15,18 @@ dates here, and the version something shipped in is the only number.
   the store, `@softistx/janus-hono` accepts keys on chosen routes and
   `@softistx/janus-graphql` puts the key's principal in the context.
 
-## Next
-
-- **Social login** — sign in and sign up with Google, GitHub and Microsoft
-  through a generic OAuth2/OIDC engine, in a new package `@softistx/janus-social`.
-  A user has linked accounts; a provider account links to an existing user
+- **Social login** — sign in, sign up and link accounts through an external
+  provider. The core is in: `auth.social` (`start`, `link`, `complete`,
+  `unlink`, `list`), the `SocialProvider` seam, the `socialLinks` slot and its
+  conformance cases, nine error codes and the `user.socialLinked` and
+  `user.socialUnlinked` events. A provider account links to an existing user
   automatically only when both e-mails are verified, and unlinking the last
-  sign-in method is refused. The GraphQL SDL and the Hono routes are opt-in.
-  [#359](https://github.com/softistx/nxgt-janus/issues/359)
+  sign-in method is refused. Still to come: the provider package
+  `@softistx/janus-social` (Google, GitHub and Microsoft over a generic
+  OAuth2/OIDC engine), the GraphQL SDL, the Hono routes, and telemetry and
+  webhooks for the two events. [#359](https://github.com/softistx/nxgt-janus/issues/359)
+
+## Next
 
 - **API keys in the remaining packages** — a table and migration in
   `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the

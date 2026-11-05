@@ -42,6 +42,12 @@ import type { Context } from './context';
  *   `formerAvatarId`: how the application deletes the image it replaced;
  * - `user.avatarRemoved` — by `avatar.remove`, when the user had an avatar.
  *   Carries `formerAvatarId`, the id it had;
+ * - `user.socialLinked` — by `social.complete` when it linked a social
+ *   account: a link flow, an existing user matched by a verified e-mail, or
+ *   the account a social sign-up created. Not for an account already linked
+ *   to that user. Carries `provider`, never the account's id;
+ * - `user.socialUnlinked` — by `social.unlink`, when it deleted a link.
+ *   Carries `provider`;
  * - `user.deleted` — by `delete`, once; a replay that finds nobody is none.
  */
 export type UserEventType =
@@ -57,6 +63,8 @@ export type UserEventType =
 	| 'user.newDeviceSignedIn'
 	| 'user.avatarChanged'
 	| 'user.avatarRemoved'
+	| 'user.socialLinked'
+	| 'user.socialUnlinked'
 	| 'user.deleted';
 
 /**
@@ -66,7 +74,8 @@ export type UserEventType =
  * `user.emailChanged` — once the write landed, the old address is kept
  * nowhere — `sessionId` on `user.newDeviceSignedIn`, the session the new
  * device holds, and `formerAvatarId` on the two avatar events, the id of the
- * image the write let go.
+ * image the write let go, and `provider` on the two social events, the
+ * application's name for the provider — never the account's id.
  */
 export interface UserEvent {
 	/** A UUIDv7 minted for this event: the key to deliver it once. */
@@ -108,12 +117,18 @@ export interface UserEvent {
 	 * delivered.
 	 */
 	readonly first?: boolean;
+	/**
+	 * On `user.socialLinked` and `user.socialUnlinked` only: the application's
+	 * name for the provider (`'google'`). **Never the provider's account id**,
+	 * nor its e-mail. Absent from every other type.
+	 */
+	readonly provider?: string;
 }
 
 /** What an event carries beyond the user, on the types that do. */
 export type EventExtras = Pick<
 	UserEvent,
-	'formerEmail' | 'sessionId' | 'formerAvatarId' | 'first'
+	'formerEmail' | 'sessionId' | 'formerAvatarId' | 'first' | 'provider'
 >;
 
 /**

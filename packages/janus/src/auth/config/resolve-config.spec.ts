@@ -34,6 +34,7 @@ describe('the defaults', () => {
 			magicLink: 900_000,
 			stepUp: 600_000,
 			changeEmail: 3_600_000,
+			socialFlow: 600_000,
 		});
 		expect(resolved.cookie).toEqual({
 			name: 'janus-session',

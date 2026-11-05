@@ -17,11 +17,11 @@ export function toResponse(error: unknown): Response {
 
 `statusOf(code)` is the table under [The codes](#the-codes), exported so every
 integration answers a code the same way — `@softistx/janus-hono`'s `statusOf` is
-this one. It answers `JanusErrorStatus`, a union of the nine statuses it can
-give (`400 | 401 | 403 | 404 | 409 | 429 | 500 | 501 | 503`), so a framework whose
+this one. It answers `JanusErrorStatus`, a union of the ten statuses it can
+give (`400 | 401 | 403 | 404 | 409 | 429 | 500 | 501 | 502 | 503`), so a framework whose
 response takes a narrower type than `number` accepts it as it is.
 
-`JanusErrorCode` is a union of twenty-five string literals, and `statusOf` is a
+`JanusErrorCode` is a union of thirty-four string literals, and `statusOf` is a
 `switch` over it that is exhaustive: when a code is added, it stops compiling
 instead of answering `undefined` — and so does a `switch` of your own.
 
@@ -59,7 +59,7 @@ that wired the library, so no handler needs to tell it apart.
 | `HASH_UNSUPPORTED` | `CredentialError` | 400 | A stored hash no wired hasher reads | `hashPrefix` — never the hash |
 | `MAIL_THROTTLED` | `MailThrottledError` | 429 | A request that sends e-mail (`changeEmail.send` included, per user and per new address) was made too often for one address or one user in the window — see [the mail throttle](email-flows.md#requests-that-send-e-mail-are-throttled). **Nothing was issued, spent or rotated**: the last link or code sent still works | `retryAfter`, the whole seconds to the end of the window, at least 1; `userType`; `userId` for the per-user flows, and for `changeEmail.send` whichever of its two counts refused. No `reason` |
 | `USER_INACTIVE` | `UserInactiveError` | 403 | Deactivated; told only to someone who gave the right password, the right code, or a live sign-in link — or to the application, by `signInProven`, `verifyEmail.proveFirst` and `changeEmail.send` | `userId` |
-| `EMAIL_UNVERIFIED` | `EmailUnverifiedError` | 403 | The right password on an address never verified, on a type with [`password.requireVerifiedEmail`](email-flows.md#verifying-at-sign-up-without-revealing-taken-addresses). No session was opened. Told only to somebody who knows the password. Also `apiKeys.create` for an unverified address, only on a type that holds an e-mail (a username-login type is not asked) — nothing is written | `userId` |
+| `EMAIL_UNVERIFIED` | `EmailUnverifiedError` | 403 | The right password on an address never verified, on a type with [`password.requireVerifiedEmail`](email-flows.md#verifying-at-sign-up-without-revealing-taken-addresses). No session was opened. Told only to somebody who knows the password. Also `apiKeys.create` for an unverified address, only on a type that holds an e-mail (a username-login type is not asked) — nothing is written. Also `social.complete` creating a user from a provider that does not vouch for its e-mail (or gave none): nobody is created | `userId`; `provider` and `userType` on the social case |
 | `STEP_UP_REQUIRED` | `StepUpRequiredError` | 403 | `assertFresh`: the session proved who it is `maxAge` ago or more; `apiKeys.create` likewise, past `apiKeys.freshWithin`. Not a denial of the action — ask for a [step-up](step-up.md), then send the request again. With `reason: 'apiKey'`, the caller is an API key: it can never be fresh, so a step-up does not help | `userId`; `reason: 'apiKey'` for a key |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_STALE` | `TokenError` | 400 | See [e-mail flows](email-flows.md#what-a-token-refusal-means). For a second factor's challenge: sign in again; for a sign-in code's: request a new code — see [sign-in codes](sign-in-code.md#what-confirm-refuses); for a sign-in link: ask for a new link — see [sign-in links](magic-link.md#what-confirm-refuses) | `userId` on `TOKEN_STALE` |
 | `CODE_INVALID` | `TokenError` | 401 | A one-time code that does not match: a second factor's, or one already accepted — see [the second factor](second-factor.md#confirming-the-code-at-sign-in) — a recovery code not the user's, or already used — see [recovery codes](second-factor.md#signing-in-with-one) — or a sign-in code sent by e-mail — see [sign-in codes](sign-in-code.md#attempts) | `attemptsLeft` from either `confirm` and from `recover`: what the challenge has left, `0` once it is spent; from `regenerateRecoveryCodes`, what the user's 15-minute window has left, `0` past the fifth — see [regenerating them](second-factor.md#regenerating-them). None from `activate`. `userId` |
@@ -70,6 +70,17 @@ that wired the library, so no handler needs to tell it apart.
 | `PERMISSION_DEPTH` | `PermissionDepthError` | 500 | A check or list walked past `maxDepth`. **Not a denial** | `permission`, `maxDepth` |
 | `API_KEY_LIMIT` | `ApiKeyLimitError` | 409 | `apiKeys.create` for a user who already holds `maxActive` standing keys (refused before anything is written); the key a race inserted is revoked again. Revoke one, then create — see [API keys](api-keys.md#creating-a-key) | `maxActive`, `userId` |
 | `API_KEY_INVALID` | `ApiKeyInvalidError` | 400 | `apiKeys.create` with a name empty, over 100 characters once trimmed, or holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes`. Nothing was written | `field`: `'name'` or `'lifetime'` |
+| `FLOW_EXPIRED` | `SocialError` | 400 | `social.complete`: the flow the cookie names is unknown, already used or lapsed (`tokens.socialFlow`, ten minutes). Start again — see [social sign-in](social.md#what-complete-decides) | |
+| `FLOW_MISMATCH` | `SocialError` | 400 | `social.complete`: no cookie, a malformed one, a `state` that is not the flow's, a cookie whose contents were changed, or a link flow completed by somebody other than its user | |
+| `RETURN_TO_INVALID` | `SocialError` | 400 | `social.start` or `social.link`: `returnTo` is not a path of this site — see [`returnTo`](social.md#returnto). Nothing was started | |
+| `PROVIDER_ERROR` | `SocialError` | 502 | The social provider failed or refused: an error at its authorization endpoint, a failed exchange, a token that did not verify, an unreachable provider, an identity the core cannot keep | `reason`: `'denied'`, `'refused'` or `'unreachable'`, for your logs only; `cause`; `provider` |
+| `SOCIAL_PROVIDER_UNKNOWN` | `SocialError` | 404 | `social.start` or `social.link` for a provider the user type does not configure | `provider` |
+| `SIGN_UP_DISABLED` | `SocialError` | 403 | `social.complete`: nobody holds the account's e-mail and the type has no `social.signUp`. **Reveals that no account exists** | `provider` |
+| `EMAIL_NOT_VERIFIED_FOR_LINK` | `SocialError` | 409 | `social.complete`: a user holds the provider's e-mail, but the provider or the user's account does not vouch for it. Nothing was linked. **Reveals that an account exists** | `provider` |
+| `SOCIAL_ACCOUNT_TAKEN` | `SocialError` | 409 | The provider account is already linked to another user, or to a user of another type: one account links to one user | `provider` |
+| `LAST_SIGN_IN_METHOD` | `SocialError` | 409 | `social.unlink` would leave the user no password, no other link and, on a type with no password, no verified e-mail. Nothing was deleted | `provider` |
+
+On `social.complete`, `returnTo` (not for logs) and `flowSpent` are set as the social guide describes: `returnTo` only after the flow was authenticated, never on `FLOW_MISMATCH` or `FLOW_EXPIRED`.
 
 Every class extends `JanusError`, which extends `Error`, so no `catch` block
 needs ordering. Every field listed above is on `JanusError` itself, `undefined`
@@ -152,3 +163,4 @@ See [Writing an adapter](adapters.md).
 
 - [Troubleshooting](../troubleshooting.md) — by the message you see
 - [Users](users.md) and [Sessions](sessions.md) — which method rejects with what
+- [Social sign-in](social.md) — where the nine social codes come from

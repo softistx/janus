@@ -6,6 +6,7 @@
 import type { Duration } from '../../time/duration';
 import type { StandardSchemaV1 } from '../standard-schema';
 import type { PasswordConfig } from './password-config';
+import type { SocialConfig } from './social-config';
 
 /**
  * What a user schema may produce: JSON, where an object property may also be
@@ -57,6 +58,12 @@ export interface UserTypeConfig {
 	 */
 	readonly email?: string;
 	readonly session?: SessionConfig;
+	/**
+	 * Social sign-in and linking, for a type with an e-mail field. Absent, the
+	 * type has no social flows. Needs `store.socialLinks` — `janus()` throws a
+	 * `TypeError` naming the type without it.
+	 */
+	readonly social?: SocialConfig;
 	/**
 	 * Recorded on every user written, and read by nothing yet. Bump it when the
 	 * schema tightens, and the users validated against the old one can be found.

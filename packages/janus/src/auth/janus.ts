@@ -14,6 +14,7 @@ import { assertApiKeyStore } from './port/assert-api-keys';
 import { assertStores } from './port/assert-stores';
 import type { ApiKeyStore } from './port/types';
 import { sharedApi } from './sessions';
+import { refuseSocialWithoutSlot, socialApi } from './social';
 import type { Checked, Janus } from './types';
 import { typeApi } from './users';
 
@@ -49,7 +50,8 @@ import { typeApi } from './users';
  * JavaScript callers, each a bare `TypeError` because only wiring produces one:
  * a store slot missing or incomplete; a password type with no hasher — there
  * is no silent fallback; two hashers claiming the same prefix, which would make
- * verification depend on the order they were listed in.
+ * verification depend on the order they were listed in; a type with `social`
+ * and no `store.socialLinks`.
  */
 export function janus<const C extends JanusConfig>(
 	config: C & Checked<C>,
@@ -58,6 +60,7 @@ export function janus<const C extends JanusConfig>(
 	const resolved = resolveConfig(config, where);
 	warnThrottleWindow(resolved, where);
 	const capabilities = assertStores(config.store, where);
+	refuseSocialWithoutSlot(resolved, config.store, where);
 
 	const hasher = config.hasher ?? null;
 	const verifiers = [
@@ -104,9 +107,13 @@ export function janus<const C extends JanusConfig>(
 		apiKeys,
 	);
 
+	const hasSocial = [...resolved.types.values()].some(
+		(type) => type.social !== null,
+	);
 	const shared = {
 		...sharedApi(context),
 		...(apiKeys === null ? {} : { apiKeys: apiKeysApi(context, apiKeys) }),
+		...(hasSocial ? { social: socialApi(context) } : {}),
 	};
 	const types = Object.fromEntries(
 		[...resolved.types.values()].map((type) => [
