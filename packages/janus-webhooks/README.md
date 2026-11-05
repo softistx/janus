@@ -271,7 +271,8 @@ given up — `@softistx/janus-webhooks` before 0.3.0 knows neither
 neither `user.recoveryCodesRegenerated` nor `user.recoveryCodeUsed`, and
 before 0.6.0 neither `user.passwordChanged` nor `user.emailChanged`, and
 before 0.7.0 not `user.newDeviceSignedIn`, and before 0.8.0 neither
-`user.avatarChanged` nor `user.avatarRemoved`. Until every receiver is upgraded,
+`user.avatarChanged` nor `user.avatarRemoved`, and before 0.10.0 neither
+`user.socialLinked` nor `user.socialUnlinked`. Until every receiver is upgraded,
 give its endpoint the `types` it knows:
 
 ```ts
