@@ -18,7 +18,7 @@ describe('connectKit() over MongoDB', () => {
 			(error: Error) => error.message,
 		);
 		expect(outcome).toBe(
-			"connectKit: Janus's collections are not in sync with @softistx/janus-mongo: users (missing), sessions (missing), tokens (missing), relations (missing). Run syncMongoAdapter(db), a deployment step, against the database `mongo` names.",
+			"connectKit: Janus's collections are not in sync with @softistx/janus-mongo: users (missing), sessions (missing), tokens (missing), socialLinks (missing), relations (missing). Run syncMongoAdapter(db), a deployment step, against the database `mongo` names.",
 		);
 		expect(await db.listCollections().toArray()).toEqual([]);
 	});
