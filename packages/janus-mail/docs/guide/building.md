@@ -16,8 +16,8 @@ runs on the Node installed — Bun stands in only where there is none — and
 Maizzle 6.1.7 depends on `postcss-merge-longhand` 9, whose
 `Set.prototype.difference` Node 20 lacks: under Node 20 the build fails
 inside `postcss-merge-longhand`. CI does not rely on the runner's Node: its
-self-hosted runners (the setup action installs Node 24 with `setup-node`)
-and CI sets Node 24 up. Sending needs none of this: `@nxgt/mail` and its transports
+setup action installs Node 24 with `setup-node` on the self-hosted runners.
+Sending needs none of this: `@nxgt/mail` and its transports
 run on Node 20 or later.
 
 ## Maizzle runs at our build, never at the consumer's
