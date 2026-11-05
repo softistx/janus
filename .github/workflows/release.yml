@@ -39,8 +39,8 @@ permissions:
 jobs:
   release:
     name: Release
-    # GitHub-hosted.
-    runs-on: ubuntu-latest
+    # The runner comes from the org variable CI_RUNNER_LIBS (AGENTS.md).
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Read by close-issues below. `published-packages` is hyphenated: v2 builds
     # it from the `git-tag` events `scripts/publish.ts` writes to
     # $CHANGESETS_OUTPUT, and v1's camel-case `publishedPackages` is empty now.
@@ -56,7 +56,7 @@ jobs:
         uses: ./.github/actions/setup
       - name: Build packages
         run: bun run build
-      # No npmrc and no setup-node: `bun publish` authenticates with
+      # No npmrc: `bun publish` authenticates with
       # `Bearer $GITHUB_TOKEN` from the `[install.scopes]` entry of `bunfig.toml`
       # (measured on Bun 1.4.4).
       - name: Version or publish
@@ -86,7 +86,7 @@ jobs:
     name: Close released issues
     needs: release
     if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     # Unlike the release job's, cutting this one short loses nothing: a
     # manual `issues.ts released` redoes what it did not.
     timeout-minutes: 10

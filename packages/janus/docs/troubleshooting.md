@@ -241,6 +241,11 @@ The `@softistx` packages are private on GitHub Packages, which answers 401 or
       GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
   ```
 
+- **`secrets.PACKAGES_TOKEN` is empty.** The org secret's visibility is
+  "private repositories", so a **public** consumer repository does not receive
+  it and no credential is sent (401). Create `PACKAGES_TOKEN` as a secret of
+  that repository, or widen the org secret's visibility.
+
 ## Install and types
 
 ### `TS2834: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'.`
