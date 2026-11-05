@@ -250,4 +250,19 @@ describe('microsoft with a domain tenant', () => {
 			(await p.exchange({ callback: approved(), ...FLOW })).accountId,
 		).toBe('account-1');
 	});
+
+	test('an unreachable lookup is unreachable', async () => {
+		account(TENANT);
+		const p = microsoft({
+			...credentials,
+			tenant: DOMAIN,
+			fetch: (input, init) =>
+				String(input).includes('well-known')
+					? Promise.reject(new TypeError('fetch failed'))
+					: fake.fetch(input, init),
+		});
+		expect(await reasonOf(p.exchange({ callback: approved(), ...FLOW }))).toBe(
+			'unreachable',
+		);
+	});
 });

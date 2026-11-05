@@ -80,7 +80,7 @@ function admits(
  */
 export function resolveTenant(
 	tenant: string,
-	fetchWith: (url: string) => Promise<Response>,
+	fetchWith: (url: string, init: RequestInit) => Promise<Response>,
 ): () => Promise<string | undefined> {
 	if (
 		tenant === 'common' ||
@@ -95,13 +95,16 @@ export function resolveTenant(
 		if (found !== undefined) return found;
 		const answer = await fetchWith(
 			`${LOGIN}/${tenant}/v2.0/.well-known/openid-configuration`,
+			{ redirect: 'manual' },
 		);
 		const body = answer.ok
 			? ((await answer.json().catch(() => null)) as { issuer?: unknown } | null)
 			: null;
 		const guid =
 			typeof body?.issuer === 'string'
-				? new RegExp(`^${LOGIN}/([^/]+)/v2\\.0$`).exec(body.issuer)?.[1]
+				? /^https:\/\/login\.microsoftonline\.com\/([^/]+)\/v2\.0$/.exec(
+						body.issuer,
+					)?.[1]
 				: undefined;
 		if (guid === undefined || !GUID.test(guid)) {
 			throw providerError('the tenant lookup', 'refused');

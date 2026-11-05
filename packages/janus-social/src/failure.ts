@@ -84,7 +84,7 @@ function classify(step: string, failure: unknown): SocialError {
 	return providerError(
 		step,
 		reached(failure) ? 'refused' : 'unreachable',
-		failure,
+		failure instanceof Error ? scrubbed(failure) : undefined,
 	);
 }
 

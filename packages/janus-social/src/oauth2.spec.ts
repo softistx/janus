@@ -98,7 +98,7 @@ describe('oauth2Provider', () => {
 			broken.exchange({ callback: approved(), ...FLOW }),
 		);
 		expect((failed as SocialError).code).toBe('PROVIDER_ERROR');
-		expect((failed as SocialError).cause).toBeInstanceOf(Error);
+		expect((failed as SocialError).cause).toEqual({ name: 'Error' });
 
 		fake.offline = true;
 		const down = await rejection(
@@ -141,5 +141,22 @@ describe('oauth2Provider', () => {
 		expect(with_({ scopes: 'profile' })).toThrow(TypeError);
 		expect(with_({ clientAuthentication: 'jwt' })).toThrow(TypeError);
 		expect(with_({})).not.toThrow();
+	});
+});
+
+describe('oauth2Provider keeps no raw error', () => {
+	test('an identity error that embeds the token is scrubbed', async () => {
+		const p = provider({
+			identity: async (accessToken) => {
+				throw new Error('LEAK-ACCESS', { cause: { accessToken } });
+			},
+		});
+		const error = (await rejection(
+			p.exchange({ callback: approved(), ...FLOW }),
+		)) as SocialError;
+		expect(error.code).toBe('PROVIDER_ERROR');
+		const seen = `${JSON.stringify(error, Object.getOwnPropertyNames(error))}${JSON.stringify(error.cause)}${error.message}`;
+		expect(seen).not.toContain('LEAK-');
+		expect(seen).not.toContain('at-1');
 	});
 });
