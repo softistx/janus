@@ -2289,7 +2289,7 @@ logs too; `PROVIDER_ERROR`'s `reason` is for logs, never for a response body.
 
 ## Type safety, counted
 
-**Two hundred and thirty-seven plausible mistakes, two hundred and thirty-seven refused at compile time — and
+**Two hundred and thirty-eight plausible mistakes, two hundred and thirty-eight refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2300,7 +2300,7 @@ the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and twenty-two, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` and four on API keys) `test/types/social/` (ten, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` and four on API keys) `test/types/social/` (eleven, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@nxgt/mongo`, *seven of twelve plausible

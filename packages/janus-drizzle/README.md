@@ -234,7 +234,7 @@ a code, in the order written; no codes are `null`, read as `[]`.
 
 ## Type safety, counted
 
-Six plausible mistakes are refused by the compiler, each with a
+Seven plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a Drizzle instance;
 - the driver's client instead of the Drizzle instance over it;
@@ -242,7 +242,8 @@ Six plausible mistakes are refused by the compiler, each with a
 - a schema's name, `'janus'`, instead of the `pgSchema` the schema file
   exports;
 - `{ schema }` given to a factory, instead of the tables built in it;
-- the tables given bare, instead of as `{ tables }`.
+- the tables given bare, instead of as `{ tables }`;
+- a `tables` missing a required table (only `socialLinks` may be left out).
 
 ## Licence
 
