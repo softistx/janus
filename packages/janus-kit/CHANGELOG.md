@@ -1,5 +1,20 @@
 # @nxgt/janus-kit
 
+## 0.2.0
+
+### Minor Changes
+
+- [#367](https://github.com/softistx/nxgt-janus/pull/367) [`6579fdd`](https://github.com/softistx/nxgt-janus/commit/6579fdd2770beb77682e0b01f5850b69ec459f7c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Renamed from its @nxgt/ name; published to GitHub Packages (private).
+
+### Patch Changes
+
+- Updated dependencies [[`6579fdd`](https://github.com/softistx/nxgt-janus/commit/6579fdd2770beb77682e0b01f5850b69ec459f7c)]:
+  - @softistx/janus@0.37.0
+  - @softistx/janus-drizzle@0.13.0
+  - @softistx/janus-mongo@0.14.0
+  - @softistx/janus-redis@0.6.0
+  - @softistx/janus-telemetry@0.15.0
+
 ## 0.1.36
 
 ### Patch Changes

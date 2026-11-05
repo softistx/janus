@@ -1,5 +1,16 @@
 # @nxgt/janus-drizzle
 
+## 0.13.0
+
+### Minor Changes
+
+- [#367](https://github.com/softistx/nxgt-janus/pull/367) [`6579fdd`](https://github.com/softistx/nxgt-janus/commit/6579fdd2770beb77682e0b01f5850b69ec459f7c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Renamed from its @nxgt/ name; published to GitHub Packages (private).
+
+### Patch Changes
+
+- Updated dependencies [[`6579fdd`](https://github.com/softistx/nxgt-janus/commit/6579fdd2770beb77682e0b01f5850b69ec459f7c)]:
+  - @softistx/janus@0.37.0
+
 ## 0.12.1
 
 ### Patch Changes
