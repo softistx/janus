@@ -13,7 +13,10 @@ no dates here, and the version something shipped in is the only number.
 
 ## Next
 
-Nothing yet.
+- **Social login** — a store for the accounts a user has linked to a provider,
+  with its collection and index sync, so sign-in with Google, GitHub and
+  Microsoft works on MongoDB. A new optional port: no existing setup breaks.
+  [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
 ## Later
 

@@ -13,7 +13,9 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Next
 
-- **Social login** — spans and audit events for a provider account linked or unlinked. Part of sign-in with Google, GitHub and Microsoft led by `@softistx/janus`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
+- **Social login** — spans and audit events for a provider account linked or
+  unlinked. Part of sign-in with Google, GitHub and Microsoft led by
+  `@softistx/janus`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
 ## Later
 

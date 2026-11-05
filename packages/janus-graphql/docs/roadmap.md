@@ -13,7 +13,10 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Next
 
-- **Social login** — the opt-in GraphQL SDL for linked accounts and linking or unlinking a provider. Part of sign-in with Google, GitHub and Microsoft led by `@softistx/janus`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
+- **Social login** — the opt-in GraphQL SDL for linked accounts and linking or
+  unlinking a provider. Part of sign-in with Google, GitHub and Microsoft led
+  by `@softistx/janus`.
+  [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
 ## Later
 

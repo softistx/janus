@@ -14,7 +14,9 @@ in.
 
 ## Next
 
-Nothing yet.
+- **Social login** — the linked-accounts store wired with the others, so
+  sign-in with Google, GitHub and Microsoft needs no extra setup beyond the
+  provider keys. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
 ## Later
 
