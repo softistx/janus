@@ -50,6 +50,12 @@ describe('download from GitHub Packages', () => {
 });
 
 describe('download of a version GitHub Packages does not hold', () => {
+	const saved = process.env['GITHUB_TOKEN'];
+	afterEach(() => {
+		if (saved === undefined) delete process.env['GITHUB_TOKEN'];
+		else process.env['GITHUB_TOKEN'] = saved;
+	});
+
 	test('names the package and version rather than reading undefined', async () => {
 		process.env['GITHUB_TOKEN'] = 'tok';
 		const spy = spyOn(globalThis, 'fetch').mockImplementation((async () =>

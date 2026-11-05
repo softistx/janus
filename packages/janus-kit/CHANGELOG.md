@@ -1,19 +1,5 @@
 # @nxgt/janus-kit
 
-## 0.4.0
-
-### Minor Changes
-
-- [#384](https://github.com/softistx/nxgt-janus/pull/384) [`bca739e`](https://github.com/softistx/nxgt-janus/commit/bca739ea7cfbc51d00f87586e5b45ade2c1f426d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - BREAKING: depends on `@softistx/mongo`, `@softistx/redis`, `@softistx/drizzle` and `@softistx/telemetry` from GitHub Packages in place of the `@nxgt/*` packages of the same names. Install the `@softistx/*` package(s) and drop the `@nxgt/*` one(s), then change your imports; the peer floor is raised to the `@softistx` release listed in `peerDependencies`.
-
-### Patch Changes
-
-- Updated dependencies [[`bca739e`](https://github.com/softistx/nxgt-janus/commit/bca739ea7cfbc51d00f87586e5b45ade2c1f426d), [`bca739e`](https://github.com/softistx/nxgt-janus/commit/bca739ea7cfbc51d00f87586e5b45ade2c1f426d), [`bca739e`](https://github.com/softistx/nxgt-janus/commit/bca739ea7cfbc51d00f87586e5b45ade2c1f426d), [`bca739e`](https://github.com/softistx/nxgt-janus/commit/bca739ea7cfbc51d00f87586e5b45ade2c1f426d)]:
-  - @softistx/janus-drizzle@0.15.0
-  - @softistx/janus-mongo@0.16.0
-  - @softistx/janus-redis@0.7.0
-  - @softistx/janus-telemetry@0.17.0
-
 ## 0.3.0
 
 ### Minor Changes

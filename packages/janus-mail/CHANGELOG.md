@@ -1,13 +1,5 @@
 # @nxgt/janus-mail
 
-## 0.15.0
-
-### Minor Changes
-
-- [#382](https://github.com/softistx/nxgt-janus/pull/382) [`f0d3c70`](https://github.com/softistx/nxgt-janus/commit/f0d3c7003cfe76668e71e2dd5c5768ab9d333b0e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `mail.socialLinked(to, { provider, when })` and `mail.socialUnlinked(to, { provider, when })`, the security notices of a social account linked to, or removed from, a user's account, for `@softistx/janus` 0.38's `user.socialLinked` and `user.socialUnlinked` events. Built in `en` and `fr`, naming the provider and the time, with a button to `links.secureAccount()`. The package now holds sixteen templates: `socialLinked` and `socialUnlinked` join `JanusMailTemplateName`, so a `templates` for a locale beyond `en` and `fr` must pass them too.
-
-- [#384](https://github.com/softistx/nxgt-janus/pull/384) [`bca739e`](https://github.com/softistx/nxgt-janus/commit/bca739ea7cfbc51d00f87586e5b45ade2c1f426d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - BREAKING: depends on `@softistx/mail` and the `mail-*` build packages (`mail-config`, `mail-i18n`, `mail-presets`, `mail-ui`) from GitHub Packages in place of the `@nxgt/*` packages of the same names. Install the `@softistx/*` package(s) and drop the `@nxgt/*` one(s), then change your imports; the peer floor is raised to the `@softistx` release listed in `peerDependencies`.
-
 ## 0.14.1
 
 ### Patch Changes
