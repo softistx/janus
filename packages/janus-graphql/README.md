@@ -214,7 +214,7 @@ import { createSchema } from 'graphql-yoga';
 
 createSchema({
 	typeDefs: [janusTypeDefs, janusSocialTypeDefs, typeDefs], // typeDefs declares Query and Mutation
-	resolvers: { ...socialResolvers({ auth }), SocialSignedIn: { user: (r) => r.user } },
+	resolvers: { ...socialResolvers({ auth }), SocialSignedIn: { user: (signedIn: { user: unknown }) => signedIn.user } },
 });
 // mutation { socialSignInStart(provider: "google", returnTo: "/home") { url flow expiresAt } }
 // mutation { socialSignInComplete(callbackUrl: "https://app/cb?code=…&state=…", flow: "…") { … } }

@@ -46,6 +46,11 @@ for what causes each.
 - [`UNAUTHENTICATED` for a signed-in user](#unauthenticated-for-a-signed-in-user)
 - [`MAIL_THROTTLED`, 429, `Too many requests, retry later`](#mail_throttled-429-too-many-requests-retry-later)
 - [`BAD_USER_INPUT`, 400, `size must be a positive integer`](#bad_user_input-400-size-must-be-a-positive-integer)
+- [A completed social sign-in sets no session cookie](#a-completed-social-sign-in-sets-no-session-cookie)
+- [`FLOW_MISMATCH` on the callback, though the visitor did nothing wrong](#flow_mismatch-on-the-callback-though-the-visitor-did-nothing-wrong)
+- [`PROVIDER_ERROR`, 502, `Bad gateway`](#provider_error-502-bad-gateway)
+- [`TypeError: socialResolvers(): the GraphQL context has no request`](#typeerror-socialresolvers-the-graphql-context-has-no-request)
+- [`BAD_USER_INPUT`, 400, on `socialSignInComplete`](#bad_user_input-400-on-socialsignincomplete)
 - [`CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password](#credentials_invalid-with-retryafter-401-for-the-right-password)
 - [`FORBIDDEN` where the user should be allowed](#forbidden-where-the-user-should-be-allowed)
 - [`STEP_UP_REQUIRED`, 403](#step_up_required-403)
@@ -708,6 +713,19 @@ response says nothing more on purpose; the provider's error is the
 
 **Fix:** read the cause in your logs. The flow is spent (`flowSpent: true`):
 clear the cookie and start again.
+
+### `TypeError: socialResolvers(): the GraphQL context has no request`
+
+**Why:** a social field ran on a context built without an HTTP request (a
+graphql-ws operation, or a hand-built context).
+
+**Fix:** serve social fields over HTTP through Yoga, which puts `request` on the context.
+
+### `BAD_USER_INPUT`, 400, on `socialSignInComplete`
+
+**Why:** `callbackUrl` is not a URL. Pass the full callback URL the provider redirected to.
+
+**Fix:** forward the request URL as received; only its query is read.
 
 ### `Warning: janusMaskError: report failed on …`
 

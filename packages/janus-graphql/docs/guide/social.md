@@ -14,6 +14,7 @@ This package only puts the five calls of `auth.social` in the schema.
 
 ```ts
 import {
+	janusMaskError,
 	janusSocialTypeDefs,
 	janusTypeDefs,
 	socialResolvers,
@@ -23,7 +24,7 @@ import { createSchema, createYoga } from 'graphql-yoga';
 
 const typeDefs = /* GraphQL */ `
 	type Query { me: Viewer @authenticated }
-	type Mutation { signOut: Boolean! }
+	type Mutation { noop: Boolean }
 	type Viewer { email: String! }
 	extend type SocialSignedIn { user: Viewer! }
 `;

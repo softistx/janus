@@ -5,10 +5,10 @@
  * sign-in sets the session cookie.
  */
 
+export { socialResolvers } from './resolvers';
+export { janusSocialTypeDefs } from './sdl';
 export type {
 	SocialAuth,
 	SocialResolvers,
 	SocialResolversOptions,
-} from './resolvers';
-export { socialResolvers } from './resolvers';
-export { janusSocialTypeDefs } from './sdl';
+} from './types';

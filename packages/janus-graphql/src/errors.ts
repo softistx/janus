@@ -36,7 +36,7 @@ function denialOf(code: DenialCode): readonly [number, string] {
 /**
  * A `JanusError` as the client may read it: its code and status, and only
  * what the client can act on — `issues`, `minLength`, `attemptsLeft`,
- * `retryAfter`, `maxActive`, `field`. Never `reason`, `login`, `slot` or a cause: those are for
+ * `retryAfter`, `maxActive`, `field`, and a social flow's `returnTo` and `flowSpent`. Never `reason`, `login`, `slot` or a cause: those are for
  * your logs. A throttled sign-in, and a request past its e-mails
  * (`MAIL_THROTTLED`, 429), also carry their `Retry-After` header in
  * `http.headers`, which Yoga answers with.
