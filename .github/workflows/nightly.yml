@@ -1,0 +1,390 @@
+name: Nightly
+
+# What a pull request's CI (ci.yml) no longer runs (owner's rule of
+# 2026-11-05, "CI stays light"): the whole workspace's tests on a real
+# PostgreSQL 17 and over every driver, the artifacts check, and the matrices
+# that install versions bun.lock does not hold (newest peers, floors). Every
+# night on `develop`, and on demand. A red run here is read, not required.
+#
+# `verify:artifacts` also runs before every publish (release.yml).
+
+on:
+  schedule:
+    # 07:23 UTC, off the hour, when scheduled runs queue.
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  # The pull request's job (ci.yml) tests what a change touches, on PGlite.
+  # This one runs everything, as the old per-PR job did.
+  #
+  # @softistx/janus-drizzle's specs run on a real PostgreSQL here, and on PGlite
+  # everywhere else. PGlite runs one connection, so the concurrency cases —
+  # twenty redemptions of one token — are serialised there and pass without
+  # the lock that makes them pass here: measured, a `consumeToken` without
+  # `for update` passes on PGlite and fails on this server every time.
+  full:
+    name: Full
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          token: ${{ secrets.PACKAGES_TOKEN }}
+      - name: Start PostgreSQL
+        uses: ./.github/actions/postgres
+        with:
+          image: postgres:17-alpine
+      # Every package's `exports` points at `./dist/*`: build first.
+      - name: Build packages
+        run: bun run build
+      - name: Cache the mongod binary
+        uses: actions/cache@v4
+        with:
+          path: .cache/mongodb
+          key: mongod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
+      - name: Cache the Redis build
+        uses: actions/cache@v4
+        with:
+          path: .cache/redis
+          key: redis-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-redis/test/server.ts', 'packages/janus-kit/test/server.ts', 'packages/janus-webhooks-redis/test/server.ts') }}
+      # Compiled in a step of its own so no test's timeout includes it.
+      - name: Build Redis
+        run: bun -e "const { redisBinary } = await import('./packages/janus-redis/test/server.ts'); console.log(await redisBinary())"
+      - name: Run tests
+        run: bun run test
+        env:
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
+      # Every driver shapes results, dates and errors its own way — measured: a
+      # `Date` in a `sql` template passes on Bun's SQL and on node-postgres,
+      # and fails 7 cases on postgres.js — so each documented driver runs.
+      - name: Run the PostgreSQL adapter over node-postgres and postgres.js
+        working-directory: packages/janus-drizzle
+        run: |
+          JANUS_DRIVER=node-postgres bun test src
+          JANUS_DRIVER=postgres-js bun test src
+        env:
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
+      # The build exits 0 on packages that throw the instant they are imported —
+      # it happened three times in nxgt-core. This packs them, installs them as a
+      # consumer does and imports every declared subpath.
+      - name: Verify the built artifacts load
+        run: bun run verify:artifacts
+      - name: Stop PostgreSQL
+        if: ${{ always() }}
+        run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
+
+  # The job above runs the lockfile's toolchain: the versions bun.lock holds
+  # (npm's latest when it was last bumped). This one runs the newest end of
+  # each peer range — the latest hono, mongodb, drizzle-orm, graphql and
+  # `@nxgt/*` library it accepts, and TypeScript within `^6.0.3 || ^7.0.0`,
+  # so 7 — so a range stays true after the release that would break it. It resolves
+  # without a lockfile, so an upstream release can turn it red with no change
+  # here: read it, do not make it a required check.
+  #
+  # It leaves out what is about the code and not about the peers: Biome, the
+  # changeset checks, the committed-generated-code check, and the two extra
+  # PostgreSQL runs (node-postgres and postgres.js, PGlite), which the job
+  # above runs on the same suites. The `floors` job below is the other end of
+  # the servers and of the library peers; this one runs PostgreSQL 17 and the
+  # pinned Redis, as the first does.
+  newest-peers:
+    name: Newest peers
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+    # The same PostgreSQL as the `full` job: @softistx/janus-drizzle's specs run on
+    # it when JANUS_POSTGRES_URL names one.
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          token: ${{ secrets.PACKAGES_TOKEN }}
+          # It installs versions bun.lock does not hold, so it restores the
+          # Bun cache and never writes it.
+          save-cache: 'false'
+      - name: Start PostgreSQL
+        uses: ./.github/actions/postgres
+        with:
+          image: postgres:17-alpine
+      # Rewrites the manifests in this checkout only, then installs what they
+      # now name. The lockfile goes: its versions satisfy the rewritten
+      # ranges, so an install that kept it would test the lock's versions again.
+      # The setup action's install skips Redis's postinstall; this one must too.
+      - name: Use the newest peers
+        run: bun scripts/newest-peers.ts && rm bun.lock && bun install
+        env:
+          REDISMS_DISABLE_POSTINSTALL: '1'
+      - name: Build packages
+        run: bun run build
+      - name: Type checking
+        run: bun run typecheck
+      # The same mongod and Redis builds, from the same caches and under the
+      # same keys, as the `full` job. Nothing in the key hashes bun.lock, which
+      # this job deletes.
+      - name: Cache the mongod binary
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/mongodb
+          key: mongod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
+      - name: Cache the Redis build
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/redis
+          key: redis-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-redis/test/server.ts', 'packages/janus-kit/test/server.ts', 'packages/janus-webhooks-redis/test/server.ts') }}
+      - name: Build Redis
+        run: bun -e "const { redisBinary } = await import('./packages/janus-redis/test/server.ts'); console.log(await redisBinary())"
+      - name: Run tests
+        run: bun run test
+        env:
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
+      - name: Verify the built artifacts load
+        run: bun run verify:artifacts
+
+      - name: Stop PostgreSQL
+        if: ${{ always() }}
+        run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
+  # The minimum versions the READMEs promise — PostgreSQL 15, Redis 7.0, and
+  # Valkey — measured rather than claimed: the job above runs PostgreSQL 17 and
+  # Redis 7.4.1 only. It runs beside it, so the night's run lasts as long as the
+  # slowest job and not their sum, and only the suites a floor concerns
+  # run here: @softistx/janus-drizzle, and @softistx/janus-kit's one case over a
+  # PostgreSQL URL — its other drizzle cases run on PGlite — on PostgreSQL
+  # 15; @softistx/janus-redis and @softistx/janus-webhooks-redis on Redis 7.0 and on
+  # Valkey; and @softistx/janus-kit's drizzle specs, whose Redis is real, on Redis
+  # 7.0 as well, since it promises the same floor. Each server floor is the
+  # newest patch of its line. And, at the end of the job, the library peers'
+  # floors, `@softistx/mail` 1.3.0 (equal to the lock), `@softistx/mongo` 0.27.0, `@softistx/redis` 0.14.0,
+  # `@softistx/drizzle` 0.8.0, `@softistx/telemetry` 0.3.0, and @softistx/janus-graphql's
+  # graphql 16.9.0, `@envelop/core` 5.0.0, `@graphql-tools/utils` 10.0.0 and
+  # graphql-ws 6.0.0 — each the exact lower bound of its peer range, not the
+  # newest patch.
+  #
+  # A floor that fails here is not fixed by testing a newer version: the
+  # README is then wrong, and that is a decision, not a CI change.
+  floors:
+    name: Floors
+    # The Valkey binary below is built for Ubuntu 24.04 (`noble`) on x86_64.
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
+    timeout-minutes: 30
+    env:
+      # Read by scripts/peer-floor/fetch.ts to fetch the @softistx/* floors.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      # Read by test/server.ts, which compiles this version instead of its pin.
+      JANUS_REDIS_VERSION: 7.0.15
+      # Valkey publishes built binaries per Ubuntu release: `noble` is 24.04,
+      # the runner pinned above, on x86_64, which the download step names. 7.2
+      # is Valkey's first line — the fork of Redis 7.2.4 — so it is the oldest
+      # Valkey the READMEs' "or Valkey" can mean. The hash is the tarball's,
+      # checked before it is extracted; a new version needs a new hash.
+      VALKEY_VERSION: 7.2.14
+      VALKEY_SHA256: fdfbd077802f02aace92f8c611f1851cddc71642c70f64840a25892f0a709712
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          token: ${{ secrets.PACKAGES_TOKEN }}
+          # The peer floors install outside the lock
+          # (scripts/run-on-peer-floor.ts): restore the Bun cache, never write it.
+          save-cache: 'false'
+      - name: Start PostgreSQL
+        uses: ./.github/actions/postgres
+        with:
+          image: postgres:15-alpine
+      # Every package's `exports` points at `./dist/*`; see the job above.
+      - name: Build packages
+        run: bun run build
+      # Keyed on the version, on the three copies of test/server.ts as the job
+      # above is, and on bun.lock, which pins the redis-memory-server that
+      # builds it — and apart from the job above's key: the two jobs build
+      # different servers into the same `.cache/redis`.
+      - name: Cache the Redis 7.0 build
+        uses: actions/cache@v4
+        with:
+          path: .cache/redis
+          key: redis-floor-${{ runner.os }}-${{ runner.arch }}-${{ env.JANUS_REDIS_VERSION }}-${{ hashFiles('packages/janus-redis/test/server.ts', 'packages/janus-kit/test/server.ts', 'packages/janus-webhooks-redis/test/server.ts', 'bun.lock') }}
+      - name: Build Redis 7.0
+        run: bun -e "const { redisBinary } = await import('./packages/janus-redis/test/server.ts'); console.log(await redisBinary())"
+      - name: Cache the Valkey binary
+        uses: actions/cache@v4
+        with:
+          path: .cache/valkey
+          key: valkey-${{ runner.os }}-${{ runner.arch }}-${{ env.VALKEY_VERSION }}-${{ env.VALKEY_SHA256 }}
+      - name: Download Valkey
+        run: |
+          dir=".cache/valkey/$VALKEY_VERSION"
+          if [ ! -x "$dir/bin/valkey-server" ]; then
+            f="$RUNNER_TEMP/valkey.tar.gz"
+            curl -fsSL -o "$f" "https://download.valkey.io/releases/valkey-$VALKEY_VERSION-noble-x86_64.tar.gz"
+            echo "$VALKEY_SHA256  $f" | sha256sum -c -
+            mkdir -p "$dir"
+            tar -xzf "$f" -C "$dir" --strip-components=1
+          fi
+          "$dir/bin/valkey-server" --version
+      - name: Run the PostgreSQL adapter on PostgreSQL 15, over every driver
+        working-directory: packages/janus-drizzle
+        run: |
+          bun test src
+          JANUS_DRIVER=node-postgres bun test src
+          JANUS_DRIVER=postgres-js bun test src
+        env:
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
+      - name: Run the kit's drizzle specs on Redis 7.0, and its URL case on PostgreSQL 15
+        working-directory: packages/janus-kit
+        run: bun test src/drizzle
+        env:
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
+      - name: Run the Redis adapters on Redis 7.0
+        run: |
+          (cd packages/janus-redis && bun test src)
+          (cd packages/janus-webhooks-redis && bun test src)
+      # `$REDIS_BIN` replaces the compiled Redis with this binary.
+      - name: Run the Redis adapters on Valkey 7.2
+        run: |
+          export REDIS_BIN="$PWD/.cache/valkey/$VALKEY_VERSION/bin/valkey-server"
+          (cd packages/janus-redis && bun test src)
+          (cd packages/janus-webhooks-redis && bun test src)
+      # The library floors. Every `@softistx/*` peer is `>=<floor>` below its next major, and the
+      # job above runs the version bun.lock holds, npm's latest when the lock
+      # was last refreshed; the newest end is the `Newest peers` job's. Every
+      # floor sits at or below the lock — `@softistx/mail` 1.3.0 (equal to it today:
+      # the step still proves the tarball links and runs), `@softistx/mongo` 0.27.0,
+      # `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry`
+      # 0.3.0 — so each runs here. The script points
+      # the named packages' link to the peer at the floor's tarball, fetched
+      # from its registry outside the lock, runs the command, and puts the links back;
+      # package.json and bun.lock are never touched. Typecheck too: a floor
+      # can lack a type the code names, and only tsc says so.
+      - name: Run janus-mail on @softistx/mail 1.3.0
+        run: >-
+          bun scripts/run-on-peer-floor.ts @softistx/mail@1.3.0 janus-mail --
+          bash -c 'set -e; cd packages/janus-mail; bun test src scripts; bun run typecheck'
+      # The mongod the job above caches, under a key of its own: that job runs
+      # on the runner's default distro and this one on a pinned key, and mongodb-memory-server
+      # downloads a build per distribution, so one key would hand this job
+      # the other's binary the day `latest` moves.
+      - name: Cache the mongod binary
+        uses: actions/cache@v4
+        with:
+          path: .cache/mongodb
+          key: mongod-floor-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
+      # Both links move together: the kit loads @softistx/janus-mongo, which
+      # resolves @softistx/mongo from its own directory, and two copies would be
+      # two sets of classes. The kit's Redis is the 7.0 built above.
+      - name: Run janus-mongo, janus-oauth-mongo and the kit's mongo specs on @softistx/mongo 0.27.0
+        run: >-
+          bun scripts/run-on-peer-floor.ts @softistx/mongo@0.27.0 janus-mongo janus-oauth-mongo janus-kit --
+          bash -c 'set -e;
+          cd packages/janus-mongo; bun test src; bun run typecheck;
+          cd ../janus-oauth-mongo; bun test src; bun run typecheck;
+          cd ../janus-kit; bun test src/mongo src/entries.spec.ts; bun run typecheck'
+      # The kit moves with each: it loads the sibling adapter, which resolves
+      # the library from its own directory, and two copies would be two sets
+      # of classes. The kit's whole suite runs, on the Redis 7.0 built above
+      # and the job's PostgreSQL 15.
+      - name: Run the Redis adapters and the kit on @softistx/redis 0.14.0
+        run: >-
+          bun scripts/run-on-peer-floor.ts @softistx/redis@0.14.0 janus-redis janus-webhooks-redis janus-kit --
+          bash -c 'set -e;
+          cd packages/janus-redis; bun test src; bun run typecheck;
+          cd ../janus-webhooks-redis; bun test src; bun run typecheck;
+          cd ../janus-kit; bun test src; bun run typecheck'
+        env:
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
+      - name: Run janus-drizzle and the kit on @softistx/drizzle 0.8.0
+        run: >-
+          bun scripts/run-on-peer-floor.ts @softistx/drizzle@0.8.0 janus-drizzle janus-kit --
+          bash -c 'set -e;
+          cd packages/janus-drizzle; bun test src; bun run typecheck;
+          cd ../janus-kit; bun test src; bun run typecheck'
+        env:
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
+      - name: Run janus-telemetry and the kit on @softistx/telemetry 0.3.0
+        run: >-
+          bun scripts/run-on-peer-floor.ts @softistx/telemetry@0.3.0 janus-telemetry janus-kit --
+          bash -c 'set -e;
+          cd packages/janus-telemetry; bun test src; bun run typecheck;
+          cd ../janus-kit; bun test src; bun run typecheck'
+        env:
+          JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
+      # @softistx/janus-graphql's four peer floors, together — graphql-ws an
+      # optional one, which its WebSocket specs run on. They cannot be
+      # linked over as the two above are: graphql-yoga and the
+      # `@graphql-tools/*` packages in the workspace resolve graphql 17, so
+      # one package's link at 16.9.0 would give the specs two copies of
+      # graphql, and a schema from one fails `instanceof` in the other. The
+      # script packs the package and @softistx/janus, installs them in a scratch
+      # project with the floors, graphql overridden to a single copy — which
+      # it asserts — and everything else the package lists (graphql-yoga,
+      # zod, @types/bun, typescript) at the version bun.lock holds, then runs the command
+      # in a copy of its directory. The install comes from npm, uncached like
+      # the floors above: a few seconds. graphql-yoga keeps its own newer
+      # `@envelop/core` and `@graphql-tools/utils` nested; the package's
+      # sources and its packed build must resolve the floors, which the
+      # script also asserts.
+      - name: Run janus-graphql on graphql 16.9.0, @envelop/core 5.0.0, @graphql-tools/utils 10.0.0 and graphql-ws 6.0.0
+        run: >-
+          bun scripts/run-in-floor-project.ts janus-graphql
+          graphql@16.9.0 @envelop/core@5.0.0 @graphql-tools/utils@10.0.0 graphql-ws@6.0.0 --single graphql --
+          bash -c 'set -e; bun test src; bun run typecheck'
+      # @softistx/janus-oauth's `/graphql` subpath on its one floor, graphql 16.9.0
+      # (its other peers, @softistx/janus and @softistx/janus-graphql, are workspace
+      # siblings the script packs). Same single copy of graphql as above.
+      - name: Run janus-oauth on graphql 16.9.0
+        run: >-
+          bun scripts/run-in-floor-project.ts janus-oauth
+          graphql@16.9.0 --single graphql --
+          bash -c 'set -e; bun test src; bun run typecheck'
+      - name: Stop PostgreSQL
+        if: ${{ always() }}
+        run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
+
+  # One issue for a red night, opened or updated the way nxgt-versions.yml does,
+  # and closed by the next green run.
+  alert:
+    name: Alert
+    needs: [full, newest-peers, floors]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TITLE: Nightly run failed
+    steps:
+      - name: Open or update the issue
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          body="A job of the nightly run failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 500 --json number,title --jq "map(select(.title == env.TITLE))[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body"
+          fi
+      - name: Close the issue
+        if: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        run: |
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 500 --json number,title --jq "map(select(.title == env.TITLE))[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Green again: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
