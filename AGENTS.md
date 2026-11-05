@@ -68,7 +68,7 @@ nxgt-telemetry — the range is `>=<floor> <1`: `>=0.27.0 <1`, `>=0.14.0 <1`,
 `janus-telemetry`. A caret on a `0.x` version admits a single minor
 (`^0.4.2` stops at `0.5.0`), and every minor upstream would then force a
 release here. The same package sits in `devDependencies`, and `bun.lock` holds
-the version the `ci` job's specs run on — npm's `latest` when the lock was last
+the version the pull request job's specs run on — npm's `latest` when the lock was last
 refreshed: on 2026-11-05, `@softistx/redis` 0.14.0, `@softistx/mongo` 0.27.0,
 `@softistx/drizzle` 0.8.0 and `@softistx/telemetry` 0.3.0 — the first three peer
 `typescript` `^6.0.3 || ^7.0.0`; `@softistx/telemetry` 0.3.0 may still peer
@@ -76,7 +76,7 @@ refreshed: on 2026-11-05, `@softistx/redis` 0.14.0, `@softistx/mongo` 0.27.0,
 `@softistx/redis/testing` (since 0.8.0): the floors job runs the same specs on
 `@softistx/redis` 0.14.0, which has no such subpath. The newest end of each range is the `Newest
 peers` job's, below. Every floor sits below the lock and is tested in CI by
-the `floors` job, on the floor's tarball from its registry (GitHub Packages for `@softistx/*`, with `$GITHUB_TOKEN`), outside the lock
+the nightly `floors` job, on the floor's tarball from its registry (GitHub Packages for `@softistx/*`, with `$GITHUB_TOKEN`), outside the lock
 (`scripts/run-on-peer-floor.ts`), each suite with its typecheck: step *Run
 janus-mongo and the kit's mongo specs on @softistx/mongo 0.27.0*, and the
 `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry` 0.3.0 steps,
@@ -119,7 +119,7 @@ in `fr` alone as `not a key of en, the fallback locale`. Nothing here
 names a key — `mail/locales/*.json` are `{}` — so the move built `mails/` byte
 for byte as before. An override added to a catalogue must use the presets'
 kebab-case key. The floor, 1.3.0, is tested in CI, step *Run janus-mail on
-@softistx/mail 1.3.0* of the `floors` job: the `janus-mail` suite and its
+@softistx/mail 1.3.0* of the nightly `floors` job: the `janus-mail` suite and its
 typecheck, rendering the `mails/` this build wrote, on the floor's tarball
 from GitHub Packages, outside the lock — so every lock bump meets the floor as well as
 the latest. The `mails/` build reads the same under every `@softistx/mail` in
@@ -519,10 +519,31 @@ month's quota is used up (the Team plan includes 3000 minutes; the org used abou
 9000 in four days), then the vps runner `["self-hosted","Linux","X64","vps"]`; if vps saturates,
 the session reports to the owner. The session flips the variable on a
 usage alert at 100 %; the owner is warned at 80 %. A job needs nothing from its runner's environment, so Node 24 comes from
-`setup-node` and the PostgreSQL the specs use is started by the job
+`setup-node` and the PostgreSQL the nightly specs use is started by the job
 (`.github/actions/postgres`: `docker run` on a free loopback port, removed at
-the end), not through `services:`; Docker is the one thing a runner must have.
-The check names stay `CI` and `Floors` (branch protection on `develop`).
+the end), not through `services:`; Docker is the one thing a nightly job needs.
+**CI stays light** (owner, 2026-11-05): a pull request runs ONE job, `CI`
+(`ci.yml`): Biome, the changeset-name check, build (every package, about 5 s),
+the committed-generated-code check, type checking and tests. Type checking
+and tests run only the packages the change touches and the workspace packages
+that need them, transitively (`scripts/affected.ts --since=origin/<base>`,
+spec beside it): a file outside `packages/` that can change any result
+(`bun.lock`, root manifests, tsconfigs, `biome.json`, `build.ts`, `.github/`,
+`scripts/`), or a path under `packages/` no package owns, selects them all;
+docs, changesets and root notes select none. The Redis is compiled (and
+cached) only when a selected package starts one; `@softistx/janus-drizzle`
+runs on PGlite, so the job starts no Docker container. The scripts' own
+specs always run (under a second), and `Changeset present` last. The Bun
+install cache is restored and saved by the setup action, keyed on `bun.lock`
+(`save-cache: 'false'` for a job that drops the lock).
+
+`nightly.yml` (07:23 UTC on `develop`, plus `workflow_dispatch`) takes what the
+pull request no longer runs: `full` (every package's tests on PostgreSQL 17,
+`janus-drizzle` over node-postgres and postgres.js, and `verify:artifacts`),
+`newest-peers` and `floors`. A red nightly run is read, not required.
+`verify:artifacts` also runs before every publish (`release.yml`). The check
+name stays `CI` (branch protection on `develop`); `Floors` is no longer a PR
+check.
 
 ### A new package starts private, and the flag is how
 
@@ -603,7 +624,7 @@ The table that exists so a duplication is a decision rather than an accident.
 | `Clock`, `fixedClock` | `src/time/` | Same, and `fixedClock` is **shipped**, not test-only: a consumer testing session expiry needs it |
 | The repository skeleton | root | Copied from nxgt-data. Fourth copy, by the rule above. `scripts/newest-peers.ts` and its spec are byte copies of nxgt-data's, and the `newest-peers` job in `ci.yml` is nxgt-data's, adapted: it starts PostgreSQL 17, caches mongod and Redis under the `ci` job's keys, and runs `bun install` with `REDISMS_DISABLE_POSTINSTALL`. `scripts/artifacts/` was split here first, and nxgt-data, nxgt-http and nxgt-core now follow it module for module. All four hold the test-code check, the guard that reports an unbuilt package as `no dist/`, and `missingFiles`, whose spec holds that a `files` entry `dis` is not covered by `dist/`. `emit.ts`, the declaration-emit check over `test/declarations/`, comes from alxia (softistx/alxia#87); this copy takes the tsc run as a parameter, has `emit.spec.ts`, and compiles with Bun's types (`types: ['bun']`, `typeRoots` at this repository's `node_modules/@types`) where alxia's #87 had `types: []`, which made a type from `bun` an error type that `skipLibCheck` hid; alxia's copy takes all three back in softistx/alxia#94, and nxgt-http (softistx/nxgt-http#98), nxgt-data (softistx/nxgt-data#146) and nxgt-core (softistx/nxgt-core#173) carry the same module and spec, so the copies are in step. This copy, nxgt-data, nxgt-http (softistx/nxgt-http#97), alxia and bumail also hold the undeclared-import check, `imports.ts` with `declarations.ts` and their specs, and `accessProblems` in `manifest.ts`; `imports.ts` skips a bin's `#!` line before Bun's scanner reads it (softistx/alxia#79). The four files are byte copies of nxgt-data's (softistx/nxgt-data#192), including `scanFailure`, which reports a file Bun's scanner cannot read instead of crashing, and the `#!` strip; the only differences are in `manifest.ts`, where `accessProblems` reads `manifest['name']` in this copy's bracket style, and `manifest.spec.ts` uses `@softistx/janus` names throughout. Only nxgt-core has `browser.ts`, for the `browser` export condition, which no package here declares. This copy and nxgt-data read a sibling's version from the workspace; nxgt-http and nxgt-core read it from the packed manifests. `siblings.ts` and its spec are byte copies of nxgt-data's (softistx/nxgt-data#193, #194), which read each source `package.json` for the exact range its `workspace:` spec produces; `manifest.ts`, `manifest.spec.ts` and `verify-artifacts.ts` take the same change in this copy's own style, as do the other repositories'. Outside `scripts/artifacts/`, `check-nxgt-versions.ts` is in nxgt-data and nxgt-core as well, ported from here (nxgt-data #139, nxgt-core #158); nxgt-http has none, since every `@nxgt/*` package it depends on is a workspace sibling. `check-changesets.ts`, `run-on-peer-floor.ts`, `run-in-floor-project.ts`, `scripts/peer-floor/` and `scripts/floor-project/` are this copy's alone. `types.ts`, `resolve-types.ts` and their specs, the check that each `.d.ts` import's types reach a consumer, are byte copies of nxgt-data's (softistx/nxgt-data#195) in all five repositories, with nxgt-data's `imports.ts`, which exports `RUNTIME_FIELDS` and `isRuntime` for it, and a `typesReachConsumer` stage after `importsDeclared` in `verify-artifacts.ts`. A check added to one copy is a check to port to the others |
 | The released-issue closer — `close-released-issues.ts`, `-lib.ts`, `-git.ts` and their spec | `scripts/`, run by the `close-issues` job of `release.yml` | Byte copies of nxgt-core's `plugins/nxgt-issues/scripts/release/` ("The library-repository recipe" in its README), as in every library repository: a release job cannot install a Claude Code plugin. Re-copy on change, never edit; that is why `biome.json` turns `useNamingConvention` off for them (environment names such as `GH_TOKEN`) and why the spec, over 1,100 lines, is not split here |
-| `test/server.ts`, the pinned Redis the specs start, and `test/build-lock.ts`, the lock around its build | `packages/janus-redis/test/`, `packages/janus-kit/test/`, `packages/janus-webhooks-redis/test/` | A test helper in one package cannot be imported by another's specs without a shared test package; three copies of 160 lines are cheaper. The Redis version in them keys the one `.cache/redis`, and `$JANUS_REDIS_VERSION` and `$REDIS_BIN` override it the same way in all three. Byte-identical, and both CI jobs, `ci` and `floors`, key their Redis cache on all three `server.ts` — not on `build-lock.ts`, which changes when the build runs, not what it builds. Change one, change all |
+| `test/server.ts`, the pinned Redis the specs start, and `test/build-lock.ts`, the lock around its build | `packages/janus-redis/test/`, `packages/janus-kit/test/`, `packages/janus-webhooks-redis/test/` | A test helper in one package cannot be imported by another's specs without a shared test package; three copies of 160 lines are cheaper. The Redis version in them keys the one `.cache/redis`, and `$JANUS_REDIS_VERSION` and `$REDIS_BIN` override it the same way in all three. Byte-identical, and the `ci`, `full` and `floors` jobs key their Redis cache on all three `server.ts` — not on `build-lock.ts`, which changes when the build runs, not what it builds. Change one, change all |
 | The Redis script runner and reply reader — `scriptsOver`, `isNoScript`, `runner` and its `Run`, `stamp`, `readerOf`, `unreadable` | `packages/janus-redis/src/{stores,replies}.ts`, `packages/janus-webhooks-redis/src/{queue,replies}.ts` | Two adapters of two ports in two packages, and neither may depend on the other; a shared package for 80 lines would be a third to publish. The runner is the same but for its failure's message: `webhookQueue.<method>: the queue could not answer` with `operation` only, where janus-redis says `<slot>.<operation>: the store could not answer` with `slot` too. `runner` takes no `slot` here, and this copy's `Run` takes a lazy `argsOf(operation)` builder where janus-redis's takes an eager `args` array, so a refusal names the operation before any I/O. The reader reads dates the same way — any number but `''` and `NaN` — and a count's digits the same way, with two differences: janus-redis's field `count` answers `0` for an absent field (a token of an earlier version) where this copy fails, and janus-redis's reply `count` takes any number where this copy's `toCount` requires a safe integer, 0 or more. `unreadable` differs in the same way as the runner. The webhook copy adds `type` and `failure`, and refuses before any I/O what it could not read back. Change one, change both |
 | `test/case.ts`, a case as a Redis user of its own prefix, its faults by `ACL SETUSER` | `packages/janus-redis/test/`, adapted in `packages/janus-webhooks-redis/test/` | Same. The adapted copy opens one user per method, since that port's fault fails one method and not the store, and fails the insert half-way by key permissions. Both end with the same `redisPerFile()`, the file's server started and stopped around its cases. A change to how a case opens or fails belongs in both |
 | `test/mongo.ts`, the pinned replica set the specs start | `packages/janus-mongo/test/server.ts`, `packages/janus-kit/test/mongo.ts`, `packages/janus-oauth-mongo/test/server.ts` | Same; the mongod version in all three keys the one `.cache/mongodb` |
@@ -666,9 +687,8 @@ The table that exists so a duplication is a decision rather than an accident.
   `$JANUS_POSTGRES_URL` names, or on PGlite without one. `@softistx/janus-kit`
   runs its drizzle cases on PGlite, and only `connectKit() over a PostgreSQL
   URL` on that server.
-- **The floors the READMEs promise are measured, not claimed.** CI's `ci` job
-  runs everything on PostgreSQL 17 and Redis 7.4.1; its `floors` job, in
-  parallel, runs only the suites a floor concerns on the oldest version each
+- **The floors the READMEs promise are measured, not claimed.** CI's nightly `full` job
+  runs everything on PostgreSQL 17 and Redis 7.4.1; its `floors` job, beside it, runs only the suites a floor concerns on the oldest version each
   README allows — `@softistx/janus-drizzle` and the kit's PostgreSQL-URL case
   on PostgreSQL 15, the two Redis adapters and the kit's drizzle specs, whose
   Redis is real, on Redis 7.0 (7.0.15), the two Redis adapters on Valkey 7.2
@@ -724,15 +744,15 @@ The table that exists so a duplication is a decision rather than an accident.
   `redis-server` instead, such as the one in the `redis:7.0.15` image
   (`docker cp <container>:/usr/local/bin/redis-server …`);
   `REDIS_BIN=<valkey-server>` for Valkey.
-- **CI's `Newest peers` job tests the other end of every peer range.** The
-  `ci` job runs the lockfile, and the `floors` job runs the floors. This one,
+- **CI's nightly `Newest peers` job tests the other end of every peer range.** The
+  `ci` and `full` jobs run the lockfile, and the `floors` job runs the floors. This one,
   in parallel, runs `scripts/newest-peers.ts` — a byte copy of nxgt-data's —
   which rewrites every manifest that installs a peer to the newest end of its
   range (`@nxgt/*` `>=<floor> <1`, `mongodb`, `drizzle-orm`, `zod`, `hono`,
   `graphql` `^17.0.0`, `@envelop/core`, `@graphql-tools/utils`, `graphql-ws`,
   `typescript` `^6.0.3 || ^7.0.0`, the last alternative, so 7), deletes `bun.lock`, installs, then builds,
   typechecks, tests (PostgreSQL 17 as a service, the mongod and Redis caches
-  under the `ci` job's keys) and verifies the artifacts. Run on 2026-10-06 it
+  under the `full` job's keys) and verifies the artifacts. Run on 2026-10-06 it
   resolved `@softistx/redis` 0.7.0, `@softistx/mongo` 0.19.1, `@softistx/drizzle` 0.6.3,
   `@softistx/telemetry` 0.2.2, `@softistx/mail` 1.0.1, `mongodb` 7.7.0, `drizzle-orm`
   1.0.0-rc.5, `hono` 4.13.13, `graphql` 17.0.2, `zod` 4.6.5 and TypeScript
@@ -837,7 +857,7 @@ reference to …"), and nowhere else: inside the workspace a package resolves
 to its own folder through a symlink, so tsc names the type by a relative
 path, even with the declaration build on. The probe installs `typescript` at the root's `devDependencies` range
 (`workspaceTypeScript` in `install.ts`, ported from nxgt-core), so the emit
-runs TypeScript 6 in the `ci` job and 7 in "Newest peers", which rewrites that
+runs TypeScript 6 in the `ci` and `full` jobs and 7 in "Newest peers", which rewrites that
 range; the install prints `typescript <version>`. `janus-hono`'s fixture is an app
 made of every middleware — `session`, `provide`, `fresh`, `permission` with
 `byParam`, `sendSession`, `signOut`, `deviceOf`, `janusErrors` — and the same
