@@ -2133,6 +2133,7 @@ null) …` — or give every sign-in a `device`.
 
 **When:** the callback arrives without the flow cookie, with a `state` that is not this flow's, with a cookie that was edited, or — for a link — from a different signed-in user than the one who started it.
 **Why:** the cookie and the `state` bind a callback to the browser that started the flow. The usual cause is a cookie that did not travel: set on another host or path than the callback's, `Secure` on plain `http`, `SameSite=Strict` added by a proxy, or a BFF that never forwarded it. A missing cookie or a foreign `state` leaves the flow unspent; the other two spend it.
+**A link flow also ends here when your session cookie is `sameSite: 'strict'`.** The provider's callback is a cross-site navigation, so the browser leaves a Strict cookie out, `authenticate` finds no session, the callback has no `current`, and the flow is spent. Use `sameSite: 'lax'` for the session cookie when users link accounts.
 **Fix:** send the cookie with the callback request and give `complete` its value unchanged:
 
 ```ts
