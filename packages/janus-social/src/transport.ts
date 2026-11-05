@@ -34,8 +34,8 @@ export function fetcher(
 	const base: SocialFetch = fetchWith ?? ((input, init) => fetch(input, init));
 	return (input, init) =>
 		base(input, {
-			signal: AbortSignal.timeout(timeout ?? DEFAULT_TIMEOUT),
 			...init,
+			signal: init?.signal ?? AbortSignal.timeout(timeout ?? DEFAULT_TIMEOUT),
 		});
 }
 

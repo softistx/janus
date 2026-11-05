@@ -190,8 +190,8 @@ export type JanusErrorCode =
 	| 'FLOW_MISMATCH'
 	/**
 	 * The `returnTo` given to `social.start` or `social.link` is not a path of
-	 * this site: it must start with a single `/`, with no `//`, no `\` and no
-	 * scheme. Nothing was started.
+	 * this site: it must start with a single `/`, with no `\`, no empty or `.`
+	 * segment and no scheme. Nothing was started.
 	 */
 	| 'RETURN_TO_INVALID'
 	/**

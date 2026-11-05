@@ -155,7 +155,7 @@ How the messages are shaped:
 **Social sign-in**
 - [`FLOW_EXPIRED` — `social.complete: the flow is unknown, used or lapsed — start it again`](#flow_expired--socialcomplete-the-flow-is-unknown-used-or-lapsed--start-it-again)
 - [`FLOW_MISMATCH` — `social.complete: the flow cookie is missing or malformed` / …](#flow_mismatch--socialcomplete-the-flow-cookie-is-missing-or-malformed--the-callbacks-state-is-not-this-flows--the-flow-cookies-contents-were-changed--this-link-was-started-by-another-user)
-- [`RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site …`](#return_to_invalid--socialstart-returnto-must-be-a-path-of-this-site--starting-with-a-single---with-no--and-no-scheme)
+- [`RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site …`](#return_to_invalid--socialstart-returnto-must-be-a-path-of-this-site--starting-with-a-single---with-no--no-empty-or--segment-and-no-scheme)
 - [`PROVIDER_ERROR` — `social.complete: the provider "<name>" failed`](#provider_error--socialcomplete-the-provider-name-failed)
 - [`SOCIAL_PROVIDER_UNKNOWN` — `social.start: the user type configures no such social provider`](#social_provider_unknown--socialstart-the-user-type-configures-no-such-social-provider)
 - [`SIGN_UP_DISABLED` — `social.complete: nobody holds this account's e-mail, and the user type does not sign strangers up`](#sign_up_disabled--socialcomplete-nobody-holds-this-accounts-e-mail-and-the-user-type-does-not-sign-strangers-up)
@@ -2143,11 +2143,11 @@ const flow = new RegExp(`(?:^|; )${auth.social.cookie.name}=([^;]*)`).exec(reque
 await auth.social.complete({ callback: new URL(request.url).searchParams, flow, current }); // `current` only for a link
 ```
 
-### `RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site — starting with a single "/", with no "\" and no scheme`
+### `RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site — starting with a single "/", with no "\", no empty or "." segment and no scheme`
 
 `SocialError`, 400. Also from `social.link`.
 
-**When:** `returnTo` is a full URL, starts with `//`, holds a backslash or a control character, or is over 2048 characters.
+**When:** `returnTo` is a full URL, starts with `//`, has an empty, `.` or `..` segment (`/.//evil.test` reads as `//evil.test` in a browser), holds a backslash or a control character, or is over 2048 characters.
 **Why:** a `returnTo` the visitor is redirected to after sign-in is an open redirect unless it stays on your site. Nothing was started.
 **Fix:** pass a path; take it from your own state, not from a raw query string:
 
