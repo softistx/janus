@@ -1,5 +1,16 @@
 # @nxgt/janus-hono
 
+## 0.10.0
+
+### Minor Changes
+
+- [#374](https://github.com/softistx/nxgt-janus/pull/374) [`4b74d0c`](https://github.com/softistx/nxgt-janus/commit/4b74d0c8187d3c4492dacaea00d7f8f1130a3803) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `socialRoutes(auth, options)` and `j.socialRoutes(options)`: a Hono sub-app for sign-in through an external provider. `GET /:provider` sets the flow cookie and redirects to the provider; `GET /:provider/callback` completes the flow, sends the session cookie and redirects to the path the flow was started with (a second factor goes to `onSecondFactor`); `POST /:provider/link` and `DELETE /links/:provider/:accountId` link and unlink behind `session()` and `fresh()`. A refusal is a 302 with `?socialError=<code>`, never a body; the flow cookie stays when the core refused before spending the flow, and the redirect path comes only from the core's answer, checked again as a path of your site.
+
+### Patch Changes
+
+- Updated dependencies [[`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`30d0805`](https://github.com/softistx/nxgt-janus/commit/30d080504ba4248849ec5c1e0096625db7a04459)]:
+  - @softistx/janus@0.38.0
+
 ## 0.9.0
 
 ### Minor Changes

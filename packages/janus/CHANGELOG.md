@@ -1,5 +1,13 @@
 # @nxgt/janus
 
+## 0.38.0
+
+### Minor Changes
+
+- [#372](https://github.com/softistx/nxgt-janus/pull/372) [`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add social sign-in, link and unlink: `auth.social` (present when a user type configures `social`) with `start`, `link`, `complete`, `unlink`, `list` and the flow `cookie`, over a `SocialProvider` seam that does no HTTP in the core. A flow is a `socialFlow` token whose secret sits in an `HttpOnly`, `SameSite=Lax` cookie; `state`, `nonce` and the PKCE verifier derive from it. `complete` signs in a linked account, links a user matched by an e-mail both sides vouch for, or signs a stranger up (`social.signUp`, only on a type whose login is its e-mail, with the e-mail verified and no password); `unlink` refuses to remove a user's last way to sign in. New codes `FLOW_EXPIRED`, `FLOW_MISMATCH`, `RETURN_TO_INVALID`, `PROVIDER_ERROR` (502, added to `JanusErrorStatus`), `SOCIAL_PROVIDER_UNKNOWN`, `SIGN_UP_DISABLED`, `EMAIL_NOT_VERIFIED_FOR_LINK`, `SOCIAL_ACCOUNT_TAKEN` and `LAST_SIGN_IN_METHOD`, thrown as `SocialError`; new events `user.socialLinked` and `user.socialUnlinked` carry the provider, never the account id (15 event types). `janus()` throws a `TypeError` naming a type that configures `social` on stores without `socialLinks`, and `social` is a reserved user type name. `social.complete`'s `signedIn` and `secondFactor` answers carry `provider`. A `switch` over `JanusErrorCode`, `JanusErrorStatus` or `UserEventType` must now handle the new members. `returnTo` refuses an empty, `.` or `..` segment (`/.//evil.test` reads as `//evil.test` in a browser), and the check is exported as `isReturnTo(value)` for the code that redirects.
+
+- [#370](https://github.com/softistx/nxgt-janus/pull/370) [`30d0805`](https://github.com/softistx/nxgt-janus/commit/30d080504ba4248849ec5c1e0096625db7a04459) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Store the accounts a user links to an external provider: the optional `JanusStores.socialLinks` slot, a `SocialLinkStore` of `SocialLinkRecord`s keyed by `(provider, accountId)`, with an atomic insert-if-absent that answers the holder's record. `createMemoryStores()` provides it, `assertStores` checks it when present, deleting a user deletes their links, and the conformance suite gains 8 cases for the slot, one for the new `socialFlow` token kind and 5 outage cases (77 in all). Adapters need no change to keep compiling; one that wants social sign-in implements the slot and lists `socialFlow` among its token kinds. The sign-in flows follow in a later release.
+
 ## 0.37.0
 
 ### Minor Changes

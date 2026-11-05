@@ -1,5 +1,16 @@
 # @nxgt/janus-mongo
 
+## 0.15.0
+
+### Minor Changes
+
+- [#370](https://github.com/softistx/nxgt-janus/pull/370) [`8c059c3`](https://github.com/softistx/nxgt-janus/commit/8c059c314da23455a8fbed9d2c6cd05ad61be22d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the `socialLinks` collection (unique `providerAccount` index on `{ provider, accountId }`) and the `socialFlow` token kind, for `@softistx/janus`' optional `socialLinks` slot. `createMongoStores` wires the slot and `janusCollections` gains the definition. **Run `syncMongoAdapter(db)` before deploying**: the previous validator refuses a `socialFlow` token.
+
+### Patch Changes
+
+- Updated dependencies [[`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`30d0805`](https://github.com/softistx/nxgt-janus/commit/30d080504ba4248849ec5c1e0096625db7a04459)]:
+  - @softistx/janus@0.38.0
+
 ## 0.14.0
 
 ### Minor Changes

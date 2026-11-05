@@ -1,5 +1,16 @@
 # @nxgt/janus-telemetry
 
+## 0.16.0
+
+### Minor Changes
+
+- [#372](https://github.com/softistx/nxgt-janus/pull/372) [`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Trace the social flows. `social.start`, `link`, `complete` and `unlink` are spans carrying `janus.social.provider` (the provider's name, never an account id); `social.complete` is counted with the sign-ins; `janus.social.signIn`, `janus.social.linked` and `janus.social.unlinked` are written as events. The new social error codes are classified (`PROVIDER_ERROR` a failure, the others refusals, so a social refusal leaves its span `ok`) and a refusal is logged by code and provider only: never a provider error's `cause`, the `userId` of an inactive user, a `returnTo`, an e-mail, a callback URL, a flow or an authorization URL.
+
+### Patch Changes
+
+- Updated dependencies [[`e6431dc`](https://github.com/softistx/nxgt-janus/commit/e6431dc3ac7a161db229badedefb984047fb3944), [`30d0805`](https://github.com/softistx/nxgt-janus/commit/30d080504ba4248849ec5c1e0096625db7a04459)]:
+  - @softistx/janus@0.38.0
+
 ## 0.15.0
 
 ### Minor Changes
