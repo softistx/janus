@@ -6,11 +6,18 @@ something shipped in.
 
 ## Now
 
-Nothing yet.
+- **Packages move to a private registry under the @softistx scope** — the
+  `@nxgt/janus*` packages become `@softistx/janus*`, published on GitHub
+  Packages; the versions on npm are deprecated and point to the new name.
+  Consumers change the import scope and add the registry to their install
+  configuration. [#358](https://github.com/softistx/nxgt-janus/issues/358)
 
 ## Next
 
-Nothing yet.
+- **Social login** — a table and migration for the accounts a user has linked
+  to a provider, so sign-in with Google, GitHub and Microsoft works on
+  PostgreSQL. A new optional port: no existing setup breaks.
+  [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
 ## Later
 

@@ -5,7 +5,11 @@ no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing between releases.
+- **Packages move to a private registry under the @softistx scope** — the
+  `@nxgt/janus*` packages become `@softistx/janus*`, published on GitHub
+  Packages; the versions on npm are deprecated and point to the new name.
+  Consumers change the import scope and add the registry to their install
+  configuration. [#358](https://github.com/softistx/nxgt-janus/issues/358)
 
 ## Next
 

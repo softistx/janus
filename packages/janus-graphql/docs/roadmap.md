@@ -5,11 +5,18 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing between releases.
+- **Packages move to a private registry under the @softistx scope** — the
+  `@nxgt/janus*` packages become `@softistx/janus*`, published on GitHub
+  Packages; the versions on npm are deprecated and point to the new name.
+  Consumers change the import scope and add the registry to their install
+  configuration. [#358](https://github.com/softistx/nxgt-janus/issues/358)
 
 ## Next
 
-Nothing yet.
+- **Social login** — the opt-in GraphQL SDL for linked accounts and linking or
+  unlinking a provider. Part of sign-in with Google, GitHub and Microsoft led
+  by `@softistx/janus`.
+  [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
 ## Later
 

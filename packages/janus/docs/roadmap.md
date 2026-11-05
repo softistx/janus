@@ -5,6 +5,12 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
+- **Packages move to a private registry under the @softistx scope** — the
+  `@nxgt/janus*` packages become `@softistx/janus*`, published on GitHub
+  Packages; the versions on npm are deprecated and point to the new name.
+  Consumers change the import scope and add the registry to their install
+  configuration. [#358](https://github.com/softistx/nxgt-janus/issues/358)
+
 - **API keys** — personal keys acting as their user, accepted only where
   `authenticate(request, { apiKey: true })` asks, shown once, stored as a hash,
   with a required expiry from the allowed lifetimes, created behind a step-up,
@@ -17,6 +23,13 @@ dates here, and the version something shipped in is the only number.
 
 ## Next
 
+- **Social login** — sign in and sign up with Google, GitHub and Microsoft
+  through a generic OAuth2/OIDC engine, in a new package `@softistx/janus-social`.
+  A user has linked accounts; a provider account links to an existing user
+  automatically only when both e-mails are verified, and unlinking the last
+  sign-in method is refused. The GraphQL SDL and the Hono routes are opt-in.
+  [#359](https://github.com/softistx/nxgt-janus/issues/359)
+
 - **API keys in the remaining packages** — a table and migration in
   `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the
   `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and
@@ -24,6 +37,12 @@ dates here, and the version something shipped in is the only number.
   `@softistx/janus-telemetry` spans.
 
 ## Later
+
+- **Apple sign-in** — Apple as a fourth provider of social login.
+
+- **Encrypted provider tokens** — keeping the access and refresh tokens a
+  provider returns encrypted at rest, for consumers that call the provider's
+  API on the user's behalf.
 
 - **A "new API key" e-mail notice** — to the user when a key is created; it
   needs a template in the mail presets.
