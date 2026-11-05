@@ -1,8 +1,8 @@
 /**
  * `JanusMailVariables` held equal to the build. `MailEmails` is what
- * `@nxgt/mail-i18n` wrote from the manifest (`src/generated/mail.ts`): an
+ * `@softistx/mail-i18n` wrote from the manifest (`src/generated/mail.ts`): an
  * e-mail of the build, or a variable of one, that appears or goes — a new
- * `@nxgt/mail-presets`, a template changed in `mail/` — fails this file, and
+ * `@softistx/mail-presets`, a template changed in `mail/` — fails this file, and
  * the public type is changed on purpose rather than drifting.
  *
  * Typechecked by `tsc --noEmit`, never run.

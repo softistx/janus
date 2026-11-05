@@ -189,7 +189,7 @@ with the fixed message `Too many requests, retry later`:
 with a 429 and a `Retry-After: 840` header, as above. `janus({ mail: { throttle } })`
 changes the limit; keep its `window` no longer than the shortest `tokens.*`
 lifetime you use. `@softistx/janus` never sees IP addresses: add a per-IP ceiling
-with `@nxgt/redis` rate limits.
+with `@softistx/redis` rate limits.
 
 A mutation that sends the e-mail off the request — so its time does not tell
 whether the address has an account — calls `prepare` in the resolver and the

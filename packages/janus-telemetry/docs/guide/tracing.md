@@ -2,7 +2,7 @@
 
 This page is for making what `@softistx/janus` does visible — its flows as spans,
 its security events as logs — in an application that already installs
-`@nxgt/telemetry`.
+`@softistx/telemetry`.
 
 ## Wiring
 
@@ -501,11 +501,11 @@ and session token they handled.
 
 ## In a test
 
-Give the test a telemetry of its own, as `@nxgt/telemetry` recommends, and read
+Give the test a telemetry of its own, as `@softistx/telemetry` recommends, and read
 what it received:
 
 ```ts
-import { createTelemetry, type Signal, withTelemetry } from '@nxgt/telemetry';
+import { createTelemetry, type Signal, withTelemetry } from '@softistx/telemetry';
 
 const received: Signal[] = [];
 const telemetry = createTelemetry('test', {
@@ -518,5 +518,5 @@ received.find((signal) => signal.name === 'janus.signIn'); // the event
 
 ## See also
 
-- [`@nxgt/telemetry`](https://www.npmjs.com/package/@nxgt/telemetry) — installing a telemetry, exporters, sampling
+- [`@softistx/telemetry`](https://www.npmjs.com/package/@softistx/telemetry) — installing a telemetry, exporters, sampling
 - [`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-hono) — the routes these flows run in

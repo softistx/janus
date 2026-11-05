@@ -17,16 +17,16 @@ Maizzle 6.1.7 depends on `postcss-merge-longhand` 9, whose
 `Set.prototype.difference` Node 20 lacks: under Node 20 the build fails
 inside `postcss-merge-longhand`. CI does not rely on the runner's Node: its
 setup action installs Node 24 with `setup-node` on any runner.
-Sending needs none of this: `@nxgt/mail` and its transports
+Sending needs none of this: `@softistx/mail` and its transports
 run on Node 20 or later.
 
 ## Maizzle runs at our build, never at the consumer's
 
 The e-mails are compiled once, when this package is built: Maizzle, Vue,
-Tailwind CSS and the `@nxgt/mail-*` build packages are **devDependencies**.
+Tailwind CSS and the `@softistx/mail-*` build packages are **devDependencies**.
 The tarball carries their output — HTML and text per locale, and a manifest —
-and at send time `@nxgt/mail/renderer` fills its placeholders. A consumer
-installs `@nxgt/mail` and nothing that builds.
+and at send time `@softistx/mail/renderer` fills its placeholders. A consumer
+installs `@softistx/mail` and nothing that builds.
 
 ```text
 packages/janus-mail/
@@ -52,12 +52,12 @@ packages/janus-mail/
 1. `maizzle build` in `mail/`, with `productionConfig`: minified HTML, a
    text part for each e-mail, written to `../mails/`. Maizzle empties the
    folder first, so an e-mail removed leaves no file behind.
-2. `@nxgt/mail-i18n` writes `mails/mail-manifest.json` and
+2. `@softistx/mail-i18n` writes `mails/mail-manifest.json` and
    `src/generated/mail.ts` (`rendererTypes`), from the build.
 3. `scripts/build-mail.ts` reads the manifest and **fails unless its
-   format is one every `@nxgt/mail` the peer admits reads** — see below —
+   format is one every `@softistx/mail` the peer admits reads** — see below —
    and **unless exactly the fourteen e-mails were built**: a fifteenth from a new
-   `@nxgt/mail-presets`, or one missing, stops the build.
+   `@softistx/mail-presets`, or one missing, stops the build.
 4. It writes `src/generated/locales.ts` from the manifest's locales, and
    `src/generated/codes-left.ts` — below — each only when its content
    changed.
@@ -68,14 +68,14 @@ Then `../../build.ts` builds `dist/`, as for every package.
 
 The `recovery-code-used` e-mail says how many recovery codes are left, and
 the count is only known at send time: the build cannot pick a plural branch
-for it. `@nxgt/mail-presets` 1.0 ships the sentence as a message the
+for it. `@softistx/mail-presets` 1.0 ships the sentence as a message the
 template does not read, `recovery-code-used.codes-left` — an ICU plural on
 `recoveryCodesLeft`, `=0`, `one` and `other` — for the sender to format.
 
-`@nxgt/mail-i18n`'s `createTranslator` formats it, but it is a
+`@softistx/mail-i18n`'s `createTranslator` formats it, but it is a
 devDependency here, like the presets: nothing Maizzle reaches a consumer.
 So `scripts/codes-left.ts` parses the message at this build, with
-`@formatjs/icu-messageformat-parser` (the parser `@nxgt/mail-i18n` uses,
+`@formatjs/icu-messageformat-parser` (the parser `@softistx/mail-i18n` uses,
 pinned to its version), and writes its branches as data to
 `src/generated/codes-left.ts`: each branch's text, with `null` where the
 count goes. At send time, `src/codes-left.ts` picks the branch — an exact
@@ -102,13 +102,13 @@ The build's messages for the codes left:
 
 ## The manifest's format keeps the peer honest
 
-The package peers `@nxgt/mail` at `>=1.1.0 <2`, so the build it ships must
-be readable by `@nxgt/mail` 1.1.0 — the peer's floor, which the package's
+The package peers `@softistx/mail` at `>=1.1.0 <2`, so the build it ships must
+be readable by `@softistx/mail` 1.1.0 — the peer's floor, which the package's
 specs and its typecheck run on in the Floors job, on every CI run. The
 manifest says which format it is in — `formatVersion`, its first key,
-`MANIFEST_FORMAT` of the `@nxgt/mail-i18n` that built it — and a renderer
+`MANIFEST_FORMAT` of the `@softistx/mail-i18n` that built it — and a renderer
 reads every format up to its own.
-`@nxgt/mail` 1.1.0 reads format 1, `@nxgt/mail-i18n` 1.0.2
+`@softistx/mail` 1.1.0 reads format 1, `@softistx/mail-i18n` 1.0.2
 still writes it, and a manifest without the field is format 1.
 
 `formatProblem` in `scripts/build-mail.ts` (spec'd beside it) fails the build
@@ -116,19 +116,19 @@ when:
 
 | Message | Cause | Fix |
 | --- | --- | --- |
-| `build-mail: mails/mail-manifest.json is manifest format 2, where @nxgt/mail-i18n writes 1 — a mails/ left by another build; run the build again` | `mails/` is not what this `@nxgt/mail-i18n` wrote | Run `bun run build:mail` again |
-| `build-mail: mails/mail-manifest.json is manifest format 2, and @nxgt/mail 1.1.0, the peer's floor, reads up to 1 — raise the @nxgt/mail peer's floor to the first version that reads it` | A new `@nxgt/mail-i18n` writes a format the floor cannot read | Raise the peer's floor, then update `@nxgt/mail` to it |
+| `build-mail: mails/mail-manifest.json is manifest format 2, where @softistx/mail-i18n writes 1 — a mails/ left by another build; run the build again` | `mails/` is not what this `@softistx/mail-i18n` wrote | Run `bun run build:mail` again |
+| `build-mail: mails/mail-manifest.json is manifest format 2, and @softistx/mail 1.1.0, the peer's floor, reads up to 1 — raise the @softistx/mail peer's floor to the first version that reads it` | A new `@softistx/mail-i18n` writes a format the floor cannot read | Raise the peer's floor, then update `@softistx/mail` to it |
 
-The format the peer reads is `MANIFEST_FORMAT` from `@nxgt/mail/renderer`,
+The format the peer reads is `MANIFEST_FORMAT` from `@softistx/mail/renderer`,
 exported since 1.1.0 — the peer's floor, and the devDependency the build runs
 on. The pattern is
-`@nxgt/mail-i18n`'s
+`@softistx/mail-i18n`'s
 [Shipping a build in a package](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-i18n/docs/guide/manifest.md#shipping-a-build-in-a-package).
 
 ## The brand is a placeholder
 
 `maizzle.config.ts` gives `ui()` the brand `{ name: '{{ brand }}' }`. Every
-place `@nxgt/mail-ui`'s layout and the presets write the brand's name — the
+place `@softistx/mail-ui`'s layout and the presets write the brand's name — the
 header, the body, the footer — holds the placeholder `{{ brand }}`, so the
 manifest lists `brand` among each e-mail's variables, and the renderer
 requires it and escapes it like any other value. That is why the brand is
@@ -144,18 +144,18 @@ each e-mail in both locales and search every part for `{{`.
 locale every other catalogue is checked against. The catalogues are `{}`:
 the presets' messages are used as they are. A new file adds a locale, and
 the build fails until it holds every message the presets use in `en` (see
-`@nxgt/mail-presets`'
+`@softistx/mail-presets`'
 [Another locale](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-presets/docs/guide/presets.md#another-locale)).
 
 An override in a catalogue uses the presets' own key, in kebab-case since
-`@nxgt/mail-presets` 0.3.0, and nested, never dotted — `presets.link-expires`
+`@softistx/mail-presets` 0.3.0, and nested, never dotted — `presets.link-expires`
 is written:
 
 ```json
 { "presets": { "link-expires": "…" } }
 ```
 
-`@nxgt/mail-i18n` accepts a camelCase key too, so an override under a key from
+`@softistx/mail-i18n` accepts a camelCase key too, so an override under a key from
 before presets 0.3.0, such as `presets.linkExpires`, is a key of its own that
 no preset reads. In both `en` and `fr`, it is ignored without an error, and
 the preset's own text goes out instead. In one locale only, the build
@@ -180,8 +180,8 @@ own file (`bun build`, esbuild, Vite) takes them along, and needs no `mails/`
 folder at run time; an earlier version resolved `new URL('../mails/',
 import.meta.url)`, which a bundle moved.
 
-The first render hands the inlined files to `@nxgt/mail`'s renderer from
-memory, `createMailRenderer({ files })` (`@nxgt/mail` 1.1.0 or later); nothing
+The first render hands the inlined files to `@softistx/mail`'s renderer from
+memory, `createMailRenderer({ files })` (`@softistx/mail` 1.1.0 or later); nothing
 is written to disk.
 `src/bundled.spec.ts` bundles a tiny entry with `bun build` and runs it.
 `mails/` is no longer in `files`.
@@ -194,11 +194,11 @@ is written to disk.
 | `mails/` | no | Rebuilt by every build; inlined into `dist/`, not shipped |
 | `src/generated/inline-mails.ts` | no | `mails/` as strings, rebuilt by every build |
 | `mail/.maizzle/` | no | Maizzle's own generated files |
-| the rest of `src/generated/` | yes | So the package type-checks without a Maizzle build. CI rebuilds it and runs `git diff --exit-code` on it: a stale copy fails. `generated/mail.ts`'s header says *never committed* — `@nxgt/mail-i18n`'s advice to an application; this package commits it on purpose |
+| the rest of `src/generated/` | yes | So the package type-checks without a Maizzle build. CI rebuilds it and runs `git diff --exit-code` on it: a stale copy fails. `generated/mail.ts`'s header says *never committed* — `@softistx/mail-i18n`'s advice to an application; this package commits it on purpose |
 
 ## See also
 
-- `@nxgt/mail-i18n`'s [manifest guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-i18n/docs/guide/manifest.md)
+- `@softistx/mail-i18n`'s [manifest guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-i18n/docs/guide/manifest.md)
   — the manifest and `generated/mail.ts`.
-- `@nxgt/mail-ui`'s [plugin guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-ui/docs/guide/plugin.md)
+- `@softistx/mail-ui`'s [plugin guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-ui/docs/guide/plugin.md)
   — `ui({ brand, theme })`.

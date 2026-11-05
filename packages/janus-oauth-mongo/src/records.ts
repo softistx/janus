@@ -1,4 +1,3 @@
-import type { DocumentOf } from '@nxgt/mongo';
 import type { Id } from '@softistx/janus';
 import type {
 	OAuthAccessTokenRecord,
@@ -8,6 +7,7 @@ import type {
 	OAuthGrantRecord,
 	OAuthRefreshTokenRecord,
 } from '@softistx/janus-oauth';
+import type { DocumentOf } from '@softistx/mongo';
 import type {
 	oauthAccessTokens,
 	oauthClients,
@@ -18,7 +18,7 @@ import type {
 } from './collections';
 
 // Each record is rebuilt field by field, never spread from a document: a
-// spread would hand the server `_id` and the `id` getter `@nxgt/mongo` adds,
+// spread would hand the server `_id` and the `id` getter `@softistx/mongo` adds,
 // and the port's records are exactly what it declares. Lists and dates are
 // copied in both directions, so neither side can reach the other's.
 

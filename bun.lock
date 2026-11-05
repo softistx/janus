@@ -30,7 +30,7 @@
       "version": "0.14.0",
       "devDependencies": {
         "@electric-sql/pglite": "0.5.8",
-        "@nxgt/drizzle": "0.6.5",
+        "@softistx/drizzle": "0.8.0",
         "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
         "@types/pg": "^8.23.1",
@@ -41,7 +41,7 @@
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/drizzle": ">=0.6.1 <1",
+        "@softistx/drizzle": ">=0.8.0 <1",
         "@softistx/janus": "workspace:^",
         "drizzle-orm": ">=1.0.0-rc.4 <2",
         "typescript": "^6.0.3 || ^7.0.0",
@@ -97,14 +97,14 @@
       },
       "devDependencies": {
         "@electric-sql/pglite": "0.5.8",
-        "@nxgt/drizzle": "0.6.5",
-        "@nxgt/mongo": "^0.23.1",
-        "@nxgt/redis": "0.9.3",
-        "@nxgt/telemetry": "0.2.2",
+        "@softistx/drizzle": "0.8.0",
         "@softistx/janus": "workspace:^",
         "@softistx/janus-drizzle": "workspace:^",
         "@softistx/janus-mongo": "workspace:^",
         "@softistx/janus-telemetry": "workspace:^",
+        "@softistx/mongo": "^0.27.0",
+        "@softistx/redis": "0.14.0",
+        "@softistx/telemetry": "0.3.0",
         "@types/bun": "^1.4.4",
         "drizzle-kit": "1.0.0-rc.4",
         "drizzle-orm": "1.0.0-rc.4",
@@ -114,23 +114,23 @@
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/drizzle": ">=0.6.1 <1",
-        "@nxgt/mongo": ">=0.17.0 <1",
-        "@nxgt/redis": ">=0.3.1 <1",
+        "@softistx/drizzle": ">=0.8.0 <1",
         "@softistx/janus": "workspace:^",
         "@softistx/janus-drizzle": "workspace:^",
         "@softistx/janus-mongo": "workspace:^",
         "@softistx/janus-telemetry": "workspace:^",
+        "@softistx/mongo": ">=0.27.0 <1",
+        "@softistx/redis": ">=0.14.0 <1",
         "drizzle-orm": ">=1.0.0-rc.4 <2",
         "mongodb": ">=7.0.0 <8",
         "typescript": "^6.0.3 || ^7.0.0",
       },
       "optionalPeers": [
-        "@nxgt/drizzle",
-        "@nxgt/mongo",
+        "@softistx/drizzle",
         "@softistx/janus-drizzle",
         "@softistx/janus-mongo",
         "@softistx/janus-telemetry",
+        "@softistx/mongo",
         "drizzle-orm",
         "mongodb",
       ],
@@ -142,20 +142,20 @@
         "@formatjs/icu-messageformat-parser": "3.5.20",
         "@maizzle/framework": "6.1.7",
         "@maizzle/tailwindcss": "1.5.6",
-        "@nxgt/mail": "1.1.0",
-        "@nxgt/mail-config": "1.0.3",
-        "@nxgt/mail-i18n": "1.0.2",
-        "@nxgt/mail-presets": "1.3.0",
-        "@nxgt/mail-ui": "1.0.1",
         "@softistx/janus": "workspace:^",
+        "@softistx/mail": "1.3.0",
+        "@softistx/mail-config": "1.1.0",
+        "@softistx/mail-i18n": "1.1.0",
+        "@softistx/mail-presets": "1.4.0",
+        "@softistx/mail-ui": "1.1.0",
         "@types/bun": "^1.4.4",
         "vue": "3.5.43",
         "vue-tsc": "^3.3.11",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/mail": ">=1.1.0 <2",
         "@softistx/janus": "workspace:^",
+        "@softistx/mail": ">=1.3.0 <2",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -163,16 +163,16 @@
       "name": "@softistx/janus-mongo",
       "version": "0.15.0",
       "devDependencies": {
-        "@nxgt/mongo": "^0.23.1",
         "@softistx/janus": "workspace:^",
+        "@softistx/mongo": "^0.27.0",
         "@types/bun": "^1.4.4",
         "mongodb": "^7.6.0",
         "mongodb-memory-server-core": "11.2.0",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/mongo": ">=0.17.0 <1",
         "@softistx/janus": "workspace:^",
+        "@softistx/mongo": ">=0.27.0 <1",
         "mongodb": ">=7.0.0 <8",
         "typescript": "^6.0.3 || ^7.0.0",
         "zod": ">=4.6.5 <5",
@@ -204,18 +204,18 @@
       "name": "@softistx/janus-oauth-mongo",
       "version": "0.2.1",
       "devDependencies": {
-        "@nxgt/mongo": "^0.23.1",
         "@softistx/janus": "workspace:^",
         "@softistx/janus-oauth": "workspace:^",
+        "@softistx/mongo": "^0.27.0",
         "@types/bun": "^1.4.4",
         "mongodb": "^7.6.0",
         "mongodb-memory-server-core": "11.2.0",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/mongo": ">=0.17.0 <1",
         "@softistx/janus": "workspace:^",
         "@softistx/janus-oauth": "workspace:^",
+        "@softistx/mongo": ">=0.27.0 <1",
         "mongodb": ">=7.0.0 <8",
         "typescript": "^6.0.3 || ^7.0.0",
         "zod": ">=4.6.5 <5",
@@ -225,15 +225,15 @@
       "name": "@softistx/janus-redis",
       "version": "0.6.1",
       "devDependencies": {
-        "@nxgt/redis": "0.9.3",
         "@softistx/janus": "workspace:^",
+        "@softistx/redis": "0.14.0",
         "@types/bun": "^1.4.4",
         "redis-memory-server": "0.17.1",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/redis": ">=0.3.1 <1",
         "@softistx/janus": "workspace:^",
+        "@softistx/redis": ">=0.14.0 <1",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -257,14 +257,14 @@
       "name": "@softistx/janus-telemetry",
       "version": "0.16.0",
       "devDependencies": {
-        "@nxgt/telemetry": "0.2.2",
         "@softistx/janus": "workspace:^",
+        "@softistx/telemetry": "0.3.0",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/telemetry": ">=0.2.1 <1",
         "@softistx/janus": "workspace:^",
+        "@softistx/telemetry": ">=0.3.0 <1",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -285,17 +285,17 @@
       "name": "@softistx/janus-webhooks-redis",
       "version": "0.8.0",
       "devDependencies": {
-        "@nxgt/redis": "0.9.3",
         "@softistx/janus": "workspace:^",
         "@softistx/janus-webhooks": "workspace:^",
+        "@softistx/redis": "0.14.0",
         "@types/bun": "^1.4.4",
         "redis-memory-server": "0.17.1",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/redis": ">=0.3.1 <1",
         "@softistx/janus": "workspace:^",
         "@softistx/janus-webhooks": "workspace:^",
+        "@softistx/redis": ">=0.14.0 <1",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -508,25 +508,9 @@
 
     "@mongodb-js/saslprep": ["@mongodb-js/saslprep@1.5.4", "", { "dependencies": { "sparse-bitfield": "^3.0.3" } }, "sha512-05UC0jQsjKAOuXQ0H9Ud9vUTJpZIg+n/FinpR30tI5I8pY2inTfPOZ5OF/cg3Ce/N9MoD1xhRCeOsJtuTbFYlw=="],
 
-    "@nxgt/drizzle": ["@nxgt/drizzle@0.6.5", "", { "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.4 <2", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-OrZL+S5DRNHO53ct1Q75+B53c+3jfut8nf0Dz1MxNEG1FX5lD+B87OLUVibK7yX1w7f0CssjrhpC5nNnoWWzKQ=="],
-
     "@nxgt/i18n-vue": ["@nxgt/i18n-vue@0.4.0", "", { "dependencies": { "@formatjs/icu-messageformat-parser": "3.5.20", "intl-messageformat": "12.1.2" }, "peerDependencies": { "@nuxt/kit": "^4.0.0", "nuxt": "^4.0.0", "typescript": "^6.0.3 || ^7.0.0", "vite": ">=5.0.0", "vue": "^3.5.0" }, "optionalPeers": ["@nuxt/kit", "nuxt", "vite"] }, "sha512-GQ4p+BChvtBy7YIwp04ViQHQ6KBhyQwxxjhKIHlZEwewGQS3CD47krK3RsZdtgv/g/EOfs9vQx8BlpkcVf2JQw=="],
 
-    "@nxgt/mail": ["@nxgt/mail@1.1.0", "", { "peerDependencies": { "@opentelemetry/api": "^1.9.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-ALdFRmViYhKHtwrTslFJjbnqG0oVNlubpsWSNuP4VeMfYdx8mqkbCuquOm7DXJneGjvG9hurMLKPxzYo83IxXQ=="],
-
-    "@nxgt/mail-config": ["@nxgt/mail-config@1.0.3", "", { "dependencies": { "defu": "^6.1.4" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@maizzle/tailwindcss": "^1.5.6", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-3+FoJj6Mp6Kas2oAOgFnHcMC6zhO6CRiVM5fliRbMsExMXd3KQ2MTp+RmfC1Qvo1acngI3cgNjPzBNrdeznJaw=="],
-
-    "@nxgt/mail-i18n": ["@nxgt/mail-i18n@1.0.2", "", { "dependencies": { "@formatjs/icu-messageformat-parser": "3.5.20", "@nxgt/i18n-vue": "^0.4.0" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@nxgt/mail-config": "^1.0.3", "typescript": "^6.0.3", "vue": "^3.5.0" }, "optionalPeers": ["vue"] }, "sha512-EfhFVOm+CZn1eqK0RDWEI9krDDL+0ng0S3hwcKftsEDzxOS9e7ER7EscuV6RVVRonRoekNWUlbO61V0Fh2jf7g=="],
-
-    "@nxgt/mail-presets": ["@nxgt/mail-presets@1.3.0", "", { "peerDependencies": { "@maizzle/framework": "^6.1.7", "@nxgt/mail-i18n": "^1.0.2", "@nxgt/mail-ui": "^1.0.1", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-3ENA5p7BmS/3ajK6LK+uNAV81y1N78wGk42Oo/WLNNtoOcK7CIvDcI7aKllul6yS0ae3M/pSKeparSmbYAwLzQ=="],
-
-    "@nxgt/mail-ui": ["@nxgt/mail-ui@1.0.1", "", { "dependencies": { "unplugin-vue-components": "^32.1.0" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@nxgt/mail-config": "^1.0.1", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-ZPFWWMuX7pQocKuuXyX2rZqAZcAiIlxHphQgA0tnXuolpYHeZWtDGkR9es5L2eDvgMJKSy2axkF3Zg3pKRXZEA=="],
-
-    "@nxgt/mongo": ["@nxgt/mongo@0.23.1", "", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-euzlCt0yf/L7pEqtb+6lyIenzvGiMK5kTVXCRJZA+e/OjUYIs5xDx4Mfz1L6HG24EInpuvhDKKH6WGvHKtxqoA=="],
-
-    "@nxgt/redis": ["@nxgt/redis@0.9.3", "", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" }, "optionalPeers": ["redis-memory-server"] }, "sha512-jr+5ZkgTX3uUbVhWgxO7tbj5h/dSxYXap6d41hwLTw+fGMOochNUK+iYy1HX4Kh76lWC0ZAJQ5RisgZ15E9QwA=="],
-
-    "@nxgt/telemetry": ["@nxgt/telemetry@0.2.2", "", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-x2qzmdk6yKRK7rz2pDsIoD6wHDAmCyqXQbTh199N9epBufggBzU5WV4+31851Qy+8MRRY0qNC/k62F4erIBTlw=="],
+    "@opentelemetry/api": ["@opentelemetry/api@1.10.0", "", {}, "sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.151.0", "", {}, "sha512-J1yXrIlNDZVzE3ada310xeAw7nH8yCAyLPuUIsjKatFPmfn5bS1oW+cM+QsGOtVWd5nhSpbwZWx/rue+r5Z+PA=="],
 
@@ -622,6 +606,8 @@
 
     "@shikijs/vscode-textmate": ["@shikijs/vscode-textmate@10.0.2", "", {}, "sha512-83yeghZ2xxin3Nj8z1NMd/NCuca+gsYXswywDy5bHvwlWL8tpTQmzGeUuHd9FC3E/SBEMvzJRwWEOz5gGes9Qg=="],
 
+    "@softistx/drizzle": ["@softistx/drizzle@0.8.0", "https://npm.pkg.github.com/download/@softistx/drizzle/0.8.0/7735001e9d42839140604375da6cf63919390c43", { "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.4 <2", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-GsxzXyCwzpzH3yq3U5kx9LOhYfxRPHPudCLq5NqQ2rNqwBe6XMwLb2jTQ497LYs1VtpOczQYbgvuidU7vhf+3w=="],
+
     "@softistx/janus": ["@softistx/janus@workspace:packages/janus"],
 
     "@softistx/janus-drizzle": ["@softistx/janus-drizzle@workspace:packages/janus-drizzle"],
@@ -649,6 +635,22 @@
     "@softistx/janus-webhooks": ["@softistx/janus-webhooks@workspace:packages/janus-webhooks"],
 
     "@softistx/janus-webhooks-redis": ["@softistx/janus-webhooks-redis@workspace:packages/janus-webhooks-redis"],
+
+    "@softistx/mail": ["@softistx/mail@1.3.0", "https://npm.pkg.github.com/download/@softistx/mail/1.3.0/b5062de09ce05246d7f9e6a09ef36c883c235516", { "peerDependencies": { "@opentelemetry/api": "^1.9.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-YThp8g3ZUo75jRS3WVeGPLoOTXAQpSAKQio6CCWqy+V6e3kooCCgk6YUysPnIN2NdNRJQbeRgCLWfIGfviRAKw=="],
+
+    "@softistx/mail-config": ["@softistx/mail-config@1.1.0", "https://npm.pkg.github.com/download/@softistx/mail-config/1.1.0/9a8e4490c2fe7651bf92a684ca007ea91ee6961e", { "dependencies": { "defu": "^6.1.4" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@maizzle/tailwindcss": "^1.5.6", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-HBDXbCv8hvZcG/8kiEg9t5McKdAxu7vMDM9dRyCHjyd8CKTzifHieaTzZaZUNC0ubdhCWxoZ6ybWRNh3byFJXA=="],
+
+    "@softistx/mail-i18n": ["@softistx/mail-i18n@1.1.0", "https://npm.pkg.github.com/download/@softistx/mail-i18n/1.1.0/1d50adcff7f5975a0b5010f5835b51df24f46877", { "dependencies": { "@formatjs/icu-messageformat-parser": "3.5.20", "@nxgt/i18n-vue": "^0.4.0" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-config": "^1.1.0", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-+RaKuKCzRwbg+ALPP15jd59pSZA1Alw7iqjnpvHbooJW7G0kjnWGEJ1H4h7l1I4c23OXtrfZ2vSR6btb7EI29g=="],
+
+    "@softistx/mail-presets": ["@softistx/mail-presets@1.4.0", "https://npm.pkg.github.com/download/@softistx/mail-presets/1.4.0/29d8f52a25da7cac5e30432a5eb07ce42787cbc5", { "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-i18n": "^1.1.0", "@softistx/mail-ui": "^1.1.0", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-SzGJ+v8PIDiW36wyrS3WTI1yyHng91JVKGu+Ss1+HXnDNjDsmrTCR4VltN3bJtEaYrgQu6oRXhVJXR7RE4s+QQ=="],
+
+    "@softistx/mail-ui": ["@softistx/mail-ui@1.1.0", "https://npm.pkg.github.com/download/@softistx/mail-ui/1.1.0/6dc33971f3df6e9a92e3247f7c189f64afff8ddb", { "dependencies": { "unplugin-vue-components": "^32.1.0" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-config": "^1.1.0", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-sCg6eEa6nZesG9Ff9MeNf9/zI1MjHQeSM+JEpthpXFdqJo7QXuf/SdEWYUfYIfAK5ITxNNyefSzGEEjRbf5zzQ=="],
+
+    "@softistx/mongo": ["@softistx/mongo@0.27.0", "https://npm.pkg.github.com/download/@softistx/mongo/0.27.0/f4039b7167bc2d13fdb571500623af4828e8b0a5", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-HqJ6Ed//rLZ6Rbz6NsMgx2OmrmPl6WYYxSWBpQhCGndAtu7Jz6Cq0PMK48vbHP77mm9nVCU9Ee4UHXPNZlFNlA=="],
+
+    "@softistx/redis": ["@softistx/redis@0.14.0", "https://npm.pkg.github.com/download/@softistx/redis/0.14.0/522c50130dd1d21c32d02ecc9aacd3be5f01dc68", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-LvWcSZyZ8H9e8ZiP3OTYM/rdv5G3xglrhkZu0NA4EMhVr4ZhUZBaV0f6jGq04L3ONeRJGaOXftJpJlZG85V8jA=="],
+
+    "@softistx/telemetry": ["@softistx/telemetry@0.3.0", "https://npm.pkg.github.com/download/@softistx/telemetry/0.3.0/19886f05ba2ad41d201405e592d775453dca1f56", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-0uX+DQxx+LundZq8Gd47aqjdKCRMiT1H8d9RKosU9LBk6/pNf9v3i/9NvUUqE8bkre5N1E6pTXhWHtP/f1nOkg=="],
 
     "@swc/helpers": ["@swc/helpers@0.5.23", "", { "dependencies": { "tslib": "^2.8.0" } }, "sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw=="],
 

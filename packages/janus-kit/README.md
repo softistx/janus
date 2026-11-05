@@ -68,16 +68,16 @@ secret `PACKAGES_TOKEN` in CI, see
 ```
 
 ```sh
-bun add @softistx/janus-kit @softistx/janus @nxgt/redis zod
-bun add @softistx/janus-drizzle @nxgt/drizzle drizzle-orm   # for @softistx/janus-kit/drizzle
-bun add @softistx/janus-mongo @nxgt/mongo mongodb           # for @softistx/janus-kit/mongo
-bun add @softistx/janus-telemetry @nxgt/telemetry           # only for telemetry: true
+bun add @softistx/janus-kit @softistx/janus @softistx/redis zod
+bun add @softistx/janus-drizzle @softistx/drizzle drizzle-orm   # for @softistx/janus-kit/drizzle
+bun add @softistx/janus-mongo @softistx/mongo mongodb           # for @softistx/janus-kit/mongo
+bun add @softistx/janus-telemetry @softistx/telemetry           # only for telemetry: true
 bun add -d @types/bun                                   # the kit's types name Bun's RedisOptions
 ```
 
 Required peers, whichever subpath:
 - `@softistx/janus`;
-- `@nxgt/redis` `>=0.3.1 <1`, and `zod` 4 which it requires, even with
+- `@softistx/redis` `>=0.3.1 <1`, and `zod` 4 which it requires, even with
   sessions in the database: the kit's types name its connection;
 - `typescript` 6 or 7.
 
@@ -86,21 +86,21 @@ application on another subpath does not install them, but required by this
 one:
 - `@softistx/janus-drizzle`: your schema file imports `defineJanusTables` from it
   to create the tables, and the kit's stores must query the same definition;
-- `@nxgt/drizzle` `>=0.6.1 <1` and `drizzle-orm` 1.0 (from `1.0.0-rc.4`), for
+- `@softistx/drizzle` `>=0.6.1 <1` and `drizzle-orm` 1.0 (from `1.0.0-rc.4`), for
   PostgreSQL.
 
 Peers of `@softistx/janus-kit/mongo`, optional in the same way:
 - `@softistx/janus-mongo`: `syncMongoAdapter` creates the collections, and the
   kit's stores must query the same definitions;
-- `@nxgt/mongo` `>=0.17.0 <1` and `mongodb` 7.
+- `@softistx/mongo` `>=0.17.0 <1` and `mongodb` 7.
 
 The `@nxgt/*` floors are tested, not claimed: in the Floors job, on every CI
-run, the kit's mongo specs and its typecheck run on `@nxgt/mongo` 0.17.0, and
-its whole suite and typecheck on `@nxgt/redis` 0.3.1, `@nxgt/drizzle` 0.6.1
-and `@nxgt/telemetry` 0.2.1.
+run, the kit's mongo specs and its typecheck run on `@softistx/mongo` 0.17.0, and
+its whole suite and typecheck on `@softistx/redis` 0.3.1, `@softistx/drizzle` 0.6.1
+and `@softistx/telemetry` 0.2.1.
 
 `@softistx/janus-telemetry` is an optional peer, loaded only when `telemetry` is
-`true`; it requires `@nxgt/telemetry` `>=0.2.1 <1` as its own peer. `@softistx/janus-redis` is a dependency: your code never imports it.
+`true`; it requires `@softistx/telemetry` `>=0.2.1 <1` as its own peer. `@softistx/janus-redis` is a dependency: your code never imports it.
 
 It runs on **Bun** only: the kit opens PostgreSQL over Bun's `SQL` and Redis
 over Bun's `RedisClient`. It needs PostgreSQL 15 or later, or MongoDB as a
@@ -198,9 +198,9 @@ has each key in detail.
   `enableOfflineQueue: false` makes an outage fail at once.
 - **What you hand in, you close.** A `db` or a `connection` from the
   configuration is left open by `kit.close()`.
-- **`@nxgt/mongo` shares one client per URL**, as `@nxgt/redis` does below:
+- **`@softistx/mongo` shares one client per URL**, as `@softistx/redis` does below:
   connecting to Janus's MongoDB URL elsewhere with other options is refused.
-- **`@nxgt/redis` shares one client per URL.** If your application connects
+- **`@softistx/redis` shares one client per URL.** If your application connects
   to the same Redis URL with other options, `connectRedis` refuses the
   second. Give Janus its own URL, another database number for instance, or
   pass `{ connection }`.

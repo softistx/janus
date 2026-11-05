@@ -21,7 +21,8 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
-const SCOPE = '@nxgt/';
+/** The in-house scopes: `@nxgt` on npm, `@softistx` on GitHub Packages. */
+const SCOPES = ['@nxgt/', '@softistx/'];
 
 export interface Manifest {
 	/** The package's directory under `packages/`. */
@@ -59,7 +60,8 @@ export function tracked(
 	const dirs = new Map<string, string[]>();
 	for (const { dir, devDependencies } of manifests) {
 		for (const [name, spec] of Object.entries(devDependencies)) {
-			if (!name.startsWith(SCOPE) || siblings.has(name)) continue;
+			if (!SCOPES.some((scope) => name.startsWith(scope)) || siblings.has(name))
+				continue;
 			// A sibling the list above does not hold is still a workspace.
 			if (spec.startsWith('workspace:')) continue;
 			dirs.set(name, [...(dirs.get(name) ?? []), dir]);
@@ -115,16 +117,38 @@ export function report(found: readonly Behind[]): string[] {
 	);
 }
 
-/** npm's `latest` dist-tag for a package. Throws on anything but an answer. */
+/**
+ * The registry's `latest` for a package: npm's for `@nxgt`, GitHub Packages'
+ * dist-tag (with `$GITHUB_TOKEN`) for `@softistx`. Throws on anything but an
+ * answer.
+ */
 export async function latestOf(name: string): Promise<string> {
-	const url = `https://registry.npmjs.org/${name.replace('/', '%2f')}/latest`;
-	const response = await fetch(url);
+	const github = name.startsWith('@softistx/');
+	const escaped = name.replace('/', '%2f');
+	let response: Response;
+	if (github) {
+		const token = process.env['GITHUB_TOKEN'];
+		if (!token) {
+			throw new Error(
+				`check-nxgt-versions: GITHUB_TOKEN is not set for ${name}`,
+			);
+		}
+		response = await fetch(`https://npm.pkg.github.com/${escaped}`, {
+			headers: { authorization: `Bearer ${token}` },
+		});
+	} else {
+		response = await fetch(`https://registry.npmjs.org/${escaped}/latest`);
+	}
 	if (!response.ok) {
 		throw new Error(
 			`check-nxgt-versions: the registry answered ${response.status} for ${name}`,
 		);
 	}
-	const { version } = (await response.json()) as { version?: unknown };
+	const body = (await response.json()) as {
+		version?: unknown;
+		'dist-tags'?: { latest?: unknown };
+	};
+	const version = github ? body['dist-tags']?.latest : body.version;
 	if (typeof version !== 'string') {
 		throw new Error(`check-nxgt-versions: no version in ${name}'s latest`);
 	}
@@ -160,7 +184,9 @@ if (import.meta.main) {
 		);
 		const lines = report(behind(packages, latest));
 		if (lines.length === 0) {
-			console.log(`${packages.length} @nxgt/* devDependencies, all current`);
+			console.log(
+				`${packages.length} @nxgt/* (or @softistx/*) devDependencies, all current`,
+			);
 			process.exit(0);
 		}
 		for (const line of lines) console.log(`- ${line}`);

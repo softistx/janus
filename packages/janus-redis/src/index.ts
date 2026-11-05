@@ -1,6 +1,6 @@
 /**
  * `@softistx/janus-redis` — the Redis adapter for `@softistx/janus`, on
- * `@nxgt/redis`.
+ * `@softistx/redis`.
  *
  * Implements the `sessions` and `tokens` slots of the `@softistx/janus` store
  * port: the two read on every request, and ephemeral by construction, so

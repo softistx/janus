@@ -94,7 +94,7 @@ mongo: { url, clientOptions: { serverSelectionTimeoutMS: 15_000 } }
 mongo: { db }                                          // a Db you opened, never closed by the kit
 ```
 
-With `url`, the kit calls `@nxgt/mongo`'s `connectMongo` with
+With `url`, the kit calls `@softistx/mongo`'s `connectMongo` with
 `{ serverSelectionTimeoutMS: 5_000, ...clientOptions }`. It must be a
 `mongodb://` or `mongodb+srv://` URL, and **its path names the database**:
 `mongodb://db.internal/janus`. Without a path, the driver uses `test`. A URL the driver cannot parse is a `TypeError`,
@@ -138,7 +138,7 @@ redis: { url: process.env.REDIS_URL!, prefix: 'clinic:janus:', clientOptions: { 
 redis: { connection }                                 // from connectRedis, never closed by the kit
 ```
 
-With `url`, the kit calls `@nxgt/redis`'s `connectRedis` with
+With `url`, the kit calls `@softistx/redis`'s `connectRedis` with
 `{ enableOfflineQueue: false, ...clientOptions }`. Without the offline queue,
 a call during an outage fails at once, and a route answers 503, instead of
 waiting about 31 seconds for Bun's client to give up. `clientOptions` is Bun's
@@ -214,8 +214,8 @@ and `access` with `instrumentPermissions`: a span per flow and per check, and
 the security events. The instances answer the same, with the same types.
 
 `@softistx/janus-telemetry` is an optional peer, loaded only then. Install it, and
-`@nxgt/telemetry`, which it runs on:
+`@softistx/telemetry`, which it runs on:
 
 ```sh
-bun add @softistx/janus-telemetry @nxgt/telemetry
+bun add @softistx/janus-telemetry @softistx/telemetry
 ```

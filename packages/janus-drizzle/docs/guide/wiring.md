@@ -43,7 +43,7 @@ export const access = permissions({ model, store: postgres.relations });
 ## `createDrizzleAdapter(db, options?)`
 
 ```ts
-import type { PgDatabase } from '@nxgt/drizzle/pg'; // any Drizzle PostgreSQL instance
+import type { PgDatabase } from '@softistx/drizzle/pg'; // any Drizzle PostgreSQL instance
 
 function createDrizzleAdapter(
 	db: PgDatabase,
@@ -94,7 +94,7 @@ which becomes `null`. Anything that rejects is a failure, so an outage can
 never be confused with "no such user".
 
 **Writing a user is one transaction** that covers the user's row and its rows
-in `logins`. It runs through `@nxgt/drizzle`'s `withTransaction`, inside
+in `logins`. It runs through `@softistx/drizzle`'s `withTransaction`, inside
 the method; the core never opens one. Every other write is a single
 statement. `consumeToken` is one statement, `with before as (select … for update) update … from before`: of
 twenty concurrent redemptions of one token, exactly one sees `spentAt: null`.
@@ -150,7 +150,7 @@ apart by parsing a driver message. The logins are claimed in sorted order, so
 two sign-ups racing for the same ones never deadlock: the second waits, then
 gets `LOGIN_TAKEN`.
 
-The `cause` is `@nxgt/drizzle`'s `toDataError(error)`. Over `node-postgres`,
+The `cause` is `@softistx/drizzle`'s `toDataError(error)`. Over `node-postgres`,
 postgres.js and PGlite that is a `DataError`, whose `sqlState`, `table` and
 `constraint` say what PostgreSQL refused. Over Bun's `SQL` it is Drizzle's
 `DrizzleQueryError`, with PostgreSQL's code as `errno` on its own `cause`.

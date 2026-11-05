@@ -18,7 +18,7 @@ export const mongoDatabase: Database<'mongo'> = {
 /**
  * Where users, relations — and sessions and tokens, unless Redis holds them —
  * are kept. **The URL of a database of Janus's own**, its path naming the
- * database, which the kit opens with `@nxgt/mongo`'s `connectMongo` and
+ * database, which the kit opens with `@softistx/mongo`'s `connectMongo` and
  * closes; or a `Db` you opened, which it never closes.
  */
 export type MongoConfig =

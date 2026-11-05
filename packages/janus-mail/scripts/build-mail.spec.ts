@@ -40,13 +40,13 @@ describe('formatProblem', () => {
 		emails: {},
 	});
 
-	test('holds for the format @nxgt/mail-i18n writes, when the peer floor reads it', () => {
+	test('holds for the format @softistx/mail-i18n writes, when the peer floor reads it', () => {
 		expect(formatProblem(built(1), 1)).toBeNull();
 	});
 
 	test('refuses a manifest of another format than the one written: a mails/ left by another build', () => {
 		expect(formatProblem(built(2), 1)).toBe(
-			'build-mail: mails/mail-manifest.json is manifest format 2, where @nxgt/mail-i18n writes 1 — a mails/ left by another build; run the build again',
+			'build-mail: mails/mail-manifest.json is manifest format 2, where @softistx/mail-i18n writes 1 — a mails/ left by another build; run the build again',
 		);
 		expect(formatProblem(built(), 1)).toStartWith(
 			'build-mail: mails/mail-manifest.json is manifest format undefined, ',
@@ -56,7 +56,7 @@ describe('formatProblem', () => {
 
 	test("refuses a format newer than the peer's floor reads", () => {
 		expect(formatProblem(built(2), 2)).toBe(
-			"build-mail: mails/mail-manifest.json is manifest format 2, and @nxgt/mail 1.1.0, the peer's floor, reads up to 1 — raise the @nxgt/mail peer's floor to the first version that reads it",
+			"build-mail: mails/mail-manifest.json is manifest format 2, and @softistx/mail 1.1.0, the peer's floor, reads up to 1 — raise the @softistx/mail peer's floor to the first version that reads it",
 		);
 		expect(formatProblem(built(2), 2, 2)).toBeNull();
 	});

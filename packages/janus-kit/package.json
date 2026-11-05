@@ -59,10 +59,10 @@
 	},
 	"devDependencies": {
 		"@electric-sql/pglite": "0.5.8",
-		"@nxgt/drizzle": "0.6.5",
-		"@nxgt/mongo": "^0.23.1",
-		"@nxgt/redis": "0.9.3",
-		"@nxgt/telemetry": "0.2.2",
+		"@softistx/drizzle": "0.8.0",
+		"@softistx/mongo": "^0.27.0",
+		"@softistx/redis": "0.14.0",
+		"@softistx/telemetry": "0.3.0",
 		"@softistx/janus": "workspace:^",
 		"@softistx/janus-drizzle": "workspace:^",
 		"@softistx/janus-mongo": "workspace:^",
@@ -76,9 +76,9 @@
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@nxgt/drizzle": ">=0.6.1 <1",
-		"@nxgt/mongo": ">=0.17.0 <1",
-		"@nxgt/redis": ">=0.3.1 <1",
+		"@softistx/drizzle": ">=0.8.0 <1",
+		"@softistx/mongo": ">=0.27.0 <1",
+		"@softistx/redis": ">=0.14.0 <1",
 		"@softistx/janus": "workspace:^",
 		"@softistx/janus-drizzle": "workspace:^",
 		"@softistx/janus-mongo": "workspace:^",
@@ -88,10 +88,10 @@
 		"typescript": "^6.0.3 || ^7.0.0"
 	},
 	"peerDependenciesMeta": {
-		"@nxgt/drizzle": {
+		"@softistx/drizzle": {
 			"optional": true
 		},
-		"@nxgt/mongo": {
+		"@softistx/mongo": {
 			"optional": true
 		},
 		"@softistx/janus-drizzle": {

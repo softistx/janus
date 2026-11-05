@@ -8,7 +8,7 @@ const store = createMongoOAuth(db); // an OAuthStore, for createOAuthServer({ st
 ```
 
 `db` is the `Db` of the connection your application opened with
-`@nxgt/mongo`. The store opens no connection of its own and creates nothing at
+`@softistx/mongo`. The store opens no connection of its own and creates nothing at
 request time.
 
 ## What MongoDB must be
@@ -35,7 +35,7 @@ creates or rebuilds their indexes, then answers one report per collection.
 **Run it twice and the second run sends nothing.** It is a deployment step,
 never a request-time one: it needs the `dbAdmin` role. `dryRun` reports
 without sending; `dropUnknownIndexes` drops indexes no definition names.
-An application that deploys with `@nxgt/mongo`'s `syncAll(db)` already syncs
+An application that deploys with `@softistx/mongo`'s `syncAll(db)` already syncs
 these collections, since importing the package registers them.
 
 | Collection | Indexes |

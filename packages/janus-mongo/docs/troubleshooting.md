@@ -77,7 +77,7 @@ scope, and a patched copy breaks on the next install.
 **Fix:** `@softistx/janus` is a **required peer** of this package: install it once, in your application, at a version the peer range accepts.
 
 ```sh
-bun add @softistx/janus-mongo @softistx/janus @nxgt/mongo mongodb zod
+bun add @softistx/janus-mongo @softistx/janus @softistx/mongo mongodb zod
 bun pm ls --all | grep @softistx/janus   # one @softistx/janus, not two
 ```
 
@@ -98,7 +98,7 @@ await syncMongoAdapter(db); // users, sessions, tokens and relations: validators
 // identities alone: syncMongoStores(db)
 ```
 
-An application that deploys with `@nxgt/mongo`'s `syncAll(db)` already syncs
+An application that deploys with `@softistx/mongo`'s `syncAll(db)` already syncs
 the collections of the stores, relations and API keys, since defining them registers them.
 
 ### `STORE_FAILED` — `relations.write: the store could not answer` on a standalone mongod
@@ -179,7 +179,7 @@ if (error instanceof JanusError && error.code === 'STORE_FAILED') {
 ```ts
 import { syncMongoApiKeys } from '@softistx/janus-mongo';
 
-await syncMongoApiKeys(db); // or syncAll(db) from @nxgt/mongo
+await syncMongoApiKeys(db); // or syncAll(db) from @softistx/mongo
 ```
 
 ### `NOT_FOUND` / `VERSION_CONFLICT` — `updateUser: …`

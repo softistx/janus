@@ -1,5 +1,5 @@
-import { type SpanScope, span } from '@nxgt/telemetry';
 import { JanusError, type JanusErrorCode } from '@softistx/janus';
+import { type SpanScope, span } from '@softistx/telemetry';
 
 /**
  * What each code is. A **failure** is the server's to fix, and fails its span;

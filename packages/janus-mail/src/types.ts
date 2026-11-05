@@ -4,13 +4,13 @@
  * once, in `janusMail()`.
  */
 
-import type { Address, Mailer, SentMail, WantedLocales } from '@nxgt/mail';
 import type {
 	Clock,
 	IssuedCode,
 	IssuedToken,
 	StepUpByEmail,
 } from '@softistx/janus';
+import type { Address, Mailer, SentMail, WantedLocales } from '@softistx/mail';
 import type { JanusMailLocale } from './generated/locales';
 import type { JanusMailLinks } from './link-types';
 import type { JanusMailTemplates } from './template-types';

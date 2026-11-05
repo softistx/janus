@@ -11,7 +11,7 @@
  * without it:
  *
  * > Type safety is what the compiler rejects, not what the README claims: when
- * > this was last measured on `@nxgt/mongo`, seven of twelve plausible mistakes
+ * > this was last measured on `@softistx/mongo`, seven of twelve plausible mistakes
  * > still compiled.
  *
  * **Fifteen plausible mistakes, fifteen refused** — and one measured gap, kept

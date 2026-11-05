@@ -1,7 +1,7 @@
 import { afterAll, beforeAll } from 'bun:test';
-import { closeMongo } from '@nxgt/mongo';
 import { janus, scryptHasher } from '@softistx/janus';
 import { syncMongoAdapter } from '@softistx/janus-mongo';
+import { closeMongo } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { z } from 'zod';
 import { startMongo, type TestServer } from '../../test/mongo';
@@ -21,7 +21,7 @@ let databases = 0;
 
 /**
  * Starts a real MongoDB before the calling spec file's cases and stops it
- * after them, closing what `@nxgt/mongo` opened first: one server per file,
+ * after them, closing what `@softistx/mongo` opened first: one server per file,
  * as `test/mongo.ts` has it.
  */
 export function mongoPerFile(): MongoPerFile {

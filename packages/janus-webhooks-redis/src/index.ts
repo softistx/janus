@@ -1,6 +1,6 @@
 /**
  * `@softistx/janus-webhooks-redis` — the Redis queue for `@softistx/janus-webhooks`,
- * on `@nxgt/redis`.
+ * on `@softistx/redis`.
  *
  * Implements the `WebhookQueue` port: deliveries wait in Redis, shared by
  * every process of an application, so a retry waiting when one stops is sent

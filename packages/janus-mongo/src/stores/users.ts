@@ -1,6 +1,6 @@
-import { getCollection, type TypedCollection } from '@nxgt/mongo';
 import type { UserPatch, UserRecord, UserStore } from '@softistx/janus';
 import { NotFoundError, StoreConflict } from '@softistx/janus';
+import { getCollection, type TypedCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { users } from '../collections';
 import { refuseDuplicate, run, settle } from '../translate';

@@ -26,7 +26,7 @@ describe('declarationSpecifiers', () => {
 			declarationSpecifiers(
 				[
 					'/**',
-					" * @example import { defineCache } from '@nxgt/redis';",
+					" * @example import { defineCache } from '@softistx/redis';",
 					" * const x = await import('@nxgt/redis-guard');",
 					' */',
 					"// import '@nxgt/s3';",
@@ -82,9 +82,9 @@ describe('declarationSpecifiers', () => {
 	test('reads a module augmentation, not the ambient module of a script', () => {
 		expect(
 			declarationSpecifiers(
-				"import type { A } from './a';\ndeclare module '@nxgt/redis' {\n\texport interface X {}\n}",
+				"import type { A } from './a';\ndeclare module '@softistx/redis' {\n\texport interface X {}\n}",
 			).sort(),
-		).toEqual(['./a', '@nxgt/redis']);
+		).toEqual(['./a', '@softistx/redis']);
 		expect(
 			declarationSpecifiers(
 				"declare module 'ambient' {\n\texport type T = import('inner').T;\n}",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import type { PgDatabase } from '@nxgt/drizzle/pg';
-import type { RedisConnection } from '@nxgt/redis';
+import type { PgDatabase } from '@softistx/drizzle/pg';
+import type { RedisConnection } from '@softistx/redis';
 import { defineConfig } from './config';
 import { connectKit } from './connect';
 

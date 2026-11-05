@@ -18,7 +18,7 @@ Nothing yet.
 
 ## Not planned
 
-- **MySQL and SQLite.** `@nxgt/drizzle` is PostgreSQL only, and so is this
+- **MySQL and SQLite.** `@softistx/drizzle` is PostgreSQL only, and so is this
   adapter: the tuple constraint, `for update` and `collate "C"` are
   PostgreSQL's.
 - **PostgreSQL before 15.** The tuple constraint needs `unique nulls not

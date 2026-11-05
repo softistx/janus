@@ -16,7 +16,7 @@
  *   the button inverts to near-white with near-black text: `#27272a` on the
  *   dark card (`#0f172b`) is 1.2:1 and all but vanishes; `#fafafa` is 17.1:1
  *   against it, and `#18181b` on `#fafafa` 17.0:1. Muted is a pair, since
- *   `@nxgt/mail-ui` 0.7.0 flips muted text in dark mode wherever its ground
+ *   `@softistx/mail-ui` 0.7.0 flips muted text in dark mode wherever its ground
  *   flips: the sign-in code (`NxCode`) and the muted text, on the muted box,
  *   the dark card or the dark page, follow `color-muted-foreground-dark`,
  *   while a notice's alert keeps its light ground and its light text. The box
@@ -25,10 +25,10 @@
  *   13.31:1 on the page. A mid-slate box would need dark text there, and the
  *   card and page light text, which no one `color-muted-foreground-dark` gives
  *   all three. The light
- *   muted text is `#5f718a`, a shade under `@nxgt/mail-ui`'s `#62748e`, which
+ *   muted text is `#5f718a`, a shade under `@softistx/mail-ui`'s `#62748e`, which
  *   read at 4.33:1 on the page and 4.36:1 on the error alert: 4.53:1 and
  *   4.56:1 now, so every muted text is at 4.5:1 or more in both modes.
- *   Info is a pair too, since `@nxgt/mail-ui` 1.0.0: it colours the link
+ *   Info is a pair too, since `@softistx/mail-ui` 1.0.0: it colours the link
  *   under the button (`NxLink`), on the card. Its default `#54a2ff` read
  *   2.63:1 on the white card and 6.78:1 on the dark one, and no single blue
  *   passes both; `#1d4ed8` is 6.70:1 on the white card, and `#93c5fd`, the
@@ -40,10 +40,10 @@
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { MaizzleConfig } from '@maizzle/framework';
-import { defineMailConfig, productionConfig } from '@nxgt/mail-config';
-import { i18n } from '@nxgt/mail-i18n';
-import { presets } from '@nxgt/mail-presets';
-import { ui, uiCatalogues } from '@nxgt/mail-ui';
+import { defineMailConfig, productionConfig } from '@softistx/mail-config';
+import { i18n } from '@softistx/mail-i18n';
+import { presets } from '@softistx/mail-presets';
+import { ui, uiCatalogues } from '@softistx/mail-ui';
 
 /** The fourteen e-mails of Janus's flows. `scripts/build-mail.ts` refuses a build of any other set. */
 const mails = presets({

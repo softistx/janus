@@ -4,10 +4,10 @@
  * them.
  */
 
-import type { PgDatabase } from '@nxgt/drizzle/pg';
-import type { RedisConnection } from '@nxgt/redis';
+import type { PgDatabase } from '@softistx/drizzle/pg';
 import { janus, scryptHasher } from '@softistx/janus';
 import { defineModel, permissions } from '@softistx/janus/permissions';
+import type { RedisConnection } from '@softistx/redis';
 import { z } from 'zod';
 import { connectKit, defineConfig } from '../../src/drizzle/index';
 

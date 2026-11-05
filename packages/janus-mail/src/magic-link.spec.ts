@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { createMemoryMailer } from '@nxgt/mail';
 import { createMemoryStores, fixedClock, janus } from '@softistx/janus';
+import { createMemoryMailer } from '@softistx/mail';
 import { z } from 'zod';
 import {
 	baseOptions,

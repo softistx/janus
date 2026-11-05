@@ -3,7 +3,7 @@
  * Runs a command with a peer at its floor instead of the version `bun.lock`
  * holds. The peer's name is scoped or not.
  *
- *     bun scripts/run-on-peer-floor.ts @nxgt/mongo@0.17.0 janus-mongo janus-kit -- bun test
+ *     bun scripts/run-on-peer-floor.ts @softistx/mongo@0.17.0 janus-mongo janus-kit -- bun test
  *     bun scripts/run-on-peer-floor.ts graphql@16.9.0 <package> -- bun test
  *
  * The packages here peer libraries by a range from a floor — the nxgt `0.x`
@@ -91,7 +91,7 @@ export async function runOnFloor(
 	const swaps = await locate(root, plan);
 	const [first] = swaps;
 	if (!first) throw new Error('no package named');
-	// `.../node_modules/@nxgt/mongo` or `.../node_modules/graphql` →
+	// `.../node_modules/@softistx/mongo` or `.../node_modules/graphql` →
 	// `.../node_modules`.
 	const lockedModules = join(
 		await realpath(first.link),

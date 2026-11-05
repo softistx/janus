@@ -1,18 +1,18 @@
-import { defineCollection, id } from '@nxgt/mongo';
+import { defineCollection, id } from '@softistx/mongo';
 import { z } from 'zod';
 
 /**
- * The four collections, as `@nxgt/mongo` definitions.
+ * The four collections, as `@softistx/mongo` definitions.
  *
  * **What the database holds is the port's record**, with the id under `_id`.
  * Nothing else is renamed and nothing is encoded, so a record comes back byte
  * for byte (rule 4) and a document read in a shell reads like the record in
  * the code.
  *
- * Defining them registers them with `@nxgt/mongo`, so an application that
+ * Defining them registers them with `@softistx/mongo`, so an application that
  * deploys with `syncAll(db)` creates these (and the others of this package) with the rest of its own.
  *
- * `@nxgt/mongo`'s optimistic lock and soft delete stay off. The port keeps its
+ * `@softistx/mongo`'s optimistic lock and soft delete stay off. The port keeps its
  * own `version`, because it must tell `NOT_FOUND` from `VERSION_CONFLICT`,
  * which takes a second read the lock does not make; and the port has no
  * deletion to soften.

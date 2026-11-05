@@ -977,7 +977,7 @@ show.
 In tests, advance the clock past `retryAfter`, or wire `mail: { throttle:
 false }`. If nobody you know asked five times, somebody is looping on the
 route: `janus` never sees IP addresses, so limit it per client, which the
-throttle does not — with `@nxgt/redis` rate limits (`defineRateLimit`,
+throttle does not — with `@softistx/redis` rate limits (`defineRateLimit`,
 `bindRateLimit`; `enforce()` throws `GuardError` `RATE_LIMITED` whose
 `retryAfter` is in milliseconds), as in the
 [e-mail flows guide](guide/email-flows.md#requests-that-send-e-mail-are-throttled).

@@ -1,4 +1,4 @@
-import { type PgDatabase, withTransaction } from '@nxgt/drizzle/pg';
+import { type PgDatabase, withTransaction } from '@softistx/drizzle/pg';
 import type { Entity, RelationTuple } from '@softistx/janus';
 import { and, eq, or } from 'drizzle-orm';
 import type { RelationContext, Relations } from './context';

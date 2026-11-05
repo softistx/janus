@@ -11,7 +11,7 @@
  *
  * The codes are `SCREAMING_SNAKE`, and that is not an exception to this
  * repository's camelCase rule — they are data values, not API identifiers, the
- * same shape `code` has in `@nxgt/mongo` and `@nxgt/redis`. Every *key* in
+ * same shape `code` has in `@softistx/mongo` and `@softistx/redis`. Every *key* in
  * this package is camelCase.
  */
 export type JanusErrorCode =

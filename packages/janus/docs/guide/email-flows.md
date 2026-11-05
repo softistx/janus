@@ -36,7 +36,7 @@ verified.emailVerified; // true
 writes it: it takes what `send` and `request` answer, as they answer it, and
 sends the verification, reset, sign-in code and sign-in link e-mails — with the notices
 of a password, an e-mail or a second factor changed, and a welcome on
-`user.created` — in English and French, over any `@nxgt/mail` transport.
+`user.created` — in English and French, over any `@softistx/mail` transport.
 Every link is required but three: `getStarted`, since janus-mail 0.4.0, is
 where the welcome's **Get started** button leads; `recoveryCodes`,
 `magicLink` — the page a [sign-in link](magic-link.md) opens, since
@@ -53,7 +53,7 @@ account moves there.
 import { janusMail } from '@softistx/janus-mail';
 
 const mail = janusMail({
-	mailer, // an @nxgt/mail transport
+	mailer, // an @softistx/mail transport
 	from: 'noreply@app.example',
 	brand: 'App',
 	links: {
@@ -612,10 +612,10 @@ Redis forgets the counts, and a tokens store that cannot count throws
   lifetimes you use.
 - **It is not per client.** `janus` never sees IP addresses, so one client
   asking for many addresses is not counted. Add a per-IP ceiling in front of
-  the routes: `@nxgt/redis` (0.5.0 and later) has rate limits for it.
+  the routes: `@softistx/redis` (0.5.0 and later) has rate limits for it.
 
 ```ts
-import { bindRateLimit, defineRateLimit, GuardError } from '@nxgt/redis';
+import { bindRateLimit, defineRateLimit, GuardError } from '@softistx/redis';
 
 export const mailRequests = defineRateLimit({
 	name: 'mail-requests',

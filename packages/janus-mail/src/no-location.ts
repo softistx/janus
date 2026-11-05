@@ -5,7 +5,7 @@
  *
  * A map written here, not a message in `mail/locales/*.json`: those
  * catalogues are read by the Maizzle build alone, and hold only the
- * presets' own keys, which the build checks against `@nxgt/mail-presets`'
+ * presets' own keys, which the build checks against `@softistx/mail-presets`'
  * `en`. This string is a send's — whether a location was given is known
  * only then — so it is chosen at send time, as the codes left are
  * (`./codes-left`). Keyed by `JanusMailLocale`, so a locale added to the

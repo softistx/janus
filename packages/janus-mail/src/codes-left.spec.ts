@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { createTranslator } from '@nxgt/mail-i18n';
-import { presetCatalogues } from '@nxgt/mail-presets';
+import { createTranslator } from '@softistx/mail-i18n';
+import { presetCatalogues } from '@softistx/mail-presets';
 import { codesLeftText } from './codes-left';
 import { LOCALES } from './generated/locales';
 
-// `@nxgt/mail-i18n` and `@nxgt/mail-presets` are build-only: a spec may read
+// `@softistx/mail-i18n` and `@softistx/mail-presets` are build-only: a spec may read
 // them, the package may not. `createTranslator` over the presets is the
 // reference the send's formatting must equal.
 

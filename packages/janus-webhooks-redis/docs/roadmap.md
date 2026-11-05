@@ -23,7 +23,7 @@ Nothing yet.
 - **Expiring deliveries in Redis.** A delivery stays until it is delivered or
   given up: an expiry would drop it without a report, which is what the
   queue exists to prevent.
-- **Clients other than Bun's.** `@nxgt/redis`'s connection is Bun's
+- **Clients other than Bun's.** `@softistx/redis`'s connection is Bun's
   `RedisClient`, so this runs on Bun.
 - **Error classes of its own.** The adapter throws `@softistx/janus`'s
   `StoreFailure`, which is why `@softistx/janus` is a required peer and never a

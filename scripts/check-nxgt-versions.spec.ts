@@ -217,7 +217,7 @@ describe('read', () => {
 	test("reads this repository's manifests and bun.lock, trailing commas included", async () => {
 		const { manifests: found, lockPackages } = await read(ROOT);
 		const packages = tracked(found, lockPackages);
-		expect(packages.map((one) => one.name)).toContain('@nxgt/mongo');
+		expect(packages.map((one) => one.name)).toContain('@softistx/mongo');
 		for (const one of packages) expect(one.locked.length).toBeGreaterThan(0);
 	});
 });

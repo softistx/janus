@@ -3,13 +3,13 @@
  * and what each flow of `@softistx/janus` answers, shaped as it answers it.
  */
 
-import { createMemoryMailer, type MemoryMail } from '@nxgt/mail';
 import {
 	fixedClock,
 	type IssuedCode,
 	type IssuedToken,
 	type StepUpByEmail,
 } from '@softistx/janus';
+import { createMemoryMailer, type MemoryMail } from '@softistx/mail';
 import type { JanusMailLinks } from '../src/types';
 
 export const links: JanusMailLinks = {

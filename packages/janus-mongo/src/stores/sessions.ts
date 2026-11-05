@@ -1,5 +1,5 @@
-import { getCollection, type TypedCollection } from '@nxgt/mongo';
 import type { SessionStore } from '@softistx/janus';
+import { getCollection, type TypedCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { sessions } from '../collections';
 import { run, settle, unexpectedDuplicate } from '../translate';

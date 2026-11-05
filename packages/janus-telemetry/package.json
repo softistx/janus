@@ -1,7 +1,7 @@
 {
 	"name": "@softistx/janus-telemetry",
 	"version": "0.16.0",
-	"description": "Observability for @softistx/janus on @nxgt/telemetry: a span per flow and per permission check, and the security events worth an audit trail — never a login, an e-mail, a password, a session token, a one-time token or a session id",
+	"description": "Observability for @softistx/janus on @softistx/telemetry: a span per flow and per permission check, and the security events worth an audit trail — never a login, an e-mail, a password, a session token, a one-time token or a session id",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -49,13 +49,13 @@
 		]
 	},
 	"devDependencies": {
-		"@nxgt/telemetry": "0.2.2",
+		"@softistx/telemetry": "0.3.0",
 		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@nxgt/telemetry": ">=0.2.1 <1",
+		"@softistx/telemetry": ">=0.3.0 <1",
 		"@softistx/janus": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}

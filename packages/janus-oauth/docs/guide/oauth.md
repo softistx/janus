@@ -22,7 +22,7 @@ MCP client ──POST /token (code + verifier + resource)──▶ access + refr
 ## 1. The store
 
 ```ts
-import { connectMongo } from '@nxgt/mongo';
+import { connectMongo } from '@softistx/mongo';
 import { createMongoOAuth, syncMongoOAuth } from '@softistx/janus-oauth-mongo';
 
 // MONGO_URI: your own, and it must point at a replica set (see Traps).

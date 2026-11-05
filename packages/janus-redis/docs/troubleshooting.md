@@ -39,13 +39,13 @@ This adapter **defines no error class**. Every error it throws is
 **When:** you pass `createRedisStores` a URL, or a `RedisClient` you created
 yourself.
 
-**Why:** the adapter takes the connection `@nxgt/redis`'s `connectRedis`
+**Why:** the adapter takes the connection `@softistx/redis`'s `connectRedis`
 returns, and connects to nothing itself.
 
 **Fix:**
 
 ```ts
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const stores = createRedisStores(await connectRedis(process.env.REDIS_URL ?? 'redis://localhost:6379'));
 ```
@@ -156,7 +156,7 @@ user's set, which live in different hash slots. Cluster is not supported.
 **When:** your application and Janus connect to the same Redis URI, one with
 `enableOfflineQueue: false` and one without.
 
-**Why:** `@nxgt/redis` shares one client per URI, and one client has one set of
+**Why:** `@softistx/redis` shares one client per URI, and one client has one set of
 options.
 
 **Fix:** pass the same options everywhere, or give Janus its own URI — another

@@ -1,4 +1,4 @@
-import { createLogger, event } from '@nxgt/telemetry';
+import { createLogger, event } from '@softistx/telemetry';
 import type { Outcome } from '../traced';
 import type { Call } from './call';
 import {

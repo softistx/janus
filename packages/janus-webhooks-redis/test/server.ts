@@ -5,7 +5,7 @@ import RedisBinary from 'redis-memory-server/lib/util/RedisBinary';
 import { underBuildLock } from './build-lock';
 
 /**
- * The Redis the specs run against: pinned, as `@nxgt/redis`'s own specs pin
+ * The Redis the specs run against: pinned, as `@softistx/redis`'s own specs pin
  * it, so a release of the server does not quietly change what is measured.
  *
  * Nobody publishes a prebuilt `redis-server`, so `redis-memory-server`

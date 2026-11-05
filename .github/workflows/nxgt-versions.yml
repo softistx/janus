@@ -35,6 +35,8 @@ jobs:
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
+      # Read by the script for the @softistx/* latest, on GitHub Packages.
+      GITHUB_TOKEN: ${{ github.token }}
       TITLE: '@nxgt/* devDependencies behind npm latest'
     steps:
       - name: Checkout code

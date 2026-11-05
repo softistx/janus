@@ -137,7 +137,7 @@ Tell the visitor to use the last e-mail they received, or to wait
 `retryAfter` seconds: "Check your inbox: the last e-mail we sent still works.
 You can ask for a new one in N minutes." The throttle is per address, not per
 client: `janus` never sees IP addresses, so one client asking for many
-addresses is not counted. Add a per-IP ceiling with `@nxgt/redis` rate limits
+addresses is not counted. Add a per-IP ceiling with `@softistx/redis` rate limits
 ([example](email-flows.md#requests-that-send-e-mail-are-throttled)). See
 [the mail throttle](email-flows.md#requests-that-send-e-mail-are-throttled)
 for the options.
@@ -192,7 +192,7 @@ Send it to `issued.email`, not to what the visitor typed: it is the address
 the user's field holds, as they registered it.
 
 [`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)
-sends this e-mail ready-made, in English and French, over any `@nxgt/mail`
+sends this e-mail ready-made, in English and French, over any `@softistx/mail`
 transport: its **Sign in** button is built by `links.magicLink(token)` —
 point it at the page below — and it says how long the link lasts, from
 `issued.expiresAt`.

@@ -3,10 +3,10 @@
  * shows for the codes left, in each locale built.
  *
  * The build cannot write it into the e-mail: the count is only known at send
- * time, and a plural picks its branch from it. So `@nxgt/mail-presets` ships
+ * time, and a plural picks its branch from it. So `@softistx/mail-presets` ships
  * the sentence as a message the template does not read,
  * `recovery-code-used.codes-left` — an ICU plural on `recoveryCodesLeft` —
- * and the sender formats it. `@nxgt/mail-i18n`'s `createTranslator` does,
+ * and the sender formats it. `@softistx/mail-i18n`'s `createTranslator` does,
  * but it is build-only here, as the presets are: nothing Maizzle reaches a
  * consumer's install. This script parses the message at our build instead,
  * and writes its branches as data; `src/codes-left.ts` picks one with
@@ -23,7 +23,7 @@ import {
 	parse,
 	TYPE,
 } from '@formatjs/icu-messageformat-parser';
-import { presetCatalogues } from '@nxgt/mail-presets';
+import { presetCatalogues } from '@softistx/mail-presets';
 
 /** One branch of the plural: its text, with `null` where the count goes. */
 export type Branch = readonly (string | null)[];

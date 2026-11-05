@@ -7,10 +7,10 @@ off, a recovery code used, a sign-in from a new device, a welcome to a new user,
 French, with your brand
 in them. `@softistx/janus` sends no e-mail — its flows answer what to send — and
 this package turns that answer into an e-mail and hands it to any
-[`@nxgt/mail`](https://www.npmjs.com/package/@nxgt/mail) transport.
+[`@softistx/mail`](https://www.npmjs.com/package/@softistx/mail) transport.
 
 ```ts
-import { createMemoryMailer } from '@nxgt/mail';
+import { createMemoryMailer } from '@softistx/mail';
 import { janusMail } from '@softistx/janus-mail';
 
 const mail = janusMail({
@@ -33,7 +33,7 @@ await mail.verifyEmail(await auth.verifyEmail.send(user), { name: user.name, loc
 
 The e-mails are built with [Maizzle](https://maizzle.com) when **this
 package** is built — from
-[`@nxgt/mail-presets`](https://www.npmjs.com/package/@nxgt/mail-presets),
+[`@softistx/mail-presets`](https://www.npmjs.com/package/@softistx/mail-presets),
 CSS inlined for mail clients — and shipped as HTML and text. At send time
 they are only filled in: your brand, the recipient's name, your links, how
 long the link or code lasts, every value escaped. No template engine and no Maizzle run in your server.
@@ -53,17 +53,17 @@ secret `PACKAGES_TOKEN` in CI, see
 ```
 
 ```sh
-bun add @softistx/janus-mail @nxgt/mail @softistx/janus
+bun add @softistx/janus-mail @softistx/mail @softistx/janus
 bun add -d typescript
 ```
 
-Three peers, all required: `@nxgt/mail` (`>=1.1.0 <2`, its transports
+Three peers, all required: `@softistx/mail` (`>=1.1.0 <2`, its transports
 included), which defines the `Mailer` port and the errors;
 `@softistx/janus` (0.17), whose flows' answers the methods take — types only,
 nothing of it is loaded; and `typescript` (6 or 7). **No Maizzle, no Vue, no
 Tailwind**: they run at this package's build, not in yours.
 
-The `@nxgt/mail` floor, 1.1.0, is tested, not claimed: the package's specs
+The `@softistx/mail` floor, 1.1.0, is tested, not claimed: the package's specs
 and its typecheck run on that exact version in the Floors job on every CI run
 (today it is also the version the lock holds).
 
@@ -89,7 +89,7 @@ Each method answers the mailer's `SentMail` and **rejects with the mailer's
 `MailFailure` or `MailRefused`, untouched**: this package defines no error
 class. To retry a `MailFailure` or trace each send, wrap the mailer you pass:
 `withMailTelemetry(withRetry(mailer), { transport })` — `withRetry` from
-`@nxgt/mail` 0.8 or later, `withMailTelemetry` from `@nxgt/mail/telemetry`
+`@softistx/mail` 0.8 or later, `withMailTelemetry` from `@softistx/mail/telemetry`
 0.9 or later (0.8 names it `withTelemetry`, which 1.0 removed); see
 [Sending](docs/guide/sending.md#retrying-and-tracing-the-mailer).
 
@@ -145,7 +145,7 @@ return new Response(null, { status: 202 }); // the same answer whether or not so
 ### Signing in with a code
 
 ```ts
-import { parseAcceptLanguage } from '@nxgt/mail';
+import { parseAcceptLanguage } from '@softistx/mail';
 
 const issued = await auth.signInCode.request(email);
 if (issued !== null) {
@@ -185,7 +185,7 @@ Once it is, `user.emailChanged` fires and `mail.emailChanged` tells the
 you send both. `links.changeEmail` is optional and should open **a page of
 yours that spends nothing**, whose button posts the token to the route
 calling `changeEmail.confirm`, as the sign-in link's does. Uses the
-`confirm-new-email` preset of `@nxgt/mail-presets` 1.2.0, in English and French.
+`confirm-new-email` preset of `@softistx/mail-presets` 1.2.0, in English and French.
 
 ### Confirming a sensitive action — the step-up
 
@@ -427,7 +427,7 @@ pass the sentence rather than the count: the build has no plural for it, and
 a count is a `TypeError` at send.
 
 **`node:fs` means no edge runtime, for now.** The default e-mails are inlined
-in the JavaScript and rendered from memory, but `@nxgt/mail/renderer` still
+in the JavaScript and rendered from memory, but `@softistx/mail/renderer` still
 imports `node:fs`. On an edge runtime, pass every template yourself.
 
 **Bundling the package is fine.** The e-mails travel inside the package's
@@ -512,7 +512,7 @@ and a `MailRefused` (a `javascript:` link, an address that is not one) is a
 bug to fix, never retried:
 
 ```ts
-import { MailError } from '@nxgt/mail';
+import { MailError } from '@softistx/mail';
 
 try {
 	await mail.verifyEmail(await auth.verifyEmail.send(user), { name: user.name });

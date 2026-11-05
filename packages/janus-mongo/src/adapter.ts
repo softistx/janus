@@ -1,10 +1,10 @@
+import type { JanusStores } from '@softistx/janus';
+import type { RelationStore } from '@softistx/janus/permissions';
 import {
 	type SyncOptions,
 	type SyncReport,
 	syncCollections,
-} from '@nxgt/mongo';
-import type { JanusStores } from '@softistx/janus';
-import type { RelationStore } from '@softistx/janus/permissions';
+} from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { janusCollections } from './collections';
 import { createMongoRelations, relations } from './relations';

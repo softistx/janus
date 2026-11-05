@@ -2,7 +2,7 @@ export const USAGE =
 	'usage: run-on-peer-floor.ts <name>@<version> <package>... -- <command>...';
 
 /**
- * An npm package name, scoped (`@nxgt/mongo`) or not (`graphql`): lowercase,
+ * An npm package name, scoped (`@softistx/mongo`) or not (`graphql`): lowercase,
  * each part starting with a letter or a digit and holding only those, `-`,
  * `.` and `_`, which also keeps `..` and a second `/` out of the paths it
  * becomes.

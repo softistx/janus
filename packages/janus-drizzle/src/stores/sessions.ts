@@ -1,4 +1,4 @@
-import type { PgDatabase } from '@nxgt/drizzle/pg';
+import type { PgDatabase } from '@softistx/drizzle/pg';
 import type { SessionRecord, SessionStore } from '@softistx/janus';
 import { and, eq, isNull, lt, lte, ne, sql } from 'drizzle-orm';
 import { run } from '../translate';

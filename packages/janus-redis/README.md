@@ -2,7 +2,7 @@
 
 The Redis adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus):
 its **sessions** and **one-time tokens**, over one Redis, on
-[`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis)'s connection.
+[`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis)'s connection.
 
 A session is read on every request, and a session and a token both expire,
 which is what Redis is for. Users stay in another adapter, since they are
@@ -27,8 +27,8 @@ secret `PACKAGES_TOKEN` in CI, see
 ```
 
 ```sh
-bun add @softistx/janus-redis @softistx/janus @nxgt/redis
-bun add @softistx/janus-drizzle @nxgt/drizzle drizzle-orm   # the users store in the example below — or @softistx/janus-mongo
+bun add @softistx/janus-redis @softistx/janus @softistx/redis
+bun add @softistx/janus-drizzle @softistx/drizzle drizzle-orm   # the users store in the example below — or @softistx/janus-mongo
 ```
 
 Users live in another adapter: this one holds sessions and one-time tokens
@@ -36,12 +36,12 @@ only.
 
 Every peer is required:
 - `@softistx/janus`;
-- `@nxgt/redis`, `>=0.3.1 <1`, whose connection wraps Bun's own `RedisClient`,
+- `@softistx/redis`, `>=0.3.1 <1`, whose connection wraps Bun's own `RedisClient`,
   so this runs on **Bun**;
 - `typescript` 6 or 7.
 
-The `@nxgt/redis` floor is tested, not claimed: the package's specs and its
-typecheck run on `@nxgt/redis` 0.3.1 as well, in the Floors job, on every CI
+The `@softistx/redis` floor is tested, not claimed: the package's specs and its
+typecheck run on `@softistx/redis` 0.3.1 as well, in the Floors job, on every CI
 run.
 
 `@softistx/janus` is a **peer**, never a dependency. This package defines no error
@@ -53,7 +53,7 @@ and Valkey 7.2: `PEXPIREAT … GT` and `SET … PXAT` are Redis 7.0's.
 
 Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
 
-`@nxgt/redis` itself requires `zod` 4 as a peer. Add it too if your
+`@softistx/redis` itself requires `zod` 4 as a peer. Add it too if your
 application does not already use it: `bun add zod`.
 
 ## Usage
@@ -62,7 +62,7 @@ application does not already use it: `bun add zod`.
 import { janus, scryptHasher } from '@softistx/janus';
 import { createDrizzleStores } from '@softistx/janus-drizzle';
 import { createRedisStores } from '@softistx/janus-redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 import { drizzle } from 'drizzle-orm/bun-sql';
 import { z } from 'zod';
 

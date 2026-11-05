@@ -1,4 +1,4 @@
-import type { TypedCollection } from '@nxgt/mongo';
+import type { TypedCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import type { relations } from './collection';
 

@@ -1,10 +1,10 @@
 /**
- * The default templates: the prebuilt e-mails, filled by `@nxgt/mail`'s
+ * The default templates: the prebuilt e-mails, filled by `@softistx/mail`'s
  * renderer. Each picks from its variables exactly what its e-mail takes — the
  * renderer refuses a variable too many — so the `locale` beside them goes to
  * the renderer's options, and nowhere else.
  */
-import type { Rendered } from '@nxgt/mail';
+import type { Rendered } from '@softistx/mail';
 import { defaultRenderer } from './mails';
 import type { JanusMailTemplates } from './types';
 

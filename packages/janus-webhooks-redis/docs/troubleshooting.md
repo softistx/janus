@@ -52,13 +52,13 @@ are in
 **When:** you pass `createRedisWebhookQueue` a URL, a `RedisClient` you
 created yourself, or the promise `connectRedis` answers.
 
-**Why:** the adapter takes the connection `@nxgt/redis`'s `connectRedis`
+**Why:** the adapter takes the connection `@softistx/redis`'s `connectRedis`
 resolves to, and connects to nothing itself.
 
 **Fix:**
 
 ```ts
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const queue = createRedisWebhookQueue(await connectRedis(process.env.REDIS_URL ?? 'redis://localhost:6379'));
 ```
@@ -276,7 +276,7 @@ supported.
 **When:** your application and the queue connect to the same Redis URI, one
 with `enableOfflineQueue: false` and one without.
 
-**Why:** `@nxgt/redis` shares one client per URI, and one client has one set
+**Why:** `@softistx/redis` shares one client per URI, and one client has one set
 of options.
 
 **Fix:** pass the same options everywhere, or give the queue its own URI —

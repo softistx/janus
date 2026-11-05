@@ -560,7 +560,7 @@ if (response.status === 429) {
 To change the limit, `janus({ mail: { throttle: { attempts, window } } })`
 (keep `window` no longer than the shortest `tokens.*` lifetime you use, or the
 last code can expire first); `@softistx/janus` never sees IP addresses, so add a
-per-IP ceiling with `@nxgt/redis` rate limits. In a test, advance the clock past `retryAfter`, or wire
+per-IP ceiling with `@softistx/redis` rate limits. In a test, advance the clock past `retryAfter`, or wire
 `mail: { throttle: false }`.
 
 ### `403 Forbidden` on `POST /sign-in/link`

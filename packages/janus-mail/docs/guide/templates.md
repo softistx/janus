@@ -27,7 +27,7 @@ The sign-in code e-mail is now yours; the thirteen others stay the defaults.
 ## What a template is
 
 ```ts
-import type { Rendered } from '@nxgt/mail';
+import type { Rendered } from '@softistx/mail';
 
 type JanusMailTemplate<V, L extends string = 'en' | 'fr'> = (
 	variables: V & { readonly locale: L },
@@ -43,7 +43,7 @@ interface Rendered {
 A template is a function: its variables and the locale picked for the
 recipient in, the three parts of the e-mail out — synchronously or as a
 promise. Anything that answers that shape fits: React Email's `render`, a
-template string, another Maizzle build read with `@nxgt/mail/renderer`.
+template string, another Maizzle build read with `@softistx/mail/renderer`.
 
 **Escaping is then the template's job.** The defaults escape every value in
 the HTML; a template of yours that writes `name` into HTML must escape it
@@ -184,7 +184,7 @@ them renders: that is when it is built from the inlined e-mails, in memory, once
 
 ## What the defaults say
 
-The defaults are [`@nxgt/mail-presets`](https://www.npmjs.com/package/@nxgt/mail-presets)
+The defaults are [`@softistx/mail-presets`](https://www.npmjs.com/package/@softistx/mail-presets)
 1.1.1, built with a neutral grey theme and no logo:
 
 | Template | Built from | Subject (`en`) | Subject (`fr`) |
@@ -231,7 +231,7 @@ say how long the link or the code lasts: "This link expires in 1 hour.", "Ce cod
 `color-scheme: light dark`. A client that reads `prefers-color-scheme`, or
 Outlook's `[data-ogsc]`, shows a dark page, a dark card and light text to a
 reader in dark mode; Gmail always shows the light e-mail. The dark palette
-is `@nxgt/mail-ui`'s default, a deep navy, but for the primary: the button
+is `@softistx/mail-ui`'s default, a deep navy, but for the primary: the button
 is near-black (`#27272a`) with light text in light mode, and near-white
 (`#fafafa`) with near-black text (`#18181b`) in dark mode — 17:1 against the
 dark card, where the light primary would be 1.2:1. The page behind the card
@@ -246,11 +246,11 @@ page, and turns `#cbd5e1` in dark mode, 12.01:1 on the dark card and
 text in both modes, 4.56:1 at the least; the recovery code banner keeps
 its light ground and near-black text, 17.57:1. The link under the button is
 a blue of each mode's own: `#1d4ed8` on the light card, 6.70:1, and
-`#93c5fd` on the dark one, 9.89:1 — `@nxgt/mail-ui` 1.0 gives the info
+`#93c5fd` on the dark one, 9.89:1 — `@softistx/mail-ui` 1.0 gives the info
 blue a dark value (`color-info-dark`), where one blue served both modes and
 read 2.63:1 on the light card. Every text of the defaults reads at 4.5:1 or
 more in both modes. Nothing is passed for any of it,
-the text part has no colours, and a template of your own gets none of it. `@nxgt/mail-ui`'s
+the text part has no colours, and a template of your own gets none of it. `@softistx/mail-ui`'s
 [Dark mode](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-ui/docs/guide/dark-mode.md)
 guide has the technique, client by client.
 
@@ -263,5 +263,5 @@ package is built. A logo takes a template of your own; the
 
 - [Sending](sending.md) — what each method passes its template.
 - [Locales](locales.md) — the `locale` a template is given.
-- `@nxgt/mail-presets`' [e-mails guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-presets/docs/guide/emails.md)
+- `@softistx/mail-presets`' [e-mails guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-presets/docs/guide/emails.md)
   — every message of the defaults, in both locales.

@@ -6,7 +6,7 @@
  *
  * Typechecked by `tsc --noEmit`, never run.
  */
-import { createMemoryMailer, type Rendered } from '@nxgt/mail';
+import { createMemoryMailer, type Rendered } from '@softistx/mail';
 import {
 	type JanusMailTemplates,
 	janusMail,

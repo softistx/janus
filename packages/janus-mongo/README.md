@@ -3,7 +3,7 @@
 The MongoDB adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus): its identity stores —
 users, sessions and one-time tokens — the relation store of
 `@softistx/janus/permissions`, and the opt-in API key store, over one database, on
-[`@nxgt/mongo`](https://www.npmjs.com/package/@nxgt/mongo).
+[`@softistx/mongo`](https://www.npmjs.com/package/@softistx/mongo).
 
 It passes both `@softistx/janus/conformance` suites against a real mongod, outages
 included. `createMongoAdapter(db)` gives both sides under the names `janus()`
@@ -43,19 +43,19 @@ secret `PACKAGES_TOKEN` in CI, see
 ```
 
 ```sh
-bun add @softistx/janus-mongo @softistx/janus @nxgt/mongo mongodb zod
+bun add @softistx/janus-mongo @softistx/janus @softistx/mongo mongodb zod
 bun add -d typescript
 ```
 
-Every peer is required: `@softistx/janus`, `@nxgt/mongo` (`>=0.17.0 <1`), `mongodb`
-(7), `zod` (4.6.5 or later, which `@nxgt/mongo` defines collections with) and `typescript`
+Every peer is required: `@softistx/janus`, `@softistx/mongo` (`>=0.17.0 <1`), `mongodb`
+(7), `zod` (4.6.5 or later, which `@softistx/mongo` defines collections with) and `typescript`
 (6 or 7). `@softistx/janus` is a **peer**, never a dependency: this package defines no
 error class and throws the peer's own, so `instanceof StoreFailure` holds in
 your code. Like it, this package expects `"moduleResolution": "bundler"`: the
 declarations import without extensions, so `nodenext` is not supported.
 
-The `@nxgt/mongo` floor is tested, not claimed: the package's specs and its
-typecheck run on `@nxgt/mongo` 0.17.0 as well, in the Floors job, on every CI
+The `@softistx/mongo` floor is tested, not claimed: the package's specs and its
+typecheck run on `@softistx/mongo` 0.17.0 as well, in the Floors job, on every CI
 run.
 
 ## API
@@ -63,18 +63,18 @@ run.
 | Export | What it is |
 | --- | --- |
 | `createMongoAdapter(db)` | `{ store, relations }`: both of the below, keyed as `janus()` takes them, so `janus({ …, ...mongo })` wires both. Connects to nothing. |
-| `syncMongoAdapter(db, options?)` | `syncMongoStores` and `syncMongoRelations` in one step: the five collections. It does not create `apiKeys`. `syncAll(db)` of `@nxgt/mongo` creates **six** (`users`, `sessions`, `tokens`, `socialLinks`, `relations` and `apiKeys`), since importing the package registers all six definitions. |
+| `syncMongoAdapter(db, options?)` | `syncMongoStores` and `syncMongoRelations` in one step: the five collections. It does not create `apiKeys`. `syncAll(db)` of `@softistx/mongo` creates **six** (`users`, `sessions`, `tokens`, `socialLinks`, `relations` and `apiKeys`), since importing the package registers all six definitions. |
 | `MongoAdapter` | The type of what `createMongoAdapter` answers. |
 | `createMongoStores(db)` | The `{ users, sessions, tokens, socialLinks }` that `janus()` takes as `store` (`socialLinks` is the optional slot of social sign-in; it stays empty unless you configure it). Connects to nothing. Implements the optional `users.findUsers`, so `auth.<type>.findMany(ids)` is one `$in` query. |
 | `syncMongoStores(db, options?)` | Creates the four collections, their validators and indexes, and answers what it changed. Needs `dbAdmin`; run it when you deploy, never per request. |
-| `users`, `sessions`, `tokens`, `socialLinks` | The `@nxgt/mongo` definitions. Defining them registers them, so `syncAll(db)` syncs them with your own collections. |
+| `users`, `sessions`, `tokens`, `socialLinks` | The `@softistx/mongo` definitions. Defining them registers them, so `syncAll(db)` syncs them with your own collections. |
 | `janusCollections` | The four definitions, in sync order. |
 | `createMongoRelations(db)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` as `relations`. Connects to nothing. |
 | `syncMongoRelations(db, options?)` | Creates the `relations` collection and its indexes. A separate step: an application that uses identities alone keeps no tuples. |
-| `relations` | Its `@nxgt/mongo` definition. |
+| `relations` | Its `@softistx/mongo` definition. |
 | `createMongoApiKeys(db)` | The `ApiKeyStore` of `@softistx/janus`' opt-in API key port. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
 | `syncMongoApiKeys(db, options?)` | Creates the `apiKeys` collection and its indexes. A separate step, like `syncMongoRelations`: `syncMongoAdapter` does not run it. |
-| `apiKeys` | Its `@nxgt/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
+| `apiKeys` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 
 ## What the database holds
 
@@ -200,9 +200,9 @@ spend the same one.
 Eleven plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a database;
-- `@nxgt/mongo`'s connection instead of its `db`, to `createMongoAdapter`;
+- `@softistx/mongo`'s connection instead of its `db`, to `createMongoAdapter`;
 - the driver's `MongoClient` instead of one of its databases;
-- `@nxgt/mongo`'s connection instead of its `db`, to `syncMongoAdapter`;
+- `@softistx/mongo`'s connection instead of its `db`, to `syncMongoAdapter`;
 - the same, to `syncMongoRelations`;
 - the promise `connectMongo` answers, not awaited;
 - a sync option in the wrong case: `dryrun` for `dryRun`;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { parseAcceptLanguage } from '@nxgt/mail';
+import { parseAcceptLanguage } from '@softistx/mail';
 import { baseOptions, signIn, verification } from '../test/setup';
 import { janusMail } from './janus-mail';
 

@@ -1,7 +1,7 @@
 # @softistx/janus-telemetry
 
 [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) on
-[`@nxgt/telemetry`](https://www.npmjs.com/package/@nxgt/telemetry): a span per
+[`@softistx/telemetry`](https://www.npmjs.com/package/@softistx/telemetry): a span per
 flow and per permission check, and the security events an audit reads — who
 signed up, in and out, who was sent a sign-in code or link, why a sign-in was
 refused, who was asked for a second factor and who enrolled, activated or
@@ -40,18 +40,18 @@ secret `PACKAGES_TOKEN` in CI, see
 ```
 
 ```sh
-bun add @softistx/janus-telemetry @softistx/janus @nxgt/telemetry
+bun add @softistx/janus-telemetry @softistx/janus @softistx/telemetry
 bun add -d typescript
 ```
 
 Every peer is required: `@softistx/janus` 0.17 (the exact range is in
-`peerDependencies`), `@nxgt/telemetry` (`>=0.2.1 <1`, any 0.x from 0.2.1) and
-`typescript` (6 or 7). `@softistx/janus` and `@nxgt/telemetry` are **peers**: one copy of `@softistx/janus`, so
-`instanceof JanusError` holds, and one of `@nxgt/telemetry`, so there is one
+`peerDependencies`), `@softistx/telemetry` (`>=0.2.1 <1`, any 0.x from 0.2.1) and
+`typescript` (6 or 7). `@softistx/janus` and `@softistx/telemetry` are **peers**: one copy of `@softistx/janus`, so
+`instanceof JanusError` holds, and one of `@softistx/telemetry`, so there is one
 current span. Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
 
-The `@nxgt/telemetry` floor is tested, not claimed: the package's specs and
-its typecheck run on `@nxgt/telemetry` 0.2.1 as well, in the Floors job, on
+The `@softistx/telemetry` floor is tested, not claimed: the package's specs and
+its typecheck run on `@softistx/telemetry` 0.2.1 as well, in the Floors job, on
 every CI run.
 
 ## API
@@ -122,7 +122,7 @@ when the flow knows them — `janus.signOut` carries neither:
 - **The instances are copies, frozen.** `instrumentJanus(auth) !== auth`, and
   nothing can be added to it. Everything `janus()` answered is there.
 - **Nothing is written without a telemetry.** With none installed, the spans
-  and events go nowhere, as `@nxgt/telemetry` does everywhere: the flows still
+  and events go nowhere, as `@softistx/telemetry` does everywhere: the flows still
   answer.
 - **A refused sign-in for bad credentials names no user.** `janus.signIn.refused`
   with `CREDENTIALS_INVALID` carries the reason and the user type, never the

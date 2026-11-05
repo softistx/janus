@@ -1,4 +1,4 @@
-import type { PgDatabase } from '@nxgt/drizzle/pg';
+import type { PgDatabase } from '@softistx/drizzle/pg';
 import type { DrizzleAdapterOptions } from '@softistx/janus-drizzle';
 import {
 	checkObject,

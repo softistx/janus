@@ -100,7 +100,7 @@ framework or at the proxy, per client address:
 | `token` and `revoke` | Guessing a code or a refresh token (256 bits: impractical) and load | 60 per minute per address |
 
 Answer a limited request with `429` and `Retry-After`; OAuth clients treat it
-as a failure and retry. Use `@nxgt/redis` rate limits where you already have
+as a failure and retry. Use `@softistx/redis` rate limits where you already have
 Redis.
 
 ## Protect an MCP server

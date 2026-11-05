@@ -1,5 +1,5 @@
-import { getCollection } from '@nxgt/mongo';
 import type { OAuthStore } from '@softistx/janus-oauth';
+import { getCollection } from '@softistx/mongo';
 import type { Collection, Db, Document } from 'mongodb';
 import {
 	oauthAccessTokens,

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll } from 'bun:test';
-import { connectRedis, type RedisConnection } from '@nxgt/redis';
+import { connectRedis, type RedisConnection } from '@softistx/redis';
 import { startRedis, type TestServer } from './server';
 
 let opened = 0;

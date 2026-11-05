@@ -1,0 +1,5 @@
+---
+'@softistx/janus-oauth-mongo': minor
+---
+
+BREAKING: depends on `@softistx/mongo` from GitHub Packages in place of the `@nxgt/*` packages of the same names. Install the `@softistx/*` package(s) and drop the `@nxgt/*` one(s), then change your imports; the peer floor is now the first `@softistx` release (see `peerDependencies`).
