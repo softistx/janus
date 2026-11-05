@@ -4,7 +4,14 @@ description: 'Common setup steps for CI jobs'
 runs:
   using: 'composite'
   steps:
-    # GitHub-hosted runners carry no Bun, and the version must match the one
+    # Node for the tools that run under node (graphql-codegen and what it
+    # loads use Set.prototype.difference, Node 22+): the self-hosted runners'
+    # system Node is 18.
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    # The runners carry no Bun, and the version must match the one
     # the lockfile was written with.
     - name: Setup Bun
       uses: oven-sh/setup-bun@v2
