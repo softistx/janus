@@ -18,6 +18,9 @@
  *   only if the subject holds the permission on the object `load` answers,
  *   and gets that object as `c.var.object`; `byParam(name, find)` is a `load`
  *   reading one path parameter;
+ * - `socialRoutes(auth, { onSecondFactor, … })` — a sub-app: sign in, sign up
+ *   and link accounts through an external provider (redirect, callback,
+ *   unlink), refusals as `?socialError=<code>` redirects;
  * - `provide({ auth, access })` — the instances on the context, for a route
  *   that writes users or tuples;
  * - `janusErrors({ report?, fallback? })` — `app.onError`: every `JanusError`
@@ -36,6 +39,7 @@ export {
 	type BoundAuth,
 	type BoundPermission,
 	type BoundSession,
+	type BoundSocial,
 	bindJanus,
 } from './bind';
 export { DEVICE_COOKIE, type DeviceCookieOptions, deviceOf } from './device';
@@ -63,3 +67,10 @@ export {
 	signOut,
 	type UserOfAuth,
 } from './session';
+export {
+	type SecondFactorOf,
+	type SocialAuth,
+	type SocialRoutesOptions,
+	type SocialSurface,
+	socialRoutes,
+} from './social';

@@ -25,7 +25,8 @@ Nothing yet.
   named, with the `find` it is given.
 - **Routes of its own** — no `/sign-in` mounted for you. Every application
   names, validates and answers its routes its own way; the flows are one call
-  each.
+  each. The one exception is `socialRoutes()`: a social callback is a redirect
+  protocol with no body for an application to shape.
 - **Body validation** — the shape of a request body is the route's to check,
   with Hono's validator or your own. `janus()` validates the fields against
   your schema, not that `password` is a string.

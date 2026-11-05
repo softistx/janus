@@ -936,6 +936,79 @@ Creating a key can refuse with `API_KEY_LIMIT` (409,
 `{ "code": "API_KEY_INVALID", "field": "name" }`, `field` being `name` or
 `lifetime`). `janusErrors()` and `bodyOf` carry `maxActive` and `field`.
 
+## Social sign-in
+
+`socialRoutes(auth, options)` is a Hono sub-app with the routes of
+[`@softistx/janus`'s social sign-in](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md):
+
+| Route | What it does |
+| --- | --- |
+| `GET /:provider?returnTo=/path` | `auth.social.start`: appends the flow cookie, 302 to the provider. A bad `returnTo` is `RETURN_TO_INVALID` (400), an unknown provider `SOCIAL_PROVIDER_UNKNOWN` (404), an unreachable one `PROVIDER_ERROR` (502) |
+| `GET /:provider/callback` | `auth.social.complete`: see below |
+| `POST /:provider/link?returnTo=/path` | Behind `session({ required: true })` and `fresh()`: `auth.social.link`, 303 to the provider. Anonymous 401, a stale session `STEP_UP_REQUIRED` |
+| `DELETE /links/:provider/:accountId` | Behind the same: `auth.social.unlink`. 204, 404 for a link that is not the user's, `LAST_SIGN_IN_METHOD` (409) for their last way in |
+
+```ts
+import { bindJanus } from '@softistx/janus-hono';
+
+const j = bindJanus({ auth });
+app.route(
+	'/auth/social',
+	j.socialRoutes({
+		type: 'patient', // only when several user types configure social
+		defaultReturnTo: '/dashboard',
+		onSecondFactor: (c, result) => {
+			setCookie(c, 'sf', result.challenge, { httpOnly: true, sameSite: 'Lax', maxAge: 300 });
+			return c.redirect('/two-factor');
+		},
+	}),
+);
+```
+
+### The callback
+
+1. It reads the flow from the cookie named `auth.social.cookie.name` and calls
+   `complete` (with the device cookie as the sign-in's `device` when you gave
+   `device`, and the signed-in user as `current`, which a link flow needs).
+2. **Signed in**: the session cookie (and the device cookie) are appended with
+   `sendSession`, then 302 to the flow's `returnTo`, or `defaultReturnTo`
+   (`/` by default). **Linked** (a link flow): 302 likewise, no session.
+   **Second factor**: your `onSecondFactor(c, result)` answers.
+3. **Refused** with a `JanusError`: 302 to the same path with
+   `?socialError=<code>` added before any fragment, or your
+   `onRefusal(c, error, location)`, which gets that location. `STORE_FAILED`
+   and anything that is not a `JanusError` is thrown to `app.onError`, a 503.
+
+**The flow cookie** is cleared on every outcome except one: an error whose
+`flowSpent === false` (the cookie missing, or a `state` that is not the
+flow's) keeps it, because a forged callback must not burn the visitor's real
+flow, which may still arrive. A refused `FLOW_MISMATCH` carries no `returnTo`,
+so it lands on `defaultReturnTo`.
+
+**`returnTo` is never taken from the request.** It comes from the error's or
+the result's `returnTo`, which the core fills from the flow it checked and
+bound; the route does not unpack the cookie. It is checked once more as a path
+of your site (a single `/`, no `//`, no `\`, printable ASCII, at most 2048
+characters) and replaced by `defaultReturnTo` if it fails.
+
+### Options
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `onSecondFactor(c, result)` | required | Answers when the user has a second factor; `result.challenge` goes to `secondFactor.confirm` |
+| `onRefusal(c, error, location)` | 302 to `location` | Answers a refusal. Do not put `error.message` or `error.cause` in a response |
+| `defaultReturnTo` | `'/'` | Where the visitor lands without a valid `returnTo`; a path of your site, else a `TypeError` |
+| `type` | none | The user type, when several configure `social` |
+| `session` | `session(auth, { required: true, type })` | Another middleware for the link and unlink routes; it must answer 401 to an anonymous request |
+| `device` | none | `DeviceCookieOptions`: pass it when `janus({ devices })` is wired, so the callback reads and sets the device cookie like [the sign-in routes](#the-device-cookie). Without `devices` in `janus()`, leave it out |
+| `freshWithin` | `'10m'` | The `fresh()` window; set it to the core's `social.freshWithin` |
+| `clock` | the system's | The clock given to `janus()`, in a spec |
+
+The routes ask for no CSRF token: the flow cookie is `SameSite=Lax` and the
+callback is a `GET` the provider redirects to. `POST` and `DELETE` are
+the application's to protect (Hono's `csrf()`), as for any cookie-authenticated
+route.
+
 ## Several user types
 
 With `janus({ users: { patient, staff } })`, each type's flows are under its
@@ -966,5 +1039,6 @@ as staff replaces the patient's cookie.
 - [`@softistx/janus` — the second factor](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md) — keys, states, attempts
 - [`@softistx/janus` — devices](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md) — the device token, the event, rotating the keys
 - [`@softistx/janus` — sign-in codes](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md) — requesting, the challenge, attempts, passwordless types
+- [`@softistx/janus` — social sign-in](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md) — the flow, every case `complete` decides, writing a provider
 - [Guarded routes and writing tuples](permissions.md) — `permission()`, `provide()`
 - [Troubleshooting](../troubleshooting.md)
