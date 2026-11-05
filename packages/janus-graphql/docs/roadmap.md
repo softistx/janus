@@ -9,10 +9,7 @@ Nothing yet.
 
 ## Next
 
-- **Social login** — the opt-in GraphQL SDL for linked accounts and linking or
-  unlinking a provider. Part of sign-in with Google, GitHub and Microsoft led
-  by `@softistx/janus`.
-  [#359](https://github.com/softistx/nxgt-janus/issues/359)
+Nothing yet.
 
 ## Later
 
@@ -43,6 +40,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Social login** — 0.10.0. The opt-in SDL `janusSocialTypeDefs` and `socialResolvers({ auth })`: start a provider sign-in, complete it from the callback URL, and list, link or unlink accounts. A provider failure answers a fixed "Bad gateway" message. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 

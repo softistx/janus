@@ -9,9 +9,7 @@ Nothing yet.
 
 ## Next
 
-- **Social login** — the opt-in routes that start and complete a provider
-  sign-in. Part of sign-in with Google, GitHub and Microsoft led by
-  `@softistx/janus`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
+Nothing yet.
 
 ## Later
 
@@ -39,6 +37,7 @@ Nothing yet.
 
 Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
 
+- **Social login** — 0.10.0. `socialRoutes(auth, options)` and `j.socialRoutes(options)`: a sub-app whose `GET /:provider` sets the flow cookie and redirects to the provider, and whose `GET /:provider/callback` completes the flow, sends the session cookie and redirects. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 

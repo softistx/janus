@@ -10,12 +10,7 @@ Nothing yet.
 
 ## Next
 
-- **Social login** — a table and migration for the accounts a user has linked
-  to a provider, so sign-in with Google, GitHub and Microsoft works on
-  PostgreSQL. The `social_links` table and the `socialFlow` token kind ship
-  first, in 0.14, with a migration only the setups that turn it on apply; the sign-in flows
-  follow.
-  [#359](https://github.com/softistx/nxgt-janus/issues/359)
+Nothing yet.
 
 ## Later
 
@@ -41,6 +36,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Social login** — 0.14.0. The `social_links` table (primary key `(provider, account_id)`) and the `socialFlow` token kind, so sign-in with Google, GitHub and Microsoft works on PostgreSQL. The stores wire the slot only when the tables you pass include `socialLinks`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 

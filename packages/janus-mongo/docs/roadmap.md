@@ -9,12 +9,7 @@ Nothing yet.
 
 ## Next
 
-- **Social login** — a store for the accounts a user has linked to a provider,
-  with its collection and index sync, so sign-in with Google, GitHub and
-  Microsoft works on MongoDB. The `socialLinks` collection and the `socialFlow`
-  token kind ship first, in 0.15, with a sync every setup runs; the sign-in
-  flows follow.
-  [#359](https://github.com/softistx/nxgt-janus/issues/359)
+Nothing yet.
 
 ## Later
 
@@ -46,6 +41,7 @@ Nothing yet.
 
 Each entry names the version it came in; `CHANGELOG.md` holds the rest.
 
+- **Social login** — 0.15.0. The `socialLinks` collection (unique `{ provider, accountId }` index) and the `socialFlow` token kind, wired by `createMongoStores`, so sign-in with Google, GitHub and Microsoft works on MongoDB. Run `syncMongoAdapter(db)` before deploying. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 
