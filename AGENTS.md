@@ -143,9 +143,11 @@ as "current". The `nxgt versions` workflow runs it every Monday and on
 `workflow_dispatch`; something behind opens the issue *@nxgt/\* and @softistx/\* devDependencies behind latest*, or updates the one open, and fails the
 run, and a later run with nothing behind closes it. The bump is then a pull
 request like any other: the devDependency and `bun.lock` in one commit, the
-suites that use it run, and the sentences above updated. It runs the full CI,
-**Floors included**, since a new version upstream can break a floor as well
-as the pinned servers. A peer floor moves only when the new version forces
+suites that use it run, and the sentences above updated. A lock-bump pull request runs CI on every package
+(`bun.lock` selects all), and before it merges it dispatches
+`gh workflow run nightly.yml --ref <branch>` and reads the result, **floors
+included**, since a new version upstream can break a floor as well as the
+pinned servers. A peer floor moves only when the new version forces
 it. A lock bump changes nothing published, so its changeset is an empty one
 (`---` twice): `changeset status` still asks for one, since a `package.json`
 changed.
@@ -531,17 +533,21 @@ spec beside it): a file outside `packages/` that can change any result
 (`bun.lock`, root manifests, tsconfigs, `biome.json`, `build.ts`, `.github/`,
 `scripts/`), or a path under `packages/` no package owns, selects them all;
 docs, changesets and root notes select none. The Redis is compiled (and
-cached) only when a selected package starts one; `@softistx/janus-drizzle`
-runs on PGlite, so the job starts no Docker container. The scripts' own
+cached) only when a selected package starts one. When `janus-drizzle` or
+`janus-kit` is selected (all packages count) the job starts PostgreSQL 17 through
+`.github/actions/postgres` and passes `JANUS_POSTGRES_URL`; otherwise their
+specs run on PGlite. `verify:artifacts`, a guard rail every package
+needs, runs in the job whenever at least one package is selected. The scripts' own
 specs always run (under a second), and `Changeset present` last. The Bun
 install cache is restored and saved by the setup action, keyed on `bun.lock`
-(`save-cache: 'false'` for a job that drops the lock).
+(`save-cache: 'false'` for a job that installs outside the lock: newest-peers, floors).
 
 `nightly.yml` (07:23 UTC on `develop`, plus `workflow_dispatch`) takes what the
 pull request no longer runs: `full` (every package's tests on PostgreSQL 17,
 `janus-drizzle` over node-postgres and postgres.js, and `verify:artifacts`),
-`newest-peers` and `floors`. A red nightly run is read, not required.
-`verify:artifacts` also runs before every publish (`release.yml`). The check
+`newest-peers` and `floors`; a red night opens or updates the issue *Nightly
+run failed*. A red nightly run is read, not required. `verify:artifacts`
+also runs in `full` and before every publish (`release.yml`). The check
 name stays `CI` (branch protection on `develop`); `Floors` is no longer a PR
 check.
 
@@ -751,7 +757,7 @@ The table that exists so a duplication is a decision rather than an accident.
   range (`@nxgt/*` `>=<floor> <1`, `mongodb`, `drizzle-orm`, `zod`, `hono`,
   `graphql` `^17.0.0`, `@envelop/core`, `@graphql-tools/utils`, `graphql-ws`,
   `typescript` `^6.0.3 || ^7.0.0`, the last alternative, so 7), deletes `bun.lock`, installs, then builds,
-  typechecks, tests (PostgreSQL 17 as a service, the mongod and Redis caches
+  typechecks, tests (PostgreSQL 17 through `.github/actions/postgres`, a `docker run`, the mongod and Redis caches
   under the `full` job's keys) and verifies the artifacts. Run on 2026-10-06 it
   resolved `@softistx/redis` 0.7.0, `@softistx/mongo` 0.19.1, `@softistx/drizzle` 0.6.3,
   `@softistx/telemetry` 0.2.2, `@softistx/mail` 1.0.1, `mongodb` 7.7.0, `drizzle-orm`
@@ -803,7 +809,7 @@ instead of the built-in, so `typecheck:scripts` could not call it.
 **`bun.lock` is committed, and CI installs with `bun i --frozen-lockfile`**,
 which fails rather than rewrite a lockfile that disagrees with the manifests.
 So a change to a `package.json` lands with the `bun.lock` that `bun install`
-wrote for it, in the same commit. Bun is pinned — `packageManager: bun@1.4.3`,
+wrote for it, in the same commit. Bun is pinned — `packageManager: bun@1.4.4`,
 and the same version in `.github/actions/setup` — because the lockfile's format
 is Bun's. `changeset:version` runs `bun install --lockfile-only` after the bump
 for a reason of its own: `workspace:^` is published as the version read from
@@ -857,7 +863,7 @@ reference to …"), and nowhere else: inside the workspace a package resolves
 to its own folder through a symlink, so tsc names the type by a relative
 path, even with the declaration build on. The probe installs `typescript` at the root's `devDependencies` range
 (`workspaceTypeScript` in `install.ts`, ported from nxgt-core), so the emit
-runs TypeScript 6 in the `ci` and `full` jobs and 7 in "Newest peers", which rewrites that
+runs TypeScript 6 in the `ci` job (when packages are selected), the `full` job and release.yml, and 7 in "Newest peers", which rewrites that
 range; the install prints `typescript <version>`. `janus-hono`'s fixture is an app
 made of every middleware — `session`, `provide`, `fresh`, `permission` with
 `byParam`, `sendSession`, `signOut`, `deviceOf`, `janusErrors` — and the same

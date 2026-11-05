@@ -1,5 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { affected, readNodes, usesRedis } from './affected';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { $ } from 'bun';
+import {
+	affected,
+	changedSince,
+	readNodes,
+	usesPostgres,
+	usesRedis,
+} from './affected';
 import { ROOT } from './artifacts/packages';
 
 describe('affected', () => {
@@ -83,5 +93,80 @@ describe('readNodes', () => {
 		expect(await redis('@softistx/janus-redis')).toBe(true);
 		expect(await redis('@softistx/janus-kit')).toBe(true);
 		expect(await redis('@softistx/janus')).toBe(false);
+	});
+});
+
+describe('usesPostgres', () => {
+	test('the packages whose specs read $JANUS_POSTGRES_URL', async () => {
+		const all = await readNodes();
+		const pg = async (name: string) => {
+			const node = all.find((n) => n.name === name);
+			return node === undefined ? undefined : usesPostgres(node);
+		};
+		expect(await pg('@softistx/janus-drizzle')).toBe(true);
+		expect(await pg('@softistx/janus-kit')).toBe(true);
+		expect(await pg('@softistx/janus-hono')).toBe(false);
+	});
+});
+
+describe('changedSince', () => {
+	test('a rename across packages lists both paths', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'affected-'));
+		const git = (...args: string[]) => $`git ${args}`.cwd(dir).quiet();
+		await git('init', '-q', '-b', 'develop');
+		await git('config', 'user.email', 'a@b.c');
+		await git('config', 'user.name', 'x');
+		await git('config', 'commit.gpgsign', 'false');
+		await $`mkdir -p packages/a packages/b`.cwd(dir);
+		writeFileSync(
+			join(dir, 'packages/a/f.ts'),
+			'export const f = 1;\n'.repeat(20),
+		);
+		await git('add', '-A');
+		await git('commit', '-qm', 'base');
+		await git('checkout', '-qb', 'work');
+		await git('mv', 'packages/a/f.ts', 'packages/b/f.ts');
+		await git('commit', '-qam', 'move');
+		expect((await changedSince('develop', dir)).sort()).toEqual([
+			'packages/a/f.ts',
+			'packages/b/f.ts',
+		]);
+	});
+});
+
+describe('the command line', () => {
+	const run = async (...args: string[]) => {
+		const out = join(mkdtempSync(join(tmpdir(), 'affected-out-')), 'output');
+		writeFileSync(out, '');
+		const result = await $`bun ${join(ROOT, 'scripts/affected.ts')} ${args}`
+			.cwd(ROOT)
+			.env({ ...process.env, ['GITHUB_OUTPUT']: out })
+			.nothrow()
+			.quiet();
+		return {
+			code: result.exitCode,
+			stdout: result.stdout.toString(),
+			out: readFileSync(out, 'utf8'),
+		};
+	};
+
+	test('every package: redis, postgres and the count are written', async () => {
+		const { code, out } = await run('--github-output');
+		expect(code).toBe(0);
+		expect(out).toContain('redis=true\n');
+		expect(out).toContain('postgres=true\n');
+		expect(out).toMatch(/packages=[1-9]\d*\n/);
+	});
+
+	test('an empty selection exits 0 and writes false and 0', async () => {
+		const { code, out, stdout } = await run(
+			'--since=HEAD',
+			'--github-output',
+			'--run',
+			'test',
+		);
+		expect(code).toBe(0);
+		expect(out).toBe('redis=false\npostgres=false\npackages=0\n');
+		expect(stdout).toContain('nothing to run');
 	});
 });

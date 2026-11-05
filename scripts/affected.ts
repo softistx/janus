@@ -15,8 +15,10 @@
  *
  * `--run <script>` hands the selection to `bun run --filter`, which runs a
  * package after the siblings it depends on. `--github-output` appends
- * `redis=true|false` to `$GITHUB_OUTPUT`: whether a selected package starts a
- * Redis in its specs, so that CI builds the pinned Redis only when needed.
+ * `redis=`, `postgres=` and `packages=` lines to `$GITHUB_OUTPUT`: whether a
+ * selected package starts a Redis or can use a real PostgreSQL in its specs,
+ * and how many are selected, so CI builds, starts and verifies only what the
+ * selection needs.
  */
 import { appendFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -85,9 +87,12 @@ export function affected(
 }
 
 /** The files changed on this branch since it left `ref`. */
-export async function changedSince(ref: string): Promise<string[]> {
+export async function changedSince(
+	ref: string,
+	cwd: string = ROOT,
+): Promise<string[]> {
 	const run = await $`git diff --name-only --no-renames ${ref}...HEAD`
-		.cwd(ROOT)
+		.cwd(cwd)
 		.quiet();
 	return run.stdout.toString().split('\n').filter(Boolean);
 }
@@ -119,6 +124,20 @@ export async function usesRedis(node: Node): Promise<boolean> {
 	return (await file.exists()) && (await file.text()).includes('redisBinary');
 }
 
+/** Whether a package's specs can run on a real PostgreSQL (`$JANUS_POSTGRES_URL`). */
+export async function usesPostgres(node: Node): Promise<boolean> {
+	for (const rel of new Bun.Glob('{src,test}/**/*.ts').scanSync(node.dir)) {
+		if (
+			(await Bun.file(join(node.dir, rel)).text()).includes(
+				'JANUS_POSTGRES_URL',
+			)
+		) {
+			return true;
+		}
+	}
+	return false;
+}
+
 if (import.meta.main) {
 	const args = process.argv.slice(2);
 	const since = args.find((arg) => arg.startsWith('--since='));
@@ -147,7 +166,13 @@ if (import.meta.main) {
 	const dirs = picked.map((node) => relative(ROOT, node.dir));
 	if (args.includes('--github-output') && process.env['GITHUB_OUTPUT']) {
 		const redis = (await Promise.all(picked.map(usesRedis))).some(Boolean);
-		appendFileSync(process.env['GITHUB_OUTPUT'], `redis=${redis}\n`);
+		const postgres = (await Promise.all(picked.map(usesPostgres))).some(
+			Boolean,
+		);
+		appendFileSync(
+			process.env['GITHUB_OUTPUT'],
+			`redis=${redis}\npostgres=${postgres}\npackages=${picked.length}\n`,
+		);
 	}
 	if (script === undefined) {
 		for (const dir of dirs) console.log(dir);

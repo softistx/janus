@@ -14,6 +14,9 @@ on:
     - cron: '23 7 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: nightly
   cancel-in-progress: false
@@ -84,7 +87,7 @@ jobs:
         run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
 
   # The job above runs the lockfile's toolchain: the exact versions each
-  # package pins as a devDependency, the oldest end of each peer range. This
+  # package pins as a devDependency, the lock's versions (npm's latest when it was last bumped). This
   # one runs the newest end — the latest hono, mongodb, drizzle-orm, graphql
   # and `@nxgt/*` library each range accepts, and TypeScript within `^6.0.3 || ^7.0.0`, so 7 —
   # so a range stays true after the release that would break it. It resolves
@@ -121,7 +124,7 @@ jobs:
           image: postgres:17-alpine
       # Rewrites the manifests in this checkout only, then installs what they
       # now name. The lockfile goes: its versions satisfy the rewritten
-      # ranges, so an install that kept it would test the oldest end again.
+      # ranges, so an install that kept it would test the lock's versions again.
       # The setup action's install skips Redis's postinstall; this one must too.
       - name: Use the newest peers
         run: bun scripts/newest-peers.ts && rm bun.lock && bun install
@@ -135,12 +138,12 @@ jobs:
       # same keys, as the `full` job. Nothing in the key hashes bun.lock, which
       # this job deletes.
       - name: Cache the mongod binary
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .cache/mongodb
           key: mongod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
       - name: Cache the Redis build
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .cache/redis
           key: redis-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-redis/test/server.ts', 'packages/janus-kit/test/server.ts', 'packages/janus-webhooks-redis/test/server.ts') }}
@@ -158,8 +161,8 @@ jobs:
         run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
   # The minimum versions the READMEs promise — PostgreSQL 15, Redis 7.0, and
   # Valkey — measured rather than claimed: the job above runs PostgreSQL 17 and
-  # Redis 7.4.1 only. It runs beside it, so the pull request waits for the
-  # slower of the two and not their sum, and only the suites a floor concerns
+  # Redis 7.4.1 only. It runs beside it, so the night's run lasts as long as the
+  # slowest job and not their sum, and only the suites a floor concerns
   # run here: @softistx/janus-drizzle, and @softistx/janus-kit's one case over a
   # PostgreSQL URL — its other drizzle cases run on PGlite — on PostgreSQL
   # 15; @softistx/janus-redis and @softistx/janus-webhooks-redis on Redis 7.0 and on
@@ -198,6 +201,9 @@ jobs:
         uses: ./.github/actions/setup
         with:
           token: ${{ secrets.PACKAGES_TOKEN }}
+          # The peer floors install outside the lock
+          # (scripts/run-on-peer-floor.ts): restore the Bun cache, never write it.
+          save-cache: 'false'
       - name: Start PostgreSQL
         uses: ./.github/actions/postgres
         with:
@@ -349,3 +355,36 @@ jobs:
       - name: Stop PostgreSQL
         if: ${{ always() }}
         run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
+
+  # One issue for a red night, opened or updated the way nxgt-versions.yml does,
+  # and closed by the next green run.
+  alert:
+    name: Alert
+    needs: [full, newest-peers, floors]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TITLE: Nightly run failed
+    steps:
+      - name: Open or update the issue
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          body="A job of the nightly run failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 500 --json number,title --jq "map(select(.title == env.TITLE))[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body"
+          fi
+      - name: Close the issue
+        if: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        run: |
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 500 --json number,title --jq "map(select(.title == env.TITLE))[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Green again: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
