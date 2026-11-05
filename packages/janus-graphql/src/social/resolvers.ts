@@ -37,10 +37,11 @@ import type {
 export function socialResolvers(
 	options: SocialResolversOptions,
 ): SocialResolvers {
-	const { auth, type } = options;
+	const { auth, type, answerToken = false } = options;
 	const only = type === undefined ? {} : { type };
 	const deps: Deps = {
 		auth,
+		answerToken,
 		only,
 		session: (ctx) =>
 			auth.authenticate(requestOf(ctx), only).then(undefined, rethrown),
@@ -76,6 +77,8 @@ export function socialResolvers(
 /** What every field's resolver reads, resolved once by `socialResolvers()`. */
 interface Deps {
 	readonly auth: SocialAuth;
+	/** Answer the session token instead of setting the cookie. */
+	readonly answerToken: boolean;
 	/** `{ type }` when the application named one, else nothing. */
 	readonly only: { readonly type?: string };
 	session(ctx: Context): ReturnType<SocialAuth['authenticate']>;
@@ -113,9 +116,10 @@ function socialSignInStart({
 		);
 }
 
-/** `Mutation.socialSignInComplete`: completes the flow; a sign-in sets the session cookie. */
+/** `Mutation.socialSignInComplete`: completes the flow; a sign-in sets the session cookie, or answers its token with `answerToken`. */
 function socialSignInComplete({
 	auth,
+	answerToken,
 	session,
 }: Deps): Mutations['socialSignInComplete'] {
 	return async (_, { callbackUrl, flow }, ctx) => {
@@ -125,10 +129,10 @@ function socialSignInComplete({
 		const done = await auth.social
 			.complete({ callback, flow, current })
 			.then(undefined, rethrown);
-		if (done.status === 'signedIn') {
+		if (done.status === 'signedIn' && !answerToken) {
 			sendCookie(request, auth.cookie.serialize(done.token, done.session));
 		}
-		return completedOut(done);
+		return completedOut(done, answerToken);
 	};
 }
 
@@ -161,11 +165,13 @@ function unlinkSocial({ auth, userOf }: Deps): Mutations['unlinkSocial'] {
 /** What the core's answer becomes in the schema's union. */
 function completedOut(
 	done: Awaited<ReturnType<SocialAuth['social']['complete']>>,
+	answerToken: boolean,
 ): CompletedOut {
 	if (done.status === 'signedIn') {
 		return {
 			status: 'signedIn',
 			user: done.user,
+			token: answerToken ? done.token : null,
 			userId: done.user.id,
 			expiresAt: done.session.expiresAt.toISOString(),
 			created: done.created,

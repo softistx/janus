@@ -53,7 +53,9 @@ function secondFactorConfig(on: boolean) {
 		: {};
 }
 
-export function setup(options: { secondFactor?: boolean } = {}) {
+export function setup(
+	options: { secondFactor?: boolean; answerToken?: boolean } = {},
+) {
 	const clock = fixedClock(Date.UTC(2026, 10, 4));
 	const google = fakeGoogle();
 	const auth = janus({
@@ -81,7 +83,10 @@ export function setup(options: { secondFactor?: boolean } = {}) {
 		type Viewer { email: String! }
 	`;
 	const resolvers = {
-		...socialResolvers({ auth }),
+		...socialResolvers({
+			auth,
+			...(options.answerToken === true ? { answerToken: true } : {}),
+		}),
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		SocialSignedIn: { user: (r: { user: { email: string } }) => r.user },
 	};
@@ -121,7 +126,7 @@ export function setup(options: { secondFactor?: boolean } = {}) {
 export const START = `mutation($p: String!, $r: String) { socialSignInStart(provider: $p, returnTo: $r) { url flow expiresAt } }`;
 export const COMPLETE = `mutation($u: String!, $f: String!) { socialSignInComplete(callbackUrl: $u, flow: $f) {
 	__typename
-	... on SocialSignedIn { userId created linked newDevice returnTo user { email } }
+	... on SocialSignedIn { token userId created linked newDevice returnTo user { email } }
 	... on SocialSecondFactor { challenge expiresAt returnTo }
 	... on SocialLinked { returnTo link { provider accountId email linkedAt } }
 } }`;
