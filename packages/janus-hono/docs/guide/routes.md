@@ -1010,6 +1010,10 @@ callback is a `GET` the provider redirects to. `POST` and `DELETE` are
 the application's to protect (Hono's `csrf()`), as for any cookie-authenticated
 route.
 
+**Rate-limit the start route.** `GET /:provider` is anonymous and writes a token
+per request, so anyone can fill the token store. Put a rate limit in front of
+it, for example with `@nxgt/redis`.
+
 ## Several user types
 
 With `janus({ users: { patient, staff } })`, each type's flows are under its
