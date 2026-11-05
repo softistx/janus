@@ -38,7 +38,7 @@ jobs:
     name: CI
     # The organisation's self-hosted runners: the repository is private, and
     # GitHub-hosted minutes on a private repository are capped (2000 a month on
-    # Free). Nothing comes from the runner's environment but Docker.
+    # Free). Nothing comes from the runner's environment but Docker (a stated requirement).
     runs-on: [self-hosted, Linux, X64]
     # Measured on 30 runs up to 2026-09-27: 6 to 8½ minutes, of which
     # `bun install` took 2½ to 3½ — a Redis nothing used, compiled by a
@@ -59,22 +59,10 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
-      # PostgreSQL started by the job: a `services:` container leans on the
-      # runner's own Docker setup, and the runners of one machine share its
-      # ports. So: a free loopback port, a name unique to the run and job, and
-      # the URL kept in JANUS_PG_URL, which only the steps that want a real
-      # server pass on as JANUS_POSTGRES_URL (the others run on PGlite).
       - name: Start PostgreSQL
-        run: |
-          name="janus-pg-$GITHUB_RUN_ID-$GITHUB_JOB"
-          docker run -d --name "$name" -e POSTGRES_PASSWORD=janus -p 127.0.0.1::5432 postgres:17-alpine
-          for _ in $(seq 60); do
-            docker exec "$name" pg_isready -U postgres >/dev/null 2>&1 && break
-            sleep 1
-          done
-          port=$(docker port "$name" 5432/tcp | head -n 1 | sed 's/.*://')
-          echo "JANUS_PG_CONTAINER=$name" >> "$GITHUB_ENV"
-          echo "JANUS_PG_URL=postgres://postgres:janus@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"
+        uses: ./.github/actions/postgres
+        with:
+          image: postgres:17-alpine
       # The Biome bun.lock resolved, as `bun run check` runs it locally: one
       # version, the one biome.json's $schema names, and never `latest`.
       - name: Lint code
@@ -206,22 +194,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
-      # PostgreSQL started by the job: a `services:` container leans on the
-      # runner's own Docker setup, and the runners of one machine share its
-      # ports. So: a free loopback port, a name unique to the run and job, and
-      # the URL kept in JANUS_PG_URL, which only the steps that want a real
-      # server pass on as JANUS_POSTGRES_URL (the others run on PGlite).
       - name: Start PostgreSQL
-        run: |
-          name="janus-pg-$GITHUB_RUN_ID-$GITHUB_JOB"
-          docker run -d --name "$name" -e POSTGRES_PASSWORD=janus -p 127.0.0.1::5432 postgres:17-alpine
-          for _ in $(seq 60); do
-            docker exec "$name" pg_isready -U postgres >/dev/null 2>&1 && break
-            sleep 1
-          done
-          port=$(docker port "$name" 5432/tcp | head -n 1 | sed 's/.*://')
-          echo "JANUS_PG_CONTAINER=$name" >> "$GITHUB_ENV"
-          echo "JANUS_PG_URL=postgres://postgres:janus@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"
+        uses: ./.github/actions/postgres
+        with:
+          image: postgres:17-alpine
       # Rewrites the manifests in this checkout only, then installs what they
       # now name. The lockfile goes: its versions satisfy the rewritten
       # ranges, so an install that kept it would test the oldest end again.
@@ -297,22 +273,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
-      # PostgreSQL started by the job: a `services:` container leans on the
-      # runner's own Docker setup, and the runners of one machine share its
-      # ports. So: a free loopback port, a name unique to the run and job, and
-      # the URL kept in JANUS_PG_URL, which only the steps that want a real
-      # server pass on as JANUS_POSTGRES_URL (the others run on PGlite).
       - name: Start PostgreSQL
-        run: |
-          name="janus-pg-$GITHUB_RUN_ID-$GITHUB_JOB"
-          docker run -d --name "$name" -e POSTGRES_PASSWORD=janus -p 127.0.0.1::5432 postgres:15-alpine
-          for _ in $(seq 60); do
-            docker exec "$name" pg_isready -U postgres >/dev/null 2>&1 && break
-            sleep 1
-          done
-          port=$(docker port "$name" 5432/tcp | head -n 1 | sed 's/.*://')
-          echo "JANUS_PG_CONTAINER=$name" >> "$GITHUB_ENV"
-          echo "JANUS_PG_URL=postgres://postgres:janus@127.0.0.1:$port/postgres" >> "$GITHUB_ENV"
+        uses: ./.github/actions/postgres
+        with:
+          image: postgres:15-alpine
       # Every package's `exports` points at `./dist/*`; see the job above.
       - name: Build packages
         run: bun run build
@@ -382,7 +346,7 @@ jobs:
           bun scripts/run-on-peer-floor.ts @nxgt/mail@1.1.0 janus-mail --
           bash -c 'set -e; cd packages/janus-mail; bun test src scripts; bun run typecheck'
       # The mongod the job above caches, under a key of its own: that job runs
-      # on ubuntu-latest and this one on 24.04, and mongodb-memory-server
+      # on the runner's default distro and this one on a pinned key, and mongodb-memory-server
       # downloads a build per distribution, so one key would hand this job
       # the other's binary the day `latest` moves.
       - name: Cache the mongod binary

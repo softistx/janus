@@ -471,7 +471,7 @@ spec renders from `dist/` alone.
 job's, a `read:packages` PAT locally), **never a committed `.npmrc`**: an unset
 variable in an `.npmrc` sends an **empty** token, which the registry answers with
 a 401. `bun publish` authenticates with `Bearer $GITHUB_TOKEN` from that
-bunfig entry (measured on Bun 1.4.4); the release job needs no `setup-node`.
+bunfig entry (measured on Bun 1.4.4); the release job needs no npmrc.
 
 **After the first publish of a package**, check its visibility —
 `gh api orgs/softistx/packages/npm/<name> --jq .visibility` must answer

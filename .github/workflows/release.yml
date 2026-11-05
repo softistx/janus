@@ -56,7 +56,7 @@ jobs:
         uses: ./.github/actions/setup
       - name: Build packages
         run: bun run build
-      # No npmrc and no setup-node: `bun publish` authenticates with
+      # No npmrc: `bun publish` authenticates with
       # `Bearer $GITHUB_TOKEN` from the `[install.scopes]` entry of `bunfig.toml`
       # (measured on Bun 1.4.4).
       - name: Version or publish
