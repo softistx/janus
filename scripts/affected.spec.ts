@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { $ } from 'bun';
@@ -11,6 +11,11 @@ import {
 	usesRedis,
 } from './affected';
 import { ROOT } from './artifacts/packages';
+
+const scratch: string[] = [];
+afterAll(() => {
+	for (const dir of scratch) rmSync(dir, { recursive: true, force: true });
+});
 
 describe('affected', () => {
 	const at = (dir: string) => `${ROOT}/${dir}`;
@@ -112,6 +117,7 @@ describe('usesPostgres', () => {
 describe('changedSince', () => {
 	test('a rename across packages lists both paths', async () => {
 		const dir = mkdtempSync(join(tmpdir(), 'affected-'));
+		scratch.push(dir);
 		const git = (...args: string[]) => $`git ${args}`.cwd(dir).quiet();
 		await git('init', '-q', '-b', 'develop');
 		await git('config', 'user.email', 'a@b.c');
@@ -136,7 +142,9 @@ describe('changedSince', () => {
 
 describe('the command line', () => {
 	const run = async (...args: string[]) => {
-		const out = join(mkdtempSync(join(tmpdir(), 'affected-out-')), 'output');
+		const outDir = mkdtempSync(join(tmpdir(), 'affected-out-'));
+		scratch.push(outDir);
+		const out = join(outDir, 'output');
 		writeFileSync(out, '');
 		const result = await $`bun ${join(ROOT, 'scripts/affected.ts')} ${args}`
 			.cwd(ROOT)

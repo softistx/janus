@@ -86,11 +86,11 @@ jobs:
         if: ${{ always() }}
         run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
 
-  # The job above runs the lockfile's toolchain: the exact versions each
-  # package pins as a devDependency, the lock's versions (npm's latest when it was last bumped). This
-  # one runs the newest end — the latest hono, mongodb, drizzle-orm, graphql
-  # and `@nxgt/*` library each range accepts, and TypeScript within `^6.0.3 || ^7.0.0`, so 7 —
-  # so a range stays true after the release that would break it. It resolves
+  # The job above runs the lockfile's toolchain: the versions bun.lock holds
+  # (npm's latest when it was last bumped). This one runs the newest end of
+  # each peer range — the latest hono, mongodb, drizzle-orm, graphql and
+  # `@nxgt/*` library it accepts, and TypeScript within `^6.0.3 || ^7.0.0`,
+  # so 7 — so a range stays true after the release that would break it. It resolves
   # without a lockfile, so an upstream release can turn it red with no change
   # here: read it, do not make it a required check.
   #
