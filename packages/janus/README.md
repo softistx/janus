@@ -1,6 +1,6 @@
 # @softistx/janus
 
-Identities and permissions as an **embeddable** TypeScript library: the
+Identities and permissions as an **embeddable** TypeScript library: your
 process, your database, behind a port you can implement. Use **identities**
 alone, **permissions** alone, or both — see [Three ways to use it](#three-ways-to-use-it).
 
@@ -24,8 +24,8 @@ const current = await auth.authenticate(request); // { user, session, token, ren
 ## Install
 
 The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
-(`GITHUB_TOKEN` is a `read:packages` token: your `gh auth token` locally, the
-repository secret `PACKAGES_TOKEN` in CI, see
+(`GITHUB_TOKEN` is a `read:packages` token: your `gh auth token` locally, the org
+secret `PACKAGES_TOKEN` in CI, see
 [Installing from GitHub Packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages)):
 
 ```toml
@@ -390,7 +390,7 @@ else reaches the store and is asynchronous.
   `id`, `type`, `emailVerified`, `active`, `hasPassword`, `hasSecondFactor`,
   `avatar`, `version`, `createdAt`, `updatedAt`. A schema declaring one of those, or a `password`, is
   refused at compile time. The password hash never reaches a user.
-  `avatar` is `{ id, updatedAt } | null`: janus keeps only the opaque `id` the
+  `avatar` is `{ id, updatedAt } | null`: janus keeps only the opaque `id` your
   application chose, and the image itself lives in your own storage; write it
   with [`avatar.set`](#avatars--avatar).
 - **Schemas** are any [Standard Schema](https://standardschema.dev) — Zod 4,
@@ -1441,7 +1441,7 @@ await access.revoke({ type: 'team', id: 't1' }, 'members', staff);              
 ```
 
 Zanzibar's model — relations between objects and subjects, permissions
-computed from them — **without its infrastructure**: the tuples live in the
+computed from them — **without its infrastructure**: the tuples live in your
 database, so a read follows a write and there is nothing to cache or to
 sequence. An object type declares its relations under `related` and its
 permissions under `permits` — Keto's words — and relation names are plural by convention (`defineModel`
