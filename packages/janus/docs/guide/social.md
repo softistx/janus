@@ -1,0 +1,460 @@
+# Social sign-in
+
+This page is for letting users sign in, sign up and link accounts through an
+external identity provider (Google, GitHub, …): the flow, the configuration,
+every case `social.complete` decides, linking and unlinking, the second factor,
+writing a provider, and testing with a fake one.
+
+The core does **no HTTP and knows no protocol**. A provider is an object with
+two calls (`SocialProvider`); everything else — the flow's secret, its cookie,
+the account links, the sessions — is `@softistx/janus`'s. A ready-made package
+of providers, `@softistx/janus-social`, follows; until it ships, write a
+provider against the interface ([below](#writing-a-provider)).
+
+```ts
+import { z } from 'zod';
+import { createMemoryStores, janus, scryptHasher, type SocialProvider } from '@softistx/janus';
+
+declare const google: SocialProvider; // see "Writing a provider"
+declare const github: SocialProvider;
+
+export const auth = janus({
+	user: z.object({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store: createMemoryStores(),
+	hasher: scryptHasher(),
+	social: {
+		providers: { google, github },
+		signUp: (profile) => ({ email: profile.email ?? '', name: profile.name ?? 'Unnamed' }),
+	},
+});
+
+const start = await auth.social.start({ provider: 'google', returnTo: '/dashboard' });
+// start.url        — send the visitor there (302)
+// start.setCookie  — send it with the redirect
+export { start };
+```
+
+## How a flow works
+
+1. **`start`** mints a secret, stores a one-time `socialFlow` token for it,
+   and derives `state`, `nonce` and the PKCE code verifier from the secret. It
+   hands those three to the provider's `authorizationUrl`, and answers the URL,
+   the `flow` (the secret and what it binds) and the `setCookie` that carries it.
+2. The visitor goes to the provider, and the provider redirects back to your
+   callback route with query parameters.
+3. **`complete`** takes those parameters and the cookie's value. It checks the
+   cookie and the `state`, spends the flow, hands the callback and the same
+   three values to the provider's `exchange`, and decides from the identity
+   the provider vouches for ([the cases](#what-complete-decides)).
+
+The flow's `provider`, user type and `returnTo` are bound to the stored token:
+a cookie edited to name another provider or another `returnTo`, or presented
+with another flow's `state`, is refused (`FLOW_MISMATCH`).
+
+```ts
+interface SocialFlowStart {
+	readonly url: string; // the provider's authorization URL
+	readonly flow: string; // a secret: the cookie's value
+	readonly expiresAt: Date; // tokens.socialFlow, ten minutes by default
+	readonly setCookie: string; // the cookie as a Set-Cookie value
+}
+```
+
+**The flow is a secret** like a session token. `setCookie` is `HttpOnly` and
+`SameSite=Lax` — never `Strict`, which the browser would not send on the
+provider's redirect — with the session cookie's `Path`, `Domain` and `Secure`.
+Behind a backend-for-frontend, `flow` may be kept in that server's own cookie
+instead of `setCookie`; hand it back to `complete` unchanged.
+`auth.social.cookie` has `name`, `serialize(flow, expiresAt)` and `clear()` for
+reading the cookie and for clearing it after `complete`.
+
+## Configuration
+
+`social` sits on a user type, beside `password`. With several types, each
+configures its own; a type that does not configure it has none.
+
+```ts
+interface SocialConfig {
+	readonly providers: { readonly [name: string]: SocialProvider };
+	readonly signUp?: false | ((profile: SocialProfile) => unknown);
+	readonly freshWithin?: Duration;
+}
+```
+
+| Option | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `social.providers` | `{ [name]: SocialProvider }` | required | The providers, by the application's name for each: lowercase letters, digits and `-`, starting with a letter, at most 32 characters. At least one |
+| `social.signUp` | `false \| (profile: SocialProfile) => fields` | absent: a stranger is refused | Answers the fields of a new user from the profile. Only on a type whose login is its e-mail |
+| `social.freshWithin` | `Duration` | `'10m'` | How recently the session must have proved who it is for `social.link` |
+| `tokens.socialFlow` | `Duration` | `'10m'` | How long a flow waits for its callback |
+
+```ts
+import { z } from 'zod';
+import { createMemoryStores, janus, scryptHasher, type SocialProvider } from '@softistx/janus';
+
+declare const google: SocialProvider;
+declare const github: SocialProvider;
+
+const clinic = janus({
+	users: {
+		patient: {
+			schema: z.object({ email: z.email(), name: z.string() }),
+			password: { login: 'email' },
+			social: { providers: { google, github }, signUp: (profile) => ({ email: profile.email ?? '', name: profile.name ?? '' }) },
+		},
+		staff: { schema: z.object({ username: z.string() }), password: { login: 'username' } },
+	},
+	store: createMemoryStores(),
+	hasher: scryptHasher(),
+	tokens: { socialFlow: '5m' },
+});
+
+await clinic.social.start({ provider: 'github' }); // only patient has social: `type` is optional
+```
+
+- **`type`** on `start` is needed only when several user types configure
+  `social`; its type then requires it.
+- **`signUp` receives a frozen `SocialProfile`**: `provider`, `accountId`,
+  `email`, `emailVerified`, and `name` and `picture` when the provider gave them.
+  Answer the schema's fields. The e-mail field must equal the provider's (else
+  `USER_INVALID`, nothing written). A `password` or `active` in the answer is
+  ignored: the user is created active, verified, with no password.
+- **`signUp` on a type whose login is not its e-mail is refused at compile
+  time**, and at wiring with a `TypeError`: a username type would let a provider
+  claim a login. A type whose login is its e-mail is one with no password, or
+  `password.login` naming the e-mail field.
+- **The store needs the `socialLinks` slot.** A type that configures `social`
+  on stores without it makes `janus()` throw a `TypeError` naming the type;
+  `createMemoryStores()` has it, and so does an adapter that implements
+  [`SocialLinkStore`](adapters.md). A bad provider name, no provider, a
+  `signUp` that is not a function, or a `freshWithin` that is not a duration
+  are `TypeError`s at wiring too, and `social` cannot be a user type's name.
+
+## What `complete` decides
+
+`social.complete` is the callback route. It answers a `SocialCompleted`:
+
+```ts
+type SocialCompleted<U, Challenge extends SecondFactorRequired = SecondFactorRequired> =
+	| (SignedIn<U> & { created: boolean; linked: boolean; returnTo: string | null })
+	| (Challenge & { returnTo: string | null })
+	| SocialLinked<U>;
+
+interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null }
+interface SocialLink { provider: string; accountId: string; email: string | null; linkedAt: Date }
+```
+
+Switch on `status`: `signedIn` has a `session` and a `token` like `signIn`,
+`created` (a user was made for this account) and `linked` (this call linked the
+account: a sign-up or an e-mail match; `false` for one linked already);
+`secondFactor` is a challenge; `linked` answers a link flow. `returnTo` is the
+path the flow was started with, or `null`.
+
+For a sign-in flow, the provider's identity decides, in this order:
+
+| The identity | Answer | Event |
+| --- | --- | --- |
+| Its account is linked to a user of this flow's type | `signedIn`, `created: false`, `linked: false` | none |
+| Its account is linked to a user of **another type** | `SOCIAL_ACCOUNT_TAKEN` (409) | none |
+| Linked user is inactive | `USER_INACTIVE` (403) | none |
+| Not linked; a user of the type holds its e-mail, the provider vouches for it **and** the user verified it | the account is linked, `signedIn`, `linked: true` | `user.socialLinked` |
+| Not linked; a user holds the e-mail, but the provider or the user does not vouch for it | `EMAIL_NOT_VERIFIED_FOR_LINK` (409) | none |
+| Not linked; nobody holds the e-mail; `social.signUp` is set; the provider vouches for the e-mail | a user is created, verified, no password; `signedIn`, `created: true`, `linked: true` | `user.created`, then `user.socialLinked` |
+| …as above, but the provider does not vouch for the e-mail, or gave none | `EMAIL_UNVERIFIED` (403); nobody is created | none |
+| …as above, with `social.signUp` absent or `false` | `SIGN_UP_DISABLED` (403) | none |
+
+The e-mail is compared the way a login is: `Ada@Example.test` matches
+`ada@example.test`. Two sign-ups racing for one address create one user; the
+loser is linked to it, as an e-mail match is.
+
+**Two of these answers reveal that an account exists**:
+`EMAIL_NOT_VERIFIED_FOR_LINK` and `SIGN_UP_DISABLED` — as `findByEmail` does.
+Neither is told to a stranger by any other flow, so answer them to the visitor
+only as far as that is acceptable to you.
+
+### A callback route
+
+```ts
+import { JanusError, statusOf } from '@softistx/janus';
+import { auth } from './auth';
+
+function flowOf(request: Request): string {
+	const pattern = new RegExp(`(?:^|; )${auth.social.cookie.name}=([^;]*)`);
+	return pattern.exec(request.headers.get('cookie') ?? '')?.[1] ?? '';
+}
+
+export async function callback(request: Request): Promise<Response> {
+	const headers = new Headers();
+	headers.append('set-cookie', auth.social.cookie.clear()); // spent whatever happens next
+	try {
+		const done = await auth.social.complete({ callback: new URL(request.url).searchParams, flow: flowOf(request) });
+		headers.set('location', done.returnTo ?? '/');
+		if (done.status === 'signedIn') {
+			headers.append('set-cookie', auth.cookie.serialize(done.token, done.session));
+		}
+		// with janus({ secondFactor }) wired, done.status may also be 'secondFactor': see below
+		return new Response(null, { status: 302, headers });
+	} catch (error) {
+		if (!(error instanceof JanusError)) throw error;
+		// error.reason on PROVIDER_ERROR is for your logs, never for the body
+		return Response.json({ code: error.code }, { status: statusOf(error.code), headers });
+	}
+}
+```
+
+- **Clear the cookie on every outcome.** A refused flow is spent too (below).
+- **`complete` is spent once the `state` matched**, whatever follows —
+  `PROVIDER_ERROR`, `SIGN_UP_DISABLED`, a refusal: the next callback is
+  `FLOW_EXPIRED` and the visitor starts again.
+- **`FLOW_MISMATCH`** leaves the flow alone when it is only the cookie missing
+  or the callback's `state` foreign, so a forged callback cannot burn a real
+  flow. A cookie whose contents were edited, or a link flow completed by
+  somebody else, is `FLOW_MISMATCH` **and** spends the flow.
+- **`PROVIDER_ERROR`** (502) wraps anything the provider threw, with the
+  original as `cause`, and carries `reason`: `denied` (the visitor refused),
+  `refused` (any protocol failure) or `unreachable`. `reason` is for logs.
+  A `JanusError` the provider throws passes through unchanged.
+- `callback` must be a `URLSearchParams`; anything else is a `TypeError`.
+
+## The second factor and devices
+
+`complete` takes the `SignInOptions` every sign-in takes, and finishes the way
+`signIn` does: a user with an active second factor gets a challenge, not a
+session.
+
+```ts
+const done = await auth.social.complete({ callback, flow }, { device: deviceCookie ?? null });
+if (done.status === 'secondFactor') {
+	// (with janus({ secondFactor }) wired) done.challenge — keep it in a short-lived HttpOnly cookie, then:
+	// await auth.secondFactor.confirm(done.challenge, code, { device: deviceCookie ?? null });
+}
+if (done.status === 'signedIn') {
+	done.newDevice;   // true when the device was new: user.newDeviceSignedIn was sent
+	done.deviceToken; // keep it in the device cookie
+}
+```
+
+A second factor needs `janus({ secondFactor })` and a new device needs
+`janus({ devices })`; see [the second factor](second-factor.md) and
+[devices](devices.md). A user the call just created has no second factor, so a
+social sign-up answers `signedIn`.
+
+## Linking and unlinking
+
+Linking an account to a signed-in user takes the session `authenticate`
+answered, **not a bare user reference**: freshness is the session's, and a
+session that proved who it is longer ago than `social.freshWithin` (ten minutes
+by default) is `STEP_UP_REQUIRED`; ask for a [step-up](step-up.md) and try again.
+
+```ts
+import { auth } from './auth';
+
+export async function link(request: Request): Promise<Response> {
+	const current = await auth.authenticate(request); // Authenticated<User> | null
+	if (current === null) return new Response(null, { status: 401 });
+
+	const start = await auth.social.link(current, { provider: 'github', returnTo: '/settings' });
+	const headers = new Headers({ location: start.url });
+	headers.append('set-cookie', start.setCookie);
+	return new Response(null, { status: 302, headers });
+}
+
+// the callback authenticates again and hands the same session to complete:
+//   const current = await auth.authenticate(request);
+//   const done = await auth.social.complete({ callback, flow, current });
+//   // { status: 'linked', user, link: { provider, accountId, email, linkedAt }, returnTo }
+```
+
+- **No e-mail match is required**: the account may carry any e-mail, or none.
+- **A link flow is for the user who started it.** Completed with no `current`,
+  or another user's, it is `FLOW_MISMATCH`, and the flow is spent; a link flow
+  cannot be completed as a sign-in.
+- **An account already linked to this user** answers `linked` with no write
+  and no event. **One linked to another user**, or to a user of another type,
+  is `SOCIAL_ACCOUNT_TAKEN`: one provider account links to one user per
+  instance, so one Google account cannot be both a patient and a staff member.
+- **An inactive user** is `USER_INACTIVE` at the callback. A new link sends
+  `user.socialLinked`; it opens no session.
+
+```ts
+await auth.social.list(user);                                      // readonly SocialLink[], oldest first; [] for nobody
+await auth.social.unlink(user, { provider: 'github', accountId }); // true if this call deleted it, false for one not theirs or not there
+```
+
+`unlink` refuses with `LAST_SIGN_IN_METHOD` (409) when the link is the user's
+only way to sign in. It counts **a password, the user's other links and, on a
+type with no password, a verified e-mail** (the e-mail signs in by link or code).
+It is a read and then a delete, not a lock: two concurrent unlinks of a user's
+last two links can both pass. A deleted link sends `user.socialUnlinked`.
+
+`accountId` is the provider's identifier: keep it out of logs and events.
+Events carry the `provider` only.
+
+## `returnTo`
+
+`returnTo` is a path of your own site the visitor lands on after the callback.
+It is checked at `start` and `link`, before anything is issued, and bound into
+the flow. It must start with a single `/` and be at most 2048 characters, with no
+`//` start, no `\`, no control character and no scheme: `//evil.test`,
+`/\evil.test` and `https://evil.test` are all `RETURN_TO_INVALID` (400). A query
+and a fragment are fine (`/billing?plan=pro#top`). Absent, `returnTo` is `null`.
+
+## Writing a provider
+
+```ts
+interface SocialProvider {
+	authorizationUrl(flow: { state: string; nonce: string; codeVerifier: string }): Promise<URL>;
+	exchange(flow: {
+		callback: URLSearchParams;
+		state: string;
+		nonce: string;
+		codeVerifier: string;
+	}): Promise<SocialIdentity>;
+}
+
+interface SocialIdentity {
+	readonly accountId: string; // the provider's stable id for the account: an OIDC `sub`
+	readonly email: string | null;
+	readonly emailVerified: boolean; // the provider's claim; false when it cannot vouch
+	readonly name?: string;
+	readonly picture?: string;
+}
+```
+
+The core mints the secret and derives `state`, `nonce` and `codeVerifier` from
+it; the provider owns its client id, its redirect URI and its scopes. **The
+provider must**:
+
+- put `state` and `nonce` in the authorization URL and send the S256 challenge
+  of `codeVerifier` (`code_challenge_method=S256`);
+- on `exchange`, refuse a callback whose `state` is not the one given, trade the
+  `code` with `codeVerifier`, and check the ID token's `nonce`, issuer, audience
+  and signature;
+- treat a callback carrying `error` (`access_denied`) as a failure, not an
+  identity;
+- report **`emailVerified` honestly**: `true` only when the provider says the
+  account holds the address. The core links accounts by e-mail on that claim
+  alone, so a provider that answers `true` by default hands accounts away. A
+  provider that cannot vouch answers `false`.
+
+A minimal skeleton, for a provider that speaks OIDC:
+
+```ts
+import type { SocialIdentity, SocialProvider } from '@softistx/janus';
+
+const authorize = 'https://idp.example/authorize';
+const token = 'https://idp.example/token';
+const redirectUri = 'https://app.example/auth/idp/callback';
+const clientId = 'client-id';
+const clientSecret = process.env['IDP_SECRET'] ?? '';
+
+async function s256(verifier: string): Promise<string> {
+	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+	return Buffer.from(digest).toString('base64url');
+}
+
+export const idp: SocialProvider = {
+	async authorizationUrl({ state, nonce, codeVerifier }) {
+		const url = new URL(authorize);
+		url.search = new URLSearchParams({
+			response_type: 'code',
+			client_id: clientId,
+			redirect_uri: redirectUri,
+			scope: 'openid email profile',
+			state,
+			nonce,
+			code_challenge: await s256(codeVerifier),
+			code_challenge_method: 'S256',
+		}).toString();
+		return url;
+	},
+
+	async exchange({ callback, state, nonce, codeVerifier }): Promise<SocialIdentity> {
+		if (callback.get('error') !== null) throw new Error(`denied: ${callback.get('error')}`);
+		if (callback.get('state') !== state) throw new Error('state mismatch');
+		const response = await fetch(token, {
+			method: 'POST',
+			body: new URLSearchParams({
+				grant_type: 'authorization_code',
+				code: callback.get('code') ?? '',
+				redirect_uri: redirectUri,
+				client_id: clientId,
+				client_secret: clientSecret,
+				code_verifier: codeVerifier,
+			}),
+		});
+		if (!response.ok) throw new Error(`token endpoint answered ${response.status}`);
+		const claims = await verifyIdToken(await response.json(), { nonce }); // signature, iss, aud, exp, nonce — yours
+		return { accountId: claims.sub, email: claims.email ?? null, emailVerified: claims.email_verified === true };
+	},
+};
+
+declare function verifyIdToken(
+	tokens: unknown,
+	expected: { nonce: string },
+): Promise<{ sub: string; email?: string; email_verified?: boolean; name?: string }>;
+```
+
+Both calls are asynchronous and may throw anything: a failure becomes
+`PROVIDER_ERROR` with the original as `cause`, and a `JanusError` you throw
+yourself (a `SocialError` with `PROVIDER_ERROR`) passes through. An identity the
+core cannot keep — an empty or over-512-character `accountId`, one with a NUL,
+a missing `email` or a non-boolean `emailVerified` — is `PROVIDER_ERROR` too.
+
+## Testing with a fake provider
+
+A fake provider does no HTTP, hands out the identity you register for a
+callback `code`, and checks `state` as a real one does. The package's own specs
+use the same shape.
+
+```ts
+import { expect, it } from 'bun:test';
+import { z } from 'zod';
+import { createMemoryStores, janus, scryptHasher, type SocialIdentity, type SocialProvider } from '@softistx/janus';
+
+function fakeProvider(identities: Record<string, SocialIdentity>): SocialProvider {
+	return {
+		async authorizationUrl({ state }) {
+			return new URL(`https://idp.test/authorize?state=${state}`);
+		},
+		async exchange({ callback, state }) {
+			const identity = identities[callback.get('code') ?? ''];
+			if (callback.get('state') !== state || identity === undefined) throw new Error('invalid_grant');
+			return identity;
+		},
+	};
+}
+
+it('signs a stranger up through the provider', async () => {
+	const auth = janus({
+		user: z.object({ email: z.email(), name: z.string() }),
+		password: { login: 'email' },
+		store: createMemoryStores(),
+		hasher: scryptHasher(),
+		social: {
+			providers: { idp: fakeProvider({ c1: { accountId: 'sub-1', email: 'ada@example.test', emailVerified: true, name: 'Ada' } }) },
+			signUp: (profile) => ({ email: profile.email ?? '', name: profile.name ?? 'Unnamed' }),
+		},
+	});
+
+	const start = await auth.social.start({ provider: 'idp', returnTo: '/home' });
+	const state = new URL(start.url).searchParams.get('state') ?? '';
+	const done = await auth.social.complete({ callback: new URLSearchParams({ code: 'c1', state }), flow: start.flow });
+
+	expect(done).toMatchObject({ status: 'signedIn', created: true, linked: true, returnTo: '/home' });
+});
+```
+
+Register a different `emailVerified` or an existing user to drive the other
+rows of [the table](#what-complete-decides). Every refusal is a `SocialError` (or
+`EmailUnverifiedError`, `UserInactiveError`) with a `code`; see
+[Errors](errors.md#the-codes).
+
+## See also
+
+- [Errors](errors.md) — the nine social codes and their statuses
+- [User events](events.md) — `user.socialLinked` and `user.socialUnlinked`
+- [The second factor](second-factor.md), [devices](devices.md) and [step-up](step-up.md) — what `complete` and `link` hand over to
+- [Writing an adapter](adapters.md) — the `socialLinks` slot
+- [Troubleshooting](../troubleshooting.md) — by the message you see
