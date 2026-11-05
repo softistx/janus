@@ -1,5 +1,17 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.3.0
+
+### Minor Changes
+
+- [#384](https://github.com/softistx/nxgt-janus/pull/384) [`90b007e`](https://github.com/softistx/nxgt-janus/commit/90b007eb34d3703ec0caf1312857bb72cabd5e2f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - BREAKING: depends on `@softistx/mongo` from GitHub Packages in place of the `@nxgt/*` packages of the same names. Install the `@softistx/*` package(s) and drop the `@nxgt/*` one(s), then change your imports; the peer floor is raised to the `@softistx` release listed in `peerDependencies`.
+
+### Patch Changes
+
+- Updated dependencies [[`bc217b5`](https://github.com/softistx/nxgt-janus/commit/bc217b58b10f10df63a2a757ae2ceddbb2f4d1fd)]:
+  - @softistx/janus@0.38.1
+  - @softistx/janus-oauth@0.3.2
+
 ## 0.2.1
 
 ### Patch Changes

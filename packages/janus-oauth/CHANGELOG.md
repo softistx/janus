@@ -1,5 +1,14 @@
 # @nxgt/janus-oauth
 
+## 0.3.2
+
+### Patch Changes
+
+- [#384](https://github.com/softistx/nxgt-janus/pull/384) [`bc217b5`](https://github.com/softistx/nxgt-janus/commit/bc217b58b10f10df63a2a757ae2ceddbb2f4d1fd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs and types tests name the `@softistx/*` packages (mongo, redis, drizzle, telemetry, mail and its transports) in place of the `@nxgt/*` ones they moved from. No code change.
+- Updated dependencies [[`90b007e`](https://github.com/softistx/nxgt-janus/commit/90b007eb34d3703ec0caf1312857bb72cabd5e2f), [`bc217b5`](https://github.com/softistx/nxgt-janus/commit/bc217b58b10f10df63a2a757ae2ceddbb2f4d1fd)]:
+  - @softistx/janus-graphql@0.11.0
+  - @softistx/janus@0.38.1
+
 ## 0.3.1
 
 ### Patch Changes
