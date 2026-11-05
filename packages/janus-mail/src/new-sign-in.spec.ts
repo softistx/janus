@@ -5,7 +5,7 @@ import {
 	janus,
 	scryptHasher,
 	type UserEvent,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { z } from 'zod';
 import { baseOptions } from '../test/setup';
 import { janusMail } from './janus-mail';

@@ -1,11 +1,11 @@
 /**
- * `@nxgt/janus-oauth` — an OAuth 2.1 authorization server for `@nxgt/janus`,
- * as an add-on package: `@nxgt/janus` itself is unchanged.
+ * `@softistx/janus-oauth` — an OAuth 2.1 authorization server for `@softistx/janus`,
+ * as an add-on package: `@softistx/janus` itself is unchanged.
  *
  * It holds the storage, the authorization-code flow, refresh rotation,
  * revocation, grants, client registration and the HTTP endpoints; the consent
- * screen's GraphQL is the `@nxgt/janus-oauth/graphql` subpath, and the
- * MongoDB store is `@nxgt/janus-oauth-mongo`. The guide
+ * screen's GraphQL is the `@softistx/janus-oauth/graphql` subpath, and the
+ * MongoDB store is `@softistx/janus-oauth-mongo`. The guide
  * `docs/guide/oauth.md` wires them into an MCP server end to end:
  *
  * - `createOAuthServer()` — authorize, consent, code and refresh exchange,
@@ -28,8 +28,8 @@
  * - `createMemoryOAuthStore()` — its reference, in memory;
  * - `hashOAuthSecret()` and `mintOAuthSecret()` — the sha256 hex a store
  *   holds, and a new secret to hash;
- * - `@nxgt/janus-oauth/conformance` — the suite a store runs;
- * - `@nxgt/janus-oauth/graphql` — type definitions and resolvers for the
+ * - `@softistx/janus-oauth/conformance` — the suite a store runs;
+ * - `@softistx/janus-oauth/graphql` — type definitions and resolvers for the
  *   consent and connected-applications screens.
  */
 

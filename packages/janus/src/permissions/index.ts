@@ -1,5 +1,5 @@
 /**
- * `@nxgt/janus/permissions` — embedded ReBAC: Zanzibar's model without its
+ * `@softistx/janus/permissions` — embedded ReBAC: Zanzibar's model without its
  * infrastructure, typed from the model the application writes.
  *
  * - `defineModel({ subjects: auth.types, types })` — object types, their
@@ -15,7 +15,7 @@
  * The subject vocabulary — `Entity`, `Subject`, `subjectOf`, the notation —
  * is exported from the root, because users need it too. An adapter author
  * checks a relation store with `describeRelationStores` from
- * `@nxgt/janus/conformance`.
+ * `@softistx/janus/conformance`.
  */
 
 export { type PermissionsOptions, permissions } from './engine';

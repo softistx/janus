@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/janus-hono",
+	"name": "@softistx/janus-hono",
 	"version": "0.8.0",
-	"description": "Hono middleware for @nxgt/janus: the signed-in user on every request, the session cookie, routes guarded by a permission, and every error as its status",
+	"description": "Hono middleware for @softistx/janus: the signed-in user on every request, the session cookie, routes guarded by a permission, and every error as its status",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -35,8 +35,8 @@
 		"directory": "packages/janus-hono"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -49,13 +49,13 @@
 		]
 	},
 	"devDependencies": {
-		"@nxgt/janus": "workspace:^",
+		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"hono": "^4.13.9",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@nxgt/janus": "workspace:^",
+		"@softistx/janus": "workspace:^",
 		"hono": "^4.13.4",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}

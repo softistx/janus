@@ -5,8 +5,8 @@ what each method sends and to whom, what happens when a send fails, and how
 to test it.
 
 ```ts
-import { janus, createMemoryStores, scryptHasher } from '@nxgt/janus';
-import { janusMail } from '@nxgt/janus-mail';
+import { janus, createMemoryStores, scryptHasher } from '@softistx/janus';
+import { janusMail } from '@softistx/janus-mail';
 import { createSmtpMailer } from '@nxgt/mail-smtp'; // or any @nxgt/mail transport
 import { z } from 'zod';
 
@@ -54,7 +54,7 @@ renderer from them, in memory, and keeps it.
 | `locales` | `readonly L[]` | `['en', 'fr']` | The locales sent in — see [Locales](locales.md) |
 | `fallbackLocale` | one of `locales` | `'en'`, else the first of `locales` | The locale when the recipient wants none of `locales` |
 | `templates` | `Partial<JanusMailTemplates<L>>` | none | Your own templates, over the defaults — see [Templates](templates.md) |
-| `clock` | `Clock` from `@nxgt/janus` | the system clock | What the time left until a flow's `expiresAt` is measured against — pass the one `janus({ clock })` was given; see [The expiry](#the-expiry) |
+| `clock` | `Clock` from `@softistx/janus` | the system clock | What the time left until a flow's `expiresAt` is measured against — pass the one `janus({ clock })` was given; see [The expiry](#the-expiry) |
 
 Every link is called at send time, and must answer an absolute `http:`,
 `https:` or `mailto:` URL: a default template refuses anything else with
@@ -139,8 +139,8 @@ nobody by name — and only its `locale` is read.
   every link in an e-mail; one that signs in on `GET` signs in for the
   scanner, and the user's click answers `TOKEN_SPENT`. The page's button
   posts the token to the route calling `auth.magicLink.confirm` —
-  [`@nxgt/janus`'s sign-in link guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/magic-link.md)
-  has it, and [`@nxgt/janus-hono`'s routes](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-link-sent-by-e-mail)
+  [`@softistx/janus`'s sign-in link guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/magic-link.md)
+  has it, and [`@softistx/janus-hono`'s routes](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-link-sent-by-e-mail)
   the same on Hono.
 - **A sign-in code is not a link.** Its answer has a `challenge`, the
   visitor's secret, and no `token`: the compiler refuses it here, and
@@ -188,7 +188,7 @@ return Response.json({ challenge: issued.challenge, via: issued.via }); // the c
 ```
 
 The code of a step-up — a signed-in user proving again who they are before
-a sensitive action, `@nxgt/janus`'s
+a sensitive action, `@softistx/janus`'s
 [step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md) —
 sent to `issued.email`, greeting `to.name`: "Your confirmation code",
 "Votre code de confirmation", the code, how long it lasts — "This code
@@ -210,7 +210,7 @@ no action: it says "something sensitive", whatever the route guards.
   template.
 - **The link has no fallback, and needs none.** `links.secureAccount` is
   required by `janusMail()`: the notices link to it too.
-- **`@nxgt/janus` throttles `stepUp.request` per user** (five in 10 minutes by
+- **`@softistx/janus` throttles `stepUp.request` per user** (five in 10 minutes by
   default): past that it throws `MAIL_THROTTLED` and there is nothing to send;
   the code last sent still works.
   Limiting per client stays the application's.
@@ -218,7 +218,7 @@ no action: it says "something sensitive", whatever the route guards.
 ### `passwordChanged(to)`
 
 ```ts
-// On the user event @nxgt/janus 0.14 sends once the password is written:
+// On the user event @softistx/janus 0.14 sends once the password is written:
 const auth = janus({
 	...config,
 	async events(event) {
@@ -232,7 +232,7 @@ const auth = janus({
 A notice: the password of the account at `to.email` changed, with a link to
 `links.secureAccount()` for a user who did not change it. Send it on the
 `user.passwordChanged` event, which `changePassword` and `setPassword` send —
-and, from `@nxgt/janus` 0.16, `signInCode.confirm` and `magicLink.confirm`
+and, from `@softistx/janus` 0.16, `signInCode.confirm` and `magicLink.confirm`
 when their first proof of the e-mail dropped a password someone may have set
 without holding the inbox. A reset sends `user.passwordReset` instead, never both: to tell a reset too,
 send the same notice on that type — `event.type === 'user.passwordChanged'
@@ -245,7 +245,7 @@ account, which is worth knowing all the same.
 ### `emailChanged(to)`
 
 ```ts
-// On the user event @nxgt/janus 0.14 sends when an update changed the e-mail:
+// On the user event @softistx/janus 0.14 sends when an update changed the e-mail:
 const auth = janus({
 	...config,
 	async events(event) {
@@ -270,7 +270,7 @@ and tell the former address your own way or not at all.
 ### `twoFactorEnabled(to)` and `twoFactorDisabled(to)`
 
 ```ts
-// On the user events @nxgt/janus sends once the write landed:
+// On the user events @softistx/janus sends once the write landed:
 const auth = janus({
 	...config,
 	async events(event) {
@@ -289,7 +289,7 @@ security settings — for a user who did not make the change. Send
 `auth.secondFactor.activate` sends once the factor is active, and
 `twoFactorDisabled` on `user.secondFactorDisabled`, which
 `auth.secondFactor.disable` sends only when it removed an active factor: a
-`disable` on a user who had none tells nobody anything. From `@nxgt/janus`
+`disable` on a user who had none tells nobody anything. From `@softistx/janus`
 0.16, `signInCode.confirm` and `magicLink.confirm` send it too when their
 first proof of the e-mail removed a factor someone may have enrolled without
 holding the inbox — after `user.passwordChanged`, so the inbox's owner gets
@@ -329,7 +329,7 @@ new or taken, so accounts cannot be enumerated.
 ### `welcome(to)`
 
 ```ts
-// On the user event @nxgt/janus sends once the user is inserted:
+// On the user event @softistx/janus sends once the user is inserted:
 const auth = janus({
 	...config,
 	async events(event) {
@@ -364,13 +364,13 @@ and the address from the user. With several user types, check
 ### `recoveryCodeUsed(to, { when, recoveryCodesLeft })`
 
 ```ts
-// On the user event @nxgt/janus sends once a recovery code is spent:
+// On the user event @softistx/janus sends once a recovery code is spent:
 const auth = janus({
 	...config,
 	async events(event) {
 		if (event.type !== 'user.recoveryCodeUsed') return;
 		const user = await auth.get(event.userId);
-		const recoveryCodesLeft = await auth.secondFactor.recoveryCodesLeft(user); // @nxgt/janus 0.11
+		const recoveryCodesLeft = await auth.secondFactor.recoveryCodesLeft(user); // @softistx/janus 0.11
 		if (recoveryCodesLeft === null) return; // the factor was turned off since
 		const when = new Intl.DateTimeFormat(user.locale, {
 			dateStyle: 'long',
@@ -412,7 +412,7 @@ when opening the session then fails.
 ### `newSignIn(to, { device, time, location? })`
 
 ```ts
-// From the sign-in's answer, with @nxgt/janus given devices: { keys } and the device cookie:
+// From the sign-in's answer, with @softistx/janus given devices: { keys } and the device cookie:
 const signedIn = await auth.signIn({ email, password }, { device: cookie ?? null });
 if (signedIn.newDevice) {
 	const { name, email, locale } = signedIn.user;
@@ -434,7 +434,7 @@ if (signedIn.newDevice) {
 A notice for the account at `to.email`: it was signed in from a device the
 user had not signed in from — which device, where and when — with a
 **Secure my account** button to `links.secureAccount()`. Send it when a
-`@nxgt/janus` 0.17 sign-in answers `newDevice: true`, or on the
+`@softistx/janus` 0.17 sign-in answers `newDevice: true`, or on the
 `user.newDeviceSignedIn` event it sends then — the event names the user by
 id alone, so read the name, the locale and the address from the user, and
 it carries no request to describe the device from.
@@ -444,7 +444,7 @@ it carries no request to describe the device from.
   and `time` formatted in their time zone: "29 septembre 2026 à 09:12".
   The session's `createdAt`, or the event's `occurredAt`, is when it
   happened.
-- **`location` is optional, and yours.** `@nxgt/janus` sees no IP: a
+- **`location` is optional, and yours.** `@softistx/janus` sees no IP: a
   location comes from a geo-IP of your own, if you have one. Left out, the
   e-mail says so in the locale it is sent in — `Location Unknown`, `Lieu
   Inconnu` — since every line of the summary is always there. A locale
@@ -475,14 +475,14 @@ derived at send time from the flow's `issued.expiresAt`:
 3. formatted by `Intl.NumberFormat` with `style: 'unit'` and
    `unitDisplay: 'long'`, in the recipient's locale: "3 hours", "3 heures".
 
-With `@nxgt/janus`'s defaults, a verification link says "1 day", a reset
+With `@softistx/janus`'s defaults, a verification link says "1 day", a reset
 link "1 hour", and a sign-in code and a step-up's code "10 minutes".
 
 The time is `janusMail({ clock })`'s — pass the clock `janus({ clock })` was
 given, a `fixedClock` in tests — else the system clock:
 
 ```ts
-import { fixedClock } from '@nxgt/janus';
+import { fixedClock } from '@softistx/janus';
 
 const clock = fixedClock(Date.UTC(2026, 0, 1));
 const auth = janus({ /* … */ clock });
@@ -545,7 +545,7 @@ a peer: one copy defines them.
 
 ```ts
 import { MailError } from '@nxgt/mail';
-import { JanusError } from '@nxgt/janus';
+import { JanusError } from '@softistx/janus';
 
 export async function sendVerification(user: User): Promise<Response> {
 	try {
@@ -565,7 +565,7 @@ export async function sendVerification(user: User): Promise<Response> {
 
 **Never fire and forget.** `void mail.signInCode(issued)` turns a failure
 into an unhandled rejection. The [sign-in code guide of
-`@nxgt/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md)
+`@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md)
 advises sending *after* answering, so the time an answer takes does not tell
 whether the address exists: hand the send to a queue that awaits it and
 retries a `MAIL_FAILED`, rather than to a promise nobody awaits.
@@ -584,7 +584,7 @@ with no OpenTelemetry SDK registered, its spans are no-ops. Put telemetry on the
 send is one span:
 
 ```ts
-import { janusMail } from '@nxgt/janus-mail';
+import { janusMail } from '@softistx/janus-mail';
 import { withRetry } from '@nxgt/mail';
 import { withMailTelemetry } from '@nxgt/mail/telemetry';
 import { createSmtpMailer } from '@nxgt/mail-smtp';
@@ -598,10 +598,10 @@ export const mail = janusMail({
 ```
 
 **Two telemetries, unrelated.** `@nxgt/telemetry` — which
-`@nxgt/janus-telemetry` peers — exports `withTelemetry(telemetry, fn)`,
+`@softistx/janus-telemetry` peers — exports `withTelemetry(telemetry, fn)`,
 which scopes a telemetry to a block. `mail.send` is recorded through
 OpenTelemetry, not `@nxgt/telemetry`, so it does not nest under
-`@nxgt/janus-telemetry`'s spans. `@nxgt/mail` 0.9 renamed its decorator
+`@softistx/janus-telemetry`'s spans. `@nxgt/mail` 0.9 renamed its decorator
 `withMailTelemetry` so the two no longer share a name, and 1.0 removed the
 old `withTelemetry` — with `withRendererTelemetry`, which
 `@nxgt/mail/telemetry` 1.0 names `withMailRendererTelemetry`. On 0.8, import
@@ -620,9 +620,9 @@ fail:
 
 ```ts
 import { expect, it } from 'bun:test';
-import { fixedClock } from '@nxgt/janus';
+import { fixedClock } from '@softistx/janus';
 import { createMemoryMailer, MailFailure } from '@nxgt/mail';
-import { janusMail } from '@nxgt/janus-mail';
+import { janusMail } from '@softistx/janus-mail';
 
 // The clock given to janus({ clock }) too: the codes it issues expire ten minutes on.
 const clock = fixedClock(Date.UTC(2026, 0, 1, 9));

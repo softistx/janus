@@ -1,10 +1,10 @@
 /**
  * The renewed session cookie: `authenticate` renews a sliding session in
  * passing, and `useJanus()` sends it again on the HTTP response — as
- * `@nxgt/janus-hono`'s `session()` does — through Yoga's `onResponse`.
+ * `@softistx/janus-hono`'s `session()` does — through Yoga's `onResponse`.
  */
 
-import type { Session } from '@nxgt/janus';
+import type { Session } from '@softistx/janus';
 import { answerOf } from './context';
 
 /** The part of `auth.cookie` a renewal needs. */
@@ -36,7 +36,7 @@ export function track(request: object, janus: object): void {
 /**
  * Sends the session cookie again when a context of `request` renewed it —
  * only when `authenticate` ran for it, so an operation that asked nothing
- * costs nothing here. As `session()` in `@nxgt/janus-hono`, only to a
+ * costs nothing here. As `session()` in `@softistx/janus-hono`, only to a
  * request that presented the token as the session cookie — a client that sent
  * `Authorization: Bearer` or `X-Session-Token` is not handed a cookie it never
  * asked for — and never over a session cookie the response already sets.

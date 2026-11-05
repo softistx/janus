@@ -4,7 +4,7 @@ import {
 	fixedClock,
 	janus,
 	scryptHasher,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { ada, password } from '../test/app';

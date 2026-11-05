@@ -1,8 +1,8 @@
-# @nxgt/janus-webhooks-redis — documentation
+# @softistx/janus-webhooks-redis — documentation
 
 The [README](../README.md) shows the whole wiring in one example; these pages
 give the detail. The words — delivery, claim, lease, endpoint id, orphan —
-are `@nxgt/janus-webhooks`'s, defined in
+are `@softistx/janus-webhooks`'s, defined in
 [its index](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/README.md#words).
 
 | Page | Read it when |

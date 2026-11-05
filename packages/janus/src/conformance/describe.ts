@@ -107,7 +107,7 @@ export function describeJanusStores(options: {
 	readonly faults?: boolean;
 }): void {
 	describeSuite({
-		title: `${options.name} — @nxgt/janus conformance`,
+		title: `${options.name} — @softistx/janus conformance`,
 		cases: allCases,
 		run: (conformanceCase) => runCase(conformanceCase, options.harness),
 		runner: options.runner ?? fromGlobals('describeJanusStores'),

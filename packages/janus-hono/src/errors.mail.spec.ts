@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { MailThrottledError } from '@nxgt/janus';
+import { MailThrottledError } from '@softistx/janus';
 import { Hono } from 'hono';
 import { bodyOf, janusErrors, statusOf } from './errors';
 

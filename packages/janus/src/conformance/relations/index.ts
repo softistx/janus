@@ -5,7 +5,7 @@
  *
  * ```ts
  * import { describe, it } from 'bun:test';
- * import { describeRelationStores } from '@nxgt/janus/conformance';
+ * import { describeRelationStores } from '@softistx/janus/conformance';
  *
  * describeRelationStores({ name: 'my adapter', harness, runner: { describe, it } });
  * ```

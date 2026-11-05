@@ -7,7 +7,7 @@ are on the [users](users.md#options) page.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 const User = z.object({ email: z.email() });
 const store = createMemoryStores();
@@ -75,7 +75,7 @@ Every hash starts with its hasher's `prefix`, and carries its parameters. So
 hashes, and `verifiers` only read the ones a database was written with before.
 
 ```ts
-import { bunHasher, scryptHasher } from '@nxgt/janus';
+import { bunHasher, scryptHasher } from '@softistx/janus';
 
 const auth = janus({
 	user: User,
@@ -125,7 +125,7 @@ interface PasswordHasher {
 ```
 
 ```ts
-import { type PasswordHasher, scryptHasher } from '@nxgt/janus';
+import { type PasswordHasher, scryptHasher } from '@softistx/janus';
 
 // Your bcrypt library's compare — bcryptjs's `compare`, for one.
 declare function compareBcrypt(plain: string, hash: string): Promise<boolean>;
@@ -159,7 +159,7 @@ as a wrong password, with `reason: 'throttled'` for your logs and
 `retryAfter`, the seconds until the next window, for the client:
 
 ```ts
-import { JanusError } from '@nxgt/janus';
+import { JanusError } from '@softistx/janus';
 
 try {
 	return await auth.signIn({ email, password });
@@ -175,7 +175,7 @@ try {
 ```
 
 [`janusErrors()`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#sign-up-and-sign-in) in
-`@nxgt/janus-hono` and `janusGraphQLError()` in `@nxgt/janus-graphql` do this
+`@softistx/janus-hono` and `janusGraphQLError()` in `@softistx/janus-graphql` do this
 for you, `Retry-After` header included.
 
 What it does, precisely:
@@ -233,7 +233,7 @@ two windows after its window starts — half an hour by default — **Redis and 
 a store with no TTL keeps it** until `collectExpired()` deletes it (the
 tokens store's optional `deleteExpiredTokens`), and every login tried,
 registered or not, adds a row per window. Schedule `collectExpired()` on such
-a store: `@nxgt/janus-drizzle` implements `deleteExpiredTokens` (since 0.9),
+a store: `@softistx/janus-drizzle` implements `deleteExpiredTokens` (since 0.9),
 with an index on `expires_at` that its
 [migration](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-09-an-index-on-tokensexpires_at)
 adds. A store of your own implements the method, or its rows stay.
@@ -242,7 +242,7 @@ The key is your first `secondFactor` key: wiring
 `secondFactor` for the first time, or putting a new key first, starts every
 login's count again. **A Redis tokens store that is flushed, or evicts keys under
 memory pressure, forgets them** and every count starts again: give Redis
-`maxmemory-policy noeviction` (see `@nxgt/janus-redis`).
+`maxmemory-policy noeviction` (see `@softistx/janus-redis`).
 
 ### When the store cannot count
 

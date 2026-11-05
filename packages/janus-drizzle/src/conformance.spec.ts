@@ -1,9 +1,9 @@
 import { describe, it } from 'bun:test';
-import type { ConformanceRunner } from '@nxgt/janus/conformance';
+import type { ConformanceRunner } from '@softistx/janus/conformance';
 import {
 	describeJanusStores,
 	describeRelationStores,
-} from '@nxgt/janus/conformance';
+} from '@softistx/janus/conformance';
 import { pgSchema } from 'drizzle-orm/pg-core';
 import { openTestDb, type Table } from '../test/db';
 import { createDrizzleRelations } from './relations';
@@ -34,9 +34,9 @@ const LAYOUTS: readonly {
 	readonly name: string;
 	readonly options: JanusTablesOptions;
 }[] = [
-	{ name: '@nxgt/janus-drizzle', options: {} },
+	{ name: '@softistx/janus-drizzle', options: {} },
 	{
-		name: "@nxgt/janus-drizzle, schema 'janus'",
+		name: "@softistx/janus-drizzle, schema 'janus'",
 		options: { schema: pgSchema('janus') },
 	},
 ];

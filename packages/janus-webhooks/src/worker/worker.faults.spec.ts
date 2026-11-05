@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 import { webhooks } from '../deliver';
 import { createMemoryWebhookQueue } from '../queue/memory';
 import type { QueuedDelivery, WebhookQueue } from '../queue/types';

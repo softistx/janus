@@ -9,7 +9,7 @@ import {
 	fixedClock,
 	janus,
 	scryptHasher,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { z } from 'zod';
 import { createMemoryOAuthStore } from '../store/memory';
 import { createOAuthServer } from './create';

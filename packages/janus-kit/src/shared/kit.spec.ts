@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import type { JanusStores } from '@nxgt/janus';
-import type { RelationStore } from '@nxgt/janus/permissions';
+import type { JanusStores } from '@softistx/janus';
+import type { RelationStore } from '@softistx/janus/permissions';
 import { assembleKit, type Closers } from './kit';
 
 const database = { key: 'store', label: 'the store' } as const;

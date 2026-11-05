@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { UserEvent } from '@nxgt/janus';
+import type { UserEvent } from '@softistx/janus';
 import type { Failure } from '../request';
 import type { QueuedDelivery, WebhookQueue } from './types';
 

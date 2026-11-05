@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, it } from 'bun:test';
-import { createMemoryStores } from '@nxgt/janus';
+import { createMemoryStores } from '@softistx/janus';
 import {
 	describeJanusStores,
 	outageCases,
 	userStoreCases,
-} from '@nxgt/janus/conformance';
+} from '@softistx/janus/conformance';
 import { openCase } from '../test/case';
 import { startRedis, type TestServer } from '../test/server';
 import { createRedisStores } from './stores';
@@ -32,7 +32,7 @@ afterAll(async () => {
 });
 
 /** The cases about users, which the memory store answers here, not Redis. */
-const USERS_ARE_NOT_OURS = 'users are not a slot of @nxgt/janus-redis';
+const USERS_ARE_NOT_OURS = 'users are not a slot of @softistx/janus-redis';
 const skip = Object.fromEntries([
 	...userStoreCases.map((c) => [c.id, USERS_ARE_NOT_OURS]),
 	...outageCases
@@ -45,7 +45,7 @@ const skip = Object.fromEntries([
 ]);
 
 describeJanusStores({
-	name: '@nxgt/janus-redis',
+	name: '@softistx/janus-redis',
 	runner: { describe, it },
 	skip,
 	harness: {

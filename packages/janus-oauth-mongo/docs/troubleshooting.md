@@ -1,7 +1,7 @@
-# Troubleshooting `@nxgt/janus-oauth-mongo`
+# Troubleshooting `@softistx/janus-oauth-mongo`
 
 Each entry is headed by the text you see. This adapter defines no error class;
-it throws `@nxgt/janus`'s `StoreFailure`, with `operation` the method and
+it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 `cause` the driver's error.
 
 ## Index
@@ -71,7 +71,7 @@ The full text is `oauthStore.<method>: a duplicate key on <index keys>, which th
 **Fix:**
 
 ```ts
-import { createMongoOAuth } from '@nxgt/janus-oauth-mongo';
+import { createMongoOAuth } from '@softistx/janus-oauth-mongo';
 
 const store = createMongoOAuth(client.db('app')); // a Db from a connected client
 ```
@@ -93,7 +93,7 @@ const store = createMongoOAuth(client.db('app')); // a Db from a connected clien
 **Fix:**
 
 ```ts
-import { syncMongoOAuth } from '@nxgt/janus-oauth-mongo';
+import { syncMongoOAuth } from '@softistx/janus-oauth-mongo';
 
 await syncMongoOAuth(db); // with a deployment user holding dbAdmin
 ```

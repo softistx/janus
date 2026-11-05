@@ -41,7 +41,7 @@ export function describeRelationStores(options: {
 	readonly faults?: boolean;
 }): void {
 	describeSuite({
-		title: `${options.name} — @nxgt/janus relation conformance`,
+		title: `${options.name} — @softistx/janus relation conformance`,
 		cases: allRelationCases,
 		run: (relationCase) => runRelationCase(relationCase, options.harness),
 		runner: options.runner ?? fromGlobals('describeRelationStores'),

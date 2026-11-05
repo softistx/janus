@@ -1,19 +1,19 @@
 // Every middleware an app is made of, behind exported values whose types are
 // inferred: a declaration build must be able to name each one through
-// `@nxgt/janus-hono`, `@nxgt/janus` and `hono` alone (TS2883 otherwise).
+// `@softistx/janus-hono`, `@softistx/janus` and `hono` alone (TS2883 otherwise).
 import {
 	createMemoryStores,
 	janus,
 	type StandardSchemaV1,
 	scryptHasher,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import {
 	createMemoryRelations,
 	defineModel,
 	fromField,
 	permissions,
 	when,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import {
 	bindJanus,
 	byParam,
@@ -28,7 +28,7 @@ import {
 	session,
 	signOut,
 	type UserOfAuth,
-} from '@nxgt/janus-hono';
+} from '@softistx/janus-hono';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 

@@ -1,12 +1,12 @@
-# Troubleshooting `@nxgt/janus-graphql`
+# Troubleshooting `@softistx/janus-graphql`
 
 Each entry is headed by what you see: a compiler error, a `TypeError` at
 start-up or in a response, a warning, or a code and its status. Search this page for its
 words.
 
 This package **defines no error class**. A denial is a `GraphQLError`; any
-other code is one of `@nxgt/janus`'s — see
-[`@nxgt/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md)
+other code is one of `@softistx/janus`'s — see
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md)
 for what causes each.
 
 ## Index
@@ -242,7 +242,7 @@ directive is not declared.
 **Fix:** put `janusTypeDefs` among the type definitions:
 `createSchema({ typeDefs: [janusTypeDefs, typeDefs], resolvers })`. A code
 generator reading files takes
-`node_modules/@nxgt/janus-graphql/graphql/janus.graphqls`.
+`node_modules/@softistx/janus-graphql/graphql/janus.graphqls`.
 
 ### `Argument "@fresh(maxAge:)" of type "Int!" is required`, or `Argument "maxAge" has invalid value …`
 
@@ -288,7 +288,7 @@ answered — or leave `access` out when no field uses `@permission` or `can()`.
 `Date`, passed from JavaScript or cast past the compiler.
 
 **Fix:** pass the clock given to `janus()` — `fixedClock(…)` from
-`@nxgt/janus` in a spec — or leave `clock` out for the system's:
+`@softistx/janus` in a spec — or leave `clock` out for the system's:
 `useJanus({ auth, clock })`.
 
 ### `TypeError: janusConnection(): auth is not what janus() answered`, `access …`, `clock …`
@@ -375,7 +375,7 @@ session cookie; check `useJanus()`'s `type`.
 
 With `extensions.retryAfter` and a `Retry-After` header.
 
-**Why:** `@nxgt/janus` throttles the requests that hand out something to
+**Why:** `@softistx/janus` throttles the requests that hand out something to
 e-mail, on by default: past five for one address (one user, for
 `verifyEmail.send` and an e-mailed `stepUp.request`) in a 10-minute window it
 throws `MAIL_THROTTLED` and issues nothing: a refused request spends and
@@ -384,7 +384,7 @@ refused alike. `retryAfter` is the seconds until the window ends.
 
 **Fix:** read `extensions.retryAfter` in the client and tell the visitor to use
 the last e-mail they received (it still works), or to wait that many seconds.
-`@nxgt/janus` never sees IP addresses: add a per-IP ceiling with `@nxgt/redis`
+`@softistx/janus` never sees IP addresses: add a per-IP ceiling with `@nxgt/redis`
 rate limits. To change
 the limit, `janus({ mail: { throttle: { attempts, window } } })`; in a test
 over a `fixedClock`, advance the clock past `retryAfter`, or wire
@@ -410,7 +410,7 @@ and the route answers 404.
 
 With `extensions.retryAfter` and a `Retry-After` header.
 
-**Why:** `@nxgt/janus` throttles password guessing per login, on by default:
+**Why:** `@softistx/janus` throttles password guessing per login, on by default:
 past ten passwords at one login in a 15-minute window, `signIn` refuses every
 one — the right password included — until the window ends. `retryAfter` is
 the seconds until then. Nothing locks.
@@ -481,7 +481,7 @@ for `can()` and `@permission` — and a loader of yours that threw
 **Fix:** the store: its connection, its credentials, its availability. The
 message carries nothing of the store's, and a directive or a helper answers
 the outage before any resolver of yours could catch it: pass `report` to
-the mask, which is given `@nxgt/janus`'s error — its `slot` and `operation`
+the mask, which is given `@softistx/janus`'s error — its `slot` and `operation`
 name the call that failed, its `cause` the driver's error:
 
 ```ts
@@ -545,7 +545,7 @@ const user = await requireUser(ctx, allowed.length > 0 ? { type: allowed } : {})
 ### `TypeError: requireFresh(): maxAge is a duration with its unit`
 
 **Why:** `requireFresh(ctx, 600)` — a bare number, from JavaScript or built
-at run time. `@nxgt/janus` would read it as 600 milliseconds, where
+at run time. `@softistx/janus` would read it as 600 milliseconds, where
 `@fresh(maxAge: 600)` reads ten minutes, so it is refused rather than
 guessed. The compiler refuses a literal number.
 
@@ -630,7 +630,7 @@ the outage is a 503 rather than a 500, and wire
 `maskedErrors: { maskError: janusMaskError() }`:
 
 ```ts
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 
 loaders: {
 	record: (id) =>
@@ -673,7 +673,7 @@ HTTP response (`onResponse`), and not when:
 **Fix:** under Yoga, pass `janus()`'s own instance, or a wrapper with
 `cookie: auth.cookie`. Elsewhere — and for a browser that talks only over
 the WebSocket — renew through an HTTP route of yours that sends
-`auth.cookie.serialize(token, session)`, as `@nxgt/janus-hono`'s
+`auth.cookie.serialize(token, session)`, as `@softistx/janus-hono`'s
 `session()` does.
 
 ### `Warning: janusMaskError: report failed on …`
@@ -763,7 +763,7 @@ The full message ends `` '`${number}ms` | `${number}s` | `${number}m` |
 `${number}h` | `${number}d`' ``; the same for `'10 minutes'`.
 
 **Why:** `requireFresh(ctx, maxAge)` takes a duration with its unit. A bare
-number would be milliseconds to `@nxgt/janus` and seconds to `@fresh`, so
+number would be milliseconds to `@softistx/janus` and seconds to `@fresh`, so
 neither is guessed.
 
 **Fix:** `requireFresh(ctx, '10m')`.

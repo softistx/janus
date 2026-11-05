@@ -1,8 +1,8 @@
-import type { UserEventType } from '@nxgt/janus';
+import type { UserEventType } from '@softistx/janus';
 
 /**
  * Every user event type, once: `satisfies` fails to compile the day
- * `@nxgt/janus` adds another, so neither `webhooks()` nor `verifyWebhook`
+ * `@softistx/janus` adds another, so neither `webhooks()` nor `verifyWebhook`
  * can go on refusing it unnoticed.
  */
 const EVENT_TYPES = {

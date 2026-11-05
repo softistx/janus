@@ -1,4 +1,4 @@
-import type { Id } from '@nxgt/janus';
+import type { Id } from '@softistx/janus';
 import type {
 	OAuthAccessTokenRecord,
 	OAuthAuthorizationRequestRecord,

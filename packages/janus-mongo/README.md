@@ -1,20 +1,20 @@
-# @nxgt/janus-mongo
+# @softistx/janus-mongo
 
-The MongoDB adapter for [`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus): its identity stores —
+The MongoDB adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus): its identity stores —
 users, sessions and one-time tokens — the relation store of
-`@nxgt/janus/permissions`, and the opt-in API key store, over one database, on
+`@softistx/janus/permissions`, and the opt-in API key store, over one database, on
 [`@nxgt/mongo`](https://www.npmjs.com/package/@nxgt/mongo).
 
-It passes both `@nxgt/janus/conformance` suites against a real mongod, outages
+It passes both `@softistx/janus/conformance` suites against a real mongod, outages
 included. `createMongoAdapter(db)` gives both sides under the names `janus()`
 takes them, so one spread wires them; each is also usable alone, as in
-`@nxgt/janus`: `createMongoStores` for identities, `createMongoRelations` for
+`@softistx/janus`: `createMongoStores` for identities, `createMongoRelations` for
 permissions.
 
 ```ts
-import { janus, scryptHasher } from '@nxgt/janus';
-import { permissions } from '@nxgt/janus/permissions';
-import { createMongoAdapter, syncMongoAdapter } from '@nxgt/janus-mongo';
+import { janus, scryptHasher } from '@softistx/janus';
+import { permissions } from '@softistx/janus/permissions';
+import { createMongoAdapter, syncMongoAdapter } from '@softistx/janus-mongo';
 
 await syncMongoAdapter(db); // a deployment step: creates the collections and indexes (API keys: syncMongoApiKeys, apart)
 
@@ -32,14 +32,23 @@ export const access = permissions({ model, store: mongo.relations });
 
 ## Install
 
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
+the job's `GITHUB_TOKEN` in CI):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 ```sh
-bun add @nxgt/janus-mongo @nxgt/janus @nxgt/mongo mongodb zod
+bun add @softistx/janus-mongo @softistx/janus @nxgt/mongo mongodb zod
 bun add -d typescript
 ```
 
-Every peer is required: `@nxgt/janus`, `@nxgt/mongo` (`>=0.17.0 <1`), `mongodb`
+Every peer is required: `@softistx/janus`, `@nxgt/mongo` (`>=0.17.0 <1`), `mongodb`
 (7), `zod` (4.6.5 or later, which `@nxgt/mongo` defines collections with) and `typescript`
-(6 or 7). `@nxgt/janus` is a **peer**, never a dependency: this package defines no
+(6 or 7). `@softistx/janus` is a **peer**, never a dependency: this package defines no
 error class and throws the peer's own, so `instanceof StoreFailure` holds in
 your code. Like it, this package expects `"moduleResolution": "bundler"`: the
 declarations import without extensions, so `nodenext` is not supported.
@@ -62,7 +71,7 @@ run.
 | `createMongoRelations(db)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` as `relations`. Connects to nothing. |
 | `syncMongoRelations(db, options?)` | Creates the `relations` collection and its indexes. A separate step: an application that uses identities alone keeps no tuples. |
 | `relations` | Its `@nxgt/mongo` definition. |
-| `createMongoApiKeys(db)` | The `ApiKeyStore` of `@nxgt/janus`' opt-in API key port. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
+| `createMongoApiKeys(db)` | The `ApiKeyStore` of `@softistx/janus`' opt-in API key port. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
 | `syncMongoApiKeys(db, options?)` | Creates the `apiKeys` collection and its indexes. A separate step, like `syncMongoRelations`: `syncMongoAdapter` does not run it. |
 | `apiKeys` | Its `@nxgt/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 
@@ -81,7 +90,7 @@ encoded. A document read in a shell reads like the record in the code.
 
 No secret is stored: sessions and tokens hold `sha256` of the secret,
 passwords a self-describing hash, and a user's `secondFactor.secret` a TOTP
-secret `@nxgt/janus` has already sealed with your application's key —
+secret `@softistx/janus` has already sealed with your application's key —
 `v1.<key id>.…` — which the store keeps byte for byte. Its
 `secondFactor.recoveryCodes` are keyed hashes of the recovery codes, never a
 code, kept in order; a factor without the field reads as having none.
@@ -96,7 +105,7 @@ spend the same one.
 
 ## Traps
 
-- **Read from the primary.** `@nxgt/janus` counts on a read seeing every
+- **Read from the primary.** `@softistx/janus` counts on a read seeing every
   write that completed before it: a sign-in re-reads the user to catch a
   password written while it ran. A `db` whose client reads from secondaries
   (`readPreference: 'secondaryPreferred'`) misses that write, and the
@@ -130,16 +139,16 @@ spend the same one.
   fails with `STORE_FAILED`, caused by `Document failed validation`. No
   document is rewritten.
 - **Upgrading to 0.7: the sync again, for the same reason.** The token kind
-  `magicLink` — `@nxgt/janus` 0.15's sign-in link — is new: until the sync
+  `magicLink` — `@softistx/janus` 0.15's sign-in link — is new: until the sync
   has run, every `magicLink.request` fails with `STORE_FAILED`, caused by
   `Document failed validation`. No document is rewritten.
 - **Upgrading to 0.9: the sync again, for the same reason.** The token kind
-  `changeEmail` — `@nxgt/janus` 0.23's link to a new address — is new: until
+  `changeEmail` — `@softistx/janus` 0.23's link to a new address — is new: until
   the sync has run, the first write of such a token fails with
   `STORE_FAILED`, caused by `Document failed validation`. No document is
   rewritten.
 - **Upgrading to 0.10: run the sync before deploying.** The `avatar` slot —
-  `@nxgt/janus` 0.29's — is new, and the strict validator the previous sync
+  `@softistx/janus` 0.29's — is new, and the strict validator the previous sync
   wrote refuses it: until `syncMongoAdapter(db)` has run, only a write that sets
   an avatar fails, with `STORE_FAILED`, caused by `Document failed validation`.
   Sign-up and every other write pass, and no document is rewritten.

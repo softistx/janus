@@ -1,4 +1,4 @@
-# @nxgt/janus-oauth — documentation
+# @softistx/janus-oauth — documentation
 
 The [README](../README.md) shows the flow, the store and its test in one example each;
 these pages give the detail.

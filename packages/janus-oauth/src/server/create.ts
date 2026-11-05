@@ -95,7 +95,7 @@ export interface OAuthServer {
 /**
  * The OAuth 2.1 authorization-code flow — PKCE `S256` only, a `resource` on
  * every request (RFC 8707), opaque tokens bound to one resource and stored
- * hashed — on top of an `@nxgt/janus` instance.
+ * hashed — on top of an `@softistx/janus` instance.
  *
  * ```ts
  * const oauth = createOAuthServer({

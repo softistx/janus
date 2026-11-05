@@ -29,18 +29,18 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+# `packages: write` lets the job's GITHUB_TOKEN publish to GitHub Packages, where
+# the @softistx scope lives; no npm token or environment is involved.
 permissions:
   contents: write
   pull-requests: write
+  packages: write
 
 jobs:
   release:
     name: Release
-    # GitHub-hosted. The repository is public, so these minutes are free.
+    # GitHub-hosted.
     runs-on: ubuntu-latest
-    # NPM_TOKEN lives in the `npm` environment, whose only deployment branch is
-    # develop: a workflow edited on any other branch cannot read it.
-    environment: npm
     # Read by close-issues below. `published-packages` is hyphenated: v2 builds
     # it from the `git-tag` events `scripts/publish.ts` writes to
     # $CHANGESETS_OUTPUT, and v1's camel-case `publishedPackages` is empty now.
@@ -56,8 +56,14 @@ jobs:
         uses: ./.github/actions/setup
       - name: Build packages
         run: bun run build
-      # No npmrc step: `bunfig.toml` reads $NPM_TOKEN from the environment.
-      # v2 of the action no longer writes one from NPM_TOKEN either.
+      # `registry-url` and `scope` make setup-node write the .npmrc that points
+      # @softistx at GitHub Packages and reads $NODE_AUTH_TOKEN; `bunfig.toml`
+      # reads the same variable for `bun publish`.
+      - name: Setup Node for GitHub Packages
+        uses: actions/setup-node@v4
+        with:
+          registry-url: https://npm.pkg.github.com
+          scope: '@softistx'
       - name: Version or publish
         id: changesets
         uses: changesets/action@v2
@@ -70,9 +76,9 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
           # changelog-github still reads GITHUB_TOKEN while versioning.
-          # NPM_TOKEN publishes, read through bunfig.toml.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # Publishes to GitHub Packages, read through bunfig.toml.
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # Closes the issues filed here that this release fixed: labels each
   # `released`, closes it, and comments "Fixed in <pkg>@<ver>" once. The

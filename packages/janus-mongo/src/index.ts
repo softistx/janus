@@ -1,8 +1,8 @@
 /**
- * `@nxgt/janus-mongo` — the MongoDB adapter for `@nxgt/janus`.
+ * `@softistx/janus-mongo` — the MongoDB adapter for `@softistx/janus`.
  *
- * Implements all three stores of the `@nxgt/janus` store port, and the relation
- * store of `@nxgt/janus/permissions`, over one database, on `@nxgt/mongo`. It defines **no error class**: every refusal is `@nxgt/janus`'s
+ * Implements all three stores of the `@softistx/janus` store port, and the relation
+ * store of `@softistx/janus/permissions`, over one database, on `@nxgt/mongo`. It defines **no error class**: every refusal is `@softistx/janus`'s
  * own, from the peer the application installed, so `instanceof` holds across
  * the two packages.
  */

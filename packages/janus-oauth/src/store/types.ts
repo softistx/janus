@@ -3,7 +3,7 @@
  * port a database implements for them.
  *
  * **A port of its own, not a slot of `JanusStores`**: OAuth is an add-on, and
- * `@nxgt/janus` does not know it. The rules every implementation keeps are
+ * `@softistx/janus` does not know it. The rules every implementation keeps are
  * `OAuthStore`'s, below.
  *
  * **No secret is ever stored.** A code, an access token and a refresh token
@@ -12,7 +12,7 @@
  * A dump of the store cannot be replayed.
  */
 
-import type { Id } from '@nxgt/janus';
+import type { Id } from '@softistx/janus';
 
 /** A client's identifier: a `client_id`, or the HTTPS URL of its metadata document. */
 export type OAuthClientId = string;
@@ -158,10 +158,10 @@ export interface OAuthTokenPair {
 
 /**
  * The store of an OAuth authorization server. The rules, checked by
- * `@nxgt/janus-oauth/conformance`:
+ * `@softistx/janus-oauth/conformance`:
  *
  * 1. **An absence is `null`, `false`, `0` or `[]`. A failure throws** —
- *    `StoreFailure` from `@nxgt/janus`, with `cause`, by preference. Never
+ *    `StoreFailure` from `@softistx/janus`, with `cause`, by preference. Never
  *    `catch { return null }`: a store that answers "no such token" for an
  *    outage refuses every client without a word.
  * 2. Each method is **atomic** on its own. Above all, two concurrent

@@ -5,10 +5,10 @@ the parent a field returns, and the `url(size:)` that points at **your own
 authenticated route**. It is opt-in: nothing here is declared by `janusTypeDefs`,
 and a server that wants no avatars imports none of it.
 
-`@nxgt/janus` keeps only the avatar's id — `user.avatar`, `{ id, updatedAt } |
+`@softistx/janus` keeps only the avatar's id — `user.avatar`, `{ id, updatedAt } |
 null` — and your application keeps the bytes. This package does not serve
 them: it builds the URL of the route that does. That route, the upload and
-the privacy rule are in [`@nxgt/janus`'s avatars
+the privacy rule are in [`@softistx/janus`'s avatars
 guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/avatars.md).
 
 ## The schema
@@ -20,7 +20,7 @@ import {
 	janusTypeDefs,
 	requireUser,
 	toJanusAvatar,
-} from '@nxgt/janus-graphql';
+} from '@softistx/janus-graphql';
 import { createSchema } from 'graphql-yoga';
 
 const typeDefs = /* GraphQL */ `
@@ -117,13 +117,13 @@ asks makes the URL a public one.
 
 - **The URL must point at a route that checks the session and the access
   rule**, never a public or signed bucket URL — the reason is in
-  [`@nxgt/janus`'s avatars guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/avatars.md).
+  [`@softistx/janus`'s avatars guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/avatars.md).
 - **`toJanusAvatar` and `avatarResolvers` check nothing.** Guard the field.
 - **The size is not capped here.** `url(size: 100000)` is a string like any
   other; your route refuses the sizes it does not store.
 
 ## See also
 
-- [`@nxgt/janus`'s avatars guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/avatars.md) — the upload and proxy routes, and the privacy recipe
+- [`@softistx/janus`'s avatars guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/avatars.md) — the upload and proxy routes, and the privacy recipe
 - [Directives](directives.md) — `@permission`, its ids and its loaders
 - [Troubleshooting](../troubleshooting.md#bad_user_input-400-size-must-be-a-positive-integer) — the `size must be a positive integer` error

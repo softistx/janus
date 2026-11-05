@@ -1,4 +1,4 @@
-# @nxgt/janus-hono — documentation
+# @softistx/janus-hono — documentation
 
 The [README](../README.md) shows the whole wiring in one example; these pages
 give the detail.
@@ -11,5 +11,5 @@ give the detail.
 | [Roadmap](roadmap.md) | You want to know what is coming, what shipped, and what is deliberately not planned |
 
 The words — user, session, object, permission, failure, denial — are
-[`@nxgt/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md),
+[`@softistx/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md),
 and mean the same here.

@@ -1,21 +1,21 @@
 # GraphQL
 
-`@nxgt/janus-oauth/graphql` gives a GraphQL server the two screens an OAuth
+`@softistx/janus-oauth/graphql` gives a GraphQL server the two screens an OAuth
 server needs: the **consent screen** (what is being asked, then allow or
 refuse) and the **connected applications** screen (what the user allowed,
 and taking it back). It is built on
-[`@nxgt/janus-graphql`](https://www.npmjs.com/package/@nxgt/janus-graphql): the
+[`@softistx/janus-graphql`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-graphql): the
 signed-in user comes from `useJanus()`, and the refusals are its `denial()`
 codes.
 
-`@nxgt/janus-graphql` and `graphql` are **optional peers**: install them to
+`@softistx/janus-graphql` and `graphql` are **optional peers**: install them to
 use this subpath. The main entry works without them.
 
 ## Wiring
 
 ```ts
-import { janusTypeDefs, janusMaskError, useJanus } from '@nxgt/janus-graphql';
-import { oauthResolvers, oauthTypeDefs } from '@nxgt/janus-oauth/graphql';
+import { janusTypeDefs, janusMaskError, useJanus } from '@softistx/janus-graphql';
+import { oauthResolvers, oauthTypeDefs } from '@softistx/janus-oauth/graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 
 const typeDefs = /* GraphQL */ `
@@ -125,8 +125,8 @@ For support or an administrator, pass `admin` and put `oauthAdminTypeDefs` in
 the schema:
 
 ```ts
-import { can } from '@nxgt/janus-graphql';
-import { oauthAdminTypeDefs } from '@nxgt/janus-oauth/graphql';
+import { can } from '@softistx/janus-graphql';
+import { oauthAdminTypeDefs } from '@softistx/janus-oauth/graphql';
 
 oauthResolvers({
 	oauth,

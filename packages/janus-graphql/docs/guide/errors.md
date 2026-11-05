@@ -6,7 +6,7 @@ hand and want its cause, see [troubleshooting](../troubleshooting.md).
 
 ## No error class of its own
 
-This package throws `GraphQLError` for a denial, and lets `@nxgt/janus`'s own
+This package throws `GraphQLError` for a denial, and lets `@softistx/janus`'s own
 errors through. Every error it answers carries a `code` and a status in its
 `extensions`:
 
@@ -38,9 +38,9 @@ Yoga reads `extensions.http.status` to answer the HTTP response, and strips
 | `BAD_USER_INPUT` | 400 | `size must be a positive integer` | `JanusAvatar.url(size:)` asked with a size below 1 — see [account avatars](avatars.md) |
 | any other `JanusErrorCode` | its `statusOf(code)` | fixed per status: `Invalid request` 400, `Invalid credentials` 401 (`CREDENTIALS_INVALID`, `CODE_INVALID`), `Forbidden` 403, `Not found` 404, `Conflict` 409, `Internal server error` 500 and 501 | A `JanusError` a resolver let through — `CREDENTIALS_INVALID` 401, `LOGIN_TAKEN` 409, `TOKEN_EXPIRED` 400, … |
 
-The status of every `JanusErrorCode` is `@nxgt/janus`'s
+The status of every `JanusErrorCode` is `@softistx/janus`'s
 [`statusOf`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md),
-the table `@nxgt/janus-hono` answers with too.
+the table `@softistx/janus-hono` answers with too.
 
 What a refusal carries beyond `code` is only what the client can act on:
 `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT`,
@@ -49,7 +49,7 @@ What a refusal carries beyond `code` is only what the client can act on:
 `maxActive` for `API_KEY_LIMIT` (409, the standing keys a user may hold) and
 `field` (`'name'` or `'lifetime'`) for `API_KEY_INVALID` (400). **Never** `reason`, `login`, `slot`,
 `operation`, a hash prefix or a cause — those are for your logs. **The
-message is never the core's**: `@nxgt/janus`'s messages name a hash prefix or
+message is never the core's**: `@softistx/janus`'s messages name a hash prefix or
 a record's versions, so every `JanusError` gets the fixed message of its
 status, and a client tells refusals apart by `code`.
 
@@ -75,7 +75,7 @@ with a 500. That is right for a bug and wrong for a `JanusError`: a wrong
 password is a 401 the client must see, and an outage a 503 it must retry.
 
 ```ts
-import { janusMaskError } from '@nxgt/janus-graphql';
+import { janusMaskError } from '@softistx/janus-graphql';
 import { createYoga, maskError } from 'graphql-yoga';
 
 createYoga({
@@ -120,7 +120,7 @@ createYoga({
 
 - **Every 5xx, whichever path it took**: `STORE_FAILED`, `UNSUPPORTED`,
   `PERMISSION_DEPTH` — from a directive, a helper, a loader, or a resolver
-  that let it through. `report` is given `@nxgt/janus`'s own error: a
+  that let it through. `report` is given `@softistx/janus`'s own error: a
   `StoreFailure` carries the `slot` and `operation` of the call that failed,
   its message and its `cause`.
 - **Once per failure.** The user is authenticated once per request, so an
@@ -135,15 +135,15 @@ createYoga({
 Yoga's own logger does not cover this: it logs an error only when the mask
 replaced it, and a directive's refusal reaches the mask already a
 `GraphQLError`, kept as it is — so it is never logged. The same `report` is
-`janusErrors({ report })` in `@nxgt/janus-hono`, for the HTTP routes beside
+`janusErrors({ report })` in `@softistx/janus-hono`, for the HTTP routes beside
 the GraphQL server.
 
 `janusGraphQLError(error)` is the conversion alone, for a resolver that
 catches a `JanusError` to answer it itself:
 
 ```ts
-import { janusGraphQLError } from '@nxgt/janus-graphql';
-import { JanusError } from '@nxgt/janus';
+import { janusGraphQLError } from '@softistx/janus-graphql';
+import { JanusError } from '@softistx/janus';
 
 try {
 	return await auth.patient.signIn(input);
@@ -153,7 +153,7 @@ try {
 }
 ```
 
-**Password guessing is throttled per login by `@nxgt/janus`**: past ten
+**Password guessing is throttled per login by `@softistx/janus`**: past ten
 passwords tried at one login in a 15-minute window, `signIn` refuses every
 one, the right password included, until the window ends — nothing locks. A
 sign-in mutation that lets the refusal through answers it with no code of
@@ -174,7 +174,7 @@ body. `retryAfter` is the seconds until the login's next window.
 **The requests that send an e-mail are throttled too.** Past five requests
 for one address (one user, for `verifyEmail.send`, `changeEmail.send` — also
 counted per new address — and an e-mailed `stepUp.request`) in a 10-minute
-window, `@nxgt/janus` throws `MAIL_THROTTLED` and sends nothing; a refused request spends and rotates nothing, so the last
+window, `@softistx/janus` throws `MAIL_THROTTLED` and sends nothing; a refused request spends and rotates nothing, so the last
 link or code sent still works. Tell the visitor to use the last e-mail they
 received, or to wait `retryAfter` seconds. `janusGraphQLError()` answers it
 with the fixed message `Too many requests, retry later`:
@@ -187,13 +187,13 @@ with the fixed message `Too many requests, retry later`:
 
 with a 429 and a `Retry-After: 840` header, as above. `janus({ mail: { throttle } })`
 changes the limit; keep its `window` no longer than the shortest `tokens.*`
-lifetime you use. `@nxgt/janus` never sees IP addresses: add a per-IP ceiling
+lifetime you use. `@softistx/janus` never sees IP addresses: add a per-IP ceiling
 with `@nxgt/redis` rate limits.
 
 A mutation that sends the e-mail off the request — so its time does not tell
 whether the address has an account — calls `prepare` in the resolver and the
 `send()` of its answer after it, so `MAIL_THROTTLED` still reaches the client
-(`@nxgt/janus` 0.20):
+(`@softistx/janus` 0.20):
 
 ```ts
 const resolvers = {
@@ -252,7 +252,7 @@ A client reads `data` and `errors`, not only the status.
 resolver that refuses on its own terms:
 
 ```ts
-import { denial } from '@nxgt/janus-graphql';
+import { denial } from '@softistx/janus-graphql';
 
 if (record.archived) throw denial('NOT_FOUND', 'No such record');
 ```

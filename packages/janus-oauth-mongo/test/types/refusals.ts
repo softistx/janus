@@ -1,11 +1,11 @@
 /**
- * What `@nxgt/janus-oauth-mongo` refuses at compile time, and what it fits:
+ * What `@softistx/janus-oauth-mongo` refuses at compile time, and what it fits:
  * each `@ts-expect-error` is a mistake that must not compile. Checked by
  * `tsc --noEmit`, never run.
  */
 
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
-import { createOAuthServer, type OAuthStore } from '@nxgt/janus-oauth';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
+import { createOAuthServer, type OAuthStore } from '@softistx/janus-oauth';
 import type { Db, MongoClient } from 'mongodb';
 import { z } from 'zod';
 import {

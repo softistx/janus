@@ -1,6 +1,6 @@
-import type { JanusStores } from '@nxgt/janus';
-import type { RelationStore } from '@nxgt/janus/permissions';
 import type { RedisConnection } from '@nxgt/redis';
+import type { JanusStores } from '@softistx/janus';
+import type { RelationStore } from '@softistx/janus/permissions';
 import type { RedisOptions } from 'bun';
 
 /**
@@ -47,7 +47,7 @@ export interface AccessWiring<A> {
 export interface SharedConfig<A extends object, P extends object> {
 	readonly redis?: RedisConfig;
 	/**
-	 * `true` wraps `auth` and `access` with `@nxgt/janus-telemetry`'s
+	 * `true` wraps `auth` and `access` with `@softistx/janus-telemetry`'s
 	 * `instrumentJanus` and `instrumentPermissions`, an optional peer.
 	 */
 	readonly telemetry?: boolean;

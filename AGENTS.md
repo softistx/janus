@@ -14,8 +14,8 @@ The surface is **flow-shaped and deliberately not Kratos's**: `user.email`, not
 derived from a schema annotation. Kratos is what this replaces, not the model
 to follow.
 
-It is a **product for people outside this organisation**. The parc will be its
-first user, not its audience. Two things follow from that and they are the
+It is a **private product**, published to GitHub Packages under `@softistx`
+(owner, 2026-11-04). The parc will be its first user, not its audience. Two things follow from that and they are the
 reason most of this file exists: a published entry point is a promise, and
 **type safety is the selling point**, which means it has to be measured rather
 than claimed.
@@ -44,10 +44,10 @@ one. The divergence is deliberate, and here is the argument:
 > nxgt-data wraps libraries. Each package's input is a driver the application
 > already chose, so a port there would be an abstraction over something the
 > consumer can already see. Janus's input is a **behaviour** — storage — and its
-> consumers are outside this organisation. **The port is the product.**
+> consumers are other repositories, not people who read its source. **The port is the product.**
 
 What nxgt-data forbids and this repository keeps forbidding: **factoring across
-packages**. `@nxgt/janus-mongo` depends on `@nxgt/janus` as a **required
+packages**. `@softistx/janus-mongo` depends on `@softistx/janus` as a **required
 peer**, exactly as `@nxgt/mongo-kit` depends on `@nxgt/mongo`, and **defines no
 class of its own** — it throws the peer's, so `instanceof` holds across the two.
 
@@ -59,7 +59,7 @@ range.** Every package here that wraps one of nxgt-data's packages peers it —
 (`mongodb`, `drizzle-orm`). The
 application already opened its connection with that library, and the package
 must wrap *that* connection, not install a second copy beside it. A sibling
-the kit wires internally is the one exception, by design: `@nxgt/janus-redis`
+the kit wires internally is the one exception, by design: `@softistx/janus-redis`
 is a dependency of `janus-kit`, since the application never imports it —
 while the libraries beneath it stay peers. For a
 wrapped nxgt `0.x` library — nxgt-data's packages, and `@nxgt/telemetry` from
@@ -180,7 +180,7 @@ Declared here so the review agent does not flag them on every pass.
   synchronous**.
 - The error rules: a refusal at **wiring** time is a bare `TypeError`; a refusal
   at **call** time, on a value that could have come from a request, is a class
-  with a `code`. One exception, decided for `@nxgt/janus/permissions`: an id
+  with a `code`. One exception, decided for `@softistx/janus/permissions`: an id
   `grant()` or `revoke()` cannot store — notation characters, a NUL, a lone
   surrogate — is a `TypeError`. A grant writes the application's own ids, so a
   bad one is its bug; the reads a request reaches, `can()` and `list()`, answer
@@ -283,7 +283,7 @@ Maizzle build, never a field, an option or a wire format of this package —
 and JSON, out of Biome's reach.
 
 **SQL identifiers are `snake_case`, and that is the one exception** (decided
-2026-09-25, `@nxgt/janus-drizzle`). A table or column name is PostgreSQL's
+2026-09-25, `@softistx/janus-drizzle`). A table or column name is PostgreSQL's
 vocabulary, not Janus's: its catalog and `@nxgt/drizzle`'s `timestamps()` are
 `snake_case`, and a camelCase column must be quoted in every query written by
 hand — `"createdAt"` — or PostgreSQL folds it to `createdat`. The names live
@@ -349,15 +349,15 @@ What this commits us to in the code:
 
 ## Layout
 
-Thirteen packages under `packages/`, all publishable: the core `@nxgt/janus`, and
+Thirteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
 the adapters and integrations that peer it. The core has several entry
 points, below.
 
 Two of the thirteen are the OAuth add-on, whose dependencies run differently
-from the rest. `@nxgt/janus-oauth` peers `@nxgt/janus` and has `@nxgt/janus-graphql`
+from the rest. `@softistx/janus-oauth` peers `@softistx/janus` and has `@softistx/janus-graphql`
 (with `graphql`) as an **optional peer**, needed only by its `/graphql` subpath;
-`@nxgt/janus-oauth-mongo` peers `@nxgt/janus-oauth`, whose `OAuthStore` port it
-implements. `@nxgt/janus-oauth` also **defines two error classes of its own**,
+`@softistx/janus-oauth-mongo` peers `@softistx/janus-oauth`, whose `OAuthStore` port it
+implements. `@softistx/janus-oauth` also **defines two error classes of its own**,
 `OAuthError` (an RFC 6749 refusal, with its `error` code and `error_description`)
 and `ClientMetadataError` (why a client metadata document was not used). Neither
 extends `JanusError`: a protocol answer is not a flow refusal, and rule 1 of
@@ -392,12 +392,12 @@ comments use the words defined in `packages/janus/docs/guide/vocabulary.md`
 *login*, *subject*, *tuple*, *identity stores*, *relation store*, *adapter*, *integration*.
 A new idea gets a row there before it gets a second name.
 
-**A package's README is its npm page**, and every package's carries the same
+**A package's README is its registry page**, and every package's carries the same
 six sections — *Install*, *API*, *Traps*, *Documentation*, *Type safety,
 counted*, *Licence* — beside whatever sections of its own it needs (*Usage*,
 *Subpaths*, *What the database holds*). *API* is every export a consumer calls;
-*Traps* is every mistake that compiles and fails later. Both are on the npm page
-because that page is where a consumer outside this organisation looks first.
+*Traps* is every mistake that compiles and fails later. Both are on the registry page
+because that page is where a consumer looks first.
 The detail lives in the package's `docs/` — `guide/`, `troubleshooting.md`,
 `roadmap.md` — which *Documentation* links.
 
@@ -420,7 +420,7 @@ contract. "Fixing" it by rewriting the emitted declarations was merged once
 second resolution mode to keep working is a promise nobody measures.
 
 **Generated code goes in a `generated/` folder**, never behind a suffix such as
-`.generated.ts` or `.gen.ts`. `@nxgt/janus-mail` is the first package that
+`.generated.ts` or `.gen.ts`. `@softistx/janus-mail` is the first package that
 generates code: `src/generated/mail.ts`, `src/generated/locales.ts` and
 `src/generated/codes-left.ts`, written by its build, and `biome.json`'s `files.includes` has `!**/generated` beside
 `!**/dist`. The output is **committed**, so a package type-checks without
@@ -440,7 +440,7 @@ import reads `./generated/mail` like any other module.
 
 ### Maizzle runs at our build, never at the consumer's
 
-`@nxgt/janus-mail` ships e-mails built with Maizzle, and the consumer installs
+`@softistx/janus-mail` ships e-mails built with Maizzle, and the consumer installs
 no Maizzle, no Vue and no Tailwind: they are **devDependencies**, with the
 build-only `@nxgt/mail-config`, `@nxgt/mail-i18n`, `@nxgt/mail-ui` and
 `@nxgt/mail-presets` — and `@formatjs/icu-messageformat-parser`, pinned to
@@ -467,20 +467,22 @@ as `createMailRenderer({ files })`, from memory. The package's
 `bundled.spec.ts` bundles an entry with `bun build` and runs it; the artifact
 spec renders from `dist/` alone.
 
-`bunfig.toml` carries the npm token, **never `.npmrc`** — an undefined variable
-in an `.npmrc` sends an **empty** token, and the registry calls that a 401.
+`bunfig.toml` reads the registry token from `$GITHUB_TOKEN` (the release
+job's, a `read:packages` PAT locally), **never a committed `.npmrc`**: an unset
+variable in an `.npmrc` sends an **empty** token, which the registry answers with
+a 401. CI's `setup-node` writes its own temporary `.npmrc` for the publish.
 
 ### A new package starts private, and the flag is how
 
 Until v0.1 every package here carried **`"private": true`**, and a new package
 still starts with it. The `Release` workflow fires on every push to `develop`
 and publishes anything whose version is not on the registry — `0.0.0` is not —
-so the very first push tried to publish `@nxgt/janus@0.0.0` and failed on the
+so the very first push tried to publish `@softistx/janus@0.0.0` and failed on the
 token. The token was not the problem; the missing guard was.
 
 Once a run publishes, its `close-issues` job closes the issues that release
 fixed (label `released`, then a "Fixed in <pkg>@<ver>" comment). It runs apart
-from the job holding the npm token, with `issues: write` alone, and never
+from the job holding the publish token, with `issues: write` alone, and never
 turns the release red (`continue-on-error`).
 
 `scripts/publish.ts` skips a private package. **`scripts/verify-artifacts.ts` does
@@ -490,9 +492,9 @@ is the whole point of having them from commit 1.
 
 Removing `"private"` is what makes a package publishable. It is a deliberate
 commit of its own, with the changeset that versions it, and not something to do
-while fixing something else. `@nxgt/janus` and `@nxgt/janus-mongo` lost it
+while fixing something else. `@softistx/janus` and `@softistx/janus-mongo` lost it
 together, for v0.1, when the repository went public; every package since has
-lost it the same way, `@nxgt/janus-graphql` last.
+lost it the same way, `@softistx/janus-graphql` last.
 
 **A private package never gets a changeset before that commit.** `changeset
 version` would consume it and `publish.ts` skip the package, keeping the
@@ -507,13 +509,13 @@ nothing.
 
 ## The highest packaging risk in the design
 
-`StoreFailure` is thrown by `@nxgt/janus-mongo` and tested with `instanceof`
-inside `@nxgt/janus`. **Two copies of that class and the whole product is wrong
+`StoreFailure` is thrown by `@softistx/janus-mongo` and tested with `instanceof`
+inside `@softistx/janus`. **Two copies of that class and the whole product is wrong
 about what an outage is.** Three guard rails, all mandatory from the first
 commit:
 
-1. `@nxgt/janus` is a **required peer** of every adapter and integration
-   (`@nxgt/janus-hono`, `@nxgt/janus-graphql`), never a dependency, and neither **defines an error
+1. `@softistx/janus` is a **required peer** of every adapter and integration
+   (`@softistx/janus-hono`, `@softistx/janus-graphql`), never a dependency, and neither **defines an error
    class** — they throw, and test `instanceof` against, the peer's.
 2. The **one-class-per-entry-point scan** that `scripts/verify-artifacts.ts`
    runs (`scripts/artifacts/classes.ts`), plus
@@ -528,7 +530,7 @@ probe says what breaks, the scan says whether it is present, and both are
 needed** — a runtime probe passes happily on inert duplication.
 
 The same holds for the mark `setOf()` puts on a subject set, read by
-`@nxgt/janus/permissions` on a value made by `@nxgt/janus`. It is a
+`@softistx/janus/permissions` on a value made by `@softistx/janus`. It is a
 `Symbol.for` property rather than a module-level `WeakSet` for that reason:
 two copies of the module still agree on a registered symbol.
 
@@ -547,19 +549,19 @@ The table that exists so a duplication is a decision rather than an accident.
 | --- | --- | --- |
 | `CursorPage`, `pageLimit` | `src/pagination/` | Four fields are not worth a dependency on a package from another repository |
 | `Clock`, `fixedClock` | `src/time/` | Same, and `fixedClock` is **shipped**, not test-only: a consumer testing session expiry needs it |
-| The repository skeleton | root | Copied from nxgt-data. Fourth copy, by the rule above. `scripts/newest-peers.ts` and its spec are byte copies of nxgt-data's, and the `newest-peers` job in `ci.yml` is nxgt-data's, adapted: it starts PostgreSQL 17, caches mongod and Redis under the `ci` job's keys, and runs `bun install` with `REDISMS_DISABLE_POSTINSTALL`. `scripts/artifacts/` was split here first, and nxgt-data, nxgt-http and nxgt-core now follow it module for module. All four hold the test-code check, the guard that reports an unbuilt package as `no dist/`, and `missingFiles`, whose spec holds that a `files` entry `dis` is not covered by `dist/`. `emit.ts`, the declaration-emit check over `test/declarations/`, comes from alxia (softistx/alxia#87); this copy takes the tsc run as a parameter, has `emit.spec.ts`, and compiles with Bun's types (`types: ['bun']`, `typeRoots` at this repository's `node_modules/@types`) where alxia's #87 had `types: []`, which made a type from `bun` an error type that `skipLibCheck` hid; alxia's copy takes all three back in softistx/alxia#94, and nxgt-http (softistx/nxgt-http#98), nxgt-data (softistx/nxgt-data#146) and nxgt-core (softistx/nxgt-core#173) carry the same module and spec, so the copies are in step. This copy, nxgt-data, nxgt-http (softistx/nxgt-http#97), alxia and bumail also hold the undeclared-import check, `imports.ts` with `declarations.ts` and their specs, and `accessProblems` in `manifest.ts`; `imports.ts` skips a bin's `#!` line before Bun's scanner reads it (softistx/alxia#79). The four files are byte copies of nxgt-data's (softistx/nxgt-data#192), including `scanFailure`, which reports a file Bun's scanner cannot read instead of crashing, and the `#!` strip; the only differences are in `manifest.ts`, where `accessProblems` reads `manifest['name']` in this copy's bracket style, and `manifest.spec.ts` uses `@nxgt/janus` names throughout. Only nxgt-core has `browser.ts`, for the `browser` export condition, which no package here declares. This copy and nxgt-data read a sibling's version from the workspace; nxgt-http and nxgt-core read it from the packed manifests. `siblings.ts` and its spec are byte copies of nxgt-data's (softistx/nxgt-data#193, #194), which read each source `package.json` for the exact range its `workspace:` spec produces; `manifest.ts`, `manifest.spec.ts` and `verify-artifacts.ts` take the same change in this copy's own style, as do the other repositories'. Outside `scripts/artifacts/`, `check-nxgt-versions.ts` is in nxgt-data and nxgt-core as well, ported from here (nxgt-data #139, nxgt-core #158); nxgt-http has none, since every `@nxgt/*` package it depends on is a workspace sibling. `check-changesets.ts`, `run-on-peer-floor.ts`, `run-in-floor-project.ts`, `scripts/peer-floor/` and `scripts/floor-project/` are this copy's alone. `types.ts`, `resolve-types.ts` and their specs, the check that each `.d.ts` import's types reach a consumer, are byte copies of nxgt-data's (softistx/nxgt-data#195) in all five repositories, with nxgt-data's `imports.ts`, which exports `RUNTIME_FIELDS` and `isRuntime` for it, and a `typesReachConsumer` stage after `importsDeclared` in `verify-artifacts.ts`. A check added to one copy is a check to port to the others |
+| The repository skeleton | root | Copied from nxgt-data. Fourth copy, by the rule above. `scripts/newest-peers.ts` and its spec are byte copies of nxgt-data's, and the `newest-peers` job in `ci.yml` is nxgt-data's, adapted: it starts PostgreSQL 17, caches mongod and Redis under the `ci` job's keys, and runs `bun install` with `REDISMS_DISABLE_POSTINSTALL`. `scripts/artifacts/` was split here first, and nxgt-data, nxgt-http and nxgt-core now follow it module for module. All four hold the test-code check, the guard that reports an unbuilt package as `no dist/`, and `missingFiles`, whose spec holds that a `files` entry `dis` is not covered by `dist/`. `emit.ts`, the declaration-emit check over `test/declarations/`, comes from alxia (softistx/alxia#87); this copy takes the tsc run as a parameter, has `emit.spec.ts`, and compiles with Bun's types (`types: ['bun']`, `typeRoots` at this repository's `node_modules/@types`) where alxia's #87 had `types: []`, which made a type from `bun` an error type that `skipLibCheck` hid; alxia's copy takes all three back in softistx/alxia#94, and nxgt-http (softistx/nxgt-http#98), nxgt-data (softistx/nxgt-data#146) and nxgt-core (softistx/nxgt-core#173) carry the same module and spec, so the copies are in step. This copy, nxgt-data, nxgt-http (softistx/nxgt-http#97), alxia and bumail also hold the undeclared-import check, `imports.ts` with `declarations.ts` and their specs, and `accessProblems` in `manifest.ts`; `imports.ts` skips a bin's `#!` line before Bun's scanner reads it (softistx/alxia#79). The four files are byte copies of nxgt-data's (softistx/nxgt-data#192), including `scanFailure`, which reports a file Bun's scanner cannot read instead of crashing, and the `#!` strip; the only differences are in `manifest.ts`, where `accessProblems` reads `manifest['name']` in this copy's bracket style, and `manifest.spec.ts` uses `@softistx/janus` names throughout. Only nxgt-core has `browser.ts`, for the `browser` export condition, which no package here declares. This copy and nxgt-data read a sibling's version from the workspace; nxgt-http and nxgt-core read it from the packed manifests. `siblings.ts` and its spec are byte copies of nxgt-data's (softistx/nxgt-data#193, #194), which read each source `package.json` for the exact range its `workspace:` spec produces; `manifest.ts`, `manifest.spec.ts` and `verify-artifacts.ts` take the same change in this copy's own style, as do the other repositories'. Outside `scripts/artifacts/`, `check-nxgt-versions.ts` is in nxgt-data and nxgt-core as well, ported from here (nxgt-data #139, nxgt-core #158); nxgt-http has none, since every `@nxgt/*` package it depends on is a workspace sibling. `check-changesets.ts`, `run-on-peer-floor.ts`, `run-in-floor-project.ts`, `scripts/peer-floor/` and `scripts/floor-project/` are this copy's alone. `types.ts`, `resolve-types.ts` and their specs, the check that each `.d.ts` import's types reach a consumer, are byte copies of nxgt-data's (softistx/nxgt-data#195) in all five repositories, with nxgt-data's `imports.ts`, which exports `RUNTIME_FIELDS` and `isRuntime` for it, and a `typesReachConsumer` stage after `importsDeclared` in `verify-artifacts.ts`. A check added to one copy is a check to port to the others |
 | The released-issue closer — `close-released-issues.ts`, `-lib.ts`, `-git.ts` and their spec | `scripts/`, run by the `close-issues` job of `release.yml` | Byte copies of nxgt-core's `plugins/nxgt-issues/scripts/release/` ("The library-repository recipe" in its README), as in every library repository: a release job cannot install a Claude Code plugin. Re-copy on change, never edit; that is why `biome.json` turns `useNamingConvention` off for them (environment names such as `GH_TOKEN`) and why the spec, over 1,100 lines, is not split here |
 | `test/server.ts`, the pinned Redis the specs start, and `test/build-lock.ts`, the lock around its build | `packages/janus-redis/test/`, `packages/janus-kit/test/`, `packages/janus-webhooks-redis/test/` | A test helper in one package cannot be imported by another's specs without a shared test package; three copies of 160 lines are cheaper. The Redis version in them keys the one `.cache/redis`, and `$JANUS_REDIS_VERSION` and `$REDIS_BIN` override it the same way in all three. Byte-identical, and both CI jobs, `ci` and `floors`, key their Redis cache on all three `server.ts` — not on `build-lock.ts`, which changes when the build runs, not what it builds. Change one, change all |
 | The Redis script runner and reply reader — `scriptsOver`, `isNoScript`, `runner` and its `Run`, `stamp`, `readerOf`, `unreadable` | `packages/janus-redis/src/{stores,replies}.ts`, `packages/janus-webhooks-redis/src/{queue,replies}.ts` | Two adapters of two ports in two packages, and neither may depend on the other; a shared package for 80 lines would be a third to publish. The runner is the same but for its failure's message: `webhookQueue.<method>: the queue could not answer` with `operation` only, where janus-redis says `<slot>.<operation>: the store could not answer` with `slot` too. `runner` takes no `slot` here, and this copy's `Run` takes a lazy `argsOf(operation)` builder where janus-redis's takes an eager `args` array, so a refusal names the operation before any I/O. The reader reads dates the same way — any number but `''` and `NaN` — and a count's digits the same way, with two differences: janus-redis's field `count` answers `0` for an absent field (a token of an earlier version) where this copy fails, and janus-redis's reply `count` takes any number where this copy's `toCount` requires a safe integer, 0 or more. `unreadable` differs in the same way as the runner. The webhook copy adds `type` and `failure`, and refuses before any I/O what it could not read back. Change one, change both |
 | `test/case.ts`, a case as a Redis user of its own prefix, its faults by `ACL SETUSER` | `packages/janus-redis/test/`, adapted in `packages/janus-webhooks-redis/test/` | Same. The adapted copy opens one user per method, since that port's fault fails one method and not the store, and fails the insert half-way by key permissions. Both end with the same `redisPerFile()`, the file's server started and stopped around its cases. A change to how a case opens or fails belongs in both |
 | `test/mongo.ts`, the pinned replica set the specs start | `packages/janus-mongo/test/server.ts`, `packages/janus-kit/test/mongo.ts`, `packages/janus-oauth-mongo/test/server.ts` | Same; the mongod version in all three keys the one `.cache/mongodb` |
 | The DDL helper, drizzle-kit's `generateMigration` over `defineJanusTables()` | `packages/janus-drizzle/test/db.ts`, `packages/janus-kit/test/postgres.ts` | Same |
-| The integrations' reading of `janus()` and of a refusal — `Auth`, `UserOfAuth`, and the fields a client may read from a `JanusError` (`issues`, `minLength`, `attemptsLeft`, `retryAfter`, and its `Retry-After` header) | `packages/janus-hono/src/{session,errors}.ts` (`bodyOf`), `packages/janus-graphql/src/{types,errors}.ts` (`actionable`) | Each is a few lines typed against its framework — Hono's `Env`, GraphQL's `extensions` — and the rule behind the fields is `@nxgt/janus`'s: never `reason`, `login` or a cause. The status table is **not** duplicated: both answer `@nxgt/janus`'s `statusOf`, moved there so a third integration does not copy it. A field added to what a client may read belongs in both |
-| The characters no object id may hold — `@`, `#`, parentheses — and the empty id; and what no store keeps — a NUL character, a lone surrogate | `packages/janus/src/permissions/input.ts` (`RESERVED`, `idOf`) and `packages/janus/src/stores/storable.ts` (`isStorable`), `packages/janus-graphql/src/directives/permission/enforce.ts` (`UNNAMEABLE`, `isNameable`) | `@nxgt/janus/permissions` exports no predicate for either, and a regular expression and a two-term test are not worth a public promise. `can()` refuses the first with a `TypeError` and holds the second for nobody; `@permission` reads ids a client sent, so it answers both `NOT_FOUND` before asking, and never hands them to the application's loader. Change one, change both, or an id the core refuses becomes a 500 |
-| The renewed cookie — sent only when `authenticate` answered `renewed`, only to a request that presented the token as the session cookie, never over a `Set-Cookie` of the same name — the reading of the `Cookie` header, and the `report` of a 5xx whose failure is a `process.emitWarning` | `packages/janus-hono/src/session.ts` (`session`) and `src/errors.ts` (`janusErrors`, `reportSafely`), `packages/janus-graphql/src/renewal.ts` (`resendRenewed`, `cookieOf`, `sets`) and `src/report.ts` (`reporting`), `packages/janus/src/auth/sessions/presented-token.ts` (`presentedToken`) | `@nxgt/janus` exports no cookie reader, and a predicate would be a public promise for a dozen lines; each integration answers through its framework's response — Hono's `c.header`, Yoga's `onResponse`. The GraphQL copy reads the header raw, as `presentedToken` does, since it compares with the token `authenticate` read; Hono's `getCookie` decodes percent escapes, and the two agree because a token is base64url (`packages/janus/src/auth/secrets.ts`). Both guards match `<cookie name>=`. The GraphQL `report` also sees each error once, since a lazy `authenticate` fails several fields with one. Change one, change all |
-| Freshness: `now - authenticatedAt >= maxAge` refuses with `StepUpRequiredError` | `packages/janus/src/auth/sessions/fresh.ts` (`assertFresh`), `packages/janus-hono/src/fresh.ts` (`fresh`) | One comparison, repeated so that the Hono middleware's refusal names `fresh()`, the call the consumer wrote, rather than `assertFresh`; a `where` parameter on `assertFresh` would be a public promise for one message. Both refuse **at** `maxAge`, and a spec in each pins that boundary. Change one, change both. A principal that came in by an API key (`via === 'apiKey'`) is refused before any comparison, with `reason: 'apiKey'`, in both (`assertFresh` takes the principal, `fresh()` reads `c.var.principal`): a key is never fresh at any age, and a step-up cannot change that. `@nxgt/janus-graphql` calls `assertFresh` rather than copying it: a client reads only the fixed message of the status, so the call named in the logged cause does not matter, and `fresh.fields.spec.ts` pins the boundary there too |
+| The integrations' reading of `janus()` and of a refusal — `Auth`, `UserOfAuth`, and the fields a client may read from a `JanusError` (`issues`, `minLength`, `attemptsLeft`, `retryAfter`, and its `Retry-After` header) | `packages/janus-hono/src/{session,errors}.ts` (`bodyOf`), `packages/janus-graphql/src/{types,errors}.ts` (`actionable`) | Each is a few lines typed against its framework — Hono's `Env`, GraphQL's `extensions` — and the rule behind the fields is `@softistx/janus`'s: never `reason`, `login` or a cause. The status table is **not** duplicated: both answer `@softistx/janus`'s `statusOf`, moved there so a third integration does not copy it. A field added to what a client may read belongs in both |
+| The characters no object id may hold — `@`, `#`, parentheses — and the empty id; and what no store keeps — a NUL character, a lone surrogate | `packages/janus/src/permissions/input.ts` (`RESERVED`, `idOf`) and `packages/janus/src/stores/storable.ts` (`isStorable`), `packages/janus-graphql/src/directives/permission/enforce.ts` (`UNNAMEABLE`, `isNameable`) | `@softistx/janus/permissions` exports no predicate for either, and a regular expression and a two-term test are not worth a public promise. `can()` refuses the first with a `TypeError` and holds the second for nobody; `@permission` reads ids a client sent, so it answers both `NOT_FOUND` before asking, and never hands them to the application's loader. Change one, change both, or an id the core refuses becomes a 500 |
+| The renewed cookie — sent only when `authenticate` answered `renewed`, only to a request that presented the token as the session cookie, never over a `Set-Cookie` of the same name — the reading of the `Cookie` header, and the `report` of a 5xx whose failure is a `process.emitWarning` | `packages/janus-hono/src/session.ts` (`session`) and `src/errors.ts` (`janusErrors`, `reportSafely`), `packages/janus-graphql/src/renewal.ts` (`resendRenewed`, `cookieOf`, `sets`) and `src/report.ts` (`reporting`), `packages/janus/src/auth/sessions/presented-token.ts` (`presentedToken`) | `@softistx/janus` exports no cookie reader, and a predicate would be a public promise for a dozen lines; each integration answers through its framework's response — Hono's `c.header`, Yoga's `onResponse`. The GraphQL copy reads the header raw, as `presentedToken` does, since it compares with the token `authenticate` read; Hono's `getCookie` decodes percent escapes, and the two agree because a token is base64url (`packages/janus/src/auth/secrets.ts`). Both guards match `<cookie name>=`. The GraphQL `report` also sees each error once, since a lazy `authenticate` fails several fields with one. Change one, change all |
+| Freshness: `now - authenticatedAt >= maxAge` refuses with `StepUpRequiredError` | `packages/janus/src/auth/sessions/fresh.ts` (`assertFresh`), `packages/janus-hono/src/fresh.ts` (`fresh`) | One comparison, repeated so that the Hono middleware's refusal names `fresh()`, the call the consumer wrote, rather than `assertFresh`; a `where` parameter on `assertFresh` would be a public promise for one message. Both refuse **at** `maxAge`, and a spec in each pins that boundary. Change one, change both. A principal that came in by an API key (`via === 'apiKey'`) is refused before any comparison, with `reason: 'apiKey'`, in both (`assertFresh` takes the principal, `fresh()` reads `c.var.principal`): a key is never fresh at any age, and a step-up cannot change that. `@softistx/janus-graphql` calls `assertFresh` rather than copying it: a client reads only the fixed message of the status, so the call named in the logged cause does not matter, and `fresh.fields.spec.ts` pins the boundary there too |
 | An avatar's two shapes: `AvatarRecord` (what a store holds) and `UserAvatar` (what `user.avatar` hands the application) | `packages/janus/src/auth/port/types/users.ts`, `src/auth/types/user.ts` | The same two fields today, kept apart on purpose, as a store record is from the user a flow answers (`UserRecord` and `UserBase`): a port field an adapter must round-trip is a promise to implementers, and `user.avatar` one to every application, and either may grow without the other (a store-side checksum, a derived `url`). `janus-graphql` takes the application's side from the peer (`Pick<UserBase, 'id' \| 'avatar'>`) rather than restating it |
-| The conformance helpers — `equal`, `ok`, `rejects`, `isOurs`, `describeSuite`, `fromGlobals` | `packages/janus/src/conformance/{assert,describe}.ts`, `packages/janus-webhooks/src/conformance/{assert,describe}.ts`, `packages/janus-oauth/src/conformance/{assert,describe}.ts` | `@nxgt/janus/conformance` exports its suites, not its helpers, and a second and third port's suite in another package need them; exporting them would make them a public promise for 150 lines. Both `isOurs` take the error's `name` rather than reading `cls.name`, since `@nxgt/janus`'s bundle renames `StoreFailure` to `StoreFailure2`, and their bodies are identical. The copies have no `isNull`: a queue answers no `null`, and the OAuth store's specs compare with `equal`. Change one, change all |
+| The conformance helpers — `equal`, `ok`, `rejects`, `isOurs`, `describeSuite`, `fromGlobals` | `packages/janus/src/conformance/{assert,describe}.ts`, `packages/janus-webhooks/src/conformance/{assert,describe}.ts`, `packages/janus-oauth/src/conformance/{assert,describe}.ts` | `@softistx/janus/conformance` exports its suites, not its helpers, and a second and third port's suite in another package need them; exporting them would make them a public promise for 150 lines. Both `isOurs` take the error's `name` rather than reading `cls.name`, since `@softistx/janus`'s bundle renames `StoreFailure` to `StoreFailure2`, and their bodies are identical. The copies have no `isNull`: a queue answers no `null`, and the OAuth store's specs compare with `equal`. Change one, change all |
 
 ---
 
@@ -589,13 +591,13 @@ The table that exists so a duplication is a decision rather than an accident.
 - In `packages/janus`, a fixtures file under `src/auth/`, `src/permissions/`
   or `src/stores/` is read by the scan in `src/auth/outage.scan.spec.ts`: no
   `catch` and no two-argument `.then` in it.
-- MongoDB, in `@nxgt/janus-mongo` and `@nxgt/janus-kit/mongo`:
+- MongoDB, in `@softistx/janus-mongo` and `@softistx/janus-kit/mongo`:
   `mongodb-memory-server-core` as a single-node replica set, binary cached in
   `.cache/mongodb`, one server per spec file, a clean database per case —
   dropped between cases, or a new one. Measured in nxgt-data: starting a
   mongod costs ~300 ms warm, dropping a database costs milliseconds.
-- Redis, in `@nxgt/janus-redis`, `@nxgt/janus-webhooks-redis` and
-  `@nxgt/janus-kit/drizzle`: a real `redis-server` per spec file, started by
+- Redis, in `@softistx/janus-redis`, `@softistx/janus-webhooks-redis` and
+  `@softistx/janus-kit/drizzle`: a real `redis-server` per spec file, started by
   `test/server.ts` through `redis-memory-server`, which compiles the pinned
   version (7.4.1) from source into `.cache/redis/<version>` the first time.
   The root `test` runs the packages in parallel, so up to three suites ask
@@ -608,14 +610,14 @@ The table that exists so a duplication is a decision rather than an accident.
   which only one waiter can win, and removed.
   `$JANUS_REDIS_VERSION` compiles another version instead; `$REDIS_BIN` names a
   binary to run and skips the build — a Valkey's `valkey-server` works.
-- PostgreSQL: `@nxgt/janus-drizzle` runs every case on the server
-  `$JANUS_POSTGRES_URL` names, or on PGlite without one. `@nxgt/janus-kit`
+- PostgreSQL: `@softistx/janus-drizzle` runs every case on the server
+  `$JANUS_POSTGRES_URL` names, or on PGlite without one. `@softistx/janus-kit`
   runs its drizzle cases on PGlite, and only `connectKit() over a PostgreSQL
   URL` on that server.
 - **The floors the READMEs promise are measured, not claimed.** CI's `ci` job
   runs everything on PostgreSQL 17 and Redis 7.4.1; its `floors` job, in
   parallel, runs only the suites a floor concerns on the oldest version each
-  README allows — `@nxgt/janus-drizzle` and the kit's PostgreSQL-URL case
+  README allows — `@softistx/janus-drizzle` and the kit's PostgreSQL-URL case
   on PostgreSQL 15, the two Redis adapters and the kit's drizzle specs, whose
   Redis is real, on Redis 7.0 (7.0.15), the two Redis adapters on Valkey 7.2
   (Valkey's first line, a built binary from download.valkey.io); the steps
@@ -649,11 +651,11 @@ The table that exists so a duplication is a decision rather than an accident.
   every floor, imports the packed package, and runs the command in a copy of
   the package's directory — all but its `node_modules` and `dist/`, with
   the root's `tsconfig.base.json` beside it — then removes the project. It
-  runs `@nxgt/janus-graphql` on `graphql` 16.9.0, `@envelop/core` 5.0.0,
+  runs `@softistx/janus-graphql` on `graphql` 16.9.0, `@envelop/core` 5.0.0,
   `@graphql-tools/utils` 10.0.0 and `graphql-ws` 6.0.0 — an optional peer,
   whose WebSocket specs run there too — one copy of graphql; graphql-yoga keeps
   its own newer `@envelop/core` and `@graphql-tools/utils`, nested. A second step
-  runs `@nxgt/janus-oauth` (its `/graphql` subpath) on `graphql` 16.9.0, its one
+  runs `@softistx/janus-oauth` (its `/graphql` subpath) on `graphql` 16.9.0, its one
   floor, one copy: `bun scripts/run-in-floor-project.ts janus-oauth
   graphql@16.9.0 --single graphql -- bash -c 'bun test src && bun run typecheck'`. A floor
   outside the package's peer range, or not a peer of it, is refused before
@@ -682,7 +684,7 @@ The table that exists so a duplication is a decision rather than an accident.
   resolved `@nxgt/redis` 0.7.0, `@nxgt/mongo` 0.19.1, `@nxgt/drizzle` 0.6.3,
   `@nxgt/telemetry` 0.2.2, `@nxgt/mail` 1.0.1, `mongodb` 7.7.0, `drizzle-orm`
   1.0.0-rc.5, `hono` 4.13.13, `graphql` 17.0.2, `zod` 4.6.5 and TypeScript
-  6.0.3, and passed. Run by hand again on 2026-10-10, once the `typescript` peer took 7 in, it resolved TypeScript 7.0.2 and passed build, typecheck (`test/types` and its `@ts-expect-error` cases included), the `@nxgt/janus` specs and `verify:artifacts`. TypeScript 7 ships no JS compiler API, so the two files that ask the language service for completions, `janus/src/permissions/completions.model.spec.ts` and `completions.fixtures.ts`, import TypeScript 6 through an alias devDependency, `typescript-6` (`npm:typescript@~6.0.3`), which the script leaves alone: `tsc` stays the peer's. Nothing a package ships evaluates TypeScript; the peer is for the type-level API. It leaves out Biome, the changeset checks, the
+  6.0.3, and passed. Run by hand again on 2026-10-10, once the `typescript` peer took 7 in, it resolved TypeScript 7.0.2 and passed build, typecheck (`test/types` and its `@ts-expect-error` cases included), the `@softistx/janus` specs and `verify:artifacts`. TypeScript 7 ships no JS compiler API, so the two files that ask the language service for completions, `janus/src/permissions/completions.model.spec.ts` and `completions.fixtures.ts`, import TypeScript 6 through an alias devDependency, `typescript-6` (`npm:typescript@~6.0.3`), which the script leaves alone: `tsc` stays the peer's. Nothing a package ships evaluates TypeScript; the peer is for the type-level API. It leaves out Biome, the changeset checks, the
   committed-generated-code check and the two extra PostgreSQL runs
   (node-postgres, postgres.js, PGlite), which depend on the code and not on
   the peers. It is informational, not a required check: an upstream release
@@ -708,10 +710,10 @@ bun run changeset:private  # no changeset names a private or unknown package
 
 **`build` comes before `typecheck`.** Every package's `exports` points at
 `./dist/*`, so a package that imports a sibling — every adapter imports
-`@nxgt/janus` — reads the sibling's *emitted declarations*. In a fresh checkout
+`@softistx/janus` — reads the sibling's *emitted declarations*. In a fresh checkout
 there are none: measured on 2026-09-27, `bun run typecheck` with no `dist/`
 fails in eight packages of nine, 322 errors starting with `TS2307: Cannot find
-module '@nxgt/janus'`. A working tree with a stale `dist/` hides this, and
+module '@softistx/janus'`. A working tree with a stale `dist/` hides this, and
 `ci.yml` builds first for the same reason. Pointing `paths` at the sibling's
 sources would make it pass unbuilt, and would stop measuring what a consumer
 compiles against — the declarations — so the order stays instead.
@@ -758,9 +760,8 @@ code** (a `*.spec.*`, a `*.test.*`, a snapshot or a `<subject>.fixtures.*`,
 named as `<package>: the tarball ships test code: dist/x.fixtures.d.ts`), a
 `link:`, `file:` or unresolved `workspace:` a consumer installs, a package that lists itself, a sibling
 pinned exactly or a range other than the one its spec produces, a required peer on no
-registry, and a scoped package without `publishConfig.access: "public"`
-(`bun publish` never reads the changeset config's `access`, and npm publishes a
-scoped package as restricted by default); then an install that fails, a subpath that does not load, a class
+registry, and a package whose `publishConfig` is not `{ registry:
+"https://npm.pkg.github.com", access: "restricted" }`; then an install that fails, a subpath that does not load, a class
 defined twice, an import in a built file that the manifest does not declare,
 an import whose types do not reach a consumer, and a bin that does not run. The import check reads each package's built `.js`
 through Bun's own scanner and its `.d.ts` through `declarations.ts` (a

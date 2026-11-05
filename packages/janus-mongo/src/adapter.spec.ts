@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { janus, scryptHasher } from '@nxgt/janus';
-import { defineModel, permissions } from '@nxgt/janus/permissions';
+import { janus, scryptHasher } from '@softistx/janus';
+import { defineModel, permissions } from '@softistx/janus/permissions';
 import { z } from 'zod';
 import { startMongo, type TestServer } from '../test/server';
 import { createMongoAdapter, syncMongoAdapter } from './adapter';

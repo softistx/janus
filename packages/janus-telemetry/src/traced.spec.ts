@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { CredentialError } from '@nxgt/janus';
+import { CredentialError } from '@softistx/janus';
 import { collect, rejection } from '../test/collect';
 import { traced } from './traced';
 

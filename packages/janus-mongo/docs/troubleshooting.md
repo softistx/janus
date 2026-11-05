@@ -1,14 +1,14 @@
-# Troubleshooting `@nxgt/janus-mongo`
+# Troubleshooting `@softistx/janus-mongo`
 
 Each entry is headed by the text you see: a compiler error, a message, or an
 error `code`. Search this page for the words of your message.
 
 This adapter **defines no error class**. Every error it throws is one of
-`@nxgt/janus`'s — `StoreFailure`, `StoreConflict`, `NotFoundError` — so the
+`@softistx/janus`'s — `StoreFailure`, `StoreConflict`, `NotFoundError` — so the
 codes, and what each one deserves as an answer, are those of the core. The
 errors the core raises itself (`CREDENTIALS_INVALID`, `TOKEN_EXPIRED`,
 `PERMISSION_DEPTH`, …) are in
-[`@nxgt/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md).
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md).
 
 How the driver's errors become the port's:
 
@@ -48,10 +48,10 @@ How the driver's errors become the port's:
 ### `TS2834: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'.`
 
 With `skipLibCheck: true`, the same cause shows up instead as
-`TS2305: Module '"@nxgt/janus-mongo"' has no exported member '<name>'.`
+`TS2305: Module '"@softistx/janus-mongo"' has no exported member '<name>'.`
 
 **When:** `tsc` on your project, reported inside the package's `dist/*.d.ts`.
-**Why:** the declarations of this package and of `@nxgt/janus` import their siblings without an extension, the way a bundler resolves them. `moduleResolution: "nodenext"` (or `"node16"`) is **not supported**.
+**Why:** the declarations of this package and of `@softistx/janus` import their siblings without an extension, the way a bundler resolves them. `moduleResolution: "nodenext"` (or `"node16"`) is **not supported**.
 **Fix:**
 
 ```jsonc
@@ -69,13 +69,13 @@ scope, and a patched copy breaks on the next install.
 
 ### `error instanceof StoreFailure` is `false` for an outage
 
-**When:** at run time, testing an error from this adapter against the class you imported from `@nxgt/janus`.
-**Why:** two copies of `@nxgt/janus` are installed. This adapter throws the `StoreFailure` of the copy *it* resolves; if that is not yours, `instanceof` fails, and an outage — or a taken login — is handled as an unknown error.
-**Fix:** `@nxgt/janus` is a **required peer** of this package: install it once, in your application, at a version the peer range accepts.
+**When:** at run time, testing an error from this adapter against the class you imported from `@softistx/janus`.
+**Why:** two copies of `@softistx/janus` are installed. This adapter throws the `StoreFailure` of the copy *it* resolves; if that is not yours, `instanceof` fails, and an outage — or a taken login — is handled as an unknown error.
+**Fix:** `@softistx/janus` is a **required peer** of this package: install it once, in your application, at a version the peer range accepts.
 
 ```sh
-bun add @nxgt/janus-mongo @nxgt/janus @nxgt/mongo mongodb zod
-bun pm ls --all | grep @nxgt/janus   # one @nxgt/janus, not two
+bun add @softistx/janus-mongo @softistx/janus @nxgt/mongo mongodb zod
+bun pm ls --all | grep @softistx/janus   # one @softistx/janus, not two
 ```
 
 ---
@@ -89,7 +89,7 @@ bun pm ls --all | grep @nxgt/janus   # one @nxgt/janus, not two
 **Fix:** run the sync as a deployment step, with a user that has the `dbAdmin` role — never per request:
 
 ```ts
-import { syncMongoAdapter } from '@nxgt/janus-mongo';
+import { syncMongoAdapter } from '@softistx/janus-mongo';
 
 await syncMongoAdapter(db); // users, sessions, tokens and relations: validators and indexes
 // identities alone: syncMongoStores(db)
@@ -145,7 +145,7 @@ const auth = janus({ ..., store: createMongoStores(client.db('janus')) });
 **Fix:** answer **503** and log `cause`; never map it to 401, 404, `null` or `false`.
 
 ```ts
-import { JanusError } from '@nxgt/janus';
+import { JanusError } from '@softistx/janus';
 
 if (error instanceof JanusError && error.code === 'STORE_FAILED') {
   logger.error({ slot: error.slot, operation: error.operation, cause: error.cause });
@@ -174,7 +174,7 @@ if (error instanceof JanusError && error.code === 'STORE_FAILED') {
 **Fix:** run the sync as a deployment step, before the code that configures keys; it is safe on a collection that already holds keys:
 
 ```ts
-import { syncMongoApiKeys } from '@nxgt/janus-mongo';
+import { syncMongoApiKeys } from '@softistx/janus-mongo';
 
 await syncMongoApiKeys(db); // or syncAll(db) from @nxgt/mongo
 ```

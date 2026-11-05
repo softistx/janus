@@ -205,7 +205,7 @@ async function main(): Promise<void> {
 	);
 
 	console.log(
-		`@nxgt/janus-mail: ${EXPECTED_EMAILS.length} e-mails built in ${manifest.locales.join(', ')}`,
+		`@softistx/janus-mail: ${EXPECTED_EMAILS.length} e-mails built in ${manifest.locales.join(', ')}`,
 	);
 }
 

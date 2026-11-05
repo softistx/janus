@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/janus-oauth",
+	"name": "@softistx/janus-oauth",
 	"version": "0.2.2",
-	"description": "OAuth 2.1 authorization server add-on for @nxgt/janus: the OAuthStore port that holds clients, authorization requests, codes, grants and hashed tokens, with an in-memory reference and a conformance suite for adapters",
+	"description": "OAuth 2.1 authorization server add-on for @softistx/janus: the OAuthStore port that holds clients, authorization requests, codes, grants and hashed tokens, with an in-memory reference and a conformance suite for adapters",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -47,8 +47,8 @@
 		"directory": "packages/janus-oauth"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -63,21 +63,21 @@
 		]
 	},
 	"devDependencies": {
-		"@nxgt/janus": "workspace:^",
-		"@nxgt/janus-graphql": "workspace:^",
+		"@softistx/janus": "workspace:^",
+		"@softistx/janus-graphql": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"graphql": "^17.0.2",
 		"graphql-yoga": "^5.24.1",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@nxgt/janus": "workspace:^",
-		"@nxgt/janus-graphql": "workspace:^",
+		"@softistx/janus": "workspace:^",
+		"@softistx/janus-graphql": "workspace:^",
 		"graphql": "^16.9.0 || ^17.0.0",
 		"typescript": "^6.0.3 || ^7.0.0"
 	},
 	"peerDependenciesMeta": {
-		"@nxgt/janus-graphql": {
+		"@softistx/janus-graphql": {
 			"optional": true
 		},
 		"graphql": {

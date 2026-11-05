@@ -1,12 +1,12 @@
 # Errors
 
-This page is for turning what `@nxgt/janus` throws into a response: the error
+This page is for turning what `@softistx/janus` throws into a response: the error
 classes, every code, what each carries, and the one rule behind them. When you
 have an error message in hand and want its cause, see
 [troubleshooting](../troubleshooting.md).
 
 ```ts
-import { JanusError, statusOf } from '@nxgt/janus';
+import { JanusError, statusOf } from '@softistx/janus';
 
 export function toResponse(error: unknown): Response {
 	if (!(error instanceof JanusError)) throw error;
@@ -16,7 +16,7 @@ export function toResponse(error: unknown): Response {
 ```
 
 `statusOf(code)` is the table under [The codes](#the-codes), exported so every
-integration answers a code the same way — `@nxgt/janus-hono`'s `statusOf` is
+integration answers a code the same way — `@softistx/janus-hono`'s `statusOf` is
 this one. It answers `JanusErrorStatus`, a union of the nine statuses it can
 give (`400 | 401 | 403 | 404 | 409 | 429 | 500 | 501 | 503`), so a framework whose
 response takes a narrower type than `number` accepts it as it is.
@@ -78,7 +78,7 @@ when it does not apply.
 ## Handling the ones that need care
 
 ```ts
-import { CredentialError, JanusError, StoreFailure } from '@nxgt/janus';
+import { CredentialError, JanusError, StoreFailure } from '@softistx/janus';
 
 async function signIn(email: string, password: string): Promise<Response> {
 	try {
@@ -139,7 +139,7 @@ them**. An adapter defines no error class of its own, so `instanceof` holds
 across the two packages:
 
 ```ts
-import { StoreConflict, StoreFailure } from '@nxgt/janus';
+import { StoreConflict, StoreFailure } from '@softistx/janus';
 
 throw new StoreFailure('users.findUser: the store could not answer', { slot: 'users', operation: 'findUser', cause });
 throw new StoreConflict('login', 'users.insertUser: the login is taken', { login, userType: 'user' });

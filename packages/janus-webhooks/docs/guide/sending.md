@@ -1,12 +1,12 @@
 # Sending webhooks
 
-This page is for delivering `@nxgt/janus` user events to your endpoints as
+This page is for delivering `@softistx/janus` user events to your endpoints as
 signed webhooks: wiring `webhooks()` into `janus({ events })`, choosing what
 each endpoint receives, retrying, giving up, and shutting down.
 
 ```ts
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
-import { webhooks } from '@nxgt/janus-webhooks';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
+import { webhooks } from '@softistx/janus-webhooks';
 import { z } from 'zod';
 
 const secret = process.env.WEBHOOK_SECRET;
@@ -54,7 +54,7 @@ webhooks({ endpoints, retries?, timeout?, onGivingUp?, fetch?, queue?, concurren
 | `poll` | `Duration` | `'1s'`, give or take a fifth | With a `queue` only: how often it is asked for what other processes left due |
 | `orphanGrace` | `Duration` | `'24h'` | With a `queue` only: how long a delivery to an endpoint no process is configured with waits before it is given up as `endpointRemoved` |
 
-A `Duration` is `@nxgt/janus`'s: milliseconds as a number, or `'500ms'`,
+A `Duration` is `@softistx/janus`'s: milliseconds as a number, or `'500ms'`,
 `'5s'`, `'5m'`, `'2h'`, `'1d'`.
 
 ### An endpoint
@@ -94,7 +94,7 @@ variable first, as the first example does. `types` takes the thirteen
 else.
 
 Every event is posted as the user named by id, and nothing else.
-`user.emailChanged` arrives from `@nxgt/janus` with `formerEmail`, the
+`user.emailChanged` arrives from `@softistx/janus` with `formerEmail`, the
 address the user had before; `webhooks()` drops it before the queue, so it
 reaches no endpoint, no queue and no `onGivingUp` report. A notice to that
 address is sent from the `janus({ events })` listener, beside `webhooks()` —
@@ -303,7 +303,7 @@ Keep what it receives where you can act on it — a dead-letter table, an
 alert:
 
 ```ts
-import { type Delivery, type GivingUp, webhooks } from '@nxgt/janus-webhooks';
+import { type Delivery, type GivingUp, webhooks } from '@softistx/janus-webhooks';
 
 const listener = webhooks({
 	endpoints,
@@ -364,8 +364,8 @@ The event is all it takes. A listener built for that one endpoint sends it
 with the same `id`, so a receiver that already handled it ignores it:
 
 ```ts
-import type { UserEvent } from '@nxgt/janus';
-import { webhooks } from '@nxgt/janus-webhooks';
+import type { UserEvent } from '@softistx/janus';
+import { webhooks } from '@softistx/janus-webhooks';
 
 async function resend(event: UserEvent): Promise<void> {
 	const once = webhooks({ endpoints: [crmEndpoint], retries: [] });
@@ -465,7 +465,7 @@ does [`verifyWebhook`](receiving.md).
 ## Secrets and rotation
 
 ```ts
-import { mintWebhookSecret } from '@nxgt/janus-webhooks';
+import { mintWebhookSecret } from '@softistx/janus-webhooks';
 
 mintWebhookSecret(); // 'whsec_' and 32 random bytes in base64
 ```
@@ -506,8 +506,8 @@ Pass a `fetch` of your own, and read back what it was sent with
 
 ```ts
 import { expect, it } from 'bun:test';
-import { createMemoryStores, janus, scryptHasher, type UserEvent } from '@nxgt/janus';
-import { mintWebhookSecret, verifyWebhook, webhooks } from '@nxgt/janus-webhooks';
+import { createMemoryStores, janus, scryptHasher, type UserEvent } from '@softistx/janus';
+import { mintWebhookSecret, verifyWebhook, webhooks } from '@softistx/janus-webhooks';
 import { z } from 'zod';
 
 it('tells the CRM about a sign-up', async () => {
@@ -580,5 +580,5 @@ function createMemoryWebhookQueue(): WebhookQueue;
 
 - [Queues](queues.md) — deliveries that outlive the process, and writing an adapter
 - [Receiving webhooks](receiving.md) — the other side of the wire
-- [User events in `@nxgt/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md) — the thirteen types, and when the listener runs
+- [User events in `@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md) — the thirteen types, and when the listener runs
 - [Troubleshooting](../troubleshooting.md) — the wiring refusals and the warnings

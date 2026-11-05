@@ -20,7 +20,7 @@ on:
   # failed twice in a row under that load, on different tests each time, which
   # is load and not a regression.
   #
-  # This repository caches Bun and, since `@nxgt/janus-mongo`, mongod; this
+  # This repository caches Bun and, since `@softistx/janus-mongo`, mongod; this
   # trigger is what makes those caches readable from every pull request.
   push:
     branches: [develop]
@@ -44,7 +44,7 @@ jobs:
     # (#91) — and a cold Redis build about 2. Past 30, it is hung, and
     # the six-hour default would hold the runner for nothing.
     timeout-minutes: 30
-    # @nxgt/janus-drizzle's specs run on a real PostgreSQL here, and on PGlite
+    # @softistx/janus-drizzle's specs run on a real PostgreSQL here, and on PGlite
     # everywhere else. PGlite runs one connection, so the concurrency cases —
     # twenty redemptions of one token — are serialised there and pass without
     # the lock that makes them pass here: measured, a `consumeToken` without
@@ -88,7 +88,7 @@ jobs:
       - name: Build packages
         run: bun run build
       # A package that generates code commits it under `src/generated/` —
-      # `@nxgt/janus-mail` writes the e-mails' variables and locales there
+      # `@softistx/janus-mail` writes the e-mails' variables and locales there
       # from its Maizzle build. The build above rewrites it; a diff means the
       # committed copy is stale, and the code that sends type-checked against
       # a build that no longer exists.
@@ -100,8 +100,8 @@ jobs:
           test -z "$(git status --porcelain -- 'packages/*/src/generated')"
       - name: Type checking
         run: bun run typecheck
-      # @nxgt/janus-mongo's specs start a real mongod, as a single-node replica
-      # set, which is what `failCommand` needs, and so do @nxgt/janus-kit's,
+      # @softistx/janus-mongo's specs start a real mongod, as a single-node replica
+      # set, which is what `failCommand` needs, and so do @softistx/janus-kit's,
       # from a copy of it. mongodb-memory-server downloads it on the first
       # start; the version is pinned in both files, which this key hashes, the
       # way nxgt-data keys its own.
@@ -110,8 +110,8 @@ jobs:
         with:
           path: .cache/mongodb
           key: mongod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
-      # @nxgt/janus-redis's specs start a real Redis, and so do
-      # @nxgt/janus-kit's and @nxgt/janus-webhooks-redis's, from copies of the
+      # @softistx/janus-redis's specs start a real Redis, and so do
+      # @softistx/janus-kit's and @softistx/janus-webhooks-redis's, from copies of the
       # same test/server.ts, pinned to the same version. Nobody publishes a
       # prebuilt redis-server, so redis-memory-server compiles the pinned
       # version — about two minutes, measured in nxgt-data — once, into this
@@ -128,7 +128,7 @@ jobs:
         run: bun run test
         env:
           JANUS_POSTGRES_URL: postgres://postgres:janus@localhost:5432/postgres
-      # The step above runs @nxgt/janus-drizzle over Bun's own SQL. Every
+      # The step above runs @softistx/janus-drizzle over Bun's own SQL. Every
       # driver shapes results, dates and errors its own way — measured: a
       # `Date` in a `sql` template passes on Bun's SQL and on node-postgres,
       # and fails 7 cases on postgres.js — so each documented driver runs.
@@ -189,7 +189,7 @@ jobs:
     name: Newest peers
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # The same PostgreSQL as the `ci` job: @nxgt/janus-drizzle's specs run on
+    # The same PostgreSQL as the `ci` job: @softistx/janus-drizzle's specs run on
     # it when JANUS_POSTGRES_URL names one.
     services:
       postgres:
@@ -245,14 +245,14 @@ jobs:
   # Valkey — measured rather than claimed: the job above runs PostgreSQL 17 and
   # Redis 7.4.1 only. It runs beside it, so the pull request waits for the
   # slower of the two and not their sum, and only the suites a floor concerns
-  # run here: @nxgt/janus-drizzle, and @nxgt/janus-kit's one case over a
+  # run here: @softistx/janus-drizzle, and @softistx/janus-kit's one case over a
   # PostgreSQL URL — its other drizzle cases run on PGlite — on PostgreSQL
-  # 15; @nxgt/janus-redis and @nxgt/janus-webhooks-redis on Redis 7.0 and on
-  # Valkey; and @nxgt/janus-kit's drizzle specs, whose Redis is real, on Redis
+  # 15; @softistx/janus-redis and @softistx/janus-webhooks-redis on Redis 7.0 and on
+  # Valkey; and @softistx/janus-kit's drizzle specs, whose Redis is real, on Redis
   # 7.0 as well, since it promises the same floor. Each server floor is the
   # newest patch of its line. And, at the end of the job, the library peers'
   # floors, `@nxgt/mail` 1.1.0 (equal to the lock), `@nxgt/mongo` 0.17.0, `@nxgt/redis` 0.3.1,
-  # `@nxgt/drizzle` 0.6.1, `@nxgt/telemetry` 0.2.1, and @nxgt/janus-graphql's
+  # `@nxgt/drizzle` 0.6.1, `@nxgt/telemetry` 0.2.1, and @softistx/janus-graphql's
   # graphql 16.9.0, `@envelop/core` 5.0.0, `@graphql-tools/utils` 10.0.0 and
   # graphql-ws 6.0.0 — each the exact lower bound of its peer range, not the
   # newest patch.
@@ -368,7 +368,7 @@ jobs:
         with:
           path: .cache/mongodb
           key: mongod-floor-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
-      # Both links move together: the kit loads @nxgt/janus-mongo, which
+      # Both links move together: the kit loads @softistx/janus-mongo, which
       # resolves @nxgt/mongo from its own directory, and two copies would be
       # two sets of classes. The kit's Redis is the 7.0 built above.
       - name: Run janus-mongo, janus-oauth-mongo and the kit's mongo specs on @nxgt/mongo 0.17.0
@@ -407,13 +407,13 @@ jobs:
           cd ../janus-kit; bun test src; bun run typecheck'
         env:
           JANUS_POSTGRES_URL: postgres://postgres:janus@localhost:5432/postgres
-      # @nxgt/janus-graphql's four peer floors, together — graphql-ws an
+      # @softistx/janus-graphql's four peer floors, together — graphql-ws an
       # optional one, which its WebSocket specs run on. They cannot be
       # linked over as the two above are: graphql-yoga and the
       # `@graphql-tools/*` packages in the workspace resolve graphql 17, so
       # one package's link at 16.9.0 would give the specs two copies of
       # graphql, and a schema from one fails `instanceof` in the other. The
-      # script packs the package and @nxgt/janus, installs them in a scratch
+      # script packs the package and @softistx/janus, installs them in a scratch
       # project with the floors, graphql overridden to a single copy — which
       # it asserts — and everything else the package lists (graphql-yoga,
       # zod, @types/bun, typescript) at the version bun.lock holds, then runs the command
@@ -427,8 +427,8 @@ jobs:
           bun scripts/run-in-floor-project.ts janus-graphql
           graphql@16.9.0 @envelop/core@5.0.0 @graphql-tools/utils@10.0.0 graphql-ws@6.0.0 --single graphql --
           bash -c 'set -e; bun test src; bun run typecheck'
-      # @nxgt/janus-oauth's `/graphql` subpath on its one floor, graphql 16.9.0
-      # (its other peers, @nxgt/janus and @nxgt/janus-graphql, are workspace
+      # @softistx/janus-oauth's `/graphql` subpath on its one floor, graphql 16.9.0
+      # (its other peers, @softistx/janus and @softistx/janus-graphql, are workspace
       # siblings the script packs). Same single copy of graphql as above.
       - name: Run janus-oauth on graphql 16.9.0
         run: >-

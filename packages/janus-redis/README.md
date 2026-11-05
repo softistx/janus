@@ -1,6 +1,6 @@
-# @nxgt/janus-redis
+# @softistx/janus-redis
 
-The Redis adapter for [`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus):
+The Redis adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus):
 its **sessions** and **one-time tokens**, over one Redis, on
 [`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis)'s connection.
 
@@ -9,23 +9,32 @@ which is what Redis is for. Users stay in another adapter, since they are
 written once and kept. The store port is cut where atomicity is not required,
 so no transaction ever spans the two.
 
-It passes the `@nxgt/janus/conformance` suite for these two slots against a
+It passes the `@softistx/janus/conformance` suite for these two slots against a
 real Redis, outages included, on every CI run.
 
 > **0.x.** A minor version may still change the surface; the changelog says how.
 
 ## Install
 
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
+the job's `GITHUB_TOKEN` in CI):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 ```sh
-bun add @nxgt/janus-redis @nxgt/janus @nxgt/redis
-bun add @nxgt/janus-drizzle @nxgt/drizzle drizzle-orm   # the users store in the example below — or @nxgt/janus-mongo
+bun add @softistx/janus-redis @softistx/janus @nxgt/redis
+bun add @softistx/janus-drizzle @nxgt/drizzle drizzle-orm   # the users store in the example below — or @softistx/janus-mongo
 ```
 
 Users live in another adapter: this one holds sessions and one-time tokens
 only.
 
 Every peer is required:
-- `@nxgt/janus`;
+- `@softistx/janus`;
 - `@nxgt/redis`, `>=0.3.1 <1`, whose connection wraps Bun's own `RedisClient`,
   so this runs on **Bun**;
 - `typescript` 6 or 7.
@@ -34,14 +43,14 @@ The `@nxgt/redis` floor is tested, not claimed: the package's specs and its
 typecheck run on `@nxgt/redis` 0.3.1 as well, in the Floors job, on every CI
 run.
 
-`@nxgt/janus` is a **peer**, never a dependency. This package defines no error
+`@softistx/janus` is a **peer**, never a dependency. This package defines no error
 class and throws the peer's own, so `instanceof StoreFailure` holds in your
 code.
 
 It needs **Redis 7.0 or later**, or Valkey, and is tested on Redis 7.0, 7.4
 and Valkey 7.2: `PEXPIREAT … GT` and `SET … PXAT` are Redis 7.0's.
 
-Like `@nxgt/janus`, it expects `"moduleResolution": "bundler"`.
+Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
 
 `@nxgt/redis` itself requires `zod` 4 as a peer. Add it too if your
 application does not already use it: `bun add zod`.
@@ -49,9 +58,9 @@ application does not already use it: `bun add zod`.
 ## Usage
 
 ```ts
-import { janus, scryptHasher } from '@nxgt/janus';
-import { createDrizzleStores } from '@nxgt/janus-drizzle';
-import { createRedisStores } from '@nxgt/janus-redis';
+import { janus, scryptHasher } from '@softistx/janus';
+import { createDrizzleStores } from '@softistx/janus-drizzle';
+import { createRedisStores } from '@softistx/janus-redis';
 import { connectRedis } from '@nxgt/redis';
 import { drizzle } from 'drizzle-orm/bun-sql';
 import { z } from 'zod';
@@ -73,7 +82,7 @@ export const auth = janus({
 ```
 
 The order of the spread matters: whatever comes last provides `sessions` and
-`tokens`. `createMongoStores(db)` from `@nxgt/janus-mongo` works the same way.
+`tokens`. `createMongoStores(db)` from `@softistx/janus-mongo` works the same way.
 [Wiring](docs/guide/wiring.md) covers the connection's options.
 
 ## API

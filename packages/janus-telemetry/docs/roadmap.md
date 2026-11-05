@@ -1,6 +1,6 @@
 # Roadmap
 
-Where `@nxgt/janus-telemetry` is heading. A direction, not a commitment: there
+Where `@softistx/janus-telemetry` is heading. A direction, not a commitment: there
 are no dates here, and the version something shipped in is the only number.
 
 ## Now
@@ -26,7 +26,7 @@ Nothing yet.
 - **Writing a login, an e-mail, a password, a session token, a one-time token,
   a one-time code, a challenge, a device token or a session id** — in any
   span or event, on any setting.
-- **`moduleResolution: "nodenext"`** — like `@nxgt/janus`, the package imports
+- **`moduleResolution: "nodenext"`** — like `@softistx/janus`, the package imports
   without extensions. Use `"moduleResolution": "bundler"`.
 
 ## Shipped
@@ -44,32 +44,32 @@ Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
   `janus.email.proved: false`), and
   `changeEmail.send` is counted by the mail throttle like the other e-mail
   requests: `janus.mail.throttled` with `janus.mail.flow: changeEmail.send`.
-  Needs the `@nxgt/janus` that ships `changeEmail`.
+  Needs the `@softistx/janus` that ships `changeEmail`.
 - **An e-mail proved on the application's proof, traced, v0.11.0** —
   `verifyEmail.proveFirst` is a span, `janus.<type>.verifyEmail.proveFirst`,
   with the `user.id` it proved, and writes `janus.email.verified` marked
   `janus.email.proveFirst: true` when it proved — nothing for an e-mail
-  already proved, and never the address. Needs `@nxgt/janus` 0.22.0.
+  already proved, and never the address. Needs `@softistx/janus` 0.22.0.
 - **A sign-in on the application's proof, traced, v0.10.0** —
   `signInProven` is a span, `janus.<type>.signInProven`, with
   `janus.signIn.status`, and writes `janus.signIn`, `janus.signIn.refused` or
   `janus.signIn.secondFactor` like the other sign-ins, marked
-  `janus.signIn.proven: true`. Needs `@nxgt/janus` 0.20.0.
+  `janus.signIn.proven: true`. Needs `@softistx/janus` 0.20.0.
 - **Requests in two steps, traced, v0.10.0** — `magicLink.prepare`,
   `signInCode.prepare` and `resetPassword.prepare` are spans like any flow,
   and write `janus.mail.throttled` past their limit; the `send()` of what
   they answer is traced too, `janus.magicLink.prepare.send`, and writes
   `janus.magicLink.sent` or `janus.signInCode.sent` as `request` does. Needs
-  `@nxgt/janus` 0.20.0.
+  `@softistx/janus` 0.20.0.
 - **Throttled e-mail requests in the audit trail, v0.9.0** —
   `janus.mail.throttled`, a warning with `janus.mail.flow` and
-  `janus.mail.retryAfter`, when `@nxgt/janus` refuses `magicLink.request`,
+  `janus.mail.retryAfter`, when `@softistx/janus` refuses `magicLink.request`,
   `signInCode.request`, `resetPassword.request`, `verifyEmail.send` or
   `stepUp.request` past its attempts; never the address. The span stays ok.
   `resetPassword.request` and `verifyEmail.send` wrote nothing before. Needs
-  `@nxgt/janus` 0.18.0.
+  `@softistx/janus` 0.18.0.
 - **A sign-in from a new device, marked, v0.8.0** — `janus.signIn` carries
-  `janus.signIn.newDevice: true` when `@nxgt/janus` 0.17 answered
+  `janus.signIn.newDevice: true` when `@softistx/janus` 0.17 answered
   `newDevice: true`, on `signIn`, `signInCode.confirm`, `magicLink.confirm`,
   `secondFactor.confirm` and `secondFactor.recover`. The device token is
   never written.
@@ -78,11 +78,11 @@ Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
   a sign-in by link is `janus.signIn` with `janus.signIn.magicLink: true`,
   and every refusal of `magicLink.confirm` a `janus.signIn.refused` with the
   same mark. The `magicLink.confirm` span records `janus.signIn.status`.
-  Needs `@nxgt/janus` 0.15.0.
+  Needs `@softistx/janus` 0.15.0.
 - **Throttled sign-ins in the audit trail, v0.6.0** —
   `janus.signIn.throttled`, a warning with `janus.signIn.retryAfter`, when
-  `@nxgt/janus` refuses a login past its attempts; never the login. Needs
-  `@nxgt/janus` 0.14.0.
+  `@softistx/janus` refuses a login past its attempts; never the login. Needs
+  `@softistx/janus` 0.14.0.
 - **Step-ups in the audit trail, v0.5.0** — `janus.stepUp.asked` (with
   `janus.stepUp.via`), `janus.stepUp.confirmed` and `janus.stepUp.refused`,
   each with the user's id and never the code nor the challenge.
@@ -102,15 +102,15 @@ Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
   refused code is a `janus.signIn.refused` warning, and every refusal of
   `signInCode.confirm` is marked `janus.signIn.code: true` too, so an alert
   tells it from a second factor's. Neither the code nor its
-  challenge is ever written. Needs `@nxgt/janus` 0.6.0.
+  challenge is ever written. Needs `@softistx/janus` 0.6.0.
 - **The second factor in the audit trail, v0.2.0** — `janus.signIn` records
   `janus.signIn.status`; the events `janus.signIn.secondFactor`,
   `janus.secondFactor.enrolled`, `.activated` and `.disabled`; and a refused
   code warns with `janus.secondFactor.attemptsLeft`. No secret, challenge or
-  code is ever written. Needs `@nxgt/janus` 0.5.0.
+  code is ever written. Needs `@softistx/janus` 0.5.0.
 - **The audit trail reads subjects as `permissions()` does, v0.1.1** — a user
   with a field named `relation` is recorded as that user, and a subject set on
-  a user type only when `setOf()` made it. Needs `@nxgt/janus` 0.3.0.
+  a user type only when `setOf()` made it. Needs `@softistx/janus` 0.3.0.
 - **The first release, v0.1.0** — `instrumentJanus` and
   `instrumentPermissions`: a span per flow and per permission check, and the
   security events worth an audit trail.

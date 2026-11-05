@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, it } from 'bun:test';
-import type { ConformanceRunner } from '@nxgt/janus/conformance';
+import type { ConformanceRunner } from '@softistx/janus/conformance';
 import {
 	describeOAuthStores,
 	type OAuthStoreMethod,
-} from '@nxgt/janus-oauth/conformance';
+} from '@softistx/janus-oauth/conformance';
 import { startMongo, type TestServer } from '../test/server';
 import { createMongoOAuth, syncMongoOAuth } from './index';
 
@@ -66,7 +66,7 @@ afterAll(async () => {
 }, 30_000);
 
 describeOAuthStores({
-	name: '@nxgt/janus-oauth-mongo',
+	name: '@softistx/janus-oauth-mongo',
 	runner,
 	harness: {
 		async open() {

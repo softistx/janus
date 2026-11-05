@@ -1,6 +1,6 @@
 # Roadmap
 
-Where `@nxgt/janus-kit` is heading. It shows a direction, not a commitment:
+Where `@softistx/janus-kit` is heading. It shows a direction, not a commitment:
 there are no dates here, and the only number is the version something shipped
 in.
 
@@ -30,8 +30,8 @@ Nothing yet.
 
 ## Shipped
 
-- **The first release, v0.1.0**: PostgreSQL through `@nxgt/janus-drizzle`, at
-  `@nxgt/janus-kit/drizzle`, and MongoDB through `@nxgt/janus-mongo`, at
-  `@nxgt/janus-kit/mongo`; sessions and one-time tokens in Redis through
-  `@nxgt/janus-redis`, telemetry through `@nxgt/janus-telemetry`, a health
+- **The first release, v0.1.0**: PostgreSQL through `@softistx/janus-drizzle`, at
+  `@softistx/janus-kit/drizzle`, and MongoDB through `@softistx/janus-mongo`, at
+  `@softistx/janus-kit/mongo`; sessions and one-time tokens in Redis through
+  `@softistx/janus-redis`, telemetry through `@softistx/janus-telemetry`, a health
   check and a close.

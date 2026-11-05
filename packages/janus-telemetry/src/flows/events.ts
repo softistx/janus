@@ -9,7 +9,7 @@ import {
 	userFields,
 } from './fields';
 
-export const log = createLogger('@nxgt/janus');
+export const log = createLogger('@softistx/janus');
 
 /** The events a security review reads: who signed in, out, up, stepped up, and what changed. */
 export const events = {

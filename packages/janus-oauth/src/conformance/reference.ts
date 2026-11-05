@@ -1,4 +1,4 @@
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 import { createMemoryOAuthStore } from '../store/memory';
 import { OAUTH_STORE_METHODS, type OAuthStoreMethod } from '../store/methods';
 import type { OAuthStore } from '../store/types';

@@ -1,9 +1,13 @@
-import { StoreFailure, type UserEvent, type UserEventType } from '@nxgt/janus';
+import {
+	StoreFailure,
+	type UserEvent,
+	type UserEventType,
+} from '@softistx/janus';
 import type {
 	Failure,
 	QueuedDelivery,
 	WebhookQueue,
-} from '@nxgt/janus-webhooks';
+} from '@softistx/janus-webhooks';
 
 /** A method of the queue port: what a failure names. */
 export type Method = keyof WebhookQueue & string;
@@ -103,7 +107,7 @@ function toDelivery(reply: unknown, operation: Method): QueuedDelivery {
 
 /**
  * Every user event type, once: `satisfies` fails to compile the day
- * `@nxgt/janus` adds another, which a queue must then read back too.
+ * `@softistx/janus` adds another, which a queue must then read back too.
  */
 const TYPES = {
 	'user.created': true,
@@ -144,7 +148,7 @@ function readerOf(reply: readonly unknown[], operation: Method) {
 	return {
 		text,
 		count: (name: string) => digits(name, `a count in \`${name}\``),
-		/** As `@nxgt/janus-redis` reads one: before 1970 is negative; '' and 'NaN' are not dates. */
+		/** As `@softistx/janus-redis` reads one: before 1970 is negative; '' and 'NaN' are not dates. */
 		date: (name: string): Date => {
 			const value = text(name);
 			const at = new Date(Number(value));

@@ -1,4 +1,4 @@
-# @nxgt/janus
+# @softistx/janus
 
 Identities and permissions as an **embeddable** TypeScript library: your
 process, your database, behind a port you can implement. Use **identities**
@@ -6,7 +6,7 @@ alone, **permissions** alone, or both — see [Three ways to use it](#three-ways
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 const auth = janus({
 	user: z.object({ email: z.email(), name: z.string() }),
@@ -23,8 +23,17 @@ const current = await auth.authenticate(request); // { user, session, token, ren
 
 ## Install
 
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
+the job's `GITHUB_TOKEN` in CI):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 ```sh
-bun add @nxgt/janus
+bun add @softistx/janus
 ```
 
 No runtime dependency. `typescript` (6 or 7) is a required peer. Your tsconfig resolves as a
@@ -36,9 +45,9 @@ supported.
 
 | Import | What it holds |
 | --- | --- |
-| `@nxgt/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
-| `@nxgt/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
-| `@nxgt/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores`, `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
+| `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
+| `@softistx/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
+| `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores`, `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
 
 A subpath appears in `exports` only once it exports something you should call:
 a published entry point is a promise.
@@ -55,7 +64,7 @@ each entry point and fails if one reaches into the other.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 const auth = janus({
 	user: z.object({ email: z.email() }),
@@ -73,7 +82,7 @@ import {
 	createMemoryRelations,
 	defineModel,
 	permissions,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 
 const access = permissions({
 	model: defineModel({
@@ -97,12 +106,12 @@ every tuple naming them:
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import {
 	createMemoryRelations,
 	defineModel,
 	permissions,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 
 const relations = createMemoryRelations();
 
@@ -149,7 +158,7 @@ the documentation.
 ### Errors
 
 ```ts
-import { JanusError, StoreFailure, NotFoundError, type JanusErrorCode } from '@nxgt/janus';
+import { JanusError, StoreFailure, NotFoundError, type JanusErrorCode } from '@softistx/janus';
 
 async function signIn(email: string, password: string): Promise<Response> {
 	try {
@@ -172,7 +181,7 @@ below, as `JanusErrorStatus` — a union of the nine literals, which a
 framework's own status type accepts:
 
 ```ts
-import { JanusError, statusOf } from '@nxgt/janus';
+import { JanusError, statusOf } from '@softistx/janus';
 
 if (error instanceof JanusError) {
 	return Response.json({ code: error.code }, { status: statusOf(error.code) }); // STORE_FAILED → 503
@@ -222,7 +231,7 @@ request handler should ever answer one, so no handler needs to tell it apart.
 ### Subjects
 
 ```ts
-import { type Subject, subjectOf, setOf, formatTuple, parseTuple, isSubjectSet } from '@nxgt/janus';
+import { type Subject, subjectOf, setOf, formatTuple, parseTuple, isSubjectSet } from '@softistx/janus';
 
 subjectOf(user);                        // { type: 'staff', id: '…' }: the user IS the subject
 setOf(user, 'managers');                // { type: 'staff', id: '…', relation: 'managers' }: everyone who manages them
@@ -264,7 +273,7 @@ staff, and an object can hold a relation too, so a bare id does not say who.
 ### Ids
 
 ```ts
-import { type Id, mintId, isId, mintedAt } from '@nxgt/janus';
+import { type Id, mintId, isId, mintedAt } from '@softistx/janus';
 
 const id: Id = mintId(); // '0199…': a UUIDv7
 isId(id);                // true — and false for anything this package could not have minted
@@ -280,7 +289,7 @@ cannot reuse an existing numeric primary key.
 ### Pagination and time
 
 ```ts
-import { fixedClock, parseDuration } from '@nxgt/janus';
+import { fixedClock, parseDuration } from '@softistx/janus';
 
 let cursor: string | null = null;
 do {
@@ -309,7 +318,7 @@ so do your own tests.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 // One user type
 const auth = janus({
@@ -499,7 +508,7 @@ secret the core seals before a store sees it, or `null`), a token's
 attempt in one conditional write:
 
 ```ts
-import { createMemoryStores, mintId } from '@nxgt/janus';
+import { createMemoryStores, mintId } from '@softistx/janus';
 
 const { tokens } = createMemoryStores();
 const tokenHash = 'a'.repeat(64); // the core stores sha256 of the secret
@@ -575,7 +584,7 @@ and must never sign anyone in as a link. A store that lists the kinds — a
 kept apart from `verifyEmail` so neither is redeemed as the other. The same
 store adds `changeEmail`.
 
-An adapter written against `@nxgt/janus` 0.3 does not compile against this
+An adapter written against `@softistx/janus` 0.3 does not compile against this
 port until it implements `countAttempt`, nor one written against 0.6 until it
 implements `spendUserTokens`, nor one written against 0.11 until it
 implements `reauthenticateSession`, and `janus()` refuses each at wiring —
@@ -590,7 +599,7 @@ A store that lists the token kinds — a `CHECK`, a validator's enum — adds
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 const auth = janus({
 	user: z.object({ email: z.email() }),
@@ -671,7 +680,7 @@ challenge in a cookie.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus } from '@nxgt/janus';
+import { createMemoryStores, janus } from '@softistx/janus';
 
 const auth = janus({
 	user: z.object({ email: z.email(), name: z.string() }), // no password: codes only
@@ -779,7 +788,7 @@ password and the second factor go with it, so whoever holds the new inbox
 and follows the link signs in with them. The mail to the new address should
 say so, and say "ignore it if it was not you".
 
-**Send the link to the new address with `@nxgt/janus-mail` 0.10.0 or later**:
+**Send the link to the new address with `@softistx/janus-mail` 0.10.0 or later**:
 `mail.changeEmail(issued, { name })` (its `links.changeEmail` is the page
 above), and it sends the notice to the former address, `emailChanged`, once
 the link is redeemed. `mail.verifyEmail(issued)` is not the change-of-e-mail
@@ -858,7 +867,7 @@ the strictest `minLength`** before it spends the link — see
 ```ts
 // In the visitor's request: counted, nobody looked up — the same time for any address.
 // Past the limit it throws MailThrottledError: answer 429 with retryAfter, which
-// @nxgt/janus-hono's janusErrors() and @nxgt/janus-graphql do for you.
+// @softistx/janus-hono's janusErrors() and @softistx/janus-graphql do for you.
 const pending = await auth.magicLink.prepare(email); // { send() }
 
 // Off the visitor's request: looked up, issued, mailed — or nothing, for nobody.
@@ -969,7 +978,7 @@ with no password, code or link. Every user type has it.
 - **Privileged: janus checks no credential, your server carries the
   proof.** Call it only after that proof was verified, and **never with an
   id a request supplied**: whoever chooses the id signs in as anybody. No
-  route of `@nxgt/janus-hono` or `@nxgt/janus-graphql` exposes it.
+  route of `@softistx/janus-hono` or `@softistx/janus-graphql` exposes it.
 - **It finishes as every sign-in does**: an active second factor answers a
   challenge for `secondFactor.confirm` (`SignInResult`, the same union as
   `signIn`'s); `device` answers `newDevice` and `deviceToken` and sends
@@ -1119,7 +1128,7 @@ has the invitation route in full.
 ### Step-up — `stepUp` and `assertFresh`
 
 ```ts
-import { assertFresh } from '@nxgt/janus';
+import { assertFresh } from '@softistx/janus';
 
 // A sensitive route asks for a recent proof: signed in, or confirmed since.
 const current = await auth.authenticate(request);
@@ -1159,7 +1168,7 @@ error, and the codes an app confirms.
 ### API keys — `apiKeys`
 
 ```ts
-import { createMemoryApiKeys } from '@nxgt/janus';
+import { createMemoryApiKeys } from '@softistx/janus';
 
 const auth = janus({
 	user: User,
@@ -1208,7 +1217,7 @@ per `lastUsedEvery`; an outage is `STORE_FAILED`.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 const auth = janus({
 	user: z.object({ email: z.email() }),
@@ -1244,9 +1253,9 @@ token janus signs, and presents it at its next sign-in.
   signed with the first. **Removing a key is the only way to forget devices,
   and it forgets every device that key signed.**
 
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail)'s
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
 `newSignIn` sends the notice, and
-[`@nxgt/janus-hono`](https://www.npmjs.com/package/@nxgt/janus-hono)'s
+[`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-hono)'s
 `deviceOf` and `sendSession` keep the cookie.
 [The devices guide](docs/guide/devices.md) has the cookie, the second
 factor, the e-mail, key rotation, every error and a test.
@@ -1301,7 +1310,7 @@ may see it — are in [the avatars guide](docs/guide/avatars.md).
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher, type UserEvent } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher, type UserEvent } from '@softistx/janus';
 
 const auth = janus({
 	user: z.object({ email: z.email() }),
@@ -1342,7 +1351,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
   reach the inbox the account just left; `user.newDeviceSignedIn`
   carries `sessionId`, the session the new device holds; and the two avatar
   events carry `formerAvatarId`, the image the write let go.
-  `@nxgt/janus-webhooks` posts none of them.
+  `@softistx/janus-webhooks` posts none of them.
 - **Each event has an `id` of its own**, a UUIDv7: the key to deliver it once.
 - **The listener runs after the write, and is awaited** before the
   flow answers, so a durable queue has the event by then. `occurredAt` is the
@@ -1359,7 +1368,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 To tell the user their password or e-mail changed, their second factor was
 turned on or off, that a recovery code was used, or that a new device signed
 in, send
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail)'s notice
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s notice
 from the listener — or from a queue it feeds:
 
 ```ts
@@ -1387,14 +1396,14 @@ async events(event) {
 ```
 
 To post them as signed webhooks:
-[`@nxgt/janus-webhooks`](https://www.npmjs.com/package/@nxgt/janus-webhooks).
+[`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks).
 [The user events guide](docs/guide/events.md) has the listener, the thirteen
 types, mail for a recovery code used or a password or e-mail changed, what a failure costs, and a test.
 
-### Permissions — `@nxgt/janus/permissions`
+### Permissions — `@softistx/janus/permissions`
 
 ```ts
-import { defineModel, fromField, when, permissions, createMemoryRelations } from '@nxgt/janus/permissions';
+import { defineModel, fromField, when, permissions, createMemoryRelations } from '@softistx/janus/permissions';
 
 export const model = defineModel({
 	subjects: clinic.types, // 'patient' | 'staff': a user type is a subject type
@@ -1495,7 +1504,7 @@ store must answer every holder of a relation to `findEntities` and
 [permissions guide](docs/guide/permissions.md#replace) has the details.
 
 To list who holds a relation, by pages and with a search, use `holders` — the
-`@nxgt/janus-mongo` and `@nxgt/janus-drizzle` stores page it in the database:
+`@softistx/janus-mongo` and `@softistx/janus-drizzle` stores page it in the database:
 
 ```ts
 const page = await access.holders({ type: 'platform', id: 'main' }, 'admins', { first: 20, search: 'ada' });
@@ -1533,13 +1542,13 @@ The port is `RelationStore`: six methods answering one-hop questions about
 stored tuples (`write`, `has`, `findSubjectSets`, `findEntities`,
 `findObjects`, `deleteEntity`). The traversal is the core's, written once.
 
-### Conformance — `@nxgt/janus/conformance`
+### Conformance — `@softistx/janus/conformance`
 
 If you write an adapter, you run this suite against it:
 
 ```ts
 import { describe, it } from 'bun:test';
-import { describeJanusStores } from '@nxgt/janus/conformance';
+import { describeJanusStores } from '@softistx/janus/conformance';
 
 describeJanusStores({
 	name: 'my adapter',
@@ -1673,7 +1682,7 @@ image is an orphan nobody points at, never a record pointing at missing bytes.
 Reusing the id of the current image lets a storage `replace` overwrite the
 image the user is showing, and the later removal of the former image — the
 same id — delete the new one. The former id is in `user.avatarChanged` and
-`user.avatarRemoved` as `formerAvatarId`; `@nxgt/janus-webhooks` does not carry
+`user.avatarRemoved` as `formerAvatarId`; `@softistx/janus-webhooks` does not carry
 it, so delete the image from the `janus({ events })` listener.
 
 **`avatar.set` and `avatar.remove` check nothing about who asks.** They are
@@ -1962,7 +1971,7 @@ test that tries more than ten wrong passwords at one login over a
 `fixedClock` is throttled too: advance the clock past `retryAfter`, or wire
 `signIn: { throttle: false }`. **Somebody who knows a login can keep its
 password sign-in shut**, ten tries a window; a sign-in code or link, when you wire them, still opens it — the throttle counts passwords, never those.
-On a store with no TTL (PostgreSQL through `@nxgt/janus-drizzle`), schedule
+On a store with no TTL (PostgreSQL through `@softistx/janus-drizzle`), schedule
 `collectExpired()`: every login tried adds a row per window, and it deletes them. One password tried against
 many logins is not counted: rate-limit `signIn` per client address yourself
 ([passwords](docs/guide/passwords.md#what-you-still-limit-yourself)). The
@@ -1994,7 +2003,7 @@ counted: add a per-IP ceiling with `@nxgt/redis` rate limits
 [example](docs/guide/email-flows.md#requests-that-send-e-mail-are-throttled)). A test suite that requests more than five of
 one flow for one address or user over a `fixedClock` is throttled: advance the
 clock past `retryAfter`, or wire `mail: { throttle: false }`. The counts live
-in the tokens store, so on a store with no TTL (PostgreSQL through `@nxgt/janus-drizzle`) schedule
+in the tokens store, so on a store with no TTL (PostgreSQL through `@softistx/janus-drizzle`) schedule
 `collectExpired()`, which deletes them; a
 flushed or evicting Redis forgets them, and a tokens store that cannot count
 throws `STORE_FAILED` with nothing issued

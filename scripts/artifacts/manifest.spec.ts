@@ -4,7 +4,7 @@ import { accessProblems, manifestShapeProblems } from './manifest';
 describe('manifestShapeProblems', () => {
 	const adapter = (
 		peerDependencies: Record<string, string>,
-		name = '@nxgt/janus-mongo',
+		name = '@softistx/janus-mongo',
 	) => ({
 		name,
 		peerDependencies,
@@ -13,16 +13,16 @@ describe('manifestShapeProblems', () => {
 	test('accepts a caret range on a sibling', () => {
 		expect(
 			manifestShapeProblems([
-				{ name: '@nxgt/janus' },
-				adapter({ '@nxgt/janus': '^0.2.0' }),
+				{ name: '@softistx/janus' },
+				adapter({ '@softistx/janus': '^0.2.0' }),
 			]),
 		).toEqual([]);
 	});
 
 	test('refuses an exact pin on a sibling: two copies, two StoreFailure classes', () => {
 		const problems = manifestShapeProblems([
-			{ name: '@nxgt/janus' },
-			adapter({ '@nxgt/janus': '0.2.0' }),
+			{ name: '@softistx/janus' },
+			adapter({ '@softistx/janus': '0.2.0' }),
 		]);
 		expect(problems).toEqual([
 			expect.stringContaining('pins a sibling exactly'),
@@ -31,7 +31,7 @@ describe('manifestShapeProblems', () => {
 
 	test('refuses a package that lists itself', () => {
 		const problems = manifestShapeProblems([
-			{ name: '@nxgt/janus', dependencies: { '@nxgt/janus': '.' } },
+			{ name: '@softistx/janus', dependencies: { '@softistx/janus': '.' } },
 		]);
 		expect(problems).toEqual([expect.stringContaining('lists itself')]);
 	});
@@ -40,15 +40,15 @@ describe('manifestShapeProblems', () => {
 	test('refuses a workspace: left in a field a consumer installs, and not in devDependencies', () => {
 		expect(
 			manifestShapeProblems([
-				{ name: '@nxgt/janus' },
+				{ name: '@softistx/janus' },
 				{
-					name: '@nxgt/janus-mongo',
-					peerDependencies: { '@nxgt/janus': 'workspace:^' },
-					devDependencies: { '@nxgt/janus': 'workspace:^' },
+					name: '@softistx/janus-mongo',
+					peerDependencies: { '@softistx/janus': 'workspace:^' },
+					devDependencies: { '@softistx/janus': 'workspace:^' },
 				},
 			]),
 		).toEqual([
-			'@nxgt/janus-mongo: peerDependencies.@nxgt/janus = workspace:^, ' +
+			'@softistx/janus-mongo: peerDependencies.@softistx/janus = workspace:^, ' +
 				'which `bun pm pack` should have resolved',
 		]);
 	});
@@ -57,32 +57,45 @@ describe('manifestShapeProblems', () => {
 		expect(
 			manifestShapeProblems([
 				{
-					name: '@nxgt/janus',
+					name: '@softistx/janus',
 					dependencies: { a: 'link:../a' },
 					optionalDependencies: { b: 'file:../b' },
 					devDependencies: { c: 'link:../c' },
 				},
 			]),
 		).toEqual([
-			'@nxgt/janus: dependencies.a = link:../a',
-			'@nxgt/janus: optionalDependencies.b = file:../b',
+			'@softistx/janus: dependencies.a = link:../a',
+			'@softistx/janus: optionalDependencies.b = file:../b',
 		]);
 	});
 });
 
 describe('accessProblems', () => {
-	test('accepts a scoped package published as public', () => {
+	test('accepts a package restricted on GitHub Packages', () => {
 		expect(
 			accessProblems({
-				name: '@nxgt/janus',
-				publishConfig: { access: 'public' },
+				name: '@softistx/janus',
+				publishConfig: {
+					registry: 'https://npm.pkg.github.com',
+					access: 'restricted',
+				},
 			}),
 		).toEqual([]);
 	});
 
-	test('refuses a scoped package with no publishConfig', () => {
-		expect(accessProblems({ name: '@nxgt/janus' })).toEqual([
-			'@nxgt/janus: publishConfig.access is not "public"; bun publish would publish this scoped package as restricted',
-		]);
+	test('refuses a package that would be published public on npmjs', () => {
+		expect(
+			accessProblems({
+				name: '@softistx/janus',
+				publishConfig: {
+					registry: 'https://registry.npmjs.org',
+					access: 'public',
+				},
+			}),
+		).toHaveLength(1);
+	});
+
+	test('refuses a package with no publishConfig', () => {
+		expect(accessProblems({ name: '@softistx/janus' })).toHaveLength(1);
 	});
 });

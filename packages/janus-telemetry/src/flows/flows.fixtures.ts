@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 import { instrumentJanus } from './index';
 

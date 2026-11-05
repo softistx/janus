@@ -1,14 +1,14 @@
-# Troubleshooting `@nxgt/janus-drizzle`
+# Troubleshooting `@softistx/janus-drizzle`
 
 Each entry is headed by the text you see: a compiler error, a message, or an
 error `code`. Search this page for the words of your message.
 
 This adapter **defines no error class**. Every error it throws is one of
-`@nxgt/janus`'s: `StoreFailure`, `StoreConflict` or `NotFoundError`. So the
+`@softistx/janus`'s: `StoreFailure`, `StoreConflict` or `NotFoundError`. So the
 codes, and the response each one deserves, are those of the core. The errors
 the core raises itself (`CREDENTIALS_INVALID`, `TOKEN_EXPIRED`,
 `PERMISSION_DEPTH`, …) are in
-[`@nxgt/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md).
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md).
 
 How PostgreSQL's errors become the port's:
 
@@ -55,12 +55,12 @@ How PostgreSQL's errors become the port's:
 ### `TS2834: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'.`
 
 With `skipLibCheck: true`, the same cause shows up instead as
-`TS2305: Module '"@nxgt/janus-drizzle"' has no exported member '<name>'.`
+`TS2305: Module '"@softistx/janus-drizzle"' has no exported member '<name>'.`
 
 **When:** you type-check with `"moduleResolution": "node16"` or `"nodenext"`.
 
 **Why:** the declarations import without extensions, the way Bun and every
-bundler resolve them. `nodenext` is not supported, as with `@nxgt/janus`.
+bundler resolve them. `nodenext` is not supported, as with `@softistx/janus`.
 
 **Fix:** use the bundler resolution.
 
@@ -134,10 +134,10 @@ createDrizzleAdapter(db, { tables: janusTables });
 **When:** an outage rejects with an error whose `code` is `'STORE_FAILED'`,
 yet `instanceof StoreFailure` is `false` in your code.
 
-**Why:** two copies of `@nxgt/janus` are installed: the one you import, and
-another under this adapter. `@nxgt/janus` is a peer so that there is one copy.
+**Why:** two copies of `@softistx/janus` are installed: the one you import, and
+another under this adapter. `@softistx/janus` is a peer so that there is one copy.
 
-**Fix:** keep one copy. `bun pm ls | grep @nxgt/janus` should print one
+**Fix:** keep one copy. `bun pm ls | grep @softistx/janus` should print one
 version. Align the version you depend on with the adapter's peer range.
 
 ---
@@ -167,7 +167,7 @@ and apply a migration.
 
 ```ts
 // src/janus/schema.ts
-import { defineJanusTables } from '@nxgt/janus-drizzle';
+import { defineJanusTables } from '@softistx/janus-drizzle';
 
 export const { users, logins, sessions, tokens, relations } = defineJanusTables();
 ```
@@ -347,7 +347,7 @@ connection, a timeout, a failover, a missing table, a permission denied.
 **Fix:** answer 503 and let the client retry; log `cause` for the details.
 
 ```ts
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 
 if (error instanceof StoreFailure) {
 	console.error(error.slot, error.operation, error.cause);
@@ -373,7 +373,7 @@ same e-mail may hold a patient and a staff user.
 
 **Fix:** tell the user the login is taken. `error.login` and `error.userType`
 name it; the message does not, since it never carries a value.
-`@nxgt/janus-hono` answers it 409.
+`@softistx/janus-hono` answers it 409.
 
 ### `NOT_FOUND` / `VERSION_CONFLICT`: `updateUser: …`
 

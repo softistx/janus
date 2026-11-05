@@ -3,12 +3,12 @@
 This page is for wiring `janus()` and managing users with it: the
 configuration, one or several user types, and every method a user type
 answers. It is the **identities** side, usable alone: nothing here needs
-[permissions](permissions.md), and `@nxgt/janus` loads none of their code. Sessions have [their own page](sessions.md), and so do the
+[permissions](permissions.md), and `@softistx/janus` loads none of their code. Sessions have [their own page](sessions.md), and so do the
 [e-mail flows](email-flows.md) and [password hashing](passwords.md).
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 const User = z.object({ email: z.email(), name: z.string() });
 
@@ -32,7 +32,7 @@ token;             // handed back once: the store holds only its sha256
 
 `createMemoryStores()` is the reference store, for tests and for trying the
 package. In production, pass an adapter's stores, such as
-`createMongoStores(db)` from `@nxgt/janus-mongo`.
+`createMongoStores(db)` from `@softistx/janus-mongo`.
 
 ```ts
 function janus<const C extends JanusConfig>(config: C & Checked<C>): Janus<C>;
@@ -293,14 +293,14 @@ const shown = rows.map((row) => {
 - **Failure**: `STORE_FAILED`, never a shorter list. Something other than an
   array is a bare `TypeError`: only your code passes one.
 - **Cost**: one query per 100 ids when the users store implements the
-  optional `findUsers` — the reference store, `@nxgt/janus-drizzle` and
-  `@nxgt/janus-mongo` do. A store that does not is read with `findUser`,
+  optional `findUsers` — the reference store, `@softistx/janus-drizzle` and
+  `@softistx/janus-mongo` do. A store that does not is read with `findUser`,
   **ten at a time**, so a third-party adapter keeps working and never opens
   more than ten reads at once for one call; see
   [writing an adapter](adapters.md#userstorefindusers-optional).
 
 **A GraphQL resolver per row** can batch through a DataLoader of your own —
-`@nxgt/janus-graphql` loads no users itself:
+`@softistx/janus-graphql` loads no users itself:
 
 ```ts
 import DataLoader from 'dataloader';
@@ -316,7 +316,7 @@ const staffById = new DataLoader(async (ids: readonly string[]) => {
 
 ```ts
 findByEmail(email: string): Promise<User | null>
-// typed by FindByEmailApi<User>, exported from @nxgt/janus
+// typed by FindByEmailApi<User>, exported from @softistx/janus
 ```
 
 Every type with an e-mail has it, **with or without a password** — and a
@@ -372,7 +372,7 @@ none by design.
 - **Server-side only.** It answers whether an account exists, at once and
   with no throttle. Never call it on an address a visitor typed into an
   anonymous route; call it on the address your own proof holds.
-  `@nxgt/janus-telemetry` traces it as `janus.<type>.findByEmail`, with the
+  `@softistx/janus-telemetry` traces it as `janus.<type>.findByEmail`, with the
   `user.id` it found and never the address.
 
 ### Finding a user, or creating them — `findOrCreate`
@@ -382,7 +382,7 @@ findOrCreate(
 	key: string,
 	input: () => Fields | Promise<Fields>, // what create takes
 ): Promise<{ user: User; created: boolean }>
-// typed by FindOrCreateApi<User, Fields>, exported from @nxgt/janus
+// typed by FindOrCreateApi<User, Fields>, exported from @softistx/janus
 ```
 
 The accept step of an invitation, without the race between `findByEmail`
@@ -441,7 +441,7 @@ whatever their type; the answer is a union narrowed by `user.type`.
 A fetch-style handler — the shape Bun, Hono and most frameworks hand you:
 
 ```ts
-import { JanusError } from '@nxgt/janus';
+import { JanusError } from '@softistx/janus';
 
 export async function signUpRoute(request: Request): Promise<Response> {
 	const body = (await request.json()) as { email: string; name: string; password: string };

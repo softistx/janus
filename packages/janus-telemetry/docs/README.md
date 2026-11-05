@@ -1,4 +1,4 @@
-# @nxgt/janus-telemetry — documentation
+# @softistx/janus-telemetry — documentation
 
 The [README](../README.md) lists every span and event; these pages give the
 detail.
@@ -10,5 +10,5 @@ detail.
 | [Roadmap](roadmap.md) | You want to know what is coming, what shipped, and what is deliberately not planned |
 
 The words — user, session, object, permission, refusal, failure — are
-[`@nxgt/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md),
+[`@softistx/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md),
 and mean the same here.

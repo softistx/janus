@@ -43,28 +43,28 @@ async function loads(entry: string) {
 	};
 }
 
-const DRIZZLE = ['@nxgt/drizzle', '@nxgt/janus-drizzle', 'drizzle-orm'];
-const MONGO = ['@nxgt/janus-mongo', '@nxgt/mongo', 'mongodb'];
+const DRIZZLE = ['@nxgt/drizzle', '@softistx/janus-drizzle', 'drizzle-orm'];
+const MONGO = ['@softistx/janus-mongo', '@nxgt/mongo', 'mongodb'];
 const from = (packages: string[], names: string[]) =>
 	packages.filter((name) =>
 		names.some((root) => name === root || name.startsWith(`${root}/`)),
 	);
 
 describe('each subpath loads its own database only', () => {
-	it('@nxgt/janus-kit/drizzle loads nothing of MongoDB', async () => {
+	it('@softistx/janus-kit/drizzle loads nothing of MongoDB', async () => {
 		const { files, packages } = await loads('drizzle/index.ts');
 		expect(from(packages, MONGO)).toEqual([]);
 		expect(files.filter((file) => file.startsWith('mongo/'))).toEqual([]);
 		// Measured, not vacuous: its own driver and the shared kit are there.
-		expect(from(packages, DRIZZLE)).toContain('@nxgt/janus-drizzle');
+		expect(from(packages, DRIZZLE)).toContain('@softistx/janus-drizzle');
 		expect(files).toContain('shared/kit.ts');
 	});
 
-	it('@nxgt/janus-kit/mongo loads nothing of Drizzle', async () => {
+	it('@softistx/janus-kit/mongo loads nothing of Drizzle', async () => {
 		const { files, packages } = await loads('mongo/index.ts');
 		expect(from(packages, DRIZZLE)).toEqual([]);
 		expect(files.filter((file) => file.startsWith('drizzle/'))).toEqual([]);
-		expect(from(packages, MONGO)).toContain('@nxgt/janus-mongo');
+		expect(from(packages, MONGO)).toContain('@softistx/janus-mongo');
 		expect(files).toContain('shared/kit.ts');
 	});
 });

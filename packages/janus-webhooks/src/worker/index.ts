@@ -1,4 +1,4 @@
-import type { UserEvent } from '@nxgt/janus';
+import type { UserEvent } from '@softistx/janus';
 import type { Settings } from '../options';
 import { createMemoryWebhookQueue } from '../queue/memory';
 import type { Report } from '../report';

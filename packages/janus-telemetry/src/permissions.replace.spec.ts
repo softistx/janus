@@ -3,7 +3,7 @@ import {
 	createMemoryRelations,
 	defineModel,
 	permissions,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import { collect, rejection } from '../test/collect';
 import { instrumentPermissions } from './permissions';
 import { ada, record, setup } from './permissions.fixtures';

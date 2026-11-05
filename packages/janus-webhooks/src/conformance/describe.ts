@@ -1,4 +1,4 @@
-import type { ConformanceRunner } from '@nxgt/janus/conformance';
+import type { ConformanceRunner } from '@softistx/janus/conformance';
 import { leaseCases } from './cases/lease';
 import { orphanCases } from './cases/orphans';
 import { webhookQueueOutageCases } from './cases/outage';
@@ -74,7 +74,7 @@ export function describeWebhookQueues(options: {
 	readonly faults?: boolean;
 }): void {
 	describeSuite({
-		title: `${options.name} — @nxgt/janus-webhooks queue conformance`,
+		title: `${options.name} — @softistx/janus-webhooks queue conformance`,
 		cases: allWebhookQueueCases,
 		run: (queueCase) => runWebhookQueueCase(queueCase, options.harness),
 		runner: options.runner ?? fromGlobals('describeWebhookQueues'),
@@ -83,7 +83,7 @@ export function describeWebhookQueues(options: {
 	});
 }
 
-// ─── A copy of @nxgt/janus/conformance's, which does not export them ──────
+// ─── A copy of @softistx/janus/conformance's, which does not export them ──────
 // Recorded in the root AGENTS.md, "Deliberate duplications": change one,
 // change both.
 
@@ -103,7 +103,7 @@ function needsList(described: DescribedCase): readonly string[] {
 
 /**
  * Describes one suite's cases, grouped, under a runner, so a skip, an
- * unproven outage and a missing runner read the same as in `@nxgt/janus`'s
+ * unproven outage and a missing runner read the same as in `@softistx/janus`'s
  * suites.
  */
 function describeSuite<C extends DescribedCase>(options: {

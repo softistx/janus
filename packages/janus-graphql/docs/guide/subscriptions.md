@@ -26,7 +26,7 @@ This is Yoga's recommended graphql-ws setup, with one line added:
 
 ```ts
 import { createServer } from 'node:http';
-import { janusConnection, janusMaskError, janusTypeDefs, useJanus } from '@nxgt/janus-graphql';
+import { janusConnection, janusMaskError, janusTypeDefs, useJanus } from '@softistx/janus-graphql';
 import { useServer } from 'graphql-ws/use/ws';
 import { createSchema, createYoga } from 'graphql-yoga';
 import { WebSocketServer } from 'ws';
@@ -99,7 +99,7 @@ throws [`the GraphQL context has no request to authenticate`](../troubleshooting
    The key is `authorization`, lower-case, and its value a string — the
    same `Bearer <token>` an HTTP request sends. A value that is not a
    string refuses the connection; a string of another scheme (`Basic …`)
-   is not a session credential, as in `@nxgt/janus`, and the upgrade
+   is not a session credential, as in `@softistx/janus`, and the upgrade
    request is read instead.
 
 2. **The upgrade request**, read as `auth.authenticate` reads any request:
@@ -109,7 +109,7 @@ throws [`the GraphQL context has no request to authenticate`](../troubleshooting
    to the origin that set the cookie, or to one its `SameSite` admits.
 
 **The first credential present wins, not the first valid one**, as in
-`@nxgt/janus`: a lapsed token in `connectionParams` beside a live cookie is
+`@softistx/janus`: a lapsed token in `connectionParams` beside a live cookie is
 refused, rather than rescued in silence. Fix the client's token.
 
 `type` restricts who may connect:
@@ -192,7 +192,7 @@ A server that runs graphql-ws alone passes `context` as well, and applies
 the directives itself:
 
 ```ts
-import { applyJanusDirectives, janusConnection } from '@nxgt/janus-graphql';
+import { applyJanusDirectives, janusConnection } from '@softistx/janus-graphql';
 import { useServer } from 'graphql-ws/use/ws';
 import { WebSocketServer } from 'ws';
 import { schema } from './schema'; // your executable schema, with janusTypeDefs

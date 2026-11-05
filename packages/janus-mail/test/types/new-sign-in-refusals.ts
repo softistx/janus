@@ -6,8 +6,9 @@
  *
  * Typechecked by `tsc --noEmit`, never run.
  */
-import type { SignedIn, UserEvent } from '@nxgt/janus';
+
 import { createMemoryMailer } from '@nxgt/mail';
+import type { SignedIn, UserEvent } from '@softistx/janus';
 import { janusMail } from '../../src/index';
 
 declare const event: UserEvent;

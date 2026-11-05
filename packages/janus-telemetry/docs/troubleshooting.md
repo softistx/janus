@@ -1,7 +1,7 @@
-# Troubleshooting `@nxgt/janus-telemetry`
+# Troubleshooting `@softistx/janus-telemetry`
 
 Each entry is headed by what you see. This package defines no error class and
-throws nothing of its own: an error that reaches you is `@nxgt/janus`'s, as it
+throws nothing of its own: an error that reaches you is `@softistx/janus`'s, as it
 would be without it.
 
 ## Index
@@ -76,7 +76,7 @@ janus.refusal = "CODE_INVALID" AND janus.secondFactor.attemptsLeft = 0   -- chal
 the user type, and no user. (`USER_INACTIVE` and `EMAIL_UNVERIFIED` do carry `user.id`: the
 password was right, so the user is known.)
 
-**Why:** the error `@nxgt/janus` throws for bad credentials names no user —
+**Why:** the error `@softistx/janus` throws for bad credentials names no user —
 `unknownLogin` has none to name, and the others do not say which, so a
 response cannot tell which accounts exist. The login tried is never written.
 
@@ -126,12 +126,12 @@ its button's `POST`; see
 **When:** `janus.signIn` spans fail with `janus.error.code` absent, for
 refusals such as `CREDENTIALS_INVALID`.
 
-**Why:** two copies of `@nxgt/janus` are installed — the application's and
+**Why:** two copies of `@softistx/janus` are installed — the application's and
 another one, nested under a dependency. A refusal is recognised with
 `instanceof JanusError`, which fails across copies, so it is taken for a
 failure.
 
-**Fix:** keep one copy: `bun pm ls | grep @nxgt/janus` should print one
+**Fix:** keep one copy: `bun pm ls | grep @softistx/janus` should print one
 version. Align the versions, or dedupe the lockfile.
 
 ### `janus.signIn.newDevice` never appears

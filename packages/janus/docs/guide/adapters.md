@@ -1,13 +1,13 @@
-# Writing an adapter — the ports and `@nxgt/janus/conformance`
+# Writing an adapter — the ports and `@softistx/janus/conformance`
 
 This page is for putting `janus()` or `permissions()` on a database of your
 choice: the two ports you implement, the rules they carry, and the conformance
 suites that check an implementation keeps them. If you only use an existing
-adapter, such as `@nxgt/janus-mongo`, you do not need it.
+adapter, such as `@softistx/janus-mongo`, you do not need it.
 
 ```ts
 import { describe, it } from 'bun:test';
-import { describeJanusStores } from '@nxgt/janus/conformance';
+import { describeJanusStores } from '@softistx/janus/conformance';
 
 // Yours: myStores(db) builds your adapter's stores, freshDatabase() an empty
 // database with a way to make one command fail.
@@ -96,13 +96,13 @@ in one round trip.
   `IN` grows past 100.
 
 ```ts
-import type { UserStore } from '@nxgt/janus';
+import type { UserStore } from '@softistx/janus';
 
-// PostgreSQL through Drizzle — @nxgt/janus-drizzle's, in one statement
+// PostgreSQL through Drizzle — @softistx/janus-drizzle's, in one statement
 findUsers: async (ids) =>
 	(await db.select().from(users).where(inArray(users.id, [...ids]))).map(toUser),
 
-// MongoDB — @nxgt/janus-mongo's, in one query
+// MongoDB — @softistx/janus-mongo's, in one query
 findUsers: async (ids) =>
 	(await collection.find({ _id: { $in: [...ids] } }).toArray()).map(toUser),
 ```
@@ -155,7 +155,7 @@ existed should read as `[]` — nullable, or optional, rather than a migration
 that rewrites every user.
 
 ```ts
-import type { UserPatch } from '@nxgt/janus';
+import type { UserPatch } from '@softistx/janus';
 
 const keep: UserPatch = { updatedAt: new Date() }; // secondFactor untouched
 const remove: UserPatch = { updatedAt: new Date(), secondFactor: null };
@@ -274,7 +274,7 @@ confirmation racing a revocation must never bring the session back, so the
 condition is in the write — the same one `extendSession` has:
 
 ```ts
-import type { SessionStore } from '@nxgt/janus';
+import type { SessionStore } from '@softistx/janus';
 
 export const reauthenticateSession: SessionStore['reauthenticateSession'] = async (id, at) => {
 	const written = await sessions.findOneAndUpdate(
@@ -324,7 +324,7 @@ In MongoDB, one `findOneAndUpdate` answering the document after it, then a
 plain read for the spent case:
 
 ```ts
-import type { TokenStore } from '@nxgt/janus';
+import type { TokenStore } from '@softistx/janus';
 
 // tokens: your collection; toToken: your document → TokenRecord
 export const countAttempt: TokenStore['countAttempt'] = async (tokenHash, kind) => {
@@ -370,7 +370,7 @@ In MongoDB, one `updateMany` through the `userId` index `deleteUserTokens`
 already reads:
 
 ```ts
-import type { TokenStore } from '@nxgt/janus';
+import type { TokenStore } from '@softistx/janus';
 
 export const spendUserTokens: TokenStore['spendUserTokens'] = async (userId, kind, at, except) => {
 	const result = await tokens.updateMany(
@@ -412,7 +412,7 @@ method is the only thing to collect. The core calls it with `clock.now()`, no
 margin: a link collected answers `TOKEN_UNKNOWN`.
 
 ```ts
-import type { TokenStore } from '@nxgt/janus';
+import type { TokenStore } from '@softistx/janus';
 
 // PostgreSQL through Drizzle — one statement, over an index on expires_at
 deleteExpiredTokens: async (before) =>
@@ -490,7 +490,7 @@ Written on the port's types, and checked by the suites:
    never calls it.
 
 ```ts
-import { type Id, StoreFailure, type UserRecord, type UserStore } from '@nxgt/janus';
+import { type Id, StoreFailure, type UserRecord, type UserStore } from '@softistx/janus';
 
 export const findUser: UserStore['findUser'] = async (id: Id) => {
 	let found: UserRecord | undefined;
@@ -507,15 +507,15 @@ export const findUser: UserStore['findUser'] = async (id: Id) => {
 };
 ```
 
-An adapter **defines no error class**. It throws `@nxgt/janus`'s own
+An adapter **defines no error class**. It throws `@softistx/janus`'s own
 `StoreFailure`, `StoreConflict` and `NotFoundError`, and declares
-`@nxgt/janus` as a **peer dependency**, never a dependency, so there is one
+`@softistx/janus` as a **peer dependency**, never a dependency, so there is one
 copy of each class and `instanceof` holds in the application. A cursor it
 cannot read is `invalidCursor(where, cursor)`. Records, patches and page
 requests are exported as types: `UserRecord`, `UserPatch`, `UserPageRequest`,
 `AvatarRecord`, `PasswordRecord`, `SecondFactorRecord`, `SessionRecord`, `TokenRecord`, `TokenKind`, `Json`,
 `JsonObject`, and `ObjectPageRequest`, `RelationChanges` from
-`@nxgt/janus/permissions`.
+`@softistx/janus/permissions`.
 
 `createMemoryStores()` and `createMemoryRelations()` are the reference
 implementations: read them when a rule is unclear. `janus()` runs
@@ -569,7 +569,7 @@ without it the outage cases are skipped with the reason *"faults not provided:
 the outage invariant is not proven for this adapter"*.
 
 ```ts
-import type { StoreFaults } from '@nxgt/janus/conformance';
+import type { StoreFaults } from '@softistx/janus/conformance';
 
 const faults: StoreFaults = {
 	async fail(slot, method) {
@@ -588,7 +588,7 @@ nothing.
 The relation suite's `faults` is `{ fail(method) }`, with no slot:
 
 ```ts
-import { describeRelationStores } from '@nxgt/janus/conformance';
+import { describeRelationStores } from '@softistx/janus/conformance';
 
 describeRelationStores({
 	name: 'my adapter',
@@ -638,7 +638,7 @@ named first.
 The cases are data, and `runCase` runs one against a harness:
 
 ```ts
-import { allCases, referenceHarness, runCase } from '@nxgt/janus/conformance';
+import { allCases, referenceHarness, runCase } from '@softistx/janus/conformance';
 
 for (const conformanceCase of allCases) {
 	const outcome = await runCase(conformanceCase, referenceHarness());
@@ -663,6 +663,6 @@ Types: `ConformanceHarness`, `OpenedStores`, `StoreFaults`, `ConformanceCase`,
 
 - [Errors](errors.md) — `StoreFailure`, `StoreConflict` and the rule behind them
 - [Vocabulary](vocabulary.md) — ids, cursors and `invalidCursor`
-- `@nxgt/janus-mongo` — an adapter that passes both suites against a real mongod, outages included
-- `@nxgt/janus-drizzle` — both suites on PostgreSQL 17, PostgreSQL 15 and PGlite
-- `@nxgt/janus-redis` — the sessions and one-time tokens cases on Redis 7.4, Redis 7.0 and Valkey 7.2
+- `@softistx/janus-mongo` — an adapter that passes both suites against a real mongod, outages included
+- `@softistx/janus-drizzle` — both suites on PostgreSQL 17, PostgreSQL 15 and PGlite
+- `@softistx/janus-redis` — the sessions and one-time tokens cases on Redis 7.4, Redis 7.0 and Valkey 7.2

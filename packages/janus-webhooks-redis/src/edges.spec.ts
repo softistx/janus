@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { mintId, type UserEvent } from '@nxgt/janus';
+import { mintId, type UserEvent } from '@softistx/janus';
 import { openCase, type RedisCase } from '../test/case';
 import { startRedis, type TestServer } from '../test/server';
 import { createRedisWebhookQueue } from './queue';

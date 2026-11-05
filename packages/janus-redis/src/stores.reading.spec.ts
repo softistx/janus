@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { mintId, StoreFailure } from '@nxgt/janus';
+import { mintId, StoreFailure } from '@softistx/janus';
 import { redisPerFile } from '../test/case';
 import { createRedisStores } from './stores';
 import { expiresAt, session } from './stores.fixtures';

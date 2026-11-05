@@ -2,7 +2,7 @@
 
 This page is for working on the package itself: how the default e-mails are
 built, what is committed and what is shipped, and why a consumer needs none
-of it. An application that uses `@nxgt/janus-mail` never runs this build.
+of it. An application that uses `@softistx/janus-mail` never runs this build.
 
 ```sh
 cd packages/janus-mail

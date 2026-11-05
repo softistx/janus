@@ -5,9 +5,9 @@
  */
 
 import type { PgDatabase } from '@nxgt/drizzle/pg';
-import { janus, scryptHasher } from '@nxgt/janus';
-import { defineModel, permissions } from '@nxgt/janus/permissions';
 import type { RedisConnection } from '@nxgt/redis';
+import { janus, scryptHasher } from '@softistx/janus';
+import { defineModel, permissions } from '@softistx/janus/permissions';
 import { z } from 'zod';
 import { connectKit, defineConfig } from '../../src/drizzle/index';
 

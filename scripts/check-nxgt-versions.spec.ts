@@ -13,27 +13,27 @@ const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const manifests: Manifest[] = [
 	{
 		dir: 'janus-mongo',
-		name: '@nxgt/janus-mongo',
+		name: '@softistx/janus-mongo',
 		devDependencies: {
-			'@nxgt/janus': 'workspace:^',
+			'@softistx/janus': 'workspace:^',
 			'@nxgt/mongo': '^0.18.1',
 			mongodb: '^7.6.0',
 		},
 	},
 	{
 		dir: 'janus-kit',
-		name: '@nxgt/janus-kit',
+		name: '@softistx/janus-kit',
 		devDependencies: {
-			'@nxgt/janus-mongo': 'workspace:^',
+			'@softistx/janus-mongo': 'workspace:^',
 			'@nxgt/mongo': '^0.18.1',
 			'@nxgt/redis': '0.3.1',
 		},
 	},
-	{ dir: 'janus', name: '@nxgt/janus', devDependencies: {} },
+	{ dir: 'janus', name: '@softistx/janus', devDependencies: {} },
 ];
 
 const lock = {
-	'@nxgt/janus': ['@nxgt/janus@workspace:packages/janus'],
+	'@softistx/janus': ['@softistx/janus@workspace:packages/janus'],
 	'@nxgt/mongo': ['@nxgt/mongo@0.18.1', '', {}, 'sha512-a'],
 	'@nxgt/redis': ['@nxgt/redis@0.3.1', '', {}, 'sha512-b'],
 	mongodb: ['mongodb@7.6.0', '', {}, 'sha512-c'],
@@ -53,14 +53,14 @@ describe('tracked', () => {
 
 	test('skips a sibling, even when the lock names it', () => {
 		const names = tracked(manifests, lock).map((one) => one.name);
-		expect(names).not.toContain('@nxgt/janus');
-		expect(names).not.toContain('@nxgt/janus-mongo');
+		expect(names).not.toContain('@softistx/janus');
+		expect(names).not.toContain('@softistx/janus-mongo');
 	});
 
 	test('holds every version the lock resolves, oldest first', () => {
 		const [mongo] = tracked(manifests, {
 			'@nxgt/mongo': ['@nxgt/mongo@0.18.1'],
-			'@nxgt/janus-kit/@nxgt/mongo': ['@nxgt/mongo@0.17.1'],
+			'@softistx/janus-kit/@nxgt/mongo': ['@nxgt/mongo@0.17.1'],
 		});
 		expect(mongo?.locked).toEqual(['0.17.1', '0.18.1']);
 	});
@@ -81,7 +81,9 @@ describe('tracked, on what is not a release', () => {
 	test('skips a lock entry that is not a registry version', () => {
 		const [mongo] = tracked(manifests, {
 			'@nxgt/mongo': ['@nxgt/mongo@0.18.1'],
-			'@nxgt/janus-kit/@nxgt/mongo': ['@nxgt/mongo@github:softistx/nxgt-data'],
+			'@softistx/janus-kit/@nxgt/mongo': [
+				'@nxgt/mongo@github:softistx/nxgt-data',
+			],
 		});
 		expect(mongo?.locked).toEqual(['0.18.1']);
 	});

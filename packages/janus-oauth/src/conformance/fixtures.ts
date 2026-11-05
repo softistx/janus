@@ -4,7 +4,7 @@
  * store never reads a clock, so neither does a case.
  */
 
-import { mintId } from '@nxgt/janus';
+import { mintId } from '@softistx/janus';
 import { hashOAuthSecret } from '../secrets';
 import type {
 	OAuthAccessTokenRecord,

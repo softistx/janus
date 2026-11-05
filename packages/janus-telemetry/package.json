@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/janus-telemetry",
+	"name": "@softistx/janus-telemetry",
 	"version": "0.14.7",
-	"description": "Observability for @nxgt/janus on @nxgt/telemetry: a span per flow and per permission check, and the security events worth an audit trail — never a login, an e-mail, a password, a session token, a one-time token or a session id",
+	"description": "Observability for @softistx/janus on @nxgt/telemetry: a span per flow and per permission check, and the security events worth an audit trail — never a login, an e-mail, a password, a session token, a one-time token or a session id",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -35,8 +35,8 @@
 		"directory": "packages/janus-telemetry"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -49,14 +49,14 @@
 		]
 	},
 	"devDependencies": {
-		"@nxgt/janus": "workspace:^",
 		"@nxgt/telemetry": "0.2.2",
+		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@nxgt/janus": "workspace:^",
 		"@nxgt/telemetry": ">=0.2.1 <1",
+		"@softistx/janus": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

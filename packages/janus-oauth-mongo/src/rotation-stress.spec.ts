@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { mintId } from '@nxgt/janus';
+import { mintId } from '@softistx/janus';
 import type {
 	OAuthAccessTokenRecord,
 	OAuthRefreshTokenRecord,
-} from '@nxgt/janus-oauth';
+} from '@softistx/janus-oauth';
 import { startMongo, type TestServer } from '../test/server';
 import { createMongoOAuth, syncMongoOAuth } from './index';
 

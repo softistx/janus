@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 import { collect } from '../../test/collect';
 import { email, password, totp } from './flows.fixtures';

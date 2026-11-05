@@ -1,4 +1,4 @@
-import type { Id, SessionRecord, UserPatch, UserRecord } from '@nxgt/janus';
+import type { Id, SessionRecord, UserPatch, UserRecord } from '@softistx/janus';
 import { type SQL, sql } from 'drizzle-orm';
 import type { JanusTables } from '../tables';
 

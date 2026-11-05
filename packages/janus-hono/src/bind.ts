@@ -1,10 +1,10 @@
-import type { Session } from '@nxgt/janus';
+import type { Session } from '@softistx/janus';
 import type {
 	CheckableOf,
 	ModelConfig,
 	ObjectTypeOf,
 	Permissions,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import type { Context, MiddlewareHandler } from 'hono';
 import {
 	type Awaitable,

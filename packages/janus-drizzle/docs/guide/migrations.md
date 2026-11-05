@@ -17,7 +17,7 @@ one of the files, that a drizzle-kit config names as `schema`:
 
 ```ts
 // src/janus/schema.ts
-import { defineJanusTables } from '@nxgt/janus-drizzle';
+import { defineJanusTables } from '@softistx/janus-drizzle';
 
 export const { users, logins, sessions, tokens, relations } = defineJanusTables();
 ```
@@ -138,7 +138,7 @@ migration creates is what the conformance suites ran on.
 - **A second factor in five columns, checked whole.** A method and a secret,
   or neither; a confirmation date, a last step and recovery codes only beside
   them; `totp` the only method, and a last step never negative. The
-  secret is opaque to the store and kept byte for byte: `@nxgt/janus` seals
+  secret is opaque to the store and kept byte for byte: `@softistx/janus` seals
   it before the store sees it, so a dump of `users` cannot produce a code.
   Its key id is the second part of the value, so
   `where second_factor_secret like 'v1.<id>.%'` finds the secrets still sealed
@@ -161,7 +161,7 @@ A new version of the tables is a migration, like a change to your own. Run
 migrate **before** deploying the code that reads the new columns:
 
 ```sh
-bun add @nxgt/janus-drizzle@latest @nxgt/janus@latest
+bun add @softistx/janus-drizzle@latest @softistx/janus@latest
 bunx drizzle-kit generate --config drizzle.janus.config.ts
 bunx drizzle-kit migrate --config drizzle.janus.config.ts
 ```
@@ -217,7 +217,7 @@ knows four columns: once a user holds recovery codes, its `disable` leaves
 them beside a factor removed, and the check refuses the write with
 `STORE_FAILED`. Nothing is lost — the call fails, and succeeds on an instance
 of 0.4 — but run 0.3 and 0.4 side by side only while no user has been given
-codes, which `@nxgt/janus` does from `secondFactor.activate` on.
+codes, which `@softistx/janus` does from `secondFactor.activate` on.
 
 ### To 0.5: the step-up kind
 
@@ -243,7 +243,7 @@ already there.
 ### To 0.6: the sign-in link kind
 
 **A migration is required**, the same shape as 0.5's. The check on
-`tokens.kind` admits `magicLink`, the token of `@nxgt/janus` 0.15's sign-in
+`tokens.kind` admits `magicLink`, the token of `@softistx/janus` 0.15's sign-in
 link — one statement, and no row rewritten:
 
 ```sql
@@ -260,7 +260,7 @@ row like a reset link's, with `code_hash` null and `attempts` 0.
 ### To 0.8: the e-mail change kind
 
 **A migration is required**, the same shape as 0.5's and 0.6's. The check on
-`tokens.kind` admits `changeEmail`, the token of `@nxgt/janus` 0.23's link to
+`tokens.kind` admits `changeEmail`, the token of `@softistx/janus` 0.23's link to
 a user's new address — one statement, and no row rewritten:
 
 ```sql
@@ -358,7 +358,7 @@ console.info(`janus: ${collected} lapsed sessions and tokens deleted`);
 `expires_at` is indexed on both tables (on `tokens` only once the [0.9
 migration](#to-09-an-index-on-tokensexpires_at) is applied), so each is one
 indexed `delete`. The
-tokens are not few: `@nxgt/janus`'s sign-in throttle adds a row per login
+tokens are not few: `@softistx/janus`'s sign-in throttle adds a row per login
 tried and per 15-minute window, a login nobody holds included, and its mail
 throttle one per flow, address or user and window. A token is deleted spent
 or not, once its `expiresAt` has passed and never before; after that a link

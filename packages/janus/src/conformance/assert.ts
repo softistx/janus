@@ -54,7 +54,7 @@ export function rejects(
 
 /**
  * The `instanceof` probe: a class that is named like this package's but is not
- * this package's class means **two copies of `@nxgt/janus`** are installed —
+ * this package's class means **two copies of `@softistx/janus`** are installed —
  * the adapter depends on it instead of peering it. Then `StoreConflict` stops
  * passing through the core, and a login that is taken is answered as an
  * outage.
@@ -77,7 +77,7 @@ export function isOurs<T>(
 	// Same name, not the same class: the duplicate the probe exists for.
 	if ((error as { name?: unknown } | null)?.name === name) {
 		throw new Error(
-			`${what}\n  the error is named ${name} but is not @nxgt/janus's ${name}: two copies of @nxgt/janus are installed. The adapter must list it as a peer dependency, never a dependency`,
+			`${what}\n  the error is named ${name} but is not @softistx/janus's ${name}: two copies of @softistx/janus are installed. The adapter must list it as a peer dependency, never a dependency`,
 		);
 	}
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { StoreFailure, type UserEvent } from '@nxgt/janus';
-import type { Failure, WebhookQueue } from '@nxgt/janus-webhooks';
 import type { RedisConnection } from '@nxgt/redis';
+import { StoreFailure, type UserEvent } from '@softistx/janus';
+import type { Failure, WebhookQueue } from '@softistx/janus-webhooks';
 import type { RedisClient } from 'bun';
 import {
 	limitOf,
@@ -32,7 +32,7 @@ export interface RedisWebhookQueueOptions {
 }
 
 /**
- * The durable queue of `@nxgt/janus-webhooks`, over one Redis, on
+ * The durable queue of `@softistx/janus-webhooks`, over one Redis, on
  * `@nxgt/redis`'s connection: deliveries wait in Redis, so a retry waiting
  * when a process stops is sent by the next one.
  *

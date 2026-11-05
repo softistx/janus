@@ -12,7 +12,7 @@ import {
 	janus,
 	StoreFailure,
 	scryptHasher,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import {
 	type ConfigOf,
 	createMemoryRelations,
@@ -20,7 +20,7 @@ import {
 	fromField,
 	permissions,
 	when,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import {
 	createSchema,
 	createYoga,

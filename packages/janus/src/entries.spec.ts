@@ -4,7 +4,7 @@ import { dirname, join, relative } from 'node:path';
 
 /**
  * Janus has two sides, and each is usable alone: **identities** — `janus()`,
- * from `@nxgt/janus` — and **permissions** — `@nxgt/janus/permissions`. What
+ * from `@softistx/janus` — and **permissions** — `@softistx/janus/permissions`. What
  * they share is the vocabulary: errors, subjects, pagination, time, ids, and
  * the store guard.
  *
@@ -43,7 +43,7 @@ const inside = (files: string[], dir: string) =>
 	files.filter((file) => file.startsWith(`${dir}/`));
 
 describe('each side of the package is usable alone', () => {
-	it('@nxgt/janus/permissions loads no identity code', async () => {
+	it('@softistx/janus/permissions loads no identity code', async () => {
 		const files = await loads('permissions/index.ts');
 
 		expect(inside(files, 'auth')).toEqual([]);
@@ -52,7 +52,7 @@ describe('each side of the package is usable alone', () => {
 		expect(files).toContain('stores/guard.ts');
 	});
 
-	it('@nxgt/janus loads no permission engine', async () => {
+	it('@softistx/janus loads no permission engine', async () => {
 		const files = await loads('index.ts');
 
 		// The relation store's port is a type: janus({ relations }) takes one,

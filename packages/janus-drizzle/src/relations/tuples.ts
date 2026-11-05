@@ -1,4 +1,8 @@
-import { isSubjectSet, type RelationTuple, type Subject } from '@nxgt/janus';
+import {
+	isSubjectSet,
+	type RelationTuple,
+	type Subject,
+} from '@softistx/janus';
 import { and, eq, isNull, type SQL } from 'drizzle-orm';
 import type { Relations } from './context';
 

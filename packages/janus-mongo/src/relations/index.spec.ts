@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import type { ObjectPageRequest } from '@nxgt/janus/permissions';
+import type { ObjectPageRequest } from '@softistx/janus/permissions';
 import { MongoClient } from 'mongodb';
 import { startMongo, type TestServer } from '../../test/server';
 import { createMongoRelations, syncMongoRelations } from './index';

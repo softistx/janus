@@ -1,6 +1,6 @@
 import { afterAll, beforeAll } from 'bun:test';
-import type { WebhookQueueMethod } from '@nxgt/janus-webhooks/conformance';
 import { connectRedis, type RedisConnection } from '@nxgt/redis';
+import type { WebhookQueueMethod } from '@softistx/janus-webhooks/conformance';
 import { startRedis, type TestServer } from './server';
 
 let opened = 0;
@@ -43,7 +43,7 @@ const METHODS = Object.keys(EVERY_METHOD) as readonly WebhookQueueMethod[];
  * **half-way**, after every write for the first endpoint of
  * `['a', 'b', 'c']`, which is what an insert that is all or none must undo.
  *
- * Adapted from `@nxgt/janus-redis`'s `test/case.ts`, which fails one user
+ * Adapted from `@softistx/janus-redis`'s `test/case.ts`, which fails one user
  * whole: that port's fault takes the store down, this one's a method.
  */
 export async function openCase(server: TestServer): Promise<RedisCase> {

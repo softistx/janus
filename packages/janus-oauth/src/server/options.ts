@@ -3,7 +3,7 @@ import {
 	type Duration,
 	parseDuration,
 	systemClock,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import {
 	assertDynamicRegistration,
 	type OAuthDynamicRegistration,
@@ -16,7 +16,7 @@ import {
 import { assertOAuthStore } from '../store/methods';
 import type { OAuthStore } from '../store/types';
 
-/** The slice of an `@nxgt/janus` instance the server reads: `janus()`'s result fits. */
+/** The slice of an `@softistx/janus` instance the server reads: `janus()`'s result fits. */
 export interface OAuthAuth {
 	/** The signed-in user of a request, or `null`. */
 	authenticate(request: Request | Headers): Promise<{

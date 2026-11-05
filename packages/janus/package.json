@@ -1,5 +1,5 @@
 {
-	"name": "@nxgt/janus",
+	"name": "@softistx/janus",
 	"version": "0.36.0",
 	"description": "Embeddable, type-safe identities and permissions: bring your own database",
 	"license": "MIT",
@@ -45,8 +45,8 @@
 		"directory": "packages/janus"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",

@@ -153,8 +153,8 @@ export interface UserStore {
 
 	/**
 	 * **Optional capability.** The users holding these ids, whatever their
-	 * type, in **one query** — `@nxgt/janus-drizzle`'s `inArray`,
-	 * `@nxgt/janus-mongo`'s `$in`.
+	 * type, in **one query** — `@softistx/janus-drizzle`'s `inArray`,
+	 * `@softistx/janus-mongo`'s `$in`.
 	 *
 	 * An id no user holds is **left out**: an absence here is a shorter list,
 	 * never `null` and never a rejection. Each record appears once, in any

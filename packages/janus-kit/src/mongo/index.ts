@@ -1,6 +1,6 @@
 /**
- * `@nxgt/janus-kit/mongo` — `@nxgt/janus` wired in one call, over MongoDB
- * through `@nxgt/janus-mongo`.
+ * `@softistx/janus-kit/mongo` — `@softistx/janus` wired in one call, over MongoDB
+ * through `@softistx/janus-mongo`.
  *
  * `defineConfig` checks where MongoDB and Redis are, and holds the two
  * functions that build `auth` and `access`; `connectKit` opens the

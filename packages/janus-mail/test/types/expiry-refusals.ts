@@ -6,8 +6,9 @@
  *
  * Typechecked by `tsc --noEmit`, never run.
  */
-import { fixedClock, type IssuedCode, type IssuedToken } from '@nxgt/janus';
+
 import { createMemoryMailer } from '@nxgt/mail';
+import { fixedClock, type IssuedCode, type IssuedToken } from '@softistx/janus';
 import { janusMail, type Recipient } from '../../src/index';
 
 declare const issuedToken: IssuedToken;

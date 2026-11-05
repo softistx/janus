@@ -41,7 +41,7 @@ export function describeApiKeyStores(options: {
 	readonly faults?: boolean;
 }): void {
 	describeSuite({
-		title: `${options.name} — @nxgt/janus API key conformance`,
+		title: `${options.name} — @softistx/janus API key conformance`,
 		cases: allApiKeyCases,
 		run: (apiKeyCase) => runApiKeyCase(apiKeyCase, options.harness),
 		runner: options.runner ?? fromGlobals('describeApiKeyStores'),

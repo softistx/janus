@@ -8,7 +8,7 @@ This page covers:
 - what a failure looks like.
 
 How a queue is used — inserts, claims, leases, orphans — is
-`@nxgt/janus-webhooks`'s, in its
+`@softistx/janus-webhooks`'s, in its
 [queues guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/guide/queues.md).
 
 ## In every process
@@ -19,8 +19,8 @@ Redis and with the same prefix: they then share the deliveries, and what one
 leaves waiting — a retry, a request a crash cut short — another sends.
 
 ```ts
-import { webhooks } from '@nxgt/janus-webhooks';
-import { createRedisWebhookQueue } from '@nxgt/janus-webhooks-redis';
+import { webhooks } from '@softistx/janus-webhooks';
+import { createRedisWebhookQueue } from '@softistx/janus-webhooks-redis';
 import { connectRedis } from '@nxgt/redis';
 
 const redis = await connectRedis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
@@ -65,7 +65,7 @@ one application:
 createRedisWebhookQueue(redis, { prefix: 'clinic:webhooks:' });
 ```
 
-It may share a Redis, and a connection, with `@nxgt/janus-redis`: that one's
+It may share a Redis, and a connection, with `@softistx/janus-redis`: that one's
 keys start with `janus:` and hold sessions and tokens; a session key never
 starts with `janus:webhooks:`.
 
@@ -81,7 +81,7 @@ insert**, so every flow that sends an event waits for Redis:
 | `false` | Every command fails at once | `signUp` succeeds at once; the event is reported as `JANUS_EVENT_FAILED` |
 
 Either way the flow is not failed: `janus` reports a listener that rejects
-and answers. The claims fail too, and `@nxgt/janus-webhooks` warns once per
+and answers. The claims fail too, and `@softistx/janus-webhooks` warns once per
 outage with `JANUS_WEBHOOK_QUEUE_FAILED`; what waits in Redis is sent when it
 answers again.
 
@@ -97,7 +97,7 @@ for example another database number: `redis://localhost:6379/2`.
 | `maxmemory-policy noeviction` | An evicted key is a delivery lost without a report. With `noeviction`, a full Redis refuses the insert with `OOM`, which is reported |
 | AOF (`appendonly yes`, `appendfsync everysec`) or RDB snapshots | Without persistence, a restart of Redis loses every delivery waiting in it. With AOF `everysec`, a crash loses at most a second of inserts |
 | A single Redis, or a primary with replicas — **not Cluster** | A script touches a delivery's key and its endpoint's, which may hash to different slots |
-| Redis 7.0 or later, or Valkey | Tested on Redis 7.0, 7.4 and Valkey 7.2; the floor `@nxgt/janus-redis` needs, so one Redis serves both |
+| Redis 7.0 or later, or Valkey | Tested on Redis 7.0, 7.4 and Valkey 7.2; the floor `@softistx/janus-redis` needs, so one Redis serves both |
 
 A Redis user restricted by ACL needs `+@scripting` and the commands the
 scripts run — `HSET`, `HGET`, `HGETALL`, `HINCRBY`, `EXISTS`, `DEL`, `ZADD`,
@@ -114,10 +114,10 @@ the keys `~janus:webhooks:*`, or `~<your prefix>*`.
 
 **No URL and no secret is stored**: the queue holds the endpoint's id, and
 the URL and secrets are read from the running configuration at each attempt.
-No e-mail address and no session id either: `@nxgt/janus-webhooks` drops the
+No e-mail address and no session id either: `@softistx/janus-webhooks` drops the
 `formerEmail` of a `user.emailChanged`, and the `sessionId` of a
 `user.newDeviceSignedIn`, before they reach the queue.
-Dates are milliseconds since the epoch, passed in by `@nxgt/janus-webhooks` —
+Dates are milliseconds since the epoch, passed in by `@softistx/janus-webhooks` —
 never Redis's clock.
 
 Nothing expires by itself: a delivery stays until it is delivered or given
@@ -143,7 +143,7 @@ forgotten them after a restart, a failover or a `SCRIPT FLUSH`.
 
 ## What a failure looks like
 
-The adapter defines **no error class**. A rejection is `@nxgt/janus`'s
+The adapter defines **no error class**. A rejection is `@softistx/janus`'s
 `StoreFailure`, with `operation` the method that failed — or, for an
 argument the queue could not read back, a `TypeError` before anything is
 sent:
@@ -157,5 +157,5 @@ sent:
 
 Nothing answers `[]` or `false` for an error: a claim that answered "nothing
 due" during an outage would hold every delivery back without a word.
-`@nxgt/janus-webhooks` turns these into its warnings; the adapter writes
+`@softistx/janus-webhooks` turns these into its warnings; the adapter writes
 none of its own.

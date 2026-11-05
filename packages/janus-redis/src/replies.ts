@@ -1,5 +1,5 @@
-import type { SessionRecord, TokenRecord } from '@nxgt/janus';
-import { StoreFailure } from '@nxgt/janus';
+import type { SessionRecord, TokenRecord } from '@softistx/janus';
+import { StoreFailure } from '@softistx/janus';
 
 /**
  * What a script answers, read back into the port's records. **A reply this

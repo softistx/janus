@@ -4,7 +4,7 @@
  * package imports nothing from graphql-ws. Nothing here runs.
  */
 
-import type { Clock, RequestLike } from '@nxgt/janus';
+import type { Clock, RequestLike } from '@softistx/janus';
 import type { JanusContext, UserOfAuth } from '../types';
 
 /**

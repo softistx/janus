@@ -1,4 +1,4 @@
-import { JanusError, StoreFailure } from '@nxgt/janus';
+import { JanusError, StoreFailure } from '@softistx/janus';
 import type {
 	QueuedDelivery,
 	WebhookQueue,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 import { createMemoryWebhookQueue } from '../queue/memory';
 import { QUEUE_METHODS, type WebhookQueue } from '../queue/types';
 import {
@@ -99,7 +99,7 @@ describe('the queue suite itself', () => {
 		).rejects.toThrow('deleteDelivery with a lease taken over');
 	});
 
-	it('fails a queue that throws a StoreFailure of another copy of @nxgt/janus', async () => {
+	it('fails a queue that throws a StoreFailure of another copy of @softistx/janus', async () => {
 		const inner = createMemoryWebhookQueue();
 		let failing = false;
 		class Impostor extends Error {
@@ -124,10 +124,10 @@ describe('the queue suite itself', () => {
 					},
 				}),
 			}),
-		).rejects.toThrow('two copies of @nxgt/janus are installed');
+		).rejects.toThrow('two copies of @softistx/janus are installed');
 	});
 
-	it("passes a queue that throws @nxgt/janus's StoreFailure", async () => {
+	it("passes a queue that throws @softistx/janus's StoreFailure", async () => {
 		expect(
 			await runWebhookQueueCase(
 				caseOf('outage.extendLease'),

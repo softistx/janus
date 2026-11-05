@@ -3,8 +3,8 @@
  * plausible mistake that must not compile.
  */
 
-import { type WebhookQueue, webhooks } from '@nxgt/janus-webhooks';
 import { connectRedis } from '@nxgt/redis';
+import { type WebhookQueue, webhooks } from '@softistx/janus-webhooks';
 import { RedisClient } from 'bun';
 import { createRedisWebhookQueue } from '../../src/index';
 

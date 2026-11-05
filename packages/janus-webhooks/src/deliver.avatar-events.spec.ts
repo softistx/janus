@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { UserEvent } from '@nxgt/janus';
+import type { UserEvent } from '@softistx/janus';
 import { webhooks } from './deliver';
 import {
 	endpoint,
@@ -13,7 +13,7 @@ import { verifyWebhook } from './payload';
 import { createMemoryWebhookQueue } from './queue/memory';
 import type { WebhookQueue } from './queue/types';
 
-// The avatar events of @nxgt/janus: posted like the others, and the former
+// The avatar events of @softistx/janus: posted like the others, and the former
 // image they name never past the listener.
 
 const changed: UserEvent = Object.freeze({

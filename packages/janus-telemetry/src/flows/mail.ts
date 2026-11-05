@@ -3,7 +3,7 @@ import type { Outcome } from '../traced';
 import type { Call } from './call';
 import { refusalFields } from './fields';
 
-const log = createLogger('@nxgt/janus');
+const log = createLogger('@softistx/janus');
 
 /** Too many e-mails asked for one address, or one user, in a window. */
 const mailThrottled = event('janus.mail.throttled');

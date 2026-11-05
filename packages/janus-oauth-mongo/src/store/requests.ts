@@ -1,4 +1,4 @@
-import type { OAuthStore } from '@nxgt/janus-oauth';
+import type { OAuthStore } from '@softistx/janus-oauth';
 import { toRequest, toRequestDocument } from '../records';
 import { duplicateOf, onId, run, unexpectedDuplicate } from '../translate';
 import type { StoreContext } from './context';

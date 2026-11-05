@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { CredentialError } from '@nxgt/janus';
+import { CredentialError } from '@softistx/janus';
 import { server, setup } from '../test/harness';
 import { janusGraphQLError } from './errors';
 

@@ -1,11 +1,11 @@
-# Troubleshooting `@nxgt/janus-hono`
+# Troubleshooting `@softistx/janus-hono`
 
 Each entry is headed by what you see: a compiler error, a thrown `TypeError`,
 or a status and its body. Search this page for its words.
 
 This package **defines no error class**. What reaches `app.onError` is one of
-`@nxgt/janus`'s errors, and the codes are those of the core — see
-[`@nxgt/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md)
+`@softistx/janus`'s errors, and the codes are those of the core — see
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md)
 for what causes each.
 
 ## Index
@@ -438,7 +438,7 @@ changes the answer, so an outage is still a 503 and never a 500.
 wiring fault, not the user's: they cannot act on the 400.
 
 **Fix:** wire the hasher that wrote those hashes back as a verifier — see
-[`@nxgt/janus`'s passwords guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passwords.md).
+[`@softistx/janus`'s passwords guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passwords.md).
 
 ```ts
 janus({ …, hasher: bunHasher(), verifiers: [scryptHasher()] }); // old hashes still verify
@@ -461,7 +461,7 @@ code sent by e-mail, with a code that does not match or is not six digits.
 at `0` it is spent, and the next call with it answers
 `400 {"code":"TOKEN_SPENT"}`. If the code is the one the app shows, the cause
 is a clock off by more than about 30 seconds, or a code used already — see
-[`@nxgt/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#the-code-the-authenticator-app-shows-is-refused-with-code_invalid).
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#the-code-the-authenticator-app-shows-is-refused-with-code_invalid).
 
 On `signInCode.confirm`, `attemptsLeft` counts the same five attempts, and
 at `0` the challenge is spent too: the right code no longer works with it.
@@ -506,7 +506,7 @@ With a `Retry-After: <n>` header.
 the current 15-minute window — the right one is refused too until the window
 ends.
 
-**Why:** `@nxgt/janus` throttles password guessing per login, on by default;
+**Why:** `@softistx/janus` throttles password guessing per login, on by default;
 `retryAfter` is the seconds until the next window. Nothing locks: the next
 window signs in. An end-to-end test that signs one login in with more than
 ten wrong passwords over a `fixedClock` meets it at once.
@@ -535,7 +535,7 @@ password reset, an address check, an e-mailed step-up — after five requests
 for the same address (the same user, for the last two) in the current
 10-minute window.
 
-**Why:** `@nxgt/janus` throttles the requests that hand out something to
+**Why:** `@softistx/janus` throttles the requests that hand out something to
 e-mail, on by default, each flow on its own; an unknown address is counted
 and refused alike, so nothing is revealed. `retryAfter` is the seconds until
 the window ends. **A refused request spends and rotates nothing**: nothing was
@@ -554,7 +554,7 @@ if (response.status === 429) {
 
 To change the limit, `janus({ mail: { throttle: { attempts, window } } })`
 (keep `window` no longer than the shortest `tokens.*` lifetime you use, or the
-last code can expire first); `@nxgt/janus` never sees IP addresses, so add a
+last code can expire first); `@softistx/janus` never sees IP addresses, so add a
 per-IP ceiling with `@nxgt/redis` rate limits. In a test, advance the clock past `retryAfter`, or wire
 `mail: { throttle: false }`.
 
@@ -623,7 +623,7 @@ already opened the session.
 "turn off"; after `SECOND_FACTOR_NOT_ENROLLED` on the code form or the recovery code
 route, send the
 visitor back to sign in. The causes of each are in
-[`@nxgt/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#second-factor).
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#second-factor).
 
 ```ts
 app.post('/me/second-factor', session(auth, { required: true }), async (c) => {
@@ -693,7 +693,7 @@ there. With this package, most often:
 - a confirmation route passes `{ device: null }` rather than
   `{ device: deviceOf(c) }`.
 
-`@nxgt/janus`'s [troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#every-sign-in-reports-a-new-device)
+`@softistx/janus`'s [troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#every-sign-in-reports-a-new-device)
 has the other causes: a device key removed, two people sharing a browser.
 **Fix:** one `DeviceCookieOptions`, passed to both:
 
@@ -735,4 +735,4 @@ sendSession(c, auth, signedIn, { device: { maxAge: 60 * 60 * 24 * 180 } }); // 1
 mistake, not a refusal.
 **Fix:** give that `janus()` `devices: { keys }` — every instance that signs
 users in needs the same — or stop passing `device`. See
-[`@nxgt/janus`'s devices guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md#wiring).
+[`@softistx/janus`'s devices guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md#wiring).

@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/janus-drizzle",
+	"name": "@softistx/janus-drizzle",
 	"version": "0.12.1",
-	"description": "The PostgreSQL adapter for @nxgt/janus on Drizzle and @nxgt/drizzle: users, sessions, one-time tokens and permission tuples",
+	"description": "The PostgreSQL adapter for @softistx/janus on Drizzle and @nxgt/drizzle: users, sessions, one-time tokens and permission tuples",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -35,8 +35,8 @@
 		"directory": "packages/janus-drizzle"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -51,7 +51,7 @@
 	"devDependencies": {
 		"@electric-sql/pglite": "0.5.8",
 		"@nxgt/drizzle": "0.6.5",
-		"@nxgt/janus": "workspace:^",
+		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"@types/pg": "^8.23.1",
 		"drizzle-kit": "1.0.0-rc.4",
@@ -62,7 +62,7 @@
 	},
 	"peerDependencies": {
 		"@nxgt/drizzle": ">=0.6.1 <1",
-		"@nxgt/janus": "workspace:^",
+		"@softistx/janus": "workspace:^",
 		"drizzle-orm": ">=1.0.0-rc.4 <2",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}

@@ -7,13 +7,14 @@
  *
  * Typechecked by `tsc --noEmit`, never run.
  */
+
+import { createMemoryMailer } from '@nxgt/mail';
 import type {
 	IssuedCode,
 	IssuedToken,
 	StepUpByApp,
 	StepUpByEmail,
-} from '@nxgt/janus';
-import { createMemoryMailer } from '@nxgt/mail';
+} from '@softistx/janus';
 import {
 	type JanusMailTemplateName,
 	janusMail,

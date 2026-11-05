@@ -9,7 +9,7 @@ import {
 	type Principal,
 	type RequestLike,
 	systemClock,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { memoized } from './memo';
 import type { JanusOnContext } from './types';
 

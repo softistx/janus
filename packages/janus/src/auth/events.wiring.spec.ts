@@ -13,7 +13,7 @@ describe('janus({ events })', () => {
 				events: { 'user.created': () => {} },
 			}),
 		).toThrow(
-			'janus: events must be a function that takes a user event — webhooks({ … }) from @nxgt/janus-webhooks, or your own',
+			'janus: events must be a function that takes a user event — webhooks({ … }) from @softistx/janus-webhooks, or your own',
 		);
 	});
 });

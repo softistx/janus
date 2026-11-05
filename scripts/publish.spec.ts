@@ -103,19 +103,19 @@ describe('readPackages', () => {
 				JSON.stringify(body),
 			);
 		await manifest('janus', {
-			name: '@nxgt/janus',
+			name: '@softistx/janus',
 			version: '0.0.0',
 			private: true,
 		});
 		await manifest('janus-mongo', {
-			name: '@nxgt/janus-mongo',
+			name: '@softistx/janus-mongo',
 			version: '0.1.0',
-			peerDependencies: { '@nxgt/janus': '^0.1.0', mongodb: '>=7' },
+			peerDependencies: { '@softistx/janus': '^0.1.0', mongodb: '>=7' },
 		});
 
 		const pkgs = await readPackages(root);
 
-		expect(pkgs.map((p) => p.name)).toEqual(['@nxgt/janus-mongo']);
-		expect([...(pkgs[0]?.deps ?? [])]).toEqual(['@nxgt/janus']);
+		expect(pkgs.map((p) => p.name)).toEqual(['@softistx/janus-mongo']);
+		expect([...(pkgs[0]?.deps ?? [])]).toEqual(['@softistx/janus']);
 	});
 });

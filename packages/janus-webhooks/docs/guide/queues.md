@@ -6,13 +6,13 @@ testing an adapter of the `WebhookQueue` port. The words — queue, claim,
 lease, endpoint id, orphan — are defined in [the index](../README.md#words).
 
 A durable queue is an adapter of the port. One is published:
-[`@nxgt/janus-webhooks-redis`](https://www.npmjs.com/package/@nxgt/janus-webhooks-redis),
+[`@softistx/janus-webhooks-redis`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks-redis),
 whose `createRedisWebhookQueue(redis)` keeps the deliveries in Redis. For another database,
 [write an adapter](#writing-an-adapter).
 
 ```ts
-import { janus } from '@nxgt/janus';
-import { webhooks, type WebhookQueue } from '@nxgt/janus-webhooks';
+import { janus } from '@softistx/janus';
+import { webhooks, type WebhookQueue } from '@softistx/janus-webhooks';
 
 declare const queue: WebhookQueue; // one every process of the application shares — for example, createRedisWebhookQueue(redis)
 declare const options: Omit<Parameters<typeof janus>[0], 'events'>; // your janus() options
@@ -151,7 +151,7 @@ interface WebhookQueue {
 The rules an adapter keeps, each checked by the suite:
 
 1. **An absence is `[]` or `false`. A failure throws** — `StoreFailure` from
-   `@nxgt/janus`, with `cause`. Never `catch { return [] }`: a claim that
+   `@softistx/janus`, with `cause`. Never `catch { return [] }`: a claim that
    answers "nothing due" for an outage holds every delivery back without a
    word.
 2. **Each method is atomic.** Two claims running at once never answer the
@@ -173,7 +173,7 @@ hold a receiver's token) **and never a secret**.
 ## Writing an adapter
 
 On Redis, use
-[`@nxgt/janus-webhooks-redis`](https://www.npmjs.com/package/@nxgt/janus-webhooks-redis)
+[`@softistx/janus-webhooks-redis`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks-redis)
 rather than writing one: it passes this suite against a real Redis, outages
 included, and its
 [sources](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks-redis/src)
@@ -184,8 +184,8 @@ adapter: a `Map`, and every method doing all its work before its first
 `await`. A database adapter keeps the same shape. What it throws:
 
 ```ts
-import { StoreFailure } from '@nxgt/janus';
-import type { WebhookQueue } from '@nxgt/janus-webhooks';
+import { StoreFailure } from '@softistx/janus';
+import type { WebhookQueue } from '@softistx/janus-webhooks';
 
 export function createMyWebhookQueue(db: Db): WebhookQueue {
 	return {
@@ -204,20 +204,20 @@ export function createMyWebhookQueue(db: Db): WebhookQueue {
 }
 ```
 
-`@nxgt/janus` is a **peer** of the adapter, never a dependency: two copies
+`@softistx/janus` is a **peer** of the adapter, never a dependency: two copies
 of it define two `StoreFailure` classes, and the suite's `instanceof` probe
 fails the adapter that installs its own.
 
 ## Testing an adapter
 
-`@nxgt/janus-webhooks/conformance` runs the port's cases against a harness
+`@softistx/janus-webhooks/conformance` runs the port's cases against a harness
 that opens a **fresh, empty** queue per case. `faults` makes one method fail
 the way the database fails — cut the connection, revoke a permission — and
 its absence is reported, never passed over:
 
 ```ts
 import { describe, it } from 'bun:test';
-import { describeWebhookQueues } from '@nxgt/janus-webhooks/conformance';
+import { describeWebhookQueues } from '@softistx/janus-webhooks/conformance';
 
 describeWebhookQueues({
 	name: 'my queue',
@@ -269,5 +269,5 @@ failure, and the second sends the retry.
 
 - [Sending webhooks](sending.md) — every option, giving up, `close()`
 - [Troubleshooting](../troubleshooting.md) — `JANUS_WEBHOOK_QUEUE_FAILED`, orphans, a webhook received twice
-- [`@nxgt/janus-webhooks-redis`](https://www.npmjs.com/package/@nxgt/janus-webhooks-redis) — the Redis queue, and its [wiring guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks-redis/docs/guide/wiring.md): the prefix, the connection's options, what Redis must be configured with
+- [`@softistx/janus-webhooks-redis`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks-redis) — the Redis queue, and its [wiring guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks-redis/docs/guide/wiring.md): the prefix, the connection's options, what Redis must be configured with
 - [Roadmap](../roadmap.md) — what is coming, and what shipped

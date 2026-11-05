@@ -1,4 +1,4 @@
-import { JanusError, StoreFailure } from '@nxgt/janus';
+import { JanusError, StoreFailure } from '@softistx/janus';
 
 /**
  * **The driver's errors, as the port's.** One file, and one default.

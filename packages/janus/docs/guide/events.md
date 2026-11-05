@@ -6,12 +6,12 @@ turned on or off, recovery codes regenerated or one used, a sign-in from a
 new device, deleted. Another service can then follow
 without polling. `janus` hands each event to one function you give it;
 **delivering it is yours** — or
-[`@nxgt/janus-webhooks`](https://www.npmjs.com/package/@nxgt/janus-webhooks)'s:
+[`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks)'s:
 `webhooks({ endpoints })` signs and posts each event.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher, type UserEvent } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher, type UserEvent } from '@softistx/janus';
 
 const received: UserEvent[] = [];
 
@@ -78,23 +78,23 @@ each broke such a `switch` until it handled them.
 function onUserEvent(event: UserEvent): void {
 	switch (event.type) {
 		case 'user.created':
-			return welcomeTheUser(event.userId); // reads the user, then @nxgt/janus-mail's mail.welcome
+			return welcomeTheUser(event.userId); // reads the user, then @softistx/janus-mail's mail.welcome
 		case 'user.emailVerified':
 			return unlockFeatures(event.userId);
 		case 'user.passwordReset':
 		case 'user.passwordChanged':
-			return noticeTheUser(event); // @nxgt/janus-mail's passwordChanged — see below
+			return noticeTheUser(event); // @softistx/janus-mail's passwordChanged — see below
 		case 'user.emailChanged':
 			return noticeTheFormerAddress(event); // to event.formerEmail — see below
 		case 'user.secondFactorEnabled':
 		case 'user.secondFactorDisabled':
-			return noticeTheUser(event); // @nxgt/janus-mail's twoFactorEnabled or twoFactorDisabled
+			return noticeTheUser(event); // @softistx/janus-mail's twoFactorEnabled or twoFactorDisabled
 		case 'user.recoveryCodesRegenerated':
 			return;
 		case 'user.recoveryCodeUsed':
 			return warnTheUser(event.userId); // a sign-in without their phone — see below
 		case 'user.newDeviceSignedIn':
-			return warnTheUser(event.userId); // @nxgt/janus-mail's newSignIn — see below
+			return warnTheUser(event.userId); // @softistx/janus-mail's newSignIn — see below
 		case 'user.avatarChanged':
 		case 'user.avatarRemoved':
 			// formerAvatarId is null on a first set: nothing to delete — see below
@@ -111,7 +111,7 @@ A recovery code used by someone else is a sign-in without the user's phone,
 so tell the user each time — and how many codes they have left, which the
 event does not carry: `secondFactor.recoveryCodesLeft` reads it, after the
 write, so the code just spent is already out of the count.
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail)'s
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
 `recoveryCodeUsed` is the e-mail, in English and French:
 
 ```ts
@@ -145,7 +145,7 @@ With several user types, the count is the type's:
 
 A sign-in from a device the user had not signed in from is how a stolen
 password shows, so tell the user.
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail)'s
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
 `newSignIn` is the e-mail — the device, the time and, when you know it, the
 place, each your text in the user's locale:
 
@@ -221,13 +221,13 @@ may. A user deleted since is `NOT_FOUND` there, which is the answer.
 the user had before the update, as it was stored, or `null` when they had
 none. Once the write landed it is kept nowhere else, and a notice to the
 inbox the account just left needs it. It is absent from every other type.
-`@nxgt/janus-webhooks` does not carry it: it strips it before the queue, so
+`@softistx/janus-webhooks` does not carry it: it strips it before the queue, so
 it reaches no endpoint, no queue and no `onGivingUp` report — send the
 notice from the listener, in the process that wrote.
 
 **The second is `sessionId`, on `user.newDeviceSignedIn` only**: the id of
 the session the new device opened, so a "this wasn't me" page can end that
-one. It is absent from every other type, and `@nxgt/janus-webhooks` strips
+one. It is absent from every other type, and `@softistx/janus-webhooks` strips
 it as it strips `formerEmail`.
 
 **The third is `formerAvatarId`, on `user.avatarChanged` and
@@ -235,7 +235,7 @@ it as it strips `formerEmail`.
 first `avatar.set`, always a string on `user.avatarRemoved`. Janus keeps only
 the id, so this is how the application learns which image to delete from its
 storage once the record no longer points at it. It is absent from every other
-type, and `@nxgt/janus-webhooks` strips it as it strips `formerEmail`:
+type, and `@softistx/janus-webhooks` strips it as it strips `formerEmail`:
 delete the image from the `events` listener, in the process that wrote — the
 `store.remove` case in the listener at the top of this page, and the
 [README's avatar example](../../README.md#avatars--avatar), do exactly this; the whole recipe is in [account avatars](avatars.md).
@@ -335,7 +335,7 @@ them back in order.
 ```ts
 import { expect, it } from 'bun:test';
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher, type UserEvent } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher, type UserEvent } from '@softistx/janus';
 
 it('tells the CRM about a sign-up', async () => {
 	const received: UserEvent[] = [];

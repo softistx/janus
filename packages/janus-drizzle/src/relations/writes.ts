@@ -1,5 +1,5 @@
 import { type PgDatabase, withTransaction } from '@nxgt/drizzle/pg';
-import type { Entity, RelationTuple } from '@nxgt/janus';
+import type { Entity, RelationTuple } from '@softistx/janus';
 import { and, eq, or } from 'drizzle-orm';
 import type { RelationContext, Relations } from './context';
 import { inOrder, matching, rowOf } from './tuples';

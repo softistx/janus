@@ -4,16 +4,16 @@ import { subpathsOf } from './packages';
 describe('subpathsOf', () => {
 	test('names every exported subpath, and not package.json', () => {
 		expect(
-			subpathsOf('@nxgt/janus', {
+			subpathsOf('@softistx/janus', {
 				'.': {},
 				'./identities': {},
 				'./conformance': {},
 				'./package.json': './package.json',
 			}),
 		).toEqual([
-			'@nxgt/janus',
-			'@nxgt/janus/identities',
-			'@nxgt/janus/conformance',
+			'@softistx/janus',
+			'@softistx/janus/identities',
+			'@softistx/janus/conformance',
 		]);
 	});
 });

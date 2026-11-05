@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import type { UserEvent } from '@nxgt/janus';
+import type { UserEvent } from '@softistx/janus';
 import { webhooks } from './deliver';
 import { endpoint, event, secret, url } from './deliver.fixtures';
 import { verifyWebhook } from './payload';
 import { createMemoryWebhookQueue } from './queue/memory';
 import type { WebhookQueue } from './queue/types';
 
-// The new-device event of @nxgt/janus: posted like the others, and the
+// The new-device event of @softistx/janus: posted like the others, and the
 // session it names never past the listener.
 
 const newDevice: UserEvent = Object.freeze({

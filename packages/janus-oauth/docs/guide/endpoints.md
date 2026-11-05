@@ -2,11 +2,11 @@
 
 `createOAuthEndpoints(oauth, options)` turns an `OAuthServer` into fetch-style
 handlers, `(Request) => Promise<Response>`, that any framework can mount. The
-package adds no dependency and `@nxgt/janus-hono` does not change: this is the
+package adds no dependency and `@softistx/janus-hono` does not change: this is the
 whole mount.
 
 ```ts
-import { createOAuthEndpoints } from '@nxgt/janus-oauth';
+import { createOAuthEndpoints } from '@softistx/janus-oauth';
 
 const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
 for (const { method, path, handler } of endpoints.routes)
@@ -112,7 +112,7 @@ to that document. `protectedResource()` builds both. It needs no
 `OAuthServer`, so a resource server on another host uses it alone.
 
 ```ts
-import { protectedResource } from '@nxgt/janus-oauth';
+import { protectedResource } from '@softistx/janus-oauth';
 
 const mcp = protectedResource({
 	resource: 'https://api.example.com/mcp', // the same URL as in `resources`

@@ -2,13 +2,13 @@ import {
 	JanusError,
 	type JanusErrorCode,
 	statusOf as janusStatusOf,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import type { Context, ErrorHandler } from 'hono';
 import type { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 /**
- * The status each code deserves: `@nxgt/janus`'s own table, typed as the
+ * The status each code deserves: `@softistx/janus`'s own table, typed as the
  * `ContentfulStatusCode` `c.json()` takes. Kept as an export of its own so a
  * route that answers by hand reads the same status `janusErrors()` does.
  *
@@ -101,7 +101,7 @@ export interface JanusErrorsOptions {
  * seconds; anything else handed to `fallback` — Hono's own
  * behaviour when absent.
  *
- * Works for either side of `@nxgt/janus`: `can()`'s `STORE_FAILED` is a 503
+ * Works for either side of `@softistx/janus`: `can()`'s `STORE_FAILED` is a 503
  * here too, never a 403.
  *
  * ```ts

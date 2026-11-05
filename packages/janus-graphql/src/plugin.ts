@@ -4,7 +4,7 @@
  */
 
 import type { Plugin } from '@envelop/core';
-import type { RequestLike } from '@nxgt/janus';
+import type { RequestLike } from '@softistx/janus';
 import type { GraphQLSchema } from 'graphql';
 import { acceptedOf } from './connection/credential';
 import { createJanusContext } from './context';
@@ -14,7 +14,7 @@ import { resendRenewed, track } from './renewal';
 import type { Auth, JanusContext, JanusOptions, UserOfAuth } from './types';
 
 /**
- * The plugin that wires `@nxgt/janus` into a GraphQL server:
+ * The plugin that wires `@softistx/janus` into a GraphQL server:
  *
  * - every request's context gets `ctx.janus` — `user()` and `session()`,
  *   authenticated lazily and once, and `access` when it is given;

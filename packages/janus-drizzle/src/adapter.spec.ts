@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { fixedClock, janus, scryptHasher } from '@nxgt/janus';
-import { defineModel, permissions } from '@nxgt/janus/permissions';
+import { fixedClock, janus, scryptHasher } from '@softistx/janus';
+import { defineModel, permissions } from '@softistx/janus/permissions';
 import { count } from 'drizzle-orm';
 import { z } from 'zod';
 import { openTestDb } from '../test/db';

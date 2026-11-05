@@ -72,11 +72,11 @@ describe('setOf', () => {
 			type: 'staff',
 			id: 'u1',
 			relation: 'managers',
-			[Symbol.for('@nxgt/janus/setOf')]: true,
+			[Symbol.for('@softistx/janus/setOf')]: true,
 		};
 
 		expect(isSetOf(fromAnotherCopy)).toBe(true);
-		expect(isSetOf({ ...ada, [Symbol('@nxgt/janus/setOf')]: true })).toBe(
+		expect(isSetOf({ ...ada, [Symbol('@softistx/janus/setOf')]: true })).toBe(
 			false,
 		);
 	});

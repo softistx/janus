@@ -1,10 +1,10 @@
 /**
- * `@nxgt/janus-oauth-mongo` — the MongoDB store for `@nxgt/janus-oauth`.
+ * `@softistx/janus-oauth-mongo` — the MongoDB store for `@softistx/janus-oauth`.
  *
  * Implements the `OAuthStore` port over one database, on `@nxgt/mongo`:
  * `createMongoOAuth(db)` is the store and `syncMongoOAuth(db)` the
  * deployment step that creates its collections and indexes. It defines **no
- * error class**: every refusal is `@nxgt/janus`'s own `StoreFailure`.
+ * error class**: every refusal is `@softistx/janus`'s own `StoreFailure`.
  */
 
 export {

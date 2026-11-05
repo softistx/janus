@@ -1,7 +1,7 @@
 import { afterAll, beforeAll } from 'bun:test';
-import { janus, scryptHasher } from '@nxgt/janus';
-import { syncMongoAdapter } from '@nxgt/janus-mongo';
 import { closeMongo } from '@nxgt/mongo';
+import { janus, scryptHasher } from '@softistx/janus';
+import { syncMongoAdapter } from '@softistx/janus-mongo';
 import type { Db } from 'mongodb';
 import { z } from 'zod';
 import { startMongo, type TestServer } from '../../test/mongo';

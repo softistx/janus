@@ -1,6 +1,6 @@
 import { type PgDatabase, withTransaction } from '@nxgt/drizzle/pg';
-import type { UserPatch, UserRecord, UserStore } from '@nxgt/janus';
-import { NotFoundError, StoreConflict } from '@nxgt/janus';
+import type { UserPatch, UserRecord, UserStore } from '@softistx/janus';
+import { NotFoundError, StoreConflict } from '@softistx/janus';
 import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { run } from '../translate';
 import type { IdentityTables } from './identity-tables';

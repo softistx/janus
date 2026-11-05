@@ -1,6 +1,6 @@
 /** Minting a pair of tokens: shared by the code exchange and the refresh rotation. */
 
-import type { Id } from '@nxgt/janus';
+import type { Id } from '@softistx/janus';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import type { OAuthTokenPair } from '../store/types';
 import type { OAuthTokenResponse } from './exchange';

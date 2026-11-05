@@ -1,4 +1,4 @@
-import type { UserEventType } from '@nxgt/janus';
+import type { UserEventType } from '@softistx/janus';
 import { equal, ok, rejects } from '../assert';
 import { at, claimAll, eventOf, LEASE, only, T0 } from '../fixtures';
 import type { WebhookQueueCase } from '../types';

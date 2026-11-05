@@ -1,11 +1,11 @@
+import type { DocumentOf } from '@nxgt/mongo';
 import type {
 	Id,
 	SessionRecord,
 	TokenRecord,
 	UserPatch,
 	UserRecord,
-} from '@nxgt/janus';
-import type { DocumentOf } from '@nxgt/mongo';
+} from '@softistx/janus';
 import type { sessions, tokens, users } from '../collections';
 
 // ─── Documents and records ────────────────────────────────────────────────

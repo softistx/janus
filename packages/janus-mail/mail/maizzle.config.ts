@@ -1,5 +1,5 @@
 /**
- * The Maizzle project that builds `@nxgt/janus-mail`'s default e-mails. It runs
+ * The Maizzle project that builds `@softistx/janus-mail`'s default e-mails. It runs
  * at **our** build, never in a consumer's: `scripts/build-mail.ts` runs
  * `maizzle build` here, and the package ships what it wrote in `../mails/`.
  *

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 import { ask, codes } from '../../test/harness';
 import { wards, wired } from '../../test/wired';
 

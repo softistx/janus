@@ -1,4 +1,4 @@
-import type { UserEvent } from '@nxgt/janus';
+import type { UserEvent } from '@softistx/janus';
 
 // What the deliver.*.spec.ts files share — webhooks() without a queue, the
 // semantics of 0.1.0: one event, and the fetch a delivery is sent through.

@@ -1,14 +1,15 @@
 /**
  * What the specs share: the options of a `janusMail()` over a memory mailer,
- * and what each flow of `@nxgt/janus` answers, shaped as it answers it.
+ * and what each flow of `@softistx/janus` answers, shaped as it answers it.
  */
+
+import { createMemoryMailer, type MemoryMail } from '@nxgt/mail';
 import {
 	fixedClock,
 	type IssuedCode,
 	type IssuedToken,
 	type StepUpByEmail,
-} from '@nxgt/janus';
-import { createMemoryMailer, type MemoryMail } from '@nxgt/mail';
+} from '@softistx/janus';
 import type { JanusMailLinks } from '../src/types';
 
 export const links: JanusMailLinks = {

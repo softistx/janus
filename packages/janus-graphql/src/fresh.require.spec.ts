@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { Session } from '@nxgt/janus';
+import type { Session } from '@softistx/janus';
 import { GraphQLError } from 'graphql';
 import {
 	ask,
@@ -93,7 +93,7 @@ describe('requireFresh(ctx, maxAge)', () => {
 describe('requireFresh(ctx, maxAge) refused as a wiring error', () => {
 	const ctx = { janus: { user: async () => null, session: async () => null } };
 
-	it('refuses a bare number, which @nxgt/janus would read as milliseconds', async () => {
+	it('refuses a bare number, which @softistx/janus would read as milliseconds', async () => {
 		const error = await rejection(requireFresh(ctx, 600 as never));
 		expect(error).toEqual(
 			new TypeError(

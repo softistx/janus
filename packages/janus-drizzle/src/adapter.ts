@@ -1,6 +1,6 @@
 import type { PgDatabase } from '@nxgt/drizzle/pg';
-import type { JanusStores } from '@nxgt/janus';
-import type { RelationStore } from '@nxgt/janus/permissions';
+import type { JanusStores } from '@softistx/janus';
+import type { RelationStore } from '@softistx/janus/permissions';
 import { createDrizzleRelations } from './relations';
 import { createDrizzleStores } from './stores';
 import type { DrizzleAdapterOptions } from './tables';

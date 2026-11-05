@@ -6,7 +6,7 @@ and checks the code; **sending the e-mail is yours**.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 async function sendMail(to: string, subject: string, text: string): Promise<void> {
 	// your mailer
@@ -108,7 +108,7 @@ users must stay secret, answer every refusal of the code route alike, and
 give up `attemptsLeft`:
 
 ```ts
-import { JanusError } from '@nxgt/janus';
+import { JanusError } from '@softistx/janus';
 
 try {
 	const signedIn = await auth.signInCode.confirm(challenge, code);
@@ -207,7 +207,7 @@ it.
 Send it to `issued.email`, not to what the visitor typed: it is the address
 the user's field holds, as they registered it.
 
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail)
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)
 sends this e-mail ready-made, in English and French, over any `@nxgt/mail`
 transport. It takes the whole `IssuedCode` and reads only `code` and
 `email`: the challenge never reaches the e-mail, nor a template of yours.
@@ -267,7 +267,7 @@ counts down `4, 3, 2, 1, 0`; the fifth wrong code spends the challenge, and
 the next call is `TOKEN_SPENT`, even with the right code.
 
 ```ts
-import { TokenError } from '@nxgt/janus';
+import { TokenError } from '@softistx/janus';
 
 try {
 	await auth.signInCode.confirm(challenge, code);
@@ -310,7 +310,7 @@ a loop on `magicLink.request` never shuts it. Answer it with a 429 and
 `Retry-After`:
 
 ```ts
-import { MailThrottledError } from '@nxgt/janus';
+import { MailThrottledError } from '@softistx/janus';
 
 try {
 	const issued = await auth.signInCode.request(email);
@@ -441,7 +441,7 @@ do not exist on it:
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus } from '@nxgt/janus';
+import { createMemoryStores, janus } from '@softistx/janus';
 
 const auth = janus({
 	user: z.object({ email: z.email(), name: z.string() }),
@@ -506,12 +506,12 @@ five attempts; neither is configurable.
 
 A fetch-style pair of handlers — the shape Bun and most frameworks hand
 you. The challenge travels in a cookie scoped to the code route;
-[`@nxgt/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-code-sent-by-e-mail)
+[`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-code-sent-by-e-mail)
 has the same in Hono.
 
 ```ts
 import { randomBytes } from 'node:crypto';
-import { JanusError, TokenError } from '@nxgt/janus';
+import { JanusError, TokenError } from '@softistx/janus';
 
 const CHALLENGE = 'sign-in-code';
 const scope = 'Path=/sign-in/email; HttpOnly; Secure; SameSite=Strict';
@@ -574,7 +574,7 @@ No mailbox needed: `request` answers the code it would have sent.
 ```ts
 import { expect, it } from 'bun:test';
 import { z } from 'zod';
-import { createMemoryStores, fixedClock, janus } from '@nxgt/janus';
+import { createMemoryStores, fixedClock, janus } from '@softistx/janus';
 
 it('signs in with the e-mailed code, and not after ten minutes', async () => {
 	const clock = fixedClock(Date.UTC(2026, 0, 1));
@@ -614,7 +614,7 @@ interface PreparedCode<U> {
 `Answer` is `SignInResult<U>` on a type with a password in an instance given
 a `secondFactor`, and `SignedIn<U>` everywhere else. `IssuedCode`,
 `PreparedCode`, `SignInCodeApi` and `SignInOptions` are exported from
-`@nxgt/janus`, as types; `SignInOptions` is `{ device?: string | null }` — see
+`@softistx/janus`, as types; `SignInOptions` is `{ device?: string | null }` — see
 [devices](devices.md#giving-a-sign-in-the-device).
 
 ## See also
@@ -625,5 +625,5 @@ a `secondFactor`, and `SignedIn<U>` everywhere else. `IssuedCode`,
 - [Sessions](sessions.md) — the cookie the session is sent in
 - [Devices](devices.md) — the `device` `confirm` takes, and the notice of a new one
 - [Errors](errors.md) — every code and its status
-- [`@nxgt/janus-telemetry`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md#a-code-sent-by-e-mail) — the events a sign-in by code writes
+- [`@softistx/janus-telemetry`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md#a-code-sent-by-e-mail) — the events a sign-in by code writes
 - [Troubleshooting](../troubleshooting.md#sign-in-codes) — by the message you see

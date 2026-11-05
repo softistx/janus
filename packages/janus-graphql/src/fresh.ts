@@ -1,7 +1,7 @@
 /**
  * Freshness: whether the request's session proved who it is recently enough
  * — the check `@fresh` runs before a field, and `requireFresh()` in a
- * resolver. Both are `@nxgt/janus`'s `assertFresh`, on the clock given to
+ * resolver. Both are `@softistx/janus`'s `assertFresh`, on the clock given to
  * `useJanus({ clock })`.
  */
 
@@ -11,7 +11,7 @@ import {
 	type Principal,
 	parseDuration,
 	type Session,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { clockOf, janusOf } from './context';
 import { denial, rethrown } from './errors';
 
@@ -59,7 +59,7 @@ export async function freshSession(
  * ```
  *
  * `maxAge` is a duration with its unit — `'10m'`, `'600s'` — never a bare
- * number, which `@nxgt/janus` reads as milliseconds where `@fresh` reads
+ * number, which `@softistx/janus` reads as milliseconds where `@fresh` reads
  * seconds: a `TypeError`, as any other malformed duration.
  */
 export async function requireFresh(

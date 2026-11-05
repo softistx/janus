@@ -1,17 +1,17 @@
 # Guarded routes and writing tuples
 
-The permissions side of `@nxgt/janus` in Hono routes. A **guarded route** runs
+The permissions side of `@softistx/janus` in Hono routes. A **guarded route** runs
 only when its subject holds a permission on the object it serves:
 `permission()` makes it one. `provide()` puts the instances on the context, for
 the routes that grant and revoke. The model, `can` and the tuples are
-[`@nxgt/janus`'s permissions guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/permissions.md);
+[`@softistx/janus`'s permissions guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/permissions.md);
 this page is only about the routes.
 
 The examples use this model, and one loader for its records:
 
 ```ts
-import { byParam } from '@nxgt/janus-hono';
-import { defineModel, fromField, permissions, when } from '@nxgt/janus/permissions';
+import { byParam } from '@softistx/janus-hono';
+import { defineModel, fromField, permissions, when } from '@softistx/janus/permissions';
 
 const model = defineModel({
 	subjects: auth.types, // 'patient', 'staff'
@@ -59,7 +59,7 @@ in a loader, and the missing case is answered `null`. Pass `find` as an arrow
 ## A guarded route
 
 ```ts
-import { permission, session } from '@nxgt/janus-hono';
+import { permission, session } from '@softistx/janus-hono';
 
 app.get(
 	'/records/:id',
@@ -192,7 +192,7 @@ context rather than a module import, and a test can hand those routes other
 instances. `permission()` takes its instance as an argument.
 
 ```ts
-import { permission, provide, session } from '@nxgt/janus-hono';
+import { permission, provide, session } from '@softistx/janus-hono';
 
 const app = new Hono().use(session(auth), provide({ auth, access }));
 

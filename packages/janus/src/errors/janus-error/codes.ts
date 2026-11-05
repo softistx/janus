@@ -139,7 +139,7 @@ export type JanusErrorCode =
 	| 'SECOND_FACTOR_ACTIVE'
 	/**
 	 * The session proved who it is longer ago than the action asks —
-	 * `assertFresh`, and `fresh()` in `@nxgt/janus-hono`. Not a denial: ask
+	 * `assertFresh`, and `fresh()` in `@softistx/janus-hono`. Not a denial: ask
 	 * for a step-up, and the same request goes through once it is confirmed.
 	 * Carries `userId`.
 	 */

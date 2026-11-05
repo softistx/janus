@@ -1,23 +1,32 @@
-# @nxgt/janus-oauth-mongo
+# @softistx/janus-oauth-mongo
 
-The MongoDB store for [`@nxgt/janus-oauth`](https://www.npmjs.com/package/@nxgt/janus-oauth),
+The MongoDB store for [`@softistx/janus-oauth`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-oauth),
 on [`@nxgt/mongo`](https://www.npmjs.com/package/@nxgt/mongo): the clients,
 pending authorization requests, codes, grants and hashed tokens of your
 OAuth authorization server, in the database your application already runs.
 
 It implements the `OAuthStore` port and passes the
-`@nxgt/janus-oauth/conformance` suite against a real `mongod`, outages
+`@softistx/janus-oauth/conformance` suite against a real `mongod`, outages
 included, on every CI run.
 
 ## Install
 
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
+the job's `GITHUB_TOKEN` in CI):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 ```sh
-bun add @nxgt/janus-oauth-mongo @nxgt/janus-oauth @nxgt/janus @nxgt/mongo mongodb zod
+bun add @softistx/janus-oauth-mongo @softistx/janus-oauth @softistx/janus @nxgt/mongo mongodb zod
 bun add -d typescript        # 6 or 7
 ```
 
-Every peer is required: `@nxgt/janus-oauth`, whose port it implements;
-`@nxgt/janus`, whose `StoreFailure` it throws (a peer, so `instanceof` holds
+Every peer is required: `@softistx/janus-oauth`, whose port it implements;
+`@softistx/janus`, whose `StoreFailure` it throws (a peer, so `instanceof` holds
 in your code); `@nxgt/mongo` (`>=0.17.0 <1`), `mongodb` (7.x) and `zod`
 (4.x), the libraries the application already opened its connection with.
 
@@ -27,8 +36,8 @@ rotation is a transaction. See [the wiring page](docs/guide/wiring.md#what-mongo
 ## Usage
 
 ```ts
-import { createOAuthServer } from '@nxgt/janus-oauth';
-import { createMongoOAuth, syncMongoOAuth } from '@nxgt/janus-oauth-mongo';
+import { createOAuthServer } from '@softistx/janus-oauth';
+import { createMongoOAuth, syncMongoOAuth } from '@softistx/janus-oauth-mongo';
 import { connectMongo } from '@nxgt/mongo';
 
 // MONGO_URI is yours and must point at a replica set; so are the issuer and the resource URL below.
@@ -75,7 +84,7 @@ Details, the sync options and failures are in the [documentation](docs/README.md
 
 | Export | What it is |
 | --- | --- |
-| `createMongoOAuth(db)` | The `OAuthStore` of `@nxgt/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer` |
+| `createMongoOAuth(db)` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer` |
 | `syncMongoOAuth(db, options?)` | The deployment step: the six collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
 | `oauthClients`, `oauthRequests`, `oauthCodes`, `oauthGrants`, `oauthAccessTokens`, `oauthRefreshTokens`, `oauthCollections` | The collection definitions, for `@nxgt/mongo`'s own `syncAll` |
 | `CODE_GRACE_SECONDS`, `CLIENT_GRACE_SECONDS` | How long a lapsed code and a lapsed metadata client stay before the TTL monitor drops them: 24 hours |
@@ -83,7 +92,7 @@ Details, the sync options and failures are in the [documentation](docs/README.md
 To sync them with the rest of your collections, import the package before your own `syncAll`: importing registers the six collections.
 
 ```ts
-import '@nxgt/janus-oauth-mongo'; // registers oauthCollections
+import '@softistx/janus-oauth-mongo'; // registers oauthCollections
 import { syncAll } from '@nxgt/mongo';
 
 await syncAll(db); // yours and the six OAuth collections, in one deployment step

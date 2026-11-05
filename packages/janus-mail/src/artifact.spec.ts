@@ -5,8 +5,8 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fixedClock } from '@nxgt/janus';
 import { createMemoryMailer } from '@nxgt/mail';
+import { fixedClock } from '@softistx/janus';
 import { issuedAt, links, signIn } from '../test/setup';
 
 const PACKAGE_DIR = join(import.meta.dir, '..');

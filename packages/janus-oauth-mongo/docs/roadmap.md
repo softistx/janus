@@ -1,6 +1,6 @@
 # Roadmap
 
-Where `@nxgt/janus-oauth-mongo` is heading. A direction, not a commitment: there
+Where `@softistx/janus-oauth-mongo` is heading. A direction, not a commitment: there
 are no dates here, and the version something shipped in is the only number.
 
 ## Now
@@ -20,7 +20,7 @@ Nothing yet.
 - **Standalone `mongod` without transactions.** A rotation is all or nothing,
   which takes a transaction; a fallback ordering of writes would leave a
   client locked out when the process died half-way.
-- **Error classes of its own.** The store throws `@nxgt/janus`'s `StoreFailure`.
+- **Error classes of its own.** The store throws `@softistx/janus`'s `StoreFailure`.
 
 ## Shipped
 

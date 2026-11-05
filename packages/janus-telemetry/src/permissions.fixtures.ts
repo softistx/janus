@@ -2,7 +2,7 @@ import {
 	createMemoryRelations,
 	defineModel,
 	permissions,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import { instrumentPermissions } from './permissions';
 
 export function setup() {

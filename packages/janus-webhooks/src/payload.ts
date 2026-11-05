@@ -1,4 +1,4 @@
-import type { UserEvent, UserEventType } from '@nxgt/janus';
+import type { UserEvent, UserEventType } from '@softistx/janus';
 import { isUserEventType } from './event-types';
 import { keyOf, signedBy } from './signature';
 

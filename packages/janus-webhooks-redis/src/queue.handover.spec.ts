@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { mintWebhookSecret, webhooks } from '@nxgt/janus-webhooks';
+import { mintWebhookSecret, webhooks } from '@softistx/janus-webhooks';
 import { redisPerFile } from '../test/case';
 import { createRedisWebhookQueue } from './queue';
 import { eventOf } from './queue.fixtures';

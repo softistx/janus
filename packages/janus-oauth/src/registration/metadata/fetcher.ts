@@ -1,4 +1,4 @@
-import { type Duration, parseDuration } from '@nxgt/janus';
+import { type Duration, parseDuration } from '@softistx/janus';
 import type { OAuthClientRecord } from '../../store/types';
 import { type CacheRules, freshnessMs } from '../cache-control';
 import { ClientMetadataError } from '../errors';

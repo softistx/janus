@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { janus } from '@nxgt/janus';
-import { defineJanusTables } from '@nxgt/janus-drizzle';
 import { connectRedis } from '@nxgt/redis';
+import { janus } from '@softistx/janus';
+import { defineJanusTables } from '@softistx/janus-drizzle';
 import { openPglite } from '../../test/postgres';
 import { startRedis, type TestServer } from '../../test/server';
 import { defineConfig } from './config';

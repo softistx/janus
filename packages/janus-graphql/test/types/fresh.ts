@@ -4,7 +4,7 @@
  * numbering runs on from `wiring.ts`.
  */
 
-import { fixedClock, type Session } from '@nxgt/janus';
+import { fixedClock, type Session } from '@softistx/janus';
 import { type JanusContext, requireFresh, useJanus } from '../../src/index';
 import { setup } from '../harness';
 
@@ -17,7 +17,7 @@ export async function freshness(ctx: Ctx) {
 	const session: Session = await requireFresh(ctx, '10m');
 	await requireFresh(ctx, '600s');
 
-	// 25. A bare number, which @nxgt/janus reads as milliseconds and @fresh as seconds.
+	// 25. A bare number, which @softistx/janus reads as milliseconds and @fresh as seconds.
 	// @ts-expect-error — write the unit: '10m'.
 	await requireFresh(ctx, 600);
 

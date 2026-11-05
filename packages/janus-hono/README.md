@@ -1,13 +1,13 @@
-# @nxgt/janus-hono
+# @softistx/janus-hono
 
-[`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus) in a
+[`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) in a
 [Hono](https://hono.dev) app: the signed-in user on every request, the session
 cookie set and cleared, a route guarded by a permission, the instances on the
 context to grant and revoke through, and every error answered with the status
 it deserves — an outage as 503, never as 401 or 403.
 
 ```ts
-import { janusErrors, sendSession, session, signOut } from '@nxgt/janus-hono';
+import { janusErrors, sendSession, session, signOut } from '@softistx/janus-hono';
 import { Hono } from 'hono';
 import { auth } from './auth'; // what janus() answered
 
@@ -32,14 +32,23 @@ app.onError(janusErrors()); // CREDENTIALS_INVALID → 401, STORE_FAILED → 503
 
 ## Install
 
-```sh
-bun add @nxgt/janus-hono @nxgt/janus hono
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
+the job's `GITHUB_TOKEN` in CI):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
 ```
 
-Every peer is required: `@nxgt/janus`, `hono` (4.13.4 or later) and
-`typescript` (6 or 7). `@nxgt/janus` is a **peer**, never a dependency: this package
+```sh
+bun add @softistx/janus-hono @softistx/janus hono
+```
+
+Every peer is required: `@softistx/janus`, `hono` (4.13.4 or later) and
+`typescript` (6 or 7). `@softistx/janus` is a **peer**, never a dependency: this package
 defines no error class, so the `JanusError` you catch is the one you import.
-Like `@nxgt/janus`, it expects `"moduleResolution": "bundler"`: the
+Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`: the
 declarations import without extensions, so `nodenext` is not supported.
 
 ## API
@@ -55,7 +64,7 @@ declarations import without extensions, so `nodenext` is not supported.
 | `fresh(maxAge, { clock? })` | Middleware, after `session()`. The route runs only for a session that proved who it is less than `maxAge` ago — signed in, or confirmed since by `auth.stepUp.confirm`. An older one — and any API key — throws `STEP_UP_REQUIRED`, which `janusErrors()` answers 403; an anonymous request is 401 with no body. `clock` is the one given to `janus()`, in a spec |
 | `signOut(c, auth)` | Revokes the session the request presents and clears the cookie, whatever the answer. `false` when the request presented no session, or an unknown one |
 | `janusErrors({ report?, fallback? })` | An `app.onError` handler: every `JanusError` answered with `statusOf(code)` and `bodyOf(error)` — and a `Retry-After` header when it carries `retryAfter`, a throttled sign-in or a throttled e-mail request; anything else to `fallback`, or to Hono's own handling. `report(error, c)` sees every one answered 5xx first — `STORE_FAILED` and the like, for your logs — and cannot change the answer: one that throws or rejects is a warning, and the 503 is sent |
-| `statusOf(code)` | The status a code deserves — `@nxgt/janus`'s `statusOf`, typed as Hono's `ContentfulStatusCode`: `STORE_FAILED` 503, `CREDENTIALS_INVALID` and `CODE_INVALID` 401, `MAIL_THROTTLED` 429, `USER_INACTIVE`, `EMAIL_UNVERIFIED` and `STEP_UP_REQUIRED` 403, `LOGIN_TAKEN`, `SECOND_FACTOR_NOT_ENROLLED` and `SECOND_FACTOR_ACTIVE` 409, … Exhaustive over `JanusErrorCode` |
+| `statusOf(code)` | The status a code deserves — `@softistx/janus`'s `statusOf`, typed as Hono's `ContentfulStatusCode`: `STORE_FAILED` 503, `CREDENTIALS_INVALID` and `CODE_INVALID` 401, `MAIL_THROTTLED` 429, `USER_INACTIVE`, `EMAIL_UNVERIFIED` and `STEP_UP_REQUIRED` 403, `LOGIN_TAKEN`, `SECOND_FACTOR_NOT_ENROLLED` and `SECOND_FACTOR_ACTIVE` 409, … Exhaustive over `JanusErrorCode` |
 | `bodyOf(error)` | `{ code }`, plus `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT` and `attemptsLeft` for any `CODE_INVALID` that carries it — `secondFactor.confirm`'s, `secondFactor.recover`'s, `signInCode.confirm`'s and `stepUp.confirm`'s — `maxActive` for `API_KEY_LIMIT`, `field` for `API_KEY_INVALID`, and `retryAfter` for a `CREDENTIALS_INVALID` whose login is throttled, and for `MAIL_THROTTLED` (429): what the client can act on, and nothing else |
 | `SessionOptions<Type>` | `{ type?, required?, apiKey? }`, the options of `session()` — for a wrapper of your own |
 | `SessionEnv<typeof auth, Type?, Required?>` | The `Env` `session()` sets, for `new Hono<SessionEnv<typeof auth>>()` |
@@ -72,16 +81,16 @@ declarations import without extensions, so `nodenext` is not supported.
 | `Bindable` | What `bindJanus()` takes: `{ auth?, access? }`, the constraint on `Bound`'s `I` |
 | `BoundAuth<typeof auth>` | The part of `Bound` that `auth` brings: `session`, `sendSession` and `signOut` |
 | `BoundSession<typeof auth>` | `j.session`: `session(auth, options?)` with `auth` bound, typed as `session()` is — `{ required: true }` types `c.var.user` as never `null` |
-| `BoundPermission<C>` | `j.permission`: `permission(access, …)` with `access` bound, for `C` the model's config: `ConfigOf<typeof model>` from `@nxgt/janus/permissions`, or take the whole type as `Bound<…>['permission']` |
+| `BoundPermission<C>` | `j.permission`: `permission(access, …)` with `access` bound, for `C` the model's config: `ConfigOf<typeof model>` from `@softistx/janus/permissions`, or take the whole type as `Bound<…>['permission']` |
 
-The whole status table is in [`@nxgt/janus`'s errors guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md).
+The whole status table is in [`@softistx/janus`'s errors guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md).
 
 ### A wrapper of your own
 
 A wrapper around `janusErrors()` takes the same options, with your defaults:
 
 ```ts
-import { type JanusErrorsOptions, janusErrors } from '@nxgt/janus-hono';
+import { type JanusErrorsOptions, janusErrors } from '@softistx/janus-hono';
 import { logger } from './logger'; // your own
 
 export const appErrors = (options: JanusErrorsOptions = {}) =>
@@ -97,7 +106,7 @@ Narrow on `status` before `sendSession`, keep the challenge in a cookie for
 the code route, and let `confirm` open the session:
 
 ```ts
-import { janusErrors, sendSession } from '@nxgt/janus-hono';
+import { janusErrors, sendSession } from '@softistx/janus-hono';
 import { Hono } from 'hono';
 import { getCookie, setCookie } from 'hono/cookie';
 import { auth } from './auth'; // janus({ …, secondFactor: { issuer, keys } })
@@ -135,7 +144,7 @@ holds tells a new device from a known one. `deviceOf(c)` reads the device
 cookie, and `sendSession` sets it from the answer's `deviceToken`:
 
 ```ts
-import { deviceOf, sendSession } from '@nxgt/janus-hono';
+import { deviceOf, sendSession } from '@softistx/janus-hono';
 import { Hono } from 'hono';
 import { auth } from './auth'; // janus({ …, devices: { keys } })
 
@@ -143,7 +152,7 @@ const app = new Hono().post('/sign-in', async (c) => {
 	const { email, password } = await c.req.json();
 	const signedIn = await auth.signIn({ email, password }, { device: deviceOf(c) });
 	const user = sendSession(c, auth, signedIn); // the session cookie, and janus-device for 400 days
-	if (signedIn.newDevice) await tellTheUser(user, c.req.header('user-agent')); // yours — @nxgt/janus-mail's newSignIn
+	if (signedIn.newDevice) await tellTheUser(user, c.req.header('user-agent')); // yours — @softistx/janus-mail's newSignIn
 	return c.json({ id: user.id });
 });
 ```
@@ -162,7 +171,7 @@ A sensitive route asks for a recent proof: `fresh(maxAge)` after
 asks for a step-up, confirms it, and sends the request again:
 
 ```ts
-import { fresh, janusErrors, session } from '@nxgt/janus-hono';
+import { fresh, janusErrors, session } from '@softistx/janus-hono';
 import { getCookie, setCookie } from 'hono/cookie';
 
 const app = new Hono()
@@ -197,7 +206,7 @@ A route group that scripts and CI call accepts keys with
 `principal.apiKey.id`:
 
 ```ts
-import { type PrincipalEnv, session } from '@nxgt/janus-hono';
+import { type PrincipalEnv, session } from '@softistx/janus-hono';
 import { Hono } from 'hono';
 
 const api = new Hono<PrincipalEnv<typeof auth>>();
@@ -216,7 +225,7 @@ to the route. `provide()` puts the instances on the context, so the route that
 creates a record grants its owner through `c.var.access`:
 
 ```ts
-import { permission, provide, session } from '@nxgt/janus-hono';
+import { permission, provide, session } from '@softistx/janus-hono';
 import { Hono } from 'hono';
 import { access, recordOf } from './access'; // the guide's model, and a loader
 import { auth } from './auth';
@@ -256,7 +265,7 @@ of a condition are typed from the model, as they are for `can()`.
 bound, so no route repeats them — typed exactly as the unbound ones:
 
 ```ts
-import { bindJanus, byParam } from '@nxgt/janus-hono';
+import { bindJanus, byParam } from '@softistx/janus-hono';
 
 const j = bindJanus({ auth, access });
 
@@ -277,7 +286,7 @@ A module of routes that receives `j` types it `Bound<…>`, over the types of
 the instances it was given:
 
 ```ts
-import { type Bound, bindJanus, byParam } from '@nxgt/janus-hono';
+import { type Bound, bindJanus, byParam } from '@softistx/janus-hono';
 
 export type Janus = Bound<{ auth: typeof auth; access: typeof access }>;
 

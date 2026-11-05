@@ -4,11 +4,11 @@ This page is for a mutation a stolen session should not run alone: changing
 the e-mail, a payment method, deleting the account. `@fresh(maxAge)` lets it
 run only for a session that proved who it is less than `maxAge` seconds ago;
 older, it answers `STEP_UP_REQUIRED`, and the client proves it again with a
-step-up. `@nxgt/janus` issues and checks the code, and stamps the session.
+step-up. `@softistx/janus` issues and checks the code, and stamps the session.
 This page shows the whole flow as GraphQL. For the directive alone, see
 [directives](directives.md#freshmaxage-int); for the step-up itself, every
 error and the codes an app confirms, see
-[`@nxgt/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md).
+[`@softistx/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md).
 
 ## The schema
 
@@ -34,7 +34,7 @@ user and no fresh one: they are how a session becomes fresh.
 ## The resolvers
 
 ```ts
-import { requireUser, type JanusContext } from '@nxgt/janus-graphql';
+import { requireUser, type JanusContext } from '@softistx/janus-graphql';
 import type { YogaInitialContext } from 'graphql-yoga';
 
 type Context = YogaInitialContext & JanusContext<typeof auth>;
@@ -110,7 +110,7 @@ Yoga answers it as a 500.
 user, and `NOT_FOUND`, 404, for a user with no e-mail to send a code to
 — an optional e-mail left empty.
 
-**`@nxgt/janus` throttles an e-mailed `stepUp.request` per user** (five in 10
+**`@softistx/janus` throttles an e-mailed `stepUp.request` per user** (five in 10
 minutes by default): past that it throws `MAIL_THROTTLED`, answered 429 with a
 `Retry-After` header, and sends nothing; the code last sent still works, so tell
 the user to use the last e-mail they received, or to wait. Limiting per client
@@ -128,7 +128,7 @@ must call with a signed-in session instead.
 Where the rule depends on the arguments, ask in the resolver:
 
 ```ts
-import { requireFresh } from '@nxgt/janus-graphql';
+import { requireFresh } from '@softistx/janus-graphql';
 
 const resolvers = {
 	Mutation: {
@@ -143,7 +143,7 @@ const resolvers = {
 It answers the session, and refuses as `@fresh` does. `maxAge` is a
 duration with its unit — `'5m'`, `'300s'` — never a bare number: the
 compiler refuses one, and so does the call at run time, because
-`@nxgt/janus` reads a bare number as milliseconds where `@fresh` reads
+`@softistx/janus` reads a bare number as milliseconds where `@fresh` reads
 seconds.
 
 ## Subscriptions
@@ -179,7 +179,7 @@ type Receipt @fresh(maxAge: 600) {       # checked on every event that carries o
 it the one given to `janus()`, and a spec moves both at once:
 
 ```ts
-import { fixedClock, janus } from '@nxgt/janus';
+import { fixedClock, janus } from '@softistx/janus';
 
 const clock = fixedClock(Date.UTC(2026, 0, 1));
 const auth = janus({ /* … */ clock });

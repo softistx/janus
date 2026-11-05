@@ -1,14 +1,14 @@
 # Wiring the stores and the relations
 
-This page is for connecting `@nxgt/janus` to MongoDB: the three user stores
+This page is for connecting `@softistx/janus` to MongoDB: the three user stores
 for `janus()`, the relation store for `permissions()`, the opt-in API key store, and what each gives
 back when the database cannot answer. Creating the collections and indexes is
 on [the sync page](sync.md).
 
 ```ts
-import { janus, scryptHasher } from '@nxgt/janus';
-import { defineModel, permissions } from '@nxgt/janus/permissions';
-import { createMongoAdapter } from '@nxgt/janus-mongo';
+import { janus, scryptHasher } from '@softistx/janus';
+import { defineModel, permissions } from '@softistx/janus/permissions';
+import { createMongoAdapter } from '@softistx/janus-mongo';
 import { MongoClient } from 'mongodb';
 import { z } from 'zod';
 
@@ -77,12 +77,12 @@ implemented: one `find` on `{ _id: { $in: ids } }`, so
 function createMongoApiKeys(db: Db): ApiKeyStore;
 ```
 
-The `ApiKeyStore` of `@nxgt/janus`' opt-in API key port (the flows that use
+The `ApiKeyStore` of `@softistx/janus`' opt-in API key port (the flows that use
 it are in the [API keys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md)). It is **not** part of
 `createMongoAdapter` or `createMongoStores`:
 
 ```ts
-import { createMongoAdapter, createMongoApiKeys, syncMongoApiKeys } from '@nxgt/janus-mongo';
+import { createMongoAdapter, createMongoApiKeys, syncMongoApiKeys } from '@softistx/janus-mongo';
 
 await syncMongoApiKeys(db); // a deployment step, before the code that uses keys
 const adapter = createMongoAdapter(db); // users, sessions, tokens, relations
@@ -114,8 +114,8 @@ sees byte order, which differs from JavaScript's `<` only past U+FFFF.
 
 ## What a failure looks like
 
-The adapter defines **no error class**. Every rejection is `@nxgt/janus`'s
-own, so `instanceof` holds in your code — `@nxgt/janus` is a peer, and there
+The adapter defines **no error class**. Every rejection is `@softistx/janus`'s
+own, so `instanceof` holds in your code — `@softistx/janus` is a peer, and there
 is one copy of it:
 
 | What the driver reports | What you get |
@@ -129,7 +129,7 @@ is one copy of it:
 Nothing answers `null` for an error. So a route answers 503, not 401 or 404:
 
 ```ts
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 
 export async function me(request: Request): Promise<Response> {
 	try {
@@ -151,8 +151,8 @@ Each slot of `JanusStores` may come from a different store. Users in MongoDB,
 sessions and tokens elsewhere:
 
 ```ts
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
-import { createMongoStores } from '@nxgt/janus-mongo';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
+import { createMongoStores } from '@softistx/janus-mongo';
 import { z } from 'zod';
 
 const mongo = createMongoStores(db);
@@ -174,7 +174,7 @@ single-node replica set — the adapter's own specs use
 `mongodb-memory-server-core`, one database per case:
 
 ```ts
-import { createMongoAdapter, syncMongoAdapter } from '@nxgt/janus-mongo';
+import { createMongoAdapter, syncMongoAdapter } from '@softistx/janus-mongo';
 import { MongoClient } from 'mongodb';
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 
@@ -193,4 +193,4 @@ await server.stop();
 ## See also
 
 - [Collections and indexes](sync.md) — `syncMongoAdapter`, `syncMongoStores`, `syncMongoRelations`, `syncMongoApiKeys`, and what the database holds
-- [`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus) — its `docs/guide/` covers users, sessions and permissions
+- [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) — its `docs/guide/` covers users, sessions and permissions

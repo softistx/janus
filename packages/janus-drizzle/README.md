@@ -1,30 +1,30 @@
-# @nxgt/janus-drizzle
+# @softistx/janus-drizzle
 
-The PostgreSQL adapter for [`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus):
+The PostgreSQL adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus):
 its identity stores (users, sessions and one-time tokens) and the relation
-store of `@nxgt/janus/permissions`, over one database. It works through your
+store of `@softistx/janus/permissions`, over one database. It works through your
 [Drizzle](https://orm.drizzle.team) instance and uses
 [`@nxgt/drizzle`](https://www.npmjs.com/package/@nxgt/drizzle) for
 transactions and error translation.
 
-It passes both `@nxgt/janus/conformance` suites on a real PostgreSQL 17 and 15 —
+It passes both `@softistx/janus/conformance` suites on a real PostgreSQL 17 and 15 —
 over `node-postgres`, postgres.js and Bun's `SQL`, outages and concurrency
 included — and on PGlite. `createDrizzleAdapter(db)`
 returns both sides under the names `janus()` takes, so one spread wires them.
-Each side also works alone, as in `@nxgt/janus`: `createDrizzleStores` for
+Each side also works alone, as in `@softistx/janus`: `createDrizzleStores` for
 identities, `createDrizzleRelations` for permissions.
 
 ```ts
 // src/janus/schema.ts — the file drizzle-kit reads
-import { defineJanusTables } from '@nxgt/janus-drizzle';
+import { defineJanusTables } from '@softistx/janus-drizzle';
 
 export const { users, logins, sessions, tokens, relations } = defineJanusTables();
 ```
 
 ```ts
-import { janus, scryptHasher } from '@nxgt/janus';
-import { permissions } from '@nxgt/janus/permissions';
-import { createDrizzleAdapter } from '@nxgt/janus-drizzle';
+import { janus, scryptHasher } from '@softistx/janus';
+import { permissions } from '@softistx/janus/permissions';
+import { createDrizzleAdapter } from '@softistx/janus-drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { model, User } from './model'; // your user schema and permission model
 
@@ -54,13 +54,22 @@ to the adapter as `{ tables }`:
 
 ## Install
 
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
+the job's `GITHUB_TOKEN` in CI):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 ```sh
-bun add @nxgt/janus-drizzle @nxgt/janus @nxgt/drizzle drizzle-orm
+bun add @softistx/janus-drizzle @softistx/janus @nxgt/drizzle drizzle-orm
 bun add pg   # the driver the example below uses — or postgres, or none on Bun's SQL
 ```
 
 Every peer is required:
-- `@nxgt/janus`;
+- `@softistx/janus`;
 - `@nxgt/drizzle`, `>=0.6.1 <1`;
 - `drizzle-orm`, 1.0 (from `1.0.0-rc.4`);
 - `typescript` 6 or 7.
@@ -69,14 +78,14 @@ The `@nxgt/drizzle` floor is tested, not claimed: the package's specs and its
 typecheck run on `@nxgt/drizzle` 0.6.1 as well, in the Floors job, on every CI
 run.
 
-`@nxgt/janus` is a **peer**, never a dependency. This package defines no error
+`@softistx/janus` is a **peer**, never a dependency. This package defines no error
 class and throws the peer's own, so `instanceof StoreFailure` holds in your
 code.
 
 It needs **PostgreSQL 15 or later**, because the tuple constraint is
 `unique nulls not distinct`.
 
-Like `@nxgt/janus`, it expects `"moduleResolution": "bundler"`. The
+Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`. The
 declarations import without extensions, so `nodenext` is not supported.
 
 ## API
@@ -118,14 +127,14 @@ table plays that role, written in the same transaction as the user.
 Every key column is `text collate "C"`, compared byte for byte as the port
 requires. No secret is stored: sessions and tokens hold `sha256` of the secret,
 passwords a self-describing hash, and `second_factor_secret` a TOTP secret
-`@nxgt/janus` has already sealed with your application's key —
+`@softistx/janus` has already sealed with your application's key —
 `v1.<key id>.…` — which the store keeps byte for byte.
 `second_factor_recovery_codes` holds keyed hashes of the recovery codes, never
 a code, in the order written; no codes are `null`, read as `[]`.
 
 ## Traps
 
-- **Hand the adapter the primary, never a read replica.** `@nxgt/janus`
+- **Hand the adapter the primary, never a read replica.** `@softistx/janus`
   counts on a read seeing every write that completed before it: a sign-in
   re-reads the user to catch a password written while it ran. A replica
   that lags misses that write, and the sign-in goes through. Pass the
@@ -150,13 +159,13 @@ a code, in the order written; no codes are `null`, read as `[]`.
   [To 0.5](docs/guide/migrations.md#to-05-the-step-up-kind) shows the one
   statement drizzle-kit writes.
 - **Upgrading to 0.6 needs the same kind of migration.** The check admits
-  `magicLink`, `@nxgt/janus` 0.15's sign-in link. Deployed without it,
+  `magicLink`, `@softistx/janus` 0.15's sign-in link. Deployed without it,
   every `magicLink.request` fails with `STORE_FAILED`, caused by the same
   `violates check constraint "tokens_kind"`.
   [To 0.6](docs/guide/migrations.md#to-06-the-sign-in-link-kind) shows the
   statement.
 - **Upgrading to 0.8 needs the same kind of migration.** The check admits
-  `changeEmail`, `@nxgt/janus` 0.23's token for a change of e-mail. Deployed
+  `changeEmail`, `@softistx/janus` 0.23's token for a change of e-mail. Deployed
   without it, the first write of such a token fails with `STORE_FAILED`,
   caused by the same `violates check constraint "tokens_kind"`.
   [To 0.8](docs/guide/migrations.md#to-08-the-e-mail-change-kind) shows the
@@ -177,7 +186,7 @@ a code, in the order written; no codes are `null`, read as `[]`.
   lapsed sessions stay in `sessions` and lapsed tokens in `tokens` until
   something deletes them. The core still refuses them on every read.
   `collectExpired()` deletes both and answers how many in all. The tokens
-  matter: `@nxgt/janus`'s sign-in throttle adds a row per login tried and per
+  matter: `@softistx/janus`'s sign-in throttle adds a row per login tried and per
   15-minute window — a login nobody holds included — and its mail throttle
   one per flow, address or user and window. The first run after an upgrade
   deletes the whole backlog in one statement, so run it off-peak.
@@ -200,7 +209,7 @@ a code, in the order written; no codes are `null`, read as `[]`.
   them; an update after a timeout answers `VERSION_CONFLICT` if the first
   attempt landed, so read the user again.
 - **PostgreSQL stores no NUL character, and a user's fields never hold one.**
-  `@nxgt/janus` refuses `\u0000` and a lone surrogate in fields with
+  `@softistx/janus` refuses `\u0000` and a lone surrogate in fields with
   `USER_INVALID`, and answers a login holding one as nobody's, before any
   store is asked.
 - **Columns are `snake_case`.** This follows PostgreSQL's own convention and

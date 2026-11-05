@@ -16,7 +16,7 @@ describe('isOurs', () => {
 		).not.toThrow();
 	});
 
-	it('names two copies of @nxgt/janus when the class a bundler renamed is not this one', () => {
+	it('names two copies of @softistx/janus when the class a bundler renamed is not this one', () => {
 		// What `dist` holds: the class renamed on a collision, its `name`
 		// field untouched — and a second copy's error carrying that name.
 		class StoreFailure2 extends Error {
@@ -25,7 +25,7 @@ describe('isOurs', () => {
 		const theirs = Object.assign(new Error('down'), { name: 'StoreFailure' });
 
 		expect(() => isOurs(theirs, StoreFailure2, 'StoreFailure', what)).toThrow(
-			"the error is named StoreFailure but is not @nxgt/janus's StoreFailure: two copies of @nxgt/janus are installed",
+			"the error is named StoreFailure but is not @softistx/janus's StoreFailure: two copies of @softistx/janus are installed",
 		);
 	});
 

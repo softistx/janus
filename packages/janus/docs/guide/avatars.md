@@ -128,7 +128,7 @@ const auth = janus({
 ```
 
 With that listener, drop step 5 from the route. A receiver that only gets
-**webhooks** never sees `formerAvatarId` (`@nxgt/janus-webhooks` strips it),
+**webhooks** never sees `formerAvatarId` (`@softistx/janus-webhooks` strips it),
 so it reads `user.avatar?.id` before the call, as the route above does, and
 deletes that image once the call answered.
 
@@ -199,12 +199,12 @@ character, or the header is malformed.
 
 Janus has no organizations, so "an account is visible to the members of an
 organization it belongs to" is yours to enforce — with
-[`@nxgt/janus/permissions`](permissions.md). Model the organization's members,
+[`@softistx/janus/permissions`](permissions.md). Model the organization's members,
 and give each account a `viewAvatar` permission that is its own owner or
 anyone in an organization it belongs to:
 
 ```ts
-import { defineModel, fromField, permissions } from '@nxgt/janus/permissions';
+import { defineModel, fromField, permissions } from '@softistx/janus/permissions';
 
 const model = defineModel({
 	subjects: auth.types, // ['user']
@@ -258,7 +258,7 @@ const canViewAvatar = (viewer: { type: 'user'; id: string }, owner: { type: 'use
 outage: answer the outage 503, never 404.
 
 **And on the GraphQL field**, with
-[`@nxgt/janus-graphql`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/avatars.md), either
+[`@softistx/janus-graphql`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/avatars.md), either
 the directive or `can()`:
 
 ```graphql
@@ -326,4 +326,4 @@ The directive's ids, loaders and the `null`-on-deny alternative are in
 - [User events](events.md) — `user.avatarChanged`, `user.avatarRemoved` and `formerAvatarId`
 - [Users](users.md) — `user.avatar` and the reserved name
 - [Permissions](permissions.md) — `defineModel`, `fromField`, `grant`, `can`
-- [`@nxgt/janus-graphql`'s avatar guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/avatars.md) — the `JanusAvatar` type and its `url(size:)`
+- [`@softistx/janus-graphql`'s avatar guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/avatars.md) — the `JanusAvatar` type and its `url(size:)`

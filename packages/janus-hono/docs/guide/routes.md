@@ -1,13 +1,13 @@
 # The routes of an application
 
-Every flow of `@nxgt/janus` as a Hono route. What this package adds is small on
+Every flow of `@softistx/janus` as a Hono route. What this package adds is small on
 purpose — who the request belongs to, the cookie, the statuses — so each route
 below is `janus()`'s own call with Hono around it.
 
 ## Wiring
 
 ```ts
-import { janusErrors, session } from '@nxgt/janus-hono';
+import { janusErrors, session } from '@softistx/janus-hono';
 import { Hono } from 'hono';
 import { auth } from './auth';
 
@@ -43,7 +43,7 @@ A wrapper around `janusErrors()` takes the same options, `JanusErrorsOptions`,
 with your defaults:
 
 ```ts
-import { type JanusErrorsOptions, janusErrors } from '@nxgt/janus-hono';
+import { type JanusErrorsOptions, janusErrors } from '@softistx/janus-hono';
 
 export const appErrors = (options: JanusErrorsOptions = {}) =>
 	janusErrors({ report: (error) => logger.error(error), ...options });
@@ -55,7 +55,7 @@ Every function of this package takes `auth` or `access` first.
 `bindJanus()` binds them once — the same functions, the same types:
 
 ```ts
-import { bindJanus } from '@nxgt/janus-hono';
+import { bindJanus } from '@softistx/janus-hono';
 
 export const j = bindJanus({ auth, access });
 
@@ -72,7 +72,7 @@ A module of routes that receives `j` rather than importing it types it
 is bound, so `Bound<{ auth: typeof auth }>` has no `permission`:
 
 ```ts
-import { type Bound, byParam } from '@nxgt/janus-hono';
+import { type Bound, byParam } from '@softistx/janus-hono';
 
 export type Janus = Bound<{ auth: typeof auth; access: typeof access }>;
 
@@ -121,7 +121,7 @@ Hono types a chain, so `app.use(session(auth))` on its own line leaves the
 routes after it untyped. Declare the app with the `Env` instead:
 
 ```ts
-import { type SessionEnv, session } from '@nxgt/janus-hono';
+import { type SessionEnv, session } from '@softistx/janus-hono';
 
 const app = new Hono<SessionEnv<typeof auth>>();
 app.use(session(auth));
@@ -150,7 +150,7 @@ after a sign-in, `signOut` — keeps its own: the renewal is not sent over it.
 ## Sign-up and sign-in
 
 ```ts
-import { sendSession } from '@nxgt/janus-hono';
+import { sendSession } from '@softistx/janus-hono';
 
 app.post('/sign-up', async (c) => {
 	const { email, name, password } = await c.req.json(); // validate the shape yourself
@@ -169,7 +169,7 @@ app.post('/sign-in', async (c) => {
 holds the session token: it is in the `Set-Cookie`, and the body cannot leak
 it.
 
-**Password guessing is throttled per login by `@nxgt/janus`**: past ten
+**Password guessing is throttled per login by `@softistx/janus`**: past ten
 passwords tried at one login in a 15-minute window, `signIn` refuses every
 one, the right password included, until the window ends — nothing locks.
 `janusErrors()` answers that refusal `401 { code: 'CREDENTIALS_INVALID',
@@ -180,13 +180,13 @@ changes the limit ([passwords](https://github.com/softistx/nxgt-janus/blob/devel
 **The requests that send an e-mail are throttled too.** Past five requests
 for one address (or one user, for `verifyEmail.send`, `changeEmail.send` —
 also counted per new address — and an e-mailed `stepUp.request`) in a
-10-minute window, `@nxgt/janus` throws `MAIL_THROTTLED` and sends nothing; `janusErrors()` answers it
+10-minute window, `@softistx/janus` throws `MAIL_THROTTLED` and sends nothing; `janusErrors()` answers it
 `429 { code: 'MAIL_THROTTLED', retryAfter }` with a `Retry-After` header.
 **A refused request spends and rotates nothing**: the last link or code sent
 still works, so tell the visitor to use the last e-mail they received, or to
 wait `retryAfter` seconds. `janus({ mail: { throttle } })` changes the limit;
 keep its `window` no longer than the shortest `tokens.*` lifetime you use.
-`@nxgt/janus` never sees IP addresses, so add a per-IP ceiling in front of
+`@softistx/janus` never sees IP addresses, so add a per-IP ceiling in front of
 these routes with `@nxgt/redis` rate limits
 ([example](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/email-flows.md#requests-that-send-e-mail-are-throttled)).
 
@@ -250,7 +250,7 @@ With `janus({ secondFactor })`, `signIn` answers either a session or a
 because a challenge has no `token` and no `session`.
 
 ```ts
-import { sendSession } from '@nxgt/janus-hono';
+import { sendSession } from '@softistx/janus-hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 
 const CHALLENGE = 'sign-in-challenge';
@@ -328,7 +328,7 @@ app.post('/api/sign-in', async (c) => {
 The user is signed in for these, so `session()` names them:
 
 ```ts
-import { fresh, session } from '@nxgt/janus-hono';
+import { fresh, session } from '@softistx/janus-hono';
 
 app.post('/account/second-factor', session(auth, { required: true }), async (c) => {
 	const { secret, uri } = await auth.secondFactor.enroll(c.var.user);
@@ -371,7 +371,7 @@ code included, until the next window. A limiter in front of it — per IP, per
 user — is still yours to add for load, never needed for the guesses.
 
 The key rotation, the attempts and the replay rules are
-[`@nxgt/janus`'s second factor guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md).
+[`@softistx/janus`'s second factor guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md).
 
 ## A code sent by e-mail
 
@@ -381,7 +381,7 @@ the **challenge** in a cookie scoped to the second, which takes the code and
 opens the session. Sending the e-mail is yours.
 
 ```ts
-import { sendSession } from '@nxgt/janus-hono';
+import { sendSession } from '@softistx/janus-hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 
 const CODE_CHALLENGE = 'sign-in-code';
@@ -415,12 +415,12 @@ app.post('/sign-in/email/code', async (c) => {
 
 **The request route answers the same whoever asked** — the same status, the
 same body, and a cookie either way, in the same time. `signInCode.prepare`
-(`@nxgt/janus` 0.20) counts the address and mints the challenge **without
+(`@softistx/janus` 0.20) counts the address and mints the challenge **without
 looking anybody up**, so it makes the same store calls for any address;
 `send()`, which looks the address up and issues the code under that
 challenge, runs after the answer. For an address nobody holds `send()`
 answers `null`, and the challenge confirms as `TOKEN_UNKNOWN`. `maxAge: 600`
-is the default ten minutes of `tokens.signInCode`. `@nxgt/janus` throttles
+is the default ten minutes of `tokens.signInCode`. `@softistx/janus` throttles
 each address — five requests per 10 minutes, then `MAIL_THROTTLED` from
 `prepare`, in the visitor's request, which `janusErrors()` answers 429 with
 `Retry-After` (the last code sent still works); rate-limit the route per
@@ -435,7 +435,7 @@ The code route still tells a decoy apart: a wrong code against it is 400
 refusal of that route alike, before `janusErrors()` sees it:
 
 ```ts
-import { JanusError } from '@nxgt/janus';
+import { JanusError } from '@softistx/janus';
 
 app.onError((error, c) =>
 	error instanceof JanusError && error.code !== 'STORE_FAILED' && c.req.path === '/sign-in/email/code'
@@ -488,7 +488,7 @@ app.post('/sign-in/email/code', async (c) => {
 
 A user type with no password has no second factor, so its `confirm` always
 answers a session. The attempts, the lifetime and every refusal are
-[`@nxgt/janus`'s sign-in code guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md).
+[`@softistx/janus`'s sign-in code guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md).
 
 ## A link sent by e-mail
 
@@ -503,8 +503,8 @@ e-mail and would spend the token before the user clicks. Sending the e-mail
 is your job.
 
 ```ts
-import { JanusError, TokenError } from '@nxgt/janus';
-import { sendSession } from '@nxgt/janus-hono';
+import { JanusError, TokenError } from '@softistx/janus';
+import { sendSession } from '@softistx/janus-hono';
 import { csrf } from 'hono/csrf';
 
 const ORIGIN = 'https://app.example';
@@ -553,7 +553,7 @@ app.post('/sign-in/link', csrf({ origin: ORIGIN }), async (c) => {
   answers `null` for an address nobody holds and for an inactive user. With
   a code, the route needs a decoy challenge. Nothing of a link reaches the
   visitor, so here there is no decoy to forge. Every call sends an e-mail
-  and cancels the link sent before it: `@nxgt/janus` throttles each address
+  and cancels the link sent before it: `@softistx/janus` throttles each address
   (`MAIL_THROTTLED`, 429 with `Retry-After`), and per client stays yours.
 - **The page echoes only a token of the token's shape.** Anything else
   written into the HTML is a cross-site scripting hole. Use a button, not a
@@ -599,10 +599,10 @@ app.post('/sign-in/link', csrf({ origin: ORIGIN }), async (c) => {
 });
 ```
 
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail) sends
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail) sends
 this e-mail with `mail.magicLink(issued)`, building its button with
 `links.magicLink(token)`. Point `links.magicLink` at the `GET` route above.
-For the lifetime and every refusal, see [`@nxgt/janus`'s sign-in link
+For the lifetime and every refusal, see [`@softistx/janus`'s sign-in link
 guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/magic-link.md).
 
 ## Accepting an invitation
@@ -636,14 +636,14 @@ app.post('/invitation/accept', csrf({ origin: ORIGIN }), async (c) => {
 });
 ```
 
-`verifyEmail.proveFirst` (`@nxgt/janus` 0.22) comes first, and before any
+`verifyEmail.proveFirst` (`@softistx/janus` 0.22) comes first, and before any
 `setPassword` your form makes: it drops the password and revokes every
 session. The check on `email` keeps it from proving an address the user
 changed since the invitation was sent.
 
 Not `magicLink.request` then `confirm` at once: `request` counts against
 the mail throttle per address, so five anonymous requests for the invitee's
-address would answer this route 429. See [`@nxgt/janus`'s
+address would answer this route 429. See [`@softistx/janus`'s
 sessions guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sessions.md#signing-in-on-your-own-proof--signinproven).
 
 ## The device cookie
@@ -655,7 +655,7 @@ a long-lived cookie of its own; `deviceOf(c)` reads it for the sign-in's
 first time, and again at every sign-in, so it lasts another 400 days:
 
 ```ts
-import { deviceOf, sendSession } from '@nxgt/janus-hono';
+import { deviceOf, sendSession } from '@softistx/janus-hono';
 
 app.post('/sign-up', async (c) => {
 	const { email, name, password } = await c.req.json();
@@ -690,7 +690,7 @@ The cookie is always `HttpOnly`. Give `deviceOf` and `sendSession` the same
 options — one object, passed to both:
 
 ```ts
-import { type DeviceCookieOptions, bindJanus, deviceOf } from '@nxgt/janus-hono';
+import { type DeviceCookieOptions, bindJanus, deviceOf } from '@softistx/janus-hono';
 
 const device: DeviceCookieOptions = { name: 'device', sameSite: 'Strict' };
 const j = bindJanus({ auth });
@@ -739,9 +739,9 @@ app.post('/api/sign-in', async (c) => {
 ```
 
 The notice itself — which device, when — is
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail)'s
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
 `newSignIn`, sent when `signedIn.newDevice` is `true`, and everything about
-the token is in [`@nxgt/janus`'s devices guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md).
+the token is in [`@softistx/janus`'s devices guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md).
 
 ## A step-up
 
@@ -750,7 +750,7 @@ changing the e-mail, disabling the second factor — asks for a **recent
 proof** with `fresh(maxAge)`, after `session()`:
 
 ```ts
-import { fresh, session } from '@nxgt/janus-hono';
+import { fresh, session } from '@softistx/janus-hono';
 
 app.delete('/account', session(auth, { required: true }), fresh('10m'), async (c) => {
 	await auth.delete(c.var.user);
@@ -801,12 +801,12 @@ app
 `fresh()` reads `session.authenticatedAt` and nothing else: no store read.
 In a spec, pass `janus()`'s clock — `fresh('10m', { clock })` — so
 `clock.advance()` ages the session. Every refusal is in
-[`@nxgt/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md).
+[`@softistx/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md).
 
 ## Sign-out
 
 ```ts
-import { signOut } from '@nxgt/janus-hono';
+import { signOut } from '@softistx/janus-hono';
 
 app.post('/sign-out', async (c) => {
 	await signOut(c, auth);
@@ -861,7 +861,7 @@ app.post('/reset-password/confirm', async (c) => {
 
 A script, a CI job or a partner calls your API without a browser: it presents
 an API key (`Authorization: Bearer sl_…`, made by `auth.apiKeys.create`, see
-[`@nxgt/janus` — API keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md))
+[`@softistx/janus` — API keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md))
 and acts as its user. **Keys are opt-in per route group**: only a
 `session(auth, { apiKey: true })` accepts one. Everywhere else a key-shaped
 bearer is anonymous, and a key is accepted only from `Authorization: Bearer`:
@@ -869,7 +869,7 @@ in the session cookie or `X-Session-Token` it is anonymous on these routes too. 
 first request is a `TypeError`.
 
 ```ts
-import { type PrincipalEnv, session } from '@nxgt/janus-hono';
+import { type PrincipalEnv, session } from '@softistx/janus-hono';
 
 const api = new Hono<PrincipalEnv<typeof auth>>();
 api.use(session(auth, { apiKey: true, required: true }));
@@ -908,7 +908,7 @@ with several keys limits each separately, and a leaked key is throttled
 without locking its owner out.
 
 ```ts
-import { type PrincipalEnv, session, type UserOfAuth } from '@nxgt/janus-hono';
+import { type PrincipalEnv, session, type UserOfAuth } from '@softistx/janus-hono';
 import { createMiddleware } from 'hono/factory';
 
 // `limiter.hit(key)` is yours (for example @nxgt/redis's rate limit):
@@ -960,11 +960,11 @@ as staff replaces the patient's cookie.
 
 ## See also
 
-- [`@nxgt/janus` — sessions](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sessions.md) — lifespans, renewal, the cookie's attributes
-- [`@nxgt/janus` — API keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md) — creating, listing, revoking, lifetimes
-- [`@nxgt/janus` — errors](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md) — every code
-- [`@nxgt/janus` — the second factor](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md) — keys, states, attempts
-- [`@nxgt/janus` — devices](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md) — the device token, the event, rotating the keys
-- [`@nxgt/janus` — sign-in codes](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md) — requesting, the challenge, attempts, passwordless types
+- [`@softistx/janus` — sessions](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sessions.md) — lifespans, renewal, the cookie's attributes
+- [`@softistx/janus` — API keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md) — creating, listing, revoking, lifetimes
+- [`@softistx/janus` — errors](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md) — every code
+- [`@softistx/janus` — the second factor](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md) — keys, states, attempts
+- [`@softistx/janus` — devices](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md) — the device token, the event, rotating the keys
+- [`@softistx/janus` — sign-in codes](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md) — requesting, the challenge, attempts, passwordless types
 - [Guarded routes and writing tuples](permissions.md) — `permission()`, `provide()`
 - [Troubleshooting](../troubleshooting.md)

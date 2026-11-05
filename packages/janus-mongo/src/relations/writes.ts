@@ -1,4 +1,4 @@
-import type { Entity, RelationTuple } from '@nxgt/janus';
+import type { Entity, RelationTuple } from '@softistx/janus';
 import type { ClientSession } from 'mongodb';
 import type { Key } from './collection';
 import type { RelationContext, Relations } from './context';

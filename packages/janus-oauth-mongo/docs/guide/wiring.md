@@ -1,7 +1,7 @@
 # Wiring the store to MongoDB
 
 ```ts
-import { createMongoOAuth, syncMongoOAuth } from '@nxgt/janus-oauth-mongo';
+import { createMongoOAuth, syncMongoOAuth } from '@softistx/janus-oauth-mongo';
 
 await syncMongoOAuth(db); // once per deployment
 const store = createMongoOAuth(db); // an OAuthStore, for createOAuthServer({ store })
@@ -84,7 +84,7 @@ the same conditional write.
 
 ## Failures
 
-Every rejection from the driver is a `StoreFailure` from `@nxgt/janus`, with the
+Every rejection from the driver is a `StoreFailure` from `@softistx/janus`, with the
 driver's error as `cause` and `operation` the method. Nothing answers `null`,
 `false`, `0` or `absent` for an error. A duplicate key on an index other than
 `_id` is reported as a failure too: it means an index this adapter never wrote

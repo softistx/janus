@@ -1,10 +1,10 @@
 /**
- * What `@nxgt/janus-oauth` refuses at compile time, and what it fits: each
+ * What `@softistx/janus-oauth` refuses at compile time, and what it fits: each
  * `@ts-expect-error` is a mistake that must not compile. Checked by
  * `tsc --noEmit`, never run.
  */
 
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 import { oauthResolvers } from '../../src/graphql/index';
 import {

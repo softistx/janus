@@ -1,4 +1,4 @@
-import { scryptHasher } from '@nxgt/janus';
+import { scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 // What the connect.*.spec.ts files share: the user schema, a fast hasher,

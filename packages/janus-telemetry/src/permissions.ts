@@ -1,8 +1,8 @@
-import { isSetOf } from '@nxgt/janus';
 import { createLogger, event, type TelemetryEvent } from '@nxgt/telemetry';
+import { isSetOf } from '@softistx/janus';
 import { type Fields, fieldsOf, idOf, traced, typeOf } from './traced';
 
-const log = createLogger('@nxgt/janus');
+const log = createLogger('@softistx/janus');
 
 /** The audit trail of who was given what: one event per tuple written. */
 const granted = event('janus.tuple.granted');

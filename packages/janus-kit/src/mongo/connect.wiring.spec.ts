@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { defineModel, permissions } from '@nxgt/janus/permissions';
 import { connectMongo } from '@nxgt/mongo';
+import { defineModel, permissions } from '@softistx/janus/permissions';
 import { defineConfig } from './config';
 import { connectKit } from './connect';
 import { auth, mongoPerFile } from './connect.fixtures';

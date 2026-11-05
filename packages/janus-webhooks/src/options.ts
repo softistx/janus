@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { type Duration, parseDuration } from '@nxgt/janus';
+import { type Duration, parseDuration } from '@softistx/janus';
 import type { WebhooksOptions } from './deliver';
 import { QUEUE_METHODS, type WebhookQueue } from './queue/types';
 import { type Target, targetOf } from './request';
