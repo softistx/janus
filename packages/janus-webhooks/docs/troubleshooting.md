@@ -675,7 +675,7 @@ variant, `webhooks: the queue answered a delivery that cannot be handled
 (<name>)`, is a delivery broken past even that; its lease lapses and it is
 claimed again.
 **Fix:** run [the conformance suite](guide/queues.md#testing-an-adapter)
-against the adapter — `queue.roundTrip` and `queue.everyType` fail one that
+against the adapter — `queue.roundTrip`, `queue.everyType` and `queue.provider` fail one that
 does not answer the event as it was written. The deliveries given up are in
 `onGivingUp`, with `reason.error` the `<name>` above.
 

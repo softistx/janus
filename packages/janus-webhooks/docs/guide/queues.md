@@ -245,6 +245,7 @@ harness)` run them with no test framework — and
 | Case | What fails it |
 | --- | --- |
 | `queue.roundTrip` | an event that comes back altered, a date as a string, `attempts` not `1` after one claim |
+| `queue.provider` | the `provider` of a `user.socialLinked` or `user.socialUnlinked` event dropped, or invented on another event |
 | `queue.everyType` | an event type stored or answered as another, or as a fixed one |
 | `queue.notBeforeDue` | a claim that answers a delivery a millisecond early, or `null` for none |
 | `queue.insertIsIdempotent` | a second insert of the same event making a second delivery |
