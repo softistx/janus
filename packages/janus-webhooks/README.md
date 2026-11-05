@@ -39,8 +39,9 @@ process.on('SIGTERM', async () => {
 ## Install
 
 The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
-(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
-the job's `GITHUB_TOKEN` in CI):
+(`GITHUB_TOKEN` is a `read:packages` token: your `gh auth token` locally, the org
+secret `PACKAGES_TOKEN` in CI, see
+[Installing from GitHub Packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages)):
 
 ```toml
 [install.scopes]
