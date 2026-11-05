@@ -475,16 +475,24 @@ bunfig entry (measured on Bun 1.4.4); the release job needs no `setup-node`.
 
 **After the first publish of a package**, check its visibility —
 `gh api orgs/softistx/packages/npm/<name> --jq .visibility` must answer
-`private`. Consumers read the packages through an org secret
-`PACKAGES_TOKEN` (a classic PAT with `read:packages`, available to private
-repositories): the consumer's install step sets
-`GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}`, which `bunfig.toml` reads. A job's
+`private`. Consumers read the packages through a **repository-level** secret
+`PACKAGES_TOKEN` on each consumer repository (a classic PAT with
+`read:packages`), because GitHub Free does not pass organisation secrets to
+private repositories: the org secret arrives empty. The consumer's install step
+sets `GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}`, which `bunfig.toml` reads. A job's
 own `GITHUB_TOKEN` cannot read another repository's private package without
 per-package access, which is why no per-package "Manage Actions access" is
 granted. Locally, `gh auth refresh -s read:packages,write:packages` then
 `export GITHUB_TOKEN=$(gh auth token)`. This repository's release job keeps its
 job `GITHUB_TOKEN` with `packages: write`. The install error and its causes are
 in `packages/janus/docs/troubleshooting.md`.
+
+**CI runs on the organisation's self-hosted runners** (`runs-on: [self-hosted, Linux, X64]`),
+not on GitHub-hosted ones: the repository is private, and GitHub-hosted minutes
+on a private repository are capped at 2000 a month on Free. A job needs nothing
+from its runner's environment, so the PostgreSQL the specs use is started by the
+job itself (`docker run` on a free loopback port, removed at the end) rather than
+through `services:`.
 
 ### A new package starts private, and the flag is how
 

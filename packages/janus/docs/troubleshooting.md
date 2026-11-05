@@ -217,15 +217,22 @@ The `@softistx` packages are private on GitHub Packages, which answers 401 or
   ```
 
 - **In CI, the job's own token is used.** A job's `GITHUB_TOKEN` cannot read
-  another repository's private package without per-package access. Use the org
-  secret `PACKAGES_TOKEN` (a classic PAT with `read:packages`, available to
-  private repositories) in the install step:
+  another repository's private package without per-package access. Use the
+  repository secret `PACKAGES_TOKEN` (a classic PAT with `read:packages`) in the
+  install step:
 
   ```yaml
   - run: bun install
     env:
       GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
   ```
+
+- **The org secret arrives empty in a private repository on GitHub Free.** Free
+  does not pass organisation secrets to private repositories, so
+  `secrets.PACKAGES_TOKEN` is empty, no credential is sent and the registry
+  answers 401. Fix: create `PACKAGES_TOKEN` as a **repository** secret on the
+  consumer repository (Settings, Secrets and variables, Actions), with the same
+  name so the workflow line above stays as it is.
 
 ## Install and types
 
