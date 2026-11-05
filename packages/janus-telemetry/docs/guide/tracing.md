@@ -29,11 +29,11 @@ export const access = instrumentPermissions(
 `auth.types` reads the same through the wrapper, so the model is defined from
 the wrapped instance as from the plain one.
 
-With Hono, `@nxgt/telemetry-hono` opens a server span per request, and every
+With Hono, `@softistx/telemetry-hono` opens a server span per request, and every
 flow a route calls nests under it:
 
 ```ts
-import { telemetry } from '@nxgt/telemetry-hono';
+import { telemetry } from '@softistx/telemetry-hono';
 import { bindJanus } from '@softistx/janus-hono';
 
 const j = bindJanus({ auth, access });

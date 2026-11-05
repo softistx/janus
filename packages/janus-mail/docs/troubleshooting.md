@@ -101,7 +101,7 @@ No `mailer`, or one without `send`. Pass a transport's mailer — or
 `createMemoryMailer()` in a test:
 
 ```ts
-import { createResendMailer } from '@nxgt/mail-resend';
+import { createResendMailer } from '@softistx/mail-resend';
 janusMail({ mailer: createResendMailer({ apiKey }), from, brand: 'Acme', links });
 ```
 

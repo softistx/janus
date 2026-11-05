@@ -121,7 +121,7 @@ for byte as before. An override added to a catalogue must use the presets'
 kebab-case key. The floor, 1.3.0, is tested in CI, step *Run janus-mail on
 @softistx/mail 1.3.0* of the `floors` job: the `janus-mail` suite and its
 typecheck, rendering the `mails/` this build wrote, on the floor's tarball
-from npm, outside the lock — so every lock bump meets the floor as well as
+from GitHub Packages, outside the lock — so every lock bump meets the floor as well as
 the latest. The `mails/` build reads the same under every `@softistx/mail` in
 the range, and **the build checks that it will**: a renderer reads every
 manifest format up to its own, `@softistx/mail` 1.3.0 reads format 1, and
@@ -132,16 +132,15 @@ format from `@softistx/mail-i18n` therefore fails the build here until the peer'
 floor rises to an `@softistx/mail` that reads it
 (`packages/janus-mail/docs/guide/building.md`).
 
-**A new `@nxgt/*` release is found by a schedule, not by memory.** A range
+**A new `@nxgt/*` or `@softistx/*` release is found by a schedule, not by memory.** A range
 admits it the day it is published; the specs meet it only once the lock is
 bumped. `bun run nxgt:outdated` (`scripts/check-nxgt-versions.ts`, spec'd in
-`scripts/check-nxgt-versions.spec.ts`) lists every `@nxgt/*` devDependency
+`scripts/check-nxgt-versions.spec.ts`) lists every `@nxgt/*` (npm) and `@softistx/*` (GitHub Packages, read with `$GITHUB_TOKEN`, `PACKAGES_TOKEN` in CI) devDependency
 from outside this repository — the mail-* build packages included — whose
-locked version is behind npm's `latest`: exit 0 when all are current, 1 when
+locked version is behind its registry's `latest`: exit 0 when all are current, 1 when
 something is behind, 2 when the registry did not answer, which is never read
 as "current". The `nxgt versions` workflow runs it every Monday and on
-`workflow_dispatch`; something behind opens the issue *@nxgt/\*
-devDependencies behind npm latest*, or updates the one open, and fails the
+`workflow_dispatch`; something behind opens the issue *@nxgt/\* and @softistx/\* devDependencies behind latest*, or updates the one open, and fails the
 run, and a later run with nothing behind closes it. The bump is then a pull
 request like any other: the devDependency and `bun.lock` in one commit, the
 suites that use it run, and the sentences above updated. It runs the full CI,

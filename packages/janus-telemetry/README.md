@@ -22,7 +22,7 @@ export const access = instrumentPermissions(permissions({ model, store: mongo.re
 
 The instances answer exactly as before, with the same types; everything they
 do now shows up in the telemetry you installed —
-`createTelemetry(…).install()`, or `@nxgt/telemetry-hono`'s server span, which
+`createTelemetry(…).install()`, or `@softistx/telemetry-hono`'s server span, which
 the flows' spans nest under.
 
 > **0.x.** A minor version may still change the surface; the changelog says how.

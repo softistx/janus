@@ -14,7 +14,7 @@ import { createMemoryMailer } from '@softistx/mail';
 import { janusMail } from '@softistx/janus-mail';
 
 const mail = janusMail({
-	mailer: createMemoryMailer(), // in production, a transport: @nxgt/mail-smtp, @nxgt/mail-resend…
+	mailer: createMemoryMailer(), // in production, a transport: @softistx/mail-smtp, @softistx/mail-resend…
 	from: 'noreply@acme.example',
 	brand: 'Acme',
 	links: {

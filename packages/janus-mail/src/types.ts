@@ -37,7 +37,7 @@ export interface Recipient {
 
 /** The options every locale set shares. */
 interface JanusMailBaseOptions<L extends string> {
-	/** The transport — `@nxgt/mail-smtp`, `@nxgt/mail-resend`, or `createMemoryMailer()` in tests. */
+	/** The transport — `@softistx/mail-smtp`, `@softistx/mail-resend`, or `createMemoryMailer()` in tests. */
 	readonly mailer: Mailer;
 	/** The sender of every e-mail. */
 	readonly from: Address;

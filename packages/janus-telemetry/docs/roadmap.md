@@ -17,7 +17,7 @@ Nothing yet.
   `@softistx/telemetry` carries metrics as a third signal.
 - **Store spans** — a span per store call, for an adapter with no
   instrumentation of its own. MongoDB has one:
-  `@nxgt/telemetry-mongo`'s `instrumentMongo`.
+  `@softistx/telemetry-mongo`'s `instrumentMongo`.
 
 ## Not planned
 

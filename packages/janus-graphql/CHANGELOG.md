@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.11.0
+
+### Minor Changes
+
+- [#381](https://github.com/softistx/nxgt-janus/pull/381) [`d1fb4f4`](https://github.com/softistx/nxgt-janus/commit/d1fb4f4223dd75d599bf06f91a34cb08835ef699) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `socialResolvers({ auth, answerToken: true })` answers the session token in the new `SocialSignedIn.token` field and sets no session cookie, for a backend-for-frontend that keeps the token in its own cookie and forwards it as `Authorization: Bearer`. Off by default: the cookie is set as before and `token` is `null`.
+
 ## 0.10.0
 
 ### Minor Changes

@@ -7,7 +7,7 @@ to test it.
 ```ts
 import { janus, createMemoryStores, scryptHasher } from '@softistx/janus';
 import { janusMail } from '@softistx/janus-mail';
-import { createSmtpMailer } from '@nxgt/mail-smtp'; // or any @softistx/mail transport
+import { createSmtpMailer } from '@softistx/mail-smtp'; // or any @softistx/mail transport
 import { z } from 'zod';
 
 export const auth = janus({
@@ -617,7 +617,7 @@ send is one span:
 import { janusMail } from '@softistx/janus-mail';
 import { withRetry } from '@softistx/mail';
 import { withMailTelemetry } from '@softistx/mail/telemetry';
-import { createSmtpMailer } from '@nxgt/mail-smtp';
+import { createSmtpMailer } from '@softistx/mail-smtp';
 
 export const mail = janusMail({
 	mailer: withMailTelemetry(withRetry(createSmtpMailer({ transporter })), { transport: 'smtp' }),

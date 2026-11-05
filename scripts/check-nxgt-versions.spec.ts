@@ -214,6 +214,18 @@ describe('latestOf', () => {
 		}
 	});
 
+	test('throws for a @softistx package when GITHUB_TOKEN is not set', async () => {
+		const saved = process.env['GITHUB_TOKEN'];
+		delete process.env['GITHUB_TOKEN'];
+		try {
+			await expect(latestOf('@softistx/mongo')).rejects.toThrow(
+				'GITHUB_TOKEN is not set for @softistx/mongo',
+			);
+		} finally {
+			if (saved !== undefined) process.env['GITHUB_TOKEN'] = saved;
+		}
+	});
+
 	test('throws when the registry does not answer 2xx, rather than calling it current', async () => {
 		answer({ error: 'Not found' }, 404);
 		await expect(latestOf('@nxgt/x')).rejects.toThrow(

@@ -48,3 +48,18 @@ describe('download from GitHub Packages', () => {
 		expect(calls[1]?.[1]).toEqual({});
 	});
 });
+
+describe('download of a version GitHub Packages does not hold', () => {
+	test('names the package and version rather than reading undefined', async () => {
+		process.env['GITHUB_TOKEN'] = 'tok';
+		const spy = spyOn(globalThis, 'fetch').mockImplementation((async () =>
+			Response.json({ versions: {} })) as unknown as typeof fetch);
+		try {
+			await expect(download('@softistx/mongo', '9.9.9')).rejects.toThrow(
+				'@softistx/mongo@9.9.9: not in the registry',
+			);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+});

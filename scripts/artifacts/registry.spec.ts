@@ -22,13 +22,13 @@ describe('onRegistry', () => {
 		);
 		try {
 			expect(await onRegistry('@softistx/mongo')).toBe(true);
-			expect(await onRegistry('@nxgt/mail-smtp')).toBe(true);
+			expect(await onRegistry('@nxgt/i18n-vue')).toBe(true);
 			expect(spy.mock.calls[0]).toEqual([
 				'https://npm.pkg.github.com/@softistx%2Fmongo',
 				{ method: 'HEAD', headers: { authorization: 'Bearer tok' } },
 			]);
 			expect(spy.mock.calls[1]?.[0]).toBe(
-				'https://registry.npmjs.org/@nxgt%2Fmail-smtp',
+				'https://registry.npmjs.org/@nxgt%2Fi18n-vue',
 			);
 		} finally {
 			spy.mockRestore();

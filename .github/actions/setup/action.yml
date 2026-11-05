@@ -4,8 +4,7 @@ description: 'Common setup steps for CI jobs'
 inputs:
   token:
     description: 'Token that reads the private @softistx packages (the PACKAGES_TOKEN secret); a composite action cannot read secrets itself.'
-    required: false
-    default: ''
+    required: true
 
 runs:
   using: 'composite'
