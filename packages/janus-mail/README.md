@@ -3,7 +3,7 @@
 The e-mails of [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus)'s
 flows, ready to send: **e-mail verification, password reset, sign-in code,
 sign-in link, a step-up's confirmation code, password changed, e-mail changed, two-factor authentication turned on or
-off, a recovery code used, a sign-in from a new device, a welcome to a new user, and a sign-up attempted on an existing address**, in English and
+off, a recovery code used, a sign-in from a new device, a welcome to a new user, a sign-up attempted on an existing address, and a social account linked or unlinked**, in English and
 French, with your brand
 in them. `@softistx/janus` sends no e-mail — its flows answer what to send — and
 this package turns that answer into an e-mail and hands it to any

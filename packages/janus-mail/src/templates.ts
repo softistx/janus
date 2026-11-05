@@ -39,7 +39,7 @@ const newSignIn: JanusMailTemplates['newSignIn'] = ({
 	);
 
 /**
- * The fourteen default templates, in the locales they are built in. The
+ * The sixteen default templates, in the locales they are built in. The
  * renderer behind them is created on the first render, not here.
  *
  * ```ts
