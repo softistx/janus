@@ -12,7 +12,9 @@ import { sendCookie } from '../renewal';
 import { callbackOf, flowOut, linkOut, requestOf } from './shape';
 import type {
 	AnyUser,
+	CompletedOut,
 	Context,
+	SocialAuth,
 	SocialResolvers,
 	SocialResolversOptions,
 } from './types';
@@ -37,88 +39,27 @@ export function socialResolvers(
 ): SocialResolvers {
 	const { auth, type } = options;
 	const only = type === undefined ? {} : { type };
-	const session = async (ctx: Context) => {
-		return auth.authenticate(requestOf(ctx), only).then(undefined, rethrown);
+	const deps: Deps = {
+		auth,
+		only,
+		session: (ctx) =>
+			auth.authenticate(requestOf(ctx), only).then(undefined, rethrown),
+		// `ctx.janus` is what `useJanus()` puts on every context.
+		userOf: (ctx) =>
+			requireUser<AnyUser>(
+				ctx as { readonly janus: { user(): Promise<AnyUser | null> } },
+				type === undefined ? {} : { type },
+			),
 	};
-	// `ctx.janus` is what `useJanus()` puts on every context.
-	const userOf = (ctx: Context) =>
-		requireUser<AnyUser>(
-			ctx as { readonly janus: { user(): Promise<AnyUser | null> } },
-			type === undefined ? {} : { type },
-		);
 	return {
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
-		Query: {
-			socialLinks: async (_, __, ctx) => {
-				const user = await userOf(ctx);
-				const links = await auth.social.list(user).then(undefined, rethrown);
-				return links.map(linkOut);
-			},
-		},
+		Query: { socialLinks: socialLinks(deps) },
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		Mutation: {
-			socialSignInStart: async (_, { provider, returnTo }) =>
-				flowOut(
-					await auth.social
-						.start({
-							provider,
-							...(returnTo == null ? {} : { returnTo }),
-							...only,
-						})
-						.then(undefined, rethrown),
-				),
-			socialSignInComplete: async (_, { callbackUrl, flow }, ctx) => {
-				const request = requestOf(ctx);
-				const callback = callbackOf(callbackUrl);
-				const current = await session(ctx);
-				const done = await auth.social
-					.complete({ callback, flow, current })
-					.then(undefined, rethrown);
-				if (done.status === 'signedIn') {
-					sendCookie(request, auth.cookie.serialize(done.token, done.session));
-					return {
-						status: 'signedIn',
-						user: done.user,
-						userId: done.user.id,
-						expiresAt: done.session.expiresAt.toISOString(),
-						created: done.created,
-						linked: done.linked,
-						newDevice: done.newDevice,
-						returnTo: done.returnTo,
-					};
-				}
-				if (done.status === 'secondFactor') {
-					return {
-						status: 'secondFactor',
-						challenge: done.challenge,
-						expiresAt: done.expiresAt.toISOString(),
-						returnTo: done.returnTo,
-					};
-				}
-				return {
-					status: 'linked',
-					link: linkOut(done.link),
-					returnTo: done.returnTo,
-				};
-			},
-			linkSocial: async (_, { provider, returnTo }, ctx) => {
-				const current = await session(ctx);
-				if (current === null) throw denial('UNAUTHENTICATED');
-				return flowOut(
-					await auth.social
-						.link(current, {
-							provider,
-							...(returnTo == null ? {} : { returnTo }),
-						})
-						.then(undefined, rethrown),
-				);
-			},
-			unlinkSocial: async (_, { provider, accountId }, ctx) => {
-				const user = await userOf(ctx);
-				return auth.social
-					.unlink(user, { provider, accountId })
-					.then(undefined, rethrown);
-			},
+			socialSignInStart: socialSignInStart(deps),
+			socialSignInComplete: socialSignInComplete(deps),
+			linkSocial: linkSocial(deps),
+			unlinkSocial: unlinkSocial(deps),
 		},
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		SocialSignInResult: {
@@ -129,5 +70,121 @@ export function socialResolvers(
 						? 'SocialSecondFactor'
 						: 'SocialLinked',
 		},
+	};
+}
+
+/** What every field's resolver reads, resolved once by `socialResolvers()`. */
+interface Deps {
+	readonly auth: SocialAuth;
+	/** `{ type }` when the application named one, else nothing. */
+	readonly only: { readonly type?: string };
+	session(ctx: Context): ReturnType<SocialAuth['authenticate']>;
+	userOf(ctx: Context): Promise<AnyUser>;
+}
+
+type Mutations = SocialResolvers['Mutation'];
+
+/** `Query.socialLinks`: the signed-in user's links. */
+function socialLinks({
+	auth,
+	userOf,
+}: Deps): SocialResolvers['Query']['socialLinks'] {
+	return async (_, __, ctx) => {
+		const user = await userOf(ctx);
+		const links = await auth.social.list(user).then(undefined, rethrown);
+		return links.map(linkOut);
+	};
+}
+
+/** `Mutation.socialSignInStart`: where to send the visitor, and the flow to keep. */
+function socialSignInStart({
+	auth,
+	only,
+}: Deps): Mutations['socialSignInStart'] {
+	return async (_, { provider, returnTo }) =>
+		flowOut(
+			await auth.social
+				.start({
+					provider,
+					...(returnTo == null ? {} : { returnTo }),
+					...only,
+				})
+				.then(undefined, rethrown),
+		);
+}
+
+/** `Mutation.socialSignInComplete`: completes the flow; a sign-in sets the session cookie. */
+function socialSignInComplete({
+	auth,
+	session,
+}: Deps): Mutations['socialSignInComplete'] {
+	return async (_, { callbackUrl, flow }, ctx) => {
+		const request = requestOf(ctx);
+		const callback = callbackOf(callbackUrl);
+		const current = await session(ctx);
+		const done = await auth.social
+			.complete({ callback, flow, current })
+			.then(undefined, rethrown);
+		if (done.status === 'signedIn') {
+			sendCookie(request, auth.cookie.serialize(done.token, done.session));
+		}
+		return completedOut(done);
+	};
+}
+
+/** `Mutation.linkSocial`: starts linking an account to the signed-in user. */
+function linkSocial({ auth, session }: Deps): Mutations['linkSocial'] {
+	return async (_, { provider, returnTo }, ctx) => {
+		const current = await session(ctx);
+		if (current === null) throw denial('UNAUTHENTICATED');
+		return flowOut(
+			await auth.social
+				.link(current, {
+					provider,
+					...(returnTo == null ? {} : { returnTo }),
+				})
+				.then(undefined, rethrown),
+		);
+	};
+}
+
+/** `Mutation.unlinkSocial`: removes one of the signed-in user's links. */
+function unlinkSocial({ auth, userOf }: Deps): Mutations['unlinkSocial'] {
+	return async (_, { provider, accountId }, ctx) => {
+		const user = await userOf(ctx);
+		return auth.social
+			.unlink(user, { provider, accountId })
+			.then(undefined, rethrown);
+	};
+}
+
+/** What the core's answer becomes in the schema's union. */
+function completedOut(
+	done: Awaited<ReturnType<SocialAuth['social']['complete']>>,
+): CompletedOut {
+	if (done.status === 'signedIn') {
+		return {
+			status: 'signedIn',
+			user: done.user,
+			userId: done.user.id,
+			expiresAt: done.session.expiresAt.toISOString(),
+			created: done.created,
+			linked: done.linked,
+			newDevice: done.newDevice,
+			returnTo: done.returnTo,
+		};
+	}
+	if (done.status === 'secondFactor') {
+		return {
+			status: 'secondFactor',
+			challenge: done.challenge,
+			expiresAt: done.expiresAt.toISOString(),
+			returnTo: done.returnTo,
+		};
+	}
+	return {
+		status: 'linked',
+		link: linkOut(done.link),
+		returnTo: done.returnTo,
 	};
 }
