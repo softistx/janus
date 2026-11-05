@@ -690,9 +690,10 @@ the WebSocket — renew through an HTTP route of yours that sends
 `onResponse`, which only Yoga's HTTP response runs. It is missing when
 `useJanus()` is not among the plugins, when the server is envelop alone, or
 when the BFF did not forward the response's `Set-Cookie` to the browser. A
-`SocialLinked` answer sets none: it is not a sign-in.
+`SocialLinked` answer sets none: it is not a sign-in. `socialResolvers({ answerToken: true })` sets none on purpose and answers the session
+token in `SocialSignedIn.token` instead.
 
-**Fix:** add `useJanus({ auth })` under Yoga and forward `Set-Cookie`.
+**Fix:** add `useJanus({ auth })` under Yoga and forward `Set-Cookie`, or read `token` when `answerToken` is on.
 
 ### `FLOW_MISMATCH` on the callback, though the visitor did nothing wrong
 

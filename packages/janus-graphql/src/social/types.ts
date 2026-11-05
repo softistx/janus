@@ -71,6 +71,13 @@ export interface SocialResolversOptions {
 	 * `unlinkSocial` to that type's users.
 	 */
 	readonly type?: string;
+	/**
+	 * Answer the session token in `SocialSignedIn.token` instead of setting
+	 * the session cookie, for a backend-for-frontend that keeps the token in
+	 * its own cookie and forwards it as `Authorization: Bearer`. Off by
+	 * default: the cookie is set and `token` is null.
+	 */
+	readonly answerToken?: boolean;
 }
 
 /** A GraphQL context as these resolvers read it. */
@@ -135,6 +142,8 @@ export type CompletedOut =
 			readonly status: 'signedIn';
 			/** For a `user` field of your own on `SocialSignedIn`. */
 			readonly user: AnyUser;
+			/** The session token with `answerToken`, else null. */
+			readonly token: string | null;
 			readonly userId: string;
 			readonly expiresAt: string;
 			readonly created: boolean;

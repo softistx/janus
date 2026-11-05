@@ -50,6 +50,29 @@ describe('socialResolvers', () => {
 		]);
 	});
 
+	it('answers no token by default, so the cookie stays the hand-over', async () => {
+		const h = setup();
+		const { flow, url } = await callback(h, ada, '/home');
+		const done = await h.ask(COMPLETE, {}, { u: url, f: flow });
+		expect(done.body.data?.['socialSignInComplete'].token).toBeNull();
+		expect(done.cookies).toHaveLength(1);
+	});
+
+	it('with answerToken, answers the session token and sets no cookie', async () => {
+		const h = setup({ answerToken: true });
+		const { flow, url } = await callback(h, ada, '/home');
+		const done = await h.ask(COMPLETE, {}, { u: url, f: flow });
+		const signedIn = done.body.data?.['socialSignInComplete'];
+		expect(signedIn.__typename).toBe('SocialSignedIn');
+		expect(typeof signedIn.token).toBe('string');
+		expect(done.cookies).toEqual([]);
+
+		const links = await h.ask('{ socialLinks { provider } }', {
+			cookie: `${h.auth.cookie.name}=${signedIn.token}`,
+		});
+		expect(links.body.data?.['socialLinks']).toEqual([{ provider: 'google' }]);
+	});
+
 	it('links an account to a signed-in user, and unlinks it', async () => {
 		const h = setup();
 		const { session } = await signedUpWithPassword(h);

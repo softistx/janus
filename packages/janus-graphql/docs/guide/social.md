@@ -93,6 +93,31 @@ response's `Set-Cookie`. A `SocialLinked` answer is not a sign-in and sets
 none. The device cookie is not handled here, as for the other sign-in
 mutations (see [the context](context.md#a-sign-in-mutation-and-the-device-cookie)).
 
+### A token instead of the cookie
+
+A backend-for-frontend that keeps the API session in its own cookie and
+forwards it as `Authorization: Bearer` cannot use the janus cookie. Pass
+`answerToken: true`: a completed sign-in then answers the session token in
+`SocialSignedIn.token` and **sets no cookie** (`token` is `null` otherwise).
+
+```ts
+const resolvers = socialResolvers({ auth, answerToken: true });
+```
+
+```graphql
+mutation($u: String!, $f: String!) {
+  socialSignInComplete(callbackUrl: $u, flow: $f) {
+    ... on SocialSignedIn { token expiresAt returnTo }
+    ... on SocialSecondFactor { challenge expiresAt returnTo }
+  }
+}
+```
+
+The BFF stores `token` in its own `HttpOnly` cookie until `expiresAt` and
+sends it on later calls as `Authorization: Bearer <token>`. It is a secret
+like the session cookie: never in a URL, a log or a page. `SocialSecondFactor`
+and `SocialLinked` carry no token, as before.
+
 ## Errors
 
 Every refusal is a `JanusError` answered through `janusMaskError()` with its

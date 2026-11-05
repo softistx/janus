@@ -44,11 +44,19 @@ type SocialFlowStart {
 }
 
 """
-A social sign-in completed: the session cookie is set on the response.
-Extend this type with a `user` field of your own: its parent carries the
-signed-in user.
+A social sign-in completed: the session cookie is set on the response, or,
+with `socialResolvers({ answerToken: true })`, the session token is answered
+in `token` and no cookie is set. Extend this type with a `user` field of
+your own: its parent carries the signed-in user.
 """
 type SocialSignedIn {
+	"""
+	The session token, answered only when `socialResolvers` has `answerToken:
+	true` (the session cookie is then not set); null otherwise. A secret like
+	a session cookie: the BFF keeps it in its own HttpOnly cookie and sends
+	it back as `Authorization: Bearer`. Never in a URL or a log.
+	"""
+	token: String
 	"""
 	The signed-in user's id.
 	"""
@@ -116,7 +124,7 @@ extend type Mutation {
 	"""
 	Completes the flow with the provider's callback URL and the `flow` that
 	`socialSignInStart` or `linkSocial` answered. A sign-in sets the session
-	cookie.
+	cookie, or answers `token` with `answerToken`.
 	"""
 	socialSignInComplete(callbackUrl: String!, flow: String!): SocialSignInResult!
 	"""
