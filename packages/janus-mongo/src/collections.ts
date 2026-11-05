@@ -1,8 +1,8 @@
-import { defineCollection } from '@nxgt/mongo';
+import { defineCollection, id } from '@nxgt/mongo';
 import { z } from 'zod';
 
 /**
- * The three collections, as `@nxgt/mongo` definitions.
+ * The four collections, as `@nxgt/mongo` definitions.
  *
  * **What the database holds is the port's record**, with the id under `_id`.
  * Nothing else is renamed and nothing is encoded, so a record comes back byte
@@ -123,6 +123,7 @@ export const tokens = defineCollection({
 			'magicLink',
 			'stepUp',
 			'changeEmail',
+			'socialFlow',
 		]),
 		userId: z.string(),
 		address: z.string(),
@@ -138,6 +139,38 @@ export const tokens = defineCollection({
 		// `null`, which the port allows: a lapsed token is refused either way.
 		{ key: { expiresAt: 1 }, name: 'expiry', expireAfterSeconds: 0 },
 		/** `deleteUserTokens` reads one user's tokens. */
+		{ key: { userId: 1 }, name: 'userId' },
+	],
+});
+
+/**
+ * The linked social accounts, one document each. **Optional in use**: the
+ * collection is synced with the rest, and stays empty unless the application
+ * configures social sign-in.
+ */
+export const socialLinks = defineCollection({
+	name: 'socialLinks',
+	schema: z.object({
+		/** A generated `ObjectId`: the key is the pair below, not the id. */
+		_id: id(),
+		provider: z.string(),
+		/** The provider's own identifier, byte for byte: no collation, case-sensitive. */
+		accountId: z.string(),
+		userId: z.string(),
+		email: z.string().nullable(),
+		createdAt: at,
+	}),
+	indexes: [
+		/**
+		 * One account is linked once: the constraint `insertSocialLink` upserts
+		 * against. Binary comparison, the default, so `Abc` and `abc` are two.
+		 */
+		{
+			key: { provider: 1, accountId: 1 },
+			name: 'providerAccount',
+			unique: true,
+		},
+		/** `listUserSocialLinks`, `deleteUserSocialLinks`. */
 		{ key: { userId: 1 }, name: 'userId' },
 	],
 });
@@ -180,5 +213,5 @@ export const apiKeys = defineCollection({
 	],
 });
 
-/** The three definitions, in the order `syncMongoStores` syncs them. */
-export const janusCollections = [users, sessions, tokens] as const;
+/** The four definitions, in the order `syncMongoStores` syncs them. */
+export const janusCollections = [users, sessions, tokens, socialLinks] as const;

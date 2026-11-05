@@ -37,7 +37,7 @@ export function createMongoAdapter(db: Db): MongoAdapter {
 }
 
 /**
- * Creates the four collections, their validators and their indexes, and says
+ * Creates the five collections, their validators and their indexes, and says
  * what it changed: `syncMongoStores` and `syncMongoRelations` in one
  * deployment step. Run it twice and the second run sends nothing.
  */

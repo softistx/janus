@@ -40,6 +40,11 @@ const COMMAND_OF: Record<string, readonly string[]> = {
 	deleteUserSessions: ['delete'],
 	spendUserTokens: ['update'],
 	deleteUserTokens: ['delete'],
+	insertSocialLink: ['update'],
+	findSocialLink: ['find'],
+	listUserSocialLinks: ['find'],
+	deleteSocialLink: ['delete'],
+	deleteUserSocialLinks: ['delete'],
 };
 
 // The kit opens and closes the stores inside each case (index creation, then

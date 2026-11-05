@@ -73,17 +73,17 @@ if (pending.length > 0) process.exitCode = 1; // the database is behind the code
 
 ## With `@nxgt/mongo`'s `syncAll`
 
-The definitions are exported — `users`, `sessions`, `tokens`, `relations`, `apiKeys`, and
-`janusCollections` (the first three, in sync order) — and defining them
+The definitions are exported — `users`, `sessions`, `tokens`, `socialLinks`, `relations`, `apiKeys`, and
+`janusCollections` (the first four, in sync order) — and defining them
 registered them with `@nxgt/mongo`. An application that already deploys with
 `syncAll(db)` gets them synced with its own collections:
 
 ```ts
-import '@softistx/janus-mongo'; // importing it registers the five definitions
+import '@softistx/janus-mongo'; // importing it registers the six definitions
 import { syncAll, syncCollections } from '@nxgt/mongo';
 import { janusCollections, relations } from '@softistx/janus-mongo';
 
-await syncAll(db); // every registered collection: yours, and the five of this package
+await syncAll(db); // every registered collection: yours, and the six of this package
 
 // or name them yourself
 await syncCollections(db, [...janusCollections, relations]);
@@ -102,6 +102,7 @@ encoded: a document read in a shell reads like the record in the code.
 | `users` | one user: `type`, `fields`, `logins`, `password`, `secondFactor`, `avatar`, `emailVerifiedAt`, `version`, … | `loginUnique` on `{ type, logins }`, unique — a login is unique **per user type** · `typeId` on `{ type, _id }`, for listing |
 | `sessions` | one session, by the `sha256` of its token | `tokenHashUnique` · `userId` · `expiry`, a TTL index |
 | `tokens` | one one-time token; `_id` **is** its `sha256`, beside `kind`, `codeHash`, `attempts`, … | `userId` · `expiry`, a TTL index |
+| `socialLinks` | one linked external account; `_id` is generated, beside `provider`, `accountId`, `userId`, `email` and `createdAt` | `providerAccount` on `{ provider, accountId }`, unique — an account is linked once, case-sensitively · `userId`, for listing and deleting a user's links |
 | `apiKeys` | one API key; `_id` is the key's id, beside `userId`, `name`, `secretHash` (the `sha256` of the secret, never the secret), `createdAt`, `expiresAt`, `lastUsedAt`, `revokedAt` | `userId` on `{ userId, _id }`, for listing a user's keys in creation order · `expiry`, a TTL index with a 30-day grace |
 | `relations` | one tuple; `_id` **is** the tuple, `{ object: { type, id }, relation, subject: { type, id, relation? } }` | `objectRelation`, one hop forwards · `subjectObjects`, the reverse index `list()` walks |
 
@@ -126,7 +127,7 @@ encoded: a document read in a shell reads like the record in the code.
   its entity (`team:t1#members`, `team:t1`) are two different keys.
 - `findObjects` is served by `subjectObjects` with no in-memory sort —
   measured, 11 keys examined for a page of 10.
-- The collection names are fixed: `users`, `sessions`, `tokens`, `relations`, `apiKeys`.
+- The collection names are fixed: `users`, `sessions`, `tokens`, `socialLinks`, `relations`, `apiKeys`.
   Give the adapter a database of its own — `client.db('janus')` — so they
   never meet a collection of your application's.
 
@@ -139,7 +140,8 @@ every new token; from 0.4 to 0.5, `recoveryCodes` on every second factor
 written. The same holds for a new value: from 0.5 to 0.6, the token kind
 `stepUp`, from 0.6 to 0.7, the token kind `magicLink`, and from 0.8 to 0.9, the
 token kind `changeEmail`, which the previous validator's `kind` enum refuses;
-and from 0.9 to 0.10, `avatar` on a write that sets one. Run the sync
+from 0.9 to 0.10, `avatar` on a write that sets one, and from 0.14 to 0.15, the token kind
+`socialFlow` and the `socialLinks` collection with its unique index. Run the sync
 with the new version **before** the code that writes them:
 
 ```ts
@@ -157,7 +159,9 @@ every sign-up and every one-time token fails with `STORE_FAILED`, caused by
 `Document failed validation` (code 121) — from 0.5 to 0.6, every step-up
 request only; from 0.6 to 0.7, every `magicLink.request` only; from 0.8 to 0.9, the
 first write of a `changeEmail` token only; from 0.9 to 0.10, only a write
-that sets an avatar. No document is rewritten either way.
+that sets an avatar; from 0.14 to 0.15, the first write of a `socialFlow` token only,
+while a link written before the collection's index exists is not unique. No document is
+rewritten either way.
 
 **0.10 adds the `avatar` slot, which `avatar.set` and `avatar.remove`
 write.** `@softistx/janus` stores and returns it. Run the sync before deploying a

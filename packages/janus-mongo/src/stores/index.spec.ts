@@ -153,4 +153,51 @@ describe('createMongoStores(), beyond the port suite', () => {
 		expect(await users.findUser(user.id)).toMatchObject({ avatar: null });
 		await db.dropDatabase();
 	});
+
+	it('refuses a socialFlow token under a tokens validator from before the kind, until the collection is synced again', async () => {
+		const db = server.client.db('janusPreSocialFlowValidator');
+		await syncMongoStores(db);
+		const [listed] = await db
+			.listCollections({ name: tokensCollection.name }, { nameOnly: false })
+			.toArray();
+		const validator = structuredClone(listed?.options?.['validator']);
+		// The validator the release before this one synced: no `socialFlow` kind.
+		const kind = validator.$jsonSchema.properties.kind;
+		kind.enum = kind.enum.filter((name: string) => name !== 'socialFlow');
+		await db.command({ collMod: tokensCollection.name, validator });
+		const { tokens } = createMongoStores(db);
+		const flow = {
+			tokenHash: 'flow',
+			kind: 'socialFlow' as const,
+			userId: mintId(),
+			address: '',
+			codeHash: 'c'.repeat(64),
+			attempts: 0,
+			expiresAt: new Date('2099-01-01T00:00:00.000Z'),
+			spentAt: null,
+			createdAt: at,
+		};
+
+		await expect(tokens.insertToken(flow)).rejects.toMatchObject({
+			code: 'STORE_FAILED',
+		});
+
+		await syncMongoStores(db);
+		await tokens.insertToken(flow);
+		expect((await tokens.consumeToken('flow', 'socialFlow', at))?.kind).toBe(
+			'socialFlow',
+		);
+		await db.dropDatabase();
+	});
+
+	it('keeps a social account unique by its pair, case-sensitively, with the unique index', async () => {
+		const db = server.client.db('janusSocialLinkIndex');
+		await syncMongoStores(db);
+		const indexes = await db.collection('socialLinks').indexes();
+
+		expect(
+			indexes.find((index) => index.name === 'providerAccount'),
+		).toMatchObject({ key: { provider: 1, accountId: 1 }, unique: true });
+		await db.dropDatabase();
+	});
 });

@@ -11,7 +11,9 @@ Nothing yet.
 
 - **Social login** — a store for the accounts a user has linked to a provider,
   with its collection and index sync, so sign-in with Google, GitHub and
-  Microsoft works on MongoDB. A new optional port: no existing setup breaks.
+  Microsoft works on MongoDB. The `socialLinks` collection and the `socialFlow`
+  token kind ship first, in 0.15, with a sync every setup runs; the sign-in
+  flows follow.
   [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
 ## Later
