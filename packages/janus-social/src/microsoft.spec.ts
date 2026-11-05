@@ -1,63 +1,15 @@
-import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
-import { SocialError } from '@softistx/janus';
-import { json, startFake } from '../test/fake-provider';
-import {
-	approved,
-	FLOW,
-	type OidcServer,
-	rejection,
-	serveOidc,
-} from '../test/oidc-server';
+import { describe, expect, test } from 'bun:test';
+import { approved, FLOW } from '../test/oidc-server';
 import { microsoft } from './microsoft';
+import {
+	credentials,
+	HOST,
+	TENANT,
+	useMicrosoftFake,
+} from './microsoft.fixtures';
 import { CONSUMERS_TENANT } from './microsoft-tenant';
 
-const HOST = 'login.microsoftonline.com';
-const TENANT = '72f988bf-86f1-41af-91ab-2d7cd011db47';
-const credentials = {
-	clientId: 'ms-client',
-	clientSecret: 'ms-secret',
-	redirectUri: 'https://app.example.test/auth/microsoft/callback',
-};
-
-const fake = startFake();
-afterAll(() => fake.close());
-
-let idp: OidcServer;
-/** An account of `tid`, whose ID token names that tenant in `iss`, as Microsoft's does. */
-function account(tid: string, more: Record<string, unknown> = {}) {
-	idp.claims = {
-		iss: `https://login.microsoftonline.com/${tid}/v2.0`,
-		tid,
-		xms_edov: true,
-		...more,
-	};
-}
-
-beforeEach(() => {
-	fake.calls.length = 0;
-	idp = serveOidc(fake, {
-		host: HOST,
-		issuer: `https://${HOST}/{tenantid}/v2.0`,
-		clientId: 'ms-client',
-		discovery: false,
-		tokenPath: ['common', 'organizations', 'consumers', TENANT].map(
-			(tenant) => `/${tenant}/oauth2/v2.0/token`,
-		),
-	});
-});
-
-const provider = (tenant?: string) =>
-	microsoft({
-		...credentials,
-		fetch: fake.fetch,
-		...(tenant === undefined ? {} : { tenant }),
-	});
-
-async function reasonOf(run: Promise<unknown>) {
-	const error = await rejection(run);
-	expect(error).toBeInstanceOf(SocialError);
-	return (error as SocialError).reason;
-}
+const { fake, account, provider, reasonOf } = useMicrosoftFake();
 
 describe('microsoft', () => {
 	test("sends the visitor to the tenant's endpoint and reads no discovery document", async () => {
@@ -203,66 +155,5 @@ describe('microsoft', () => {
 		expect(() =>
 			microsoft({ ...credentials, tenant: 'contoso.onmicrosoft.com' }),
 		).not.toThrow();
-	});
-});
-
-describe('microsoft with a domain tenant', () => {
-	const DOMAIN = 'contoso.onmicrosoft.com';
-	const route = (guid: string) =>
-		fake.on(HOST, `/${DOMAIN}/v2.0/.well-known/openid-configuration`, () =>
-			json({ issuer: `https://${HOST}/${guid}/v2.0` }),
-		);
-	beforeEach(() => {
-		fake.on(HOST, `/${DOMAIN}/oauth2/v2.0/token`, (call) =>
-			fake.fetch(`https://${HOST}/common/oauth2/v2.0/token`, {
-				method: 'POST',
-				body: call.form,
-			}),
-		);
-	});
-
-	test("holds the account to the domain's tenant id", async () => {
-		route(TENANT);
-		account(TENANT);
-		expect(
-			(await provider(DOMAIN).exchange({ callback: approved(), ...FLOW }))
-				.accountId,
-		).toBe('account-1');
-		account('11111111-1111-1111-1111-111111111111');
-		expect(
-			await reasonOf(
-				provider(DOMAIN).exchange({ callback: approved(), ...FLOW }),
-			),
-		).toBe('refused');
-	});
-
-	test('a lookup that fails or names no tenant id is refused, and not kept', async () => {
-		fake.on(HOST, `/${DOMAIN}/v2.0/.well-known/openid-configuration`, () =>
-			json({ issuer: 'https://evil.example.test/x/v2.0' }),
-		);
-		account(TENANT);
-		const p = provider(DOMAIN);
-		expect(await reasonOf(p.exchange({ callback: approved(), ...FLOW }))).toBe(
-			'refused',
-		);
-		route(TENANT);
-		expect(
-			(await p.exchange({ callback: approved(), ...FLOW })).accountId,
-		).toBe('account-1');
-	});
-
-	test('an unreachable lookup is unreachable', async () => {
-		account(TENANT);
-		const p = microsoft({
-			...credentials,
-			tenant: DOMAIN,
-			fetch: (input, init) =>
-				String(input).includes('well-known')
-					? Promise.reject(new TypeError('fetch failed'))
-					: fake.fetch(input, init),
-		});
-		expect(await reasonOf(p.exchange({ callback: approved(), ...FLOW }))).toBe(
-			'unreachable',
-		);
 	});
 });
