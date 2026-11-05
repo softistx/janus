@@ -326,6 +326,35 @@ new or taken, so accounts cannot be enumerated.
   make your brand mail the owner each time.
 - A wrong argument rejects with a `TypeError` naming the method and the field.
 
+### `socialLinked(to, linked)` and `socialUnlinked(to, unlinked)`
+
+```ts
+// On the events @softistx/janus 0.38 sends once a social account is linked or removed.
+// They carry the provider (your name for it) and name the user by id alone.
+async events(event) {
+	if (event.type !== 'user.socialLinked' && event.type !== 'user.socialUnlinked') return;
+	const user = await auth.get(event.userId);
+	const when = new Intl.DateTimeFormat(user.locale, {
+		dateStyle: 'long',
+		timeStyle: 'short',
+		timeZone: 'Europe/Paris',
+	}).format(event.occurredAt);
+	const to = { name: user.name, locale: user.locale, email: user.email };
+	const notice = { provider: 'Google', when }; // your display name for event.provider
+	if (event.type === 'user.socialLinked') await mail.socialLinked(to, notice);
+	else await mail.socialUnlinked(to, notice);
+},
+```
+
+Tell the user a social account was linked to, or removed from, their
+account, with a button to `links.secureAccount()`.
+
+- `provider` is the name to show ("Google"): map the event's `provider` — your
+  own key for it, never the provider's account id — to it.
+- `when` is your text, in the recipient's locale and time zone, from the
+  event's `occurredAt`.
+- A wrong argument rejects with a `TypeError` naming the method and the field.
+
 ### `welcome(to)`
 
 ```ts
@@ -520,6 +549,7 @@ a `TypeError`, and nothing reaches the mailer: revive the date with
 | `newSignIn` | `to.email` | — |
 | `welcome` | `to.email` | — |
 | `signUpAttempted` | `to.email` | `attempt.device`, `attempt.time` (optional) |
+| `socialLinked`, `socialUnlinked` | `to.email` | — |
 
 `issued.email` is the address the user's record holds, as they registered
 it; what the visitor typed may differ in case or spacing. The recipient is a

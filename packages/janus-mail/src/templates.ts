@@ -122,5 +122,17 @@ export function janusTemplates(): JanusMailTemplates {
 				{ brand, name, device, time, link },
 				{ locale },
 			),
+		socialLinked: ({ brand, name, provider, when, link, locale }): Rendered =>
+			defaultRenderer().render(
+				'social-linked',
+				{ brand, name, provider, when, link },
+				{ locale },
+			),
+		socialUnlinked: ({ brand, name, provider, when, link, locale }): Rendered =>
+			defaultRenderer().render(
+				'social-unlinked',
+				{ brand, name, provider, when, link },
+				{ locale },
+			),
 	});
 }
