@@ -72,6 +72,8 @@ function messageOf(status: JanusErrorStatus): string {
 			return 'Conflict';
 		case 429:
 			return 'Too many requests, retry later';
+		case 502:
+			return 'Bad gateway';
 		case 503:
 			return 'The service is unavailable, retry later';
 		case 500:
