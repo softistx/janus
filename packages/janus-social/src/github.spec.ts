@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { SocialError } from '@softistx/janus';
-import { type Fake, json, startFake } from './fake-provider.fixtures';
+import { type Fake, json, startFake } from '../test/fake-provider';
+import { approved, FLOW, rejection } from '../test/oidc-server';
 import { github } from './github';
-import { approved, FLOW, rejection } from './oidc-server.fixtures';
 
 const credentials = {
 	clientId: 'gh-client',

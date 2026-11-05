@@ -1,15 +1,15 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { SocialError } from '@softistx/janus';
-import { json, startFake } from './fake-provider.fixtures';
-import { microsoft } from './microsoft';
-import { CONSUMERS_TENANT } from './microsoft-tenant';
+import { json, startFake } from '../test/fake-provider';
 import {
 	approved,
 	FLOW,
 	type OidcServer,
 	rejection,
 	serveOidc,
-} from './oidc-server.fixtures';
+} from '../test/oidc-server';
+import { microsoft } from './microsoft';
+import { CONSUMERS_TENANT } from './microsoft-tenant';
 
 const HOST = 'login.microsoftonline.com';
 const TENANT = '72f988bf-86f1-41af-91ab-2d7cd011db47';

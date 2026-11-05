@@ -2,15 +2,15 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { inspect } from 'node:util';
 import { SocialError } from '@softistx/janus';
 import { calculatePKCECodeChallenge } from 'oauth4webapi';
-import { json, startFake } from './fake-provider.fixtures';
-import { oidcProvider } from './oidc';
+import { json, startFake } from '../test/fake-provider';
 import {
 	approved,
 	FLOW,
 	type OidcServer,
 	rejection,
 	serveOidc,
-} from './oidc-server.fixtures';
+} from '../test/oidc-server';
+import { oidcProvider } from './oidc';
 
 const HOST = 'idp.example.test';
 const ISSUER = `https://${HOST}`;

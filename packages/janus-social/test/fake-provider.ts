@@ -6,7 +6,7 @@
  * oauth4webapi's `allowInsecureRequests`.
  */
 
-import type { SocialFetch } from './options';
+import type { SocialFetch } from '../src/options';
 
 /** One request the fake received. */
 export interface Call {

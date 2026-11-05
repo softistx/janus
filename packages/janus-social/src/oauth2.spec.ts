@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { SocialError } from '@softistx/janus';
-import { json, startFake } from './fake-provider.fixtures';
+import { json, startFake } from '../test/fake-provider';
+import { approved, FLOW, rejection } from '../test/oidc-server';
 import { oauth2Provider } from './oauth2';
-import { approved, FLOW, rejection } from './oidc-server.fixtures';
 import type { OAuth2ProviderOptions } from './options';
 
 const credentials = {

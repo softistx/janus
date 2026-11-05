@@ -1,14 +1,14 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { SocialError } from '@softistx/janus';
-import { startFake } from './fake-provider.fixtures';
-import { google } from './google';
+import { startFake } from '../test/fake-provider';
 import {
 	approved,
 	FLOW,
 	type OidcServer,
 	rejection,
 	serveOidc,
-} from './oidc-server.fixtures';
+} from '../test/oidc-server';
+import { google } from './google';
 
 const credentials = {
 	clientId: 'google-client',

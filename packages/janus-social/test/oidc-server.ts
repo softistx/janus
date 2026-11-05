@@ -1,6 +1,6 @@
 /** An OpenID Connect server on the fake: discovery, JWKS and a token endpoint. */
 
-import { type Fake, type Handler, json } from './fake-provider.fixtures';
+import { type Fake, type Handler, json } from './fake-provider';
 
 /** The three values the core derives for a flow, fixed for the specs. */
 export const FLOW = {
