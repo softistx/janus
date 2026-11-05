@@ -1,7 +1,9 @@
 import {
 	type Authenticated,
 	type Duration,
+	isReturnTo,
 	JanusError,
+	type JanusErrorCode,
 	type SecondFactorRequired,
 	type SignInOptions,
 	type SocialCompleted,
@@ -12,7 +14,7 @@ import { getCookie } from 'hono/cookie';
 import { type DeviceCookieOptions, deviceOf } from './device';
 import { type FreshOptions, fresh } from './fresh';
 import { type Auth, sendSession, session } from './session';
-import { isLocalPath, localPathOr, withSocialError } from './social-redirect';
+import { localPathOr, withSocialError } from './social-redirect';
 
 /** The part of `auth.social` these routes call: loose on the provider's name, which a path carries. */
 export interface SocialSurface {
@@ -102,6 +104,27 @@ export interface SocialRoutesOptions<A extends SocialAuth> {
 const FALLBACK = '/';
 
 /**
+ * The codes `complete` refuses a visitor with, answered as a redirect: the nine
+ * of `SocialError`, plus the user's own (`USER_INACTIVE`, `EMAIL_UNVERIFIED`)
+ * and `STEP_UP_REQUIRED` of a link. Anything else is not the visitor's refusal
+ * (`STORE_FAILED` is an outage, the rest a bug) and goes to `app.onError`.
+ */
+const REFUSALS: ReadonlySet<JanusErrorCode> = new Set<JanusErrorCode>([
+	'FLOW_EXPIRED',
+	'FLOW_MISMATCH',
+	'RETURN_TO_INVALID',
+	'PROVIDER_ERROR',
+	'SOCIAL_PROVIDER_UNKNOWN',
+	'SIGN_UP_DISABLED',
+	'EMAIL_NOT_VERIFIED_FOR_LINK',
+	'SOCIAL_ACCOUNT_TAKEN',
+	'LAST_SIGN_IN_METHOD',
+	'USER_INACTIVE',
+	'EMAIL_UNVERIFIED',
+	'STEP_UP_REQUIRED',
+]);
+
+/**
  * The social sign-in routes, as a Hono sub-app to `route()` under a prefix:
  *
  * - `GET /:provider?returnTo=/path` — starts a sign-in: the flow cookie and a
@@ -122,16 +145,18 @@ const FALLBACK = '/';
  * }));
  * ```
  *
- * Errors other than a refusal of the callback (`RETURN_TO_INVALID` on a bad
- * `returnTo`, `SOCIAL_PROVIDER_UNKNOWN`, `STORE_FAILED`, …) are thrown to
- * `janusErrors()`: an outage is 503, never a redirect.
+ * The callback redirects only for the refusals of a visitor (the nine social
+ * codes, `USER_INACTIVE`, `EMAIL_UNVERIFIED`, `STEP_UP_REQUIRED`). Every other
+ * error — `STORE_FAILED` first — is thrown to `app.onError`: an outage is 503
+ * with `janusErrors()`, never a redirect. A bad `returnTo` or an unknown
+ * provider at the *start* is thrown too (400, 404).
  */
 export function socialRoutes<const A extends SocialAuth>(
 	auth: A,
 	options: SocialRoutesOptions<A>,
 ): Hono {
 	const defaultReturnTo = options.defaultReturnTo ?? FALLBACK;
-	if (!isLocalPath(defaultReturnTo)) {
+	if (!isReturnTo(defaultReturnTo)) {
 		throw new TypeError(
 			'socialRoutes: defaultReturnTo must be a path of this site, starting with a single "/"',
 		);
@@ -180,7 +205,7 @@ export function socialRoutes<const A extends SocialAuth>(
 					: { device: deviceOf(c, options.device) },
 			)) as typeof done;
 		} catch (error) {
-			if (!(error instanceof JanusError) || error.code === 'STORE_FAILED') {
+			if (!(error instanceof JanusError) || !REFUSALS.has(error.code)) {
 				throw error;
 			}
 			// Only an error raised before the flow was spent leaves the cookie:

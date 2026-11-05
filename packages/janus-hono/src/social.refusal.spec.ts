@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { isReturnTo } from '@softistx/janus';
 import { Hono } from 'hono';
 import {
 	adaIdentity,
@@ -8,7 +9,7 @@ import {
 	setup,
 } from '../test/social';
 import { socialRoutes } from './social';
-import { isLocalPath, withSocialError } from './social-redirect';
+import { withSocialError } from './social-redirect';
 
 async function started(returnTo = '/billing') {
 	const harness = setup();
@@ -138,6 +139,44 @@ describe('socialRoutes(): the callback keeps or clears the flow cookie', () => {
 	});
 });
 
+describe('socialRoutes(): what is a refusal', () => {
+	it('lets an error that is not a visitor refusal reach app.onError', async () => {
+		const { auth, idp } = setup();
+		const real = auth.social.complete.bind(auth.social);
+		const broken = {
+			...auth,
+			social: {
+				...auth.social,
+				complete: async (...args: Parameters<typeof real>) => {
+					await real(...args);
+					throw new TypeError('a bug');
+				},
+			},
+		};
+		const app = new Hono().route(
+			'/s',
+			socialRoutes(broken, { onSecondFactor: (c) => c.text('2fa') }),
+		);
+		const seen: Error[] = [];
+		app.onError((error, c) => {
+			seen.push(error);
+			return c.text('boom', 500);
+		});
+		idp.answer('c1', adaIdentity);
+		const start = await app.request('/s/idp');
+		const callback = await app.request(
+			callbackFor(start.headers.get('location') ?? '', 'c1').replace(
+				'/auth/social',
+				'/s',
+			),
+			{ headers: { cookie: cookieHeader(jar(start)) } },
+		);
+		expect(callback.status).toBe(500);
+		expect(callback.headers.get('location')).toBeNull();
+		expect(seen[0]).toBeInstanceOf(TypeError);
+	});
+});
+
 describe('socialRoutes(): the returnTo backstop', () => {
 	it('never redirects to something that is not a local path', () => {
 		for (const bad of [
@@ -154,11 +193,11 @@ describe('socialRoutes(): the returnTo backstop', () => {
 			'/⁄evil',
 			`/${'a'.repeat(2048)}`,
 		]) {
-			expect(isLocalPath(bad)).toBe(false);
+			expect(isReturnTo(bad)).toBe(false);
 		}
-		expect(isLocalPath('/billing?plan=pro#top')).toBe(true);
-		expect(isLocalPath('/billing/')).toBe(true);
-		expect(isLocalPath('/')).toBe(true);
+		expect(isReturnTo('/billing?plan=pro#top')).toBe(true);
+		expect(isReturnTo('/billing/')).toBe(true);
+		expect(isReturnTo('/')).toBe(true);
 	});
 
 	it('falls back to the default when a completed result carries a bad returnTo', async () => {
@@ -225,19 +264,14 @@ describe('socialRoutes(): the returnTo backstop', () => {
 		);
 	});
 
-	it('never builds a protocol-relative Location from a dot-segment returnTo', async () => {
-		const { routes, idp } = setup();
-		idp.answer('c1', new Error('boom'));
+	it('refuses a dot-segment returnTo at the start, and never builds a protocol-relative Location from one', async () => {
+		const { routes } = setup();
 		const start = await routes.request(
 			`/auth/social/idp?returnTo=${encodeURIComponent('/.//evil.test')}`,
 		);
-		const callback = await routes.request(
-			callbackFor(start.headers.get('location') ?? '', 'c1'),
-			{ headers: { cookie: cookieHeader(jar(start)) } },
-		);
-		expect(callback.headers.get('location')).toBe(
-			'/?socialError=PROVIDER_ERROR',
-		);
+		expect(start.status).toBe(400);
+		expect(withSocialError('/a?x=1#t', 'C')).toBe('/a?x=1&socialError=C#t');
+		expect(withSocialError('/.//x', 'C')).toBe('/.//x?socialError=C');
 	});
 
 	it('refuses a defaultReturnTo that is not a local path', () => {

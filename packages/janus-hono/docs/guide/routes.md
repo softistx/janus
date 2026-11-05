@@ -974,10 +974,12 @@ app.route(
    `sendSession`, then 302 to the flow's `returnTo`, or `defaultReturnTo`
    (`/` by default). **Linked** (a link flow): 302 likewise, no session.
    **Second factor**: your `onSecondFactor(c, result)` answers.
-3. **Refused** with a `JanusError`: 302 to the same path with
+3. **Refused** with one of the visitor's refusals (the nine social codes,
+   `USER_INACTIVE`, `EMAIL_UNVERIFIED`, `STEP_UP_REQUIRED`): 302 to the same path with
    `?socialError=<code>` added before any fragment, or your
-   `onRefusal(c, error, location)`, which gets that location. `STORE_FAILED`
-   and anything that is not a `JanusError` is thrown to `app.onError`, a 503.
+   `onRefusal(c, error, location)`, which gets that location. Any other
+   error is thrown to `app.onError`: `STORE_FAILED` is a 503 with
+   `janusErrors()`, a bug is Hono's 500.
 
 **The flow cookie** is cleared on every outcome except one: an error whose
 `flowSpent === false` (the cookie missing, or a `state` that is not the
@@ -987,9 +989,8 @@ so it lands on `defaultReturnTo`.
 
 **`returnTo` is never taken from the request.** It comes from the error's or
 the result's `returnTo`, which the core fills from the flow it checked and
-bound; the route does not unpack the cookie. It is checked once more as a path
-of your site (a single `/`, no `//`, no `\`, printable ASCII, at most 2048
-characters) and replaced by `defaultReturnTo` if it fails.
+bound; the route does not unpack the cookie. It is checked once more with the
+core's `isReturnTo` (a path of your site; see the social guide) and replaced by `defaultReturnTo` if it fails.
 
 ### Options
 
