@@ -16,6 +16,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { janusErrors } from '../src/errors';
 import { socialRoutes } from '../src/social/routes';
+import { totpAt } from './totp';
 
 export const adaIdentity: SocialIdentity = {
 	accountId: 'google-ada',
@@ -48,7 +49,20 @@ export function fakeProvider() {
 
 export const HOUR = 3_600_000;
 
-export function setup(options: { secure?: boolean } = {}) {
+function secondFactorConfig(on: boolean) {
+	return on
+		? {
+				secondFactor: {
+					issuer: 'Clinic',
+					keys: [{ id: 'k1', key: Buffer.alloc(32, 1).toString('base64') }],
+				},
+			}
+		: {};
+}
+
+export function setup(
+	options: { secure?: boolean; secondFactor?: boolean } = {},
+) {
 	const clock = fixedClock(Date.UTC(2026, 10, 4));
 	const idp = fakeProvider();
 	const outage = { on: false, redeem: false };
@@ -77,6 +91,12 @@ export function setup(options: { secure?: boolean } = {}) {
 		...(options.secure === undefined
 			? {}
 			: { cookie: { secure: options.secure } }),
+		// Typed as no keys at all, so a setup without a second factor keeps the
+		// plain sign-in result its specs read `token` from.
+		...(secondFactorConfig(options.secondFactor === true) as Record<
+			never,
+			never
+		>),
 		social: {
 			providers: { idp: idp.provider },
 			signUp: (profile) => ({
@@ -85,13 +105,18 @@ export function setup(options: { secure?: boolean } = {}) {
 			}),
 		},
 	});
-	const seen: { refusal?: string } = {};
+	const seen: { refusal?: string; challenge?: string } = {};
 	const routes = new Hono()
 		.route(
 			'/auth/social',
 			socialRoutes(auth, {
 				clock,
-				onSecondFactor: (c) => c.text('second factor', 202),
+				onSecondFactor: (c, result) => {
+					seen.challenge = (
+						result as unknown as { challenge: string }
+					).challenge;
+					return c.text('second factor', 202);
+				},
 			}),
 		)
 		.get('/whoami', async (c) => {
@@ -124,4 +149,25 @@ export function cookieHeader(cookies: Record<string, string>): string {
 export function callbackFor(location: string, code: string): string {
 	const state = new URL(location).searchParams.get('state') ?? '';
 	return `/auth/social/idp/callback?code=${code}&state=${state}`;
+}
+
+/**
+ * Gives `user` an active second factor. `setup({ secondFactor: true })` wires
+ * it, but its type is the plain one, so the call goes through a cast.
+ */
+export async function activateSecondFactor(
+	auth: ReturnType<typeof setup>['auth'],
+	user: { readonly id: string },
+	now: number,
+): Promise<void> {
+	const factor = (
+		auth as unknown as {
+			secondFactor: {
+				enroll(user: unknown): Promise<{ secret: string }>;
+				activate(user: unknown, code: string): Promise<unknown>;
+			};
+		}
+	).secondFactor;
+	const { secret } = await factor.enroll(user);
+	await factor.activate(user, totpAt(secret, now));
 }

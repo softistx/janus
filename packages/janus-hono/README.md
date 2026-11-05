@@ -429,7 +429,7 @@ that is not theirs. See [the routes guide](docs/guide/routes.md#social-sign-in).
 
 ## Type safety, counted
 
-Twenty-nine plausible mistakes are refused by the compiler, each with a
+Thirty-one plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `session.ts`: reading `c.var.user` where it may be `null` (twice,
@@ -452,7 +452,9 @@ Twenty-nine plausible mistakes are refused by the compiler, each with a
   `'10m'`;
 - two in `device.ts`: the session cookie's lowercase `sameSite` given to the
   device cookie, whose `'Lax'` is Hono's, and the device cookie's options
-  given to `sendSession` at the top rather than under `device`.
+  given to `sendSession` at the top rather than under `device`;
+- two in `social.ts`: `socialRoutes` without `onSecondFactor`, and
+  `socialRoutes` on an instance no user type configures `social` on.
 
 ## Licence
 

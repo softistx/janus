@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+	activateSecondFactor,
 	adaIdentity,
 	callbackFor,
 	cookieHeader,
@@ -80,5 +81,39 @@ describe('socialRoutes(): sign-in round trip', () => {
 		const start = await routes.request('/auth/social/idp');
 		expect(start.status).toBe(503);
 		expect(start.headers.get('location')).toBeNull();
+	});
+});
+
+describe('socialRoutes(): a user with a second factor', () => {
+	it('calls onSecondFactor, clears the flow cookie and sets no session cookie', async () => {
+		const { auth, idp, clock, routes, seen } = setup({ secondFactor: true });
+		idp.answer('c1', adaIdentity);
+		idp.answer('c2', adaIdentity);
+		const first = await routes.request('/auth/social/idp');
+		const signedUp = await routes.request(
+			callbackFor(first.headers.get('location') ?? '', 'c1'),
+			{ headers: { cookie: cookieHeader(jar(first)) } },
+		);
+		expect(signedUp.status).toBe(302);
+		const current = await auth.authenticate(
+			new Request('http://app.test/', {
+				headers: { cookie: cookieHeader(jar(signedUp)) },
+			}),
+		);
+		if (current === null) throw new Error('expected a session');
+		await activateSecondFactor(auth, current.user, clock.now().getTime());
+
+		const start = await routes.request('/auth/social/idp?returnTo=/billing');
+		const callback = await routes.request(
+			callbackFor(start.headers.get('location') ?? '', 'c2'),
+			{ headers: { cookie: cookieHeader(jar(start)) } },
+		);
+
+		expect(callback.status).toBe(202);
+		expect(await callback.text()).toBe('second factor');
+		expect(seen.challenge).toBeTruthy();
+		const cookies = jar(callback);
+		expect(cookies[auth.social.cookie.name]).toBe('');
+		expect(cookies[auth.cookie.name]).toBeUndefined();
 	});
 });
