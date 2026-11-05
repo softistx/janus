@@ -11,7 +11,7 @@ describe('fetcher', () => {
 
 		await call('https://idp.example.test/me', {
 			signal: undefined,
-		} as RequestInit);
+		} as unknown as RequestInit);
 
 		expect(seen).toBeInstanceOf(AbortSignal);
 		expect(seen?.aborted).toBe(false);
