@@ -248,6 +248,29 @@ export interface JanusMail<L extends string = JanusMailLocale> {
 			readonly time?: string;
 		},
 	): Promise<SentMail>;
+	/**
+	 * Tells `to.email` a `provider` account was linked to their account,
+	 * `when`, with a link to secure it via `links.secureAccount` — on the
+	 * `user.socialLinked` event. The event carries the provider (the
+	 * application's name for it, never the account's id) and names the user by
+	 * id: read the user back with `auth.get(event.userId)`.
+	 *
+	 * `provider` is the name to show ("Google") and `when` is text, formatted
+	 * in the recipient's locale and time zone from `event.occurredAt`.
+	 */
+	socialLinked(
+		to: Recipient & { readonly email: string },
+		linked: { readonly provider: string; readonly when: string },
+	): Promise<SentMail>;
+	/**
+	 * Tells `to.email` a `provider` account was removed from their account,
+	 * `when`, with a link to secure it via `links.secureAccount` — on the
+	 * `user.socialUnlinked` event. `provider` and `when` as `socialLinked`'s.
+	 */
+	socialUnlinked(
+		to: Recipient & { readonly email: string },
+		unlinked: { readonly provider: string; readonly when: string },
+	): Promise<SentMail>;
 	/** The templates in use: the defaults, with `templates` over them. */
 	readonly templates: JanusMailTemplates<L>;
 	/** The locales sent in. */

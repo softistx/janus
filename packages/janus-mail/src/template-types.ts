@@ -129,9 +129,29 @@ export interface JanusMailVariables {
 		readonly time: string;
 		readonly link: string;
 	};
+	/**
+	 * `provider` is the name to show ("Google") and `when` the sender's text,
+	 * in the recipient's locale and time zone; `link` is where the account is
+	 * secured.
+	 */
+	readonly socialLinked: {
+		readonly brand: string;
+		readonly name: string;
+		readonly provider: string;
+		readonly when: string;
+		readonly link: string;
+	};
+	/** The same variables as `socialLinked`. */
+	readonly socialUnlinked: {
+		readonly brand: string;
+		readonly name: string;
+		readonly provider: string;
+		readonly when: string;
+		readonly link: string;
+	};
 }
 
-/** The name of one of the fourteen templates: `verifyEmail`, `resetPassword`, … */
+/** The name of one of the sixteen templates: `verifyEmail`, `resetPassword`, … */
 export type JanusMailTemplateName = keyof JanusMailVariables;
 
 /**
@@ -144,7 +164,7 @@ export type JanusMailTemplate<V, L extends string = JanusMailLocale> = (
 	variables: V & { readonly locale: L },
 ) => Rendered | PromiseLike<Rendered>;
 
-/** The fourteen templates, each for the locales `L`. */
+/** The sixteen templates, each for the locales `L`. */
 export type JanusMailTemplates<L extends string = JanusMailLocale> = {
 	readonly [K in JanusMailTemplateName]: JanusMailTemplate<
 		JanusMailVariables[K],

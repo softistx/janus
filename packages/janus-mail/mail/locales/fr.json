@@ -1,1 +1,18 @@
-{}
+{
+	"social-linked": {
+		"subject": "Un compte {provider} a été lié à votre compte",
+		"preheader": "Un compte {provider} vient d'être lié à votre compte.",
+		"title": "Un compte {provider} a été lié à votre compte",
+		"banner": "Un compte {provider} a été lié à votre compte le {when}.",
+		"body": "Il peut désormais servir à vous connecter à votre compte {brand}.",
+		"action": "Sécuriser mon compte"
+	},
+	"social-unlinked": {
+		"subject": "Un compte {provider} a été dissocié de votre compte",
+		"preheader": "Un compte {provider} vient d'être dissocié de votre compte.",
+		"title": "Un compte {provider} a été dissocié de votre compte",
+		"banner": "Un compte {provider} a été dissocié de votre compte le {when}.",
+		"body": "Il ne peut plus servir à vous connecter à votre compte {brand}.",
+		"action": "Sécuriser mon compte"
+	}
+}

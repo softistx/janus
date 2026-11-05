@@ -43,6 +43,13 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Social account notices** (next minor) — `socialLinked(to, { provider,
+  when })` and `socialUnlinked(to, { provider, when })`, in English and
+  French: they tell a user a social account was linked to, or removed from,
+  their account, from `@softistx/janus` 0.38's `user.socialLinked` and
+  `user.socialUnlinked` events. Sixteen e-mails now, and sixteen templates to
+  pass for a locale beyond `en` and `fr`.
+
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 

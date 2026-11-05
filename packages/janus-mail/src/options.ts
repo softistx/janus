@@ -32,6 +32,8 @@ export const TEMPLATE_NAMES: readonly JanusMailTemplateName[] = [
 	'newSignIn',
 	'welcome',
 	'signUpAttempted',
+	'socialLinked',
+	'socialUnlinked',
 ];
 
 /** The options once checked, with `string` for the locales: the degenericised mirror. */
