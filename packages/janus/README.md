@@ -1373,6 +1373,7 @@ if (current !== null) {
 
 await auth.social.list(user);                                       // SocialLink[], oldest first
 await auth.social.unlink(user, { provider: 'google', accountId });  // true | false; LAST_SIGN_IN_METHOD when it is the only way in
+isReturnTo('/billing');                                             // true; false for '//x', '/.//x', 'https://x': the check start() applies, to run again before a redirect
 ```
 
 The core does **no HTTP and knows no protocol**: a provider is an object with
