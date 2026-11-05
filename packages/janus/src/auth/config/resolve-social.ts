@@ -1,0 +1,68 @@
+/** Resolves a user type's `social` block: the providers, `signUp` and the freshness link demands. */
+
+import { parseDuration } from '../../time/duration';
+import type { ResolvedSocial } from './resolved-config';
+import type { SocialConfig, SocialProvider } from './social-config';
+
+/** A provider's name: what a URL, a link record and an event carry. */
+export const PROVIDER_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+
+/**
+ * `null` without `social`. `at` names the type in a refusal; `login` and
+ * `email` are the type's login and e-mail fields (`login` is `null` without a
+ * password), since a sign-up needs the e-mail to be the login.
+ */
+export function resolveSocial(
+	social: SocialConfig | undefined,
+	type: { readonly login: string | null; readonly email: string },
+	at: string,
+): ResolvedSocial | null {
+	if (social === undefined) return null;
+	if (typeof social !== 'object' || social === null) {
+		throw new TypeError(`${at}: social must be an object`);
+	}
+	const entries = Object.entries(social.providers ?? {});
+	if (entries.length === 0) {
+		throw new TypeError(
+			`${at}: social.providers must name at least one provider`,
+		);
+	}
+	const providers = new Map<string, SocialProvider>();
+	for (const [name, provider] of entries) {
+		if (!PROVIDER_NAME.test(name)) {
+			throw new TypeError(
+				`${at}: social.providers: "${name}" must be lowercase letters, digits and "-", starting with a letter, at most 32 characters`,
+			);
+		}
+		if (
+			typeof provider?.authorizationUrl !== 'function' ||
+			typeof provider.exchange !== 'function'
+		) {
+			throw new TypeError(
+				`${at}: social.providers.${name} must be a provider — an object with authorizationUrl and exchange, such as google() from @softistx/janus-social`,
+			);
+		}
+		providers.set(name, provider);
+	}
+
+	const signUp = social.signUp ?? false;
+	if (signUp !== false && typeof signUp !== 'function') {
+		throw new TypeError(
+			`${at}: social.signUp must be a function that takes the profile and answers the new user's fields, or false`,
+		);
+	}
+	if (signUp !== false && type.login !== null && type.login !== type.email) {
+		throw new TypeError(
+			`${at}: social.signUp needs a type whose login is its e-mail — password.login is "${type.login}", not "${type.email}"`,
+		);
+	}
+
+	return {
+		providers,
+		signUp,
+		freshWithinMs: parseDuration(
+			social.freshWithin ?? '10m',
+			`${at}: social.freshWithin`,
+		),
+	};
+}

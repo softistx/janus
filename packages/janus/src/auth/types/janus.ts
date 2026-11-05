@@ -21,6 +21,7 @@ import type {
 	FieldsInput,
 	LoginOf,
 	SingleAsType,
+	TypesOf,
 	UserOf,
 	UserOfType,
 } from './inference';
@@ -30,7 +31,8 @@ import type { ProvenSignInApi } from './proven-sign-in';
 import type { AnyTypeResetPasswordApi } from './reset-password';
 import type { SecondFactorApi } from './second-factor';
 import type { Authenticated, Principal, RequestLike, Session } from './session';
-import type { SignedIn, SignInResult } from './sign-in';
+import type { SecondFactorRequired, SignedIn, SignInResult } from './sign-in';
+import type { SocialApi } from './social';
 import type { StepUpApi, StepUpByApp, StepUpByEmail } from './step-up';
 import type { UserRef } from './user';
 import type { UserTypeApi } from './user-type';
@@ -226,9 +228,55 @@ type ApiKeysOf<C extends JanusConfig> = C extends {
 	? ApiKeysApi<UserOf<C>, Extract<L, string | number>>
 	: unknown;
 
+/** The user types that configure `social`, by name. */
+type SocialNames<C> = {
+	[K in keyof TypesOf<C> & string]: TypesOf<C>[K] extends {
+		readonly social: { readonly providers: object };
+	}
+		? K
+		: never;
+}[keyof TypesOf<C> & string];
+
+/** The providers those types name. */
+type SocialProviders<C> = {
+	[K in SocialNames<C>]: TypesOf<C>[K] extends {
+		readonly social: { readonly providers: infer P };
+	}
+		? keyof P & string
+		: never;
+}[SocialNames<C>];
+
+/** Whether `social.complete` may ask for a second factor: a social type with a password, in an instance with a `secondFactor`. */
+type SocialChallenge<C> =
+	TwoFactorOf<C> extends true
+		? true extends {
+				[K in SocialNames<C>]: [LoginOf<TypesOf<C>[K]>] extends [never]
+					? false
+					: true;
+			}[SocialNames<C>]
+			? SecondFactorRequired
+			: never
+		: never;
+
+/**
+ * `auth.social` — only when a user type configures `social`, with the
+ * providers it names as the only ones its calls take.
+ */
+type SocialOf<C extends JanusConfig> = [SocialNames<C>] extends [never]
+	? unknown
+	: SocialApi<
+			{
+				[K in SocialNames<C>]: UserOfType<K, TypesOf<C>[K]>;
+			}[SocialNames<C>],
+			SocialNames<C>,
+			SocialProviders<C>,
+			SocialChallenge<C>
+		>;
+
 /** What `janus(config)` answers. */
 export type Janus<C extends JanusConfig> = SharedApi<UserOf<C>> &
 	ApiKeysOf<C> &
+	SocialOf<C> &
 	(C extends MultiTypeConfig
 		? {
 				readonly [K in keyof C['users'] & string]: TypeApi<

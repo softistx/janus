@@ -57,6 +57,8 @@ interface SharedConfig {
 		readonly stepUp?: Duration;
 		/** How long the link sent to a new address waits. `'1h'` when absent. */
 		readonly changeEmail?: Duration;
+		/** How long a social sign-in or link waits for its callback. `'10m'` when absent. */
+		readonly socialFlow?: Duration;
 	};
 	/**
 	 * How `signIn` answers password guessing. **On by default**: past ten
@@ -97,7 +99,7 @@ interface SharedConfig {
 	 * `user.secondFactorEnabled`, `user.secondFactorDisabled`,
 	 * `user.recoveryCodesRegenerated`, `user.recoveryCodeUsed`,
 	 * `user.newDeviceSignedIn`, `user.avatarChanged`, `user.avatarRemoved`,
-	 * `user.deleted` — once the write landed,
+	 * `user.socialLinked`, `user.socialUnlinked`, `user.deleted` — once the write landed,
 	 * and awaited before the flow answers. Any function will do;
 	 * `webhooks({ … })` from `@softistx/janus-webhooks` signs and delivers them.
 	 */

@@ -1,0 +1,96 @@
+/**
+ * Redeeming a flow at its callback: the cookie read, the `state` checked
+ * before anything is spent, the token spent once, and the cookie's contents
+ * checked against the binding the store holds.
+ */
+
+import { SocialError } from '../../errors/janus-error';
+import type { ResolvedType } from '../config';
+import type { Context } from '../context';
+import { hashSecret } from '../secrets';
+import { unknownProvider } from './begin';
+import { unpackFlow } from './flow-cookie-value';
+import {
+	bindingOf,
+	deriveFlow,
+	type FlowMeta,
+	type FlowValues,
+	sameText,
+} from './flow-secret';
+
+/** A flow redeemed: whose it is, what it asked for, and what the provider is given. */
+export interface Redeemed {
+	readonly type: ResolvedType;
+	readonly meta: FlowMeta;
+	readonly values: FlowValues;
+	/** For a link flow, the user it belongs to; `null` for a sign-in. */
+	readonly userId: string | null;
+}
+
+const mismatch = (where: string, why: string) =>
+	new SocialError('FLOW_MISMATCH', `${where}: ${why}`);
+
+/**
+ * Parses the cookie and checks the callback's `state` — both before the token
+ * is spent, so a stranger's callback cannot burn the visitor's flow — then
+ * spends the token.
+ *
+ * - no cookie, a malformed one, or a `state` that is not this flow's:
+ *   `FLOW_MISMATCH`;
+ * - an unknown, spent or lapsed token: `FLOW_EXPIRED`, a lapsed one spent
+ *   all the same;
+ * - contents that do not match the binding, or a link flow completed by
+ *   somebody other than its user: `FLOW_MISMATCH`, the token spent.
+ */
+export async function redeemFlow(
+	context: Context,
+	input: {
+		readonly callback: URLSearchParams;
+		readonly flow: unknown;
+		readonly current: { readonly user: { readonly id: string } } | null;
+	},
+	where: string,
+): Promise<Redeemed> {
+	const parsed = unpackFlow(input.flow);
+	if (parsed === null) {
+		throw mismatch(where, 'the flow cookie is missing or malformed');
+	}
+	const { secret, meta } = parsed;
+	const values = deriveFlow(secret);
+	const state = input.callback.get('state');
+	if (state === null || !sameText(state, values.state)) {
+		throw mismatch(where, "the callback's state is not this flow's");
+	}
+
+	const now = context.clock.now();
+	const token = await context.store.tokens.consumeToken(
+		hashSecret(secret),
+		'socialFlow',
+		now,
+	);
+	if (
+		token === null ||
+		token.spentAt !== null ||
+		token.expiresAt.getTime() <= now.getTime()
+	) {
+		throw new SocialError(
+			'FLOW_EXPIRED',
+			`${where}: the flow is unknown, used or lapsed — start it again`,
+		);
+	}
+	if (
+		token.codeHash === null ||
+		!sameText(token.codeHash, bindingOf(secret, meta, token.userId))
+	) {
+		throw mismatch(where, "the flow cookie's contents were changed");
+	}
+	if (meta.link && input.current?.user.id !== token.userId) {
+		throw mismatch(where, 'this link was started by another user');
+	}
+
+	const type = context.config.types.get(meta.type);
+	if (type?.social == null || !type.social.providers.has(meta.provider)) {
+		throw unknownProvider(meta.provider, where);
+	}
+	return { type, meta, values, userId: meta.link ? token.userId : null };
+}

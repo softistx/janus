@@ -141,5 +141,9 @@ function resolveTokenTtls(
 			config.tokens?.changeEmail ?? '1h',
 			`${where}: tokens.changeEmail`,
 		),
+		socialFlow: parseDuration(
+			config.tokens?.socialFlow ?? '10m',
+			`${where}: tokens.socialFlow`,
+		),
 	};
 }

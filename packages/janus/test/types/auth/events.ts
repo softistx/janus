@@ -67,6 +67,8 @@ const listening = janus({
 			case 'user.recoveryCodeUsed':
 			case 'user.avatarChanged':
 			case 'user.avatarRemoved':
+			case 'user.socialLinked':
+			case 'user.socialUnlinked':
 			case 'user.deleted': {
 				const who: string = event.userId;
 				const when: Date = event.occurredAt;

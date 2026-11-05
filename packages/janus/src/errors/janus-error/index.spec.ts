@@ -79,9 +79,13 @@ describe('the codes a caller switches on', () => {
 				case 'STORE_FAILED':
 					return 503;
 				case 'NOT_FOUND':
+				case 'SOCIAL_PROVIDER_UNKNOWN':
 					return 404;
 				case 'LOGIN_TAKEN':
 				case 'VERSION_CONFLICT':
+				case 'EMAIL_NOT_VERIFIED_FOR_LINK':
+				case 'SOCIAL_ACCOUNT_TAKEN':
+				case 'LAST_SIGN_IN_METHOD':
 					return 409;
 				case 'USER_INVALID':
 				case 'AVATAR_ID_INVALID':
@@ -93,6 +97,9 @@ describe('the codes a caller switches on', () => {
 				case 'TOKEN_SPENT':
 				case 'TOKEN_EXPIRED':
 				case 'TOKEN_STALE':
+				case 'FLOW_EXPIRED':
+				case 'FLOW_MISMATCH':
+				case 'RETURN_TO_INVALID':
 					return 400;
 				case 'CREDENTIALS_INVALID':
 				case 'CODE_INVALID':
@@ -104,6 +111,7 @@ describe('the codes a caller switches on', () => {
 				case 'USER_INACTIVE':
 				case 'EMAIL_UNVERIFIED':
 				case 'STEP_UP_REQUIRED':
+				case 'SIGN_UP_DISABLED':
 					return 403;
 				case 'MAIL_THROTTLED':
 					return 429;
@@ -111,6 +119,8 @@ describe('the codes a caller switches on', () => {
 					return 501;
 				case 'PERMISSION_DEPTH':
 					return 500;
+				case 'PROVIDER_ERROR':
+					return 502;
 			}
 		};
 

@@ -19,6 +19,14 @@ export type CredentialRefusal =
 	| 'throttled';
 
 /**
+ * Why the provider of a social flow failed, for your logs: `denied` when the
+ * user or the provider refused the authorization (`access_denied`),
+ * `refused` for any other protocol failure, `unreachable` when the provider
+ * could not be reached. **Never belongs in a response body.**
+ */
+export type ProviderRefusal = 'denied' | 'refused' | 'unreachable';
+
+/**
  * What an error may carry beside its code.
  *
  * **No field here ever holds a secret.** Not a password, not a hash, not a
@@ -36,7 +44,9 @@ export interface JanusErrorOptions {
 	 * Why a sign-in was refused; or `'apiKey'` on `STEP_UP_REQUIRED`, when the
 	 * caller is an API key, which can never be fresh.
 	 */
-	readonly reason?: CredentialRefusal | 'apiKey';
+	readonly reason?: CredentialRefusal | ProviderRefusal | 'apiKey';
+	/** The social provider a refusal names: the application's own name for it. Never an account id. */
+	readonly provider?: string;
 	/** The prefix of a hash whose format is unknown. Never the hash. */
 	readonly hashPrefix?: string;
 	readonly expectedVersion?: number;

@@ -29,6 +29,15 @@ const table = [
 	['PERMISSION_DEPTH', 500],
 	['API_KEY_LIMIT', 409],
 	['API_KEY_INVALID', 400],
+	['FLOW_EXPIRED', 400],
+	['FLOW_MISMATCH', 400],
+	['RETURN_TO_INVALID', 400],
+	['PROVIDER_ERROR', 502],
+	['SOCIAL_PROVIDER_UNKNOWN', 404],
+	['SIGN_UP_DISABLED', 403],
+	['EMAIL_NOT_VERIFIED_FOR_LINK', 409],
+	['SOCIAL_ACCOUNT_TAKEN', 409],
+	['LAST_SIGN_IN_METHOD', 409],
 ] as const satisfies readonly (readonly [JanusErrorCode, JanusErrorStatus])[];
 
 /** Fails the typecheck when a code is missing from the table. */

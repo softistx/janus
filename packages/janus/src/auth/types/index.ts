@@ -61,6 +61,13 @@ export type {
 	SignInOptions,
 	SignInResult,
 } from './sign-in';
+export type {
+	SocialApi,
+	SocialCompleted,
+	SocialFlowStart,
+	SocialLink,
+	SocialLinked,
+} from './social';
 export type { StepUpApi, StepUpByApp, StepUpByEmail } from './step-up';
 export type {
 	User,
