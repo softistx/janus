@@ -134,6 +134,17 @@ describe('social.complete: signing in', () => {
 		});
 	});
 
+	it('links nothing for an inactive user matched by e-mail', async () => {
+		const harness = await member();
+		await harness.auth.setActive(harness.user, false);
+		harness.received.length = 0;
+
+		await rejection(signInThrough(harness, adaGoogle));
+
+		expect(await harness.auth.social.list(harness.user)).toEqual([]);
+		expect(harness.received).toEqual([]);
+	});
+
 	it('refuses an inactive user whose account is already linked', async () => {
 		const harness = await member();
 		await signInThrough(harness, adaGoogle);

@@ -6,6 +6,8 @@
  * Part of what `janus()` hands back; `./index` gathers it.
  */
 
+import type { JanusConfig } from '../config';
+import type { LoginOf, TypesOf, UserOfType } from './inference';
 import type { Authenticated } from './session';
 import type { SecondFactorRequired, SignedIn, SignInOptions } from './sign-in';
 import type { UserRef } from './user';
@@ -175,3 +177,49 @@ export interface SocialApi<
 		};
 	};
 }
+
+/** The user types that configure `social`, by name. */
+type SocialNames<C> = {
+	[K in keyof TypesOf<C> & string]: TypesOf<C>[K] extends {
+		readonly social: { readonly providers: object };
+	}
+		? K
+		: never;
+}[keyof TypesOf<C> & string];
+
+/** The providers those types name. */
+type SocialProviders<C> = {
+	[K in SocialNames<C>]: TypesOf<C>[K] extends {
+		readonly social: { readonly providers: infer P };
+	}
+		? keyof P & string
+		: never;
+}[SocialNames<C>];
+
+/** Whether `social.complete` may ask for a second factor: a social type with a password, in an instance with a `secondFactor`. */
+type SocialChallenge<C, TwoFactor extends boolean> = TwoFactor extends true
+	? true extends {
+			[K in SocialNames<C>]: [LoginOf<TypesOf<C>[K]>] extends [never]
+				? false
+				: true;
+		}[SocialNames<C>]
+		? SecondFactorRequired
+		: never
+	: never;
+
+/**
+ * `auth.social` — only when a user type configures `social`, with the
+ * providers it names as the only ones its calls take.
+ */
+export type SocialOf<C extends JanusConfig, TwoFactor extends boolean> = [
+	SocialNames<C>,
+] extends [never]
+	? unknown
+	: SocialApi<
+			{
+				[K in SocialNames<C>]: UserOfType<K, TypesOf<C>[K]>;
+			}[SocialNames<C>],
+			SocialNames<C>,
+			SocialProviders<C>,
+			SocialChallenge<C, TwoFactor>
+		>;

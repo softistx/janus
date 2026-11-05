@@ -9,6 +9,7 @@ import {
 	signInThrough,
 	social,
 } from '../../../test/social';
+import { createMemoryStores } from '../port/memory';
 
 describe('social.complete: signing up', () => {
 	it('creates a verified user with no password, links the account and signs them in', async () => {
@@ -172,5 +173,24 @@ describe('social.complete: signing up', () => {
 
 		if (result.status !== 'signedIn') throw new Error('expected a session');
 		expect(result).toMatchObject({ created: true, linked: true });
+	});
+
+	it('takes the new user back, and rethrows, when the link cannot be written', async () => {
+		const stores = createMemoryStores();
+		const failing = {
+			...stores,
+			socialLinks: {
+				...stores.socialLinks,
+				insertSocialLink: async () => {
+					throw new Error('connect ECONNREFUSED');
+				},
+			},
+		} as never;
+		const harness = social({ store: failing });
+
+		expect(await rejection(signInThrough(harness, adaGoogle))).toMatchObject({
+			code: 'STORE_FAILED',
+		});
+		expect(await harness.auth.findByEmail(ada.email)).toBeNull();
 	});
 });

@@ -1,6 +1,6 @@
 /** A user matched by the identity's e-mail: linked, and signed in, when both sides vouch for it. */
 
-import { SocialError } from '../../errors/janus-error';
+import { SocialError, UserInactiveError } from '../../errors/janus-error';
 import type { SocialIdentity } from '../config';
 import { getRecord } from '../context';
 import type { UserRecord } from '../port/types';
@@ -28,6 +28,12 @@ export async function linkHolder(
 	}
 	// Read again by id: the record handed in may be a login lookup's.
 	const record = await getRecord(context, holder.id, holder.type, where);
+	if (!record.active) {
+		throw new UserInactiveError(`${where}: the user is inactive`, {
+			userId: record.id,
+			userType: record.type,
+		});
+	}
 	const attached = await attachLink(context, record, provider, identity);
 	if (attached.taken) throw accountTaken(provider, where);
 	return finishSocial(ending, record, { created: false, linked: attached.won });

@@ -70,11 +70,15 @@ export async function signUpNew(
 		return linkHolder(ending, winner, provider, identity);
 	}
 
-	const attached = await attachLink(context, written, provider, identity);
-	if (attached.taken) {
-		// The account was linked elsewhere meanwhile: take back the user made.
-		await deleteUser(context, type, written.id);
-		throw accountTaken(provider, where);
+	// The user exists but has no link yet: whatever stops the link — the
+	// account taken meanwhile, an outage — takes the user back, and rethrows.
+	let linked = false;
+	try {
+		const attached = await attachLink(context, written, provider, identity);
+		if (attached.taken) throw accountTaken(provider, where);
+		linked = true;
+	} finally {
+		if (!linked) await deleteUser(context, type, written.id);
 	}
 	return finishSocial(ending, written, {
 		created: true,
