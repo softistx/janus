@@ -200,8 +200,15 @@ The `@softistx` packages are private on GitHub Packages, which answers 401 or
 
 - **The token is unset or expired.** `$GITHUB_TOKEN` is read from the
   environment by `bunfig.toml`; an unset one sends no credential.
-- **The token lacks `read:packages`.** Locally use a classic personal access
-  token with that scope; a fine-grained token cannot read packages.
+- **The token lacks `read:packages`.** Use a classic personal access token with
+  that scope; a fine-grained token cannot read packages. Locally, add the scope
+  to the GitHub CLI's token and export it in your shell profile:
+
+  ```sh
+  gh auth refresh -s read:packages,write:packages
+  export GITHUB_TOKEN=$(gh auth token)
+  ```
+
 - **The scope is not mapped.** Your `bunfig.toml` needs:
 
   ```toml
@@ -209,10 +216,16 @@ The `@softistx` packages are private on GitHub Packages, which answers 401 or
   "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
   ```
 
-- **In CI, the repository was not granted access.** In the package's settings →
-  Manage Actions access, add the consumer repository (read), for each
-  `@softistx/janus*` package it installs; then pass `GITHUB_TOKEN` to the
-  install step.
+- **In CI, the job's own token is used.** A job's `GITHUB_TOKEN` cannot read
+  another repository's private package without per-package access. Use the org
+  secret `PACKAGES_TOKEN` (a classic PAT with `read:packages`, available to
+  private repositories) in the install step:
+
+  ```yaml
+  - run: bun install
+    env:
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+  ```
 
 ## Install and types
 

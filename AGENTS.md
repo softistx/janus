@@ -475,10 +475,16 @@ bunfig entry (measured on Bun 1.4.4); the release job needs no `setup-node`.
 
 **After the first publish of a package**, check its visibility —
 `gh api orgs/softistx/packages/npm/<name> --jq .visibility` must answer
-`private` — and grant each consumer repository read access (Package settings →
-Manage Actions access), for all 13 packages. Consumers' local installs use a
-classic PAT with `read:packages`; the install error and its causes are in
-`packages/janus/docs/troubleshooting.md`.
+`private`. Consumers read the packages through an org secret
+`PACKAGES_TOKEN` (a classic PAT with `read:packages`, available to private
+repositories): the consumer's install step sets
+`GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}`, which `bunfig.toml` reads. A job's
+own `GITHUB_TOKEN` cannot read another repository's private package without
+per-package access, which is why no per-package "Manage Actions access" is
+granted. Locally, `gh auth refresh -s read:packages,write:packages` then
+`export GITHUB_TOKEN=$(gh auth token)`. This repository's release job keeps its
+job `GITHUB_TOKEN` with `packages: write`. The install error and its causes are
+in `packages/janus/docs/troubleshooting.md`.
 
 ### A new package starts private, and the flag is how
 
