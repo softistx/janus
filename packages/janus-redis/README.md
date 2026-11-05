@@ -36,12 +36,12 @@ only.
 
 Every peer is required:
 - `@softistx/janus`;
-- `@softistx/redis`, `>=0.3.1 <1`, whose connection wraps Bun's own `RedisClient`,
+- `@softistx/redis`, `>=0.14.0 <1`, whose connection wraps Bun's own `RedisClient`,
   so this runs on **Bun**;
 - `typescript` 6 or 7.
 
 The `@softistx/redis` floor is tested, not claimed: the package's specs and its
-typecheck run on `@softistx/redis` 0.3.1 as well, in the Floors job, on every CI
+typecheck run on `@softistx/redis` 0.14.0 as well, in the Floors job, on every CI
 run.
 
 `@softistx/janus` is a **peer**, never a dependency. This package defines no error

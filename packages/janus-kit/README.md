@@ -77,7 +77,7 @@ bun add -d @types/bun                                   # the kit's types name B
 
 Required peers, whichever subpath:
 - `@softistx/janus`;
-- `@softistx/redis` `>=0.3.1 <1`, and `zod` 4 which it requires, even with
+- `@softistx/redis` `>=0.14.0 <1`, and `zod` 4 which it requires, even with
   sessions in the database: the kit's types name its connection;
 - `typescript` 6 or 7.
 
@@ -86,21 +86,21 @@ application on another subpath does not install them, but required by this
 one:
 - `@softistx/janus-drizzle`: your schema file imports `defineJanusTables` from it
   to create the tables, and the kit's stores must query the same definition;
-- `@softistx/drizzle` `>=0.6.1 <1` and `drizzle-orm` 1.0 (from `1.0.0-rc.4`), for
+- `@softistx/drizzle` `>=0.8.0 <1` and `drizzle-orm` 1.0 (from `1.0.0-rc.4`), for
   PostgreSQL.
 
 Peers of `@softistx/janus-kit/mongo`, optional in the same way:
 - `@softistx/janus-mongo`: `syncMongoAdapter` creates the collections, and the
   kit's stores must query the same definitions;
-- `@softistx/mongo` `>=0.17.0 <1` and `mongodb` 7.
+- `@softistx/mongo` `>=0.27.0 <1` and `mongodb` 7.
 
 The `@nxgt/*` floors are tested, not claimed: in the Floors job, on every CI
-run, the kit's mongo specs and its typecheck run on `@softistx/mongo` 0.17.0, and
-its whole suite and typecheck on `@softistx/redis` 0.3.1, `@softistx/drizzle` 0.6.1
-and `@softistx/telemetry` 0.2.1.
+run, the kit's mongo specs and its typecheck run on `@softistx/mongo` 0.27.0, and
+its whole suite and typecheck on `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0
+and `@softistx/telemetry` 0.3.0.
 
 `@softistx/janus-telemetry` is an optional peer, loaded only when `telemetry` is
-`true`; it requires `@softistx/telemetry` `>=0.2.1 <1` as its own peer. `@softistx/janus-redis` is a dependency: your code never imports it.
+`true`; it requires `@softistx/telemetry` `>=0.3.0 <1` as its own peer. `@softistx/janus-redis` is a dependency: your code never imports it.
 
 It runs on **Bun** only: the kit opens PostgreSQL over Bun's `SQL` and Redis
 over Bun's `RedisClient`. It needs PostgreSQL 15 or later, or MongoDB as a

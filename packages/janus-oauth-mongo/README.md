@@ -28,7 +28,7 @@ bun add -d typescript        # 6 or 7
 
 Every peer is required: `@softistx/janus-oauth`, whose port it implements;
 `@softistx/janus`, whose `StoreFailure` it throws (a peer, so `instanceof` holds
-in your code); `@softistx/mongo` (`>=0.17.0 <1`), `mongodb` (7.x) and `zod`
+in your code); `@softistx/mongo` (`>=0.27.0 <1`), `mongodb` (7.x) and `zod`
 (4.x), the libraries the application already opened its connection with.
 
 MongoDB must be a **replica set or a sharded cluster**: refresh-token

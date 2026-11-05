@@ -47,7 +47,7 @@ bun add @softistx/janus-mongo @softistx/janus @softistx/mongo mongodb zod
 bun add -d typescript
 ```
 
-Every peer is required: `@softistx/janus`, `@softistx/mongo` (`>=0.17.0 <1`), `mongodb`
+Every peer is required: `@softistx/janus`, `@softistx/mongo` (`>=0.27.0 <1`), `mongodb`
 (7), `zod` (4.6.5 or later, which `@softistx/mongo` defines collections with) and `typescript`
 (6 or 7). `@softistx/janus` is a **peer**, never a dependency: this package defines no
 error class and throws the peer's own, so `instanceof StoreFailure` holds in
@@ -55,7 +55,7 @@ your code. Like it, this package expects `"moduleResolution": "bundler"`: the
 declarations import without extensions, so `nodenext` is not supported.
 
 The `@softistx/mongo` floor is tested, not claimed: the package's specs and its
-typecheck run on `@softistx/mongo` 0.17.0 as well, in the Floors job, on every CI
+typecheck run on `@softistx/mongo` 0.27.0 as well, in the Floors job, on every CI
 run.
 
 ## API

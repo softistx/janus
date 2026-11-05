@@ -71,12 +71,12 @@ bun add pg   # the driver the example below uses — or postgres, or none on Bun
 
 Every peer is required:
 - `@softistx/janus`;
-- `@softistx/drizzle`, `>=0.6.1 <1`;
+- `@softistx/drizzle`, `>=0.8.0 <1`;
 - `drizzle-orm`, 1.0 (from `1.0.0-rc.4`);
 - `typescript` 6 or 7.
 
 The `@softistx/drizzle` floor is tested, not claimed: the package's specs and its
-typecheck run on `@softistx/drizzle` 0.6.1 as well, in the Floors job, on every CI
+typecheck run on `@softistx/drizzle` 0.8.0 as well, in the Floors job, on every CI
 run.
 
 `@softistx/janus` is a **peer**, never a dependency. This package defines no error
