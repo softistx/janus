@@ -95,7 +95,7 @@ declarations import without extensions, so `nodenext` is not supported.
 | --- | --- |
 | `createDrizzleAdapter(db, options?)` | Returns `{ store, relations }`, both of the entries below, keyed as `janus()` takes them, so `janus({ …, ...postgres })` wires both. It connects to nothing and creates nothing. `options.tables` is what your schema file's `defineJanusTables(…)` returned. |
 | `DrizzleAdapter` | The type of what `createDrizzleAdapter` returns. |
-| `createDrizzleStores(db, options?)` | The `{ users, sessions, tokens, socialLinks }` that `janus()` takes as `store` (`socialLinks`, the optional slot of social sign-in, is always wired: its table is in the migration). Implements all three optional methods: `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens` and `users.findUsers`, so `auth.<type>.findMany(ids)` is one `inArray` statement. |
+| `createDrizzleStores(db, options?)` | The `{ users, sessions, tokens, socialLinks }` that `janus()` takes as `store` (`socialLinks`, the optional slot of social sign-in, is wired only when `options.tables.socialLinks` is passed: no table, no migration for an application without social sign-in). Implements all three optional methods: `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens` and `users.findUsers`, so `auth.<type>.findMany(ids)` is one `inArray` statement. |
 | `createDrizzleRelations(db, options?)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` takes as `relations`. |
 | `defineJanusTables(options?)` | The six tables, `{ users, logins, sessions, tokens, socialLinks, relations }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
 | `JanusTablesOptions` | `{ schema? }`: a `pgSchema(…)` to put the tables in. Absent, they are in the connection's `search_path`, `public` by default. |
@@ -172,19 +172,19 @@ a code, in the order written; no codes are `null`, read as `[]`.
   caused by the same `violates check constraint "tokens_kind"`.
   [To 0.8](docs/guide/migrations.md#to-08-the-e-mail-change-kind) shows the
   statement.
-- **Upgrading to 0.14 needs a migration, whether or not you use social
-  sign-in.** A sixth table, `social_links`, joins the five existing ones, and the
-  check on `tokens.kind` admits `socialFlow`. `createDrizzleStores` wires the
-  `socialLinks` slot, which deleting a user queries: deployed without the
-  table, `auth.delete` fails with `STORE_FAILED`, caused by `relation
-  "social_links" does not exist`. `{ tables }` without `socialLinks` no longer
-  compiles. [To 0.14](docs/guide/migrations.md#to-014-social-links-and-the-socialflow-kind)
+- **Social sign-in needs a migration, and only then (0.14).** A sixth table,
+  `social_links`, and `socialFlow` in the check on `tokens.kind`. The stores
+  wire the `socialLinks` slot only when the `{ tables }` you pass include
+  `socialLinks`: an application that does not use social sign-in changes
+  nothing and applies nothing. Wired before the migration, deleting a user
+  fails with `STORE_FAILED`, caused by `relation "social_links" does not
+  exist`. [To 0.14](docs/guide/migrations.md#to-014-social-links-and-the-socialflow-kind)
   shows the statements.
 - **Your migrations create the tables, not this package.** The core never
   manages a schema, and the stores create nothing per request. Without the
   exports in your schema file, the first sign-up fails with `STORE_FAILED`,
   caused by `relation "users" does not exist`.
-- **Keep all six exports in the schema file.** drizzle-kit writes a
+- **Keep every export in the schema file.** drizzle-kit writes a
   `DROP TABLE` for a table the schema no longer names.
 - **With a PostgreSQL schema, export it, and pass the adapter its tables.**
   drizzle-kit writes `CREATE SCHEMA` only for an exported `pgSchema`. A

@@ -88,5 +88,10 @@ export type JanusTables = ReturnType<typeof defineJanusTables>;
 export interface DrizzleAdapterOptions<
 	K extends keyof JanusTables = keyof JanusTables,
 > {
-	readonly tables?: Pick<JanusTables, K>;
+	/**
+	 * `socialLinks` is the one table that may be left out: the stores wire the
+	 * optional `socialLinks` slot only when it is here.
+	 */
+	readonly tables?: Pick<JanusTables, Exclude<K, 'socialLinks'>> &
+		Partial<Pick<JanusTables, Extract<K, 'socialLinks'>>>;
 }

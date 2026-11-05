@@ -6,11 +6,12 @@ import {
 	StoreFailure,
 } from '@softistx/janus';
 import { and, eq } from 'drizzle-orm';
+import type { JanusTables } from '../tables';
 import { run } from '../translate';
 import { deleteAndCount } from './count-deleted';
-import type { IdentityTables } from './identity-tables';
 
-type Row = IdentityTables['socialLinks']['$inferSelect'];
+type SocialLinksTable = JanusTables['socialLinks'];
+type Row = SocialLinksTable['$inferSelect'];
 
 // Rebuilt field by field: the row's `userId` is a plain string here.
 function toRecord(row: Row): SocialLinkRecord {
@@ -34,9 +35,8 @@ function toRecord(row: Row): SocialLinkRecord {
  */
 export function socialLinkStore(
 	db: PgDatabase,
-	tables: IdentityTables,
+	socialLinks: SocialLinksTable,
 ): SocialLinkStore {
-	const { socialLinks } = tables;
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('socialLinks', operation, body);
 

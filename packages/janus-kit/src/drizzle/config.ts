@@ -1,5 +1,5 @@
 import type { PgDatabase } from '@nxgt/drizzle/pg';
-import type { JanusTables } from '@softistx/janus-drizzle';
+import type { DrizzleAdapterOptions } from '@softistx/janus-drizzle';
 import {
 	checkObject,
 	checkShared,
@@ -27,12 +27,12 @@ export type PostgresConfig =
 			readonly url: string;
 			readonly db?: never;
 			/** What your schema file exports, when the tables are in a PostgreSQL schema of their own. */
-			readonly tables?: JanusTables;
+			readonly tables?: DrizzleAdapterOptions['tables'];
 	  }
 	| {
 			readonly db: PgDatabase;
 			readonly url?: never;
-			readonly tables?: JanusTables;
+			readonly tables?: DrizzleAdapterOptions['tables'];
 	  };
 
 /** The kit's configuration over PostgreSQL: `postgres`, then the shared keys. */

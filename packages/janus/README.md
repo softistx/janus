@@ -1859,8 +1859,9 @@ must list the `changeEmail` kind (janus-drizzle 0.8's migration, janus-mongo
 tokens or uses the `socialLinks` slot.** The tokens store must list the
 `socialFlow` kind and the links table or collection must exist (janus-drizzle
 0.14's migration, janus-mongo 0.15's `syncMongoAdapter`); until then the first
-write of a `socialFlow` token is `STORE_FAILED`, and so is deleting a user on
-Drizzle, which queries the links table.
+write of a `socialFlow` token is `STORE_FAILED`. janus-drizzle wires the slot
+only when you pass it the `socialLinks` table, so an application that does not
+use social sign-in applies nothing.
 
 **Every `janus()` that signs users in needs the same `secondFactor`.** An
 instance without keys never signs in a user whose factor is active: `signIn`

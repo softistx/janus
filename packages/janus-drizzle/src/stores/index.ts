@@ -28,17 +28,24 @@ import { userStore } from './users';
  * `auth.collectExpired()` is how lapsed sessions leave the table.
  *
  * `{ tables }` is what your schema file exports; absent, the tables in the
- * connection's `search_path`.
+ * connection's `search_path`. **The optional `socialLinks` slot is wired only
+ * when `tables.socialLinks` is passed**: an application that does not use
+ * social sign-in exports and migrates no `social_links` table.
  */
 export function createDrizzleStores(
 	db: PgDatabase,
-	options: DrizzleAdapterOptions<IdentityTable> = {},
+	options: DrizzleAdapterOptions<IdentityTable | 'socialLinks'> = {},
 ): JanusStores {
 	const tables = options.tables ?? defineJanusTables();
+	// Only a table the application passed wires the slot: no `{ tables }`, or
+	// one without `socialLinks`, needs no `social_links` table and no migration.
+	const socialLinks = options.tables?.socialLinks;
 	return {
 		users: userStore(db, tables),
 		sessions: sessionStore(db, tables),
 		tokens: tokenStore(db, tables),
-		socialLinks: socialLinkStore(db, tables),
+		...(socialLinks === undefined
+			? {}
+			: { socialLinks: socialLinkStore(db, socialLinks) }),
 	};
 }

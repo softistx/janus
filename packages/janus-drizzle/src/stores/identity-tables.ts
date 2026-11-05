@@ -1,10 +1,5 @@
 import type { JanusTables } from '../tables';
 
-/** The five tables the identity stores query. */
-export type IdentityTable =
-	| 'users'
-	| 'logins'
-	| 'sessions'
-	| 'tokens'
-	| 'socialLinks';
+/** The four tables the identity stores query; `socialLinks` is read apart, when defined. */
+export type IdentityTable = 'users' | 'logins' | 'sessions' | 'tokens';
 export type IdentityTables = Pick<JanusTables, IdentityTable>;

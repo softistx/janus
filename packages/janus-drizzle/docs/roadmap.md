@@ -13,7 +13,7 @@ Nothing yet.
 - **Social login** — a table and migration for the accounts a user has linked
   to a provider, so sign-in with Google, GitHub and Microsoft works on
   PostgreSQL. The `social_links` table and the `socialFlow` token kind ship
-  first, in 0.14, with a migration every setup applies; the sign-in flows
+  first, in 0.14, with a migration only the setups that turn it on apply; the sign-in flows
   follow.
   [#359](https://github.com/softistx/nxgt-janus/issues/359)
 

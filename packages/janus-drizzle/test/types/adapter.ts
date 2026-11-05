@@ -31,14 +31,22 @@ export const authOnly = createDrizzleStores(drizzle({ client }), {
 	},
 });
 
-// 7. the identity stores without the social_links table: the slot is wired
-createDrizzleStores(drizzle({ client }), {
-	// @ts-expect-error socialLinks is missing
+// Must keep compiling: `socialLinks` is the one table that may be left out.
+export const withoutSocial = createDrizzleStores(drizzle({ client }), {
 	tables: {
 		users: tables.users,
 		logins: tables.logins,
 		sessions: tables.sessions,
 		tokens: tables.tokens,
+	},
+});
+// 7. any other table missing is still refused: tokens
+createDrizzleStores(drizzle({ client }), {
+	// @ts-expect-error tokens is missing
+	tables: {
+		users: tables.users,
+		logins: tables.logins,
+		sessions: tables.sessions,
 	},
 });
 // @ts-expect-error 1. a connection string: the adapter connects to nothing

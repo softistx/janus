@@ -255,17 +255,17 @@ bunx drizzle-kit migrate --config drizzle.janus.config.ts
 
 The code is `42P01`.
 
-**When:** after upgrading to 0.14, on `auth.delete` — deleting a user is the
-first call that reaches the `socialLinks` slot — and on every social link
-call.
+**When:** after passing `socialLinks` in `{ tables }` (0.14), on `auth.delete`
+— deleting a user is the first call that reaches the `socialLinks` slot — and
+on every social link call.
 
-**Why:** 0.14 added the `social_links` table, which `createDrizzleStores`
-queries to delete a user's linked accounts, and the migration that creates it
-was not generated, or not applied. Most often the schema file does not export
-`socialLinks` yet, so drizzle-kit has nothing to generate.
+**Why:** the slot is wired because the tables you passed include `socialLinks`,
+and the migration that creates `social_links` was not generated, or not
+applied. Most often the schema file does not export `socialLinks` yet, so
+drizzle-kit has nothing to generate.
 
 **Fix:** export `socialLinks` from the schema file, then generate and apply
-the migration; see
+the migration (or stop passing it, if you do not use social sign-in); see
 [To 0.14](guide/migrations.md#to-014-social-links-and-the-socialflow-kind).
 
 ```sh
