@@ -487,12 +487,19 @@ granted. Locally, `gh auth refresh -s read:packages,write:packages` then
 job `GITHUB_TOKEN` with `packages: write`. The install error and its causes are
 in `packages/janus/docs/troubleshooting.md`.
 
-**CI runs on the organisation's self-hosted runners** (`runs-on: [self-hosted, Linux, X64]`),
-not on GitHub-hosted ones: the Team plan includes only 3000 hosted minutes a month
-and the org used about 9000 in four days. A job needs nothing from its runner's
-environment, so the PostgreSQL the specs use is started by the job itself
-(`docker run` on a free loopback port, removed at the end), not through
-`services:`. The check names stay `CI` and `Floors` (branch protection on `develop`).
+**Every job picks its runner from the org variable `CI_RUNNER`**:
+`runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}`. Unset, jobs run
+on GitHub-hosted `ubuntu-latest`. The value is JSON, so one form serves both
+kinds of runner: a string such as `"blacksmith-4vcpu-ubuntu-2404"`, or an array
+such as `["self-hosted","Linux","X64"]`. Why: the Team plan includes only 3000
+hosted minutes a month (the org used about 9000 in four days), so when the quota
+runs out the variable is flipped to a Blacksmith label or to the self-hosted
+runners. The session flips it on a usage alert at 100 %; the owner is warned at
+80 %. A job needs nothing from its runner's environment, so Node 24 comes from
+`setup-node` and the PostgreSQL the specs use is started by the job
+(`.github/actions/postgres`: `docker run` on a free loopback port, removed at
+the end), not through `services:`; Docker is the one thing a runner must have.
+The check names stay `CI` and `Floors` (branch protection on `develop`).
 
 ### A new package starts private, and the flag is how
 

@@ -5,8 +5,8 @@ runs:
   using: 'composite'
   steps:
     # Node for the tools that run under node (graphql-codegen and what it
-    # loads use Set.prototype.difference, Node 22+): the self-hosted runners'
-    # system Node is 18.
+    # loads use Set.prototype.difference, Node 22+): the runners'
+    # system Node may be older (18 on the self-hosted ones).
     - name: Setup Node
       uses: actions/setup-node@v4
       with:
