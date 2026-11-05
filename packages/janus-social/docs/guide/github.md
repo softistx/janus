@@ -17,17 +17,29 @@ export const provider = github({
 
 GitHub has two kinds; either works.
 
-**An OAuth app.** **Settings > Developer settings > OAuth Apps > New OAuth App**
-(for an organization, the organization's settings). Fill **Homepage URL** and
-**Authorization callback URL**: the callback URL is your `redirectUri`. Then
-**Generate a new client secret** and copy it with the **Client ID**. The scopes asked for are `read:user user:email`.
+**An OAuth app.** Profile picture > **Settings > Developer settings > OAuth
+apps > New OAuth App** (for an organization, the same path under the
+organization's settings). Fill **Application name**, **Homepage URL** and
+**Authorization callback URL**: the callback URL is your `redirectUri`. Leave
+**Enable Device Flow** off, then **Register application**, **Generate a new
+client secret**, and copy it with the **Client ID**. The scopes asked for are
+`read:user user:email`; `user:email` is what `/user/emails` requires for an
+OAuth app token.
 
-**A GitHub App.** **Developer settings > GitHub Apps > New GitHub App**. Set the
-**Callback URL** to your `redirectUri` and generate a client secret; only the
-sign-in code exchange is used. A GitHub App has permissions rather
-than scopes: under **Permissions > Account permissions**, set **Email addresses**
-to **Read-only**, or `/user/emails` is refused and every sign-in fails at
-`GitHub /user/emails`. Webhooks may be turned off.
+**A GitHub App.** **Settings > Developer settings > GitHub Apps > New GitHub
+App**. Set the **Callback URL** to your `redirectUri`, tick **Request user
+authorization (OAuth) during installation** if you want the install flow to
+prompt too, and generate a client secret on the app's settings page; only the
+sign-in code exchange is used. A GitHub App has permissions rather than scopes
+(the `scope` parameter does not control them): under **Permissions > Account
+permissions**, set **Email addresses** to **Read-only**, or `/user/emails` is
+refused and every sign-in fails at `GitHub /user/emails`. Untick webhook
+**Active**: an app used only to sign in needs none.
+
+Reference: [Creating an OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app),
+[Scopes for OAuth apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps),
+[Registering a GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app),
+[Emails REST API](https://docs.github.com/en/rest/users/emails).
 
 ## Options
 

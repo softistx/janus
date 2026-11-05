@@ -19,24 +19,34 @@ export const provider = microsoft({
 ## Register the app
 
 1. Open the [Microsoft Entra admin center](https://entra.microsoft.com/) and go
-   to **Identity > Applications > App registrations > New registration**.
+   to **Entra ID > App registrations > New registration**.
 2. Give it a **Name**. Under **Supported account types** pick the audience that
    matches the `tenant` you will use (see below).
 3. Under **Redirect URI**, choose the platform **Web** and enter your redirect
-   URI. It must equal `redirectUri` byte for byte. Add `http://localhost:3000/...`
-   as a second one for development if you need it (**Authentication > Add a
-   platform/URI**).
+   URI. It must equal `redirectUri` byte for byte. To add one later (for example
+   `http://localhost:3000/...` for development): **Manage > Authentication >
+   Redirect URI configuration > Add Redirect URI > Web**.
 4. **Register.** On the **Overview** page copy **Application (client) ID**
    (`clientId`) and **Directory (tenant) ID** (a tenant id for `tenant`, if you
    want one organization).
-5. **Certificates & secrets > Client secrets > New client secret.** Copy the
-   **Value** now (not the *Secret ID*): it is shown once. Secrets expire; put the
-   date in your calendar.
+5. **Certificates & secrets > Client secrets > New client secret.** Add a
+   description and an expiry (24 months at most; Microsoft recommends under 12).
+   Copy the **Value** now (not the *Secret ID*): it is never shown again. Secrets
+   expire; put the date in your calendar. Microsoft recommends certificates over
+   secrets in production; this package takes a client secret.
 6. **Token configuration > Add optional claim**, token type **ID**, tick
-   **`xms_edov`** (and **`email`** if you want it explicit), then **Add**. Accept
-   the prompt to turn on the Microsoft Graph `email` permission if it appears.
+   **`email`** and **`xms_edov`**, then **Add**. `xms_edov` is only returned when
+   the `email` claim is present, so both are needed. If a prompt offers to turn on
+   the Microsoft Graph `email` permission, accept it.
 
 Step 6 is not optional: see "The e-mail" below.
+
+Reference: [Register an app](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app),
+[Add a redirect URI](https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-redirect-uri),
+[Add credentials](https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-credentials),
+[Configure optional claims](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims),
+[Optional claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference),
+[OpenID Connect](https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc).
 
 ## Options
 
@@ -58,11 +68,11 @@ interface MicrosoftOptions extends ProviderCredentials {
 
 | `tenant` | Admits | Supported account types to pick at registration |
 | --- | --- | --- |
-| `'common'` (default) | Work, school and personal accounts | "Accounts in any organizational directory and personal Microsoft accounts" |
-| `'organizations'` | Work and school accounts of any organization; a personal account is refused | "Accounts in any organizational directory" |
-| `'consumers'` | Personal accounts only | "Personal Microsoft accounts only" |
-| a tenant id, e.g. `'00000000-0000-0000-0000-000000000000'` | The accounts of that one organization | "Accounts in this organizational directory only" |
-| a verified domain, e.g. `'example.com'` | Microsoft's endpoint for that tenant | as for a tenant id |
+| `'common'` (default) | Work, school and personal accounts | **Any Entra ID Tenant + Personal Microsoft accounts** |
+| `'organizations'` | Work and school accounts of any organization; a personal account is refused | **Multiple Entra ID tenants** |
+| `'consumers'` | Personal accounts only | **Personal accounts only** |
+| a tenant id, e.g. `'00000000-0000-0000-0000-000000000000'` | The accounts of that one organization | **Single tenant only** |
+| a domain, e.g. `'contoso.onmicrosoft.com'` | Microsoft's endpoint for that tenant | as for a tenant id |
 
 Anything else (an empty string, `'a/b'`) is a `TypeError` at wiring.
 
@@ -79,9 +89,9 @@ package: Microsoft's endpoint for that tenant is what limits it.
 ## The e-mail
 
 The e-mail counts (`emailVerified: true`) only when the ID token's optional
-`xms_edov` claim is `true`. Microsoft does not vouch for an address otherwise:
+`xms_edov` claim is `true`. That claim says the address's domain owner is verified (the domain belongs to the user's tenant and its admin verified it), and Microsoft only emits it when the `email` claim is present. Microsoft does not vouch for an address otherwise:
 the `email` claim of a work account can be set by a tenant administrator to
-anything. Without `xms_edov` in **Token configuration**, every Microsoft
+anything. Without `xms_edov` (and `email`) in **Token configuration**, every Microsoft
 sign-in has `emailVerified: false`, so:
 
 - a stranger cannot sign up: `EMAIL_UNVERIFIED`;

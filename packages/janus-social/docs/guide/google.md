@@ -20,17 +20,25 @@ as in the [README](../../README.md).
 
 1. In the [Google Cloud console](https://console.cloud.google.com/), pick or
    create a project.
-2. Configure the consent screen (**APIs & Services > OAuth consent screen**, or
-   **Google Auth Platform** in the newer console): app name, support e-mail, and the
-   audience. **Internal** limits sign-in to your Workspace; **External** allows any
-   Google account, and an app left in "Testing" only admits the test users you list.
-3. **APIs & Services > Credentials > Create credentials > OAuth client ID**,
+2. Open **Google Auth Platform** (the successor of **APIs & Services > OAuth
+   consent screen**) and set it up: **Branding** (app name, support e-mail) and
+   **Audience**. **Internal** limits sign-in to your Workspace; **External**
+   allows any Google account, and an app left in "Testing" only admits the test
+   users you list.
+3. Go to **Google Auth Platform > Clients > Create client** and pick the
    application type **Web application**.
 4. Under **Authorized redirect URIs**, add your redirect URI. It must equal
-   `redirectUri` byte for byte. For development add `http://localhost:3000/auth/google/callback`
-   (Google and this package both allow `http` on a loopback host).
-5. Copy the **Client ID** and the **Client secret**. The scopes asked for are
-   `openid email profile`, which need no review.
+   `redirectUri` byte for byte (scheme, case, trailing slash). For development add
+   `http://localhost:3000/auth/google/callback` (Google exempts localhost URIs from
+   HTTPS, and this package allows `http` on a loopback host). Other URIs must be
+   `https`, with no wildcard and no raw IP address.
+5. **Create**, then copy the **Client ID** and the **Client secret**. Google shows
+   the secret at creation (it also offers a `client_secret.json` download), so
+   store it then. The scopes asked for are `openid email profile`.
+
+Reference: [Using OAuth 2.0 for web server applications](https://developers.google.com/identity/protocols/oauth2/web-server),
+[OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect),
+[Manage OAuth clients](https://support.google.com/cloud/answer/15549257).
 
 ## Options
 
