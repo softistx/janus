@@ -1,5 +1,7 @@
 /** The options of every provider this package builds. */
 
+import type { SocialIdentity } from '@softistx/janus';
+
 /**
  * The `fetch` a provider calls the identity provider with: the global one
  * when absent. Typed narrower than `typeof fetch` so a plain function fits.
@@ -40,13 +42,7 @@ export interface OidcProviderOptions extends ProviderCredentials {
 }
 
 /** What a plain OAuth 2.0 provider tells the core about the account. */
-export interface OAuth2Identity {
-	readonly accountId: string;
-	readonly email: string | null;
-	readonly emailVerified: boolean;
-	readonly name?: string;
-	readonly picture?: string;
-}
+export type OAuth2Identity = SocialIdentity;
 
 /** A plain OAuth 2.0 provider: no ID token, so you say how to read the account. */
 export interface OAuth2ProviderOptions extends ProviderCredentials {

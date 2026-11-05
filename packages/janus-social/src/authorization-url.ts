@@ -1,5 +1,6 @@
 /** The URL a visitor is sent to, shared by every provider. */
 
+import type { SocialProvider } from '@softistx/janus';
 import { calculatePKCECodeChallenge } from 'oauth4webapi';
 import { providerError } from './failure';
 
@@ -14,11 +15,7 @@ export interface AuthorizationRequest {
 }
 
 /** The flow's values, as the core derives and hands them. */
-export interface FlowValues {
-	readonly state: string;
-	readonly nonce: string;
-	readonly codeVerifier: string;
-}
+type FlowValues = Parameters<SocialProvider['authorizationUrl']>[0];
 
 /**
  * Builds the authorization URL: authorization code with PKCE `S256`, and a

@@ -76,6 +76,7 @@ export const provider = oauth2Provider({
 | `clientId`, `clientSecret`, `redirectUri`, `fetch` | | | As above |
 
 ```ts
+// The same shape as the core's SocialIdentity: OAuth2Identity is an alias of it
 interface OAuth2Identity {
 	readonly accountId: string;
 	readonly email: string | null;
