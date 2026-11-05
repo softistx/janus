@@ -149,7 +149,9 @@ More in [troubleshooting](../troubleshooting.md).
 
 ## A domain as the tenant
 
-`tenant: 'contoso.com'` is sent to Microsoft's endpoints, which restrict who may
-sign in. This package cannot map a domain to a tenant id, so it does **not**
-hold the ID token's `tid` to it, as it does for a tenant id, `consumers` and
-`organizations`. Use the tenant id when you want the check on your side too.
+`tenant: 'contoso.onmicrosoft.com'` is sent to Microsoft's endpoints. On the
+first sign-in the package also reads
+`https://login.microsoftonline.com/<domain>/v2.0/.well-known/openid-configuration`,
+takes the tenant id from its issuer, and holds the ID token's `tid` to it like
+a tenant id. Only a successful lookup is kept; a failed one refuses that
+sign-in and is asked again at the next.

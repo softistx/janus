@@ -64,6 +64,8 @@ export interface OidcServerOptions {
 	readonly discovery?: boolean;
 	/** The token endpoint's path (the first is the one discovery names); `/token` when absent. */
 	readonly tokenPath?: string | readonly string[];
+	/** Advertise RFC 9207 `authorization_response_iss_parameter_supported`. */
+	readonly issParameter?: boolean;
 }
 
 /** Routes an OpenID Connect server for `options.host` on the fake. */
@@ -84,6 +86,9 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 				token_endpoint: `https://${host}${tokenPath}`,
 				jwks_uri: `https://${host}/jwks`,
 				id_token_signing_alg_values_supported: ['RS256'],
+				...(options.issParameter === true
+					? { authorization_response_iss_parameter_supported: true }
+					: {}),
 				token_endpoint_auth_methods_supported: [
 					'client_secret_post',
 					'client_secret_basic',

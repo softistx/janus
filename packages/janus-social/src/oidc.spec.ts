@@ -1,7 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
+import { inspect } from 'node:util';
 import { SocialError } from '@softistx/janus';
 import { calculatePKCECodeChallenge } from 'oauth4webapi';
-import { startFake } from './fake-provider.fixtures';
+import { json, startFake } from './fake-provider.fixtures';
 import { oidcProvider } from './oidc';
 import {
 	approved,
@@ -267,3 +268,103 @@ describe('oidcProvider wiring', () => {
 		}
 	});
 });
+
+describe('oidcProvider RFC 9207 and the authorization endpoint', () => {
+	function withIss(): ReturnType<typeof provider> {
+		serveOidc(fake, {
+			host: HOST,
+			issuer: ISSUER,
+			clientId: 'client-1',
+			issParameter: true,
+		});
+		return provider();
+	}
+
+	test('a server that advertises iss needs it in the callback', async () => {
+		const p = withIss();
+		expect(await reasonOf(p.exchange({ callback: approved(), ...FLOW }))).toBe(
+			'refused',
+		);
+		const wrong = approved();
+		wrong.set('iss', 'https://evil.example.test');
+		expect(await reasonOf(p.exchange({ callback: wrong, ...FLOW }))).toBe(
+			'refused',
+		);
+		const right = approved();
+		right.set('iss', ISSUER);
+		expect((await p.exchange({ callback: right, ...FLOW })).accountId).toBe(
+			'account-1',
+		);
+	});
+
+	test('refuses an authorization endpoint that is not https, and drops response_mode', async () => {
+		fake.on(HOST, '/.well-known/openid-configuration', () =>
+			json({
+				issuer: ISSUER,
+				authorization_endpoint: 'http://idp.example.test/authorize',
+				token_endpoint: `${ISSUER}/token`,
+			}),
+		);
+		expect(await reasonOf(provider().authorizationUrl(FLOW))).toBe('refused');
+		fake.on(HOST, '/.well-known/openid-configuration', () =>
+			json({
+				issuer: ISSUER,
+				authorization_endpoint: `${ISSUER}/authorize?response_mode=form_post`,
+				token_endpoint: `${ISSUER}/token`,
+			}),
+		);
+		const url = await provider().authorizationUrl(FLOW);
+		expect(url.searchParams.has('response_mode')).toBe(false);
+	});
+});
+
+describe('oidcProvider keeps nothing of what the provider sent', () => {
+	test('a token response oauth4webapi refuses is not in the error', async () => {
+		idp.tokenResponse = {
+			access_token: 'LEAK-ACCESS',
+			refresh_token: 'LEAK-REFRESH',
+			token_type: 'mac',
+			id_token: 'LEAK-ID',
+		};
+		const error = await rejection(
+			provider().exchange({ callback: approved(), ...FLOW }),
+		);
+		expectNoLeak(error);
+	});
+
+	test('a nonce mismatch does not keep the claims', async () => {
+		idp.claims = { nonce: 'other', email: 'leak@example.test' };
+		expectNoLeak(
+			await rejection(provider().exchange({ callback: approved(), ...FLOW })),
+			['leak@example.test'],
+		);
+	});
+
+	test('a refused code does not keep the callback', async () => {
+		expectNoLeak(
+			await rejection(
+				provider().exchange({ callback: approved('stale-code'), ...FLOW }),
+			),
+			['stale-code'],
+		);
+	});
+});
+
+function expectNoLeak(error: unknown, secrets: string[] = []) {
+	const e = error as SocialError;
+	const seen = [
+		JSON.stringify(e, Object.getOwnPropertyNames(e)),
+		JSON.stringify(e.cause),
+		inspect(e, { depth: 10 }),
+		String(e.message),
+	].join('\n');
+	for (const secret of [
+		'LEAK-',
+		'good-code',
+		'access-token-1',
+		'secret-1',
+		...secrets,
+	]) {
+		expect(seen).not.toContain(secret);
+	}
+}

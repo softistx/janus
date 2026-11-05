@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { SocialError } from '@softistx/janus';
-import { startFake } from './fake-provider.fixtures';
+import { json, startFake } from './fake-provider.fixtures';
 import { microsoft } from './microsoft';
 import { CONSUMERS_TENANT } from './microsoft-tenant';
 import {
@@ -203,5 +203,51 @@ describe('microsoft', () => {
 		expect(() =>
 			microsoft({ ...credentials, tenant: 'contoso.onmicrosoft.com' }),
 		).not.toThrow();
+	});
+});
+
+describe('microsoft with a domain tenant', () => {
+	const DOMAIN = 'contoso.onmicrosoft.com';
+	const route = (guid: string) =>
+		fake.on(HOST, `/${DOMAIN}/v2.0/.well-known/openid-configuration`, () =>
+			json({ issuer: `https://${HOST}/${guid}/v2.0` }),
+		);
+	beforeEach(() => {
+		fake.on(HOST, `/${DOMAIN}/oauth2/v2.0/token`, (call) =>
+			fake.fetch(`https://${HOST}/common/oauth2/v2.0/token`, {
+				method: 'POST',
+				body: call.form,
+			}),
+		);
+	});
+
+	test("holds the account to the domain's tenant id", async () => {
+		route(TENANT);
+		account(TENANT);
+		expect(
+			(await provider(DOMAIN).exchange({ callback: approved(), ...FLOW }))
+				.accountId,
+		).toBe('account-1');
+		account('11111111-1111-1111-1111-111111111111');
+		expect(
+			await reasonOf(
+				provider(DOMAIN).exchange({ callback: approved(), ...FLOW }),
+			),
+		).toBe('refused');
+	});
+
+	test('a lookup that fails or names no tenant id is refused, and not kept', async () => {
+		fake.on(HOST, `/${DOMAIN}/v2.0/.well-known/openid-configuration`, () =>
+			json({ issuer: 'https://evil.example.test/x/v2.0' }),
+		);
+		account(TENANT);
+		const p = provider(DOMAIN);
+		expect(await reasonOf(p.exchange({ callback: approved(), ...FLOW }))).toBe(
+			'refused',
+		);
+		route(TENANT);
+		expect(
+			(await p.exchange({ callback: approved(), ...FLOW })).accountId,
+		).toBe('account-1');
 	});
 });

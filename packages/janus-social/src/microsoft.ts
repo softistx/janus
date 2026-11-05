@@ -3,9 +3,16 @@
 import type { SocialProvider } from '@softistx/janus';
 import { checkCredentials, requireText } from './check-options';
 import { identityOf } from './claims';
-import { isTenant, serverForTokens, serverOf } from './microsoft-tenant';
+import { inStep } from './failure';
+import {
+	isTenant,
+	resolveTenant,
+	serverForTokens,
+	serverOf,
+} from './microsoft-tenant';
 import { createOidcProvider } from './oidc-engine';
 import type { MicrosoftOptions } from './options';
+import { fetcher } from './transport';
 
 /**
  * Microsoft sign-in (work, school and personal accounts, by `tenant`).
@@ -29,11 +36,15 @@ export function microsoft(options: MicrosoftOptions): SocialProvider {
 		);
 	}
 	const server = serverOf(tenant);
+	const pinned = resolveTenant(tenant, (url) =>
+		inStep('the tenant lookup', () => fetcher(options.fetch)(url)),
+	);
 	return createOidcProvider({
 		credentials: options,
 		scopes: ['openid', 'email', 'profile'],
 		server: async () => server,
-		serverForTokens: (fixed, answer) => serverForTokens(tenant, fixed, answer),
+		serverForTokens: (fixed, answer) =>
+			serverForTokens(tenant, pinned, fixed, answer),
 		identity: (claims) =>
 			identityOf(claims, claims['xms_edov'] === true, 'the ID token'),
 	});

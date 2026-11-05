@@ -60,12 +60,55 @@ function tenantOf(idToken: string): string | undefined {
 	}
 }
 
-/** Whether the account's tenant is one `tenant` lets in. */
-function admits(tenant: string, tid: string): boolean {
+/** Whether the account's tenant is one `tenant` lets in; `pinned` is a domain's resolved tenant id. */
+function admits(
+	tenant: string,
+	tid: string,
+	pinned: string | undefined,
+): boolean {
 	if (tenant === 'consumers') return tid === CONSUMERS_TENANT;
 	if (tenant === 'organizations') return tid !== CONSUMERS_TENANT;
 	if (GUID.test(tenant)) return tid === tenant.toLowerCase();
+	if (pinned !== undefined) return tid === pinned;
 	return true;
+}
+
+/**
+ * Resolves a domain tenant to its tenant id, once: the GUID in the issuer of
+ * `<domain>/v2.0/.well-known/openid-configuration`. **Only a success is
+ * kept.** Any other tenant name resolves to `undefined` and asks nothing.
+ */
+export function resolveTenant(
+	tenant: string,
+	fetchWith: (url: string) => Promise<Response>,
+): () => Promise<string | undefined> {
+	if (
+		tenant === 'common' ||
+		tenant === 'organizations' ||
+		tenant === 'consumers' ||
+		GUID.test(tenant)
+	) {
+		return async () => undefined;
+	}
+	let found: string | undefined;
+	return async () => {
+		if (found !== undefined) return found;
+		const answer = await fetchWith(
+			`${LOGIN}/${tenant}/v2.0/.well-known/openid-configuration`,
+		);
+		const body = answer.ok
+			? ((await answer.json().catch(() => null)) as { issuer?: unknown } | null)
+			: null;
+		const guid =
+			typeof body?.issuer === 'string'
+				? new RegExp(`^${LOGIN}/([^/]+)/v2\\.0$`).exec(body.issuer)?.[1]
+				: undefined;
+		if (guid === undefined || !GUID.test(guid)) {
+			throw providerError('the tenant lookup', 'refused');
+		}
+		found = guid.toLowerCase();
+		return found;
+	};
 }
 
 /**
@@ -75,6 +118,7 @@ function admits(tenant: string, tid: string): boolean {
  */
 export async function serverForTokens(
 	tenant: string,
+	pinned: () => Promise<string | undefined>,
 	server: oauth.AuthorizationServer,
 	answer: Response,
 ): Promise<oauth.AuthorizationServer> {
@@ -84,7 +128,7 @@ export async function serverForTokens(
 	} | null;
 	const tid =
 		typeof body?.id_token === 'string' ? tenantOf(body.id_token) : undefined;
-	if (tid === undefined || !admits(tenant, tid)) {
+	if (tid === undefined || !admits(tenant, tid, await pinned())) {
 		throw providerError('the ID token', 'refused');
 	}
 	return { ...server, issuer: `${LOGIN}/${tid}/v2.0` };

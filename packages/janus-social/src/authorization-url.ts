@@ -1,6 +1,7 @@
 /** The URL a visitor is sent to, shared by every provider. */
 
 import { calculatePKCECodeChallenge } from 'oauth4webapi';
+import { providerError } from './failure';
 
 /** What the URL is made of beside the flow's three values. */
 export interface AuthorizationRequest {
@@ -30,7 +31,11 @@ export async function authorizationUrl(
 	withNonce: boolean,
 ): Promise<URL> {
 	const url = new URL(request.endpoint);
+	if (url.protocol !== 'https:')
+		throw providerError('authorization URL', 'refused');
 	const query = url.searchParams;
+	// Only the query response mode is read back: the flow cookie is SameSite=Lax.
+	query.delete('response_mode');
 	for (const [name, value] of Object.entries(request.extra ?? {})) {
 		query.set(name, value);
 	}

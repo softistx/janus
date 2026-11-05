@@ -8,6 +8,7 @@
 import { SocialError } from '@softistx/janus';
 import {
 	AuthorizationResponseError,
+	OperationProcessingError,
 	ResponseBodyError,
 	UnsupportedOperationError,
 	WWWAuthenticateChallengeError,
@@ -45,21 +46,40 @@ export async function inStep<T>(
 	}
 }
 
+/**
+ * What may be kept of an oauth4webapi error. **Never the error itself**: in
+ * oauth4webapi 3 its `cause`, `response` and `body` hold the whole token
+ * response (access, refresh and ID tokens), the ID token's claims or the
+ * callback's parameters, authorization code included. Only the class name,
+ * oauth4webapi's own `code` and the OAuth `error` string are kept.
+ */
+function scrubbed(failure: Error): Record<string, string> {
+	const { code, error } = failure as { code?: unknown; error?: unknown };
+	return {
+		name: failure.name,
+		...(typeof code === 'string' ? { code } : {}),
+		...(typeof error === 'string' && /^[\x20-\x7e]{1,64}$/.test(error)
+			? { error }
+			: {}),
+	};
+}
+
 function classify(step: string, failure: unknown): SocialError {
 	if (failure instanceof SocialError) return failure;
 	if (failure instanceof AuthorizationResponseError) {
 		return providerError(
 			step,
 			failure.error === 'access_denied' ? 'denied' : 'refused',
-			failure,
+			scrubbed(failure),
 		);
 	}
 	if (
 		failure instanceof ResponseBodyError ||
 		failure instanceof WWWAuthenticateChallengeError ||
-		failure instanceof UnsupportedOperationError
+		failure instanceof UnsupportedOperationError ||
+		failure instanceof OperationProcessingError
 	) {
-		return providerError(step, 'refused', failure);
+		return providerError(step, 'refused', scrubbed(failure));
 	}
 	return providerError(
 		step,
