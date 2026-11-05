@@ -94,7 +94,7 @@ Peers of `@softistx/janus-kit/mongo`, optional in the same way:
   kit's stores must query the same definitions;
 - `@softistx/mongo` `>=0.27.0 <1` and `mongodb` 7.
 
-The `@nxgt/*` floors are tested, not claimed: in the Floors job, on every CI
+The `@softistx/*` floors are tested, not claimed: in the Floors job, on every CI
 run, the kit's mongo specs and its typecheck run on `@softistx/mongo` 0.27.0, and
 its whole suite and typecheck on `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0
 and `@softistx/telemetry` 0.3.0.

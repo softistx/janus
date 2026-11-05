@@ -82,8 +82,8 @@ janus-mongo and the kit's mongo specs on @softistx/mongo 0.27.0*, and the
 `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry` 0.3.0 steps,
 each with the adapters that peer it and the kit's whole suite.
 `@softistx/mail`, from
-nxgt-mail, peers `janus-mail` at `>=1.3.0 <2` — the floor is the first version with
-`createMailRenderer({ files })` and the exported `MANIFEST_FORMAT` — and the
+nxgt-mail, peers `janus-mail` at `>=1.3.0 <2` — 1.1.0 was the first version with
+`createMailRenderer({ files })` and the exported `MANIFEST_FORMAT` (raised to 1.3.0 with the mail-* build packages) — and the
 specs run on 1.3.0 from the lock (also the floor),
 with `@softistx/mail-i18n` 1.1.0 (whose `@nxgt/i18n-vue` is 0.4.0), `@softistx/mail-ui`
 1.1.0, `@softistx/mail-config` 1.1.0 and `@softistx/mail-presets` 1.4.0 (whose
@@ -126,7 +126,7 @@ the latest. The `mails/` build reads the same under every `@softistx/mail` in
 the range, and **the build checks that it will**: a renderer reads every
 manifest format up to its own, `@softistx/mail` 1.3.0 reads format 1, and
 `scripts/build-mail.ts` fails unless the manifest's `formatVersion` is
-`@softistx/mail-i18n`'s `MANIFEST_FORMAT` and at most `MANIFEST_FORMAT` of `@softistx/mail/renderer` (exported since 1.1.0, the
+`@softistx/mail-i18n`'s `MANIFEST_FORMAT` and at most `MANIFEST_FORMAT` of `@softistx/mail/renderer` (exported since 1.1.0; the
 floor and the devDependency), 1. A new
 format from `@softistx/mail-i18n` therefore fails the build here until the peer's
 floor rises to an `@softistx/mail` that reads it
