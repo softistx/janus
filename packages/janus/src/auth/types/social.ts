@@ -55,6 +55,9 @@ export interface SocialLinked<U> {
 /**
  * What `social.complete` answers: switch on `status`.
  *
+ * Both sign-in variants carry `provider`, the application's name for the
+ * provider that vouched.
+ *
  * - `signedIn`: a session, as every sign-in answers. `created` is whether a
  *   user was made for this account; `linked` whether this call linked the
  *   account (a sign-up or a match by e-mail), `false` for an account that was
@@ -70,11 +73,15 @@ export type SocialCompleted<
 	Challenge extends SecondFactorRequired = SecondFactorRequired,
 > =
 	| (SignedIn<U> & {
+			readonly provider: string;
 			readonly created: boolean;
 			readonly linked: boolean;
 			readonly returnTo: string | null;
 	  })
-	| (Challenge & { readonly returnTo: string | null })
+	| (Challenge & {
+			readonly provider: string;
+			readonly returnTo: string | null;
+	  })
 	| SocialLinked<U>;
 
 type IsUnion<T, All = T> = T extends unknown

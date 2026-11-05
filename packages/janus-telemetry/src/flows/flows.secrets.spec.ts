@@ -106,7 +106,7 @@ describe('instrumentJanus() social', () => {
 			socialSecrets.code,
 			socialSecrets.hint,
 		];
-		const { all } = await collect(async () => {
+		const { all, logs } = await collect(async () => {
 			const start = await auth.social.start({
 				provider: 'google',
 				returnTo: socialSecrets.returnTo,
@@ -176,6 +176,11 @@ describe('instrumentJanus() social', () => {
 			);
 		});
 
+		const refusedInactive = logs.filter(
+			(log) => log.attributes['janus.refusal'] === 'USER_INACTIVE',
+		);
+		expect(refusedInactive).toHaveLength(1);
+		expect(refusedInactive[0]?.attributes['user.id']).toBeUndefined();
 		const written = JSON.stringify(all);
 		for (const secret of secrets) expect(written).not.toContain(secret);
 		for (const name of [

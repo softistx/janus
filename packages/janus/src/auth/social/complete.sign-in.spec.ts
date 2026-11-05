@@ -32,6 +32,7 @@ describe('social.complete: signing in', () => {
 
 		if (result.status !== 'signedIn') throw new Error('expected a session');
 		expect(result).toMatchObject({
+			provider: 'google',
 			created: false,
 			linked: false,
 			returnTo: null,

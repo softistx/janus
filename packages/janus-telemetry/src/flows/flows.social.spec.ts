@@ -41,6 +41,7 @@ describe('instrumentJanus() social', () => {
 			logs.find((log) => log.name === 'janus.social.signIn')?.attributes,
 		).toMatchObject({
 			'user.id': id,
+			'janus.social.provider': 'google',
 			'janus.social.created': true,
 			'janus.social.linked': true,
 		});

@@ -33,7 +33,11 @@ export async function signInAccount(
 		const record = await context.store.users.findUser(link.userId);
 		if (record !== null) {
 			if (record.type !== type.name) throw accountTaken(ending, provider);
-			return finishSocial(ending, record, { created: false, linked: false });
+			return finishSocial(ending, record, {
+				provider,
+				created: false,
+				linked: false,
+			});
 		}
 		// The link outlived its user (a sign-up that was taken back mid-race):
 		// it belongs to nobody, so it goes, and the account is a stranger's.

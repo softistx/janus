@@ -38,7 +38,7 @@ export function providerOf(call: Call, outcome: Outcome): string | undefined {
 	if (typeof value === 'object' && value !== null && 'link' in value) {
 		return providerIn(value.link);
 	}
-	return undefined;
+	return providerIn(value);
 }
 
 /** A refused social sign-in: the user type, the code and the provider — nothing the error carries beyond. */
@@ -77,6 +77,7 @@ export const SOCIAL_WRITTEN: Readonly<
 			log.info(
 				events.secondFactorAsked({
 					...secondFactorFields(call, outcome.value),
+					...fieldsOf({ [PROVIDER]: providerOf(call, outcome) }),
 					'janus.signIn.social': true,
 				}),
 			);
@@ -85,6 +86,7 @@ export const SOCIAL_WRITTEN: Readonly<
 			log.info(
 				events.socialSignedIn({
 					...signedInFields(call, outcome.value),
+					...fieldsOf({ [PROVIDER]: providerOf(call, outcome) }),
 					'janus.social.created': value.created === true,
 					'janus.social.linked': value.linked === true,
 				}),
