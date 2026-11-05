@@ -490,7 +490,7 @@ in `packages/janus/docs/troubleshooting.md`.
 **Every job picks its runner from the org variable `CI_RUNNER`**:
 `runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}`. Unset, jobs run
 on GitHub-hosted `ubuntu-latest`. The value is JSON, so one form serves both
-kinds of runner: a string such as `"blacksmith-4vcpu-ubuntu-2404"`, or an array
+kinds of runner (quotes are required, a bare `ubuntu-latest` fails the run): a string such as `"blacksmith-4vcpu-ubuntu-2404"`, or an array
 such as `["self-hosted","Linux","X64"]`. Why: the Team plan includes only 3000
 hosted minutes a month (the org used about 9000 in four days), so when the quota
 runs out the variable is flipped to a Blacksmith label or to the self-hosted
