@@ -1,0 +1,215 @@
+# @softistx/janus-social
+
+Social sign-in providers for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus),
+on [oauth4webapi](https://github.com/panva/oauth4webapi): presets for Google, GitHub
+and Microsoft, and providers of your own for any OpenID Connect or OAuth 2.0
+identity provider. `@softistx/janus` owns the flow (the secret, the cookie, the
+links, the sessions); this package only talks to the identity provider.
+
+> Replace what is written with `example.com` (the origins and paths) with your
+> own, and the `process.env` values with your app registration's: each snippet
+> below says so where a value is yours.
+
+```ts
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
+import { github, google, microsoft } from '@softistx/janus-social';
+import { z } from 'zod';
+
+const callback = (provider: string) => `https://app.example.com/auth/${provider}/callback`; // yours: the route that calls social.complete
+
+export const auth = janus({
+	user: z.object({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store: createMemoryStores(), // tests only: use a database store in production
+	hasher: scryptHasher(),
+	social: {
+		providers: {
+			google: google({
+				clientId: process.env.GOOGLE_CLIENT_ID!,
+				clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+				redirectUri: callback('google'),
+			}),
+			github: github({
+				clientId: process.env.GITHUB_CLIENT_ID!,
+				clientSecret: process.env.GITHUB_CLIENT_SECRET!,
+				redirectUri: callback('github'),
+			}),
+			microsoft: microsoft({
+				clientId: process.env.MICROSOFT_CLIENT_ID!,
+				clientSecret: process.env.MICROSOFT_CLIENT_SECRET!,
+				redirectUri: callback('microsoft'),
+			}),
+		},
+		signUp: (profile) => ({ email: profile.email ?? '', name: profile.name ?? 'Unnamed' }),
+	},
+});
+```
+
+The glue is the core's two calls, one in the route that sends the visitor away,
+one in the callback (the cookie, the errors and the sessions are in the
+[core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md)):
+
+```ts
+const start = await auth.social.start({ provider: 'google', returnTo: '/dashboard' });
+// 302 to start.url, with the header set-cookie: start.setCookie
+
+const done = await auth.social.complete({ callback: new URL(request.url).searchParams, flow }); // flow: the cookie's value
+// done.status === 'signedIn': send done.token in the session cookie
+```
+
+## Install
+
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(`GITHUB_TOKEN` is a `read:packages` token: your `gh auth token` locally, the org
+secret `PACKAGES_TOKEN` in CI, see
+[Installing from GitHub Packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages)):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+```sh
+bun add @softistx/janus-social @softistx/janus
+bun add -d typescript
+```
+
+Two peers are required: `@softistx/janus` (the exact range is in
+`peerDependencies`) and `typescript` (6 or 7). `oauth4webapi` is a dependency:
+you do not install it. `@softistx/janus` is a **peer**, so one copy of it defines
+`SocialError`. The package expects `"moduleResolution": "bundler"`.
+
+## API
+
+One entry point, `@softistx/janus-social`. Every function answers the core's
+`SocialProvider` and is called once, at wiring.
+
+| Export | What it asks for | What the account is |
+| --- | --- | --- |
+| `google(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `hostedDomain`, `fetch` | `sub`; the e-mail counts when `email_verified` is true |
+| `github(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `fetch` | the numeric user id; the e-mail is the primary address, and only when GitHub says it is verified |
+| `microsoft(options)` | the same, and optional `tenant` | `sub` (pairwise per app registration); the e-mail counts when the `xms_edov` claim is `true` |
+| `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes` | `sub`; the e-mail counts when `email_verified` is true |
+| `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
+
+```ts
+import type {
+	GithubOptions, GoogleOptions, MicrosoftOptions, OAuth2Identity,
+	OAuth2ProviderOptions, OidcProviderOptions, ProviderCredentials, SocialFetch,
+} from '@softistx/janus-social';
+
+interface ProviderCredentials {
+	readonly clientId: string;
+	readonly clientSecret: string;
+	readonly redirectUri: string; // https, or http on localhost / 127.0.0.1 / [::1]
+	readonly fetch?: SocialFetch; // replaces the global fetch for every request to the provider
+}
+```
+
+- **Redirect URI.** It must be `https`, or `http` on a loopback host while you
+  develop, and it must be the callback registered with the identity provider.
+- **The flow.** Authorization code with PKCE `S256`, `state` always, and a
+  `nonce` for OpenID Connect providers. The core mints all three; the package
+  puts them in the URL and checks them on the way back.
+- **Scopes.** Google and Microsoft ask for `openid email profile`; GitHub for
+  `read:user user:email`. `oidcProvider` asks for `['openid', 'email', 'profile']`
+  or the `scopes` you give, and adds `openid` when it is missing. `oauth2Provider`
+  asks for exactly the `scopes` you give.
+- **Tenant** (`microsoft`): `'common'` (the default), `'organizations'`,
+  `'consumers'`, a tenant id (a GUID) or a verified domain.
+- **`hostedDomain`** (`google`): only accounts of that Google Workspace domain.
+- **`clientAuthentication`** (`oauth2Provider`): `'post'` (default) or `'basic'`.
+  `oidcProvider` takes `client_secret_post` when the provider lists it, else basic.
+- **Errors.** The package defines no error class. A wiring mistake is a
+  `TypeError` that names the option and never its value. A failure during a
+  flow is the core's `SocialError` with the code `PROVIDER_ERROR` and a
+  `reason` for your logs: `'denied'` (the visitor refused), `'refused'` (the
+  provider refused or answered something unusable) or `'unreachable'`. The
+  message says the step and the reason, never a URL, a token or what the
+  provider wrote; the original failure is the `cause`.
+
+```ts
+import { SocialError } from '@softistx/janus';
+
+declare const logger: { warn(entry: object): void };
+declare const error: unknown;
+
+if (error instanceof SocialError && error.code === 'PROVIDER_ERROR') {
+	logger.warn({ provider: error.provider, reason: error.reason, cause: error.cause });
+}
+```
+
+Per-provider detail: [Google](docs/guide/google.md), [GitHub](docs/guide/github.md),
+[Microsoft](docs/guide/microsoft.md), [your own provider](docs/guide/custom-providers.md).
+
+## Traps
+
+**`redirectUri` must match the registration byte for byte.** Scheme, host, port,
+path and trailing slash: the provider answers `redirect_uri_mismatch` (or its
+own words) and the flow ends in `PROVIDER_ERROR`.
+
+**The ID token's signature is not verified for the code exchange.** The code goes
+to the token endpoint over TLS and OpenID Connect Core 3.1.3.7 lets a client trust
+the issuer that answered; oauth4webapi does not verify it either. `iss`, `aud`,
+`exp` and `nonce` are checked. Use `fetch` only to reach the provider, never to
+point at an untrusted server: there is no option to allow insecure requests.
+
+**Microsoft: add `xms_edov` to the app registration's optional ID-token claims.**
+The e-mail counts only when that claim is `true`. Without it every Microsoft
+sign-in has an unverified e-mail: sign-up is refused with `EMAIL_UNVERIFIED` and
+an existing user is never linked by e-mail.
+
+**Microsoft: the account id is `sub`, pairwise per app registration.** A new
+registration means new ids, so the links of the old one no longer match.
+
+**Microsoft has no discovery.** Endpoints are fixed and the issuer is built from
+the token's `tid`; a named tenant (`consumers`, `organizations`, a GUID) holds the
+account to it.
+
+**GitHub: the e-mail is the primary address and only if verified, else `null`.** A
+user with none cannot sign up (`EMAIL_UNVERIFIED`). A GitHub App needs the
+"Email addresses" account permission instead of scopes.
+
+**Google: `hostedDomain` is checked on the `hd` claim.** The `hd` request
+parameter is only a hint the visitor can edit.
+
+**`oidcProvider` reads ID-token claims only.** There is no userinfo call: the
+e-mail needs the `email` scope and a true `email_verified`, or it is `null` or
+unverified.
+
+**`oauth2Provider`: your `identity` is the only voucher for the e-mail.** Answer
+`emailVerified: true` only for an address the provider says the account holds;
+the core links accounts by e-mail on that word.
+
+**Discovery is read once and kept.** A failed read is not kept, the next
+sign-in asks again. A changed issuer document is seen after a restart.
+
+**One social account is one link, per instance.** A link is unique per
+`(provider, accountId)`: the same Google account cannot be both a patient's and a
+staff member's sign-in on one `janus()` instance. See the
+[core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md)
+for linking.
+
+Each has its symptom in [troubleshooting](docs/troubleshooting.md).
+
+## Documentation
+
+- [Guides](docs/README.md) — one page per provider, and your own
+- [Troubleshooting](docs/troubleshooting.md) — by the message you see
+- [Roadmap](docs/roadmap.md) — what is next, and what is not planned
+- [Social sign-in in `@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md) — the flow, the cookie, the cases `complete` decides, linking
+
+## Type safety, counted
+
+**Eight plausible mistakes, eight refused at compile time.**
+`test/types/presets.ts` holds one `@ts-expect-error` per mistake, beside the
+wiring that must keep compiling (each preset as a `SocialProvider` under
+`social.providers`, the global `fetch` and a plain function as `fetch`): a
+missing secret, a missing `redirectUri`, `oidcProvider` without an `issuer`,
+`oauth2Provider` without `identity`, `hostedDomain` on `github`, `tenant` on
+`google`, an `allowInsecureRequests` option, and an `identity` that does not say
+`emailVerified`.
+
+## Licence
+
+MIT
