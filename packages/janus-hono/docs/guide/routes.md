@@ -187,7 +187,7 @@ still works, so tell the visitor to use the last e-mail they received, or to
 wait `retryAfter` seconds. `janus({ mail: { throttle } })` changes the limit;
 keep its `window` no longer than the shortest `tokens.*` lifetime you use.
 `@softistx/janus` never sees IP addresses, so add a per-IP ceiling in front of
-these routes with `@nxgt/redis` rate limits
+these routes with `@softistx/redis` rate limits
 ([example](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/email-flows.md#requests-that-send-e-mail-are-throttled)).
 
 What the throttle does not see is one password tried against many logins:
@@ -911,7 +911,7 @@ without locking its owner out.
 import { type PrincipalEnv, session, type UserOfAuth } from '@softistx/janus-hono';
 import { createMiddleware } from 'hono/factory';
 
-// `limiter.hit(key)` is yours (for example @nxgt/redis's rate limit):
+// `limiter.hit(key)` is yours (for example @softistx/redis's rate limit):
 // it answers whether the key may go on.
 const perKey = createMiddleware<PrincipalEnv<typeof auth, UserOfAuth<typeof auth>['type'], true>>(
 	async (c, next) => {
@@ -1012,7 +1012,7 @@ route.
 
 **Rate-limit the start route.** `GET /:provider` is anonymous and writes a token
 per request, so anyone can fill the token store. Put a rate limit in front of
-it, for example with `@nxgt/redis`.
+it, for example with `@softistx/redis`.
 
 ## Several user types
 

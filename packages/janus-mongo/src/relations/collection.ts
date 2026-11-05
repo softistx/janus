@@ -1,4 +1,4 @@
-import { type DocumentOf, defineCollection } from '@nxgt/mongo';
+import { type DocumentOf, defineCollection } from '@softistx/mongo';
 import { z } from 'zod';
 
 /**

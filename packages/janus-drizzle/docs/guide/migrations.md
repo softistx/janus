@@ -127,7 +127,7 @@ migration creates is what the conformance suites ran on.
   tables, a PostgreSQL schema keeps them apart, and `pg_dump -n janus` backs
   them up alone. A prefix would do neither.
 - **`snake_case` columns.** This follows PostgreSQL's catalog and
-  `@nxgt/drizzle`'s `timestamps()`, so a query written by hand needs no quotes.
+  `@softistx/drizzle`'s `timestamps()`, so a query written by hand needs no quotes.
   The records the stores return are camelCase.
 - **`text collate "C"` for every key.** The port compares ids, logins and
   types byte for byte. Under a database collation such as `en-US`, `B` sorts

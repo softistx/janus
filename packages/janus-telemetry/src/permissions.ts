@@ -1,5 +1,5 @@
-import { createLogger, event, type TelemetryEvent } from '@nxgt/telemetry';
 import { isSetOf } from '@softistx/janus';
+import { createLogger, event, type TelemetryEvent } from '@softistx/telemetry';
 import { type Fields, fieldsOf, idOf, traced, typeOf } from './traced';
 
 const log = createLogger('@softistx/janus');

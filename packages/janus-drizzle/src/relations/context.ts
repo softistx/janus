@@ -1,4 +1,4 @@
-import type { PgDatabase } from '@nxgt/drizzle/pg';
+import type { PgDatabase } from '@softistx/drizzle/pg';
 import type { JanusTables } from '../tables';
 
 export type Relations = JanusTables['relations'];

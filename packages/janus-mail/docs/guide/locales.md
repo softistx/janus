@@ -5,7 +5,7 @@ e-mail is picked, what `locales` and `fallbackLocale` change, and how to add a
 language the defaults are not built in.
 
 ```ts
-import { parseAcceptLanguage } from '@nxgt/mail';
+import { parseAcceptLanguage } from '@softistx/mail';
 
 await mail.verifyEmail(issued, {
 	name: user.name,
@@ -16,7 +16,7 @@ await mail.verifyEmail(issued, {
 
 ## How the locale is picked
 
-Each method passes `to.locale` to `@nxgt/mail`'s `pickLocale`, with
+Each method passes `to.locale` to `@softistx/mail`'s `pickLocale`, with
 `locales` and `fallbackLocale`:
 
 1. For each wanted locale, in order, an exact match wins (case, `_` and `-`
@@ -115,7 +115,7 @@ twelfth, since 0.9.0, `changeEmail` the thirteenth, since 0.10.0, `signUpAttempt
 written for an earlier version no longer
 compiles with a locale beyond `en` and `fr` — add the one it lacks. A
 renderer over a Maizzle build of your own, with
-`@nxgt/mail-presets` and a `locales/de.json`, is the closest to the defaults.
+`@softistx/mail-presets` and a `locales/de.json`, is the closest to the defaults.
 With only some templates, the call does not compile — the error lands on
 `templates`:
 
@@ -137,6 +137,6 @@ Built-in locales for more languages are on the [roadmap](../roadmap.md).
 
 ## See also
 
-- `@nxgt/mail`'s [locales guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail/docs/guide/locales.md)
+- `@softistx/mail`'s [locales guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail/docs/guide/locales.md)
   — `pickLocale` and `parseAcceptLanguage` in full.
 - [Templates](templates.md) — writing the sixteen for a new locale.

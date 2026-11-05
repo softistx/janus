@@ -1,8 +1,8 @@
-import { defineCollection } from '@nxgt/mongo';
+import { defineCollection } from '@softistx/mongo';
 import { z } from 'zod';
 
 /**
- * The six collections, as `@nxgt/mongo` definitions.
+ * The six collections, as `@softistx/mongo` definitions.
  *
  * **What the database holds is the port's record**, with its key under `_id`:
  * the id for a client, a request and a grant, and the `sha256` hash for a
@@ -10,7 +10,7 @@ import { z } from 'zod';
  * secret hash is the primary key itself**. Nothing else is renamed and
  * nothing is encoded, so a record comes back byte for byte (rule 4).
  *
- * Defining them registers them with `@nxgt/mongo`, so an application that
+ * Defining them registers them with `@softistx/mongo`, so an application that
  * deploys with `syncAll(db)` creates these with the rest of its own.
  *
  * **Every TTL index is storage hygiene, not the expiry.** MongoDB's TTL

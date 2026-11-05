@@ -1,6 +1,6 @@
-import type { RedisConnection } from '@nxgt/redis';
 import type { JanusStores, SessionStore, TokenStore } from '@softistx/janus';
 import { StoreFailure } from '@softistx/janus';
+import type { RedisConnection } from '@softistx/redis';
 import type { RedisClient } from 'bun';
 import {
 	type Call,
@@ -38,7 +38,7 @@ export interface RedisStoresOptions {
 export type RedisStores = Pick<JanusStores, 'sessions' | 'tokens'>;
 
 /**
- * Sessions and one-time tokens, over one Redis, on `@nxgt/redis`'s
+ * Sessions and one-time tokens, over one Redis, on `@softistx/redis`'s
  * connection. **Users stay in another store**: a user is written once and
  * read on sign-in; a session is read on every request, which is what Redis
  * is for.

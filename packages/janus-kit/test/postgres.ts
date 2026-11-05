@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import type { PgDatabase } from '@nxgt/drizzle/pg';
+import type { PgDatabase } from '@softistx/drizzle/pg';
 import {
 	defineJanusTables,
 	type JanusTablesOptions,

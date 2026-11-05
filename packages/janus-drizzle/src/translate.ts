@@ -1,4 +1,4 @@
-import { toDataError } from '@nxgt/drizzle';
+import { toDataError } from '@softistx/drizzle';
 import { JanusError, StoreConflict, StoreFailure } from '@softistx/janus';
 
 /**
@@ -10,7 +10,7 @@ import { JanusError, StoreConflict, StoreFailure } from '@softistx/janus';
  * | A row with this id already there | nothing: the insert is a retry, and answers what is stored |
  * | A unique violation on **any other constraint** | **`StoreFailure`** |
  * | A check or foreign key refusing a row | **`StoreFailure`** |
- * | Anything else, absolutely | `StoreFailure`, with `@nxgt/drizzle`'s `DataError` as `cause` |
+ * | Anything else, absolutely | `StoreFailure`, with `@softistx/drizzle`'s `DataError` as `cause` |
  *
  * The first two are never errors here: a login is written with `on conflict
  * do nothing`, and a login the statement did not write is one somebody else

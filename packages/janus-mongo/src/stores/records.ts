@@ -1,4 +1,3 @@
-import type { DocumentOf } from '@nxgt/mongo';
 import type {
 	Id,
 	SessionRecord,
@@ -6,12 +5,13 @@ import type {
 	UserPatch,
 	UserRecord,
 } from '@softistx/janus';
+import type { DocumentOf } from '@softistx/mongo';
 import type { sessions, tokens, users } from '../collections';
 
 // ─── Documents and records ────────────────────────────────────────────────
 //
 // Each record is rebuilt field by field, never spread from a document: a
-// spread would hand the core `_id` and the `id` getter `@nxgt/mongo` adds,
+// spread would hand the core `_id` and the `id` getter `@softistx/mongo` adds,
 // and the port's records are exactly what it declares.
 
 type UserDocument = DocumentOf<typeof users>;

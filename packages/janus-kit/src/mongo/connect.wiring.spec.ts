@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { connectMongo } from '@nxgt/mongo';
 import { defineModel, permissions } from '@softistx/janus/permissions';
+import { connectMongo } from '@softistx/mongo';
 import { defineConfig } from './config';
 import { connectKit } from './connect';
 import { auth, mongoPerFile } from './connect.fixtures';
 
 // What connectKit() wires over MongoDB: auth and access over a Db given or a
-// URL opened, and a URL another connection holds left to @nxgt/mongo.
+// URL opened, and a URL another connection holds left to @softistx/mongo.
 
 const { database, urlOf } = mongoPerFile();
 
@@ -102,7 +102,7 @@ describe('connectKit() over MongoDB', () => {
 		expect((await kit.ping({ timeoutMs: 500 })).mongo.ok).toBe(false);
 	});
 
-	it("passes @nxgt/mongo's refusal of a URL already connected with other options through", async () => {
+	it("passes @softistx/mongo's refusal of a URL already connected with other options through", async () => {
 		const db = await database();
 		const url = urlOf(db.databaseName);
 		await using mine = await connectMongo(url);

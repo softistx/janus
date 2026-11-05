@@ -1,4 +1,4 @@
-import type { PgDatabase } from '@nxgt/drizzle/pg';
+import type { PgDatabase } from '@softistx/drizzle/pg';
 import type { Id, TokenKind, TokenRecord, TokenStore } from '@softistx/janus';
 import { and, eq, isNull, lte, ne, sql } from 'drizzle-orm';
 import { run } from '../translate';

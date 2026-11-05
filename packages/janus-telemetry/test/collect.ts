@@ -4,11 +4,11 @@ import {
 	type Signal,
 	type SpanRecord,
 	withTelemetry,
-} from '@nxgt/telemetry';
+} from '@softistx/telemetry';
 
 /**
  * Runs `work` under a telemetry of its own and answers every signal it wrote,
- * once flushed — the way `@nxgt/telemetry` says to test with it.
+ * once flushed — the way `@softistx/telemetry` says to test with it.
  */
 export async function collect(work: () => Promise<unknown>): Promise<{
 	readonly spans: readonly SpanRecord[];

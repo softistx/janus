@@ -46,7 +46,7 @@ After it, every call through `kit.auth` that reaches a connection the kit
 opened fails with `STORE_FAILED`, and `kit.ping()` answers `ok: false` for
 it. A connection you handed in keeps answering.
 
-`@nxgt/redis` and `@nxgt/mongo` share one client per URL: the client closes
+`@softistx/redis` and `@softistx/mongo` share one client per URL: the client closes
 with the last connection to it, so a connection your application opened to
 the same URL keeps it open.
 
@@ -56,4 +56,4 @@ the same URL keeps it open.
 own: an admin page, a report. Read, never write: a row written behind the
 stores skips their invariants.
 
-`kit.redis` is the `@nxgt/redis` connection, or `undefined` without Redis.
+`kit.redis` is the `@softistx/redis` connection, or `undefined` without Redis.

@@ -2,7 +2,7 @@
 
 The Redis queue for [`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks):
 **deliveries wait in Redis**, on
-[`@nxgt/redis`](https://www.npmjs.com/package/@nxgt/redis)'s connection,
+[`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis)'s connection,
 shared by every process of your application. A retry waiting when a process
 crashes, restarts or is redeployed is sent by the next one, and a request cut
 short is sent again once its lease lapses.
@@ -26,8 +26,8 @@ secret `PACKAGES_TOKEN` in CI, see
 ```
 
 ```sh
-bun add @softistx/janus-webhooks-redis @softistx/janus-webhooks @softistx/janus @nxgt/redis
-bun add zod                  # @nxgt/redis's peer, zod 4, if your application has none
+bun add @softistx/janus-webhooks-redis @softistx/janus-webhooks @softistx/janus @softistx/redis
+bun add zod                  # @softistx/redis's peer, zod 4, if your application has none
 bun add -d typescript        # 6 or 7
 ```
 
@@ -36,12 +36,12 @@ Every peer is required:
 - `@softistx/janus`, whose `UserEvent` it holds and whose `StoreFailure` it
   throws — a **peer**, never a dependency, so `instanceof StoreFailure` holds
   in your code;
-- `@nxgt/redis`, `>=0.3.1 <1`, whose connection wraps Bun's own `RedisClient`,
+- `@softistx/redis`, `>=0.14.0 <1`, whose connection wraps Bun's own `RedisClient`,
   so this runs on **Bun**;
 - `typescript` 6 or 7.
 
-The `@nxgt/redis` floor is tested, not claimed: the package's specs and its
-typecheck run on `@nxgt/redis` 0.3.1 as well, in the Floors job, on every CI
+The `@softistx/redis` floor is tested, not claimed: the package's specs and its
+typecheck run on `@softistx/redis` 0.14.0 as well, in the Floors job, on every CI
 run.
 
 It needs **Redis 7.0 or later**, or Valkey — see
@@ -53,7 +53,7 @@ Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
 ```ts
 import { webhooks } from '@softistx/janus-webhooks';
 import { createRedisWebhookQueue } from '@softistx/janus-webhooks-redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const secret = process.env.CRM_WEBHOOK_SECRET; // whsec_…, from mintWebhookSecret()
 if (!secret) throw new Error('CRM_WEBHOOK_SECRET is not set');

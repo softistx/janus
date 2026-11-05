@@ -18,14 +18,14 @@ The words **user**, **one-time token**, **one-time code**, **challenge** and
 **e-mail flow** are
 [`@softistx/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md);
 **mailer**, **transport**, **rendered**, **placeholder** and **manifest** are
-[`@nxgt/mail`'s](https://github.com/softistx/nxgt-mail/blob/develop/docs/vocabulary.md).
+[`@softistx/mail`'s](https://github.com/softistx/nxgt-mail/blob/develop/docs/vocabulary.md).
 They mean the same here. These pages add:
 
 | Word | Means | Not |
 | --- | --- | --- |
 | **e-mail** | One of the sixteen this package sends: `verify-email`, `reset-password`, `sign-in-code`, `magic-link`, `confirm-action`, `confirm-new-email`, `password-changed`, `email-changed`, `two-factor-enabled`, `two-factor-disabled`, `recovery-code-used`, `new-sign-in`, `welcome`, `sign-up-attempted`, `social-linked`, `social-unlinked` — by the name of its built file | "mail", "message" — a *message* is what a mailer sends, addressed |
-| **template** | The function that renders one e-mail: `(variables & { locale }) => Rendered`. Named in camelCase, after the method that sends it: `verifyEmail`, `signInCode` | "renderer" — the renderer is `@nxgt/mail`'s, and reads the build |
-| **default template** | A template of `janusTemplates()`: the prebuilt e-mail, filled by the renderer | "preset" — a preset is `@nxgt/mail-presets`' source, which the build compiles |
+| **template** | The function that renders one e-mail: `(variables & { locale }) => Rendered`. Named in camelCase, after the method that sends it: `verifyEmail`, `signInCode` | "renderer" — the renderer is `@softistx/mail`'s, and reads the build |
+| **default template** | A template of `janusTemplates()`: the prebuilt e-mail, filled by the renderer | "preset" — a preset is `@softistx/mail-presets`' source, which the build compiles |
 | **override** | A template of yours, passed in `templates`, used instead of the default | "custom template" |
 | **issued** | What a flow answered: an `IssuedToken` from `verifyEmail.send`, `resetPassword.request`, `magicLink.request` or `changeEmail.send`, an `IssuedCode` from `signInCode.request`, a `StepUpByEmail` from `stepUp.request` once narrowed to `via: 'email'` | "result", "payload" |
 | **recipient** | Who an e-mail is for besides the address: a `Recipient`, `{ name, locale? }` | "user" — a user is a record of `@softistx/janus`; "to" is the address |

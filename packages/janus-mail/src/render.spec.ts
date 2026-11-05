@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { SentMail } from '@nxgt/mail';
+import type { SentMail } from '@softistx/mail';
 import {
 	baseOptions,
 	emailChange,

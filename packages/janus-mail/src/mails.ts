@@ -7,7 +7,7 @@
  * `mails/` folder sits beside `import.meta.url`. The renderer takes them from
  * memory (`createMailRenderer({ files })`): nothing is written anywhere.
  */
-import { createMailRenderer, type MailRenderer } from '@nxgt/mail/renderer';
+import { createMailRenderer, type MailRenderer } from '@softistx/mail/renderer';
 import { INLINE_MAILS } from './generated/inline-mails';
 import type { MailEmails } from './generated/mail';
 

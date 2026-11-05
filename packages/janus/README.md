@@ -1418,7 +1418,7 @@ interface SocialLink { provider: string; accountId: string; email: string | null
   `provider`.
 - **Rate-limit the start route.** `social.start` is anonymous and writes a
   token per request, so anyone can fill the token store. Put a rate limit in
-  front of it, for example with `@nxgt/redis`.
+  front of it, for example with `@softistx/redis`.
 
 [The social sign-in guide](docs/guide/social.md) has every case, the second
 factor, writing a provider, and a test with a fake one.
@@ -2133,7 +2133,7 @@ expire first, so keep the window no longer than the shortest you use — `janus(
 it, once per call, through `process.emitWarning` with the code
 `JANUS_THROTTLE_WINDOW` ([troubleshooting](docs/troubleshooting.md#janus-tokensflow-is-5m-shorter-than-mailthrottlewindow-10m-)). `janus`
 never sees IP addresses, so one client asking for many addresses is not
-counted: add a per-IP ceiling with `@nxgt/redis` rate limits
+counted: add a per-IP ceiling with `@softistx/redis` rate limits
 (`defineRateLimit`, `bindRateLimit`; `enforce()` throws `GuardError`
 `RATE_LIMITED`, `retryAfter` in milliseconds —
 [example](docs/guide/email-flows.md#requests-that-send-e-mail-are-throttled)). A test suite that requests more than five of
@@ -2306,7 +2306,7 @@ five on user events, four on step-ups, six on the sign-in throttle, five on the 
 sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` and four on API keys) `test/types/social/` (eleven, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
-when it was last measured on `@nxgt/mongo`, *seven of twelve plausible
+when it was last measured on `@softistx/mongo`, *seven of twelve plausible
 mistakes still compiled*. A count that goes down is a visible regression.
 
 Refusing a wrong name is half of it; offering the right ones is the other.

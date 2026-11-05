@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { getCollection } from '@nxgt/mongo';
 import { mintId } from '@softistx/janus';
+import { getCollection } from '@softistx/mongo';
 import { startMongo, type TestServer } from '../../test/server';
 import {
 	tokens as tokensCollection,

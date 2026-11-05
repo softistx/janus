@@ -1,11 +1,11 @@
+import type { ApiKeyRecord, ApiKeyStore, Id } from '@softistx/janus';
 import {
 	type DocumentOf,
 	getCollection,
 	type SyncOptions,
 	type SyncReport,
 	syncCollections,
-} from '@nxgt/mongo';
-import type { ApiKeyRecord, ApiKeyStore, Id } from '@softistx/janus';
+} from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { apiKeys } from '../collections';
 import { run, settle, unexpectedDuplicate } from '../translate';
@@ -26,7 +26,7 @@ function toDocument(record: ApiKeyRecord): ApiKeyDocument {
 }
 
 // Rebuilt field by field, never spread: a spread would hand the core `_id`
-// and the `id` getter `@nxgt/mongo` adds.
+// and the `id` getter `@softistx/mongo` adds.
 function toRecord(document: ApiKeyDocument): ApiKeyRecord {
 	return {
 		id: document._id,

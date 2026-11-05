@@ -198,6 +198,34 @@ describe('latestOf', () => {
 		);
 	});
 
+	test('reads a @softistx package from GitHub Packages dist-tags, with the token', async () => {
+		const saved = process.env['GITHUB_TOKEN'];
+		process.env['GITHUB_TOKEN'] = 'tok';
+		const spy = answer({ 'dist-tags': { latest: '0.27.0' } });
+		try {
+			expect(await latestOf('@softistx/mongo')).toBe('0.27.0');
+			expect(spy).toHaveBeenCalledWith(
+				'https://npm.pkg.github.com/@softistx%2fmongo',
+				{ headers: { authorization: 'Bearer tok' } },
+			);
+		} finally {
+			if (saved === undefined) delete process.env['GITHUB_TOKEN'];
+			else process.env['GITHUB_TOKEN'] = saved;
+		}
+	});
+
+	test('throws for a @softistx package when GITHUB_TOKEN is not set', async () => {
+		const saved = process.env['GITHUB_TOKEN'];
+		delete process.env['GITHUB_TOKEN'];
+		try {
+			await expect(latestOf('@softistx/mongo')).rejects.toThrow(
+				'GITHUB_TOKEN is not set for @softistx/mongo',
+			);
+		} finally {
+			if (saved !== undefined) process.env['GITHUB_TOKEN'] = saved;
+		}
+	});
+
 	test('throws when the registry does not answer 2xx, rather than calling it current', async () => {
 		answer({ error: 'Not found' }, 404);
 		await expect(latestOf('@nxgt/x')).rejects.toThrow(
@@ -217,7 +245,7 @@ describe('read', () => {
 	test("reads this repository's manifests and bun.lock, trailing commas included", async () => {
 		const { manifests: found, lockPackages } = await read(ROOT);
 		const packages = tracked(found, lockPackages);
-		expect(packages.map((one) => one.name)).toContain('@nxgt/mongo');
+		expect(packages.map((one) => one.name)).toContain('@softistx/mongo');
 		for (const one of packages) expect(one.locked.length).toBeGreaterThan(0);
 	});
 });

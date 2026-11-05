@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { connectRedis } from '@nxgt/redis';
 import type { UserEvent } from '@softistx/janus';
+import { connectRedis } from '@softistx/redis';
 import { redisPerFile } from '../test/case';
 import { createRedisWebhookQueue } from './queue';
 import { at, eventOf, settled, T0 } from './queue.fixtures';

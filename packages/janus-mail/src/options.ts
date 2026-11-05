@@ -4,8 +4,8 @@
  * thrown before anything is sent.
  */
 
-import type { Address, Mailer } from '@nxgt/mail';
 import type { Clock } from '@softistx/janus';
+import type { Address, Mailer } from '@softistx/mail';
 import { LOCALES } from './generated/locales';
 import { checkLinks, frozenLinks } from './links';
 import { refuse } from './refuse';

@@ -114,7 +114,7 @@ user, and `NOT_FOUND`, 404, for a user with no e-mail to send a code to
 minutes by default): past that it throws `MAIL_THROTTLED`, answered 429 with a
 `Retry-After` header, and sends nothing; the code last sent still works, so tell
 the user to use the last e-mail they received, or to wait. Limiting per client
-address stays yours (`@nxgt/redis` rate limits fit).
+address stays yours (`@softistx/redis` rate limits fit).
 
 ## API keys are never fresh
 

@@ -1,5 +1,5 @@
-import { connectMongo, type SyncReport } from '@nxgt/mongo';
 import { createMongoAdapter, syncMongoAdapter } from '@softistx/janus-mongo';
+import { connectMongo, type SyncReport } from '@softistx/mongo';
 import { type Db, MongoRuntimeError } from 'mongodb';
 import type { HealthOf } from '../shared/health';
 import { timed } from '../shared/health';

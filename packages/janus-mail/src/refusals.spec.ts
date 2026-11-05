@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { MailError, MailFailure, MailRefused } from '@nxgt/mail';
+import { MailError, MailFailure, MailRefused } from '@softistx/mail';
 import { baseOptions, signIn, verification } from '../test/setup';
 import { janusMail } from './janus-mail';
 

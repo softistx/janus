@@ -9,7 +9,7 @@ compiler error — or, where nothing is thrown, what the e-mail says. Search thi
 How the messages are shaped:
 
 - **Every message starts with the call you wrote**: `janusMail: …` for an
-  option, `janusMail.<method>: …` for a call. Messages from `@nxgt/mail` start
+  option, `janusMail.<method>: …` for a call. Messages from `@softistx/mail` start
   with its own calls: `render: …`, `send: …`, `createMailRenderer: …`.
 - **A `TypeError` is a wiring mistake**, from how the application was put
   together — never from what a recipient did. Fix the code; no handler
@@ -17,7 +17,7 @@ How the messages are shaped:
 - **A message names the option or the field, never its value**: a link in a
   verification e-mail is a credential, and never reaches a log through an
   error.
-- **`MailFailure` and `MailRefused` are `@nxgt/mail`'s**, passed through
+- **`MailFailure` and `MailRefused` are `@softistx/mail`'s**, passed through
   untouched: this package defines no error class.
 
 ## Index
@@ -64,7 +64,7 @@ How the messages are shaped:
 - [An e-mail stays light in dark mode](#an-e-mail-stays-light-in-dark-mode)
 - [The button all but vanishes in dark mode](#the-button-all-but-vanishes-in-dark-mode)
 - [The sign-in code's box stays a light slab in dark mode](#the-sign-in-codes-box-stays-a-light-slab-in-dark-mode)
-- [The sign-in code turns unreadable in dark mode after upgrading `@nxgt/mail-ui` to 0.7](#the-sign-in-code-turns-unreadable-in-dark-mode-after-upgrading-nxgtmail-ui-to-07)
+- [The sign-in code turns unreadable in dark mode after upgrading `@softistx/mail-ui` to 0.7](#the-sign-in-code-turns-unreadable-in-dark-mode-after-upgrading-nxgtmail-ui-to-07)
 - [The link under the button is faint in light mode, or in dark mode](#the-link-under-the-button-is-faint-in-light-mode-or-in-dark-mode)
 
 **Compile errors**
@@ -101,7 +101,7 @@ No `mailer`, or one without `send`. Pass a transport's mailer — or
 `createMemoryMailer()` in a test:
 
 ```ts
-import { createResendMailer } from '@nxgt/mail-resend';
+import { createResendMailer } from '@softistx/mail-resend';
 janusMail({ mailer: createResendMailer({ apiKey }), from, brand: 'Acme', links });
 ```
 
@@ -119,7 +119,7 @@ A `replyTo` given, and not an address. Leave it out to reply to `from`.
 ### `janusMail: brand must be the name the e-mails show, as 'Acme'`
 
 No `brand`, a blank one, or not a string — `{ name: 'Acme' }`, the shape of
-`@nxgt/mail-ui`, included. The brand is the name alone:
+`@softistx/mail-ui`, included. The brand is the name alone:
 
 ```ts
 janusMail({ mailer, from, brand: 'Acme', links });
@@ -222,7 +222,7 @@ A `fallbackLocale` the list does not hold — `'de'` with the default
 
 A key that is not one of the sixteen — `invitation`, or the e-mail's file name
 `'verify-email'` rather than the template's, `verifyEmail`. Other e-mails are
-on the [roadmap](roadmap.md); send them with `@nxgt/mail` directly meanwhile.
+on the [roadmap](roadmap.md); send them with `@softistx/mail` directly meanwhile.
 
 ### `janusMail: templates.<name> must be a function`
 
@@ -469,7 +469,7 @@ per CLDR): compare with `\s` in a test, not a plain space.
 
 ### `MAIL_REFUSED` — `render: <email>: link must be an http:, https: or mailto: URL`
 
-A `MailRefused` from `@nxgt/mail`'s renderer, before the mailer is called
+A `MailRefused` from `@softistx/mail`'s renderer, before the mailer is called
 (`mailer.attempts` stays 0). A link from `links` is not an absolute URL a
 mail client can follow: `/verify?token=…` (relative), `javascript:…`,
 `data:…`, or a URL holding a quote, a space or a line break. Make every
@@ -518,7 +518,7 @@ instead. The renderer's other messages —
 `render: the locale asked for is not one of the build's, en, fr` and
 `render: <email> needs the variable <name>` — come from calling
 `janusTemplates()` or `mail.templates.*` directly with a locale not built or
-a variable left out; `janusMail()`'s methods never do either. See `@nxgt/mail`'s
+a variable left out; `janusMail()`'s methods never do either. See `@softistx/mail`'s
 [troubleshooting](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail/docs/troubleshooting.md).
 
 ### `MAIL_REFUSED` — from the mailer
@@ -526,7 +526,7 @@ a variable left out; `janusMail()`'s methods never do either. See `@nxgt/mail`'s
 The message was refused by `checkMessage` or the provider: an `issued.email`
 or a `to.email` that is not an address, a `from` written
 `'Acme <noreply@acme.example>'`. The message names the field (`send: to is
-not an e-mail address`) — see `@nxgt/mail`'s
+not an e-mail address`) — see `@softistx/mail`'s
 [troubleshooting](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail/docs/troubleshooting.md).
 
 ### `MAIL_FAILED` — `MailFailure`
@@ -537,7 +537,7 @@ with the mailer's own error — `error === theMailersError` — so its `cause`
 is the transport's. Answer it as an outage, and never as "sent":
 
 ```ts
-import { MailError } from '@nxgt/mail';
+import { MailError } from '@softistx/mail';
 
 try {
 	await mail.signInCode(issued);
@@ -550,14 +550,14 @@ try {
 ```
 
 This package retries nothing: a retry is your decision. To retry in
-process, pass a mailer wrapped in `@nxgt/mail`'s `withRetry` (0.8 or later); once its
+process, pass a mailer wrapped in `@softistx/mail`'s `withRetry` (0.8 or later); once its
 attempts run out it rejects with the last `MailFailure`, `attempts` on it —
 see [Retrying and tracing the mailer](guide/sending.md#retrying-and-tracing-the-mailer).
 
 ### `Could not resolve "node:fs"` on an edge runtime
 
 The default templates are read with `node:fs`, through
-`@nxgt/mail/renderer`: Node, Bun or Deno only. On an edge runtime, pass all
+`@softistx/mail/renderer`: Node, Bun or Deno only. On an edge runtime, pass all
 sixteen templates yourself.
 
 ### An e-mail stays light in dark mode
@@ -568,8 +568,8 @@ Two causes, neither an error:
   always show the light e-mail. Every other client that reads
   `prefers-color-scheme`, or Outlook's `[data-ogsc]`, shows the dark one.
 - **A template of your own.** The dark rules are in the default HTML, built
-  by `@nxgt/mail-ui`. An override that returns its own `html` has none of
-  them; build it with `@nxgt/mail-ui` 0.4.0 or later to follow dark mode:
+  by `@softistx/mail-ui`. An override that returns its own `html` has none of
+  them; build it with `@softistx/mail-ui` 0.4.0 or later to follow dark mode:
 
 ```ts
 janusMail({ mailer, from, brand, links, templates: { verifyEmail: myVerifyEmail } });
@@ -580,9 +580,9 @@ janusMail({ mailer, from, brand, links, templates: { verifyEmail: myVerifyEmail 
 
 A template of your own, built with a near-black primary, shows a button
 that melts into the dark card for a reader in dark mode; the defaults turn
-theirs near-white there since 0.3.1. `@nxgt/mail-ui`'s primary keeps its
+theirs near-white there since 0.3.1. `@softistx/mail-ui`'s primary keeps its
 light value under dark mode unless the build gives it a dark one — `#27272a`
-on the dark card is 1.2:1. Build the override with `@nxgt/mail-ui` 0.5.0 or
+on the dark card is 1.2:1. Build the override with `@softistx/mail-ui` 0.5.0 or
 later and set the dark pair in its `theme`, as the defaults do:
 
 ```ts
@@ -598,12 +598,12 @@ ui({
 
 ### The sign-in code's box stays a light slab in dark mode
 
-A `signInCode` template of your own, built with `@nxgt/mail-ui`'s `NxCode`,
+A `signInCode` template of your own, built with `@softistx/mail-ui`'s `NxCode`,
 keeps its light box (`#f1f5f9`) on the dark card for a reader in dark mode;
 the defaults turn theirs a mid slate there since 0.3.2, and dark since
 0.4.1. The box is muted, which keeps its light value under dark mode unless
 the build gives it a dark one.
-Build the override with `@nxgt/mail-ui` 0.7.0 or later and set the muted
+Build the override with `@softistx/mail-ui` 0.7.0 or later and set the muted
 pair, as the defaults do since 0.4.1:
 
 ```ts
@@ -616,11 +616,11 @@ ui({
 });
 ```
 
-### The sign-in code turns unreadable in dark mode after upgrading `@nxgt/mail-ui` to 0.7
+### The sign-in code turns unreadable in dark mode after upgrading `@softistx/mail-ui` to 0.7
 
 A template of your own built as the defaults were before 0.4.1 — a mid-slate
 `color-muted-dark: '#94a3b8'` and no `color-muted-foreground-dark` — shows
-the code at 1.86:1 once rebuilt with `@nxgt/mail-ui` 0.7.0. Through 0.6.0,
+the code at 1.86:1 once rebuilt with `@softistx/mail-ui` 0.7.0. Through 0.6.0,
 `NxCode`'s text stayed the light foreground (`#020918`) in both modes; since
 0.7.0 it turns `color-muted-foreground-dark` wherever its box turns
 `color-muted-dark`, and that token falls back to the light muted text,
@@ -631,14 +631,14 @@ light `color-muted-foreground-dark`, as in the entry above.
 ### The link under the button is faint in light mode, or in dark mode
 
 The link repeated in text under the button, for a client that shows no
-button, is `@nxgt/mail-ui`'s `NxLink`, coloured with its info blue. Through
-0.4, the defaults kept `@nxgt/mail-ui`'s `#54a2ff` in both modes: 2.63:1 on
+button, is `@softistx/mail-ui`'s `NxLink`, coloured with its info blue. Through
+0.4, the defaults kept `@softistx/mail-ui`'s `#54a2ff` in both modes: 2.63:1 on
 the light card, 6.78:1 on the dark one. Since 0.5.0 they are built with
-`@nxgt/mail-ui` 1.0, whose info blue has a dark twin, and set one blue per
+`@softistx/mail-ui` 1.0, whose info blue has a dark twin, and set one blue per
 mode: `#1d4ed8` on the light card, 6.70:1, and `#93c5fd` on the dark card,
 9.89:1. Upgrade to read it.
 
-A template of your own built with `@nxgt/mail-ui` 1.0.0 or later sets the
+A template of your own built with `@softistx/mail-ui` 1.0.0 or later sets the
 same pair in its `theme` — a light `color-info` dark enough for the white
 card, and a `color-info-dark` light enough for the dark one; no single
 value reaches 4.5:1 on both:

@@ -46,6 +46,8 @@ jobs:
     # (#91) — and a cold Redis build about 2. Past 30, it is hung, and
     # the six-hour default would hold the runner for nothing.
     timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
     # @softistx/janus-drizzle's specs run on a real PostgreSQL here, and on PGlite
     # everywhere else. PGlite runs one connection, so the concurrency cases —
     # twenty redemptions of one token — are serialised there and pass without
@@ -59,6 +61,8 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          token: ${{ secrets.PACKAGES_TOKEN }}
       - name: Start PostgreSQL
         uses: ./.github/actions/postgres
         with:
@@ -187,6 +191,8 @@ jobs:
     name: Newest peers
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
     # The same PostgreSQL as the `ci` job: @softistx/janus-drizzle's specs run on
     # it when JANUS_POSTGRES_URL names one.
     steps:
@@ -194,6 +200,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          token: ${{ secrets.PACKAGES_TOKEN }}
       - name: Start PostgreSQL
         uses: ./.github/actions/postgres
         with:
@@ -245,8 +253,8 @@ jobs:
   # Valkey; and @softistx/janus-kit's drizzle specs, whose Redis is real, on Redis
   # 7.0 as well, since it promises the same floor. Each server floor is the
   # newest patch of its line. And, at the end of the job, the library peers'
-  # floors, `@nxgt/mail` 1.1.0 (equal to the lock), `@nxgt/mongo` 0.17.0, `@nxgt/redis` 0.3.1,
-  # `@nxgt/drizzle` 0.6.1, `@nxgt/telemetry` 0.2.1, and @softistx/janus-graphql's
+  # floors, `@softistx/mail` 1.3.0 (equal to the lock), `@softistx/mongo` 0.27.0, `@softistx/redis` 0.14.0,
+  # `@softistx/drizzle` 0.8.0, `@softistx/telemetry` 0.3.0, and @softistx/janus-graphql's
   # graphql 16.9.0, `@envelop/core` 5.0.0, `@graphql-tools/utils` 10.0.0 and
   # graphql-ws 6.0.0 — each the exact lower bound of its peer range, not the
   # newest patch.
@@ -259,6 +267,8 @@ jobs:
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
     env:
+      # Read by scripts/peer-floor/fetch.ts to fetch the @softistx/* floors.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
       # Read by test/server.ts, which compiles this version instead of its pin.
       JANUS_REDIS_VERSION: 7.0.15
       # Valkey publishes built binaries per Ubuntu release: `noble` is 24.04,
@@ -273,6 +283,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          token: ${{ secrets.PACKAGES_TOKEN }}
       - name: Start PostgreSQL
         uses: ./.github/actions/postgres
         with:
@@ -330,20 +342,20 @@ jobs:
           export REDIS_BIN="$PWD/.cache/valkey/$VALKEY_VERSION/bin/valkey-server"
           (cd packages/janus-redis && bun test src)
           (cd packages/janus-webhooks-redis && bun test src)
-      # The library floors. Every `@nxgt/*` peer is `>=<floor>` below its next major, and the
+      # The library floors. Every `@softistx/*` peer is `>=<floor>` below its next major, and the
       # job above runs the version bun.lock holds, npm's latest when the lock
       # was last refreshed; the newest end is the `Newest peers` job's. Every
-      # floor sits at or below the lock — `@nxgt/mail` 1.1.0 (equal to it today:
-      # the step still proves the tarball links and runs), `@nxgt/mongo` 0.17.0,
-      # `@nxgt/redis` 0.3.1, `@nxgt/drizzle` 0.6.1 and `@nxgt/telemetry`
-      # 0.2.1 — so each runs here. The script points
+      # floor sits at or below the lock — `@softistx/mail` 1.3.0 (equal to it today:
+      # the step still proves the tarball links and runs), `@softistx/mongo` 0.27.0,
+      # `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry`
+      # 0.3.0 — so each runs here. The script points
       # the named packages' link to the peer at the floor's tarball, fetched
-      # from npm outside the lock, runs the command, and puts the links back;
+      # from its registry outside the lock, runs the command, and puts the links back;
       # package.json and bun.lock are never touched. Typecheck too: a floor
       # can lack a type the code names, and only tsc says so.
-      - name: Run janus-mail on @nxgt/mail 1.1.0
+      - name: Run janus-mail on @softistx/mail 1.3.0
         run: >-
-          bun scripts/run-on-peer-floor.ts @nxgt/mail@1.1.0 janus-mail --
+          bun scripts/run-on-peer-floor.ts @softistx/mail@1.3.0 janus-mail --
           bash -c 'set -e; cd packages/janus-mail; bun test src scripts; bun run typecheck'
       # The mongod the job above caches, under a key of its own: that job runs
       # on the runner's default distro and this one on a pinned key, and mongodb-memory-server
@@ -355,11 +367,11 @@ jobs:
           path: .cache/mongodb
           key: mongod-floor-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
       # Both links move together: the kit loads @softistx/janus-mongo, which
-      # resolves @nxgt/mongo from its own directory, and two copies would be
+      # resolves @softistx/mongo from its own directory, and two copies would be
       # two sets of classes. The kit's Redis is the 7.0 built above.
-      - name: Run janus-mongo, janus-oauth-mongo and the kit's mongo specs on @nxgt/mongo 0.17.0
+      - name: Run janus-mongo, janus-oauth-mongo and the kit's mongo specs on @softistx/mongo 0.27.0
         run: >-
-          bun scripts/run-on-peer-floor.ts @nxgt/mongo@0.17.0 janus-mongo janus-oauth-mongo janus-kit --
+          bun scripts/run-on-peer-floor.ts @softistx/mongo@0.27.0 janus-mongo janus-oauth-mongo janus-kit --
           bash -c 'set -e;
           cd packages/janus-mongo; bun test src; bun run typecheck;
           cd ../janus-oauth-mongo; bun test src; bun run typecheck;
@@ -368,26 +380,26 @@ jobs:
       # the library from its own directory, and two copies would be two sets
       # of classes. The kit's whole suite runs, on the Redis 7.0 built above
       # and the job's PostgreSQL 15.
-      - name: Run the Redis adapters and the kit on @nxgt/redis 0.3.1
+      - name: Run the Redis adapters and the kit on @softistx/redis 0.14.0
         run: >-
-          bun scripts/run-on-peer-floor.ts @nxgt/redis@0.3.1 janus-redis janus-webhooks-redis janus-kit --
+          bun scripts/run-on-peer-floor.ts @softistx/redis@0.14.0 janus-redis janus-webhooks-redis janus-kit --
           bash -c 'set -e;
           cd packages/janus-redis; bun test src; bun run typecheck;
           cd ../janus-webhooks-redis; bun test src; bun run typecheck;
           cd ../janus-kit; bun test src; bun run typecheck'
         env:
           JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
-      - name: Run janus-drizzle and the kit on @nxgt/drizzle 0.6.1
+      - name: Run janus-drizzle and the kit on @softistx/drizzle 0.8.0
         run: >-
-          bun scripts/run-on-peer-floor.ts @nxgt/drizzle@0.6.1 janus-drizzle janus-kit --
+          bun scripts/run-on-peer-floor.ts @softistx/drizzle@0.8.0 janus-drizzle janus-kit --
           bash -c 'set -e;
           cd packages/janus-drizzle; bun test src; bun run typecheck;
           cd ../janus-kit; bun test src; bun run typecheck'
         env:
           JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
-      - name: Run janus-telemetry and the kit on @nxgt/telemetry 0.2.1
+      - name: Run janus-telemetry and the kit on @softistx/telemetry 0.3.0
         run: >-
-          bun scripts/run-on-peer-floor.ts @nxgt/telemetry@0.2.1 janus-telemetry janus-kit --
+          bun scripts/run-on-peer-floor.ts @softistx/telemetry@0.3.0 janus-telemetry janus-kit --
           bash -c 'set -e;
           cd packages/janus-telemetry; bun test src; bun run typecheck;
           cd ../janus-kit; bun test src; bun run typecheck'

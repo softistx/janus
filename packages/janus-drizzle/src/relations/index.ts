@@ -1,4 +1,4 @@
-import type { PgDatabase } from '@nxgt/drizzle/pg';
+import type { PgDatabase } from '@softistx/drizzle/pg';
 import type { RelationStore } from '@softistx/janus/permissions';
 import { type DrizzleAdapterOptions, defineJanusTables } from '../tables';
 import { run } from '../translate';
@@ -21,7 +21,7 @@ import { deleteEntity, write } from './writes';
  * const access = permissions({ model, store: createDrizzleRelations(db) });
  * ```
  *
- * **A write of more than one tuple is a transaction**, `@nxgt/drizzle`'s
+ * **A write of more than one tuple is a transaction**, `@softistx/drizzle`'s
  * `withTransaction`: removals first, then additions, all or nothing. It is not
  * retried here — a write is idempotent, so the caller retries.
  */

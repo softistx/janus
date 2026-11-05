@@ -392,7 +392,7 @@ refused alike. `retryAfter` is the seconds until the window ends.
 
 **Fix:** read `extensions.retryAfter` in the client and tell the visitor to use
 the last e-mail they received (it still works), or to wait that many seconds.
-`@softistx/janus` never sees IP addresses: add a per-IP ceiling with `@nxgt/redis`
+`@softistx/janus` never sees IP addresses: add a per-IP ceiling with `@softistx/redis`
 rate limits. To change
 the limit, `janus({ mail: { throttle: { attempts, window } } })`; in a test
 over a `fixedClock`, advance the clock past `retryAfter`, or wire

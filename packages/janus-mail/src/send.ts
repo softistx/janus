@@ -3,8 +3,13 @@
  * recipient's locale, and the send itself. A wrong argument is a `TypeError`
  * naming the method and the field — never its value.
  */
-import type { Address, Rendered, SentMail, WantedLocales } from '@nxgt/mail';
-import { pickLocale } from '@nxgt/mail';
+import type {
+	Address,
+	Rendered,
+	SentMail,
+	WantedLocales,
+} from '@softistx/mail';
+import { pickLocale } from '@softistx/mail';
 import type { ResolvedOptions } from './options';
 import type { JanusMailTemplateName, JanusMailVariables } from './types';
 

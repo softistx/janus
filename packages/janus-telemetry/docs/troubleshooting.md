@@ -24,7 +24,7 @@ would be without it.
 **When:** the flows answer, and the exporter receives nothing from them.
 
 **Why:** no telemetry is installed, or the flows run outside it. Without one,
-`@nxgt/telemetry` drops signals in silence, by design.
+`@softistx/telemetry` drops signals in silence, by design.
 
 **Fix:** install one at startup, before the first request.
 

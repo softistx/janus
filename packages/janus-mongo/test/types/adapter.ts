@@ -4,9 +4,9 @@
  * correct shapes, which must keep compiling.
  */
 
-import { connectMongo } from '@nxgt/mongo';
 import { janus, scryptHasher } from '@softistx/janus';
 import { defineModel, permissions } from '@softistx/janus/permissions';
+import { connectMongo } from '@softistx/mongo';
 import { z } from 'zod';
 import {
 	createMongoAdapter,
@@ -22,7 +22,7 @@ const { db } = connection;
 
 // @ts-expect-error 1. a URI: the adapter connects to nothing
 createMongoStores('mongodb://localhost:27017/app');
-// @ts-expect-error 2. @nxgt/mongo's connection: the adapter takes its `db`
+// @ts-expect-error 2. @softistx/mongo's connection: the adapter takes its `db`
 createMongoAdapter(connection);
 // @ts-expect-error 3. the driver's client: the adapter takes one of its databases
 createMongoRelations(connection.client);

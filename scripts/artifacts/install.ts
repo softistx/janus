@@ -108,6 +108,12 @@ export async function installAsConsumer(
 		`${JSON.stringify(probe, null, 2)}\n`,
 	);
 
+	// The consumer's registry setup: `@softistx` from GitHub Packages.
+	await Bun.write(
+		join(workdir, 'bunfig.toml'),
+		await Bun.file(join(ROOT, 'bunfig.toml')).text(),
+	);
+
 	console.log('Installing them as a consumer would…');
 	const install = await $`bun install`.cwd(workdir).quiet().nothrow();
 	if (install.exitCode === 0) {

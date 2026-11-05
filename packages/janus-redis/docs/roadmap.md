@@ -26,7 +26,7 @@ Nothing yet.
   in different slots.
 - **`collectExpired()`.** Redis expires sessions and tokens itself; the
   method answers `UNSUPPORTED` on purpose, for tokens as well as sessions.
-- **Clients other than Bun's.** `@nxgt/redis`'s connection is Bun's
+- **Clients other than Bun's.** `@softistx/redis`'s connection is Bun's
   `RedisClient`, so this runs on Bun.
 - **Error classes of its own.** The adapter throws `@softistx/janus`'s classes,
   which is why `@softistx/janus` is a required peer and never a dependency.

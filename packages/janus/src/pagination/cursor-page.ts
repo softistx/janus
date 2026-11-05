@@ -7,12 +7,12 @@ import { InvalidCursorError } from '../errors/janus-error';
  * `while (cursor)` is the loop and there is no separate "done" flag to forget.
  *
  * **There is no `total`**, and that is deliberate — the same choice
- * `@nxgt/mongo`'s cursor page makes, for the same reason: an exact count over a
+ * `@softistx/mongo`'s cursor page makes, for the same reason: an exact count over a
  * large table is a second scan, and no adapter should be made to promise one.
  * An application that needs a count asks its own store for one, where it can
  * decide what the count is allowed to cost.
  *
- * This type is **redefined here rather than imported** from `@nxgt/mongo`. That
+ * This type is **redefined here rather than imported** from `@softistx/mongo`. That
  * is deliberate duplication, recorded in AGENTS.md: a port that every adapter
  * implements cannot make one database library a dependency of the contract.
  */

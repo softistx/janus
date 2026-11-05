@@ -1,4 +1,13 @@
-const REGISTRY = 'https://registry.npmjs.org';
+const NPM = 'https://registry.npmjs.org';
+const GITHUB = 'https://npm.pkg.github.com';
+
+/** `@softistx/*` are on GitHub Packages and need `$GITHUB_TOKEN`; the rest on npm. */
+function registryFor(name: string): { url: string; headers: HeadersInit } {
+	if (!name.startsWith('@softistx/')) return { url: NPM, headers: {} };
+	const token = process.env['GITHUB_TOKEN'];
+	if (!token) throw new Error(`${name}: GITHUB_TOKEN is not set`);
+	return { url: GITHUB, headers: { authorization: `Bearer ${token}` } };
+}
 /** A registry that does not answer fails the step, not the job's timeout. */
 const TIMEOUT_MS = 60_000;
 
@@ -20,12 +29,31 @@ export async function download(
 	version: string,
 ): Promise<Uint8Array> {
 	const signal = AbortSignal.timeout(TIMEOUT_MS);
-	const meta = await fetch(`${REGISTRY}/${name}/${version}`, { signal });
+	const { url, headers } = registryFor(name);
+	type Dist = { tarball: string; integrity: string };
+	// GitHub Packages answers 405 to `/<name>/<version>`: read the packument.
+	const github = url === GITHUB;
+	const meta = await fetch(
+		github ? `${url}/${name.replace('/', '%2F')}` : `${url}/${name}/${version}`,
+		{
+			signal,
+			headers,
+		},
+	);
 	if (!meta.ok) throw new Error(`${name}@${version}: registry ${meta.status}`);
-	const { dist } = (await meta.json()) as {
-		dist: { tarball: string; integrity: string };
-	};
-	const tarball = await fetch(dist.tarball, { signal });
+	const body = (await meta.json()) as
+		| { dist: Dist }
+		| { versions?: Record<string, { dist: Dist }> };
+	const dist = github
+		? (body as { versions?: Record<string, { dist: Dist }> }).versions?.[
+				version
+			]?.dist
+		: (body as { dist: Dist }).dist;
+	if (!dist) throw new Error(`${name}@${version}: not in the registry`);
+	const tarball = await fetch(dist.tarball, {
+		signal,
+		headers: new URL(dist.tarball).origin === url ? headers : {},
+	});
 	if (!tarball.ok) {
 		throw new Error(`${dist.tarball}: registry ${tarball.status}`);
 	}

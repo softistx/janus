@@ -1,6 +1,11 @@
 name: 'Setup'
 description: 'Common setup steps for CI jobs'
 
+inputs:
+  token:
+    description: 'Token that reads the private @softistx packages (the PACKAGES_TOKEN secret); a composite action cannot read secrets itself.'
+    required: true
+
 runs:
   using: 'composite'
   steps:
@@ -19,9 +24,9 @@ runs:
         bun-version: 1.4.4
     - name: Install dependencies
       # bunfig.toml reads GITHUB_TOKEN for the @softistx scope (GitHub
-      # Packages, private). The siblings are workspace links, so it is only
-      # used the day an install resolves one from the registry; @nxgt/* are
-      # public on npmjs and need nothing.
+      # Packages, private): the in-house peers (@softistx/mongo, redis,
+      # drizzle, telemetry, mail*) install from it. The siblings are
+      # workspace links; @nxgt/* still on npmjs need nothing.
       #
       # Without REDISMS_DISABLE_POSTINSTALL this step took 146 to 219 s.
       # redis-memory-server is on Bun's default trusted list, so its postinstall
@@ -33,4 +38,4 @@ runs:
       shell: bash
       env:
         REDISMS_DISABLE_POSTINSTALL: '1'
-        GITHUB_TOKEN: ${{ github.token }}
+        GITHUB_TOKEN: ${{ inputs.token }}

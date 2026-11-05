@@ -289,7 +289,7 @@ name the database in the URL:
 
 ```ts
 import { syncMongoAdapter } from '@softistx/janus-mongo';
-import { connectMongo } from '@nxgt/mongo';
+import { connectMongo } from '@softistx/mongo';
 
 await using mongo = await connectMongo(process.env.JANUS_MONGO_ADMIN_URL!); // mongodb://…/janus
 console.log(await syncMongoAdapter(mongo.db));
@@ -371,7 +371,7 @@ building anything on it.
 connected to the same URL with `connectMongo` and other options — without the
 kit's `serverSelectionTimeoutMS: 5_000`, for instance.
 
-**Why:** `@nxgt/mongo` shares one client per URL, and one client has one set
+**Why:** `@softistx/mongo` shares one client per URL, and one client has one set
 of options. The kit passes the refusal through as it is.
 
 **Fix:** give the same options in both places, give Janus a URL of its own,
@@ -404,7 +404,7 @@ opened is closed before the error leaves.
 **Fix:**
 
 ```sh
-bun add @softistx/janus-telemetry @nxgt/telemetry
+bun add @softistx/janus-telemetry @softistx/telemetry
 ```
 
 ### `TypeError: connectRedis: this URI is already connected with other options.`
@@ -412,7 +412,7 @@ bun add @softistx/janus-telemetry @nxgt/telemetry
 **When:** `connectKit` with `redis.url`, while your application holds a
 connection to the same URL, opened with other options.
 
-**Why:** `@nxgt/redis` shares one client per URL, with one set of options, and
+**Why:** `@softistx/redis` shares one client per URL, with one set of options, and
 the kit connects with `enableOfflineQueue: false`.
 
 **Fix:** pass the kit your connection, `redis: { connection }`, or give Janus

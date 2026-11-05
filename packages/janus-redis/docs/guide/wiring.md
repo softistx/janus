@@ -16,7 +16,7 @@ Spread that one first, then this one:
 import { janus, scryptHasher } from '@softistx/janus';
 import { createDrizzleStores } from '@softistx/janus-drizzle';
 import { createRedisStores } from '@softistx/janus-redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 import { drizzle } from 'drizzle-orm/bun-sql';
 import { z } from 'zod';
 
@@ -53,7 +53,7 @@ function createRedisStores(
 ```
 
 It connects to nothing and creates nothing: the keys are made by the first
-write, and Redis needs no schema. `redis` is `@nxgt/redis`'s connection, and
+write, and Redis needs no schema. `redis` is `@softistx/redis`'s connection, and
 its client is Bun's `RedisClient`, so this runs on Bun.
 
 `prefix` starts every key. Two applications sharing one Redis each take their

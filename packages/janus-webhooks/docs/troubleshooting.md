@@ -741,7 +741,7 @@ for another database, see [queues](guide/queues.md):
 
 ```ts
 import { createRedisWebhookQueue } from '@softistx/janus-webhooks-redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const redis = await connectRedis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
   enableOfflineQueue: false, // an outage fails the insert at once, not after 31 s

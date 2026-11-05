@@ -60,7 +60,7 @@ for (const report of await syncMongoStores(db)) {
 | `dropUnknownIndexes` | boolean | `false` | Drop indexes the server has and no definition names. Off: an index someone added on purpose is not this package's to remove |
 | `session` | `ClientSession` | none | A session for the reads — not one inside a transaction |
 
-`SyncOptions` and `SyncReport` are `@nxgt/mongo`'s types, which is where the
+`SyncOptions` and `SyncReport` are `@softistx/mongo`'s types, which is where the
 sync comes from.
 
 ```ts
@@ -71,16 +71,16 @@ const pending = reports.filter(
 if (pending.length > 0) process.exitCode = 1; // the database is behind the code
 ```
 
-## With `@nxgt/mongo`'s `syncAll`
+## With `@softistx/mongo`'s `syncAll`
 
 The definitions are exported — `users`, `sessions`, `tokens`, `socialLinks`, `relations`, `apiKeys`, and
 `janusCollections` (the first four, in sync order) — and defining them
-registered them with `@nxgt/mongo`. An application that already deploys with
+registered them with `@softistx/mongo`. An application that already deploys with
 `syncAll(db)` gets them synced with its own collections:
 
 ```ts
 import '@softistx/janus-mongo'; // importing it registers the six definitions
-import { syncAll, syncCollections } from '@nxgt/mongo';
+import { syncAll, syncCollections } from '@softistx/mongo';
 import { janusCollections, relations } from '@softistx/janus-mongo';
 
 await syncAll(db); // every registered collection: yours, and the six of this package
@@ -196,4 +196,4 @@ that is what expires it; the TTL index only keeps storage tidy. It is also why
 ## See also
 
 - [Wiring the stores](wiring.md) — `createMongoStores`, `createMongoRelations`, and what a failure looks like
-- [`@nxgt/mongo`](https://www.npmjs.com/package/@nxgt/mongo) — `syncAll`, `syncCollections`, `SyncReport`
+- [`@softistx/mongo`](https://www.npmjs.com/package/@softistx/mongo) — `syncAll`, `syncCollections`, `SyncReport`

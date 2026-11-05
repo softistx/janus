@@ -43,8 +43,8 @@ async function loads(entry: string) {
 	};
 }
 
-const DRIZZLE = ['@nxgt/drizzle', '@softistx/janus-drizzle', 'drizzle-orm'];
-const MONGO = ['@softistx/janus-mongo', '@nxgt/mongo', 'mongodb'];
+const DRIZZLE = ['@softistx/drizzle', '@softistx/janus-drizzle', 'drizzle-orm'];
+const MONGO = ['@softistx/janus-mongo', '@softistx/mongo', 'mongodb'];
 const from = (packages: string[], names: string[]) =>
 	packages.filter((name) =>
 		names.some((root) => name === root || name.startsWith(`${root}/`)),

@@ -1,6 +1,6 @@
-import { type DocumentOf, getCollection } from '@nxgt/mongo';
 import type { Id, SocialLinkRecord, SocialLinkStore } from '@softistx/janus';
 import { StoreFailure } from '@softistx/janus';
+import { type DocumentOf, getCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { socialLinks } from '../collections';
 import { run, settle } from '../translate';
@@ -8,7 +8,7 @@ import { run, settle } from '../translate';
 type SocialLinkDocument = DocumentOf<typeof socialLinks>;
 
 // Rebuilt field by field, never spread: a spread would hand the core `_id`
-// and the `id` getter `@nxgt/mongo` adds.
+// and the `id` getter `@softistx/mongo` adds.
 function toRecord(document: SocialLinkDocument): SocialLinkRecord {
 	return {
 		provider: document.provider,

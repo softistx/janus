@@ -48,100 +48,99 @@ one. The divergence is deliberate, and here is the argument:
 
 What nxgt-data forbids and this repository keeps forbidding: **factoring across
 packages**. `@softistx/janus-mongo` depends on `@softistx/janus` as a **required
-peer**, exactly as `@nxgt/mongo-kit` depends on `@nxgt/mongo`, and **defines no
+peer**, exactly as `@nxgt/mongo-kit` depends on `@softistx/mongo`, and **defines no
 class of its own** — it throws the peer's, so `instanceof` holds across the two.
 
 **An adapter or integration reaches the library it wraps as a peer too, by
 range.** Every package here that wraps one of nxgt-data's packages peers it —
-`@nxgt/mongo` in `janus-mongo`, `@nxgt/redis` in `janus-redis` and
-`janus-webhooks-redis`, `@nxgt/drizzle` in `janus-drizzle`, all three in
-`janus-kit`, `@nxgt/mail` in `janus-mail` — and so does the driver beneath it
+`@softistx/mongo` in `janus-mongo`, `@softistx/redis` in `janus-redis` and
+`janus-webhooks-redis`, `@softistx/drizzle` in `janus-drizzle`, all three in
+`janus-kit`, `@softistx/mail` in `janus-mail` — and so does the driver beneath it
 (`mongodb`, `drizzle-orm`). The
 application already opened its connection with that library, and the package
 must wrap *that* connection, not install a second copy beside it. A sibling
 the kit wires internally is the one exception, by design: `@softistx/janus-redis`
 is a dependency of `janus-kit`, since the application never imports it —
 while the libraries beneath it stay peers. For a
-wrapped nxgt `0.x` library — nxgt-data's packages, and `@nxgt/telemetry` from
-nxgt-telemetry — the range is `>=<floor> <1`: `>=0.17.0 <1`, `>=0.3.1 <1`,
-`>=0.6.1 <1`, and `>=0.2.1 <1` for `@nxgt/telemetry` in the integration
+wrapped nxgt `0.x` library — nxgt-data's packages, and `@softistx/telemetry` from
+nxgt-telemetry — the range is `>=<floor> <1`: `>=0.27.0 <1`, `>=0.14.0 <1`,
+`>=0.8.0 <1`, and `>=0.3.0 <1` for `@softistx/telemetry` in the integration
 `janus-telemetry`. A caret on a `0.x` version admits a single minor
 (`^0.4.2` stops at `0.5.0`), and every minor upstream would then force a
 release here. The same package sits in `devDependencies`, and `bun.lock` holds
 the version the `ci` job's specs run on — npm's `latest` when the lock was last
-refreshed: on 2026-10-23, `@nxgt/redis` 0.9.3, `@nxgt/mongo` 0.23.1,
-`@nxgt/drizzle` 0.6.5 and `@nxgt/telemetry` 0.2.2 — the first three peer
-`typescript` `^6.0.3 || ^7.0.0`; `@nxgt/telemetry` 0.2.2 still peers
+refreshed: on 2026-11-05, `@softistx/redis` 0.14.0, `@softistx/mongo` 0.27.0,
+`@softistx/drizzle` 0.8.0 and `@softistx/telemetry` 0.3.0 — the first three peer
+`typescript` `^6.0.3 || ^7.0.0`; `@softistx/telemetry` 0.3.0 may still peer
 `^6.0.3`. The test servers stay this repository's own `test/server.ts`, not
-`@nxgt/redis/testing` (since 0.8.0): the floors job runs the same specs on
-`@nxgt/redis` 0.3.1, which has no such subpath. The newest end of each range is the `Newest
+`@softistx/redis/testing` (since 0.8.0): the floors job runs the same specs on
+`@softistx/redis` 0.14.0, which has no such subpath. The newest end of each range is the `Newest
 peers` job's, below. Every floor sits below the lock and is tested in CI by
-the `floors` job, on the floor's tarball from npm, outside the lock
+the `floors` job, on the floor's tarball from its registry (GitHub Packages for `@softistx/*`, with `$GITHUB_TOKEN`), outside the lock
 (`scripts/run-on-peer-floor.ts`), each suite with its typecheck: step *Run
-janus-mongo and the kit's mongo specs on @nxgt/mongo 0.17.0*, and the
-`@nxgt/redis` 0.3.1, `@nxgt/drizzle` 0.6.1 and `@nxgt/telemetry` 0.2.1 steps,
+janus-mongo and the kit's mongo specs on @softistx/mongo 0.27.0*, and the
+`@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry` 0.3.0 steps,
 each with the adapters that peer it and the kit's whole suite.
-`@nxgt/mail`, from
-nxgt-mail, peers `janus-mail` at `>=1.1.0 <2` — the floor is the first version with
-`createMailRenderer({ files })` and the exported `MANIFEST_FORMAT` — and the
-specs run on 1.1.0 from the lock (also the floor),
-with `@nxgt/mail-i18n` 1.0.2 (whose `@nxgt/i18n-vue` is 0.4.0), `@nxgt/mail-ui`
-1.0.1, `@nxgt/mail-config` 1.0.3 and `@nxgt/mail-presets` 1.2.0 (whose
+`@softistx/mail`, from
+nxgt-mail, peers `janus-mail` at `>=1.3.0 <2` — 1.1.0 was the first version with
+`createMailRenderer({ files })` and the exported `MANIFEST_FORMAT` (raised to 1.3.0 with the mail-* build packages) — and the
+specs run on 1.3.0 from the lock (also the floor),
+with `@softistx/mail-i18n` 1.1.0 (whose `@nxgt/i18n-vue` is 0.4.0), `@softistx/mail-ui`
+1.1.0, `@softistx/mail-config` 1.1.0 and `@softistx/mail-presets` 1.4.0 (whose
 `confirm-action` is the step-up's e-mail, `stepUp`, and `confirm-new-email`
 the new address's, `changeEmail`; the manifest stays format 1), building `mails/` — whose
-HTML follows dark mode since `@nxgt/mail-ui` 0.4.0, with a dark primary of its
+HTML follows dark mode since `@softistx/mail-ui` 0.4.0, with a dark primary of its
 own (`color-primary-dark`) since 0.5.0, a dark muted (`color-muted-dark`,
 the sign-in code's box) since 0.6.0, and since 0.7.0 a dark muted text
 (`color-muted-foreground-dark`) that the code and every muted text on a
 flipping ground follow, so the two are set as a pair, and since 1.0.0 a dark
 info (`color-info-dark`), the link under the button, set as a pair with a
 darker light `color-info` since no one blue reads 4.5:1 on both cards (the
-manifest is still format 1). `@nxgt/mail-presets` 1.0.0 added
+manifest is still format 1). `@softistx/mail-presets` 1.0.0 added
 `recovery-code-used`, whose count the build cannot pluralise: its sentence
 is a message no template reads, `recovery-code-used.codes-left`, which
 `janus-mail/scripts/codes-left.ts` parses at the build into
 `src/generated/codes-left.ts`, and `src/codes-left.ts` formats at send
-time — held equal to `@nxgt/mail-i18n`'s `createTranslator` by a spec, since
+time — held equal to `@softistx/mail-i18n`'s `createTranslator` by a spec, since
 `createTranslator` is build-only here. The `mails/`
-text parts have paragraph breaks since `@nxgt/mail-config` 0.2.0, and keep
+text parts have paragraph breaks since `@softistx/mail-config` 0.2.0, and keep
 each paragraph on one line since 0.2.1, and each row of `new-sign-in`'s
 summary on one line — `Device Firefox on macOS` — since 1.0.2 (specs in
 `render.spec.ts` hold both, and allow an address on its own line after its
 sentence's colon, which upstream keeps by design),
 so `mail/maizzle.config.ts` sets no `plaintext` of its own. Since
-`@nxgt/mail-presets` 0.3.0 the presets' message keys are kebab-case
-(`presets.link-expires`, `verify-email.*`); `@nxgt/mail-i18n` 0.4.0 accepts a
+`@softistx/mail-presets` 0.3.0 the presets' message keys are kebab-case
+(`presets.link-expires`, `verify-email.*`); `@softistx/mail-i18n` 0.4.0 accepts a
 camelCase or a kebab-case key, so an override under an old camelCase key is
-a key of its own that no preset reads. Measured by hand on `@nxgt/mail-i18n`
+a key of its own that no preset reads. Measured by hand on `@softistx/mail-i18n`
 0.5.0: in both `en` and `fr` it is ignored without an error; in `en` alone the
 build refuses it as `missing — en, the fallback locale, has it`;
 in `fr` alone as `not a key of en, the fallback locale`. Nothing here
 names a key — `mail/locales/*.json` are `{}` — so the move built `mails/` byte
 for byte as before. An override added to a catalogue must use the presets'
-kebab-case key. The floor, 1.1.0, is tested in CI, step *Run janus-mail on
-@nxgt/mail 1.1.0* of the `floors` job: the `janus-mail` suite and its
+kebab-case key. The floor, 1.3.0, is tested in CI, step *Run janus-mail on
+@softistx/mail 1.3.0* of the `floors` job: the `janus-mail` suite and its
 typecheck, rendering the `mails/` this build wrote, on the floor's tarball
-from npm, outside the lock — so every lock bump meets the floor as well as
-the latest. The `mails/` build reads the same under every `@nxgt/mail` in
+from GitHub Packages, outside the lock — so every lock bump meets the floor as well as
+the latest. The `mails/` build reads the same under every `@softistx/mail` in
 the range, and **the build checks that it will**: a renderer reads every
-manifest format up to its own, `@nxgt/mail` 1.1.0 reads format 1, and
+manifest format up to its own, `@softistx/mail` 1.3.0 reads format 1, and
 `scripts/build-mail.ts` fails unless the manifest's `formatVersion` is
-`@nxgt/mail-i18n`'s `MANIFEST_FORMAT` and at most `MANIFEST_FORMAT` of `@nxgt/mail/renderer` (exported since 1.1.0, the
+`@softistx/mail-i18n`'s `MANIFEST_FORMAT` and at most `MANIFEST_FORMAT` of `@softistx/mail/renderer` (exported since 1.1.0; the
 floor and the devDependency), 1. A new
-format from `@nxgt/mail-i18n` therefore fails the build here until the peer's
-floor rises to an `@nxgt/mail` that reads it
+format from `@softistx/mail-i18n` therefore fails the build here until the peer's
+floor rises to an `@softistx/mail` that reads it
 (`packages/janus-mail/docs/guide/building.md`).
 
-**A new `@nxgt/*` release is found by a schedule, not by memory.** A range
+**A new `@nxgt/*` or `@softistx/*` release is found by a schedule, not by memory.** A range
 admits it the day it is published; the specs meet it only once the lock is
 bumped. `bun run nxgt:outdated` (`scripts/check-nxgt-versions.ts`, spec'd in
-`scripts/check-nxgt-versions.spec.ts`) lists every `@nxgt/*` devDependency
+`scripts/check-nxgt-versions.spec.ts`) lists every `@nxgt/*` (npm) and `@softistx/*` (GitHub Packages, read with `$GITHUB_TOKEN`, `PACKAGES_TOKEN` in CI) devDependency
 from outside this repository — the mail-* build packages included — whose
-locked version is behind npm's `latest`: exit 0 when all are current, 1 when
+locked version is behind its registry's `latest`: exit 0 when all are current, 1 when
 something is behind, 2 when the registry did not answer, which is never read
 as "current". The `nxgt versions` workflow runs it every Monday and on
-`workflow_dispatch`; something behind opens the issue *@nxgt/\*
-devDependencies behind npm latest*, or updates the one open, and fails the
+`workflow_dispatch`; something behind opens the issue *@nxgt/\* and @softistx/\* devDependencies behind latest*, or updates the one open, and fails the
 run, and a later run with nothing behind closes it. The bump is then a pull
 request like any other: the devDependency and `bun.lock` in one commit, the
 suites that use it run, and the sentences above updated. It runs the full CI,
@@ -166,7 +165,7 @@ Declared here so the review agent does not flag them on every pass.
 
 | Divergence | Reason |
 | --- | --- |
-| `null`, not `undefined`, for an absence | `@nxgt/mongo`'s `findById` answers `undefined`. Here it is `null`, because `undefined` is what a missing property **and** a function with no `return` both produce: a store that forgets to answer would report "not found" by accident. `null` has to be written on purpose |
+| `null`, not `undefined`, for an absence | `@softistx/mongo`'s `findById` answers `undefined`. Here it is `null`, because `undefined` is what a missing property **and** a function with no `return` both produce: a store that forgets to answer would report "not found" by accident. `null` has to be written on purpose |
 | Standard Schema, not Zod as a peer | The audience is outside. Accepting Zod *or* Valibot *or* ArkType beats imposing one. Precedent in the parc: `@nxgt/httpyz` already validates its responses this way |
 | A redefined `CursorPage` | We cannot depend on a package from another repository for four fields. Deliberate duplication, recorded in the table below |
 
@@ -279,11 +278,11 @@ Two places where the temptation will be strong:
   separate package whose job is to speak somebody else's language.
 
 **The error codes are `SCREAMING_SNAKE` and that is not an exception**: they are
-data values, not API identifiers — the same shape `code` has in `@nxgt/mongo`
-and `@nxgt/redis`. Every *key* is `camelCase`.
+data values, not API identifiers — the same shape `code` has in `@softistx/mongo`
+and `@softistx/redis`. Every *key* is `camelCase`.
 
 **The mail catalogues are not an exception either**: a message key in
-`packages/janus-mail/mail/locales/*.json` is `@nxgt/mail-presets`' own name
+`packages/janus-mail/mail/locales/*.json` is `@softistx/mail-presets`' own name
 (`presets.link-expires`, kebab-case since presets 0.3.0), and so is a
 template's file name (`verify-email`). They are upstream's names, read by the
 Maizzle build, never a field, an option or a wire format of this package —
@@ -291,7 +290,7 @@ and JSON, out of Biome's reach.
 
 **SQL identifiers are `snake_case`, and that is the one exception** (decided
 2026-09-25, `@softistx/janus-drizzle`). A table or column name is PostgreSQL's
-vocabulary, not Janus's: its catalog and `@nxgt/drizzle`'s `timestamps()` are
+vocabulary, not Janus's: its catalog and `@softistx/drizzle`'s `timestamps()` are
 `snake_case`, and a camelCase column must be quoted in every query written by
 hand — `"createdAt"` — or PostgreSQL folds it to `createdat`. The names live
 only in the `pgTable` definitions' string arguments; the Drizzle keys, and
@@ -305,7 +304,7 @@ every record a store answers, are camelCase.
 
 > A public method that refuses something must have a `@ts-expect-error` case in
 > `test/types/`. Type safety is what the compiler rejects, not what the README
-> claims: when this was last measured on `@nxgt/mongo`, **seven of twelve
+> claims: when this was last measured on `@softistx/mongo`, **seven of twelve
 > plausible mistakes still compiled**.
 
 So, from the first commit: **write the list of plausible mistakes, one
@@ -451,7 +450,7 @@ strings, about 380 KB, gitignored), a declared divergence: too large to commit,
 so CI and the release build it before type-checking, and a fresh checkout runs
 `bun run build` in `packages/janus-mail` first; CI rebuilds it and diffs `packages/*/src/generated`
 against the commit right after the build, so a stale committed copy fails
-there. Since `@nxgt/mail-i18n` 0.2.0, the header it writes into
+there. Since `@softistx/mail-i18n` 0.2.0, the header it writes into
 `generated/mail.ts` says *never committed: git-ignore it* — its advice to an
 application. This repository commits the file anyway, as a declared
 divergence: the rule here is the one above, and the header is not edited,
@@ -464,17 +463,17 @@ import reads `./generated/mail` like any other module.
 
 `@softistx/janus-mail` ships e-mails built with Maizzle, and the consumer installs
 no Maizzle, no Vue and no Tailwind: they are **devDependencies**, with the
-build-only `@nxgt/mail-config`, `@nxgt/mail-i18n`, `@nxgt/mail-ui` and
-`@nxgt/mail-presets` — and `@formatjs/icu-messageformat-parser`, pinned to
-the version `@nxgt/mail-i18n` depends on, which parses the codes-left
+build-only `@softistx/mail-config`, `@softistx/mail-i18n`, `@softistx/mail-ui` and
+`@softistx/mail-presets` — and `@formatjs/icu-messageformat-parser`, pinned to
+the version `@softistx/mail-i18n` depends on, which parses the codes-left
 plural. `@maizzle/framework` and `@maizzle/tailwindcss` are
 pinned exact and **direct** — under Bun's isolated install, a Tailwind that is
 only another package's dependency fails silently, and the build succeeds with
 no styles. The Maizzle project is `packages/janus-mail/mail/`; the package's
 `build` runs `scripts/build-mail.ts` (Maizzle, then checks that the manifest's format is one
-`@nxgt/mail` 1.1.0 reads and that exactly the
+`@softistx/mail` 1.3.0 reads and that exactly the
 sixteen e-mails were built, then writes the generated files) before `../../build.ts`. No `postinstall`: nothing
-runs in a consumer's install. The run-time side is `@nxgt/mail`'s renderer,
+runs in a consumer's install. The run-time side is `@softistx/mail`'s renderer,
 a peer. The `maizzle` bin runs on the `node` on the `PATH`, even under
 `bun run`, and Maizzle 6.1.7 needs Node `^22.22.3`, `^24.15.0` or `>=26`
 (`postcss-merge-longhand` 9 calls `Set.prototype.difference`): under Node 20
@@ -484,7 +483,7 @@ the mail build fails, while sending stays on Node 20 or later.
 path from `import.meta.url` breaks once an application bundles the package, so
 `scripts/build-mail.ts` writes every file of `packages/janus-mail/mails/`
 (gitignored, not in `files`) into `src/generated/inline-mails.ts`, which
-`src/mails.ts` imports. The first render passes them to `@nxgt/mail`'s renderer
+`src/mails.ts` imports. The first render passes them to `@softistx/mail`'s renderer
 as `createMailRenderer({ files })`, from memory. The package's
 `bundled.spec.ts` bundles an entry with `bun build` and runs it; the artifact
 spec renders from `dist/` alone.
@@ -674,22 +673,22 @@ The table that exists so a duplication is a decision rather than an accident.
   on PostgreSQL 15, the two Redis adapters and the kit's drizzle specs, whose
   Redis is real, on Redis 7.0 (7.0.15), the two Redis adapters on Valkey 7.2
   (Valkey's first line, a built binary from download.valkey.io); the steps
-  for the `@nxgt/redis`, `@nxgt/drizzle` and `@nxgt/telemetry` floors run the
+  for the `@softistx/redis`, `@softistx/drizzle` and `@softistx/telemetry` floors run the
   kit's whole suite on that Redis 7.0 and PostgreSQL 15. The library
   peers' floors run there too, through `scripts/run-on-peer-floor.ts`, which
   points the named packages' link to a peer at the floor's tarball, runs a
   command, and puts the links back — never touching `package.json` or
-  `bun.lock`. The peer is any lowercase npm name, scoped (`@nxgt/mongo`) or
+  `bun.lock`. The peer is any lowercase npm name, scoped (`@softistx/mongo`) or
   not (`graphql`) — an old name with capitals, such as `JSONStream`, is
   refused; so is a malformed one, or a version other than an exact one, before
-  anything is fetched. It runs `@nxgt/mail` 1.1.0 under
-  `janus-mail`, and `@nxgt/mongo` 0.17.0 under `janus-mongo` and the kit's
-  mongo specs, `@nxgt/redis` 0.3.1 under `janus-redis`, `janus-webhooks-redis`
-  and the kit, `@nxgt/drizzle` 0.6.1 under `janus-drizzle` and the kit, and
-  `@nxgt/telemetry` 0.2.1 under `janus-telemetry` and the kit (added when the
+  anything is fetched. It runs `@softistx/mail` 1.3.0 under
+  `janus-mail`, and `@softistx/mongo` 0.27.0 under `janus-mongo` and the kit's
+  mongo specs, `@softistx/redis` 0.14.0 under `janus-redis`, `janus-webhooks-redis`
+  and the kit, `@softistx/drizzle` 0.8.0 under `janus-drizzle` and the kit, and
+  `@softistx/telemetry` 0.3.0 under `janus-telemetry` and the kit (added when the
   lock moved off those floors, 2026-10-11). A lock bump that lifts another
   peer above its floor adds a step here. Locally, the command the step runs, for instance
-  `bun scripts/run-on-peer-floor.ts @nxgt/mail@1.1.0 janus-mail --
+  `bun scripts/run-on-peer-floor.ts @softistx/mail@1.3.0 janus-mail --
   bash -c 'cd packages/janus-mail && bun test src scripts && bun run typecheck'`;
   a link it refuses as left by an interrupted run is fixed by `bun install`.
   A floor the rest of the workspace also resolves cannot be linked over:
@@ -734,8 +733,8 @@ The table that exists so a duplication is a decision rather than an accident.
   `typescript` `^6.0.3 || ^7.0.0`, the last alternative, so 7), deletes `bun.lock`, installs, then builds,
   typechecks, tests (PostgreSQL 17 as a service, the mongod and Redis caches
   under the `ci` job's keys) and verifies the artifacts. Run on 2026-10-06 it
-  resolved `@nxgt/redis` 0.7.0, `@nxgt/mongo` 0.19.1, `@nxgt/drizzle` 0.6.3,
-  `@nxgt/telemetry` 0.2.2, `@nxgt/mail` 1.0.1, `mongodb` 7.7.0, `drizzle-orm`
+  resolved `@softistx/redis` 0.7.0, `@softistx/mongo` 0.19.1, `@softistx/drizzle` 0.6.3,
+  `@softistx/telemetry` 0.2.2, `@softistx/mail` 1.0.1, `mongodb` 7.7.0, `drizzle-orm`
   1.0.0-rc.5, `hono` 4.13.13, `graphql` 17.0.2, `zod` 4.6.5 and TypeScript
   6.0.3, and passed. Run by hand again on 2026-10-10, once the `typescript` peer took 7 in, it resolved TypeScript 7.0.2 and passed build, typecheck (`test/types` and its `@ts-expect-error` cases included), the `@softistx/janus` specs and `verify:artifacts`. TypeScript 7 ships no JS compiler API, so the two files that ask the language service for completions, `janus/src/permissions/completions.model.spec.ts` and `completions.fixtures.ts`, import TypeScript 6 through an alias devDependency, `typescript-6` (`npm:typescript@~6.0.3`), which the script leaves alone: `tsc` stays the peer's. Nothing a package ships evaluates TypeScript; the peer is for the type-level API. It leaves out Biome, the changeset checks, the
   committed-generated-code check and the two extra PostgreSQL runs

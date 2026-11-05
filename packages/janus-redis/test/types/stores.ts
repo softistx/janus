@@ -3,8 +3,8 @@
  * plausible mistake that must not compile.
  */
 
-import { connectRedis } from '@nxgt/redis';
 import { janus, scryptHasher } from '@softistx/janus';
+import { connectRedis } from '@softistx/redis';
 import { RedisClient } from 'bun';
 import { z } from 'zod';
 import { createRedisStores } from '../../src/index';

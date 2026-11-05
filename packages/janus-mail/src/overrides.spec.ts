@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { Rendered } from '@nxgt/mail';
+import type { Rendered } from '@softistx/mail';
 import { baseOptions, signIn, verification } from '../test/setup';
 import { janusMail } from './janus-mail';
 import { janusTemplates } from './templates';

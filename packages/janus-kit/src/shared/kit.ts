@@ -1,7 +1,7 @@
-import type { RedisConnection } from '@nxgt/redis';
 import type { JanusStores } from '@softistx/janus';
 import type { RelationStore } from '@softistx/janus/permissions';
 import { createRedisStores } from '@softistx/janus-redis';
+import type { RedisConnection } from '@softistx/redis';
 import type { Database, RedisConfig, SharedConfig } from './config';
 import { type HealthOf, type Probe, type Probes, probe } from './health';
 
@@ -170,7 +170,7 @@ async function openRedis(
 ): Promise<RedisConnection | undefined> {
 	if (redis === undefined) return undefined;
 	if (redis.url === undefined) return redis.connection;
-	const { connectRedis } = await import('@nxgt/redis');
+	const { connectRedis } = await import('@softistx/redis');
 	const connection = await connectRedis(redis.url, {
 		enableOfflineQueue: false,
 		...redis.clientOptions,
@@ -203,7 +203,7 @@ export async function loadTelemetry() {
 		};
 	} catch (cause) {
 		throw new Error(
-			'connectKit: `telemetry: true` needs @softistx/janus-telemetry — `bun add @softistx/janus-telemetry @nxgt/telemetry`.',
+			'connectKit: `telemetry: true` needs @softistx/janus-telemetry — `bun add @softistx/janus-telemetry @softistx/telemetry`.',
 			{ cause },
 		);
 	}

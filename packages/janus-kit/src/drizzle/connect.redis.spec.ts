@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { connectRedis } from '@nxgt/redis';
 import { janus } from '@softistx/janus';
 import { defineJanusTables } from '@softistx/janus-drizzle';
+import { connectRedis } from '@softistx/redis';
 import { openPglite } from '../../test/postgres';
 import { startRedis, type TestServer } from '../../test/server';
 import { defineConfig } from './config';
@@ -101,7 +101,7 @@ describe('connectKit()', () => {
 		}
 	});
 
-	it("passes @nxgt/redis's refusal of a URL already connected with other options through", async () => {
+	it("passes @softistx/redis's refusal of a URL already connected with other options through", async () => {
 		const pg = await openPglite();
 		const mine = await connectRedis(redisUrl);
 		try {

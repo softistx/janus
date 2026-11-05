@@ -5,12 +5,12 @@
  *
  * Then, from the manifest:
  *
- * - it **fails unless the manifest's format is the one `@nxgt/mail-i18n`
- *   writes, and one `@nxgt/mail` 1.1.0 reads** — the peer is `>=1.1.0 <2`, and
+ * - it **fails unless the manifest's format is the one `@softistx/mail-i18n`
+ *   writes, and one `@softistx/mail` 1.3.0 reads** — the peer is `>=1.3.0 <2`, and
  *   a renderer reads every format up to its own, so a newer format would
  *   break an application on the floor;
  * - it **fails unless exactly the sixteen e-mails** of Janus's flows were built,
- *   so a preset added or dropped by a new `@nxgt/mail-presets` is a failed
+ *   so a preset added or dropped by a new `@softistx/mail-presets` is a failed
  *   build here, not a surprise in a consumer's outbox;
  * - it writes `src/generated/locales.ts` — the locales built, as a type —
  *   and `src/generated/codes-left.ts` — the plural of the recovery codes
@@ -24,8 +24,8 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { MANIFEST_FORMAT as PEER_MANIFEST_FORMAT } from '@nxgt/mail/renderer';
-import { MANIFEST_FORMAT } from '@nxgt/mail-i18n';
+import { MANIFEST_FORMAT as PEER_MANIFEST_FORMAT } from '@softistx/mail/renderer';
+import { MANIFEST_FORMAT } from '@softistx/mail-i18n';
 import { $ } from 'bun';
 import { branchesOf, codesLeftMessage, codesLeftModule } from './codes-left';
 
@@ -73,10 +73,10 @@ interface BuiltManifest {
 
 /**
  * Why the manifest's format is not one the package can ship, or `null` when
- * it is: it must be the format this `@nxgt/mail-i18n` writes (`written`) —
+ * it is: it must be the format this `@softistx/mail-i18n` writes (`written`) —
  * anything else is a `mails/` left by another build — and no newer than what
  * the peer's floor reads (`readable`), or an application on that
- * `@nxgt/mail` fails at start-up.
+ * `@softistx/mail` fails at start-up.
  */
 export function formatProblem(
 	manifest: BuiltManifest,
@@ -87,13 +87,13 @@ export function formatProblem(
 	if (format !== written) {
 		return (
 			`build-mail: mails/mail-manifest.json is manifest format ${String(format)}, ` +
-			`where @nxgt/mail-i18n writes ${written} — a mails/ left by another build; run the build again`
+			`where @softistx/mail-i18n writes ${written} — a mails/ left by another build; run the build again`
 		);
 	}
 	if (format > readable) {
 		return (
-			`build-mail: mails/mail-manifest.json is manifest format ${format}, and @nxgt/mail 1.1.0, ` +
-			`the peer's floor, reads up to ${readable} — raise the @nxgt/mail peer's floor to the first version that reads it`
+			`build-mail: mails/mail-manifest.json is manifest format ${format}, and @softistx/mail 1.3.0, ` +
+			`the peer's floor, reads up to ${readable} — raise the @softistx/mail peer's floor to the first version that reads it`
 		);
 	}
 	return null;

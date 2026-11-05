@@ -1,4 +1,4 @@
-import type { PgDatabase } from '@nxgt/drizzle/pg';
+import type { PgDatabase } from '@softistx/drizzle/pg';
 import type { JanusStores } from '@softistx/janus';
 import { type DrizzleAdapterOptions, defineJanusTables } from '../tables';
 import type { IdentityTable } from './identity-tables';
@@ -21,7 +21,7 @@ import { userStore } from './users';
  * is no path on which an absence and an outage travel the same channel.
  *
  * **A user is written in one transaction** with its logins, whose table holds
- * their uniqueness — `@nxgt/drizzle`'s `withTransaction`, inside the method,
+ * their uniqueness — `@softistx/drizzle`'s `withTransaction`, inside the method,
  * as rule 5 allows. Every other write is one statement.
  *
  * `sessions.deleteExpiredSessions` is implemented: PostgreSQL has no TTL, so

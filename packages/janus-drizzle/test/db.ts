@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import type { PgDatabase } from '@nxgt/drizzle/pg';
+import type { PgDatabase } from '@softistx/drizzle/pg';
 import { SQL } from 'bun';
 import {
 	generateDrizzleJson,
@@ -49,7 +49,7 @@ export type Table =
 	| 'relations';
 
 /**
- * A real PostgreSQL, in memory, in process: PGlite, as `@nxgt/drizzle`'s own
+ * A real PostgreSQL, in memory, in process: PGlite, as `@softistx/drizzle`'s own
  * specs run on. One per case, migrated with drizzle-kit's DDL.
  *
  * `takeAway(table)` renames a table, so every statement on it is refused by

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { PgDatabase } from '@nxgt/drizzle/pg';
+import type { PgDatabase } from '@softistx/drizzle/pg';
 import { mintId, type UserRecord } from '@softistx/janus';
 import { eq } from 'drizzle-orm';
 import { pgSchema } from 'drizzle-orm/pg-core';

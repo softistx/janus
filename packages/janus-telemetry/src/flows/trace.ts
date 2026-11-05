@@ -1,4 +1,4 @@
-import type { SpanScope } from '@nxgt/telemetry';
+import type { SpanScope } from '@softistx/telemetry';
 import { fieldsOf, type Outcome, traced } from '../traced';
 import type { Call } from './call';
 import { sessionUserFields, statusOf, userFields } from './fields';

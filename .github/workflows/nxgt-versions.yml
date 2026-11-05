@@ -30,12 +30,14 @@ permissions:
 
 jobs:
   check:
-    name: '@nxgt/* devDependencies at npm latest'
+    name: '@nxgt/* and @softistx/* devDependencies at latest'
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      TITLE: '@nxgt/* devDependencies behind npm latest'
+      # Read by the script for the @softistx/* latest, on GitHub Packages.
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      TITLE: '@nxgt/* and @softistx/* devDependencies behind latest'
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -81,5 +83,5 @@ jobs:
         run: |
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 500 --json number,title --jq "map(select(.title == env.TITLE))[0].number // empty")
           if [ -n "$number" ]; then
-            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Every @nxgt/* devDependency is at npm latest: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Every @nxgt/* and @softistx/* devDependency is at latest: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           fi

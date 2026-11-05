@@ -1,5 +1,5 @@
-import { getCollection, type TypedCollection } from '@nxgt/mongo';
 import type { TokenKind, TokenRecord, TokenStore } from '@softistx/janus';
+import { getCollection, type TypedCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { tokens } from '../collections';
 import { run, settle } from '../translate';

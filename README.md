@@ -17,15 +17,15 @@ packages/janus         @softistx/janus — both sides, and the vocabulary they s
 packages/janus-mongo   @softistx/janus-mongo — the MongoDB adapter, for either side
 packages/janus-hono    @softistx/janus-hono — the Hono integration
 packages/janus-graphql @softistx/janus-graphql — the GraphQL integration: an envelop plugin, @authenticated and @permission, errors as statuses
-packages/janus-telemetry @softistx/janus-telemetry — spans and security events on @nxgt/telemetry
+packages/janus-telemetry @softistx/janus-telemetry — spans and security events on @softistx/telemetry
 packages/janus-webhooks @softistx/janus-webhooks — user events as signed Standard Webhooks: retries through a pluggable durable queue, rotating secrets, verifyWebhook for receivers
-packages/janus-drizzle @softistx/janus-drizzle — the PostgreSQL adapter on Drizzle and @nxgt/drizzle, for either side
-packages/janus-redis   @softistx/janus-redis — sessions and one-time tokens in Redis, on @nxgt/redis
-packages/janus-webhooks-redis @softistx/janus-webhooks-redis — the durable webhook queue in Redis, on @nxgt/redis
+packages/janus-drizzle @softistx/janus-drizzle — the PostgreSQL adapter on Drizzle and @softistx/drizzle, for either side
+packages/janus-redis   @softistx/janus-redis — sessions and one-time tokens in Redis, on @softistx/redis
+packages/janus-webhooks-redis @softistx/janus-webhooks-redis — the durable webhook queue in Redis, on @softistx/redis
 packages/janus-kit     @softistx/janus-kit — Janus wired in one call, one subpath per database (/drizzle, /mongo), with Redis, telemetry, health and close
-packages/janus-mail    @softistx/janus-mail — the flows' e-mails, prebuilt in en and fr, sent through any @nxgt/mail transport
+packages/janus-mail    @softistx/janus-mail — the flows' e-mails, prebuilt in en and fr, sent through any @softistx/mail transport
 packages/janus-oauth   @softistx/janus-oauth — OAuth 2.1 authorization server add-on: the OAuthStore port, its memory store and conformance suite
-packages/janus-oauth-mongo @softistx/janus-oauth-mongo — the MongoDB store for @softistx/janus-oauth, on @nxgt/mongo
+packages/janus-oauth-mongo @softistx/janus-oauth-mongo — the MongoDB store for @softistx/janus-oauth, on @softistx/mongo
 packages/janus-social  @softistx/janus-social — social sign-in providers on oauth4webapi: Google, GitHub, Microsoft, any OpenID Connect or OAuth 2.0 provider
 ```
 

@@ -1,5 +1,5 @@
 /**
- * `@softistx/janus-telemetry` — `@softistx/janus` on `@nxgt/telemetry`.
+ * `@softistx/janus-telemetry` — `@softistx/janus` on `@softistx/telemetry`.
  *
  * - `instrumentJanus(auth)` — a span per flow, and the security events worth
  *   an audit trail: sign-ups, sign-ins and why one was refused, sign-outs,

@@ -14,14 +14,14 @@ Nothing yet.
 ## Later
 
 - **Metrics** — sign-ins, refusals and checks as counters, once
-  `@nxgt/telemetry` carries metrics as a third signal.
+  `@softistx/telemetry` carries metrics as a third signal.
 - **Store spans** — a span per store call, for an adapter with no
   instrumentation of its own. MongoDB has one:
-  `@nxgt/telemetry-mongo`'s `instrumentMongo`.
+  `@softistx/telemetry-mongo`'s `instrumentMongo`.
 
 ## Not planned
 
-- **An OpenTelemetry SDK** — like `@nxgt/telemetry`, it speaks OTLP through its
+- **An OpenTelemetry SDK** — like `@softistx/telemetry`, it speaks OTLP through its
   exporters and depends on no `@opentelemetry/*` package.
 - **Writing a login, an e-mail, a password, a session token, a one-time token,
   a one-time code, a challenge, a device token or a session id** — in any

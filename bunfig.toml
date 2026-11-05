@@ -3,8 +3,9 @@
 #
 # @softistx/* are private on GitHub Packages, which demands a token to install
 # as well as to publish. `$GITHUB_TOKEN` is read from the environment and
-# never committed: a classic PAT with `read:packages` locally, the job's
-# GITHUB_TOKEN in CI. @nxgt/* and @alxia/* (other repositories, not moved yet)
+# never committed: a classic PAT with `read:packages` locally, the
+# PACKAGES_TOKEN org secret in CI (passed as GITHUB_TOKEN; a job's own token
+# cannot read other repositories' private packages). @nxgt/* and @alxia/* (other repositories, not moved yet)
 # still come from npmjs and need nothing.
 [install.scopes]
 "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }

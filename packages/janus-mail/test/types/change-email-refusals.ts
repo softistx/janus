@@ -8,8 +8,8 @@
  * Typechecked by `tsc --noEmit`, never run.
  */
 
-import { createMemoryMailer } from '@nxgt/mail';
 import type { IssuedCode, IssuedToken, StepUpByEmail } from '@softistx/janus';
+import { createMemoryMailer } from '@softistx/mail';
 import { janusMail } from '../../src/index';
 
 type User = { id: string; name: string };

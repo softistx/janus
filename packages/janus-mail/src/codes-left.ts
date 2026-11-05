@@ -5,7 +5,7 @@
  * send's.
  *
  * Formatted from `src/generated/codes-left.ts`, the preset's ICU plural
- * parsed at our build, as `@nxgt/mail-i18n`'s `createTranslator` formats
+ * parsed at our build, as `@softistx/mail-i18n`'s `createTranslator` formats
  * it: an exact branch (`=0`) first, then the locale's plural category, then
  * `other`, with `#` as the count in the locale's digits. No Maizzle and no
  * ICU parser at send time.

@@ -2,7 +2,7 @@ import {
 	type SyncOptions,
 	type SyncReport,
 	syncCollections,
-} from '@nxgt/mongo';
+} from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { oauthCollections } from './collections';
 
@@ -11,7 +11,7 @@ import { oauthCollections } from './collections';
  * what it changed. Run it twice and the second run sends nothing.
  *
  * A deployment step, never a request-time one: it needs the `dbAdmin` role.
- * An application that deploys with `@nxgt/mongo`'s `syncAll(db)` already
+ * An application that deploys with `@softistx/mongo`'s `syncAll(db)` already
  * syncs them with its own.
  */
 export function syncMongoOAuth(

@@ -208,7 +208,7 @@ Send it to `issued.email`, not to what the visitor typed: it is the address
 the user's field holds, as they registered it.
 
 [`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)
-sends this e-mail ready-made, in English and French, over any `@nxgt/mail`
+sends this e-mail ready-made, in English and French, over any `@softistx/mail`
 transport. It takes the whole `IssuedCode` and reads only `code` and
 `email`: the challenge never reaches the e-mail, nor a template of yours.
 
@@ -336,7 +336,7 @@ an address cannot shut its e-mailed sign-in: the last code they caused to be
 sent still works, and they can only fill the inbox, five per window. Tell the
 visitor to use the last e-mail they received, or to wait `retryAfter` seconds.
 `janus` never sees IP addresses, so one client asking for many addresses is
-not counted: add a per-IP ceiling with `@nxgt/redis` rate limits
+not counted: add a per-IP ceiling with `@softistx/redis` rate limits
 ([example](email-flows.md#requests-that-send-e-mail-are-throttled)).
 
 ### Lifetime

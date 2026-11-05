@@ -21,7 +21,7 @@ leaves waiting — a retry, a request a crash cut short — another sends.
 ```ts
 import { webhooks } from '@softistx/janus-webhooks';
 import { createRedisWebhookQueue } from '@softistx/janus-webhooks-redis';
-import { connectRedis } from '@nxgt/redis';
+import { connectRedis } from '@softistx/redis';
 
 const redis = await connectRedis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
 	enableOfflineQueue: false,
@@ -54,7 +54,7 @@ function createRedisWebhookQueue(
 ```
 
 It connects to nothing and creates nothing: the keys are made by the first
-insert, and Redis needs no schema. `redis` is `@nxgt/redis`'s connection,
+insert, and Redis needs no schema. `redis` is `@softistx/redis`'s connection,
 whose client is Bun's `RedisClient`, so this runs on Bun.
 
 `prefix` starts every key. Every process of one application passes the same;

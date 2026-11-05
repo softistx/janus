@@ -2,7 +2,7 @@
  * The public types of the templates, in their generic form: what each e-mail
  * is given, and the function that renders it. Re-exported by `./types`.
  */
-import type { Rendered } from '@nxgt/mail';
+import type { Rendered } from '@softistx/mail';
 import type { JanusMailLocale } from './generated/locales';
 
 /**

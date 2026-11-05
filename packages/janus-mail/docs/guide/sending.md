@@ -7,7 +7,7 @@ to test it.
 ```ts
 import { janus, createMemoryStores, scryptHasher } from '@softistx/janus';
 import { janusMail } from '@softistx/janus-mail';
-import { createSmtpMailer } from '@nxgt/mail-smtp'; // or any @nxgt/mail transport
+import { createSmtpMailer } from '@softistx/mail-smtp'; // or any @softistx/mail transport
 import { z } from 'zod';
 
 export const auth = janus({
@@ -427,7 +427,7 @@ when opening the session then fails.
   carry it: `auth.secondFactor.recoveryCodesLeft(user)` reads it after the
   write, the code just spent already out, and answers `null` for a user
   with no active factor — check it, the compiler asks you to. A count is
-  written as `@nxgt/mail-presets`' plural in the recipient's locale: "You
+  written as `@softistx/mail-presets`' plural in the recipient's locale: "You
   have no recovery codes left.", "You have 1 recovery code left.", "Il vous
   reste 9 codes de récupération." — the build's own catalogue, parsed when
   this package is built, and formatted at send time with the locale's
@@ -570,11 +570,11 @@ defines no error class and wraps nothing:
 | `MailRefused` (`MAIL_REFUSED`) | the renderer, or the mailer | The e-mail itself is wrong: a link that is not `http:`, `https:` or `mailto:`, an address that is not one | A bug to fix; sending it again fails again |
 | `TypeError` | this package, or the renderer | A call without the value a flow answered — `janusMail.resetPassword: token must be a string` — or, in JavaScript, a link that is not a string (a compile error in TypeScript) — `janusMail.verifyEmail: links.verifyEmail(token) must answer a string`. For [the expiry](#the-expiry): `janusMail.<method>: expiresAt must be a Date`, `janusMail.<method>: expiresAt is past — the link or code would not work`, `janusMail.<method>: expiresIn must be a string`, `janusMail.<method>: clock.now() must answer a Date`. For `stepUp`: `janusMail.stepUp: via must be 'email' — …` | A bug to fix — for a past `expiresAt`, issue a new token or code and send that |
 
-`instanceof` holds against the classes of your own `@nxgt/mail`, since it is
+`instanceof` holds against the classes of your own `@softistx/mail`, since it is
 a peer: one copy defines them.
 
 ```ts
-import { MailError } from '@nxgt/mail';
+import { MailError } from '@softistx/mail';
 import { JanusError } from '@softistx/janus';
 
 export async function sendVerification(user: User): Promise<Response> {
@@ -603,10 +603,10 @@ retries a `MAIL_FAILED`, rather than to a promise nobody awaits.
 ### Retrying and tracing the mailer
 
 Wrap the mailer before you hand it to `janusMail()`: `withRetry`, from
-`@nxgt/mail` 0.8 or later, retries a `MailFailure` with backoff, reusing one
+`@softistx/mail` 0.8 or later, retries a `MailFailure` with backoff, reusing one
 idempotency key for every attempt, and never retries a `MailRefused` — its
 options are `MailRetryOptions` since 1.0, which removed the older name
-`RetryOptions`; `withMailTelemetry`, from `@nxgt/mail/telemetry` 0.9 or
+`RetryOptions`; `withMailTelemetry`, from `@softistx/mail/telemetry` 0.9 or
 later (`withTelemetry` on 0.8, removed in 1.0), opens a `mail.send` span
 per send. That entry
 needs `@opentelemetry/api` installed (an optional peer, loaded by it alone);
@@ -615,9 +615,9 @@ send is one span:
 
 ```ts
 import { janusMail } from '@softistx/janus-mail';
-import { withRetry } from '@nxgt/mail';
-import { withMailTelemetry } from '@nxgt/mail/telemetry';
-import { createSmtpMailer } from '@nxgt/mail-smtp';
+import { withRetry } from '@softistx/mail';
+import { withMailTelemetry } from '@softistx/mail/telemetry';
+import { createSmtpMailer } from '@softistx/mail-smtp';
 
 export const mail = janusMail({
 	mailer: withMailTelemetry(withRetry(createSmtpMailer({ transporter })), { transport: 'smtp' }),
@@ -627,31 +627,31 @@ export const mail = janusMail({
 });
 ```
 
-**Two telemetries, unrelated.** `@nxgt/telemetry` — which
+**Two telemetries, unrelated.** `@softistx/telemetry` — which
 `@softistx/janus-telemetry` peers — exports `withTelemetry(telemetry, fn)`,
 which scopes a telemetry to a block. `mail.send` is recorded through
-OpenTelemetry, not `@nxgt/telemetry`, so it does not nest under
-`@softistx/janus-telemetry`'s spans. `@nxgt/mail` 0.9 renamed its decorator
+OpenTelemetry, not `@softistx/telemetry`, so it does not nest under
+`@softistx/janus-telemetry`'s spans. `@softistx/mail` 0.9 renamed its decorator
 `withMailTelemetry` so the two no longer share a name, and 1.0 removed the
 old `withTelemetry` — with `withRendererTelemetry`, which
-`@nxgt/mail/telemetry` 1.0 names `withMailRendererTelemetry`. On 0.8, import
+`@softistx/mail/telemetry` 1.0 names `withMailRendererTelemetry`. On 0.8, import
 its `withTelemetry` under another name when a module uses both.
 
 **SMTP ignores the idempotency key**, so a retry after an ambiguous SMTP
 timeout can deliver an e-mail twice. If a duplicate sign-in code or reset
 link is not acceptable, leave an SMTP mailer unretried (`{ attempts: 1 }`,
-or no `withRetry`). See `@nxgt/mail`'s
+or no `withRetry`). See `@softistx/mail`'s
 [sending guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail/docs/guide/sending.md#retrying--withretry).
 
 ## Testing
 
-`createMemoryMailer()` from `@nxgt/mail` keeps an outbox, and can be told to
+`createMemoryMailer()` from `@softistx/mail` keeps an outbox, and can be told to
 fail:
 
 ```ts
 import { expect, it } from 'bun:test';
 import { fixedClock } from '@softistx/janus';
-import { createMemoryMailer, MailFailure } from '@nxgt/mail';
+import { createMemoryMailer, MailFailure } from '@softistx/mail';
 import { janusMail } from '@softistx/janus-mail';
 
 // The clock given to janus({ clock }) too: the codes it issues expire ten minutes on.
@@ -697,6 +697,6 @@ it('says so when the mailer is down', async () => {
 
 - [Templates](templates.md) — replacing an e-mail.
 - [Locales](locales.md) — how the locale is picked.
-- `@nxgt/mail`'s
+- `@softistx/mail`'s
   [sending guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail/docs/guide/sending.md)
   — the `Mailer` port and its errors.

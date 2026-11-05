@@ -1,4 +1,4 @@
-import { type PgDatabase, withTransaction } from '@nxgt/drizzle/pg';
+import { type PgDatabase, withTransaction } from '@softistx/drizzle/pg';
 import type { UserPatch, UserRecord, UserStore } from '@softistx/janus';
 import { NotFoundError, StoreConflict } from '@softistx/janus';
 import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';

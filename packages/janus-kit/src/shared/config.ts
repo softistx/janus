@@ -1,6 +1,6 @@
-import type { RedisConnection } from '@nxgt/redis';
 import type { JanusStores } from '@softistx/janus';
 import type { RelationStore } from '@softistx/janus/permissions';
+import type { RedisConnection } from '@softistx/redis';
 import type { RedisOptions } from 'bun';
 
 /**

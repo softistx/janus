@@ -1,6 +1,6 @@
 import { afterAll, beforeAll } from 'bun:test';
-import { connectRedis, type RedisConnection } from '@nxgt/redis';
 import type { WebhookQueueMethod } from '@softistx/janus-webhooks/conformance';
+import { connectRedis, type RedisConnection } from '@softistx/redis';
 import { startRedis, type TestServer } from './server';
 
 let opened = 0;

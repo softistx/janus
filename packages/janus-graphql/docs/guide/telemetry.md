@@ -32,7 +32,7 @@ check — a directive's or `can()`'s — goes through the traced `can`.
 | `janus.can` | Each **distinct** permission check of a request: `@permission`'s and `can()`'s |
 
 The spans nest under the server span of whatever opened one — an
-OpenTelemetry instrumentation of your server, or `@nxgt/telemetry`'s own.
+OpenTelemetry instrumentation of your server, or `@softistx/telemetry`'s own.
 
 **A question answered from the request's memo writes no span.** The memo sits
 between `ctx.janus` and `access.can`, so the same object, permission and user

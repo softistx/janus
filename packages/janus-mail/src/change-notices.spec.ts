@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { MailFailure } from '@nxgt/mail';
 import {
 	createMemoryStores,
 	janus,
 	scryptHasher,
 	type UserEvent,
 } from '@softistx/janus';
+import { MailFailure } from '@softistx/mail';
 import { z } from 'zod';
 import { baseOptions } from '../test/setup';
 import { janusMail } from './janus-mail';

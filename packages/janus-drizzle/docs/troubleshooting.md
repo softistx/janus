@@ -383,9 +383,9 @@ if (error instanceof StoreFailure) {
 ```
 
 What `cause` is depends on the driver. Over `node-postgres`, postgres.js and
-PGlite it is `@nxgt/drizzle`'s `DataError`, whose `sqlState` is PostgreSQL's
+PGlite it is `@softistx/drizzle`'s `DataError`, whose `sqlState` is PostgreSQL's
 code — `42P01`, `57P01`. Over Bun's `SQL` it is Drizzle's `DrizzleQueryError`:
-Bun reports the code as `errno`, which `@nxgt/drizzle` does not read yet, so
+Bun reports the code as `errno`, which `@softistx/drizzle` does not read yet, so
 the code is `error.cause.cause.errno`.
 
 `slot` is `users`, `sessions`, `tokens` or `relations`; `operation` is the port

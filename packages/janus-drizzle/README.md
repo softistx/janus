@@ -4,7 +4,7 @@ The PostgreSQL adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-
 its identity stores (users, sessions and one-time tokens) and the relation
 store of `@softistx/janus/permissions`, over one database. It works through your
 [Drizzle](https://orm.drizzle.team) instance and uses
-[`@nxgt/drizzle`](https://www.npmjs.com/package/@nxgt/drizzle) for
+[`@softistx/drizzle`](https://www.npmjs.com/package/@softistx/drizzle) for
 transactions and error translation.
 
 It passes both `@softistx/janus/conformance` suites on a real PostgreSQL 17 and 15 —
@@ -65,18 +65,18 @@ secret `PACKAGES_TOKEN` in CI, see
 ```
 
 ```sh
-bun add @softistx/janus-drizzle @softistx/janus @nxgt/drizzle drizzle-orm
+bun add @softistx/janus-drizzle @softistx/janus @softistx/drizzle drizzle-orm
 bun add pg   # the driver the example below uses — or postgres, or none on Bun's SQL
 ```
 
 Every peer is required:
 - `@softistx/janus`;
-- `@nxgt/drizzle`, `>=0.6.1 <1`;
+- `@softistx/drizzle`, `>=0.8.0 <1`;
 - `drizzle-orm`, 1.0 (from `1.0.0-rc.4`);
 - `typescript` 6 or 7.
 
-The `@nxgt/drizzle` floor is tested, not claimed: the package's specs and its
-typecheck run on `@nxgt/drizzle` 0.6.1 as well, in the Floors job, on every CI
+The `@softistx/drizzle` floor is tested, not claimed: the package's specs and its
+typecheck run on `@softistx/drizzle` 0.8.0 as well, in the Floors job, on every CI
 run.
 
 `@softistx/janus` is a **peer**, never a dependency. This package defines no error
@@ -214,7 +214,7 @@ a code, in the order written; no codes are `null`, read as `[]`.
   `LOGIN_TAKEN`.** Such a violation is an adapter bug. Reporting it as a taken
   login would tell somebody their e-mail is in use when it is not.
 - **A user's write and a relation write of more than one tuple are
-  transactions**, through `@nxgt/drizzle`'s `withTransaction`. They are not
+  transactions**, through `@softistx/drizzle`'s `withTransaction`. They are not
   retried for you. A sign-up and a relation write are idempotent, so retry
   them; an update after a timeout answers `VERSION_CONFLICT` if the first
   attempt landed, so read the user again.
@@ -223,7 +223,7 @@ a code, in the order written; no codes are `null`, read as `[]`.
   `USER_INVALID`, and answers a login holding one as nobody's, before any
   store is asked.
 - **Columns are `snake_case`.** This follows PostgreSQL's own convention and
-  `@nxgt/drizzle`'s columns, so hand-written SQL needs no quotes. The records
+  `@softistx/drizzle`'s columns, so hand-written SQL needs no quotes. The records
   the stores return are camelCase, as everywhere in Janus.
 
 ## Documentation

@@ -5,7 +5,7 @@ describe('parsePlan', () => {
 	test('reads the floor, the packages and the command', () => {
 		expect(
 			parsePlan([
-				'@nxgt/mongo@0.17.0',
+				'@softistx/mongo@0.17.0',
 				'janus-mongo',
 				'janus-kit',
 				'--',
@@ -15,7 +15,7 @@ describe('parsePlan', () => {
 				'src',
 			]),
 		).toEqual({
-			name: '@nxgt/mongo',
+			name: '@softistx/mongo',
 			version: '0.17.0',
 			packages: ['janus-mongo', 'janus-kit'],
 			command: ['bun', 'test', '--', 'src'],
@@ -25,7 +25,7 @@ describe('parsePlan', () => {
 	test.each([
 		['@graphql-tools/utils@10.0.0', '@graphql-tools/utils', '10.0.0'],
 		['@types/node@20.0.0', '@types/node', '20.0.0'],
-		['@nxgt/mail.x_y@0.1.0', '@nxgt/mail.x_y', '0.1.0'],
+		['@softistx/mail.x_y@0.1.0', '@softistx/mail.x_y', '0.1.0'],
 	])('reads the scoped name of %s', (spec, name, version) => {
 		expect(parsePlan([spec, 'janus-graphql', '--', 'bun'])).toMatchObject({
 			name,
@@ -38,7 +38,7 @@ describe('parsePlan', () => {
 		['@/utils@10.0.0'],
 		['@graphql-tools/../utils@10.0.0'],
 		['@Nxgt/mail@0.1.0'],
-		['@nxgt/mail/x@0.1.0'],
+		['@softistx/mail/x@0.1.0'],
 	])('refuses the malformed scoped name %s', (spec) => {
 		expect(() => parsePlan([spec, 'janus-mail', '--', 'bun'])).toThrow(
 			'is not an npm package name',
@@ -47,12 +47,12 @@ describe('parsePlan', () => {
 
 	test.each([
 		[[]],
-		[['@nxgt/mail@0.1.0', '--', 'bun']],
-		[['@nxgt/mail@0.1.0', 'janus-mail']],
-		[['@nxgt/mail@0.1.0', 'janus-mail', '--']],
-		[['@nxgt/mail', 'janus-mail', '--', 'bun']],
-		[['@nxgt/mail@^0.1.0', 'janus-mail', '--', 'bun']],
-		[['@nxgt/mail@latest', 'janus-mail', '--', 'bun']],
+		[['@softistx/mail@0.1.0', '--', 'bun']],
+		[['@softistx/mail@0.1.0', 'janus-mail']],
+		[['@softistx/mail@0.1.0', 'janus-mail', '--']],
+		[['@softistx/mail', 'janus-mail', '--', 'bun']],
+		[['@softistx/mail@^0.1.0', 'janus-mail', '--', 'bun']],
+		[['@softistx/mail@latest', 'janus-mail', '--', 'bun']],
 	])('refuses %j', (argv) => {
 		expect(() => parsePlan(argv)).toThrow('usage: run-on-peer-floor.ts');
 	});

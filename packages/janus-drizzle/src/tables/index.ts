@@ -19,7 +19,7 @@ import { usersTable } from './users';
  * makes them `janus.users` and the rest, and `pg_dump -n janus` backs them up
  * alone.
  *
- * Columns are `snake_case`, as PostgreSQL's own catalog and `@nxgt/drizzle`'s
+ * Columns are `snake_case`, as PostgreSQL's own catalog and `@softistx/drizzle`'s
  * columns are: a camelCase column would have to be quoted in every query
  * written by hand. The records the stores answer are camelCase, as everywhere
  * in Janus.
