@@ -5,7 +5,7 @@ import {
 	StoreFailure,
 	scryptHasher,
 	type UserEvent,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { z } from 'zod';
 import { webhooks } from './deliver';
 import {

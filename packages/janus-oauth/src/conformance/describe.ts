@@ -1,4 +1,4 @@
-import type { ConformanceRunner } from '@nxgt/janus/conformance';
+import type { ConformanceRunner } from '@softistx/janus/conformance';
 import { clientCases } from './cases/clients';
 import { codeCases } from './cases/codes';
 import { grantCases } from './cases/grants';
@@ -78,7 +78,7 @@ export function describeOAuthStores(options: {
 	readonly faults?: boolean;
 }): void {
 	describeSuite({
-		title: `${options.name} — @nxgt/janus-oauth store conformance`,
+		title: `${options.name} — @softistx/janus-oauth store conformance`,
 		cases: allOAuthStoreCases,
 		run: (storeCase) => runOAuthStoreCase(storeCase, options.harness),
 		runner: options.runner ?? fromGlobals('describeOAuthStores'),
@@ -87,7 +87,7 @@ export function describeOAuthStores(options: {
 	});
 }
 
-// ─── A copy of @nxgt/janus/conformance's, which does not export them ──────
+// ─── A copy of @softistx/janus/conformance's, which does not export them ──────
 // Recorded in the root AGENTS.md, "Deliberate duplications": change one,
 // change both.
 
@@ -107,7 +107,7 @@ function needsList(described: DescribedCase): readonly string[] {
 
 /**
  * Describes one suite's cases, grouped, under a runner, so a skip, an
- * unproven outage and a missing runner read the same as in `@nxgt/janus`'s
+ * unproven outage and a missing runner read the same as in `@softistx/janus`'s
  * suites.
  */
 function describeSuite<C extends DescribedCase>(options: {

@@ -1,4 +1,7 @@
-# Troubleshooting `@nxgt/janus-kit`
+# Troubleshooting `@softistx/janus-kit`
+
+Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
 
 Each entry is headed by the text you see: a compiler error or a message.
 Search this page for the words of your message.
@@ -7,14 +10,14 @@ The kit **defines no error class**. A configuration it refuses is a
 `TypeError`, from `defineConfig` or from `connectKit`, which checks it again;
 a database it cannot reach is an `Error` from `connectKit`, whose `cause` is
 what the driver threw. Once
-connected, every error is `@nxgt/janus`'s, as documented in
-[`@nxgt/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md)
+connected, every error is `@softistx/janus`'s, as documented in
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md)
 and its adapters'.
 
 ## Index
 
 **Types**
-- [`TS2307: Cannot find module '@nxgt/janus-kit' or its corresponding type declarations.`](#ts2307-cannot-find-module-nxgtjanus-kit-or-its-corresponding-type-declarations)
+- [`TS2307: Cannot find module '@softistx/janus-kit' or its corresponding type declarations.`](#ts2307-cannot-find-module-nxgtjanus-kit-or-its-corresponding-type-declarations)
 - [`TS2339: Property 'access' does not exist on type 'Kit<…>'.`](#ts2339-property-access-does-not-exist-on-type-kit)
 - [`TS2322: Type '{ url: string; db: PgDatabase; }' is not assignable to type 'PostgresConfig'.`](#ts2322-type--url-string-db-pgdatabase--is-not-assignable-to-type-postgresconfig)
 - [`TS2322: Type '{ url: string; db: Db; }' is not assignable to type 'MongoConfig'.`](#ts2322-type--url-string-db-db--is-not-assignable-to-type-mongoconfig)
@@ -31,14 +34,14 @@ and its adapters'.
 - [`connectKit: Janus's tables are missing from this database: …`](#connectkit-januss-tables-are-missing-from-this-database-)
 - [`connectKit: PostgreSQL did not answer. …`](#connectkit-postgresql-did-not-answer-)
 - [`` connectKit: the Drizzle instance in `postgres.db` did not answer. ``](#connectkit-the-drizzle-instance-in-postgresdb-did-not-answer)
-- [`connectKit: Janus's collections are not in sync with @nxgt/janus-mongo: …`](#connectkit-januss-collections-are-not-in-sync-with-nxgtjanus-mongo-)
-- [`connectKit: Janus's collections differ from this @nxgt/janus-mongo's definitions: …`, a process warning](#connectkit-januss-collections-differ-from-this-nxgtjanus-mongos-definitions--a-process-warning)
+- [`connectKit: Janus's collections are not in sync with @softistx/janus-mongo: …`](#connectkit-januss-collections-are-not-in-sync-with-nxgtjanus-mongo-)
+- [`connectKit: Janus's collections differ from this @softistx/janus-mongo's definitions: …`, a process warning](#connectkit-januss-collections-differ-from-this-nxgtjanus-mongos-definitions--a-process-warning)
 - [`connectKit: MongoDB did not answer. …`](#connectkit-mongodb-did-not-answer-)
 - [`` TypeError: connectKit: `mongo.url` is not a connection string the driver can read. ``](#typeerror-connectkit-mongourl-is-not-a-connection-string-the-driver-can-read)
 - [`` connectKit: the Db in `mongo.db` did not answer. ``](#connectkit-the-db-in-mongodb-did-not-answer)
 - [`TypeError: connectMongo: this URI is already connected with other options. …`](#typeerror-connectmongo-this-uri-is-already-connected-with-other-options-)
 - [`connectKit: Redis did not answer. …`, after about 31 seconds](#connectkit-redis-did-not-answer--after-about-31-seconds)
-- [`` connectKit: `telemetry: true` needs @nxgt/janus-telemetry … ``](#connectkit-telemetry-true-needs-nxgtjanus-telemetry-)
+- [`` connectKit: `telemetry: true` needs @softistx/janus-telemetry … ``](#connectkit-telemetry-true-needs-nxgtjanus-telemetry-)
 - [`TypeError: connectRedis: this URI is already connected with other options.`](#typeerror-connectredis-this-uri-is-already-connected-with-other-options)
 
 **Running**
@@ -50,10 +53,10 @@ and its adapters'.
 
 ## Types
 
-### `TS2307: Cannot find module '@nxgt/janus-kit' or its corresponding type declarations.`
+### `TS2307: Cannot find module '@softistx/janus-kit' or its corresponding type declarations.`
 
-**When:** you import from `@nxgt/janus-kit` itself. Bun, at run time, says
-`Cannot find module '@nxgt/janus-kit'`.
+**When:** you import from `@softistx/janus-kit` itself. Bun, at run time, says
+`Cannot find module '@softistx/janus-kit'`.
 
 **Why:** the package has no root entry: each database has its subpath, and
 the import names it.
@@ -61,8 +64,8 @@ the import names it.
 **Fix:** import from the subpath of your database.
 
 ```ts
-import { connectKit, defineConfig } from '@nxgt/janus-kit/drizzle'; // PostgreSQL
-import { connectKit, defineConfig } from '@nxgt/janus-kit/mongo';   // MongoDB
+import { connectKit, defineConfig } from '@softistx/janus-kit/drizzle'; // PostgreSQL
+import { connectKit, defineConfig } from '@softistx/janus-kit/mongo';   // MongoDB
 ```
 
 ### `TS2339: Property 'access' does not exist on type 'Kit<…>'.`
@@ -92,7 +95,7 @@ opened, `db`: one of the two, never both and never neither.
 
 Also `Type '{}' is not assignable to type 'MongoConfig'.`
 
-**When:** `mongo: { url, db }`, or `mongo: {}`, on `@nxgt/janus-kit/mongo`.
+**When:** `mongo: { url, db }`, or `mongo: {}`, on `@softistx/janus-kit/mongo`.
 
 **Why:** as for `postgres`: the kit opens the database from `url`, or uses the
 `Db` you opened — one of the two.
@@ -112,7 +115,7 @@ let the kit open it with `clientOptions`.
 
 ### `TS2353: Object literal may only specify known properties, and 'postgres' does not exist in type 'KitConfig<object, never>'.`
 
-**When:** `postgres: { … }` given to `defineConfig` from `@nxgt/janus-kit/mongo`.
+**When:** `postgres: { … }` given to `defineConfig` from `@softistx/janus-kit/mongo`.
 
 **Why:** each subpath takes its own database's key.
 
@@ -229,7 +232,7 @@ The rest lists them, `"users", "logins", …`, or `"janus"."users", …` with
   so the kit looked in `public`.
 
 **Fix:** apply the migration to the database `postgres` names, or pass
-`postgres.tables`. [`@nxgt/janus-drizzle`'s guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
+`postgres.tables`. [`@softistx/janus-drizzle`'s guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
 has both setups.
 
 ```sh
@@ -262,13 +265,13 @@ building anything on it.
 
 **Fix:** read `error.cause`, and check the instance where you opened it.
 
-### `connectKit: Janus's collections are not in sync with @nxgt/janus-mongo: …`
+### `connectKit: Janus's collections are not in sync with @softistx/janus-mongo: …`
 
 The rest names each collection and what it lacks — `users (missing)`, or
 `users (indexes)` for an index that is not there — then `` Run
 syncMongoAdapter(db), a deployment step, against the database `mongo` names. ``
 
-**When:** `connectKit` from `@nxgt/janus-kit/mongo`, on a database where
+**When:** `connectKit` from `@softistx/janus-kit/mongo`, on a database where
 `syncMongoAdapter(db, { dryRun: true })` would create a collection or an
 index. Anything else that differs is [only a warning](#connectkit-januss-collections-differ-from-this-nxgtjanus-mongos-definitions--a-process-warning).
 
@@ -277,7 +280,7 @@ index. Anything else that differs is [only a warning](#connectkit-januss-collect
   `missing`;
 - it ran against another one — the URL has no path, and the driver used
   `test`;
-- `@nxgt/janus-mongo` was upgraded and added an index, or one was dropped by
+- `@softistx/janus-mongo` was upgraded and added an index, or one was dropped by
   hand. A missing login index is the dangerous one: two users could share a
   login.
 
@@ -285,14 +288,14 @@ index. Anything else that differs is [only a warning](#connectkit-januss-collect
 name the database in the URL:
 
 ```ts
-import { syncMongoAdapter } from '@nxgt/janus-mongo';
+import { syncMongoAdapter } from '@softistx/janus-mongo';
 import { connectMongo } from '@nxgt/mongo';
 
 await using mongo = await connectMongo(process.env.JANUS_MONGO_ADMIN_URL!); // mongodb://…/janus
 console.log(await syncMongoAdapter(mongo.db));
 ```
 
-### `connectKit: Janus's collections differ from this @nxgt/janus-mongo's definitions: …`, a process warning
+### `connectKit: Janus's collections differ from this @softistx/janus-mongo's definitions: …`, a process warning
 
 The rest names each collection and what differs — `users (validator)`,
 `sessions (indexes)`, `tokens (options)` — then `` Run syncMongoAdapter(db)
@@ -300,7 +303,7 @@ once every instance runs this version. `` Its code is
 `JANUS_KIT_COLLECTIONS_DRIFTED`. The kit starts.
 
 **When:** `connectKit`, on collections whose validator, options or index
-options differ from the definitions of the `@nxgt/janus-mongo` this process
+options differ from the definitions of the `@softistx/janus-mongo` this process
 loaded — in either direction.
 
 **Why:** in a rolling deploy or a rollback, one release meets the collections
@@ -381,7 +384,7 @@ mongo: { db: mongo.db }, // your connectMongo(…) connection, closed by you
 ### `connectKit: Redis did not answer. …`, after about 31 seconds
 
 The message goes on: `` Check `redis.url`, or leave `redis` out to keep sessions in PostgreSQL. ``
-(`MongoDB` from `@nxgt/janus-kit/mongo`). `cause` is Bun's `Connection closed`.
+(`MongoDB` from `@softistx/janus-kit/mongo`). `cause` is Bun's `Connection closed`.
 
 **When:** `connectKit`, with `redis.url` pointing at a Redis that is down or
 unreachable.
@@ -392,16 +395,16 @@ unreachable.
 **Fix:** start Redis, or check the URL. The database connection the kit
 opened is closed before the error leaves.
 
-### `` connectKit: `telemetry: true` needs @nxgt/janus-telemetry … ``
+### `` connectKit: `telemetry: true` needs @softistx/janus-telemetry … ``
 
-**When:** `telemetry: true`, without `@nxgt/janus-telemetry` installed.
+**When:** `telemetry: true`, without `@softistx/janus-telemetry` installed.
 
 **Why:** it is an optional peer, loaded only when telemetry is asked for.
 
 **Fix:**
 
 ```sh
-bun add @nxgt/janus-telemetry @nxgt/telemetry
+bun add @softistx/janus-telemetry @nxgt/telemetry
 ```
 
 ### `TypeError: connectRedis: this URI is already connected with other options.`

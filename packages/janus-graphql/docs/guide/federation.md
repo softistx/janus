@@ -33,7 +33,7 @@ type Record @key(fields: "id") @permission(name: "view", type: "record") {
 
 The directives and the `JanusPermissionDenial` enum ship twice, as the same text:
 `janusTypeDefs`, and `graphql/janus.graphqls` in the package —
-`node_modules/@nxgt/janus-graphql/graphql/janus.graphqls`. Composition
+`node_modules/@softistx/janus-graphql/graphql/janus.graphqls`. Composition
 requires a directive to be declared identically in every subgraph that
 composes it, and reading it from the package, rather than copying it, keeps
 every subgraph on the definition of the version it installed.

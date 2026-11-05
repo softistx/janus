@@ -1,11 +1,11 @@
 /**
- * `@nxgt/janus-drizzle` — the PostgreSQL adapter for `@nxgt/janus`, on
+ * `@softistx/janus-drizzle` — the PostgreSQL adapter for `@softistx/janus`, on
  * Drizzle and `@nxgt/drizzle`.
  *
- * Implements all three stores of the `@nxgt/janus` store port, and the
- * relation store of `@nxgt/janus/permissions`, over one database. The tables
+ * Implements all three stores of the `@softistx/janus` store port, and the
+ * relation store of `@softistx/janus/permissions`, over one database. The tables
  * are exported for the application's own drizzle-kit migrations. It defines
- * **no error class**: every refusal is `@nxgt/janus`'s own, from the peer the
+ * **no error class**: every refusal is `@softistx/janus`'s own, from the peer the
  * application installed, so `instanceof` holds across the two packages.
  */
 

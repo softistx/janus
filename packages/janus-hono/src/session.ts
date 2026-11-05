@@ -1,4 +1,4 @@
-import type { ApiKey, Principal, Session, SharedApi } from '@nxgt/janus';
+import type { ApiKey, Principal, Session, SharedApi } from '@softistx/janus';
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { type DeviceCookieOptions, sendDevice } from './device';

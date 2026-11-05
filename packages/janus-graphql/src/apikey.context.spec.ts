@@ -5,7 +5,7 @@ import {
 	fixedClock,
 	janus,
 	scryptHasher,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { createSchema, createYoga } from 'graphql-yoga';
 import { z } from 'zod';
 import { ask, codes } from '../test/harness';

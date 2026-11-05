@@ -1,4 +1,4 @@
-import type { Duration, UserEvent } from '@nxgt/janus';
+import type { Duration, UserEvent } from '@softistx/janus';
 import { settingsOf } from './options';
 import type { WebhookQueue } from './queue/types';
 import { reporterOf } from './report';

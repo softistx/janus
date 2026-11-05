@@ -4,13 +4,13 @@ import {
 	isSubjectSet,
 	type RelationTuple,
 	type SubjectSet,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import {
 	type HolderPageRequest,
 	holderCursor,
 	type ObjectPageRequest,
 	readHolderCursor,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import type { Filter } from 'mongodb';
 import type { RelationDocument } from './collection';
 import type { RelationContext } from './context';

@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/janus-graphql",
+	"name": "@softistx/janus-graphql",
 	"version": "0.8.0",
-	"description": "GraphQL for @nxgt/janus: an envelop plugin with the signed-in user on the context, fields guarded by @authenticated, @fresh and @permission, and every error with the status it deserves",
+	"description": "GraphQL for @softistx/janus: an envelop plugin with the signed-in user on the context, fields guarded by @authenticated, @fresh and @permission, and every error with the status it deserves",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -39,8 +39,8 @@
 		"directory": "packages/janus-graphql"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -55,7 +55,7 @@
 	"devDependencies": {
 		"@envelop/core": "^5.6.1",
 		"@graphql-tools/utils": "^12.0.1",
-		"@nxgt/janus": "workspace:^",
+		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"@types/ws": "^8.18.1",
 		"graphql": "^17.0.2",
@@ -67,7 +67,7 @@
 	"peerDependencies": {
 		"@envelop/core": "^5.0.0",
 		"@graphql-tools/utils": ">=10.0.0 <13",
-		"@nxgt/janus": "workspace:^",
+		"@softistx/janus": "workspace:^",
 		"graphql": "^16.9.0 || ^17.0.0",
 		"graphql-ws": "^6.0.0",
 		"typescript": "^6.0.3 || ^7.0.0"

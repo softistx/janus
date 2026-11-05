@@ -3,7 +3,13 @@
  * GraphQL context. Nothing here runs.
  */
 
-import type { ApiKey, Clock, Principal, Session, SharedApi } from '@nxgt/janus';
+import type {
+	ApiKey,
+	Clock,
+	Principal,
+	Session,
+	SharedApi,
+} from '@softistx/janus';
 import type { PermissionWiringOf } from './wiring';
 
 /**

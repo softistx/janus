@@ -1,6 +1,6 @@
-# @nxgt/janus-graphql
+# @softistx/janus-graphql
 
-[`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus) in a GraphQL
+[`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) in a GraphQL
 server: the signed-in user on the context, authenticated only when a field
 asks, fields and types guarded by `@authenticated`, `@fresh` and
 `@permission`, the
@@ -12,7 +12,7 @@ An [envelop](https://the-guild.dev/graphql/envelop) plugin, so it runs in
 on envelop.
 
 ```ts
-import { janusMaskError, janusTypeDefs, type JanusContext, useJanus } from '@nxgt/janus-graphql';
+import { janusMaskError, janusTypeDefs, type JanusContext, useJanus } from '@softistx/janus-graphql';
 import { createSchema, createYoga, type YogaInitialContext } from 'graphql-yoga';
 import { access } from './access'; // what permissions() answered
 import { auth } from './auth'; // what janus() answered
@@ -47,8 +47,17 @@ export const yoga = createYoga({
 
 ## Install
 
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
+the job's `GITHUB_TOKEN` in CI):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 ```sh
-bun add @nxgt/janus-graphql @nxgt/janus graphql @graphql-tools/utils @envelop/core
+bun add @softistx/janus-graphql @softistx/janus graphql @graphql-tools/utils @envelop/core
 bun add -d typescript        # 6 or 7
 ```
 
@@ -56,11 +65,11 @@ Every peer is required but `graphql-ws`:
 
 | Peer | Range | Why |
 | --- | --- | --- |
-| `@nxgt/janus` | the minor released beside it — `peerDependencies` states the range | A **peer**, never a dependency: this package defines no error class, so the `JanusError` a resolver throws is the one you import |
+| `@softistx/janus` | the minor released beside it — `peerDependencies` states the range | A **peer**, never a dependency: this package defines no error class, so the `JanusError` a resolver throws is the one you import |
 | `graphql` | `^16.9.0 \|\| ^17.0.0` | The schema and `GraphQLError` are yours; a second copy of `graphql` fails every schema |
 | `@graphql-tools/utils` | `>=10.0.0 <13` | `mapSchema` and `getDirective`, which apply the directives |
 | `@envelop/core` | `^5.0.0` | Types only — the `Plugin` `useJanus()` answers. Yoga already brings it |
-| `typescript` | `^6.0.3 \|\| ^7.0.0` | As for `@nxgt/janus` |
+| `typescript` | `^6.0.3 \|\| ^7.0.0` | As for `@softistx/janus` |
 | `graphql-ws` | `^6.0.0`, **optional** | Only for subscriptions over a WebSocket, with `janusConnection()`. Nothing here imports it. For `graphql` 17, a `graphql-ws` whose peer range includes it — 6.3.0 does |
 
 The floors are tested, not claimed: the package's specs and its typecheck run
@@ -68,12 +77,12 @@ on `graphql` 16.9.0, `@graphql-tools/utils` 10.0.0, `@envelop/core` 5.0.0
 and `graphql-ws` 6.0.0 as well, together, with a single copy of `graphql`,
 in the Floors job, on every CI run.
 
-Like `@nxgt/janus`, it expects `"moduleResolution": "bundler"`: the
+Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`: the
 declarations import without extensions, so `nodenext` is not supported.
 
 The SDL ships twice: `janusTypeDefs`, a string for `createSchema`, and
 `graphql/janus.graphqls` in the package, for a code generator or an editor
-that reads files — `node_modules/@nxgt/janus-graphql/graphql/janus.graphqls`.
+that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphqls`.
 
 ## API
 
@@ -99,7 +108,7 @@ that reads files — `node_modules/@nxgt/janus-graphql/graphql/janus.graphqls`.
 | `avatarResolvers({ url })` | The resolvers of `JanusAvatar`: `updatedAt` as an ISO-8601 string, and `url(size:)` from your `url(avatar, size)`, where `avatar` is the `AvatarParent` (`userId`, `id`, `updatedAt`). A `size` below 1 is `BAD_USER_INPUT`, 400, before `url` is called |
 | `janusMaskError({ report?, fallback? })` | Yoga's `maskedErrors.maskError`: a `JanusError` a resolver let through answered with its code and status; anything else to `fallback`. `report` is called once with every `JanusError` answered 5xx — a directive's and a helper's too — and cannot change the answer. `janusMaskError(fallback)`, the fallback alone, still works |
 | `janusGraphQLError(error)` | A `JanusError` as the `GraphQLError` the client reads: its code, its status, and only what the client can act on |
-| `denial(code, message?)` | A denial of your own: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404. For a stale session, call `requireFresh()`, whose `STEP_UP_REQUIRED` is `@nxgt/janus`'s |
+| `denial(code, message?)` | A denial of your own: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404. For a stale session, call `requireFresh()`, whose `STEP_UP_REQUIRED` is `@softistx/janus`'s |
 | `JanusContext<typeof auth, typeof access?, Type?, ApiKey?>` | What `useJanus()` adds to the context, for your resolvers' `ctx` |
 | `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions` | The types of the arguments and answers above |
 
@@ -166,7 +175,7 @@ import {
 	janusTypeDefs,
 	requireUser,
 	toJanusAvatar,
-} from '@nxgt/janus-graphql';
+} from '@softistx/janus-graphql';
 import { createSchema } from 'graphql-yoga';
 
 const typeDefs = /* GraphQL */ `
@@ -197,7 +206,7 @@ Detail: [the avatars guide](docs/guide/avatars.md).
 Yoga's recommended graphql-ws setup, with `onConnect` added:
 
 ```ts
-import { janusConnection } from '@nxgt/janus-graphql';
+import { janusConnection } from '@softistx/janus-graphql';
 import { useServer } from 'graphql-ws/use/ws';
 
 useServer(
@@ -302,7 +311,7 @@ createYoga({
   browser keeps the cookie with its old expiry until the next renewal over
   HTTP, a `renewAfter` later: a browser whose only traffic is the WebSocket
   should renew through an HTTP route of yours.
-- **A sign-in mutation passes the device itself.** `@nxgt/janus-graphql`
+- **A sign-in mutation passes the device itself.** `@softistx/janus-graphql`
   signs nobody in, and ships no device helper: with `janus({ devices })`,
   read the device cookie from `ctx.request` — `useCookies()`'s
   `cookieStore`, or the `Cookie` header — call
@@ -354,7 +363,7 @@ createYoga({
   and only `connectionParams` authenticates.
 - **`@fresh` reads seconds; `requireFresh()` a duration.** `@fresh(maxAge:
   10)` is ten seconds, not ten minutes — write `600`. `requireFresh(ctx,
-  '10m')` takes the unit, and refuses a bare number, which `@nxgt/janus`
+  '10m')` takes the unit, and refuses a bare number, which `@softistx/janus`
   would read as milliseconds.
 - **`useJanus()` reads the system clock unless given `janus()`'s.** With
   `janus({ clock: fixedClock(…) })` in a spec and no `useJanus({ clock })`,

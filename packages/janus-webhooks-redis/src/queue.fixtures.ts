@@ -1,4 +1,4 @@
-import { mintId, type UserEvent } from '@nxgt/janus';
+import { mintId, type UserEvent } from '@softistx/janus';
 
 // What the queue.*.spec.ts files share beside test/case.ts's redisPerFile():
 // the instant they insert at, the events they insert, and how a call settled.

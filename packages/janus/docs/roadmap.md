@@ -1,15 +1,9 @@
 # Roadmap
 
-Where `@nxgt/janus` is heading. A direction, not a commitment: there are no
+Where `@softistx/janus` is heading. A direction, not a commitment: there are no
 dates here, and the version something shipped in is the only number.
 
 ## Now
-
-- **Packages move to a private registry under the @softistx scope** — the
-  `@nxgt/janus*` packages become `@softistx/janus*`, published on GitHub
-  Packages; the versions on npm are deprecated and point to the new name.
-  Consumers change the import scope and add the registry to their install
-  configuration. [#358](https://github.com/softistx/nxgt-janus/issues/358)
 
 - **API keys** — personal keys acting as their user, accepted only where
   `authenticate(request, { apiKey: true })` asks, shown once, stored as a hash,
@@ -17,9 +11,9 @@ dates here, and the version something shipped in is the only number.
   at most `maxActive` per user. A new optional `ApiKeyStore` port: no adapter
   breaks. The port, its in-memory store and its conformance suite are in, and so
   are `apiKeys.create`, `list`, `revoke` and `revokeAll`, and so is accepting a
-  key with `authenticate(request, { apiKey: true })`. `@nxgt/janus-mongo` has
-  the store, `@nxgt/janus-hono` accepts keys on chosen routes and
-  `@nxgt/janus-graphql` puts the key's principal in the context.
+  key with `authenticate(request, { apiKey: true })`. `@softistx/janus-mongo` has
+  the store, `@softistx/janus-hono` accepts keys on chosen routes and
+  `@softistx/janus-graphql` puts the key's principal in the context.
 
 ## Next
 
@@ -31,10 +25,10 @@ dates here, and the version something shipped in is the only number.
   [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
 - **API keys in the remaining packages** — a table and migration in
-  `@nxgt/janus-drizzle`, the store wired by `@nxgt/janus-kit`, the
+  `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the
   `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and
   the way a request was authenticated (session or key) and the key's id on
-  `@nxgt/janus-telemetry` spans.
+  `@softistx/janus-telemetry` spans.
 
 ## Later
 
@@ -55,10 +49,10 @@ dates here, and the version something shipped in is the only number.
 - **More official adapters** — the ports are cut where atomicity is not
   required, so users, sessions and permission tuples can each live in the
   database that suits them. MongoDB is the first adapter
-  ([`@nxgt/janus-mongo`](https://www.npmjs.com/package/@nxgt/janus-mongo)),
+  ([`@softistx/janus-mongo`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mongo)),
   PostgreSQL and Redis followed
-  ([`@nxgt/janus-drizzle`](https://www.npmjs.com/package/@nxgt/janus-drizzle),
-  [`@nxgt/janus-redis`](https://www.npmjs.com/package/@nxgt/janus-redis)).
+  ([`@softistx/janus-drizzle`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-drizzle),
+  [`@softistx/janus-redis`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-redis)).
 
 ## Not planned
 
@@ -103,6 +97,9 @@ dates here, and the version something shipped in is the only number.
 The last ten, newest first, each with the version it came in. Everything
 before is in the [CHANGELOG](../CHANGELOG.md).
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **Verified sign-up without revealing taken addresses** (next minor) —
   `password.requireVerifiedEmail` refuses a correct password on an unverified
   address with `EMAIL_UNVERIFIED`; `signUp.prepare(input)` validates and counts
@@ -119,8 +116,8 @@ before is in the [CHANGELOG](../CHANGELOG.md).
   authenticated route, never a public URL. The
   [avatars guide](guide/avatars.md) has the upload, remove and proxy routes
   and the rule that an account is visible to the members of an organization it
-  belongs to. `@nxgt/janus-mongo` needs `syncMongoStores(db)` and
-  `@nxgt/janus-drizzle` a migration first.
+  belongs to. `@softistx/janus-mongo` needs `syncMongoStores(db)` and
+  `@softistx/janus-drizzle` a migration first.
 
 - **Root `verifyEmail.confirm` and `resetPassword.confirm` for instances with
   several user types, v0.28.0** — `auth.verifyEmail.confirm(token)` and
@@ -147,7 +144,7 @@ before is in the [CHANGELOG](../CHANGELOG.md).
   lapsed one-time tokens too: the sign-in and mail throttles' counts
   included, which a store with no TTL (PostgreSQL) kept for ever, one per
   login tried per window and one per flow per address or user per window.
-  The reference store and `@nxgt/janus-drizzle` 0.9 implement it; MongoDB and
+  The reference store and `@softistx/janus-drizzle` 0.9 implement it; MongoDB and
   Redis expire tokens themselves and do not.
 - **Finding a user, or creating them, v0.24.0** —
   `auth.<type>.findOrCreate(key, input)` answers `{ user, created }`: the
@@ -161,7 +158,7 @@ before is in the [CHANGELOG](../CHANGELOG.md).
   subjects)` makes a list of subjects the only holders of a relation, in one
   write, and answers `{ added, removed }`, the tuples added and the tuples
   removed: the call that keeps a group's members equal to a list the
-  application holds, and what `@nxgt/janus-telemetry` traces as a `janus.replace`
+  application holds, and what `@softistx/janus-telemetry` traces as a `janus.replace`
   span with one audit event per tuple. Concurrent calls on the same
   object and relation are not serialised.
 - **Retrying `verifyEmail.proveFirst` once on a version conflict, v0.24.0** — a write

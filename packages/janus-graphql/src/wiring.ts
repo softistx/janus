@@ -13,7 +13,7 @@ import type {
 	ObjectRef,
 	ObjectTypeOf,
 	PermissionModel,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 
 type Awaitable<V> = V | Promise<V>;
 

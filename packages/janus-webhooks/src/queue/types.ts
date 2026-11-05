@@ -1,4 +1,4 @@
-import type { UserEvent } from '@nxgt/janus';
+import type { UserEvent } from '@softistx/janus';
 import type { Failure } from '../request';
 
 /**
@@ -35,10 +35,10 @@ export interface QueuedDelivery {
  * a durable queue implements, so a delivery waiting for a retry outlives the
  * process that failed it.
  *
- * The rules, checked by `@nxgt/janus-webhooks/conformance`:
+ * The rules, checked by `@softistx/janus-webhooks/conformance`:
  *
  * 1. **An absence is `[]` or `false`. A failure throws** — `StoreFailure`
- *    from `@nxgt/janus`, with `cause`, by preference. Never
+ *    from `@softistx/janus`, with `cause`, by preference. Never
  *    `catch { return [] }`: a queue that answers "nothing due" for an outage
  *    holds every delivery back without a word.
  * 2. Each method is **atomic**. Two claims running at once never answer the

@@ -1,4 +1,4 @@
-import { JanusError, StoreFailure } from '@nxgt/janus';
+import { JanusError, StoreFailure } from '@softistx/janus';
 import type { OAuthStoreMethod } from '../../store/methods';
 import type { OAuthStore } from '../../store/types';
 import { isOurs, rejects } from '../assert';

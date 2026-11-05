@@ -18,7 +18,7 @@ describe('connectKit() over MongoDB', () => {
 			(error: Error) => error.message,
 		);
 		expect(outcome).toBe(
-			"connectKit: Janus's collections are not in sync with @nxgt/janus-mongo: users (missing), sessions (missing), tokens (missing), relations (missing). Run syncMongoAdapter(db), a deployment step, against the database `mongo` names.",
+			"connectKit: Janus's collections are not in sync with @softistx/janus-mongo: users (missing), sessions (missing), tokens (missing), relations (missing). Run syncMongoAdapter(db), a deployment step, against the database `mongo` names.",
 		);
 		expect(await db.listCollections().toArray()).toEqual([]);
 	});
@@ -33,7 +33,7 @@ describe('connectKit() over MongoDB', () => {
 			(error: Error) => error.message,
 		);
 		expect(outcome).toContain(
-			"Janus's collections are not in sync with @nxgt/janus-mongo: users (indexes).",
+			"Janus's collections are not in sync with @softistx/janus-mongo: users (indexes).",
 		);
 	});
 
@@ -52,7 +52,7 @@ describe('connectKit() over MongoDB', () => {
 			expect(warnings).toEqual([
 				{
 					message:
-						"connectKit: Janus's collections differ from this @nxgt/janus-mongo's definitions: users (validator). Run syncMongoAdapter(db) once every instance runs this version.",
+						"connectKit: Janus's collections differ from this @softistx/janus-mongo's definitions: users (validator). Run syncMongoAdapter(db) once every instance runs this version.",
 					code: 'JANUS_KIT_COLLECTIONS_DRIFTED',
 				},
 			]);

@@ -14,8 +14,8 @@ import type { UserStore } from './users';
  * The three stores `janus()` takes.
  *
  * Each slot may come from a different adapter. That is the point of the seam:
- * `@nxgt/janus-redis` can serve `sessions` and `tokens` while
- * `@nxgt/janus-mongo` serves `users`.
+ * `@softistx/janus-redis` can serve `sessions` and `tokens` while
+ * `@softistx/janus-mongo` serves `users`.
  */
 export interface JanusStores {
 	readonly users: UserStore;

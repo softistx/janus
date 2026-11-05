@@ -1,4 +1,4 @@
-# Troubleshooting `@nxgt/janus`
+# Troubleshooting `@softistx/janus`
 
 Each entry is headed by the text you see: a compiler error, a message, or an
 error `code`. Search this page for the words of your message.
@@ -18,9 +18,12 @@ How the messages are shaped:
 
 ## Index
 
+**Installing from GitHub Packages**
+- [`401` / `404` on `bun add` from GitHub Packages](#installing-from-github-packages)
+
 **Install and types**
 - [`TS2834: Relative import paths need explicit file extensions …`](#ts2834-relative-import-paths-need-explicit-file-extensions-in-ecmascript-imports-when---moduleresolution-is-node16-or-nodenext)
-- [`TS2305: Module '"@nxgt/janus"' has no exported member '<name>'.`](#ts2305-module-nxgtjanus-has-no-exported-member-name)
+- [`TS2305: Module '"@softistx/janus"' has no exported member '<name>'.`](#ts2305-module-nxgtjanus-has-no-exported-member-name)
 - [`error instanceof StoreFailure` is `false` for an outage](#error-instanceof-storefailure-is-false-for-an-outage)
 
 **Configuring `janus()`**
@@ -177,7 +180,7 @@ How the messages are shaped:
 **Conformance (adapter authors)**
 - [`describeJanusStores: no test runner on globalThis …`](#describejanusstores-no-test-runner-on-globalthis--pass-runner--describe-it--under-bun-test-import-them-from-buntest)
 - [`JANUS_CONFORMANCE_SKIPPED` — `faults not provided: the outage invariant is not proven for this adapter`](#janus_conformance_skipped--faults-not-provided-the-outage-invariant-is-not-proven-for-this-adapter)
-- [`the error is named <Class> but is not @nxgt/janus's <Class>: two copies of @nxgt/janus are installed …`](#the-error-is-named-class-but-is-not-nxgtjanuss-class-two-copies-of-nxgtjanus-are-installed-the-adapter-must-list-it-as-a-peer-dependency-never-a-dependency)
+- [`the error is named <Class> but is not @softistx/janus's <Class>: two copies of @softistx/janus are installed …`](#the-error-is-named-class-but-is-not-nxgtjanuss-class-two-copies-of-nxgtjanus-are-installed-the-adapter-must-list-it-as-a-peer-dependency-never-a-dependency)
 - [`expected <Class>, got <value>`](#expected-class-got-value)
 - [`expected null, got undefined — an absence is null; undefined is a store that forgot to answer`](#expected-null-got-undefined--an-absence-is-null-undefined-is-a-store-that-forgot-to-answer)
 - [`findUser should answer recoveryCodes [] as [] — never null, never undefined`](#finduser-should-answer-recoverycodes--as---never-null-never-undefined)
@@ -188,11 +191,34 @@ How the messages are shaped:
 
 ---
 
+## Installing from GitHub Packages
+
+### `error: GET https://npm.pkg.github.com/@softistx%2fjanus - 401` (or `404 Not Found`) on `bun add` / `bun install`
+
+The `@softistx` packages are private on GitHub Packages, which answers 401 or
+404 to a request it cannot authorise. The causes, in the order to check them:
+
+- **The token is unset or expired.** `$GITHUB_TOKEN` is read from the
+  environment by `bunfig.toml`; an unset one sends no credential.
+- **The token lacks `read:packages`.** Locally use a classic personal access
+  token with that scope; a fine-grained token cannot read packages.
+- **The scope is not mapped.** Your `bunfig.toml` needs:
+
+  ```toml
+  [install.scopes]
+  "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+  ```
+
+- **In CI, the repository was not granted access.** In the package's settings →
+  Manage Actions access, add the consumer repository (read), for each
+  `@softistx/janus*` package it installs; then pass `GITHUB_TOKEN` to the
+  install step.
+
 ## Install and types
 
 ### `TS2834: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'.`
 
-**When:** `tsc` on your project, reported inside `node_modules/@nxgt/janus/dist/*.d.ts`, once per import line.
+**When:** `tsc` on your project, reported inside `node_modules/@softistx/janus/dist/*.d.ts`, once per import line.
 **Why:** the declarations import their siblings without an extension (`'./auth/index'`), the way a bundler resolves them. `moduleResolution: "nodenext"` (or `"node16"`) demands an extension on every relative import and is **not supported** by this package.
 **Fix:** resolve as a bundler does — Bun, Vite, esbuild and every other bundler already do:
 
@@ -209,7 +235,7 @@ How the messages are shaped:
 Do not patch the declarations to add `.js` extensions: that support is out of
 scope, and a patched copy breaks on the next install.
 
-### `TS2305: Module '"@nxgt/janus"' has no exported member '<name>'.`
+### `TS2305: Module '"@softistx/janus"' has no exported member '<name>'.`
 
 **When:** `tsc` on your own file, for an export the README shows — typically `janus`, `createMemoryStores` or `scryptHasher`.
 **Why:** the same `moduleResolution: "nodenext"` as above, with `skipLibCheck: true` hiding the `TS2834` errors in the declarations. The `export * from './auth/index'` in the package's entry declaration does not resolve, so everything it re-exports is missing.
@@ -217,12 +243,12 @@ scope, and a patched copy breaks on the next install.
 
 ### `error instanceof StoreFailure` is `false` for an outage
 
-**When:** at run time, with an adapter from another package (`@nxgt/janus-mongo`, or your own). An outage is then handled as an unknown error, and a taken login can be reported as an outage.
-**Why:** two copies of `@nxgt/janus` are installed — the adapter depends on it instead of peering it, or the versions it accepts do not include yours. The adapter throws its copy's `StoreFailure`, and your code tests against the other.
-**Fix:** one copy. An adapter lists `@nxgt/janus` in `peerDependencies`, never `dependencies`; then check that only one is installed:
+**When:** at run time, with an adapter from another package (`@softistx/janus-mongo`, or your own). An outage is then handled as an unknown error, and a taken login can be reported as an outage.
+**Why:** two copies of `@softistx/janus` are installed — the adapter depends on it instead of peering it, or the versions it accepts do not include yours. The adapter throws its copy's `StoreFailure`, and your code tests against the other.
+**Fix:** one copy. An adapter lists `@softistx/janus` in `peerDependencies`, never `dependencies`; then check that only one is installed:
 
 ```sh
-bun pm ls --all | grep @nxgt/janus
+bun pm ls --all | grep @softistx/janus
 ```
 
 ---
@@ -275,7 +301,7 @@ janus({ user: User, password: { login: 'email' }, store, hasher });
 **Fix:**
 
 ```ts
-import { janus, scryptHasher } from '@nxgt/janus';
+import { janus, scryptHasher } from '@softistx/janus';
 
 janus({ user: User, password: { login: 'email' }, store, hasher: scryptHasher() });
 ```
@@ -322,7 +348,7 @@ Also: `janus: store.<slot> is missing`, `janus: store must be an object with use
 
 **When:** `janus({...})`, from JavaScript or with a store typed loosely. TypeScript refuses a partial store at compile time and names the method.
 **Why:** `store` is `{ users, sessions, tokens }`, and each slot must answer every method of the port. Three methods are optional — `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens` and `users.findUsers` — and each is absent, or a function: a value in its place (`findUsers: true`, a property copied from a config) is a wiring mistake, not an absent capability.
-An adapter written for an earlier `@nxgt/janus` reports the method a later
+An adapter written for an earlier `@softistx/janus` reports the method a later
 release added to the port: `store.tokens has no method countAttempt` for one
 written against 0.3 (the method came in 0.4), and
 `store.tokens has no method spendUserTokens` for one written against 0.6 (the
@@ -332,16 +358,16 @@ for one written against 0.11 (the method came in 0.12).
 **Fix:** pass the three stores, whole:
 
 ```ts
-import { createMemoryStores, janus } from '@nxgt/janus';
+import { createMemoryStores, janus } from '@softistx/janus';
 
 janus({ ..., store: createMemoryStores() });
 ```
 
 Upgrade the published adapter to the release that implements all three —
-`@nxgt/janus-drizzle` 0.5, `@nxgt/janus-mongo` 0.6, `@nxgt/janus-redis` 0.4:
+`@softistx/janus-drizzle` 0.5, `@softistx/janus-mongo` 0.6, `@softistx/janus-redis` 0.4:
 
 ```bash
-bun add @nxgt/janus@^0.12 @nxgt/janus-drizzle@^0.5 # or @nxgt/janus-mongo@^0.6, @nxgt/janus-redis@^0.4
+bun add @softistx/janus@^0.12 @softistx/janus-drizzle@^0.5 # or @softistx/janus-mongo@^0.6, @softistx/janus-redis@^0.4
 ```
 
 Your own adapter implements them as
@@ -357,7 +383,7 @@ set out, then runs the conformance suite.
 **Fix:**
 
 ```ts
-import { createMemoryRelations, permissions } from '@nxgt/janus/permissions';
+import { createMemoryRelations, permissions } from '@softistx/janus/permissions';
 
 const relations = createMemoryRelations();
 const auth = janus({ ..., relations });            // deleting a user deletes their tuples
@@ -485,7 +511,7 @@ janus({
 **Why:** `user.avatar` is janus's own answer: `{ id, updatedAt }` for the image the application chose, or `null`. A field of yours with that name would be shadowed. From JavaScript, a validated input holding it is refused with `USER_INVALID` and the issue `set by janus, not by a request`.
 **Fix:** rename the field in your schema (`photoUrl`, say), and read `user.avatar` for janus's answer. `avatar` is also a reserved **user type** name, since the root answers `auth.avatar.set`: a type called `avatar` is refused the same way as one named like a method.
 
-Values already stored under the old name stop being read, since `user.avatar` is janus's now. Move them **before** deploying, and deploy `@nxgt/janus` with its store adapter together (an older adapter returns no avatar slot):
+Values already stored under the old name stop being read, since `user.avatar` is janus's now. Move them **before** deploying, and deploy `@softistx/janus` with its store adapter together (an older adapter returns no avatar slot):
 
 ```js
 // MongoDB
@@ -496,7 +522,7 @@ db.users.updateMany(
 ```
 
 ```sql
--- PostgreSQL, @nxgt/janus-drizzle: the fields are the jsonb column "users"."fields"
+-- PostgreSQL, @softistx/janus-drizzle: the fields are the jsonb column "users"."fields"
 UPDATE "users"
 SET "fields" = ("fields" - 'avatar') || jsonb_build_object('photoUrl', "fields" -> 'avatar')
 WHERE jsonb_exists("fields", 'avatar');
@@ -504,7 +530,7 @@ WHERE jsonb_exists("fields", 'avatar');
 
 The move overwrites a target key a row already holds: pick a name no row uses, or check first.
 
-### `janus: events must be a function that takes a user event — webhooks({ … }) from @nxgt/janus-webhooks, or your own`
+### `janus: events must be a function that takes a user event — webhooks({ … }) from @softistx/janus-webhooks, or your own`
 
 **When:** `janus({ events })` with something other than a function — most often an object of functions, one per event type.
 **Why:** `events` is one listener, called with every user event; the event's `type` says which.
@@ -651,7 +677,7 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 **After a password write** — `resetPassword.confirm`, `changePassword`, `setPassword` — the failure may come from spending the user's reset links and second-factor challenges, which runs after the password is written: the new password is then in place. A `STORE_FAILED` from `changePassword` may therefore follow a written change: check with `signIn` using `next` before retrying. A retried `changePassword` with the old `current` answers `CREDENTIALS_INVALID`; the next `resetPassword.request` spends any link left live.
 
 ```ts
-import { JanusError } from '@nxgt/janus';
+import { JanusError } from '@softistx/janus';
 
 try {
   return await auth.authenticate(request);
@@ -666,17 +692,17 @@ try {
 
 ### `STORE_FAILED` — `tokens.insertToken: the store could not answer`, on `changeEmail.send` alone
 
-`StoreFailure`, whose `error.cause` reads `new row for relation "tokens" violates check constraint "tokens_kind"` with `@nxgt/janus-drizzle`, or `Document failed validation` with `@nxgt/janus-mongo`.
+`StoreFailure`, whose `error.cause` reads `new row for relation "tokens" violates check constraint "tokens_kind"` with `@softistx/janus-drizzle`, or `Document failed validation` with `@softistx/janus-mongo`.
 
 **When:** `changeEmail.send`, on a database not yet migrated for the `changeEmail` token kind; every other call works.
 **Why:** `changeEmail` is a token kind of its own, and the adapter's table (drizzle's `tokens_kind` check) or collection validator (mongo's `kind` enum) does not list it yet.
-**Fix:** `@nxgt/janus-drizzle` 0.8: apply its migration (`drizzle-kit migrate`). `@nxgt/janus-mongo` 0.9: run `syncMongoAdapter` once at start-up (`syncMongoStores` for an application that only authenticates, as the sync guide says). Until then answer 503, as for any outage.
+**Fix:** `@softistx/janus-drizzle` 0.8: apply its migration (`drizzle-kit migrate`). `@softistx/janus-mongo` 0.9: run `syncMongoAdapter` once at start-up (`syncMongoStores` for an application that only authenticates, as the sync guide says). Until then answer 503, as for any outage.
 
 ### `STORE_FAILED` — `<slot>.<method> answered undefined: an absence is null, so this store forgot to answer`
 
 **When:** with a store you wrote, on the first call to that method.
 **Why:** a method that can find nothing must answer `null`. `undefined` is also what a missing `return` produces, so it is treated as a bug in the store, not as "not found".
-**Fix:** `return doc ?? null;` — and run `@nxgt/janus/conformance` against the store.
+**Fix:** `return doc ?? null;` — and run `@softistx/janus/conformance` against the store.
 
 ### `STORE_FAILED` — `users.findUsers answered no list: an absence is a shorter list, so this store forgot to answer`
 
@@ -756,7 +782,7 @@ await auth.avatar.set(userId, { id }); // auth.<type>.avatar.set with several ty
 **When:** `signUp`, `create`, or an `update` that changes the login, when another user of **the same type** holds it after normalisation (`Ada@Example.com` and `ada@example.com` collide by default). `findOrCreate` rethrows it only when its re-read of the key still finds nobody — another login of the new user (its e-mail, beside a username) is taken; a race lost on the key itself answers `{ user, created: false }` instead.
 **Why:** the store's unique constraint refused the write. A login is unique per user type: one e-mail may hold a patient user and a staff user.
 **On `changeEmail.confirm`** the address was free when `changeEmail.send` asked — `send` never checks — and somebody took it before the link was used. The link is already spent and nothing was written: the user keeps their e-mail.
-**Fix:** answer 409. On `changeEmail.confirm`, tell the user the address is taken and ask for another with a new `changeEmail.send`. If two concurrent sign-ups with one login both succeed, the unique index is missing — with `@nxgt/janus-mongo`, run `syncMongoStores(db)`.
+**Fix:** answer 409. On `changeEmail.confirm`, tell the user the address is taken and ask for another with a new `changeEmail.send`. If two concurrent sign-ups with one login both succeed, the unique index is missing — with `@softistx/janus-mongo`, run `syncMongoStores(db)`.
 
 ### `VERSION_CONFLICT` — `<call>: expected version <n>, found <m>`
 
@@ -877,7 +903,7 @@ that succeeds, or a `changePassword` that is written, starts the count
 again. In tests with `fixedClock`, the window never ends: advance the clock
 past `retryAfter`, or wire `signIn: { throttle: false }`.
 **Fix:** tell the visitor to wait `retryAfter` seconds — not that the
-password is wrong — and answer 401, as `@nxgt/janus-hono`'s `janusErrors()`
+password is wrong — and answer 401, as `@softistx/janus-hono`'s `janusErrors()`
 does, with a `Retry-After` header. If nobody you know tried ten passwords,
 somebody is guessing: count the `CredentialError`s with `reason: 'throttled'` your handler sees. To
 change the limit or turn it off:
@@ -928,7 +954,7 @@ with the default), the last code can expire before the window ends: keep
 `mail.throttle.window` no longer than the shortest `tokens.*` you use.
 
 ```ts
-import { MailThrottledError } from '@nxgt/janus';
+import { MailThrottledError } from '@softistx/janus';
 
 if (error instanceof MailThrottledError) {
 	const headers = { 'retry-after': String(error.retryAfter) };
@@ -1313,7 +1339,7 @@ next `confirm` is `TOKEN_SPENT`.
 once it is `0`:
 
 ```ts
-import { TokenError } from '@nxgt/janus';
+import { TokenError } from '@softistx/janus';
 
 try {
   return await auth.secondFactor.confirm(challenge, code);
@@ -1359,7 +1385,7 @@ the fifth attempt are all refused, the right one included.
 `confirm`:
 
 ```ts
-import { TokenError } from '@nxgt/janus';
+import { TokenError } from '@softistx/janus';
 
 try {
   return await auth.signInCode.confirm(challenge, code.replace(/\D/g, ''));
@@ -1388,7 +1414,7 @@ process over the same store shares the count. A code accepted — a
 regenerate, or a sign-in finished with the app — starts it again; a password
 written does not.
 **Fix:** tell the user to wait for the next window — 15 minutes at most —
-and answer 429, or 401 as `@nxgt/janus-hono`'s `janusErrors()` does —
+and answer 429, or 401 as `@softistx/janus-hono`'s `janusErrors()` does —
 `attemptsLeft: 0` either way. If nobody tried five codes, somebody else
 holds a session of theirs: revoke them with `signOutEverywhere(user)`.
 
@@ -1537,12 +1563,12 @@ A `TypeError`: a 500, never a `CODE_INVALID` that would blame the user.
 **Fix:** put the key back, after the first one. Remove it once no user holds a recovery code hashed with it — or have those users regenerate their codes, which hashes the new ones under the first key:
 
 ```ts
-// MongoDB, with @nxgt/janus-mongo: matches any code in the array
+// MongoDB, with @softistx/janus-mongo: matches any code in the array
 await db.collection('users').countDocuments({ 'secondFactor.recoveryCodes': { $regex: '^v1\\.2026-09\\.' } });
 ```
 
 ```sql
--- PostgreSQL, with @nxgt/janus-drizzle
+-- PostgreSQL, with @softistx/janus-drizzle
 select count(*) from users
 where exists (select 1 from unnest(second_factor_recovery_codes) c where c like 'v1.2026-09.%');
 ```
@@ -1748,9 +1774,9 @@ single-type form.
 **When:** `tsc`, on `auth.magicLink` or `clinic.<type>.magicLink`.
 **Why:** the user type has no e-mail, so a link has nowhere to be sent — as
 for [`signInCode`](#ts2339-property-signincode-does-not-exist-on-type-typeapi).
-Or `@nxgt/janus` is older than 0.15, which brought `magicLink`.
+Or `@softistx/janus` is older than 0.15, which brought `magicLink`.
 **Fix:** name the field that holds the e-mail with the type's `email`
-option, or upgrade `@nxgt/janus`.
+option, or upgrade `@softistx/janus`.
 
 ### `TS2559: Type 'string' has no properties in common with type 'SignInOptions'.`, on `magicLink.confirm`
 
@@ -1782,7 +1808,7 @@ whole flow.
 ### `STEP_UP_REQUIRED` — `assertFresh: the session proved who it is longer ago than maxAge — confirm with a step-up`
 
 `StepUpRequiredError`, carrying the `userId`; `statusOf` answers 403, and
-so does `@nxgt/janus-hono`'s `janusErrors()`.
+so does `@softistx/janus-hono`'s `janusErrors()`.
 
 **When:** `assertFresh(session, maxAge)` — or `fresh(maxAge)` in a Hono
 app, whose message starts `fresh():` instead — on a session that signed
@@ -2114,7 +2140,7 @@ const access = permissions({ model, store, maxDepth: 50 });
 **Fix:**
 
 ```ts
-import { defineModel, permissions } from '@nxgt/janus/permissions';
+import { defineModel, permissions } from '@softistx/janus/permissions';
 
 const model = defineModel({ subjects: auth.types, types: { ... } });
 const access = permissions({ model, store });
@@ -2277,7 +2303,7 @@ Also `parseSubject: "<text>" is not a subject; expected type:id, or type:id#rela
 **Fix:**
 
 ```ts
-import { parseTuple } from '@nxgt/janus';
+import { parseTuple } from '@softistx/janus';
 
 parseTuple('record:r1#teams@team:t1');
 parseTuple('team:t1#members@team:t2#members');
@@ -2292,7 +2318,7 @@ Also `setOf: the relation must be a non-empty string`.
 **Fix:**
 
 ```ts
-import { setOf } from '@nxgt/janus';
+import { setOf } from '@softistx/janus';
 
 setOf(bob, 'managers');                          // a user from janus()
 setOf({ type: 'team', id: 't1' }, 'members');    // an object
@@ -2312,7 +2338,7 @@ The same for `describeRelationStores`.
 
 ```ts
 import { describe, it } from 'bun:test';
-import { describeJanusStores } from '@nxgt/janus/conformance';
+import { describeJanusStores } from '@softistx/janus/conformance';
 
 describeJanusStores({ name: 'my adapter', runner: { describe, it }, harness });
 ```
@@ -2325,11 +2351,11 @@ A process warning, and the outage cases reported as skipped.
 **Why:** the outage cases need a way to make the database fail. Their absence is reported, never passed over.
 **Fix:** return `faults` from `open()`, failing **only the method named**, the way the database really fails — for MongoDB, the `failCommand` failpoint. A wrapper that throws in front of the adapter proves the wrapper, not the adapter.
 
-### `the error is named <Class> but is not @nxgt/janus's <Class>: two copies of @nxgt/janus are installed. The adapter must list it as a peer dependency, never a dependency`
+### `the error is named <Class> but is not @softistx/janus's <Class>: two copies of @softistx/janus are installed. The adapter must list it as a peer dependency, never a dependency`
 
 **When:** a conformance case that checks the class of an error — the outage, conflict and not-found cases.
-**Why:** the adapter imports its own copy of `@nxgt/janus`, so its `StoreFailure`, `StoreConflict` or `NotFoundError` is not the core's, and `instanceof` fails.
-**Fix:** move `@nxgt/janus` to `peerDependencies` (and `devDependencies` for the tests), then reinstall.
+**Why:** the adapter imports its own copy of `@softistx/janus`, so its `StoreFailure`, `StoreConflict` or `NotFoundError` is not the core's, and `instanceof` fails.
+**Fix:** move `@softistx/janus` to `peerDependencies` (and `devDependencies` for the tests), then reinstall.
 
 ### `expected <Class>, got <value>`
 
@@ -2361,7 +2387,7 @@ try {
 
 Also `updateUser naming secondFactor should replace the second factor whole, its recovery codes in the order written`, followed by `at .recoveryCodes: expected [...], got undefined`.
 
-**When:** the case `users.secondFactorSlot`, on an adapter written before `@nxgt/janus` 0.10.
+**When:** the case `users.secondFactorSlot`, on an adapter written before `@softistx/janus` 0.10.
 **Why:** `SecondFactorRecord` holds `recoveryCodes`, the keyed hashes of the user's recovery codes. An adapter that maps the factor field by field drops them, and one that stores "no codes" as a missing value answers `undefined` or `null` — a user who lost their phone could then never sign in with a code.
 **Fix:** store the array as it is, in order, and read a missing value as `[]`:
 
@@ -2382,7 +2408,7 @@ secondFactor:
 
 Also `reauthenticateSession on a revoked session — a confirmation racing a revocation must never bring it back`, followed by `expected null, got {…}`.
 
-**When:** the cases `sessions.reauthenticateRace` and `sessions.reauthenticate`, on an adapter written before `@nxgt/janus` 0.12, or one that implemented `reauthenticateSession` as a read followed by a write.
+**When:** the cases `sessions.reauthenticateRace` and `sessions.reauthenticate`, on an adapter written before `@softistx/janus` 0.12, or one that implemented `reauthenticateSession` as a read followed by a write.
 **Why:** a step-up moves `authenticatedAt` with `reauthenticateSession`. An adapter that reads the session, then writes it back whole, writes `revokedAt: null` over a revocation that landed between the two: a signed-out session stands again.
 **Fix:** one conditional write, whose condition holds `revokedAt` null — the one `extendSession` already has:
 
@@ -2401,7 +2427,7 @@ In SQL, `update … set authenticated_at = $2 where id = $1 and revoked_at is nu
 ### `tokens.insertToken: the store could not answer`, in `tokens.everyKind`
 
 **When:** the case `tokens.everyKind`, on an adapter whose database lists the token kinds — a `CHECK`, a validator's enum.
-**Why:** the list does not hold `stepUp`, which came in `@nxgt/janus` 0.12, `magicLink`, which came in 0.15, or `changeEmail`, which came in 0.23, so the database refuses the insert, and the adapter reports it as the outage it cannot tell apart.
+**Why:** the list does not hold `stepUp`, which came in `@softistx/janus` 0.12, `magicLink`, which came in 0.15, or `changeEmail`, which came in 0.23, so the database refuses the insert, and the adapter reports it as the outage it cannot tell apart.
 **Fix:** add the missing kind to the list, and ship the migration or the validator with it: `'verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail'`.
 
 ### `consumeToken for a signInCode token redeemed as magicLink`, in `tokens.magicLinkKind`

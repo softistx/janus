@@ -1,4 +1,7 @@
-# Troubleshooting `@nxgt/janus-webhooks`
+# Troubleshooting `@softistx/janus-webhooks`
+
+Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
 
 Each entry is headed by the text you see: a message, a warning, a compiler
 error, or a symptom. Search this page for the words of your message.
@@ -16,7 +19,7 @@ How the messages are shaped:
   answers, or `verifyWebhook()` is called, so fix the configuration or the
   event passed in; no handler should answer one.
 - **A delivery that fails is never thrown.** The listener waits for the
-  insert into the queue only, and the flow of `@nxgt/janus` answers as usual;
+  insert into the queue only, and the flow of `@softistx/janus` answers as usual;
   a delivery given up — out of retries, cut short by `close()`, or left to an
   endpoint no longer configured — goes to your `onGivingUp`, or is a
   `JANUS_WEBHOOK_GAVE_UP` process warning without one. With a `queue`, an
@@ -79,11 +82,11 @@ How the messages are shaped:
 
 **Testing a queue adapter**
 - [`describeWebhookQueues: no test runner on globalThis — pass runner: { describe, it } (under bun test: import them from 'bun:test')`](#describewebhookqueues-no-test-runner-on-globalthis--pass-runner--describe-it--under-bun-test-import-them-from-buntest)
-- [`the error is named StoreFailure but is not @nxgt/janus's StoreFailure: two copies of @nxgt/janus are installed. The adapter must list it as a peer dependency, never a dependency`](#the-error-is-named-storefailure-but-is-not-nxgtjanuss-storefailure-two-copies-of-nxgtjanus-are-installed-the-adapter-must-list-it-as-a-peer-dependency-never-a-dependency)
+- [`the error is named StoreFailure but is not @softistx/janus's StoreFailure: two copies of @softistx/janus are installed. The adapter must list it as a peer dependency, never a dependency`](#the-error-is-named-storefailure-but-is-not-nxgtjanuss-storefailure-two-copies-of-nxgtjanus-are-installed-the-adapter-must-list-it-as-a-peer-dependency-never-a-dependency)
 - [`expected a rejection, got <answer>`](#expected-a-rejection-got-answer)
 - [`expected StoreFailure, got <error>`](#expected-storefailure-got-error)
 - [`[JANUS_CONFORMANCE_SKIPPED] Warning: <case id> skipped: faults not provided: the outage invariant is not proven for this adapter`](#janus_conformance_skipped-warning-case-id-skipped-faults-not-provided-the-outage-invariant-is-not-proven-for-this-adapter)
-- [`<name> — @nxgt/janus-webhooks queue conformance (WITHOUT faults: faults not provided: the outage invariant is not proven for this adapter)`](#name--nxgtjanus-webhooks-queue-conformance-without-faults-faults-not-provided-the-outage-invariant-is-not-proven-for-this-adapter)
+- [`<name> — @softistx/janus-webhooks queue conformance (WITHOUT faults: faults not provided: the outage invariant is not proven for this adapter)`](#name--nxgtjanus-webhooks-queue-conformance-without-faults-faults-not-provided-the-outage-invariant-is-not-proven-for-this-adapter)
 
 ---
 
@@ -98,7 +101,7 @@ typically a list built from the environment that came back empty.
 all when there is none:
 
 ```ts
-import { webhooks } from '@nxgt/janus-webhooks';
+import { webhooks } from '@softistx/janus-webhooks';
 
 const url = process.env.WEBHOOK_URL;
 const secret = process.env.WEBHOOK_SECRET;
@@ -159,7 +162,7 @@ base64. The prefix is how a secret is told from any other string.
 **Fix:** mint one, once, and store it where both sides read it:
 
 ```ts
-import { mintWebhookSecret } from '@nxgt/janus-webhooks';
+import { mintWebhookSecret } from '@softistx/janus-webhooks';
 
 console.log(mintWebhookSecret()); // whsec_… — 32 random bytes; put it in your secret store
 ```
@@ -201,7 +204,7 @@ run: sign with both (`secrets: [old, next]`), let the receiver accept both,
 drop the old one from the sender, then from the receiver, and upgrade.
 
 ```ts
-import { mintWebhookSecret } from '@nxgt/janus-webhooks';
+import { mintWebhookSecret } from '@softistx/janus-webhooks';
 
 const next = mintWebhookSecret(); // store it beside the old one, then rotate
 ```
@@ -209,7 +212,7 @@ const next = mintWebhookSecret(); // store it beside the old one, then rotate
 ### `webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.deleted`
 
 **When:** calling `webhooks({ … })` with an endpoint whose `types` is not an
-array (`types: 'user.created'`), or names a type `@nxgt/janus` does not send
+array (`types: 'user.created'`), or names a type `@softistx/janus` does not send
 (`'user.signedIn'`, `'user.updated'`).
 **Why:** a filter on a type that never comes would leave the endpoint waiting
 for nothing. The message lists the types there are.
@@ -625,7 +628,7 @@ onGivingUp: async (delivery, reason) => {
 
 The warning holds the event's type and `id`, not the user's id: to find what
 was lost, reconcile the receiver's copy against the users themselves, as in
-`@nxgt/janus`'s
+`@softistx/janus`'s
 [An event you expected never arrived](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#an-event-you-expected-never-arrived).
 
 ### `[JANUS_WEBHOOK_QUEUE_FAILED] Warning: webhooks: the queue failed on <method>: <name> — deliveries wait in it until it answers again`
@@ -678,7 +681,7 @@ does not answer the event as it was written. The deliveries given up are in
 
 ### `[JANUS_EVENT_FAILED] Warning: janus: the events listener failed on <type> <event id> for user <user id>: <name>`
 
-`@nxgt/janus`'s warning, not this package's: its
+`@softistx/janus`'s warning, not this package's: its
 [entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#janus_event_failed-warning-janus-the-events-listener-failed-on-type-event-id-for-user-user-id-name)
 has the general case. `<name>` is the failure's name — or its `typeof` when
 what was thrown is not an `Error` — never its message. From this package it
@@ -733,11 +736,11 @@ retry still waiting as `closed`, so it reaches `onGivingUp`. A crash (`SIGKILL`,
 **Fix:** pass a `queue` every process shares, and what one process leaves
 waiting — a retry, a request a crash cut short — the next one sends. On
 Redis, that queue is
-[`@nxgt/janus-webhooks-redis`](https://www.npmjs.com/package/@nxgt/janus-webhooks-redis);
+[`@softistx/janus-webhooks-redis`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks-redis);
 for another database, see [queues](guide/queues.md):
 
 ```ts
-import { createRedisWebhookQueue } from '@nxgt/janus-webhooks-redis';
+import { createRedisWebhookQueue } from '@softistx/janus-webhooks-redis';
 import { connectRedis } from '@nxgt/redis';
 
 const redis = await connectRedis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
@@ -799,7 +802,7 @@ deliveries are meant to go: shorten `orphanGrace` to see them go sooner.
   [`JANUS_WEBHOOK_QUEUE_FAILED`](#janus_webhook_queue_failed-warning-webhooks-the-queue-failed-on-method-name--deliveries-wait-in-it-until-it-answers-again) —
   or the endpoint's id changed, so what waits is not its any more — see
   [Deliveries wait for an endpoint no longer configured](#deliveries-wait-for-an-endpoint-no-longer-configured);
-- the flow wrote nothing, so no event was sent — see `@nxgt/janus`'s
+- the flow wrote nothing, so no event was sent — see `@softistx/janus`'s
   [An event you expected never arrived](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#an-event-you-expected-never-arrived).
 
 **Fix:** leave `types` out to receive every type, and hand the same
@@ -835,7 +838,7 @@ purpose it never says which check failed. In order of likelihood:
 - **the request is not from `webhooks()`**: another sender whose timestamp is
   in milliseconds, whose signature is not `v1,…`, or whose body is not one of
   the user event types this receiver knows — a newer sender with a type this
-  receiver does not know yet included: `@nxgt/janus-webhooks` before 0.3.0
+  receiver does not know yet included: `@softistx/janus-webhooks` before 0.3.0
   answers `null` for `user.secondFactorEnabled` and
   `user.secondFactorDisabled`, and before 0.4.0 for
   `user.recoveryCodesRegenerated` and `user.recoveryCodeUsed`, and before
@@ -848,7 +851,7 @@ purpose it never says which check failed. In order of likelihood:
 answer `401` to `null` without acting on it:
 
 ```ts
-import { verifyWebhook } from '@nxgt/janus-webhooks';
+import { verifyWebhook } from '@softistx/janus-webhooks';
 import { Hono } from 'hono';
 
 const app = new Hono();
@@ -921,7 +924,7 @@ Keep the processes' clocks on NTP, and key a dead-letter table on
 
 ## Testing a queue adapter
 
-These come from `@nxgt/janus-webhooks/conformance`, run by the author of a
+These come from `@softistx/janus-webhooks/conformance`, run by the author of a
 `WebhookQueue` adapter — see [testing an adapter](guide/queues.md#testing-an-adapter).
 
 ### `describeWebhookQueues: no test runner on globalThis — pass runner: { describe, it } (under bun test: import them from 'bun:test')`
@@ -937,37 +940,37 @@ gives a test file `describe` and `it` as bare names, not as properties of
 
 ```ts
 import { describe, it } from 'bun:test';
-import { describeWebhookQueues } from '@nxgt/janus-webhooks/conformance';
+import { describeWebhookQueues } from '@softistx/janus-webhooks/conformance';
 
 describeWebhookQueues({ name: 'my queue', harness, runner: { describe, it } });
 ```
 
-### `the error is named StoreFailure but is not @nxgt/janus's StoreFailure: two copies of @nxgt/janus are installed. The adapter must list it as a peer dependency, never a dependency`
+### `the error is named StoreFailure but is not @softistx/janus's StoreFailure: two copies of @softistx/janus are installed. The adapter must list it as a peer dependency, never a dependency`
 
 The second line of a failure whose first names the case: `<method> under an
 outage`.
 
 **When:** an `outage.<method>` case, once `faults` made the method fail: the
 adapter threw an error named `StoreFailure`, but not an instance of the
-`StoreFailure` class the suite imports from `@nxgt/janus`.
-**Why:** two copies of `@nxgt/janus` are installed — almost always because
+`StoreFailure` class the suite imports from `@softistx/janus`.
+**Why:** two copies of `@softistx/janus` are installed — almost always because
 the adapter lists it under `dependencies`, so it gets a copy of its own. Its
 `StoreFailure` is another class, and an application's
 `error instanceof StoreFailure` would be `false` for every outage, exactly as
 here.
-**Fix:** make `@nxgt/janus` a peer of the adapter, and install it once, at
+**Fix:** make `@softistx/janus` a peer of the adapter, and install it once, at
 the application:
 
 ```json
 {
   "peerDependencies": {
-    "@nxgt/janus": "^0.8.0",
-    "@nxgt/janus-webhooks": "^0.2.0"
+    "@softistx/janus": "^0.8.0",
+    "@softistx/janus-webhooks": "^0.2.0"
   }
 }
 ```
 
-Then check that one copy is left: `bun pm ls --all | grep @nxgt/janus@`.
+Then check that one copy is left: `bun pm ls --all | grep @softistx/janus@`.
 
 ### `expected a rejection, got <answer>`
 
@@ -1037,7 +1040,7 @@ harness: {
 When the adapter's store cannot be made to fail, say so up front with
 `faults: false`: see the next entry.
 
-### `<name> — @nxgt/janus-webhooks queue conformance (WITHOUT faults: faults not provided: the outage invariant is not proven for this adapter)`
+### `<name> — @softistx/janus-webhooks queue conformance (WITHOUT faults: faults not provided: the outage invariant is not proven for this adapter)`
 
 The title of the suite in the test report, with each case that needs
 `faults` — every `outage.<method>`, and `queue.rejectedInsertLeavesNothing` —

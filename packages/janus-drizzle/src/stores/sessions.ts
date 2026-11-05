@@ -1,5 +1,5 @@
 import type { PgDatabase } from '@nxgt/drizzle/pg';
-import type { SessionRecord, SessionStore } from '@nxgt/janus';
+import type { SessionRecord, SessionStore } from '@softistx/janus';
 import { and, eq, isNull, lt, lte, ne, sql } from 'drizzle-orm';
 import { run } from '../translate';
 import { deleteAndCount } from './count-deleted';

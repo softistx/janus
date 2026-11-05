@@ -1,6 +1,6 @@
 # Wiring the stores and the relations
 
-This page covers connecting `@nxgt/janus` to PostgreSQL through Drizzle:
+This page covers connecting `@softistx/janus` to PostgreSQL through Drizzle:
 - the three user stores for `janus()`;
 - the relation store for `permissions()`;
 - what each one throws when the database cannot answer.
@@ -9,9 +9,9 @@ Creating the tables is covered in [the migrations page](migrations.md), and
 choosing their database in [Where the tables live](database.md).
 
 ```ts
-import { janus, scryptHasher } from '@nxgt/janus';
-import { defineModel, permissions } from '@nxgt/janus/permissions';
-import { createDrizzleAdapter } from '@nxgt/janus-drizzle';
+import { janus, scryptHasher } from '@softistx/janus';
+import { defineModel, permissions } from '@softistx/janus/permissions';
+import { createDrizzleAdapter } from '@softistx/janus-drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { z } from 'zod';
 
@@ -133,8 +133,8 @@ before `B`. Here `B` comes first, as JavaScript's `<` puts it.
 
 ## What a failure looks like
 
-The adapter defines **no error class**. Every rejection is `@nxgt/janus`'s own,
-so `instanceof` holds in your code: `@nxgt/janus` is a peer, and there is one
+The adapter defines **no error class**. Every rejection is `@softistx/janus`'s own,
+so `instanceof` holds in your code: `@softistx/janus` is a peer, and there is one
 copy of it.
 
 | What PostgreSQL reports | What you get |
@@ -158,7 +158,7 @@ postgres.js and PGlite that is a `DataError`, whose `sqlState`, `table` and
 Nothing returns `null` for an error, so a route answers 503, not 401 or 404:
 
 ```ts
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 
 export async function me(request: Request): Promise<Response> {
 	try {
@@ -174,5 +174,5 @@ export async function me(request: Request): Promise<Response> {
 }
 ```
 
-With `@nxgt/janus-hono`, `app.onError(janusErrors())` does the same for every
+With `@softistx/janus-hono`, `app.onError(janusErrors())` does the same for every
 route.

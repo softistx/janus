@@ -1,5 +1,5 @@
 /**
- * `@nxgt/janus-graphql` — `@nxgt/janus` in a GraphQL server.
+ * `@softistx/janus-graphql` — `@softistx/janus` in a GraphQL server.
  *
  * - `useJanus({ auth, access?, type?, clock?, loaders?, conditions? })` —
  *   the envelop plugin: `ctx.janus` on every request, and the directives —
@@ -25,7 +25,7 @@
  *
  * It defines no error class: every denial goes through `denial()` and is a
  * `GraphQLError` (the one other error is `avatarResolvers`' bad-size
- * `BAD_USER_INPUT`), and what it lets through is `@nxgt/janus`'s own.
+ * `BAD_USER_INPUT`), and what it lets through is `@softistx/janus`'s own.
  */
 
 export {

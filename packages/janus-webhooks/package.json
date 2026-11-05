@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/janus-webhooks",
+	"name": "@softistx/janus-webhooks",
 	"version": "0.8.7",
-	"description": "Signed webhooks for @nxgt/janus user events: Standard Webhooks signatures, retries with backoff through a pluggable durable queue, rotating secrets, and deliveries that run out reported — never dropped in silence",
+	"description": "Signed webhooks for @softistx/janus user events: Standard Webhooks signatures, retries with backoff through a pluggable durable queue, rotating secrets, and deliveries that run out reported — never dropped in silence",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -40,8 +40,8 @@
 		"directory": "packages/janus-webhooks"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -55,12 +55,12 @@
 		]
 	},
 	"devDependencies": {
-		"@nxgt/janus": "workspace:^",
+		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@nxgt/janus": "workspace:^",
+		"@softistx/janus": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

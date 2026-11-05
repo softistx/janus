@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { PgDatabase } from '@nxgt/drizzle/pg';
-import { janus, mintId, scryptHasher } from '@nxgt/janus';
+import { janus, mintId, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 import { openTestDb } from '../../test/db';
 import { createDrizzleStores } from './index';

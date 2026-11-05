@@ -6,9 +6,9 @@
  * application's.
  */
 
-import type { UserBase } from '@nxgt/janus';
+import type { UserBase } from '@softistx/janus';
 
-/** What `toJanusAvatar()` reads: the part of a user this needs, as `@nxgt/janus` types it. */
+/** What `toJanusAvatar()` reads: the part of a user this needs, as `@softistx/janus` types it. */
 export type AvatarOwner = Pick<UserBase, 'id' | 'avatar'>;
 
 /** The parent object of a `JanusAvatar` field: the owner's id, and the avatar. */

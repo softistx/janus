@@ -1,17 +1,17 @@
-# @nxgt/janus-mail
+# @softistx/janus-mail
 
-The e-mails of [`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus)'s
+The e-mails of [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus)'s
 flows, ready to send: **e-mail verification, password reset, sign-in code,
 sign-in link, a step-up's confirmation code, password changed, e-mail changed, two-factor authentication turned on or
 off, a recovery code used, a sign-in from a new device, a welcome to a new user, and a sign-up attempted on an existing address**, in English and
 French, with your brand
-in them. `@nxgt/janus` sends no e-mail — its flows answer what to send — and
+in them. `@softistx/janus` sends no e-mail — its flows answer what to send — and
 this package turns that answer into an e-mail and hands it to any
 [`@nxgt/mail`](https://www.npmjs.com/package/@nxgt/mail) transport.
 
 ```ts
 import { createMemoryMailer } from '@nxgt/mail';
-import { janusMail } from '@nxgt/janus-mail';
+import { janusMail } from '@softistx/janus-mail';
 
 const mail = janusMail({
 	mailer: createMemoryMailer(), // in production, a transport: @nxgt/mail-smtp, @nxgt/mail-resend…
@@ -42,14 +42,23 @@ long the link or code lasts, every value escaped. No template engine and no Maiz
 
 ## Install
 
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
+the job's `GITHUB_TOKEN` in CI):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 ```sh
-bun add @nxgt/janus-mail @nxgt/mail @nxgt/janus
+bun add @softistx/janus-mail @nxgt/mail @softistx/janus
 bun add -d typescript
 ```
 
 Three peers, all required: `@nxgt/mail` (`>=1.1.0 <2`, its transports
 included), which defines the `Mailer` port and the errors;
-`@nxgt/janus` (0.17), whose flows' answers the methods take — types only,
+`@softistx/janus` (0.17), whose flows' answers the methods take — types only,
 nothing of it is loaded; and `typescript` (6 or 7). **No Maizzle, no Vue, no
 Tailwind**: they run at this package's build, not in yours.
 
@@ -60,7 +69,7 @@ and its typecheck run on that exact version in the Floors job on every CI run
 It reads its prebuilt e-mails with `node:fs`: **Node (20 or later), Bun or
 Deno**, not an edge runtime. Rebuilding the e-mails from this repository
 needs Node `^22.22.3`, `^24.15.0` or `>=26`, for Maizzle — see
-[Building](docs/guide/building.md); installing the package needs no build. Like `@nxgt/janus`, it expects `"moduleResolution": "bundler"`.
+[Building](docs/guide/building.md); installing the package needs no build. Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
 
 ## API
 
@@ -158,7 +167,7 @@ return new Response(null, { status: 202 }); // the same answer whether or not so
 `links.magicLink` should open **a page of yours that spends nothing**, whose
 button posts the token to the route calling `auth.magicLink.confirm`: mail
 scanners open every link in an e-mail, and one that signs in on `GET` signs
-in for the scanner. [`@nxgt/janus`'s sign-in link guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/magic-link.md)
+in for the scanner. [`@softistx/janus`'s sign-in link guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/magic-link.md)
 has that page.
 
 ### Confirming a new address — `changeEmail`
@@ -191,7 +200,7 @@ A user whose second factor is active confirms with their app
 (`via: 'secondFactor'`): there is nothing to send. The e-mail names no
 action, and its **Secure my account** button links to
 `links.secureAccount()`, for a user who asked for nothing.
-[`@nxgt/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md)
+[`@softistx/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md)
 has the confirming route.
 
 ### Saying the expiry yourself
@@ -202,7 +211,7 @@ await mail.verifyEmail(issued, { name: user.name, locale: 'fr' }, { expiresIn: '
 
 ### Telling a user their password or e-mail changed
 
-`@nxgt/janus` 0.14 sends `user.passwordChanged` once `changePassword` or
+`@softistx/janus` 0.14 sends `user.passwordChanged` once `changePassword` or
 `setPassword` wrote the password — and 0.16 once `signInCode.confirm` or
 `magicLink.confirm` dropped a password when proving the e-mail for the
 first time, so the inbox's owner hears of a password someone else had set —
@@ -234,7 +243,7 @@ see [Sending](docs/guide/sending.md#emailchangedto).
 
 ### Telling a user their second factor was turned on or off
 
-`@nxgt/janus` sends `user.secondFactorEnabled` once `secondFactor.activate`
+`@softistx/janus` sends `user.secondFactorEnabled` once `secondFactor.activate`
 made the factor active, and `user.secondFactorDisabled` once
 `secondFactor.disable` removed an active one — and, from 0.16, once
 `signInCode.confirm` or `magicLink.confirm` removed one when proving the
@@ -260,7 +269,7 @@ security settings.
 
 ### Welcoming a new user
 
-`@nxgt/janus` sends `user.created` once `signUp` or `create` inserted the
+`@softistx/janus` sends `user.created` once `signUp` or `create` inserted the
 user. Read the user by id, and welcome them:
 
 ```ts
@@ -283,10 +292,10 @@ it on `user.emailVerified` instead — see
 
 ### Telling a user a recovery code was used
 
-`@nxgt/janus` sends `user.recoveryCodeUsed` once `secondFactor.recover`
+`@softistx/janus` sends `user.recoveryCodeUsed` once `secondFactor.recover`
 spent a code: a sign-in without the user's phone. The event names the user
 by id only, so read the user, and the codes left with
-`secondFactor.recoveryCodesLeft` (`@nxgt/janus` 0.11):
+`secondFactor.recoveryCodesLeft` (`@softistx/janus` 0.11):
 
 ```ts
 const auth = janus({
@@ -313,7 +322,7 @@ récupération." — or the sentence itself, as text. The button links to
 
 ### Telling a user a new device signed in
 
-`@nxgt/janus` 0.17, given `janus({ devices })` and a sign-in's `{ device }`,
+`@softistx/janus` 0.17, given `janus({ devices })` and a sign-in's `{ device }`,
 answers `newDevice: true` for a device the user had not signed in from, and
 sends `user.newDeviceSignedIn`. Send the notice from the sign-in's answer,
 where the request is in hand to name the device:
@@ -346,7 +355,7 @@ const auth = janus({
 
 Every value is your text, in the recipient's locale: `device` described
 from the request's `User-Agent`, `time` formatted in their time zone.
-**`@nxgt/janus` sees no IP**, so `location` is yours to work out — from a
+**`@softistx/janus` sees no IP**, so `location` is yours to work out — from a
 geo-IP of your own — and an e-mail without one says "Unknown" in its
 place: `Location Unknown`, `Lieu Inconnu` in French. The
 button links to `links.secureAccount()`.
@@ -421,7 +430,7 @@ in the JavaScript and rendered from memory, but `@nxgt/mail/renderer` still
 imports `node:fs`. On an edge runtime, pass every template yourself.
 
 **Bundling the package is fine.** The e-mails travel inside the package's
-JavaScript, so `bun build`, esbuild or Vite can bundle `@nxgt/janus-mail` into
+JavaScript, so `bun build`, esbuild or Vite can bundle `@softistx/janus-mail` into
 your server file with no `mails/` folder to deploy. Nothing is
 written to disk at run time.
 
@@ -574,7 +583,7 @@ the eight of the e-mail change link, 51 to 58:
 22. A flow's answer that went through JSON: `expiresAt` a string.
 23. `expiresIn` given as a number of seconds rather than the text to show.
 24. `expiresIn` given with the recipient rather than as the send's option.
-25. `clock` given as a function rather than `@nxgt/janus`'s `Clock`.
+25. `clock` given as a function rather than `@softistx/janus`'s `Clock`.
 26. The user event itself given to `twoFactorDisabled`: it has neither a name nor an address.
 27. `twoFactorEnabled` given `emailChanged`'s `formerEmail` rather than `email`.
 28. The `user.created` event itself given to `welcome`: it has neither a name nor an address.

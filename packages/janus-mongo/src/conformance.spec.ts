@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, describe, it } from 'bun:test';
-import type { ConformanceRunner, StoreFaults } from '@nxgt/janus/conformance';
+import type {
+	ConformanceRunner,
+	StoreFaults,
+} from '@softistx/janus/conformance';
 import {
 	describeApiKeyStores,
 	describeJanusStores,
 	describeRelationStores,
-} from '@nxgt/janus/conformance';
+} from '@softistx/janus/conformance';
 import { startMongo, type TestServer } from '../test/server';
 import { createMongoApiKeys, syncMongoApiKeys } from './api-keys';
 import { createMongoRelations, syncMongoRelations } from './relations';
@@ -66,7 +69,7 @@ afterAll(async () => {
 }, 30_000);
 
 describeJanusStores({
-	name: '@nxgt/janus-mongo',
+	name: '@softistx/janus-mongo',
 	runner,
 	harness: {
 		async open() {
@@ -111,7 +114,7 @@ const RELATION_COMMAND_OF: Record<string, readonly string[]> = {
 };
 
 describeRelationStores({
-	name: '@nxgt/janus-mongo',
+	name: '@softistx/janus-mongo',
 	runner,
 	harness: {
 		async open() {
@@ -151,7 +154,7 @@ const API_KEY_COMMAND_OF: Record<string, readonly string[]> = {
 };
 
 describeApiKeyStores({
-	name: '@nxgt/janus-mongo',
+	name: '@softistx/janus-mongo',
 	runner,
 	harness: {
 		async open() {

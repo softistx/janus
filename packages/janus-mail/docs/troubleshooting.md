@@ -1,4 +1,7 @@
-# Troubleshooting `@nxgt/janus-mail`
+# Troubleshooting `@softistx/janus-mail`
+
+Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
 
 Each entry is headed by the text you see: a message, an error `code`, a
 compiler error — or, where nothing is thrown, what the e-mail says. Search this page for the words of your message.
@@ -256,11 +259,11 @@ The message lists the templates missing.
 
 ### `janusMail: clock must be a Clock — an object with a now function`
 
-`clock` is `@nxgt/janus`'s `Clock`, `{ now(): Date }` — pass the one given to
+`clock` is `@softistx/janus`'s `Clock`, `{ now(): Date }` — pass the one given to
 `janus({ clock })`, not `Date.now` or `() => new Date()`:
 
 ```ts
-import { fixedClock } from '@nxgt/janus';
+import { fixedClock } from '@softistx/janus';
 
 const clock = fixedClock(Date.UTC(2026, 0, 1));
 janusMail({ mailer, from, brand: 'Acme', links, clock });
@@ -432,7 +435,7 @@ await mail.recoveryCodeUsed(to, { when, recoveryCodesLeft: `Sie haben noch ${lef
 A `TypeError` from `verifyEmail`, `resetPassword`, `signInCode`,
 `magicLink` or `stepUp`: the `clock` given to `janusMail()` has a `now` that answered something else — a
 number from `Date.now()`, a string, an invalid `Date`. Nothing is sent.
-`clock` is `@nxgt/janus`'s `Clock`: pass the one `janus({ clock })` was
+`clock` is `@softistx/janus`'s `Clock`: pass the one `janus({ clock })` was
 given, or `{ now: () => new Date() }`.
 
 ### `janusMail.<method>: expiresAt is past — the link or code would not work`

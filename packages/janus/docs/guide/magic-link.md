@@ -7,7 +7,7 @@ e-mail and the page it opens are yours**.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 async function sendMail(to: string, subject: string, text: string): Promise<void> {
 	// your mailer
@@ -114,7 +114,7 @@ password resets count on their own: a loop on this route never shuts them.
 Answer it with a 429 and `Retry-After`:
 
 ```ts
-import { MailThrottledError } from '@nxgt/janus';
+import { MailThrottledError } from '@softistx/janus';
 
 try {
 	const issued = await auth.magicLink.request(email);
@@ -191,7 +191,7 @@ stored, like a session token's, so the store cannot give it back.
 Send it to `issued.email`, not to what the visitor typed: it is the address
 the user's field holds, as they registered it.
 
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail)
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)
 sends this e-mail ready-made, in English and French, over any `@nxgt/mail`
 transport: its **Sign in** button is built by `links.magicLink(token)` —
 point it at the page below — and it says how long the link lasts, from
@@ -437,11 +437,11 @@ duration; …`.
 
 The page above, and a fetch-style pair beside it — the shape Bun and most
 frameworks hand you;
-[`@nxgt/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-link-sent-by-e-mail)
+[`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-link-sent-by-e-mail)
 has the same in Hono, behind its `csrf()`:
 
 ```ts
-import { JanusError, TokenError, UserInactiveError } from '@nxgt/janus';
+import { JanusError, TokenError, UserInactiveError } from '@softistx/janus';
 
 const ORIGIN = 'https://app.example';
 
@@ -490,7 +490,7 @@ No mailbox needed: `request` answers the token it would have sent.
 ```ts
 import { expect, it } from 'bun:test';
 import { z } from 'zod';
-import { createMemoryStores, fixedClock, janus } from '@nxgt/janus';
+import { createMemoryStores, fixedClock, janus } from '@softistx/janus';
 
 it('signs in with the e-mailed link, once, and not after fifteen minutes', async () => {
 	const clock = fixedClock(Date.UTC(2026, 0, 1));
@@ -529,7 +529,7 @@ interface PreparedRequest<Issued> {
 `Answer` is `SignInResult<U>` on a type with a password in an instance given
 a `secondFactor`, and `SignedIn<U>` everywhere else. `MagicLinkApi`,
 `IssuedToken`, `PreparedRequest` and `SignInOptions` are exported from
-`@nxgt/janus`, as types; `SignInOptions` is `{ device?: string | null }` — see
+`@softistx/janus`, as types; `SignInOptions` is `{ device?: string | null }` — see
 [devices](devices.md#giving-a-sign-in-the-device).
 
 ## For an adapter
@@ -549,4 +549,4 @@ holds that a link and a sign-in code are never redeemed as each other. See
 - [Devices](devices.md) — the `device` `confirm` takes, and the notice of a new one
 - [Errors](errors.md) — every code and its status
 - [Troubleshooting](../troubleshooting.md#sign-in-links) — by the message you see
-- [`@nxgt/janus-telemetry`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md#a-link-sent-by-e-mail) — the events a sign-in by link writes
+- [`@softistx/janus-telemetry`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md#a-link-sent-by-e-mail) — the events a sign-in by link writes

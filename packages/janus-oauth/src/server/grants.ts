@@ -2,7 +2,7 @@
 
 import type { ServerContext } from './options';
 
-/** A user, as far as the grants need: an `@nxgt/janus` user fits. */
+/** A user, as far as the grants need: an `@softistx/janus` user fits. */
 export interface OAuthGrantOwner {
 	readonly id: string;
 }

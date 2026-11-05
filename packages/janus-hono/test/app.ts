@@ -10,14 +10,14 @@ import {
 	fixedClock,
 	janus,
 	scryptHasher,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import {
 	createMemoryRelations,
 	defineModel,
 	fromField,
 	permissions,
 	when,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { janusErrors } from '../src/errors';

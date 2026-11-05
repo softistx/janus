@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, it } from 'bun:test';
-import type { WebhookQueue } from '@nxgt/janus-webhooks';
-import { describeWebhookQueues } from '@nxgt/janus-webhooks/conformance';
+import type { WebhookQueue } from '@softistx/janus-webhooks';
+import { describeWebhookQueues } from '@softistx/janus-webhooks/conformance';
 import { openCase } from '../test/case';
 import { startRedis, type TestServer } from '../test/server';
 import { createRedisWebhookQueue } from './queue';
@@ -28,7 +28,7 @@ afterAll(async () => {
 });
 
 describeWebhookQueues({
-	name: '@nxgt/janus-webhooks-redis',
+	name: '@softistx/janus-webhooks-redis',
 	runner: { describe, it },
 	faults: true,
 	harness: {

@@ -6,7 +6,7 @@ for knowing what ends up stored. Wiring the stores into `janus()` and
 `permissions()` is on [the wiring page](wiring.md).
 
 ```ts
-import { syncMongoAdapter } from '@nxgt/janus-mongo';
+import { syncMongoAdapter } from '@softistx/janus-mongo';
 import { MongoClient } from 'mongodb';
 
 const client = await MongoClient.connect(process.env.MONGO_URL ?? 'mongodb://localhost:27017');
@@ -79,9 +79,9 @@ registered them with `@nxgt/mongo`. An application that already deploys with
 `syncAll(db)` gets them synced with its own collections:
 
 ```ts
-import '@nxgt/janus-mongo'; // importing it registers the five definitions
+import '@softistx/janus-mongo'; // importing it registers the five definitions
 import { syncAll, syncCollections } from '@nxgt/mongo';
-import { janusCollections, relations } from '@nxgt/janus-mongo';
+import { janusCollections, relations } from '@softistx/janus-mongo';
 
 await syncAll(db); // every registered collection: yours, and the five of this package
 
@@ -107,7 +107,7 @@ encoded: a document read in a shell reads like the record in the code.
 
 - **No secret is stored.** Sessions and tokens hold the `sha256` of the
   secret; passwords a self-describing hash (`$scrypt$…`, `$argon2id$…`); a
-  second factor's `secret` a TOTP secret `@nxgt/janus` has already sealed
+  second factor's `secret` a TOTP secret `@softistx/janus` has already sealed
   with your application's key, kept byte for byte. Its key id is the second
   part of the value, so `{ 'secondFactor.secret': { $regex: '^v1\\.<id>\\.' } }`
   finds the secrets still sealed with a key being
@@ -143,7 +143,7 @@ and from 0.9 to 0.10, `avatar` on a write that sets one. Run the sync
 with the new version **before** the code that writes them:
 
 ```ts
-import { syncMongoStores } from '@nxgt/janus-mongo';
+import { syncMongoStores } from '@softistx/janus-mongo';
 
 const reports = await syncMongoStores(db, { dryRun: true }); // look first
 for (const report of reports) console.log(report.name, report);
@@ -160,7 +160,7 @@ first write of a `changeEmail` token only; from 0.9 to 0.10, only a write
 that sets an avatar. No document is rewritten either way.
 
 **0.10 adds the `avatar` slot, which `avatar.set` and `avatar.remove`
-write.** `@nxgt/janus` stores and returns it. Run the sync before deploying a
+write.** `@softistx/janus` stores and returns it. Run the sync before deploying a
 version that calls either: the strict validator the previous sync wrote
 refuses the field, and that write fails with `STORE_FAILED`. Nothing else
 fails before the sync: 0.10 leaves `avatar` out of the document of a user who
@@ -171,7 +171,7 @@ other write still pass the old validator.
 instance still on 0.4 reads a second factor without its `recoveryCodes`, and
 writes the factor back whole when it accepts a code: a user who signs in
 there loses the codes an instance of 0.5 gave them. Run the two side by side
-only while no user has been given codes, which `@nxgt/janus` does from
+only while no user has been given codes, which `@softistx/janus` does from
 `secondFactor.activate` on.
 
 ## The TTL indexes are not the expiry

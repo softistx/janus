@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/janus-kit",
+	"name": "@softistx/janus-kit",
 	"version": "0.1.36",
-	"description": "@nxgt/janus wired in one call, one subpath per database — PostgreSQL through Drizzle, MongoDB — with sessions in Redis, telemetry, a health check and a close",
+	"description": "@softistx/janus wired in one call, one subpath per database — PostgreSQL through Drizzle, MongoDB — with sessions in Redis, telemetry, a health check and a close",
 	"license": "MIT",
 	"type": "module",
 	"files": [
@@ -40,8 +40,8 @@
 		"directory": "packages/janus-kit"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -55,18 +55,18 @@
 		]
 	},
 	"dependencies": {
-		"@nxgt/janus-redis": "workspace:^"
+		"@softistx/janus-redis": "workspace:^"
 	},
 	"devDependencies": {
 		"@electric-sql/pglite": "0.5.8",
 		"@nxgt/drizzle": "0.6.5",
-		"@nxgt/janus": "workspace:^",
-		"@nxgt/janus-drizzle": "workspace:^",
-		"@nxgt/janus-mongo": "workspace:^",
-		"@nxgt/janus-telemetry": "workspace:^",
 		"@nxgt/mongo": "^0.23.1",
 		"@nxgt/redis": "0.9.3",
 		"@nxgt/telemetry": "0.2.2",
+		"@softistx/janus": "workspace:^",
+		"@softistx/janus-drizzle": "workspace:^",
+		"@softistx/janus-mongo": "workspace:^",
+		"@softistx/janus-telemetry": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"drizzle-kit": "1.0.0-rc.4",
 		"drizzle-orm": "1.0.0-rc.4",
@@ -77,12 +77,12 @@
 	},
 	"peerDependencies": {
 		"@nxgt/drizzle": ">=0.6.1 <1",
-		"@nxgt/janus": "workspace:^",
-		"@nxgt/janus-drizzle": "workspace:^",
-		"@nxgt/janus-mongo": "workspace:^",
-		"@nxgt/janus-telemetry": "workspace:^",
 		"@nxgt/mongo": ">=0.17.0 <1",
 		"@nxgt/redis": ">=0.3.1 <1",
+		"@softistx/janus": "workspace:^",
+		"@softistx/janus-drizzle": "workspace:^",
+		"@softistx/janus-mongo": "workspace:^",
+		"@softistx/janus-telemetry": "workspace:^",
 		"drizzle-orm": ">=1.0.0-rc.4 <2",
 		"mongodb": ">=7.0.0 <8",
 		"typescript": "^6.0.3 || ^7.0.0"
@@ -91,16 +91,16 @@
 		"@nxgt/drizzle": {
 			"optional": true
 		},
-		"@nxgt/janus-drizzle": {
-			"optional": true
-		},
-		"@nxgt/janus-mongo": {
-			"optional": true
-		},
-		"@nxgt/janus-telemetry": {
-			"optional": true
-		},
 		"@nxgt/mongo": {
+			"optional": true
+		},
+		"@softistx/janus-drizzle": {
+			"optional": true
+		},
+		"@softistx/janus-mongo": {
+			"optional": true
+		},
+		"@softistx/janus-telemetry": {
 			"optional": true
 		},
 		"drizzle-orm": {

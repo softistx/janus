@@ -1,4 +1,5 @@
-import type { Id } from '@nxgt/janus';
+import type { DocumentOf } from '@nxgt/mongo';
+import type { Id } from '@softistx/janus';
 import type {
 	OAuthAccessTokenRecord,
 	OAuthAuthorizationRequestRecord,
@@ -6,8 +7,7 @@ import type {
 	OAuthCodeRecord,
 	OAuthGrantRecord,
 	OAuthRefreshTokenRecord,
-} from '@nxgt/janus-oauth';
-import type { DocumentOf } from '@nxgt/mongo';
+} from '@softistx/janus-oauth';
 import type {
 	oauthAccessTokens,
 	oauthClients,

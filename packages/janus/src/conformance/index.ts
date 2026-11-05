@@ -1,5 +1,5 @@
 /**
- * `@nxgt/janus/conformance` — **what makes the port's contract checkable.**
+ * `@softistx/janus/conformance` — **what makes the port's contract checkable.**
  *
  * An adapter author runs this against their stores, and it fails an adapter
  * that breaks one of the port's six rules — above all the one this package is
@@ -16,7 +16,7 @@
  * - `describeJanusStores`, which describes them all under bun:test, vitest
  *   or jest.
  *
- * The same three for a relation store, the port `@nxgt/janus/permissions`
+ * The same three for a relation store, the port `@softistx/janus/permissions`
  * reads: `relationStoreCases`, `relationOutageCases`, `allRelationCases`;
  * `runRelationCase`; `describeRelationStores`.
  *

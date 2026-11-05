@@ -4,13 +4,13 @@
  * authenticated from.
  */
 
-import type { RequestLike } from '@nxgt/janus';
+import type { RequestLike } from '@softistx/janus';
 import type { ConnectionContext } from './types';
 
 /** Where the upgrade request is, when the transport does not say `extra.request`. */
 export type Upgrade = (ctx: ConnectionContext) => RequestLike | undefined;
 
-/** The scheme `@nxgt/janus` reads a session token from — any case, as it does. */
+/** The scheme `@softistx/janus` reads a session token from — any case, as it does. */
 const BEARER = /^\s*bearer(?:\s|$)/i;
 
 /**
@@ -22,10 +22,10 @@ const BEARER = /^\s*bearer(?:\s|$)/i;
  *    `Authorization`, then `X-Session-Token`, then the session cookie a
  *    browser sends with it.
  *
- * **The first present wins, not the first valid one**, as in `@nxgt/janus`:
+ * **The first present wins, not the first valid one**, as in `@softistx/janus`:
  * a lapsed token in `connectionParams` beside a live cookie is refused. An
  * `authorization` of another scheme (`Basic`) is not a session credential,
- * as in `@nxgt/janus`, and does not count. `null` when there is nothing to
+ * as in `@softistx/janus`, and does not count. `null` when there is nothing to
  * read, or an `authorization` that is not a string — refused, as a
  * client's mistake.
  */

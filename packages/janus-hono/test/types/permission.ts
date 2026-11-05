@@ -9,7 +9,7 @@ import {
 	defineModel,
 	permissions,
 	when,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import { Hono } from 'hono';
 import { byParam, permission, provide, session } from '../../src/index';
 import { type MedicalRecord, setup } from '../app';

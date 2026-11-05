@@ -1,4 +1,4 @@
-# @nxgt/janus — documentation
+# @softistx/janus — documentation
 
 The [README](../README.md) shows that it works; these pages show how, one area
 at a time, with an example for every option.
@@ -24,7 +24,7 @@ below are defined once, in [Words](guide/vocabulary.md#words).
 | [Account avatars](guide/avatars.md) | Accounts have an avatar: the upload and remove routes, the proxy route that streams it behind your session, who may see its image (`viewAvatar` through an organization's members), and what fails in what order |
 | [Password hashing](guide/passwords.md) | You are choosing a hasher, raising its cost, moving to argon2id, or importing hashes from another system — or how `signIn` and `changePassword` throttle password guessing per login, and what you still limit per client |
 
-### Permissions — `@nxgt/janus/permissions`
+### Permissions — `@softistx/janus/permissions`
 
 | Page | Read it when |
 | --- | --- |

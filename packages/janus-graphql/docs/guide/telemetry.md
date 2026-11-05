@@ -1,18 +1,18 @@
 # Telemetry
 
-This page is for tracing what the GraphQL server asks of `@nxgt/janus`: a span
+This page is for tracing what the GraphQL server asks of `@softistx/janus`: a span
 per authentication and per permission check, with
-[`@nxgt/janus-telemetry`](https://www.npmjs.com/package/@nxgt/janus-telemetry).
+[`@softistx/janus-telemetry`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-telemetry).
 
-`@nxgt/janus-graphql` does not depend on it, and has nothing to configure for
+`@softistx/janus-graphql` does not depend on it, and has nothing to configure for
 it: `useJanus()` takes the instances you give it, and an instrumented
 instance answers exactly as the plain one does, with the same types.
 
 ```ts
-import { janus } from '@nxgt/janus';
-import { permissions } from '@nxgt/janus/permissions';
-import { useJanus } from '@nxgt/janus-graphql';
-import { instrumentJanus, instrumentPermissions } from '@nxgt/janus-telemetry';
+import { janus } from '@softistx/janus';
+import { permissions } from '@softistx/janus/permissions';
+import { useJanus } from '@softistx/janus-graphql';
+import { instrumentJanus, instrumentPermissions } from '@softistx/janus-telemetry';
 
 export const auth = instrumentJanus(janus({ users, hasher, ...stores }));
 export const access = instrumentPermissions(permissions({ model, store }));

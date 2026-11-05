@@ -4,7 +4,7 @@ import {
 	NotFoundError,
 	PermissionDepthError,
 	StoreFailure,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { GraphQLError } from 'graphql';
 import {
 	ask,

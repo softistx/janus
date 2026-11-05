@@ -1,13 +1,16 @@
-# Troubleshooting `@nxgt/janus-redis`
+# Troubleshooting `@softistx/janus-redis`
+
+Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
 
 Each entry is headed by the text you see: a compiler error, a message, or an
 error `code`. Search this page for the words of your message.
 
 This adapter **defines no error class**. Every error it throws is
-`@nxgt/janus`'s `StoreFailure`, with what Bun's Redis client threw as its
+`@softistx/janus`'s `StoreFailure`, with what Bun's Redis client threw as its
 `cause`. The errors the core raises itself (`CREDENTIALS_INVALID`,
 `TOKEN_EXPIRED`, …) are in
-[`@nxgt/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md).
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md).
 
 ## Index
 
@@ -99,7 +102,7 @@ means two sessions were given one token hash: never the core's, which draws
 **Fix:** answer 503 and let the client retry. Log `cause` for Redis's reply.
 
 ```ts
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 
 if (error instanceof StoreFailure) console.error(error.slot, error.operation, error.cause);
 ```

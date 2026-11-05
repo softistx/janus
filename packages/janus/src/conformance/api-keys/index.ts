@@ -5,7 +5,7 @@
  *
  * ```ts
  * import { describe, it } from 'bun:test';
- * import { describeApiKeyStores } from '@nxgt/janus/conformance';
+ * import { describeApiKeyStores } from '@softistx/janus/conformance';
  *
  * describeApiKeyStores({ name: 'my adapter', harness, runner: { describe, it } });
  * ```

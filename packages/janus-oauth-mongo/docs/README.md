@@ -1,8 +1,8 @@
-# @nxgt/janus-oauth-mongo — documentation
+# @softistx/janus-oauth-mongo — documentation
 
 The [README](../README.md) shows the wiring in one example; these pages give
 the detail. The words — grant, code, rotation, replay, reuse — are
-`@nxgt/janus-oauth`'s, defined in
+`@softistx/janus-oauth`'s, defined in
 [its index](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/README.md#words).
 
 | Page | Read it when |

@@ -1,7 +1,7 @@
-import type { JanusStores } from '@nxgt/janus';
-import type { RelationStore } from '@nxgt/janus/permissions';
-import { createRedisStores } from '@nxgt/janus-redis';
 import type { RedisConnection } from '@nxgt/redis';
+import type { JanusStores } from '@softistx/janus';
+import type { RelationStore } from '@softistx/janus/permissions';
+import { createRedisStores } from '@softistx/janus-redis';
 import type { Database, RedisConfig, SharedConfig } from './config';
 import { type HealthOf, type Probe, type Probes, probe } from './health';
 
@@ -187,10 +187,10 @@ async function openRedis(
 	return connection;
 }
 
-/** `@nxgt/janus-telemetry`, an optional peer: loaded only when asked for. */
+/** `@softistx/janus-telemetry`, an optional peer: loaded only when asked for. */
 export async function loadTelemetry() {
 	try {
-		const telemetry = await import('@nxgt/janus-telemetry');
+		const telemetry = await import('@softistx/janus-telemetry');
 		return {
 			janus: <A>(auth: A) =>
 				telemetry.instrumentJanus(
@@ -203,7 +203,7 @@ export async function loadTelemetry() {
 		};
 	} catch (cause) {
 		throw new Error(
-			'connectKit: `telemetry: true` needs @nxgt/janus-telemetry — `bun add @nxgt/janus-telemetry @nxgt/telemetry`.',
+			'connectKit: `telemetry: true` needs @softistx/janus-telemetry — `bun add @softistx/janus-telemetry @nxgt/telemetry`.',
 			{ cause },
 		);
 	}

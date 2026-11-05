@@ -1,14 +1,14 @@
 /**
  * An instrumented instance is typed as the instance it wraps: each
- * `@ts-expect-error` is a refusal of `@nxgt/janus` that must survive it.
+ * `@ts-expect-error` is a refusal of `@softistx/janus` that must survive it.
  */
 
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import {
 	createMemoryRelations,
 	defineModel,
 	permissions,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import { z } from 'zod';
 import { instrumentJanus, instrumentPermissions } from '../../src/index';
 

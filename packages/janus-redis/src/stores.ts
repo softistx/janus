@@ -1,6 +1,6 @@
-import type { JanusStores, SessionStore, TokenStore } from '@nxgt/janus';
-import { StoreFailure } from '@nxgt/janus';
 import type { RedisConnection } from '@nxgt/redis';
+import type { JanusStores, SessionStore, TokenStore } from '@softistx/janus';
+import { StoreFailure } from '@softistx/janus';
 import type { RedisClient } from 'bun';
 import {
 	type Call,

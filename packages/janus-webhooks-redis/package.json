@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/janus-webhooks-redis",
+	"name": "@softistx/janus-webhooks-redis",
 	"version": "0.6.7",
-	"description": "The Redis queue for @nxgt/janus-webhooks on @nxgt/redis: deliveries that outlive the process, claimed atomically under a lease",
+	"description": "The Redis queue for @softistx/janus-webhooks on @nxgt/redis: deliveries that outlive the process, claimed atomically under a lease",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -35,8 +35,8 @@
 		"directory": "packages/janus-webhooks-redis"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -49,17 +49,17 @@
 		]
 	},
 	"devDependencies": {
-		"@nxgt/janus": "workspace:^",
-		"@nxgt/janus-webhooks": "workspace:^",
 		"@nxgt/redis": "0.9.3",
+		"@softistx/janus": "workspace:^",
+		"@softistx/janus-webhooks": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"redis-memory-server": "0.17.1",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@nxgt/janus": "workspace:^",
-		"@nxgt/janus-webhooks": "workspace:^",
 		"@nxgt/redis": ">=0.3.1 <1",
+		"@softistx/janus": "workspace:^",
+		"@softistx/janus-webhooks": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

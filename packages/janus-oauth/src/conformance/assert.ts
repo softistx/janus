@@ -1,5 +1,5 @@
 /**
- * The suite's four assertions: **a copy of `@nxgt/janus/conformance`'s**,
+ * The suite's four assertions: **a copy of `@softistx/janus/conformance`'s**,
  * which does not export them — recorded in the root `AGENTS.md`, "Deliberate
  * duplications". Change one, change both.
  *
@@ -46,16 +46,16 @@ export function rejects(
 }
 
 /**
- * The `instanceof` probe: a class that is named like `@nxgt/janus`'s but is
- * not its class means **two copies of `@nxgt/janus`** are installed — the
+ * The `instanceof` probe: a class that is named like `@softistx/janus`'s but is
+ * not its class means **two copies of `@softistx/janus`** are installed — the
  * adapter depends on it instead of peering it. Then the `StoreFailure` a
  * queue throws is not the one the application tests for.
  *
  * The probe says what breaks; `verify:artifacts` says whether a duplicate is
  * present. Both are needed.
  *
- * Its body is `@nxgt/janus/conformance`'s, line for line. In both, `name` is
- * passed, not read from `cls.name`: imported from `@nxgt/janus`'s bundle, the
+ * Its body is `@softistx/janus/conformance`'s, line for line. In both, `name` is
+ * passed, not read from `cls.name`: imported from `@softistx/janus`'s bundle, the
  * class is `StoreFailure2` to the runtime — the bundler renames it — while
  * its instances still carry `name: 'StoreFailure'`.
  */
@@ -70,7 +70,7 @@ export function isOurs<T>(
 	// Same name, not the same class: the duplicate the probe exists for.
 	if ((error as { name?: unknown } | null)?.name === name) {
 		throw new Error(
-			`${what}\n  the error is named ${name} but is not @nxgt/janus's ${name}: two copies of @nxgt/janus are installed. The adapter must list it as a peer dependency, never a dependency`,
+			`${what}\n  the error is named ${name} but is not @softistx/janus's ${name}: two copies of @softistx/janus are installed. The adapter must list it as a peer dependency, never a dependency`,
 		);
 	}
 

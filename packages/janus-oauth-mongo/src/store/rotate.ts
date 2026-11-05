@@ -1,4 +1,4 @@
-import type { OAuthRotation, OAuthStore } from '@nxgt/janus-oauth';
+import type { OAuthRotation, OAuthStore } from '@softistx/janus-oauth';
 import type { ClientSession, Db } from 'mongodb';
 import { toAccessDocument, toRefresh, toRefreshDocument } from '../records';
 import { inTransaction } from '../transaction';

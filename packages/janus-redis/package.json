@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/janus-redis",
+	"name": "@softistx/janus-redis",
 	"version": "0.5.1",
-	"description": "The Redis adapter for @nxgt/janus on @nxgt/redis: sessions and one-time tokens, expired by Redis itself",
+	"description": "The Redis adapter for @softistx/janus on @nxgt/redis: sessions and one-time tokens, expired by Redis itself",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -35,8 +35,8 @@
 		"directory": "packages/janus-redis"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -49,15 +49,15 @@
 		]
 	},
 	"devDependencies": {
-		"@nxgt/janus": "workspace:^",
 		"@nxgt/redis": "0.9.3",
+		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"redis-memory-server": "0.17.1",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@nxgt/janus": "workspace:^",
 		"@nxgt/redis": ">=0.3.1 <1",
+		"@softistx/janus": "workspace:^",
 		"typescript": "^6.0.3 || ^7.0.0"
 	}
 }

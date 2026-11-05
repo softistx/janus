@@ -1,11 +1,11 @@
 /**
- * `@nxgt/janus` — embeddable, type-safe identities and permissions, over a
+ * `@softistx/janus` — embeddable, type-safe identities and permissions, over a
  * store you provide.
  *
  * This entry point is the identities side, `janus()` — users, sessions,
  * sign-up, sign-in, e-mail verification and password reset — and what it
  * shares with the permissions side: the subject vocabulary, the error family,
- * pagination, time, and ids. Permissions are `@nxgt/janus/permissions`, and
+ * pagination, time, and ids. Permissions are `@softistx/janus/permissions`, and
  * neither side loads the other's code. Their vocabulary lives here, because
  * users need it too — `subjectOf` is the join between the two, and it
  * is a function rather than a convention on purpose.
@@ -18,7 +18,7 @@
  * is told they do not exist. That sentence is inherited from the
  * Ory layer this package is an alternative to, where it had to be learned twice
  * in two days, and here it is a term of the port rather than a line of prose:
- * `@nxgt/janus/conformance` fails an adapter that breaks it.
+ * `@softistx/janus/conformance` fails an adapter that breaks it.
  */
 
 export * from './auth/index';

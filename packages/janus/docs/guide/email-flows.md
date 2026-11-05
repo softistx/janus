@@ -6,7 +6,7 @@ e-mail, resetting a forgotten password, and moving a user to a new e-mail.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 async function sendMail(to: string, link: string): Promise<void> {
 	// your mailer
@@ -29,10 +29,10 @@ const verified = await auth.verifyEmail.confirm(sent.token);
 verified.emailVerified; // true
 ```
 
-## Ready-made e-mails — `@nxgt/janus-mail`
+## Ready-made e-mails — `@softistx/janus-mail`
 
 `sendMail` above is yours to write, or
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail)
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)
 writes it: it takes what `send` and `request` answer, as they answer it, and
 sends the verification, reset, sign-in code and sign-in link e-mails — with the notices
 of a password, an e-mail or a second factor changed, and a welcome on
@@ -45,12 +45,12 @@ since janus-mail 0.10.0, are optional. **`changeEmail.send`'s link has its
 own e-mail**: `mail.changeEmail(issued, { name })` sends it to
 `issued.email`, the new address, and janus-mail sends the notice to the
 former address (`emailChanged`) once the link is redeemed. It needs
-`@nxgt/janus-mail` 0.10.0 or later; `mail.verifyEmail(issued)` is not the
+`@softistx/janus-mail` 0.10.0 or later; `mail.verifyEmail(issued)` is not the
 change-of-e-mail mail: it would ask the new address to verify, not say the
 account moves there.
 
 ```ts
-import { janusMail } from '@nxgt/janus-mail';
+import { janusMail } from '@softistx/janus-mail';
 
 const mail = janusMail({
 	mailer, // an @nxgt/mail transport
@@ -273,7 +273,7 @@ A second `VERSION_CONFLICT` propagates: nothing is proved, and calling
 again is safe. Running the proof twice is harmless: a failed attempt wrote
 nothing and sent no event, and the sessions it revoked and the tokens it
 spent before the write are revoked and spent again to the same end.
-`@nxgt/janus-telemetry` traces it as `janus.<type>.verifyEmail.proveFirst`
+`@softistx/janus-telemetry` traces it as `janus.<type>.verifyEmail.proveFirst`
 and writes `janus.email.verified` with `janus.email.proveFirst: true` when
 it proved — the user's id, never the address.
 
@@ -329,7 +329,7 @@ const changed = await auth.changeEmail.confirm(token); // changed.type: 'admin' 
 takes over every reset: call `send` behind a fresh sign-in or a step-up.
 
 ```ts
-import { assertFresh, janus } from '@nxgt/janus';
+import { assertFresh, janus } from '@softistx/janus';
 
 declare function sendMail(to: string, body: string): Promise<void>; // your mailer
 
@@ -362,7 +362,7 @@ app.post('/email/confirm', async (c) => {
 ```
 
 The adapter's store must list the `changeEmail` token kind first:
-`@nxgt/janus-drizzle` 0.8's migration, `@nxgt/janus-mongo` 0.9's sync.
+`@softistx/janus-drizzle` 0.8's migration, `@softistx/janus-mongo` 0.9's sync.
 
 ## `resetPassword`
 
@@ -472,7 +472,7 @@ const reset = await auth.resetPassword.confirm(token, newPassword); // reset.typ
 ```
 
 ```ts
-import { JanusError } from '@nxgt/janus';
+import { JanusError } from '@softistx/janus';
 
 export async function resetPassword(request: Request): Promise<Response> {
 	const { token, password } = (await request.json()) as { token: string; password: string };
@@ -508,7 +508,7 @@ it expires**, whoever asked for it. The count comes before anything is issued,
 and the earlier tokens are spent only after a new one is issued.
 
 ```ts
-import { MailThrottledError } from '@nxgt/janus';
+import { MailThrottledError } from '@softistx/janus';
 
 try {
 	await auth.resetPassword.request(email);
@@ -647,9 +647,9 @@ bounds sign-ins), not a request to mail an address:
 - The notices sent from [events](events.md): a new device, a password changed,
   a recovery code used, and the like.
 
-`@nxgt/janus-hono` and `@nxgt/janus-graphql` answer `MAIL_THROTTLED` with 429,
+`@softistx/janus-hono` and `@softistx/janus-graphql` answer `MAIL_THROTTLED` with 429,
 `retryAfter` in the body (or the extensions) and a `Retry-After` header;
-`@nxgt/janus-telemetry` writes a `janus.mail.throttled` warning with
+`@softistx/janus-telemetry` writes a `janus.mail.throttled` warning with
 `janus.mail.flow` and `janus.mail.retryAfter`, never the address.
 
 ## Requests in two steps
@@ -679,7 +679,7 @@ answered; call `send()` off it:
 
 ```ts
 import { Hono } from 'hono';
-import { janusErrors } from '@nxgt/janus-hono';
+import { janusErrors } from '@softistx/janus-hono';
 
 const app = new Hono();
 app.onError(janusErrors()); // MAIL_THROTTLED → 429, Retry-After and retryAfter in the body
@@ -742,7 +742,7 @@ session's, or one it just created — so their time tells nothing about who
 has an account, and their `MAIL_THROTTLED` already reaches the visitor in
 the request that asked.
 
-**`@nxgt/janus-telemetry`** traces `prepare` as
+**`@softistx/janus-telemetry`** traces `prepare` as
 `janus.magicLink.prepare` and its `send()` as `janus.magicLink.prepare.send`;
 `janus.mail.throttled` names `janus.mail.flow: magicLink.prepare`, and
 `janus.magicLink.sent` and `janus.signInCode.sent` are written by `send()`,

@@ -14,7 +14,7 @@
       },
     },
     "packages/janus": {
-      "name": "@nxgt/janus",
+      "name": "@softistx/janus",
       "version": "0.36.0",
       "devDependencies": {
         "@types/bun": "^1.4.4",
@@ -26,12 +26,12 @@
       },
     },
     "packages/janus-drizzle": {
-      "name": "@nxgt/janus-drizzle",
+      "name": "@softistx/janus-drizzle",
       "version": "0.12.1",
       "devDependencies": {
         "@electric-sql/pglite": "0.5.8",
         "@nxgt/drizzle": "0.6.5",
-        "@nxgt/janus": "workspace:^",
+        "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
         "@types/pg": "^8.23.1",
         "drizzle-kit": "1.0.0-rc.4",
@@ -42,18 +42,18 @@
       },
       "peerDependencies": {
         "@nxgt/drizzle": ">=0.6.1 <1",
-        "@nxgt/janus": "workspace:^",
+        "@softistx/janus": "workspace:^",
         "drizzle-orm": ">=1.0.0-rc.4 <2",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
     "packages/janus-graphql": {
-      "name": "@nxgt/janus-graphql",
+      "name": "@softistx/janus-graphql",
       "version": "0.8.0",
       "devDependencies": {
         "@envelop/core": "^5.6.1",
         "@graphql-tools/utils": "^12.0.1",
-        "@nxgt/janus": "workspace:^",
+        "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
         "@types/ws": "^8.18.1",
         "graphql": "^17.0.2",
@@ -65,7 +65,7 @@
       "peerDependencies": {
         "@envelop/core": "^5.0.0",
         "@graphql-tools/utils": ">=10.0.0 <13",
-        "@nxgt/janus": "workspace:^",
+        "@softistx/janus": "workspace:^",
         "graphql": "^16.9.0 || ^17.0.0",
         "graphql-ws": "^6.0.0",
         "typescript": "^6.0.3 || ^7.0.0",
@@ -75,36 +75,36 @@
       ],
     },
     "packages/janus-hono": {
-      "name": "@nxgt/janus-hono",
+      "name": "@softistx/janus-hono",
       "version": "0.8.0",
       "devDependencies": {
-        "@nxgt/janus": "workspace:^",
+        "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
         "hono": "^4.13.9",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/janus": "workspace:^",
+        "@softistx/janus": "workspace:^",
         "hono": "^4.13.4",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
     "packages/janus-kit": {
-      "name": "@nxgt/janus-kit",
+      "name": "@softistx/janus-kit",
       "version": "0.1.36",
       "dependencies": {
-        "@nxgt/janus-redis": "workspace:^",
+        "@softistx/janus-redis": "workspace:^",
       },
       "devDependencies": {
         "@electric-sql/pglite": "0.5.8",
         "@nxgt/drizzle": "0.6.5",
-        "@nxgt/janus": "workspace:^",
-        "@nxgt/janus-drizzle": "workspace:^",
-        "@nxgt/janus-mongo": "workspace:^",
-        "@nxgt/janus-telemetry": "workspace:^",
         "@nxgt/mongo": "^0.23.1",
         "@nxgt/redis": "0.9.3",
         "@nxgt/telemetry": "0.2.2",
+        "@softistx/janus": "workspace:^",
+        "@softistx/janus-drizzle": "workspace:^",
+        "@softistx/janus-mongo": "workspace:^",
+        "@softistx/janus-telemetry": "workspace:^",
         "@types/bun": "^1.4.4",
         "drizzle-kit": "1.0.0-rc.4",
         "drizzle-orm": "1.0.0-rc.4",
@@ -115,171 +115,171 @@
       },
       "peerDependencies": {
         "@nxgt/drizzle": ">=0.6.1 <1",
-        "@nxgt/janus": "workspace:^",
-        "@nxgt/janus-drizzle": "workspace:^",
-        "@nxgt/janus-mongo": "workspace:^",
-        "@nxgt/janus-telemetry": "workspace:^",
         "@nxgt/mongo": ">=0.17.0 <1",
         "@nxgt/redis": ">=0.3.1 <1",
+        "@softistx/janus": "workspace:^",
+        "@softistx/janus-drizzle": "workspace:^",
+        "@softistx/janus-mongo": "workspace:^",
+        "@softistx/janus-telemetry": "workspace:^",
         "drizzle-orm": ">=1.0.0-rc.4 <2",
         "mongodb": ">=7.0.0 <8",
         "typescript": "^6.0.3 || ^7.0.0",
       },
       "optionalPeers": [
         "@nxgt/drizzle",
-        "@nxgt/janus-drizzle",
-        "@nxgt/janus-mongo",
-        "@nxgt/janus-telemetry",
         "@nxgt/mongo",
+        "@softistx/janus-drizzle",
+        "@softistx/janus-mongo",
+        "@softistx/janus-telemetry",
         "drizzle-orm",
         "mongodb",
       ],
     },
     "packages/janus-mail": {
-      "name": "@nxgt/janus-mail",
+      "name": "@softistx/janus-mail",
       "version": "0.13.3",
       "devDependencies": {
         "@formatjs/icu-messageformat-parser": "3.5.20",
         "@maizzle/framework": "6.1.7",
         "@maizzle/tailwindcss": "1.5.6",
-        "@nxgt/janus": "workspace:^",
         "@nxgt/mail": "1.1.0",
         "@nxgt/mail-config": "1.0.3",
         "@nxgt/mail-i18n": "1.0.2",
         "@nxgt/mail-presets": "1.3.0",
         "@nxgt/mail-ui": "1.0.1",
+        "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
         "vue": "3.5.43",
         "vue-tsc": "^3.3.11",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/janus": "workspace:^",
         "@nxgt/mail": ">=1.1.0 <2",
+        "@softistx/janus": "workspace:^",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
     "packages/janus-mongo": {
-      "name": "@nxgt/janus-mongo",
+      "name": "@softistx/janus-mongo",
       "version": "0.13.0",
       "devDependencies": {
-        "@nxgt/janus": "workspace:^",
         "@nxgt/mongo": "^0.23.1",
+        "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
         "mongodb": "^7.6.0",
         "mongodb-memory-server-core": "11.2.0",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/janus": "workspace:^",
         "@nxgt/mongo": ">=0.17.0 <1",
+        "@softistx/janus": "workspace:^",
         "mongodb": ">=7.0.0 <8",
         "typescript": "^6.0.3 || ^7.0.0",
         "zod": ">=4.6.5 <5",
       },
     },
     "packages/janus-oauth": {
-      "name": "@nxgt/janus-oauth",
+      "name": "@softistx/janus-oauth",
       "version": "0.2.2",
       "devDependencies": {
-        "@nxgt/janus": "workspace:^",
-        "@nxgt/janus-graphql": "workspace:^",
+        "@softistx/janus": "workspace:^",
+        "@softistx/janus-graphql": "workspace:^",
         "@types/bun": "^1.4.4",
         "graphql": "^17.0.2",
         "graphql-yoga": "^5.24.1",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/janus": "workspace:^",
-        "@nxgt/janus-graphql": "workspace:^",
+        "@softistx/janus": "workspace:^",
+        "@softistx/janus-graphql": "workspace:^",
         "graphql": "^16.9.0 || ^17.0.0",
         "typescript": "^6.0.3 || ^7.0.0",
       },
       "optionalPeers": [
-        "@nxgt/janus-graphql",
+        "@softistx/janus-graphql",
         "graphql",
       ],
     },
     "packages/janus-oauth-mongo": {
-      "name": "@nxgt/janus-oauth-mongo",
+      "name": "@softistx/janus-oauth-mongo",
       "version": "0.1.1",
       "devDependencies": {
-        "@nxgt/janus": "workspace:^",
-        "@nxgt/janus-oauth": "workspace:^",
         "@nxgt/mongo": "^0.23.1",
+        "@softistx/janus": "workspace:^",
+        "@softistx/janus-oauth": "workspace:^",
         "@types/bun": "^1.4.4",
         "mongodb": "^7.6.0",
         "mongodb-memory-server-core": "11.2.0",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/janus": "workspace:^",
-        "@nxgt/janus-oauth": "workspace:^",
         "@nxgt/mongo": ">=0.17.0 <1",
+        "@softistx/janus": "workspace:^",
+        "@softistx/janus-oauth": "workspace:^",
         "mongodb": ">=7.0.0 <8",
         "typescript": "^6.0.3 || ^7.0.0",
         "zod": ">=4.6.5 <5",
       },
     },
     "packages/janus-redis": {
-      "name": "@nxgt/janus-redis",
+      "name": "@softistx/janus-redis",
       "version": "0.5.1",
       "devDependencies": {
-        "@nxgt/janus": "workspace:^",
         "@nxgt/redis": "0.9.3",
+        "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
         "redis-memory-server": "0.17.1",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/janus": "workspace:^",
         "@nxgt/redis": ">=0.3.1 <1",
+        "@softistx/janus": "workspace:^",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
     "packages/janus-telemetry": {
-      "name": "@nxgt/janus-telemetry",
+      "name": "@softistx/janus-telemetry",
       "version": "0.14.7",
       "devDependencies": {
-        "@nxgt/janus": "workspace:^",
         "@nxgt/telemetry": "0.2.2",
+        "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/janus": "workspace:^",
         "@nxgt/telemetry": ">=0.2.1 <1",
+        "@softistx/janus": "workspace:^",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
     "packages/janus-webhooks": {
-      "name": "@nxgt/janus-webhooks",
+      "name": "@softistx/janus-webhooks",
       "version": "0.8.7",
       "devDependencies": {
-        "@nxgt/janus": "workspace:^",
+        "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/janus": "workspace:^",
+        "@softistx/janus": "workspace:^",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
     "packages/janus-webhooks-redis": {
-      "name": "@nxgt/janus-webhooks-redis",
+      "name": "@softistx/janus-webhooks-redis",
       "version": "0.6.7",
       "devDependencies": {
-        "@nxgt/janus": "workspace:^",
-        "@nxgt/janus-webhooks": "workspace:^",
         "@nxgt/redis": "0.9.3",
+        "@softistx/janus": "workspace:^",
+        "@softistx/janus-webhooks": "workspace:^",
         "@types/bun": "^1.4.4",
         "redis-memory-server": "0.17.1",
         "zod": "^4.6.5",
       },
       "peerDependencies": {
-        "@nxgt/janus": "workspace:^",
-        "@nxgt/janus-webhooks": "workspace:^",
         "@nxgt/redis": ">=0.3.1 <1",
+        "@softistx/janus": "workspace:^",
+        "@softistx/janus-webhooks": "workspace:^",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -496,32 +496,6 @@
 
     "@nxgt/i18n-vue": ["@nxgt/i18n-vue@0.4.0", "", { "dependencies": { "@formatjs/icu-messageformat-parser": "3.5.20", "intl-messageformat": "12.1.2" }, "peerDependencies": { "@nuxt/kit": "^4.0.0", "nuxt": "^4.0.0", "typescript": "^6.0.3 || ^7.0.0", "vite": ">=5.0.0", "vue": "^3.5.0" }, "optionalPeers": ["@nuxt/kit", "nuxt", "vite"] }, "sha512-GQ4p+BChvtBy7YIwp04ViQHQ6KBhyQwxxjhKIHlZEwewGQS3CD47krK3RsZdtgv/g/EOfs9vQx8BlpkcVf2JQw=="],
 
-    "@nxgt/janus": ["@nxgt/janus@workspace:packages/janus"],
-
-    "@nxgt/janus-drizzle": ["@nxgt/janus-drizzle@workspace:packages/janus-drizzle"],
-
-    "@nxgt/janus-graphql": ["@nxgt/janus-graphql@workspace:packages/janus-graphql"],
-
-    "@nxgt/janus-hono": ["@nxgt/janus-hono@workspace:packages/janus-hono"],
-
-    "@nxgt/janus-kit": ["@nxgt/janus-kit@workspace:packages/janus-kit"],
-
-    "@nxgt/janus-mail": ["@nxgt/janus-mail@workspace:packages/janus-mail"],
-
-    "@nxgt/janus-mongo": ["@nxgt/janus-mongo@workspace:packages/janus-mongo"],
-
-    "@nxgt/janus-oauth": ["@nxgt/janus-oauth@workspace:packages/janus-oauth"],
-
-    "@nxgt/janus-oauth-mongo": ["@nxgt/janus-oauth-mongo@workspace:packages/janus-oauth-mongo"],
-
-    "@nxgt/janus-redis": ["@nxgt/janus-redis@workspace:packages/janus-redis"],
-
-    "@nxgt/janus-telemetry": ["@nxgt/janus-telemetry@workspace:packages/janus-telemetry"],
-
-    "@nxgt/janus-webhooks": ["@nxgt/janus-webhooks@workspace:packages/janus-webhooks"],
-
-    "@nxgt/janus-webhooks-redis": ["@nxgt/janus-webhooks-redis@workspace:packages/janus-webhooks-redis"],
-
     "@nxgt/mail": ["@nxgt/mail@1.1.0", "", { "peerDependencies": { "@opentelemetry/api": "^1.9.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-ALdFRmViYhKHtwrTslFJjbnqG0oVNlubpsWSNuP4VeMfYdx8mqkbCuquOm7DXJneGjvG9hurMLKPxzYo83IxXQ=="],
 
     "@nxgt/mail-config": ["@nxgt/mail-config@1.0.3", "", { "dependencies": { "defu": "^6.1.4" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@maizzle/tailwindcss": "^1.5.6", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-3+FoJj6Mp6Kas2oAOgFnHcMC6zhO6CRiVM5fliRbMsExMXd3KQ2MTp+RmfC1Qvo1acngI3cgNjPzBNrdeznJaw=="],
@@ -631,6 +605,32 @@
     "@shikijs/types": ["@shikijs/types@4.4.3", "", { "dependencies": { "@shikijs/vscode-textmate": "^10.0.2", "@types/hast": "^3.0.5" } }, "sha512-UEJxmRR++MAGR6hugn0vgVS2W/6lWAts84FFSrnlH9sP0LNol7E5+NQ792pH8liWUhyMyjhTgSUH3k7iD7tc5g=="],
 
     "@shikijs/vscode-textmate": ["@shikijs/vscode-textmate@10.0.2", "", {}, "sha512-83yeghZ2xxin3Nj8z1NMd/NCuca+gsYXswywDy5bHvwlWL8tpTQmzGeUuHd9FC3E/SBEMvzJRwWEOz5gGes9Qg=="],
+
+    "@softistx/janus": ["@softistx/janus@workspace:packages/janus"],
+
+    "@softistx/janus-drizzle": ["@softistx/janus-drizzle@workspace:packages/janus-drizzle"],
+
+    "@softistx/janus-graphql": ["@softistx/janus-graphql@workspace:packages/janus-graphql"],
+
+    "@softistx/janus-hono": ["@softistx/janus-hono@workspace:packages/janus-hono"],
+
+    "@softistx/janus-kit": ["@softistx/janus-kit@workspace:packages/janus-kit"],
+
+    "@softistx/janus-mail": ["@softistx/janus-mail@workspace:packages/janus-mail"],
+
+    "@softistx/janus-mongo": ["@softistx/janus-mongo@workspace:packages/janus-mongo"],
+
+    "@softistx/janus-oauth": ["@softistx/janus-oauth@workspace:packages/janus-oauth"],
+
+    "@softistx/janus-oauth-mongo": ["@softistx/janus-oauth-mongo@workspace:packages/janus-oauth-mongo"],
+
+    "@softistx/janus-redis": ["@softistx/janus-redis@workspace:packages/janus-redis"],
+
+    "@softistx/janus-telemetry": ["@softistx/janus-telemetry@workspace:packages/janus-telemetry"],
+
+    "@softistx/janus-webhooks": ["@softistx/janus-webhooks@workspace:packages/janus-webhooks"],
+
+    "@softistx/janus-webhooks-redis": ["@softistx/janus-webhooks-redis@workspace:packages/janus-webhooks-redis"],
 
     "@swc/helpers": ["@swc/helpers@0.5.23", "", { "dependencies": { "tslib": "^2.8.0" } }, "sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw=="],
 

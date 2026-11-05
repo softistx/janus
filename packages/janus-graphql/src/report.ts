@@ -4,7 +4,7 @@
  * the helpers' included, which reach the mask already a `GraphQLError`.
  */
 
-import { JanusError, statusOf } from '@nxgt/janus';
+import { JanusError, statusOf } from '@softistx/janus';
 import { GraphQLError } from 'graphql';
 
 /**

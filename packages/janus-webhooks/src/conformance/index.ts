@@ -1,11 +1,11 @@
 /**
- * `@nxgt/janus-webhooks/conformance` — **what makes the queue port's contract
+ * `@softistx/janus-webhooks/conformance` — **what makes the queue port's contract
  * checkable.**
  *
  * The author of a queue adapter runs this against their `WebhookQueue`, and
  * it fails one that breaks a rule of the port — above all *an absence is
  * `[]` or `false`, a failure throws*, and *two claims never answer one
- * delivery*. The same three layers as `@nxgt/janus/conformance`, and the
+ * delivery*. The same three layers as `@softistx/janus/conformance`, and the
  * lowest depends on no test runner:
  *
  * - the cases, as data — `webhookQueueCases`, `webhookQueueOutageCases`,

@@ -1,6 +1,6 @@
-/** `OAuthError` as the `GraphQLError` the client reads, in the codes `@nxgt/janus-graphql` answers with. */
+/** `OAuthError` as the `GraphQLError` the client reads, in the codes `@softistx/janus-graphql` answers with. */
 
-import { denial } from '@nxgt/janus-graphql';
+import { denial } from '@softistx/janus-graphql';
 import { GraphQLError } from 'graphql';
 import { OAuthError } from '../server/errors';
 

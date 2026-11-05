@@ -1,5 +1,5 @@
-import { createMongoAdapter, syncMongoAdapter } from '@nxgt/janus-mongo';
 import { connectMongo, type SyncReport } from '@nxgt/mongo';
+import { createMongoAdapter, syncMongoAdapter } from '@softistx/janus-mongo';
 import { type Db, MongoRuntimeError } from 'mongodb';
 import type { HealthOf } from '../shared/health';
 import { timed } from '../shared/health';
@@ -87,7 +87,7 @@ async function openMongo(
 }
 
 /**
- * The four collections, compared with `@nxgt/janus-mongo`'s definitions and
+ * The four collections, compared with `@softistx/janus-mongo`'s definitions and
  * nothing written. A missing collection is worse here than a missing table:
  * MongoDB creates it on the first write, **without the unique index on
  * logins**, and two users could then share one.
@@ -110,7 +110,7 @@ async function assertSynced(db: Db, opened: boolean) {
 	});
 	if (missing.length > 0) {
 		throw new Error(
-			`connectKit: Janus's collections are not in sync with @nxgt/janus-mongo: ${missing.join(', ')}. Run syncMongoAdapter(db), a deployment step, against the database \`mongo\` names.`,
+			`connectKit: Janus's collections are not in sync with @softistx/janus-mongo: ${missing.join(', ')}. Run syncMongoAdapter(db), a deployment step, against the database \`mongo\` names.`,
 		);
 	}
 	const drifted = reports.flatMap((report) => {
@@ -121,7 +121,7 @@ async function assertSynced(db: Db, opened: boolean) {
 	});
 	if (drifted.length > 0) {
 		process.emitWarning(
-			`connectKit: Janus's collections differ from this @nxgt/janus-mongo's definitions: ${drifted.join(', ')}. Run syncMongoAdapter(db) once every instance runs this version.`,
+			`connectKit: Janus's collections differ from this @softistx/janus-mongo's definitions: ${drifted.join(', ')}. Run syncMongoAdapter(db) once every instance runs this version.`,
 			{ code: 'JANUS_KIT_COLLECTIONS_DRIFTED' },
 		);
 	}

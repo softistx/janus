@@ -7,8 +7,9 @@
  *
  * Typechecked by `tsc --noEmit`, never run.
  */
-import type { IssuedCode, IssuedToken } from '@nxgt/janus';
+
 import { createMemoryMailer } from '@nxgt/mail';
+import type { IssuedCode, IssuedToken } from '@softistx/janus';
 import { janusMail } from '../../src/index';
 
 declare const issuedCode: IssuedCode<{ id: string }>;

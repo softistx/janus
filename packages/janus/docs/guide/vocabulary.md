@@ -1,11 +1,11 @@
 # The shared vocabulary
 
 This page defines the words the documentation uses, then the small pieces
-`@nxgt/janus` exports for both sides: subjects and the tuple notation, ids,
-pagination, durations and clocks. All of it is imported from `@nxgt/janus`.
+`@softistx/janus` exports for both sides: subjects and the tuple notation, ids,
+pagination, durations and clocks. All of it is imported from `@softistx/janus`.
 
 ```ts
-import { formatTuple, mintId, parseDuration, subjectOf } from '@nxgt/janus';
+import { formatTuple, mintId, parseDuration, subjectOf } from '@softistx/janus';
 
 const user = { type: 'staff', id: mintId(), username: 'grace' };
 
@@ -29,8 +29,8 @@ either finds this row.
 | Word | Means | Not |
 | --- | --- | --- |
 | **side** | One of the two things Janus does, each usable alone: identities or permissions | "half", "module" |
-| **identities** | The side that answers *who is this?* — users, logins, passwords, sessions, one-time tokens. `janus()`, from `@nxgt/janus` | "auth", "authentication", in prose; `auth` is only the variable name in examples |
-| **permissions** | The side that answers *may they?* — a model, the tuples stored against it, `can`, `list`, `grant`, `revoke`, `replace`. `@nxgt/janus/permissions` | "authorization", "access control", "ACL" |
+| **identities** | The side that answers *who is this?* — users, logins, passwords, sessions, one-time tokens. `janus()`, from `@softistx/janus` | "auth", "authentication", in prose; `auth` is only the variable name in examples |
+| **permissions** | The side that answers *may they?* — a model, the tuples stored against it, `can`, `list`, `grant`, `revoke`, `replace`. `@softistx/janus/permissions` | "authorization", "access control", "ACL" |
 
 ### Identities
 
@@ -54,7 +54,7 @@ either finds this row.
 | **one-time code** | Six digits a user types, checked against a challenge. Two kinds: a **TOTP code**, computed by an authenticator app from the user's secret and never sent — what `secondFactor.activate`, `secondFactor.regenerateRecoveryCodes` and `secondFactor.confirm` take, see [the second factor](second-factor.md); and a **sign-in code**, sent by e-mail — what `signInCode.request` issues and `signInCode.confirm` takes, see [sign-in codes](sign-in-code.md). **"Code" alone always means a one-time code**, the kind named by the sentence around it. An error's is written `error.code`, or by its value (`CODE_INVALID`), and said *error code*; the program is *your code* | "OTP", "PIN", "passcode", "magic code"; "code" for an error's `code`, unless written *error code* |
 | **second factor** | What a user proves at sign-in beyond their password: a TOTP secret their authenticator app holds, `UserRecord.secondFactor`. **Enrolled** once `enroll` stored it, waiting for a first code (`confirmedAt: null`); **active** once `activate` accepted one — `hasSecondFactor`, and only then does `signIn` ask for a code | "2FA", "MFA", "OTP device"; "confirmed" for the state — to *confirm* is to redeem a challenge |
 | **avatar** | The record of an account's image, as `UserRecord.avatar`: an opaque `id` the application chose and the `updatedAt` of when it was set, or `null` for none. The *image* is the bytes: janus never stores them — they live in the application's own storage, and the `id` is how the application finds them again, see [account avatars](avatars.md) | "photo", "picture", "profile picture" |
-| **proxy route** | The route of the application that streams an avatar's bytes from its storage behind its own session and access check — the only way an avatar is read, never a public, bucket or signed URL. `JanusAvatar.url(size)` of `@nxgt/janus-graphql` points at it. See [account avatars](avatars.md#3-the-proxy-route) | "avatar URL" for a public link, "CDN link" |
+| **proxy route** | The route of the application that streams an avatar's bytes from its storage behind its own session and access check — the only way an avatar is read, never a public, bucket or signed URL. `JanusAvatar.url(size)` of `@softistx/janus-graphql` points at it. See [account avatars](avatars.md#3-the-proxy-route) | "avatar URL" for a public link, "CDN link" |
 | **recovery code** | One of ten single-use codes `secondFactor.activate` and `secondFactor.regenerateRecoveryCodes` answer **once** — ten characters, shown `xxxxx-xxxxx` — that `secondFactor.recover` takes instead of a TOTP code, for a user whose authenticator app is gone. Stored only as keyed hashes. Always written in full: *code* alone is a one-time code, and a recovery code is never one | "backup code", "scratch code", "recovery key" |
 | **attempt** | One code tried against a challenge, counted by `countAttempt` in the token's `attempts` before the code is checked. A challenge takes five, a second factor's or a sign-in code's | "try"; "retry" is a repeated write, never a guess |
 | **challenge** | A secret the visitor keeps, redeemed once with a code — which is what *confirm* means for it. `signIn` answers one instead of a session when the user's second factor is active, for `secondFactor.confirm` — or `secondFactor.recover`, with a recovery code; `signInCode.request` answers one beside the sign-in code, for `signInCode.confirm`; `stepUp.request` answers one for `stepUp.confirm`. Stored as its hash, as a one-time token of kind `secondFactor`, `signInCode` or `stepUp`: five minutes or ten by default, and five attempts | "MFA token", "pending session", "ticket" |
@@ -64,9 +64,9 @@ either finds this row.
 | **device**, **device token** | A device is a browser or an app a user signs in from, as the client's long-lived cookie — or a bearer client's storage — tells it. A **device token** is what janus signs for it with `devices.keys`, answers as `deviceToken`, and takes back as `device`: `d1.<key id>.<device id>.<mac>`, bound to one user, stored nowhere. A sign-in from a **new device** — one whose token did not prove this user signed in there — answers `newDevice: true` and sends `user.newDeviceSignedIn`. See [devices](devices.md) | "fingerprint", "trusted device", "remembered browser"; "token" alone |
 | **token** | Never alone in prose: a *session token*, a *one-time token* or a *device token*. The `tokens` store and the `TOKEN_*` codes are one-time tokens only | |
 | **e-mail flow** | `verifyEmail`, `resetPassword` or `changeEmail`: send a one-time token, then confirm it. `magicLink` sends one too, to sign in; `signInCode` sends a one-time code instead | |
-| **issued** | What a flow answers for the application to send: an `IssuedToken` from `verifyEmail.send`, `changeEmail.send`, `resetPassword.request` or `magicLink.request`, an `IssuedCode` from `signInCode.request` — the address with it. `@nxgt/janus-mail` takes it as it is — `mail.changeEmail(issued, to)` for `changeEmail.send`'s, sent to the new address (janus-mail 0.10.0 or later) | "result", "payload" |
-| **notice** | An e-mail that tells a user of a change and asks for nothing: *password changed*, *e-mail changed* — the latter sent to the former address — *two-factor enabled*, *two-factor disabled*, *recovery code used* and *new sign-in*. `@nxgt/janus-mail` sends all six | "alert", "notification" |
-| **user event** | What happened to a user, once it is written: `user.created`, `user.emailVerified`, `user.passwordReset`, `user.passwordChanged`, `user.emailChanged`, `user.secondFactorEnabled`, `user.secondFactorDisabled`, `user.recoveryCodesRegenerated`, `user.recoveryCodeUsed`, `user.newDeviceSignedIn`, `user.avatarChanged`, `user.avatarRemoved`, `user.deleted` — a `UserEvent`, naming the user by id alone — `user.passwordChanged` adds `first`, `user.emailChanged` adds `formerEmail`, `user.newDeviceSignedIn` adds `sessionId`, and `user.avatarChanged` and `user.avatarRemoved` add `formerAvatarId` — with an `id` of its own. See [user events](events.md) | "webhook" — a webhook is one way to deliver it; "event" alone where it could be read as `@nxgt/janus-telemetry`'s audit log record — on a page about user events, "the event" is fine |
+| **issued** | What a flow answers for the application to send: an `IssuedToken` from `verifyEmail.send`, `changeEmail.send`, `resetPassword.request` or `magicLink.request`, an `IssuedCode` from `signInCode.request` — the address with it. `@softistx/janus-mail` takes it as it is — `mail.changeEmail(issued, to)` for `changeEmail.send`'s, sent to the new address (janus-mail 0.10.0 or later) | "result", "payload" |
+| **notice** | An e-mail that tells a user of a change and asks for nothing: *password changed*, *e-mail changed* — the latter sent to the former address — *two-factor enabled*, *two-factor disabled*, *recovery code used* and *new sign-in*. `@softistx/janus-mail` sends all six | "alert", "notification" |
+| **user event** | What happened to a user, once it is written: `user.created`, `user.emailVerified`, `user.passwordReset`, `user.passwordChanged`, `user.emailChanged`, `user.secondFactorEnabled`, `user.secondFactorDisabled`, `user.recoveryCodesRegenerated`, `user.recoveryCodeUsed`, `user.newDeviceSignedIn`, `user.avatarChanged`, `user.avatarRemoved`, `user.deleted` — a `UserEvent`, naming the user by id alone — `user.passwordChanged` adds `first`, `user.emailChanged` adds `formerEmail`, `user.newDeviceSignedIn` adds `sessionId`, and `user.avatarChanged` and `user.avatarRemoved` add `formerAvatarId` — with an `id` of its own. See [user events](events.md) | "webhook" — a webhook is one way to deliver it; "event" alone where it could be read as `@softistx/janus-telemetry`'s audit log record — on a page about user events, "the event" is fine |
 | **step-up**, **fresh** | A step-up is a signed-in user proving again who they are before a sensitive action — `stepUp.request`, then `stepUp.confirm`, with an e-mailed code or, when their second factor is active, their app's — which moves the session's `authenticatedAt` to now and opens no session. A session is **fresh** for `maxAge` after it proved who it is, at the sign-in or by a step-up; `assertFresh` refuses an older one with `STEP_UP_REQUIRED`. See [step-up](step-up.md) | "re-authentication", "sudo mode", "elevated session"; "recent sign-in" once a step-up counts too |
 | **listener** | The one function `janus({ events })` hands every user event to, after the write and awaited | "handler", "hook", "subscriber" |
 
@@ -90,7 +90,7 @@ either finds this row.
 | **arrow** | A rule that follows a relation to another object's permission or relation: `'teams->view'` | |
 | **condition** | A predicate on a rule, written with `when`, run on the `ctx` passed to `can()` and `list()` | |
 | **tuple** | One stored fact — object, relation, subject: `team:t1#members@staff:u1` | "grant", "ACL entry" |
-| **guarded route** | A route that runs only when its subject holds a permission on the object it serves — `permission()` in `@nxgt/janus-hono` | |
+| **guarded route** | A route that runs only when its subject holds a permission on the object it serves — `permission()` in `@softistx/janus-hono` | |
 
 ### Stores
 
@@ -98,9 +98,9 @@ either finds this row.
 | --- | --- | --- |
 | **store** | Where a side keeps its data, behind a port. The **identity stores** are `users`, `sessions` and `tokens`; the **relation store** holds the tuples | "database", "repository" |
 | **port** | The interface a store implements: `JanusStores` for the identity stores — named after the package, not the side — and `RelationStore` | "driver" |
-| **adapter** | A package implementing the ports for one database: `@nxgt/janus-mongo`, `@nxgt/janus-drizzle`, `@nxgt/janus-redis`. What its `create…Adapter(db)` answers is its stores, keyed as `janus()` takes them — `{ store, relations }` | "plugin", "connector" |
-| **integration** | A package fitting Janus into one web framework, one observability library or one mail toolkit: `@nxgt/janus-hono`, `@nxgt/janus-telemetry`, `@nxgt/janus-mail`. It implements no port | "plugin", "adapter" |
-| **kit** | A package that opens the connections and wires adapters and integrations into one object for an application: `@nxgt/janus-kit`'s `connectKit` answers `{ auth, access, db, redis, ping, close }`. It implements no port, and `janus()` and `permissions()` are still written by the application | "framework", "starter" |
+| **adapter** | A package implementing the ports for one database: `@softistx/janus-mongo`, `@softistx/janus-drizzle`, `@softistx/janus-redis`. What its `create…Adapter(db)` answers is its stores, keyed as `janus()` takes them — `{ store, relations }` | "plugin", "connector" |
+| **integration** | A package fitting Janus into one web framework, one observability library or one mail toolkit: `@softistx/janus-hono`, `@softistx/janus-telemetry`, `@softistx/janus-mail`. It implements no port | "plugin", "adapter" |
+| **kit** | A package that opens the connections and wires adapters and integrations into one object for an application: `@softistx/janus-kit`'s `connectKit` answers `{ auth, access, db, redis, ping, close }`. It implements no port, and `janus()` and `permissions()` are still written by the application | "framework", "starter" |
 
 ### Answers
 
@@ -143,7 +143,7 @@ a tuple.
 | `parseTuple(text)` | the `RelationTuple` back |
 
 ```ts
-import { isSubjectSet, parseSubject, parseTuple } from '@nxgt/janus';
+import { isSubjectSet, parseSubject, parseTuple } from '@softistx/janus';
 
 parseTuple('team:t1#members@staff:u1');
 // { object: { type: 'team', id: 't1' }, relation: 'members', subject: { type: 'staff', id: 'u1' } }
@@ -162,7 +162,7 @@ off the network, so a malformed string came from your own code.
 ## Ids
 
 ```ts
-import { type Id, isId, mintedAt, mintId } from '@nxgt/janus';
+import { type Id, isId, mintedAt, mintId } from '@softistx/janus';
 
 const id: Id = mintId(); // a UUIDv7
 isId(id);                // true
@@ -189,7 +189,7 @@ stores a `uuid` column, or a 36-character string.
 ## Pagination
 
 ```ts
-import { type CursorPage, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, invalidCursor, pageLimit } from '@nxgt/janus';
+import { type CursorPage, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, invalidCursor, pageLimit } from '@softistx/janus';
 
 interface CursorPage<T> {
 	readonly items: readonly T[];
@@ -225,7 +225,7 @@ type Duration = number | `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
 ```
 
 ```ts
-import { parseDuration } from '@nxgt/janus';
+import { parseDuration } from '@softistx/janus';
 
 parseDuration('15m', 'tokens.resetPassword'); // 900000
 parseDuration(1500, 'session.renewAfter');    // 1500 — a number is milliseconds
@@ -241,7 +241,7 @@ satisfies the type — TypeScript's `${number}` tolerates the space — and
 ## Clocks
 
 ```ts
-import { type Clock, fixedClock, systemClock } from '@nxgt/janus';
+import { type Clock, fixedClock, systemClock } from '@softistx/janus';
 
 interface Clock { now(): Date }
 
@@ -258,4 +258,4 @@ and so do your own tests. Pass it as `janus({ clock })` — see
 ## See also
 
 - [Permissions](permissions.md) — where subjects and tuples are used
-- [Errors](errors.md) — the error classes, also exported from `@nxgt/janus`
+- [Errors](errors.md) — the error classes, also exported from `@softistx/janus`

@@ -1,18 +1,21 @@
-# Troubleshooting `@nxgt/janus-webhooks-redis`
+# Troubleshooting `@softistx/janus-webhooks-redis`
+
+Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
 
 Each entry is headed by the text you see: a compiler error, a message, or an
 error `code`. Search this page for the words of your message.
 
 This adapter **defines no error class**, and writes no warning. It throws two
-kinds of error, both built in or `@nxgt/janus`'s:
+kinds of error, both built in or `@softistx/janus`'s:
 
-- `@nxgt/janus`'s `StoreFailure`, with `operation` the queue method, when
+- `@softistx/janus`'s `StoreFailure`, with `operation` the queue method, when
   Redis cannot answer — then `cause` is what Bun's Redis client threw — or
   answers a key this adapter did not write, with no `cause`;
 - a `TypeError`, before anything is sent, for a date, a `limit` or a
   `failed.status` the queue could not read back.
 
-`@nxgt/janus-webhooks` turns them into its own warnings —
+`@softistx/janus-webhooks` turns them into its own warnings —
 `JANUS_WEBHOOK_QUEUE_FAILED`, and `JANUS_EVENT_FAILED` for an insert — which
 are in
 [its troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/troubleshooting.md).
@@ -84,7 +87,7 @@ createRedisWebhookQueue(redis, { prefix: 'clinic:webhooks:' });
 
 **Why:** the listener awaits the insert, and Bun's client queues commands
 while it reconnects, failing them only once it gives up, after about 31 s
-measured with `@nxgt/janus-redis`.
+measured with `@softistx/janus-redis`.
 
 **Fix:** turn the queue off for this connection, so an outage fails the
 insert at once; the flow then answers, and `janus` reports the event as
@@ -125,12 +128,12 @@ of an insert refused is left. For the others:
 **Why:** the adapter never turns a failure into an absence. An outage is not
 "nothing due", which would hold every delivery back without a word.
 
-**Fix:** nothing to do in code: `@nxgt/janus-webhooks` warns once per outage
+**Fix:** nothing to do in code: `@softistx/janus-webhooks` warns once per outage
 with `JANUS_WEBHOOK_QUEUE_FAILED`, backs off, and sends what waits once Redis
 answers again. Log `cause` for Redis's reply:
 
 ```ts
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 
 if (error instanceof StoreFailure) console.error(error.operation, error.cause);
 ```
@@ -223,7 +226,7 @@ anything else could not be. It is refused before anything is sent.
 The message is `STORE_FAILED`: `webhookQueue.claimDeliveries: a reply that
 is not … — a key under the prefix this adapter did not write` — or
 `webhookQueue.claimOrphanedDeliveries: …` for an endpoint no process is
-configured with — again and again, with `JANUS_WEBHOOK_QUEUE_FAILED` from `@nxgt/janus-webhooks`.
+configured with — again and again, with `JANUS_WEBHOOK_QUEUE_FAILED` from `@softistx/janus-webhooks`.
 
 **When:** a delivery hash under the prefix was changed by hand, or written
 by another version or another application, and a claim reached it. Every

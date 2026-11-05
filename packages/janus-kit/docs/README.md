@@ -1,4 +1,4 @@
-# @nxgt/janus-kit — documentation
+# @softistx/janus-kit — documentation
 
 The [README](../README.md) shows the whole kit in one example; these pages give
 the detail.

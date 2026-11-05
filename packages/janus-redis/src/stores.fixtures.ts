@@ -1,4 +1,4 @@
-import { mintId, type SessionRecord } from '@nxgt/janus';
+import { mintId, type SessionRecord } from '@softistx/janus';
 
 // What the stores.*.spec.ts files share beside test/case.ts's redisPerFile():
 // the expiry the sessions they insert run to, and the sessions themselves.

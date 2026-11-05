@@ -8,7 +8,7 @@ export const DEVICE_COOKIE = 'janus-device';
 const MAX_AGE = 400 * 24 * 60 * 60;
 
 /**
- * The long-lived cookie that holds the device token `@nxgt/janus` answers
+ * The long-lived cookie that holds the device token `@softistx/janus` answers
  * as `deviceToken`. Every default is the strict one, as for the session
  * cookie; give `deviceOf` and `sendSession` the same options.
  */

@@ -16,7 +16,7 @@ All three give public clients: no secret, PKCE `S256` on every flow. A
 way the client arrived.
 
 ```ts
-import { createOAuthServer, OAuthError } from '@nxgt/janus-oauth';
+import { createOAuthServer, OAuthError } from '@softistx/janus-oauth';
 
 const oauth = createOAuthServer({
 	auth,
@@ -177,7 +177,7 @@ registration: {
 The fetcher by itself, and the address check:
 
 ```ts
-import { createClientMetadataFetcher, isPublicAddress, redirectUriAllowed, isMetadataClientId } from '@nxgt/janus-oauth';
+import { createClientMetadataFetcher, isPublicAddress, redirectUriAllowed, isMetadataClientId } from '@softistx/janus-oauth';
 
 const fetchClient = createClientMetadataFetcher({ allowHosts: ['*.example.com'] });
 const client = await fetchClient(url, new Date()); // OAuthClientRecord, or throws ClientMetadataError

@@ -6,7 +6,7 @@ import {
 	StoreFailure,
 	TokenError,
 	UserInvalidError,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { GraphQLError } from 'graphql';
 import { ask, server, setup } from '../test/harness';
 import { denial, janusGraphQLError, janusMaskError } from './errors';

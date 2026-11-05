@@ -1,5 +1,5 @@
 /**
- * `@nxgt/janus-hono` — `@nxgt/janus` in a Hono app.
+ * `@softistx/janus-hono` — `@softistx/janus` in a Hono app.
  *
  * - `session(auth, options?)` — middleware: `c.var.user` and `c.var.session`
  *   on every request, a 401 where a user is required, the renewed cookie sent
@@ -27,7 +27,7 @@
  * - `bindJanus({ auth, access })` — the functions above with the instances
  *   bound once: `j.session()`, `j.permission('view', 'record', load)`, …
  *
- * It defines no error class: what it lets through is `@nxgt/janus`'s own.
+ * It defines no error class: what it lets through is `@softistx/janus`'s own.
  */
 
 export {

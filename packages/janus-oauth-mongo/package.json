@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/janus-oauth-mongo",
+	"name": "@softistx/janus-oauth-mongo",
 	"version": "0.1.1",
-	"description": "The MongoDB store for @nxgt/janus-oauth: clients, authorization requests, codes, grants and hashed tokens, with single-document atomic spends and TTL indexes",
+	"description": "The MongoDB store for @softistx/janus-oauth: clients, authorization requests, codes, grants and hashed tokens, with single-document atomic spends and TTL indexes",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -35,8 +35,8 @@
 		"directory": "packages/janus-oauth-mongo"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"registry": "https://npm.pkg.github.com",
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",
@@ -49,18 +49,18 @@
 		]
 	},
 	"devDependencies": {
-		"@nxgt/janus": "workspace:^",
-		"@nxgt/janus-oauth": "workspace:^",
 		"@nxgt/mongo": "^0.23.1",
+		"@softistx/janus": "workspace:^",
+		"@softistx/janus-oauth": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"mongodb": "^7.6.0",
 		"mongodb-memory-server-core": "11.2.0",
 		"zod": "^4.6.5"
 	},
 	"peerDependencies": {
-		"@nxgt/janus": "workspace:^",
-		"@nxgt/janus-oauth": "workspace:^",
 		"@nxgt/mongo": ">=0.17.0 <1",
+		"@softistx/janus": "workspace:^",
+		"@softistx/janus-oauth": "workspace:^",
 		"mongodb": ">=7.0.0 <8",
 		"typescript": "^6.0.3 || ^7.0.0",
 		"zod": ">=4.6.5 <5"

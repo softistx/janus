@@ -1,6 +1,6 @@
-# @nxgt/janus-webhooks
+# @softistx/janus-webhooks
 
-[`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus) user events,
+[`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) user events,
 delivered as signed webhooks by the
 [Standard Webhooks](https://www.standardwebhooks.com) specification: each
 user event is posted to your endpoints, signed with HMAC-SHA256, retried on
@@ -9,8 +9,8 @@ given up is reported, never dropped without a word. The receiving side checks
 the signature with `verifyWebhook`, or with any Standard Webhooks library.
 
 ```ts
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
-import { webhooks } from '@nxgt/janus-webhooks';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
+import { webhooks } from '@softistx/janus-webhooks';
 import { z } from 'zod';
 
 const secret = process.env.WEBHOOK_SECRET; // whsec_…, from mintWebhookSecret()
@@ -38,15 +38,24 @@ process.on('SIGTERM', async () => {
 
 ## Install
 
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
+the job's `GITHUB_TOKEN` in CI):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 ```sh
-bun add @nxgt/janus-webhooks @nxgt/janus
+bun add @softistx/janus-webhooks @softistx/janus
 bun add zod # the schema of the examples; any Standard Schema library will do
 bun add -d typescript
 ```
 
-Both peers are required: `@nxgt/janus` 0.17 — the exact range is in
-`peerDependencies` — and `typescript` (6 or 7). `@nxgt/janus` is a **peer**, so one copy of it defines
-`UserEvent`. Like `@nxgt/janus`, it expects `"moduleResolution": "bundler"`.
+Both peers are required: `@softistx/janus` 0.17 — the exact range is in
+`peerDependencies` — and `typescript` (6 or 7). `@softistx/janus` is a **peer**, so one copy of it defines
+`UserEvent`. Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
 It uses `node:crypto`, the global `fetch` and `process.emitWarning`: Bun or
 Node.
 
@@ -54,14 +63,14 @@ Node.
 
 | Import | What it holds |
 | --- | --- |
-| `@nxgt/janus-webhooks` | **Sending and receiving**: `webhooks()`, `verifyWebhook()`, `mintWebhookSecret()`, and the `WebhookQueue` port with its in-memory reference, `createMemoryWebhookQueue()` |
-| `@nxgt/janus-webhooks/conformance` | **For queue adapters**: the suite a `WebhookQueue` runs — see [API](#api) |
+| `@softistx/janus-webhooks` | **Sending and receiving**: `webhooks()`, `verifyWebhook()`, `mintWebhookSecret()`, and the `WebhookQueue` port with its in-memory reference, `createMemoryWebhookQueue()` |
+| `@softistx/janus-webhooks/conformance` | **For queue adapters**: the suite a `WebhookQueue` runs — see [API](#api) |
 
 An adapter's spec runs the suite against a fresh, empty queue per case:
 
 ```ts
 import { describe, it } from 'bun:test';
-import { describeWebhookQueues } from '@nxgt/janus-webhooks/conformance';
+import { describeWebhookQueues } from '@softistx/janus-webhooks/conformance';
 
 describeWebhookQueues({
 	name: 'my queue',
@@ -91,7 +100,7 @@ with a `close()` for shutdown. It posts each user event to every endpoint
 whose `types` include it — all thirteen types when `types` is absent:
 
 ```ts
-import { webhooks } from '@nxgt/janus-webhooks';
+import { webhooks } from '@softistx/janus-webhooks';
 
 const listener = webhooks({
 	endpoints: [
@@ -117,13 +126,13 @@ retries still waiting. Pass a `WebhookQueue` that every process shares, and a
 retry failed by one process is sent by the next:
 
 ```ts
-import { createMemoryWebhookQueue, webhooks } from '@nxgt/janus-webhooks';
+import { createMemoryWebhookQueue, webhooks } from '@softistx/janus-webhooks';
 
 const secret = process.env.WEBHOOK_SECRET; // whsec_…, from mintWebhookSecret()
 if (!secret) throw new Error('WEBHOOK_SECRET is not set');
 
 // The reference, in memory: swap in a durable adapter of the port — such as
-// createRedisWebhookQueue(redis) from @nxgt/janus-webhooks-redis — for a
+// createRedisWebhookQueue(redis) from @softistx/janus-webhooks-redis — for a
 // queue that survives a restart.
 const queue = createMemoryWebhookQueue();
 
@@ -139,7 +148,7 @@ process.on('SIGTERM', async () => {
 ```
 
 `createMemoryWebhookQueue()` is the port's reference, and
-`@nxgt/janus-webhooks/conformance` the suite an adapter runs. The
+`@softistx/janus-webhooks/conformance` the suite an adapter runs. The
 [queues guide](docs/guide/queues.md) has the contract, leases, endpoint ids,
 and how to write and test an adapter.
 
@@ -149,7 +158,7 @@ and how to write and test an adapter.
 is not one the endpoint's secrets signed. In a fetch-style handler:
 
 ```ts
-import { verifyWebhook } from '@nxgt/janus-webhooks';
+import { verifyWebhook } from '@softistx/janus-webhooks';
 
 export async function receive(request: Request): Promise<Response> {
 	const event = verifyWebhook({
@@ -172,7 +181,7 @@ for `null`, Hono and Node handlers, handling an event once, and a test.
 ### Secrets — `mintWebhookSecret()`
 
 ```ts
-import { mintWebhookSecret } from '@nxgt/janus-webhooks';
+import { mintWebhookSecret } from '@softistx/janus-webhooks';
 
 mintWebhookSecret(); // 'whsec_…': 32 random bytes, base64 — give the same one to the sender and the receiver
 ```
@@ -192,7 +201,7 @@ it holds 24 to 64 bytes after `whsec_`, the range the specification sets.
 | `WebhooksOptions`, `WebhookEndpoint`, `Webhooks` | What `webhooks()` takes and answers |
 | `Delivery`, `GivingUp`, `Failure` | What `onGivingUp` receives: `{ event, url, endpoint, attempts }` — `url` is `null` for `endpointRemoved` — and `{ why, status, error }`: a `GivingUp` is a `Failure`, what the last attempt got, with the reason |
 | `VerifyOptions`, `HeadersLike`, `WebhookBody` | What `verifyWebhook` takes, and the JSON body on the wire |
-| `@nxgt/janus-webhooks/conformance` | The suite a queue adapter runs: `describeWebhookQueues({ name, harness, runner })`, `runWebhookQueueCase`, the cases as data (`webhookQueueCases`, `webhookQueueOutageCases`, `allWebhookQueueCases`), `referenceWebhookQueueHarness()`, `SKIP_REASONS`, and their types. It imports no test framework |
+| `@softistx/janus-webhooks/conformance` | The suite a queue adapter runs: `describeWebhookQueues({ name, harness, runner })`, `runWebhookQueueCase`, the cases as data (`webhookQueueCases`, `webhookQueueOutageCases`, `allWebhookQueueCases`), `referenceWebhookQueueHarness()`, `SKIP_REASONS`, and their types. It imports no test framework |
 
 ## Traps
 
@@ -256,7 +265,7 @@ it in the four steps above, then upgrade.
 
 **Upgrade the receiver before the sender.** A receiver's `verifyWebhook`
 answers `null` for a type it does not know, so the delivery fails until it is
-given up — `@nxgt/janus-webhooks` before 0.3.0 knows neither
+given up — `@softistx/janus-webhooks` before 0.3.0 knows neither
 `user.secondFactorEnabled` nor `user.secondFactorDisabled`, and before 0.4.0
 neither `user.recoveryCodesRegenerated` nor `user.recoveryCodeUsed`, and
 before 0.6.0 neither `user.passwordChanged` nor `user.emailChanged`, and
@@ -293,7 +302,7 @@ types: ['user.created', 'user.emailVerified', 'user.passwordReset', 'user.passwo
 
 **`user.passwordChanged` is posted without its `first`** (a first password set on an account without one): a receiver cannot tell it from a change.
 
-**`user.emailChanged` is posted without its `formerEmail`.** `@nxgt/janus`
+**`user.emailChanged` is posted without its `formerEmail`.** `@softistx/janus`
 hands the listener the address the user had before, so a notice can reach
 that inbox; `webhooks()` drops it before the queue, so no endpoint, queue or
 `onGivingUp` report ever holds an address. A receiver reads the user by

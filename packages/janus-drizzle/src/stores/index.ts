@@ -1,5 +1,5 @@
 import type { PgDatabase } from '@nxgt/drizzle/pg';
-import type { JanusStores } from '@nxgt/janus';
+import type { JanusStores } from '@softistx/janus';
 import { type DrizzleAdapterOptions, defineJanusTables } from '../tables';
 import type { IdentityTable } from './identity-tables';
 import { sessionStore } from './sessions';

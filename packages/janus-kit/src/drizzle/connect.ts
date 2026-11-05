@@ -3,7 +3,7 @@ import {
 	createDrizzleAdapter,
 	defineJanusTables,
 	type JanusTables,
-} from '@nxgt/janus-drizzle';
+} from '@softistx/janus-drizzle';
 import { SQL } from 'bun';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/bun-sql';

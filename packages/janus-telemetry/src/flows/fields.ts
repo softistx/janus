@@ -1,4 +1,4 @@
-import type { JanusError } from '@nxgt/janus';
+import type { JanusError } from '@softistx/janus';
 import { type Fields, fieldsOf, idOf, typeOf } from '../traced';
 import type { Call } from './call';
 

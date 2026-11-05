@@ -10,7 +10,7 @@
  *
  * ## The six rules an implementation keeps
  *
- * All of them are checked by `@nxgt/janus/conformance`.
+ * All of them are checked by `@softistx/janus/conformance`.
  *
  * 1. **An absence is `null`. A failure throws.** A method that can
  *    legitimately find nothing answers `null`, `false`, `0` or an empty page.

@@ -73,7 +73,7 @@ The defaults are built in `en` and `fr` only. A locale beyond them needs
 `templates` required and whole once `locales` holds one:
 
 ```ts
-import { janusMail, type JanusMailTemplates } from '@nxgt/janus-mail';
+import { janusMail, type JanusMailTemplates } from '@softistx/janus-mail';
 
 type Locale = 'en' | 'fr' | 'de';
 

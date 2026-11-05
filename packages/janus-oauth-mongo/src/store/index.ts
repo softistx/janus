@@ -1,5 +1,5 @@
-import type { OAuthStore } from '@nxgt/janus-oauth';
 import { getCollection } from '@nxgt/mongo';
+import type { OAuthStore } from '@softistx/janus-oauth';
 import type { Collection, Db, Document } from 'mongodb';
 import {
 	oauthAccessTokens,
@@ -26,7 +26,7 @@ function primary<T extends Document>(
 }
 
 /**
- * The `OAuthStore` of `@nxgt/janus-oauth`, over one MongoDB database.
+ * The `OAuthStore` of `@softistx/janus-oauth`, over one MongoDB database.
  *
  * ```ts
  * await syncMongoOAuth(db); // a deployment step: creates the indexes
@@ -51,7 +51,7 @@ function primary<T extends Document>(
  * **`rotateRefreshToken` is the one method that writes several documents**,
  * and the port asks it to be all or nothing, so it runs in a transaction:
  * MongoDB must be a replica set or a sharded cluster, as it must be for
- * `@nxgt/janus-mongo`'s relation store. A standalone `mongod` rejects it with
+ * `@softistx/janus-mongo`'s relation store. A standalone `mongod` rejects it with
  * a `StoreFailure`.
  *
  * The six collections are opened with `readPreference: 'primary'`: the server

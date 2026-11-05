@@ -1,15 +1,11 @@
 # Roadmap
 
-Where `@nxgt/janus-graphql` is heading. A direction, not a commitment: there
+Where `@softistx/janus-graphql` is heading. A direction, not a commitment: there
 are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Packages move to a private registry under the @softistx scope** — the
-  `@nxgt/janus*` packages become `@softistx/janus*`, published on GitHub
-  Packages; the versions on npm are deprecated and point to the new name.
-  Consumers change the import scope and add the registry to their install
-  configuration. [#358](https://github.com/softistx/nxgt-janus/issues/358)
+Nothing yet.
 
 ## Next
 
@@ -38,33 +34,36 @@ are no dates here, and the version something shipped in is the only number.
   is. Envelop and Yoga have plugins for both; this package stays out of their
   way.
 - **Error classes of its own** — a denial is a `GraphQLError`, and anything
-  else is `@nxgt/janus`'s, which is why `@nxgt/janus` is a required peer and
+  else is `@softistx/janus`'s, which is why `@softistx/janus` is a required peer and
   never a dependency.
-- **`moduleResolution: "nodenext"`** — like `@nxgt/janus`, the package
+- **`moduleResolution: "nodenext"`** — like `@softistx/janus`, the package
   imports without extensions. Use `"moduleResolution": "bundler"`.
 
 ## Shipped
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **Account avatars, v0.7.0.** An opt-in `JanusAvatar` type
   (`janusAvatarTypeDefs`, also `graphql/janus-avatar.graphqls`) for the
-  avatar `@nxgt/janus` 0.29.0 records: `toJanusAvatar(user)` is the parent of
+  avatar `@softistx/janus` 0.29.0 records: `toJanusAvatar(user)` is the parent of
   an `avatar: JanusAvatar` field of yours, and `avatarResolvers({ url })`
   answers `updatedAt` as an ISO-8601 string and `url(size:)` as the path of
   your own authenticated route — never a public URL. A `size` below 1 is
   `BAD_USER_INPUT`, 400. Guard the field with `@permission` or `can()`.
 
 - **A throttled e-mail request's `retryAfter`, v0.6.0.**
-  `janusGraphQLError()` answers `@nxgt/janus`'s `MAIL_THROTTLED` with 429,
+  `janusGraphQLError()` answers `@softistx/janus`'s `MAIL_THROTTLED` with 429,
   `retryAfter` in `extensions`, a `Retry-After` header in
   `extensions.http.headers` and the message `Too many requests, retry later`.
-  Needs `@nxgt/janus` 0.18.0.
+  Needs `@softistx/janus` 0.18.0.
 
 - **A throttled sign-in's `retryAfter`, v0.5.0.** `janusGraphQLError()`
-  answers `@nxgt/janus`'s throttled `CREDENTIALS_INVALID` with `retryAfter`
+  answers `@softistx/janus`'s throttled `CREDENTIALS_INVALID` with `retryAfter`
   in `extensions` and a `Retry-After` header in `extensions.http.headers`,
-  which Yoga answers with. Needs `@nxgt/janus` 0.14.0.
+  which Yoga answers with. Needs `@softistx/janus` 0.14.0.
 
 - **The renewed session cookie, and `report` for every outage, v0.4.0.**
   Under Yoga, `useJanus()` sends a session `authenticate` renewed back as
@@ -96,10 +95,10 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
   to ask for a step-up; checked after `@authenticated` and before any
   `@permission`, and for a subscription when it subscribes.
   `requireFresh(ctx, '10m')` is the same check in a resolver, and
-  `useJanus({ clock })` the clock both read. `@nxgt/janus` 0.12's
+  `useJanus({ clock })` the clock both read. `@softistx/janus` 0.12's
   `assertFresh` is the check.
 
-- **The first release, v0.1.0.** GraphQL for `@nxgt/janus`, as an envelop
+- **The first release, v0.1.0.** GraphQL for `@softistx/janus`, as an envelop
   plugin: `useJanus()` with a lazy `ctx.janus`, authenticated only when a
   field asks; `@authenticated` on fields, types and interfaces, for any user
   or some user types; `@permission(name, type, id, onDeny)`, reading the id

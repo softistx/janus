@@ -4,7 +4,7 @@
  * queue never reads a clock, so neither does a case.
  */
 
-import { mintId, type UserEvent } from '@nxgt/janus';
+import { mintId, type UserEvent } from '@softistx/janus';
 import type { QueuedDelivery, WebhookQueue } from '../queue/types';
 import type { Failure } from '../request';
 import { equal } from './assert';

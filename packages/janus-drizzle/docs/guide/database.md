@@ -30,7 +30,7 @@ rolls the other back, and each is dumped, restored, moved or sized alone.
 
 ```ts
 // src/janus/schema.ts
-import { defineJanusTables } from '@nxgt/janus-drizzle';
+import { defineJanusTables } from '@softistx/janus-drizzle';
 
 export const { users, logins, sessions, tokens, relations } = defineJanusTables();
 ```
@@ -63,7 +63,7 @@ foreign key from `logins` to `users`.
 ### A Drizzle instance of its own
 
 ```ts
-import { createDrizzleAdapter } from '@nxgt/janus-drizzle';
+import { createDrizzleAdapter } from '@softistx/janus-drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 
 // Your application's own tables stay on its own instance, over DATABASE_URL.
@@ -80,7 +80,7 @@ database, created by your application's migrations.
 
 ```ts
 // src/db/schema.ts — the file your drizzle.config.ts names as `schema`
-import { defineJanusTables } from '@nxgt/janus-drizzle';
+import { defineJanusTables } from '@softistx/janus-drizzle';
 import { pgSchema } from 'drizzle-orm/pg-core';
 
 export const janus = pgSchema('janus');
@@ -168,5 +168,5 @@ sessions and one-time tokens too:
 - a user created since the dump is gone, with their sign-in;
 - a reset link sent since the dump answers `TOKEN_UNKNOWN`.
 
-With sessions in Redis, through `@nxgt/janus-redis`, sessions and tokens are
+With sessions in Redis, through `@softistx/janus-redis`, sessions and tokens are
 not in the dump at all, and a restore leaves them as they are.

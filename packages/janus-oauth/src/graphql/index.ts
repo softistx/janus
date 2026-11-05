@@ -1,6 +1,6 @@
 /**
- * `@nxgt/janus-oauth/graphql` — ready-made GraphQL for the OAuth screens, on
- * `@nxgt/janus-graphql`'s guards:
+ * `@softistx/janus-oauth/graphql` — ready-made GraphQL for the OAuth screens, on
+ * `@softistx/janus-graphql`'s guards:
  *
  * - `oauthTypeDefs` — `oauthRequest(id)` and `connectedApps`, and
  *   `approveOAuthRequest`, `denyOAuthRequest` and `revokeConnectedApp`
@@ -9,7 +9,7 @@
  *   (`graphql/oauth-admin.graphqls`);
  * - `oauthResolvers({ oauth, … })` — their resolvers.
  *
- * `@nxgt/janus-graphql` and `graphql` are optional peers: install them to use
+ * `@softistx/janus-graphql` and `graphql` are optional peers: install them to use
  * this subpath; the main entry needs neither.
  */
 

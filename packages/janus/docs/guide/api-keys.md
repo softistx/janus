@@ -8,7 +8,7 @@ user. `janus({ apiKeys })` adds `auth.apiKeys` to the instance: **create**,
 ## Wiring
 
 ```ts
-import { createMemoryApiKeys, janus } from '@nxgt/janus';
+import { createMemoryApiKeys, janus } from '@softistx/janus';
 
 const auth = janus({
 	user: User,

@@ -1,10 +1,10 @@
 /**
  * The resolvers of `oauthTypeDefs`: the consent screen's query and decisions,
- * and the viewer's connected applications, on `@nxgt/janus-graphql`'s guards.
+ * and the viewer's connected applications, on `@softistx/janus-graphql`'s guards.
  */
 
-import type { Duration, Principal, Session } from '@nxgt/janus';
-import { denial, requireFresh, requireUser } from '@nxgt/janus-graphql';
+import type { Duration, Principal, Session } from '@softistx/janus';
+import { denial, requireFresh, requireUser } from '@softistx/janus-graphql';
 import type { AuthorizationView } from '../server/authorize';
 import type { OAuthServer } from '../server/create';
 import type { OAuthGrantView } from '../server/grants';

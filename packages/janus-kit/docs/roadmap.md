@@ -1,16 +1,12 @@
 # Roadmap
 
-Where `@nxgt/janus-kit` is heading. It shows a direction, not a commitment:
+Where `@softistx/janus-kit` is heading. It shows a direction, not a commitment:
 there are no dates here, and the only number is the version something shipped
 in.
 
 ## Now
 
-- **Packages move to a private registry under the @softistx scope** — the
-  `@nxgt/janus*` packages become `@softistx/janus*`, published on GitHub
-  Packages; the versions on npm are deprecated and point to the new name.
-  Consumers change the import scope and add the registry to their install
-  configuration. [#358](https://github.com/softistx/nxgt-janus/issues/358)
+Nothing yet.
 
 ## Next
 
@@ -36,8 +32,11 @@ Nothing yet.
 
 ## Shipped
 
-- **The first release, v0.1.0**: PostgreSQL through `@nxgt/janus-drizzle`, at
-  `@nxgt/janus-kit/drizzle`, and MongoDB through `@nxgt/janus-mongo`, at
-  `@nxgt/janus-kit/mongo`; sessions and one-time tokens in Redis through
-  `@nxgt/janus-redis`, telemetry through `@nxgt/janus-telemetry`, a health
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
+- **The first release, v0.1.0**: PostgreSQL through `@softistx/janus-drizzle`, at
+  `@softistx/janus-kit/drizzle`, and MongoDB through `@softistx/janus-mongo`, at
+  `@softistx/janus-kit/mongo`; sessions and one-time tokens in Redis through
+  `@softistx/janus-redis`, telemetry through `@softistx/janus-telemetry`, a health
   check and a close.

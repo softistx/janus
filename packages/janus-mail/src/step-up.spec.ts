@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
+import { createMemoryMailer } from '@nxgt/mail';
 import {
 	createMemoryStores,
 	fixedClock,
 	janus,
 	scryptHasher,
-} from '@nxgt/janus';
-import { createMemoryMailer } from '@nxgt/mail';
+} from '@softistx/janus';
 import { z } from 'zod';
 import { baseOptions, links, partsOf, rejection, stepUp } from '../test/setup';
 import { janusMail } from './janus-mail';

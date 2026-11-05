@@ -1,22 +1,18 @@
 # Roadmap
 
-Where `@nxgt/janus-mail` is heading. A direction, not a commitment: there are
+Where `@softistx/janus-mail` is heading. A direction, not a commitment: there are
 no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Packages move to a private registry under the @softistx scope** — the
-  `@nxgt/janus*` packages become `@softistx/janus*`, published on GitHub
-  Packages; the versions on npm are deprecated and point to the new name.
-  Consumers change the import scope and add the registry to their install
-  configuration. [#358](https://github.com/softistx/nxgt-janus/issues/358)
+Nothing yet.
 
 ## Next
 
 - **The invitation** — `invitation` from `@nxgt/mail-presets`, once
-  `@nxgt/janus` has a flow that sends it: an invitation to a user type.
+  `@softistx/janus` has a flow that sends it: an invitation to a user type.
 - **The other presets of `@nxgt/mail-presets` 0.4.0** — `account-deleted`,
-  after a user is deleted, once `@nxgt/janus` has a deletion a link can
+  after a user is deleted, once `@softistx/janus` has a deletion a link can
   undo; and `invitation-accepted`, once it has invitations.
 
 ## Later
@@ -36,7 +32,7 @@ no dates here, and the version something shipped in is the only number.
 - **Retries or a queue** — a retry is the application's decision, made where
   it can see it; hand a send to a queue that retries a `MAIL_FAILED`, or pass
   a mailer wrapped in `@nxgt/mail`'s `withRetry` (0.8 or later).
-- **Sending from inside `janus()`** — `@nxgt/janus` stays free of e-mail:
+- **Sending from inside `janus()`** — `@softistx/janus` stays free of e-mail:
   its flows answer what to send, and this package is called with that answer.
   An application that sends its own way needs neither this package nor a
   hook to turn off.
@@ -47,6 +43,9 @@ no dates here, and the version something shipped in is the only number.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+  the `@nxgt` scope on npm; same names under the new scope, published privately.
+
 - **A sign-up attempted e-mail, v0.11.0.** `signUpAttempted(to, { device?,
   time? })`, built from `@nxgt/mail-presets` 1.3.0's `sign-up-attempted` in
   English and French: it tells the owner of an address that someone tried to
@@ -56,7 +55,7 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
 
 - **A changeEmail link template, v0.10.0.** `changeEmail(issued, to, options?)`,
   built from `@nxgt/mail-presets` 1.2.0's `confirm-new-email` in English and
-  French: send what `@nxgt/janus` 0.23's `auth.<type>.changeEmail.send(user,
+  French: send what `@softistx/janus` 0.23's `auth.<type>.changeEmail.send(user,
   newEmail)` answered to `issued.email`, the new address — "Confirm your new
   e-mail address", that the account moves there, how long the link lasts, and
   to ignore it if the reader did not ask. Its link is the new, optional
@@ -77,15 +76,15 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
   location? })`, built from `@nxgt/mail-presets` 1.1.0's `new-sign-in` in
   English and French — "New sign-in to your account", which device, where
   and when, and a **Secure my account** button to `links.secureAccount()`:
-  send it when an `@nxgt/janus` 0.17 sign-in answers `newDevice: true`, or
+  send it when an `@softistx/janus` 0.17 sign-in answers `newDevice: true`, or
   on `user.newDeviceSignedIn`. Every value is your text in the recipient's
-  locale; `@nxgt/janus` sees no IP, so `location` is yours, and `—` without
+  locale; `@softistx/janus` sees no IP, so `location` is yours, and `—` without
   one. Twelve e-mails now, and twelve templates to pass for a locale beyond
   `en` and `fr`.
 
 - **The step-up's code, v0.8.0.** `stepUp(issued, to, options?)`, built
   from `@nxgt/mail-presets` 1.1.0's `confirm-action` in English and French:
-  send what `@nxgt/janus`'s `auth.stepUp.request(user)` answered, once
+  send what `@softistx/janus`'s `auth.stepUp.request(user)` answered, once
   narrowed to `via: 'email'`, to `issued.email` — "Your confirmation code",
   the code, how long it lasts, and a **Secure my account** button to
   `links.secureAccount()` for a user who asked for nothing. A step-up
@@ -95,7 +94,7 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
 
 - **The sign-in link, v0.7.0.** `magicLink(issued, to?, options?)`, built
   from `@nxgt/mail-presets` 1.0.1's `magic-link` in English and French:
-  send what `@nxgt/janus` 0.15's `auth.magicLink.request(email)` answered,
+  send what `@softistx/janus` 0.15's `auth.magicLink.request(email)` answered,
   to `issued.email`, its button built by the new, optional
   `links.magicLink(token)` and its expiry read from `issued.expiresAt` —
   "This link expires in 15 minutes." Without `links.magicLink`, the send is
@@ -103,7 +102,7 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
   beyond `en` and `fr`.
 
 - **The change notices on their events, v0.6.0.** `passwordChanged` and
-  `emailChanged` are sent from `@nxgt/janus` 0.14's `user.passwordChanged`
+  `emailChanged` are sent from `@softistx/janus` 0.14's `user.passwordChanged`
   and `user.emailChanged` events, as the two-factor notices are, rather than
   after the call: whoever changed the password or the e-mail, the user is
   told. `emailChanged` goes to the event's `formerEmail`, the inbox the
@@ -112,8 +111,8 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
 - **The recovery code notice, and a readable link in both modes, v0.5.0.**
   `recoveryCodeUsed(to, { when, recoveryCodesLeft })`, built from
   `@nxgt/mail-presets` 1.0.0's `recovery-code-used` in English and French:
-  send it on `@nxgt/janus`'s `user.recoveryCodeUsed` event, with the count
-  `auth.secondFactor.recoveryCodesLeft(user)` reads (`@nxgt/janus` 0.11),
+  send it on `@softistx/janus`'s `user.recoveryCodeUsed` event, with the count
+  `auth.secondFactor.recoveryCodesLeft(user)` reads (`@softistx/janus` 0.11),
   written as the preset's plural in the recipient's locale — "You have 1
   recovery code left." Its button links to the new, optional
   `links.recoveryCodes()`, else `links.secureAccount()`. Nine e-mails now,
@@ -135,7 +134,7 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
 - **The welcome e-mail, v0.4.0.** `welcome(to)`, built from
   `@nxgt/mail-presets` 0.4.2's `welcome` in English and French — "Welcome,
   Ada" — with a **Get started** button linking to the new
-  `links.getStarted()`: send it on `@nxgt/janus`'s `user.created` event.
+  `links.getStarted()`: send it on `@softistx/janus`'s `user.created` event.
   `links` now requires `getStarted`, and a locale beyond `en` and `fr` takes
   eight templates.
 
@@ -154,6 +153,6 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
 - **The two-factor notices, v0.3.0.** `twoFactorEnabled(to)` and
   `twoFactorDisabled(to)`, built from `@nxgt/mail-presets` 0.4.0's
   `two-factor-enabled` and `two-factor-disabled` in English and French, each
-  linking to `links.secureAccount()`: send them on `@nxgt/janus` 0.9's
+  linking to `links.secureAccount()`: send them on `@softistx/janus` 0.9's
   `user.secondFactorEnabled` and `user.secondFactorDisabled` events. Seven
   e-mails now, and seven templates to pass for a locale beyond `en` and `fr`.

@@ -1,4 +1,4 @@
-# Permissions — `@nxgt/janus/permissions`
+# Permissions — `@softistx/janus/permissions`
 
 This page is for modelling who may do what, and asking: `defineModel`,
 `fromField`, `when`, then `can`, `list`, `grant`, `revoke` and `replace`. It is
@@ -9,7 +9,7 @@ database, so a read follows a write and there is nothing to cache.
 It is the **permissions** side, and it is usable alone: the example below wires
 it to `janus()` so the user types become the subjects, but `subjects` takes
 any list of names — `defineModel({ subjects: ['user'], … })` — when your users
-live elsewhere. Importing `@nxgt/janus/permissions` loads no identity code.
+live elsewhere. Importing `@softistx/janus/permissions` loads no identity code.
 
 ## The running example: a clinic
 
@@ -19,8 +19,8 @@ need something else and say so: a [folder tree](#a-hierarchy) and
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, type CursorPage, janus, scryptHasher } from '@nxgt/janus';
-import { createMemoryRelations, defineModel, fromField, permissions, when } from '@nxgt/janus/permissions';
+import { createMemoryStores, type CursorPage, janus, scryptHasher } from '@softistx/janus';
+import { createMemoryRelations, defineModel, fromField, permissions, when } from '@softistx/janus/permissions';
 
 const relations = createMemoryRelations();
 
@@ -229,7 +229,7 @@ await access.grant(team, 'members', { type: 'team', id: 't2', relation: 'members
 await access.can(grace, 'view', team); // true: grace is a member of t2, whose members are members of t1
 ```
 
-`setOf(cardiology, 'members')`, from `@nxgt/janus`, writes the same set. On an
+`setOf(cardiology, 'members')`, from `@softistx/janus`, writes the same set. On an
 object type the two are the same; on a user type only `setOf` makes a set —
 see [permissions on a user](#permissions-on-a-user).
 
@@ -355,7 +355,7 @@ listed. To decide who may edit a staff member, give `staff` the relations that
 say so:
 
 ```ts
-import { setOf } from '@nxgt/janus';
+import { setOf } from '@softistx/janus';
 
 const people = permissions({
 	model: defineModel({
@@ -421,7 +421,7 @@ function permissions<C extends ModelConfig>(options: PermissionsOptions<C>): Per
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
 | `model` | `PermissionModel` | — | What `defineModel` answered |
-| `store` | `RelationStore` | — | Where tuples live: `createMemoryRelations()` in tests, `createMongoRelations(db)` from `@nxgt/janus-mongo` |
+| `store` | `RelationStore` | — | Where tuples live: `createMemoryRelations()` in tests, `createMongoRelations(db)` from `@softistx/janus-mongo` |
 | `maxDepth` | positive integer | `25` | How many relations a check may cross. Past it: `PERMISSION_DEPTH` |
 
 It connects to nothing, and refuses a store missing a method with a
@@ -489,7 +489,7 @@ do {
 } while (after);
 ```
 
-`CursorPage` is exported from `@nxgt/janus`.
+`CursorPage` is exported from `@softistx/janus`.
 
 `limit` is 20 by default and at most 100 — a larger one is capped, and one
 that is not a positive integer is a `TypeError`, so parse a limit read from a
@@ -650,7 +650,7 @@ await relations.deleteEntity({ type: 'record', id: 'r1' }); // answers how many 
 ## A route guard
 
 ```ts
-import { PermissionDepthError, StoreFailure } from '@nxgt/janus';
+import { PermissionDepthError, StoreFailure } from '@softistx/janus';
 
 export async function getRecord(request: Request, id: string): Promise<Response> {
 	try {
@@ -682,7 +682,7 @@ itself. A wrapper that spreads them refuses the same mistakes:
 ```ts
 import type {
 	CheckableOf, CheckArgs, ModelConfig, ObjectRef, ObjectTypeOf, Permissions, SubjectRef,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 
 export function audited<C extends ModelConfig, const T extends ObjectTypeOf<C>, const P extends CheckableOf<C, T>>(
 	access: Permissions<C>,
@@ -698,7 +698,7 @@ export function audited<C extends ModelConfig, const T extends ObjectTypeOf<C>, 
 
 ## Subjects and the notation
 
-A user **is** a subject: `subjectOf(user)` from `@nxgt/janus` answers its
+A user **is** a subject: `subjectOf(user)` from `@softistx/janus` answers its
 `{ type, id }`, and `can` takes the user as it is. Tuples print in Zanzibar's
 notation, typed — `record:r1#teams@team:t1`, `team:t1#members@team:t2#members`
 — see [the shared vocabulary](vocabulary.md#subjects-and-the-tuple-notation).

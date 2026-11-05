@@ -13,7 +13,7 @@ import type { CaseContext, ConformanceCase, PortMethod } from '../types';
  * Every case seeds a record first, so a store that swallows its failure into an
  * absence answers something *false* rather than something merely empty.
  *
- * The rejection is either `@nxgt/janus`'s own `StoreFailure` — the `instanceof`
+ * The rejection is either `@softistx/janus`'s own `StoreFailure` — the `instanceof`
  * probe, which fails on a second copy of the package — or an error that is no
  * `JanusError` at all, which the core wraps into `STORE_FAILED` itself.
  */

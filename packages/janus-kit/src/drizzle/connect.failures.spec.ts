@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { janus } from '@nxgt/janus';
+import { janus } from '@softistx/janus';
 import { openPglite } from '../../test/postgres';
 import { defineConfig } from './config';
 import { connectKit } from './connect';

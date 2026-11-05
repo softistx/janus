@@ -5,7 +5,7 @@
  */
 
 import { afterAll, afterEach } from 'bun:test';
-import type { UserEvent } from '@nxgt/janus';
+import type { UserEvent } from '@softistx/janus';
 import type { Delivery, GivingUp } from '../src/deliver';
 import { mintWebhookSecret } from '../src/signature';
 

@@ -58,7 +58,7 @@ async function ask(
 }
 
 /**
- * What no object id can hold, as `@nxgt/janus` reads the notation: `can()`
+ * What no object id can hold, as `@softistx/janus` reads the notation: `can()`
  * refuses such an id with a `TypeError`, and one sent by a client is no
  * object's. A copy of the core's `RESERVED`, recorded in AGENTS.md's
  * *Deliberate duplications*.

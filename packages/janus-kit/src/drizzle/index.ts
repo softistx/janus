@@ -1,6 +1,6 @@
 /**
- * `@nxgt/janus-kit/drizzle` — `@nxgt/janus` wired in one call, over
- * PostgreSQL through `@nxgt/janus-drizzle`.
+ * `@softistx/janus-kit/drizzle` — `@softistx/janus` wired in one call, over
+ * PostgreSQL through `@softistx/janus-drizzle`.
  *
  * `defineConfig` checks where PostgreSQL and Redis are, and holds the two
  * functions that build `auth` and `access`; `connectKit` opens the

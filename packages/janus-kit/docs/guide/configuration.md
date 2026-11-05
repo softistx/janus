@@ -1,8 +1,8 @@
 # The configuration
 
 This page covers every key of `defineConfig`:
-- `postgres` on `@nxgt/janus-kit/drizzle`, or `mongo` on
-  `@nxgt/janus-kit/mongo`: where users, logins and relations are kept;
+- `postgres` on `@softistx/janus-kit/drizzle`, or `mongo` on
+  `@softistx/janus-kit/mongo`: where users, logins and relations are kept;
 - `redis`, where sessions and one-time tokens are kept instead;
 - `auth` and `access`, the two functions that build the instances;
 - `telemetry`.
@@ -13,8 +13,8 @@ settings are read, and pass the values:
 
 ```ts
 // src/janus.ts
-import { janus, scryptHasher } from '@nxgt/janus';
-import { connectKit, defineConfig } from '@nxgt/janus-kit/drizzle';
+import { janus, scryptHasher } from '@softistx/janus';
+import { connectKit, defineConfig } from '@softistx/janus-kit/drizzle';
 import { User } from './users';
 
 export const config = defineConfig({
@@ -48,7 +48,7 @@ must be a `postgres://` or `postgresql://` URL: Bun's `SQL` would open
 `mysql://` or `sqlite://` as another database, so `defineConfig` refuses
 them, naming the scheme and never the URL. The
 recommended URL is **a database of Janus's own**, which is backed up and
-restored alone: [`@nxgt/janus-drizzle`'s guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
+restored alone: [`@softistx/janus-drizzle`'s guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
 shows how to create it, and its tables.
 
 With `db`, any Drizzle PostgreSQL instance works: node-postgres, postgres.js,
@@ -59,7 +59,7 @@ when the tables are in a PostgreSQL schema of their own:
 
 ```ts
 // src/db/schema.ts
-import { defineJanusTables } from '@nxgt/janus-drizzle';
+import { defineJanusTables } from '@softistx/janus-drizzle';
 import { pgSchema } from 'drizzle-orm/pg-core';
 
 export const janus = pgSchema('janus');
@@ -83,11 +83,11 @@ connectKit: Janus's tables are missing from this database: "users", "logins", "s
 
 ## `mongo`
 
-Required on `@nxgt/janus-kit/mongo`, in place of `postgres`. Users,
+Required on `@softistx/janus-kit/mongo`, in place of `postgres`. Users,
 relations, and sessions and tokens unless `redis` holds them.
 
 ```ts
-import { connectKit, defineConfig } from '@nxgt/janus-kit/mongo';
+import { connectKit, defineConfig } from '@softistx/janus-kit/mongo';
 
 mongo: { url: process.env.JANUS_MONGO_URL! }         // opened and closed by the kit
 mongo: { url, clientOptions: { serverSelectionTimeoutMS: 15_000 } }
@@ -104,15 +104,15 @@ without its offline queue; raise it to ride out a replica-set election.
 `clientOptions` is the driver's `MongoClientOptions`, and cannot be given
 beside a `db`, whose client is already open with its own.
 
-Use a replica set: `@nxgt/janus-mongo` writes a relation change of more than
+Use a replica set: `@softistx/janus-mongo` writes a relation change of more than
 one tuple in a transaction, which a standalone `mongod` refuses.
 
-**`connectKit` compares the four collections** with `@nxgt/janus-mongo`'s
+**`connectKit` compares the four collections** with `@softistx/janus-mongo`'s
 definitions by running `syncMongoAdapter(db, { dryRun: true })`, which writes
 nothing. **A missing collection or index refuses to start**, naming each:
 
 ```
-connectKit: Janus's collections are not in sync with @nxgt/janus-mongo: users (missing), sessions (missing), tokens (missing), relations (missing). Run syncMongoAdapter(db), a deployment step, against the database `mongo` names.
+connectKit: Janus's collections are not in sync with @softistx/janus-mongo: users (missing), sessions (missing), tokens (missing), relations (missing). Run syncMongoAdapter(db), a deployment step, against the database `mongo` names.
 ```
 
 A table missing in PostgreSQL fails the first query; a collection missing in
@@ -209,13 +209,13 @@ Absent, the kit has no `access`, and `kit.access` does not compile.
 
 ## `telemetry`
 
-Optional. `true` wraps `auth` with `@nxgt/janus-telemetry`'s `instrumentJanus`
+Optional. `true` wraps `auth` with `@softistx/janus-telemetry`'s `instrumentJanus`
 and `access` with `instrumentPermissions`: a span per flow and per check, and
 the security events. The instances answer the same, with the same types.
 
-`@nxgt/janus-telemetry` is an optional peer, loaded only then. Install it, and
+`@softistx/janus-telemetry` is an optional peer, loaded only then. Install it, and
 `@nxgt/telemetry`, which it runs on:
 
 ```sh
-bun add @nxgt/janus-telemetry @nxgt/telemetry
+bun add @softistx/janus-telemetry @nxgt/telemetry
 ```

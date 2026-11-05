@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { janus } from '@nxgt/janus';
-import { defineModel, permissions } from '@nxgt/janus/permissions';
-import { defineJanusTables } from '@nxgt/janus-drizzle';
+import { janus } from '@softistx/janus';
+import { defineModel, permissions } from '@softistx/janus/permissions';
+import { defineJanusTables } from '@softistx/janus-drizzle';
 import { SQL } from 'bun';
 import { pgSchema } from 'drizzle-orm/pg-core';
 import { janusDdl, openPglite } from '../../test/postgres';
@@ -88,7 +88,7 @@ describe('connectKit()', () => {
 		}
 	});
 
-	it('wraps auth and access with @nxgt/janus-telemetry when telemetry is on', async () => {
+	it('wraps auth and access with @softistx/janus-telemetry when telemetry is on', async () => {
 		const pg = await openPglite();
 		try {
 			let built: object | undefined;

@@ -4,7 +4,7 @@
  * `expiresAt` the flow answered and the locale the recipient gets, unless the
  * send passes its own.
  */
-import type { Clock } from '@nxgt/janus';
+import type { Clock } from '@softistx/janus';
 
 const MINUTE_MS = 60_000;
 const MINUTES_IN_HOUR = 60;

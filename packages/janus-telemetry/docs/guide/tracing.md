@@ -1,6 +1,6 @@
 # Tracing Janus
 
-This page is for making what `@nxgt/janus` does visible — its flows as spans,
+This page is for making what `@softistx/janus` does visible — its flows as spans,
 its security events as logs — in an application that already installs
 `@nxgt/telemetry`.
 
@@ -10,10 +10,10 @@ Wrap the instances where they are created, and export only the wrapped ones:
 
 ```ts
 // auth.ts
-import { janus, scryptHasher } from '@nxgt/janus';
-import { defineModel, permissions } from '@nxgt/janus/permissions';
-import { createMongoAdapter } from '@nxgt/janus-mongo';
-import { instrumentJanus, instrumentPermissions } from '@nxgt/janus-telemetry';
+import { janus, scryptHasher } from '@softistx/janus';
+import { defineModel, permissions } from '@softistx/janus/permissions';
+import { createMongoAdapter } from '@softistx/janus-mongo';
+import { instrumentJanus, instrumentPermissions } from '@softistx/janus-telemetry';
 
 const mongo = createMongoAdapter(db);
 
@@ -34,7 +34,7 @@ flow a route calls nests under it:
 
 ```ts
 import { telemetry } from '@nxgt/telemetry-hono';
-import { bindJanus } from '@nxgt/janus-hono';
+import { bindJanus } from '@softistx/janus-hono';
 
 const j = bindJanus({ auth, access });
 
@@ -69,7 +69,7 @@ outage, never on users mistyping their password.
 
 ## The audit trail
 
-The events are logs, from the source `@nxgt/janus`, written inside the flow's
+The events are logs, from the source `@softistx/janus`, written inside the flow's
 span — so each carries its `traceId`, and the request that caused it is one
 query away. Refused sign-ins are **warnings**; everything else is info:
 
@@ -78,7 +78,7 @@ query away. Refused sign-ins are **warnings**; everything else is info:
 // name = 'janus.signIn.refused' AND at > now() - 1h, grouped by janus.refusal.reason
 ```
 
-A login past its attempts — `@nxgt/janus` throttles password guessing per
+A login past its attempts — `@softistx/janus` throttles password guessing per
 login — is a `janus.signIn.throttled` warning rather than a
 `janus.signIn.refused`: no password was compared. It carries the seconds
 until the login's window ends, and names neither the login nor a user:
@@ -93,7 +93,7 @@ janus.patient.signIn   ok   janus.refusal=CREDENTIALS_INVALID
 // name = 'janus.signIn.throttled' AND at > now() - 1h
 ```
 
-A request that sends an e-mail past its attempts — `@nxgt/janus` throttles
+A request that sends an e-mail past its attempts — `@softistx/janus` throttles
 `magicLink.request`, `signInCode.request`, `resetPassword.request`,
 `signUp.prepare`, `verifyEmail.prepare`, `verifyEmail.send`, `changeEmail.send` and an e-mailed `stepUp.request` — is a
 `janus.mail.throttled` warning. The span stays ok with `janus.refusal` set;
@@ -169,7 +169,7 @@ carries `janus.refusal`, like any refusal.
 `avatar.set` and `avatar.remove` each write one event once they answered, with
 the `user.id` they were called for — `janus.avatar.set` and
 `janus.avatar.removed`, never the avatar id. Both carry the `janus.user.type` of the user the call answered, the root form's included. A call that wrote nothing (the same
-id again, no avatar to remove) writes the event all the same: the `@nxgt/janus`
+id again, no avatar to remove) writes the event all the same: the `@softistx/janus`
 user event is the one that says a write happened.
 
 ### A recovery code
@@ -459,7 +459,7 @@ the session: the challenge knows no device.
 ```
 
 A burst of them for one user is an account being tried from elsewhere —
-worth an alert beside the notice `@nxgt/janus-mail` sends the user.
+worth an alert beside the notice `@softistx/janus-mail` sends the user.
 
 ## What is never written
 
@@ -497,4 +497,4 @@ received.find((signal) => signal.name === 'janus.signIn'); // the event
 ## See also
 
 - [`@nxgt/telemetry`](https://www.npmjs.com/package/@nxgt/telemetry) — installing a telemetry, exporters, sampling
-- [`@nxgt/janus-hono`](https://www.npmjs.com/package/@nxgt/janus-hono) — the routes these flows run in
+- [`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-hono) — the routes these flows run in

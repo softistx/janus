@@ -89,7 +89,7 @@ export function subjectOf(user: {
  * carry it. Registered with `Symbol.for`, so two copies of this module — two
  * bundles, two entry points — still agree on it.
  */
-const SET_OF: unique symbol = Symbol.for('@nxgt/janus/setOf');
+const SET_OF: unique symbol = Symbol.for('@softistx/janus/setOf');
 
 /**
  * A subject set `setOf()` made: everyone who holds `relation` on `type:id`.

@@ -1,4 +1,3 @@
-import type { ApiKeyRecord, ApiKeyStore, Id } from '@nxgt/janus';
 import {
 	type DocumentOf,
 	getCollection,
@@ -6,6 +5,7 @@ import {
 	type SyncReport,
 	syncCollections,
 } from '@nxgt/mongo';
+import type { ApiKeyRecord, ApiKeyStore, Id } from '@softistx/janus';
 import type { Db } from 'mongodb';
 import { apiKeys } from '../collections';
 import { run, settle, unexpectedDuplicate } from '../translate';
@@ -63,7 +63,7 @@ async function listPage(
 }
 
 /**
- * The `ApiKeyStore` of `@nxgt/janus`' opt-in API key port, over one MongoDB
+ * The `ApiKeyStore` of `@softistx/janus`' opt-in API key port, over one MongoDB
  * database.
  *
  * ```ts

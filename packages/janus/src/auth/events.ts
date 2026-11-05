@@ -133,7 +133,7 @@ export function resolveEvents(
 	if (events === undefined) return null;
 	if (typeof events !== 'function') {
 		throw new TypeError(
-			`${where}: events must be a function that takes a user event — webhooks({ … }) from @nxgt/janus-webhooks, or your own`,
+			`${where}: events must be a function that takes a user event — webhooks({ … }) from @softistx/janus-webhooks, or your own`,
 		);
 	}
 	return events as UserEventListener;

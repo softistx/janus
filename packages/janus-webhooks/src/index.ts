@@ -1,5 +1,5 @@
 /**
- * `@nxgt/janus-webhooks` — `@nxgt/janus` user events, delivered as signed
+ * `@softistx/janus-webhooks` — `@softistx/janus` user events, delivered as signed
  * webhooks.
  *
  * - `webhooks({ endpoints })` — the listener `janus({ events })` takes: it
@@ -10,7 +10,7 @@
  * - `mintWebhookSecret()` — a new `whsec_` secret for an endpoint;
  * - `WebhookQueue` — the port a durable queue implements, so a delivery
  *   waiting for a retry outlives the process; `createMemoryWebhookQueue()`
- *   is its reference, and `@nxgt/janus-webhooks/conformance` its suite.
+ *   is its reference, and `@softistx/janus-webhooks/conformance` its suite.
  */
 
 export {

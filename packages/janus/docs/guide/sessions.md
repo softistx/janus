@@ -8,7 +8,7 @@ user your application proved itself — accepting an invitation — is
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 const auth = janus({
 	user: z.object({ email: z.email(), name: z.string() }),
@@ -86,7 +86,7 @@ rejects with `STORE_FAILED` — answer 503. A 401 would sign everybody out durin
 the outage and send them to a sign-in page that cannot work either:
 
 ```ts
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 
 export async function guarded(request: Request): Promise<Response> {
 	try {
@@ -331,7 +331,7 @@ a link or a code already in the person's inbox still works afterwards.
   a first factor — and `secondFactor.confirm` opens the session. Given a
   `device`, it answers `newDevice` and `deviceToken`, and sends
   `user.newDeviceSignedIn` for a device new to the user
-  ([devices](devices.md)). `@nxgt/janus-telemetry` traces it as
+  ([devices](devices.md)). `@softistx/janus-telemetry` traces it as
   `janus.<type>.signInProven` and writes `janus.signIn` with
   `janus.signIn.proven: true`.
 - **Refused as every sign-in refuses.** An inactive user is `USER_INACTIVE`;
@@ -347,7 +347,7 @@ a link or a code already in the person's inbox still works afterwards.
   it, and it restarts neither: a login past its password attempts is still
   throttled for `signIn`. Limit your own acceptance route per client, as
   any route that redeems a token.
-- **No route.** `@nxgt/janus-hono` and `@nxgt/janus-graphql` expose nothing
+- **No route.** `@softistx/janus-hono` and `@softistx/janus-graphql` expose nothing
   for it: the proof is yours, so the route is yours.
 
 ## `collectExpired`
@@ -361,7 +361,7 @@ them, and answers how many in all. The tokens include the sign-in and mail
 throttles' counts, which are ordinary tokens. It runs whichever of the
 optional `sessions.deleteExpiredSessions` and `tokens.deleteExpiredTokens` the
 stores implement, sessions first, and rejects with `UNSUPPORTED` only when
-neither does — a store with its own TTL, such as `@nxgt/janus-mongo`'s, does
+neither does — a store with its own TTL, such as `@softistx/janus-mongo`'s, does
 not implement them. The reference store implements both.
 
 A token is deleted once its `expiresAt` is at or before now, spent or not;
@@ -379,7 +379,7 @@ again.
 ```ts
 import { expect, it } from 'bun:test';
 import { z } from 'zod';
-import { createMemoryStores, fixedClock, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, fixedClock, janus, scryptHasher } from '@softistx/janus';
 
 it('lapses after seven days', async () => {
 	const clock = fixedClock(Date.UTC(2026, 0, 1));

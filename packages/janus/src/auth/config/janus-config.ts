@@ -99,7 +99,7 @@ interface SharedConfig {
 	 * `user.newDeviceSignedIn`, `user.avatarChanged`, `user.avatarRemoved`,
 	 * `user.deleted` — once the write landed,
 	 * and awaited before the flow answers. Any function will do;
-	 * `webhooks({ … })` from `@nxgt/janus-webhooks` signs and delivers them.
+	 * `webhooks({ … })` from `@softistx/janus-webhooks` signs and delivers them.
 	 */
 	readonly events?: UserEventListener;
 }

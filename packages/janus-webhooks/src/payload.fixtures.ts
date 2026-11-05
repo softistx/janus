@@ -1,4 +1,4 @@
-import type { UserEvent } from '@nxgt/janus';
+import type { UserEvent } from '@softistx/janus';
 import { bodyOf } from './payload';
 import { keyOf, mintWebhookSecret, sign } from './signature';
 

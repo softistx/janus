@@ -5,7 +5,7 @@ event the sender signed, answering it so the sender knows whether to retry,
 and handling each event once.
 
 ```ts
-import { verifyWebhook } from '@nxgt/janus-webhooks';
+import { verifyWebhook } from '@softistx/janus-webhooks';
 
 const secret = process.env.WEBHOOK_SECRET;
 if (!secret) throw new Error('WEBHOOK_SECRET is not set');
@@ -75,7 +75,7 @@ interface UserEvent {
 ```
 
 It names the user by id, and nothing else — not even on `user.emailChanged`,
-whose `formerEmail` `@nxgt/janus` hands its own listener only, nor on
+whose `formerEmail` `@softistx/janus` hands its own listener only, nor on
 `user.newDeviceSignedIn`, whose `sessionId` stays there too, nor on the
 two avatar events, whose `formerAvatarId` does: a webhook never carries an
 address, a session id or an image id. Read the rest from where it is
@@ -119,7 +119,7 @@ that runs first and hands you `JSON.stringify(parsed)` changes the bytes
 With [Hono](https://hono.dev):
 
 ```ts
-import { verifyWebhook } from '@nxgt/janus-webhooks';
+import { verifyWebhook } from '@softistx/janus-webhooks';
 import { Hono } from 'hono';
 
 export const app = new Hono().post('/hooks/janus', async (c) => {
@@ -135,7 +135,7 @@ With Node's `http` module, whose `req.headers` is a header record:
 
 ```ts
 import { createServer } from 'node:http';
-import { verifyWebhook } from '@nxgt/janus-webhooks';
+import { verifyWebhook } from '@softistx/janus-webhooks';
 
 createServer(async (req, res) => {
 	const chunks: Buffer[] = [];
@@ -177,8 +177,8 @@ carry the same id. Keep the ids handled — a unique index — and answer a
 second with a `2xx`:
 
 ```ts
-import type { UserEvent } from '@nxgt/janus';
-import { verifyWebhook } from '@nxgt/janus-webhooks';
+import type { UserEvent } from '@softistx/janus';
+import { verifyWebhook } from '@softistx/janus-webhooks';
 
 interface Handled {
 	/** true when the id was not claimed before: an insert on a unique key. */
@@ -247,8 +247,8 @@ of your own is the endpoint.
 
 ```ts
 import { expect, it } from 'bun:test';
-import type { UserEvent } from '@nxgt/janus';
-import { mintWebhookSecret, verifyWebhook, webhooks } from '@nxgt/janus-webhooks';
+import type { UserEvent } from '@softistx/janus';
+import { mintWebhookSecret, verifyWebhook, webhooks } from '@softistx/janus-webhooks';
 
 it('handles a user event once, and refuses a forgery', async () => {
 	const secret = mintWebhookSecret();

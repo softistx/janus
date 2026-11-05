@@ -1,6 +1,6 @@
 # The context
 
-This page is for everything a resolver reads from `@nxgt/janus`: the user and
+This page is for everything a resolver reads from `@softistx/janus`: the user and
 the session on `ctx.janus`, the two helpers, and the types that make `ctx`
 precise. For the directives that guard a field or a type, see
 [directives](directives.md); for what a client receives when a request is
@@ -9,7 +9,7 @@ refused, see [errors](errors.md).
 ## Wiring
 
 ```ts
-import { janusMaskError, janusTypeDefs, useJanus } from '@nxgt/janus-graphql';
+import { janusMaskError, janusTypeDefs, useJanus } from '@softistx/janus-graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 
 export const yoga = createYoga({
@@ -47,7 +47,7 @@ declared.
 ## `ctx.janus`
 
 ```ts
-import type { JanusContext } from '@nxgt/janus-graphql';
+import type { JanusContext } from '@softistx/janus-graphql';
 import type { YogaInitialContext } from 'graphql-yoga';
 
 type Context = YogaInitialContext & JanusContext<typeof auth, typeof access>;
@@ -82,7 +82,7 @@ with `STORE_FAILED` rather than answering `null`, and the client receives
 `authenticate` reads the request as it does anywhere: `Authorization:
 Bearer`, then `X-Session-Token`, then the cookie. It renews a sliding session
 in passing, and **`useJanus()` sends the renewed cookie back**, as
-`@nxgt/janus-hono`'s `session()` does:
+`@softistx/janus-hono`'s `session()` does:
 
 | The request | The response |
 | --- | --- |
@@ -155,12 +155,12 @@ still accepts a session only; keys are an HTTP matter.
 
 ## A sign-in mutation and the device cookie
 
-`@nxgt/janus-graphql` runs no sign-in: a mutation of yours calls
+`@softistx/janus-graphql` runs no sign-in: a mutation of yours calls
 `auth.signIn`. With `janus({ devices })`, that call takes the **device
 token** the browser holds, as `device`, and answers a `deviceToken` to keep
 in a long-lived cookie of its own — so a sign-in from a device the user had
 not signed in from is told apart
-([`@nxgt/janus`'s devices guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md)).
+([`@softistx/janus`'s devices guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md)).
 No helper is shipped for it: read the cookie from `ctx.request`, and set it
 back on the response.
 
@@ -170,7 +170,7 @@ of this package: `bun add @whatwg-node/server-plugin-cookies` — gives the
 request a `cookieStore` to read and write through:
 
 ```ts
-import { janusMaskError, janusTypeDefs, useJanus } from '@nxgt/janus-graphql';
+import { janusMaskError, janusTypeDefs, useJanus } from '@softistx/janus-graphql';
 import { useCookies } from '@whatwg-node/server-plugin-cookies';
 import { createSchema, createYoga } from 'graphql-yoga';
 
@@ -235,7 +235,7 @@ what a resolver checks itself, where a directive does not fit.
 ## `requireUser(ctx, { type? })`
 
 ```ts
-import { requireUser } from '@nxgt/janus-graphql';
+import { requireUser } from '@softistx/janus-graphql';
 
 const resolvers = {
 	Mutation: {
@@ -260,7 +260,7 @@ anyway, or a type that depends on the arguments.
 ## `requireFresh(ctx, maxAge)`
 
 ```ts
-import { requireFresh } from '@nxgt/janus-graphql';
+import { requireFresh } from '@softistx/janus-graphql';
 
 const resolvers = {
 	Mutation: {
@@ -280,7 +280,7 @@ older session or, under `apiKey: true`, for an API key. A store that cannot answ
 `useJanus({ clock })`'s clock.
 
 `maxAge` is a duration **with its unit** — `'5m'`, `'300s'`, `'1h'` — and
-never a bare number: `@nxgt/janus` reads a number as milliseconds, where
+never a bare number: `@softistx/janus` reads a number as milliseconds, where
 `@fresh(maxAge: 300)` reads seconds, so the compiler refuses one and the call
 throws a `TypeError` for one built at run time. What the client does next is
 in [the step-up over GraphQL](step-up.md).
@@ -288,7 +288,7 @@ in [the step-up over GraphQL](step-up.md).
 ## `can(ctx, permission, object, options?)`
 
 ```ts
-import { can } from '@nxgt/janus-graphql';
+import { can } from '@softistx/janus-graphql';
 
 const resolvers = {
 	Query: {

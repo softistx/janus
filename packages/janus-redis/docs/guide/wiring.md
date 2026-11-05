@@ -1,7 +1,7 @@
 # Wiring sessions and tokens to Redis
 
 This page covers:
-- putting `@nxgt/janus`'s sessions and one-time tokens in Redis, beside the
+- putting `@softistx/janus`'s sessions and one-time tokens in Redis, beside the
   store that keeps your users;
 - the connection options that matter;
 - what a failure looks like.
@@ -13,9 +13,9 @@ slots of `janus()`'s `store`. The third, `users`, comes from another adapter.
 Spread that one first, then this one:
 
 ```ts
-import { janus, scryptHasher } from '@nxgt/janus';
-import { createDrizzleStores } from '@nxgt/janus-drizzle';
-import { createRedisStores } from '@nxgt/janus-redis';
+import { janus, scryptHasher } from '@softistx/janus';
+import { createDrizzleStores } from '@softistx/janus-drizzle';
+import { createRedisStores } from '@softistx/janus-redis';
 import { connectRedis } from '@nxgt/redis';
 import { drizzle } from 'drizzle-orm/bun-sql';
 import { z } from 'zod';
@@ -36,7 +36,7 @@ export const auth = janus({
 });
 ```
 
-The same works with `createMongoStores(db)` from `@nxgt/janus-mongo`, or with a
+The same works with `createMongoStores(db)` from `@softistx/janus-mongo`, or with a
 `users` store of your own. The core never writes a user and a session in one
 transaction, so nothing is lost by keeping them in two databases.
 
@@ -103,7 +103,7 @@ that lapsed since.
 
 ## What a failure looks like
 
-The adapter defines **no error class**. Every rejection is `@nxgt/janus`'s
+The adapter defines **no error class**. Every rejection is `@softistx/janus`'s
 `StoreFailure`, whose `cause` is what Bun's client threw:
 
 | What happens | What you get |
@@ -114,4 +114,4 @@ The adapter defines **no error class**. Every rejection is `@nxgt/janus`'s
 | A key under the prefix that this adapter did not write | `StoreFailure` naming the call, with no `cause`: never read as an absence |
 
 Nothing returns `null` for an error, so a route answers 503, not 401. With
-`@nxgt/janus-hono`, `app.onError(janusErrors())` does that for every route.
+`@softistx/janus-hono`, `app.onError(janusErrors())` does that for every route.

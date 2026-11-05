@@ -1,4 +1,4 @@
-# @nxgt/janus-redis — documentation
+# @softistx/janus-redis — documentation
 
 The [README](../README.md) shows the whole wiring in one example; these pages
 give the detail.

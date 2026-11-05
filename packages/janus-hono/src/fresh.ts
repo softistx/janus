@@ -6,7 +6,7 @@ import {
 	type Session,
 	StepUpRequiredError,
 	systemClock,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import type { MiddlewareHandler } from 'hono';
 
 /** What `fresh()` takes besides `maxAge`. */

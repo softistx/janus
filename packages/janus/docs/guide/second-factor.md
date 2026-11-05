@@ -6,7 +6,7 @@ sign-in, recovery codes for a lost phone, disable.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 const auth = janus({
 	user: z.object({ email: z.email() }),
@@ -68,7 +68,7 @@ secret manager — and **never in the database it protects**: a dump that holds
 the key holds every secret it sealed.
 
 ```ts
-import type { SealingKey } from '@nxgt/janus';
+import type { SealingKey } from '@softistx/janus';
 
 function sealingKey(id: string, variable: string): SealingKey {
 	const key = process.env[variable];
@@ -315,7 +315,7 @@ code that races another: each costs an attempt. `attemptsLeft` counts down
 is `TOKEN_SPENT`, even with the right code.
 
 ```ts
-import { TokenError } from '@nxgt/janus';
+import { TokenError } from '@softistx/janus';
 
 try {
 	await auth.secondFactor.confirm(challenge, code);
@@ -465,7 +465,7 @@ await auth.secondFactor.recoveryCodesLeft(user); // 9 — or null, with no activ
   `STORE_FAILED`. It writes nothing, and takes no key: it counts hashes.
 - **Read after the write**: in a `user.recoveryCodeUsed` listener it counts
   the code just spent out.
-  [`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail)'s
+  [`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
   `recoveryCodeUsed` says it in the e-mail — see [User events](events.md#telling-the-user-a-recovery-code-was-used).
 
 ### Regenerating them
@@ -517,7 +517,7 @@ calling: pass the user from `auth.authenticate(request)`, and ask for a
 [recent proof](#asking-before-enroll-and-disable-is-your-policy) first. The app's code is the one check `janus` makes itself.
 
 ```ts
-import { TokenError, assertFresh } from '@nxgt/janus';
+import { TokenError, assertFresh } from '@softistx/janus';
 
 export async function regenerateRecoveryCodes(request: Request): Promise<Response> {
 	const current = await auth.authenticate(request);
@@ -576,7 +576,7 @@ const auth = janus({
 	async events(event) {
 		if (event.type === 'user.secondFactorDisabled') {
 			const user = await auth.get(event.userId);
-			await mail.twoFactorDisabled({ name: user.name, locale: user.locale, email: user.email }); // @nxgt/janus-mail
+			await mail.twoFactorDisabled({ name: user.name, locale: user.locale, email: user.email }); // @softistx/janus-mail
 		}
 	},
 });
@@ -622,7 +622,7 @@ gave the password, the code, or both. `assertFresh` reads
 `STEP_UP_REQUIRED` (403) for an older session:
 
 ```ts
-import { JanusError, assertFresh, statusOf } from '@nxgt/janus';
+import { JanusError, assertFresh, statusOf } from '@softistx/janus';
 
 export async function disableSecondFactor(request: Request): Promise<Response> {
 	const current = await auth.authenticate(request);
@@ -685,13 +685,13 @@ hash, so a rotation is a change of order, not a migration:
    second part of both:
 
    ```ts
-   // MongoDB, with @nxgt/janus-mongo — the second query matches any code in the array
+   // MongoDB, with @softistx/janus-mongo — the second query matches any code in the array
    await db.collection('users').countDocuments({ 'secondFactor.secret': { $regex: '^v1\\.2026-09\\.' } });
    await db.collection('users').countDocuments({ 'secondFactor.recoveryCodes': { $regex: '^v1\\.2026-09\\.' } });
    ```
 
    ```sql
-   -- PostgreSQL, with @nxgt/janus-drizzle
+   -- PostgreSQL, with @softistx/janus-drizzle
    select count(*) from users where second_factor_secret like 'v1.2026-09.%';
    select count(*) from users
    where exists (select 1 from unnest(second_factor_recovery_codes) c where c like 'v1.2026-09.%');
@@ -753,11 +753,11 @@ JavaScript caller they throw the same `TypeError`.
 
 A fetch-style pair of handlers — the shape Bun and most frameworks hand you.
 The challenge travels in a cookie scoped to the sign-in routes;
-[`@nxgt/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-second-factor)
+[`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-second-factor)
 has the same in Hono.
 
 ```ts
-import { JanusError, TokenError } from '@nxgt/janus';
+import { JanusError, TokenError } from '@softistx/janus';
 
 const CHALLENGE = 'sign-in-challenge';
 const scope = 'Path=/sign-in; HttpOnly; Secure; SameSite=Strict';
@@ -847,7 +847,7 @@ The codes come from the secret `enroll` answered and the clock — pass
 import { createHmac } from 'node:crypto';
 import { expect, it } from 'bun:test';
 import { z } from 'zod';
-import { createMemoryStores, fixedClock, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, fixedClock, janus, scryptHasher } from '@softistx/janus';
 
 /** The code an authenticator app shows at `at`: RFC 6238, SHA-1, six digits, thirty seconds. */
 function totp(base32: string, at: Date): string {
@@ -913,7 +913,7 @@ type RecoveredSignIn<U> = SignedIn<U> & { readonly recoveryCodesLeft: number };
 ```
 
 `RecoveryCodesIssued` and `RecoveredSignIn` are exported types of
-`@nxgt/janus`. `SignInOptions` is `{ device?: string | null }` — see
+`@softistx/janus`. `SignInOptions` is `{ device?: string | null }` — see
 [devices](devices.md#giving-a-sign-in-the-device).
 
 `UserRef` is a user or its id; `WriteOptions` is `{ ifVersion? }`, as on
@@ -929,5 +929,5 @@ with `STORE_FAILED`.
 - [User events](events.md) — `user.secondFactorEnabled`, `user.secondFactorDisabled`, `user.recoveryCodesRegenerated` and `user.recoveryCodeUsed`
 - [Errors](errors.md) — `CODE_INVALID`, `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` and their statuses
 - [Writing an adapter](adapters.md#a-users-password-and-second-factor) — what a store keeps of a factor and its recovery codes
-- [`@nxgt/janus-telemetry`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md) — the events a second factor writes
+- [`@softistx/janus-telemetry`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md) — the events a second factor writes
 - [Troubleshooting](../troubleshooting.md) — by the message you see

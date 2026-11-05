@@ -1,15 +1,16 @@
 /**
- * The public types of `@nxgt/janus-mail`, in their generic form. The
+ * The public types of `@softistx/janus-mail`, in their generic form. The
  * implementation works on a degenericised mirror (`string` locales) and casts
  * once, in `janusMail()`.
  */
+
+import type { Address, Mailer, SentMail, WantedLocales } from '@nxgt/mail';
 import type {
 	Clock,
 	IssuedCode,
 	IssuedToken,
 	StepUpByEmail,
-} from '@nxgt/janus';
-import type { Address, Mailer, SentMail, WantedLocales } from '@nxgt/mail';
+} from '@softistx/janus';
 import type { JanusMailLocale } from './generated/locales';
 import type { JanusMailLinks } from './link-types';
 import type { JanusMailTemplates } from './template-types';

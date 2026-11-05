@@ -1,6 +1,6 @@
 /** Deciding a pending authorization request: `approve` and `deny`. */
 
-import { assertFresh, mintId } from '@nxgt/janus';
+import { assertFresh, mintId } from '@softistx/janus';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';

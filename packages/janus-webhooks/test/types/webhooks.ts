@@ -4,7 +4,7 @@
  * `tsc --noEmit`, never run.
  */
 
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 import {
 	createMemoryWebhookQueue,
@@ -40,7 +40,7 @@ webhooks({ endpoints: [{ url, secrets: [process.env.WEBHOOK_SECRET] }] });
 // @ts-expect-error the ten user event types, no other
 webhooks({ endpoints: [{ url, secrets: [secret], types: ['user.signedIn'] }] });
 
-// The change events of @nxgt/janus 0.13 are types an endpoint may take.
+// The change events of @softistx/janus 0.13 are types an endpoint may take.
 webhooks({
 	endpoints: [
 		{

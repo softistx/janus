@@ -3,7 +3,7 @@
  * as the README shows, answered in process by `yoga.fetch`. Specs only.
  */
 
-import { janusMaskError, useJanus } from '@nxgt/janus-graphql';
+import { janusMaskError, useJanus } from '@softistx/janus-graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 import { ada } from '../server/consent.fixtures';
 import { query, setup } from '../server/flow.fixtures';

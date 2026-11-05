@@ -23,7 +23,7 @@ MCP client ──POST /token (code + verifier + resource)──▶ access + refr
 
 ```ts
 import { connectMongo } from '@nxgt/mongo';
-import { createMongoOAuth, syncMongoOAuth } from '@nxgt/janus-oauth-mongo';
+import { createMongoOAuth, syncMongoOAuth } from '@softistx/janus-oauth-mongo';
 
 // MONGO_URI: your own, and it must point at a replica set (see Traps).
 const db = (await connectMongo(process.env.MONGO_URI ?? '')).db;
@@ -34,7 +34,7 @@ const store = createMongoOAuth(db);
 ## 2. The server
 
 ```ts
-import { createOAuthServer } from '@nxgt/janus-oauth';
+import { createOAuthServer } from '@softistx/janus-oauth';
 
 // The public origin and the canonical MCP URL: yours.
 const ISSUER = 'https://id.example.com';
@@ -56,7 +56,7 @@ export const oauth = createOAuthServer({
 ## 3. The authorization-server endpoints
 
 ```ts
-import { createOAuthEndpoints } from '@nxgt/janus-oauth';
+import { createOAuthEndpoints } from '@softistx/janus-oauth';
 
 const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' }); // /consent is your screen
 for (const { method, path, handler } of endpoints.routes)
@@ -69,7 +69,7 @@ client per call: rate-limit both ([Endpoints and MCP](endpoints.md#rate-limits-t
 ## 4. The MCP route
 
 ```ts
-import { protectedResource } from '@nxgt/janus-oauth';
+import { protectedResource } from '@softistx/janus-oauth';
 
 const mcp = protectedResource({ resource: MCP, issuer: ISSUER, scopes: ['read', 'write'] });
 
@@ -88,8 +88,8 @@ app.all('/mcp', async (c) => {
 ## 5. The consent screen's GraphQL
 
 ```ts
-import { janusTypeDefs, useJanus } from '@nxgt/janus-graphql';
-import { oauthResolvers, oauthTypeDefs } from '@nxgt/janus-oauth/graphql';
+import { janusTypeDefs, useJanus } from '@softistx/janus-graphql';
+import { oauthResolvers, oauthTypeDefs } from '@softistx/janus-oauth/graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 
 const yoga = createYoga({

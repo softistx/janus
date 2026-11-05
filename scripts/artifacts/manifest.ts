@@ -33,16 +33,16 @@ import { type Tarball, tarballProblems } from './tarball';
  *     re-creating. A package self-references through its `name` and `exports`.
  *   - a **license other than MIT, or no `LICENSE` in the tarball**. npm only
  *     ships the `LICENSE` in the package's own directory, never the root's.
- *   - a **`files` entry the tarball does not hold**. `@nxgt/janus-mail` ships
+ *   - a **`files` entry the tarball does not hold**. `@softistx/janus-mail` ships
  *     `mails/`, a folder its build writes outside `dist/` and its
  *     `.gitignore` keeps out of the repository: an unbuilt folder, or a packer
  *     that honours that `.gitignore`, would publish a package whose every
  *     default e-mail fails.
- *   - a **scoped package without `publishConfig.access: "public"`**.
- *     `scripts/publish.ts` runs `bun publish`, which never reads the
- *     changeset config's `access`, and npm publishes a scoped package as
- *     restricted by default: refused on a free organisation, private on a
- *     paid one.
+ *   - a **package not published privately to GitHub Packages**: its
+ *     `publishConfig` must name `https://npm.pkg.github.com` and
+ *     `access: "restricted"`. `bun publish` reads the manifest, not the
+ *     changeset config's `access`, and a package left on npmjs's defaults
+ *     would be published where these packages must never go.
  *   - **test code**: a `*.spec.*` or `*.test.*` file, a snapshot, or a
  *     `<subject>.fixtures.*` file.
  */
@@ -79,18 +79,19 @@ export async function manifestProblems(
 	return problems;
 }
 
-/** A scoped package that `bun publish` would publish as restricted. */
+/** A package whose `publishConfig` does not send it, restricted, to GitHub Packages. */
 export function accessProblems(manifest: Record<string, unknown>): string[] {
 	const name = manifest['name'] as string;
-	const access = (
-		manifest['publishConfig'] as Record<string, unknown> | undefined
-	)?.['access'];
-	return name.startsWith('@') && access !== 'public'
-		? [
-				`${name}: publishConfig.access is not "public"; bun publish would ` +
-					'publish this scoped package as restricted',
-			]
-		: [];
+	const config = manifest['publishConfig'] as
+		| Record<string, unknown>
+		| undefined;
+	return config?.['registry'] === 'https://npm.pkg.github.com' &&
+		config['access'] === 'restricted'
+		? []
+		: [
+				`${name}: publishConfig must be { registry: "https://npm.pkg.github.com", access: "restricted" }; ` +
+					'these packages are private',
+			];
 }
 
 /**

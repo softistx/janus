@@ -7,7 +7,7 @@ a code, and **stamps the session as freshly confirmed**; sending the e-mail
 is yours, and so is deciding which routes ask.
 
 ```ts
-import { assertFresh, createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { assertFresh, createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 
 const auth = janus({
@@ -31,10 +31,10 @@ session.authenticatedAt; // now: the action goes through for the next ten minute
 ```
 
 `sendMail` stands for your own sending. With
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail) 0.8,
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail) 0.8,
 `mail.stepUp(issued, { name, locale })` sends it — "Your confirmation code",
 in English or French — see [Sending the code with
-`@nxgt/janus-mail`](#sending-the-code-with-nxgtjanus-mail).
+`@softistx/janus-mail`](#sending-the-code-with-nxgtjanus-mail).
 
 A step-up is two requests, as a sign-in by code is: one issues the code, the
 other takes it and stamps the session. It **opens no session** and hands out
@@ -57,7 +57,7 @@ is not the system's — `fixedClock` in a spec. A `maxAge` that is not a
 [duration](vocabulary.md) is a `TypeError`: it is written in the code.
 
 ```ts
-import { StepUpRequiredError } from '@nxgt/janus';
+import { StepUpRequiredError } from '@softistx/janus';
 
 try {
 	assertFresh(current.session, '5m');
@@ -124,9 +124,9 @@ if (issued.via === 'email') {
 return Response.json({ challenge: issued.challenge, via: issued.via });
 ```
 
-### Sending the code with `@nxgt/janus-mail`
+### Sending the code with `@softistx/janus-mail`
 
-`@nxgt/janus-mail`'s `mail.stepUp` takes what `request` answered, once
+`@softistx/janus-mail`'s `mail.stepUp` takes what `request` answered, once
 narrowed to `via: 'email'`, and sends it to `issued.email`: a greeting by
 name, the code, how long it lasts — "This code expires in 10 minutes." —
 and a **Secure my account** button to its `links.secureAccount()`, for a
@@ -134,7 +134,7 @@ user who asked for nothing. It reads the code, the address and `expiresAt`,
 never the challenge:
 
 ```ts
-import { janusMail } from '@nxgt/janus-mail';
+import { janusMail } from '@softistx/janus-mail';
 
 const mail = janusMail({ mailer, from: 'noreply@acme.example', brand: 'Acme', links });
 
@@ -208,7 +208,7 @@ user who changes e-mail buys no extra sends. Answer it with a 429 and
 `Retry-After`:
 
 ```ts
-import { MailThrottledError } from '@nxgt/janus';
+import { MailThrottledError } from '@softistx/janus';
 
 try {
 	const issued = await auth.stepUp.request(current.user);
@@ -224,7 +224,7 @@ try {
 }
 ```
 
-The `janus.stepUp.asked` event of `@nxgt/janus-telemetry` is the signal to
+The `janus.stepUp.asked` event of `@softistx/janus-telemetry` is the signal to
 alert on; it also writes a `janus.mail.throttled` warning when the throttle
 refuses. See [the mail throttle](email-flows.md#requests-that-send-e-mail-are-throttled).
 
@@ -235,7 +235,7 @@ challenge confirms no action, and a step-up's code signs nobody in.
 
 `stepUp.confirm` writes the session's `authenticatedAt` and, for an app's
 code, the step the factor accepted. It sends no user event — nothing about
-the user changed — and opens no session. With `@nxgt/janus-telemetry`, both
+the user changed — and opens no session. With `@softistx/janus-telemetry`, both
 calls are traced like every other flow.
 
 ## See also
@@ -246,5 +246,5 @@ calls are traced like every other flow.
 - [Signing in with an e-mailed code](sign-in-code.md) — the same six digits,
   to sign in.
 - [Errors](errors.md) — every code and its status.
-- [`@nxgt/janus-mail`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/docs/guide/sending.md#stepupissued-to-options)
+- [`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/docs/guide/sending.md#stepupissued-to-options)
   — `mail.stepUp`, the step-up's e-mail.

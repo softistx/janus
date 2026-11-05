@@ -12,7 +12,7 @@ once. A record holds `hashOAuthSecret(secret)` — `sha256`, hex — and every
 lookup takes the hash:
 
 ```ts
-import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@nxgt/janus-oauth';
+import { createMemoryOAuthStore, hashOAuthSecret, mintOAuthSecret } from '@softistx/janus-oauth';
 
 const store = createMemoryOAuthStore();
 const code = mintOAuthSecret(); // given to the client, kept nowhere
@@ -41,7 +41,7 @@ The memory store refuses a hash field that is not 64 hex characters with a
 
 1. **An absence is an answer; a failure throws.** `null`, `false`, `0`, `[]`
    and `{ status: 'absent' }` say "nothing there". An outage throws
-   `StoreFailure` from `@nxgt/janus`, with its `cause`. A store that catches a
+   `StoreFailure` from `@softistx/janus`, with its `cause`. A store that catches a
    failure and answers "absent" refuses every client without a word.
 2. **Each method is atomic.** Two calls to `consumeOAuthCode` on one code answer
    `consumed` once and `replayed` to the other; two to `rotateRefreshToken` on one
@@ -95,9 +95,9 @@ store with its own expiry does not implement it.
 
 ## The MongoDB store
 
-`@nxgt/janus-oauth-mongo` is the MongoDB adapter: `createMongoOAuth(db)` and the
+`@softistx/janus-oauth-mongo` is the MongoDB adapter: `createMongoOAuth(db)` and the
 `syncMongoOAuth(db)` deployment step. It needs a replica set, since a refresh
-rotation is a transaction. It is a separate package, `@nxgt/janus-oauth-mongo`.
+rotation is a transaction. It is a separate package, `@softistx/janus-oauth-mongo`.
 
 ## Writing an adapter
 
@@ -106,7 +106,7 @@ run the suite against it:
 
 ```ts
 import { describe, it } from 'bun:test';
-import { describeOAuthStores } from '@nxgt/janus-oauth/conformance';
+import { describeOAuthStores } from '@softistx/janus-oauth/conformance';
 
 describeOAuthStores({
 	name: 'my store',

@@ -3,7 +3,7 @@ import type { PgDatabase } from '@nxgt/drizzle/pg';
 import {
 	defineJanusTables,
 	type JanusTablesOptions,
-} from '@nxgt/janus-drizzle';
+} from '@softistx/janus-drizzle';
 import {
 	generateDrizzleJson,
 	generateMigration,

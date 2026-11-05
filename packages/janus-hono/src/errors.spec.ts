@@ -6,7 +6,7 @@ import {
 	StoreFailure,
 	TokenError,
 	UserInvalidError,
-} from '@nxgt/janus';
+} from '@softistx/janus';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import {

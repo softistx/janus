@@ -1,5 +1,5 @@
 import type { PgDatabase } from '@nxgt/drizzle/pg';
-import type { JanusTables } from '@nxgt/janus-drizzle';
+import type { JanusTables } from '@softistx/janus-drizzle';
 import {
 	checkObject,
 	checkShared,

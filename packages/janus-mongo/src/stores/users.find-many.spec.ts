@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { type JanusStores, janus, mintId, scryptHasher } from '@nxgt/janus';
+import { type JanusStores, janus, mintId, scryptHasher } from '@softistx/janus';
 import { z } from 'zod';
 import { startMongo, type TestServer } from '../../test/server';
 import { createMongoStores, syncMongoStores } from './index';

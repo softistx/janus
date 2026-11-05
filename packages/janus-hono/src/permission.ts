@@ -6,7 +6,7 @@ import type {
 	ObjectTypeOf,
 	Permissions,
 	SubjectRef,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import type { Context, MiddlewareHandler } from 'hono';
 
 /**

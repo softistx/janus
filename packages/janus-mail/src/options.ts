@@ -3,8 +3,9 @@
  * wiring mistake, so a bare `TypeError` naming the option — never its value —
  * thrown before anything is sent.
  */
-import type { Clock } from '@nxgt/janus';
+
 import type { Address, Mailer } from '@nxgt/mail';
+import type { Clock } from '@softistx/janus';
 import { LOCALES } from './generated/locales';
 import { checkLinks, frozenLinks } from './links';
 import { refuse } from './refuse';
@@ -46,7 +47,7 @@ export interface ResolvedOptions {
 	readonly clock: Clock;
 }
 
-/** The system clock, written here: `@nxgt/janus` is a peer for its types only. */
+/** The system clock, written here: `@softistx/janus` is a peer for its types only. */
 const SYSTEM_CLOCK: Clock = Object.freeze({ now: () => new Date() });
 
 function isObject(value: unknown): value is Record<string, unknown> {

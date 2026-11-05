@@ -4,9 +4,9 @@
  * correct shapes, which must keep compiling.
  */
 
-import { janus, scryptHasher } from '@nxgt/janus';
-import { defineModel, permissions } from '@nxgt/janus/permissions';
 import { connectMongo } from '@nxgt/mongo';
+import { janus, scryptHasher } from '@softistx/janus';
+import { defineModel, permissions } from '@softistx/janus/permissions';
 import { z } from 'zod';
 import {
 	createMongoAdapter,

@@ -1,9 +1,9 @@
-import type { JanusStores } from '@nxgt/janus';
 import {
 	type SyncOptions,
 	type SyncReport,
 	syncCollections,
 } from '@nxgt/mongo';
+import type { JanusStores } from '@softistx/janus';
 import type { Db } from 'mongodb';
 import { janusCollections } from '../collections';
 import { sessionStore } from './sessions';

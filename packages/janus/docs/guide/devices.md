@@ -7,7 +7,7 @@ notice.
 
 ```ts
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
 
 const auth = janus({
 	user: z.object({ email: z.email() }),
@@ -178,12 +178,12 @@ The token is made of cookie-value characters — `d1.<key id>.<device id>.<mac>`
 `HttpOnly` and `Secure`, apart from the session cookie: it outlives every
 session, and signing out leaves it, so the device stays known.
 
-With Hono, [`@nxgt/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/README.md)
+With Hono, [`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/README.md)
 reads it with `deviceOf(c)` and sets it in `sendSession` whenever the answer
 carries a `deviceToken`:
 
 ```ts
-import { deviceOf, sendSession } from '@nxgt/janus-hono';
+import { deviceOf, sendSession } from '@softistx/janus-hono';
 
 app.post('/sign-in', async (c) => {
 	const { email, password } = await c.req.json();
@@ -247,7 +247,7 @@ It is the second exception to *the user by id only*, after `formerEmail`:
 `sessionId` names the session the new device holds, so a "this wasn't me"
 page can end that one — `store.sessions.revokeSession(sessionId, new Date())`
 on the store you wired — or every session with
-`auth.signOutEverywhere(user)`. `@nxgt/janus-webhooks` posts the event
+`auth.signOutEverywhere(user)`. `@softistx/janus-webhooks` posts the event
 without it: a session id stays in the process.
 
 - **Sent once the sign-in is complete.** A wrong password sends nothing, nor
@@ -260,16 +260,16 @@ without it: a session id stays in the process.
 - **Never** from `signUp`, from a call given no device, or from a device the
   token proved.
 
-## The e-mail: `@nxgt/janus-mail`'s `newSignIn`
+## The e-mail: `@softistx/janus-mail`'s `newSignIn`
 
-[`@nxgt/janus-mail`](https://www.npmjs.com/package/@nxgt/janus-mail) sends
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail) sends
 the notice, in English and French — "New sign-in to your account", the
 device, where, when, and a button to your security settings. Every value is
 your text, in the recipient's locale: **Janus sees no IP and no
 `User-Agent`**, so describing the device, formatting the time in the user's
 time zone and finding a location — from a geo-IP of your own, if you have one
 — are yours. Without a location, the e-mail says "Unknown" in its place —
-`Location Unknown`, `Lieu Inconnu` in French — since `@nxgt/janus-mail` 0.9.1.
+`Location Unknown`, `Lieu Inconnu` in French — since `@softistx/janus-mail` 0.9.1.
 
 From the sign-in's answer, where the request is in hand:
 
@@ -370,7 +370,7 @@ never adds a refusal of its own.
 ```ts
 import { expect, it } from 'bun:test';
 import { z } from 'zod';
-import { createMemoryStores, janus, scryptHasher, type UserEvent } from '@nxgt/janus';
+import { createMemoryStores, janus, scryptHasher, type UserEvent } from '@softistx/janus';
 
 it('tells a new device from a known one', async () => {
 	const received: UserEvent[] = [];
@@ -421,13 +421,13 @@ janus({ ..., devices?: DevicesConfig });
 
 `Answer` is `SignInResult<U>` on a type with a password in an instance given
 a `secondFactor`, and `SignedIn<U>` everywhere else. `DevicesConfig`,
-`SignInOptions` and `SealingKey` are exported types of `@nxgt/janus`.
+`SignInOptions` and `SealingKey` are exported types of `@softistx/janus`.
 
 ## See also
 
 - [User events](events.md) — `user.newDeviceSignedIn` among the thirteen types, and when the listener runs
 - [The second factor](second-factor.md#confirming-the-code-at-sign-in) — the challenge the device is given again after
 - [Sessions](sessions.md) — the session cookie, beside the device cookie
-- [`@nxgt/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#the-device-cookie) — `deviceOf` and `sendSession`'s device cookie
-- [`@nxgt/janus-mail`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/docs/guide/sending.md#newsigninto--device-time-location-) — `newSignIn`
+- [`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#the-device-cookie) — `deviceOf` and `sendSession`'s device cookie
+- [`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/docs/guide/sending.md#newsigninto--device-time-location-) — `newSignIn`
 - [Troubleshooting](../troubleshooting.md#devices) — every sign-in reports a new device, and the messages above

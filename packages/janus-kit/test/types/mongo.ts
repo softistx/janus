@@ -4,7 +4,7 @@
  * them.
  */
 
-import { janus, scryptHasher } from '@nxgt/janus';
+import { janus, scryptHasher } from '@softistx/janus';
 import type { Db } from 'mongodb';
 import { z } from 'zod';
 import { connectKit, defineConfig } from '../../src/mongo/index';

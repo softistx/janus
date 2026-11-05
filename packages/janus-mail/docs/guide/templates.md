@@ -5,7 +5,7 @@ is given and answers, replacing some of the fourteen, using the defaults on thei
 own, and what the defaults say.
 
 ```ts
-import { janusMail } from '@nxgt/janus-mail';
+import { janusMail } from '@softistx/janus-mail';
 
 const mail = janusMail({
 	mailer,
@@ -147,7 +147,7 @@ const rendered = await mail.templates.verifyEmail({ brand: 'Acme', name: 'Ada', 
 ## The defaults alone — `janusTemplates()`
 
 ```ts
-import { janusTemplates } from '@nxgt/janus-mail';
+import { janusTemplates } from '@softistx/janus-mail';
 
 const defaults = janusTemplates();
 const { subject, html, text } = await defaults.resetPassword({
@@ -166,7 +166,7 @@ a wider set of locales is a compile error: it could not render the one it
 lacks.
 
 ```ts
-import { janusTemplates, type JanusMailTemplates } from '@nxgt/janus-mail';
+import { janusTemplates, type JanusMailTemplates } from '@softistx/janus-mail';
 
 const defaults = janusTemplates();
 

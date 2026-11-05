@@ -8,7 +8,7 @@ builds its schema, and checked before the resolver runs — a refused request
 never reaches it.
 
 ```ts
-import { janusMaskError, janusTypeDefs, useJanus } from '@nxgt/janus-graphql';
+import { janusMaskError, janusTypeDefs, useJanus } from '@softistx/janus-graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 
 export const yoga = createYoga({
@@ -95,13 +95,13 @@ type PaymentMethods @fresh(maxAge: 600) {              # every field of PaymentM
 Only a session that proved who it is **less than `maxAge` seconds ago**
 reaches the field: signed in, or confirmed since by `auth.stepUp.confirm`,
 which moves the session's `authenticatedAt` to now. Renewing a sliding
-session does not. It is `@nxgt/janus`'s `assertFresh`, and
-`@nxgt/janus-hono`'s `fresh()`, for a schema.
+session does not. It is `@softistx/janus`'s `assertFresh`, and
+`@softistx/janus-hono`'s `fresh()`, for a schema.
 
 **`maxAge` is in seconds**, an `Int`: `600` is ten minutes. Seconds because
 a GraphQL `Int` is 32 bits — about 24 days in milliseconds — and because a
 freshness limit is written in seconds elsewhere, such as OpenID Connect's
-`max_age`. `@nxgt/janus`'s durations read a bare number as milliseconds;
+`max_age`. `@softistx/janus`'s durations read a bare number as milliseconds;
 here there is no unit to write, so it is seconds, always.
 
 | The request | Answered |
@@ -142,7 +142,7 @@ directive @permission(
 ```
 
 Only a user holding permission `name` on the object of `type` whose id `id`
-reads reaches the field. It is `@nxgt/janus-hono`'s
+reads reaches the field. It is `@softistx/janus-hono`'s
 `permission(access, permission, type, load)` for a schema, and asks
 `access.can` — the `permissions()` instance given to `useJanus()`.
 
@@ -361,7 +361,7 @@ time — in a test, or in a script that fails a deploy — without starting a
 server:
 
 ```ts
-import { applyJanusDirectives } from '@nxgt/janus-graphql';
+import { applyJanusDirectives } from '@softistx/janus-graphql';
 
 applyJanusDirectives(schema, { auth, access, loaders, conditions }); // throws the TypeErrors above
 ```

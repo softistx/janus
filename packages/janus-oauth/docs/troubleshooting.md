@@ -1,4 +1,7 @@
-# Troubleshooting `@nxgt/janus-oauth`
+# Troubleshooting `@softistx/janus-oauth`
+
+Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
 
 Each entry is headed by the text you see. Protocol refusals are an
 `OAuthError` with an RFC `code` (`error`) and a `description`
@@ -107,7 +110,7 @@ A `client_id` that is an `https:` URL is fetched when `registration.metadataDocu
 **Fix:** log it.
 
 ```ts
-import { ClientMetadataError } from '@nxgt/janus-oauth';
+import { ClientMetadataError } from '@softistx/janus-oauth';
 
 createOAuthEndpoints(oauth, {
 	consentUrl: '/consent',
@@ -250,7 +253,7 @@ const endpoints = createOAuthEndpoints(oauth, {
 **Fix:**
 
 ```ts
-import { createMemoryOAuthStore } from '@nxgt/janus-oauth';
+import { createMemoryOAuthStore } from '@softistx/janus-oauth';
 
 const store = createMemoryOAuthStore(); // or the database adapter's factory, awaited if it is async
 ```
@@ -266,7 +269,7 @@ Update the adapter to the same version as this package.
 **Fix:**
 
 ```ts
-import { hashOAuthSecret } from '@nxgt/janus-oauth';
+import { hashOAuthSecret } from '@softistx/janus-oauth';
 
 await store.consumeOAuthCode(hashOAuthSecret(code), new Date());
 ```
@@ -303,17 +306,17 @@ if (consent?.signedIn) {
 
 **When:** the user opens the consent screen with a session that proved who they are longer ago than `freshWithin`, or an administrator runs `adminRevokeConnectedApp` with a session older than `adminFreshWithin` (GraphQL option, off by default).
 
-**Why:** consent needs a fresh session. The server throws `StepUpRequiredError` from `@nxgt/janus` (code `STEP_UP_REQUIRED`, HTTP 403) and nothing is decided.
+**Why:** consent needs a fresh session. The server throws `StepUpRequiredError` from `@softistx/janus` (code `STEP_UP_REQUIRED`, HTTP 403) and nothing is decided.
 
 **Fix:** have the UI ask for a step-up (password or second factor), then run `approve` again with the refreshed session. The pending request stays valid until it lapses. For the admin revoke, run the step-up and retry the mutation; nothing was revoked.
 
 ### `Unexpected error.` on `approveOAuthRequest` with a scope that was not asked for
 
-**When:** `@nxgt/janus-oauth` 0.1.x, a GraphQL server on Yoga's default error masking: the mutation answers HTTP 400 with `extensions.code: 'INTERNAL_SERVER_ERROR'` and the message `Unexpected error.`.
+**When:** `@softistx/janus-oauth` 0.1.x, a GraphQL server on Yoga's default error masking: the mutation answers HTTP 400 with `extensions.code: 'INTERNAL_SERVER_ERROR'` and the message `Unexpected error.`.
 
 **Why:** a masking artifact. The real error is `BAD_USER_INPUT` (the scope was not asked for), but the error carried an `originalError` that was not a `GraphQLError`, so Yoga masked it.
 
-**Fix:** update to the patched version, which answers `BAD_USER_INPUT` under any masking. Meanwhile, wire `janusMaskError()` from `@nxgt/janus-graphql` as `maskedErrors.maskError`.
+**Fix:** update to the patched version, which answers `BAD_USER_INPUT` under any masking. Meanwhile, wire `janusMaskError()` from `@softistx/janus-graphql` as `maskedErrors.maskError`.
 
 ### `invalid_request`: `the authorization request is unknown, already decided, or lapsed`
 

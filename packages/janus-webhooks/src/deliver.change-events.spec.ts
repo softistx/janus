@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { UserEvent } from '@nxgt/janus';
+import type { UserEvent } from '@softistx/janus';
 import { webhooks } from './deliver';
 import {
 	endpoint,
@@ -13,7 +13,7 @@ import { verifyWebhook } from './payload';
 import { createMemoryWebhookQueue } from './queue/memory';
 import type { WebhookQueue } from './queue/types';
 
-// The two change events of @nxgt/janus 0.13: posted like the others, and the
+// The two change events of @softistx/janus 0.13: posted like the others, and the
 // former address of an e-mail change never past the listener.
 
 const changed: UserEvent = Object.freeze({

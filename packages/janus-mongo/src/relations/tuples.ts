@@ -1,4 +1,8 @@
-import { isSubjectSet, type RelationTuple, type Subject } from '@nxgt/janus';
+import {
+	isSubjectSet,
+	type RelationTuple,
+	type Subject,
+} from '@softistx/janus';
 import type { Key } from './collection';
 
 /** The `_id` of a tuple, in the one field order MongoDB compares. */

@@ -10,7 +10,7 @@ import type {
 	ObjectRef,
 	ObjectTypeOf,
 	Permissions,
-} from '@nxgt/janus/permissions';
+} from '@softistx/janus/permissions';
 import { checkOf, janusOf } from './context';
 import { denial, rethrown } from './errors';
 

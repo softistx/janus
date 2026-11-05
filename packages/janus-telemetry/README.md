@@ -1,6 +1,6 @@
-# @nxgt/janus-telemetry
+# @softistx/janus-telemetry
 
-[`@nxgt/janus`](https://www.npmjs.com/package/@nxgt/janus) on
+[`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) on
 [`@nxgt/telemetry`](https://www.npmjs.com/package/@nxgt/telemetry): a span per
 flow and per permission check, and the security events an audit reads — who
 signed up, in and out, who was sent a sign-in code or link, why a sign-in was
@@ -12,9 +12,9 @@ token, a one-time token, a challenge, a code, a TOTP secret, a device token
 or a session id.**
 
 ```ts
-import { janus } from '@nxgt/janus';
-import { permissions } from '@nxgt/janus/permissions';
-import { instrumentJanus, instrumentPermissions } from '@nxgt/janus-telemetry';
+import { janus } from '@softistx/janus';
+import { permissions } from '@softistx/janus/permissions';
+import { instrumentJanus, instrumentPermissions } from '@softistx/janus-telemetry';
 
 export const auth = instrumentJanus(janus({ users, hasher, ...mongo }));
 export const access = instrumentPermissions(permissions({ model, store: mongo.relations }));
@@ -29,16 +29,25 @@ the flows' spans nest under.
 
 ## Install
 
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(a classic personal access token with `read:packages` in `GITHUB_TOKEN` locally,
+the job's `GITHUB_TOKEN` in CI):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 ```sh
-bun add @nxgt/janus-telemetry @nxgt/janus @nxgt/telemetry
+bun add @softistx/janus-telemetry @softistx/janus @nxgt/telemetry
 bun add -d typescript
 ```
 
-Every peer is required: `@nxgt/janus` 0.17 (the exact range is in
+Every peer is required: `@softistx/janus` 0.17 (the exact range is in
 `peerDependencies`), `@nxgt/telemetry` (`>=0.2.1 <1`, any 0.x from 0.2.1) and
-`typescript` (6 or 7). `@nxgt/janus` and `@nxgt/telemetry` are **peers**: one copy of `@nxgt/janus`, so
+`typescript` (6 or 7). `@softistx/janus` and `@nxgt/telemetry` are **peers**: one copy of `@softistx/janus`, so
 `instanceof JanusError` holds, and one of `@nxgt/telemetry`, so there is one
-current span. Like `@nxgt/janus`, it expects `"moduleResolution": "bundler"`.
+current span. Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
 
 The `@nxgt/telemetry` floor is tested, not claimed: the package's specs and
 its typecheck run on `@nxgt/telemetry` 0.2.1 as well, in the Floors job, on
@@ -73,7 +82,7 @@ spent token, a denial: the span is `ok`, and a refusal carries
 
 ### Events
 
-Logs from the source `@nxgt/janus`, each with `janus.user.type` and `user.id`
+Logs from the source `@softistx/janus`, each with `janus.user.type` and `user.id`
 when the flow knows them — `janus.signOut` carries neither:
 
 | Event | Severity | When |
@@ -81,14 +90,14 @@ when the flow knows them — `janus.signOut` carries neither:
 | `janus.signUp` | info | a user signed up: `signUp`, or the `send()` of a `signUp.prepare` that answered `created` (a `taken` login writes nothing), with the user type and `user.id` of the account |
 | `janus.signInCode.sent` | info | `signInCode.request`, or the `send()` of a `signInCode.prepare`, issued a code, with the `user.id` it is for. A request that answered `null` writes nothing |
 | `janus.magicLink.sent` | info | `magicLink.request`, or the `send()` of a `magicLink.prepare`, issued a sign-in link, with the `user.id` it is for — never its token. A request that answered `null` writes nothing |
-| `janus.signIn` | info | a user signed in — by `signIn`; by `signInCode.confirm`, which adds `janus.signIn.code: true`; by `magicLink.confirm`, which adds `janus.signIn.magicLink: true`; by `signInProven`, which adds `janus.signIn.proven: true` — no credential was checked, the application carried the proof; by `secondFactor.confirm`, which adds `janus.signIn.secondFactor: true`; or by `secondFactor.recover`, which adds `janus.signIn.recoveryCode: true` and `janus.secondFactor.recoveryCodesLeft` — a count, never a code. Any of them adds `janus.signIn.newDevice: true` when `@nxgt/janus` answered `newDevice: true` — a device the user had not signed in from — and never the device token |
+| `janus.signIn` | info | a user signed in — by `signIn`; by `signInCode.confirm`, which adds `janus.signIn.code: true`; by `magicLink.confirm`, which adds `janus.signIn.magicLink: true`; by `signInProven`, which adds `janus.signIn.proven: true` — no credential was checked, the application carried the proof; by `secondFactor.confirm`, which adds `janus.signIn.secondFactor: true`; or by `secondFactor.recover`, which adds `janus.signIn.recoveryCode: true` and `janus.secondFactor.recoveryCodesLeft` — a count, never a code. Any of them adds `janus.signIn.newDevice: true` when `@softistx/janus` answered `newDevice: true` — a device the user had not signed in from — and never the device token |
 | `janus.signIn.secondFactor` | info | the password, an e-mailed code, a sign-in link or the application's own proof was right and a second factor's code was asked for: `signIn`, `signInCode.confirm`, `magicLink.confirm` or `signInProven` answered a challenge. `janus.user.type` and the `user.id` the challenge answer carries — never the login typed |
 | `janus.signIn.refused` | **warn** | a sign-in was refused, with `janus.refusal` — `CREDENTIALS_INVALID` with `janus.refusal.reason` (`unknownLogin`, `noPassword`, `wrongPassword`), `USER_INACTIVE` with the `user.id` of the deactivated user, `EMAIL_UNVERIFIED` with the `user.id` — the password was right, on an address `password.requireVerifiedEmail` has not seen verified — or a refused `secondFactor.confirm` or `signInCode.confirm`: `CODE_INVALID` with `user.id` and `janus.secondFactor.attemptsLeft` — the same attribute for both — a `TOKEN_*` code (`TOKEN_STALE` with `user.id`), `SECOND_FACTOR_NOT_ENROLLED`, or `VERSION_CONFLICT` for a write that raced. Every refusal of `signInCode.confirm` adds `janus.signIn.code: true`, every refusal of `magicLink.confirm` — a `TOKEN_*` code, `USER_INACTIVE` or `VERSION_CONFLICT` — adds `janus.signIn.magicLink: true`, every refusal of `signInProven` — `USER_INACTIVE` or `NOT_FOUND` — adds `janus.signIn.proven: true`, and every refusal of `secondFactor.recover` adds `janus.signIn.recoveryCode: true` |
-| `janus.signIn.throttled` | **warn** | `signIn` refused a login past its attempts in the window — `@nxgt/janus`'s throttle, the right password included — with `janus.refusal: CREDENTIALS_INVALID`, `janus.refusal.reason: throttled`, `janus.user.type` and `janus.signIn.retryAfter`, the seconds until the next window. Never the login, never a `user.id`: an unknown login is throttled alike. Written instead of `janus.signIn.refused`, since no password was compared |
-| `janus.mail.throttled` | **warn** | `magicLink.request`, `signInCode.request`, `resetPassword.request`, their `prepare`, `signUp.prepare`, `verifyEmail.prepare`, `verifyEmail.send`, `changeEmail.send` or `stepUp.request` was refused past its attempts in the window — `@nxgt/janus`'s mail throttle — with `janus.refusal: MAIL_THROTTLED`, `janus.user.type`, `user.id` (the per-user flows only), `janus.mail.flow` (e.g. `magicLink.request`, or `magicLink.prepare`) and `janus.mail.retryAfter`, the seconds until the window ends (the last link or code sent still works). Never the address: an unknown address is throttled alike. The span stays ok |
+| `janus.signIn.throttled` | **warn** | `signIn` refused a login past its attempts in the window — `@softistx/janus`'s throttle, the right password included — with `janus.refusal: CREDENTIALS_INVALID`, `janus.refusal.reason: throttled`, `janus.user.type` and `janus.signIn.retryAfter`, the seconds until the next window. Never the login, never a `user.id`: an unknown login is throttled alike. Written instead of `janus.signIn.refused`, since no password was compared |
+| `janus.mail.throttled` | **warn** | `magicLink.request`, `signInCode.request`, `resetPassword.request`, their `prepare`, `signUp.prepare`, `verifyEmail.prepare`, `verifyEmail.send`, `changeEmail.send` or `stepUp.request` was refused past its attempts in the window — `@softistx/janus`'s mail throttle — with `janus.refusal: MAIL_THROTTLED`, `janus.user.type`, `user.id` (the per-user flows only), `janus.mail.flow` (e.g. `magicLink.request`, or `magicLink.prepare`) and `janus.mail.retryAfter`, the seconds until the window ends (the last link or code sent still works). Never the address: an unknown address is throttled alike. The span stays ok |
 | `janus.secondFactor.enrolled`, `janus.secondFactor.activated`, `janus.secondFactor.disabled` | info | `enroll`, `activate` and `disable`, with the `user.id` they were called for |
 | `janus.secondFactor.recoveryCodesRegenerated` | info | `regenerateRecoveryCodes`, with the `user.id` it was called for — never a code |
-| `janus.avatar.set`, `janus.avatar.removed` | info | `avatar.set` and `avatar.remove`, with the `user.id` they were called for — never the avatar id. Named for the call, not the write: written whenever the call answered, including a `set` of the id the user already had and a `remove` of none, since the answer cannot tell a write from a no-op. The user event of `@nxgt/janus` is the one that says a write happened |
+| `janus.avatar.set`, `janus.avatar.removed` | info | `avatar.set` and `avatar.remove`, with the `user.id` they were called for — never the avatar id. Named for the call, not the write: written whenever the call answered, including a `set` of the id the user already had and a `remove` of none, since the answer cannot tell a write from a no-op. The user event of `@softistx/janus` is the one that says a write happened |
 | `janus.stepUp.asked` | info | `stepUp.request` issued a challenge, with the `user.id` and `janus.stepUp.via` — `email` when a code is to be sent, `secondFactor` when the user's app confirms it |
 | `janus.stepUp.confirmed` | info | `stepUp.confirm` stamped the session as freshly confirmed, with the session's `user.id` |
 | `janus.stepUp.refused` | **warn** | a step-up was refused, with `janus.refusal` — `CODE_INVALID` with `user.id` and `janus.secondFactor.attemptsLeft`, a `TOKEN_*` code, `USER_INACTIVE`, `SECOND_FACTOR_ACTIVE`, `SECOND_FACTOR_NOT_ENROLLED`, or `VERSION_CONFLICT` for an app's code sent twice at once — never the code nor the challenge |
@@ -113,7 +122,7 @@ when the flow knows them — `janus.signOut` carries neither:
   answer.
 - **A refused sign-in for bad credentials names no user.** `janus.signIn.refused`
   with `CREDENTIALS_INVALID` carries the reason and the user type, never the
-  login that was tried: `@nxgt/janus` throttles per login itself, and writes
+  login that was tried: `@softistx/janus` throttles per login itself, and writes
   `janus.signIn.throttled` when it does; limiting per client is the
   application's, from the request. Only a refusal after the password was right, or against a
   challenge, carries `user.id`: `USER_INACTIVE`, a `CODE_INVALID`,
@@ -146,13 +155,13 @@ when the flow knows them — `janus.signOut` carries neither:
   `janus.magicLink.prepare.send`, often after the visitor's request ended — and
   writes `janus.magicLink.sent` or `janus.signInCode.sent`. A second `send()`
   is a `TypeError`, which fails its span: the calling code's bug, not a
-  refusal. Needs `@nxgt/janus` 0.20; `signUp.prepare`, `verifyEmail.prepare`
+  refusal. Needs `@softistx/janus` 0.20; `signUp.prepare`, `verifyEmail.prepare`
   and the `EMAIL_UNVERIFIED` code need the release that added them.
   **`signUp` stays callable once traced**: a function that carries flows of
   its own (`signUp.prepare`) is traced as a function and keeps them, nested
   flows traced in turn. `signUp.prepare(...).send()` writes `janus.signUp` for
   an account created, never the token, the address or the password.
-- **One copy of `@nxgt/janus`.** A refusal is told from a failure by
+- **One copy of `@softistx/janus`.** A refusal is told from a failure by
   `instanceof JanusError`: with a second copy installed, every wrong password
   fails its span.
 
@@ -166,7 +175,7 @@ when the flow knows them — `janus.signOut` carries neither:
 
 Six plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/instrument.ts`. Three are refusals of
-`@nxgt/janus` that must survive instrumenting, since an instrumented
+`@softistx/janus` that must survive instrumenting, since an instrumented
 instance is typed as the one it wraps:
 - a sign-in without its password;
 - a user type the instance does not have;

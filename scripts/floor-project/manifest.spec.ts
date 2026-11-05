@@ -8,15 +8,15 @@ import {
 } from './manifest';
 
 const manifest: PackageManifest = {
-	name: '@nxgt/janus-graphql',
+	name: '@softistx/janus-graphql',
 	devDependencies: {
-		'@nxgt/janus': 'workspace:^',
+		'@softistx/janus': 'workspace:^',
 		graphql: '^17.0.2',
 		'graphql-yoga': '^5.24.1',
 		zod: '^4.6.5',
 	},
 	peerDependencies: {
-		'@nxgt/janus': 'workspace:^',
+		'@softistx/janus': 'workspace:^',
 		graphql: '^16.9.0 || ^17.0.0',
 		'@envelop/core': '^5.0.0',
 		typescript: '^6.0.3',
@@ -29,7 +29,7 @@ const floors = [
 
 describe('siblingsOf', () => {
 	test('names what the package lists by workspace:, once', () => {
-		expect(siblingsOf(manifest)).toEqual(['@nxgt/janus']);
+		expect(siblingsOf(manifest)).toEqual(['@softistx/janus']);
 	});
 });
 
@@ -55,8 +55,8 @@ describe('floorProblems', () => {
 				{ name: 'zod', version: '4.0.0' },
 			]),
 		).toEqual([
-			"graphql 16.8.0 is outside @nxgt/janus-graphql's ^16.9.0 || ^17.0.0",
-			'zod is not a peer of @nxgt/janus-graphql',
+			"graphql 16.8.0 is outside @softistx/janus-graphql's ^16.9.0 || ^17.0.0",
+			'zod is not a peer of @softistx/janus-graphql',
 		]);
 	});
 });
@@ -71,8 +71,8 @@ describe('projectManifest', () => {
 				command: ['x'],
 			},
 			tarballs: {
-				'@nxgt/janus-graphql': 'file:/t/g.tgz',
-				'@nxgt/janus': 'file:/t/j.tgz',
+				'@softistx/janus-graphql': 'file:/t/g.tgz',
+				'@softistx/janus': 'file:/t/j.tgz',
 			},
 			carried: { zod: '4.6.5', typescript: '6.0.3' },
 		});
@@ -81,13 +81,13 @@ describe('projectManifest', () => {
 			typescript: '6.0.3',
 			graphql: '16.9.0',
 			'@envelop/core': '5.0.0',
-			'@nxgt/janus-graphql': 'file:/t/g.tgz',
-			'@nxgt/janus': 'file:/t/j.tgz',
+			'@softistx/janus-graphql': 'file:/t/g.tgz',
+			'@softistx/janus': 'file:/t/j.tgz',
 		});
 		expect(json.overrides).toEqual({
 			graphql: '16.9.0',
-			'@nxgt/janus-graphql': 'file:/t/g.tgz',
-			'@nxgt/janus': 'file:/t/j.tgz',
+			'@softistx/janus-graphql': 'file:/t/g.tgz',
+			'@softistx/janus': 'file:/t/j.tgz',
 		});
 		expect(json.private).toBe(true);
 	});

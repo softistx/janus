@@ -1,4 +1,4 @@
-import { StoreFailure } from '@nxgt/janus';
+import { StoreFailure } from '@softistx/janus';
 import { createMemoryWebhookQueue } from '../queue/memory';
 import type { WebhookQueue, WebhookQueueMethod } from '../queue/types';
 import type { WebhookQueueHarness } from './types';
