@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-webhooks-redis",
-	"version": "0.6.7",
+	"version": "0.7.0",
 	"description": "The Redis queue for @softistx/janus-webhooks on @nxgt/redis: deliveries that outlive the process, claimed atomically under a lease",
 	"license": "MIT",
 	"type": "module",
