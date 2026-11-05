@@ -23,7 +23,24 @@ export function isLocalPath(value: unknown): value is string {
 		value.startsWith('/') &&
 		!value.startsWith('//') &&
 		!value.includes('\\') &&
-		PRINTABLE_ASCII.test(value)
+		PRINTABLE_ASCII.test(value) &&
+		isPlainPath(value)
+	);
+}
+
+/**
+ * The part before any query or fragment has no empty or dot segment: a
+ * browser (or `new URL`) reads `/.//evil.test` as `//evil.test`. A trailing
+ * `/` is fine.
+ */
+function isPlainPath(value: string): boolean {
+	const path = value.split(/[?#]/, 1)[0] ?? '';
+	const segments = path.split('/').slice(1);
+	return segments.every(
+		(segment, index) =>
+			segment !== '.' &&
+			segment !== '..' &&
+			(segment !== '' || index === segments.length - 1),
 	);
 }
 
@@ -32,9 +49,11 @@ export function localPathOr(value: unknown, fallback: string): string {
 	return isLocalPath(value) ? value : fallback;
 }
 
-/** `path` with `socialError=<code>` in its query, before any fragment. */
+/** `path` with `socialError=<code>` in its query, before any fragment. No URL parsing: it would normalise `/.//x` into `//x`. */
 export function withSocialError(path: string, code: string): string {
-	const url = new URL(path, 'http://local.invalid');
-	url.searchParams.set('socialError', code);
-	return `${url.pathname}${url.search}${url.hash}`;
+	const hash = path.indexOf('#');
+	const head = hash === -1 ? path : path.slice(0, hash);
+	const tail = hash === -1 ? '' : path.slice(hash);
+	const joined = head.includes('?') ? '&' : '?';
+	return `${head}${joined}socialError=${encodeURIComponent(code)}${tail}`;
 }

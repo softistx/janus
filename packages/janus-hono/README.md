@@ -83,6 +83,7 @@ declarations import without extensions, so `nodenext` is not supported.
 | `Bound<I>` | What `bindJanus(instances)` answers, for `I` the type of `instances` — to pass a bound `j` to a module of routes |
 | `Bindable` | What `bindJanus()` takes: `{ auth?, access? }`, the constraint on `Bound`'s `I` |
 | `BoundAuth<typeof auth>` | The part of `Bound` that `auth` brings: `session`, `sendSession` and `signOut` |
+| `BoundSocial<typeof auth>` | `j.socialRoutes`: `socialRoutes(auth, options)` with `auth` bound; present when `auth` configures `social` |
 | `BoundSession<typeof auth>` | `j.session`: `session(auth, options?)` with `auth` bound, typed as `session()` is — `{ required: true }` types `c.var.user` as never `null` |
 | `BoundPermission<C>` | `j.permission`: `permission(access, …)` with `access` bound, for `C` the model's config: `ConfigOf<typeof model>` from `@softistx/janus/permissions`, or take the whole type as `Bound<…>['permission']` |
 

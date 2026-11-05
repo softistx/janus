@@ -145,6 +145,10 @@ describe('socialRoutes(): the returnTo backstop', () => {
 			'/\\evil.test',
 			'https://evil.test',
 			'evil',
+			'/.//evil.test',
+			'/a/..//evil.test',
+			'/..//evil.test',
+			'/a//b',
 			'',
 			'/a\nb',
 			'/⁄evil',
@@ -153,6 +157,8 @@ describe('socialRoutes(): the returnTo backstop', () => {
 			expect(isLocalPath(bad)).toBe(false);
 		}
 		expect(isLocalPath('/billing?plan=pro#top')).toBe(true);
+		expect(isLocalPath('/billing/')).toBe(true);
+		expect(isLocalPath('/')).toBe(true);
 	});
 
 	it('falls back to the default when a completed result carries a bad returnTo', async () => {
@@ -212,6 +218,21 @@ describe('socialRoutes(): the returnTo backstop', () => {
 				'/auth/social',
 				'/s',
 			),
+			{ headers: { cookie: cookieHeader(jar(start)) } },
+		);
+		expect(callback.headers.get('location')).toBe(
+			'/?socialError=PROVIDER_ERROR',
+		);
+	});
+
+	it('never builds a protocol-relative Location from a dot-segment returnTo', async () => {
+		const { routes, idp } = setup();
+		idp.answer('c1', new Error('boom'));
+		const start = await routes.request(
+			`/auth/social/idp?returnTo=${encodeURIComponent('/.//evil.test')}`,
+		);
+		const callback = await routes.request(
+			callbackFor(start.headers.get('location') ?? '', 'c1'),
 			{ headers: { cookie: cookieHeader(jar(start)) } },
 		);
 		expect(callback.headers.get('location')).toBe(
