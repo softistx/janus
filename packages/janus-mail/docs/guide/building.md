@@ -56,7 +56,7 @@ packages/janus-mail/
    `src/generated/mail.ts` (`rendererTypes`), from the build.
 3. `scripts/build-mail.ts` reads the manifest and **fails unless its
    format is one every `@softistx/mail` the peer admits reads** — see below —
-   and **unless exactly the fourteen e-mails were built**: a fifteenth from a new
+   and **unless exactly the sixteen e-mails were built**: a seventeenth from a new
    `@softistx/mail-presets`, or one missing, stops the build.
 4. It writes `src/generated/locales.ts` from the manifest's locales, and
    `src/generated/codes-left.ts` — below — each only when its content

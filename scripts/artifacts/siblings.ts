@@ -8,8 +8,8 @@
  * `changeset version` bumps the manifests, the lockfile keeps the old numbers
  * until something runs `bun install`, and `bun install --frozen-lockfile`
  * does not notice. `@nxgt/mongo-meilisearch` 0.1.0 went out asking for
- * `@nxgt/mongo@^0.10.0` beside 0.11.0, and nxgt-telemetry's integrations 0.2.0
- * for `@nxgt/telemetry@^0.1.0` beside 0.2.0: a consumer got the older sibling.
+ * `@softistx/mongo@^0.10.0` beside 0.11.0, and nxgt-telemetry's integrations 0.2.0
+ * for `@softistx/telemetry@^0.1.0` beside 0.2.0: a consumer got the older sibling.
  *
  * The comparison is exact rather than "does the sibling satisfy the range",
  * for two reasons measured on Bun 1.4.2:

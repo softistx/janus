@@ -58,6 +58,16 @@ const sends: Record<
 			{ name, locale, email: 'ada@example.com' },
 			{ device: 'Firefox on macOS', time: '29/09/2026 09:12' },
 		),
+	socialLinked: (mail, locale) =>
+		mail.socialLinked(
+			{ name, locale, email: 'ada@example.com' },
+			{ provider: 'Google', when: '29/09/2026 09:12' },
+		),
+	socialUnlinked: (mail, locale) =>
+		mail.socialUnlinked(
+			{ name, locale, email: 'ada@example.com' },
+			{ provider: 'Google', when: '29/09/2026 09:12' },
+		),
 };
 
 const subjects: Record<JanusMailTemplateName, { en: string; fr: string }> = {
@@ -118,6 +128,14 @@ const subjects: Record<JanusMailTemplateName, { en: string; fr: string }> = {
 	signUpAttempted: {
 		en: 'Someone tried to sign up with your e-mail address',
 		fr: "Quelqu'un a tenté de s'inscrire avec votre adresse e-mail",
+	},
+	socialLinked: {
+		en: 'A Google account was linked to your account',
+		fr: 'Un compte Google a été lié à votre compte',
+	},
+	socialUnlinked: {
+		en: 'A Google account was unlinked from your account',
+		fr: 'Un compte Google a été dissocié de votre compte',
 	},
 };
 

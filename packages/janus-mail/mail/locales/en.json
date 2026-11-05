@@ -1,1 +1,18 @@
-{}
+{
+	"social-linked": {
+		"subject": "A {provider} account was linked to your account",
+		"preheader": "A {provider} account was just linked to your account.",
+		"title": "A {provider} account was linked to your account",
+		"banner": "A {provider} account was linked to your account at {when}.",
+		"body": "From now on, it can be used to sign in to your {brand} account.",
+		"action": "Secure my account"
+	},
+	"social-unlinked": {
+		"subject": "A {provider} account was unlinked from your account",
+		"preheader": "A {provider} account was just unlinked from your account.",
+		"title": "A {provider} account was unlinked from your account",
+		"banner": "A {provider} account was unlinked from your account at {when}.",
+		"body": "It can no longer be used to sign in to your {brand} account.",
+		"action": "Secure my account"
+	}
+}

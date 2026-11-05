@@ -39,7 +39,7 @@ const newSignIn: JanusMailTemplates['newSignIn'] = ({
 	);
 
 /**
- * The fourteen default templates, in the locales they are built in. The
+ * The sixteen default templates, in the locales they are built in. The
  * renderer behind them is created on the first render, not here.
  *
  * ```ts
@@ -120,6 +120,18 @@ export function janusTemplates(): JanusMailTemplates {
 			defaultRenderer().render(
 				'sign-up-attempted',
 				{ brand, name, device, time, link },
+				{ locale },
+			),
+		socialLinked: ({ brand, name, provider, when, link, locale }): Rendered =>
+			defaultRenderer().render(
+				'social-linked',
+				{ brand, name, provider, when, link },
+				{ locale },
+			),
+		socialUnlinked: ({ brand, name, provider, when, link, locale }): Rendered =>
+			defaultRenderer().render(
+				'social-unlinked',
+				{ brand, name, provider, when, link },
 				{ locale },
 			),
 	});

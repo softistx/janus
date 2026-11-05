@@ -45,7 +45,7 @@ import { i18n } from '@softistx/mail-i18n';
 import { presets } from '@softistx/mail-presets';
 import { ui, uiCatalogues } from '@softistx/mail-ui';
 
-/** The fourteen e-mails of Janus's flows. `scripts/build-mail.ts` refuses a build of any other set. */
+/** The sixteen e-mails of Janus's flows. `scripts/build-mail.ts` refuses a build of any other set. */
 const mails = presets({
 	only: [
 		'verify-email',
