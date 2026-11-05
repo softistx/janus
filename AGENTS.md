@@ -492,11 +492,11 @@ applications read `CI_RUNNER_APPS`):
 `runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}`. Unset, jobs
 run on GitHub-hosted `ubuntu-latest`. The value is JSON, so one form serves both
 kinds of runner (quotes are required, a bare `ubuntu-latest` fails the run): a
-string such as `"blacksmith-4vcpu-ubuntu-2404"`, or an array such as
+string such as `"ubuntu-latest"`, or an array such as
 `["self-hosted","Linux","X64","vps"]`. Escalation: GitHub-hosted until the
 month's quota is used up (the Team plan includes 3000 minutes; the org used about
-9000 in four days), then the vps runner `["self-hosted","Linux","X64","vps"]`,
-then a Blacksmith label as the last resort. The session flips the variable on a
+9000 in four days), then the vps runner `["self-hosted","Linux","X64","vps"]`; if vps saturates,
+the session reports to the owner. The session flips the variable on a
 usage alert at 100 %; the owner is warned at 80 %. A job needs nothing from its runner's environment, so Node 24 comes from
 `setup-node` and the PostgreSQL the specs use is started by the job
 (`.github/actions/postgres`: `docker run` on a free loopback port, removed at
