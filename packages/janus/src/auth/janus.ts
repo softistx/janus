@@ -1,6 +1,5 @@
 import { guardRelations, guardStore } from '../stores/guard';
 import { systemClock } from '../time/clock';
-import { apiKeysApi } from './api-keys';
 import { anyTypeAvatar } from './avatar';
 import { type ApiKeysConfig, type JanusConfig, resolveConfig } from './config';
 import { warnThrottleWindow } from './config/warn-throttle-window';
@@ -13,8 +12,8 @@ import { guardStores } from './outage';
 import { assertApiKeyStore } from './port/assert-api-keys';
 import { assertStores } from './port/assert-stores';
 import type { ApiKeyStore } from './port/types';
-import { sharedApi } from './sessions';
-import { refuseSocialWithoutSlot, socialApi } from './social';
+import { sharedSurface } from './shared-api';
+import { refuseSocialWithoutSlot } from './social';
 import type { Checked, Janus } from './types';
 import { typeApi } from './users';
 
@@ -107,14 +106,7 @@ export function janus<const C extends JanusConfig>(
 		apiKeys,
 	);
 
-	const hasSocial = [...resolved.types.values()].some(
-		(type) => type.social !== null,
-	);
-	const shared = {
-		...sharedApi(context),
-		...(apiKeys === null ? {} : { apiKeys: apiKeysApi(context, apiKeys) }),
-		...(hasSocial ? { social: socialApi(context) } : {}),
-	};
+	const shared = sharedSurface(context, resolved, apiKeys);
 	const types = Object.fromEntries(
 		[...resolved.types.values()].map((type) => [
 			type.name,
