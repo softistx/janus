@@ -86,8 +86,8 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 
 | Export | What it asks for | What the account is |
 | --- | --- | --- |
-| `google(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `hostedDomain`, `fetch` | `sub`; the e-mail counts when `email_verified` is true |
-| `github(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `fetch` | the numeric user id; the e-mail is the primary address, and only when GitHub says it is verified |
+| `google(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `hostedDomain`, `fetch`, `timeout` | `sub`; the e-mail counts when `email_verified` is true |
+| `github(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `fetch`, `timeout` | the numeric user id; the e-mail is the primary address, and only when GitHub says it is verified |
 | `microsoft(options)` | the same, and optional `tenant` | `sub` (pairwise per app registration); the e-mail counts when the `xms_edov` claim is `true` |
 | `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes` | `sub`; the e-mail counts when `email_verified` is true |
 | `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
@@ -103,6 +103,7 @@ interface ProviderCredentials {
 	readonly clientSecret: string;
 	readonly redirectUri: string; // https, or http on localhost / 127.0.0.1 / [::1]
 	readonly fetch?: SocialFetch; // replaces the global fetch for every request to the provider
+	readonly timeout?: number; // ms each request may take, 10000 when absent
 }
 ```
 
@@ -143,6 +144,12 @@ Per-provider detail: [Google](docs/guide/google.md), [GitHub](docs/guide/github.
 [Microsoft](docs/guide/microsoft.md), [your own provider](docs/guide/custom-providers.md).
 
 ## Traps
+
+**Every request to the provider has a timeout, 10 seconds by default.** Past it the
+request is aborted and the step fails as `PROVIDER_ERROR` with `reason: 'unreachable'`.
+Set `timeout` (milliseconds) on the provider to change it. It applies to discovery,
+the token request, the JWKS, GitHub's API calls and the `fetch` handed to your
+`identity`, each call with its own timeout.
 
 **`redirectUri` must match the registration byte for byte.** Scheme, host, port,
 path and trailing slash: the provider answers `redirect_uri_mismatch` (or its

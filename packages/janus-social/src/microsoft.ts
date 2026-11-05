@@ -37,7 +37,9 @@ export function microsoft(options: MicrosoftOptions): SocialProvider {
 	}
 	const server = serverOf(tenant);
 	const pinned = resolveTenant(tenant, (url, init) =>
-		inStep('the tenant lookup', () => fetcher(options.fetch)(url, init)),
+		inStep('the tenant lookup', () =>
+			fetcher(options.fetch, options.timeout)(url, init),
+		),
 	);
 	return createOidcProvider({
 		credentials: options,

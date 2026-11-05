@@ -144,6 +144,40 @@ describe('oauth2Provider', () => {
 	});
 });
 
+describe('oauth2Provider timeout', () => {
+	const never = () => new Promise<Response>(() => {});
+
+	test('a token endpoint that never answers is unreachable', async () => {
+		fake.on('oauth.example.test', '/token', never);
+		const error = await rejection(
+			provider({ timeout: 50 }).exchange({ callback: approved(), ...FLOW }),
+		);
+		expect((error as SocialError).code).toBe('PROVIDER_ERROR');
+		expect((error as SocialError).reason).toBe('unreachable');
+	});
+
+	test('a request made by identity with the given fetch times out too', async () => {
+		fake.on('oauth.example.test', '/me', never);
+		const p = provider({
+			timeout: 50,
+			identity: async (_token, fetchWith) => {
+				await fetchWith('https://oauth.example.test/me');
+				return { accountId: 'u-1', email: null, emailVerified: false };
+			},
+		});
+		const error = await rejection(
+			p.exchange({ callback: approved(), ...FLOW }),
+		);
+		expect((error as SocialError).reason).toBe('unreachable');
+	});
+
+	test('refuses a timeout that is not a positive number', () => {
+		for (const timeout of [0, -1, Number.NaN, '5' as never]) {
+			expect(() => provider({ timeout })).toThrow(TypeError);
+		}
+	});
+});
+
 describe('oauth2Provider keeps no raw error', () => {
 	test('an identity error that embeds the token is scrubbed', async () => {
 		const p = provider({

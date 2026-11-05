@@ -24,7 +24,7 @@ export function oidcProvider(options: OidcProviderOptions): SocialProvider {
 	return createOidcProvider({
 		credentials: options,
 		scopes: scopes.includes('openid') ? scopes : ['openid', ...scopes],
-		server: discover(options.issuer, transport(options.fetch)),
+		server: discover(options.issuer, transport(options.fetch, options.timeout)),
 		identity: (claims) =>
 			identityOf(claims, isTrue(claims, 'email_verified'), 'the ID token'),
 	});

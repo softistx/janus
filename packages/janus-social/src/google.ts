@@ -25,7 +25,7 @@ export function google(options: GoogleOptions): SocialProvider {
 	return createOidcProvider({
 		credentials: options,
 		scopes: ['openid', 'email', 'profile'],
-		server: discover(ISSUER, transport(options.fetch)),
+		server: discover(ISSUER, transport(options.fetch, options.timeout)),
 		...(domain === undefined ? {} : { authorizationParams: { hd: domain } }),
 		identity: (claims) => {
 			if (domain !== undefined && text(claims, 'hd') !== domain) {

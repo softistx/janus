@@ -49,6 +49,7 @@ Reference: [Creating an OAuth app](https://docs.github.com/en/apps/oauth-apps/bu
 | `clientSecret` | `string` | required | Its secret |
 | `redirectUri` | `string` | required | `https`, or `http` on a loopback host; registered exactly |
 | `fetch` | `SocialFetch` | global `fetch` | Used for every request to GitHub, API calls included |
+| `timeout` | `number` | `10000` | Milliseconds each request may take; past it the step fails as `unreachable` |
 
 ```ts
 type GithubOptions = ProviderCredentials;

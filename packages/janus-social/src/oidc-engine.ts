@@ -39,7 +39,7 @@ function methodOf(server: oauth.AuthorizationServer): 'post' | 'basic' {
 /** Builds the `SocialProvider` of an OpenID Connect engine. */
 export function createOidcProvider(engine: OidcEngine): SocialProvider {
 	const { credentials } = engine;
-	const http = transport(credentials.fetch);
+	const http = transport(credentials.fetch, credentials.timeout);
 	return {
 		async authorizationUrl(flow) {
 			const server = await engine.server();

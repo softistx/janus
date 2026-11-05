@@ -49,6 +49,14 @@ export function checkCredentials(
 	if (options.fetch !== undefined && typeof options.fetch !== 'function') {
 		throw new TypeError(`${where}: "fetch" must be a function`);
 	}
+	if (
+		options.timeout !== undefined &&
+		(typeof options.timeout !== 'number' ||
+			!Number.isFinite(options.timeout) ||
+			options.timeout <= 0)
+	) {
+		throw new TypeError(`${where}: "timeout" must be a positive number`);
+	}
 }
 
 /** Throws unless `scopes` is an array of non-empty strings without spaces. */

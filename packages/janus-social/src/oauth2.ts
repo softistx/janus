@@ -40,7 +40,7 @@ export function oauth2Provider(options: OAuth2ProviderOptions): SocialProvider {
 		authorization_endpoint: options.authorizationEndpoint,
 		token_endpoint: options.tokenEndpoint,
 	};
-	const http = transport(options.fetch);
+	const http = transport(options.fetch, options.timeout);
 	return {
 		authorizationUrl: (flow) =>
 			authorizationUrl(
@@ -70,7 +70,7 @@ export function oauth2Provider(options: OAuth2ProviderOptions): SocialProvider {
 				throw providerError('the token response', 'refused');
 			}
 			return inStep('the account request', () =>
-				options.identity(accessToken, fetcher(options.fetch)),
+				options.identity(accessToken, fetcher(options.fetch, options.timeout)),
 			);
 		},
 	};

@@ -23,6 +23,7 @@ export const provider = oidcProvider({
 | `clientId`, `clientSecret`, `redirectUri` | `string` | required | The app registration; the redirect URI is `https`, or `http` on a loopback host |
 | `scopes` | `readonly string[]` | `['openid', 'email', 'profile']` | Scopes to ask for; `openid` is always added; none may hold a space |
 | `fetch` | `SocialFetch` | global `fetch` | Used for discovery and every other request |
+| `timeout` | `number` | `10000` | Milliseconds each request may take; past it the step fails as `unreachable` |
 
 ```ts
 interface OidcProviderOptions extends ProviderCredentials {

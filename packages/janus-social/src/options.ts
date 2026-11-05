@@ -23,6 +23,12 @@ export interface ProviderCredentials {
 	readonly redirectUri: string;
 	/** Replaces the global `fetch` for every request to the identity provider. */
 	readonly fetch?: SocialFetch;
+	/**
+	 * Milliseconds each request to the identity provider may take, its body
+	 * included. `10000` when absent. A request past it fails as a
+	 * `PROVIDER_ERROR` with the reason `'unreachable'`.
+	 */
+	readonly timeout?: number;
 }
 
 /** An OpenID Connect provider found through its discovery document. */

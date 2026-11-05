@@ -3,20 +3,40 @@
 import * as oauth from 'oauth4webapi';
 import type { SocialFetch } from './options';
 
+/** Milliseconds a request to the identity provider may take when `timeout` is absent. */
+export const DEFAULT_TIMEOUT = 10_000;
+
 /** The request options that route oauth4webapi through `fetch`, when it is not the global one. */
-export function transport(fetchWith: SocialFetch | undefined): {
+export function transport(
+	fetchWith: SocialFetch | undefined,
+	timeout: number | undefined,
+): {
+	signal: () => AbortSignal;
 	[oauth.customFetch]?: (url: string, options: object) => Promise<Response>;
 } {
-	if (fetchWith === undefined) return {};
+	const signal = () => AbortSignal.timeout(timeout ?? DEFAULT_TIMEOUT);
+	if (fetchWith === undefined) return { signal };
 	return {
+		signal,
 		[oauth.customFetch]: (url, options) =>
 			fetchWith(url, options as RequestInit),
 	};
 }
 
-/** The `fetch` the provider hands to code of the application's (the identity callback). */
-export function fetcher(fetchWith: SocialFetch | undefined): SocialFetch {
-	return fetchWith ?? ((input, init) => fetch(input, init));
+/**
+ * The `fetch` the provider hands to code of the application's (the identity
+ * callback). Each call gets its own timeout, unless the caller passes a `signal`.
+ */
+export function fetcher(
+	fetchWith: SocialFetch | undefined,
+	timeout: number | undefined,
+): SocialFetch {
+	const base: SocialFetch = fetchWith ?? ((input, init) => fetch(input, init));
+	return (input, init) =>
+		base(input, {
+			signal: AbortSignal.timeout(timeout ?? DEFAULT_TIMEOUT),
+			...init,
+		});
 }
 
 /** The client authentication for a secret, by the method the provider takes. */

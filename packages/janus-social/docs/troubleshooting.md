@@ -76,6 +76,14 @@ const redirectUri = process.env.NODE_ENV === 'production'
 **Why:** `scopes` is a string (`'profile email'`), or an item is empty or holds a space.
 **Fix:** one scope per item: `scopes: ['profile', 'email']`.
 
+### `<where>: "timeout" must be a positive number`
+
+`TypeError`.
+
+**When:** at wiring.
+**Why:** `timeout` is zero, negative, `NaN` or not a number.
+**Fix:** pass milliseconds, such as `timeout: 5000`, or omit it for 10 seconds.
+
 ### `<where>: "fetch" must be a function`
 
 `TypeError`.
@@ -207,7 +215,7 @@ The three sentences are `the visitor refused the authorization` (`reason`
 `PROVIDER_ERROR`, `reason: 'unreachable'`.
 
 **When:** any step that makes a request.
-**Why:** a network error or a timeout reached `fetch`: DNS, an egress firewall, or a `fetch` you passed that rejects. A refusal with a response is `refused`, not this.
+**Why:** a network error or a timeout reached `fetch` (the request timeout, `timeout`, is 10 seconds by default): DNS, an egress firewall, or a `fetch` you passed that rejects. A refusal with a response is `refused`, not this.
 **Fix:** from the server, request the provider's URL by hand. An egress allow-list needs `accounts.google.com`, `oauth2.googleapis.com`, `github.com`, `api.github.com` or `login.microsoftonline.com`, by provider.
 
 ---

@@ -57,6 +57,7 @@ Reference: [Register an app](https://learn.microsoft.com/en-us/entra/identity-pl
 | `redirectUri` | `string` | required | `https`, or `http` on a loopback host; registered exactly |
 | `tenant` | `string` | `'common'` | Whose accounts may sign in |
 | `fetch` | `SocialFetch` | global `fetch` | Used for every request to Microsoft |
+| `timeout` | `number` | `10000` | Milliseconds each request may take, the tenant lookup included; past it the step fails as `unreachable` |
 
 ```ts
 interface MicrosoftOptions extends ProviderCredentials {
