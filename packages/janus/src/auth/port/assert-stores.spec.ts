@@ -106,4 +106,25 @@ describe('assertStores', () => {
 			),
 		).toThrow('janus: store.users.findUsers must be a function or absent');
 	});
+
+	it('accepts stores without the optional socialLinks slot', () => {
+		const { socialLinks: _, ...stores } = createMemoryStores();
+
+		expect(() => assertStores(stores, 'janus')).not.toThrow();
+	});
+
+	it('names the missing method of a socialLinks slot that is there', () => {
+		const stores = createMemoryStores();
+		const { findSocialLink: _, ...socialLinks } = stores.socialLinks ?? {};
+
+		expect(() => assertStores({ ...stores, socialLinks }, 'janus')).toThrow(
+			'janus: store.socialLinks has no method findSocialLink, which the port requires',
+		);
+	});
+
+	it('refuses a socialLinks slot that is not an object', () => {
+		expect(() =>
+			assertStores({ ...createMemoryStores(), socialLinks: 1 }, 'janus'),
+		).toThrow('janus: store.socialLinks must be a social link store or absent');
+	});
 });

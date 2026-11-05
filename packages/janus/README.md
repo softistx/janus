@@ -179,10 +179,10 @@ async function signIn(email: string, password: string): Promise<Response> {
 ```
 
 `JanusError` is the base of everything thrown at call time. It extends `Error`,
-so no consumer has to order their `catch` blocks. `code` is a union of twenty-five
+so no consumer has to order their `catch` blocks. `code` is a union of thirty-four
 string literals, so a `switch` over it is exhaustive and adding a code breaks the
 compilation of callers that exhaust it. `statusOf(code)` answers the status
-below, as `JanusErrorStatus` — a union of the nine literals, which a
+below, as `JanusErrorStatus` — a union of the ten literals, which a
 framework's own status type accepts:
 
 ```ts
@@ -205,7 +205,7 @@ if (error instanceof JanusError) {
 | `CODE_INVALID` | 401 — a one-time code that does not match: a second factor's, or one sent by e-mail; `attemptsLeft` from either `confirm` belongs in the body |
 | `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` | 409 — the factor is not in the state the call needs |
 | `USER_INACTIVE` | 403 |
-| `EMAIL_UNVERIFIED` | 403 — the right password on an address never verified, on a type with `password.requireVerifiedEmail`; no session was opened. Only told to somebody who knows the password |
+| `EMAIL_UNVERIFIED` | 403 — the right password on an address never verified, on a type with `password.requireVerifiedEmail`; no session was opened. Only told to somebody who knows the password. Also a social sign-up whose provider does not vouch for the e-mail: nobody is created |
 | `MAIL_THROTTLED` | 429 — too many e-mails asked for one address or one user in the window; `retryAfter` belongs in the body and a `Retry-After` header. Tell the visitor to use the last e-mail they received (it still works) or to wait. Safe to show: it reveals nothing about accounts |
 | `STEP_UP_REQUIRED` | 403 — the session proved who it is too long ago for this action: ask for a step-up, then send the request again. With `reason: 'apiKey'` the caller is an API key, which is never fresh: a step-up does not help |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_STALE` | 400 |
@@ -214,12 +214,17 @@ if (error instanceof JanusError) {
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
 | `API_KEY_INVALID` | 400 — a key's name or lifetime is refused; `field` says which |
+| `FLOW_EXPIRED`, `FLOW_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow; a `returnTo` that leaves the site. Start again |
+| `PROVIDER_ERROR` | 502 — the social provider failed, refused or was unreachable; `reason` (`denied`, `refused`, `unreachable`) is for your logs, never a body |
+| `SOCIAL_PROVIDER_UNKNOWN` | 404 — a provider the user type does not configure; `provider` |
+| `SIGN_UP_DISABLED` | 403 — nobody holds the social account's e-mail and the type has no `social.signUp` |
+| `EMAIL_NOT_VERIFIED_FOR_LINK`, `SOCIAL_ACCOUNT_TAKEN`, `LAST_SIGN_IN_METHOD` | 409 — an e-mail match that either side does not vouch for; an account linked to another user; an unlink that would leave no way in. `provider` |
 
 Each code has its class, all exported: `StoreFailure`, `StoreConflict` (`on:
 'login' | 'version'`), `NotFoundError`, `UserInvalidError`, `AvatarIdInvalidError`, `CredentialError`,
 `UserInactiveError`, `StepUpRequiredError`, `MailThrottledError`, `TokenError` (the `TOKEN_*` codes and `CODE_INVALID`),
 `SecondFactorError`, `InvalidCursorError`, `UnsupportedError`,
-`PermissionDepthError`, `ApiKeyLimitError` and `ApiKeyInvalidError`. `StoreFailure` and `StoreConflict` are exported
+`PermissionDepthError`, `ApiKeyLimitError`, `ApiKeyInvalidError` and `SocialError` (the nine social codes). `StoreFailure` and `StoreConflict` are exported
 **because an adapter throws them**. An adapter defines no error class of its own, so `instanceof` holds
 across the two packages.
 
@@ -507,6 +512,18 @@ adapter. `assertStores(store, where)` is the check `janus()` runs on it, for an
 adapter that wants to fail as early. The six rules an adapter keeps are
 written on the port's types.
 
+**An optional fourth slot, `socialLinks`.** `JanusStores.socialLinks?` is a
+`SocialLinkStore` — the accounts a user has linked to an external provider,
+a `SocialLinkRecord` each: `{ provider, accountId, userId, email, createdAt }`.
+It is new in 0.38 and **optional**: an adapter that does not write it still
+compiles, and `assertStores` checks it only when it is there. The pair
+`(provider, accountId)` is unique and compared byte for byte, so `insertSocialLink` is
+one atomic insert-if-absent that answers the stored record — its own, or the
+holder's when the pair was already linked, in which case nothing is written;
+`deleteSocialLink` is conditional on the owner. Deleting a user deletes their
+links (`deleteUserSocialLinks`) after their API keys. `createMemoryStores()`
+provides the slot; the Mongo and Drizzle adapters wire it too.
+
 The port holds what one-time codes need: a user's `secondFactor` (a TOTP
 secret the core seals before a store sees it, or `null`), a token's
 `codeHash` and `attempts`, and `TokenStore.countAttempt`, which counts one
@@ -587,7 +604,11 @@ and must never sign anyone in as a link. A store that lists the kinds — a
 `changeEmail`, new in 0.23, is the link sent to a user's new address: its
 `address` is that new address and its `codeHash` the address it replaces,
 kept apart from `verifyEmail` so neither is redeemed as the other. The same
-store adds `changeEmail`.
+store adds `changeEmail`. A token of kind `socialFlow`, new in 0.38, is the
+state of a social sign-in or link between the redirect to the provider and its
+callback: its `address` is `''` and its `codeHash` the keyed hash that binds the
+flow cookie's contents. The same stores add `socialFlow` — **before** the
+version that writes it is deployed.
 
 An adapter written against `@softistx/janus` 0.3 does not compile against this
 port until it implements `countAttempt`, nor one written against 0.6 until it
@@ -1311,6 +1332,97 @@ it. The name `avatar` can no longer name a user type. The routes around it —
 upload, remove, a proxy that streams the image behind your session, and who
 may see it — are in [the avatars guide](docs/guide/avatars.md).
 
+### Social sign-in — `social`
+
+```ts
+import { z } from 'zod';
+import { createMemoryStores, janus, scryptHasher, type SocialProvider } from '@softistx/janus';
+
+declare const google: SocialProvider; // a provider: yours, or the ready-made package (see the guide)
+
+const auth = janus({
+	user: z.object({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store: createMemoryStores(),
+	hasher: scryptHasher(),
+	social: {
+		providers: { google },
+		signUp: (profile) => ({ email: profile.email ?? '', name: profile.name ?? 'Unnamed' }), // omit it: a stranger is SIGN_UP_DISABLED
+	},
+});
+
+// GET /auth/google — send the visitor to the provider, with the flow in an HttpOnly cookie
+const start = await auth.social.start({ provider: 'google', returnTo: '/dashboard' });
+const redirect = new Headers({ location: start.url });
+redirect.append('set-cookie', start.setCookie);
+
+// GET /auth/google/callback — the provider sends the visitor back
+const flow = (request.headers.get('cookie') ?? '').match(/(?:^|; )(?:__Host-)?janus-social-flow=([^;]*)/)?.[1] ?? '';
+const done = await auth.social.complete({ callback: new URL(request.url).searchParams, flow });
+const headers = new Headers({ location: done.returnTo ?? '/' });
+headers.append('set-cookie', auth.social.cookie.clear()); // the flow is spent: clear its cookie
+if (done.status === 'signedIn') headers.append('set-cookie', auth.cookie.serialize(done.token, done.session));
+// done.status 'secondFactor': keep done.challenge, then auth.secondFactor.confirm
+
+// Linking another account to a signed-in user, behind a fresh session
+const current = await auth.authenticate(request); // Authenticated | null
+if (current !== null) {
+	await auth.social.link(current, { provider: 'google', returnTo: '/settings' }); // answers like start: redirect, with its setCookie
+	// … the callback: auth.social.complete({ callback, flow, current }) → { status: 'linked', link, … }
+}
+
+await auth.social.list(user);                                       // SocialLink[], oldest first
+await auth.social.unlink(user, { provider: 'google', accountId });  // true | false; LAST_SIGN_IN_METHOD when it is the only way in
+isReturnTo('/billing');                                             // true; false for '//x', '/.//x', 'https://x': the check start() applies, to run again before a redirect
+```
+
+The core does **no HTTP and knows no protocol**: a provider is an object with
+two calls, `authorizationUrl` and `exchange`, the `SocialProvider` interface.
+Ready-made providers (Google, GitHub, Microsoft, any OpenID Connect or OAuth 2.0
+one) come in `@softistx/janus-social`; to write your own, implement the
+interface (the guide has a skeleton and a fake for tests). `state`, `nonce` and the PKCE verifier are derived from a secret the
+core keeps, so the provider only checks them.
+
+```ts
+interface SocialFlowStart { readonly url: string; readonly flow: string; readonly expiresAt: Date; readonly setCookie: string }
+type SocialCompleted<U, Challenge extends SecondFactorRequired = SecondFactorRequired> =
+	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; returnTo: string | null })
+	| (Challenge & { provider: string; returnTo: string | null })
+	| SocialLinked<U>;
+interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null }
+interface SocialLink { provider: string; accountId: string; email: string | null; linkedAt: Date }
+```
+
+- **`social: { providers, signUp?, freshWithin? }`** on a user type
+  (`users: { patient: { schema, social } }` for several). `providers` maps the
+  application's name for each provider (lowercase letters, digits and `-`,
+  starting with a letter, at most 32) to its `SocialProvider`. `signUp(profile)`
+  answers the fields of a new user, whose e-mail must be the provider's; absent or
+  `false`, a stranger is refused. `freshWithin` (`'10m'`) is how recent the
+  session must be to `link`. `tokens: { socialFlow }` (`'10m'`) is how long a
+  flow waits for its callback. The store needs the `socialLinks` slot.
+- **`social.start`** answers `{ url, flow, expiresAt, setCookie }`; `type` is
+  needed only when several user types configure `social`. `returnTo` must be a
+  path of your site, else `RETURN_TO_INVALID`.
+- **`social.complete({ callback, flow, current? }, options?)`** takes the
+  callback's query parameters and the cookie's value, and answers
+  `signedIn` (`created`: a user was made; `linked`: this call linked the
+  account), `secondFactor` (a challenge; same as `signIn`) or `linked`. It takes
+  the `SignInOptions` of every sign-in (`device`).
+- **Refusals**: `FLOW_EXPIRED`, `FLOW_MISMATCH`, `RETURN_TO_INVALID`,
+  `PROVIDER_ERROR`, `SOCIAL_PROVIDER_UNKNOWN`, `SIGN_UP_DISABLED`,
+  `EMAIL_NOT_VERIFIED_FOR_LINK`, `SOCIAL_ACCOUNT_TAKEN`, `LAST_SIGN_IN_METHOD`
+  (all `SocialError`), and `EMAIL_UNVERIFIED`, `USER_INACTIVE` and
+  `STEP_UP_REQUIRED` from the existing classes. See [Errors](#errors).
+- **Events**: `user.socialLinked` and `user.socialUnlinked`, carrying
+  `provider`.
+- **Rate-limit the start route.** `social.start` is anonymous and writes a
+  token per request, so anyone can fill the token store. Put a rate limit in
+  front of it, for example with `@nxgt/redis`.
+
+[The social sign-in guide](docs/guide/social.md) has every case, the second
+factor, writing a provider, and a test with a fake one.
+
 ### User events — `events`
 
 ```ts
@@ -1347,24 +1459,28 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `user.newDeviceSignedIn` | `signIn`, `secondFactor.confirm`, `secondFactor.recover`, `signInCode.confirm` and `magicLink.confirm`, given a `device` its token did not prove, once the sign-in is complete — carrying `sessionId`, the new session's. Never `signUp`, nor a call given no device |
 | `user.avatarChanged` | `avatar.set`, when it wrote a different id — carrying `formerAvatarId`, the id replaced (`null` for a first avatar) |
 | `user.avatarRemoved` | `avatar.remove`, when the user had one — carrying `formerAvatarId` |
+| `user.socialLinked` | `social.complete`, when it linked an account: a link flow, a user matched by a verified e-mail, or the user a social sign-up created — carrying `provider`. Not for an account already linked to that user |
+| `user.socialUnlinked` | `social.unlink`, when it deleted a link — carrying `provider` |
 | `user.deleted` | `delete`, once — a replay that deletes nobody sends nothing |
 
 - **The user is named by id, and nothing else**: no login, no field, no
   password, no token. Whoever receives the event reads the rest from where it
-  is kept, if they may. Three exceptions: `user.emailChanged` carries
+  is kept, if they may. Four exceptions: `user.emailChanged` carries
   `formerEmail`, which nothing keeps once the write landed, so a notice can
   reach the inbox the account just left; `user.newDeviceSignedIn`
-  carries `sessionId`, the session the new device holds; and the two avatar
-  events carry `formerAvatarId`, the image the write let go.
+  carries `sessionId`, the session the new device holds; the two avatar
+  events carry `formerAvatarId`, the image the write let go; and the two social
+  events carry `provider`, the application's name for it — never the account's id.
   `@softistx/janus-webhooks` posts none of them.
 - **Each event has an `id` of its own**, a UUIDv7: the key to deliver it once.
 - **The listener runs after the write, and is awaited** before the
   flow answers, so a durable queue has the event by then. `occurredAt` is the
   write's own time. A refused flow sends nothing.
 - **Typed**: `events` is a `UserEventListener`; `UserEventType` is the closed
-  union of the thirteen types, so a `switch` on `event.type` is exhaustive —
+  union of the fifteen types, so a `switch` on `event.type` is exhaustive —
   and a new type, like the two recovery-code ones in 0.10, the two change
-  ones in 0.14, `user.newDeviceSignedIn` in 0.17 or the two avatar ones in 0.29,
+  ones in 0.14, `user.newDeviceSignedIn` in 0.17, the two avatar ones in 0.29 or
+  the two social ones in 0.38,
   breaks it until handled.
 - **A listener that throws fails no flow** — the write happened. It is a
   `JANUS_EVENT_FAILED` warning naming the event's type, its id and the user's
@@ -1402,7 +1518,7 @@ async events(event) {
 
 To post them as signed webhooks:
 [`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks).
-[The user events guide](docs/guide/events.md) has the listener, the thirteen
+[The user events guide](docs/guide/events.md) has the listener, the fifteen
 types, mail for a recovery code used or a password or e-mail changed, what a failure costs, and a test.
 
 ### Permissions — `@softistx/janus/permissions`
@@ -1571,7 +1687,7 @@ describeJanusStores({
 });
 ```
 
-There are 63 cases. They cover:
+There are 77 cases. They cover:
 - round-trip, byte for byte — including every edge character the core lets
   through (control characters, U+FFFF, a surrogate pair);
 - uniqueness, as a constraint: of twenty concurrent inserts of one login,
@@ -1586,7 +1702,7 @@ There are 63 cases. They cover:
   created strictly before the cut-off (one created at it stands), with or
   without an `except`;
 - one-time tokens: a token of every kind the port names is stored, counted
-  and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink` or `changeEmail` fails
+  and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink`, `changeEmail` or `socialFlow` fails
   here — and neither a step-up nor a sign-in link is ever counted, spent nor
   answered as a sign-in code, nor an e-mail change as a verification; of twenty
   concurrent redemptions, exactly one succeeds; of twenty concurrent
@@ -1605,18 +1721,25 @@ There are 63 cases. They cover:
 - the optional `tokens.deleteExpiredTokens`: lapsed tokens deleted, spent or
   not, and a token one millisecond short of lapsing kept, still spent when it
   was;
-- **outages**, one case for each of the sixteen methods whose honest answer can
+- the optional `socialLinks` slot (8 cases, skipped with their reason when the
+  stores lack it): a link round-trips verbatim, `Abc` and `abc` are two accounts,
+  a pair is linked once (the second user is answered the holder's record and
+  nothing is written; of twenty concurrent inserts, one is stored and all are
+  answered it), a link is deleted only by its owner, and a user's links go
+  together and are counted;
+- a social flow's token, kept apart from a verification;
+- **outages**, one case for each of the twenty-one methods whose honest answer can
   be "nothing".
 
 **An optional method a store lacks skips its cases, with the reason** — a
-store without `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens`
-or `users.findUsers` passes the suite. A case's `needs` names what it cannot run without, one `CaseNeed` or a list
+store without `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens`,
+`users.findUsers` or the whole `socialLinks` slot passes the suite. A case's `needs` names what it cannot run without, one `CaseNeed` or a list
 (`outage.findUsers` needs `['faults', 'findUsers']`).
 
 The suite imports no test framework and no assertion library. It runs under
 `bun test`, vitest and jest. Its cases are also exported as data
 (`allCases`, or by store: `userStoreCases`, `sessionStoreCases`,
-`tokenStoreCases`, `outageCases`), with `runCase` to run one without any
+`tokenStoreCases`, `socialLinkStoreCases`, `outageCases`), with `runCase` to run one without any
 runner. `skip: { [caseId]: reason }` skips a case and reports why;
 `SKIP_REASONS` holds the reasons the suite gives itself.
 
@@ -1831,6 +1954,14 @@ is kept nowhere else.
 **Run the adapter's migration before using `changeEmail`.** The tokens store
 must list the `changeEmail` kind (janus-drizzle 0.8's migration, janus-mongo
 0.9's `syncMongoAdapter`); until then every `send` is `STORE_FAILED`.
+
+**Run the adapter's migration before the version that writes `socialFlow`
+tokens or uses the `socialLinks` slot.** The tokens store must list the
+`socialFlow` kind and the links table or collection must exist (janus-drizzle
+0.14's migration, janus-mongo 0.15's `syncMongoAdapter`); until then the first
+write of a `socialFlow` token is `STORE_FAILED`. janus-drizzle wires the slot
+only when you pass it the `socialLinks` table, so an application that does not
+use social sign-in applies nothing.
 
 **Every `janus()` that signs users in needs the same `secondFactor`.** An
 instance without keys never signs in a user whose factor is active: `signIn`
@@ -2098,28 +2229,81 @@ the two loses it, and nothing sends it later. Build what must not miss one
 then, and treat events as the fast path. A slow listener slows every flow
 that sends one, since it is awaited: queue the event and return.
 
+**The flow cookie is a secret.** `social.start` answers `setCookie`, an
+`HttpOnly`, `SameSite=Lax` cookie (`Strict` would not travel on the provider's
+redirect) holding the flow: keep it out of URLs and logs, and send
+`auth.social.cookie.clear()` once `complete` has run, unless it refused with
+`flowSpent: false` (a missing cookie or a foreign `state`: the real callback may
+still come). Its name is `auth.social.cookie.name` — `__Host-janus-social-flow`
+when the session cookie has no `Domain`, is `Secure` and has `Path=/`, else
+`janus-social-flow`. A refusal raised after the flow was authenticated carries
+`returnTo`, the path the flow was started with (not for logs); `FLOW_MISMATCH`
+and `FLOW_EXPIRED` never do.
+
+**A flow is single-use.** Once the `state` matched, every outcome (a refusal
+included) spends it, and so does a cookie whose contents were changed or a
+flow that lapsed: a second callback is `FLOW_EXPIRED`, so start again. A
+callback with no cookie, or a foreign `state`, is `FLOW_MISMATCH` and leaves
+the flow unspent. Behind a BFF, `flow` may live in the BFF's own cookie instead
+of `setCookie`; it is the same secret.
+
+**An e-mail match links only when both sides vouch.** A user the provider's
+e-mail names is linked and signed in only if the provider reports
+`emailVerified` **and** the local account verified its e-mail; otherwise
+`EMAIL_NOT_VERIFIED_FOR_LINK`. That code and `SIGN_UP_DISABLED` tell the
+visitor an account exists, as `findByEmail` does: show them with that in mind.
+
+**A pre-squatted, unverified local account blocks the auto-link.** Somebody
+who registered the address first is not displaced by a sign-in with the
+provider. The real owner recovers with `resetPassword`, or `verifyEmail` with
+`{ firstProof: true }`, which prove the address and drop the squatter's
+password; the next social sign-in then links.
+
+**One provider account links to one user per instance**, whatever the type:
+the second is `SOCIAL_ACCOUNT_TAKEN`. One Google account cannot be both a
+patient and a staff member.
+
+**`LAST_SIGN_IN_METHOD` is checked, not locked.** It counts a password, the
+user's other links and, on a type with no password, a verified e-mail. Two
+concurrent unlinks of a user's last two links can both pass.
+
+**`social.signUp` exists only on a type whose login is its e-mail** (no
+password, or `password.login` naming the e-mail field): any other is refused at
+compile time, and a `TypeError` at wiring.
+
+**A type that configures `social` needs the `socialLinks` slot**, else
+`janus()` throws a `TypeError` naming the type. `createMemoryStores()` has it.
+
+**`social.link` takes the `Authenticated` session**, not a `UserRef`: freshness
+belongs to the session, and an older one than `social.freshWithin` (`'10m'`)
+is `STEP_UP_REQUIRED`. Pass the same `current` to `complete`.
+
+**Events carry the provider, never the account id.** Keep `accountId` out of
+logs too; `PROVIDER_ERROR`'s `reason` is for logs, never for a response body.
+
 ## Documentation
 
 - [Guides](docs/README.md) — one page per area, every option with an example
 - [Account avatars](docs/guide/avatars.md) — the upload, remove and proxy routes, who may see an image, and the failure order
 - [Devices](docs/guide/devices.md) — a sign-in from a new device: the token, the cookie, the notice
+- [Social sign-in](docs/guide/social.md) — the flow, every sign-in case, linking, writing a provider, a test with a fake
 - [Troubleshooting](docs/troubleshooting.md) — by the error message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
 ## Type safety, counted
 
-**Two hundred and twenty-three plausible mistakes, two hundred and twenty-three refused at compile time — and
+**Two hundred and thirty-eight plausible mistakes, two hundred and thirty-eight refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. One is a single file:
-`test/types/refusals.ts` (fifteen, on the shared vocabulary). The other three
-are folders with one file per behaviour: `test/types/port/` (twenty-six, on
+`test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
+are folders with one file per behaviour: `test/types/port/` (thirty, on
 the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and twenty-two, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` and four on API keys) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` and four on API keys) `test/types/social/` (eleven, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@nxgt/mongo`, *seven of twelve plausible

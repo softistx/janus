@@ -25,7 +25,7 @@ export const auth = janus({
 	password: { login: 'email' },
 	store: createMemoryStores(),
 	hasher: scryptHasher(),
-	events: listener, // every user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.deleted
+	events: listener, // every user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.deleted
 });
 
 process.on('SIGTERM', async () => {
@@ -98,7 +98,7 @@ and what fails it.
 
 `webhooks({ endpoints })` answers the listener `janus({ events })` takes,
 with a `close()` for shutdown. It posts each user event to every endpoint
-whose `types` include it — all thirteen types when `types` is absent:
+whose `types` include it — all fifteen types when `types` is absent:
 
 ```ts
 import { webhooks } from '@softistx/janus-webhooks';
@@ -170,7 +170,7 @@ export async function receive(request: Request): Promise<Response> {
 	if (event === null) return new Response(null, { status: 401 }); // forged, altered, replayed late, or not a user event
 	if (await handled.has(event.id)) return new Response(null, { status: 204 }); // a retry of one already handled
 
-	await onUserEvent(event); // { id, type, occurredAt, userId, userType }
+	await onUserEvent(event); // { id, type, occurredAt, userId, userType, provider? } — provider on the two social events
 	await handled.add(event.id);
 	return new Response(null, { status: 204 });
 }
@@ -271,7 +271,8 @@ given up — `@softistx/janus-webhooks` before 0.3.0 knows neither
 neither `user.recoveryCodesRegenerated` nor `user.recoveryCodeUsed`, and
 before 0.6.0 neither `user.passwordChanged` nor `user.emailChanged`, and
 before 0.7.0 not `user.newDeviceSignedIn`, and before 0.8.0 neither
-`user.avatarChanged` nor `user.avatarRemoved`. Until every receiver is upgraded,
+`user.avatarChanged` nor `user.avatarRemoved`, and before 0.10.0 neither
+`user.socialLinked` nor `user.socialUnlinked`. Until every receiver is upgraded,
 give its endpoint the `types` it knows:
 
 ```ts
@@ -326,6 +327,11 @@ const auth = janus({
 **`user.avatarChanged` and `user.avatarRemoved` are posted without their
 `formerAvatarId`**, for the same reason: an image id stays in the process.
 Delete the former image from the `janus({ events })` listener.
+
+**`user.socialLinked` and `user.socialUnlinked` are posted with their
+`provider`** (`data.provider`: your name for it, such as `'google'`) and with
+nothing else: the provider's account id and e-mail stay in the process, so a
+receiver sees which provider changed, never whose account it is.
 
 **`user.newDeviceSignedIn` is posted without its `sessionId`**, for the same
 reason: a session id stays in the process. Send the new-sign-in notice from

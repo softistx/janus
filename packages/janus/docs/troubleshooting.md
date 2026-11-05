@@ -152,6 +152,20 @@ How the messages are shaped:
 - [`TS2322: Type 'string | null' is not assignable to type 'string'.`, on `deviceToken`](#ts2322-type-string--null-is-not-assignable-to-type-string-on-devicetoken)
 - `janus: devices.keys: …`: under [Configuring `janus()`](#configuring-janus).
 
+**Social sign-in**
+- [`FLOW_EXPIRED` — `social.complete: the flow is unknown, used or lapsed — start it again`](#flow_expired--socialcomplete-the-flow-is-unknown-used-or-lapsed--start-it-again)
+- [`FLOW_MISMATCH` — `social.complete: the flow cookie is missing or malformed` / …](#flow_mismatch--socialcomplete-the-flow-cookie-is-missing-or-malformed--the-callbacks-state-is-not-this-flows--the-flow-cookies-contents-were-changed--this-link-was-started-by-another-user)
+- [`RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site …`](#return_to_invalid--socialstart-returnto-must-be-a-path-of-this-site--starting-with-a-single---with-no--no-empty-or--segment-and-no-scheme)
+- [`PROVIDER_ERROR` — `social.complete: the provider "<name>" failed`](#provider_error--socialcomplete-the-provider-name-failed)
+- [`SOCIAL_PROVIDER_UNKNOWN` — `social.start: the user type configures no such social provider`](#social_provider_unknown--socialstart-the-user-type-configures-no-such-social-provider)
+- [`SIGN_UP_DISABLED` — `social.complete: nobody holds this account's e-mail, and the user type does not sign strangers up`](#sign_up_disabled--socialcomplete-nobody-holds-this-accounts-e-mail-and-the-user-type-does-not-sign-strangers-up)
+- [`EMAIL_NOT_VERIFIED_FOR_LINK` — `social.complete: a user holds this e-mail, and the provider or the account does not vouch for it …`](#email_not_verified_for_link--socialcomplete-a-user-holds-this-e-mail-and-the-provider-or-the-account-does-not-vouch-for-it--sign-in-another-way-then-link-the-account)
+- [`SOCIAL_ACCOUNT_TAKEN` — `social.complete: this social account is already linked to another user`](#social_account_taken--socialcomplete-this-social-account-is-already-linked-to-another-user)
+- [`LAST_SIGN_IN_METHOD` — `social.unlink: this is the user's only way to sign in …`](#last_sign_in_method--socialunlink-this-is-the-users-only-way-to-sign-in--set-a-password-or-link-another-account-first)
+- [`EMAIL_UNVERIFIED` — `social.complete: the provider does not vouch for an e-mail, so no account is created`](#email_unverified--socialcomplete-the-provider-does-not-vouch-for-an-e-mail-so-no-account-is-created)
+- [`janus: the user type "<name>" configures social and store.socialLinks is missing …`](#janus-the-user-type-name-configures-social-and-storesociallinks-is-missing-)
+- [`janus: social.signUp needs a type whose login is its e-mail …`](#janus-socialsignup-needs-a-type-whose-login-is-its-e-mail-)
+
 **User events**
 - [`[JANUS_EVENT_FAILED] Warning: janus: the events listener failed on <type> <event id> for user <user id>: <name>`](#janus_event_failed-warning-janus-the-events-listener-failed-on-type-event-id-for-user-user-id-name)
 - [An event you expected never arrived](#an-event-you-expected-never-arrived)
@@ -1121,6 +1135,7 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 
 **When:** `signIn`, with the **right** password, on a user type configured with `password: { requireVerifiedEmail: true }`, for a user whose address was never verified.
 **Why:** the option refuses a session until `verifyEmail.confirm` (or a sign-in code or link, or `verifyEmail.proveFirst`) proved the address. It is checked after the password, so only somebody who knows it learns the address is unverified; a wrong password is still `CREDENTIALS_INVALID`. No session was opened.
+**Also:** `social.complete` creating a user from a provider that does not vouch for its e-mail — see [below](#email_unverified--socialcomplete-the-provider-does-not-vouch-for-an-e-mail-so-no-account-is-created).
 **Also:** `apiKeys.create` for a user whose address was never verified, whatever the type's options, when the type holds an e-mail: nothing is written. A type that signs in by username holds none, so it is not asked. A key outlives the session that made it, and there is no option to allow it. Verify the address first.
 **Fix:** answer 403 and offer a resend: `const pending = await auth.verifyEmail.prepare(email)` in the request, `pending.send()` off it. A new sign-up goes through `signUp.prepare`, which opens no session.
 
@@ -2099,6 +2114,143 @@ cookie.
 minted then.
 **Fix:** set the cookie only for a token — `if (signedIn.deviceToken !==
 null) …` — or give every sign-in a `device`.
+
+---
+
+## Social sign-in
+
+### `FLOW_EXPIRED` — `social.complete: the flow is unknown, used or lapsed — start it again`
+
+`SocialError`, 400.
+
+**When:** the provider's callback reaches `social.complete` a second time (the visitor reloads or presses back), after more than `tokens.socialFlow` (ten minutes), or with a cookie value nobody issued.
+**Why:** a flow is single-use. Once its `state` matched, every outcome — a success, `PROVIDER_ERROR`, `SIGN_UP_DISABLED` — spends it, and a lapsed one is spent too.
+**Fix:** answer 400 and send the visitor to `social.start` again; clear the cookie with `auth.social.cookie.clear()`. Raise `tokens: { socialFlow: '15m' }` only if visitors take longer at the provider.
+
+### `FLOW_MISMATCH` — `social.complete: the flow cookie is missing or malformed` / `the callback's state is not this flow's` / `the flow cookie's contents were changed` / `this link was started by another user`
+
+`SocialError`, 400.
+
+**When:** the callback arrives without the flow cookie, with a `state` that is not this flow's, with a cookie that was edited, or — for a link — from a different signed-in user than the one who started it.
+**Why:** the cookie and the `state` bind a callback to the browser that started the flow. The usual cause is a cookie that did not travel: set on another host or path than the callback's, `Secure` on plain `http`, `SameSite=Strict` added by a proxy, or a BFF that never forwarded it. A missing cookie or a foreign `state` leaves the flow unspent; the other two spend it.
+
+**A link flow also ends here when your session cookie is `sameSite: 'strict'`.** The provider's callback is a cross-site navigation, so the browser leaves a Strict cookie out, `authenticate` finds no session, the callback has no `current`, and the flow is spent. Use `sameSite: 'lax'` for the session cookie when users link accounts.
+
+**Fix:** send the cookie with the callback request and give `complete` its value unchanged:
+
+```ts
+const flow = new RegExp(`(?:^|; )${auth.social.cookie.name}=([^;]*)`).exec(request.headers.get('cookie') ?? '')?.[1] ?? '';
+await auth.social.complete({ callback: new URL(request.url).searchParams, flow, current }); // `current` only for a link
+```
+
+### `RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site — starting with a single "/", with no "\", no empty or "." segment and no scheme`
+
+`SocialError`, 400. Also from `social.link`.
+
+**When:** `returnTo` is a full URL, starts with `//`, has an empty, `.` or `..` segment (`/.//evil.test` reads as `//evil.test` in a browser), holds a backslash or a control character, or is over 2048 characters.
+**Why:** a `returnTo` the visitor is redirected to after sign-in is an open redirect unless it stays on your site. Nothing was started.
+**Fix:** pass a path; take it from your own state, not from a raw query string:
+
+```ts
+await auth.social.start({ provider: 'google', returnTo: '/billing?plan=pro' });
+```
+
+### `PROVIDER_ERROR` — `social.complete: the provider "<name>" failed`
+
+`SocialError`, 502, carrying `provider` and `reason`: `'denied'`, `'refused'` or `'unreachable'`. The original failure is its `cause`. Also from `social.start`, when the provider is unreachable; and `social.complete: the provider "<name>" answered no usable identity — accountId, email and emailVerified are required` for an identity the core cannot keep.
+
+**When:** the visitor refused at the provider (`denied`), the token exchange or the ID token check failed (`refused`), or the provider could not be reached, at `start` or at `complete` (`unreachable`).
+**Why:** `exchange` or `authorizationUrl` threw. Any failure of the provider becomes this code, so the core never answers a provider's message. An identity with an empty, over-512-character or NUL-holding `accountId`, or without a string `email` and a boolean `emailVerified`, is `refused` too.
+**Fix:** answer 502, show the visitor a neutral "try again", and read `reason` and `cause` in your logs. **Never put `reason` in a response body.** If it is always `refused`, check the provider's client id, secret and redirect URI:
+
+```ts
+if (error instanceof SocialError && error.code === 'PROVIDER_ERROR') logger.warn({ provider: error.provider, reason: error.reason, cause: error.cause });
+```
+
+### `SOCIAL_PROVIDER_UNKNOWN` — `social.start: the user type configures no such social provider`
+
+`SocialError`, 404, carrying `provider`. Also `this user's type configures no social provider` when the type has none.
+
+**When:** `social.start` or `social.link` was given a provider name the user type does not list under `social.providers`.
+**Why:** the name came from a URL or a form (`/auth/:provider`) and is not one of yours. Names are lowercase letters, digits and `-`.
+**Fix:** answer 404 and list the providers explicitly:
+
+```ts
+const social = { providers: { google, github } }; // a request for /auth/gitlab is SOCIAL_PROVIDER_UNKNOWN
+```
+
+### `SIGN_UP_DISABLED` — `social.complete: nobody holds this account's e-mail, and the user type does not sign strangers up`
+
+`SocialError`, 403, carrying `provider`.
+
+**When:** a visitor signs in with a provider account that is not linked, and no user of the type holds its e-mail.
+**Why:** `social.signUp` is absent or `false`, so a stranger is refused. Nothing was created. The answer tells the visitor that no account holds that address.
+**Fix:** to let strangers in, give the type a `signUp`; to keep them out, tell the visitor to sign up or be invited first, then link the provider:
+
+```ts
+social: { providers: { google }, signUp: (profile) => ({ email: profile.email ?? '', name: profile.name ?? 'Unnamed' }) },
+```
+
+### `EMAIL_NOT_VERIFIED_FOR_LINK` — `social.complete: a user holds this e-mail, and the provider or the account does not vouch for it — sign in another way, then link the account`
+
+`SocialError`, 409, carrying `provider`.
+
+**When:** the provider's account is not linked, and a user of the type holds its e-mail, but the provider reports `emailVerified: false` or the local account never verified its address.
+**Why:** linking on an address one side has not proved would hand the account to whoever controls the unproven side. Nothing was linked. The answer tells the visitor an account exists for that address.
+**Fix:** the user signs in the way they have, and links from `social.link`, which needs no e-mail match. If the local address is unverified, have them prove it first (`verifyEmail.confirm`). If the account was registered by somebody else, they recover it: `resetPassword`, or `verifyEmail` with `{ firstProof: true }`, which prove the address and drop the squatter's password.
+
+### `SOCIAL_ACCOUNT_TAKEN` — `social.complete: this social account is already linked to another user`
+
+`SocialError`, 409, carrying `provider`.
+
+**When:** a link flow completes with a provider account another user holds, or a sign-in finds the account linked to a user of another type.
+**Why:** a provider account links to one user per instance, so one Google account cannot be both a patient and a staff member.
+**Fix:** answer 409. The other user unlinks it (`social.unlink`) first, or the visitor uses another provider account.
+
+### `LAST_SIGN_IN_METHOD` — `social.unlink: this is the user's only way to sign in — set a password or link another account first`
+
+`SocialError`, 409, carrying `provider`.
+
+**When:** `social.unlink` for a user with no password, no other link and, on a type with no password, no verified e-mail.
+**Why:** deleting the link would lock the user out. The check counts a password, the other links and — on a type with no password — a verified e-mail. Nothing was deleted.
+**Fix:** answer 409; ask the user to add a way in, then unlink:
+
+```ts
+await auth.setPassword(user, newPassword); // or link another account, then:
+await auth.social.unlink(user, { provider: 'google', accountId });
+```
+
+### `EMAIL_UNVERIFIED` — `social.complete: the provider does not vouch for an e-mail, so no account is created`
+
+`EmailUnverifiedError`, 403, carrying `provider`.
+
+**When:** a stranger signs in with a provider that reports `emailVerified: false` or no e-mail, on a type with `social.signUp`.
+**Why:** a user is created only for an e-mail the provider vouches for. Nothing was created.
+**Fix:** answer 403 and ask the visitor to use a provider account with a verified address, or to sign up another way. If your provider package knows the address is verified, make it report `emailVerified: true` — never by default.
+
+### `janus: the user type "<name>" configures social and store.socialLinks is missing …`
+
+A `TypeError` at wiring: `<where>: the user type "<name>" configures social and store.socialLinks is missing — createMemoryStores() has it; an adapter's stores need its social links table or collection`.
+
+**When:** `janus()` with a user type that configures `social`, on stores that lack the `socialLinks` slot.
+**Why:** the links between users and provider accounts have nowhere to live. Stores written before social sign-in have no such slot.
+**Fix:** use `createMemoryStores()`, or upgrade the adapter and run its migration (the links table or collection, and the `socialFlow` token kind):
+
+```ts
+const store = { ...createMemoryStores(), ...adapterStores, socialLinks: adapterSocialLinks };
+```
+
+### `janus: social.signUp needs a type whose login is its e-mail …`
+
+A `TypeError` at wiring, and a compile error: `<at>: social.signUp needs a type whose login is its e-mail — password.login is "<field>", not "<email field>"`.
+
+**When:** `social: { signUp }` on a type that signs in with a username, or any login other than its e-mail.
+**Why:** a provider would claim a login on the strength of an e-mail alone; a taken username would reveal an account.
+**Fix:** drop `signUp` (strangers get `SIGN_UP_DISABLED`), sign users up another way and link, or make the e-mail the login:
+
+```ts
+password: { login: 'email' },
+```
 
 ---
 

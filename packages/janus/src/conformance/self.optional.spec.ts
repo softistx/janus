@@ -97,3 +97,50 @@ describe('an optional tokens method a store lacks', () => {
 		}
 	});
 });
+
+/** The reference store without the optional socialLinks slot, faults included. */
+function withoutSocialLinks(): ConformanceHarness {
+	const reference = referenceHarness();
+	return {
+		async open() {
+			const opened = await reference.open();
+			const { socialLinks: _, ...stores } = opened.stores;
+			return { ...opened, stores };
+		},
+	};
+}
+
+describeJanusStores({
+	name: 'the reference store without the socialLinks slot',
+	harness: withoutSocialLinks(),
+	runner: { describe, it },
+});
+
+describe('an optional slot a store lacks', () => {
+	it('skips every case that needs socialLinks, with the reason', async () => {
+		const needing = allCases.filter((c) =>
+			[c.needs].flat().includes('socialLinks'),
+		);
+
+		expect(needing.map((c) => c.id)).toEqual([
+			'socialLinks.findVerbatim',
+			'socialLinks.bytesRoundTrip',
+			'socialLinks.listIsolation',
+			'socialLinks.insertIdempotent',
+			'socialLinks.insertTaken',
+			'socialLinks.insertConcurrent',
+			'socialLinks.deleteOwner',
+			'socialLinks.deleteUser',
+			'outage.insertSocialLink',
+			'outage.findSocialLink',
+			'outage.listUserSocialLinks',
+			'outage.deleteSocialLink',
+			'outage.deleteUserSocialLinks',
+		]);
+		for (const conformanceCase of needing) {
+			expect(await runCase(conformanceCase, withoutSocialLinks())).toEqual({
+				skipped: SKIP_REASONS.socialLinks,
+			});
+		}
+	});
+});

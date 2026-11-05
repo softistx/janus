@@ -4,7 +4,16 @@
  */
 
 import type { Sealer } from '../sealing';
+import type { SocialProfile, SocialProvider } from './social-config';
 import type { UserSchema } from './user-type';
+
+/** A user type's `social` block, resolved. */
+export interface ResolvedSocial {
+	readonly providers: ReadonlyMap<string, SocialProvider>;
+	/** `false` when a stranger may not sign up. */
+	readonly signUp: false | ((profile: SocialProfile) => unknown);
+	readonly freshWithinMs: number;
+}
 
 /** One user type, with every default applied and every duration in milliseconds. */
 export interface ResolvedType {
@@ -20,6 +29,8 @@ export interface ResolvedType {
 	readonly email: string;
 	readonly lifespanMs: number;
 	readonly renewAfterMs: number | null;
+	/** `null` without `social`. */
+	readonly social: ResolvedSocial | null;
 }
 
 export interface ResolvedConfig {
@@ -32,6 +43,7 @@ export interface ResolvedConfig {
 		readonly magicLink: number;
 		readonly stepUp: number;
 		readonly changeEmail: number;
+		readonly socialFlow: number;
 	};
 	/** `null` when `signIn.throttle` is `false`. */
 	readonly signInThrottle: {

@@ -17,13 +17,15 @@ export function tokensTable(table: TableFactory) {
 					'magicLink',
 					'stepUp',
 					'changeEmail',
+					'socialFlow',
 				],
 			}).notNull(),
 			userId: key('user_id').notNull(),
 			address: text('address').notNull(),
 			/**
 			 * An e-mailed code's hash, keyed by the token's secret — for a
-			 * `changeEmail` token, the address it replaces, keyed the same way.
+			 * `changeEmail` token, the address it replaces, keyed the same way; for a
+			 * `socialFlow` token, the keyed hash binding the flow cookie's contents.
 			 */
 			codeHash: text('code_hash'),
 			/** Codes tried against it. The default fills the rows a migration finds. */
@@ -35,7 +37,7 @@ export function tokensTable(table: TableFactory) {
 		(t) => [
 			check(
 				'tokens_kind',
-				sql`${t.kind} in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail')`,
+				sql`${t.kind} in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow')`,
 			),
 			check('tokens_attempts', sql`${t.attempts} >= 0`),
 			index('tokens_user_id').on(t.userId),

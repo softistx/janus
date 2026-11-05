@@ -45,6 +45,8 @@ for what causes each.
 - [`429 {"code":"MAIL_THROTTLED","retryAfter":<n>}` on a request for an e-mail](#429-codemail_throttledretryaftern-on-a-request-for-an-e-mail)
 - [`403 Forbidden` on `POST /sign-in/link`](#403-forbidden-on-post-sign-inlink) — Hono's `csrf()`, not `janusErrors()`
 - [`409 {"code":"SECOND_FACTOR_ACTIVE"}` or `409 {"code":"SECOND_FACTOR_NOT_ENROLLED"}`](#409-codesecond_factor_active-or-409-codesecond_factor_not_enrolled)
+- [`?socialError=<code>` on the landing page](#socialerrorcode-on-the-landing-page)
+- [Every social callback is `FLOW_MISMATCH`](#every-social-callback-is-flow_mismatch)
 - [The browser never sends the cookie back](#the-browser-never-sends-the-cookie-back)
 - [A bearer client holds an expiry earlier than the session's](#a-bearer-client-holds-an-expiry-earlier-than-the-sessions)
 - [Every sign-in reports a new device](#every-sign-in-reports-a-new-device)
@@ -633,6 +635,49 @@ app.post('/me/second-factor', session(auth, { required: true }), async (c) => {
 	if (c.var.user.hasSecondFactor) return c.json({ active: true });
 	return c.json(await auth.secondFactor.enroll(c.var.user)); // { secret, uri }
 });
+```
+
+### `?socialError=<code>` on the landing page
+
+**When:** the visitor comes back from the provider to `/path?socialError=SIGN_UP_DISABLED`
+(or `EMAIL_UNVERIFIED`, `EMAIL_NOT_VERIFIED_FOR_LINK`, `SOCIAL_ACCOUNT_TAKEN`,
+`USER_INACTIVE`, `PROVIDER_ERROR`, `FLOW_EXPIRED`, `FLOW_MISMATCH`).
+
+**Why:** the callback was refused. It redirects instead of answering JSON
+because the browser is mid-navigation; the code is all it carries. The reason
+of a `PROVIDER_ERROR` (`denied`, `refused`, `unreachable`) and its `cause`
+are for your logs, in `onRefusal`, never in the page. `FLOW_EXPIRED` is a
+replayed or late callback (ten minutes by default), `FLOW_MISMATCH` a missing
+or foreign cookie.
+
+**Fix:** show a message per code on the landing page, and let the visitor start
+again. To log or answer differently, give `onRefusal`:
+
+```ts
+socialRoutes(auth, {
+	onSecondFactor,
+	onRefusal: (c, error, location) => {
+		logger.warn({ code: error.code }); // never error.message, error.cause or location's returnTo
+		return c.redirect(location, 302);
+	},
+});
+```
+
+### Every social callback is `FLOW_MISMATCH`
+
+**When:** the round trip always ends in `?socialError=FLOW_MISMATCH`.
+
+**Why:** the flow cookie does not come back with the callback. The usual
+causes: the app is served on `http` while the cookie is `Secure` (a
+`__Host-` cookie needs `https` and no `Domain`); the callback is on another
+host than the start (the cookie is per host); a proxy strips cookies; or the
+route that read the cookie was not under the same `Path`.
+
+**Fix:** start and finish on one origin, over `https` in production, and read
+the name from `auth.social.cookie.name`, never a literal:
+
+```ts
+auth.social.cookie.name; // '__Host-janus-social-flow' or 'janus-social-flow'
 ```
 
 ### The browser never sends the cookie back

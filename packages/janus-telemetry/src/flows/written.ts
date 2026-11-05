@@ -14,6 +14,7 @@ import {
 	viaOf,
 } from './fields';
 import { mailRequest } from './mail';
+import { SOCIAL_WRITTEN } from './social';
 
 /** The name `update`'s patch gives the e-mail, the field name janus defaults to. */
 const EMAIL_FIELD = 'email';
@@ -35,6 +36,7 @@ function patchNamesEmail(call: Call): boolean {
 export const WRITTEN: Readonly<
 	Record<string, (call: Call, outcome: Outcome) => void>
 > = {
+	...SOCIAL_WRITTEN,
 	signUp: (call, outcome) => {
 		if (outcome.ok) log.info(events.signedUp(userFields(call, outcome.value)));
 	},

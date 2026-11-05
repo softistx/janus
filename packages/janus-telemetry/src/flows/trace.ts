@@ -2,6 +2,7 @@ import type { SpanScope } from '@nxgt/telemetry';
 import { fieldsOf, type Outcome, traced } from '../traced';
 import type { Call } from './call';
 import { sessionUserFields, statusOf, userFields } from './fields';
+import { PROVIDER, providerOf } from './social';
 import { WRITTEN } from './written';
 
 /** What a span learns from an answer: whose it is, never what it holds. */
@@ -21,6 +22,10 @@ function answered(scope: SpanScope, call: Call, outcome: Outcome): void {
 		const status = SIGN_INS.has(call.flow) ? statusOf(value) : undefined;
 		if (status !== undefined) scope.attribute('janus.signIn.status', status);
 	}
+	if (call.flow.startsWith('social.')) {
+		const provider = providerOf(call, outcome);
+		if (provider !== undefined) scope.attribute(PROVIDER, provider);
+	}
 	WRITTEN[call.flow]?.(call, outcome);
 }
 
@@ -30,6 +35,7 @@ const SIGN_INS = new Set([
 	'signInCode.confirm',
 	'magicLink.confirm',
 	'signInProven',
+	'social.complete',
 ]);
 
 /** `cookie` answers synchronously: it is the one part of `janus()` not traced. */

@@ -84,13 +84,14 @@ own: one endpoint down never delays another.
 
 `secrets` is a non-empty tuple, so `secrets: []` does not compile, nor does
 `secrets: [process.env.WEBHOOK_SECRET]` — a `string | undefined`. Check the
-variable first, as the first example does. `types` takes the thirteen
+variable first, as the first example does. `types` takes the fifteen
 `UserEventType`s — `'user.created'`, `'user.emailVerified'`,
 `'user.passwordReset'`, `'user.passwordChanged'`, `'user.emailChanged'`,
 `'user.secondFactorEnabled'`,
 `'user.secondFactorDisabled'`, `'user.recoveryCodesRegenerated'`,
 `'user.recoveryCodeUsed'`, `'user.newDeviceSignedIn'`, `'user.avatarChanged'`,
-`'user.avatarRemoved'`, `'user.deleted'` — and nothing
+`'user.avatarRemoved'`, `'user.socialLinked'`, `'user.socialUnlinked'`,
+`'user.deleted'` — and nothing
 else.
 
 Every event is posted as the user named by id, and nothing else.
@@ -102,7 +103,9 @@ see [the README](../../README.md#traps). `user.newDeviceSignedIn` arrives
 with `sessionId`, the session the new device opened, and is posted without
 it too: a session id stays in the process that wrote it. The same goes for
 `formerAvatarId` on `user.avatarChanged` and `user.avatarRemoved`: delete the
-former image from the `janus({ events })` listener.
+former image from the `janus({ events })` listener. `user.socialLinked` and
+`user.socialUnlinked` are the exception that proves it: they arrive with
+`provider`, a name of yours, and with nothing of the provider's account.
 
 #### The endpoint's id
 
@@ -144,7 +147,7 @@ webhooks({ endpoints: [{ id: 'crm', url: 'https://crm.example.com/hooks/janus/v2
 | `webhooks: a secret is written whsec_<base64> — make one with mintWebhookSecret()` | a secret without the `whsec_` prefix, or not a string |
 | `webhooks: a secret holds at least 24 bytes of base64 after whsec_ — make one with mintWebhookSecret()` | a secret too short, or not base64 |
 | `webhooks: a secret holds at most 64 bytes of base64 after whsec_ — make one with mintWebhookSecret()` | a secret too long: the specification sets 24 to 64 bytes |
-| `webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.deleted` | a type `janus` never sends, or `types` not a list |
+| `webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.deleted` | a type `janus` never sends, or `types` not a list |
 | `webhooks: retries: …`, `webhooks: timeout: …` | a duration `parseDuration` refuses: `'soon'`, `-1` |
 | `webhooks: retries is a list of durations` | `retries: '5s'`, not `['5s']` |
 | `webhooks: retries wait at most 24 days each` | a delay past 2³¹ − 1 ms, the longest `setTimeout` waits: the retry would be sent early |
@@ -449,12 +452,17 @@ The body is the Standard Webhooks envelope around the event, a
 interface WebhookBody {
 	readonly type: UserEventType;
 	readonly timestamp: string; // the event's occurredAt, ISO 8601: when the write landed
-	readonly data: { readonly userId: string; readonly userType: string };
+	readonly data: {
+		readonly userId: string;
+		readonly userType: string;
+		readonly provider?: string; // user.socialLinked and user.socialUnlinked only
+	};
 }
 ```
 
 It carries what the user event carries — **the user by id, and nothing
-else**: no login, no e-mail, no field. The event's `id` travels as the
+else**, but for the `provider` of the two social events (your name for it,
+`"google"`): no login, no e-mail, no field, no provider account id. The event's `id` travels as the
 `webhook-id` header, not in the body.
 
 The signature is the specification's: HMAC-SHA256, keyed by the base64 bytes
@@ -580,5 +588,5 @@ function createMemoryWebhookQueue(): WebhookQueue;
 
 - [Queues](queues.md) — deliveries that outlive the process, and writing an adapter
 - [Receiving webhooks](receiving.md) — the other side of the wire
-- [User events in `@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md) — the thirteen types, and when the listener runs
+- [User events in `@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md) — the fifteen types, and when the listener runs
 - [Troubleshooting](../troubleshooting.md) — the wiring refusals and the warnings

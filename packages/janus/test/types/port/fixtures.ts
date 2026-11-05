@@ -8,9 +8,9 @@
  * would otherwise surface as a conformance failure at best, and at worst as
  * an outage reported as "no such account".
  *
- * **Twenty-six plausible mistakes, twenty-six refused**, numbered across the
+ * **Thirty plausible mistakes, thirty refused**, numbered across the
  * folder, one file per behaviour: `stores.ts` (the stores and their answers),
- * `calls.ts` (what a call must say), `patches.ts` and `records.ts` — each
+ * `calls.ts` (what a call must say), `patches.ts`, `records.ts` and `social-links.ts` — each
  * beside the shapes that must keep compiling. Add a case whenever the port
  * gains something it should refuse; never delete one to make a change pass.
  *

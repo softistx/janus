@@ -194,4 +194,36 @@ describe('createDrizzleAdapter(db, { tables }), in a schema of their own', () =>
 			await test.close();
 		}
 	});
+
+	it('wires the socialLinks slot only when the tables passed define it', async () => {
+		const test = await openTestDb();
+		try {
+			const tables = defineJanusTables();
+			const { socialLinks: _, ...withoutSocial } = tables;
+
+			expect(createDrizzleStores(test.db).socialLinks).toBeUndefined();
+			expect(
+				createDrizzleStores(test.db, { tables: withoutSocial }).socialLinks,
+			).toBeUndefined();
+			expect(
+				createDrizzleStores(test.db, { tables }).socialLinks,
+			).toBeDefined();
+		} finally {
+			await test.close();
+		}
+	});
+
+	it('deletes a user on a database without the social_links table when the slot is not wired', async () => {
+		const test = await openTestDb();
+		try {
+			await test.exec('drop table social_links');
+			const { users } = createDrizzleStores(test.db);
+			const record = user(['bare@x.test']);
+			await users.insertUser(record);
+
+			expect(await users.deleteUser(record.id)).toBe(true);
+		} finally {
+			await test.close();
+		}
+	});
 });

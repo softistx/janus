@@ -9,9 +9,7 @@ Nothing yet.
 
 ## Next
 
-- **Social login** — spans and audit events for a provider account linked or
-  unlinked. Part of sign-in with Google, GitHub and Microsoft led by
-  `@softistx/janus`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
+Nothing yet.
 
 ## Later
 
@@ -35,6 +33,7 @@ Nothing yet.
 
 Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
 
+- **Social login** — 0.16.0. Spans for `social.start`, `link`, `complete` and `unlink`, carrying the provider's name and never an account id, `social.complete` counted with the sign-ins, and audit events for sign-in, link and unlink. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 

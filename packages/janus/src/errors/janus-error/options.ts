@@ -19,6 +19,14 @@ export type CredentialRefusal =
 	| 'throttled';
 
 /**
+ * Why the provider of a social flow failed, for your logs: `denied` when the
+ * user or the provider refused the authorization (`access_denied`),
+ * `refused` for any other protocol failure, `unreachable` when the provider
+ * could not be reached. **Never belongs in a response body.**
+ */
+export type ProviderRefusal = 'denied' | 'refused' | 'unreachable';
+
+/**
  * What an error may carry beside its code.
  *
  * **No field here ever holds a secret.** Not a password, not a hash, not a
@@ -36,7 +44,23 @@ export interface JanusErrorOptions {
 	 * Why a sign-in was refused; or `'apiKey'` on `STEP_UP_REQUIRED`, when the
 	 * caller is an API key, which can never be fresh.
 	 */
-	readonly reason?: CredentialRefusal | 'apiKey';
+	readonly reason?: CredentialRefusal | ProviderRefusal | 'apiKey';
+	/** The social provider a refusal names: the application's own name for it. Never an account id. */
+	readonly provider?: string;
+	/**
+	 * On a refusal of `social.complete` raised after the flow was
+	 * authenticated: the path the flow was started with, so a redirect can send
+	 * the visitor back where they were — or `null` for none. **Not for logs**,
+	 * and never set on `FLOW_MISMATCH` or `FLOW_EXPIRED`, whose cookie nobody
+	 * vouched for.
+	 */
+	readonly returnTo?: string | null;
+	/**
+	 * On a refusal of `social.complete`: whether the flow was spent. `false` for
+	 * a cookie or `state` refused before anything was spent — keep the cookie,
+	 * the real callback may still come; `true` once it was, so clear it.
+	 */
+	readonly flowSpent?: boolean;
 	/** The prefix of a hash whose format is unknown. Never the hash. */
 	readonly hashPrefix?: string;
 	readonly expectedVersion?: number;
@@ -47,7 +71,13 @@ export interface JanusErrorOptions {
 	/** The port method being called: `insertUser`, `consumeToken`. */
 	readonly operation?: string;
 	/** Which store slot: the sentence should say which store to change. */
-	readonly slot?: 'users' | 'sessions' | 'tokens' | 'relations' | 'apiKeys';
+	readonly slot?:
+		| 'users'
+		| 'sessions'
+		| 'tokens'
+		| 'relations'
+		| 'apiKeys'
+		| 'socialLinks';
 	/** The permission being checked, in the notation: `record:r1#view`. */
 	readonly permission?: string;
 	/** The depth a check may walk. */

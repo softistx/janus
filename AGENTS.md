@@ -258,6 +258,13 @@ and an OAuth client reads them as written. It is limited to the files that
 build or read a request or an answer, and their specs. Every record and option
 stays `camelCase`.
 
+A fourth override covers **the wire names of `packages/janus-social`**
+(`authorization_endpoint`, `code_challenge`, `avatar_url`, …): the OAuth and
+OpenID Connect parameters, the metadata and GitHub's answers are read and
+written as their specifications spell them. It lists the files that build a
+request or read an answer, and their specs. Every option and record stays
+`camelCase`.
+
 Two places where the temptation will be strong:
 
 - **Permission tuples.** Zanzibar's words stay — `object`, `relation`,
@@ -349,11 +356,11 @@ What this commits us to in the code:
 
 ## Layout
 
-Thirteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
+Fourteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
 the adapters and integrations that peer it. The core has several entry
 points, below.
 
-Two of the thirteen are the OAuth add-on, whose dependencies run differently
+Two of the fourteen are the OAuth add-on, whose dependencies run differently
 from the rest. `@softistx/janus-oauth` peers `@softistx/janus` and has `@softistx/janus-graphql`
 (with `graphql`) as an **optional peer**, needed only by its `/graphql` subpath;
 `@softistx/janus-oauth-mongo` peers `@softistx/janus-oauth`, whose `OAuthStore` port it
@@ -363,7 +370,22 @@ and `ClientMetadataError` (why a client metadata document was not used). Neither
 extends `JanusError`: a protocol answer is not a flow refusal, and rule 1 of
 *The highest packaging risk* bars an adapter or integration from defining a class,
 not an add-on with a protocol of its own. `janus-oauth-mongo` throws the core's
-`StoreFailure` and defines none. A published entry point is a **public promise**, so a subpath appears in
+`StoreFailure` and defines none.
+
+The fourteenth is `@softistx/janus-social`, the providers behind social sign-in
+(`google`, `github`, `microsoft`, `oidcProvider`, `oauth2Provider`). It peers
+`@softistx/janus`, whose `SocialProvider` it implements and whose `SocialError`
+it throws, and **defines no error class**. It declares one more divergence: its
+protocol library, **`oauth4webapi`, is a `dependency` and not a peer**. The
+package is the only code that speaks OAuth 2.0 and OpenID Connect, no other
+package shares that library's types or classes with it, and a consumer has no
+reason to pick its version: a peer would only make an application install what
+it never imports. Two rules keep it honest. `allowInsecureRequests` is **never
+set**, and no option reaches it: the specs run a `Bun.serve` fake and give the
+providers a `fetch` that rewrites `https://<host>` to it, so the code under
+test sees only `https`. And the ID token's signature is not verified for the
+direct code exchange (OpenID Connect Core §3.1.3.7; oauth4webapi does not
+either): the README's *Traps* says so. A published entry point is a **public promise**, so a subpath appears in
 `exports` only once it exports something a consumer should call.
 
 | Entry point | State |
@@ -587,7 +609,7 @@ The table that exists so a duplication is a decision rather than an accident.
 | `test/case.ts`, a case as a Redis user of its own prefix, its faults by `ACL SETUSER` | `packages/janus-redis/test/`, adapted in `packages/janus-webhooks-redis/test/` | Same. The adapted copy opens one user per method, since that port's fault fails one method and not the store, and fails the insert half-way by key permissions. Both end with the same `redisPerFile()`, the file's server started and stopped around its cases. A change to how a case opens or fails belongs in both |
 | `test/mongo.ts`, the pinned replica set the specs start | `packages/janus-mongo/test/server.ts`, `packages/janus-kit/test/mongo.ts`, `packages/janus-oauth-mongo/test/server.ts` | Same; the mongod version in all three keys the one `.cache/mongodb` |
 | The DDL helper, drizzle-kit's `generateMigration` over `defineJanusTables()` | `packages/janus-drizzle/test/db.ts`, `packages/janus-kit/test/postgres.ts` | Same |
-| The integrations' reading of `janus()` and of a refusal — `Auth`, `UserOfAuth`, and the fields a client may read from a `JanusError` (`issues`, `minLength`, `attemptsLeft`, `retryAfter`, and its `Retry-After` header) | `packages/janus-hono/src/{session,errors}.ts` (`bodyOf`), `packages/janus-graphql/src/{types,errors}.ts` (`actionable`) | Each is a few lines typed against its framework — Hono's `Env`, GraphQL's `extensions` — and the rule behind the fields is `@softistx/janus`'s: never `reason`, `login` or a cause. The status table is **not** duplicated: both answer `@softistx/janus`'s `statusOf`, moved there so a third integration does not copy it. A field added to what a client may read belongs in both |
+| The integrations' reading of `janus()` and of a refusal — `Auth`, `UserOfAuth`, and the fields a client may read from a `JanusError` (`issues`, `minLength`, `attemptsLeft`, `retryAfter`, and its `Retry-After` header) | `packages/janus-hono/src/{session,errors}.ts` (`bodyOf`), `packages/janus-graphql/src/{types,errors}.ts` (`actionable`) | Each is a few lines typed against its framework — Hono's `Env`, GraphQL's `extensions` — and the rule behind the fields is `@softistx/janus`'s: never `reason`, `login` or a cause. The status table is **not** duplicated: both answer `@softistx/janus`'s `statusOf`, moved there so a third integration does not copy it. A field added to what a client may read belongs in both, except the social flow's `returnTo` and `flowSpent`, which only GraphQL carries: Hono's callback answers those refusals with a 302 and its own `?socialError=` location, so it has no body to put them in |
 | The characters no object id may hold — `@`, `#`, parentheses — and the empty id; and what no store keeps — a NUL character, a lone surrogate | `packages/janus/src/permissions/input.ts` (`RESERVED`, `idOf`) and `packages/janus/src/stores/storable.ts` (`isStorable`), `packages/janus-graphql/src/directives/permission/enforce.ts` (`UNNAMEABLE`, `isNameable`) | `@softistx/janus/permissions` exports no predicate for either, and a regular expression and a two-term test are not worth a public promise. `can()` refuses the first with a `TypeError` and holds the second for nobody; `@permission` reads ids a client sent, so it answers both `NOT_FOUND` before asking, and never hands them to the application's loader. Change one, change both, or an id the core refuses becomes a 500 |
 | The renewed cookie — sent only when `authenticate` answered `renewed`, only to a request that presented the token as the session cookie, never over a `Set-Cookie` of the same name — the reading of the `Cookie` header, and the `report` of a 5xx whose failure is a `process.emitWarning` | `packages/janus-hono/src/session.ts` (`session`) and `src/errors.ts` (`janusErrors`, `reportSafely`), `packages/janus-graphql/src/renewal.ts` (`resendRenewed`, `cookieOf`, `sets`) and `src/report.ts` (`reporting`), `packages/janus/src/auth/sessions/presented-token.ts` (`presentedToken`) | `@softistx/janus` exports no cookie reader, and a predicate would be a public promise for a dozen lines; each integration answers through its framework's response — Hono's `c.header`, Yoga's `onResponse`. The GraphQL copy reads the header raw, as `presentedToken` does, since it compares with the token `authenticate` read; Hono's `getCookie` decodes percent escapes, and the two agree because a token is base64url (`packages/janus/src/auth/secrets.ts`). Both guards match `<cookie name>=`. The GraphQL `report` also sees each error once, since a lazy `authenticate` fails several fields with one. Change one, change all |
 | Freshness: `now - authenticatedAt >= maxAge` refuses with `StepUpRequiredError` | `packages/janus/src/auth/sessions/fresh.ts` (`assertFresh`), `packages/janus-hono/src/fresh.ts` (`fresh`) | One comparison, repeated so that the Hono middleware's refusal names `fresh()`, the call the consumer wrote, rather than `assertFresh`; a `where` parameter on `assertFresh` would be a public promise for one message. Both refuse **at** `maxAge`, and a spec in each pins that boundary. Change one, change both. A principal that came in by an API key (`via === 'apiKey'`) is refused before any comparison, with `reason: 'apiKey'`, in both (`assertFresh` takes the principal, `fresh()` reads `c.var.principal`): a key is never fresh at any age, and a step-up cannot change that. `@softistx/janus-graphql` calls `assertFresh` rather than copying it: a client reads only the fixed message of the status, so the call named in the logged cause does not matter, and `fresh.fields.spec.ts` pins the boundary there too |

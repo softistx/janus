@@ -3,7 +3,7 @@
 This page is for hearing what happens to a user once it is written: created,
 e-mail verified, password reset or changed, e-mail changed, second factor
 turned on or off, recovery codes regenerated or one used, a sign-in from a
-new device, deleted. Another service can then follow
+new device, a social account linked or unlinked, deleted. Another service can then follow
 without polling. `janus` hands each event to one function you give it;
 **delivering it is yours** — or
 [`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks)'s:
@@ -39,7 +39,7 @@ received[0];
 The words — **user event**, **listener** — are defined in
 [the vocabulary](vocabulary.md#identities).
 
-## The thirteen types
+## The fifteen types
 
 | `type` | Sent by | Not sent |
 | --- | --- | --- |
@@ -55,6 +55,8 @@ The words — **user event**, **listener** — are defined in
 | `user.newDeviceSignedIn` | `signIn`, `secondFactor.confirm`, `secondFactor.recover`, `signInCode.confirm`, `magicLink.confirm` and `signInProven`, given a `device` whose token did not prove this user signed in there — once the sign-in is complete. It carries `sessionId`, the new session's. See [devices](devices.md) | for `signUp`, which mints the first token; for a call given no `device`; for a known device; for a challenge, which opens no session; for a sign-in refused — a wrong password, or a `signIn` refused after its session opened because a password was written meanwhile |
 | `user.avatarChanged` | `avatar.set`, when it wrote an id different from the user's current one. It carries `formerAvatarId`, the id replaced, `null` for a first avatar | for the same id set again; for a refused id (`AVATAR_ID_INVALID`) |
 | `user.avatarRemoved` | `avatar.remove`, when the user had an avatar. It carries `formerAvatarId`, the id it had | for a user with no avatar |
+| `user.socialLinked` | `social.complete`, when it linked an account: a link flow, an existing user matched by a verified e-mail, or the user a social sign-up created (after `user.created`). It carries `provider`, never the account's id. See [social sign-in](social.md) | for an account already linked to that user; for a refused link (`SOCIAL_ACCOUNT_TAKEN`, `EMAIL_NOT_VERIFIED_FOR_LINK`) |
+| `user.socialUnlinked` | `social.unlink`, when it deleted a link. It carries `provider` | for a link that is not the user's or not there (`false`); for a refused unlink (`LAST_SIGN_IN_METHOD`) |
 | `user.deleted` | `delete`, when it deleted the user | for a replay that finds nobody, or an id of another user type |
 
 `user.passwordChanged` carries `first`: `true` when the user had no password
@@ -68,11 +70,11 @@ A reset whose link verifies the e-mail sends both, `user.passwordReset`
 first. **A reset does not also send `user.passwordChanged`**: a listener that
 cares about every new password handles both types, as the `switch` below
 does — one event per write, rather than two a listener would have to tell
-apart. Switch on `type`: the thirteen are a closed set, and TypeScript refuses a
-fourteenth. A new type is a compile error in a `switch` that exhausts them — the
+apart. Switch on `type`: the fifteen are a closed set, and TypeScript refuses a
+sixteenth. A new type is a compile error in a `switch` that exhausts them — the
 two recovery-code types, added in 0.10, the two change types, added in
-0.14, `user.newDeviceSignedIn`, added in 0.17, and the two avatar types, added in 0.29,
-each broke such a `switch` until it handled them.
+0.14, `user.newDeviceSignedIn`, added in 0.17, the two avatar types, added in 0.29,
+and the two social types, added in 0.38, each broke such a `switch` until it handled them.
 
 ```ts
 function onUserEvent(event: UserEvent): void {
@@ -99,6 +101,9 @@ function onUserEvent(event: UserEvent): void {
 		case 'user.avatarRemoved':
 			// formerAvatarId is null on a first set: nothing to delete — see below
 			return event.formerAvatarId == null ? undefined : store.remove({ imageId: event.formerAvatarId });
+		case 'user.socialLinked':
+		case 'user.socialUnlinked':
+			return noticeTheUser(event); // event.provider: 'google'; a notice that a sign-in method changed
 		case 'user.deleted':
 			return forgetEverywhere(event.userId);
 	}
@@ -210,7 +215,7 @@ too, if a reset should be told as well.
 
 ## What an event carries
 
-**The user named by id, and nothing else** — with two exceptions, below. No
+**The user named by id, and nothing else** — with four exceptions, below. No
 login, no field of the schema, no password or hash, no session or one-time
 token. An event can
 land in a queue, a log or another company's endpoint; whoever receives it
@@ -239,6 +244,10 @@ type, and `@softistx/janus-webhooks` strips it as it strips `formerEmail`:
 delete the image from the `events` listener, in the process that wrote — the
 `store.remove` case in the listener at the top of this page, and the
 [README's avatar example](../../README.md#avatars--avatar), do exactly this; the whole recipe is in [account avatars](avatars.md).
+
+**The fourth is `provider`, on `user.socialLinked` and `user.socialUnlinked` only**:
+the application's name for the provider (`'google'`). Never the provider's
+account id, nor its e-mail: read the links with `auth.social.list(userId)`.
 
 A receiver that only gets webhooks never sees `formerAvatarId`, and janus keeps
 no former id to ask for. It must keep the id itself: read the user's current
@@ -277,6 +286,7 @@ Where the listener runs within a flow, and what an outage does to it:
 | `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst`, `verifyEmail.confirm` with `{ firstProof: true }` | on an e-mail never verified: **after** every session and API key is revoked and the reset links and second-factor challenges left open are spent — before the write and again after it — and **before** the new session or second-factor challenge is opened. `user.passwordChanged` follows `user.emailVerified` when a password was dropped, then `user.secondFactorDisabled` when an active second factor was removed. An e-mail already verified sends nothing | fails the call; the events are sent all the same, from a `finally`. An outage in the sign-outs before the write fails the call with nothing written and nothing sent: the next code, link or `proveFirst` proves the e-mail again |
 | `secondFactor.activate`, `secondFactor.regenerateRecoveryCodes`, `secondFactor.disable` | after the write — the flow's last step | — |
 | `avatar.set`, `avatar.remove` | after the write — the flow's last step | — |
+| `social.complete` (a link), `social.unlink` | after the write — the flow's last step; for a sign-in that links, before the session is opened | fails the call; the event is already sent |
 | `secondFactor.recover` | after the recovery code is spent and the session opened — or failed to open | fails the call; the recovery code is spent and the event sent all the same, from a `finally` |
 | `signIn`, `secondFactor.confirm`, `secondFactor.recover`, `signInCode.confirm`, `magicLink.confirm`, `signInProven` — `user.newDeviceSignedIn` | **last**, once the session is open and the sign-in complete: after `user.recoveryCodeUsed`, and after the events of a first proof of the e-mail | fails the call, and `user.newDeviceSignedIn` is not sent: it comes only once the sign-in is complete |
 | `resetPassword.confirm` | **after** the sessions opened with the old password are revoked, and the other reset links and the second-factor challenges left open are spent | fails the call; the events are sent all the same, from a `finally` |
@@ -369,6 +379,8 @@ type UserEventType =
 	| 'user.newDeviceSignedIn'
 	| 'user.avatarChanged'
 	| 'user.avatarRemoved'
+	| 'user.socialLinked'
+	| 'user.socialUnlinked'
 	| 'user.deleted';
 
 interface UserEvent {
@@ -381,6 +393,7 @@ interface UserEvent {
 	readonly sessionId?: string;          // on user.newDeviceSignedIn only: the session the new device opened
 	readonly formerAvatarId?: string | null; // on user.avatarChanged and user.avatarRemoved only: the avatar id before, null for none
 	readonly first?: boolean;             // on user.passwordChanged only: true when the user had no password before
+	readonly provider?: string;           // on user.socialLinked and user.socialUnlinked only: the application's name for the provider, never the account id
 }
 
 type UserEventListener = (event: UserEvent) => void | Promise<void>;
@@ -397,6 +410,7 @@ see [troubleshooting](../troubleshooting.md#janus-events-must-be-a-function-that
 - [The second factor](second-factor.md) — `activate` and `disable`, which send `user.secondFactorEnabled` and `user.secondFactorDisabled` — sent too by the first proof of an e-mail by a [code](sign-in-code.md) or a [link](magic-link.md#an-account-someone-else-registered); [recovery codes](second-factor.md#recovery-codes), which send `user.recoveryCodesRegenerated` and `user.recoveryCodeUsed`
 - [Devices](devices.md) — the sign-ins that send `user.newDeviceSignedIn`, the device token and the cookie
 - [Account avatars](avatars.md) — what to do with `formerAvatarId`, step by step
+- [Social sign-in](social.md) — what links and unlinks an account
 - [Users](users.md) — `create`, `signUp`, `update`, `delete`
 - [Passwords](passwords.md) — `changePassword` and `setPassword`, which send `user.passwordChanged`
 - [Troubleshooting](../troubleshooting.md) — `JANUS_EVENT_FAILED`

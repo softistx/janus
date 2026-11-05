@@ -34,6 +34,7 @@ describe('the defaults', () => {
 			magicLink: 900_000,
 			stepUp: 600_000,
 			changeEmail: 3_600_000,
+			socialFlow: 600_000,
 		});
 		expect(resolved.cookie).toEqual({
 			name: 'janus-session',
@@ -57,7 +58,7 @@ describe('the defaults', () => {
 	it('connects to nothing: wiring never calls the store', () => {
 		const untouchable = new Proxy(createMemoryStores(), {
 			get: (target, slot) =>
-				new Proxy(target[slot as keyof typeof target], {
+				new Proxy(target[slot as keyof typeof target] as object, {
 					get: (inner, method) =>
 						typeof inner[method as keyof typeof inner] === 'function'
 							? () => {

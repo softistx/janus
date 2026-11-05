@@ -1,5 +1,11 @@
 import { createHmac } from 'node:crypto';
-import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
+import {
+	createMemoryStores,
+	janus,
+	type SocialIdentity,
+	type SocialProvider,
+	scryptHasher,
+} from '@softistx/janus';
 import { z } from 'zod';
 import { instrumentJanus } from './index';
 
@@ -71,4 +77,62 @@ export function totp(base32: string, ms: number): string {
 	return String(
 		(digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000,
 	).padStart(6, '0');
+}
+
+/** The secrets a social flow handles, which no signal may carry. */
+export const socialSecrets = {
+	accountId: 'google-account-id-that-must-not-leak',
+	cause: 'provider-cause-that-must-not-leak',
+	returnTo: '/return-to-that-must-not-leak',
+	code: 'callback-code-that-must-not-leak',
+	hint: 'authorization-host-that-must-not-leak',
+};
+
+/**
+ * One user type with `google` and `github`, traced, over memory stores. The
+ * providers do no HTTP: `google` answers `identity`, `github` always fails
+ * with a cause that holds a secret.
+ */
+export function socialSetup() {
+	const answer: { identity: SocialIdentity } = {
+		identity: {
+			accountId: socialSecrets.accountId,
+			email,
+			emailVerified: true,
+		},
+	};
+	const google: SocialProvider = {
+		authorizationUrl: async (flow) =>
+			new URL(
+				`https://${socialSecrets.hint}.test/authorize?state=${flow.state}`,
+			),
+		exchange: async () => answer.identity,
+	};
+	const github: SocialProvider = {
+		authorizationUrl: google.authorizationUrl,
+		exchange: async () => {
+			throw new Error(socialSecrets.cause);
+		},
+	};
+	const auth = instrumentJanus(
+		janus({
+			user: z.strictObject({ email: z.email() }),
+			password: { login: 'email' },
+			store: createMemoryStores(),
+			hasher: scryptHasher({ cost: 10 }),
+			social: {
+				providers: { google, github },
+				signUp: (profile) => ({ email: profile.email ?? '' }),
+			},
+		}),
+	);
+	return { auth, answer };
+}
+
+/** The callback the provider redirects to for a started flow. */
+export function callbackOf(url: string): URLSearchParams {
+	return new URLSearchParams({
+		code: socialSecrets.code,
+		state: new URL(url).searchParams.get('state') ?? '',
+	});
 }

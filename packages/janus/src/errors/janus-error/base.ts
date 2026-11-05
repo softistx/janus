@@ -1,5 +1,10 @@
 import type { JanusErrorCode } from './codes';
-import type { CredentialRefusal, Issue, JanusErrorOptions } from './options';
+import type {
+	CredentialRefusal,
+	Issue,
+	JanusErrorOptions,
+	ProviderRefusal,
+} from './options';
 
 /**
  * The base of everything this package throws at call time.
@@ -23,7 +28,12 @@ export class JanusError extends Error {
 	readonly userId: string | undefined;
 	readonly userType: string | undefined;
 	readonly login: string | undefined;
-	readonly reason: CredentialRefusal | 'apiKey' | undefined;
+	readonly reason: CredentialRefusal | ProviderRefusal | 'apiKey' | undefined;
+	readonly provider: string | undefined;
+	/** See `JanusErrorOptions.returnTo`. Not for logs. */
+	readonly returnTo: string | null | undefined;
+	/** See `JanusErrorOptions.flowSpent`. */
+	readonly flowSpent: boolean | undefined;
 	readonly hashPrefix: string | undefined;
 	readonly expectedVersion: number | undefined;
 	readonly actualVersion: number | undefined;
@@ -36,6 +46,7 @@ export class JanusError extends Error {
 		| 'tokens'
 		| 'relations'
 		| 'apiKeys'
+		| 'socialLinks'
 		| undefined;
 	readonly permission: string | undefined;
 	readonly maxDepth: number | undefined;
@@ -50,6 +61,9 @@ export class JanusError extends Error {
 		this.userType = options?.userType;
 		this.login = options?.login;
 		this.reason = options?.reason;
+		this.provider = options?.provider;
+		this.returnTo = options?.returnTo;
+		this.flowSpent = options?.flowSpent;
 		this.hashPrefix = options?.hashPrefix;
 		this.expectedVersion = options?.expectedVersion;
 		this.actualVersion = options?.actualVersion;

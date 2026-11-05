@@ -165,6 +165,10 @@ has each key in detail.
 
 ## Traps
 
+- **Social login needs its store created first.** On MongoDB the kit refuses
+  to start until `syncMongoAdapter(db)` has created `socialLinks`. On
+  PostgreSQL it wires `social_links` only when `postgres.tables` defines it
+  (typed as `DrizzleAdapterOptions['tables']`); without it social login is off.
 - **Janus's tables come from your migrations.** `connectKit` checks that all
   five exist and refuses to start otherwise, naming them. Create them with
   drizzle-kit, from `defineJanusTables()`, as

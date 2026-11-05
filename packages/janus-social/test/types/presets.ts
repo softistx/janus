@@ -1,0 +1,94 @@
+/**
+ * What `@softistx/janus-social` refuses at compile time, and what it fits:
+ * each `@ts-expect-error` is a mistake that must not compile. Checked by
+ * `tsc --noEmit`, never run.
+ */
+
+import {
+	createMemoryStores,
+	janus,
+	type SocialProvider,
+	scryptHasher,
+} from '@softistx/janus';
+import { z } from 'zod';
+import {
+	github,
+	google,
+	microsoft,
+	oauth2Provider,
+	oidcProvider,
+} from '../../src/index';
+
+const credentials = {
+	clientId: 'id',
+	clientSecret: 'secret',
+	redirectUri: 'https://app.example.test/callback',
+};
+
+// Every provider this package builds is a SocialProvider.
+const providers: Record<string, SocialProvider> = {
+	google: google({ ...credentials, hostedDomain: 'example.test' }),
+	github: github(credentials),
+	microsoft: microsoft({ ...credentials, tenant: 'organizations' }),
+	oidc: oidcProvider({ ...credentials, issuer: 'https://idp.example.test' }),
+	custom: oauth2Provider({
+		...credentials,
+		authorizationEndpoint: 'https://idp.example.test/authorize',
+		tokenEndpoint: 'https://idp.example.test/token',
+		scopes: ['profile'],
+		identity: async (accessToken, fetch) => {
+			const answer = await fetch('https://idp.example.test/me', {
+				headers: { authorization: `Bearer ${accessToken}` },
+			});
+			const me = (await answer.json()) as { id: string };
+			return { accountId: me.id, email: null, emailVerified: false };
+		},
+	}),
+};
+
+// They go under a user type's `social.providers`.
+janus({
+	user: z.object({ email: z.email() }),
+	store: createMemoryStores(),
+	hasher: scryptHasher(),
+	social: { providers },
+});
+
+// The global fetch fits the `fetch` option, and so does a plain function.
+google({ ...credentials, fetch });
+github({ ...credentials, fetch: async () => new Response('{}') });
+
+// @ts-expect-error — the secret is required
+google({ clientId: 'id', redirectUri: credentials.redirectUri });
+
+// @ts-expect-error — the redirect URI is required
+github({ clientId: 'id', clientSecret: 'secret' });
+
+// @ts-expect-error — oidcProvider needs the issuer
+oidcProvider(credentials);
+
+// @ts-expect-error — oauth2Provider needs identity
+oauth2Provider({
+	...credentials,
+	authorizationEndpoint: 'https://idp.example.test/authorize',
+	tokenEndpoint: 'https://idp.example.test/token',
+	scopes: ['profile'],
+});
+
+// @ts-expect-error — hostedDomain is Google's alone
+github({ ...credentials, hostedDomain: 'example.test' });
+
+// @ts-expect-error — tenant is Microsoft's alone
+google({ ...credentials, tenant: 'common' });
+
+// @ts-expect-error — insecure requests are not an option anywhere
+google({ ...credentials, allowInsecureRequests: true as const });
+
+oauth2Provider({
+	...credentials,
+	authorizationEndpoint: 'https://idp.example.test/authorize',
+	tokenEndpoint: 'https://idp.example.test/token',
+	scopes: [],
+	// @ts-expect-error — the identity must say whether the e-mail is verified
+	identity: async () => ({ accountId: 'x', email: null }),
+});

@@ -41,7 +41,12 @@ function ddlOf(options: JanusTablesOptions): Promise<string> {
 }
 
 /** Every table a fault can take away. */
-export type Table = 'users' | 'sessions' | 'tokens' | 'relations';
+export type Table =
+	| 'users'
+	| 'sessions'
+	| 'tokens'
+	| 'social_links'
+	| 'relations';
 
 /**
  * A real PostgreSQL, in memory, in process: PGlite, as `@nxgt/drizzle`'s own

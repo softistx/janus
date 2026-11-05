@@ -105,7 +105,8 @@ and how long it stays.
   `user.emailChanged`, written by 0.4.0, in a 0.3.x process, and one of
   `user.newDeviceSignedIn`, written by 0.5.0, in a 0.4.x process, and one of
   `user.avatarChanged` or `user.avatarRemoved`, written by 0.6.0, in a 0.5.x
-  process — and that
+  process, and one of `user.socialLinked` or `user.socialUnlinked`, written by
+  0.8.0, in a 0.7.x process — and that
   endpoint's claims fail
   there until every process is upgraded. Upgrade
   `@softistx/janus`, `@softistx/janus-webhooks` and `@softistx/janus-webhooks-redis`

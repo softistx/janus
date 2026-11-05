@@ -56,5 +56,8 @@ function withFaults(
 		users: wrap('users', stores.users),
 		sessions: wrap('sessions', stores.sessions),
 		tokens: wrap('tokens', stores.tokens),
+		...(stores.socialLinks === undefined
+			? {}
+			: { socialLinks: wrap('socialLinks', stores.socialLinks) }),
 	};
 }

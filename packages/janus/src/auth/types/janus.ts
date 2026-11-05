@@ -6,7 +6,7 @@
  */
 
 import type { JanusConfig, MultiTypeConfig, SingleTypeConfig } from '../config';
-import type { ApiKeysApi } from './api-keys';
+import type { ApiKeysOf } from './api-keys-of';
 import type { AvatarApi } from './avatar';
 import type { AnyTypeChangeEmailApi, ChangeEmailApi } from './change-email';
 import type {
@@ -31,6 +31,7 @@ import type { AnyTypeResetPasswordApi } from './reset-password';
 import type { SecondFactorApi } from './second-factor';
 import type { Authenticated, Principal, RequestLike, Session } from './session';
 import type { SignedIn, SignInResult } from './sign-in';
+import type { SocialOf } from './social';
 import type { StepUpApi, StepUpByApp, StepUpByEmail } from './step-up';
 import type { UserRef } from './user';
 import type { UserTypeApi } from './user-type';
@@ -216,19 +217,10 @@ type ResetPasswordUsers<C extends MultiTypeConfig> = {
 			: UserOfType<K, C['users'][K]>;
 }[keyof C['users'] & string];
 
-/**
- * `auth.apiKeys` — only when the configuration has the `apiKeys` block, with
- * the lifetimes it lists as the only ones `create` takes.
- */
-type ApiKeysOf<C extends JanusConfig> = C extends {
-	readonly apiKeys: { readonly lifetimes: readonly (infer L)[] };
-}
-	? ApiKeysApi<UserOf<C>, Extract<L, string | number>>
-	: unknown;
-
 /** What `janus(config)` answers. */
 export type Janus<C extends JanusConfig> = SharedApi<UserOf<C>> &
 	ApiKeysOf<C> &
+	SocialOf<C, TwoFactorOf<C>> &
 	(C extends MultiTypeConfig
 		? {
 				readonly [K in keyof C['users'] & string]: TypeApi<

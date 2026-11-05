@@ -19,6 +19,8 @@ const TYPES: readonly UserEventType[] = [
 	'user.newDeviceSignedIn',
 	'user.avatarChanged',
 	'user.avatarRemoved',
+	'user.socialLinked',
+	'user.socialUnlinked',
 	'user.deleted',
 ];
 
@@ -88,6 +90,24 @@ export const queueCases: readonly WebhookQueueCase[] = [
 					'claimDeliveries: the id names the type of the event it holds',
 				);
 			}
+		},
+	},
+	{
+		id: 'queue.provider',
+		group,
+		name: 'answers the provider of a social event, and none on an event that has none',
+		async run({ queue }) {
+			const linked = eventOf({ type: 'user.socialLinked', provider: 'google' });
+			const plain = eventOf({ type: 'user.created' });
+			await queue.insertDeliveries(linked, ['crm'], at(0));
+			await queue.insertDeliveries(plain, ['crm'], at(0));
+
+			const claimed = await claimAll(queue, ['crm'], at(0));
+			equal(
+				claimed.map((one) => one.event).sort((a, b) => (a.id < b.id ? -1 : 1)),
+				[linked, plain].sort((a, b) => (a.id < b.id ? -1 : 1)),
+				'claimDeliveries answers the events as inserted: provider only on the social one',
+			);
 		},
 	},
 	{

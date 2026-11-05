@@ -15,6 +15,10 @@ export type {
 	SignInConfig,
 	SignInThrottleConfig,
 	SingleTypeConfig,
+	SocialConfig,
+	SocialIdentity,
+	SocialProfile,
+	SocialProvider,
 	UserSchema,
 	UserTypeConfig,
 } from './config';
@@ -45,6 +49,8 @@ export type {
 	SessionId,
 	SessionRecord,
 	SessionStore,
+	SocialLinkRecord,
+	SocialLinkStore,
 	StoreCapabilities,
 	TokenKind,
 	TokenRecord,
@@ -56,6 +62,7 @@ export type {
 } from './port/types';
 export type { SealingKey } from './sealing';
 export { assertFresh } from './sessions/fresh';
+export { isReturnTo } from './social/return-to';
 export type { StandardSchemaV1 } from './standard-schema';
 export type {
 	AnyTypeChangeEmailApi,
@@ -98,6 +105,11 @@ export type {
 	SignInCodeApi,
 	SignInOptions,
 	SignInResult,
+	SocialApi,
+	SocialCompleted,
+	SocialFlowStart,
+	SocialLink,
+	SocialLinked,
 	StepUpApi,
 	StepUpByApp,
 	StepUpByEmail,

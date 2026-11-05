@@ -7,11 +7,12 @@
  */
 
 import type { SessionStore } from './sessions';
+import type { SocialLinkStore } from './social-links';
 import type { TokenStore } from './tokens';
 import type { UserStore } from './users';
 
 /**
- * The three stores `janus()` takes.
+ * The stores `janus()` takes: three required, and an optional `socialLinks`.
  *
  * Each slot may come from a different adapter. That is the point of the seam:
  * `@softistx/janus-redis` can serve `sessions` and `tokens` while
@@ -21,6 +22,12 @@ export interface JanusStores {
 	readonly users: UserStore;
 	readonly sessions: SessionStore;
 	readonly tokens: TokenStore;
+	/**
+	 * **Optional.** The linked social accounts, needed only by an application
+	 * that configures `social` on a user type: `janus()` throws a `TypeError`
+	 * naming the type when it does and this slot is absent.
+	 */
+	readonly socialLinks?: SocialLinkStore;
 }
 
 /** What `assertStores` found beyond the required methods. */

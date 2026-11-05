@@ -39,7 +39,7 @@ How the messages are shaped:
 - [`<call>: a secret is written whsec_<base64> — make one with mintWebhookSecret()`](#call-a-secret-is-written-whsec_base64--make-one-with-mintwebhooksecret)
 - [`<call>: a secret holds at least 24 bytes of base64 after whsec_ — make one with mintWebhookSecret()`](#call-a-secret-holds-at-least-24-bytes-of-base64-after-whsec_--make-one-with-mintwebhooksecret)
 - [`<call>: a secret holds at most 64 bytes of base64 after whsec_ — make one with mintWebhookSecret()`](#call-a-secret-holds-at-most-64-bytes-of-base64-after-whsec_--make-one-with-mintwebhooksecret)
-- [`webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.deleted`](#webhooks-an-endpoints-types-are-user-event-types--usercreated-useremailverified-userpasswordreset-userpasswordchanged-useremailchanged-usersecondfactorenabled-usersecondfactordisabled-userrecoverycodesregenerated-userrecoverycodeused-usernewdevicesignedin-useravatarchanged-useravatarremoved-userdeleted)
+- [`webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.deleted`](#webhooks-an-endpoints-types-are-user-event-types--usercreated-useremailverified-userpasswordreset-userpasswordchanged-useremailchanged-usersecondfactorenabled-usersecondfactordisabled-userrecoverycodesregenerated-userrecoverycodeused-usernewdevicesignedin-useravatarchanged-useravatarremoved-usersociallinked-usersocialunlinked-userdeleted)
 - [`webhooks: retries: "<value>" is not a duration; write a number followed by ms, s, m, h or d — for example "15m" or "720h"`](#webhooks-retries-value-is-not-a-duration-write-a-number-followed-by-ms-s-m-h-or-d--for-example-15m-or-720h)
 - [`webhooks: retries: a duration in milliseconds must be a finite number above zero`](#webhooks-retries-a-duration-in-milliseconds-must-be-a-finite-number-above-zero)
 - [`webhooks: retries is a list of durations`](#webhooks-retries-is-a-list-of-durations)
@@ -52,7 +52,7 @@ How the messages are shaped:
 - [`webhooks: lease must be at least timeout plus 1s — a request that outlives its lease is sent twice`](#webhooks-lease-must-be-at-least-timeout-plus-1s--a-request-that-outlives-its-lease-is-sent-twice)
 - [`webhooks: timeout is too long — the default lease, timeout plus 30s, waits at most 24 days`](#webhooks-timeout-is-too-long--the-default-lease-timeout-plus-30s-waits-at-most-24-days)
 - [`webhooks: <lease or poll> waits at most 24 days`](#webhooks-lease-or-poll-waits-at-most-24-days)
-- [`webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.deleted, a userId and a userType`](#webhooks-the-listener-takes-a-user-event--an-id-one-of-usercreated-useremailverified-userpasswordreset-userpasswordchanged-useremailchanged-usersecondfactorenabled-usersecondfactordisabled-userrecoverycodesregenerated-userrecoverycodeused-usernewdevicesignedin-useravatarchanged-useravatarremoved-userdeleted-a-userid-and-a-usertype)
+- [`webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.deleted, a userId and a userType`](#webhooks-the-listener-takes-a-user-event--an-id-one-of-usercreated-useremailverified-userpasswordreset-userpasswordchanged-useremailchanged-usersecondfactorenabled-usersecondfactordisabled-userrecoverycodesregenerated-userrecoverycodeused-usernewdevicesignedin-useravatarchanged-useravatarremoved-usersociallinked-usersocialunlinked-userdeleted-a-userid-and-a-usertype)
 - [`webhooks: an event's occurredAt is a valid Date`](#webhooks-an-events-occurredat-is-a-valid-date)
 - [`verifyWebhook: pass the endpoint's secrets — at least one`](#verifywebhook-pass-the-endpoints-secrets--at-least-one)
 - [`verifyWebhook: toleranceSeconds is a finite number of seconds, 0 or more`](#verifywebhook-toleranceseconds-is-a-finite-number-of-seconds-0-or-more)
@@ -209,7 +209,7 @@ import { mintWebhookSecret } from '@softistx/janus-webhooks';
 const next = mintWebhookSecret(); // store it beside the old one, then rotate
 ```
 
-### `webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.deleted`
+### `webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.deleted`
 
 **When:** calling `webhooks({ … })` with an endpoint whose `types` is not an
 array (`types: 'user.created'`), or names a type `@softistx/janus` does not send
@@ -410,7 +410,7 @@ webhooks({ endpoints, queue, timeout: '30s' });
 **Fix:** a shorter one: a poll is seconds, a lease a little more than a
 request can take.
 
-### `webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.deleted, a userId and a userType`
+### `webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.deleted, a userId and a userType`
 
 **When:** calling the listener yourself, from JavaScript or through a cast,
 with something that is not a user event — a type `janus` never sends
@@ -675,7 +675,7 @@ variant, `webhooks: the queue answered a delivery that cannot be handled
 (<name>)`, is a delivery broken past even that; its lease lapses and it is
 claimed again.
 **Fix:** run [the conformance suite](guide/queues.md#testing-an-adapter)
-against the adapter — `queue.roundTrip` and `queue.everyType` fail one that
+against the adapter — `queue.roundTrip`, `queue.everyType` and `queue.provider` fail one that
 does not answer the event as it was written. The deliveries given up are in
 `onGivingUp`, with `reason.error` the `<name>` above.
 

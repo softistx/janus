@@ -11,7 +11,12 @@
 
 export { JanusError } from './base';
 export type { JanusErrorCode } from './codes';
-export type { CredentialRefusal, Issue, JanusErrorOptions } from './options';
+export type {
+	CredentialRefusal,
+	Issue,
+	JanusErrorOptions,
+	ProviderRefusal,
+} from './options';
 export {
 	ApiKeyInvalidError,
 	ApiKeyLimitError,
@@ -22,6 +27,7 @@ export {
 	MailThrottledError,
 	PermissionDepthError,
 	SecondFactorError,
+	SocialError,
 	StepUpRequiredError,
 	TokenError,
 	UnsupportedError,

@@ -4,6 +4,7 @@
 import {
 	createMemoryStores,
 	janus,
+	type SocialProvider,
 	type StandardSchemaV1,
 	scryptHasher,
 } from '@softistx/janus';
@@ -27,6 +28,7 @@ import {
 	sendSession,
 	session,
 	signOut,
+	socialRoutes,
 	type UserOfAuth,
 } from '@softistx/janus-hono';
 import { Hono } from 'hono';
@@ -188,3 +190,27 @@ export const optional = new Hono().get(
 		return c.json({ via });
 	},
 );
+
+// Social sign-in: the routes, free and bound, nameable by a declaration build.
+declare const idp: SocialProvider;
+export const socialAuth = janus({
+	user: schema<{ email: string; name: string }>(),
+	password: { login: 'email' },
+	store: createMemoryStores(),
+	hasher: scryptHasher({ cost: 10 }),
+	social: {
+		providers: { idp },
+		signUp: (profile) => ({ email: profile.email ?? '', name: 'New' }),
+	},
+});
+
+export const social = socialRoutes(socialAuth, {
+	onSecondFactor: (c) => c.body(null, 202),
+	defaultReturnTo: '/home',
+});
+
+export const boundSocial = bindJanus({ auth: socialAuth }).socialRoutes({
+	onSecondFactor: (c) => c.body(null, 202),
+});
+
+export const withSocial = new Hono().route('/auth/social', social);

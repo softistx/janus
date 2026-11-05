@@ -17,13 +17,6 @@ dates here, and the version something shipped in is the only number.
 
 ## Next
 
-- **Social login** — sign in and sign up with Google, GitHub and Microsoft
-  through a generic OAuth2/OIDC engine, in a new package `@softistx/janus-social`.
-  A user has linked accounts; a provider account links to an existing user
-  automatically only when both e-mails are verified, and unlinking the last
-  sign-in method is refused. The GraphQL SDL and the Hono routes are opt-in.
-  [#359](https://github.com/softistx/nxgt-janus/issues/359)
-
 - **API keys in the remaining packages** — a table and migration in
   `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the
   `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and
@@ -97,6 +90,7 @@ dates here, and the version something shipped in is the only number.
 The last ten, newest first, each with the version it came in. Everything
 before is in the [CHANGELOG](../CHANGELOG.md).
 
+- **Social login** — 0.38.0. Sign in, sign up and link accounts through an external provider with `auth.social` (`start`, `link`, `complete`, `unlink`, `list`), the `SocialProvider` seam, the optional `socialLinks` slot (in `createMemoryStores()`, with conformance cases), nine error codes and the `user.socialLinked` and `user.socialUnlinked` events. A provider account links to an existing user automatically only when both e-mails are verified, and unlinking the last sign-in method is refused. Providers come from `@softistx/janus-social`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 

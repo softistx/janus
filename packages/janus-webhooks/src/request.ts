@@ -134,8 +134,8 @@ export function bodyFor(event: UserEvent, where: string): string {
 }
 
 /**
- * What a webhook keeps of an event: the user named by id, and nothing else.
- * `formerEmail`, on `user.emailChanged`, and `sessionId`, on
+ * What a webhook keeps of an event: the user named by id and, on the two
+ * social events, the `provider` — nothing else. `formerEmail`, on `user.emailChanged`, and `sessionId`, on
  * `user.newDeviceSignedIn`, and `formerAvatarId`, on the two avatar events, and `first`, on
  * `user.passwordChanged`,
  * stay in the process that wrote them — past here
@@ -143,8 +143,12 @@ export function bodyFor(event: UserEvent, where: string): string {
  * `onGivingUp`'s reports.
  */
 export function deliverable(event: UserEvent): UserEvent {
-	const { id, type, occurredAt, userId, userType } = event;
-	return { id, type, occurredAt, userId, userType };
+	const { id, type, occurredAt, userId, userType, provider } = event;
+	const kept = { id, type, occurredAt, userId, userType };
+	return (type === 'user.socialLinked' || type === 'user.socialUnlinked') &&
+		typeof provider === 'string'
+		? { ...kept, provider }
+		: kept;
 }
 
 /**

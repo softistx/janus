@@ -1,0 +1,25 @@
+{
+	"root": false,
+	"extends": "//",
+	"overrides": [
+		{
+			"includes": [
+				"src/authorization-url.ts",
+				"src/code-exchange.ts",
+				"src/github-identity.ts",
+				"src/microsoft-tenant.ts",
+				"src/oauth2.ts",
+				"src/*.spec.ts",
+				"src/*.fixtures.ts",
+				"test/oidc-server.ts"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"useNamingConvention": "off"
+					}
+				}
+			}
+		}
+	]
+}

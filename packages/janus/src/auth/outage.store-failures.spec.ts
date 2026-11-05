@@ -19,6 +19,23 @@ function failing(
 }
 
 describe('guarded stores', () => {
+	it('guards the optional socialLinks slot: deleting a user surfaces its failure as STORE_FAILED', async () => {
+		const driver = new Error('connect ECONNREFUSED');
+		const { auth } = setup({
+			store: failing('socialLinks', 'deleteUserSocialLinks', () => {
+				throw driver;
+			}),
+		});
+		const { user } = await auth.signUp({ ...ada, password });
+
+		const error = await rejection(auth.delete(user));
+
+		expect(error).toBeInstanceOf(StoreFailure);
+		expect((error as StoreFailure).slot).toBe('socialLinks');
+		expect((error as StoreFailure).operation).toBe('deleteUserSocialLinks');
+		expect((error as StoreFailure).cause).toBe(driver);
+	});
+
 	it('turns a driver error into STORE_FAILED, keeping it as cause and out of the message', async () => {
 		const driver = new Error('connect ECONNREFUSED mongodb://root:sentinel@db');
 		const { auth } = setup({

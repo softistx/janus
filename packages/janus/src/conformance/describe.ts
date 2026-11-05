@@ -1,5 +1,6 @@
 import { outageCases } from './cases/outage';
 import { sessionStoreCases } from './cases/sessions';
+import { socialLinkStoreCases } from './cases/social-links';
 import { tokenStoreCases } from './cases/tokens';
 import { userStoreCases } from './cases/users';
 import type {
@@ -15,6 +16,7 @@ export const allCases: readonly ConformanceCase[] = [
 	...userStoreCases,
 	...sessionStoreCases,
 	...tokenStoreCases,
+	...socialLinkStoreCases,
 	...outageCases,
 ];
 
@@ -28,6 +30,8 @@ export const SKIP_REASONS = {
 		'stores.tokens does not implement the optional deleteExpiredTokens',
 	findUsers:
 		'stores.users does not implement the optional findUsers: findMany reads with findUser instead',
+	socialLinks:
+		'stores.socialLinks is not provided: the slot is optional, needed only for social sign-in',
 } as const;
 
 /**
@@ -76,6 +80,8 @@ function provides(opened: OpenedStores, need: CaseNeed): boolean {
 			return opened.stores.tokens.deleteExpiredTokens !== undefined;
 		case 'findUsers':
 			return opened.stores.users.findUsers !== undefined;
+		case 'socialLinks':
+			return opened.stores.socialLinks !== undefined;
 	}
 }
 

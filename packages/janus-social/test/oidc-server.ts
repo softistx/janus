@@ -1,0 +1,146 @@
+/** An OpenID Connect server on the fake: discovery, JWKS and a token endpoint. */
+
+import { type Fake, type Handler, json } from './fake-provider';
+
+/** The three values the core derives for a flow, fixed for the specs. */
+export const FLOW = {
+	state: 'state-value-state-value-state-value-0123',
+	nonce: 'nonce-value-nonce-value-nonce-value-0123',
+	codeVerifier: 'verifier-value-verifier-value-verifier-value-0123',
+} as const;
+
+/** The callback a visitor comes back with after approving. */
+export function approved(code = 'good-code'): URLSearchParams {
+	return new URLSearchParams({ code, state: FLOW.state });
+}
+
+const key = await crypto.subtle.generateKey(
+	{
+		name: 'RSASSA-PKCS1-v1_5',
+		modulusLength: 2048,
+		publicExponent: new Uint8Array([1, 0, 1]),
+		hash: 'SHA-256',
+	},
+	true,
+	['sign', 'verify'],
+);
+
+function b64(input: string | ArrayBuffer): string {
+	return Buffer.from(
+		typeof input === 'string' ? input : new Uint8Array(input),
+	).toString('base64url');
+}
+
+/** An RS256 JWT with `claims`, signed by the fixture key (`/jwks` publishes it). */
+export async function signJwt(
+	claims: Record<string, unknown>,
+): Promise<string> {
+	const head = b64(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
+	const body = b64(JSON.stringify(claims));
+	const signature = await crypto.subtle.sign(
+		'RSASSA-PKCS1-v1_5',
+		key.privateKey,
+		new TextEncoder().encode(`${head}.${body}`),
+	);
+	return `${head}.${body}.${b64(signature)}`;
+}
+
+/** What a spec tunes on the server it started. */
+export interface OidcServer {
+	/** Merged over the default claims (a `undefined` value removes one). */
+	claims: Record<string, unknown>;
+	/** Replaces the token response body when set. */
+	tokenResponse: Record<string, unknown> | undefined;
+	/** Replaces the whole token answer when set. */
+	tokenAnswer: Response | undefined;
+}
+
+export interface OidcServerOptions {
+	readonly host: string;
+	/** The `iss` of the ID tokens and the discovery document. */
+	readonly issuer: string;
+	readonly clientId: string;
+	/** `false` for a server with no discovery document (Microsoft). */
+	readonly discovery?: boolean;
+	/** The token endpoint's path (the first is the one discovery names); `/token` when absent. */
+	readonly tokenPath?: string | readonly string[];
+	/** Advertise RFC 9207 `authorization_response_iss_parameter_supported`. */
+	readonly issParameter?: boolean;
+}
+
+/** Routes an OpenID Connect server for `options.host` on the fake. */
+export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
+	const { host, issuer, clientId } = options;
+	const tokenPaths = [options.tokenPath ?? '/token'].flat();
+	const tokenPath = tokenPaths[0] ?? '/token';
+	const server: OidcServer = {
+		claims: {},
+		tokenResponse: undefined,
+		tokenAnswer: undefined,
+	};
+	if (options.discovery !== false) {
+		fake.on(host, '/.well-known/openid-configuration', () =>
+			json({
+				issuer,
+				authorization_endpoint: `https://${host}/authorize`,
+				token_endpoint: `https://${host}${tokenPath}`,
+				jwks_uri: `https://${host}/jwks`,
+				id_token_signing_alg_values_supported: ['RS256'],
+				...(options.issParameter === true
+					? { authorization_response_iss_parameter_supported: true }
+					: {}),
+				token_endpoint_auth_methods_supported: [
+					'client_secret_post',
+					'client_secret_basic',
+				],
+			}),
+		);
+	}
+	fake.on(host, '/jwks', async () => {
+		const jwk = await crypto.subtle.exportKey('jwk', key.publicKey);
+		return json({ keys: [{ ...jwk, kid: 'k1', alg: 'RS256', use: 'sig' }] });
+	});
+	const token: Handler = async (call) => {
+		if (server.tokenAnswer !== undefined) return server.tokenAnswer;
+		if (call.form.get('code') !== 'good-code') {
+			return json({ error: 'invalid_grant' }, 400);
+		}
+		const now = Math.floor(Date.now() / 1000);
+		const claims: Record<string, unknown> = {
+			iss: issuer,
+			sub: 'account-1',
+			aud: clientId,
+			iat: now,
+			exp: now + 300,
+			nonce: FLOW.nonce,
+			email: 'ada@example.test',
+			email_verified: true,
+			name: 'Ada Lovelace',
+			picture: 'https://pictures.example.test/ada.png',
+			...server.claims,
+		};
+		for (const [name, value] of Object.entries(claims)) {
+			if (value === undefined) delete claims[name];
+		}
+		return json(
+			server.tokenResponse ?? {
+				access_token: 'access-token-1',
+				token_type: 'Bearer',
+				expires_in: 300,
+				id_token: await signJwt(claims),
+			},
+		);
+	};
+	for (const path of tokenPaths) fake.on(host, path, token);
+	return server;
+}
+
+/** What a promise rejected with; fails the spec when it resolved. */
+export async function rejection(run: Promise<unknown>): Promise<unknown> {
+	try {
+		await run;
+	} catch (error) {
+		return error;
+	}
+	throw new Error('expected the call to reject');
+}
