@@ -5,12 +5,6 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Packages move to a private registry under the @softistx scope** — the
-  `@nxgt/janus*` packages become `@softistx/janus*`, published on GitHub
-  Packages; the versions on npm are deprecated and point to the new name.
-  Consumers change the import scope and add the registry to their install
-  configuration. [#358](https://github.com/softistx/nxgt-janus/issues/358)
-
 - **API keys** — personal keys acting as their user, accepted only where
   `authenticate(request, { apiKey: true })` asks, shown once, stored as a hash,
   with a required expiry from the allowed lifetimes, created behind a step-up,
