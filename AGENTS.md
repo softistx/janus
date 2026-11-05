@@ -85,8 +85,8 @@ each with the adapters that peer it and the kit's whole suite.
 nxgt-mail, peers `janus-mail` at `>=1.3.0 <2` — the floor is the first version with
 `createMailRenderer({ files })` and the exported `MANIFEST_FORMAT` — and the
 specs run on 1.3.0 from the lock (also the floor),
-with `@softistx/mail-i18n` 1.0.2 (whose `@nxgt/i18n-vue` is 0.4.0), `@softistx/mail-ui`
-1.0.1, `@softistx/mail-config` 1.0.3 and `@softistx/mail-presets` 1.2.0 (whose
+with `@softistx/mail-i18n` 1.1.0 (whose `@nxgt/i18n-vue` is 0.4.0), `@softistx/mail-ui`
+1.1.0, `@softistx/mail-config` 1.1.0 and `@softistx/mail-presets` 1.4.0 (whose
 `confirm-action` is the step-up's e-mail, `stepUp`, and `confirm-new-email`
 the new address's, `changeEmail`; the manifest stays format 1), building `mails/` — whose
 HTML follows dark mode since `@softistx/mail-ui` 0.4.0, with a dark primary of its
