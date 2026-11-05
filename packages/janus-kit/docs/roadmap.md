@@ -30,7 +30,7 @@ Nothing yet.
 
 ## Shipped
 
-- **Social login** (0.2.1) — the linked-accounts store comes wired with the
+- **Social login** (0.3.0) — the linked-accounts store comes wired with the
   others: on MongoDB the `socialLinks` collection is checked and wired, and
   on PostgreSQL the `social_links` table is wired when the `tables` you pass
   define it. [#359](https://github.com/softistx/nxgt-janus/issues/359)
