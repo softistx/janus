@@ -679,6 +679,36 @@ the WebSocket — renew through an HTTP route of yours that sends
 `auth.cookie.serialize(token, session)`, as `@softistx/janus-hono`'s
 `session()` does.
 
+### A completed social sign-in sets no session cookie
+
+**Why:** `socialSignInComplete` hands the cookie to `useJanus()`'s
+`onResponse`, which only Yoga's HTTP response runs. It is missing when
+`useJanus()` is not among the plugins, when the server is envelop alone, or
+when the BFF did not forward the response's `Set-Cookie` to the browser. A
+`SocialLinked` answer sets none: it is not a sign-in.
+
+**Fix:** add `useJanus({ auth })` under Yoga and forward `Set-Cookie`.
+
+### `FLOW_MISMATCH` on the callback, though the visitor did nothing wrong
+
+**Why:** the BFF did not hand back the `flow` that `socialSignInStart` answered
+(its cookie is missing, `SameSite=Strict`, on another host, or lapsed), the
+`state` in `callbackUrl` is another flow's, or a link flow is completed with no
+session cookie. `extensions.flowSpent` is `false` when nothing was spent: keep
+the cookie, the genuine callback may still come.
+
+**Fix:** keep `flow` in an `HttpOnly`, `SameSite=Lax` cookie of the BFF, send
+it with the callback, and forward the visitor's session cookie on a link.
+
+### `PROVIDER_ERROR`, 502, `Bad gateway`
+
+**Why:** the provider was unreachable or refused the code exchange. The
+response says nothing more on purpose; the provider's error is the
+`JanusError`'s `cause`, for `janusMaskError({ report })`.
+
+**Fix:** read the cause in your logs. The flow is spent (`flowSpent: true`):
+clear the cookie and start again.
+
 ### `Warning: janusMaskError: report failed on …`
 
 **Why:** the `report` given to `janusMaskError()` threw, or rejected — a

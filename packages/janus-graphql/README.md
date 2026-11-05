@@ -107,11 +107,13 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `janusAvatarTypeDefs` | Opt-in SDL: `type JanusAvatar { id: ID!, updatedAt: String!, url(size: Int!): String! }` — `updatedAt` an ISO-8601 string, so no scalar is needed. The same text as `graphql/janus-avatar.graphqls`. Put `avatar: JanusAvatar` on your own types |
 | `toJanusAvatar(user)` | The parent of an `avatar: JanusAvatar` field: `null` when `user.avatar` is `null`, else the user's id, the avatar's id and its date. Checks nothing about who asks |
 | `avatarResolvers({ url })` | The resolvers of `JanusAvatar`: `updatedAt` as an ISO-8601 string, and `url(size:)` from your `url(avatar, size)`, where `avatar` is the `AvatarParent` (`userId`, `id`, `updatedAt`). A `size` below 1 is `BAD_USER_INPUT`, 400, before `url` is called |
+| `janusSocialTypeDefs` | Opt-in SDL (`graphql/janus-social.graphqls`): `socialSignInStart`, `socialSignInComplete`, `linkSocial`, `unlinkSocial` and `socialLinks`, with `SocialFlowStart`, `JanusSocialLink` and the result union `SocialSignInResult`. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
+| `socialResolvers({ auth, type? })` | The resolvers of that SDL (`Query`, `Mutation`, `SocialSignInResult`; merge them with yours). `socialSignInStart` answers `{ url, flow, expiresAt }` and sets no cookie: the BFF keeps `flow` and hands it to `socialSignInComplete(callbackUrl, flow)`, which sets the session cookie through `useJanus()`'s `onResponse`. A refusal carries `returnTo` and `flowSpent` in `extensions`; `PROVIDER_ERROR` is 502 |
 | `janusMaskError({ report?, fallback? })` | Yoga's `maskedErrors.maskError`: a `JanusError` a resolver let through answered with its code and status; anything else to `fallback`. `report` is called once with every `JanusError` answered 5xx — a directive's and a helper's too — and cannot change the answer. `janusMaskError(fallback)`, the fallback alone, still works |
 | `janusGraphQLError(error)` | A `JanusError` as the `GraphQLError` the client reads: its code, its status, and only what the client can act on |
 | `denial(code, message?)` | A denial of your own: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404. For a stale session, call `requireFresh()`, whose `STEP_UP_REQUIRED` is `@softistx/janus`'s |
 | `JanusContext<typeof auth, typeof access?, Type?, ApiKey?>` | What `useJanus()` adds to the context, for your resolvers' `ctx` |
-| `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions` | The types of the arguments and answers above |
+| `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions` | The types of the arguments and answers above |
 
 ## Directives
 
@@ -201,6 +203,25 @@ createSchema({
 `url(size:)` is the path of **your own route**, which checks the session and
 the access rule before it streams the image; janus keeps only the avatar's id.
 Detail: [the avatars guide](docs/guide/avatars.md).
+
+## Social sign-in
+
+Opt-in, beside the avatar type. The BFF keeps the flow in its own cookie:
+
+```ts
+import { janusSocialTypeDefs, janusTypeDefs, socialResolvers } from '@softistx/janus-graphql';
+import { createSchema } from 'graphql-yoga';
+
+createSchema({
+	typeDefs: [janusTypeDefs, janusSocialTypeDefs, typeDefs], // typeDefs declares Query and Mutation
+	resolvers: { ...socialResolvers({ auth }), SocialSignedIn: { user: (r) => r.user } },
+});
+// mutation { socialSignInStart(provider: "google", returnTo: "/home") { url flow expiresAt } }
+// mutation { socialSignInComplete(callbackUrl: "https://app/cb?code=…&state=…", flow: "…") { … } }
+```
+
+`linkSocial` and `unlinkSocial` are `@authenticated @fresh(maxAge: 600)`. Detail:
+[the social guide](docs/guide/social.md).
 
 ## Subscriptions over graphql-ws
 
@@ -378,19 +399,24 @@ createYoga({
   access rule.** A public bucket URL or a signed one needs no session and
   outlives the membership that allowed it. `@permission` on the field decides
   who learns the URL; only the route decides who gets the bytes.
+- **`socialResolvers()` returns `Query` and `Mutation` keys.** Spreading it
+  beside resolvers of your own with the same keys replaces one with the other;
+  merge the maps. The flow `socialSignInStart` answers is a secret: keep it in
+  an `HttpOnly` cookie of the BFF, never in a URL, and forward the
+  `Set-Cookie` of `socialSignInComplete`'s response.
 - **A denial of a list field's item fails the whole list** where the item is
   non-null (`[Doctor!]!`), as GraphQL's null propagation always does. Guard
   the list field, or make the item nullable.
 
 ## Documentation
 
-- [Guides](docs/README.md) — the directives, account avatars, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
+- [Guides](docs/README.md) — the directives, account avatars, social sign-in, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
 - [Troubleshooting](docs/troubleshooting.md) — by the message or status you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
 ## Type safety, counted
 
-Forty-three plausible mistakes are refused by the compiler, each with a
+Forty-five plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `context.ts`: reading the user or the session where either may be
@@ -423,7 +449,8 @@ Forty-three plausible mistakes are refused by the compiler, each with a
   `access`, a field of another user type once narrowed, and an `upgrade`
   answering a token rather than a request;
 - four in `avatar.ts`: `avatarResolvers()` given no `url`, a `url` answering a
-  number or a promise, and `toJanusAvatar()` given an object with no `avatar`.
+  number or a promise, and `toJanusAvatar()` given an object with no `avatar`;
+- two in `social.ts`: `socialResolvers()` given an instance whose user types configure no `social`, and given no `auth`.
 
 `plugin.ts` also holds this README's quick start, and `connection.ts` the
 graphql-ws wiring — Yoga's recipe, without Yoga, and Bun's `upgrade` —

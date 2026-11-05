@@ -36,6 +36,7 @@ Yoga reads `extensions.http.status` to answer the HTTP response, and strips
 | `NOT_FOUND` | 404 | `Not found` | `@permission`'s default denial, a loader answering `null`, an id `@permission` could not read — and `denial('NOT_FOUND')` |
 | `SERVICE_UNAVAILABLE` | 503 | `The service is unavailable, retry later` | A store could not answer: `STORE_FAILED` |
 | `BAD_USER_INPUT` | 400 | `size must be a positive integer` | `JanusAvatar.url(size:)` asked with a size below 1 — see [account avatars](avatars.md) |
+| `PROVIDER_ERROR` | 502 | `Bad gateway` | The social provider failed — see [social sign-in](social.md) |
 | any other `JanusErrorCode` | its `statusOf(code)` | fixed per status: `Invalid request` 400, `Invalid credentials` 401 (`CREDENTIALS_INVALID`, `CODE_INVALID`), `Forbidden` 403, `Not found` 404, `Conflict` 409, `Internal server error` 500 and 501 | A `JanusError` a resolver let through — `CREDENTIALS_INVALID` 401, `LOGIN_TAKEN` 409, `TOKEN_EXPIRED` 400, … |
 
 The status of every `JanusErrorCode` is `@softistx/janus`'s
@@ -47,7 +48,7 @@ What a refusal carries beyond `code` is only what the client can act on:
 `attemptsLeft` for `CODE_INVALID`, `retryAfter` for a throttled
 `CREDENTIALS_INVALID` or `MAIL_THROTTLED` — with its `Retry-After` header —
 `maxActive` for `API_KEY_LIMIT` (409, the standing keys a user may hold) and
-`field` (`'name'` or `'lifetime'`) for `API_KEY_INVALID` (400). **Never** `reason`, `login`, `slot`,
+`field` (`'name'` or `'lifetime'`) for `API_KEY_INVALID` (400), and `returnTo` and `flowSpent` for a social flow's refusal (see [social sign-in](social.md#errors)). **Never** `reason`, `login`, `slot`,
 `operation`, a hash prefix or a cause — those are for your logs. **The
 message is never the core's**: `@softistx/janus`'s messages name a hash prefix or
 a record's versions, so every `JanusError` gets the fixed message of its

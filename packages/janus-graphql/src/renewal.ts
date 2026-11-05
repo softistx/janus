@@ -26,6 +26,20 @@ export interface ResponsePayload {
  */
 const contexts = new WeakMap<object, object[]>();
 
+/** The `Set-Cookie` values a resolver asked for, by request: a completed sign-in. */
+const pending = new WeakMap<object, string[]>();
+
+/**
+ * Asks `resendRenewed` to send `setCookie` on the response of `request`: the
+ * session cookie of a sign-in a resolver made. Needs `useJanus()`'s
+ * `onResponse` to run, so it is sent over HTTP through Yoga only.
+ */
+export function sendCookie(request: object, setCookie: string): void {
+	const known = pending.get(request);
+	if (known === undefined) pending.set(request, [setCookie]);
+	else known.push(setCookie);
+}
+
 /** Remembers `janus` as a context built for `request`. */
 export function track(request: object, janus: object): void {
 	const known = contexts.get(request);
@@ -47,6 +61,9 @@ export async function resendRenewed(
 	{ request, response }: ResponsePayload,
 	cookie: SessionCookie | undefined,
 ): Promise<void> {
+	for (const setCookie of pending.get(request) ?? []) {
+		response.headers.append('Set-Cookie', setCookie);
+	}
 	const known = contexts.get(request);
 	if (cookie === undefined || known === undefined) return;
 	for (const janus of known) {

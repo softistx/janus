@@ -23,6 +23,11 @@
  *   — the opt-in `JanusAvatar` type, its `url(size:)` pointing at your own
  *   authenticated route (`graphql/janus-avatar.graphqls`).
  *
+ * - `janusSocialTypeDefs` and `socialResolvers({ auth, type? })` — the opt-in
+ *   social sign-in fields: `socialSignInStart`, `socialSignInComplete`,
+ *   `linkSocial`, `unlinkSocial` and `socialLinks`
+ *   (`graphql/janus-social.graphqls`).
+ *
  * It defines no error class: every denial goes through `denial()` and is a
  * `GraphQLError` (the one other error is `avatarResolvers`' bad-size
  * `BAD_USER_INPUT`), and what it lets through is `@softistx/janus`'s own.
@@ -59,6 +64,13 @@ export { requireFresh } from './fresh';
 export { can, type RequireUserOptions, requireUser } from './helpers';
 export { useJanus } from './plugin';
 export { janusTypeDefs } from './sdl';
+export {
+	janusSocialTypeDefs,
+	type SocialAuth,
+	type SocialResolvers,
+	type SocialResolversOptions,
+	socialResolvers,
+} from './social';
 export type {
 	Auth,
 	JanusContext,
