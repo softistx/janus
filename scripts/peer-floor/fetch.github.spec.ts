@@ -1,0 +1,48 @@
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { download } from './fetch';
+
+const bytes = new TextEncoder().encode('tarball');
+const hasher = new Bun.CryptoHasher('sha512');
+hasher.update(bytes);
+const integrity = `sha512-${hasher.digest('base64')}`;
+
+describe('download from GitHub Packages', () => {
+	const saved = process.env['GITHUB_TOKEN'];
+	afterEach(() => {
+		if (saved === undefined) delete process.env['GITHUB_TOKEN'];
+		else process.env['GITHUB_TOKEN'] = saved;
+	});
+
+	test('throws without GITHUB_TOKEN rather than asking anonymously', async () => {
+		delete process.env['GITHUB_TOKEN'];
+		await expect(download('@softistx/mongo', '0.27.0')).rejects.toThrow(
+			'GITHUB_TOKEN is not set',
+		);
+	});
+
+	test('sends the token to GitHub Packages and to nowhere else', async () => {
+		process.env['GITHUB_TOKEN'] = 'tok';
+		const calls: Array<[string, HeadersInit | undefined]> = [];
+		const spy = spyOn(globalThis, 'fetch').mockImplementation((async (
+			url: string,
+			init?: RequestInit,
+		) => {
+			calls.push([url, init?.headers]);
+			return url.startsWith('https://npm.pkg.github.com/@softistx')
+				? Response.json({
+						dist: { tarball: 'https://elsewhere.test/t.tgz', integrity },
+					})
+				: new Response(bytes);
+		}) as unknown as typeof fetch);
+		try {
+			expect(await download('@softistx/mongo', '0.27.0')).toEqual(bytes);
+		} finally {
+			spy.mockRestore();
+		}
+		expect(calls[0]?.[0]).toBe(
+			'https://npm.pkg.github.com/@softistx/mongo/0.27.0',
+		);
+		expect(calls[0]?.[1]).toEqual({ authorization: 'Bearer tok' });
+		expect(calls[1]?.[1]).toEqual({});
+	});
+});

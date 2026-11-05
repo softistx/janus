@@ -3,7 +3,7 @@
  * Runs a command with a peer at its floor instead of the version `bun.lock`
  * holds. The peer's name is scoped or not.
  *
- *     bun scripts/run-on-peer-floor.ts @softistx/mongo@0.17.0 janus-mongo janus-kit -- bun test
+ *     bun scripts/run-on-peer-floor.ts @softistx/mongo@0.27.0 janus-mongo janus-kit -- bun test
  *     bun scripts/run-on-peer-floor.ts graphql@16.9.0 <package> -- bun test
  *
  * The packages here peer libraries by a range from a floor — the nxgt `0.x`

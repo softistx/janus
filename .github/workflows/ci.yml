@@ -46,6 +46,8 @@ jobs:
     # (#91) — and a cold Redis build about 2. Past 30, it is hung, and
     # the six-hour default would hold the runner for nothing.
     timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
     # @softistx/janus-drizzle's specs run on a real PostgreSQL here, and on PGlite
     # everywhere else. PGlite runs one connection, so the concurrency cases —
     # twenty redemptions of one token — are serialised there and pass without
@@ -187,6 +189,8 @@ jobs:
     name: Newest peers
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
     # The same PostgreSQL as the `ci` job: @softistx/janus-drizzle's specs run on
     # it when JANUS_POSTGRES_URL names one.
     steps:
@@ -245,7 +249,7 @@ jobs:
   # Valkey; and @softistx/janus-kit's drizzle specs, whose Redis is real, on Redis
   # 7.0 as well, since it promises the same floor. Each server floor is the
   # newest patch of its line. And, at the end of the job, the library peers'
-  # floors, `@softistx/mail` 1.1.0 (equal to the lock), `@softistx/mongo` 0.17.0, `@softistx/redis` 0.3.1,
+  # floors, `@softistx/mail` 1.3.0 (equal to the lock), `@softistx/mongo` 0.17.0, `@softistx/redis` 0.3.1,
   # `@softistx/drizzle` 0.6.1, `@softistx/telemetry` 0.2.1, and @softistx/janus-graphql's
   # graphql 16.9.0, `@envelop/core` 5.0.0, `@graphql-tools/utils` 10.0.0 and
   # graphql-ws 6.0.0 — each the exact lower bound of its peer range, not the
@@ -335,12 +339,12 @@ jobs:
       # The library floors. Every `@softistx/*` peer is `>=<floor>` below its next major, and the
       # job above runs the version bun.lock holds, npm's latest when the lock
       # was last refreshed; the newest end is the `Newest peers` job's. Every
-      # floor sits at or below the lock — `@softistx/mail` 1.1.0 (equal to it today:
+      # floor sits at or below the lock — `@softistx/mail` 1.3.0 (equal to it today:
       # the step still proves the tarball links and runs), `@softistx/mongo` 0.17.0,
       # `@softistx/redis` 0.3.1, `@softistx/drizzle` 0.6.1 and `@softistx/telemetry`
       # 0.2.1 — so each runs here. The script points
       # the named packages' link to the peer at the floor's tarball, fetched
-      # from npm outside the lock, runs the command, and puts the links back;
+      # from its registry outside the lock, runs the command, and puts the links back;
       # package.json and bun.lock are never touched. Typecheck too: a floor
       # can lack a type the code names, and only tsc says so.
       - name: Run janus-mail on @softistx/mail 1.3.0

@@ -35,7 +35,10 @@ export async function download(
 	const { dist } = (await meta.json()) as {
 		dist: { tarball: string; integrity: string };
 	};
-	const tarball = await fetch(dist.tarball, { signal, headers });
+	const tarball = await fetch(dist.tarball, {
+		signal,
+		headers: new URL(dist.tarball).origin === url ? headers : {},
+	});
 	if (!tarball.ok) {
 		throw new Error(`${dist.tarball}: registry ${tarball.status}`);
 	}
