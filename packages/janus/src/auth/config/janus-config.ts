@@ -7,10 +7,10 @@ import type { RelationStore } from '../../permissions/port/types';
 import type { Clock } from '../../time/clock';
 import type { Duration } from '../../time/duration';
 import type { UserEventListener } from '../events';
-import type { PasskeyVerifier } from '../passkeys/verifier';
 import type { ApiKeyStore, JanusStores } from '../port/types';
 import type { SealingKey } from '../sealing';
 import type { PasswordHasher } from './hasher';
+import type { PasskeysConfig } from './passkeys-config';
 import type { UserSchema, UserTypeConfig } from './user-type';
 
 /** The session cookie. Every default is the strict one. */
@@ -171,32 +171,6 @@ export interface SecondFactorConfig {
 	readonly keys: readonly [SealingKey, ...SealingKey[]];
 	/** How long `signIn`'s challenge waits for a code. `'5m'` when absent. */
 	readonly challenge?: Duration;
-}
-
-/** What passkeys need: who the relying party is, and the verifier that reads the browser's JSON. */
-export interface PasskeysConfig {
-	/** The domain credentials are scoped to: `'example.com'`. A host, no scheme, port or path. */
-	readonly rpId: string;
-	/** The name the browser shows when it asks for a passkey. */
-	readonly rpName: string;
-	/**
-	 * The origins a response may come from: `['https://app.example.com']`.
-	 * Each is an `https` origin (`http://localhost` too, for development) whose
-	 * host is `rpId` or one of its subdomains.
-	 */
-	readonly origins: readonly [string, ...string[]];
-	/**
-	 * The WebAuthn library behind the port: `passkeyVerifier()` from
-	 * `@softistx/janus-passkeys`, or your own. The core makes and spends the
-	 * challenge; the verifier shapes the options and verifies the response.
-	 */
-	readonly verifier: PasskeyVerifier;
-	/** `'preferred'` when absent. */
-	readonly userVerification?: 'required' | 'preferred' | 'discouraged';
-	/** How recently the session must have proved who it is to register or remove a passkey. `'10m'` when absent. */
-	readonly freshWithin?: Duration;
-	/** The passkeys one user may hold, a positive integer. `10` when absent. */
-	readonly maxPerUser?: number;
 }
 
 /**

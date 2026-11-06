@@ -1,7 +1,7 @@
 /** Resolves `passkeys`: the relying party, the verifier and the freshness window, each refused at wiring when it cannot work. */
 
 import { parseDuration } from '../../time/duration';
-import type { PasskeysConfig } from './janus-config';
+import type { PasskeysConfig } from './passkeys-config';
 import type { ResolvedConfig } from './resolved-config';
 
 const USER_VERIFICATION = ['required', 'preferred', 'discouraged'] as const;
