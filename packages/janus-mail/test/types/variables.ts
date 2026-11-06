@@ -29,6 +29,7 @@ interface EmailOf {
 	readonly signUpAttempted: 'sign-up-attempted';
 	readonly socialLinked: 'social-linked';
 	readonly socialUnlinked: 'social-unlinked';
+	readonly invitation: 'invitation';
 }
 
 type Equal<A, B> =
@@ -42,7 +43,7 @@ type Promised = {
 };
 type Built = { readonly [E in keyof MailEmails]: keyof MailEmails[E] };
 
-/** The same sixteen e-mails, each with the same variables. */
+/** The same seventeen e-mails, each with the same variables. */
 export const sameVariables: Equal<Promised, Built> = true;
 
 /** Every variable a template is given is one the build's renderer accepts. */
@@ -67,4 +68,5 @@ export const accepted: {
 	signUpAttempted: true,
 	socialLinked: true,
 	socialUnlinked: true,
+	invitation: true,
 };

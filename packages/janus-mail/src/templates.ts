@@ -5,6 +5,7 @@
  * the renderer's options, and nowhere else.
  */
 import type { Rendered } from '@softistx/mail';
+import { roleSuffix } from './invitation-role';
 import { defaultRenderer } from './mails';
 import type { JanusMailTemplates } from './types';
 
@@ -39,7 +40,7 @@ const newSignIn: JanusMailTemplates['newSignIn'] = ({
 	);
 
 /**
- * The sixteen default templates, in the locales they are built in. The
+ * The seventeen default templates, in the locales they are built in. The
  * renderer behind them is created on the first render, not here.
  *
  * ```ts
@@ -132,6 +133,27 @@ export function janusTemplates(): JanusMailTemplates {
 			defaultRenderer().render(
 				'social-unlinked',
 				{ brand, name, provider, when, link },
+				{ locale },
+			),
+		invitation: ({
+			brand,
+			inviter,
+			organization,
+			role,
+			link,
+			expiresIn,
+			locale,
+		}): Rendered =>
+			defaultRenderer().render(
+				'invitation',
+				{
+					brand,
+					inviter,
+					organization,
+					role: roleSuffix(role, locale),
+					link,
+					expiresIn,
+				},
 				{ locale },
 			),
 	});

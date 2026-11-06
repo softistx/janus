@@ -6,6 +6,7 @@ export interface MailEmails {
 	"confirm-action": { readonly brand: string | number; readonly code: string | number; readonly expiresIn: string | number; readonly link: string; readonly name: string | number };
 	"confirm-new-email": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string; readonly name: string | number };
 	"email-changed": { readonly brand: string | number; readonly link: string; readonly name: string | number; readonly newEmail: string | number };
+	"invitation": { readonly brand: string | number; readonly expiresIn: string | number; readonly inviter: string | number; readonly link: string; readonly organization: string | number; readonly role: string | number };
 	"magic-link": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string };
 	"new-sign-in": { readonly brand: string | number; readonly device: string | number; readonly link: string; readonly location: string | number; readonly name: string | number; readonly time: string | number };
 	"password-changed": { readonly brand: string | number; readonly link: string; readonly name: string | number };
