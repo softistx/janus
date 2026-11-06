@@ -109,9 +109,7 @@ async function consumeToken(
 			spentAt: before.spentAt,
 			createdAt: before.createdAt,
 		});
-	return spent === undefined
-		? null
-		: { ...spent, kind: spent.kind as TokenKind, userId: spent.userId as Id };
+	return spent === undefined ? null : { ...spent, userId: spent.userId as Id };
 }
 
 async function countAttempt(
@@ -134,7 +132,5 @@ async function countAttempt(
 		.returning();
 	const row =
 		counted ?? (await db.select().from(tables.tokens).where(match))[0];
-	return row === undefined
-		? null
-		: { ...row, kind: row.kind as TokenKind, userId: row.userId as Id };
+	return row === undefined ? null : { ...row, userId: row.userId as Id };
 }
