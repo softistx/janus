@@ -200,4 +200,41 @@ describe('createMongoStores(), beyond the port suite', () => {
 		).toMatchObject({ key: { provider: 1, accountId: 1 }, unique: true });
 		await db.dropDatabase();
 	});
+
+	it('keeps a credential unique by its id, case-sensitively, and lists a user by index', async () => {
+		const db = server.client.db('janusPasskeyIndex');
+		await syncMongoStores(db);
+		const indexes = await db.collection('passkeys').indexes();
+
+		expect(
+			indexes.find((index) => index.name === 'credentialIdUnique'),
+		).toMatchObject({ key: { credentialId: 1 }, unique: true });
+		expect(indexes.find((index) => index.name === 'userId')).toMatchObject({
+			key: { userId: 1 },
+		});
+		await db.dropDatabase();
+	});
+
+	it('keeps a signature counter above 2^31 - 1, as an unsigned 32-bit one can be', async () => {
+		const db = server.client.db('janusPasskeyCounter');
+		await syncMongoStores(db);
+		const { passkeys } = createMongoStores(db);
+
+		const stored = await passkeys?.insertPasskey({
+			credentialId: 'big-counter',
+			userId: mintId(),
+			publicKey: 'pk',
+			counter: 4_294_967_295,
+			transports: ['usb'],
+			aaguid: '00000000-0000-0000-0000-000000000000',
+			backupEligible: false,
+			backedUp: false,
+			name: 'key',
+			createdAt: at,
+			lastUsedAt: null,
+		});
+
+		expect(stored?.counter).toBe(4_294_967_295);
+		await db.dropDatabase();
+	});
 });

@@ -88,6 +88,38 @@ describe('connectKit()', () => {
 		}
 	});
 
+	it('wires the passkeys slot only when the tables it is given define it', async () => {
+		const pg = await openPglite();
+		try {
+			const wired = async (tables?: ReturnType<typeof defineJanusTables>) => {
+				let passkeys: unknown;
+				await using _kit = await connectKit(
+					defineConfig({
+						postgres: {
+							db: pg.db,
+							...(tables === undefined ? {} : { tables }),
+						},
+						auth: (adapters) => {
+							passkeys = adapters.store.passkeys;
+							return janus({
+								user,
+								password: { login: 'email' },
+								hasher,
+								...adapters,
+							});
+						},
+					}),
+				);
+				return passkeys !== undefined;
+			};
+
+			expect(await wired()).toBe(false);
+			expect(await wired(defineJanusTables())).toBe(true);
+		} finally {
+			await pg.close();
+		}
+	});
+
 	it('wraps auth and access with @softistx/janus-telemetry when telemetry is on', async () => {
 		const pg = await openPglite();
 		try {

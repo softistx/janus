@@ -18,6 +18,7 @@ export function tokensTable(table: TableFactory) {
 					'stepUp',
 					'changeEmail',
 					'socialFlow',
+					'passkeyRegistration',
 				],
 			}).notNull(),
 			userId: key('user_id').notNull(),
@@ -37,7 +38,7 @@ export function tokensTable(table: TableFactory) {
 		(t) => [
 			check(
 				'tokens_kind',
-				sql`${t.kind} in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow')`,
+				sql`${t.kind} in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow', 'passkeyRegistration')`,
 			),
 			check('tokens_attempts', sql`${t.attempts} >= 0`),
 			index('tokens_user_id').on(t.userId),

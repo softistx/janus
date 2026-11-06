@@ -2,7 +2,7 @@ import { defineCollection, id } from '@softistx/mongo';
 import { z } from 'zod';
 
 /**
- * The four collections, as `@softistx/mongo` definitions.
+ * The collections, as `@softistx/mongo` definitions.
  *
  * **What the database holds is the port's record**, with the id under `_id`.
  * Nothing else is renamed and nothing is encoded, so a record comes back byte
@@ -124,6 +124,7 @@ export const tokens = defineCollection({
 			'stepUp',
 			'changeEmail',
 			'socialFlow',
+			'passkeyRegistration',
 		]),
 		userId: z.string(),
 		address: z.string(),
@@ -176,6 +177,42 @@ export const socialLinks = defineCollection({
 });
 
 /**
+ * The registered passkeys (WebAuthn credentials), one document each.
+ * **Optional in use**: the collection is synced with the rest, and stays empty
+ * unless the application enables passkeys.
+ */
+export const passkeys = defineCollection({
+	name: 'passkeys',
+	schema: z.object({
+		/** A generated `ObjectId`: the key is the credential id, not the id. */
+		_id: id(),
+		/** The authenticator's credential id, base64url, byte for byte. */
+		credentialId: z.string(),
+		userId: z.string(),
+		/** The COSE public key, base64url, written verbatim: a re-encoded key no longer verifies. */
+		publicKey: z.string(),
+		counter: z.int().nonnegative(),
+		transports: z.array(z.string()),
+		aaguid: z.string(),
+		backupEligible: z.boolean(),
+		backedUp: z.boolean(),
+		name: z.string(),
+		createdAt: at,
+		lastUsedAt: at.nullable(),
+	}),
+	indexes: [
+		/**
+		 * One credential is registered once: the constraint `insertPasskey`
+		 * upserts against. Binary comparison, the default, so `Abc` and `abc`
+		 * are two.
+		 */
+		{ key: { credentialId: 1 }, name: 'credentialIdUnique', unique: true },
+		/** `listUserPasskeys`, `deleteUserPasskeys`. */
+		{ key: { userId: 1 }, name: 'userId' },
+	],
+});
+
+/**
  * How long a lapsed API key stays in the database before the TTL monitor
  * drops it: 30 days. The grace keeps a key that just expired listable — an
  * owner sees "expired" rather than a key that vanished — and lets support
@@ -213,5 +250,11 @@ export const apiKeys = defineCollection({
 	],
 });
 
-/** The four definitions, in the order `syncMongoStores` syncs them. */
-export const janusCollections = [users, sessions, tokens, socialLinks] as const;
+/** The five definitions, in the order `syncMongoStores` syncs them. */
+export const janusCollections = [
+	users,
+	sessions,
+	tokens,
+	socialLinks,
+	passkeys,
+] as const;

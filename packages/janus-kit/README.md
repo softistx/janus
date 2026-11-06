@@ -170,6 +170,16 @@ has each key in detail.
   to start until `syncMongoAdapter(db)` has created `socialLinks`. On
   PostgreSQL it wires `social_links` only when `postgres.tables` defines it
   (typed as `DrizzleAdapterOptions['tables']`); without it social login is off.
+- **Passkeys need their store created first.** The same holds for the optional
+  `passkeys` slot: on MongoDB the kit refuses to start until
+  `syncMongoAdapter(db)` has created `passkeys`; on PostgreSQL it wires
+  `passkeys` only when `postgres.tables` defines it, and the migration (with the
+  `tokens_kind` check admitting `passkeyRegistration`) is applied first.
+- **Passkeys need their store created first.** The same holds for the optional
+  `passkeys` slot: on MongoDB the kit refuses to start until
+  `syncMongoAdapter(db)` has created `passkeys`; on PostgreSQL it wires
+  `passkeys` only when `postgres.tables` defines it, and the migration (with the
+  `tokens_kind` check admitting `passkeyRegistration`) is applied first.
 - **Janus's tables come from your migrations.** `connectKit` checks that all
   five exist and refuses to start otherwise, naming them. Create them with
   drizzle-kit, from `defineJanusTables()`, as

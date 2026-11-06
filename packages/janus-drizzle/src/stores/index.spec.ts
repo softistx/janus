@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { PgDatabase } from '@softistx/drizzle/pg';
-import { mintId, type UserRecord } from '@softistx/janus';
+import { type Id, mintId, type UserRecord } from '@softistx/janus';
 import { eq } from 'drizzle-orm';
 import { pgSchema } from 'drizzle-orm/pg-core';
 import { openTestDb } from '../../test/db';
@@ -208,6 +208,50 @@ describe('createDrizzleAdapter(db, { tables }), in a schema of their own', () =>
 			expect(
 				createDrizzleStores(test.db, { tables }).socialLinks,
 			).toBeDefined();
+		} finally {
+			await test.close();
+		}
+	});
+
+	it('wires the passkeys slot only when the tables passed define it', async () => {
+		const test = await openTestDb();
+		try {
+			const tables = defineJanusTables();
+			const { passkeys: _, ...withoutPasskeys } = tables;
+
+			expect(createDrizzleStores(test.db).passkeys).toBeUndefined();
+			expect(
+				createDrizzleStores(test.db, { tables: withoutPasskeys }).passkeys,
+			).toBeUndefined();
+			expect(createDrizzleStores(test.db, { tables }).passkeys).toBeDefined();
+		} finally {
+			await test.close();
+		}
+	});
+
+	it('keeps a signature counter above 2^31 - 1, as an unsigned 32-bit one can be', async () => {
+		const test = await openTestDb();
+		try {
+			const { passkeys } = createDrizzleStores(test.db, {
+				tables: defineJanusTables(),
+			});
+			const record = {
+				credentialId: 'big-counter',
+				userId: 'u1' as Id,
+				publicKey: 'pk',
+				counter: 4_294_967_295,
+				transports: ['usb'],
+				aaguid: '00000000-0000-0000-0000-000000000000',
+				backupEligible: false,
+				backedUp: false,
+				name: 'key',
+				createdAt: new Date(),
+				lastUsedAt: null,
+			};
+
+			expect((await passkeys?.insertPasskey(record))?.counter).toBe(
+				4_294_967_295,
+			);
 		} finally {
 			await test.close();
 		}

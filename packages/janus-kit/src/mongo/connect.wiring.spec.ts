@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test';
+import type { PasskeyStore } from '@softistx/janus';
 import { defineModel, permissions } from '@softistx/janus/permissions';
 import { connectMongo } from '@softistx/mongo';
 import { defineConfig } from './config';
 import { connectKit } from './connect';
-import { auth, mongoPerFile } from './connect.fixtures';
+import { auth, mongoPerFile, passkey } from './connect.fixtures';
 
 // What connectKit() wires over MongoDB: auth and access over a Db given or a
 // URL opened, and a URL another connection holds left to @softistx/mongo.
@@ -83,6 +84,24 @@ describe('connectKit() over MongoDB', () => {
 
 		expect(await links.countDocuments({ userId: ada.id })).toBe(0);
 		expect(await links.countDocuments({ userId: bo.id })).toBe(1);
+	});
+
+	it('wires the passkeys slot over the passkeys collection', async () => {
+		const db = await database();
+		let passkeys: PasskeyStore | undefined;
+		await using _kit = await connectKit(
+			defineConfig({
+				mongo: { db },
+				auth: (adapters) => {
+					passkeys = adapters.store.passkeys;
+					return auth(adapters);
+				},
+			}),
+		);
+
+		await passkeys?.insertPasskey(passkey());
+		expect(await db.collection('passkeys').countDocuments()).toBe(1);
+		expect((await passkeys?.findPasskey('cred-1'))?.name).toBe('key');
 	});
 
 	it('opens a URL, uses the database its path names, and closes it', async () => {

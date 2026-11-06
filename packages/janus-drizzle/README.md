@@ -18,7 +18,7 @@ identities, `createDrizzleRelations` for permissions.
 // src/janus/schema.ts — the file drizzle-kit reads
 import { defineJanusTables } from '@softistx/janus-drizzle';
 
-export const { users, logins, sessions, tokens, socialLinks, relations } = defineJanusTables();
+export const { users, logins, sessions, tokens, socialLinks, passkeys, relations } = defineJanusTables();
 ```
 
 ```ts
@@ -95,9 +95,9 @@ declarations import without extensions, so `nodenext` is not supported.
 | --- | --- |
 | `createDrizzleAdapter(db, options?)` | Returns `{ store, relations }`, both of the entries below, keyed as `janus()` takes them, so `janus({ …, ...postgres })` wires both. It connects to nothing and creates nothing. `options.tables` is what your schema file's `defineJanusTables(…)` returned. |
 | `DrizzleAdapter` | The type of what `createDrizzleAdapter` returns. |
-| `createDrizzleStores(db, options?)` | The `{ users, sessions, tokens, socialLinks }` that `janus()` takes as `store` (`socialLinks`, the optional slot of social sign-in, is wired only when `options.tables.socialLinks` is passed: no table, no migration for an application without social sign-in). Implements all three optional methods: `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens` and `users.findUsers`, so `auth.<type>.findMany(ids)` is one `inArray` statement. |
+| `createDrizzleStores(db, options?)` | The `{ users, sessions, tokens, socialLinks, passkeys }` that `janus()` takes as `store` (`socialLinks` and `passkeys`, the optional slots of social sign-in and passkeys, are wired only when `options.tables.socialLinks` / `options.tables.passkeys` is passed: no table, no migration for an application without them). Implements all three optional methods: `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens` and `users.findUsers`, so `auth.<type>.findMany(ids)` is one `inArray` statement. |
 | `createDrizzleRelations(db, options?)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` takes as `relations`. |
-| `defineJanusTables(options?)` | The six tables, `{ users, logins, sessions, tokens, socialLinks, relations }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
+| `defineJanusTables(options?)` | The seven tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
 | `JanusTablesOptions` | `{ schema? }`: a `pgSchema(…)` to put the tables in. Absent, they are in the connection's `search_path`, `public` by default. |
 | `DrizzleAdapterOptions` | `{ tables? }`: the tables the stores query. Absent, `defineJanusTables()`. Pass it whenever the tables are in a schema of their own. |
 | `JanusTables` | The type of what `defineJanusTables` returns. |
@@ -119,6 +119,7 @@ tables.
 | `logins` | primary key `(type, login)`: **a login is unique per user type** · `(user_id, type)` references the user, `on delete cascade` |
 | `sessions` | `id` · `token_hash` unique · `user_id` · `expires_at`, for `collectExpired()` |
 | `tokens` | `token_hash` · `user_id` · `expires_at`, for `collectExpired()` · a check on `kind` · `code_hash`, and `attempts`, `not null default 0`, checked `>= 0` |
+| `passkeys` | primary key `credential_id`, `collate "C"`: **a credential is registered once, and case counts** · `counter` is a `bigint` (an unsigned 32-bit counter) · `public_key` is stored verbatim · `user_id`, for listing and deleting a user's passkeys · no foreign key: the core deletes the passkeys after the user |
 | `social_links` | primary key `(provider, account_id)`, both `collate "C"`: **an external account is linked once, and case counts** · `user_id`, for listing and deleting a user's links · no foreign key: the core deletes the links after the user |
 | `relations` | one row per tuple, unique `nulls not distinct` over all six columns, subject first: the index `findObjects` pages · `(object_type, object_id, relation)` for one hop forwards |
 
@@ -179,6 +180,14 @@ a code, in the order written; no codes are `null`, read as `[]`.
   nothing and applies nothing. Wired before the migration, deleting a user
   fails with `STORE_FAILED`, caused by `relation "social_links" does not
   exist`. [To 0.14](docs/guide/migrations.md#to-014-social-links-and-the-socialflow-kind)
+  shows the statements.
+- **Passkeys need a migration, and only then (0.16).** A `passkeys` table, and
+  `passkeyRegistration` in the check on `tokens.kind`. The stores wire the
+  `passkeys` slot only when the `{ tables }` you pass include `passkeys`: an
+  application without passkeys changes nothing and applies nothing. Wired
+  before the migration, the slot fails with `STORE_FAILED`, caused by
+  `relation "passkeys" does not exist`.
+  [To 0.16](docs/guide/migrations.md#to-016-passkeys-and-the-passkeyregistration-kind)
   shows the statements.
 - **Your migrations create the tables, not this package.** The core never
   manages a schema, and the stores create nothing per request. Without the
@@ -243,7 +252,7 @@ Seven plausible mistakes are refused by the compiler, each with a
   exports;
 - `{ schema }` given to a factory, instead of the tables built in it;
 - the tables given bare, instead of as `{ tables }`;
-- a `tables` missing a required table (only `socialLinks` may be left out).
+- a `tables` missing a required table (only `socialLinks` and `passkeys` may be left out).
 
 ## Licence
 

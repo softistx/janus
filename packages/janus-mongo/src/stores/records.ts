@@ -144,7 +144,9 @@ export function toTokenDocument(record: TokenRecord): TokenDocument {
 export function toToken(document: TokenDocument): TokenRecord {
 	return {
 		tokenHash: document._id,
-		kind: document.kind,
+		// Temporary, until the core's TokenKind admits 'passkeyRegistration' (the passkeys
+		// verifier slice): the column already holds it, the type does not yet.
+		kind: document.kind as TokenRecord['kind'],
 		userId: document.userId as Id,
 		address: document.address,
 		codeHash: document.codeHash ?? null,
