@@ -1393,7 +1393,7 @@ unchanged. Every call costs one of the user's five attempts in the current
 `attemptsLeft` — `0` on the fifth wrong code; past the fifth, the message is
 [*too many codes tried*](#code_invalid--secondfactorregeneraterecoverycodes-too-many-codes-tried--wait-for-the-next-15-minute-window).
 **Fix:** ask for the next code the app shows, and answer 401 with
-`attemptsLeft`.
+`attemptsLeft`; past the fifth, wait `retryAfter` seconds.
 
 **`secondFactor.recover(challenge, code)`** — a recovery code.
 **Why:** the recovery code is not one of the user's — a typo past what is
@@ -1436,7 +1436,7 @@ If the visitor typed the code from the e-mail correctly, see
 
 ### `CODE_INVALID` — `secondFactor.regenerateRecoveryCodes: too many codes tried — wait for the next 15-minute window`
 
-`TokenError`, with `attemptsLeft: 0`.
+`TokenError`, with `attemptsLeft: 0`, `reason: 'throttled'` and `retryAfter`, the seconds until the window frees.
 
 **When:** `secondFactor.regenerateRecoveryCodes(user, code)` after five codes
 were already tried for that user in the current window — whatever this code
@@ -1447,15 +1447,21 @@ user, counted by the store, in fixed 15-minute windows of the clock. Every
 process over the same store shares the count. A code accepted — a
 regenerate, or a sign-in finished with the app — starts it again; a password
 written does not.
-**Fix:** tell the user to wait for the next window — 15 minutes at most —
-and answer 429, or 401 as `@softistx/janus-hono`'s `janusErrors()` does —
-`attemptsLeft: 0` either way. If nobody tried five codes, somebody else
+**Fix:** tell the user to wait `retryAfter` seconds — 15 minutes at most —
+and answer 429 with a `Retry-After` header, or 401 as
+`@softistx/janus-hono`'s `janusErrors()` does — `retryAfter` and the
+`Retry-After` header either way. If nobody tried five codes, somebody else
 holds a session of theirs: revoke them with `signOutEverywhere(user)`.
 
 ```ts
 if (error instanceof TokenError && error.code === 'CODE_INVALID') {
-  const status = error.attemptsLeft === 0 ? 429 : 401;
-  return Response.json({ code: error.code, attemptsLeft: error.attemptsLeft }, { status });
+  if (error.reason === 'throttled') {
+    return Response.json(
+      { code: error.code, retryAfter: error.retryAfter },
+      { status: 429, headers: { 'Retry-After': String(error.retryAfter) } },
+    );
+  }
+  return Response.json({ code: error.code, attemptsLeft: error.attemptsLeft }, { status: 401 });
 }
 ```
 
@@ -1914,15 +1920,17 @@ to send.
 
 ### `CODE_INVALID` — `stepUp.confirm: too many codes tried — wait for the next 15-minute window`
 
-`TokenError`, `attemptsLeft: 0`.
+`TokenError`, `attemptsLeft: 0`, `reason: 'throttled'` and `retryAfter`, the seconds until the window frees.
 
 **When:** `stepUp.confirm` with an app's code, after five app codes for
 the same user in the current 15-minute window — across step-ups and
 `secondFactor.regenerateRecoveryCodes`, which share the count.
 **Why:** a challenge takes five attempts, but a stolen session could ask
 for challenge after challenge; the window caps its guesses per user.
-**Fix:** answer with `attemptsLeft: 0`, and let the user try again in the
-next window. It is the
+**Fix:** tell the user to wait `retryAfter` seconds: **a new challenge does
+not help**. A challenge whose own five tries are spent while the window is
+free is `CODE_INVALID` with `attemptsLeft: 0` and no `reason` — there, request
+a new challenge. It is the
 [same count as `regenerateRecoveryCodes`](#code_invalid--secondfactorregeneraterecoverycodes-too-many-codes-tried--wait-for-the-next-15-minute-window).
 
 ### `NOT_FOUND` — `stepUp.request: the user has no e-mail`

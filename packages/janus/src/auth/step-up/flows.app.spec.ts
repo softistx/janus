@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { ada, bearer, password } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { enrolled, setup } from '../../../test/second-factor';
+import { APP_CODE_WINDOW_MS } from '../second-factor/app-code-attempts';
 
 /** Ada with an active factor, signed in with her app: the session to confirm. */
 async function signedInWithApp(context: ReturnType<typeof setup>) {
@@ -75,6 +76,59 @@ describe('stepUp with an active second factor', () => {
 				auth.stepUp.confirm(request, issued.challenge, codeOf(secret)),
 			),
 		).toMatchObject({ code: 'CODE_INVALID', attemptsLeft: 0 });
+	});
+
+	it('says when the window frees once the user’s window is spent: reason throttled and retryAfter', async () => {
+		const context = setup();
+		const { auth, codeOf, wrongCodeOf } = context;
+		const { user, secret, request } = await signedInWithApp(context);
+		for (let at = 0; at < 5; at += 1) {
+			await rejection(
+				auth.secondFactor.regenerateRecoveryCodes(user, wrongCodeOf(secret)),
+			);
+		}
+
+		const issued = await auth.stepUp.request(user);
+		for (const code of [wrongCodeOf(secret), codeOf(secret)]) {
+			const error = (await rejection(
+				auth.stepUp.confirm(request, issued.challenge, code),
+			)) as { reason?: string; retryAfter?: number };
+			expect(error).toMatchObject({
+				code: 'CODE_INVALID',
+				reason: 'throttled',
+				attemptsLeft: 0,
+			});
+			expect(error.retryAfter).toBeGreaterThan(0);
+			expect(error.retryAfter).toBeLessThanOrEqual(900);
+		}
+	});
+
+	it('carries no reason or retryAfter when only the challenge’s own tries are spent', async () => {
+		const context = setup();
+		const { auth, clock, wrongCodeOf } = context;
+		const { user, secret, request } = await signedInWithApp(context);
+		// Two minutes before the window ends, so the challenge outlives it.
+		clock.advance(
+			APP_CODE_WINDOW_MS -
+				(clock.now().getTime() % APP_CODE_WINDOW_MS) -
+				120_000,
+		);
+		const issued = await auth.stepUp.request(user);
+		// Four wrong codes: the window (five) is not spent yet, the challenge neither.
+		for (let at = 0; at < 4; at += 1) {
+			await rejection(
+				auth.stepUp.confirm(request, issued.challenge, wrongCodeOf(secret)),
+			);
+		}
+		// The clock crosses into the next window, which is free; the challenge,
+		// nearly spent, is not: its fifth is its last.
+		clock.advance(180_000);
+		const last = (await rejection(
+			auth.stepUp.confirm(request, issued.challenge, wrongCodeOf(secret)),
+		)) as { reason?: string; retryAfter?: number };
+		expect(last).toMatchObject({ code: 'CODE_INVALID', attemptsLeft: 0 });
+		expect(last.reason).toBeUndefined();
+		expect(last.retryAfter).toBeUndefined();
 	});
 
 	it('refuses an e-mailed code once the factor became active since it was sent', async () => {

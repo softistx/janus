@@ -283,7 +283,7 @@ A wrong code leaves the cookie in place, so the visitor types the next one.
 
 | Thrown | Answered |
 | --- | --- |
-| `CODE_INVALID` | 401 `{ code, attemptsLeft }` — the attempts the challenge has left, `0` once the fifth wrong code spent it |
+| `CODE_INVALID` | 401 `{ code, attemptsLeft }` — the attempts the challenge has left, `0` once the fifth wrong code spent it: sign in again. A spent user window adds `retryAfter` and a `Retry-After` header — wait, a new challenge does not help |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | 400 `{ code }` — send the visitor back to the password |
 | `SECOND_FACTOR_NOT_ENROLLED` | 409 `{ code }` — the factor was disabled since `signIn`: sign in again |
 | `USER_INACTIVE` | 403 `{ code }` |
@@ -361,13 +361,16 @@ app.delete('/account/second-factor', session(auth, { required: true }), fresh('5
 | --- | --- |
 | `SECOND_FACTOR_ACTIVE` | 409 `{ code }` — `enroll` or `activate` on a factor already active |
 | `SECOND_FACTOR_NOT_ENROLLED` | 409 `{ code }` — `activate` before `enroll`, or `regenerateRecoveryCodes` without an active factor |
-| `CODE_INVALID` | 401 `{ code }` from `activate`, which counts no attempts; 401 `{ code, attemptsLeft }` from `regenerateRecoveryCodes` |
+| `CODE_INVALID` | 401 `{ code }` from `activate`, which counts no attempts; 401 `{ code, attemptsLeft, retryAfter? }` from `regenerateRecoveryCodes` (and `stepUp.confirm` with an app's code), `retryAfter` once the user's window is spent |
 
 **The regenerate route needs no limiter of its own.** `regenerateRecoveryCodes`
 counts five attempts per user per 15-minute window in the store, so a stolen
 session cannot guess the app's code there one request at a time: past the
-fifth, it answers `401 {"code":"CODE_INVALID","attemptsLeft":0}`, the right
-code included, until the next window. A limiter in front of it — per IP, per
+fifth, it answers `401 {"code":"CODE_INVALID","attemptsLeft":0,"retryAfter":600}`
+with a `Retry-After: 600` header, the right code included, until the window
+frees. Two client reactions: with `retryAfter`, tell the user to wait that
+many seconds (a new step-up challenge does not help); with `attemptsLeft: 0`
+and no `retryAfter`, the challenge's own tries are spent — request a new one. A limiter in front of it — per IP, per
 user — is still yours to add for load, never needed for the guesses.
 
 The key rotation, the attempts and the replay rules are

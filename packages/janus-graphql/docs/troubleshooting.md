@@ -55,6 +55,7 @@ for what causes each.
 - [`TypeError: socialResolvers(): the GraphQL context has no request`](#typeerror-socialresolvers-the-graphql-context-has-no-request)
 - [`BAD_USER_INPUT`, 400, on `socialSignInComplete`](#bad_user_input-400-on-socialsignincomplete)
 - [`CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password](#credentials_invalid-with-retryafter-401-for-the-right-password)
+- [`CODE_INVALID` with `retryAfter`, 401, `too many codes tried`](#code_invalid-with-retryafter-401-too-many-codes-tried)
 - [`FORBIDDEN` where the user should be allowed](#forbidden-where-the-user-should-be-allowed)
 - [`STEP_UP_REQUIRED`, 403](#step_up_required-403)
 - [`STEP_UP_REQUIRED` for a user who just signed in](#step_up_required-for-a-user-who-just-signed-in)
@@ -430,6 +431,14 @@ the seconds until then. Nothing locks.
 in the client. To change the limit, `janus({ signIn: { throttle: { attempts,
 window } } })`; in a test over a `fixedClock`, advance the clock past
 `retryAfter`, or wire `signIn: { throttle: false }`.
+
+### `CODE_INVALID` with `retryAfter`, 401, `too many codes tried`
+
+The messages are `secondFactor.regenerateRecoveryCodes: too many codes tried — wait for the next 15-minute window` and `stepUp.confirm: too many codes tried — wait for the next 15-minute window`; the error carries `extensions.attemptsLeft: 0`, `extensions.retryAfter` and a `Retry-After` header.
+
+**Why:** `@softistx/janus` counts an authenticator code's tries per user — five per 15-minute window, shared by `regenerateRecoveryCodes` and a step-up confirmed with the app. Past the fifth every code is refused, the right one included, until the window frees; `retryAfter` is the seconds until then.
+
+**Fix:** read `extensions.retryAfter` in the client and show the wait: **a new `requestStepUp` does not help**. A `CODE_INVALID` with `attemptsLeft: 0` and no `retryAfter` is a challenge whose own tries are spent, with the window free: start over at `requestStepUp`.
 
 ### `FORBIDDEN` where the user should be allowed
 

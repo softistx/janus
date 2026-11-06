@@ -64,9 +64,9 @@ declarations import without extensions, so `nodenext` is not supported.
 | `SendSessionOptions` | `{ device? }`, the options of `sendSession` — for a wrapper of your own |
 | `fresh(maxAge, { clock? })` | Middleware, after `session()`. The route runs only for a session that proved who it is less than `maxAge` ago — signed in, or confirmed since by `auth.stepUp.confirm`. An older one — and any API key — throws `STEP_UP_REQUIRED`, which `janusErrors()` answers 403; an anonymous request is 401 with no body. `clock` is the one given to `janus()`, in a spec |
 | `signOut(c, auth)` | Revokes the session the request presents and clears the cookie, whatever the answer. `false` when the request presented no session, or an unknown one |
-| `janusErrors({ report?, fallback? })` | An `app.onError` handler: every `JanusError` answered with `statusOf(code)` and `bodyOf(error)` — and a `Retry-After` header when it carries `retryAfter`, a throttled sign-in or a throttled e-mail request; anything else to `fallback`, or to Hono's own handling. `report(error, c)` sees every one answered 5xx first — `STORE_FAILED` and the like, for your logs — and cannot change the answer: one that throws or rejects is a warning, and the 503 is sent |
+| `janusErrors({ report?, fallback? })` | An `app.onError` handler: every `JanusError` answered with `statusOf(code)` and `bodyOf(error)` — and a `Retry-After` header when it carries `retryAfter`, a throttled sign-in, a throttled e-mail request or an app's code past the user's window; anything else to `fallback`, or to Hono's own handling. `report(error, c)` sees every one answered 5xx first — `STORE_FAILED` and the like, for your logs — and cannot change the answer: one that throws or rejects is a warning, and the 503 is sent |
 | `statusOf(code)` | The status a code deserves — `@softistx/janus`'s `statusOf`, typed as Hono's `ContentfulStatusCode`: `STORE_FAILED` 503, `CREDENTIALS_INVALID` and `CODE_INVALID` 401, `MAIL_THROTTLED` 429, `USER_INACTIVE`, `EMAIL_UNVERIFIED` and `STEP_UP_REQUIRED` 403, `LOGIN_TAKEN`, `SECOND_FACTOR_NOT_ENROLLED` and `SECOND_FACTOR_ACTIVE` 409, … Exhaustive over `JanusErrorCode` |
-| `bodyOf(error)` | `{ code }`, plus `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT` and `attemptsLeft` for any `CODE_INVALID` that carries it — `secondFactor.confirm`'s, `secondFactor.recover`'s, `signInCode.confirm`'s and `stepUp.confirm`'s — `maxActive` for `API_KEY_LIMIT`, `field` for `API_KEY_INVALID`, and `retryAfter` for a `CREDENTIALS_INVALID` whose login is throttled, and for `MAIL_THROTTLED` (429): what the client can act on, and nothing else |
+| `bodyOf(error)` | `{ code }`, plus `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT` and `attemptsLeft` for any `CODE_INVALID` that carries it, with `retryAfter` when the user's app-code window is spent — `secondFactor.confirm`'s, `secondFactor.recover`'s, `signInCode.confirm`'s and `stepUp.confirm`'s — `maxActive` for `API_KEY_LIMIT`, `field` for `API_KEY_INVALID`, and `retryAfter` for a `CREDENTIALS_INVALID` whose login is throttled, and for `MAIL_THROTTLED` (429): what the client can act on, and nothing else |
 | `SessionOptions<Type>` | `{ type?, required?, apiKey? }`, the options of `session()` — for a wrapper of your own |
 | `SessionEnv<typeof auth, Type?, Required?>` | The `Env` `session()` sets, for `new Hono<SessionEnv<typeof auth>>()` |
 | `PrincipalEnv<typeof auth, Type?, Required?>` | The `Env` of `session(auth, { apiKey: true })`: `user`, `session`, `principal` and `apiKey` |
@@ -136,8 +136,12 @@ const app = new Hono()
 app.onError(janusErrors()); // a wrong code: 401 { code: 'CODE_INVALID', attemptsLeft: 3 }
 ```
 
-`janusErrors()` answers `CODE_INVALID` 401 with `attemptsLeft` in the body,
-`TOKEN_*` 400 — sign in again — and `SECOND_FACTOR_NOT_ENROLLED` and
+`janusErrors()` answers `CODE_INVALID` 401 with `attemptsLeft` in the body.
+When the user's app-code window is spent (`regenerateRecoveryCodes`, or a
+step-up confirmed with the app) the body also has `retryAfter` and the answer
+a `Retry-After` header: wait that long, a new challenge does not help. With
+`attemptsLeft: 0` and no `retryAfter`, only the challenge is spent: request a
+new one. It answers `TOKEN_*` 400 — sign in again — and `SECOND_FACTOR_NOT_ENROLLED` and
 `SECOND_FACTOR_ACTIVE` 409. The enrolment routes and a bearer client's
 sign-in are in [the routes guide](docs/guide/routes.md#a-second-factor).
 

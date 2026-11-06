@@ -485,8 +485,9 @@ sign-in. It sends a [`user.recoveryCodesRegenerated` event](events.md).
 challenge takes, counted by the store before the code is compared — so a
 stolen session cannot guess the app's code one call at a time. A code that
 does not match is `CODE_INVALID` with `attemptsLeft`; past the fifth, every
-call in the window is `CODE_INVALID` with `attemptsLeft: 0`, **the right code
-included**, and writes nothing:
+call in the window is `CODE_INVALID` with `attemptsLeft: 0`,
+`reason: 'throttled'` and `retryAfter` — the seconds until the window frees —
+**the right code included**, and writes nothing:
 
 ```text
 secondFactor.regenerateRecoveryCodes: too many codes tried — wait for the next 15-minute window
@@ -508,7 +509,7 @@ its first ten.
 
 | Rejects with | When |
 | --- | --- |
-| `CODE_INVALID` | the app's code does not match, or was already accepted — with `attemptsLeft`, what the window has left: `0` on the fifth wrong code, and the next call is refused. `attemptsLeft: 0` with *too many codes tried*: five were already tried in this window, and the code was not compared |
+| `CODE_INVALID` | the app's code does not match, or was already accepted — with `attemptsLeft`, what the window has left: `0` on the fifth wrong code, and the next call is refused. `attemptsLeft: 0` with `reason: 'throttled'`, `retryAfter` and *too many codes tried*: five were already tried in this window, and the code was not compared — wait `retryAfter` seconds |
 | `SECOND_FACTOR_NOT_ENROLLED` | the user has no active factor — none, or one still waiting for its first code |
 | `VERSION_CONFLICT` | `{ ifVersion }` no longer matches, or another call changed the user meanwhile — the same code tried twice at once regenerates once |
 
@@ -529,9 +530,14 @@ export async function regenerateRecoveryCodes(request: Request): Promise<Respons
 		return Response.json({ recoveryCodes }, { headers: { 'Cache-Control': 'no-store' } });
 	} catch (error) {
 		if (error instanceof TokenError && error.code === 'CODE_INVALID') {
-			// 0 left — the fifth wrong code, or a call past it: no code is compared again until the next window.
-			const status = error.attemptsLeft === 0 ? 429 : 401;
-			return Response.json({ code: error.code, attemptsLeft: error.attemptsLeft }, { status });
+			// The window is spent: no code is compared until it frees, `retryAfter` seconds from now.
+			if (error.reason === 'throttled') {
+				return Response.json(
+					{ code: error.code, retryAfter: error.retryAfter },
+					{ status: 429, headers: { 'Retry-After': String(error.retryAfter) } },
+				);
+			}
+			return Response.json({ code: error.code, attemptsLeft: error.attemptsLeft }, { status: 401 });
 		}
 		throw error;
 	}

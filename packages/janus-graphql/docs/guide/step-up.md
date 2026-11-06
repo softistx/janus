@@ -73,7 +73,7 @@ token or cookie as the mutation that was refused. With several user types,
 `requireUser(ctx, { type: 'patient' })` narrows the user to it.
 
 **Wire `janusMaskError()`.** A wrong code is a `JanusError` the resolver lets
-through — `CODE_INVALID`, 401, with `attemptsLeft` — and without the mask
+through — `CODE_INVALID`, 401, with `attemptsLeft`, and `retryAfter` once the user's app-code window is spent — and without the mask
 Yoga answers it as a 500.
 
 ## What the client does
@@ -100,6 +100,7 @@ Yoga answers it as a 500.
 | --- | --- | --- |
 | `true` | 200 | sends the refused mutation again |
 | `CODE_INVALID`, with `attemptsLeft` | 401 | asks for the code again; at `0`, starts over at `requestStepUp` |
+| `CODE_INVALID`, with `attemptsLeft: 0` and `retryAfter` | 401 | the user's app-code window is spent: shows the wait, `extensions.retryAfter` seconds; a new `requestStepUp` does not help |
 | `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_UNKNOWN`, `TOKEN_STALE` | 400 | starts over at `requestStepUp` |
 | `SECOND_FACTOR_ACTIVE` | 409 | starts over: the user's app confirms now |
 | `SECOND_FACTOR_NOT_ENROLLED` | 409 | starts over: the factor was disabled, an e-mailed code confirms now |

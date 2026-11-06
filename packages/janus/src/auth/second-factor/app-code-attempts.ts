@@ -62,7 +62,8 @@ function linkHash(
  * Counts one attempt at the app's code — to regenerate the user's recovery
  * codes, or to confirm a step-up — before the code is compared, and
  * answers how many are left. Past the last one, it refuses — the right
- * code included — until the window ends.
+ * code included — until the window ends, with `reason: 'throttled'` and
+ * `retryAfter`, the seconds until it does, as a sign-in's throttle does.
  */
 export async function countAppCodeAttempt(
 	context: Context,
@@ -70,7 +71,7 @@ export async function countAppCodeAttempt(
 	record: UserRecord,
 	where: string,
 ): Promise<number> {
-	const { attempts } = await countInWindow(context, {
+	const { attempts, endsAt } = await countInWindow(context, {
 		windowMs: APP_CODE_WINDOW_MS,
 		spent: 'carry',
 		userId: record.id,
@@ -96,6 +97,11 @@ export async function countAppCodeAttempt(
 				userId: record.id,
 				userType: record.type,
 				attemptsLeft: 0,
+				reason: 'throttled',
+				retryAfter: Math.max(
+					1,
+					Math.ceil((endsAt - context.clock.now().getTime()) / 1000),
+				),
 			},
 		);
 	}

@@ -41,8 +41,10 @@ export interface JanusErrorOptions {
 	/** The login a conflict names: an address, never a secret. */
 	readonly login?: string;
 	/**
-	 * Why a sign-in was refused; or `'apiKey'` on `STEP_UP_REQUIRED`, when the
-	 * caller is an API key, which can never be fresh.
+	 * Why a sign-in was refused; `'throttled'` on a `CODE_INVALID` the user's
+	 * app-code window refused — wait `retryAfter`, a new challenge does not
+	 * help; or `'apiKey'` on `STEP_UP_REQUIRED`, when the caller is an API key,
+	 * which can never be fresh.
 	 */
 	readonly reason?: CredentialRefusal | ProviderRefusal | 'apiKey';
 	/** The social provider a refusal names: the application's own name for it. Never an account id. */
@@ -93,7 +95,8 @@ export interface JanusErrorOptions {
 	readonly attemptsLeft?: number;
 	/**
 	 * Seconds until a throttled request may be made again — a sign-in past
-	 * its passwords, or a request past its e-mails: the end of the window,
+	 * its passwords, an app's code past the user's window, or a request past
+	 * its e-mails: the end of the window,
 	 * rounded up. A client may read it; the `Retry-After` header takes it as
 	 * it is.
 	 */
