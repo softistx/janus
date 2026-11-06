@@ -31,7 +31,7 @@ describeJanusStores({
 
 | Port | Taken by | Methods |
 | --- | --- | --- |
-| `JanusStores` — `{ users: UserStore, sessions: SessionStore, tokens: TokenStore, socialLinks?: SocialLinkStore }` | `janus({ store })` | 6 (+ 1 optional) + 7 (+ 1 optional) + 5 (+ 1 optional) + 5 (the optional slot) |
+| `JanusStores` — `{ users: UserStore, sessions: SessionStore, tokens: TokenStore, socialLinks?: SocialLinkStore, passkeys?: PasskeyStore }` | `janus({ store })` | 6 (+ 1 optional) + 7 (+ 1 optional) + 5 (+ 1 optional) + 5 (the optional `socialLinks` slot) + 7 (the optional `passkeys` slot) |
 | `RelationStore` | `permissions({ store })`, `janus({ relations })` | 6 (+ 1 optional) |
 
 They are separate on purpose: an application that only authenticates
@@ -472,6 +472,30 @@ count, and is what deleting a user calls. The suite's `socialLinks` cases and
 five outage cases run when the harness opens stores with the slot.
 `createMemoryStores()` is the reference.
 
+### `PasskeyStore` (the optional `passkeys` slot)
+
+A slot of `JanusStores`, **optional** like `socialLinks`: an adapter that does
+not write it still compiles, and `assertStores` checks it only when it is
+there. A `PasskeyRecord` is `{ credentialId, userId, publicKey, counter,
+transports, aaguid, backupEligible, backedUp, name, createdAt, lastUsedAt }`.
+`credentialId` (base64url) is the key, compared byte for byte, and `publicKey`
+(COSE, base64url) must round-trip byte for byte: a re-encoded key no longer
+verifies a signature. `insertPasskey` is one atomic insert-if-absent and
+**answers the record the store holds for the credential**: its own when it
+wrote, the holder's otherwise (nothing is written then; the core reads `userId`
+to learn it lost) — twenty concurrent inserts leave one record.
+`findPasskey` answers the record or `null`; `listUserPasskeys` a list, `[]` for
+none. `recordPasskeyUse(userId, credentialId, { counter, backedUp, lastUsedAt },
+ifCounter)` is one **conditional** write: it sets the three fields and answers
+the updated record only if the passkey belongs to `userId` and its stored
+counter is still `ifCounter`, and answers `null` otherwise, so two concurrent
+uses that read the same counter cannot both pass. `renamePasskey(userId,
+credentialId, name)` and `deletePasskey(userId, credentialId)` are conditional
+on the owner and answer `true` or `false`. `deleteUserPasskeys` answers a
+count, and is what deleting a user calls. The suite's twelve `passkeys` cases
+and seven outage cases run when the harness opens stores with the slot.
+`createMemoryStores()` is the reference.
+
 ### `ApiKeyStore` (optional)
 
 A port of its own, not a slot of `JanusStores`: an adapter that does not
@@ -547,7 +571,7 @@ compile error naming the missing method.
 
 | Suite | Cases | Harness opens |
 | --- | --- | --- |
-| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 77: users, sessions, tokens, the optional `socialLinks` slot, and one outage per method whose honest answer can be "nothing" — twenty-one of them | `{ stores, faults?, close? }` |
+| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 96: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — twenty-eight of them | `{ stores, faults?, close? }` |
 | `describeRelationStores({ name, harness, runner?, faults?, skip? })` | 16: the relation store, ids of edge characters, and one outage per method | `{ store, faults?, close? }` |
 | `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method | `{ store, faults?, close? }` |
 

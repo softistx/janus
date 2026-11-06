@@ -52,7 +52,7 @@ supported.
 | --- | --- |
 | `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
 | `@softistx/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
-| `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores`, `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
+| `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores` (with the optional `socialLinks` and `passkeys` groups), `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
 
 A subpath appears in `exports` only once it exports something you should call:
 a published entry point is a promise.
@@ -1715,7 +1715,7 @@ describeJanusStores({
 });
 ```
 
-There are 77 cases. They cover:
+There are 96 cases. They cover:
 - round-trip, byte for byte — including every edge character the core lets
   through (control characters, U+FFFF, a surrogate pair);
 - uniqueness, as a constraint: of twenty concurrent inserts of one login,
@@ -2330,13 +2330,13 @@ logs too; `PROVIDER_ERROR`'s `reason` is for logs, never for a response body.
 
 ## Type safety, counted
 
-**Two hundred and thirty-eight plausible mistakes, two hundred and thirty-eight refused at compile time — and
+**Two hundred and forty-seven plausible mistakes, two hundred and forty-seven refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
-are folders with one file per behaviour: `test/types/port/` (thirty, on
+are folders with one file per behaviour: `test/types/port/` (thirty-nine, on
 the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and twenty-two, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,

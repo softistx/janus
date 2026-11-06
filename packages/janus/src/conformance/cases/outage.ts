@@ -3,8 +3,6 @@ import { JanusError, StoreFailure } from '../../errors/janus-error';
 import { isOurs, ok, rejects } from '../assert';
 import {
 	at,
-	passkeyRecord,
-	passkeysOf,
 	sessionRecord,
 	socialLinkRecord,
 	socialLinksOf,
@@ -12,6 +10,7 @@ import {
 	userRecord,
 } from '../fixtures';
 import type { CaseContext, ConformanceCase, PortMethod } from '../types';
+import { passkeyOutageCases } from './outage.passkeys';
 
 /**
  * **The invariant, as cases.** For each of the twenty-eight methods whose honest
@@ -69,7 +68,6 @@ const user = userRecord();
 const session = sessionRecord({ userId: user.id });
 const token = tokenRecord({ userId: user.id });
 const link = socialLinkRecord({ userId: user.id });
-const passkey = passkeyRecord({ userId: user.id });
 const now = at('2026-02-01T00:00:00.000Z');
 
 /** Each case writes the same three records, fresh stores every time. */
@@ -96,25 +94,6 @@ const socialLinkOutage = (
 		seedLink,
 	),
 	needs: ['faults', 'socialLinks'],
-});
-
-/** The optional passkey store's own seed: only when the slot is there. */
-const seedPasskey = async ({ stores }: CaseContext) => {
-	await passkeysOf(stores).insertPasskey(passkey);
-};
-
-/** One outage case per passkey method; each needs the slot as well. */
-const passkeyOutage = (
-	method: PortMethod<'passkeys'>,
-	call: (passkeys: ReturnType<typeof passkeysOf>) => Promise<unknown>,
-): ConformanceCase => ({
-	...outage(
-		'passkeys',
-		method,
-		({ stores }) => call(passkeysOf(stores)),
-		seedPasskey,
-	),
-	needs: ['faults', 'passkeys'],
 });
 
 export const outageCases: readonly ConformanceCase[] = [
@@ -244,28 +223,5 @@ export const outageCases: readonly ConformanceCase[] = [
 	socialLinkOutage('deleteUserSocialLinks', (links) =>
 		links.deleteUserSocialLinks(user.id),
 	),
-	passkeyOutage('insertPasskey', (passkeys) => passkeys.insertPasskey(passkey)),
-	passkeyOutage('findPasskey', (passkeys) =>
-		passkeys.findPasskey(passkey.credentialId),
-	),
-	passkeyOutage('listUserPasskeys', (passkeys) =>
-		passkeys.listUserPasskeys(user.id),
-	),
-	passkeyOutage('recordPasskeyUse', (passkeys) =>
-		passkeys.recordPasskeyUse(
-			user.id,
-			passkey.credentialId,
-			{ counter: 1, backedUp: false, lastUsedAt: now },
-			passkey.counter,
-		),
-	),
-	passkeyOutage('renamePasskey', (passkeys) =>
-		passkeys.renamePasskey(user.id, passkey.credentialId, 'Phone'),
-	),
-	passkeyOutage('deletePasskey', (passkeys) =>
-		passkeys.deletePasskey(user.id, passkey.credentialId),
-	),
-	passkeyOutage('deleteUserPasskeys', (passkeys) =>
-		passkeys.deleteUserPasskeys(user.id),
-	),
+	...passkeyOutageCases(outage, user.id, now),
 ];
