@@ -12,7 +12,7 @@
 				"src/server/revoke.ts",
 				"src/server/tokens.ts",
 				"src/server/*.spec.ts",
-				"src/server/flow.fixtures.ts",
+				"src/server/*.fixtures.ts",
 				"src/registration/dynamic.ts",
 				"src/registration/client-metadata.ts",
 				"src/registration/metadata.ts",
