@@ -2,7 +2,6 @@
 
 import { OAuthError } from '../server/errors';
 import { type ClientMetadata, stringList } from './client-metadata';
-import type { OAuthDynamicRegistration } from './dynamic';
 import { redirectUriAllowed, redirectUriProblem } from './redirect-uri';
 
 const MAX_REDIRECT_URIS = 10;
@@ -10,7 +9,7 @@ const MAX_REDIRECT_URIS = 10;
 /** The request's redirect URIs once they pass the rules and the policy; `invalid_redirect_uri` otherwise. */
 export function checkedRedirectUris(
 	metadata: ClientMetadata,
-	policy: Exclude<OAuthDynamicRegistration, 'off'>,
+	policy: 'open' | { readonly redirectUris: readonly string[] },
 ): readonly string[] {
 	let uris: readonly string[] | undefined;
 	try {

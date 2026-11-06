@@ -15,7 +15,6 @@
 				"src/server/flow.fixtures.ts",
 				"src/registration/dynamic.ts",
 				"src/registration/client-metadata.ts",
-				"src/registration/redirect-policy.ts",
 				"src/registration/metadata.ts",
 				"src/registration/*.spec.ts",
 				"src/registration/document.ts",

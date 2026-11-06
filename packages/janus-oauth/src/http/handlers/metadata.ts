@@ -1,3 +1,4 @@
+import type { AuthorizationServerMetadata } from '../metadata';
 import {
 	methodNotAllowed,
 	notFound,
@@ -7,7 +8,7 @@ import {
 
 /** `GET` the authorization server metadata (RFC 8414), at the one path the issuer implies. */
 export function metadataHandler(
-	document: Parameters<typeof publicJson>[0],
+	document: AuthorizationServerMetadata,
 	path: string,
 ): OAuthHandler {
 	return async (request) => {
