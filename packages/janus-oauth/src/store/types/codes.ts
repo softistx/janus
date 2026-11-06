@@ -1,0 +1,32 @@
+import type { Id } from '@softistx/janus';
+import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
+
+/** An authorization code, as a store holds it: single use, bound to its request. */
+export interface OAuthCodeRecord {
+	/** The key: `sha256(code)`. */
+	readonly codeHash: SecretHash;
+	readonly clientId: OAuthClientId;
+	readonly userId: Id;
+	readonly grantId: OAuthGrantId;
+	readonly redirectUri: string;
+	readonly resource: string;
+	readonly scopes: readonly string[];
+	readonly codeChallenge: string;
+	readonly codeChallengeMethod: 'S256';
+	readonly createdAt: Date;
+	readonly expiresAt: Date;
+	/** When the code was spent; `null` while it stands. Set by `consumeOAuthCode`, never by the caller. */
+	readonly consumedAt: Date | null;
+}
+
+/** What `consumeOAuthCode` answers. */
+export type OAuthCodeConsumption =
+	| { readonly status: 'consumed'; readonly code: OAuthCodeRecord }
+	/**
+	 * The code was spent before: a replay. The record is answered so the
+	 * server can revoke the grant it opened (`code.grantId`), as RFC 9700
+	 * asks.
+	 */
+	| { readonly status: 'replayed'; readonly code: OAuthCodeRecord }
+	/** No such code, or it lapsed. */
+	| { readonly status: 'absent' };
