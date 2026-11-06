@@ -65,6 +65,11 @@ function primary<T extends Document>(
  * records, which is what the port asks of a store with its own expiry.
  */
 export function createMongoOAuth(db: Db): OAuthStore {
+	if (db === undefined || db === null) {
+		throw new TypeError(
+			`createMongoOAuth: pass the Db your app opened with @softistx/mongo (got ${db})`,
+		);
+	}
 	const collections: OAuthCollections = {
 		clients: primary(db, getCollection(db, oauthClients).raw),
 		requests: primary(db, getCollection(db, oauthRequests).raw),
