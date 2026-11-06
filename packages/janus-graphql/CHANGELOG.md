@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.12.0
+
+### Minor Changes
+
+- [#412](https://github.com/softistx/nxgt-janus/pull/412) [`5e29d93`](https://github.com/softistx/nxgt-janus/commit/5e29d93be8433960e515ae533d2e612ddfcda19f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Adds `deviceOf(request, options?)`, `sendDevice(request, deviceToken, options?)`, `DEVICE_COOKIE` and `DeviceCookieOptions`: a sign-in mutation reads the device cookie and sets it on the response through `useJanus()`, with the names, defaults and options of `@softistx/janus-hono`. They set the cookie over HTTP through Yoga only, as `useJanus()` does: nothing is sent over graphql-ws (they throw over graphql-ws).
+
 ## 0.11.2
 
 ### Patch Changes
