@@ -80,7 +80,8 @@ An error raised **after** the flow was authenticated (`SOCIAL_ACCOUNT_TAKEN`,
 `USER_INACTIVE`, and `PROVIDER_ERROR` from the exchange) has `returnTo`, the
 path the flow was started with (`null` for none), so a redirect can send the
 visitor back with `?socialError=<code>`. It is **not for logs**. `FLOW_MISMATCH`
-and `FLOW_EXPIRED` never carry it: nobody vouched for that cookie. Every
+and `FLOW_EXPIRED` never carry it: nobody vouched for that cookie. Nor does
+`FLOW_PURPOSE_MISMATCH` (the flow is spent, `flowSpent: true`). Every
 refusal of `complete` also has `flowSpent`: `false` for a missing cookie or a
 foreign `state`, refused before anything was spent (keep the cookie, the real
 callback may still come), `true` once the flow was spent (clear it). Read `flowSpent === false` as the only reason to keep the cookie: any other error, `flowSpent` unset included, means the flow is gone.
@@ -231,6 +232,20 @@ export async function callback(request: Request): Promise<Response> {
   or the callback's `state` foreign, so a forged callback cannot burn a real
   flow. A cookie whose contents were edited, or a link flow completed by
   somebody else, is `FLOW_MISMATCH` **and** spends the flow.
+- **`FLOW_PURPOSE_MISMATCH`** (400) answers a flow of the other kind than the
+  `purpose` the caller named, and spends it. `start` and `link` answer the same
+  kind of `flow` string, and `complete` alone tells them apart, so an endpoint
+  that is only for linking (or only for signing in) says so:
+
+  ```ts
+  // The "finish linking" endpoint: a sign-in flow is refused, never signed in.
+  await auth.social.complete({ callback, flow, current, purpose: 'link' });
+  // The sign-in callback: a link flow is refused even with `current` passed.
+  await auth.social.complete({ callback, flow, purpose: 'signIn' });
+  ```
+
+  The check runs before the provider is called, so nothing is exchanged,
+  linked or signed in. `purpose` left out accepts either kind.
 - **`PROVIDER_ERROR`** (502) wraps anything the provider threw, with the
   original as `cause`, and carries `reason`: `denied` (the visitor refused),
   `refused` (any protocol failure) or `unreachable`. `reason` is for logs.

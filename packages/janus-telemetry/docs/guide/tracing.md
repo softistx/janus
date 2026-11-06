@@ -185,7 +185,7 @@ name the visitor typed (`SOCIAL_PROVIDER_UNKNOWN`) is never repeated.
 factor asked for, and `janus.social.linked` for a link flow; `social.unlink`
 writes `janus.social.unlinked` when it deleted a link.
 
-A refusal — `FLOW_MISMATCH`, `FLOW_EXPIRED`, `SOCIAL_ACCOUNT_TAKEN`,
+A refusal — `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `FLOW_EXPIRED`, `SOCIAL_ACCOUNT_TAKEN`,
 `EMAIL_NOT_VERIFIED_FOR_LINK`, `SIGN_UP_DISABLED`, `EMAIL_UNVERIFIED`,
 `USER_INACTIVE` — leaves its span `ok` and is a `janus.signIn.refused` warning
 with `janus.signIn.social: true`, **the code and the provider only**. A

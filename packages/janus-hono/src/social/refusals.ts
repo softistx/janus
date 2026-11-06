@@ -14,6 +14,7 @@ import type { SocialAuth, SocialRoutesOptions } from './types';
 const REFUSALS: ReadonlySet<JanusErrorCode> = new Set<JanusErrorCode>([
 	'FLOW_EXPIRED',
 	'FLOW_MISMATCH',
+	'FLOW_PURPOSE_MISMATCH',
 	'RETURN_TO_INVALID',
 	'PROVIDER_ERROR',
 	'SOCIAL_PROVIDER_UNKNOWN',

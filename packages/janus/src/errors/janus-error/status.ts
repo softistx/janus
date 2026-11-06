@@ -57,6 +57,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'API_KEY_INVALID':
 		case 'FLOW_EXPIRED':
 		case 'FLOW_MISMATCH':
+		case 'FLOW_PURPOSE_MISMATCH':
 		case 'RETURN_TO_INVALID':
 			return 400;
 		case 'CREDENTIALS_INVALID':

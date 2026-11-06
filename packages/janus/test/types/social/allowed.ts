@@ -29,6 +29,7 @@ async function allowedSocial() {
 		callback: new URL('https://app.test/cb?code=c&state=s').searchParams,
 		flow: start.flow,
 		current,
+		purpose: 'link',
 	});
 	const typed: SocialCompleted<
 		typeof result extends { user: infer U } ? U : never

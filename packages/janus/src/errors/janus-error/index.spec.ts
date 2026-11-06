@@ -99,6 +99,7 @@ describe('the codes a caller switches on', () => {
 				case 'TOKEN_STALE':
 				case 'FLOW_EXPIRED':
 				case 'FLOW_MISMATCH':
+				case 'FLOW_PURPOSE_MISMATCH':
 				case 'RETURN_TO_INVALID':
 					return 400;
 				case 'CREDENTIALS_INVALID':

@@ -72,6 +72,7 @@ that wired the library, so no handler needs to tell it apart.
 | `API_KEY_INVALID` | `ApiKeyInvalidError` | 400 | `apiKeys.create` with a name empty, over 100 characters once trimmed, or holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes`. Nothing was written | `field`: `'name'` or `'lifetime'` |
 | `FLOW_EXPIRED` | `SocialError` | 400 | `social.complete`: the flow the cookie names is unknown, already used or lapsed (`tokens.socialFlow`, ten minutes). Start again — see [social sign-in](social.md#what-complete-decides) | |
 | `FLOW_MISMATCH` | `SocialError` | 400 | `social.complete`: no cookie, a malformed one, a `state` that is not the flow's, a cookie whose contents were changed, or a link flow completed by somebody other than its user | |
+| `FLOW_PURPOSE_MISMATCH` | `SocialError` | 400 | `social.complete` was given a `purpose` (`'signIn'` or `'link'`) and the flow is of the other kind. The flow is spent; nothing was exchanged, linked or signed in — see [social sign-in](social.md#what-complete-decides) | `flowSpent: true` |
 | `RETURN_TO_INVALID` | `SocialError` | 400 | `social.start` or `social.link`: `returnTo` is not a path of this site — see [`returnTo`](social.md#returnto). Nothing was started | |
 | `PROVIDER_ERROR` | `SocialError` | 502 | The social provider failed or refused: an error at its authorization endpoint, a failed exchange, a token that did not verify, an unreachable provider, an identity the core cannot keep | `reason`: `'denied'`, `'refused'` or `'unreachable'`, for your logs only; `cause`; `provider` |
 | `SOCIAL_PROVIDER_UNKNOWN` | `SocialError` | 404 | `social.start` or `social.link` for a provider the user type does not configure | `provider` |
@@ -80,7 +81,7 @@ that wired the library, so no handler needs to tell it apart.
 | `SOCIAL_ACCOUNT_TAKEN` | `SocialError` | 409 | The provider account is already linked to another user, or to a user of another type: one account links to one user | `provider` |
 | `LAST_SIGN_IN_METHOD` | `SocialError` | 409 | `social.unlink` would leave the user no password, no other link and, on a type with no password, no verified e-mail. Nothing was deleted | `provider` |
 
-On `social.complete`, `returnTo` (not for logs) and `flowSpent` are set as the social guide describes: `returnTo` only after the flow was authenticated, never on `FLOW_MISMATCH` or `FLOW_EXPIRED`.
+On `social.complete`, `returnTo` (not for logs) and `flowSpent` are set as the social guide describes: `returnTo` only after the flow was authenticated, never on `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH` or `FLOW_EXPIRED`.
 
 Every class extends `JanusError`, which extends `Error`, so no `catch` block
 needs ordering. Every field listed above is on `JanusError` itself, `undefined`

@@ -142,7 +142,8 @@ export interface SocialApi<
 		 * answered (the cookie), `current` the signed-in user of a link flow.
 		 *
 		 * Rejects with `FLOW_MISMATCH` (no cookie, a foreign `state`, a changed
-		 * cookie, a link flow completed by someone else), `FLOW_EXPIRED`,
+		 * cookie, a link flow completed by someone else), `FLOW_PURPOSE_MISMATCH`
+		 * (the flow is not of the `purpose` expected), `FLOW_EXPIRED`,
 		 * `PROVIDER_ERROR`, `SOCIAL_ACCOUNT_TAKEN`, `EMAIL_NOT_VERIFIED_FOR_LINK`,
 		 * `SIGN_UP_DISABLED`, `EMAIL_UNVERIFIED` and `USER_INACTIVE`. The flow is
 		 * spent whatever happens after the `state` matched; clear the cookie.
@@ -152,6 +153,15 @@ export interface SocialApi<
 			input: {
 				readonly callback: URLSearchParams;
 				readonly flow: string;
+				/**
+				 * What the caller expects the flow to be: `'signIn'` for one
+				 * `start` began, `'link'` for one `link` began. A flow of the
+				 * other kind is refused with `FLOW_PURPOSE_MISMATCH`, spent,
+				 * before the provider is called and before any link or session.
+				 * Left out, either kind is accepted. Pass it wherever the
+				 * endpoint is only for one of them.
+				 */
+				readonly purpose?: 'signIn' | 'link';
 				readonly current?:
 					| {
 							readonly user: { readonly id: string };

@@ -214,7 +214,7 @@ if (error instanceof JanusError) {
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
 | `API_KEY_INVALID` | 400 — a key's name or lifetime is refused; `field` says which |
-| `FLOW_EXPIRED`, `FLOW_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow; a `returnTo` that leaves the site. Start again |
+| `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow; a flow of the other kind than the `purpose` (`'signIn'` or `'link'`) passed to `social.complete`; a `returnTo` that leaves the site. Start again |
 | `PROVIDER_ERROR` | 502 — the social provider failed, refused or was unreachable; `reason` (`denied`, `refused`, `unreachable`) is for your logs, never a body |
 | `SOCIAL_PROVIDER_UNKNOWN` | 404 — a provider the user type does not configure; `provider` |
 | `SIGN_UP_DISABLED` | 403 — nobody holds the social account's e-mail and the type has no `social.signUp` |
@@ -1404,13 +1404,15 @@ interface SocialLink { provider: string; accountId: string; email: string | null
 - **`social.start`** answers `{ url, flow, expiresAt, setCookie }`; `type` is
   needed only when several user types configure `social`. `returnTo` must be a
   path of your site, else `RETURN_TO_INVALID`.
-- **`social.complete({ callback, flow, current? }, options?)`** takes the
-  callback's query parameters and the cookie's value, and answers
+- **`social.complete({ callback, flow, current?, purpose? }, options?)`** takes the
+  callback's query parameters and the cookie's value (`purpose`: `'signIn'` or
+  `'link'`, the kind of flow the endpoint accepts, else `FLOW_PURPOSE_MISMATCH`;
+  see [social sign-in](docs/guide/social.md)), and answers
   `signedIn` (`created`: a user was made; `linked`: this call linked the
   account), `secondFactor` (a challenge; same as `signIn`) or `linked`. It takes
   the `SignInOptions` of every sign-in (`device`).
-- **Refusals**: `FLOW_EXPIRED`, `FLOW_MISMATCH`, `RETURN_TO_INVALID`,
-  `PROVIDER_ERROR`, `SOCIAL_PROVIDER_UNKNOWN`, `SIGN_UP_DISABLED`,
+- **Refusals**: `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`,
+  `RETURN_TO_INVALID`, `PROVIDER_ERROR`, `SOCIAL_PROVIDER_UNKNOWN`, `SIGN_UP_DISABLED`,
   `EMAIL_NOT_VERIFIED_FOR_LINK`, `SOCIAL_ACCOUNT_TAKEN`, `LAST_SIGN_IN_METHOD`
   (all `SocialError`), and `EMAIL_UNVERIFIED`, `USER_INACTIVE` and
   `STEP_UP_REQUIRED` from the existing classes. See [Errors](#errors).

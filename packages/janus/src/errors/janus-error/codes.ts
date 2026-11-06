@@ -189,6 +189,13 @@ export type JanusErrorCode =
 	 */
 	| 'FLOW_MISMATCH'
 	/**
+	 * `social.complete` was told the `purpose` it expects (`'signIn'` or
+	 * `'link'`) and the flow is of the other kind. The flow is spent; nothing
+	 * was exchanged with the provider, linked or signed in. Carries
+	 * `flowSpent`.
+	 */
+	| 'FLOW_PURPOSE_MISMATCH'
+	/**
 	 * The `returnTo` given to `social.start` or `social.link` is not a path of
 	 * this site: it must start with a single `/`, with no `\`, no empty or `.`
 	 * segment and no scheme. Nothing was started.

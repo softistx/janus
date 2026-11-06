@@ -145,6 +145,7 @@ export class SocialError extends JanusError {
 			JanusErrorCode,
 			| 'FLOW_EXPIRED'
 			| 'FLOW_MISMATCH'
+			| 'FLOW_PURPOSE_MISMATCH'
 			| 'RETURN_TO_INVALID'
 			| 'PROVIDER_ERROR'
 			| 'SOCIAL_PROVIDER_UNKNOWN'
