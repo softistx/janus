@@ -1,5 +1,13 @@
 # @nxgt/janus-hono
 
+## 0.10.3
+
+### Patch Changes
+
+- [#404](https://github.com/softistx/nxgt-janus/pull/404) [`a43bd41`](https://github.com/softistx/nxgt-janus/commit/a43bd41a3aa89906aba46b01ae46fa0a80f4052b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `bodyOf()` and `janusErrors()` pass `retryAfter` on for a `CODE_INVALID` refused by the per-user app-code window (with the `Retry-After` header), beside `attemptsLeft`.
+- Updated dependencies [[`4ad42ff`](https://github.com/softistx/nxgt-janus/commit/4ad42ffdc21b84b0a27254eef8d3e07ce0ef3233)]:
+  - @softistx/janus@0.40.0
+
 ## 0.10.2
 
 ### Patch Changes
