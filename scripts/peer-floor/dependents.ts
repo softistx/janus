@@ -3,10 +3,13 @@ import { join, sep } from 'node:path';
 
 /**
  * The links to the peer that sit inside the store entries of the named
- * packages' dependencies, not in the packages themselves. A dependency that
- * peers the library — `@softistx/mongo` peering `mongodb` — resolves it from
- * its own `node_modules/.bun/<entry>/node_modules`, where pointing the named
- * packages' links does nothing: the run would load two copies, and a class
+ * packages' dependencies, not in the packages themselves: any store
+ * dependency whose sibling link resolves the locked copy. `@softistx/mongo`
+ * peers `mongodb`, `mongodb-memory-server-core` takes it as a plain
+ * dependency; either resolves it from its own
+ * `node_modules/.bun/<entry>/node_modules`, where pointing the named
+ * packages' links does nothing. The scope is not narrowed to peers: a
+ * dependency left on the locked copy brings back two copies, and a class
  * from one fails `instanceof` in the other.
  *
  * Only a link that resolves `locked`, the copy the named packages resolve,

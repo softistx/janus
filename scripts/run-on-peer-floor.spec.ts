@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { readdir, rm, symlink } from 'node:fs/promises';
+import { chmod, readdir, readlink, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runOnFloor } from './run-on-peer-floor';
 import { isolatedInstallPerCase, write } from './run-on-peer-floor.fixtures';
@@ -87,5 +87,23 @@ describe('runOnFloor', () => {
 			tmp: install.tmp,
 		});
 		await expect(run).rejects.toThrow('resolves another copy');
+	});
+
+	test('puts every other link back when one restore fails, then throws', async () => {
+		const bytes = await tarball('^1');
+		const [a, b] = links();
+		const locked = join(install.root, 'packages/a/node_modules/@x');
+		const run = runOnFloor(install.root, plan(`chmod 555 ${locked}`), {
+			download: async () => bytes,
+			tmp: install.tmp,
+		});
+		try {
+			await expect(run).rejects.toThrow('could not put the floor links back');
+			expect(await readlink(b as string)).not.toContain('peer-floor-');
+		} finally {
+			await chmod(locked, 0o755);
+		}
+		expect(await readdir(install.tmp)).toEqual([]);
+		expect(a).toBeDefined();
 	});
 });
