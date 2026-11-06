@@ -89,12 +89,7 @@ function resolveOrigins(
 		);
 	}
 	return origins.map((origin: unknown) => {
-		let url: URL | null = null;
-		try {
-			url = typeof origin === 'string' ? new URL(origin) : null;
-		} catch {
-			url = null;
-		}
+		const url = typeof origin === 'string' ? URL.parse(origin) : null;
 		if (url === null || url.origin !== origin) {
 			throw new TypeError(
 				`${at}.origins: ${JSON.stringify(origin)} is not an origin — write scheme, host and port only, with no trailing slash or path`,
