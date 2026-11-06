@@ -1,6 +1,7 @@
 import { type PgSchema, pgTable } from 'drizzle-orm/pg-core';
 import type { TableFactory } from './columns';
 import { loginsTable } from './logins';
+import { passkeysTable } from './passkeys';
 import { relationsTable } from './relations';
 import { sessionsTable } from './sessions';
 import { socialLinksTable } from './social-links';
@@ -8,12 +9,12 @@ import { tokensTable } from './tokens';
 import { usersTable } from './users';
 
 /**
- * The six tables, as Drizzle definitions: **your migrations create them**.
+ * The seven tables, as Drizzle definitions: **your migrations create them**.
  * Export them from the schema file drizzle-kit reads, and `drizzle-kit
  * generate` writes them into your next migration like any table of your own.
  *
  * **The names carry no prefix** — `users`, `logins`, `sessions`, `tokens`,
- * `social_links`, `relations` — because the setup this package recommends is **a database of
+ * `social_links`, `passkeys`, `relations` — because the setup this package recommends is **a database of
  * its own**, backed up and restored on its own. Beside an application's own
  * tables, give them a PostgreSQL schema instead: `{ schema: pgSchema('janus') }`
  * makes them `janus.users` and the rest, and `pg_dump -n janus` backs them up
@@ -28,6 +29,9 @@ import { usersTable } from './users';
  * encoded, so a row read in `psql` reads like the record in the code.
  */
 
+/** The tables of an optional slot: wired only when the application passes them. */
+export type OptionalTable = 'socialLinks' | 'passkeys';
+
 /** Where the tables live. */
 export interface JanusTablesOptions {
 	/**
@@ -41,15 +45,15 @@ export interface JanusTablesOptions {
 }
 
 /**
- * The six tables, in the schema `options` names, or in none.
+ * The seven tables, in the schema `options` names, or in none.
  *
  * ```ts
  * // src/janus/schema.ts — the schema file of Janus's own drizzle-kit config
- * export const { users, logins, sessions, tokens, socialLinks, relations } = defineJanusTables();
+ * export const { users, logins, sessions, tokens, socialLinks, passkeys, relations } = defineJanusTables();
  *
  * // or, in a database the application's tables share
  * export const janus = pgSchema('janus');
- * export const { users, logins, sessions, tokens, socialLinks, relations } = defineJanusTables({ schema: janus });
+ * export const { users, logins, sessions, tokens, socialLinks, passkeys, relations } = defineJanusTables({ schema: janus });
  * ```
  *
  * Pass what the schema file exports to `createDrizzleAdapter` as `{ tables }`,
@@ -63,11 +67,12 @@ export function defineJanusTables(options: JanusTablesOptions = {}) {
 	const sessions = sessionsTable(table);
 	const tokens = tokensTable(table);
 	const socialLinks = socialLinksTable(table);
+	const passkeys = passkeysTable(table);
 	const relations = relationsTable(table);
-	return { users, logins, sessions, tokens, socialLinks, relations };
+	return { users, logins, sessions, tokens, socialLinks, passkeys, relations };
 }
 
-/** The six tables `defineJanusTables` answers. */
+/** The seven tables `defineJanusTables` answers. */
 export type JanusTables = ReturnType<typeof defineJanusTables>;
 
 /**
@@ -79,7 +84,7 @@ export type JanusTables = ReturnType<typeof defineJanusTables>;
  * // src/db/schema.ts
  * export const janus = pgSchema('janus');
  * export const janusTables = defineJanusTables({ schema: janus });
- * export const { users, logins, sessions, tokens, socialLinks, relations } = janusTables;
+ * export const { users, logins, sessions, tokens, socialLinks, passkeys, relations } = janusTables;
  *
  * // where the adapter is wired
  * const postgres = createDrizzleAdapter(db, { tables: janusTables });
@@ -89,9 +94,10 @@ export interface DrizzleAdapterOptions<
 	K extends keyof JanusTables = keyof JanusTables,
 > {
 	/**
-	 * `socialLinks` is the one table that may be left out: the stores wire the
-	 * optional `socialLinks` slot only when it is here.
+	 * `socialLinks` and `passkeys` are the tables that may be left out: the
+	 * stores wire the optional `socialLinks` and `passkeys` slots only when
+	 * they are here.
 	 */
-	readonly tables?: Pick<JanusTables, Exclude<K, 'socialLinks'>> &
-		Partial<Pick<JanusTables, Extract<K, 'socialLinks'>>>;
+	readonly tables?: Pick<JanusTables, Exclude<K, OptionalTable>> &
+		Partial<Pick<JanusTables, Extract<K, OptionalTable>>>;
 }

@@ -12,7 +12,7 @@ import { MongoClient } from 'mongodb';
 const client = await MongoClient.connect(process.env.MONGO_URL ?? 'mongodb://localhost:27017');
 const db = client.db('janus');
 
-await syncMongoAdapter(db); // users, sessions, tokens and relations
+await syncMongoAdapter(db); // users, sessions, tokens, socialLinks, passkeys and relations
 
 await client.close();
 ```
@@ -73,8 +73,8 @@ if (pending.length > 0) process.exitCode = 1; // the database is behind the code
 
 ## With `@softistx/mongo`'s `syncAll`
 
-The definitions are exported — `users`, `sessions`, `tokens`, `socialLinks`, `relations`, `apiKeys`, and
-`janusCollections` (the first four, in sync order) — and defining them
+The definitions are exported — `users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations`, `apiKeys`, and
+`janusCollections` (the first five, in sync order) — and defining them
 registered them with `@softistx/mongo`. An application that already deploys with
 `syncAll(db)` gets them synced with its own collections:
 
@@ -103,6 +103,7 @@ encoded: a document read in a shell reads like the record in the code.
 | `sessions` | one session, by the `sha256` of its token | `tokenHashUnique` · `userId` · `expiry`, a TTL index |
 | `tokens` | one one-time token; `_id` **is** its `sha256`, beside `kind`, `codeHash`, `attempts`, … | `userId` · `expiry`, a TTL index |
 | `socialLinks` | one linked external account; `_id` is generated, beside `provider`, `accountId`, `userId`, `email` and `createdAt` | `providerAccount` on `{ provider, accountId }`, unique — an account is linked once, case-sensitively · `userId`, for listing and deleting a user's links |
+| `passkeys` | one registered passkey (WebAuthn credential); `_id` is generated, beside `credentialId`, `userId`, `publicKey` (stored verbatim), `counter`, `transports`, `aaguid`, `backupEligible`, `backedUp`, `name`, `createdAt` and `lastUsedAt` | `credentialIdUnique` on `{ credentialId }`, unique — a credential is registered once, case-sensitively · `userId`, for listing and deleting a user's passkeys |
 | `apiKeys` | one API key; `_id` is the key's id, beside `userId`, `name`, `secretHash` (the `sha256` of the secret, never the secret), `createdAt`, `expiresAt`, `lastUsedAt`, `revokedAt` | `userId` on `{ userId, _id }`, for listing a user's keys in creation order · `expiry`, a TTL index with a 30-day grace |
 | `relations` | one tuple; `_id` **is** the tuple, `{ object: { type, id }, relation, subject: { type, id, relation? } }` | `objectRelation`, one hop forwards · `subjectObjects`, the reverse index `list()` walks |
 
@@ -127,7 +128,7 @@ encoded: a document read in a shell reads like the record in the code.
   its entity (`team:t1#members`, `team:t1`) are two different keys.
 - `findObjects` is served by `subjectObjects` with no in-memory sort —
   measured, 11 keys examined for a page of 10.
-- The collection names are fixed: `users`, `sessions`, `tokens`, `socialLinks`, `relations`, `apiKeys`.
+- The collection names are fixed: `users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations`, `apiKeys`.
   Give the adapter a database of its own — `client.db('janus')` — so they
   never meet a collection of your application's.
 
@@ -141,7 +142,9 @@ written. The same holds for a new value: from 0.5 to 0.6, the token kind
 `stepUp`, from 0.6 to 0.7, the token kind `magicLink`, and from 0.8 to 0.9, the
 token kind `changeEmail`, which the previous validator's `kind` enum refuses;
 from 0.9 to 0.10, `avatar` on a write that sets one, and from 0.14 to 0.15, the token kind
-`socialFlow` and the `socialLinks` collection with its unique index. Run the sync
+`socialFlow` and the `socialLinks` collection with its unique index, and in the
+passkeys release the token kind `passkeyRegistration` and the `passkeys`
+collection with its unique `credentialIdUnique` index. Run the sync
 with the new version **before** the code that writes them:
 
 ```ts
@@ -160,7 +163,9 @@ every sign-up and every one-time token fails with `STORE_FAILED`, caused by
 request only; from 0.6 to 0.7, every `magicLink.request` only; from 0.8 to 0.9, the
 first write of a `changeEmail` token only; from 0.9 to 0.10, only a write
 that sets an avatar; from 0.14 to 0.15, the first write of a `socialFlow` token only,
-while a link written before the collection's index exists is not unique. No document is
+while a link written before the collection's index exists is not unique; in the
+passkeys release, the first write of a `passkeyRegistration` token only, while a
+passkey written before the collection's index exists is not unique. No document is
 rewritten either way.
 
 **0.10 adds the `avatar` slot, which `avatar.set` and `avatar.remove`

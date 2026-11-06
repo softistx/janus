@@ -87,7 +87,7 @@ async function openMongo(
 }
 
 /**
- * The five collections, compared with `@softistx/janus-mongo`'s definitions and
+ * The six collections, compared with `@softistx/janus-mongo`'s definitions and
  * nothing written. A missing collection is worse here than a missing table:
  * MongoDB creates it on the first write, **without the unique index on
  * logins**, and two users could then share one.

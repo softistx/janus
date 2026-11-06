@@ -21,6 +21,7 @@ const KINDS = Object.keys({
 	stepUp: true,
 	changeEmail: true,
 	socialFlow: true,
+	passkeyRegistration: true,
 } satisfies Record<TokenKind, true>) as TokenKind[];
 
 /**

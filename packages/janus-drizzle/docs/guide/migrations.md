@@ -1,7 +1,7 @@
 # The tables in your migrations
 
 This page covers:
-- adding the six tables to the schema drizzle-kit reads;
+- adding the seven tables to the schema drizzle-kit reads;
 - what the migration creates;
 - upgrading: the migration a new version of the tables needs;
 - collecting lapsed sessions and tokens;
@@ -12,14 +12,14 @@ The core never manages a schema, and the stores create nothing per request.
 
 ## In your schema
 
-`defineJanusTables()` returns the six tables. Export them from the file, or
+`defineJanusTables()` returns the seven tables. Export them from the file, or
 one of the files, that a drizzle-kit config names as `schema`:
 
 ```ts
 // src/janus/schema.ts
 import { defineJanusTables } from '@softistx/janus-drizzle';
 
-export const { users, logins, sessions, tokens, socialLinks, relations } = defineJanusTables();
+export const { users, logins, sessions, tokens, socialLinks, passkeys, relations } = defineJanusTables();
 ```
 
 Which config, and which database, is the choice
@@ -42,8 +42,8 @@ drizzle-kit only picks up top-level table exports, so export each table: the
 object `defineJanusTables()` returns is not itself a table, and drizzle-kit
 finds nothing in it. Measured on drizzle-kit 1.0.0-rc.4.
 
-**Keep every table you export.** `socialLinks` is the one you may leave out
-until you turn social sign-in on. drizzle-kit writes a `DROP TABLE` for a table the schema no
+**Keep every table you export.** `socialLinks` and `passkeys` are the ones you may leave out
+until you turn social sign-in or passkeys on. drizzle-kit writes a `DROP TABLE` for a table the schema no
 longer names, and that drops every user. Read the migration before you apply
 it, as with any other.
 
@@ -99,7 +99,7 @@ CREATE TABLE "tokens" (
 	"expires_at" timestamp(3) with time zone NOT NULL,
 	"spent_at" timestamp(3) with time zone,
 	"created_at" timestamp(3) with time zone NOT NULL,
-	CONSTRAINT "tokens_kind" CHECK ("kind" in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow')),
+	CONSTRAINT "tokens_kind" CHECK ("kind" in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow', 'passkeyRegistration')),
 	CONSTRAINT "tokens_attempts" CHECK ("attempts" >= 0)
 );
 CREATE TABLE "social_links" (
@@ -109,6 +109,20 @@ CREATE TABLE "social_links" (
 	"email" text,
 	"created_at" timestamp(3) with time zone NOT NULL,
 	CONSTRAINT "social_links_pkey" PRIMARY KEY("provider","account_id")
+);
+CREATE TABLE "passkeys" (
+	"credential_id" text collate "C" PRIMARY KEY,
+	"user_id" text collate "C" NOT NULL,
+	"public_key" text NOT NULL,
+	"counter" bigint NOT NULL,
+	"transports" text[] NOT NULL,
+	"aaguid" text NOT NULL,
+	"backup_eligible" boolean NOT NULL,
+	"backed_up" boolean NOT NULL,
+	"name" text NOT NULL,
+	"created_at" timestamp(3) with time zone NOT NULL,
+	"last_used_at" timestamp(3) with time zone,
+	CONSTRAINT "passkeys_counter" CHECK ("counter" >= 0)
 );
 -- sessions, relations, the indexes, and the foreign key from
 -- logins to users, on delete cascade.
@@ -392,6 +406,66 @@ ones (`"janus"."social_links"` with a PostgreSQL schema). Three things to know:
   check, with `STORE_FAILED`, caused by `new row for relation "tokens"
   violates check constraint "tokens_kind"`. An instance still on 0.13 writes
   no such token, so the two run side by side.
+
+### To 0.16: passkeys and the `passkeyRegistration` kind
+
+**A migration is required only when you turn passkeys on.** One new table,
+`passkeys`, which holds the WebAuthn credentials registered by users (the
+optional `passkeys` slot of `@softistx/janus`), and the check on `tokens.kind`
+admits `passkeyRegistration`, the token of a passkey registration in progress.
+Both are additive: no row is rewritten. An application that does not use
+passkeys needs no migration: its schema file keeps exporting the tables it
+has and `createDrizzleStores` wires no slot. `drizzle-kit generate` will still
+show one harmless diff, the `tokens_kind` check admitting `passkeyRegistration`:
+apply it or not, it is required only when passkeys are turned on.
+
+```sql
+CREATE TABLE "passkeys" (
+	"credential_id" text collate "C" PRIMARY KEY,
+	"user_id" text collate "C" NOT NULL,
+	"public_key" text NOT NULL,
+	"counter" bigint NOT NULL,
+	"transports" text[] NOT NULL,
+	"aaguid" text NOT NULL,
+	"backup_eligible" boolean NOT NULL,
+	"backed_up" boolean NOT NULL,
+	"name" text NOT NULL,
+	"created_at" timestamp(3) with time zone NOT NULL,
+	"last_used_at" timestamp(3) with time zone,
+	CONSTRAINT "passkeys_counter" CHECK ("counter" >= 0)
+);
+CREATE INDEX "passkeys_user_id" ON "passkeys" ("user_id");
+ALTER TABLE "tokens" DROP CONSTRAINT "tokens_kind", ADD CONSTRAINT "tokens_kind" CHECK ("kind" in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow', 'passkeyRegistration'));
+```
+
+Those are the statements drizzle-kit writes from the 0.15 tables to the 0.16
+ones (`"janus"."passkeys"` with a PostgreSQL schema). Four things to know:
+
+- **On a large `tokens` table, avoid the long lock.** Re-adding the check
+  validates every row under a lock on `tokens`. Add it without validating, then
+  validate, which does not block writes:
+
+  ```sql
+  ALTER TABLE "tokens" DROP CONSTRAINT "tokens_kind", ADD CONSTRAINT "tokens_kind" CHECK ("kind" in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow', 'passkeyRegistration')) NOT VALID;
+  ALTER TABLE "tokens" VALIDATE CONSTRAINT "tokens_kind";
+  ```
+
+- **Export `passkeys` from your schema file, and pass it in `{ tables }`, to
+  turn it on** (`export const { users, logins, sessions, tokens, socialLinks,
+  passkeys, relations } = defineJanusTables();`). The stores wire the slot only
+  when the tables you pass have `passkeys`; with no `{ tables }`, or an object
+  without it, the slot is absent. Without the export, drizzle-kit would not
+  create the table.
+- **`credential_id` is `collate "C"`, and `counter` is a `bigint`.** A
+  credential id is compared byte for byte (`Abc` and `abc` are two), and a
+  signature counter is an unsigned 32-bit integer, which an `integer` column
+  cannot hold above 2^31 - 1. `public_key` is stored verbatim.
+- **Apply the migration before deploying the code that passes `passkeys`**:
+  until it is applied, the slot fails with `STORE_FAILED`, caused by
+  `relation "passkeys" does not exist`, and the first write of a
+  `passkeyRegistration` token fails against the old check, caused by `new row
+  for relation "tokens" violates check constraint "tokens_kind"`. An instance
+  still on 0.15 writes no such token, so the two run side by side.
 
 ## Collecting lapsed sessions and tokens
 
