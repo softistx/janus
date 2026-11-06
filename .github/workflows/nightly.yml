@@ -133,7 +133,7 @@ jobs:
       - name: Build packages
         run: bun run build
       - name: Type checking
-        run: bun run typecheck
+        run: bun run typecheck:tsc
       # The same mongod and Redis builds, from the same caches and under the
       # same keys, as the `full` job. Nothing in the key hashes bun.lock, which
       # this job deletes.

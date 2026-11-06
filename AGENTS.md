@@ -801,8 +801,10 @@ It reports the same errors as `tsc` on every project here, `TS2578` for an
 unused `@ts-expect-error` included, in about a tenth of the time, and emits
 nothing: `build.ts` and `verify:artifacts` keep `tsc` for the declarations.
 It checks with the TypeScript built into Bun (6.0.3), not the repository's, so
-the *Newest peers* job, which installs TypeScript 7, no longer type-checks with
-7; `typescript` stays a devDependency for editors and tsconfig. At the root,
+PR CI and local runs use it, but the nightly *Newest peers* job, which installs
+TypeScript 7, runs `bun run typecheck:tsc` (`tsc --noEmit` in every package and
+in `scripts/`) on purpose, so the newest TypeScript a consumer may use is still
+checked; `typescript` stays a devDependency for editors and tsconfig. At the root,
 `bun check` would run a `check` script instead of the built-in, so Biome's
 script is named `fix` (`bun run fix`).
 

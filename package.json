@@ -9,6 +9,7 @@
 		"build": "bun run --filter './packages/*' build",
 		"typecheck": "bun run typecheck:scripts && bun run --filter './packages/*' typecheck",
 		"typecheck:scripts": "bun check -p scripts/tsconfig.json",
+		"typecheck:tsc": "tsc --noEmit -p scripts/tsconfig.json && bun run --filter './packages/*' typecheck:tsc",
 		"test": "bun run --filter './packages/*' test && bun test ./scripts/",
 		"fix": "biome check",
 		"format": "biome format",
