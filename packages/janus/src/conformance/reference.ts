@@ -59,5 +59,8 @@ function withFaults(
 		...(stores.socialLinks === undefined
 			? {}
 			: { socialLinks: wrap('socialLinks', stores.socialLinks) }),
+		...(stores.passkeys === undefined
+			? {}
+			: { passkeys: wrap('passkeys', stores.passkeys) }),
 	};
 }

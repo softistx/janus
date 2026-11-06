@@ -144,3 +144,56 @@ describe('an optional slot a store lacks', () => {
 		}
 	});
 });
+
+/** The reference store without the optional passkeys slot, faults included. */
+function withoutPasskeys(): ConformanceHarness {
+	const reference = referenceHarness();
+	return {
+		async open() {
+			const opened = await reference.open();
+			const { passkeys: _, ...stores } = opened.stores;
+			return { ...opened, stores };
+		},
+	};
+}
+
+describeJanusStores({
+	name: 'the reference store without the passkeys slot',
+	harness: withoutPasskeys(),
+	runner: { describe, it },
+});
+
+describe('the optional passkeys slot a store lacks', () => {
+	it('skips every case that needs passkeys, with the reason', async () => {
+		const needing = allCases.filter((c) =>
+			[c.needs].flat().includes('passkeys'),
+		);
+
+		expect(needing.map((c) => c.id)).toEqual([
+			'passkeys.findVerbatim',
+			'passkeys.bytesRoundTrip',
+			'passkeys.listIsolation',
+			'passkeys.insertIdempotent',
+			'passkeys.insertTaken',
+			'passkeys.insertConcurrent',
+			'passkeys.useConditional',
+			'passkeys.useOwnerAndUnknown',
+			'passkeys.useConcurrent',
+			'passkeys.renameOwner',
+			'passkeys.deleteOwner',
+			'passkeys.deleteUser',
+			'outage.insertPasskey',
+			'outage.findPasskey',
+			'outage.listUserPasskeys',
+			'outage.recordPasskeyUse',
+			'outage.renamePasskey',
+			'outage.deletePasskey',
+			'outage.deleteUserPasskeys',
+		]);
+		for (const conformanceCase of needing) {
+			expect(await runCase(conformanceCase, withoutPasskeys())).toEqual({
+				skipped: SKIP_REASONS.passkeys,
+			});
+		}
+	});
+});

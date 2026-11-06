@@ -58,7 +58,8 @@ export type CaseNeed =
 	| 'deleteExpiredSessions'
 	| 'deleteExpiredTokens'
 	| 'findUsers'
-	| 'socialLinks';
+	| 'socialLinks'
+	| 'passkeys';
 
 /** What a case runs against. */
 export interface CaseContext {
@@ -76,7 +77,13 @@ export interface CaseContext {
 export interface ConformanceCase {
 	/** Stable: `'users.omission'`. What `skip` names. */
 	readonly id: string;
-	readonly group: 'users' | 'sessions' | 'tokens' | 'socialLinks' | 'outage';
+	readonly group:
+		| 'users'
+		| 'sessions'
+		| 'tokens'
+		| 'socialLinks'
+		| 'passkeys'
+		| 'outage';
 	/** A sentence: what the store must do. */
 	readonly name: string;
 	/**

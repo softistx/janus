@@ -18,7 +18,7 @@ describeJanusStores({
 });
 
 describe('the suite itself', () => {
-	it('covers the twenty-one methods whose honest answer can be nothing', () => {
+	it('covers the twenty-eight methods whose honest answer can be nothing', () => {
 		expect(
 			allCases.filter((c) => c.group === 'outage').map((c) => c.id),
 		).toEqual([
@@ -43,6 +43,13 @@ describe('the suite itself', () => {
 			'outage.listUserSocialLinks',
 			'outage.deleteSocialLink',
 			'outage.deleteUserSocialLinks',
+			'outage.insertPasskey',
+			'outage.findPasskey',
+			'outage.listUserPasskeys',
+			'outage.recordPasskeyUse',
+			'outage.renamePasskey',
+			'outage.deletePasskey',
+			'outage.deleteUserPasskeys',
 		]);
 	});
 
@@ -85,9 +92,9 @@ describe('the suite itself', () => {
 		});
 
 		expect(names[0]).toContain('WITHOUT faults');
-		expect(skipped).toHaveLength(22);
+		expect(skipped).toHaveLength(29);
 		expect(skipped.filter((n) => n.includes(SKIP_REASONS.faults))).toHaveLength(
-			21,
+			28,
 		);
 		expect(skipped).toContainEqual(
 			expect.stringContaining('skipped: our database pages by timestamp'),

@@ -61,6 +61,32 @@ describe('delete', () => {
 		).not.toBeNull();
 	});
 
+	it('deletes the user’s passkeys, and no one else’s', async () => {
+		const { auth, store } = setup();
+		const { user } = await auth.signUp({ ...ada, password });
+		const other = mintId();
+		const passkey = (userId: string, credentialId: string) => ({
+			credentialId,
+			userId,
+			publicKey: 'pQECAyYg',
+			counter: 0,
+			transports: [],
+			aaguid: '00000000-0000-0000-0000-000000000000',
+			backupEligible: false,
+			backedUp: false,
+			name: 'Key',
+			createdAt: new Date(),
+			lastUsedAt: null,
+		});
+		await store.passkeys?.insertPasskey(passkey(user.id, 'c-1'));
+		await store.passkeys?.insertPasskey(passkey(other, 'c-2'));
+
+		expect(await auth.delete(user)).toBe(true);
+
+		expect(await store.passkeys?.findPasskey('c-1')).toBeNull();
+		expect(await store.passkeys?.findPasskey('c-2')).not.toBeNull();
+	});
+
 	it('answers false for a malformed id, and for another type’s user, whom it leaves whole', async () => {
 		const { auth } = clinic();
 		const patient = await auth.patient.signUp({

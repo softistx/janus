@@ -11,8 +11,8 @@
  * Three layers, and the lowest depends on no test runner:
  *
  * - the cases, as data — `userStoreCases`, `sessionStoreCases`,
- *   `tokenStoreCases`, `socialLinkStoreCases` (run only when the stores
- *   provide the optional `socialLinks` slot), `outageCases`, `allCases`;
+ *   `tokenStoreCases`, `socialLinkStoreCases` and `passkeyStoreCases` (run
+ *   only when the stores provide the optional slot), `outageCases`, `allCases`;
  * - `runCase`, which runs one against a harness;
  * - `describeJanusStores`, which describes them all under bun:test, vitest
  *   or jest.
@@ -43,6 +43,7 @@ export {
 	runApiKeyCase,
 } from './api-keys';
 export { outageCases } from './cases/outage';
+export { passkeyStoreCases } from './cases/passkeys';
 export { sessionStoreCases } from './cases/sessions';
 export { socialLinkStoreCases } from './cases/social-links';
 export { tokenStoreCases } from './cases/tokens';
