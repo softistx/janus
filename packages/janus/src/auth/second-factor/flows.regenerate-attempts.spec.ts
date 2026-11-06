@@ -129,4 +129,42 @@ describe('secondFactor.regenerateRecoveryCodes, attempts', () => {
 			),
 		).toMatchObject({ attemptsLeft: 0, message: TOO_MANY });
 	});
+
+	it('says when the window frees: reason throttled and retryAfter, the right code included', async () => {
+		const context = setup();
+		const { auth, clock, codeOf } = context;
+		const { secret, user } = await enrolled(context);
+		await guess(context, user, secret, 5);
+
+		const refused = (await rejection(
+			auth.secondFactor.regenerateRecoveryCodes(user, codeOf(secret)),
+		)) as { reason?: string; retryAfter?: number };
+		expect(refused).toMatchObject({
+			code: 'CODE_INVALID',
+			reason: 'throttled',
+		});
+		expect(refused.retryAfter).toBeGreaterThan(0);
+		expect(refused.retryAfter).toBeLessThanOrEqual(APP_CODE_WINDOW_MS / 1000);
+
+		// Waiting retryAfter seconds frees the window.
+		clock.advance((refused.retryAfter as number) * 1000);
+		const fresh = await auth.secondFactor.regenerateRecoveryCodes(
+			user,
+			codeOf(secret),
+		);
+		expect(fresh.recoveryCodes).toHaveLength(10);
+	});
+
+	it('does not say throttled for a wrong code the window still compared', async () => {
+		const context = setup();
+		const { secret, user } = await enrolled(context);
+		const error = (await rejection(
+			context.auth.secondFactor.regenerateRecoveryCodes(
+				user,
+				context.wrongCodeOf(secret),
+			),
+		)) as { reason?: string; retryAfter?: number };
+		expect(error.reason).toBeUndefined();
+		expect(error.retryAfter).toBeUndefined();
+	});
 });

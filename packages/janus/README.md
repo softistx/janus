@@ -684,7 +684,8 @@ every user type with a password.
   `disable` removes them. `regenerateRecoveryCodes` takes five attempts per user per 15-minute
   window, counted by the store: a wrong code is `CODE_INVALID` with
   `attemptsLeft`, and past the fifth every call is refused until the next
-  window.
+  window, with `reason: 'throttled'` and `retryAfter`, the seconds until it
+  frees (`stepUp.confirm` with an app's code shares the window).
 - **`keys` seal every TOTP secret** with AES-256-GCM before a store sees it,
   and key the recovery codes' hashes. The first seals and every key opens, so
   keys rotate: put the new one first, keep the old one until no secret is

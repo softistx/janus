@@ -119,7 +119,10 @@ export type JanusErrorCode =
 	 * used. Carries `attemptsLeft` when the code was checked against a
 	 * challenge: what is left of its attempts, and `0` once the last one spent
 	 * it — or against `regenerateRecoveryCodes`' window: what is left of the
-	 * user's five, and `0` past them, when no code is compared at all.
+	 * user's five, and `0` past them, when no code is compared at all — then
+	 * with `reason: 'throttled'` and `retryAfter`, the seconds until the
+	 * window frees, which a new challenge does not shorten. A challenge whose
+	 * own tries are spent carries neither.
 	 */
 	| 'CODE_INVALID'
 	/**

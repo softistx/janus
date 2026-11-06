@@ -72,7 +72,11 @@ export interface StepUpApi<U, Issued = StepUpByEmail<U>> {
 		 * A challenge takes **five attempts**: a code that does not match is
 		 * `CODE_INVALID` with `attemptsLeft`, and the fifth spends it. An
 		 * app's codes are also counted per user, five per 15-minute window,
-		 * shared with `regenerateRecoveryCodes`. An unknown, spent or lapsed
+		 * shared with `regenerateRecoveryCodes`: once it is spent, every code is
+		 * `CODE_INVALID` with `attemptsLeft: 0`, `reason: 'throttled'` and
+		 * `retryAfter`, the seconds until the window frees — a new challenge
+		 * does not help. A challenge spent alone is `CODE_INVALID` with
+		 * `attemptsLeft: 0` and neither. An unknown, spent or lapsed
 		 * challenge is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or `TOKEN_EXPIRED` — and
 		 * so is a request whose session is not a standing one of the user the
 		 * challenge is for. An e-mail the user changed since is `TOKEN_STALE`;

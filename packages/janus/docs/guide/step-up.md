@@ -174,6 +174,7 @@ user's is refused as `TOKEN_UNKNOWN`, as a challenge nobody issued is.
 | Code | When |
 | --- | --- |
 | `CODE_INVALID`, with `attemptsLeft` | the code does not match; the fifth wrong one spends the challenge |
+| `CODE_INVALID`, with `reason: 'throttled'` and `retryAfter` | an app's code, and the user's window of five per 15 minutes is spent: wait `retryAfter` seconds, a new challenge does not help |
 | `TOKEN_UNKNOWN` | no such challenge, a sign-in code's challenge, or a request whose session is not a standing one of the challenge's user — or was revoked while the code was checked |
 | `TOKEN_SPENT`, `TOKEN_EXPIRED` | the challenge was used, replaced by a later request, or lapsed |
 | `TOKEN_STALE` | an e-mailed code, and the user changed their e-mail since |
