@@ -1962,7 +1962,10 @@ Followed by `Property 'code' does not exist on type 'StepUpByApp<…>'.`
 **When:** `tsc`, on `issued.code` after `stepUp.request`, with
 `secondFactor` configured on a type with a password.
 **Why:** a user whose factor is active is sent no code — the answer is
-`via: 'secondFactor'`, with a challenge only.
+`via: 'secondFactor'`, with a challenge only. `request(user)` without `via`
+answers `StepUpByEmail` or `StepUpByApp`; `request(user, { via: 'passkey' })`
+(with `passkeys` configured) answers `StepUpByPasskey`, which has `options`
+and no code either.
 **Fix:** narrow on `via` first:
 
 ```ts
@@ -2386,11 +2389,11 @@ if (result.status === 'secondFactor' && result.methods.includes('passkey')) {
 
 ### `SECOND_FACTOR_NOT_ENROLLED` — `stepUp.request: the user holds no passkey …`
 
-`SecondFactorError`, 409, carrying `userId` and `userType`.
+`SecondFactorError`, 409, carrying `userId` and `userType`. Also `stepUp.confirmPasskey: the user no longer has a second factor — request a step-up again` (the TOTP was disabled between the request and the confirmation: the challenge is spent), and `secondFactor.confirmPasskey: the user no longer has a second factor — sign in again`.
 
 **When:** `stepUp.request(user, { via: 'passkey' })` for a user with no passkey (or without an active TOTP).
 **Why:** nothing could answer the challenge, and a code is not silently sent instead.
-**Fix:** offer `stepUp.request(user)` (the app's code) to a user with no passkey, or send them to register one. Read `result.methods` / `passkeys.list(user)` to decide which to offer.
+**Fix:** for the "no longer has a second factor" form, request a new step-up (or sign in again) with what the user has now. Otherwise offer `stepUp.request(user)` (the app's code) to a user with no passkey, or send them to register one. Read `result.methods` / `passkeys.list(user)` to decide which to offer.
 
 ### `janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …
 

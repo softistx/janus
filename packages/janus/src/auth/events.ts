@@ -138,7 +138,8 @@ export interface UserEvent {
 	readonly provider?: string;
 	/**
 	 * On the three passkey events only: which passkey, and
-	 * the name the user gave it — for a "passkey added" or "clone suspected" notice. Stays in the
+	 * the name the user gave it — for a "passkey added" or "clone suspected"
+	 * notice. Stays in the
 	 * process, like `formerEmail`: an event a webhook delivers does not carry it.
 	 */
 	readonly passkey?: {

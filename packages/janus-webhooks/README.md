@@ -98,7 +98,7 @@ and what fails it.
 
 `webhooks({ endpoints })` answers the listener `janus({ events })` takes,
 with a `close()` for shutdown. It posts each user event to every endpoint
-whose `types` include it — all seventeen types when `types` is absent:
+whose `types` include it — all eighteen types when `types` is absent:
 
 ```ts
 import { webhooks } from '@softistx/janus-webhooks';

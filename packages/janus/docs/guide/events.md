@@ -39,7 +39,7 @@ received[0];
 The words — **user event**, **listener** — are defined in
 [the vocabulary](vocabulary.md#identities).
 
-## The seventeen types
+## The eighteen types
 
 | `type` | Sent by | Not sent |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ A reset whose link verifies the e-mail sends both, `user.passwordReset`
 first. **A reset does not also send `user.passwordChanged`**: a listener that
 cares about every new password handles both types, as the `switch` below
 does — one event per write, rather than two a listener would have to tell
-apart. Switch on `type`: the seventeen are a closed set, and TypeScript refuses a
+apart. Switch on `type`: the eighteen are a closed set, and TypeScript refuses a
 sixteenth. A new type is a compile error in a `switch` that exhausts them — the
 two recovery-code types, added in 0.10, the two change types, added in
 0.14, `user.newDeviceSignedIn`, added in 0.17, the two avatar types, added in 0.29,

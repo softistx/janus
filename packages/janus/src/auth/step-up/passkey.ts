@@ -8,7 +8,12 @@
 import { SecondFactorError } from '../../errors/janus-error';
 import type { ResolvedType } from '../config';
 import { type AnyUser, type Context, toUser } from '../context';
-import { burnOneTime, codeInvalid, issueOneTime } from '../one-time';
+import {
+	burnOneTime,
+	codeInvalid,
+	issueOneTime,
+	unknownChallenge,
+} from '../one-time';
 import { acceptAssertion } from '../passkeys/assert';
 import { assertionOptions } from '../passkeys/assertion-options';
 import { requirePasskeys } from '../passkeys/wiring';
@@ -18,7 +23,14 @@ import type { StepUpByPasskey } from '../types';
 import type { CountedStepUp } from './codes';
 import { spendStepUp } from './spend';
 
-/** A challenge the user's passkey answers: nothing is sent, so there is no address. */
+/**
+ * The mark a passkey step-up's token carries in `address` (nothing is sent,
+ * so there is no address): it tells the token from the app's, which has
+ * none, so neither kind confirms the other.
+ */
+export const PASSKEY_MARK = 'passkey';
+
+/** A challenge the user's passkey answers. */
 export async function byPasskey(
 	context: Context,
 	type: ResolvedType,
@@ -36,7 +48,7 @@ export async function byPasskey(
 	const { secret, expiresAt } = await issueOneTime(context, {
 		kind: 'stepUp',
 		userId: record.id,
-		address: '',
+		address: PASSKEY_MARK,
 		ttlMs: context.config.tokenTtlMs.stepUp,
 	});
 	const options = await assertionOptions(
@@ -78,7 +90,11 @@ export async function checkPasskey(
 	assertion: unknown,
 	where: string,
 ): Promise<void> {
-	const { secret, attemptsLeft } = counted;
+	const { token, secret, attemptsLeft } = counted;
+	// A challenge issued for the app's code or an e-mail is not a passkey's.
+	if (token.address !== PASSKEY_MARK) {
+		throw await unknownChallenge(context, token, secret, where);
+	}
 	if (!isActive(user.secondFactor)) {
 		await spendStepUp(context, secret, where);
 		throw new SecondFactorError(

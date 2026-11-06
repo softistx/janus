@@ -175,7 +175,9 @@ const signedIn = await auth.secondFactor.confirmPasskey(challenge, assertion, { 
   a counted history never lowers the stored one). A counter that did not move
   forward (`new <= stored`, both non-zero) is refused as above **and** emits
   `user.passkeyCloneSuspected` with `passkey: { credentialId, name }`; the
-  passkey stays active, so a user is not locked out by a false alarm. Your
+  passkey stays active, so a user is not locked out by a false alarm. The
+  event fires **once per refused assertion**, with no deduplication: debounce
+  it in your listener before notifying the user. Your
   listener decides: a notice, an alert, `passkeys.remove`. A verifier that
   reports `counterRegression` itself is treated the same way.
 - **On success** the passkey's `counter`, `backedUp` and `lastUsedAt` are
@@ -193,14 +195,19 @@ const session = await auth.stepUp.confirmPasskey(request, issued.challenge, asse
 
 It mirrors the other kinds: one live step-up per user, a session that is not
 the challenge's user's is `TOKEN_UNKNOWN`, and the session presented is
-stamped (`authenticatedAt` moves). `stepUp.request(user)` without `via` is
+stamped (`authenticatedAt` moves). Its token is marked as a passkey's: a code
+sent to `stepUp.confirm` for it, or an assertion sent to `confirmPasskey` for an
+app's or e-mailed challenge, is `TOKEN_UNKNOWN`. `stepUp.request(user)` without `via` is
 unchanged — the app's code for a user with a second factor, an e-mailed code
 otherwise. A user with no passkey is refused with `SECOND_FACTOR_NOT_ENROLLED`.
 The challenge's five attempts and the counter rule are the sign-in's; the
 per-user window the app's codes share is not applied to assertions, which
 cannot be guessed. Like every step-up it exists on types with an e-mail.
 
-Types: `confirmPasskey` and `via: 'passkey'` exist only when `janus()` is given
+Types: the request answers `StepUpByPasskey`; `stepUp.request(user, { via })`
+and `stepUp.confirmPasskey` are the `StepUpPasskeyApi` addition, and
+`secondFactor.confirmPasskey` is `PasskeySignInApi`'s; `methods` is a list of
+`SecondFactorMethod` (`'totp' | 'passkey'`). They exist only when `janus()` is given
 `passkeys`; without the block they are absent from the type, and a JavaScript
 caller gets a `TypeError` naming `passkeys` before any attempt is counted.
 

@@ -113,6 +113,8 @@ A third kind exists when `janus()` is given `passkeys`: ask for it with
 `auth.stepUp.request(user, { via: 'passkey' })` — it answers
 `{ via: 'passkey', challenge, options, expiresAt, user }`, sends nothing, and is
 confirmed with `auth.stepUp.confirmPasskey(request, challenge, assertion)`.
+The request answers a `StepUpByPasskey`, and the two calls are the
+`StepUpPasskeyApi` addition to `stepUp`.
 See [passkeys](passkeys.md#stepping-up-with-a-passkey). `request(user)` without
 `via` is unchanged.
 

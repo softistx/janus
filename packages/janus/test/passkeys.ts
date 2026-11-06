@@ -125,18 +125,31 @@ export function setup(
 		events?: UserEventListener;
 		freshWithin?: '10m' | '1h';
 		maxPerUser?: number;
+		/** The sealing keys, the first one seals: another list rotates them. */
+		keys?: readonly { id: string; key: string }[];
+		/** Another instance over this one's store, clock and verifier. */
+		like?: {
+			readonly store: JanusStores;
+			readonly clock: ReturnType<typeof fixedClock>;
+			readonly verifier: PasskeyVerifier;
+			readonly calls: ReturnType<typeof fakeVerifier>['calls'];
+		};
 	} = {},
 ) {
-	const clock = fixedClock(Date.UTC(2026, 8, 26));
-	const store = options.store ?? createMemoryStores();
-	const { verifier, calls } = fakeVerifier();
+	const clock = options.like?.clock ?? fixedClock(Date.UTC(2026, 8, 26));
+	const store = options.like?.store ?? options.store ?? createMemoryStores();
+	const { verifier, calls } = options.like ?? fakeVerifier();
+	const keys = options.keys ?? [{ id: 'k1', key: key(1) }];
 	const auth = janus({
 		user: person,
 		password: { login: 'email' },
 		store,
 		hasher,
 		clock,
-		secondFactor: { issuer: 'Clinic', keys: [{ id: 'k1', key: key(1) }] },
+		secondFactor: {
+			issuer: 'Clinic',
+			keys: keys as [(typeof keys)[number], ...(typeof keys)[number][]],
+		},
 		passkeys: {
 			rpId: 'example.test',
 			rpName: 'Clinic',

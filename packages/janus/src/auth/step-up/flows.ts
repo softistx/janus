@@ -14,7 +14,7 @@ import { TokenError } from '../../errors/janus-error';
 import type { At } from '../at';
 import type { ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
-import { countCodeAttempt } from '../one-time';
+import { countCodeAttempt, unknownChallenge } from '../one-time';
 import { requirePasskeys } from '../passkeys/wiring';
 import type { UserRecord } from '../port/types';
 import { toSession } from '../sessions/open-session';
@@ -30,7 +30,7 @@ import type {
 } from '../types';
 import { type CountedStepUp, checkAppCode, checkEmailedCode } from './codes';
 import { openStepUp } from './open';
-import { checkPasskey } from './passkey';
+import { checkPasskey, PASSKEY_MARK } from './passkey';
 import { type IssuedStepUp, requestStepUp } from './request';
 
 /** The step-up of one user type. */
@@ -73,6 +73,10 @@ export function stepUpFlows(
 				where,
 				async (user, counted) => {
 					const { token } = counted;
+					// A passkey's challenge is confirmed by an assertion alone.
+					if (token.address === PASSKEY_MARK) {
+						throw await unknownChallenge(context, token, counted.secret, where);
+					}
 					// No code hash: the challenge was issued for the user's app.
 					if (token.codeHash === null) {
 						await checkAppCode(

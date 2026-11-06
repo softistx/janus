@@ -124,7 +124,7 @@ export interface PasskeySignInApi<U> {
 		 * `attemptsLeft`, and the fifth spends the challenge. An assertion
 		 * whose counter went backwards is refused the same way **and** emits
 		 * `user.passkeyCloneSuspected`; the passkey stays active. On success
-		 * the passkey\'s counter, `backedUp` and `lastUsedAt` are updated.
+		 * the passkey's counter, `backedUp` and `lastUsedAt` are updated.
 		 * An unknown, spent or lapsed challenge is `TOKEN_UNKNOWN`,
 		 * `TOKEN_SPENT` or `TOKEN_EXPIRED`. The `device` is given here again,
 		 * as for `confirm`.

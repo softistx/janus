@@ -84,7 +84,7 @@ own: one endpoint down never delays another.
 
 `secrets` is a non-empty tuple, so `secrets: []` does not compile, nor does
 `secrets: [process.env.WEBHOOK_SECRET]` — a `string | undefined`. Check the
-variable first, as the first example does. `types` takes the seventeen
+variable first, as the first example does. `types` takes the eighteen
 `UserEventType`s — `'user.created'`, `'user.emailVerified'`,
 `'user.passwordReset'`, `'user.passwordChanged'`, `'user.emailChanged'`,
 `'user.secondFactorEnabled'`,
@@ -588,5 +588,5 @@ function createMemoryWebhookQueue(): WebhookQueue;
 
 - [Queues](queues.md) — deliveries that outlive the process, and writing an adapter
 - [Receiving webhooks](receiving.md) — the other side of the wire
-- [User events in `@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md) — the seventeen types, and when the listener runs
+- [User events in `@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md) — the eighteen types, and when the listener runs
 - [Troubleshooting](../troubleshooting.md) — the wiring refusals and the warnings

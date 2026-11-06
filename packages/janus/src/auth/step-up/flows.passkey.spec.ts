@@ -1,26 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { bearer } from '../../../test/auth';
 import {
 	assertion,
 	secondFactorChallenge,
 	setup,
 	signedInWithTotp,
-	withPasskey,
 } from '../../../test/passkeys';
 import { rejection } from '../../../test/rejection';
 import type { UserEvent } from '../events';
-
-/** Ada with a TOTP and a passkey, signed in through the passkey: the session to confirm. */
-async function signedInWithPasskey(context: ReturnType<typeof setup>) {
-	const base = await withPasskey(context);
-	const issued = await secondFactorChallenge(context.auth);
-	const signed = await context.auth.secondFactor.confirmPasskey(
-		issued.challenge,
-		assertion(issued.passkeyOptions, base.credentialId, { counter: 1 }),
-	);
-	context.clock.advance(30_000);
-	return { ...base, request: bearer(signed.token), session: signed.session };
-}
+import { signedInWithPasskey } from './flows.fixtures';
 
 describe('stepUp by passkey', () => {
 	it('issues options and a challenge, sends nothing, and stamps the session on the assertion', async () => {
