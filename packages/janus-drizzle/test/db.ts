@@ -93,6 +93,19 @@ async function openPglite(options: JanusTablesOptions): Promise<TestDatabase> {
 let opened = 0;
 
 /**
+ * One admin connection for the whole process, opened on first use. Opening a
+ * connection per case added a TCP connect and a close per case, and Docker
+ * Desktop's published port stalls or refuses connects under that churn
+ * (softistx/nxgt-janus#418). Bun ends the process with the run.
+ */
+let shared: SQL | undefined;
+
+function adminOf(url: string): SQL {
+	shared ??= new SQL(url, { max: 1 });
+	return shared;
+}
+
+/**
  * A fresh database per case on a real server — **what PGlite cannot prove**:
  * PGlite runs one connection, so twenty concurrent `consumeToken` calls are
  * serialised there, and a lock that is missing is never missed. The database
@@ -107,7 +120,7 @@ async function openServer(
 ): Promise<TestDatabase> {
 	opened += 1;
 	const name = `janus_case_${process.pid}_${opened}`;
-	const admin = new SQL(url);
+	const admin = adminOf(url);
 	await admin.unsafe(
 		`create database ${name} template template0 locale_provider icu icu_locale 'en-US'`,
 	);
@@ -128,7 +141,6 @@ async function openServer(
 			await client.close();
 			await disconnected(admin, name);
 			await admin.unsafe(`drop database ${name} with (force)`);
-			await admin.close();
 		},
 	};
 }
@@ -161,19 +173,55 @@ async function disconnected(admin: SQL, name: string): Promise<void> {
 async function driven(
 	url: string,
 ): Promise<{ readonly db: PgDatabase; close(): Promise<void> }> {
+	// Docker Desktop's published port refuses or stalls a connect now and then
+	// (a raw TCP connect to it measured 1–2 s, and "connection refused" in a
+	// suite run, with the server's log clean: softistx/nxgt-janus#418). The
+	// first connection of a case is therefore made here, checked, and retried
+	// on a fresh client, so the case itself never meets the refusal.
+	let last: unknown;
+	for (let attempt = 0; attempt < 4; attempt += 1) {
+		const over = await drivenOnce(url);
+		try {
+			await over.ping();
+			return over;
+		} catch (error) {
+			last = error;
+			await over.close().catch(() => {});
+		}
+	}
+	throw last;
+}
+
+async function drivenOnce(url: string): Promise<{
+	readonly db: PgDatabase;
+	ping(): Promise<unknown>;
+	close(): Promise<void>;
+}> {
 	const driver = process.env['JANUS_DRIVER'] ?? 'bun-sql';
 	switch (driver) {
 		case 'bun-sql': {
 			const client = new SQL(url);
-			return { db: overBunSql({ client }), close: () => client.close() };
+			return {
+				db: overBunSql({ client }),
+				ping: () => client`select 1`,
+				close: () => client.close(),
+			};
 		}
 		case 'node-postgres': {
 			const client = new Pool({ connectionString: url });
-			return { db: overPg({ client }), close: () => client.end() };
+			return {
+				db: overPg({ client }),
+				ping: () => client.query('select 1'),
+				close: () => client.end(),
+			};
 		}
 		case 'postgres-js': {
 			const client = postgres(url, { onnotice: () => {} });
-			return { db: overPostgresJs({ client }), close: () => client.end() };
+			return {
+				db: overPostgresJs({ client }),
+				ping: () => client`select 1`,
+				close: () => client.end(),
+			};
 		}
 		default:
 			throw new TypeError(`JANUS_DRIVER: no driver named ${driver}`);
