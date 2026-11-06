@@ -13,148 +13,17 @@
  */
 
 import type { Id } from '@softistx/janus';
-
-/** A client's identifier: a `client_id`, or the HTTPS URL of its metadata document. */
-export type OAuthClientId = string;
-
-/** A grant's id: a UUIDv7 minted by the server. */
-export type OAuthGrantId = string;
-
-/** `sha256` of a secret, hex: what a store holds and looks up by. */
-export type SecretHash = string;
-
-/** How a client came to be known: registered by itself, or read from its metadata document. */
-export type OAuthClientSource = 'registered' | 'metadata';
-
-/** A client application allowed to ask for authorization. */
-export interface OAuthClientRecord {
-	readonly id: OAuthClientId;
-	readonly name: string;
-	/** Exact-match redirect URIs; a request naming another is refused. */
-	readonly redirectUris: readonly string[];
-	readonly source: OAuthClientSource;
-	readonly createdAt: Date;
-	/** When a `metadata` client must be fetched again; `null` for a registered one. */
-	readonly expiresAt: Date | null;
-}
-
-/**
- * An authorization request waiting for the user's decision: validated at
- * `/authorize`, resumed by the consuming application's consent screen.
- */
-export interface OAuthAuthorizationRequestRecord {
-	/** An opaque random id, safe to put in a URL: it is not a secret, it names a pending request. */
-	readonly id: string;
-	readonly clientId: OAuthClientId;
-	readonly redirectUri: string;
-	readonly resource: string;
-	readonly scopes: readonly string[];
-	/** The client's `state`, echoed back; `null` when it sent none. */
-	readonly state: string | null;
-	readonly codeChallenge: string;
-	readonly codeChallengeMethod: 'S256';
-	readonly createdAt: Date;
-	readonly expiresAt: Date;
-}
-
-/** An authorization code, as a store holds it: single use, bound to its request. */
-export interface OAuthCodeRecord {
-	/** The key: `sha256(code)`. */
-	readonly codeHash: SecretHash;
-	readonly clientId: OAuthClientId;
-	readonly userId: Id;
-	readonly grantId: OAuthGrantId;
-	readonly redirectUri: string;
-	readonly resource: string;
-	readonly scopes: readonly string[];
-	readonly codeChallenge: string;
-	readonly codeChallengeMethod: 'S256';
-	readonly createdAt: Date;
-	readonly expiresAt: Date;
-	/** When the code was spent; `null` while it stands. Set by `consumeOAuthCode`, never by the caller. */
-	readonly consumedAt: Date | null;
-}
-
-/**
- * What a user allowed: one client, for one protected resource, with a set of
- * scopes. **One per user x client x resource.**
- */
-export interface OAuthGrantRecord {
-	readonly id: OAuthGrantId;
-	readonly userId: Id;
-	readonly clientId: OAuthClientId;
-	readonly resource: string;
-	/** A set: no duplicate, sorted. */
-	readonly scopes: readonly string[];
-	readonly createdAt: Date;
-	/** When the scopes were last set by a consent. */
-	readonly updatedAt: Date;
-	/** `null` while the grant stands. */
-	readonly revokedAt: Date | null;
-}
-
-/** An access token, as a store holds it. */
-export interface OAuthAccessTokenRecord {
-	/** The key: `sha256(token)`. */
-	readonly tokenHash: SecretHash;
-	readonly grantId: OAuthGrantId;
-	readonly userId: Id;
-	readonly clientId: OAuthClientId;
-	readonly resource: string;
-	readonly scopes: readonly string[];
-	readonly createdAt: Date;
-	readonly expiresAt: Date;
-	readonly revokedAt: Date | null;
-}
-
-/** A refresh token, as a store holds it: used once, then replaced by its successor. */
-export interface OAuthRefreshTokenRecord {
-	/** The key: `sha256(token)`. */
-	readonly tokenHash: SecretHash;
-	readonly grantId: OAuthGrantId;
-	readonly userId: Id;
-	readonly clientId: OAuthClientId;
-	readonly resource: string;
-	readonly scopes: readonly string[];
-	readonly createdAt: Date;
-	/** The sliding expiry: the server moves it forward at each rotation. */
-	readonly expiresAt: Date;
-	/** The cap no rotation passes: the first token of the chain plus the absolute lifetime. */
-	readonly absoluteExpiresAt: Date;
-	/** When this token was exchanged for its successor; `null` while it stands. Set by `rotateRefreshToken`. */
-	readonly rotatedAt: Date | null;
-	readonly revokedAt: Date | null;
-}
-
-/** What `consumeOAuthCode` answers. */
-export type OAuthCodeConsumption =
-	| { readonly status: 'consumed'; readonly code: OAuthCodeRecord }
-	/**
-	 * The code was spent before: a replay. The record is answered so the
-	 * server can revoke the grant it opened (`code.grantId`), as RFC 9700
-	 * asks.
-	 */
-	| { readonly status: 'replayed'; readonly code: OAuthCodeRecord }
-	/** No such code, or it lapsed. */
-	| { readonly status: 'absent' };
-
-/** What `rotateRefreshToken` answers. */
-export type OAuthRotation =
-	| { readonly status: 'rotated'; readonly previous: OAuthRefreshTokenRecord }
-	/**
-	 * The token was already exchanged: a stolen token replayed, or a client
-	 * that lost its answer. Nothing was written; the record is answered so the
-	 * server can revoke the grant (`previous.grantId`).
-	 */
-	| { readonly status: 'reused'; readonly previous: OAuthRefreshTokenRecord }
-	/** No such token, or it lapsed or was revoked. Nothing was written. */
-	| { readonly status: 'absent' };
-
-/** The pair `rotateRefreshToken` stores in place of the token it spends. */
-export interface OAuthTokenPair {
-	readonly accessToken: OAuthAccessTokenRecord;
-	readonly refreshToken: OAuthRefreshTokenRecord;
-}
+import type { OAuthClientRecord } from './clients';
+import type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
+import type { OAuthGrantRecord } from './grants';
+import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
+import type { OAuthAuthorizationRequestRecord } from './requests';
+import type {
+	OAuthAccessTokenRecord,
+	OAuthRefreshTokenRecord,
+	OAuthRotation,
+	OAuthTokenPair,
+} from './tokens';
 
 /**
  * The store of an OAuth authorization server. The rules, checked by

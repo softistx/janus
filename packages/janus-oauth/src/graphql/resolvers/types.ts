@@ -1,0 +1,84 @@
+import type { Duration, Principal, Session } from '@softistx/janus';
+import type { AuthorizationView } from '../../server/authorize';
+import type { OAuthServer } from '../../server/create';
+
+/** The part of the GraphQL context the resolvers read: what `useJanus()` puts there. */
+export interface OAuthGraphQLContext {
+	readonly janus: {
+		user(): Promise<{ readonly id: string; readonly type: string } | null>;
+		session(): Promise<Session | null>;
+		principal?(): Promise<Principal<{ readonly id: string }> | null>;
+	};
+}
+
+/** The part of `createOAuthServer()`'s result the resolvers call. */
+export type OAuthGraphQLServer = Pick<
+	OAuthServer,
+	'request' | 'approve' | 'deny' | 'grants'
+>;
+
+/** Who is looking, as the hooks see them. */
+export interface OAuthViewer {
+	readonly id: string;
+	readonly type: string;
+}
+
+export interface OAuthResolversOptions<
+	Ctx extends OAuthGraphQLContext = OAuthGraphQLContext,
+> {
+	/** What `createOAuthServer()` answered. */
+	readonly oauth: OAuthGraphQLServer;
+	/**
+	 * How recently the session must have proved who it is to approve a request:
+	 * a duration with its unit. Older is `STEP_UP_REQUIRED`, which the
+	 * application's step-up answers. Default `'5m'`.
+	 */
+	readonly freshWithin?: Exclude<Duration, number>;
+	/** Only a user of this type reaches the fields; another is `FORBIDDEN`. Default: any. */
+	readonly userType?: string;
+	/** A label per scope name, for the consent screen. A scope without one is labelled by its name. */
+	readonly scopeLabels?: Readonly<Record<string, string>>;
+	/**
+	 * Whether this viewer may see and decide this pending request. A pending
+	 * request is created by an anonymous `/authorize` and names no account, so
+	 * the package cannot tell whose it is: bind it yourself (a cookie set at
+	 * `/authorize`, for instance) and answer here. `false` is `NOT_FOUND`, as
+	 * an unknown request. Default: any signed-in viewer holding the id.
+	 */
+	readonly ownsRequest?: (
+		viewer: OAuthViewer,
+		request: AuthorizationView,
+		ctx: Ctx,
+	) => boolean | Promise<boolean>;
+	/**
+	 * Turns on `adminConnectedApps` and `adminRevokeConnectedApp`: answers
+	 * whether this viewer may manage this account's grants — a permission
+	 * check of yours, such as `can(ctx, 'manage', { type: 'account', id })`.
+	 * `false` is `FORBIDDEN`. Put `oauthAdminTypeDefs` in the schema with it.
+	 */
+	readonly admin?: (
+		viewer: OAuthViewer,
+		target: { readonly userId: string },
+		ctx: Ctx,
+	) => boolean | Promise<boolean>;
+	/**
+	 * How recently the session must have proved who it is for
+	 * `adminRevokeConnectedApp`, a duration with its unit: an older session is
+	 * `STEP_UP_REQUIRED`, which the application's step-up answers. Checked after
+	 * `admin`, so a viewer without the permission still gets `FORBIDDEN`.
+	 * `adminConnectedApps` (read-only) and the viewer's own `revokeConnectedApp`
+	 * never ask. Default: none.
+	 */
+	readonly adminFreshWithin?: Exclude<Duration, number>;
+}
+
+/** The resolver map of `oauthTypeDefs` (and of `oauthAdminTypeDefs` with `admin`). */
+export interface OAuthResolvers {
+	// biome-ignore lint/style/useNamingConvention: GraphQL type names
+	readonly Query: Record<string, (...args: never[]) => Promise<unknown>>;
+	// biome-ignore lint/style/useNamingConvention: GraphQL type names
+	readonly Mutation: Record<string, (...args: never[]) => Promise<unknown>>;
+}
+
+/** One field's resolver. */
+export type OAuthResolver = (...args: never[]) => Promise<unknown>;

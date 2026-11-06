@@ -1,0 +1,36 @@
+import type { OAuthStore } from '../types';
+import { copy, hashed } from './guards';
+import type { MemoryState } from './state';
+
+export function rotateStore({
+	access,
+	refresh,
+}: MemoryState): Pick<OAuthStore, 'rotateRefreshToken'> {
+	return {
+		async rotateRefreshToken(currentHash, next, now) {
+			hashed(next.accessToken.tokenHash, 'accessToken.tokenHash');
+			hashed(next.refreshToken.tokenHash, 'refreshToken.tokenHash');
+			const found = refresh.get(currentHash);
+			if (found === undefined || found.revokedAt !== null) {
+				return { status: 'absent' };
+			}
+			if (found.rotatedAt !== null) {
+				return { status: 'reused', previous: copy(found) };
+			}
+			if (found.expiresAt.getTime() <= now.getTime()) {
+				return { status: 'absent' };
+			}
+			refresh.set(currentHash, {
+				...found,
+				rotatedAt: new Date(now.getTime()),
+			});
+			if (!access.has(next.accessToken.tokenHash)) {
+				access.set(next.accessToken.tokenHash, copy(next.accessToken));
+			}
+			if (!refresh.has(next.refreshToken.tokenHash)) {
+				refresh.set(next.refreshToken.tokenHash, copy(next.refreshToken));
+			}
+			return { status: 'rotated', previous: copy(found) };
+		},
+	};
+}
