@@ -16,6 +16,9 @@ and its adapters'.
 
 ## Index
 
+**Install**
+- [Optional peers are installed as required (GitHub Packages)](#optional-peers-are-installed-as-required-github-packages)
+
 **Types**
 - [`TS2307: Cannot find module '@softistx/janus-kit' or its corresponding type declarations.`](#ts2307-cannot-find-module-nxgtjanus-kit-or-its-corresponding-type-declarations)
 - [`TS2339: Property 'access' does not exist on type 'Kit<…>'.`](#ts2339-property-access-does-not-exist-on-type-kit)
@@ -457,3 +460,15 @@ a failure to clean up after it is reported beside it, as a process warning.
 
 **Fix:** fix the first error. The warning tells you a connection may have been
 left open until the process exits.
+
+## Optional peers are installed as required (GitHub Packages)
+
+**When:** after `bun add @softistx/janus-kit` from GitHub Packages, `node_modules` holds `@softistx/drizzle`, `@softistx/mongo`, `@softistx/janus-drizzle`, `@softistx/janus-mongo`, `@softistx/telemetry`, `drizzle-orm` and `mongodb`, or a second copy of a library sits beside yours.
+**Why:** the registry's package document has no `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the registry's copy drops the field. Where the stack you do not use is not used, its peers still arrive, and a range that differs from yours can add a duplicate copy.
+**Fix:** install without peers, and declare the ones you use as direct dependencies. Verified with Bun 1.4.4: `--omit=peer` skips every peer, required ones too, while direct dependencies install.
+
+```bash
+bun add <the peers you use, e.g. graphql>
+bun install --omit=peer
+```
+

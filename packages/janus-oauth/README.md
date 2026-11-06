@@ -261,6 +261,8 @@ example to copy.
 
 ## Traps
 
+**GitHub Packages installs the optional peers as required.** Its registry omits `peerDependenciesMeta`, so Bun installs `@softistx/janus-graphql` and `graphql` even when you use none of them - the GraphQL resolvers' stack, and a second copy of `graphql` beside yours when the ranges differ. Install with `bun install --omit=peer`, and list the peers you do use as direct dependencies.
+
 **The memory store forgets on restart.** `createMemoryOAuthStore()` is for
 tests: every grant, refresh token and registered client is gone with the
 process, and every connected application is signed out. Use
