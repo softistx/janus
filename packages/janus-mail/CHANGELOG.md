@@ -1,5 +1,16 @@
 # @nxgt/janus-mail
 
+## 0.16.0
+
+### Minor Changes
+
+- [#417](https://github.com/softistx/nxgt-janus/pull/417) [`f1e7868`](https://github.com/softistx/nxgt-janus/commit/f1e7868b3dbb1b79b0848db7d917eb012c4ec4e1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `mail.invitation(to, { inviter, organization, role?, link, expiresAt })`, an invitation e-mail in English and French: who invited, to which organisation, optionally as which role, a button to your own accept page and when it expires. Mail only, janus has no invitation flow. Seventeen templates now: a locale beyond `en` and `fr` must also pass `invitation`.
+
+### Patch Changes
+
+- Updated dependencies [[`2c7cd4b`](https://github.com/softistx/nxgt-janus/commit/2c7cd4bda7b6450788edfe63b40adc22992eeaf9)]:
+  - @softistx/janus@0.41.0
+
 ## 0.15.2
 
 ### Patch Changes
