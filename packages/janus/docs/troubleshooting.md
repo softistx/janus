@@ -155,6 +155,7 @@ How the messages are shaped:
 **Social sign-in**
 - [`FLOW_EXPIRED` — `social.complete: the flow is unknown, used or lapsed — start it again`](#flow_expired--socialcomplete-the-flow-is-unknown-used-or-lapsed--start-it-again)
 - [`FLOW_MISMATCH` — `social.complete: the flow cookie is missing or malformed` / …](#flow_mismatch--socialcomplete-the-flow-cookie-is-missing-or-malformed--the-callbacks-state-is-not-this-flows--the-flow-cookies-contents-were-changed--this-link-was-started-by-another-user)
+- [`FLOW_PURPOSE_MISMATCH` — `social.complete: this is a sign-in flow, and a link flow was expected` / …](#flow_purpose_mismatch--socialcomplete-this-is-a-sign-in-flow-and-a-link-flow-was-expected--this-is-a-link-flow-and-a-sign-in-flow-was-expected)
 - [`RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site …`](#return_to_invalid--socialstart-returnto-must-be-a-path-of-this-site--starting-with-a-single---with-no--no-empty-or--segment-and-no-scheme)
 - [`PROVIDER_ERROR` — `social.complete: the provider "<name>" failed`](#provider_error--socialcomplete-the-provider-name-failed)
 - [`SOCIAL_PROVIDER_UNKNOWN` — `social.start: the user type configures no such social provider`](#social_provider_unknown--socialstart-the-user-type-configures-no-such-social-provider)

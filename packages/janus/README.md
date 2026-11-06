@@ -1404,13 +1404,15 @@ interface SocialLink { provider: string; accountId: string; email: string | null
 - **`social.start`** answers `{ url, flow, expiresAt, setCookie }`; `type` is
   needed only when several user types configure `social`. `returnTo` must be a
   path of your site, else `RETURN_TO_INVALID`.
-- **`social.complete({ callback, flow, current? }, options?)`** takes the
-  callback's query parameters and the cookie's value, and answers
+- **`social.complete({ callback, flow, current?, purpose? }, options?)`** takes the
+  callback's query parameters and the cookie's value (`purpose`: `'signIn'` or
+  `'link'`, the kind of flow the endpoint accepts, else `FLOW_PURPOSE_MISMATCH`;
+  see [social sign-in](docs/guide/social.md)), and answers
   `signedIn` (`created`: a user was made; `linked`: this call linked the
   account), `secondFactor` (a challenge; same as `signIn`) or `linked`. It takes
   the `SignInOptions` of every sign-in (`device`).
-- **Refusals**: `FLOW_EXPIRED`, `FLOW_MISMATCH`, `RETURN_TO_INVALID`,
-  `PROVIDER_ERROR`, `SOCIAL_PROVIDER_UNKNOWN`, `SIGN_UP_DISABLED`,
+- **Refusals**: `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`,
+  `RETURN_TO_INVALID`, `PROVIDER_ERROR`, `SOCIAL_PROVIDER_UNKNOWN`, `SIGN_UP_DISABLED`,
   `EMAIL_NOT_VERIFIED_FOR_LINK`, `SOCIAL_ACCOUNT_TAKEN`, `LAST_SIGN_IN_METHOD`
   (all `SocialError`), and `EMAIL_UNVERIFIED`, `USER_INACTIVE` and
   `STEP_UP_REQUIRED` from the existing classes. See [Errors](#errors).

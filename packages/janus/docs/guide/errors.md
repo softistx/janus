@@ -81,7 +81,7 @@ that wired the library, so no handler needs to tell it apart.
 | `SOCIAL_ACCOUNT_TAKEN` | `SocialError` | 409 | The provider account is already linked to another user, or to a user of another type: one account links to one user | `provider` |
 | `LAST_SIGN_IN_METHOD` | `SocialError` | 409 | `social.unlink` would leave the user no password, no other link and, on a type with no password, no verified e-mail. Nothing was deleted | `provider` |
 
-On `social.complete`, `returnTo` (not for logs) and `flowSpent` are set as the social guide describes: `returnTo` only after the flow was authenticated, never on `FLOW_MISMATCH` or `FLOW_EXPIRED`.
+On `social.complete`, `returnTo` (not for logs) and `flowSpent` are set as the social guide describes: `returnTo` only after the flow was authenticated, never on `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH` or `FLOW_EXPIRED`.
 
 Every class extends `JanusError`, which extends `Error`, so no `catch` block
 needs ordering. Every field listed above is on `JanusError` itself, `undefined`

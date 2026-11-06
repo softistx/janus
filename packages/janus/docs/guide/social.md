@@ -80,7 +80,8 @@ An error raised **after** the flow was authenticated (`SOCIAL_ACCOUNT_TAKEN`,
 `USER_INACTIVE`, and `PROVIDER_ERROR` from the exchange) has `returnTo`, the
 path the flow was started with (`null` for none), so a redirect can send the
 visitor back with `?socialError=<code>`. It is **not for logs**. `FLOW_MISMATCH`
-and `FLOW_EXPIRED` never carry it: nobody vouched for that cookie. Every
+and `FLOW_EXPIRED` never carry it: nobody vouched for that cookie. Nor does
+`FLOW_PURPOSE_MISMATCH` (the flow is spent, `flowSpent: true`). Every
 refusal of `complete` also has `flowSpent`: `false` for a missing cookie or a
 foreign `state`, refused before anything was spent (keep the cookie, the real
 callback may still come), `true` once the flow was spent (clear it). Read `flowSpent === false` as the only reason to keep the cookie: any other error, `flowSpent` unset included, means the flow is gone.

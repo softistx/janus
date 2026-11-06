@@ -641,14 +641,15 @@ app.post('/me/second-factor', session(auth, { required: true }), async (c) => {
 
 **When:** the visitor comes back from the provider to `/path?socialError=SIGN_UP_DISABLED`
 (or `EMAIL_UNVERIFIED`, `EMAIL_NOT_VERIFIED_FOR_LINK`, `SOCIAL_ACCOUNT_TAKEN`,
-`USER_INACTIVE`, `PROVIDER_ERROR`, `FLOW_EXPIRED`, `FLOW_MISMATCH`).
+`USER_INACTIVE`, `PROVIDER_ERROR`, `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`).
 
 **Why:** the callback was refused. It redirects instead of answering JSON
 because the browser is mid-navigation; the code is all it carries. The reason
 of a `PROVIDER_ERROR` (`denied`, `refused`, `unreachable`) and its `cause`
 are for your logs, in `onRefusal`, never in the page. `FLOW_EXPIRED` is a
 replayed or late callback (ten minutes by default), `FLOW_MISMATCH` a missing
-or foreign cookie.
+or foreign cookie, `FLOW_PURPOSE_MISMATCH` a flow of the other kind than the
+`purpose` the application passed to `social.complete`.
 
 **Fix:** show a message per code on the landing page, and let the visitor start
 again. To log or answer differently, give `onRefusal`:
