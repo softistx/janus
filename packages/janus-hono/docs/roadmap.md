@@ -5,7 +5,7 @@ no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Passkey routes** — opt-in routes to register, manage and answer a second factor with passkeys. Tracked in #415.
+- **Passkey routes** — `passkeyRoutes(auth)`: opt-in JSON routes to register, manage and answer a sign-in's second factor and a step-up with passkeys. Landed on the passkeys integration branch; ships with the passkeys release. Tracked in #415, #426.
 
 ## Next
 
@@ -23,8 +23,9 @@ Nothing yet.
   named, with the `find` it is given.
 - **Routes of its own** — no `/sign-in` mounted for you. Every application
   names, validates and answers its routes its own way; the flows are one call
-  each. The one exception is `socialRoutes()`: a social callback is a redirect
-  protocol with no body for an application to shape.
+  each. The exceptions are `socialRoutes()`, a redirect protocol with no body
+  for an application to shape, and `passkeyRoutes()`, whose bodies are the
+  browser's WebAuthn JSON, passed through untouched.
 - **Body validation** — the shape of a request body is the route's to check,
   with Hono's validator or your own. `janus()` validates the fields against
   your schema, not that `password` is a string.
