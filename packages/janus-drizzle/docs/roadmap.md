@@ -6,7 +6,7 @@ something shipped in.
 
 ## Now
 
-Nothing yet.
+- **Passkey store** — the passkey store of `@softistx/janus` on PostgreSQL, with its table and migration. Tracked in #415.
 
 ## Next
 

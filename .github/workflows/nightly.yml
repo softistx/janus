@@ -73,8 +73,8 @@ jobs:
       - name: Run the PostgreSQL adapter over node-postgres and postgres.js
         working-directory: packages/janus-drizzle
         run: |
-          JANUS_DRIVER=node-postgres bun test src
-          JANUS_DRIVER=postgres-js bun test src
+          JANUS_DRIVER=node-postgres bun test --timeout=30000 src
+          JANUS_DRIVER=postgres-js bun test --timeout=30000 src
         env:
           JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       # The build exits 0 on packages that throw the instant they are imported —
@@ -241,9 +241,9 @@ jobs:
       - name: Run the PostgreSQL adapter on PostgreSQL 15, over every driver
         working-directory: packages/janus-drizzle
         run: |
-          bun test src
-          JANUS_DRIVER=node-postgres bun test src
-          JANUS_DRIVER=postgres-js bun test src
+          bun test --timeout=30000 src
+          JANUS_DRIVER=node-postgres bun test --timeout=30000 src
+          JANUS_DRIVER=postgres-js bun test --timeout=30000 src
         env:
           JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       - name: Run the kit's drizzle specs on Redis 7.0, and its URL case on PostgreSQL 15

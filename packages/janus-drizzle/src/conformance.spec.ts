@@ -44,7 +44,8 @@ const LAYOUTS: readonly {
 ];
 
 // The kit opens and closes a database inside each case (create, then drop), so
-// under load they count against the case's own timeout.
+// under load they count against the case's own timeout. The package's test
+// script gives every other spec that opens a database the same 30 s.
 const CASE_TIMEOUT_MS = 30_000;
 
 const runner: ConformanceRunner = {

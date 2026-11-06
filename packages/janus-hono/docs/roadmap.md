@@ -5,7 +5,7 @@ no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Passkey routes** — opt-in routes to register, manage and answer a second factor with passkeys. Tracked in #415.
 
 ## Next
 

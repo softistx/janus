@@ -5,7 +5,7 @@ no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Passkey store** — the passkey store of `@softistx/janus` on MongoDB, with its collection and indexes. Tracked in #415.
 
 ## Next
 
