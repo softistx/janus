@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.3.2
+
+### Patch Changes
+
+- [#400](https://github.com/softistx/nxgt-janus/pull/400) [`f07fb55`](https://github.com/softistx/nxgt-janus/commit/f07fb55412fda5ee5d961b16447878931442e96c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createMongoOAuth(undefined)` and `createMongoOAuth(null)` now throw a `TypeError` that names the missing `Db`, instead of an obscure driver error.
+
 ## 0.3.1
 
 ### Patch Changes
