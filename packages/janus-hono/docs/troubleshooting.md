@@ -473,9 +473,12 @@ at `0` the challenge is spent too: the right code no longer works with it.
 
 On `secondFactor.regenerateRecoveryCodes`, `attemptsLeft` is what the user
 has left of five attempts in the current 15-minute window. At `0`, every
-call answers `401 {"code":"CODE_INVALID","attemptsLeft":0}` — the right code
-included, compared by nobody — until the next window: tell the user to wait,
-at most 15 minutes. The message, in your logs, is
+call answers `401 {"code":"CODE_INVALID","attemptsLeft":0,"retryAfter":<n>}`
+with a `Retry-After` header — the right code included, compared by nobody —
+until the next window: tell the user to wait `retryAfter` seconds, at most 15
+minutes. `stepUp.confirm` with an app's code shares that window, and a new
+challenge does not help; a challenge spent alone answers `attemptsLeft: 0`
+with no `retryAfter`. The message, in your logs, is
 `secondFactor.regenerateRecoveryCodes: too many codes tried — wait for the next 15-minute window`.
 
 **Fix:** read `attemptsLeft` in the client: ask again while it is above `0`.

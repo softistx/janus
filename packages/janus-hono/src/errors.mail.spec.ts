@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { MailThrottledError } from '@softistx/janus';
+import { MailThrottledError, TokenError } from '@softistx/janus';
 import { Hono } from 'hono';
 import { bodyOf, janusErrors, statusOf } from './errors';
 
@@ -32,5 +32,37 @@ describe('janusErrors(), a request past its e-mails', () => {
 			code: 'MAIL_THROTTLED',
 			retryAfter: 840,
 		});
+	});
+});
+
+describe('janusErrors(), an app code past the user’s window', () => {
+	const windowSpent = () =>
+		new TokenError('CODE_INVALID', 'stepUp.confirm: too many codes tried', {
+			attemptsLeft: 0,
+			reason: 'throttled',
+			retryAfter: 600,
+		});
+
+	it('answers 401 with attemptsLeft, retryAfter and the Retry-After header, never the reason', async () => {
+		const app = new Hono().post('/step-up', () => {
+			throw windowSpent();
+		});
+		app.onError(janusErrors());
+
+		const response = await app.request('/step-up', { method: 'POST' });
+
+		expect(response.status).toBe(401);
+		expect(response.headers.get('retry-after')).toBe('600');
+		expect(await response.json()).toEqual({
+			code: 'CODE_INVALID',
+			attemptsLeft: 0,
+			retryAfter: 600,
+		});
+	});
+
+	it('leaves a challenge’s own spent tries with attemptsLeft alone', () => {
+		expect(
+			bodyOf(new TokenError('CODE_INVALID', 'x', { attemptsLeft: 0 })),
+		).toEqual({ code: 'CODE_INVALID', attemptsLeft: 0 });
 	});
 });

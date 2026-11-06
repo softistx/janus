@@ -22,8 +22,8 @@ export function statusOf(code: JanusErrorCode): ContentfulStatusCode {
 /**
  * The body a refusal is answered with: its `code`, and only what the client
  * can act on — the fields that failed the schema, the policy's minimum, the
- * attempts a challenge has left, the key limit a user hit, the field of an API key that was refused, the seconds a throttled sign-in or a
- * throttled request for an e-mail waits.
+ * attempts a challenge has left, the key limit a user hit, the field of an API key that was refused, the seconds a throttled sign-in, a
+ * throttled request for an e-mail or an app's code past the user's window waits.
  * Never `reason`, `login`, a hash prefix or a cause: those are for your logs.
  */
 export function bodyOf(error: JanusError): {
@@ -43,9 +43,15 @@ export function bodyOf(error: JanusError): {
 				? { code: error.code }
 				: { code: error.code, minLength: error.minLength };
 		case 'CODE_INVALID':
-			return error.attemptsLeft === undefined
-				? { code: error.code }
-				: { code: error.code, attemptsLeft: error.attemptsLeft };
+			return {
+				code: error.code,
+				...(error.attemptsLeft === undefined
+					? {}
+					: { attemptsLeft: error.attemptsLeft }),
+				...(error.retryAfter === undefined
+					? {}
+					: { retryAfter: error.retryAfter }),
+			};
 		case 'CREDENTIALS_INVALID':
 		case 'MAIL_THROTTLED':
 			return error.retryAfter === undefined
@@ -97,7 +103,8 @@ export interface JanusErrorsOptions {
 /**
  * An `app.onError` handler: every `JanusError` answered with its status and
  * `bodyOf(error)` — and a throttled sign-in, or a request past its e-mails
- * (`MAIL_THROTTLED`, 429), with a `Retry-After` header, its `retryAfter` in
+ * (`MAIL_THROTTLED`, 429) or an app's code past the user's window
+ * (`CODE_INVALID`, 401), with a `Retry-After` header, its `retryAfter` in
  * seconds; anything else handed to `fallback` — Hono's own
  * behaviour when absent.
  *

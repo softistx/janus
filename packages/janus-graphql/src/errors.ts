@@ -107,9 +107,14 @@ function actionable(error: JanusError): Record<string, unknown> {
 				? {}
 				: { minLength: error.minLength };
 		case 'CODE_INVALID':
-			return error.attemptsLeft === undefined
-				? {}
-				: { attemptsLeft: error.attemptsLeft };
+			return {
+				...(error.attemptsLeft === undefined
+					? {}
+					: { attemptsLeft: error.attemptsLeft }),
+				...(error.retryAfter === undefined
+					? {}
+					: { retryAfter: error.retryAfter }),
+			};
 		case 'CREDENTIALS_INVALID':
 		case 'MAIL_THROTTLED':
 			return error.retryAfter === undefined

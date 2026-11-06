@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { CredentialError } from '@softistx/janus';
+import { CredentialError, TokenError } from '@softistx/janus';
 import { server, setup } from '../test/harness';
 import { janusGraphQLError } from './errors';
 
@@ -64,5 +64,25 @@ describe('a throttled sign-in', () => {
 			code: 'CREDENTIALS_INVALID',
 			retryAfter: 840,
 		});
+	});
+});
+
+describe('an app code past the user’s window', () => {
+	it('carries attemptsLeft, retryAfter and its Retry-After header, and never the reason', () => {
+		const error = janusGraphQLError(
+			new TokenError('CODE_INVALID', 'stepUp.confirm: too many codes tried', {
+				attemptsLeft: 0,
+				reason: 'throttled',
+				retryAfter: 600,
+			}),
+		);
+
+		expect(error.extensions).toMatchObject({
+			code: 'CODE_INVALID',
+			attemptsLeft: 0,
+			retryAfter: 600,
+			http: { headers: { 'Retry-After': '600' } },
+		});
+		expect(error.extensions).not.toHaveProperty('reason');
 	});
 });
