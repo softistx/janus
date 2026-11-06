@@ -46,7 +46,7 @@ the table `@softistx/janus-hono` answers with too.
 What a refusal carries beyond `code` is only what the client can act on:
 `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT`,
 `attemptsLeft` for `CODE_INVALID`, `retryAfter` for a throttled
-`CREDENTIALS_INVALID` or `MAIL_THROTTLED` — with its `Retry-After` header —
+`CREDENTIALS_INVALID`, `MAIL_THROTTLED` or `CODE_INVALID` past the user's app-code window (with `attemptsLeft: 0`) — with its `Retry-After` header —
 `maxActive` for `API_KEY_LIMIT` (409, the standing keys a user may hold) and
 `field` (`'name'` or `'lifetime'`) for `API_KEY_INVALID` (400), and `returnTo` and `flowSpent` for a social flow's refusal (see [social sign-in](social.md#errors)). **Never** `reason`, `login`, `slot`,
 `operation`, a hash prefix or a cause — those are for your logs. **The

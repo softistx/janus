@@ -202,7 +202,7 @@ if (error instanceof JanusError) {
 | `AVATAR_ID_INVALID` | 400 — the id given to `avatar.set` is not a non-empty string of at most 512 characters that every store can keep |
 | `PASSWORD_TOO_SHORT`, `HASH_UNSUPPORTED` | 400 |
 | `CREDENTIALS_INVALID` | 401 — one code for an unknown login, no password, a wrong one and a login throttled for too many; `retryAfter`, when set, belongs in the body and a `Retry-After` header |
-| `CODE_INVALID` | 401 — a one-time code that does not match: a second factor's, or one sent by e-mail; `attemptsLeft` from either `confirm` belongs in the body |
+| `CODE_INVALID` | 401 — a one-time code that does not match: a second factor's, or one sent by e-mail; `attemptsLeft` from either `confirm` belongs in the body, and `retryAfter` when `reason` is `'throttled'` (the user's app-code window is spent: wait, a new challenge does not help) |
 | `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` | 409 — the factor is not in the state the call needs |
 | `USER_INACTIVE` | 403 |
 | `EMAIL_UNVERIFIED` | 403 — the right password on an address never verified, on a type with `password.requireVerifiedEmail`; no session was opened. Only told to somebody who knows the password. Also a social sign-up whose provider does not vouch for the e-mail: nobody is created |
@@ -1995,8 +1995,12 @@ to decide; without a check, a stolen session can switch the factor off.
 **Past five wrong codes, `regenerateRecoveryCodes` refuses the right one
 too**. The attempts are counted per user, in the store, in
 15-minute windows: the sixth call in a window is `CODE_INVALID` with
-`attemptsLeft: 0` and the message *too many codes tried*, whatever code it
-carries, and nothing is written. Tell the user to wait; a code accepted —
+`attemptsLeft: 0`, `reason: 'throttled'` and `retryAfter` (seconds until the
+window frees), and the message *too many codes tried*, whatever code it
+carries, and nothing is written. `stepUp.confirm` with an app's code shares
+the count and refuses the same way. Tell the user to wait `retryAfter`
+seconds — a new challenge does not help; a challenge whose own five tries are
+spent carries no `reason`: request a new one; a code accepted —
 a regenerate, or a sign-in finished with the app — starts the count again.
 A thief with the session can therefore spend a user's five attempts and
 hold them off for a window: that is the price of bounding the guesses.

@@ -1393,7 +1393,7 @@ unchanged. Every call costs one of the user's five attempts in the current
 `attemptsLeft` — `0` on the fifth wrong code; past the fifth, the message is
 [*too many codes tried*](#code_invalid--secondfactorregeneraterecoverycodes-too-many-codes-tried--wait-for-the-next-15-minute-window).
 **Fix:** ask for the next code the app shows, and answer 401 with
-`attemptsLeft`.
+`attemptsLeft`; past the fifth, wait `retryAfter` seconds.
 
 **`secondFactor.recover(challenge, code)`** — a recovery code.
 **Why:** the recovery code is not one of the user's — a typo past what is

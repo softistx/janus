@@ -481,9 +481,16 @@ challenge does not help; a challenge spent alone answers `attemptsLeft: 0`
 with no `retryAfter`. The message, in your logs, is
 `secondFactor.regenerateRecoveryCodes: too many codes tried — wait for the next 15-minute window`.
 
+The same window answers `stepUp.confirm` with an app's code, with the message
+`stepUp.confirm: too many codes tried — wait for the next 15-minute window`
+and the same body: wait `retryAfter` seconds. A new `stepUp.request` does not
+help; a challenge whose own tries are spent, with the window free, answers
+`attemptsLeft: 0` and no `retryAfter` — request a new one.
+
 **Fix:** read `attemptsLeft` in the client: ask again while it is above `0`.
-Once it is `0`, a sign-in goes back to the sign-in form; the regenerate form
-tells the signed-in user to wait for the next window.
+Once it is `0`, a sign-in goes back to the sign-in form. With `retryAfter` in
+the body, the regenerate or step-up form tells the signed-in user to wait that
+many seconds; a new challenge does not help.
 
 ```ts
 const response = await fetch('/sign-in/code', { method: 'POST', body: JSON.stringify({ challenge, code }) });

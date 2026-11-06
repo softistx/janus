@@ -136,8 +136,12 @@ const app = new Hono()
 app.onError(janusErrors()); // a wrong code: 401 { code: 'CODE_INVALID', attemptsLeft: 3 }
 ```
 
-`janusErrors()` answers `CODE_INVALID` 401 with `attemptsLeft` in the body — and, once the user's app-code window is spent, `retryAfter` and a `Retry-After` header: wait, a new challenge does not help —
-`TOKEN_*` 400 — sign in again — and `SECOND_FACTOR_NOT_ENROLLED` and
+`janusErrors()` answers `CODE_INVALID` 401 with `attemptsLeft` in the body.
+When the user's app-code window is spent (`regenerateRecoveryCodes`, or a
+step-up confirmed with the app) the body also has `retryAfter` and the answer
+a `Retry-After` header: wait that long, a new challenge does not help. With
+`attemptsLeft: 0` and no `retryAfter`, only the challenge is spent: request a
+new one. It answers `TOKEN_*` 400 — sign in again — and `SECOND_FACTOR_NOT_ENROLLED` and
 `SECOND_FACTOR_ACTIVE` 409. The enrolment routes and a bearer client's
 sign-in are in [the routes guide](docs/guide/routes.md#a-second-factor).
 
