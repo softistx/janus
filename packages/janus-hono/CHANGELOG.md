@@ -1,5 +1,13 @@
 # @nxgt/janus-hono
 
+## 0.10.2
+
+### Patch Changes
+
+- [#392](https://github.com/softistx/nxgt-janus/pull/392) [`a123440`](https://github.com/softistx/nxgt-janus/commit/a123440b05f742b3ac56dbc20c07a8f62cef8a1f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `social.complete` takes an optional `purpose` (`'signIn'` or `'link'`) and refuses a flow of the other kind with the new code `FLOW_PURPOSE_MISMATCH` (`SocialError`, 400, `flowSpent: true`), before the provider is called and before any link or session. `start` and `link` answer the same kind of `flow` string and only `complete` told them apart, so an endpoint meant to finish a link could sign in a sign-in flow. Left out, either kind is accepted as before. A `switch` over `JanusErrorCode` must handle the new member. `janus-hono` treats it as a visitor's refusal (a `?socialError=` redirect), and `janus-telemetry` as a `refusal`. Fixes [#391](https://github.com/softistx/nxgt-janus/issues/391).
+- Updated dependencies [[`a123440`](https://github.com/softistx/nxgt-janus/commit/a123440b05f742b3ac56dbc20c07a8f62cef8a1f)]:
+  - @softistx/janus@0.39.0
+
 ## 0.10.1
 
 ### Patch Changes
