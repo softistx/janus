@@ -1,6 +1,6 @@
 import type { OAuthStore } from '../types';
-import { copy, copyOrNull, hashed } from './guards';
-import type { MemoryState } from './state';
+import type { MemoryContext } from './context';
+import { copy, copyOrNull, hashed } from './records';
 
 type TokenMethods = Pick<
 	OAuthStore,
@@ -12,7 +12,7 @@ type TokenMethods = Pick<
 	| 'revokeRefreshToken'
 >;
 
-export function tokenStore({ access, refresh }: MemoryState): TokenMethods {
+export function tokenStore({ access, refresh }: MemoryContext): TokenMethods {
 	return {
 		async insertAccessToken(token) {
 			hashed(token.tokenHash, 'tokenHash');

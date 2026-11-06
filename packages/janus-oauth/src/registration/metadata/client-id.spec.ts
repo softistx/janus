@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { isMetadataClientId } from './metadata';
+import { isMetadataClientId } from './index';
 import {
 	clientId,
 	document,

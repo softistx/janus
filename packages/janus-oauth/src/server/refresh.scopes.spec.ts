@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { hashOAuthSecret } from '../secrets';
 import {
 	bearer,
 	codeOf,
@@ -7,7 +6,8 @@ import {
 	refused,
 	resource,
 	tokenRequest,
-} from './flow.fixtures';
+} from '../../test/flow';
+import { hashOAuthSecret } from '../secrets';
 import { opened, refreshRequest } from './refresh.fixtures';
 
 describe('refresh_token grant', () => {

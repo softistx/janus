@@ -1,5 +1,5 @@
-import { ada } from '../server/consent.fixtures';
 import {
+	ada,
 	clientId,
 	codeOf,
 	issuer,
@@ -8,7 +8,7 @@ import {
 	resource,
 	setup,
 	verifier,
-} from '../server/flow.fixtures';
+} from '../../test/flow';
 import { createOAuthEndpoints } from './endpoints';
 
 export function wire(overrides: Parameters<typeof setup>[0] = {}) {
@@ -45,7 +45,7 @@ export const get = (
 	return new Request(url);
 };
 
-export async function approved(env: ReturnType<typeof wire>) {
+export async function approvedCode(env: ReturnType<typeof wire>) {
 	await env.ready;
 	const user = await env.auth.create(ada);
 	const { requestId } = await env.oauth.authorize(query());

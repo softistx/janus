@@ -1,11 +1,11 @@
 import type { OAuthStore } from '../types';
-import { copy, hashed } from './guards';
-import type { MemoryState } from './state';
+import type { MemoryContext } from './context';
+import { copy, hashed } from './records';
 
 export function rotateStore({
 	access,
 	refresh,
-}: MemoryState): Pick<OAuthStore, 'rotateRefreshToken'> {
+}: MemoryContext): Pick<OAuthStore, 'rotateRefreshToken'> {
 	return {
 		async rotateRefreshToken(currentHash, next, now) {
 			hashed(next.accessToken.tokenHash, 'accessToken.tokenHash');

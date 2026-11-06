@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { issuer, query, redirectUri, setup } from '../server/flow.fixtures';
+import { issuer, query, redirectUri, setup } from '../../test/flow';
 import { createOAuthEndpoints } from './endpoints';
 import { get, wire } from './endpoints.fixtures';
 

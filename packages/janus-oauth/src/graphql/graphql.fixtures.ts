@@ -5,8 +5,7 @@
 
 import { janusMaskError, useJanus } from '@softistx/janus-graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
-import { ada } from '../server/consent.fixtures';
-import { query, setup } from '../server/flow.fixtures';
+import { ada, query, setup } from '../../test/flow';
 import { type OAuthResolversOptions, oauthResolvers } from './resolvers';
 import { oauthAdminTypeDefs, oauthTypeDefs } from './sdl';
 

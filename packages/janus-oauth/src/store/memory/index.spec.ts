@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { accessOf, grantOf } from '../conformance/fixtures';
-import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
-import { createMemoryOAuthStore } from './memory';
-import { assertOAuthStore } from './methods';
+import { accessOf, grantOf } from '../../conformance/fixtures';
+import { hashOAuthSecret, mintOAuthSecret } from '../../secrets';
+import { assertOAuthStore } from '../methods';
+import { createMemoryOAuthStore } from './index';
 
 describe('the memory store', () => {
 	it('is an OAuthStore', () => {

@@ -75,9 +75,9 @@ export interface OAuthResolversOptions<
 /** The resolver map of `oauthTypeDefs` (and of `oauthAdminTypeDefs` with `admin`). */
 export interface OAuthResolvers {
 	// biome-ignore lint/style/useNamingConvention: GraphQL type names
-	readonly Query: Record<string, (...args: never[]) => Promise<unknown>>;
+	readonly Query: Record<string, OAuthResolver>;
 	// biome-ignore lint/style/useNamingConvention: GraphQL type names
-	readonly Mutation: Record<string, (...args: never[]) => Promise<unknown>>;
+	readonly Mutation: Record<string, OAuthResolver>;
 }
 
 /** One field's resolver. */

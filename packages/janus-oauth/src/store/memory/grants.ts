@@ -1,7 +1,7 @@
 import type { Id } from '@softistx/janus';
 import type { OAuthGrantRecord, OAuthStore } from '../types';
-import { copy, copyOrNull } from './guards';
-import type { MemoryState } from './state';
+import type { MemoryContext } from './context';
+import { copy, copyOrNull } from './records';
 
 type GrantMethods = Pick<
 	OAuthStore,
@@ -16,7 +16,7 @@ type GrantMethods = Pick<
 
 /** The grant of one user, client and resource. */
 const grantOf = (
-	{ grants }: MemoryState,
+	{ grants }: MemoryContext,
 	userId: Id,
 	clientId: string,
 	resource: string,
@@ -30,7 +30,7 @@ const grantOf = (
 
 /** Revokes a grant and its tokens; `false` when there is no such grant. */
 function revoke(
-	{ grants, access, refresh }: MemoryState,
+	{ grants, access, refresh }: MemoryContext,
 	id: string,
 	at: Date,
 ) {
@@ -51,7 +51,7 @@ function revoke(
 	return true;
 }
 
-export function grantStore(state: MemoryState): GrantMethods {
+export function grantStore(state: MemoryContext): GrantMethods {
 	const { grants, access, refresh, codes } = state;
 
 	return {

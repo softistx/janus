@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
+import { issuer, resource, setup } from '../../test/flow';
 import { createOAuthServer } from './create';
 import { OAuthError } from './errors';
-import { issuer, resource, setup } from './flow.fixtures';
 
 describe('createOAuthServer options', () => {
 	const base = () => {

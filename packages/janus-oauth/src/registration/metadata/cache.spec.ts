@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { createClientMetadataFetcher } from './metadata';
+import { createClientMetadataFetcher } from './index';
 import { clientId, document, fetcher, json, now } from './metadata.fixtures';
 
 describe('the metadata document fetcher', () => {

@@ -12,18 +12,20 @@
 				"src/server/revoke.ts",
 				"src/server/tokens.ts",
 				"src/server/*.spec.ts",
-				"src/server/*.fixtures.ts",
+				"src/server/refresh.fixtures.ts",
+				"src/server/registration.fixtures.ts",
+				"test/flow.ts",
 				"src/registration/dynamic.ts",
 				"src/registration/client-metadata.ts",
-				"src/registration/metadata.ts",
 				"src/registration/*.spec.ts",
+				"src/registration/metadata/*.spec.ts",
 				"src/registration/document.ts",
 				"src/http/metadata.ts",
 				"src/http/respond.ts",
 				"src/http/protected-resource.ts",
 				"src/http/*.spec.ts",
 				"src/http/*.fixtures.ts",
-				"src/registration/*.fixtures.ts"
+				"src/registration/metadata/*.fixtures.ts"
 			],
 			"linter": {
 				"rules": {

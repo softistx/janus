@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { clientId, issuer } from '../server/flow.fixtures';
-import { approved, codeBody, form, get, wire } from './endpoints.fixtures';
+import { clientId, issuer } from '../../test/flow';
+import { approvedCode, codeBody, form, get, wire } from './endpoints.fixtures';
 
 describe('revoke (RFC 7009)', () => {
 	async function issued() {
 		const env = wire();
-		const code = await approved(env);
+		const code = await approvedCode(env);
 		const tokens = (await (
 			await env.endpoints.token(form(codeBody(code)))
 		).json()) as { access_token: string; refresh_token: string };

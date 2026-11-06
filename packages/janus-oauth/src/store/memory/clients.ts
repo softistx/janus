@@ -1,10 +1,10 @@
 import type { OAuthStore } from '../types';
-import { copy, copyOrNull } from './guards';
-import type { MemoryState } from './state';
+import type { MemoryContext } from './context';
+import { copy, copyOrNull } from './records';
 
 export function clientStore({
 	clients,
-}: MemoryState): Pick<
+}: MemoryContext): Pick<
 	OAuthStore,
 	'upsertClient' | 'findClient' | 'deleteClient'
 > {

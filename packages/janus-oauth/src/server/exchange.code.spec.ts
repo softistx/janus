@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { hashOAuthSecret } from '../secrets';
-import type { OAuthRefreshTokenRecord } from '../store/types';
-import { ada } from './consent.fixtures';
-import { approved } from './exchange.fixtures';
 import {
+	ada,
 	clientId,
 	codeOf,
 	query,
@@ -11,7 +8,10 @@ import {
 	resource,
 	setup,
 	tokenRequest,
-} from './flow.fixtures';
+} from '../../test/flow';
+import { hashOAuthSecret } from '../secrets';
+import type { OAuthRefreshTokenRecord } from '../store/types';
+import { approved } from './exchange.fixtures';
 
 describe('exchangeCode', () => {
 	it('trades the code for an opaque bearer token bound to the resource, stored hashed', async () => {

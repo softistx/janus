@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { query, redirectUri, refused, setup } from '../../test/flow';
 import { OAuthError } from './errors';
-import { query, redirectUri, refused, setup } from './flow.fixtures';
 
 describe('authorize', () => {
 	describe('redirect_uri', () => {

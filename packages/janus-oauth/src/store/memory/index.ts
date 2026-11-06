@@ -1,11 +1,11 @@
 import type { OAuthStore } from '../types';
 import { clientStore } from './clients';
 import { codeStore } from './codes';
+import { createMemoryContext } from './context';
 import { expiredStore } from './expired';
 import { grantStore } from './grants';
 import { requestStore } from './requests';
 import { rotateStore } from './rotate';
-import { createMemoryState } from './state';
 import { tokenStore } from './tokens';
 
 /**
@@ -25,7 +25,7 @@ import { tokenStore } from './tokens';
  * It holds nothing beyond the process.
  */
 export function createMemoryOAuthStore(): OAuthStore {
-	const state = createMemoryState();
+	const state = createMemoryContext();
 	return {
 		...clientStore(state),
 		...requestStore(state),

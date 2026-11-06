@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { ada } from './consent.fixtures';
-import { approved } from './exchange.fixtures';
 import {
+	ada,
 	challenge,
 	codeOf,
 	otherResource,
@@ -11,7 +10,8 @@ import {
 	setup,
 	tokenRequest,
 	verifier,
-} from './flow.fixtures';
+} from '../../test/flow';
+import { approved } from './exchange.fixtures';
 import { s256Challenge } from './pkce';
 
 describe('exchangeCode', () => {

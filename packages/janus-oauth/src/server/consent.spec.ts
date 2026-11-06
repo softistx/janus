@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, bearer as sessionBearer } from './consent.fixtures';
 import {
+	ada,
+	bearer,
 	challenge,
 	clientId,
 	codeOf,
@@ -10,7 +11,7 @@ import {
 	refused,
 	resource,
 	setup,
-} from './flow.fixtures';
+} from '../../test/flow';
 
 describe('consent: request, approve, deny', () => {
 	it('approve redirects with code, state and iss, and records the grant', async () => {
@@ -175,7 +176,7 @@ describe('consent: request, approve, deny', () => {
 				authorization: { requestId },
 				signedIn: null,
 			});
-			const signed = await oauth.consent(sessionBearer(token), requestId);
+			const signed = await oauth.consent(bearer(token), requestId);
 			expect(signed?.signedIn?.user.id).toBe(user.id);
 			expect(await oauth.consent(new Headers(), 'unknown')).toBeNull();
 			// The Authenticated goes straight into approve.
@@ -193,7 +194,7 @@ describe('consent: request, approve, deny', () => {
 			const { requestId } = await oauth.authorize(query());
 			clock.advance(11 * 60_000);
 			const { requestId: fresh } = await oauth.authorize(query());
-			const current = await auth.authenticate(sessionBearer(token));
+			const current = await auth.authenticate(bearer(token));
 			expect(current).not.toBeNull();
 			if (!current) return;
 			expect(await refused(oauth.approve(current, requestId))).toMatchObject({
@@ -210,7 +211,7 @@ describe('consent: request, approve, deny', () => {
 			const user = await auth.create(ada);
 			const { token } = await auth.signInProven(user.id);
 			const { requestId } = await oauth.authorize(query());
-			const current = await auth.authenticate(sessionBearer(token));
+			const current = await auth.authenticate(bearer(token));
 			if (current)
 				await expect(oauth.approve(current, requestId)).resolves.toBeDefined();
 		});

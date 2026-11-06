@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { ada } from './consent.fixtures';
 import {
+	ada,
 	clientId,
 	codeOf,
 	otherResource,
@@ -8,7 +8,7 @@ import {
 	resource,
 	setup,
 	tokenRequest,
-} from './flow.fixtures';
+} from '../../test/flow';
 
 async function consent(
 	env: ReturnType<typeof setup>,

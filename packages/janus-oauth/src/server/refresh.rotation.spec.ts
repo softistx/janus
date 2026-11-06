@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
+import { bearer, clientId, refused, resource } from '../../test/flow';
 import { hashOAuthSecret } from '../secrets';
 import type { OAuthTokenPair } from '../store/types';
-import { bearer, clientId, refused, resource } from './flow.fixtures';
 import { DAY, opened, refreshRequest } from './refresh.fixtures';
 
 describe('refresh_token grant', () => {

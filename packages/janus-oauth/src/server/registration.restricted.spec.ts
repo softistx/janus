@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { refused, setup } from './flow.fixtures';
+import { refused, setup } from '../../test/flow';
 
 describe('dynamic client registration', () => {
 	describe('restricted to redirect URIs', () => {
