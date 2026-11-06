@@ -623,8 +623,10 @@ kept apart from `verifyEmail` so neither is redeemed as the other. The same
 store adds `changeEmail`. A token of kind `socialFlow`, new in 0.38, is the
 state of a social sign-in or link between the redirect to the provider and its
 callback: its `address` is `''` and its `codeHash` the keyed hash that binds the
-flow cookie's contents. The same stores add `socialFlow` — **before** the
-version that writes it is deployed.
+flow cookie's contents. The same stores add `socialFlow`. A token of kind
+`passkeyRegistration` is the challenge of one passkey registration in progress;
+the same stores add it. A store that lists kinds (a `CHECK`, an enum) must
+accept each new kind **before** the version that writes it is deployed.
 
 An adapter written against `@softistx/janus` 0.3 does not compile against this
 port until it implements `countAttempt`, nor one written against 0.6 until it
@@ -1730,7 +1732,7 @@ There are 96 cases. They cover:
   created strictly before the cut-off (one created at it stands), with or
   without an `except`;
 - one-time tokens: a token of every kind the port names is stored, counted
-  and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink`, `changeEmail` or `socialFlow` fails
+  and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink`, `changeEmail`, `socialFlow` or `passkeyRegistration` fails
   here — and neither a step-up nor a sign-in link is ever counted, spent nor
   answered as a sign-in code, nor an e-mail change as a verification; of twenty
   concurrent redemptions, exactly one succeeds; of twenty concurrent

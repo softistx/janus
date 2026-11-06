@@ -439,7 +439,16 @@ ALTER TABLE "tokens" DROP CONSTRAINT "tokens_kind", ADD CONSTRAINT "tokens_kind"
 ```
 
 Those are the statements drizzle-kit writes from the 0.15 tables to the 0.16
-ones (`"janus"."passkeys"` with a PostgreSQL schema). Three things to know:
+ones (`"janus"."passkeys"` with a PostgreSQL schema). Four things to know:
+
+- **On a large `tokens` table, avoid the long lock.** Re-adding the check
+  validates every row under a lock on `tokens`. Add it without validating, then
+  validate, which does not block writes:
+
+  ```sql
+  ALTER TABLE "tokens" DROP CONSTRAINT "tokens_kind", ADD CONSTRAINT "tokens_kind" CHECK ("kind" in ('verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow', 'passkeyRegistration')) NOT VALID;
+  ALTER TABLE "tokens" VALIDATE CONSTRAINT "tokens_kind";
+  ```
 
 - **Export `passkeys` from your schema file, and pass it in `{ tables }`, to
   turn it on** (`export const { users, logins, sessions, tokens, socialLinks,

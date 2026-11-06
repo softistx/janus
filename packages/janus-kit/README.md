@@ -115,8 +115,8 @@ you use.
 
 | Subpath | Database | The database key | What `connectKit` checks |
 | --- | --- | --- | --- |
-| `@softistx/janus-kit/drizzle` | PostgreSQL, through `@softistx/janus-drizzle` | `postgres` | Janus's five tables exist |
-| `@softistx/janus-kit/mongo` | MongoDB, through `@softistx/janus-mongo` | `mongo` | Janus's four collections and their indexes exist; any other difference is a warning |
+| `@softistx/janus-kit/drizzle` | PostgreSQL, through `@softistx/janus-drizzle` | `postgres` | Janus's five required tables exist (`social_links` and `passkeys` are opt-in: checked only when `postgres.tables` defines them) |
+| `@softistx/janus-kit/mongo` | MongoDB, through `@softistx/janus-mongo` | `mongo` | Janus's six collections and their indexes exist (`socialLinks` and `passkeys` are opt-in in use, but synced with the rest); any other difference is a warning |
 
 On MongoDB, the example above changes in its first lines only:
 
@@ -175,13 +175,10 @@ has each key in detail.
   `syncMongoAdapter(db)` has created `passkeys`; on PostgreSQL it wires
   `passkeys` only when `postgres.tables` defines it, and the migration (with the
   `tokens_kind` check admitting `passkeyRegistration`) is applied first.
-- **Passkeys need their store created first.** The same holds for the optional
-  `passkeys` slot: on MongoDB the kit refuses to start until
-  `syncMongoAdapter(db)` has created `passkeys`; on PostgreSQL it wires
-  `passkeys` only when `postgres.tables` defines it, and the migration (with the
-  `tokens_kind` check admitting `passkeyRegistration`) is applied first.
-- **Janus's tables come from your migrations.** `connectKit` checks that all
-  five exist and refuses to start otherwise, naming them. Create them with
+- **Janus's tables come from your migrations.** `connectKit` checks that the
+  five required ones (`users`, `logins`, `sessions`, `tokens`, `relations`)
+  exist, and `social_links` and `passkeys` too when `postgres.tables` defines
+  them (both are opt-in), and refuses to start otherwise, naming them. Create them with
   drizzle-kit, from `defineJanusTables()`, as
   [`@softistx/janus-drizzle`'s guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
   shows.

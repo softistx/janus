@@ -270,4 +270,50 @@ describe('createDrizzleAdapter(db, { tables }), in a schema of their own', () =>
 			await test.close();
 		}
 	});
+
+	it('records a use from counter 5 up to 2^32 - 1, then accepts the next from there', async () => {
+		const test = await openTestDb();
+		const { passkeys } = createDrizzleStores(test.db, {
+			tables: defineJanusTables(),
+		});
+		const userId = mintId();
+		const use = (counter: number) => ({
+			counter,
+			backedUp: false,
+			lastUsedAt: new Date(),
+		});
+
+		await passkeys?.insertPasskey({
+			credentialId: 'max-counter',
+			userId,
+			publicKey: 'pk',
+			counter: 5,
+			transports: ['usb'],
+			aaguid: '00000000-0000-0000-0000-000000000000',
+			backupEligible: false,
+			backedUp: false,
+			name: 'key',
+			createdAt: new Date(),
+			lastUsedAt: null,
+		});
+		await passkeys?.recordPasskeyUse(
+			userId,
+			'max-counter',
+			use(4_294_967_295),
+			5,
+		);
+
+		expect((await passkeys?.findPasskey('max-counter'))?.counter).toBe(
+			4_294_967_295,
+		);
+		expect(
+			await passkeys?.recordPasskeyUse(
+				userId,
+				'max-counter',
+				use(4_294_967_295),
+				4_294_967_295,
+			),
+		).not.toBeNull();
+		await test.close();
+	});
 });

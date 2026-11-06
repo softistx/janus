@@ -218,7 +218,7 @@ update. A read followed by a write lets two requests redeem one reset token.
 A token is its hash, never its secret, and what it is for:
 
 ```ts
-type TokenKind = 'verifyEmail' | 'resetPassword' | 'secondFactor' | 'signInCode' | 'magicLink' | 'stepUp' | 'changeEmail' | 'socialFlow';
+type TokenKind = 'verifyEmail' | 'resetPassword' | 'secondFactor' | 'signInCode' | 'magicLink' | 'stepUp' | 'changeEmail' | 'socialFlow' | 'passkeyRegistration';
 
 interface TokenRecord {
 	readonly tokenHash: string;
@@ -247,8 +247,11 @@ token's secret — a store keeps both byte for byte. It is kept apart from
 `verifyEmail` the same way: redeemed as a verification it would mark the new
 address verified without changing it, and `tokens.changeEmailKind` holds that
 it is not. A store that lists the kinds — a `CHECK`, an enum in a validator —
-lists `stepUp`, `magicLink`, `changeEmail` and `socialFlow` too, which
-`tokens.everyKind` proves. A `socialFlow` token (new in 0.38) is the state of
+lists `stepUp`, `magicLink`, `changeEmail`, `socialFlow` and
+`passkeyRegistration` too — **before** the version that writes a new kind is
+deployed — which `tokens.everyKind` proves. A `passkeyRegistration` token is
+the challenge of one passkey registration in progress, kept apart so no other
+token completes a registration. A `socialFlow` token (new in 0.38) is the state of
 a social sign-in or link in progress: its `address` is `''` and its `codeHash`
 the keyed hash binding the flow cookie, and `tokens.socialFlowKind` holds that
 it is kept apart from a verification. A `secondFactor` token is the challenge `signIn`
