@@ -103,7 +103,10 @@ is `STEP_UP_REQUIRED`, and the usual [step-up](step-up.md) fixes it. Then, in th
    another, is `PASSKEY_TAKEN`; nothing is written over it;
 7. the TOTP is checked again: if a `secondFactor.disable` landed meanwhile,
    the passkey just inserted is deleted and the call is
-   `SECOND_FACTOR_NOT_ENROLLED`, with no event;
+   `SECOND_FACTOR_NOT_ENROLLED`, with no event. The count is read again too:
+   two registrations racing at `maxPerUser - 1` can both see the user over the
+   cap, and then **both** withdraw with `PASSKEY_LIMIT` (fail closed; the
+   user registers again);
 8. `user.passkeyAdded` is emitted, carrying `passkey: { credentialId, name }`.
 
 ## Listing, renaming and removing
@@ -122,7 +125,9 @@ change nothing — a request-supplied credential id tells nothing about whose it
 deleted one. Deleting a user deletes their passkeys, and so does
 **disabling their TOTP**: a passkey only stands beside an active TOTP, so
 `secondFactor.disable` (and a first proof that removes an active TOTP) deletes
-them all and emits one `user.passkeyRemoved` each.
+them all and emits one `user.passkeyRemoved` for each passkey it deleted. A
+final sweep deletes whatever a registration inserted in the meantime, with no
+event.
 
 ## Testing with a fake verifier
 

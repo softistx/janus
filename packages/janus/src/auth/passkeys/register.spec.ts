@@ -364,6 +364,41 @@ describe('passkeys.maxPerUser', () => {
 		expect(passkey.credentialId).toBe('c3');
 	});
 
+	it('holds the cap against two registrations at 9: at most 10 stay, and one that withdrew is PASSKEY_LIMIT without an event', async () => {
+		const received: UserEvent[] = [];
+		const context = setup({ events: (event) => void received.push(event) });
+		const { user, current } = await signedInWithTotp(context);
+		for (let i = 0; i < 9; i += 1) {
+			context.clock.advance(1_000);
+			await context.auth.passkeys.register(current, {
+				...(await begin(context, user, `c${i}`)),
+				name: `n${i}`,
+			});
+		}
+		const left = await begin(context, user, 'left');
+		const right = await begin(context, user, 'right');
+		const before = received.length;
+
+		const outcomes = await Promise.allSettled([
+			context.auth.passkeys.register(current, { ...left, name: 'left' }),
+			context.auth.passkeys.register(current, { ...right, name: 'right' }),
+		]);
+
+		const kept = await context.auth.passkeys.list(user);
+		expect(kept.length).toBeLessThanOrEqual(10);
+		const refused = outcomes.filter((outcome) => outcome.status === 'rejected');
+		expect(refused.length).toBeGreaterThanOrEqual(1);
+		for (const outcome of refused) {
+			expect(outcome.reason).toMatchObject({ code: 'PASSKEY_LIMIT' });
+		}
+		expect(
+			received
+				.slice(before)
+				.filter((event) => event.type === 'user.passkeyAdded'),
+		).toHaveLength(outcomes.length - refused.length);
+		expect(kept).toHaveLength(9 + outcomes.length - refused.length);
+	});
+
 	it('is 10 by default', async () => {
 		const context = setup();
 		const { user, current } = await signedInWithTotp(context);
