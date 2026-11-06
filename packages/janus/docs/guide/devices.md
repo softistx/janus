@@ -193,31 +193,34 @@ app.post('/sign-in', async (c) => {
 });
 ```
 
-Anywhere else, a fetch-style handler sets both cookies itself:
+Anywhere else, a fetch-style handler uses the two functions `@softistx/janus`
+exports for the device cookie, which the Hono and GraphQL integrations call
+too: `deviceFromCookieHeader(header, options?)` answers the token a `Cookie`
+header holds, or `null`; `deviceCookie(token, options?)` answers the
+`Set-Cookie` value that sets it (`DEVICE_COOKIE` is its default name,
+`'janus-device'`, and `DeviceCookieOptions` its options):
 
 ```ts
-const DEVICE = 'device';
-const FOUR_HUNDRED_DAYS = 400 * 24 * 60 * 60; // the longest a browser keeps a cookie
-
-function cookieOf(request: Request, name: string): string | null {
-	const match = request.headers.get('cookie')?.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
-	return match?.[1] || null; // no cookie, or an empty one: the client holds no token
-}
+import { deviceCookie, deviceFromCookieHeader } from '@softistx/janus';
 
 export async function signIn(request: Request): Promise<Response> {
 	const { email, password } = (await request.json()) as { email: string; password: string };
-	const signedIn = await auth.signIn({ email, password }, { device: cookieOf(request, DEVICE) });
+	const signedIn = await auth.signIn({ email, password }, { device: deviceFromCookieHeader(request.headers.get('cookie')) });
 	const headers = new Headers();
 	headers.append('Set-Cookie', auth.cookie.serialize(signedIn.token, signedIn.session));
 	if (signedIn.deviceToken !== null) {
-		headers.append(
-			'Set-Cookie',
-			`${DEVICE}=${signedIn.deviceToken}; Max-Age=${FOUR_HUNDRED_DAYS}; Path=/; HttpOnly; Secure; SameSite=Lax`,
-		);
+		headers.append('Set-Cookie', deviceCookie(signedIn.deviceToken));
 	}
 	return Response.json({ id: signedIn.user.id }, { headers });
 }
 ```
+
+The cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` and lasts 400 days
+by default; `DeviceCookieOptions` (`name`, `domain`, `path`, `sameSite`,
+`secure`, `maxAge`) changes any of it, and `deviceFromCookieHeader` and
+`deviceCookie` must be given the same options. One pair of surrounding double
+quotes is dropped and percent escapes are decoded when reading; `maxAge` is
+written as given, rounded down.
 
 A bearer client — a mobile app — keeps `deviceToken` beside its session
 token, and sends it with its next sign-in.
@@ -275,7 +278,7 @@ From the sign-in's answer, where the request is in hand:
 
 ```ts
 // `mail` is janusMail({ … }), and the user schema holds a name and a locale.
-const signedIn = await auth.signIn({ email, password }, { device: cookieOf(request, DEVICE) });
+const signedIn = await auth.signIn({ email, password }, { device: deviceFromCookieHeader(request.headers.get('cookie')) });
 if (signedIn.newDevice) {
 	const { user } = signedIn;
 	await mail.newSignIn(
@@ -417,6 +420,11 @@ magicLink.confirm(token: string, options?: SignInOptions): Promise<Answer>;
 signInProven(user: UserRef, options?: SignInOptions): Promise<Answer>;
 
 janus({ ..., devices?: DevicesConfig });
+
+// The device cookie
+const DEVICE_COOKIE = 'janus-device';
+function deviceFromCookieHeader(header: string | null | undefined, options?: DeviceCookieOptions): string | null;
+function deviceCookie(deviceToken: string, options?: DeviceCookieOptions): string; // a Set-Cookie value
 ```
 
 `Answer` is `SignInResult<U>` on a type with a password in an instance given

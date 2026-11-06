@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'bun:test';
+import { DEVICE_COOKIE, deviceCookie, deviceFromCookieHeader } from './cookie';
+
+describe('deviceFromCookieHeader()', () => {
+	it('answers null without a header or without the cookie', () => {
+		expect(deviceFromCookieHeader(null)).toBeNull();
+		expect(deviceFromCookieHeader(undefined)).toBeNull();
+		expect(deviceFromCookieHeader('theme=dark')).toBeNull();
+	});
+
+	it('finds the cookie among several', () => {
+		expect(
+			deviceFromCookieHeader(`theme=dark; ${DEVICE_COOKIE}=d1.abc; a=b`),
+		).toBe('d1.abc');
+	});
+
+	it('counts an empty value as no token', () => {
+		expect(deviceFromCookieHeader(`${DEVICE_COOKIE}=`)).toBeNull();
+	});
+
+	it('drops one pair of surrounding double quotes, as Hono does', () => {
+		expect(deviceFromCookieHeader('janus-device="d1.abc"')).toBe('d1.abc');
+		expect(deviceFromCookieHeader('janus-device=""')).toBeNull();
+		expect(deviceFromCookieHeader('janus-device="')).toBe('"');
+	});
+
+	it('answers the raw value when a percent escape is malformed', () => {
+		expect(deviceFromCookieHeader('janus-device=a%E0%A4%A')).toBe('a%E0%A4%A');
+	});
+
+	it('reads the cookie of the name given', () => {
+		const header = 'janus-device=a; dev=b';
+		expect(deviceFromCookieHeader(header, { name: 'dev' })).toBe('b');
+		expect(deviceFromCookieHeader(header)).toBe('a');
+	});
+});
+
+describe('deviceCookie()', () => {
+	it('gives the strict defaults', () => {
+		expect(deviceCookie('d1.abc')).toBe(
+			'janus-device=d1.abc; Max-Age=34560000; Path=/; HttpOnly; Secure; SameSite=Lax',
+		);
+	});
+
+	it('takes every option', () => {
+		expect(
+			deviceCookie('tok', {
+				name: 'dev',
+				domain: 'example.test',
+				path: '/api',
+				sameSite: 'None',
+				secure: false,
+				maxAge: 60,
+			}),
+		).toBe(
+			'dev=tok; Max-Age=60; Domain=example.test; Path=/api; HttpOnly; SameSite=None',
+		);
+	});
+
+	it('percent-encodes the token and rounds the age down', () => {
+		expect(deviceCookie('d1.a b', { maxAge: 60.9 })).toBe(
+			'janus-device=d1.a%20b; Max-Age=60; Path=/; HttpOnly; Secure; SameSite=Lax',
+		);
+	});
+
+	it('round-trips with deviceFromCookieHeader()', () => {
+		const pair = deviceCookie('a b;c').split(';')[0] as string;
+		expect(deviceFromCookieHeader(pair)).toBe('a b;c');
+	});
+});
