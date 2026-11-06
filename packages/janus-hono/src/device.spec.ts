@@ -9,7 +9,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { ada, password } from '../test/app';
 import { bindJanus } from './bind';
-import { type DeviceCookieOptions, deviceOf } from './device';
+import { type DeviceCookieOptions, deviceOf, sendDevice } from './device';
 import { sendSession } from './session';
 
 function app(options: DeviceCookieOptions = {}) {
@@ -131,6 +131,24 @@ describe('deviceOf() and sendSession()', () => {
 		expect(set).toContain('SameSite=Strict');
 		expect(set).toContain('HttpOnly');
 		expect(set).not.toContain('Secure');
+	});
+
+	it('give the exact Set-Cookie string janus-graphql gives', async () => {
+		const app = new Hono().get('/', (c) => {
+			sendDevice(c, 'd1.a b', {
+				maxAge: 60,
+				domain: 'example.test',
+				path: '/auth',
+				sameSite: 'Strict',
+			});
+			return c.body(null);
+		});
+		const response = await app.request('/');
+		// The same literal as HONO_SET_COOKIE in janus-graphql's device.spec.ts:
+		// the two must stay equal.
+		expect(response.headers.get('set-cookie')).toBe(
+			'janus-device=d1.a%20b; Max-Age=60; Domain=example.test; Path=/auth; HttpOnly; Secure; SameSite=Strict',
+		);
 	});
 
 	it('set no device cookie for a sign-in given no device', async () => {

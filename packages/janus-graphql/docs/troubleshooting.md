@@ -44,6 +44,7 @@ for what causes each.
 - [The socket closed `4500`](#the-socket-closed-4500)
 - [A stream keeps its events after its session was revoked](#a-stream-keeps-its-events-after-its-session-was-revoked)
 - [`TypeError: janusConnection(): the connection's extra is not an object`](#typeerror-janusconnection-the-connections-extra-is-not-an-object)
+- [`TypeError: deviceOf(): the GraphQL context has no request — …`](#typeerror-deviceof-the-graphql-context-has-no-request--)
 
 **In a response**
 - [`UNAUTHENTICATED` for a signed-in user](#unauthenticated-for-a-signed-in-user)
@@ -370,6 +371,24 @@ connection by that object.
 
 **Fix:** pass `onConnect` to graphql-ws's `useServer()` or `makeHandler()`,
 which give it the context they made.
+
+### `TypeError: deviceOf(): the GraphQL context has no request — …`
+
+The same holds for `sendDevice()`, which throws `TypeError: sendDevice(): the
+GraphQL context has no request — …`.
+
+**When:** a resolver called `deviceOf(ctx.request)` or `sendDevice(ctx.request, …)`
+in an operation served over graphql-ws. There `ctx.request` is `undefined`.
+
+**Why:** the device cookie is read from the request's `Cookie` header and set
+through `useJanus()`'s `onResponse`, and a graphql-ws operation has neither a
+request of its own nor an HTTP response to carry a `Set-Cookie`.
+
+**Fix:** read and set the device in a sign-in mutation served over HTTP
+through Yoga, as in
+[the context guide](guide/context.md#a-sign-in-mutation-and-the-device-cookie).
+A bearer client has no cookie jar: answer it the `deviceToken` in the
+mutation's result and take it back as an argument of the next sign-in.
 
 ## In a response
 
