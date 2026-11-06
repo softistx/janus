@@ -203,7 +203,9 @@ helpers: give `deviceOf` and `sendDevice` the same one. The cookie is always
 `HttpOnly`. `deviceOf` answers `null` for a missing or empty cookie.
 
 `sendDevice` needs `useJanus()`'s `onResponse` to run, so it sets the cookie
-over HTTP through Yoga only, not over graphql-ws.
+over HTTP through Yoga only. Over graphql-ws the context has no `request`,
+and both helpers throw a `TypeError` saying so — see
+[troubleshooting](../troubleshooting.md#typeerror-deviceof-the-graphql-context-has-no-request--).
 
 - **`null`, never `undefined`.** `deviceOf` answers `null` for a missing
   cookie; `undefined` means *not tracked*, and that browser would never be
