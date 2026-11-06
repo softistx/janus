@@ -35,6 +35,17 @@ export type {
 } from './events';
 export { bunHasher, scryptHasher } from './hashers';
 export { janus } from './janus';
+export type {
+	PasskeyAssertion,
+	PasskeyCredential,
+	PasskeyDescriptor,
+	PasskeyRefusal,
+	PasskeyRefusalReason,
+	PasskeyRegistration,
+	PasskeyRelyingParty,
+	PasskeyUser,
+	PasskeyVerifier,
+} from './passkeys/verifier';
 export {
 	type ApiKeyStoreCapabilities,
 	assertApiKeyStore,

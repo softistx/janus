@@ -50,7 +50,7 @@ supported.
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
+| `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`), the `PasskeyVerifier` port a WebAuthn library implements and its types (`PasskeyRelyingParty`, `PasskeyRegistration`, `PasskeyAssertion`, `PasskeyRefusal`, `PasskeyRefusalReason`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
 | `@softistx/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
 | `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores` (with the optional `socialLinks` and `passkeys` groups), `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
 
@@ -539,6 +539,20 @@ uses cannot both pass), the passkey is another user's, or there is none.
 `true` or `false`. Deleting a user deletes their passkeys
 (`deleteUserPasskeys`). `createMemoryStores()` provides the slot; the flows that
 use it come in later releases.
+
+**The `PasskeyVerifier` port.** The core does no WebAuthn: it makes and stores
+the challenge, and calls a `PasskeyVerifier` for the rest —
+`registrationOptions` and `authenticationOptions` shape the JSON the browser
+needs, `verifyRegistration` and `verifyAuthentication` check what it answered.
+**A refusal is an answer, a failure throws**: a response that does not verify
+is `{ ok: false, reason }` with `reason` one of `malformed`, `challenge`,
+`origin`, `rpId`, `userVerification`, `signature`, `counterRegression` (the
+counter went backwards; a counter of `0` is never one) or `unsupported`; only
+an unexpected failure of the library or the infrastructure throws, and the
+core lets it propagate. Success is `PasskeyRegistration` (the fields of a
+`PasskeyRecord`) or `PasskeyAssertion` (`counter`, `backedUp`,
+`userVerified`). `@softistx/janus-passkeys` implements it on
+`@simplewebauthn/server`; so can your own code.
 
 The port holds what one-time codes need: a user's `secondFactor` (a TOTP
 secret the core seals before a store sees it, or `null`), a token's
