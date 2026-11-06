@@ -28,6 +28,10 @@
  *   `linkSocial`, `unlinkSocial` and `socialLinks`
  *   (`graphql/janus-social.graphqls`).
  *
+ * - `deviceOf(request, options?)`, `sendDevice(request, deviceToken, options?)`,
+ *   `DEVICE_COOKIE` and `DeviceCookieOptions` — the device cookie a sign-in
+ *   mutation reads and sets.
+ *
  * It defines no error class: every denial goes through `denial()` and is a
  * `GraphQLError` (the one other error is `avatarResolvers`' bad-size
  * `BAD_USER_INPUT`), and what it lets through is `@softistx/janus`'s own.
@@ -48,6 +52,12 @@ export type {
 	JanusConnection,
 	JanusConnectionOptions,
 } from './connection/types';
+export {
+	DEVICE_COOKIE,
+	type DeviceCookieOptions,
+	deviceOf,
+	sendDevice,
+} from './device';
 export {
 	applyJanusDirectives,
 	type JanusDirectivesOptions,

@@ -161,40 +161,29 @@ token** the browser holds, as `device`, and answers a `deviceToken` to keep
 in a long-lived cookie of its own — so a sign-in from a device the user had
 not signed in from is told apart
 ([`@softistx/janus`'s devices guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md)).
-No helper is shipped for it: read the cookie from `ctx.request`, and set it
-back on the response.
-
-With Yoga, [`useCookies()`](https://the-guild.dev/graphql/yoga-server/docs/features/cookies)
-from `@whatwg-node/server-plugin-cookies` — a separate install, not a peer
-of this package: `bun add @whatwg-node/server-plugin-cookies` — gives the
-request a `cookieStore` to read and write through:
+`deviceOf(ctx.request)` reads that cookie and `sendDevice(ctx.request, token)`
+sets it back, on the response Yoga sends, through `useJanus()` — the same way
+the session cookie of [`socialResolvers`](../../README.md#api) is set, so it
+works in any resolver and needs no cookie plugin. They are the names, defaults
+and options of `@softistx/janus-hono`'s `deviceOf` and `sendDevice`.
 
 ```ts
-import { janusMaskError, janusTypeDefs, useJanus } from '@softistx/janus-graphql';
-import { useCookies } from '@whatwg-node/server-plugin-cookies';
+import {
+	deviceOf,
+	janusMaskError,
+	janusTypeDefs,
+	sendDevice,
+	useJanus,
+} from '@softistx/janus-graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
-
-const DEVICE = 'janus-device';
-const FOUR_HUNDRED_DAYS = 400 * 24 * 60 * 60 * 1000; // the longest a browser keeps a cookie
 
 const resolvers = {
 	Mutation: {
 		signIn: async (_: unknown, args: { email: string; password: string }, ctx: Context) => {
-			const token = (await ctx.request.cookieStore?.get(DEVICE))?.value;
-			const result = await auth.signIn(args, { device: token ?? null });
+			const result = await auth.signIn(args, { device: deviceOf(ctx.request) });
 			if (result.status === 'secondFactor') return { challenge: result.challenge };
 			// …set the session cookie from result.token, as your sign-in already does
-			if (result.deviceToken !== null) {
-				await ctx.request.cookieStore?.set({
-					name: DEVICE,
-					value: result.deviceToken,
-					expires: Date.now() + FOUR_HUNDRED_DAYS,
-					httpOnly: true,
-					secure: true,
-					sameSite: 'lax',
-					path: '/',
-				});
-			}
+			if (result.deviceToken !== null) sendDevice(ctx.request, result.deviceToken);
 			return { userId: result.user.id, newDevice: result.newDevice };
 		},
 	},
@@ -202,21 +191,27 @@ const resolvers = {
 
 export const yoga = createYoga({
 	schema: createSchema({ typeDefs: [janusTypeDefs, typeDefs], resolvers }),
-	plugins: [useCookies(), useJanus({ auth, access })],
+	plugins: [useJanus({ auth, access })],
 	maskedErrors: { maskError: janusMaskError() },
 });
 ```
 
-Without the plugin, read the device token from the `Cookie` header —
-`ctx.request.headers.get('cookie')` — and set the cookie with a plugin of
-your own that appends a `Set-Cookie` in Yoga's `onResponse`.
+`DeviceCookieOptions` — `name` (`'janus-device'`), `domain`, `path` (`'/'`),
+`sameSite` (`'Lax'`), `secure` (`true`) and `maxAge` in seconds (four hundred
+days, the longest a browser keeps a cookie) — is the same object for both
+helpers: give `deviceOf` and `sendDevice` the same one. The cookie is always
+`HttpOnly`. `deviceOf` answers `null` for a missing or empty cookie.
 
-- **`token ?? null`, never `token` alone.** A missing cookie is
-  `undefined`, and `undefined` means *not tracked*: that browser would never
-  be given a token, nor reported.
+`sendDevice` needs `useJanus()`'s `onResponse` to run, so it sets the cookie
+over HTTP through Yoga only, not over graphql-ws.
+
+- **`null`, never `undefined`.** `deviceOf` answers `null` for a missing
+  cookie; `undefined` means *not tracked*, and that browser would never be
+  given a token, nor reported. If you read the cookie yourself, write
+  `token ?? null`.
 - **Give the device again to the second factor's mutation.** With an active
   second factor, `signIn` answers a challenge that carries no device:
-  `auth.secondFactor.confirm(challenge, code, { device: token ?? null })`, and
+  `auth.secondFactor.confirm(challenge, code, { device: deviceOf(ctx.request) })`, and
   the same for `recover`, `signInCode.confirm` and `magicLink.confirm`.
 - **A cookie of its own, apart from the session's**, `HttpOnly` and
   `Secure`, and left in place by a sign-out: the device stays known. It

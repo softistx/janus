@@ -85,7 +85,7 @@ export async function resendRenewed(
 }
 
 /** The value of the cookie `name` the request sent, or `null`. */
-function cookieOf(request: Request, name: string): string | null {
+export function cookieOf(request: Request, name: string): string | null {
 	const header = request.headers.get('cookie');
 	if (header === null) return null;
 	for (const pair of header.split(';')) {
