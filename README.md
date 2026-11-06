@@ -45,7 +45,7 @@ hoped for.
 
 ```sh
 REDISMS_DISABLE_POSTINSTALL=1 bun install
-bun run check && bun run build && bun run typecheck && bun run test
+bun run fix && bun run build && bun run typecheck && bun run test
 bun run verify:artifacts
 bun run changeset:private
 ```
