@@ -38,6 +38,7 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'API_KEY_INVALID':
 		case 'FLOW_EXPIRED':
 		case 'FLOW_MISMATCH':
+		case 'FLOW_PURPOSE_MISMATCH':
 		case 'RETURN_TO_INVALID':
 		case 'SOCIAL_PROVIDER_UNKNOWN':
 		case 'SIGN_UP_DISABLED':

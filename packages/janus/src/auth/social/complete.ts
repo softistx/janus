@@ -28,6 +28,7 @@ export async function completeFlow(
 	input: {
 		readonly callback: URLSearchParams;
 		readonly flow: unknown;
+		readonly purpose?: unknown;
 		readonly current?:
 			| { readonly user: { readonly id: string } }
 			| null
@@ -40,6 +41,12 @@ export async function completeFlow(
 			`${WHERE}: callback must be the URLSearchParams of the callback URL — new URL(request.url).searchParams`,
 		);
 	}
+	const { purpose } = input;
+	if (purpose !== undefined && purpose !== 'signIn' && purpose !== 'link') {
+		throw new TypeError(
+			`${WHERE}: purpose must be 'signIn' or 'link' when given`,
+		);
+	}
 	const device = deviceHint(context, options, WHERE);
 	const redeemed = await redeemFlow(
 		context,
@@ -47,6 +54,7 @@ export async function completeFlow(
 			callback: input.callback,
 			flow: input.flow,
 			current: input.current ?? null,
+			purpose,
 		},
 		WHERE,
 	);

@@ -2143,6 +2143,18 @@ const flow = new RegExp(`(?:^|; )${auth.social.cookie.name}=([^;]*)`).exec(reque
 await auth.social.complete({ callback: new URL(request.url).searchParams, flow, current }); // `current` only for a link
 ```
 
+### `FLOW_PURPOSE_MISMATCH` — `social.complete: this is a sign-in flow, and a link flow was expected` / `this is a link flow, and a sign-in flow was expected`
+
+`SocialError`, 400.
+
+**When:** `social.complete` was given `purpose: 'link'` and the flow came from `social.start`, or `purpose: 'signIn'` and it came from `social.link`.
+**Why:** `start` and `link` answer the same kind of `flow` string, and `complete` alone tells them apart. The `purpose` makes an endpoint that is only for one kind refuse the other before the provider is called, so a sign-in flow handed to a link endpoint cannot sign anybody in. The flow is spent (`flowSpent: true`); nothing was linked or signed in.
+**Fix:** a mismatch is a wrong endpoint or a forged request: clear the cookie, answer 400 and start the right flow. If both kinds legitimately reach the endpoint, leave `purpose` out.
+
+```ts
+await auth.social.complete({ callback, flow, current, purpose: 'link' });
+```
+
 ### `RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site — starting with a single "/", with no "\", no empty or "." segment and no scheme`
 
 `SocialError`, 400. Also from `social.link`.

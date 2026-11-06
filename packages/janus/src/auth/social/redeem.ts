@@ -41,13 +41,16 @@ const mismatch = (where: string, why: string, spent: boolean) =>
  * - an unknown, spent or lapsed token: `FLOW_EXPIRED`, a lapsed one spent
  *   all the same;
  * - contents that do not match the binding, or a link flow completed by
- *   somebody other than its user: `FLOW_MISMATCH`, the token spent.
+ *   somebody other than its user: `FLOW_MISMATCH`, the token spent;
+ * - a flow of the other kind than the `purpose` expected:
+ *   `FLOW_PURPOSE_MISMATCH`, the token spent.
  */
 export async function redeemFlow(
 	context: Context,
 	input: {
 		readonly callback: URLSearchParams;
 		readonly flow: unknown;
+		readonly purpose?: 'signIn' | 'link' | undefined;
 		readonly current: { readonly user: { readonly id: string } } | null;
 	},
 	where: string,
@@ -85,6 +88,13 @@ export async function redeemFlow(
 		!sameText(token.codeHash, bindingOf(secret, meta, token.userId))
 	) {
 		throw mismatch(where, "the flow cookie's contents were changed", true);
+	}
+	if (input.purpose !== undefined && (input.purpose === 'link') !== meta.link) {
+		throw new SocialError(
+			'FLOW_PURPOSE_MISMATCH',
+			`${where}: this is ${meta.link ? 'a link' : 'a sign-in'} flow, and ${input.purpose === 'link' ? 'a link' : 'a sign-in'} flow was expected`,
+			{ flowSpent: true },
+		);
 	}
 	if (meta.link && input.current?.user.id !== token.userId) {
 		throw mismatch(where, 'this link was started by another user', true);

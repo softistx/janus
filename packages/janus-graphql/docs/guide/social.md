@@ -126,7 +126,7 @@ code and status, and the fixed message of that status:
 | Code | Status | When |
 | --- | --- | --- |
 | `PROVIDER_ERROR` | 502 | The provider could not be reached, or refused the exchange. Its `cause` and `reason` stay in your logs |
-| `FLOW_MISMATCH`, `FLOW_EXPIRED` | 400 | No flow, a foreign `state`, a changed flow, a lapsed flow |
+| `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `FLOW_EXPIRED` | 400 | No flow, a foreign `state`, a changed flow, a flow of the other kind than the `purpose` expected, a lapsed flow |
 | `RETURN_TO_INVALID` | 400 | `returnTo` is not a path of this site |
 | `SOCIAL_PROVIDER_UNKNOWN` | 404 | A provider the user type does not configure |
 | `SOCIAL_ACCOUNT_TAKEN` | 409 | The account is linked to another user |
