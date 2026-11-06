@@ -1449,7 +1449,8 @@ regenerate, or a sign-in finished with the app — starts it again; a password
 written does not.
 **Fix:** tell the user to wait `retryAfter` seconds — 15 minutes at most —
 and answer 429 with a `Retry-After` header, or 401 as
-`@softistx/janus-hono`'s `janusErrors()` does — `attemptsLeft: 0` either way. If nobody tried five codes, somebody else
+`@softistx/janus-hono`'s `janusErrors()` does — `retryAfter` and the
+`Retry-After` header either way. If nobody tried five codes, somebody else
 holds a session of theirs: revoke them with `signOutEverywhere(user)`.
 
 ```ts
