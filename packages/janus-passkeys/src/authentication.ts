@@ -8,8 +8,8 @@ import { refusalFor, refuse } from './refusal';
 import { isAuthenticationResponse } from './shape';
 
 /**
- * A counter that does not move forward is a regression, unless either side
- * is `0` (an authenticator without a counter, or one that reset it). The library throws on it, with
+ * A counter that does not move forward is a regression, unless either side is
+ * `0` (an authenticator without a counter). The library throws on it, with
  * `credential.counter` as its bound: this verifier hands it `0`, and applies
  * the rule itself once the signature has verified, so the refusal is
  * `counterRegression` and never a bad signature in disguise.
@@ -26,6 +26,7 @@ export const verifyAuthentication: PasskeyVerifier['verifyAuthentication'] =
 		) {
 			return refuse('malformed');
 		}
+		const publicKey = fromBase64Url(credential.publicKey);
 		try {
 			const result = await verifyAuthenticationResponse({
 				response,
@@ -34,7 +35,7 @@ export const verifyAuthentication: PasskeyVerifier['verifyAuthentication'] =
 				expectedRPID: rp.rpId,
 				credential: {
 					id: credential.credentialId,
-					publicKey: fromBase64Url(credential.publicKey),
+					publicKey,
 					counter: 0,
 					transports: [...credential.transports] as AuthenticatorTransport[],
 				},
@@ -48,7 +49,9 @@ export const verifyAuthentication: PasskeyVerifier['verifyAuthentication'] =
 			return {
 				ok: true,
 				credentialId: credential.credentialId,
-				counter: info.newCounter,
+				// A 0 after a counted history is accepted but never stored: the
+				// counter the core records does not go down.
+				counter: Math.max(credential.counter, info.newCounter),
 				backedUp: info.credentialBackedUp,
 				userVerified: info.userVerified,
 			};

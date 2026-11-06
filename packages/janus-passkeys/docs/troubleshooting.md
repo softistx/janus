@@ -1,8 +1,18 @@
 # Troubleshooting
 
-## `{ ok: false, reason: 'origin' }` on localhost
+By the `reason` of a refusal, then by the errors that are thrown.
 
-`rp.origins` lists exact origins: add `http://localhost:3000` (the port included) for development, never in production.
+## `{ ok: false, reason: 'malformed' }`
+
+The response is not what `toJSON()` of a credential makes, or is the wrong ceremony: a registration sent to sign-in, a `webauthn.create` where `webauthn.get` was expected, an absent user presence, truncated authenticator data, or a credential id other than the stored one. Check what your client sends: the object as `JSON.stringify(credential)` makes it.
+
+## `{ ok: false, reason: 'challenge' }`
+
+The browser signed another challenge than the one the core stored: an expired or reused ceremony, or two tabs. Start the ceremony again.
+
+## `{ ok: false, reason: 'origin' }`
+
+`rp.origins` lists exact origins. Add `http://localhost:3000` (the port included) for development, never in production.
 
 ```ts
 origins: ['https://app.example.com', 'http://localhost:3000'],
@@ -16,6 +26,26 @@ The `rpId` must be the page's domain or a parent of it, and the same value at re
 
 `rp.userVerification` is `required` and the authenticator did not verify the user. Use `preferred` unless the policy needs it.
 
+## `{ ok: false, reason: 'signature' }`
+
+The signature does not verify against the stored public key: a credential id paired with another credential's key, or a tampered response. Check that `credential` is the passkey of `response.id`.
+
 ## `{ ok: false, reason: 'counterRegression' }`
 
-The authenticator reported a counter at or below the stored one. Both being `0` is accepted. Treat it as a possible clone: the core reports it.
+The authenticator reported a counter at or below the stored one (neither being `0`). Treat it as a possible clone: the core reports it.
+
+## `{ ok: false, reason: 'unsupported' }`
+
+The response uses an attestation format or a public-key algorithm the library does not know, or one this runtime cannot verify. Passkeys here use attestation `none` and the library's default algorithms.
+
+## An error is thrown: `Something nobody listed`, or a `TypeError`
+
+The library threw a message `src/refusal.ts` does not list, or the input broke it in a way a browser should not produce (a garbage `attestationObject`, a stored key that is not a COSE key). It is rethrown on purpose: it is not known to be about the response. Guard the HTTP layer (size, JSON shape) before the call, and if the message is a new wording of a known check, add it to `refusal.ts` and its sentinel in `refusal.messages.spec.ts`.
+
+## An error is thrown: `A stored or core-made value is not base64url`
+
+`credential.publicKey` (or a challenge, a user handle) is not base64url. It comes from your store or the core: look at what the store returns, byte for byte.
+
+## A registration in another attestation format throws
+
+A format other than `none` that the library knows is verified by the library, which needs root certificates this package does not give it, and throws or refuses as it does. Ask for attestation `none` (the default of `registrationOptions`).

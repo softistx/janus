@@ -15,6 +15,16 @@ function isObject(value: unknown): value is Json {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** `clientDataJSON` must be base64url of a JSON object: the library parses it unguarded. */
+function isClientData(value: unknown): boolean {
+	if (typeof value !== 'string') return false;
+	try {
+		return isObject(JSON.parse(Buffer.from(value, 'base64url').toString()));
+	} catch {
+		return false;
+	}
+}
+
 function hasStrings(value: Json, keys: readonly string[]): boolean {
 	return keys.every((key) => typeof value[key] === 'string');
 }
@@ -32,7 +42,10 @@ export function isRegistrationResponse(
 ): value is RegistrationResponseJSON {
 	if (!isCredential(value)) return false;
 	const { response } = value;
-	if (!hasStrings(response, ['clientDataJSON', 'attestationObject'])) {
+	if (
+		!hasStrings(response, ['clientDataJSON', 'attestationObject']) ||
+		!isClientData(response['clientDataJSON'])
+	) {
 		return false;
 	}
 	const transports = response['transports'];
@@ -49,7 +62,12 @@ export function isAuthenticationResponse(
 	if (!isCredential(value)) return false;
 	const { response } = value;
 	if (
-		!hasStrings(response, ['clientDataJSON', 'authenticatorData', 'signature'])
+		!hasStrings(response, [
+			'clientDataJSON',
+			'authenticatorData',
+			'signature',
+		]) ||
+		!isClientData(response['clientDataJSON'])
 	) {
 		return false;
 	}

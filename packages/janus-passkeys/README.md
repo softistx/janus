@@ -8,18 +8,23 @@ package only shapes the JSON the browser needs and verifies what it answers.
 > Not published yet: the package is private until the passkeys effort lands.
 
 ```ts
+import type { PasskeyCredential, PasskeyRelyingParty } from '@softistx/janus';
 import { simpleWebAuthnVerifier } from '@softistx/janus-passkeys';
+
+declare const challenge: string; // base64url, made and stored by the core
+declare const response: unknown; // the browser's JSON, as received
+declare const credential: PasskeyCredential; // the stored passkey
 
 const verifier = simpleWebAuthnVerifier(); // answers the core's PasskeyVerifier
 
-const rp = {
+const rp: PasskeyRelyingParty = {
 	rpId: 'example.com', // yours: the domain credentials are scoped to
 	rpName: 'Example',
 	origins: ['https://app.example.com'], // yours: every origin a response may come from
 	userVerification: 'preferred',
-} as const;
+};
 
-const options = await verifier.authenticationOptions({ rp, challenge, allow: [] }); // challenge: base64url, made by the core
+const options = await verifier.authenticationOptions({ rp, challenge, allow: [] });
 const answer = await verifier.verifyAuthentication({ rp, response, expectedChallenge: challenge, credential });
 if (!answer.ok) console.warn(answer.reason); // a refusal is an answer, never a throw
 ```
@@ -30,9 +35,12 @@ if (!answer.ok) console.warn(answer.reason); // a refusal is an answer, never a 
 bun add @softistx/janus-passkeys @softistx/janus
 ```
 
+`@simplewebauthn/server` is a dependency of this package, not a peer: you never import it.
+
 ## API
 
-`simpleWebAuthnVerifier(): PasskeyVerifier` assembles with no I/O. The four calls:
+`simpleWebAuthnVerifier(): PasskeyVerifier` assembles with no I/O and takes no
+option: the relying party travels with each call. The four calls:
 
 | Call | Answers |
 | --- | --- |
@@ -43,31 +51,54 @@ bun add @softistx/janus-passkeys @softistx/janus
 
 A `PasskeyRefusal` is `{ ok: false, reason }`, `reason` one of `malformed`,
 `challenge`, `origin`, `rpId`, `userVerification`, `signature`,
-`counterRegression`, `unsupported`. The package defines no error class.
+`counterRegression`, `unsupported` ([what each means](docs/guide/refusals.md)).
+The package defines no error class.
 
 ## Traps
 
-- **A bad response is a refusal, not an exception.** Only an unexpected failure
-  of the library or the runtime throws. Do not wrap the calls in a `catch` that
-  answers "refused".
+- **A bad response is a refusal, not an exception.** An unexpected failure of
+  the library, the runtime or your own data throws. Do not wrap the calls in a
+  `catch` that answers "refused".
 - **The challenge is base64url, and the library's own string handling would
   double-encode it.** This verifier decodes it first, so the browser signs the
-  exact string the core stored. Do not call `@simplewebauthn/server` with the
-  same string yourself.
+  exact string the core stored.
 - **Counters.** A new counter that is not above the stored one is
   `counterRegression`, unless either is `0` (many authenticators, synced
-  passkeys included, never count). An equal non-zero counter is refused too.
-- **Attestation is `none`.** The statement is not verified; a response in any
-  other format is refused as `unsupported` or `malformed`. The `aaguid` is
-  data the authenticator claims, for display only.
-- **Reasons come from the library's messages.** `@simplewebauthn/server` fails
-  with plain `Error`s; a message this package does not know is `malformed`.
-  `refusal.ts` is the one table, and a spec per reason holds it.
+  passkeys included, never count). A new `0` after a counted history is
+  accepted, and the assertion answers the stored counter, so storing it never
+  lowers the counter. An equal non-zero counter is refused too.
+- **Attestation is `none`.** The statement is not verified; the `aaguid` is
+  data the authenticator claims, for display only. A format the library does
+  not know is `unsupported`; a known one it rejects is thrown as the library
+  does, since it never reached a verdict about the response.
+- **Reasons come from an allowlist of the library's messages.** It fails with
+  plain `Error`s whose text is the only discriminator. A message not in
+  `src/refusal.ts` is rethrown, never guessed as a refusal; `refusal.messages.spec.ts`
+  pins them so a library bump fails loudly.
+- **A corrupt stored key throws.** `credential.publicKey` comes from your
+  store, not the browser: one that is not base64url (or not a COSE key) is a
+  failure to look at, not a refusal.
 - **`origins` is exact.** `https://app.example.com` does not admit
   `https://example.com`.
 
-## Type safety
+Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
-The port's types are checked in `@softistx/janus` (`test/types/port/passkey-verifier.ts`, six `@ts-expect-error` cases).
+## Documentation
 
-See [docs](./docs/README.md).
+- [Guides](docs/README.md) — what each refusal reason means
+- [Troubleshooting](docs/troubleshooting.md) — by the reason or the error you see
+- [Roadmap](docs/roadmap.md) — what is next, and what is not planned
+- [Passkeys in `@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus#readme) — the port, the store slot and the ceremony
+
+## Type safety, counted
+
+**Three plausible mistakes, three refused at compile time.**
+`test/types/verifier.ts` holds one `@ts-expect-error` per mistake, beside the
+wiring that must keep compiling (the factory as a `PasskeyVerifier`): an option
+passed to the factory, a user-verification policy outside the three, and a
+success read without narrowing on `ok`. The port's own types are counted in
+`@softistx/janus` (`test/types/port/passkey-verifier.ts`, six cases).
+
+## Licence
+
+MIT

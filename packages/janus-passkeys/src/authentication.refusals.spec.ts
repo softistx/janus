@@ -1,0 +1,188 @@
+import { describe, expect, test } from 'bun:test';
+import type { PasskeyRefusalReason } from '@softistx/janus';
+import type { Ceremony } from '../test/authenticator';
+import {
+	challenge,
+	credentialOf,
+	otherChallenge,
+	rp,
+	tamper,
+	verifier,
+} from '../test/fixtures';
+
+const refused: [string, Partial<Ceremony>, PasskeyRefusalReason][] = [
+	['challenge', { challenge: otherChallenge }, 'challenge'],
+	['origin', { origin: 'https://evil.example.net' }, 'origin'],
+	['rpId', { rpId: 'evil.example.net' }, 'rpId'],
+	['type', { type: 'webauthn.create' }, 'malformed'],
+	['absent user presence', { userPresent: false }, 'malformed'],
+];
+
+describe('verifyAuthentication refusals', () => {
+	for (const [name, overrides, reason] of refused) {
+		test(`a wrong ${name} is ${reason}`, async () => {
+			const { authenticator, credential } = await credentialOf(0);
+			const response = await authenticator.assert({ challenge, ...overrides });
+			expect(
+				await verifier.verifyAuthentication({
+					rp,
+					response,
+					expectedChallenge: challenge,
+					credential,
+				}),
+			).toEqual({ ok: false, reason });
+		});
+	}
+
+	test('an unverified user is refused when the policy requires one', async () => {
+		const { authenticator, credential } = await credentialOf(0);
+		const response = await authenticator.assert({
+			challenge,
+			userVerified: false,
+		});
+		expect(
+			await verifier.verifyAuthentication({
+				rp: { ...rp, userVerification: 'required' },
+				response,
+				expectedChallenge: challenge,
+				credential,
+			}),
+		).toEqual({ ok: false, reason: 'userVerification' });
+	});
+
+	test("another credential's key is a signature refusal", async () => {
+		const { authenticator } = await credentialOf(0);
+		const other = await credentialOf(0);
+		const response = await authenticator.assert({ challenge });
+		expect(
+			await verifier.verifyAuthentication({
+				rp,
+				response,
+				expectedChallenge: challenge,
+				credential: {
+					...other.credential,
+					credentialId: authenticator.credentialId,
+				},
+			}),
+		).toEqual({ ok: false, reason: 'signature' });
+	});
+
+	test('a tampered signature is a signature refusal', async () => {
+		const { authenticator, credential } = await credentialOf(0);
+		const response = (await authenticator.assert({ challenge })) as {
+			response: { signature: string };
+		};
+		const tampered = {
+			...response,
+			response: {
+				...response.response,
+				signature: tamper(response.response.signature),
+			},
+		};
+		expect(
+			await verifier.verifyAuthentication({
+				rp,
+				response: tampered,
+				expectedChallenge: challenge,
+				credential,
+			}),
+		).toEqual({ ok: false, reason: 'signature' });
+	});
+
+	test('a response for another credential id is malformed', async () => {
+		const { authenticator } = await credentialOf(0);
+		const other = await credentialOf(0);
+		const response = await authenticator.assert({ challenge });
+		expect(
+			await verifier.verifyAuthentication({
+				rp,
+				response,
+				expectedChallenge: challenge,
+				credential: other.credential,
+			}),
+		).toEqual({ ok: false, reason: 'malformed' });
+	});
+
+	test('what is not an assertion is malformed, without throwing', async () => {
+		const { credential } = await credentialOf(0);
+		const id = credential.credentialId;
+		const clientDataJSON = Buffer.from('{}').toString('base64url');
+		for (const response of [
+			null,
+			[],
+			{},
+			{
+				id,
+				rawId: id,
+				type: 'public-key',
+				response: {
+					clientDataJSON: 'AAAA',
+					authenticatorData: 'AA',
+					signature: 'AA',
+				},
+			},
+			{
+				id,
+				rawId: id,
+				type: 'public-key',
+				response: { clientDataJSON, authenticatorData: 'AA', signature: 1 },
+			},
+		]) {
+			expect(
+				await verifier.verifyAuthentication({
+					rp,
+					response,
+					expectedChallenge: challenge,
+					credential,
+				}),
+			).toEqual({ ok: false, reason: 'malformed' });
+		}
+	});
+
+	test('a response whose authenticator data is truncated is malformed', async () => {
+		const { authenticator, credential } = await credentialOf(0);
+		const response = (await authenticator.assert({ challenge })) as {
+			response: Record<string, string>;
+		};
+		const truncated = {
+			...response,
+			response: { ...response.response, authenticatorData: 'AAAA' },
+		};
+		expect(
+			await verifier.verifyAuthentication({
+				rp,
+				response: truncated,
+				expectedChallenge: challenge,
+				credential,
+			}),
+		).toEqual({ ok: false, reason: 'malformed' });
+	});
+});
+
+describe('verifyAuthentication failures', () => {
+	test('a corrupt stored key throws: it is a failure, not a refusal', async () => {
+		const { authenticator, credential } = await credentialOf(0);
+		const response = await authenticator.assert({ challenge });
+		await expect(
+			verifier.verifyAuthentication({
+				rp,
+				response,
+				expectedChallenge: challenge,
+				credential: { ...credential, publicKey: 'not base64url!' },
+			}),
+		).rejects.toThrow(TypeError);
+	});
+
+	test('a stored key that is base64url but not a COSE key throws', async () => {
+		const { authenticator, credential } = await credentialOf(0);
+		const response = await authenticator.assert({ challenge });
+		await expect(
+			verifier.verifyAuthentication({
+				rp,
+				response,
+				expectedChallenge: challenge,
+				credential: { ...credential, publicKey: 'AAAA' },
+			}),
+		).rejects.toBeInstanceOf(Error);
+	});
+});
