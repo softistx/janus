@@ -72,6 +72,7 @@ export type {
 } from './api-keys';
 export type { PasswordRecord, SecondFactorRecord } from './credentials';
 export type { Json } from './json';
+export type { PasskeyRecord, PasskeyStore, PasskeyUse } from './passkeys';
 export type { SessionId, SessionRecord, SessionStore } from './sessions';
 export type { SocialLinkRecord, SocialLinkStore } from './social-links';
 export type { JanusStores, StoreCapabilities } from './stores';

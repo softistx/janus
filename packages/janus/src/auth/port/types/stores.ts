@@ -6,13 +6,14 @@
  * `./index`.
  */
 
+import type { PasskeyStore } from './passkeys';
 import type { SessionStore } from './sessions';
 import type { SocialLinkStore } from './social-links';
 import type { TokenStore } from './tokens';
 import type { UserStore } from './users';
 
 /**
- * The stores `janus()` takes: three required, and an optional `socialLinks`.
+ * The stores `janus()` takes: three required, and two optional slots, `socialLinks` and `passkeys`.
  *
  * Each slot may come from a different adapter. That is the point of the seam:
  * `@softistx/janus-redis` can serve `sessions` and `tokens` while
@@ -28,6 +29,11 @@ export interface JanusStores {
 	 * naming the type when it does and this slot is absent.
 	 */
 	readonly socialLinks?: SocialLinkStore;
+	/**
+	 * **Optional.** The WebAuthn credentials (passkeys) of the users, needed
+	 * only by an application that enables passkeys.
+	 */
+	readonly passkeys?: PasskeyStore;
 }
 
 /** What `assertStores` found beyond the required methods. */

@@ -79,7 +79,8 @@ export interface JanusErrorOptions {
 		| 'tokens'
 		| 'relations'
 		| 'apiKeys'
-		| 'socialLinks';
+		| 'socialLinks'
+		| 'passkeys';
 	/** The permission being checked, in the notation: `record:r1#view`. */
 	readonly permission?: string;
 	/** The depth a check may walk. */

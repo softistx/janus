@@ -127,4 +127,25 @@ describe('assertStores', () => {
 			assertStores({ ...createMemoryStores(), socialLinks: 1 }, 'janus'),
 		).toThrow('janus: store.socialLinks must be a social link store or absent');
 	});
+
+	it('accepts stores without the optional passkeys slot', () => {
+		const { passkeys: _, ...stores } = createMemoryStores();
+
+		expect(() => assertStores(stores, 'janus')).not.toThrow();
+	});
+
+	it('names the missing method of a passkeys slot that is there', () => {
+		const stores = createMemoryStores();
+		const { recordPasskeyUse: _, ...passkeys } = stores.passkeys ?? {};
+
+		expect(() => assertStores({ ...stores, passkeys }, 'janus')).toThrow(
+			'janus: store.passkeys has no method recordPasskeyUse, which the port requires',
+		);
+	});
+
+	it('refuses a passkeys slot that is not an object', () => {
+		expect(() =>
+			assertStores({ ...createMemoryStores(), passkeys: 1 }, 'janus'),
+		).toThrow('janus: store.passkeys must be a passkey store or absent');
+	});
 });

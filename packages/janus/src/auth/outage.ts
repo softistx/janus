@@ -33,7 +33,7 @@ import type { JanusStores } from './port/types';
  *   compiler never saw.
  *
  * The optional `deleteExpiredSessions` and `deleteExpiredTokens`, and the
- * optional `socialLinks` slot, are guarded when present and left absent when absent, so capability detection still reads the truth.
+ * optional `socialLinks` and `passkeys` slots, are guarded when present and left absent when absent, so capability detection still reads the truth.
  */
 export function guardStores(stores: JanusStores): JanusStores {
 	return {
@@ -43,6 +43,9 @@ export function guardStores(stores: JanusStores): JanusStores {
 		...(stores.socialLinks === undefined
 			? {}
 			: { socialLinks: guardStore('socialLinks', stores.socialLinks) }),
+		...(stores.passkeys === undefined
+			? {}
+			: { passkeys: guardStore('passkeys', stores.passkeys) }),
 	};
 }
 

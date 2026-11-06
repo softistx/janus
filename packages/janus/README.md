@@ -52,7 +52,7 @@ supported.
 | --- | --- |
 | `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
 | `@softistx/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
-| `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores`, `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
+| `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores` (with the optional `socialLinks` and `passkeys` groups), `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
 
 A subpath appears in `exports` only once it exports something you should call:
 a published entry point is a promise.
@@ -523,6 +523,22 @@ holder's when the pair was already linked, in which case nothing is written;
 `deleteSocialLink` is conditional on the owner. Deleting a user deletes their
 links (`deleteUserSocialLinks`) after their API keys. `createMemoryStores()`
 provides the slot; the Mongo and Drizzle adapters wire it too.
+
+**An optional fifth slot, `passkeys`.** `JanusStores.passkeys?` is a
+`PasskeyStore` — the WebAuthn credentials a user registered, a `PasskeyRecord`
+each: `{ credentialId, userId, publicKey, counter, transports, aaguid,
+backupEligible, backedUp, name, createdAt, lastUsedAt }`. `credentialId` is
+unique and compared byte for byte, so `insertPasskey` is one atomic
+insert-if-absent that answers the stored record (the holder's when the
+credential was already registered); `publicKey` (COSE, base64url) round-trips
+byte for byte. `recordPasskeyUse(userId, credentialId, { counter, backedUp,
+lastUsedAt }, ifCounter)` is one conditional write: it answers the updated
+record, or `null` when the counter is no longer `ifCounter` (so two concurrent
+uses cannot both pass), the passkey is another user's, or there is none.
+`renamePasskey` and `deletePasskey` are conditional on the owner and answer
+`true` or `false`. Deleting a user deletes their passkeys
+(`deleteUserPasskeys`). `createMemoryStores()` provides the slot; the flows that
+use it come in later releases.
 
 The port holds what one-time codes need: a user's `secondFactor` (a TOTP
 secret the core seals before a store sees it, or `null`), a token's
@@ -1699,7 +1715,7 @@ describeJanusStores({
 });
 ```
 
-There are 77 cases. They cover:
+There are 96 cases. They cover:
 - round-trip, byte for byte — including every edge character the core lets
   through (control characters, U+FFFF, a surrogate pair);
 - uniqueness, as a constraint: of twenty concurrent inserts of one login,
@@ -1739,19 +1755,25 @@ There are 77 cases. They cover:
   nothing is written; of twenty concurrent inserts, one is stored and all are
   answered it), a link is deleted only by its owner, and a user's links go
   together and are counted;
+- the optional `passkeys` slot (12 cases, skipped with their reason when the
+  stores lack it): a passkey and its public key round-trip byte for byte, a
+  credential is registered once (of twenty concurrent inserts, one is stored and
+  all are answered it), a use is recorded only if the counter is still
+  `ifCounter` (of twenty concurrent uses, one passes), rename and delete are
+  owner-only, and a user's passkeys go together and are counted;
 - a social flow's token, kept apart from a verification;
-- **outages**, one case for each of the twenty-one methods whose honest answer can
+- **outages**, one case for each of the twenty-eight methods whose honest answer can
   be "nothing".
 
 **An optional method a store lacks skips its cases, with the reason** — a
 store without `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens`,
-`users.findUsers` or the whole `socialLinks` slot passes the suite. A case's `needs` names what it cannot run without, one `CaseNeed` or a list
+`users.findUsers`, the whole `socialLinks` slot or the whole `passkeys` slot passes the suite. A case's `needs` names what it cannot run without, one `CaseNeed` or a list
 (`outage.findUsers` needs `['faults', 'findUsers']`).
 
 The suite imports no test framework and no assertion library. It runs under
 `bun test`, vitest and jest. Its cases are also exported as data
 (`allCases`, or by store: `userStoreCases`, `sessionStoreCases`,
-`tokenStoreCases`, `socialLinkStoreCases`, `outageCases`), with `runCase` to run one without any
+`tokenStoreCases`, `socialLinkStoreCases`, `passkeyStoreCases`, `outageCases`), with `runCase` to run one without any
 runner. `skip: { [caseId]: reason }` skips a case and reports why;
 `SKIP_REASONS` holds the reasons the suite gives itself.
 
@@ -2308,13 +2330,13 @@ logs too; `PROVIDER_ERROR`'s `reason` is for logs, never for a response body.
 
 ## Type safety, counted
 
-**Two hundred and thirty-eight plausible mistakes, two hundred and thirty-eight refused at compile time — and
+**Two hundred and forty-seven plausible mistakes, two hundred and forty-seven refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
-are folders with one file per behaviour: `test/types/port/` (thirty, on
+are folders with one file per behaviour: `test/types/port/` (thirty-nine, on
 the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and twenty-two, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,

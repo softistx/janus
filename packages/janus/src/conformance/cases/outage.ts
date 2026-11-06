@@ -10,9 +10,10 @@ import {
 	userRecord,
 } from '../fixtures';
 import type { CaseContext, ConformanceCase, PortMethod } from '../types';
+import { passkeyOutageCases } from './outage.passkeys';
 
 /**
- * **The invariant, as cases.** For each of the twenty-one methods whose honest
+ * **The invariant, as cases.** For each of the twenty-eight methods whose honest
  * answer can be "nothing" — `null`, `false`, `0`, an empty page or list — a
  * store that cannot answer must **reject**, and the rejection must not be
  * `NOT_FOUND`.
@@ -222,4 +223,5 @@ export const outageCases: readonly ConformanceCase[] = [
 	socialLinkOutage('deleteUserSocialLinks', (links) =>
 		links.deleteUserSocialLinks(user.id),
 	),
+	...passkeyOutageCases(outage, user.id, now),
 ];

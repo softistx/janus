@@ -47,6 +47,7 @@ export class JanusError extends Error {
 		| 'relations'
 		| 'apiKeys'
 		| 'socialLinks'
+		| 'passkeys'
 		| undefined;
 	readonly permission: string | undefined;
 	readonly maxDepth: number | undefined;

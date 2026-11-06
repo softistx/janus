@@ -1,4 +1,6 @@
 import type {
+	PasskeyRecord,
+	PasskeyStore,
 	SessionRecord,
 	SocialLinkRecord,
 	SocialLinkStore,
@@ -99,6 +101,42 @@ export function socialLinksOf(stores: {
 		);
 	}
 	return stores.socialLinks;
+}
+
+/** A passkey with its own minted credential id, so no two collide by accident. */
+export function passkeyRecord(
+	overrides: Partial<PasskeyRecord> = {},
+): PasskeyRecord {
+	return {
+		credentialId: `cred-${mintId()}`,
+		userId: mintId(),
+		publicKey: 'pQECAyYgASFYIEdA_-Zq0wFfX3k8w1x2yq9uZ7Jm',
+		counter: 0,
+		transports: ['internal', 'hybrid'],
+		aaguid: '00000000-0000-0000-0000-000000000000',
+		backupEligible: true,
+		backedUp: false,
+		name: 'Laptop',
+		createdAt: at('2026-01-01T00:00:00.000Z'),
+		lastUsedAt: null,
+		...overrides,
+	};
+}
+
+/**
+ * The `passkeys` slot of the stores a case runs against. Every case that
+ * calls it declares `needs: 'passkeys'`, so the runner has already skipped it
+ * when the slot is absent; the throw is for a case written without it.
+ */
+export function passkeysOf(stores: {
+	readonly passkeys?: PasskeyStore;
+}): PasskeyStore {
+	if (stores.passkeys === undefined) {
+		throw new Error(
+			'this case needs stores.passkeys: declare needs: "passkeys"',
+		);
+	}
+	return stores.passkeys;
 }
 
 /** A 64-character hex string, shaped like a `sha256`, unique per call. */
