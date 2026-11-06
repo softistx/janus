@@ -1284,6 +1284,15 @@ token janus signs, and presents it at its next sign-in.
 `newSignIn` sends the notice, and
 [`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-hono)'s
 `deviceOf` and `sendSession` keep the cookie.
+`@softistx/janus` itself exports the cookie they share: `deviceFromCookieHeader(header, options?)`
+answers the token a `Cookie` header holds (or `null`), `deviceCookie(token, options?)` the
+`Set-Cookie` value that sets it, with `DEVICE_COOKIE` (`'janus-device'`) and `DeviceCookieOptions`:
+
+```ts
+headers.append('Set-Cookie', deviceCookie(signedIn.deviceToken)); // 400 days, HttpOnly, Secure, Lax
+const device = deviceFromCookieHeader(request.headers.get('cookie')); // string | null
+```
+
 [The devices guide](docs/guide/devices.md) has the cookie, the second
 factor, the e-mail, key rotation, every error and a test.
 

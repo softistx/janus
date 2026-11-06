@@ -200,7 +200,7 @@ export const yoga = createYoga({
 `sameSite` (`'Lax'`), `secure` (`true`) and `maxAge` in seconds (four hundred
 days, the longest a browser keeps a cookie) — is the same object for both
 helpers: give `deviceOf` and `sendDevice` the same one. The cookie is always
-`HttpOnly`. `deviceOf` answers `null` for a missing or empty cookie.
+`HttpOnly`. `deviceOf` answers `null` for a missing or empty cookie. `sendDevice` throws a `RangeError` for a `maxAge` outside 0 to 34560000, and a `TypeError` for a name, `__Host-`/`__Secure-` prefix or attribute a browser would refuse ([troubleshooting](../troubleshooting.md#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)).
 
 `sendDevice` needs `useJanus()`'s `onResponse` to run, so it sets the cookie
 over HTTP through Yoga only. Over graphql-ws the context has no `request`,

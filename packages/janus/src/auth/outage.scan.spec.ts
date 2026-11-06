@@ -7,14 +7,23 @@ import { join } from 'node:path';
  * whose one catch wraps a decipher, never a store, and throws — and
  * events.ts, whose one catch wraps the application's listener, never a
  * store, and warns — and social/provider-call.ts, whose one catch wraps a
- * social provider's call, never a store, and throws.
+ * social provider's call, never a store, and throws — and
+ * devices/cookie.ts, whose one catch wraps a percent-decoding, never a store.
  */
 const GUARD = join(import.meta.dir, '..', 'stores', 'guard.ts');
 const OUTAGE = join(import.meta.dir, 'outage.ts');
 const SEALING = join(import.meta.dir, 'sealing.ts');
 const EVENTS = join(import.meta.dir, 'events.ts');
 const PROVIDER = join(import.meta.dir, 'social', 'provider-call.ts');
-const ALLOWED = new Set([GUARD, OUTAGE, SEALING, EVENTS, PROVIDER]);
+const DEVICE_COOKIE = join(import.meta.dir, 'devices', 'cookie.ts');
+const ALLOWED = new Set([
+	GUARD,
+	OUTAGE,
+	SEALING,
+	EVENTS,
+	PROVIDER,
+	DEVICE_COOKIE,
+]);
 
 /** The body of every `catch` in a file, comments out, whitespace collapsed. */
 async function catchBodies(path: string): Promise<string[]> {

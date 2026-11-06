@@ -22,6 +22,12 @@ export type {
 	UserSchema,
 	UserTypeConfig,
 } from './config';
+export {
+	DEVICE_COOKIE,
+	type DeviceCookieOptions,
+	deviceCookie,
+	deviceFromCookieHeader,
+} from './devices/cookie';
 export type {
 	UserEvent,
 	UserEventListener,
