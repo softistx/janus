@@ -173,6 +173,21 @@ describe('verifyAuthentication garbage', () => {
 			['signature', '_____w', 'signature'],
 			['signature', 'MAYCAQACAQA', 'signature'], // DER, r = s = 0
 			['signature', 'MIGGAgEBAgEB', 'signature'], // DER whose length overruns
+			// DER whose r is 33 non-zero bytes, one more than P-256 allows
+			[
+				'signature',
+				Buffer.from([
+					0x30,
+					0x2c,
+					0x02,
+					0x21,
+					...new Array(33).fill(1),
+					0x02,
+					0x01,
+					0x01,
+				]).toString('base64url'),
+				'signature',
+			],
 			['signature', 'not base64url!', 'malformed'],
 			['userHandle', 12, 'malformed'],
 		];

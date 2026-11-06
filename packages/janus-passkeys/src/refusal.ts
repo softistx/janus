@@ -18,6 +18,7 @@ const BY_MESSAGE: readonly (readonly [RegExp, PasskeyRefusalReason])[] = [
 	[/top origin/, 'origin'],
 	[/^Unexpected RP ID hash/, 'rpId'],
 	[/^User verification (was )?required/, 'userVerification'],
+	[/^Invalid signature component length/, 'signature'],
 	[/^Unsupported Attestation Format|^Unexpected public key alg/, 'unsupported'],
 	[
 		/^Missing credential ID|^Credential ID was not base64url-encoded|^Unexpected credential type|^Credential missing response|^Credential response \w+ was not (a string|a base64url string)|^Unexpected (registration|authentication) response type|^User (presence was required, but user was not present|not present during authentication)|^Authenticator data was \d+ bytes|^Leftover bytes detected|[tT]okenBinding|^No (credential ID|public key|AAGUID)|^Credential public key was missing numeric alg|^None attestation had unexpected attestation statement/,

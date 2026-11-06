@@ -30,6 +30,7 @@ const messages: [string, PasskeyRefusalReason][] = [
 		'User verification was required, but user could not be verified',
 		'userVerification',
 	],
+	['Invalid signature component length 33, expected 32', 'signature'],
 	['Unsupported Attestation Format: x', 'unsupported'],
 	['Unexpected public key alg "-1", expected one of "-7"', 'unsupported'],
 	['Missing credential ID', 'malformed'],

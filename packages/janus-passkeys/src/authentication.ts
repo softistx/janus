@@ -23,6 +23,9 @@ function regressed(stored: number, received: number): boolean {
 	return received !== 0 && stored !== 0 && received <= stored;
 }
 
+/** Bytes of one ECDSA signature component, by COSE curve (P-256, P-384, P-521). */
+const COMPONENT_LENGTH: Record<number, number> = { 1: 32, 2: 48, 3: 66 };
+
 export const verifyAuthentication: PasskeyVerifier['verifyAuthentication'] =
 	async ({ rp, response, expectedChallenge, credential }) => {
 		if (
@@ -34,10 +37,13 @@ export const verifyAuthentication: PasskeyVerifier['verifyAuthentication'] =
 		const publicKey = fromBase64Url(credential.publicKey);
 		// An EC2 key's signature goes through an ASN.1 parser that throws on
 		// garbage: the browser's bytes are checked first.
+		const key = decodeCredentialPublicKey(publicKey);
 		if (
-			decodeCredentialPublicKey(publicKey).get(cose.COSEKEYS.kty) ===
-				cose.COSEKTY.EC2 &&
-			!isDerEcdsaSignature(fromBase64Url(response.response.signature))
+			cose.isCOSEPublicKeyEC2(key) &&
+			!isDerEcdsaSignature(
+				fromBase64Url(response.response.signature),
+				COMPONENT_LENGTH[key.get(cose.COSEKEYS.crv) ?? 0] ?? 32,
+			)
 		) {
 			return refuse('signature');
 		}
