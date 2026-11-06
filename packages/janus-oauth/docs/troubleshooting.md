@@ -12,6 +12,9 @@ Each entry is headed by the text you see. Protocol refusals are an
 
 ## Index
 
+**Install**
+- [Optional peers are installed as required (GitHub Packages)](#optional-peers-are-installed-as-required-github-packages)
+
 - Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
@@ -325,3 +328,14 @@ if (consent?.signedIn) {
 **Why:** a request is consumed atomically by its first decision.
 
 **Fix:** restart from `/authorize`; lengthen `lifetimes.request` if users are slow.
+
+## Optional peers are installed as required (GitHub Packages)
+
+**When:** after `bun add @softistx/janus-oauth` from GitHub Packages, `node_modules` holds `@softistx/janus-graphql` and `graphql`, or a second copy of a library sits beside yours.
+**Why:** the registry's package document has no `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the registry's copy drops the field. Where you do not use the GraphQL resolvers, their peers still arrive, and a second copy of `graphql` can sit beside yours when the ranges differ.
+**Fix:** install with `--omit=peer`, which skips every peer, **the required ones too** (verified with Bun 1.4.4), then add the required peers back as direct dependencies, plus `graphql @softistx/janus-graphql` only for the GraphQL resolvers.
+
+```bash
+bun add @softistx/janus typescript
+bun install --omit=peer
+```

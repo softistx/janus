@@ -14,6 +14,9 @@ for what causes each.
 
 ## Index
 
+**Install**
+- [Optional peers are installed as required (GitHub Packages)](#optional-peers-are-installed-as-required-github-packages)
+
 **At start-up**
 - [`TypeError: applyJanusDirectives(): @authenticated on … names the user type '…', which is not one of …`](#typeerror-applyjanusdirectives-authenticated-on--names-the-user-type--which-is-not-one-of-)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names no user type`](#typeerror-applyjanusdirectives-authenticated-on--names-no-user-type)
@@ -833,3 +836,14 @@ clock answers `now()`.
 
 **Fix:** pass the clock given to `janus()`, `fixedClock(…)` in a spec, or
 leave `clock` out.
+
+## Optional peers are installed as required (GitHub Packages)
+
+**When:** after `bun add @softistx/janus-graphql` from GitHub Packages, `node_modules` holds `graphql-ws`, or a second copy of a library sits beside yours.
+**Why:** the registry's package document has no `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the registry's copy drops the field. Where you do not use subscriptions, `graphql-ws` still arrives, and a range that differs from yours can add a duplicate copy.
+**Fix:** install with `--omit=peer`, which skips every peer, **the required ones too** (verified with Bun 1.4.4), then add the required peers back as direct dependencies, plus `graphql-ws` only for subscriptions.
+
+```bash
+bun add @softistx/janus @envelop/core @graphql-tools/utils graphql typescript
+bun install --omit=peer
+```
