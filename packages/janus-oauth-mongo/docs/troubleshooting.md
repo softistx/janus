@@ -13,7 +13,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`STORE_FAILED` on `rotateRefreshToken`: `Transaction numbers are only allowed on a replica set member or mongos`](#store_failed-on-rotaterefreshtoken-transaction-numbers-are-only-allowed-on-a-replica-set-member-or-mongos)
 - [`STORE_FAILED`: `a duplicate key on … which this adapter never writes on purpose`](#store_failed-a-duplicate-key-on--which-this-adapter-never-writes-on-purpose)
 - [`Document failed validation` (code 121)](#document-failed-validation-code-121)
-- [`TypeError: Cannot read properties of undefined` from `createMongoOAuth`](#typeerror-cannot-read-properties-of-undefined-from-createmongooauth)
+- [`createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`](#createmongooauth-pass-the-db-your-app-opened-with-softistxmongo-got-undefined)
 - [`STORE_FAILED` after repeated `TransientTransactionError`](#store_failed-after-repeated-transienttransactionerror)
 - [`not authorized on <db> to execute command` from `syncMongoOAuth`](#not-authorized-on-db-to-execute-command-from-syncmongooauth)
 - [A lapsed code or token is still found](#a-lapsed-code-or-token-is-still-found)
@@ -65,11 +65,11 @@ The full text is `oauthStore.<method>: a duplicate key on <index keys>, which th
 
 **Fix:** run `syncMongoOAuth(db)` before deploying the new code.
 
-### `TypeError: Cannot read properties of undefined` from `createMongoOAuth`
+### `createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`
 
-**When:** `createMongoOAuth(db)` or the first store call, with `db` undefined.
+**When:** `createMongoOAuth(db)` is called with `undefined` or `null` (the message ends in `got null` for the latter), typically a JS caller or an `as any` before the client connected.
 
-**Why:** the store takes a `Db`, not a URL or a client, and validates no option; an unconnected or missing `db` fails inside the driver.
+**Why:** the store takes a `Db`, not a URL or a client, and validates no option; a missing `db` is refused at once with a `TypeError` before any collection is touched.
 
 **Fix:**
 
