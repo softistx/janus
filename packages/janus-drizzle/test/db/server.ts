@@ -36,7 +36,7 @@ async function adminOf(url: string): Promise<SQL> {
  * is created with ICU's `en-US` collation, under which `B` sorts after `a`,
  * so a key that is not `collate "C"` pages out of order.
  *
- * `JANUS_POSTGRES_URL=postgres://postgres:janus@localhost:55432/postgres bun test src`
+ * `JANUS_POSTGRES_URL=postgres://postgres:janus@localhost:55432/postgres bun test --timeout=30000 src`
  */
 export async function openServer(
 	url: string,
