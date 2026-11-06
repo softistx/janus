@@ -16,6 +16,14 @@ async function queued(send: (request: Request) => void): Promise<string[]> {
 	return response.headers.getSetCookie();
 }
 
+/**
+ * The exact string `@softistx/janus-hono`'s `sendDevice` produces for the
+ * token and options of the next spec (see its `device.spec.ts`): the two
+ * literals must stay equal.
+ */
+const HONO_SET_COOKIE =
+	'janus-device=d1.a%20b; Max-Age=60; Domain=example.test; Path=/auth; HttpOnly; Secure; SameSite=Strict';
+
 describe('deviceOf()', () => {
 	it('answers null without a Cookie header or without the cookie', () => {
 		expect(deviceOf(requestWith())).toBeNull();
@@ -29,6 +37,22 @@ describe('deviceOf()', () => {
 
 	it('counts an empty value as no token', () => {
 		expect(deviceOf(requestWith(`${DEVICE_COOKIE}=`))).toBeNull();
+	});
+
+	it('drops one pair of surrounding double quotes, as Hono does', () => {
+		expect(deviceOf(requestWith('janus-device="d1.abc"'))).toBe('d1.abc');
+		expect(deviceOf(requestWith('janus-device=""'))).toBeNull();
+		expect(deviceOf(requestWith('janus-device="'))).toBe('"');
+	});
+
+	it('answers the raw value when a percent escape is malformed', () => {
+		expect(deviceOf(requestWith('janus-device=a%E0%A4%A'))).toBe('a%E0%A4%A');
+	});
+
+	it('reads the cookie hono produced', () => {
+		expect(deviceOf(requestWith(HONO_SET_COOKIE.split(';')[0] as string))).toBe(
+			'd1.a b',
+		);
 	});
 
 	it('reads the cookie of the name given', () => {
@@ -61,6 +85,18 @@ describe('sendDevice()', () => {
 		expect(set).toBe(
 			'dev=tok; Max-Age=60; Domain=example.test; Path=/api; HttpOnly; SameSite=None',
 		);
+	});
+
+	it('gives the string hono gives', async () => {
+		const [set] = await queued((r) =>
+			sendDevice(r, 'd1.a b', {
+				maxAge: 60,
+				domain: 'example.test',
+				path: '/auth',
+				sameSite: 'Strict',
+			}),
+		);
+		expect(set).toBe(HONO_SET_COOKIE);
 	});
 
 	it('round-trips with deviceOf()', async () => {

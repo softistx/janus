@@ -28,8 +28,23 @@ export interface DeviceCookieOptions {
 	readonly sameSite?: 'Lax' | 'Strict' | 'None';
 	/** `true` when absent. */
 	readonly secure?: boolean;
-	/** In seconds. Four hundred days when absent — the longest a browser keeps one. */
+	/**
+	 * In seconds. Four hundred days when absent — the longest a browser keeps
+	 * one. Unlike `@softistx/janus-hono`, which throws above four hundred days
+	 * and leaves `Max-Age` out for a negative value, this writes the value
+	 * given, rounded down; keep it within 0 to 34560000.
+	 */
 	readonly maxAge?: number;
+}
+
+/** The request, or a clear refusal: over graphql-ws a context has none. */
+function checked(request: Request | undefined, call: string): Request {
+	if (typeof request?.headers?.get !== 'function') {
+		throw new TypeError(
+			`${call}(): the GraphQL context has no request — the device cookie is an HTTP matter, so call it from an operation served over HTTP (Yoga), not graphql-ws`,
+		);
+	}
+	return request;
 }
 
 /**
@@ -44,8 +59,17 @@ export function deviceOf(
 	request: Request,
 	options: DeviceCookieOptions = {},
 ): string | null {
-	const value = cookieOf(request, options.name ?? DEVICE_COOKIE);
-	if (value === null || value === '') return null;
+	const raw = cookieOf(
+		checked(request, 'deviceOf'),
+		options.name ?? DEVICE_COOKIE,
+	);
+	if (raw === null) return null;
+	// One pair of surrounding double quotes is dropped, as Hono's getCookie does.
+	const value =
+		raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')
+			? raw.slice(1, -1)
+			: raw;
+	if (value === '') return null;
 	try {
 		return decodeURIComponent(value);
 	} catch {
@@ -76,5 +100,5 @@ export function sendDevice(
 		...(options.secure === false ? [] : ['Secure']),
 		`SameSite=${options.sameSite ?? 'Lax'}`,
 	];
-	sendCookie(request, parts.join('; '));
+	sendCookie(checked(request, 'sendDevice'), parts.join('; '));
 }

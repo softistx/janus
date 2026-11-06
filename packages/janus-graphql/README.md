@@ -113,7 +113,7 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `janusGraphQLError(error)` | A `JanusError` as the `GraphQLError` the client reads: its code, its status, and only what the client can act on |
 | `denial(code, message?)` | A denial of your own: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404. For a stale session, call `requireFresh()`, whose `STEP_UP_REQUIRED` is `@softistx/janus`'s |
 | `JanusContext<typeof auth, typeof access?, Type?, ApiKey?>` | What `useJanus()` adds to the context, for your resolvers' `ctx` |
-| `deviceOf(request, options?)` and `sendDevice(request, deviceToken, options?)` | The device cookie of a sign-in mutation, as in `@softistx/janus-hono`: `deviceOf(ctx.request)` is the token the `janus-device` cookie holds, or `null` (an empty value counts as none) — what `signIn` takes as `device`; `sendDevice(ctx.request, result.deviceToken)` sets it on the response through `useJanus()`, in any resolver, beside a renewed session cookie. `DEVICE_COOKIE` is the default name; `DeviceCookieOptions` (`name?`, `domain?`, `path?`, `sameSite?`, `secure?`, `maxAge?`) are the strict defaults — `Path=/`, `SameSite=Lax`, `Secure`, `HttpOnly`, four hundred days — and the same object goes to both |
+| `deviceOf(request, options?)` and `sendDevice(request, deviceToken, options?)` | The device cookie of a sign-in mutation ([guide](docs/guide/context.md#a-sign-in-mutation-and-the-device-cookie)), as in `@softistx/janus-hono`: `deviceOf(ctx.request)` is the token the `janus-device` cookie holds, or `null` (an empty value counts as none) — what `signIn` takes as `device`; `sendDevice(ctx.request, result.deviceToken)` sets it on the response through `useJanus()`, in any resolver, beside a renewed session cookie. `DEVICE_COOKIE` is the default name; `DeviceCookieOptions` (`name?`, `domain?`, `path?`, `sameSite?`, `secure?`, `maxAge?`) are the strict defaults — `Path=/`, `SameSite=Lax`, `Secure`, `HttpOnly`, four hundred days — and the same object goes to both |
 | `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions`, `DeviceCookieOptions` | The types of the arguments and answers above |
 
 ## Directives
@@ -340,11 +340,11 @@ createYoga({
   HTTP, a `renewAfter` later: a browser whose only traffic is the WebSocket
   should renew through an HTTP route of yours.
 - **A sign-in mutation passes the device itself.** `@softistx/janus-graphql`
-  signs nobody in, and ships no device helper: with `janus({ devices })`,
-  read the device cookie from `ctx.request` — `useCookies()`'s
-  `cookieStore`, or the `Cookie` header — call
-  `auth.signIn(input, { device: token ?? null })`, and set `deviceToken`
-  back as a long-lived `HttpOnly` cookie. See
+  signs nobody in: with `janus({ devices })`, call
+  `auth.signIn(input, { device: deviceOf(ctx.request) })` and, when it answers
+  a `deviceToken`, `sendDevice(ctx.request, result.deviceToken)`. That goes
+  through `useJanus()`'s `onResponse`, so it sets the cookie over HTTP
+  through Yoga only; over graphql-ws the context has no request, and both helpers throw a `TypeError` saying so. See
   [the context](docs/guide/context.md#a-sign-in-mutation-and-the-device-cookie).
 - **An `auth` of your own needs `cookie` for the renewal.** A wrapper that
   passes on only `authenticate` and `types` sends no renewed cookie; pass
