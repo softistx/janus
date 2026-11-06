@@ -14,13 +14,16 @@
 				"src/server/*.spec.ts",
 				"src/server/flow.fixtures.ts",
 				"src/registration/dynamic.ts",
+				"src/registration/client-metadata.ts",
 				"src/registration/metadata.ts",
 				"src/registration/*.spec.ts",
 				"src/registration/document.ts",
 				"src/http/metadata.ts",
 				"src/http/respond.ts",
 				"src/http/protected-resource.ts",
-				"src/http/*.spec.ts"
+				"src/http/*.spec.ts",
+				"src/http/*.fixtures.ts",
+				"src/registration/*.fixtures.ts"
 			],
 			"linter": {
 				"rules": {
