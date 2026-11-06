@@ -135,6 +135,32 @@ export function janusTemplates(): JanusMailTemplates {
 				{ brand, name, provider, when, link },
 				{ locale },
 			),
+		passkeyAdded: ({
+			brand,
+			name,
+			passkeyName,
+			when,
+			link,
+			locale,
+		}): Rendered =>
+			defaultRenderer().render(
+				'passkey-added',
+				{ brand, name, passkeyName, when, link },
+				{ locale },
+			),
+		passkeyRemoved: ({
+			brand,
+			name,
+			passkeyName,
+			when,
+			link,
+			locale,
+		}): Rendered =>
+			defaultRenderer().render(
+				'passkey-removed',
+				{ brand, name, passkeyName, when, link },
+				{ locale },
+			),
 		invitation: ({
 			brand,
 			inviter,

@@ -10,6 +10,7 @@ import { invitationMail } from './invitation-mail';
 import { newSignInMail } from './new-sign-in-mail';
 import { noticeMails } from './notice-mails';
 import { resolveOptions } from './options';
+import { passkeyMails } from './passkey-mail';
 import { recoveryMail } from './recovery-mail';
 import { signUpAttemptedMail } from './sign-up-attempted-mail';
 import { socialMails } from './social-mail';
@@ -52,6 +53,7 @@ export function janusMail<const L extends string = JanusMailLocale>(
 		...newSignInMail(resolved),
 		...signUpAttemptedMail(resolved),
 		...socialMails(resolved),
+		...passkeyMails(resolved),
 		...stepUpMail(resolved),
 		templates: resolved.templates,
 		locales: resolved.locales,

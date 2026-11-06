@@ -272,6 +272,35 @@ export interface JanusMail<L extends string = JanusMailLocale> {
 		unlinked: { readonly provider: string; readonly when: string },
 	): Promise<SentMail>;
 	/**
+	 * Tells `to.email` a passkey was added to their account, `when`, with a
+	 * link to secure it via `links.secureAccount` — on the `user.passkeyAdded`
+	 * event. Pass the event's `passkey`: only its `name` is shown, never the
+	 * credential id. `when` is text, formatted in the recipient's locale and
+	 * time zone from `event.occurredAt`.
+	 */
+	passkeyAdded(
+		to: Recipient & { readonly email: string },
+		added: {
+			readonly passkey: { readonly name: string };
+			readonly when: string;
+		},
+	): Promise<SentMail>;
+	/**
+	 * Tells `to.email` a passkey was removed from their account, `when`, with
+	 * a link to secure it via `links.secureAccount` — on the
+	 * `user.passkeyRemoved` event. Arguments as `passkeyAdded`'s. The event
+	 * fires once per passkey, so `secondFactor.disable` on an account with
+	 * three passkeys sends three events: debounce on `userId` if you want one
+	 * e-mail.
+	 */
+	passkeyRemoved(
+		to: Recipient & { readonly email: string },
+		removed: {
+			readonly passkey: { readonly name: string };
+			readonly when: string;
+		},
+	): Promise<SentMail>;
+	/**
 	 * Invites `to.email` to join `organization`, from `inviter`, with an
 	 * optional `role`, a button and a fallback link to `invitation.link` — the
 	 * page of your own that accepts it — saying how long it stays valid, from

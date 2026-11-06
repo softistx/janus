@@ -34,6 +34,8 @@ export const TEMPLATE_NAMES: readonly JanusMailTemplateName[] = [
 	'signUpAttempted',
 	'socialLinked',
 	'socialUnlinked',
+	'passkeyAdded',
+	'passkeyRemoved',
 	'invitation',
 ];
 

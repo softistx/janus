@@ -68,6 +68,16 @@ const sends: Record<
 			{ name, locale, email: 'ada@example.com' },
 			{ provider: 'Google', when: '29/09/2026 09:12' },
 		),
+	passkeyAdded: (mail, locale) =>
+		mail.passkeyAdded(
+			{ name, locale, email: 'ada@example.com' },
+			{ passkey: { name: 'Touch ID' }, when: '29/09/2026 09:12' },
+		),
+	passkeyRemoved: (mail, locale) =>
+		mail.passkeyRemoved(
+			{ name, locale, email: 'ada@example.com' },
+			{ passkey: { name: 'Touch ID' }, when: '29/09/2026 09:12' },
+		),
 	invitation: (mail, locale) =>
 		mail.invitation(
 			{ locale, email: 'ada@example.com' },
@@ -146,6 +156,14 @@ const subjects: Record<JanusMailTemplateName, { en: string; fr: string }> = {
 	socialUnlinked: {
 		en: 'A Google account was unlinked from your account',
 		fr: 'Un compte Google a été dissocié de votre compte',
+	},
+	passkeyAdded: {
+		en: 'A passkey was added to your account',
+		fr: 'Une clé d’accès a été ajoutée à votre compte',
+	},
+	passkeyRemoved: {
+		en: 'A passkey was removed from your account',
+		fr: 'Une clé d’accès a été supprimée de votre compte',
 	},
 	invitation: {
 		en: 'Grace invited you to join Globex',
