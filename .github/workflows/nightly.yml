@@ -267,7 +267,8 @@ jobs:
       # floor sits at or below the lock — `@softistx/mail` 1.3.0 (equal to it today:
       # the step still proves the tarball links and runs), `@softistx/mongo` 0.27.0,
       # `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry`
-      # 0.3.0 — so each runs here. The script points
+      # 0.3.0 — and the unscoped `hono` 4.13.4 — so each runs here. `drizzle-orm` and
+      # `zod` are locked at their floors, which the job above already covers. The script points
       # the named packages' link to the peer at the floor's tarball, fetched
       # from its registry outside the lock, runs the command, and puts the links back;
       # package.json and bun.lock are never touched. Typecheck too: a floor
@@ -352,6 +353,11 @@ jobs:
           bun scripts/run-in-floor-project.ts janus-oauth
           graphql@16.9.0 --single graphql --
           bash -c 'set -e; bun test src; bun run typecheck'
+      # @softistx/janus-hono's one peer floor, `hono` 4.13.4 (`^4.13.4`, locked 4.13.9).
+      - name: Run janus-hono on hono 4.13.4
+        run: >-
+          bun scripts/run-on-peer-floor.ts hono@4.13.4 janus-hono --
+          bash -c 'set -e; cd packages/janus-hono; bun test src; bun run typecheck'
       - name: Stop PostgreSQL
         if: ${{ always() }}
         run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
