@@ -51,6 +51,7 @@ for what causes each.
 - [A bearer client holds an expiry earlier than the session's](#a-bearer-client-holds-an-expiry-earlier-than-the-sessions)
 - [Every sign-in reports a new device](#every-sign-in-reports-a-new-device)
 - [No device cookie is set](#no-device-cookie-is-set)
+- [`RangeError: deviceCookie(): maxAge must be a number of seconds from 0 to 34560000 (400 days), got …`](#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)
 - [`TypeError: signIn: a device was given, but janus() has no devices — pass devices: { keys }`](#typeerror-signin-a-device-was-given-but-janus-has-no-devices--pass-devices--keys-)
 
 ## Types
@@ -769,6 +770,21 @@ sendSession(c, auth, signedIn, { device });
 `confirm` called without it, since the challenge carries none. The session
 renewal of `session()` never sets it either.
 **Fix:** give every call that opens a session `{ device: deviceOf(c) }`.
+
+### `RangeError: deviceCookie(): maxAge must be a number of seconds from 0 to 34560000 (400 days), got …`
+
+**When:** `sendSession` or `sendDevice` is called with a `device: { maxAge }` that is not a finite
+number from 0 to 34560000 — `NaN`, `Infinity`, a negative value, or above 400
+days — most often milliseconds given where seconds belong. It throws after the
+sign-in completed: the session exists, the response is not sent.
+**Why:** a browser keeps a cookie 400 days at most, and `@softistx/janus`'s
+`deviceCookie` refuses a `maxAge` it would not keep rather than write it.
+**Fix:** give seconds within 0 to 34560000 — or leave `maxAge` out, which is
+400 days.
+
+```ts
+sendSession(c, auth, signedIn, { device: { maxAge: 60 * 60 * 24 * 180 } }); // 180 days
+```
 
 ### `TypeError: signIn: a device was given, but janus() has no devices — pass devices: { keys }`
 

@@ -220,7 +220,7 @@ by default; `DeviceCookieOptions` (`name`, `domain`, `path`, `sameSite`,
 `secure`, `maxAge`) changes any of it, and `deviceFromCookieHeader` and
 `deviceCookie` must be given the same options. One pair of surrounding double
 quotes is dropped and percent escapes are decoded when reading; `maxAge` is
-written as given, rounded down.
+rounded down, and `deviceCookie` throws a `RangeError` for a `maxAge` that is not finite, is negative or is above 34560000.
 
 A bearer client — a mobile app — keeps `deviceToken` beside its session
 token, and sends it with its next sign-in.

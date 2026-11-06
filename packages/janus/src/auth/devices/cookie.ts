@@ -29,8 +29,8 @@ export interface DeviceCookieOptions {
 	readonly secure?: boolean;
 	/**
 	 * In seconds, rounded down. Four hundred days when absent — the longest a
-	 * browser keeps one. The value given is written as it is; keep it within 0
-	 * to 34560000.
+	 * browser keeps one. `deviceCookie` throws a `RangeError` for a value that
+	 * is not finite, is negative, or is above 34560000.
 	 */
 	readonly maxAge?: number;
 }
@@ -78,6 +78,7 @@ export function deviceFromCookieHeader(
 /**
  * The `Set-Cookie` value that sets the device cookie, or sets it again so it
  * lasts another `maxAge`. Append it to the response, beside any other cookie.
+ * Throws a `RangeError` for a `maxAge` a browser would not keep.
  *
  * ```ts
  * headers.append('Set-Cookie', deviceCookie(signedIn.deviceToken));
@@ -87,9 +88,15 @@ export function deviceCookie(
 	deviceToken: string,
 	options: DeviceCookieOptions = {},
 ): string {
+	const maxAge = options.maxAge ?? MAX_AGE;
+	if (!Number.isFinite(maxAge) || maxAge < 0 || maxAge > MAX_AGE) {
+		throw new RangeError(
+			`deviceCookie(): maxAge must be a number of seconds from 0 to ${MAX_AGE} (400 days), got ${maxAge}`,
+		);
+	}
 	return [
 		`${options.name ?? DEVICE_COOKIE}=${encodeURIComponent(deviceToken)}`,
-		`Max-Age=${Math.floor(options.maxAge ?? MAX_AGE)}`,
+		`Max-Age=${Math.floor(maxAge)}`,
 		...(options.domain === undefined ? [] : [`Domain=${options.domain}`]),
 		`Path=${options.path ?? '/'}`,
 		'HttpOnly',

@@ -63,6 +63,20 @@ describe('deviceCookie()', () => {
 		);
 	});
 
+	it('refuses a maxAge a browser would not keep, naming the option', () => {
+		for (const maxAge of [Number.NaN, Number.POSITIVE_INFINITY, -1, 34560001]) {
+			expect(() => deviceCookie('t', { maxAge })).toThrow(RangeError);
+			expect(() => deviceCookie('t', { maxAge })).toThrow(/maxAge.*34560000/);
+		}
+	});
+
+	it('accepts the bounds', () => {
+		expect(deviceCookie('t', { maxAge: 0 })).toContain('Max-Age=0;');
+		expect(deviceCookie('t', { maxAge: 34560000 })).toContain(
+			'Max-Age=34560000;',
+		);
+	});
+
 	it('round-trips with deviceFromCookieHeader()', () => {
 		const pair = deviceCookie('a b;c').split(';')[0] as string;
 		expect(deviceFromCookieHeader(pair)).toBe('a b;c');

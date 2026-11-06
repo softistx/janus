@@ -78,6 +78,7 @@ for what causes each.
 - [The session cookie expires while the user is active](#the-session-cookie-expires-while-the-user-is-active)
 - [`Warning: janusMaskError: report failed on …`](#warning-janusmaskerror-report-failed-on-)
 - [A 401 whose `data` still holds the other fields](#a-401-whose-data-still-holds-the-other-fields)
+- [`RangeError: deviceCookie(): maxAge must be a number of seconds from 0 to 34560000 (400 days), got …`](#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)
 
 **Types**
 - [`'user' is possibly 'null'`](#user-is-possibly-null)
@@ -389,6 +390,21 @@ through Yoga, as in
 [the context guide](guide/context.md#a-sign-in-mutation-and-the-device-cookie).
 A bearer client has no cookie jar: answer it the `deviceToken` in the
 mutation's result and take it back as an argument of the next sign-in.
+
+### `RangeError: deviceCookie(): maxAge must be a number of seconds from 0 to 34560000 (400 days), got …`
+
+**When:** `sendDevice` is called with a `device: { maxAge }` that is not a finite
+number from 0 to 34560000 — `NaN`, `Infinity`, a negative value, or above 400
+days — most often milliseconds given where seconds belong. It throws after the
+sign-in completed: the session exists, the response is not sent.
+**Why:** a browser keeps a cookie 400 days at most, and `@softistx/janus`'s
+`deviceCookie` refuses a `maxAge` it would not keep rather than write it.
+**Fix:** give seconds within 0 to 34560000 — or leave `maxAge` out, which is
+400 days.
+
+```ts
+sendDevice(ctx.request, token, { maxAge: 60 * 60 * 24 * 180 }); // 180 days
+```
 
 ## In a response
 
