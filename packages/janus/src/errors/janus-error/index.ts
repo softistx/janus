@@ -26,6 +26,7 @@ export {
 	InvalidCursorError,
 	MailThrottledError,
 	PasskeyError,
+	PasskeyLimitError,
 	PermissionDepthError,
 	SecondFactorError,
 	SocialError,

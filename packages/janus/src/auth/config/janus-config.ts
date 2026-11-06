@@ -195,6 +195,8 @@ export interface PasskeysConfig {
 	readonly userVerification?: 'required' | 'preferred' | 'discouraged';
 	/** How recently the session must have proved who it is to register or remove a passkey. `'10m'` when absent. */
 	readonly freshWithin?: Duration;
+	/** The passkeys one user may hold, a positive integer. `10` when absent. */
+	readonly maxPerUser?: number;
 }
 
 /**

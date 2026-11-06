@@ -57,8 +57,8 @@ The words — **user event**, **listener** — are defined in
 | `user.avatarRemoved` | `avatar.remove`, when the user had an avatar. It carries `formerAvatarId`, the id it had | for a user with no avatar |
 | `user.socialLinked` | `social.complete`, when it linked an account: a link flow, an existing user matched by a verified e-mail, or the user a social sign-up created (after `user.created`). It carries `provider`, never the account's id. See [social sign-in](social.md) | for an account already linked to that user; for a refused link (`SOCIAL_ACCOUNT_TAKEN`, `EMAIL_NOT_VERIFIED_FOR_LINK`) |
 | `user.socialUnlinked` | `social.unlink`, when it deleted a link. It carries `provider` | for a link that is not the user's or not there (`false`); for a refused unlink (`LAST_SIGN_IN_METHOD`) |
-| `user.passkeyAdded` | `passkeys.register`, once the passkey is stored. It carries neither the credential nor its name | for `registrationOptions`, which stores nothing; for a registration refused (`PASSKEY_INVALID`, `PASSKEY_TAKEN`, a spent challenge) |
-| `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey | for a passkey that is not the user's or not there (`false`) |
+| `user.passkeyAdded` | `passkeys.register`, once the passkey is stored. It carries `passkey: { credentialId, name }` | for `registrationOptions`, which stores nothing; for a registration refused (`PASSKEY_INVALID`, `PASSKEY_TAKEN`, a spent challenge) |
+| `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey; `secondFactor.disable` (and a first proof that removed an active TOTP), once for each passkey it took with the factor. It carries `passkey: { credentialId, name }` | for a passkey that is not the user's or not there (`false`) |
 | `user.deleted` | `delete`, when it deleted the user | for a replay that finds nobody, or an id of another user type |
 
 `user.passwordChanged` carries `first`: `true` when the user had no password
@@ -398,6 +398,7 @@ interface UserEvent {
 	readonly formerAvatarId?: string | null; // on user.avatarChanged and user.avatarRemoved only: the avatar id before, null for none
 	readonly first?: boolean;             // on user.passwordChanged only: true when the user had no password before
 	readonly provider?: string;           // on user.socialLinked and user.socialUnlinked only: the application's name for the provider, never the account id
+	readonly passkey?: { readonly credentialId: string; readonly name: string }; // on user.passkeyAdded and user.passkeyRemoved only; stays in the process, a webhook does not carry it
 }
 
 type UserEventListener = (event: UserEvent) => void | Promise<void>;

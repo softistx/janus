@@ -50,8 +50,10 @@ import type { Context } from './context';
  *   Carries `provider`;
  * - `user.passkeyAdded` — by `passkeys.register`, once the passkey is stored;
  *   not by `registrationOptions`, which stores no credential;
- * - `user.passkeyRemoved` — by `passkeys.remove`, when it deleted a passkey.
- *   Neither carries the credential or its name;
+ * - `user.passkeyRemoved` — by `passkeys.remove`, when it deleted a passkey,
+ *   and by `secondFactor.disable` (and a first proof that removed an active
+ *   TOTP) once per passkey it took with the factor.
+ *   Both carry `passkey`, the credential id and name;
  * - `user.deleted` — by `delete`, once; a replay that finds nobody is none.
  */
 export type UserEventType =
@@ -129,12 +131,26 @@ export interface UserEvent {
 	 * nor its e-mail. Absent from every other type.
 	 */
 	readonly provider?: string;
+	/**
+	 * On `user.passkeyAdded` and `user.passkeyRemoved` only: which passkey, and
+	 * the name the user gave it — for a "passkey added" notice. Stays in the
+	 * process, like `formerEmail`: an event a webhook delivers does not carry it.
+	 */
+	readonly passkey?: {
+		readonly credentialId: string;
+		readonly name: string;
+	};
 }
 
 /** What an event carries beyond the user, on the types that do. */
 export type EventExtras = Pick<
 	UserEvent,
-	'formerEmail' | 'sessionId' | 'formerAvatarId' | 'first' | 'provider'
+	| 'formerEmail'
+	| 'sessionId'
+	| 'formerAvatarId'
+	| 'first'
+	| 'provider'
+	| 'passkey'
 >;
 
 /**

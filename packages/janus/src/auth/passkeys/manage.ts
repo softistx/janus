@@ -61,7 +61,17 @@ export async function removePasskey(
 	) {
 		return false;
 	}
+	const held = await store.findPasskey(credentialId);
 	if (!(await store.deletePasskey(userId, credentialId))) return false;
-	await emit(context, 'user.passkeyRemoved', current.user, context.clock.now());
+	await emit(
+		context,
+		'user.passkeyRemoved',
+		current.user,
+		context.clock.now(),
+		{
+			// `held` is the user's own: the delete is conditional on the owner.
+			passkey: { credentialId, name: held?.name ?? '' },
+		},
+	);
 	return true;
 }

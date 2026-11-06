@@ -39,6 +39,7 @@ const auth = janus({
 | `verifier` | required | A `PasskeyVerifier` |
 | `userVerification` | `'preferred'` | `'required'` asks the authenticator to verify the user (PIN, biometrics); `'discouraged'` does not |
 | `freshWithin` | `'10m'` | How recently the session must have proved who it is to `register` or `remove` |
+| `maxPerUser` | `10` | The passkeys one user may hold: a positive integer. `register` refuses the next with `PASSKEY_LIMIT` (409, `maxActive` carries the cap) |
 
 `tokens: { passkeyRegistration }` is how long a registration's challenge waits
 (`'5m'` by default).
@@ -84,16 +85,21 @@ is `STEP_UP_REQUIRED`, and the usual [step-up](step-up.md) fixes it. Then, in th
 
 1. the name is checked (`PASSKEY_INVALID`, `field: 'name'`) — **nothing is
    spent** for a bad name;
-2. the challenge is spent, once: unknown, used and lapsed are
+2. the user's passkeys are counted: at `maxPerUser`, `PASSKEY_LIMIT`, **nothing
+   spent**;
+3. the challenge is spent, once: unknown, used and lapsed are
    `TOKEN_UNKNOWN`, `TOKEN_SPENT` and `TOKEN_EXPIRED`; another user's challenge is
    unknown;
-3. the user must still have an active TOTP;
-4. the verifier checks the response. One that does not verify is
+4. the user must still have an active TOTP;
+5. the verifier checks the response. One that does not verify is
    `PASSKEY_INVALID` with `reason`, **and the challenge stays spent** — ask for
    new options. An unexpected failure of the verifier propagates as thrown;
-5. the passkey is inserted. A credential already registered, by this user or
+6. the passkey is inserted. A credential already registered, by this user or
    another, is `PASSKEY_TAKEN`; nothing is written over it;
-6. `user.passkeyAdded` is emitted.
+7. the TOTP is checked again: if a `secondFactor.disable` landed meanwhile,
+   the passkey just inserted is deleted and the call is
+   `SECOND_FACTOR_NOT_ENROLLED`, with no event;
+8. `user.passkeyAdded` is emitted, carrying `passkey: { credentialId, name }`.
 
 ## Listing, renaming and removing
 
@@ -108,7 +114,10 @@ A `Passkey` carries `credentialId`, `userId`, `name`, `transports`, `aaguid`,
 `rename` and `remove` answer `false` for a passkey that is not the user's or not there, and
 change nothing — a request-supplied credential id tells nothing about whose it is.
 `remove` is fresh, like `register`, and emits `user.passkeyRemoved` when it
-deleted one. Deleting a user deletes their passkeys.
+deleted one. Deleting a user deletes their passkeys, and so does
+**disabling their TOTP**: a passkey only stands beside an active TOTP, so
+`secondFactor.disable` (and a first proof that removes an active TOTP) deletes
+them all and emits one `user.passkeyRemoved` each.
 
 ## Testing with a fake verifier
 
@@ -132,11 +141,8 @@ await auth.passkeys.register(current, { challenge, response: { challenge, creden
 
 ## Traps
 
-- **Disabling TOTP does not remove passkeys.** `secondFactor.disable` leaves them
-  stored. Remove them with `passkeys.remove` if your policy is "a passkey only
-  beside TOTP".
+- **Disabling TOTP removes every passkey.** Warn the user before they do.
 - **One attempt per challenge.** A response that does not verify spends it.
-- **A user has no limit on passkeys** yet; limit what your page offers.
 - **`rpId` is forever.** Credentials are scoped to it by the browser.
 
 Related: [the second factor](second-factor.md), [step-up](step-up.md), [user events](events.md), [errors](errors.md).

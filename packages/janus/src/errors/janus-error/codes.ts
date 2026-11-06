@@ -248,4 +248,10 @@ export type JanusErrorCode =
 	 */
 	| 'PASSKEY_INVALID'
 	/** The credential is already registered: by this user or by another. Nothing was stored. */
-	| 'PASSKEY_TAKEN';
+	| 'PASSKEY_TAKEN'
+	/**
+	 * The user already holds `passkeys.maxPerUser` passkeys: `passkeys.register`
+	 * stored none and spent nothing. Remove one, then register. Carries
+	 * `maxActive` and `userId`.
+	 */
+	| 'PASSKEY_LIMIT';

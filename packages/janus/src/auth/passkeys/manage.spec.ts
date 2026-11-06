@@ -165,7 +165,7 @@ describe('passkeys.remove', () => {
 });
 
 describe('passkey events', () => {
-	it('reports user.passkeyAdded and user.passkeyRemoved, naming the user alone', async () => {
+	it('reports user.passkeyAdded and user.passkeyRemoved, naming the user and the passkey', async () => {
 		const received: UserEvent[] = [];
 		const context = setup({ events: (event) => void received.push(event) });
 		const session = await signedInWithTotp(context);
@@ -187,9 +187,13 @@ describe('passkey events', () => {
 			occurredAt: context.clock.now(),
 			userId: session.user.id,
 			userType: 'user',
+			passkey: { credentialId: 'cred-1', name: 'Laptop' },
 		});
-		expect(JSON.stringify(events)).not.toContain('cred-1');
-		expect(JSON.stringify(events)).not.toContain('Laptop');
+		// Removed under the name it had then, after the rename.
+		expect(events[1]?.passkey).toEqual({
+			credentialId: 'cred-1',
+			name: 'Renamed',
+		});
 	});
 
 	it('reports nothing for a registration refused', async () => {
@@ -209,6 +213,50 @@ describe('passkey events', () => {
 			}),
 		);
 
+		expect(received.slice(before)).toEqual([]);
+	});
+});
+
+describe('disabling the TOTP', () => {
+	it('deletes every passkey and reports one user.passkeyRemoved each', async () => {
+		const received: UserEvent[] = [];
+		const context = setup({ events: (event) => void received.push(event) });
+		const session = await signedInWithTotp(context);
+		await registered(context, session, 'cred-1', 'Laptop');
+		context.clock.advance(1_000);
+		await registered(context, session, 'cred-2', 'Phone');
+		const before = received.length;
+
+		await context.auth.secondFactor.disable(session.user);
+
+		expect(await context.auth.passkeys.list(session.user)).toEqual([]);
+		const events = received.slice(before);
+		expect(events.map((event) => event.type)).toEqual([
+			'user.secondFactorDisabled',
+			'user.passkeyRemoved',
+			'user.passkeyRemoved',
+		]);
+		expect(events.slice(1).map((event) => event.passkey)).toEqual([
+			{ credentialId: 'cred-1', name: 'Laptop' },
+			{ credentialId: 'cred-2', name: 'Phone' },
+		]);
+	});
+
+	it('leaves another user’s passkeys and reports nothing for a user without', async () => {
+		const received: UserEvent[] = [];
+		const context = setup({ events: (event) => void received.push(event) });
+		const session = await signedInWithTotp(context);
+		const { user: bob } = await context.auth.signUp({
+			email: 'bob@example.test',
+			name: 'Bob',
+			password,
+		});
+		await registered(context, session, 'cred-1', 'Laptop');
+		const before = received.length;
+
+		await context.auth.secondFactor.disable(bob);
+
+		expect(await context.auth.passkeys.list(session.user)).toHaveLength(1);
 		expect(received.slice(before)).toEqual([]);
 	});
 });

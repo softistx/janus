@@ -70,6 +70,7 @@ export interface ResolvedConfig {
 		readonly rp: PasskeyRelyingParty;
 		readonly verifier: PasskeyVerifier;
 		readonly freshWithinMs: number;
+		readonly maxPerUser: number;
 	} | null;
 	/** `null` without `devices`: no sign-in may be given a device. */
 	readonly devices: { readonly sealer: Sealer } | null;

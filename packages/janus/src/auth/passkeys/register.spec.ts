@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { bearer, password } from '../../../test/auth';
 import { answer, setup, signedInWithTotp } from '../../../test/passkeys';
 import { rejection } from '../../../test/rejection';
-import { PasskeyError } from '../../errors/janus-error';
+import { PasskeyError, PasskeyLimitError } from '../../errors/janus-error';
+import type { UserEvent } from '../events';
 
 /** Options asked for, and the answer a browser would give. */
 async function begin(
@@ -327,5 +328,90 @@ describe('passkeys.register', () => {
 		);
 
 		expect(failure).toEqual(new Error('library blew up'));
+	});
+});
+
+describe('passkeys.maxPerUser', () => {
+	it('refuses at the cap with PASSKEY_LIMIT, before the challenge is spent', async () => {
+		const context = setup({ maxPerUser: 2 });
+		const { user, current } = await signedInWithTotp(context);
+		for (const id of ['c1', 'c2']) {
+			context.clock.advance(1_000);
+			await context.auth.passkeys.register(current, {
+				...(await begin(context, user, id)),
+				name: id,
+			});
+		}
+		const next = await begin(context, user, 'c3');
+
+		const refusal = await rejection(
+			context.auth.passkeys.register(current, { ...next, name: 'three' }),
+		);
+
+		expect(refusal).toBeInstanceOf(PasskeyLimitError);
+		expect(refusal).toMatchObject({
+			code: 'PASSKEY_LIMIT',
+			maxActive: 2,
+			userId: user.id,
+		});
+		expect(context.calls.verified).toHaveLength(2);
+		// The challenge is still good once a passkey is removed.
+		await context.auth.passkeys.remove(current, 'c1');
+		const passkey = await context.auth.passkeys.register(current, {
+			...next,
+			name: 'three',
+		});
+		expect(passkey.credentialId).toBe('c3');
+	});
+
+	it('is 10 by default', async () => {
+		const context = setup();
+		const { user, current } = await signedInWithTotp(context);
+		for (let i = 0; i < 10; i += 1) {
+			context.clock.advance(1_000);
+			await context.auth.passkeys.register(current, {
+				...(await begin(context, user, `c${i}`)),
+				name: `n${i}`,
+			});
+		}
+
+		const refusal = await rejection(
+			context.auth.passkeys.register(current, {
+				...(await begin(context, user, 'c10')),
+				name: 'eleven',
+			}),
+		);
+
+		expect(refusal).toMatchObject({ code: 'PASSKEY_LIMIT', maxActive: 10 });
+	});
+});
+
+describe('passkeys.register racing a TOTP disable', () => {
+	it('deletes the passkey it just inserted, refuses, and emits nothing', async () => {
+		const received: UserEvent[] = [];
+		const context = setup({ events: (event) => void received.push(event) });
+		const { user, current } = await signedInWithTotp(context);
+		const { challenge, response } = await begin(context, user);
+		const verify = context.verifier.verifyRegistration;
+		context.verifier.verifyRegistration = async (input) => {
+			const verified = await verify(input);
+			await context.auth.secondFactor.disable(user);
+			return verified;
+		};
+		const before = received.length;
+
+		const refusal = await rejection(
+			context.auth.passkeys.register(current, {
+				challenge,
+				response,
+				name: 'Laptop',
+			}),
+		);
+
+		expect(refusal).toMatchObject({ code: 'SECOND_FACTOR_NOT_ENROLLED' });
+		expect(await context.store.passkeys?.listUserPasskeys(user.id)).toEqual([]);
+		expect(received.slice(before).map((event) => event.type)).toEqual([
+			'user.secondFactorDisabled',
+		]);
 	});
 });

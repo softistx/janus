@@ -1,6 +1,7 @@
 import type { ResolvedType } from '../config';
 import { type AnyUser, type Context, toUser, writeUser } from '../context';
 import { emit } from '../events';
+import { removeAllPasskeys } from '../passkeys/remove-all';
 import type { UserRef, WriteOptions } from '../types';
 import { isActive } from './factor';
 
@@ -36,5 +37,8 @@ export async function disableFactor(
 			written.updatedAt,
 		);
 	}
+	// Whether or not a factor was active: a retry after an outage here still
+	// finds the passkeys a first call did not get to.
+	await removeAllPasskeys(context, written, written.updatedAt);
 	return toUser(written);
 }

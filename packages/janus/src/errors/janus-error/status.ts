@@ -45,6 +45,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'SOCIAL_ACCOUNT_TAKEN':
 		case 'LAST_SIGN_IN_METHOD':
 		case 'PASSKEY_TAKEN':
+		case 'PASSKEY_LIMIT':
 			return 409;
 		case 'USER_INVALID':
 		case 'AVATAR_ID_INVALID':

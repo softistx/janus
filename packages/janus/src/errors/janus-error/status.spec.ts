@@ -41,6 +41,7 @@ const table = [
 	['LAST_SIGN_IN_METHOD', 409],
 	['PASSKEY_INVALID', 400],
 	['PASSKEY_TAKEN', 409],
+	['PASSKEY_LIMIT', 409],
 ] as const satisfies readonly (readonly [JanusErrorCode, JanusErrorStatus])[];
 
 /** Fails the typecheck when a code is missing from the table. */

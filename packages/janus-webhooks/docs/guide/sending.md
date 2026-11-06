@@ -103,7 +103,7 @@ see [the README](../../README.md#traps). `user.newDeviceSignedIn` arrives
 with `sessionId`, the session the new device opened, and is posted without
 it too: a session id stays in the process that wrote it. The same goes for
 `formerAvatarId` on `user.avatarChanged` and `user.avatarRemoved`: delete the
-former image from the `janus({ events })` listener. `user.socialLinked` and
+former image from the `janus({ events })` listener, and for `passkey` (the credential id and the name the user gave it) on `user.passkeyAdded` and `user.passkeyRemoved`: send the "passkey added" notice from that listener. `user.socialLinked` and
 `user.socialUnlinked` are the exception that proves it: they arrive with
 `provider`, a name of yours, and with nothing of the provider's account.
 

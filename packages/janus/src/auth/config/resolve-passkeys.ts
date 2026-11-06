@@ -58,6 +58,10 @@ export function resolvePasskeys(
 			`${at}.userVerification must be "required", "preferred" or "discouraged"`,
 		);
 	}
+	const maxPerUser = config.maxPerUser ?? 10;
+	if (!Number.isInteger(maxPerUser) || maxPerUser < 1) {
+		throw new TypeError(`${at}.maxPerUser must be a positive integer`);
+	}
 	return {
 		rp: {
 			rpId: config.rpId,
@@ -66,6 +70,7 @@ export function resolvePasskeys(
 			userVerification,
 		},
 		verifier: config.verifier,
+		maxPerUser,
 		freshWithinMs: parseDuration(
 			config.freshWithin ?? '10m',
 			`${at}.freshWithin`,

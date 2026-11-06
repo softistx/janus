@@ -328,6 +328,10 @@ const auth = janus({
 `formerAvatarId`**, for the same reason: an image id stays in the process.
 Delete the former image from the `janus({ events })` listener.
 
+**`user.passkeyAdded` and `user.passkeyRemoved` are posted without their
+`passkey`** (credential id and name), which stays in the process. Send the
+"passkey added" notice from the `janus({ events })` listener.
+
 **`user.socialLinked` and `user.socialUnlinked` are posted with their
 `provider`** (`data.provider`: your name for it, such as `'google'`) and with
 nothing else: the provider's account id and e-mail stay in the process, so a

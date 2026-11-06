@@ -2,7 +2,7 @@
  * Passkeys: the block without a TOTP or without a store slot, a relying party
  * the types can already see is wrong, no `auth.passkeys` without the block, a
  * key principal that is never fresh, and what a passkey never shows. Cases
- * 119–127 of the one hundred and twenty-seven — see `fixtures.ts`. The shapes
+ * 119–128 of the one hundred and thirty-two — see `fixtures.ts`. The shapes
  * that must keep compiling are at the end.
  */
 
@@ -132,6 +132,20 @@ async function passkeyMistakes() {
 	// @ts-expect-error a passkey never shows its public key or its counter
 	void first?.publicKey;
 
+	// ── 128. A cap that is not a number ───────────────────────────────────
+	janus({
+		user: User,
+		password: { login: 'email' },
+		store,
+		hasher,
+		secondFactor,
+		passkeys: {
+			...relyingParty,
+			// @ts-expect-error maxPerUser is a number
+			maxPerUser: '10',
+		},
+	});
+
 	// ── 127. A registration with no name ──────────────────────────────────
 	// @ts-expect-error name is required: the user names the passkey
 	await withPasskeys.passkeys.register(current, {
@@ -178,6 +192,7 @@ async function allowedPasskeys() {
 			...relyingParty,
 			userVerification: 'required',
 			freshWithin: '1h',
+			maxPerUser: 3,
 		},
 		tokens: { passkeyRegistration: '2m' },
 	});

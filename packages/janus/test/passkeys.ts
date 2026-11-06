@@ -82,6 +82,7 @@ export function setup(
 		store?: JanusStores;
 		events?: UserEventListener;
 		freshWithin?: '10m' | '1h';
+		maxPerUser?: number;
 	} = {},
 ) {
 	const clock = fixedClock(Date.UTC(2026, 8, 26));
@@ -99,6 +100,9 @@ export function setup(
 			rpName: 'Clinic',
 			origins: ['https://app.example.test'],
 			verifier,
+			...(options.maxPerUser === undefined
+				? {}
+				: { maxPerUser: options.maxPerUser }),
 			...(options.freshWithin === undefined
 				? {}
 				: { freshWithin: options.freshWithin }),

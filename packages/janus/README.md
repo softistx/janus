@@ -216,6 +216,7 @@ if (error instanceof JanusError) {
 | `API_KEY_INVALID` | 400 — a key's name or lifetime is refused; `field` says which |
 | `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
 | `PASSKEY_TAKEN` | 409 — the credential is already registered |
+| `PASSKEY_LIMIT` | 409 — the user holds `passkeys.maxPerUser` passkeys; `maxActive` carries the cap |
 | `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow; a flow of the other kind than the `purpose` (`'signIn'` or `'link'`) passed to `social.complete`; a `returnTo` that leaves the site. Start again |
 | `PROVIDER_ERROR` | 502 — the social provider failed, refused or was unreachable; `reason` (`denied`, `refused`, `unreachable`) is for your logs, never a body |
 | `SOCIAL_PROVIDER_UNKNOWN` | 404 — a provider the user type does not configure; `provider` |
@@ -226,7 +227,7 @@ Each code has its class, all exported: `StoreFailure`, `StoreConflict` (`on:
 'login' | 'version'`), `NotFoundError`, `UserInvalidError`, `AvatarIdInvalidError`, `CredentialError`,
 `UserInactiveError`, `StepUpRequiredError`, `MailThrottledError`, `TokenError` (the `TOKEN_*` codes and `CODE_INVALID`),
 `SecondFactorError`, `InvalidCursorError`, `UnsupportedError`,
-`PermissionDepthError`, `ApiKeyLimitError`, `ApiKeyInvalidError`, `PasskeyError` (`PASSKEY_INVALID`, `PASSKEY_TAKEN`) and `SocialError` (the nine social codes). `StoreFailure` and `StoreConflict` are exported
+`PermissionDepthError`, `ApiKeyLimitError`, `ApiKeyInvalidError`, `PasskeyError` (`PASSKEY_INVALID`, `PASSKEY_TAKEN`), `PasskeyLimitError` (`PASSKEY_LIMIT`) and `SocialError` (the nine social codes). `StoreFailure` and `StoreConflict` are exported
 **because an adapter throws them**. An adapter defines no error class of its own, so `instanceof` holds
 across the two packages.
 
@@ -1507,8 +1508,8 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `user.avatarRemoved` | `avatar.remove`, when the user had one — carrying `formerAvatarId` |
 | `user.socialLinked` | `social.complete`, when it linked an account: a link flow, a user matched by a verified e-mail, or the user a social sign-up created — carrying `provider`. Not for an account already linked to that user |
 | `user.socialUnlinked` | `social.unlink`, when it deleted a link — carrying `provider` |
-| `user.passkeyAdded` | `passkeys.register`, once the passkey is stored |
-| `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey |
+| `user.passkeyAdded` | `passkeys.register`, once the passkey is stored — carrying `passkey: { credentialId, name }` |
+| `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey; `secondFactor.disable`, once per passkey it removed with the factor — carrying `passkey` |
 | `user.deleted` | `delete`, once — a replay that deletes nobody sends nothing |
 
 - **The user is named by id, and nothing else**: no login, no field, no
@@ -1848,6 +1849,7 @@ const auth = janus({
 		verifier: passkeyVerifier(),
 		// userVerification: 'preferred' | 'required' | 'discouraged'   ('preferred')
 		// freshWithin: '10m'                      how recent the session must be to register or remove
+		// maxPerUser: 10                          passkeys one user may hold
 	},
 	// tokens: { passkeyRegistration: '5m' }       how long the challenge waits
 	events,                                        // user.passkeyAdded, user.passkeyRemoved
@@ -1863,7 +1865,7 @@ await auth.passkeys.remove(current, passkey.credentialId);            // true | 
 `PASSKEY_INVALID` (400) is a response that does not verify (`reason` says why:
 `challenge`, `origin`, `rpId`, `signature`, …) or a name that is not 1 to 100
 characters (`field: 'name'`); `PASSKEY_TAKEN` (409) a credential already
-registered. A user without an active TOTP gets `SECOND_FACTOR_NOT_ENROLLED`; a
+registered; `PASSKEY_LIMIT` (409) a user at `maxPerUser`. A user without an active TOTP gets `SECOND_FACTOR_NOT_ENROLLED`; a
 stale session `STEP_UP_REQUIRED`; the challenge `TOKEN_UNKNOWN`, `TOKEN_SPENT`
 or `TOKEN_EXPIRED`.
 
@@ -2389,10 +2391,12 @@ active TOTP are refused before it is spent. Keep `challenge` with the user —
 the page's state or a short-lived cookie — and send it back with the browser's
 answer; it is not secret, it is single-use.
 
-**Passkeys are not removed when TOTP is disabled.** `secondFactor.disable`
-leaves a user's passkeys stored; this release does not yet say what a passkey
-alone means at sign-in. Remove them with `passkeys.remove` if your policy is
-"a passkey only beside TOTP".
+**Disabling the TOTP removes the user's passkeys.** A passkey only stands
+beside an active TOTP, so `secondFactor.disable` (and a first proof that
+removes an active TOTP) deletes them all and sends one `user.passkeyRemoved`
+each. A user holds at most `passkeys.maxPerUser` (10) passkeys:
+`register` refuses the next with `PASSKEY_LIMIT` (409) before it spends the
+challenge.
 
 **`rpId` and `origins` are a promise to the browser.** A credential made for
 `example.com` is useless from another domain, and changing `rpId` later strands
@@ -2411,7 +2415,7 @@ subdomain) and `https`, except `http://localhost` for development.
 
 ## Type safety, counted
 
-**Two hundred and fifty-six plausible mistakes, two hundred and fifty-six refused at compile time — and
+**Two hundred and fifty-seven plausible mistakes, two hundred and fifty-seven refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2419,10 +2423,10 @@ mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
 are folders with one file per behaviour: `test/types/port/` (thirty-nine, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and thirty-one, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and thirty-two, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` four on API keys and nine on passkeys) `test/types/social/` (eleven, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` four on API keys and ten on passkeys) `test/types/social/` (eleven, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

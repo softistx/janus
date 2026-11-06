@@ -38,6 +38,7 @@ export {
 	MailThrottledError,
 	NotFoundError,
 	PasskeyError,
+	PasskeyLimitError,
 	PermissionDepthError,
 	type ProviderRefusal,
 	SecondFactorError,

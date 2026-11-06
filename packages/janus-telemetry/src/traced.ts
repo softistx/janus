@@ -47,6 +47,7 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'LAST_SIGN_IN_METHOD':
 		case 'PASSKEY_INVALID':
 		case 'PASSKEY_TAKEN':
+		case 'PASSKEY_LIMIT':
 			return 'refusal';
 	}
 }

@@ -173,6 +173,7 @@ How the messages are shaped:
 - [`PASSKEY_INVALID` — `passkeys.register: the browser's response did not verify (<reason>) …`](#passkey_invalid--passkeysregister-the-browsers-response-did-not-verify-reason--ask-for-new-options)
 - [`PASSKEY_INVALID` — `<call>: name must be 1 to 100 characters once trimmed`](#passkey_invalid--call-name-must-be-1-to-100-characters-once-trimmed)
 - [`PASSKEY_TAKEN` — `passkeys.register: this credential is already registered`](#passkey_taken--passkeysregister-this-credential-is-already-registered)
+- [`PASSKEY_LIMIT` — `passkeys.register: the user already holds <n> passkeys …`](#passkey_limit--passkeysregister-the-user-already-holds-n-passkeys--remove-one-first)
 - [`SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP …`](#second_factor_not_enrolled--passkeysregistrationoptions-the-user-has-no-active-totp--a-passkey-is-only-registered-beside-one)
 - [`janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …](#janus-passkeys-needs-secondfactor--storepasskeys-is-missing-passkeysrpid--origins--verifier-)
 
@@ -2347,9 +2348,21 @@ const { options, challenge } = await auth.passkeys.registrationOptions(user);
 **Why:** a credential id is unique across all users, and the first registration keeps it. Nothing was written. The excluded credentials in `registrationOptions` make a browser refuse the same authenticator for the same user, so this is mostly a replay or a cloned response.
 **Fix:** answer 409; to replace a passkey, `passkeys.remove` it first.
 
+### `PASSKEY_LIMIT` — `passkeys.register: the user already holds <n> passkeys — remove one first`
+
+`PasskeyLimitError`, 409, carrying `maxActive` (the cap) and `userId`.
+
+**When:** `passkeys.register` for a user who already holds `passkeys.maxPerUser` passkeys (10 by default).
+**Why:** a cap keeps a stolen session from filling the list. It is checked before the challenge is spent, so the same challenge and response work once a passkey is removed.
+**Fix:** answer 409 and let the user remove one (`passkeys.list`, then `passkeys.remove`), or raise the cap:
+
+```ts
+passkeys: { /* … */ maxPerUser: 20 },
+```
+
 ### `SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP — a passkey is only registered beside one`
 
-`SecondFactorError`, 409, carrying `userId` and `userType`. Also from `passkeys.register` when the TOTP was disabled between the two calls.
+`SecondFactorError`, 409, carrying `userId` and `userType`. Also from `passkeys.register` when the TOTP was disabled between the two calls, or while the passkey was being stored: the passkey is deleted then, with no event.
 
 **When:** a user without an **active** TOTP — none, or one enrolled but never activated — asks to register a passkey.
 **Why:** a passkey is a second factor beside TOTP, never instead of it.
@@ -2359,7 +2372,7 @@ const { options, challenge } = await auth.passkeys.registrationOptions(user);
 
 A `TypeError` at wiring, and for the first two a compile error on the `passkeys` key.
 
-**When:** `passkeys` without `secondFactor`; with a store that has no `passkeys` slot (`janus() is given passkeys and store.passkeys is missing`); an `rpId` that is not a lowercase host; no `origins`, or one that is not an `https` origin (or `http://localhost`) on `rpId`; a `verifier` missing a method; a `userVerification` outside the three; a `freshWithin` that is not a duration.
+**When:** `passkeys` without `secondFactor`; with a store that has no `passkeys` slot (`janus() is given passkeys and store.passkeys is missing`); an `rpId` that is not a lowercase host; no `origins`, or one that is not an `https` origin (or `http://localhost`) on `rpId`; a `verifier` missing a method; a `userVerification` outside the three; a `freshWithin` that is not a duration; a `maxPerUser` that is not a positive integer.
 **Why:** each would make registration fail for every user, or accept a response from the wrong place.
 **Fix:** read the message, which names the key:
 

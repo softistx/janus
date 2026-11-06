@@ -162,6 +162,12 @@ export class SocialError extends JanusError {
 	}
 }
 
+/** The user already holds `maxPerUser` passkeys; none was stored. */
+export class PasskeyLimitError extends JanusError {
+	override name = 'PasskeyLimitError';
+	override readonly code = 'PASSKEY_LIMIT' as const;
+}
+
 /**
  * A passkey registration or name that is refused (`PASSKEY_INVALID`, 400;
  * `reason` says why a response did not verify, `field: 'name'` a bad name), or
