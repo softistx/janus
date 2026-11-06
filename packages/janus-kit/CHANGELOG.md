@@ -1,5 +1,17 @@
 # @nxgt/janus-kit
 
+## 0.4.1
+
+### Patch Changes
+
+- [#394](https://github.com/softistx/nxgt-janus/pull/394) [`f28f648`](https://github.com/softistx/nxgt-janus/commit/f28f64853b63e936e1c33e9b515fd9bcad793dab) Thanks [@SteveGT96](https://github.com/SteveGT96)! - GitHub Packages drops `peerDependenciesMeta`, so Bun installs the optional peers as required; document the `bun install --omit=peer` workaround. Fixes [#389](https://github.com/softistx/nxgt-janus/issues/389).
+- Updated dependencies [[`a123440`](https://github.com/softistx/nxgt-janus/commit/a123440b05f742b3ac56dbc20c07a8f62cef8a1f)]:
+  - @softistx/janus@0.39.0
+  - @softistx/janus-telemetry@0.17.1
+  - @softistx/janus-drizzle@0.15.1
+  - @softistx/janus-mongo@0.16.1
+  - @softistx/janus-redis@0.7.1
+
 ## 0.4.0
 
 ### Minor Changes

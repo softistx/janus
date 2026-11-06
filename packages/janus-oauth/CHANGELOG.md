@@ -1,5 +1,14 @@
 # @nxgt/janus-oauth
 
+## 0.3.3
+
+### Patch Changes
+
+- [#394](https://github.com/softistx/nxgt-janus/pull/394) [`f28f648`](https://github.com/softistx/nxgt-janus/commit/f28f64853b63e936e1c33e9b515fd9bcad793dab) Thanks [@SteveGT96](https://github.com/SteveGT96)! - GitHub Packages drops `peerDependenciesMeta`, so Bun installs the optional peers as required; document the `bun install --omit=peer` workaround. Fixes [#389](https://github.com/softistx/nxgt-janus/issues/389).
+- Updated dependencies [[`f28f648`](https://github.com/softistx/nxgt-janus/commit/f28f64853b63e936e1c33e9b515fd9bcad793dab), [`a123440`](https://github.com/softistx/nxgt-janus/commit/a123440b05f742b3ac56dbc20c07a8f62cef8a1f)]:
+  - @softistx/janus-graphql@0.11.1
+  - @softistx/janus@0.39.0
+
 ## 0.3.2
 
 ### Patch Changes
