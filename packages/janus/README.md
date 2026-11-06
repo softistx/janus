@@ -1510,6 +1510,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `user.socialUnlinked` | `social.unlink`, when it deleted a link — carrying `provider` |
 | `user.passkeyAdded` | `passkeys.register`, once the passkey is stored — carrying `passkey: { credentialId, name }` |
 | `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey; `secondFactor.disable`, once per passkey it removed with the factor — carrying `passkey` |
+| `user.passkeyCloneSuspected` | `secondFactor.confirmPasskey` or `stepUp.confirmPasskey`, when an assertion's counter did not move forward (both counters non-zero) — carrying `passkey`; the call is refused and the passkey stays active |
 | `user.deleted` | `delete`, once — a replay that deletes nobody sends nothing |
 
 - **The user is named by id, and nothing else**: no login, no field, no
@@ -1833,8 +1834,9 @@ makes the challenge and keeps the rules; a `PasskeyVerifier` — `simpleWebAuthn
 from `@softistx/janus-passkeys`, or your own — does the WebAuthn. **`@softistx/janus-passkeys`
 is not published yet**: it ships with the passkeys release. Needs
 `secondFactor` and a store with the `passkeys` slot; a type refuses the
-configuration without either. Signing in or confirming a step-up with a passkey
-comes with a later release; this is registering and managing them
+configuration without either. A user who holds one can answer a sign-in's
+second factor with it (`secondFactor.confirmPasskey`) and confirm a step-up
+with it (`stepUp.request(user, { via: 'passkey' })`)
 ([guide](docs/guide/passkeys.md)).
 
 ```ts
@@ -1853,7 +1855,7 @@ const auth = janus({
 		// maxPerUser: 10                          passkeys one user may hold
 	},
 	// tokens: { passkeyRegistration: '5m' }       how long the challenge waits
-	events,                                        // user.passkeyAdded, user.passkeyRemoved
+	events,                                        // user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected
 });
 
 const { options, challenge } = await auth.passkeys.registrationOptions(user); // options → navigator.credentials.create({ publicKey })
@@ -1862,7 +1864,31 @@ const passkey = await auth.passkeys.register(current, { challenge, response, nam
 await auth.passkeys.list(user);                          // Passkey[], oldest first — no public key, no counter
 await auth.passkeys.rename(user, passkey.credentialId, 'Work laptop'); // true | false
 await auth.passkeys.remove(current, passkey.credentialId);            // true | false; fresh session
+
+// Sign-in: `signIn` answers a challenge that says what can answer it.
+const result = await auth.signIn({ email, password });
+if (result.status === 'secondFactor') {
+	result.methods;                  // ['totp'] or ['totp', 'passkey']
+	result.passkeyOptions;           // → navigator.credentials.get({ publicKey }); only with 'passkey'
+	// `assertion` is what navigator.credentials.get() resolved to, as JSON, sent by the page
+	const signedIn = await auth.secondFactor.confirmPasskey(result.challenge, assertion, { device });
+}
+
+// Step-up: nothing is sent, the options come back.
+const issued = await auth.stepUp.request(user, { via: 'passkey' }); // { via: 'passkey', challenge, options, expiresAt, user }
+const session = await auth.stepUp.confirmPasskey(request, issued.challenge, assertion); // stamps the session
 ```
+
+The WebAuthn challenge is **an HMAC of the sign-in's (or step-up's) token
+secret**, derived per purpose from the sealing keys: nothing else is stored.
+`confirmPasskey` takes the same five attempts per challenge as `confirm` and
+`recover` — an assertion that does not verify, or names a credential that is
+not the user's, is `CODE_INVALID` with `attemptsLeft`, the fifth spends the
+challenge — and opens the session, with the same new-device handling. A counter
+of `0` (stored or received) is always accepted; a counter that did not move
+forward (both non-zero) is refused the same way **and** emits
+`user.passkeyCloneSuspected` — the passkey stays active. On success the
+passkey's `counter`, `backedUp` and `lastUsedAt` are updated.
 
 `PASSKEY_INVALID` (400) is a response that does not verify (`reason` says why:
 `challenge`, `origin`, `rpId`, `signature`, …) or a name that is not 1 to 100
@@ -2393,6 +2419,23 @@ active TOTP are refused before it is spent. Keep `challenge` with the user —
 the page's state or a short-lived cookie — and send it back with the browser's
 answer; it is not secret, it is single-use.
 
+**`confirmPasskey` answers a refusal as a code that does not match.** A wrong,
+unknown or other user's credential, a counter that went backwards and a
+response that does not verify are all `CODE_INVALID` with `attemptsLeft` —
+the visitor learns nothing more, and `passkeyOptions` is the only place the
+user's credential ids appear (answer it only to someone who proved the first
+factor, which `signIn` just checked). The WebAuthn challenge is derived from
+the first sealing key: rotating the keys between `signIn` and the assertion
+(a five-minute window) refuses that one sign-in, and the user signs in again.
+A counter regression is not a lockout: listen to `user.passkeyCloneSuspected`
+and decide (notify the user, remove the passkey).
+
+**`stepUp.request(user)` is still the app's code.** A passkey step-up is asked
+for with `{ via: 'passkey' }`; a user with no passkey is refused
+(`SECOND_FACTOR_NOT_ENROLLED`) rather than silently sent a code. It exists on
+types with an e-mail, like every step-up, and only counts its challenge's five
+attempts, not the per-user window the app's codes share.
+
 **Disabling the TOTP removes the user's passkeys.** A passkey only stands
 beside an active TOTP, so `secondFactor.disable` (and a first proof that
 removes an active TOTP) deletes them all and sends one `user.passkeyRemoved`
@@ -2425,10 +2468,10 @@ mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and thirty-two, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and thirty-eight, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` four on API keys and ten on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` four on API keys and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

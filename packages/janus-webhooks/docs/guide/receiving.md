@@ -71,6 +71,7 @@ interface UserEvent {
 		| 'user.socialUnlinked'
 		| 'user.passkeyAdded'
 		| 'user.passkeyRemoved'
+		| 'user.passkeyCloneSuspected'
 		| 'user.deleted';
 	readonly occurredAt: Date; // the body's timestamp: when the write landed
 	readonly userId: string;

@@ -1,0 +1,36 @@
+/** The options a browser needs to answer with a passkey, for a challenge already issued. */
+
+import type { Context } from '../context';
+import { requireSettings } from '../second-factor/factor';
+import { type AssertionPurpose, assertionChallenge } from './challenge';
+
+/**
+ * The JSON for `navigator.credentials.get`, allowing the user's passkeys —
+ * or `null` when `janus()` was given no `passkeys`, or the user holds none.
+ */
+export async function assertionOptions(
+	context: Context,
+	userId: string,
+	purpose: AssertionPurpose,
+	secret: string,
+	where: string,
+): Promise<Readonly<Record<string, unknown>> | null> {
+	const settings = context.config.passkeys;
+	const store = context.store.passkeys;
+	if (settings === null || store === undefined) return null;
+	const held = await store.listUserPasskeys(userId);
+	if (held.length === 0) return null;
+	const sealer = requireSettings(
+		context,
+		where,
+		'a passkey challenge is being made',
+	).sealer;
+	return settings.verifier.authenticationOptions({
+		rp: settings.rp,
+		challenge: assertionChallenge(sealer, purpose, secret),
+		allow: held.map((passkey) => ({
+			credentialId: passkey.credentialId,
+			transports: passkey.transports,
+		})),
+	});
+}

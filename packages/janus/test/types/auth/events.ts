@@ -71,6 +71,7 @@ const listening = janus({
 			case 'user.socialUnlinked':
 			case 'user.passkeyAdded':
 			case 'user.passkeyRemoved':
+			case 'user.passkeyCloneSuspected':
 			case 'user.deleted': {
 				const who: string = event.userId;
 				const when: Date = event.occurredAt;

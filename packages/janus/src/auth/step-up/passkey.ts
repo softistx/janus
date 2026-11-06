@@ -1,0 +1,101 @@
+/**
+ * A step-up confirmed by a passkey: issued with the options the browser
+ * needs, confirmed with its assertion. The WebAuthn challenge is derived from
+ * the token's secret, so the token is the app's kind — no code hash — and
+ * stores nothing more.
+ */
+
+import { SecondFactorError } from '../../errors/janus-error';
+import type { ResolvedType } from '../config';
+import { type AnyUser, type Context, toUser } from '../context';
+import { burnOneTime, codeInvalid, issueOneTime } from '../one-time';
+import { acceptAssertion } from '../passkeys/assert';
+import { assertionOptions } from '../passkeys/assertion-options';
+import { requirePasskeys } from '../passkeys/wiring';
+import type { UserRecord } from '../port/types';
+import { isActive } from '../second-factor/factor';
+import type { StepUpByPasskey } from '../types';
+import type { CountedStepUp } from './codes';
+import { spendStepUp } from './spend';
+
+/** A challenge the user's passkey answers: nothing is sent, so there is no address. */
+export async function byPasskey(
+	context: Context,
+	type: ResolvedType,
+	record: UserRecord,
+	where: string,
+): Promise<StepUpByPasskey<AnyUser>> {
+	requirePasskeys(context, where);
+	if (!isActive(record.secondFactor)) {
+		throw new SecondFactorError(
+			'SECOND_FACTOR_NOT_ENROLLED',
+			`${where}: the user has no active second factor — a passkey is only registered beside one`,
+			{ operation: where, userId: record.id, userType: type.name },
+		);
+	}
+	const { secret, expiresAt } = await issueOneTime(context, {
+		kind: 'stepUp',
+		userId: record.id,
+		address: '',
+		ttlMs: context.config.tokenTtlMs.stepUp,
+	});
+	const options = await assertionOptions(
+		context,
+		record.id,
+		'stepUp',
+		secret,
+		where,
+	);
+	if (options === null) {
+		// Nothing was shown: the token is spent so it cannot linger.
+		await burnOneTime(context, secret, 'stepUp');
+		throw new SecondFactorError(
+			'SECOND_FACTOR_NOT_ENROLLED',
+			`${where}: the user holds no passkey — register one, or request the step-up without via`,
+			{ operation: where, userId: record.id, userType: type.name },
+		);
+	}
+	return {
+		via: 'passkey',
+		challenge: secret,
+		options,
+		expiresAt,
+		user: toUser(record),
+	};
+}
+
+/**
+ * Checks the assertion. The challenge's attempts are the only ones counted
+ * (an assertion is not guessable, so the per-user window of the app's codes
+ * does not apply). Refused when the user's second factor was removed since —
+ * their passkeys went with it.
+ */
+export async function checkPasskey(
+	context: Context,
+	type: ResolvedType,
+	user: UserRecord,
+	counted: CountedStepUp,
+	assertion: unknown,
+	where: string,
+): Promise<void> {
+	const { secret, attemptsLeft } = counted;
+	if (!isActive(user.secondFactor)) {
+		await spendStepUp(context, secret, where);
+		throw new SecondFactorError(
+			'SECOND_FACTOR_NOT_ENROLLED',
+			`${where}: the user no longer has a second factor — request a step-up again`,
+			{ operation: where, userId: user.id, userType: type.name },
+		);
+	}
+	const accepted = await acceptAssertion(
+		context,
+		user,
+		{ assertion, purpose: 'stepUp', secret },
+		where,
+	);
+	if (!accepted) {
+		if (attemptsLeft === 0) await burnOneTime(context, secret, 'stepUp');
+		throw codeInvalid(where, user.id, type.name, attemptsLeft);
+	}
+	await spendStepUp(context, secret, where);
+}

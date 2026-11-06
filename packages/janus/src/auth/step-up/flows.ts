@@ -15,10 +15,22 @@ import type { At } from '../at';
 import type { ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
 import { countCodeAttempt } from '../one-time';
+import { requirePasskeys } from '../passkeys/wiring';
+import type { UserRecord } from '../port/types';
 import { toSession } from '../sessions/open-session';
-import type { RequestLike, Session, StepUpApi } from '../types';
-import { checkAppCode, checkEmailedCode } from './codes';
+import type {
+	RequestLike,
+	Session,
+	StepUpApi,
+	StepUpByApp,
+	StepUpByEmail,
+	StepUpByPasskey,
+	StepUpPasskeyApi,
+	UserRef,
+} from '../types';
+import { type CountedStepUp, checkAppCode, checkEmailedCode } from './codes';
 import { openStepUp } from './open';
+import { checkPasskey } from './passkey';
 import { type IssuedStepUp, requestStepUp } from './request';
 
 /** The step-up of one user type. */
@@ -26,20 +38,77 @@ export function stepUpFlows(
 	context: Context,
 	type: ResolvedType,
 	at: At,
-): StepUpApi<AnyUser, IssuedStepUp>['stepUp'] {
+): (StepUpApi<AnyUser, StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>> &
+	StepUpPasskeyApi<AnyUser>)['stepUp'] {
+	function request(
+		user: UserRef,
+	): Promise<StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>>;
+	function request(
+		user: UserRef,
+		options: { readonly via: 'passkey' },
+	): Promise<StepUpByPasskey<AnyUser>>;
+	function request(
+		user: UserRef,
+		options?: { readonly via: 'passkey' },
+	): Promise<IssuedStepUp> {
+		return requestStepUp(
+			context,
+			type,
+			user,
+			at('stepUp.request'),
+			options?.via === 'passkey' ? 'passkey' : undefined,
+		);
+	}
+
 	return {
-		async request(user) {
-			return requestStepUp(context, type, user, at('stepUp.request'));
-		},
+		request,
 
 		async confirm(request, challenge, code) {
+			const where = at('stepUp.confirm');
 			return confirmStepUp(
 				context,
 				type,
 				request,
 				String(challenge),
-				String(code),
-				at('stepUp.confirm'),
+				where,
+				async (user, counted) => {
+					const { token } = counted;
+					// No code hash: the challenge was issued for the user's app.
+					if (token.codeHash === null) {
+						await checkAppCode(
+							context,
+							type,
+							user,
+							counted,
+							String(code),
+							where,
+						);
+					} else {
+						await checkEmailedCode(
+							context,
+							type,
+							user,
+							counted,
+							String(code),
+							where,
+						);
+					}
+				},
+			);
+		},
+
+		async confirmPasskey(request, challenge, assertion) {
+			const where = at('stepUp.confirmPasskey');
+			// Before any attempt is counted: a wiring mistake costs the user nothing.
+			requirePasskeys(context, where);
+			return confirmStepUp(
+				context,
+				type,
+				request,
+				String(challenge),
+				where,
+				(user, counted) =>
+					checkPasskey(context, type, user, counted, assertion, where),
 			);
 		},
 	};
@@ -47,16 +116,16 @@ export function stepUpFlows(
 
 /**
  * Counts the attempt first — a guess that fails for any reason has still
- * cost one — then reads the session and the user, checks the code, and
- * stamps the session.
+ * cost one — then reads the session and the user, runs `check` (a code, or a
+ * passkey's assertion) and stamps the session.
  */
 async function confirmStepUp(
 	context: Context,
 	type: ResolvedType,
 	request: RequestLike,
 	secret: string,
-	code: string,
 	where: string,
+	check: (user: UserRecord, counted: CountedStepUp) => Promise<void>,
 ): Promise<Session> {
 	const { token, attemptsLeft } = await countCodeAttempt(
 		context,
@@ -74,13 +143,7 @@ async function confirmStepUp(
 		where,
 	);
 
-	const counted = { token, secret, attemptsLeft };
-	// No code hash: the challenge was issued for the user's app.
-	if (token.codeHash === null) {
-		await checkAppCode(context, type, user, counted, code, where);
-	} else {
-		await checkEmailedCode(context, type, user, counted, code, where);
-	}
+	await check(user, { token, secret, attemptsLeft });
 
 	const confirmed = await context.store.sessions.reauthenticateSession(
 		session.id,

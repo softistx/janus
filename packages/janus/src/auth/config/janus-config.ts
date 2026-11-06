@@ -110,7 +110,7 @@ interface SharedConfig {
 	 * `user.recoveryCodesRegenerated`, `user.recoveryCodeUsed`,
 	 * `user.newDeviceSignedIn`, `user.avatarChanged`, `user.avatarRemoved`,
 	 * `user.socialLinked`, `user.socialUnlinked`, `user.passkeyAdded`,
-	 * `user.passkeyRemoved`, `user.deleted` — once the write landed,
+	 * `user.passkeyRemoved`, `user.passkeyCloneSuspected`, `user.deleted` — once the write landed,
 	 * and awaited before the flow answers. Any function will do;
 	 * `webhooks({ … })` from `@softistx/janus-webhooks` signs and delivers them.
 	 */

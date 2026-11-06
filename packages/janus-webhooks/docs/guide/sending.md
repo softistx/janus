@@ -91,7 +91,7 @@ variable first, as the first example does. `types` takes the seventeen
 `'user.secondFactorDisabled'`, `'user.recoveryCodesRegenerated'`,
 `'user.recoveryCodeUsed'`, `'user.newDeviceSignedIn'`, `'user.avatarChanged'`,
 `'user.avatarRemoved'`, `'user.socialLinked'`, `'user.socialUnlinked'`,
-`'user.passkeyAdded'`, `'user.passkeyRemoved'`, `'user.deleted'` — and nothing
+`'user.passkeyAdded'`, `'user.passkeyRemoved'`, `'user.passkeyCloneSuspected'`, `'user.deleted'` — and nothing
 else.
 
 Every event is posted as the user named by id, and nothing else.
@@ -103,7 +103,7 @@ see [the README](../../README.md#traps). `user.newDeviceSignedIn` arrives
 with `sessionId`, the session the new device opened, and is posted without
 it too: a session id stays in the process that wrote it. The same goes for
 `formerAvatarId` on `user.avatarChanged` and `user.avatarRemoved`: delete the
-former image from the `janus({ events })` listener, and for `passkey` (the credential id and the name the user gave it) on `user.passkeyAdded` and `user.passkeyRemoved`: send the "passkey added" notice from that listener. `user.socialLinked` and
+former image from the `janus({ events })` listener, and for `passkey` (the credential id and the name the user gave it) on the three passkey events: send the "passkey added" or "clone suspected" notice from that listener. `user.socialLinked` and
 `user.socialUnlinked` are the exception that proves it: they arrive with
 `provider`, a name of yours, and with nothing of the provider's account.
 
@@ -147,7 +147,7 @@ webhooks({ endpoints: [{ id: 'crm', url: 'https://crm.example.com/hooks/janus/v2
 | `webhooks: a secret is written whsec_<base64> — make one with mintWebhookSecret()` | a secret without the `whsec_` prefix, or not a string |
 | `webhooks: a secret holds at least 24 bytes of base64 after whsec_ — make one with mintWebhookSecret()` | a secret too short, or not base64 |
 | `webhooks: a secret holds at most 64 bytes of base64 after whsec_ — make one with mintWebhookSecret()` | a secret too long: the specification sets 24 to 64 bytes |
-| `webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.deleted` | a type `janus` never sends, or `types` not a list |
+| `webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.deleted` | a type `janus` never sends, or `types` not a list |
 | `webhooks: retries: …`, `webhooks: timeout: …` | a duration `parseDuration` refuses: `'soon'`, `-1` |
 | `webhooks: retries is a list of durations` | `retries: '5s'`, not `['5s']` |
 | `webhooks: retries wait at most 24 days each` | a delay past 2³¹ − 1 ms, the longest `setTimeout` waits: the retry would be sent early |
