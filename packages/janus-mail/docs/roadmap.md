@@ -5,7 +5,7 @@ no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Passkey notices** — an e-mail when a passkey is added to an account and when one is removed. Tracked in #415.
 
 ## Next
 

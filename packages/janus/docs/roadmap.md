@@ -15,6 +15,14 @@ dates here, and the version something shipped in is the only number.
   the store, `@softistx/janus-hono` accepts keys on chosen routes and
   `@softistx/janus-graphql` puts the key's principal in the context.
 
+- **Passkeys as a second factor** — a user with TOTP active can register
+  passkeys, name, list and remove them, and answer a sign-in or a step-up with
+  one instead of a code. Verification lives in a new
+  `@softistx/janus-passkeys`; the core takes it through a `PasskeyVerifier`
+  port and a new optional passkey store, so no adapter breaks. A counter that
+  goes backwards refuses the passkey and raises `user.passkeyCloneSuspected`.
+  Attestation is `none`. Tracked in #415.
+
 ## Next
 
 - **API keys in the remaining packages** — a table and migration in
@@ -24,6 +32,8 @@ dates here, and the version something shipped in is the only number.
   `@softistx/janus-telemetry` spans.
 
 ## Later
+
+- **Passwordless sign-in with a passkey** — a passkey as the first factor, with no password. The passkey store is built to allow it; passkeys v1 only add a second factor.
 
 - **Apple sign-in** — Apple as a fourth provider of social login.
 
