@@ -75,6 +75,7 @@ How the messages are shaped:
 - [`TS2741: Property 'magicLink' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-magiclink-is-missing-in-type----but-required-in-type-janusmailtemplates)
 - [`TS2741: Property 'stepUp' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-stepup-is-missing-in-type----but-required-in-type-janusmailtemplates)
 - [`TS2741: Property 'socialLinked' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-sociallinked-is-missing-in-type----but-required-in-type-janusmailtemplates)
+- [`TS2741: Property 'passkeyAdded' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-passkeyadded-is-missing-in-type----but-required-in-type-janusmailtemplates)
 - [`TS2741: Property 'invitation' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-invitation-is-missing-in-type----but-required-in-type-janusmailtemplates)
 - [`TS2741: Property 'newSignIn' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-newsignin-is-missing-in-type----but-required-in-type-janusmailtemplates)
 - [`TS2741: Property 'changeEmail' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-changeemail-is-missing-in-type----but-required-in-type-janusmailtemplates)
@@ -766,7 +767,7 @@ among the names missing. See
 
 ### `TS2741: Property 'passkeyAdded' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`
 
-`templates` written before 0.17, with a locale beyond `en` and `fr`: since
+`templates` written for 0.16 or earlier, with a locale beyond `en` and `fr`: since
 0.17.0 there are nineteen templates, and with such a locale every one is
 yours. Add `passkeyAdded` and `passkeyRemoved` — each is given `brand`,
 `name`, `passkeyName`, `when` and `link` — even if you never send them; in

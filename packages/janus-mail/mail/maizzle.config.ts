@@ -47,8 +47,8 @@ import { ui, uiCatalogues } from '@softistx/mail-ui';
 
 /**
  * The presets among the nineteen e-mails: `social-linked`, `social-unlinked`,
- * `passkey-added`, `passkey-removed` and `invitation` are templates of our own in `emails/`. `scripts/build-mail.ts`
- * refuses a build of any other set.
+ * `passkey-added`, `passkey-removed` and `invitation` are templates of our own
+ * in `emails/`. `scripts/build-mail.ts` refuses a build of any other set.
  */
 const mails = presets({
 	only: [
