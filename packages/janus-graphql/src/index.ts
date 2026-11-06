@@ -28,6 +28,11 @@
  *   `linkSocial`, `unlinkSocial` and `socialLinks`
  *   (`graphql/janus-social.graphqls`).
  *
+ * - `janusPasskeyTypeDefs` and `passkeyResolvers({ auth, type?, answerToken? })`
+ *   — the opt-in passkey fields: `passkeys`, `passkeyRegistrationOptions`,
+ *   `registerPasskey`, `renamePasskey`, `removePasskey` and
+ *   `confirmSecondFactorPasskey` (`graphql/janus-passkeys.graphqls`).
+ *
  * - `deviceOf(request, options?)`, `sendDevice(request, deviceToken, options?)`,
  *   `DEVICE_COOKIE` and `DeviceCookieOptions` — the device cookie a sign-in
  *   mutation reads and sets.
@@ -72,6 +77,14 @@ export {
 } from './errors';
 export { requireFresh } from './fresh';
 export { can, type RequireUserOptions, requireUser } from './helpers';
+export {
+	janusPasskeyTypeDefs,
+	type PasskeyAuth,
+	type PasskeyResolvers,
+	type PasskeyResolversOptions,
+	type PasskeyTypeApi,
+	passkeyResolvers,
+} from './passkeys';
 export { useJanus } from './plugin';
 export { janusTypeDefs } from './sdl';
 export {

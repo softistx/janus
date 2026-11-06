@@ -127,7 +127,7 @@ export const START = `mutation($p: String!, $r: String) { socialSignInStart(prov
 export const COMPLETE = `mutation($u: String!, $f: String!) { socialSignInComplete(callbackUrl: $u, flow: $f) {
 	__typename
 	... on SocialSignedIn { token userId created linked newDevice returnTo user { email } }
-	... on SocialSecondFactor { challenge expiresAt returnTo }
+	... on SocialSecondFactor { challenge expiresAt methods passkeyOptions returnTo }
 	... on SocialLinked { returnTo link { provider accountId email linkedAt } }
 } }`;
 export const LINK = `mutation { linkSocial(provider: "google", returnTo: "/settings") { url flow expiresAt } }`;

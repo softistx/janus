@@ -109,12 +109,14 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `avatarResolvers({ url })` | The resolvers of `JanusAvatar`: `updatedAt` as an ISO-8601 string, and `url(size:)` from your `url(avatar, size)`, where `avatar` is the `AvatarParent` (`userId`, `id`, `updatedAt`). A `size` below 1 is `BAD_USER_INPUT`, 400, before `url` is called |
 | `janusSocialTypeDefs` | Opt-in SDL (`graphql/janus-social.graphqls`): `socialSignInStart`, `socialSignInComplete`, `linkSocial`, `unlinkSocial` and `socialLinks`, with `SocialFlowStart`, `JanusSocialLink` and the result union `SocialSignInResult`. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
 | `socialResolvers({ auth, type?, answerToken? })` | The resolvers of that SDL (`Query`, `Mutation`, `SocialSignInResult`; merge them with yours). `socialSignInStart` answers `{ url, flow, expiresAt }` and sets no cookie: the BFF keeps `flow` and hands it to `socialSignInComplete(callbackUrl, flow)`, which sets the session cookie through `useJanus()`'s `onResponse`, or, with `answerToken: true`, sets no cookie and answers the session token in `SocialSignedIn.token` for a BFF that forwards it as `Authorization: Bearer`. A refusal carries `returnTo` and `flowSpent` in `extensions`; `PROVIDER_ERROR` is 502 |
+| `janusPasskeyTypeDefs` | Opt-in SDL (`graphql/janus-passkeys.graphqls`): `passkeys` and `passkeyRegistrationOptions` on `Query`; `registerPasskey`, `renamePasskey`, `removePasskey` and `confirmSecondFactorPasskey` on `Mutation`, with `JanusPasskey`, `JanusPasskeyRegistration` and `PasskeySignedIn`. WebAuthn options, responses and assertions are JSON `String`s. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
+| `passkeyResolvers({ auth, type?, answerToken?, device? })` | The resolvers of that SDL (`Query`, `Mutation`; merge them with yours). Throws a `TypeError` at wiring when `janus()` has no `passkeys`. `confirmSecondFactorPasskey` redeems a sign-in's challenge and sets the session cookie, or, with `answerToken: true`, answers `token` instead; `device: true` (or the device cookie's options) tracks the device and needs `janus({ devices })`. `registerPasskey` and `removePasskey` rely on the core's freshness (`STEP_UP_REQUIRED`). `SocialSecondFactor` carries `methods` and `passkeyOptions` for the page |
 | `janusMaskError({ report?, fallback? })` | Yoga's `maskedErrors.maskError`: a `JanusError` a resolver let through answered with its code and status; anything else to `fallback`. `report` is called once with every `JanusError` answered 5xx — a directive's and a helper's too — and cannot change the answer. `janusMaskError(fallback)`, the fallback alone, still works |
 | `janusGraphQLError(error)` | A `JanusError` as the `GraphQLError` the client reads: its code, its status, and only what the client can act on |
 | `denial(code, message?)` | A denial of your own: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404. For a stale session, call `requireFresh()`, whose `STEP_UP_REQUIRED` is `@softistx/janus`'s |
 | `JanusContext<typeof auth, typeof access?, Type?, ApiKey?>` | What `useJanus()` adds to the context, for your resolvers' `ctx` |
 | `deviceOf(request, options?)` and `sendDevice(request, deviceToken, options?)` | The device cookie of a sign-in mutation ([guide](docs/guide/context.md#a-sign-in-mutation-and-the-device-cookie)), as in `@softistx/janus-hono`: `deviceOf(ctx.request)` is the token the `janus-device` cookie holds, or `null` (an empty value counts as none) — what `signIn` takes as `device`; `sendDevice(ctx.request, result.deviceToken)` sets it on the response through `useJanus()`, in any resolver, beside a renewed session cookie. `DEVICE_COOKIE` is the default name; `DeviceCookieOptions` (`name?`, `domain?`, `path?`, `sameSite?`, `secure?`, `maxAge?`) are the strict defaults — `Path=/`, `SameSite=Lax`, `Secure`, `HttpOnly`, four hundred days — and the same object goes to both. Throws a `RangeError` for a `maxAge` outside 0 to 34560000 and a `TypeError` for a name, `__Host-`/`__Secure-` prefix or attribute a browser would refuse ([troubleshooting](docs/troubleshooting.md#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)). |
-| `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions`, `DeviceCookieOptions` | The types of the arguments and answers above |
+| `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions`, `PasskeyAuth`, `PasskeyResolvers`, `PasskeyResolversOptions`, `PasskeyTypeApi`, `DeviceCookieOptions` | The types of the arguments and answers above |
 
 ## Directives
 
@@ -227,6 +229,24 @@ A BFF that keeps the session in its own cookie and forwards it as
 
 `linkSocial` and `unlinkSocial` are `@authenticated @fresh(maxAge: 600)`. Detail:
 [the social guide](docs/guide/social.md).
+
+## Passkeys
+
+Opt-in, for users who hold passkeys as a second factor (`janus({ passkeys })`):
+
+```ts
+import { janusPasskeyTypeDefs, janusTypeDefs, passkeyResolvers } from '@softistx/janus-graphql';
+
+createSchema({
+	typeDefs: [janusTypeDefs, janusPasskeyTypeDefs, typeDefs], // typeDefs declares Query and Mutation
+	resolvers: { ...passkeyResolvers({ auth }), PasskeySignedIn: { user: (signedIn: { user: unknown }) => signedIn.user } },
+});
+// { passkeyRegistrationOptions { options challenge expiresAt } }
+// mutation { registerPasskey(challenge: "…", response: "<JSON>", name: "Laptop") { credentialId } }
+// mutation { confirmSecondFactorPasskey(challenge: "…", assertion: "<JSON>") { userId expiresAt } }
+```
+
+The browser's JSON travels as strings. Detail: [the passkeys guide](docs/guide/passkeys.md).
 
 ## Subscriptions over graphql-ws
 
@@ -410,13 +430,25 @@ createYoga({
   merge the maps. The flow `socialSignInStart` answers is a secret: keep it in
   an `HttpOnly` cookie of the BFF, never in a URL, and forward the
   `Set-Cookie` of `socialSignInComplete`'s response.
+- **`passkeyRegistrationOptions` is a query that writes.** It makes and stores
+  a challenge each time, so a client or a cache that replays queries makes
+  several; ask it once per registration, and keep `cache-control: no-store`.
+  The challenge is spent by `registerPasskey` even when the response does not
+  verify (`PASSKEY_INVALID`): ask for new options.
+- **`registerPasskey` and `removePasskey` carry no `@fresh`.** The core refuses
+  a stale session itself (`STEP_UP_REQUIRED`, `passkeys.freshWithin`); do not
+  add a `@fresh` of another window, it would never be the looser of the two.
+- **`confirmSecondFactorPasskey` has no `@authenticated`**: the visitor has not
+  signed in yet. Its protection is the challenge and its five attempts, shared
+  with the TOTP code. `SecondFactorRequired.passkeyOptions` names the user's
+  credential ids: answer it only to a visitor who proved the first factor.
 - **A denial of a list field's item fails the whole list** where the item is
   non-null (`[Doctor!]!`), as GraphQL's null propagation always does. Guard
   the list field, or make the item nullable.
 
 ## Documentation
 
-- [Guides](docs/README.md) — the directives, account avatars, social sign-in, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
+- [Guides](docs/README.md) — the directives, account avatars, social sign-in, passkeys, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
 - [Troubleshooting](docs/troubleshooting.md) — by the message or status you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
