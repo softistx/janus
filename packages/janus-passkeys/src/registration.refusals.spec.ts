@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { PasskeyRefusalReason } from '@softistx/janus';
 import { type Ceremony, softwareAuthenticator } from '../test/authenticator';
+import { type Cbor, encode } from '../test/cbor';
 import {
 	challenge,
 	otherChallenge,
@@ -82,5 +83,41 @@ describe('verifyRegistration refusals', () => {
 				expectedChallenge: challenge,
 			}),
 		).toEqual({ ok: false, reason: 'malformed' });
+	});
+
+	test('a garbage attestation object is malformed, never a throw', async () => {
+		const authenticator = await softwareAuthenticator();
+		const good = (await authenticator.register({ challenge })) as {
+			response: Record<string, string>;
+		};
+		const garbage = [
+			'AA',
+			'_____w',
+			'oWNmbXRkbm9uZQ',
+			'not base64url!',
+			Buffer.from(encode(new Map([['fmt', 'none']]))).toString('base64url'),
+			Buffer.from(
+				encode(
+					new Map<Cbor, Cbor>([
+						['fmt', 'none'],
+						['attStmt', new Map<Cbor, Cbor>()],
+						['authData', new Uint8Array(10)],
+					]),
+				),
+			).toString('base64url'),
+		];
+		for (const attestationObject of garbage) {
+			const response = {
+				...good,
+				response: { ...good.response, attestationObject },
+			};
+			expect(
+				await verifier.verifyRegistration({
+					rp,
+					response,
+					expectedChallenge: challenge,
+				}),
+			).toEqual({ ok: false, reason: 'malformed' });
+		}
 	});
 });

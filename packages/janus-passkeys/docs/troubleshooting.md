@@ -40,7 +40,7 @@ The response uses an attestation format or a public-key algorithm the library do
 
 ## An error is thrown: `Something nobody listed`, or a `TypeError`
 
-The library threw a message `src/refusal.ts` does not list, or the input broke it in a way a browser should not produce (a garbage `attestationObject`, a stored key that is not a COSE key). It is rethrown on purpose: it is not known to be about the response. Guard the HTTP layer (size, JSON shape) before the call, and if the message is a new wording of a known check, add it to `refusal.ts` and its sentinel in `refusal.messages.spec.ts`.
+Nothing a browser sends reaches this: its fields are checked first and a bad one is a refusal. What is thrown is a bug, a stored key that is not a COSE key, or a library message `src/refusal.ts` does not list. It is rethrown on purpose, never guessed as a refusal. If the message is a new wording of a known check after an upgrade of `@simplewebauthn/server`, add it to `refusal.ts` and its sentinel in `refusal.messages.spec.ts` (the sentinels fail first).
 
 ## An error is thrown: `A stored or core-made value is not base64url`
 

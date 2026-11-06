@@ -56,8 +56,10 @@ The package defines no error class.
 
 ## Traps
 
-- **A bad response is a refusal, not an exception.** An unexpected failure of
-  the library, the runtime or your own data throws. Do not wrap the calls in a
+- **A bad response is a refusal, not an exception.** Every field the browser
+  controls is checked first (JSON shape, client data, attestation object,
+  authenticator data, signature), so garbage is `malformed` or `signature`. An
+  unexpected failure of the library, the runtime or your own data throws. Do not wrap the calls in a
   `catch` that answers "refused".
 - **The challenge is base64url, and the library's own string handling would
   double-encode it.** This verifier decodes it first, so the browser signs the

@@ -159,6 +159,40 @@ describe('verifyAuthentication refusals', () => {
 	});
 });
 
+describe('verifyAuthentication garbage', () => {
+	test('garbage authenticator data, signature or user handle is refused, never a throw', async () => {
+		const { authenticator, credential } = await credentialOf(0);
+		const good = (await authenticator.assert({ challenge })) as {
+			response: Record<string, unknown>;
+		};
+		const variants: [string, unknown, 'malformed' | 'signature'][] = [
+			['authenticatorData', 'AA', 'malformed'],
+			['authenticatorData', 'not base64url!', 'malformed'],
+			['authenticatorData', 12, 'malformed'],
+			['signature', 'AA', 'signature'],
+			['signature', '_____w', 'signature'],
+			['signature', 'MAYCAQACAQA', 'signature'], // DER, r = s = 0
+			['signature', 'MIGGAgEBAgEB', 'signature'], // DER whose length overruns
+			['signature', 'not base64url!', 'malformed'],
+			['userHandle', 12, 'malformed'],
+		];
+		for (const [field, value, reason] of variants) {
+			const response = {
+				...good,
+				response: { ...good.response, [field]: value },
+			};
+			expect(
+				await verifier.verifyAuthentication({
+					rp,
+					response,
+					expectedChallenge: challenge,
+					credential,
+				}),
+			).toEqual({ ok: false, reason });
+		}
+	});
+});
+
 describe('verifyAuthentication failures', () => {
 	test('a corrupt stored key throws: it is a failure, not a refusal', async () => {
 		const { authenticator, credential } = await credentialOf(0);

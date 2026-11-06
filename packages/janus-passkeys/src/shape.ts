@@ -8,6 +8,10 @@ import type {
 	AuthenticationResponseJSON,
 	RegistrationResponseJSON,
 } from '@simplewebauthn/server';
+import {
+	decodeAttestationObject,
+	parseAuthenticatorData,
+} from '@simplewebauthn/server/helpers';
 
 type Json = Record<string, unknown>;
 
@@ -23,6 +27,48 @@ function isClientData(value: unknown): boolean {
 	} catch {
 		return false;
 	}
+}
+
+const BASE64URL = /^[A-Za-z0-9_-]+$/;
+
+function bytesOf(value: unknown): Uint8Array<ArrayBuffer> | null {
+	return typeof value === 'string' && BASE64URL.test(value)
+		? Uint8Array.from(Buffer.from(value, 'base64url'))
+		: null;
+}
+
+/** Authenticator data the library's own parser reads: rpIdHash, flags, counter, attested data. */
+function parses(authData: Uint8Array<ArrayBuffer>): boolean {
+	try {
+		parseAuthenticatorData(authData);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** An attestation object that is a CBOR map with `fmt`, `attStmt` and parseable `authData`. */
+function isAttestation(value: unknown): boolean {
+	const bytes = bytesOf(value);
+	if (bytes === null) return false;
+	try {
+		const decoded: unknown = decodeAttestationObject(bytes);
+		if (!(decoded instanceof Map)) return false;
+		const authData: unknown = decoded.get('authData');
+		return (
+			typeof decoded.get('fmt') === 'string' &&
+			decoded.get('attStmt') instanceof Map &&
+			authData instanceof Uint8Array &&
+			parses(Uint8Array.from(authData))
+		);
+	} catch {
+		return false;
+	}
+}
+
+function isAuthenticatorData(value: unknown): boolean {
+	const bytes = bytesOf(value);
+	return bytes !== null && parses(bytes);
 }
 
 function hasStrings(value: Json, keys: readonly string[]): boolean {
@@ -44,7 +90,8 @@ export function isRegistrationResponse(
 	const { response } = value;
 	if (
 		!hasStrings(response, ['clientDataJSON', 'attestationObject']) ||
-		!isClientData(response['clientDataJSON'])
+		!isClientData(response['clientDataJSON']) ||
+		!isAttestation(response['attestationObject'])
 	) {
 		return false;
 	}
@@ -67,7 +114,9 @@ export function isAuthenticationResponse(
 			'authenticatorData',
 			'signature',
 		]) ||
-		!isClientData(response['clientDataJSON'])
+		!isClientData(response['clientDataJSON']) ||
+		!isAuthenticatorData(response['authenticatorData']) ||
+		bytesOf(response['signature']) === null
 	) {
 		return false;
 	}

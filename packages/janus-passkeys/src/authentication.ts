@@ -2,8 +2,13 @@ import {
 	type AuthenticatorTransport,
 	verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
+import {
+	cose,
+	decodeCredentialPublicKey,
+} from '@simplewebauthn/server/helpers';
 import type { PasskeyVerifier } from '@softistx/janus';
 import { fromBase64Url } from './base64url';
+import { isDerEcdsaSignature } from './der';
 import { refusalFor, refuse } from './refusal';
 import { isAuthenticationResponse } from './shape';
 
@@ -27,6 +32,15 @@ export const verifyAuthentication: PasskeyVerifier['verifyAuthentication'] =
 			return refuse('malformed');
 		}
 		const publicKey = fromBase64Url(credential.publicKey);
+		// An EC2 key's signature goes through an ASN.1 parser that throws on
+		// garbage: the browser's bytes are checked first.
+		if (
+			decodeCredentialPublicKey(publicKey).get(cose.COSEKEYS.kty) ===
+				cose.COSEKTY.EC2 &&
+			!isDerEcdsaSignature(fromBase64Url(response.response.signature))
+		) {
+			return refuse('signature');
+		}
 		try {
 			const result = await verifyAuthenticationResponse({
 				response,
