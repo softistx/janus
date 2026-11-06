@@ -52,6 +52,7 @@ for what causes each.
 - [Every sign-in reports a new device](#every-sign-in-reports-a-new-device)
 - [No device cookie is set](#no-device-cookie-is-set)
 - [`RangeError: deviceCookie(): maxAge must be a number of seconds from 0 to 34560000 (400 days), got …`](#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)
+- [`TypeError: deviceCookie(): …` (a name, prefix or attribute the browser would refuse)](#typeerror-devicecookie--a-name-prefix-or-attribute-the-browser-would-refuse)
 - [`TypeError: signIn: a device was given, but janus() has no devices — pass devices: { keys }`](#typeerror-signin-a-device-was-given-but-janus-has-no-devices--pass-devices--keys-)
 
 ## Types
@@ -773,17 +774,35 @@ renewal of `session()` never sets it either.
 
 ### `RangeError: deviceCookie(): maxAge must be a number of seconds from 0 to 34560000 (400 days), got …`
 
-**When:** `sendSession` or `sendDevice` is called with a `device: { maxAge }` that is not a finite
-number from 0 to 34560000 — `NaN`, `Infinity`, a negative value, or above 400
-days — most often milliseconds given where seconds belong. It throws after the
-sign-in completed: the session exists, the response is not sent.
-**Why:** a browser keeps a cookie 400 days at most, and `@softistx/janus`'s
-`deviceCookie` refuses a `maxAge` it would not keep rather than write it.
+**When:** `sendSession` or `sendDevice` is called
+with a `maxAge` that is not a finite number from 0 to 34560000 — `NaN`,
+`Infinity`, a negative value, or above 400 days — most often milliseconds
+given where seconds belong. It throws after the sign-in completed: the
+session exists, the response is not sent.
+**Why:** a browser keeps a cookie 400 days at most, and `deviceCookie` refuses
+a `maxAge` it would not keep rather than write it.
 **Fix:** give seconds within 0 to 34560000 — or leave `maxAge` out, which is
 400 days.
 
 ```ts
 sendSession(c, auth, signedIn, { device: { maxAge: 60 * 60 * 24 * 180 } }); // 180 days
+```
+
+### `TypeError: deviceCookie(): …` (a name, prefix or attribute the browser would refuse)
+
+**When:** `sendSession` or `sendDevice` is called
+with a `name` that is not a valid cookie name, a `__Secure-` name without
+`secure: true`, a `__Host-` name without `secure: true`, with a `path` other
+than `'/'` or with a `domain`, or a `domain`, `path` or `sameSite` holding
+`;`, a carriage return or a line feed. The message names the option.
+**Why:** `deviceCookie` refuses what Hono's `setCookie` refuses: a browser
+would drop the cookie, and a `;` or line break in an attribute could inject
+another one.
+**Fix:** meet the prefix's terms, or drop the prefix — `__Host-` asks `Secure`,
+`Path=/` and no `Domain`; [the core entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#typeerror-devicecookie--a-name-prefix-or-attribute-the-browser-would-refuse) has the list.
+
+```ts
+sendSession(c, auth, signedIn, { device: { name: '__Host-device' } }); // Secure, Path=/, no Domain
 ```
 
 ### `TypeError: signIn: a device was given, but janus() has no devices — pass devices: { keys }`

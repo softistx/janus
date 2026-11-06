@@ -141,6 +141,8 @@ How the messages are shaped:
 - [`TS2339: Property 'stepUp' does not exist on type 'TypeApi<…>'.`](#ts2339-property-stepup-does-not-exist-on-type-typeapi)
 
 **Devices**
+- [`RangeError: deviceCookie(): maxAge must be a number of seconds from 0 to 34560000 (400 days), got …`](#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)
+- [`TypeError: deviceCookie(): …` (a name, prefix or attribute the browser would refuse)](#typeerror-devicecookie--a-name-prefix-or-attribute-the-browser-would-refuse)
 - [`<call>: a device was given, but janus() has no devices — pass devices: { keys }`](#call-a-device-was-given-but-janus-has-no-devices--pass-devices--keys-)
 - [`<call>: options must be { device }, or left out — the token goes under device`](#call-options-must-be--device--or-left-out--the-token-goes-under-device)
 - [`<call>: options.device must be the device token the client holds, or null when it holds none`](#call-optionsdevice-must-be-the-device-token-the-client-holds-or-null-when-it-holds-none)
@@ -2048,12 +2050,45 @@ there. In order of likelihood:
 sent to every sign-in route, and read it under the same name:
 
 ```ts
-headers.append('Set-Cookie', `device=${signedIn.deviceToken}; Max-Age=34560000; Path=/; HttpOnly; Secure; SameSite=Lax`);
+headers.append('Set-Cookie', deviceCookie(signedIn.deviceToken));
 ```
 
 Give the confirmations the cookie too, and every `janus()` the same
 `devices`. The shared browser is not a bug: it is the price of storing
 nothing.
+
+### `RangeError: deviceCookie(): maxAge must be a number of seconds from 0 to 34560000 (400 days), got …`
+
+**When:** `deviceCookie(token, options)` is called
+with a `maxAge` that is not a finite number from 0 to 34560000 — `NaN`,
+`Infinity`, a negative value, or above 400 days — most often milliseconds
+given where seconds belong. It throws after the sign-in completed: the
+session exists, the response is not sent.
+**Why:** a browser keeps a cookie 400 days at most, and `deviceCookie` refuses
+a `maxAge` it would not keep rather than write it.
+**Fix:** give seconds within 0 to 34560000 — or leave `maxAge` out, which is
+400 days.
+
+```ts
+headers.append('Set-Cookie', deviceCookie(signedIn.deviceToken, { maxAge: 60 * 60 * 24 * 180 })); // 180 days
+```
+
+### `TypeError: deviceCookie(): …` (a name, prefix or attribute the browser would refuse)
+
+**When:** `deviceCookie(token, options)` is called
+with a `name` that is not a valid cookie name, a `__Secure-` name without
+`secure: true`, a `__Host-` name without `secure: true`, with a `path` other
+than `'/'` or with a `domain`, or a `domain`, `path` or `sameSite` holding
+`;`, a carriage return or a line feed. The message names the option.
+**Why:** `deviceCookie` refuses what Hono's `setCookie` refuses: a browser
+would drop the cookie, and a `;` or line break in an attribute could inject
+another one.
+**Fix:** meet the prefix's terms, or drop the prefix — `__Host-` asks `Secure`,
+`Path=/` and no `Domain`; the adapters' `device` options are the same object.
+
+```ts
+headers.append('Set-Cookie', deviceCookie(signedIn.deviceToken, { name: '__Host-device' })); // Secure, Path=/, no Domain
+```
 
 ### A new device is never reported: `newDevice` is always `false`
 
