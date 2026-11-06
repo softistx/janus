@@ -82,6 +82,14 @@ async function socialMistakes() {
 	// @ts-expect-error 'linked' is not handled, so the result may be a SocialLinked
 	const signedIn: { token: string } = result;
 	void signedIn;
+
+	// ── S11. A purpose that is neither a sign-in nor a link ───────────────
+	await one.social.complete({
+		callback: new URLSearchParams(),
+		flow: 'f',
+		// @ts-expect-error `purpose` is 'signIn' or 'link'
+		purpose: 'both',
+	});
 	void request;
 }
 
