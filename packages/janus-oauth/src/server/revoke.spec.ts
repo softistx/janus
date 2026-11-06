@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { hashOAuthSecret } from '../secrets';
-import { ada } from './consent.fixtures';
 import {
+	ada,
 	bearer,
 	clientId,
 	codeOf,
@@ -10,7 +9,8 @@ import {
 	resource,
 	setup,
 	tokenRequest,
-} from './flow.fixtures';
+} from '../../test/flow';
+import { hashOAuthSecret } from '../secrets';
 
 async function opened() {
 	const env = setup();

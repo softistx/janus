@@ -4,19 +4,15 @@
  */
 
 import type { OAuthServer } from '../server/create';
-import { OAuthError } from '../server/errors';
-import { readForm, readJson } from './body';
+import type { OAuthError } from '../server/errors';
+import { authorizeHandler } from './handlers/authorize';
+import type { HandlerContext } from './handlers/context';
+import { metadataHandler } from './handlers/metadata';
+import { registerHandler } from './handlers/register';
+import { revokeHandler } from './handlers/revoke';
+import { tokenHandler } from './handlers/token';
 import { authorizationServerMetadata } from './metadata';
-import {
-	empty,
-	errorResponse,
-	json,
-	methodNotAllowed,
-	notFound,
-	type OAuthHandler,
-	publicJson,
-	redirect,
-} from './respond';
+import type { OAuthHandler } from './respond';
 import {
 	checkedIssuer,
 	endpointUrl,
@@ -87,13 +83,6 @@ export interface OAuthEndpoints {
 	readonly routes: readonly OAuthRoute[];
 }
 
-function consentLocation(consentUrl: string, requestId: string): string {
-	const absolute = /^[a-z][a-z0-9+.-]*:/i.test(consentUrl);
-	const url = new URL(consentUrl, 'https://placeholder.invalid');
-	url.searchParams.set('request_id', requestId);
-	return absolute ? url.toString() : `${url.pathname}${url.search}${url.hash}`;
-}
-
 /**
  * The handlers of the authorization server.
  *
@@ -146,94 +135,16 @@ export function createOAuthEndpoints(
 	};
 	const document = authorizationServerMetadata(oauth, urls);
 
-	const observe = (error: OAuthError, request: Request) =>
-		options.onError?.(error, request);
-
-	/** Runs a handler body: an `OAuthError` is answered, anything else rethrown. */
-	async function guarded(
-		request: Request,
-		run: () => Promise<Response>,
-		clientAuthSent: boolean,
-	): Promise<Response> {
-		try {
-			return await run();
-		} catch (error) {
-			if (!(error instanceof OAuthError)) throw error;
-			observe(error, request);
-			return errorResponse(error, { clientAuthSent });
-		}
-	}
-
-	/** The clients are public: client authentication in the header is refused, not ignored. */
-	function clientAuthentication(request: Request): Response | null {
-		if (!request.headers.has('authorization')) return null;
-		const error = new OAuthError(
-			'invalid_client',
-			'client authentication is not supported: clients are public (token_endpoint_auth_method "none"); send client_id in the body',
-		);
-		observe(error, request);
-		return errorResponse(error, { clientAuthSent: true });
-	}
-
-	const metadata: OAuthHandler = async (request) => {
-		if (request.method !== 'GET') return methodNotAllowed('GET');
-		if (new URL(request.url).pathname !== metadataPath) return notFound();
-		return publicJson(document);
+	const context: HandlerContext = {
+		oauth,
+		observe: (error, request) => options.onError?.(error, request),
 	};
-
-	const authorize: OAuthHandler = async (request) => {
-		if (request.method !== 'GET') return methodNotAllowed('GET');
-		try {
-			const pending = await oauth.authorize(new URL(request.url).searchParams);
-			return redirect(consentLocation(options.consentUrl, pending.requestId));
-		} catch (error) {
-			if (!(error instanceof OAuthError)) throw error;
-			observe(error, request);
-			if (error.redirectTo !== undefined) return redirect(error.redirectTo);
-			if (options.errorPage !== undefined) {
-				return options.errorPage(error, request);
-			}
-			return errorResponse(error);
-		}
-	};
-
-	const token: OAuthHandler = async (request) => {
-		if (request.method !== 'POST') return methodNotAllowed('POST');
-		const refused = clientAuthentication(request);
-		if (refused !== null) return refused;
-		return guarded(
-			request,
-			async () => json(await oauth.exchange(await readForm(request))),
-			false,
-		);
-	};
-
-	const revoke: OAuthHandler = async (request) => {
-		if (request.method !== 'POST') return methodNotAllowed('POST');
-		const refused = clientAuthentication(request);
-		if (refused !== null) return refused;
-		return guarded(
-			request,
-			async () => {
-				await oauth.revoke(await readForm(request));
-				return empty(200);
-			},
-			false,
-		);
-	};
-
-	const register: OAuthHandler | undefined =
-		registerUrl === undefined
-			? undefined
-			: async (request) => {
-					if (request.method !== 'POST') return methodNotAllowed('POST');
-					return guarded(
-						request,
-						async () =>
-							json(await oauth.registerClient(await readJson(request)), 201),
-						false,
-					);
-				};
+	const metadata = metadataHandler(document, metadataPath);
+	const authorize = authorizeHandler(context, options);
+	const token = tokenHandler(context);
+	const revoke = revokeHandler(context);
+	const register =
+		registerUrl === undefined ? undefined : registerHandler(context);
 
 	const routes: OAuthRoute[] = [
 		{ method: 'GET', path: metadataPath, handler: metadata },

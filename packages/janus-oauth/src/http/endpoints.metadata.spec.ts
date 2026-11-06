@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'bun:test';
+import { issuer, setup } from '../../test/flow';
+import { createOAuthEndpoints } from './endpoints';
+import { get, wire } from './endpoints.fixtures';
+
+describe('metadata (RFC 8414)', () => {
+	it('serves the document at the well-known path, with the issuer verbatim', async () => {
+		const { endpoints } = wire();
+		const response = await endpoints.metadata(
+			get('/.well-known/oauth-authorization-server'),
+		);
+		expect(response.status).toBe(200);
+		expect(response.headers.get('content-type')).toBe('application/json');
+		expect(response.headers.get('access-control-allow-origin')).toBe('*');
+		expect(await response.json()).toEqual({
+			issuer,
+			authorization_endpoint: `${issuer}/authorize`,
+			token_endpoint: `${issuer}/token`,
+			registration_endpoint: `${issuer}/register`,
+			revocation_endpoint: `${issuer}/revoke`,
+			scopes_supported: ['read', 'write'],
+			response_types_supported: ['code'],
+			response_modes_supported: ['query'],
+			grant_types_supported: ['authorization_code', 'refresh_token'],
+			token_endpoint_auth_methods_supported: ['none'],
+			revocation_endpoint_auth_methods_supported: ['none'],
+			code_challenge_methods_supported: ['S256'],
+			authorization_response_iss_parameter_supported: true,
+			client_id_metadata_document_supported: false,
+		});
+	});
+
+	it('leaves registration_endpoint out when registration is off, and announces metadata documents', async () => {
+		const { endpoints } = wire({
+			registration: { metadataDocuments: true },
+		});
+		const body = (await (
+			await endpoints.metadata(get('/.well-known/oauth-authorization-server'))
+		).json()) as Record<string, unknown>;
+		expect('registration_endpoint' in body).toBe(false);
+		expect(body['client_id_metadata_document_supported']).toBe(true);
+		expect(endpoints.register).toBeUndefined();
+		expect(endpoints.routes.map((r) => r.path)).not.toContain('/register');
+	});
+
+	it('inserts a path issuer after the well-known prefix, and refuses any other path', async () => {
+		const env = setup({ issuer: 'https://id.example.test/tenant-a' });
+		const endpoints = createOAuthEndpoints(env.oauth, { consentUrl: '/c' });
+		expect(endpoints.urls.metadata).toBe(
+			'https://id.example.test/.well-known/oauth-authorization-server/tenant-a',
+		);
+		expect(endpoints.urls.token).toBe('https://id.example.test/tenant-a/token');
+		const ok = await endpoints.metadata(new Request(endpoints.urls.metadata));
+		expect(((await ok.json()) as { issuer: string }).issuer).toBe(
+			'https://id.example.test/tenant-a',
+		);
+		for (const path of [
+			'/.well-known/oauth-authorization-server',
+			'/.well-known/oauth-authorization-server/tenant-b',
+		]) {
+			expect((await endpoints.metadata(get(path))).status).toBe(404);
+		}
+	});
+
+	it('answers a method other than GET with 405 and Allow', async () => {
+		const { endpoints } = wire();
+		const response = await endpoints.metadata(
+			new Request(`${issuer}/.well-known/oauth-authorization-server`, {
+				method: 'POST',
+			}),
+		);
+		expect(response.status).toBe(405);
+		expect(response.headers.get('allow')).toBe('GET');
+	});
+
+	it('lists its routes with method and pathname', () => {
+		const { endpoints } = wire();
+		expect(endpoints.routes.map((r) => `${r.method} ${r.path}`)).toEqual([
+			'GET /.well-known/oauth-authorization-server',
+			'GET /authorize',
+			'POST /token',
+			'POST /revoke',
+			'POST /register',
+		]);
+	});
+
+	it('takes endpoint paths and absolute URLs, and refuses a bad one at wiring', () => {
+		const env = setup();
+		const endpoints = createOAuthEndpoints(env.oauth, {
+			consentUrl: '/c',
+			endpoints: {
+				authorize: '/oauth/authorize',
+				token: 'https://tok.example.test/t',
+			},
+		});
+		expect(endpoints.urls.authorize).toBe(`${issuer}/oauth/authorize`);
+		expect(endpoints.urls.token).toBe('https://tok.example.test/t');
+		expect(() =>
+			createOAuthEndpoints(env.oauth, {
+				consentUrl: '/c',
+				endpoints: { token: 'http://tok.example.test/t' },
+			}),
+		).toThrow(TypeError);
+		expect(() => createOAuthEndpoints(env.oauth, { consentUrl: '' })).toThrow(
+			TypeError,
+		);
+	});
+});

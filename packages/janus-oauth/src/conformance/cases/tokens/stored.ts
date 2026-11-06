@@ -1,0 +1,117 @@
+import { equal, ok } from '../../assert';
+import { accessOf, at, grantOf, HOUR, hashOf, refreshOf } from '../../fixtures';
+import type { OAuthStoreCase } from '../../types';
+
+const group = 'tokens';
+
+export const tokenStoredCases: readonly OAuthStoreCase[] = [
+	{
+		id: 'tokens.accessRoundTrip',
+		group,
+		name: 'answers an access token as written, scopes in order and dates to the millisecond',
+		async run({ store }) {
+			const token = accessOf(grantOf({ scopes: ['write', 'read'] }), 'a');
+			await store.insertAccessToken(token);
+			const found = await store.findAccessToken(token.tokenHash);
+			equal(found, token, 'findAccessToken answers the token as written');
+			ok(
+				found?.expiresAt instanceof Date,
+				'findAccessToken: expiresAt is a Date',
+			);
+			equal(
+				await store.findAccessToken(hashOf('nobody')),
+				null,
+				'findAccessToken of a stranger',
+			);
+		},
+	},
+	{
+		id: 'tokens.accessLapsedVerbatim',
+		group,
+		name: 'answers a lapsed or revoked access token as it is — expiry is the server decision',
+		async run({ store }) {
+			const lapsed = accessOf(grantOf(), 'lapsed', { expiresAt: at(-1) });
+			await store.insertAccessToken(lapsed);
+			equal(
+				await store.findAccessToken(lapsed.tokenHash),
+				lapsed,
+				'findAccessToken of a lapsed token',
+			);
+			const token = accessOf(grantOf(), 'a');
+			await store.insertAccessToken(token);
+			equal(
+				await store.revokeAccessToken(token.tokenHash, at(10)),
+				true,
+				'revokeAccessToken',
+			);
+			equal(
+				await store.revokeAccessToken(token.tokenHash, at(99)),
+				true,
+				'revokeAccessToken again',
+			);
+			equal(
+				await store.findAccessToken(token.tokenHash),
+				{ ...token, revokedAt: at(10) },
+				'findAccessToken keeps the first revokedAt',
+			);
+			equal(
+				await store.revokeAccessToken(hashOf('nobody'), at(10)),
+				false,
+				'revokeAccessToken of a stranger',
+			);
+		},
+	},
+	{
+		id: 'tokens.insertIdempotent',
+		group,
+		name: 'writes nothing when a token with this hash exists',
+		async run({ store }) {
+			const grant = grantOf();
+			const access = accessOf(grant, 'a');
+			const refresh = refreshOf(grant, 'a');
+			await store.insertAccessToken(access);
+			await store.insertRefreshToken(refresh);
+			await store.insertAccessToken({ ...access, expiresAt: at(2 * HOUR) });
+			await store.insertRefreshToken({ ...refresh, expiresAt: at(2 * HOUR) });
+			equal(
+				await store.findAccessToken(access.tokenHash),
+				access,
+				'the first access token stands',
+			);
+			equal(
+				await store.findRefreshToken(refresh.tokenHash),
+				refresh,
+				'the first refresh token stands',
+			);
+		},
+	},
+	{
+		id: 'tokens.refreshRoundTrip',
+		group,
+		name: 'answers a refresh token as written, both expiries included, and revokes it',
+		async run({ store }) {
+			const token = refreshOf(grantOf(), 'a');
+			await store.insertRefreshToken(token);
+			equal(
+				await store.findRefreshToken(token.tokenHash),
+				token,
+				'findRefreshToken',
+			);
+			equal(
+				await store.revokeRefreshToken(token.tokenHash, at(10)),
+				true,
+				'revokeRefreshToken',
+			);
+			equal(
+				await store.findRefreshToken(token.tokenHash),
+				{ ...token, revokedAt: at(10) },
+				'findRefreshToken after revoke',
+			);
+			equal(
+				await store.revokeRefreshToken(hashOf('nobody'), at(10)),
+				false,
+				'revokeRefreshToken of a stranger',
+			);
+		},
+	},
+];

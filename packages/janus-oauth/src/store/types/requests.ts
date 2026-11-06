@@ -1,0 +1,20 @@
+import type { OAuthClientId } from './ids';
+
+/**
+ * An authorization request waiting for the user's decision: validated at
+ * `/authorize`, resumed by the consuming application's consent screen.
+ */
+export interface OAuthAuthorizationRequestRecord {
+	/** An opaque random id, safe to put in a URL: it is not a secret, it names a pending request. */
+	readonly id: string;
+	readonly clientId: OAuthClientId;
+	readonly redirectUri: string;
+	readonly resource: string;
+	readonly scopes: readonly string[];
+	/** The client's `state`, echoed back; `null` when it sent none. */
+	readonly state: string | null;
+	readonly codeChallenge: string;
+	readonly codeChallengeMethod: 'S256';
+	readonly createdAt: Date;
+	readonly expiresAt: Date;
+}

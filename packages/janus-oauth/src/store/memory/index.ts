@@ -1,0 +1,38 @@
+import type { OAuthStore } from '../types';
+import { clientStore } from './clients';
+import { codeStore } from './codes';
+import { createMemoryContext } from './context';
+import { expiredStore } from './expired';
+import { grantStore } from './grants';
+import { requestStore } from './requests';
+import { rotateStore } from './rotate';
+import { tokenStore } from './tokens';
+
+/**
+ * The reference store, in memory: what a test uses, and what an adapter
+ * author compares against.
+ *
+ * **Shipped and documented, not a test helper.** It favours being obviously
+ * right over being fast, and keeps the rules for real:
+ *
+ * - each method does all its work before its first `await`, so it is atomic
+ *   on one event loop: two spends of one code, or two rotations of one
+ *   refresh token, never both win;
+ * - every record is copied in and out;
+ * - a code or a token is accepted only as a sha256 hex hash, and a plain one
+ *   is refused with a `TypeError`.
+ *
+ * It holds nothing beyond the process.
+ */
+export function createMemoryOAuthStore(): OAuthStore {
+	const state = createMemoryContext();
+	return {
+		...clientStore(state),
+		...requestStore(state),
+		...codeStore(state),
+		...grantStore(state),
+		...tokenStore(state),
+		...rotateStore(state),
+		...expiredStore(state),
+	};
+}

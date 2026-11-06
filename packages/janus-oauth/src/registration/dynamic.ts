@@ -7,8 +7,9 @@
 import { mintOAuthSecret } from '../secrets';
 import { OAuthError } from '../server/errors';
 import type { OAuthClientRecord, OAuthStore } from '../store/types';
-import { clientName } from './client-name';
-import { redirectUriAllowed, redirectUriProblem } from './redirect-uri';
+import { asMetadata, checkedMetadata } from './client-metadata';
+import { checkedRedirectUris } from './redirect-policy';
+import { redirectUriProblem } from './redirect-uri';
 
 /**
  * Who may register a client by themselves:
@@ -36,9 +37,6 @@ export interface OAuthRegisteredClient {
 	readonly response_types: readonly string[];
 }
 
-const MAX_REDIRECT_URIS = 10;
-const GRANTS = ['authorization_code', 'refresh_token'];
-
 /** Wiring-time check of the policy; a `TypeError` for an entry that could never be registered. */
 export function assertDynamicRegistration(
 	policy: OAuthDynamicRegistration,
@@ -57,31 +55,6 @@ export function assertDynamicRegistration(
 			);
 		}
 	}
-}
-
-function invalid(description: string): OAuthError {
-	return new OAuthError('invalid_client_metadata', description);
-}
-
-/** The fields of an RFC 7591 request this server reads; every value is untrusted. */
-interface ClientMetadata {
-	readonly redirect_uris?: unknown;
-	readonly token_endpoint_auth_method?: unknown;
-	readonly grant_types?: unknown;
-	readonly response_types?: unknown;
-	readonly client_name?: unknown;
-}
-
-function stringList(
-	body: ClientMetadata,
-	key: 'redirect_uris' | 'grant_types' | 'response_types',
-): readonly string[] | undefined {
-	const value = body[key];
-	if (value === undefined) return undefined;
-	if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
-		throw invalid(`${key} must be a list of strings`);
-	}
-	return value as string[];
 }
 
 /**
@@ -104,65 +77,13 @@ export async function registerClient(
 			'dynamic client registration is not offered',
 		);
 	}
-	if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-		throw invalid('the registration request must be a JSON object');
-	}
-	const metadata = body as ClientMetadata;
-
-	let uris: readonly string[] | undefined;
-	try {
-		uris = stringList(metadata, 'redirect_uris');
-	} catch {
-		uris = undefined; // not a list of strings: the same refusal as no list
-	}
-	if (
-		uris === undefined ||
-		uris.length === 0 ||
-		uris.length > MAX_REDIRECT_URIS
-	) {
-		throw new OAuthError(
-			'invalid_redirect_uri',
-			`redirect_uris must be a list of 1 to ${MAX_REDIRECT_URIS} URIs`,
-		);
-	}
-	for (const uri of uris) {
-		const problem = redirectUriProblem(uri);
-		if (problem !== null) {
-			throw new OAuthError(
-				'invalid_redirect_uri',
-				`redirect_uris: a URI ${problem}`,
-			);
-		}
-		if (policy !== 'open' && !redirectUriAllowed(uri, policy.redirectUris)) {
-			throw new OAuthError(
-				'invalid_redirect_uri',
-				'redirect_uris: a URI is not one this server accepts',
-			);
-		}
-	}
-
-	const method = metadata.token_endpoint_auth_method;
-	if (method !== undefined && method !== 'none') {
-		throw invalid(
-			'token_endpoint_auth_method must be none: only public clients (with PKCE) register',
-		);
-	}
-	const grants = stringList(metadata, 'grant_types');
-	if (grants?.some((grant) => !GRANTS.includes(grant)) === true) {
-		throw invalid(
-			'grant_types may only hold authorization_code and refresh_token',
-		);
-	}
-	const responses = stringList(metadata, 'response_types');
-	if (responses?.some((type) => type !== 'code') === true) {
-		throw invalid('response_types may only hold code');
-	}
-	const name = clientName(metadata.client_name);
-	if ('problem' in name) throw invalid(name.problem);
+	const metadata = asMetadata(body);
+	const uris = checkedRedirectUris(metadata, policy);
+	const { grants, name } = checkedMetadata(metadata);
 
 	const record: OAuthClientRecord = {
 		id: mintOAuthSecret(),
-		name: name.name ?? 'Unnamed client',
+		name: name ?? 'Unnamed client',
 		redirectUris: [...new Set(uris)],
 		source: 'registered',
 		createdAt: now,

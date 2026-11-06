@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { codeOf, redirectUri } from '../server/flow.fixtures';
+import { codeOf, redirectUri } from '../../test/flow';
 import {
 	ask,
 	codes,

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import {
-	clientId,
-	query,
-	redirectUri,
-	resource,
-} from '../server/flow.fixtures';
+import { clientId, query, redirectUri, resource } from '../../test/flow';
 import {
 	ask,
 	codes,
