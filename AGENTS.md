@@ -357,7 +357,7 @@ What this commits us to in the code:
 
 ## Layout
 
-Fourteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
+Fifteen packages under `packages/`, fourteen publishable: the core `@softistx/janus`, and
 the adapters and integrations that peer it. The core has several entry
 points, below.
 
@@ -388,6 +388,8 @@ test sees only `https`. And the ID token's signature is not verified for the
 direct code exchange (OpenID Connect Core §3.1.3.7; oauth4webapi does not
 either): the README's *Traps* says so. A published entry point is a **public promise**, so a subpath appears in
 `exports` only once it exports something a consumer should call.
+
+The fifteenth is `@softistx/janus-passkeys` (**private** until the passkeys effort publishes it, so no changeset names it): the WebAuthn verifier, implementing the core's `PasskeyVerifier`. Like `janus-social` it holds its protocol library, `@simplewebauthn/server`, as a `dependency`, and defines no error class: a response that does not verify is a `PasskeyRefusal` answer, never a throw. Its specs run a software authenticator on WebCrypto (`test/authenticator.ts`), no browser.
 
 | Entry point | State |
 | --- | --- |

@@ -1,0 +1,58 @@
+import {
+	type AuthenticatorTransport,
+	verifyAuthenticationResponse,
+} from '@simplewebauthn/server';
+import type { PasskeyVerifier } from '@softistx/janus';
+import { fromBase64Url } from './base64url';
+import { refusalFor, refuse } from './refusal';
+import { isAuthenticationResponse } from './shape';
+
+/**
+ * A counter that does not move forward is a regression, unless either side
+ * is `0` (an authenticator without a counter, or one that reset it). The library throws on it, with
+ * `credential.counter` as its bound: this verifier hands it `0`, and applies
+ * the rule itself once the signature has verified, so the refusal is
+ * `counterRegression` and never a bad signature in disguise.
+ */
+function regressed(stored: number, received: number): boolean {
+	return received !== 0 && stored !== 0 && received <= stored;
+}
+
+export const verifyAuthentication: PasskeyVerifier['verifyAuthentication'] =
+	async ({ rp, response, expectedChallenge, credential }) => {
+		if (
+			!isAuthenticationResponse(response) ||
+			response.id !== credential.credentialId
+		) {
+			return refuse('malformed');
+		}
+		try {
+			const result = await verifyAuthenticationResponse({
+				response,
+				expectedChallenge,
+				expectedOrigin: [...rp.origins],
+				expectedRPID: rp.rpId,
+				credential: {
+					id: credential.credentialId,
+					publicKey: fromBase64Url(credential.publicKey),
+					counter: 0,
+					transports: [...credential.transports] as AuthenticatorTransport[],
+				},
+				requireUserVerification: rp.userVerification === 'required',
+			});
+			if (!result.verified) return refuse('signature');
+			const info = result.authenticationInfo;
+			if (regressed(credential.counter, info.newCounter)) {
+				return refuse('counterRegression');
+			}
+			return {
+				ok: true,
+				credentialId: credential.credentialId,
+				counter: info.newCounter,
+				backedUp: info.credentialBackedUp,
+				userVerified: info.userVerified,
+			};
+		} catch (error) {
+			return refusalFor(error);
+		}
+	};
