@@ -1,4 +1,12 @@
 {
+	"invitation": {
+		"subject": "{inviter} invited you to join {organization}",
+		"preheader": "Join {organization} on {brand}.",
+		"title": "Join {organization}",
+		"body": "{inviter} invited you to join {organization}{role} on {brand}.",
+		"action": "Accept the invitation",
+		"expires": "This invitation expires in {expiresIn}."
+	},
 	"social-linked": {
 		"subject": "A {provider} account was linked to your account",
 		"preheader": "A {provider} account was just linked to your account.",

@@ -16,15 +16,15 @@ describe('emailsProblem', () => {
 		emails: Object.fromEntries(emails.map((email) => [email, {}])),
 	});
 
-	test('holds for exactly the sixteen e-mails, in any order', () => {
+	test('holds for exactly the seventeen e-mails, in any order', () => {
 		expect(emailsProblem(built([...EXPECTED_EMAILS].reverse()))).toBeNull();
 	});
 
 	test('refuses an e-mail too many, one missing, or none', () => {
 		expect(
-			emailsProblem(built([...EXPECTED_EMAILS, 'invitation'])),
+			emailsProblem(built([...EXPECTED_EMAILS, 'account-deleted'])),
 		).toStartWith(
-			'build-mail: the build holds confirm-action, confirm-new-email, email-changed, invitation, magic-link, new-sign-in, password-changed, recovery-code-used, reset-password, sign-in-code, sign-up-attempted, social-linked, social-unlinked, two-factor-disabled, two-factor-enabled, verify-email, welcome, ',
+			'build-mail: the build holds account-deleted, confirm-action, confirm-new-email, email-changed, invitation, magic-link, new-sign-in, password-changed, recovery-code-used, reset-password, sign-in-code, sign-up-attempted, social-linked, social-unlinked, two-factor-disabled, two-factor-enabled, verify-email, welcome, ',
 		);
 		expect(emailsProblem(built(EXPECTED_EMAILS.slice(1)))).not.toBeNull();
 		expect(emailsProblem(built([]))).toStartWith(

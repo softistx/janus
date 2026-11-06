@@ -3,7 +3,7 @@
  * `magic-link-refusals.ts`'s: each `@ts-expect-error` is one plausible
  * mistake the compiler refuses, and the README counts them with the others.
  * Below them, the sends that must keep compiling, and the names of the
- * templates, held to the sixteen the package sends.
+ * templates, held to the seventeen the package sends.
  *
  * Typechecked by `tsc --noEmit`, never run.
  */
@@ -87,7 +87,7 @@ type Equal<A, B> =
 		? true
 		: false;
 
-/** The sixteen names, `stepUp` among them: one more or one fewer fails here. */
+/** The seventeen names, `stepUp` among them: one more or one fewer fails here. */
 export const templateNames: Equal<
 	JanusMailTemplateName,
 	| 'verifyEmail'
@@ -106,6 +106,7 @@ export const templateNames: Equal<
 	| 'signUpAttempted'
 	| 'socialLinked'
 	| 'socialUnlinked'
+	| 'invitation'
 > = true;
 
 /** Its template takes the step-up's variables, and a template for it compiles. */

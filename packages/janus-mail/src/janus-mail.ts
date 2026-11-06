@@ -6,6 +6,7 @@
  */
 
 import { expiringMails } from './expiring-mails';
+import { invitationMail } from './invitation-mail';
 import { newSignInMail } from './new-sign-in-mail';
 import { noticeMails } from './notice-mails';
 import { resolveOptions } from './options';
@@ -45,6 +46,7 @@ export function janusMail<const L extends string = JanusMailLocale>(
 	const resolved = resolveOptions(options);
 	const mail: JanusMail<string> = Object.freeze({
 		...expiringMails(resolved),
+		...invitationMail(resolved),
 		...noticeMails(resolved),
 		...recoveryMail(resolved),
 		...newSignInMail(resolved),

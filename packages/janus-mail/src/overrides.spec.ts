@@ -72,7 +72,7 @@ describe('templates', () => {
 			new TypeError(
 				'janusMail: the default templates are built in en and fr only — with another ' +
 					'locale in locales, pass every template in templates; resetPassword, ' +
-					'signInCode, magicLink, stepUp, changeEmail, passwordChanged, emailChanged, twoFactorEnabled, twoFactorDisabled, recoveryCodeUsed, newSignIn, welcome, signUpAttempted, socialLinked, socialUnlinked missing',
+					'signInCode, magicLink, stepUp, changeEmail, passwordChanged, emailChanged, twoFactorEnabled, twoFactorDisabled, recoveryCodeUsed, newSignIn, welcome, signUpAttempted, socialLinked, socialUnlinked, invitation missing',
 			),
 		);
 	});
@@ -127,6 +127,9 @@ describe('templates', () => {
 			return plain('Hallo');
 		}
 		socialUnlinked() {
+			return plain('Hallo');
+		}
+		invitation() {
 			return plain('Hallo');
 		}
 	}
@@ -193,6 +196,7 @@ describe('templates', () => {
 			signUpAttempted: own('sign-up attempted'),
 			socialLinked: own('social linked'),
 			socialUnlinked: own('social unlinked'),
+			invitation: own('invitation'),
 		};
 		const mail = janusMail({
 			...options,

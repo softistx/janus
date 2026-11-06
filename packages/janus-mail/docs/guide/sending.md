@@ -355,6 +355,39 @@ account, with a button to `links.secureAccount()`.
   event's `occurredAt`.
 - A wrong argument rejects with a `TypeError` naming the method and the field.
 
+### `invitation(to, invitation, options?)`
+
+`@softistx/janus` has no invitation flow: your application runs it (create the
+invitation, store its token, accept it) and hands this method every field.
+
+```ts
+// Your own invitation record: who, to what, with which role, until when.
+const sent = await mail.invitation(
+	{ email: 'new@example.com', locale: ['fr-CA', 'fr'] }, // no name: they may have no account yet
+	{
+		inviter: 'Grace Hopper',
+		organization: 'Globex',
+		role: 'Editor', // optional: leave it out for none
+		link: `https://acme.example/invitations/accept?token=${token}`, // your accept page
+		expiresAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+	},
+);
+```
+
+Invites `to.email` to join `organization`, from `inviter`: "Grace Hopper
+invited you to join Globex as Editor on Acme.", an **Accept the invitation**
+button to `link`, and how long it lasts.
+
+- `link` is the page of your own that accepts the invitation, absolute
+  (`http:`, `https:` or `mailto:`, as every link); no `links` entry builds it.
+  That page should spend nothing on a GET: a mail scanner opens links.
+- `expiresAt` is a `Date` still in the future; the e-mail says "3 days" in the
+  recipient's locale. `options.expiresIn` replaces it with your own text.
+- `role` is optional text; without it the sentence reads "…join Globex on
+  Acme." and says nothing of a role. `inviter`, `organization` and `role` are
+  escaped in the HTML.
+- A wrong argument rejects with a `TypeError` naming the method and the field.
+
 ### `welcome(to)`
 
 ```ts
@@ -550,6 +583,7 @@ a `TypeError`, and nothing reaches the mailer: revive the date with
 | `welcome` | `to.email` | — |
 | `signUpAttempted` | `to.email` | `attempt.device`, `attempt.time` (optional) |
 | `socialLinked`, `socialUnlinked` | `to.email` | — |
+| `invitation` | `to.email` | `invitation.expiresAt` (a `Date`) |
 
 `issued.email` is the address the user's record holds, as they registered
 it; what the visitor typed may differ in case or spacing. The recipient is a

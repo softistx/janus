@@ -68,6 +68,16 @@ const sends: Record<
 			{ name, locale, email: 'ada@example.com' },
 			{ provider: 'Google', when: '29/09/2026 09:12' },
 		),
+	invitation: (mail, locale) =>
+		mail.invitation(
+			{ locale, email: 'ada@example.com' },
+			{
+				inviter: 'Grace',
+				organization: 'Globex',
+				link: 'https://acme.example/invitations/accept?token=tok-inv-1',
+				expiresAt: new Date('2026-09-28T11:00:00Z'),
+			},
+		),
 };
 
 const subjects: Record<JanusMailTemplateName, { en: string; fr: string }> = {
@@ -136,6 +146,10 @@ const subjects: Record<JanusMailTemplateName, { en: string; fr: string }> = {
 	socialUnlinked: {
 		en: 'A Google account was unlinked from your account',
 		fr: 'Un compte Google a été dissocié de votre compte',
+	},
+	invitation: {
+		en: 'Grace invited you to join Globex',
+		fr: 'Grace vous invite à rejoindre Globex',
 	},
 };
 

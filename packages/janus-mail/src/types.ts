@@ -60,7 +60,7 @@ interface JanusMailBaseOptions<L extends string> {
 
 /**
  * What one send of `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`,
- * `changeEmail` or `stepUp` may pass
+ * `changeEmail`, `stepUp` or `invitation` may pass
  * besides the flow's answer and the recipient.
  */
 export interface JanusMailSendOptions {
@@ -270,6 +270,26 @@ export interface JanusMail<L extends string = JanusMailLocale> {
 	socialUnlinked(
 		to: Recipient & { readonly email: string },
 		unlinked: { readonly provider: string; readonly when: string },
+	): Promise<SentMail>;
+	/**
+	 * Invites `to.email` to join `organization`, from `inviter`, with an
+	 * optional `role`, a button and a fallback link to `invitation.link` — the
+	 * page of your own that accepts it — saying how long it stays valid, from
+	 * `invitation.expiresAt` unless `options.expiresIn` says it. Greets nobody
+	 * by name: the invitee may have no account yet. `@softistx/janus` has no
+	 * invitation flow, so everything comes from the application; the link is
+	 * checked by the renderer (`http:`, `https:` or `mailto:`).
+	 */
+	invitation(
+		to: { readonly email: string; readonly locale?: WantedLocales },
+		invitation: {
+			readonly inviter: string;
+			readonly organization: string;
+			readonly role?: string;
+			readonly link: string;
+			readonly expiresAt: Date;
+		},
+		options?: JanusMailSendOptions,
 	): Promise<SentMail>;
 	/** The templates in use: the defaults, with `templates` over them. */
 	readonly templates: JanusMailTemplates<L>;
