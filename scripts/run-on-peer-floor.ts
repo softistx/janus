@@ -17,10 +17,14 @@
  * links to the peers the locked copy resolves, which must satisfy the
  * floor's own ranges (`peer-floor/stage.ts`). Each named package's
  * `node_modules/<name>` link, which Bun's isolated install made, is pointed
- * at it, and must then resolve the floor's version. Whatever the command
- * does, the links are put back and the directory removed afterwards — on
- * SIGINT or SIGTERM as well, forwarded to the command first — so a later
- * step, or the developer's tree, is left as the install made it.
+ * at it, and must then resolve the floor's version. So is every link to that
+ * same copy inside the store entry of one of their dependencies
+ * (`peer-floor/dependents.ts`) — `@softistx/mongo`'s own `mongodb`, or the
+ * one `mongodb-memory-server-core` takes as a plain dependency — or the run
+ * would load two copies. Whatever the command does, the links are put back
+ * and the directory removed afterwards — on SIGINT or SIGTERM as well,
+ * forwarded to the command first — so a later step, or the developer's
+ * tree, is left as the install made it.
  *
  * A link that does not point into `node_modules/.bun` — one left by a run
  * killed outright — is refused rather than taken for the original.
@@ -37,6 +41,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
+import { dependentLinks } from './peer-floor/dependents';
 import { download } from './peer-floor/fetch';
 import { forwardSignals } from './peer-floor/forward';
 import { type Plan, parsePlan } from './peer-floor/plan';
@@ -79,6 +84,14 @@ async function locate(root: string, plan: Plan): Promise<Swap[]> {
 		locked = real;
 		swaps.push({ link, original: await readlink(link) });
 	}
+	// The same peer, resolved from inside the store by the dependencies that
+	// peer it (`peer-floor/dependents.ts`).
+	if (locked !== undefined) {
+		const dirs = plan.packages.map((pkg) => join(root, 'packages', pkg));
+		for (const link of await dependentLinks(root, dirs, plan.name, locked)) {
+			swaps.push({ link, original: await readlink(link) });
+		}
+	}
 	return swaps;
 }
 
@@ -99,6 +112,8 @@ export async function runOnFloor(
 	);
 	const dir = await mkdtemp(join(options.tmp ?? tmpdir(), 'peer-floor-'));
 	const signals = forwardSignals();
+	let code: number | undefined;
+	let failure: { readonly error: unknown } | undefined;
 	try {
 		const tarball = await options.download(plan.name, plan.version);
 		const floor = await stage(plan.name, tarball, lockedModules, dir);
@@ -115,15 +130,32 @@ export async function runOnFloor(
 			}
 			console.log(`${relative(root, link)} → ${plan.name}@${version}`);
 		}
-		return await signals.run(plan.command, root);
-	} finally {
-		for (const { link, original } of swaps) {
-			await rm(link, { force: true });
-			await symlink(original, link);
-		}
-		await rm(dir, { recursive: true, force: true });
-		signals.dispose();
+		code = await signals.run(plan.command, root);
+	} catch (error) {
+		failure = { error };
 	}
+	// Every link is put back even when one restore fails; those errors are
+	// thrown together at the end, after the run's own error if it had one.
+	{
+		const failures: unknown[] = [];
+		for (const { link, original } of swaps) {
+			try {
+				await rm(link, { force: true });
+				await symlink(original, link);
+			} catch (error) {
+				failures.push(error);
+			}
+		}
+		await rm(dir, { recursive: true, force: true }).catch((error) =>
+			failures.push(error),
+		);
+		signals.dispose();
+		if (failure) throw failure.error;
+		if (failures.length > 0) {
+			throw new AggregateError(failures, 'could not put the floor links back');
+		}
+	}
+	return code as number;
 }
 
 if (import.meta.main) {

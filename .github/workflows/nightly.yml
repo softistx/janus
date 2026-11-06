@@ -296,6 +296,17 @@ jobs:
           cd packages/janus-mongo; bun test src; bun run typecheck;
           cd ../janus-oauth-mongo; bun test src; bun run typecheck;
           cd ../janus-kit; bun test src/mongo src/entries.spec.ts; bun run typecheck'
+      # The `mongodb` driver's floor, `>=7.0.0 <8` (locked 7.6.0), for the three
+      # packages that peer it. `@softistx/mongo` peers it too and resolves it
+      # from its own store entry, which the script points at the floor as well:
+      # two driver copies would fail `instanceof` across them.
+      - name: Run janus-mongo, janus-oauth-mongo and the kit's mongo specs on mongodb 7.0.0
+        run: >-
+          bun scripts/run-on-peer-floor.ts mongodb@7.0.0 janus-mongo janus-oauth-mongo janus-kit --
+          bash -c 'set -e;
+          cd packages/janus-mongo; bun test src; bun run typecheck;
+          cd ../janus-oauth-mongo; bun test src; bun run typecheck;
+          cd ../janus-kit; bun test src/mongo src/entries.spec.ts; bun run typecheck'
       # The kit moves with each: it loads the sibling adapter, which resolves
       # the library from its own directory, and two copies would be two sets
       # of classes. The kit's whole suite runs, on the Redis 7.0 built above
