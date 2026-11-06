@@ -5,37 +5,16 @@
  * The same names, defaults and option shape as `@softistx/janus-hono`.
  */
 
-import { cookieOf, sendCookie } from './renewal';
+import {
+	DEVICE_COOKIE,
+	type DeviceCookieOptions,
+	deviceCookie,
+	deviceFromCookieHeader,
+} from '@softistx/janus';
+import { sendCookie } from './renewal';
 
-/** The device cookie's name when none is given. */
-export const DEVICE_COOKIE = 'janus-device';
-
-/** Four hundred days: the longest a browser keeps a cookie. */
-const MAX_AGE = 400 * 24 * 60 * 60;
-
-/**
- * The long-lived cookie that holds the device token `@softistx/janus` answers
- * as `deviceToken`. Every default is the strict one, as for the session
- * cookie; give `deviceOf` and `sendDevice` the same options.
- */
-export interface DeviceCookieOptions {
-	/** `'janus-device'` when absent. */
-	readonly name?: string;
-	readonly domain?: string;
-	/** `'/'` when absent. */
-	readonly path?: string;
-	/** `'Lax'` when absent. */
-	readonly sameSite?: 'Lax' | 'Strict' | 'None';
-	/** `true` when absent. */
-	readonly secure?: boolean;
-	/**
-	 * In seconds. Four hundred days when absent — the longest a browser keeps
-	 * one. Unlike `@softistx/janus-hono`, which throws above four hundred days
-	 * and leaves `Max-Age` out for a negative value, this writes the value
-	 * given, rounded down; keep it within 0 to 34560000.
-	 */
-	readonly maxAge?: number;
-}
+// The cookie's name, options and wire format belong to `@softistx/janus`.
+export { DEVICE_COOKIE, type DeviceCookieOptions };
 
 /** The request, or a clear refusal: over graphql-ws a context has none. */
 function checked(request: Request | undefined, call: string): Request {
@@ -59,22 +38,10 @@ export function deviceOf(
 	request: Request,
 	options: DeviceCookieOptions = {},
 ): string | null {
-	const raw = cookieOf(
-		checked(request, 'deviceOf'),
-		options.name ?? DEVICE_COOKIE,
+	return deviceFromCookieHeader(
+		checked(request, 'deviceOf').headers.get('cookie'),
+		options,
 	);
-	if (raw === null) return null;
-	// One pair of surrounding double quotes is dropped, as Hono's getCookie does.
-	const value =
-		raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')
-			? raw.slice(1, -1)
-			: raw;
-	if (value === '') return null;
-	try {
-		return decodeURIComponent(value);
-	} catch {
-		return value;
-	}
 }
 
 /**
@@ -91,14 +58,8 @@ export function sendDevice(
 	deviceToken: string,
 	options: DeviceCookieOptions = {},
 ): void {
-	const parts = [
-		`${options.name ?? DEVICE_COOKIE}=${encodeURIComponent(deviceToken)}`,
-		`Max-Age=${Math.floor(options.maxAge ?? MAX_AGE)}`,
-		...(options.domain === undefined ? [] : [`Domain=${options.domain}`]),
-		`Path=${options.path ?? '/'}`,
-		'HttpOnly',
-		...(options.secure === false ? [] : ['Secure']),
-		`SameSite=${options.sameSite ?? 'Lax'}`,
-	];
-	sendCookie(checked(request, 'sendDevice'), parts.join('; '));
+	sendCookie(
+		checked(request, 'sendDevice'),
+		deviceCookie(deviceToken, options),
+	);
 }
