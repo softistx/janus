@@ -9,6 +9,7 @@ import { anyTypeResetPassword } from './email-flows/any-type-reset-password';
 import { anyTypeVerifyEmail } from './email-flows/any-type-verify-email';
 import { resolveEvents } from './events';
 import { guardStores } from './outage';
+import { refusePasskeysWithoutSlot } from './passkeys';
 import { assertApiKeyStore } from './port/assert-api-keys';
 import { assertStores } from './port/assert-stores';
 import type { ApiKeyStore } from './port/types';
@@ -60,6 +61,7 @@ export function janus<const C extends JanusConfig>(
 	warnThrottleWindow(resolved, where);
 	const capabilities = assertStores(config.store, where);
 	refuseSocialWithoutSlot(resolved, config.store, where);
+	refusePasskeysWithoutSlot(resolved, config.store, where);
 
 	const hasher = config.hasher ?? null;
 	const verifiers = [

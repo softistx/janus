@@ -44,6 +44,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'EMAIL_NOT_VERIFIED_FOR_LINK':
 		case 'SOCIAL_ACCOUNT_TAKEN':
 		case 'LAST_SIGN_IN_METHOD':
+		case 'PASSKEY_TAKEN':
 			return 409;
 		case 'USER_INVALID':
 		case 'AVATAR_ID_INVALID':
@@ -59,6 +60,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'FLOW_MISMATCH':
 		case 'FLOW_PURPOSE_MISMATCH':
 		case 'RETURN_TO_INVALID':
+		case 'PASSKEY_INVALID':
 			return 400;
 		case 'CREDENTIALS_INVALID':
 		case 'CODE_INVALID':

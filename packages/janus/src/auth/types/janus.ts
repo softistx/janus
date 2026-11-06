@@ -25,6 +25,7 @@ import type {
 	UserOfType,
 } from './inference';
 import type { MagicLinkApi } from './magic-link';
+import type { PasskeysApi } from './passkeys';
 import type { PasswordApi, SignUpPrepareApi } from './password';
 import type { ProvenSignInApi } from './proven-sign-in';
 import type { AnyTypeResetPasswordApi } from './reset-password';
@@ -55,12 +56,14 @@ type SignInAnswer<
 
 /**
  * The whole surface of one user type, with only the flows its configuration
- * allows. `TwoFactor` is whether `janus()` was given a `secondFactor`.
+ * allows. `TwoFactor` is whether `janus()` was given a `secondFactor`, and
+ * `Passkeys` whether it was given `passkeys`.
  */
 export type TypeApi<
 	Name extends string,
 	Def,
 	TwoFactor extends boolean = false,
+	Passkeys extends boolean = false,
 > = UserTypeApi<UserOfType<Name, Def>, FieldsInput<Def>> &
 	AvatarApi<UserOfType<Name, Def>> &
 	ProvenSignInApi<UserOfType<Name, Def>, SignInAnswer<Name, Def, TwoFactor>> &
@@ -73,7 +76,8 @@ export type TypeApi<
 					LoginOf<Def>,
 					SignInResult<UserOfType<Name, Def>>
 				> &
-					SecondFactorApi<UserOfType<Name, Def>>
+					SecondFactorApi<UserOfType<Name, Def>> &
+					(Passkeys extends true ? PasskeysApi<UserOfType<Name, Def>> : unknown)
 			: PasswordApi<UserOfType<Name, Def>, FieldsInput<Def>, LoginOf<Def>>) &
 	([LoginOf<Def>] extends [never]
 		? unknown
@@ -193,6 +197,9 @@ export interface SharedApi<U extends { readonly type: string }> {
  */
 type TwoFactorOf<C> = 'secondFactor' extends keyof C ? true : false;
 
+/** Whether a configuration may turn passkeys on, counted like {@link TwoFactorOf}. */
+type PasskeysOf<C> = 'passkeys' extends keyof C ? true : false;
+
 /**
  * The users of the types that have an e-mail, which `verifyEmail.confirm` and
  * `changeEmail.confirm` at the root of several types answer; nothing when no
@@ -226,7 +233,8 @@ export type Janus<C extends JanusConfig> = SharedApi<UserOf<C>> &
 				readonly [K in keyof C['users'] & string]: TypeApi<
 					K,
 					C['users'][K],
-					TwoFactorOf<C>
+					TwoFactorOf<C>,
+					PasskeysOf<C>
 				>;
 			} & AvatarApi<UserOf<C>> &
 				([EmailUsers<C>] extends [never]
@@ -237,5 +245,5 @@ export type Janus<C extends JanusConfig> = SharedApi<UserOf<C>> &
 					? unknown
 					: AnyTypeResetPasswordApi<ResetPasswordUsers<C>>)
 		: C extends SingleTypeConfig
-			? TypeApi<'user', SingleAsType<C>, TwoFactorOf<C>>
+			? TypeApi<'user', SingleAsType<C>, TwoFactorOf<C>, PasskeysOf<C>>
 			: never);

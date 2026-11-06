@@ -138,6 +138,31 @@ type SchemaOf<Def, SchemaKey extends string> = Def extends {
 	? S
 	: never;
 
+/** `passkeys` needs `secondFactor` (a passkey is only registered beside an active TOTP). */
+type CheckPasskeysSecondFactor<C> = 'secondFactor' extends keyof C
+	? unknown
+	: {
+			readonly passkeys: {
+				readonly [M in 'passkeys needs secondFactor: a passkey is only registered beside an active TOTP']: never;
+			};
+		};
+
+/** `passkeys` needs a store with a `passkeys` slot: the type of `store` must name it. */
+type CheckPasskeysSlot<C> = C extends { readonly store: infer S }
+	? 'passkeys' extends keyof S
+		? unknown
+		: {
+				readonly passkeys: {
+					readonly [M in 'passkeys needs store.passkeys: the store given has no passkeys slot']: never;
+				};
+			}
+	: unknown;
+
+/** The checks on `passkeys`, when the configuration has the block. */
+type CheckPasskeys<C> = C extends { readonly passkeys: unknown }
+	? CheckPasskeysSecondFactor<C> & CheckPasskeysSlot<C>
+	: unknown;
+
 /**
  * The compile-time checks `janus` intersects into its parameter.
  *
@@ -146,14 +171,15 @@ type SchemaOf<Def, SchemaKey extends string> = Def extends {
  * offending key**, with the reason as the type the compiler prints. The pattern
  * is measured in `nxgt-data/packages/mongo-kit/src/config/types.ts`.
  */
-export type Checked<C> = C extends MultiTypeConfig
-	? {
-			readonly users: {
-				readonly [K in keyof C['users']]: K extends (typeof RESERVED_TYPES)[number]
-					? {
-							readonly [M in `"${K & string}" cannot name a user type: janus() answers a method of that name`]: never;
-						}
-					: CheckType<C['users'][K], 'schema'>;
-			};
-		}
-	: CheckType<C, 'user'>;
+export type Checked<C> = CheckPasskeys<C> &
+	(C extends MultiTypeConfig
+		? {
+				readonly users: {
+					readonly [K in keyof C['users']]: K extends (typeof RESERVED_TYPES)[number]
+						? {
+								readonly [M in `"${K & string}" cannot name a user type: janus() answers a method of that name`]: never;
+							}
+						: CheckType<C['users'][K], 'schema'>;
+				};
+			}
+		: CheckType<C, 'user'>);

@@ -37,6 +37,7 @@ export {
 	type JanusErrorStatus,
 	MailThrottledError,
 	NotFoundError,
+	PasskeyError,
 	PermissionDepthError,
 	type ProviderRefusal,
 	SecondFactorError,

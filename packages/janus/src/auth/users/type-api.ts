@@ -4,6 +4,7 @@ import type { ResolvedType } from '../config';
 import type { Context } from '../context';
 import { emailFlows } from '../email-flows';
 import { magicLinkFlows } from '../magic-link';
+import { passkeyFlows } from '../passkeys';
 import { provenSignInFlows } from '../proven-sign-in';
 import { secondFactorFlows } from '../second-factor/flows';
 import { signInCodeFlows } from '../sign-in-code';
@@ -32,6 +33,7 @@ export function typeApi(context: Context, type: ResolvedType): AnyTypeApi {
 
 		avatar: avatarFlows(context, type, at),
 		secondFactor: secondFactor.api,
+		passkeys: passkeyFlows(context, type, at),
 		signInCode,
 		magicLink: magicLinkFlows(context, type, at, secondFactor.finish),
 		stepUp: stepUpFlows(context, type, at),

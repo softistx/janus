@@ -1,3 +1,4 @@
+import type { PasskeyRefusalReason } from '../../auth/passkeys/verifier';
 import type { JanusErrorCode } from './codes';
 import type {
 	CredentialRefusal,
@@ -28,7 +29,12 @@ export class JanusError extends Error {
 	readonly userId: string | undefined;
 	readonly userType: string | undefined;
 	readonly login: string | undefined;
-	readonly reason: CredentialRefusal | ProviderRefusal | 'apiKey' | undefined;
+	readonly reason:
+		| CredentialRefusal
+		| ProviderRefusal
+		| PasskeyRefusalReason
+		| 'apiKey'
+		| undefined;
 	readonly provider: string | undefined;
 	/** See `JanusErrorOptions.returnTo`. Not for logs. */
 	readonly returnTo: string | null | undefined;

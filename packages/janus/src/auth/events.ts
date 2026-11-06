@@ -48,6 +48,10 @@ import type { Context } from './context';
  *   to that user. Carries `provider`, never the account's id;
  * - `user.socialUnlinked` — by `social.unlink`, when it deleted a link.
  *   Carries `provider`;
+ * - `user.passkeyAdded` — by `passkeys.register`, once the passkey is stored;
+ *   not by `registrationOptions`, which stores no credential;
+ * - `user.passkeyRemoved` — by `passkeys.remove`, when it deleted a passkey.
+ *   Neither carries the credential or its name;
  * - `user.deleted` — by `delete`, once; a replay that finds nobody is none.
  */
 export type UserEventType =
@@ -65,6 +69,8 @@ export type UserEventType =
 	| 'user.avatarRemoved'
 	| 'user.socialLinked'
 	| 'user.socialUnlinked'
+	| 'user.passkeyAdded'
+	| 'user.passkeyRemoved'
 	| 'user.deleted';
 
 /**

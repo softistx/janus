@@ -7,6 +7,7 @@ import type { RelationStore } from '../../permissions/port/types';
 import type { Clock } from '../../time/clock';
 import type { Duration } from '../../time/duration';
 import type { UserEventListener } from '../events';
+import type { PasskeyVerifier } from '../passkeys/verifier';
 import type { ApiKeyStore, JanusStores } from '../port/types';
 import type { SealingKey } from '../sealing';
 import type { PasswordHasher } from './hasher';
@@ -59,6 +60,8 @@ interface SharedConfig {
 		readonly changeEmail?: Duration;
 		/** How long a social sign-in or link waits for its callback. `'10m'` when absent. */
 		readonly socialFlow?: Duration;
+		/** How long a passkey registration's challenge waits for the browser. `'5m'` when absent. */
+		readonly passkeyRegistration?: Duration;
 	};
 	/**
 	 * How `signIn` answers password guessing. **On by default**: past ten
@@ -82,6 +85,13 @@ interface SharedConfig {
 	 */
 	readonly secondFactor?: SecondFactorConfig;
 	/**
+	 * Passkeys (WebAuthn) as a second factor, beside TOTP: **a passkey is only
+	 * ever registered by a user whose TOTP is active**, so this needs
+	 * `secondFactor` and a `store.passkeys` slot. Absent, no `passkeys` flows
+	 * exist.
+	 */
+	readonly passkeys?: PasskeysConfig;
+	/**
 	 * Device tokens, for a notice when a user signs in from a device they had
 	 * not signed in from. Absent, no sign-in may be given a `device`, and every
 	 * answer's `newDevice` is `false`.
@@ -99,7 +109,8 @@ interface SharedConfig {
 	 * `user.secondFactorEnabled`, `user.secondFactorDisabled`,
 	 * `user.recoveryCodesRegenerated`, `user.recoveryCodeUsed`,
 	 * `user.newDeviceSignedIn`, `user.avatarChanged`, `user.avatarRemoved`,
-	 * `user.socialLinked`, `user.socialUnlinked`, `user.deleted` — once the write landed,
+	 * `user.socialLinked`, `user.socialUnlinked`, `user.passkeyAdded`,
+	 * `user.passkeyRemoved`, `user.deleted` — once the write landed,
 	 * and awaited before the flow answers. Any function will do;
 	 * `webhooks({ … })` from `@softistx/janus-webhooks` signs and delivers them.
 	 */
@@ -160,6 +171,30 @@ export interface SecondFactorConfig {
 	readonly keys: readonly [SealingKey, ...SealingKey[]];
 	/** How long `signIn`'s challenge waits for a code. `'5m'` when absent. */
 	readonly challenge?: Duration;
+}
+
+/** What passkeys need: who the relying party is, and the verifier that reads the browser's JSON. */
+export interface PasskeysConfig {
+	/** The domain credentials are scoped to: `'example.com'`. A host, no scheme, port or path. */
+	readonly rpId: string;
+	/** The name the browser shows when it asks for a passkey. */
+	readonly rpName: string;
+	/**
+	 * The origins a response may come from: `['https://app.example.com']`.
+	 * Each is an `https` origin (`http://localhost` too, for development) whose
+	 * host is `rpId` or one of its subdomains.
+	 */
+	readonly origins: readonly [string, ...string[]];
+	/**
+	 * The WebAuthn library behind the port: `passkeyVerifier()` from
+	 * `@softistx/janus-passkeys`, or your own. The core makes and spends the
+	 * challenge; the verifier shapes the options and verifies the response.
+	 */
+	readonly verifier: PasskeyVerifier;
+	/** `'preferred'` when absent. */
+	readonly userVerification?: 'required' | 'preferred' | 'discouraged';
+	/** How recently the session must have proved who it is to register or remove a passkey. `'10m'` when absent. */
+	readonly freshWithin?: Duration;
 }
 
 /**

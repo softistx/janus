@@ -169,6 +169,13 @@ How the messages are shaped:
 - [`janus: the user type "<name>" configures social and store.socialLinks is missing …`](#janus-the-user-type-name-configures-social-and-storesociallinks-is-missing-)
 - [`janus: social.signUp needs a type whose login is its e-mail …`](#janus-socialsignup-needs-a-type-whose-login-is-its-e-mail-)
 
+**Passkeys**
+- [`PASSKEY_INVALID` — `passkeys.register: the browser's response did not verify (<reason>) …`](#passkey_invalid--passkeysregister-the-browsers-response-did-not-verify-reason--ask-for-new-options)
+- [`PASSKEY_INVALID` — `<call>: name must be 1 to 100 characters once trimmed`](#passkey_invalid--call-name-must-be-1-to-100-characters-once-trimmed)
+- [`PASSKEY_TAKEN` — `passkeys.register: this credential is already registered`](#passkey_taken--passkeysregister-this-credential-is-already-registered)
+- [`SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP …`](#second_factor_not_enrolled--passkeysregistrationoptions-the-user-has-no-active-totp--a-passkey-is-only-registered-beside-one)
+- [`janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …](#janus-passkeys-needs-secondfactor--storepasskeys-is-missing-passkeysrpid--origins--verifier-)
+
 **User events**
 - [`[JANUS_EVENT_FAILED] Warning: janus: the events listener failed on <type> <event id> for user <user id>: <name>`](#janus_event_failed-warning-janus-the-events-listener-failed-on-type-event-id-for-user-user-id-name)
 - [An event you expected never arrived](#an-event-you-expected-never-arrived)
@@ -2307,6 +2314,65 @@ A `TypeError` at wiring, and a compile error: `<at>: social.signUp needs a type 
 ```ts
 password: { login: 'email' },
 ```
+
+---
+
+## Passkeys
+
+### `PASSKEY_INVALID` — `passkeys.register: the browser's response did not verify (<reason>) — ask for new options`
+
+`PasskeyError`, 400, carrying `reason` (`malformed`, `challenge`, `origin`, `rpId`, `userVerification`, `signature`, `counterRegression`, `unsupported`), `userId` and `userType`.
+
+**When:** `passkeys.register` was given a response the verifier refused.
+**Why:** the response is not the one the options asked for: a wrong `challenge`, an `origin` or `rpId` that is not the configured one, a user who was not verified when `userVerification` is `'required'`, a bad signature, or JSON that is not a credential. The challenge is spent either way. `reason` is for your logs; do not send it to the page.
+**Fix:** answer 400, and ask for new options. For `origin` or `rpId`, compare `passkeys.origins` and `rpId` with the address bar the page is served from.
+
+```ts
+const { options, challenge } = await auth.passkeys.registrationOptions(user);
+```
+
+### `PASSKEY_INVALID` — `<call>: name must be 1 to 100 characters once trimmed`
+
+`PasskeyError`, 400, carrying `field: 'name'`.
+
+**When:** `passkeys.register` or `passkeys.rename` with a name that is empty, over 100 characters once trimmed, not a string, or holding a NUL or a lone surrogate.
+**Why:** the name is what the user sees in their list. `register` checks it before the challenge is spent, so the user can correct it and send the same response again.
+**Fix:** answer 400 with `field`, and let the user retype the name.
+
+### `PASSKEY_TAKEN` — `passkeys.register: this credential is already registered`
+
+`PasskeyError`, 409.
+
+**When:** the credential the response proved is already stored, for this user or another.
+**Why:** a credential id is unique across all users, and the first registration keeps it. Nothing was written. The excluded credentials in `registrationOptions` make a browser refuse the same authenticator for the same user, so this is mostly a replay or a cloned response.
+**Fix:** answer 409; to replace a passkey, `passkeys.remove` it first.
+
+### `SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP — a passkey is only registered beside one`
+
+`SecondFactorError`, 409, carrying `userId` and `userType`. Also from `passkeys.register` when the TOTP was disabled between the two calls.
+
+**When:** a user without an **active** TOTP — none, or one enrolled but never activated — asks to register a passkey.
+**Why:** a passkey is a second factor beside TOTP, never instead of it.
+**Fix:** answer 409 and send the user through `secondFactor.enroll` and `activate` first.
+
+### `janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …
+
+A `TypeError` at wiring, and for the first two a compile error on the `passkeys` key.
+
+**When:** `passkeys` without `secondFactor`; with a store that has no `passkeys` slot (`janus() is given passkeys and store.passkeys is missing`); an `rpId` that is not a lowercase host; no `origins`, or one that is not an `https` origin (or `http://localhost`) on `rpId`; a `verifier` missing a method; a `userVerification` outside the three; a `freshWithin` that is not a duration.
+**Why:** each would make registration fail for every user, or accept a response from the wrong place.
+**Fix:** read the message, which names the key:
+
+```ts
+passkeys: {
+	rpId: 'example.com',                  // no scheme, port or path
+	rpName: 'Clinic',
+	origins: ['https://app.example.com'], // on rpId
+	verifier: passkeyVerifier(),
+},
+```
+
+An adapter's stores need their passkeys table or collection — [writing an adapter](guide/adapters.md).
 
 ---
 

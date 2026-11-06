@@ -14,6 +14,7 @@ import { RESERVED_TYPES, SINGLE_TYPE } from './reserved';
 import { resolveApiKeys } from './resolve-api-keys';
 import { resolveCookie } from './resolve-cookie';
 import { resolveDevices } from './resolve-devices';
+import { resolvePasskeys } from './resolve-passkeys';
 import { resolveSecondFactor } from './resolve-second-factor';
 import { resolveMailThrottle, resolveSignInThrottle } from './resolve-throttle';
 import { resolveType } from './resolve-type';
@@ -48,6 +49,11 @@ export function resolveConfig(
 		signInThrottle: resolveSignInThrottle(config.signIn, where),
 		mailThrottle: resolveMailThrottle(config.mail, where),
 		secondFactor: resolveSecondFactor(config.secondFactor, where),
+		passkeys: resolvePasskeys(
+			config.passkeys,
+			config.secondFactor !== undefined,
+			where,
+		),
 		devices: resolveDevices(config.devices, where),
 		apiKeys: resolveApiKeys(config.apiKeys, types, where),
 	};
@@ -144,6 +150,10 @@ function resolveTokenTtls(
 		socialFlow: parseDuration(
 			config.tokens?.socialFlow ?? '10m',
 			`${where}: tokens.socialFlow`,
+		),
+		passkeyRegistration: parseDuration(
+			config.tokens?.passkeyRegistration ?? '5m',
+			`${where}: tokens.passkeyRegistration`,
 		),
 	};
 }

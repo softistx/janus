@@ -39,7 +39,7 @@ received[0];
 The words — **user event**, **listener** — are defined in
 [the vocabulary](vocabulary.md#identities).
 
-## The fifteen types
+## The seventeen types
 
 | `type` | Sent by | Not sent |
 | --- | --- | --- |
@@ -57,6 +57,8 @@ The words — **user event**, **listener** — are defined in
 | `user.avatarRemoved` | `avatar.remove`, when the user had an avatar. It carries `formerAvatarId`, the id it had | for a user with no avatar |
 | `user.socialLinked` | `social.complete`, when it linked an account: a link flow, an existing user matched by a verified e-mail, or the user a social sign-up created (after `user.created`). It carries `provider`, never the account's id. See [social sign-in](social.md) | for an account already linked to that user; for a refused link (`SOCIAL_ACCOUNT_TAKEN`, `EMAIL_NOT_VERIFIED_FOR_LINK`) |
 | `user.socialUnlinked` | `social.unlink`, when it deleted a link. It carries `provider` | for a link that is not the user's or not there (`false`); for a refused unlink (`LAST_SIGN_IN_METHOD`) |
+| `user.passkeyAdded` | `passkeys.register`, once the passkey is stored. It carries neither the credential nor its name | for `registrationOptions`, which stores nothing; for a registration refused (`PASSKEY_INVALID`, `PASSKEY_TAKEN`, a spent challenge) |
+| `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey | for a passkey that is not the user's or not there (`false`) |
 | `user.deleted` | `delete`, when it deleted the user | for a replay that finds nobody, or an id of another user type |
 
 `user.passwordChanged` carries `first`: `true` when the user had no password
@@ -70,7 +72,7 @@ A reset whose link verifies the e-mail sends both, `user.passwordReset`
 first. **A reset does not also send `user.passwordChanged`**: a listener that
 cares about every new password handles both types, as the `switch` below
 does — one event per write, rather than two a listener would have to tell
-apart. Switch on `type`: the fifteen are a closed set, and TypeScript refuses a
+apart. Switch on `type`: the seventeen are a closed set, and TypeScript refuses a
 sixteenth. A new type is a compile error in a `switch` that exhausts them — the
 two recovery-code types, added in 0.10, the two change types, added in
 0.14, `user.newDeviceSignedIn`, added in 0.17, the two avatar types, added in 0.29,
@@ -381,6 +383,8 @@ type UserEventType =
 	| 'user.avatarRemoved'
 	| 'user.socialLinked'
 	| 'user.socialUnlinked'
+	| 'user.passkeyAdded'
+	| 'user.passkeyRemoved'
 	| 'user.deleted';
 
 interface UserEvent {

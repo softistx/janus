@@ -1,3 +1,5 @@
+import type { PasskeyRefusalReason } from '../../auth/passkeys/verifier';
+
 /** One thing that was wrong with a user's fields, at one path. */
 export interface Issue {
 	/** The path inside the fields, as the schema reported it: `['address', 'city']`. */
@@ -44,9 +46,14 @@ export interface JanusErrorOptions {
 	 * Why a sign-in was refused; `'throttled'` on a `CODE_INVALID` the user's
 	 * app-code window refused — wait `retryAfter`, a new challenge does not
 	 * help; or `'apiKey'` on `STEP_UP_REQUIRED`, when the caller is an API key,
-	 * which can never be fresh.
+	 * which can never be fresh; or, on `PASSKEY_INVALID`, why the browser's
+	 * response did not verify.
 	 */
-	readonly reason?: CredentialRefusal | ProviderRefusal | 'apiKey';
+	readonly reason?:
+		| CredentialRefusal
+		| ProviderRefusal
+		| PasskeyRefusalReason
+		| 'apiKey';
 	/** The social provider a refusal names: the application's own name for it. Never an account id. */
 	readonly provider?: string;
 	/**
