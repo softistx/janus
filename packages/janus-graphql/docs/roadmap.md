@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Passkey SDL and resolvers** — opt-in types, queries and mutations to register, list, rename and remove passkeys, and to answer a second factor with one. Tracked in #415.
 
 ## Next
 
