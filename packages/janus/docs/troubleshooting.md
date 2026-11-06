@@ -2381,7 +2381,7 @@ passkeys: {
 	rpId: 'example.com',                  // no scheme, port or path
 	rpName: 'Clinic',
 	origins: ['https://app.example.com'], // on rpId
-	verifier: passkeyVerifier(),
+	verifier: simpleWebAuthnVerifier(),
 },
 ```
 

@@ -1829,15 +1829,16 @@ reference store). The flows that use it are in the [API keys guide](./docs/guide
 
 A passkey (a WebAuthn credential) is a second factor **beside TOTP, never
 instead of it**: only a user whose TOTP is active may register one. The core
-makes the challenge and keeps the rules; a `PasskeyVerifier` — `passkeyVerifier()`
-from `@softistx/janus-passkeys`, or your own — does the WebAuthn. Needs
+makes the challenge and keeps the rules; a `PasskeyVerifier` — `simpleWebAuthnVerifier()`
+from `@softistx/janus-passkeys`, or your own — does the WebAuthn. **`@softistx/janus-passkeys`
+is not published yet**: it ships with the passkeys release. Needs
 `secondFactor` and a store with the `passkeys` slot; a type refuses the
 configuration without either. Signing in or confirming a step-up with a passkey
 comes with a later release; this is registering and managing them
 ([guide](docs/guide/passkeys.md)).
 
 ```ts
-import { passkeyVerifier } from '@softistx/janus-passkeys';
+import { simpleWebAuthnVerifier } from '@softistx/janus-passkeys';
 
 const auth = janus({
 	user, password: { login: 'email' }, store, hasher,
@@ -1846,7 +1847,7 @@ const auth = janus({
 		rpId: 'example.com',                       // a host: no scheme, port or path
 		rpName: 'Clinic',                          // what the browser shows
 		origins: ['https://app.example.com'],      // https (or http://localhost), on rpId
-		verifier: passkeyVerifier(),
+		verifier: simpleWebAuthnVerifier(),
 		// userVerification: 'preferred' | 'required' | 'discouraged'   ('preferred')
 		// freshWithin: '10m'                      how recent the session must be to register or remove
 		// maxPerUser: 10                          passkeys one user may hold
@@ -1856,7 +1857,8 @@ const auth = janus({
 });
 
 const { options, challenge } = await auth.passkeys.registrationOptions(user); // options → navigator.credentials.create({ publicKey })
-const passkey = await auth.passkeys.register(current, { challenge, response, name: 'Laptop' }); // fresh session; response = the browser's JSON
+// `response` is what navigator.credentials.create() resolved to, as JSON (PublicKeyCredential.toJSON()), sent by the page
+const passkey = await auth.passkeys.register(current, { challenge, response, name: 'Laptop' }); // fresh session
 await auth.passkeys.list(user);                          // Passkey[], oldest first — no public key, no counter
 await auth.passkeys.rename(user, passkey.credentialId, 'Work laptop'); // true | false
 await auth.passkeys.remove(current, passkey.credentialId);            // true | false; fresh session
@@ -2415,18 +2417,18 @@ subdomain) and `https`, except `http://localhost` for development.
 
 ## Type safety, counted
 
-**Two hundred and fifty-seven plausible mistakes, two hundred and fifty-seven refused at compile time — and
+**Two hundred and sixty-four plausible mistakes, two hundred and sixty-four refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
-are folders with one file per behaviour: `test/types/port/` (thirty-nine, on
+are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and thirty-two, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` four on API keys and ten on passkeys) `test/types/social/` (eleven, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` four on API keys and ten on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

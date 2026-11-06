@@ -6,6 +6,9 @@ of it**: a user may register a passkey only while their TOTP is active.
 Registering and managing passkeys is on this page; answering a sign-in or a
 step-up with one comes in a later release.
 
+**`@softistx/janus-passkeys` is not published yet**: it ships with the passkeys
+release; until then write a `PasskeyVerifier` of your own or use a fake (below).
+
 The core does no WebAuthn. It makes and spends the challenge, checks the user
 and the session, and stores the credential; a `PasskeyVerifier` reads the
 browser's JSON. `@softistx/janus-passkeys` is one, on `@simplewebauthn/server`;
@@ -14,7 +17,7 @@ the port is documented in the [README](../../README.md#api).
 ## Wiring
 
 ```ts
-import { passkeyVerifier } from '@softistx/janus-passkeys';
+import { simpleWebAuthnVerifier } from '@softistx/janus-passkeys';
 
 const auth = janus({
 	user,
@@ -26,7 +29,7 @@ const auth = janus({
 		rpId: 'example.com',
 		rpName: 'Clinic',
 		origins: ['https://app.example.com'],
-		verifier: passkeyVerifier(),
+		verifier: simpleWebAuthnVerifier(),
 	},
 });
 ```
@@ -67,7 +70,7 @@ const { options, challenge, expiresAt } = await auth.passkeys.registrationOption
 const current = await auth.authenticate(request);
 const passkey = await auth.passkeys.register(current, {
 	challenge,
-	response,               // the browser's JSON, as received
+	response,               // what navigator.credentials.create() resolved to, as JSON, as received
 	name: 'Laptop',         // the user's, 1 to 100 characters once trimmed
 });
 ```
@@ -89,7 +92,9 @@ is `STEP_UP_REQUIRED`, and the usual [step-up](step-up.md) fixes it. Then, in th
    spent**;
 3. the challenge is spent, once: unknown, used and lapsed are
    `TOKEN_UNKNOWN`, `TOKEN_SPENT` and `TOKEN_EXPIRED`; another user's challenge is
-   unknown;
+   unknown — **and spent**: the token is consumed before its owner is compared,
+   so a challenge presented by the wrong user is burnt (fail closed), never
+   left usable;
 4. the user must still have an active TOTP;
 5. the verifier checks the response. One that does not verify is
    `PASSKEY_INVALID` with `reason`, **and the challenge stays spent** — ask for
