@@ -463,7 +463,7 @@ left open until the process exits.
 
 ## Optional peers are installed as required (GitHub Packages)
 
-**When:** after `bun add @softistx/janus-kit` from GitHub Packages, `node_modules` holds `@softistx/drizzle`, `@softistx/mongo`, `@softistx/janus-drizzle`, `@softistx/janus-mongo`, `@softistx/telemetry`, `drizzle-orm` and `mongodb`, or a second copy of a library sits beside yours.
+**When:** after `bun add @softistx/janus-kit` from GitHub Packages, `node_modules` holds `@softistx/drizzle`, `@softistx/mongo`, `@softistx/janus-drizzle`, `@softistx/janus-mongo`, `@softistx/janus-telemetry`, `drizzle-orm` and `mongodb`, or a second copy of a library sits beside yours.
 **Why:** the registry's package document has no `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the registry's copy drops the field. Where the stack you do not use is not used, its peers still arrive, and a range that differs from yours can add a duplicate copy.
 **Fix:** install without peers, and declare the ones you use as direct dependencies. Verified with Bun 1.4.4: `--omit=peer` skips every peer, required ones too, while direct dependencies install.
 
