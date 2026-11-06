@@ -133,7 +133,7 @@ jobs:
       - name: Build packages
         run: bun run build
       - name: Type checking
-        run: bun run typecheck
+        run: bun run typecheck:tsc
       # The same mongod and Redis builds, from the same caches and under the
       # same keys, as the `full` job. Nothing in the key hashes bun.lock, which
       # this job deletes.
@@ -271,7 +271,7 @@ jobs:
       # the named packages' link to the peer at the floor's tarball, fetched
       # from its registry outside the lock, runs the command, and puts the links back;
       # package.json and bun.lock are never touched. Typecheck too: a floor
-      # can lack a type the code names, and only tsc says so.
+      # can lack a type the code names, and only the typecheck (`bun check`) says so.
       - name: Run janus-mail on @softistx/mail 1.3.0
         run: >-
           bun scripts/run-on-peer-floor.ts @softistx/mail@1.3.0 janus-mail --

@@ -778,7 +778,7 @@ The table that exists so a duplication is a decision rather than an accident.
 
 ```sh
 REDISMS_DISABLE_POSTINSTALL=1 bun install   # see below
-bun run check        # biome, and the naming convention that holds the casing rule
+bun run fix          # biome, and the naming convention that holds the casing rule
 bun run build        # before typecheck: siblings resolve through their dist/
 bun run typecheck    # includes test/types/, which is the type-safety measurement
 bun run test
@@ -796,15 +796,17 @@ module '@softistx/janus'`. A working tree with a stale `dist/` hides this, and
 sources would make it pass unbuilt, and would stop measuring what a consumer
 compiles against — the declarations — so the order stays instead.
 
-**`typecheck` runs `tsc`, not Bun's own `bun check`.** Measured on Bun 1.4.3
-(2026-10-14): `bun check` reports the same errors as `tsc` on every project
-here, `TS2578` for an unused `@ts-expect-error` included, in about a tenth of
-the time. It is still not used, for three reasons. It checks with the
-TypeScript built into Bun (6.0.3), so the *Newest peers* job, which installs
-TypeScript 7 for the `typescript` peer and typechecks with it, would test 6
-twice. It emits nothing, and `build.ts` and `verify:artifacts` need `tsc`'s
-declarations. And at the root, `bun check` runs the `check` script (Biome)
-instead of the built-in, so `typecheck:scripts` could not call it.
+**`typecheck` runs Bun's own `bun check`, not `tsc`** (owner rule, 2026-11-05).
+It reports the same errors as `tsc` on every project here, `TS2578` for an
+unused `@ts-expect-error` included, in about a tenth of the time, and emits
+nothing: `build.ts` and `verify:artifacts` keep `tsc` for the declarations.
+It checks with the TypeScript built into Bun (6.0.3), not the repository's, so
+PR CI and local runs use it, but the nightly *Newest peers* job, which installs
+TypeScript 7, runs `bun run typecheck:tsc` (`tsc --noEmit` in every package and
+in `scripts/`) on purpose, so the newest TypeScript a consumer may use is still
+checked; `typescript` stays a devDependency for editors and tsconfig. At the root,
+`bun check` would run a `check` script instead of the built-in, so Biome's
+script is named `fix` (`bun run fix`).
 
 **`bun.lock` is committed, and CI installs with `bun i --frozen-lockfile`**,
 which fails rather than rewrite a lockfile that disagrees with the manifests.

@@ -10,7 +10,7 @@
  * The repository's own toolchain is the lockfile's: the exact versions each
  * package pins as a devDependency, the oldest end of each range, so
  * everything CI normally runs proves only that end of it. CI's "Newest peers"
- * job runs this, deletes `bun.lock`, installs, then builds, typechecks, tests
+ * job runs this, deletes `bun.lock`, installs, then builds, typechecks (with tsc, see AGENTS.md), tests
  * and verifies the artifacts: the other end. The ranges come from the
  * packages' own manifests, so widening one is all it takes for this to test
  * it — and a range it could not test fails the run, rather than pass it.

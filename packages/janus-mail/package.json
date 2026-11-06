@@ -42,7 +42,8 @@
 		"build": "bun run build:mail && bun run ../../build.ts",
 		"build:mail": "bun run scripts/build-mail.ts",
 		"test": "bun test src scripts",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "bun check",
+		"typecheck:tsc": "tsc --noEmit"
 	},
 	"nxgt": {
 		"entrypoints": [
