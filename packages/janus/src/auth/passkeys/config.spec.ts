@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'bun:test';
+import { z } from 'zod';
+import { fakeVerifier } from '../../../test/passkeys';
+import { key } from '../../../test/second-factor';
+import { scryptHasher } from '../hashers';
+import { janus } from '../janus';
+import { createMemoryStores } from '../port/memory';
+import type { JanusStores } from '../port/types';
+
+const verifier = fakeVerifier().verifier;
+const good = {
+	rpId: 'example.test',
+	rpName: 'Clinic',
+	origins: ['https://app.example.test'],
+	verifier,
+} as const;
+
+/** `janus()` wired with these `passkeys` (and a TOTP unless told otherwise); JavaScript callers can pass anything. */
+function wire(
+	passkeys: unknown,
+	options: { totp?: boolean; store?: JanusStores } = {},
+) {
+	return () =>
+		janus({
+			user: z.object({ email: z.email() }),
+			password: { login: 'email' },
+			store: options.store ?? createMemoryStores(),
+			hasher: scryptHasher({ cost: 10 }),
+			...(options.totp === false
+				? {}
+				: {
+						secondFactor: {
+							issuer: 'Clinic',
+							keys: [{ id: 'k', key: key(1) }],
+						},
+					}),
+			passkeys,
+		} as never);
+}
+
+describe('janus({ passkeys })', () => {
+	it('wires a good configuration', () => {
+		expect(wire(good)).not.toThrow();
+	});
+
+	it('refuses passkeys without a secondFactor: a passkey only stands beside an active TOTP', () => {
+		expect(wire(good, { totp: false })).toThrow(
+			'janus: passkeys needs secondFactor',
+		);
+	});
+
+	it('refuses a store without the passkeys slot, naming it', () => {
+		const { passkeys: _slot, ...bare } = createMemoryStores();
+
+		expect(wire(good, { store: bare })).toThrow(
+			'janus() is given passkeys and store.passkeys is missing',
+		);
+	});
+
+	it.each([
+		[
+			'an rpId with a scheme',
+			{ ...good, rpId: 'https://example.test' },
+			'rpId',
+		],
+		['an rpId with a port', { ...good, rpId: 'example.test:8443' }, 'rpId'],
+		['an empty rpId', { ...good, rpId: '' }, 'rpId'],
+		['a blank rpName', { ...good, rpName: '  ' }, 'rpName'],
+		['no origin', { ...good, origins: [] }, 'origins must list'],
+		[
+			'an origin with a path',
+			{ ...good, origins: ['https://app.example.test/login'] },
+			'is not an origin',
+		],
+		[
+			'an http origin',
+			{ ...good, origins: ['http://app.example.test'] },
+			'must be https',
+		],
+		[
+			'an origin off the rpId',
+			{ ...good, origins: ['https://evil.test'] },
+			'is not on rpId',
+		],
+		[
+			'a lookalike of the rpId',
+			{ ...good, origins: ['https://badexample.test'] },
+			'is not on rpId',
+		],
+		[
+			'a verifier missing a method',
+			{ ...good, verifier: { registrationOptions: () => ({}) } },
+			'verifier must be a PasskeyVerifier',
+		],
+		['no verifier', { ...good, verifier: undefined }, 'verifier must be'],
+		[
+			'a userVerification outside the set',
+			{ ...good, userVerification: 'always' },
+			'userVerification',
+		],
+		['a zero cap', { ...good, maxPerUser: 0 }, 'maxPerUser'],
+		['a fractional cap', { ...good, maxPerUser: 1.5 }, 'maxPerUser'],
+		['a cap that is a string', { ...good, maxPerUser: '10' }, 'maxPerUser'],
+		[
+			'a freshWithin that is no duration',
+			{ ...good, freshWithin: 'soon' },
+			'freshWithin',
+		],
+	])('refuses %s', (_name, config, message) => {
+		expect(wire(config)).toThrow(message);
+	});
+
+	it('accepts http://localhost, a subdomain origin and the three userVerification values', () => {
+		for (const userVerification of ['required', 'preferred', 'discouraged']) {
+			expect(
+				wire({
+					...good,
+					rpId: 'localhost',
+					origins: ['http://localhost:5173'],
+					userVerification,
+				}),
+			).not.toThrow();
+		}
+		expect(
+			wire({
+				...good,
+				origins: ['https://example.test', 'https://a.b.example.test'],
+			}),
+		).not.toThrow();
+	});
+});

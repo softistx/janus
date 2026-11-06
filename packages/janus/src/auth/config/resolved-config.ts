@@ -3,6 +3,10 @@
  * milliseconds — what the core reads, and never the configuration itself.
  */
 
+import type {
+	PasskeyRelyingParty,
+	PasskeyVerifier,
+} from '../passkeys/verifier';
 import type { Sealer } from '../sealing';
 import type { SocialProfile, SocialProvider } from './social-config';
 import type { UserSchema } from './user-type';
@@ -44,6 +48,7 @@ export interface ResolvedConfig {
 		readonly stepUp: number;
 		readonly changeEmail: number;
 		readonly socialFlow: number;
+		readonly passkeyRegistration: number;
 	};
 	/** `null` when `signIn.throttle` is `false`. */
 	readonly signInThrottle: {
@@ -59,6 +64,13 @@ export interface ResolvedConfig {
 		readonly issuer: string;
 		readonly sealer: Sealer;
 		readonly challengeTtlMs: number;
+	} | null;
+	/** `null` without `passkeys`. */
+	readonly passkeys: {
+		readonly rp: PasskeyRelyingParty;
+		readonly verifier: PasskeyVerifier;
+		readonly freshWithinMs: number;
+		readonly maxPerUser: number;
 	} | null;
 	/** `null` without `devices`: no sign-in may be given a device. */
 	readonly devices: { readonly sealer: Sealer } | null;

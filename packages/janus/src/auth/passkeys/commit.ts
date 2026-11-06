@@ -1,0 +1,96 @@
+/** The last steps of `passkeys.register`: the insert, and the two checks a race can break. */
+
+import {
+	PasskeyError,
+	PasskeyLimitError,
+	SecondFactorError,
+} from '../../errors/janus-error';
+import type { ResolvedType } from '../config';
+import { type Context, getRecord } from '../context';
+import type { PasskeyRecord, UserRecord } from '../port/types';
+import { isActive } from '../second-factor/factor';
+import type { PasskeyRegistration } from './verifier';
+import { requirePasskeys } from './wiring';
+
+export function limitReached(
+	maxPerUser: number,
+	userId: string,
+	where: string,
+): PasskeyLimitError {
+	return new PasskeyLimitError(
+		`${where}: the user already holds ${maxPerUser} passkeys — remove one first`,
+		{ userId, maxActive: maxPerUser },
+	);
+}
+
+/**
+ * Stores the verified passkey and answers the record held. Refuses, with
+ * nothing kept, when:
+ *
+ * - the credential id is already held (`PASSKEY_TAKEN`);
+ * - the TOTP was disabled meanwhile — its disable may have listed the
+ *   passkeys before this one was inserted, and a passkey never stands without
+ *   an active TOTP (`SECOND_FACTOR_NOT_ENROLLED`);
+ * - a parallel registration took the user past `maxPerUser` — the count is
+ *   read again after the insert, and **both** racers may then withdraw
+ *   (`PASSKEY_LIMIT`): fail closed, the user registers again.
+ */
+export async function commitPasskey(
+	context: Context,
+	type: ResolvedType,
+	input: {
+		readonly user: UserRecord;
+		readonly verified: PasskeyRegistration;
+		readonly name: string;
+		readonly now: Date;
+	},
+	where: string,
+) {
+	const { settings, store } = requirePasskeys(context, where);
+	const { user, verified, name, now } = input;
+	const refusal = { userId: user.id, userType: type.name };
+	const record: PasskeyRecord = {
+		credentialId: verified.credentialId,
+		userId: user.id,
+		publicKey: verified.publicKey,
+		counter: verified.counter,
+		transports: verified.transports,
+		aaguid: verified.aaguid,
+		backupEligible: verified.backupEligible,
+		backedUp: verified.backedUp,
+		name,
+		createdAt: now,
+		lastUsedAt: null,
+	};
+	const held = await store.insertPasskey(record);
+	// The store answers the holder of the credential id: this write, or
+	// whoever got there first — the same user included, since one
+	// authenticator registers once.
+	if (
+		held.userId !== user.id ||
+		held.createdAt.getTime() !== now.getTime() ||
+		held.publicKey !== record.publicKey
+	) {
+		throw new PasskeyError(
+			'PASSKEY_TAKEN',
+			`${where}: this credential is already registered`,
+			refusal,
+		);
+	}
+
+	const after = await getRecord(context, user.id, type.name, where);
+	if (!isActive(after.secondFactor)) {
+		await store.deletePasskey(user.id, held.credentialId);
+		throw new SecondFactorError(
+			'SECOND_FACTOR_NOT_ENROLLED',
+			`${where}: the TOTP was disabled while the passkey was registered — nothing was kept`,
+			refusal,
+		);
+	}
+
+	if ((await store.listUserPasskeys(user.id)).length > settings.maxPerUser) {
+		await store.deletePasskey(user.id, held.credentialId);
+		throw limitReached(settings.maxPerUser, user.id, where);
+	}
+	return held;
+}

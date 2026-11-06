@@ -39,6 +39,9 @@ const table = [
 	['EMAIL_NOT_VERIFIED_FOR_LINK', 409],
 	['SOCIAL_ACCOUNT_TAKEN', 409],
 	['LAST_SIGN_IN_METHOD', 409],
+	['PASSKEY_INVALID', 400],
+	['PASSKEY_TAKEN', 409],
+	['PASSKEY_LIMIT', 409],
 ] as const satisfies readonly (readonly [JanusErrorCode, JanusErrorStatus])[];
 
 /** Fails the typecheck when a code is missing from the table. */

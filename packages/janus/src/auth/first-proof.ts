@@ -18,6 +18,7 @@ import type { Id } from '../ids/id';
 import type { ResolvedType } from './config';
 import { type Context, writeUser } from './context';
 import { emit } from './events';
+import { removeAllPasskeys } from './passkeys/remove-all';
 import { endEach, endWhatThePasswordOpened } from './password-written';
 import type { UserRecord } from './port/types';
 import { isActive } from './second-factor/factor';
@@ -83,6 +84,7 @@ export async function proveFirstEmail(
 				proved,
 				proved.updatedAt,
 			);
+			await removeAllPasskeys(context, proved, proved.updatedAt);
 		}
 	}
 	return proved;

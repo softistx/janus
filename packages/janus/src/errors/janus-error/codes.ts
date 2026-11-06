@@ -238,4 +238,20 @@ export type JanusErrorCode =
 	 * other link, and no verified e-mail to sign in with on a passwordless
 	 * type. Nothing was deleted. Carries `provider`.
 	 */
-	| 'LAST_SIGN_IN_METHOD';
+	| 'LAST_SIGN_IN_METHOD'
+	/**
+	 * The response a passkey registration was given does not verify (`reason`
+	 * says why: a wrong challenge or origin, a bad attestation, …), or the name
+	 * given to `passkeys.register` or `passkeys.rename` is not acceptable
+	 * (`field: 'name'`). The registration's challenge is spent in the first
+	 * case: ask for new options.
+	 */
+	| 'PASSKEY_INVALID'
+	/** The credential is already registered: by this user or by another. Nothing was stored. */
+	| 'PASSKEY_TAKEN'
+	/**
+	 * The user already holds `passkeys.maxPerUser` passkeys: `passkeys.register`
+	 * stored none and spent nothing. Remove one, then register. Carries
+	 * `maxActive` and `userId`.
+	 */
+	| 'PASSKEY_LIMIT';

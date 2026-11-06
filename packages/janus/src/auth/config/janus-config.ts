@@ -10,6 +10,7 @@ import type { UserEventListener } from '../events';
 import type { ApiKeyStore, JanusStores } from '../port/types';
 import type { SealingKey } from '../sealing';
 import type { PasswordHasher } from './hasher';
+import type { PasskeysConfig } from './passkeys-config';
 import type { UserSchema, UserTypeConfig } from './user-type';
 
 /** The session cookie. Every default is the strict one. */
@@ -59,6 +60,8 @@ interface SharedConfig {
 		readonly changeEmail?: Duration;
 		/** How long a social sign-in or link waits for its callback. `'10m'` when absent. */
 		readonly socialFlow?: Duration;
+		/** How long a passkey registration's challenge waits for the browser. `'5m'` when absent. */
+		readonly passkeyRegistration?: Duration;
 	};
 	/**
 	 * How `signIn` answers password guessing. **On by default**: past ten
@@ -82,6 +85,13 @@ interface SharedConfig {
 	 */
 	readonly secondFactor?: SecondFactorConfig;
 	/**
+	 * Passkeys (WebAuthn) as a second factor, beside TOTP: **a passkey is only
+	 * ever registered by a user whose TOTP is active**, so this needs
+	 * `secondFactor` and a `store.passkeys` slot. Absent, no `passkeys` flows
+	 * exist.
+	 */
+	readonly passkeys?: PasskeysConfig;
+	/**
 	 * Device tokens, for a notice when a user signs in from a device they had
 	 * not signed in from. Absent, no sign-in may be given a `device`, and every
 	 * answer's `newDevice` is `false`.
@@ -99,7 +109,8 @@ interface SharedConfig {
 	 * `user.secondFactorEnabled`, `user.secondFactorDisabled`,
 	 * `user.recoveryCodesRegenerated`, `user.recoveryCodeUsed`,
 	 * `user.newDeviceSignedIn`, `user.avatarChanged`, `user.avatarRemoved`,
-	 * `user.socialLinked`, `user.socialUnlinked`, `user.deleted` — once the write landed,
+	 * `user.socialLinked`, `user.socialUnlinked`, `user.passkeyAdded`,
+	 * `user.passkeyRemoved`, `user.deleted` — once the write landed,
 	 * and awaited before the flow answers. Any function will do;
 	 * `webhooks({ … })` from `@softistx/janus-webhooks` signs and delivers them.
 	 */
