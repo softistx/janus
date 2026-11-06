@@ -11,10 +11,10 @@ import {
 	scryptHasher,
 } from '@softistx/janus';
 import { z } from 'zod';
-import { createMemoryOAuthStore } from '../store/memory';
-import { createOAuthServer } from './create';
-import type { OAuthServerOptions } from './options';
-import { s256Challenge } from './pkce';
+import { createOAuthServer } from '../src/server/create';
+import type { OAuthServerOptions } from '../src/server/options';
+import { s256Challenge } from '../src/server/pkce';
+import { createMemoryOAuthStore } from '../src/store/memory';
 
 export const issuer = 'https://id.example.test';
 export const resource = 'https://api.example.test/mcp';
@@ -96,6 +96,10 @@ export function codeOf(redirectTo: string): string {
 	return code;
 }
 
+/** The fixed user the specs sign in. */
+export const ada = { email: 'ada@example.test', name: 'Ada Lovelace' };
+
+/** A request carrying `token` as a bearer credential. */
 export function bearer(token: string): Request {
 	return new Request('https://api.example.test/mcp', {
 		headers: { authorization: `Bearer ${token}` },

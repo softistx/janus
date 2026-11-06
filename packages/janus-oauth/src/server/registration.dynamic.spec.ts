@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { ada } from './consent.fixtures';
+import {
+	ada,
+	codeOf,
+	query,
+	refused,
+	setup,
+	tokenRequest,
+} from '../../test/flow';
 import { OAuthError } from './errors';
-import { codeOf, query, refused, setup, tokenRequest } from './flow.fixtures';
 
 describe('dynamic client registration', () => {
 	const body = {

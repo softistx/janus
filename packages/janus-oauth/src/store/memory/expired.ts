@@ -1,5 +1,5 @@
 import type { OAuthStore } from '../types';
-import type { MemoryState } from './state';
+import type { MemoryContext } from './context';
 
 export function expiredStore({
 	clients,
@@ -7,7 +7,7 @@ export function expiredStore({
 	codes,
 	access,
 	refresh,
-}: MemoryState): Required<Pick<OAuthStore, 'deleteExpiredOAuthRecords'>> {
+}: MemoryContext): Required<Pick<OAuthStore, 'deleteExpiredOAuthRecords'>> {
 	return {
 		async deleteExpiredOAuthRecords(before) {
 			const t = before.getTime();

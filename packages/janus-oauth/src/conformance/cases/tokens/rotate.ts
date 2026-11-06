@@ -1,6 +1,6 @@
-import { equal } from '../assert';
-import { accessOf, at, grantOf, hashOf, refreshOf } from '../fixtures';
-import type { OAuthStoreCase } from '../types';
+import { equal } from '../../assert';
+import { accessOf, at, grantOf, hashOf, refreshOf } from '../../fixtures';
+import type { OAuthStoreCase } from '../../types';
 
 const group = 'tokens';
 

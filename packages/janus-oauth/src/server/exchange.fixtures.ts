@@ -1,5 +1,4 @@
-import { ada } from './consent.fixtures';
-import { codeOf, query, setup } from './flow.fixtures';
+import { ada, codeOf, query, setup } from '../../test/flow';
 
 export async function approved(scope?: string) {
 	const env = setup();

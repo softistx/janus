@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
+import { query, refused, setup } from '../../test/flow';
+import { publicHost } from '../../test/resolve';
 import { ClientMetadataError } from '../registration/metadata';
 import type { OAuthError } from './errors';
-import { query, refused, setup } from './flow.fixtures';
 import {
 	callback,
 	clientDocument,
 	clientUrl,
-	publicHost,
 	transport,
 	withDocuments,
 } from './registration.fixtures';

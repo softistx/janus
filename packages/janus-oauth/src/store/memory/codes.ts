@@ -1,10 +1,10 @@
 import type { OAuthStore } from '../types';
-import { copy, hashed } from './guards';
-import type { MemoryState } from './state';
+import type { MemoryContext } from './context';
+import { copy, hashed } from './records';
 
 export function codeStore({
 	codes,
-}: MemoryState): Pick<OAuthStore, 'insertOAuthCode' | 'consumeOAuthCode'> {
+}: MemoryContext): Pick<OAuthStore, 'insertOAuthCode' | 'consumeOAuthCode'> {
 	return {
 		async insertOAuthCode(code) {
 			hashed(code.codeHash, 'codeHash');

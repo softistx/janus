@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'bun:test';
-import { ada } from './consent.fixtures';
-import type { OAuthError } from './errors';
 import {
+	ada,
 	codeOf,
 	query,
 	redirectUri,
 	refused,
 	setup,
 	tokenRequest,
-} from './flow.fixtures';
+} from '../../test/flow';
+import type { OAuthError } from './errors';
 import {
 	callback,
 	clientUrl,

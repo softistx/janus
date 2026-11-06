@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import type { OAuthError } from './errors';
 import {
 	issuer,
 	otherResource,
@@ -7,7 +6,8 @@ import {
 	redirectUri,
 	refused,
 	setup,
-} from './flow.fixtures';
+} from '../../test/flow';
+import type { OAuthError } from './errors';
 
 describe('authorize', () => {
 	describe('resource (RFC 8707)', () => {

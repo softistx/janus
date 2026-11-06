@@ -8,7 +8,7 @@ import type {
 } from '../types';
 
 /** What the store holds: one map per kind of record, shared by the per-kind methods. */
-export interface MemoryState {
+export interface MemoryContext {
 	readonly clients: Map<string, OAuthClientRecord>;
 	readonly requests: Map<string, OAuthAuthorizationRequestRecord>;
 	readonly codes: Map<string, OAuthCodeRecord>;
@@ -17,7 +17,7 @@ export interface MemoryState {
 	readonly refresh: Map<string, OAuthRefreshTokenRecord>;
 }
 
-export function createMemoryState(): MemoryState {
+export function createMemoryContext(): MemoryContext {
 	return {
 		clients: new Map(),
 		requests: new Map(),

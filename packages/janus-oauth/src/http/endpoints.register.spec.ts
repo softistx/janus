@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { challenge, issuer, query } from '../server/flow.fixtures';
+import { challenge, issuer, query } from '../../test/flow';
 import { get, wire } from './endpoints.fixtures';
 
 describe('register (RFC 7591)', () => {

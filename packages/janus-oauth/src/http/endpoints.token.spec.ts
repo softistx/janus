@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { clientId, issuer } from '../server/flow.fixtures';
-import { approved, codeBody, form, get, wire } from './endpoints.fixtures';
+import { clientId, issuer } from '../../test/flow';
+import { approvedCode, codeBody, form, get, wire } from './endpoints.fixtures';
 
 describe('token', () => {
 	it('answers the tokens as JSON, no-store, from a form body', async () => {
 		const env = wire();
-		const code = await approved(env);
+		const code = await approvedCode(env);
 		const response = await env.endpoints.token(form(codeBody(code)));
 		expect(response.status).toBe(200);
 		expect(response.headers.get('cache-control')).toBe('no-store');
@@ -20,7 +20,7 @@ describe('token', () => {
 
 	it('rotates a refresh token', async () => {
 		const env = wire();
-		const code = await approved(env);
+		const code = await approvedCode(env);
 		const first = (await (
 			await env.endpoints.token(form(codeBody(code)))
 		).json()) as { refresh_token: string };
@@ -37,7 +37,7 @@ describe('token', () => {
 
 	it('refuses JSON and other media types: a token request is a form', async () => {
 		const env = wire();
-		const code = await approved(env);
+		const code = await approvedCode(env);
 		for (const type of ['application/json', 'text/plain', '']) {
 			const response = await env.endpoints.token(
 				new Request(`${issuer}/token`, {
@@ -53,7 +53,7 @@ describe('token', () => {
 
 	it('ignores the query string: parameters travel in the body only', async () => {
 		const env = wire();
-		const code = await approved(env);
+		const code = await approvedCode(env);
 		const response = await env.endpoints.token(
 			new Request(`${issuer}/token?${new URLSearchParams(codeBody(code))}`, {
 				method: 'POST',
@@ -101,7 +101,7 @@ describe('token', () => {
 
 	it('answers a spent code as a uniform invalid_grant, 400, no-store', async () => {
 		const env = wire();
-		const code = await approved(env);
+		const code = await approvedCode(env);
 		await env.endpoints.token(form(codeBody(code)));
 		const response = await env.endpoints.token(form(codeBody(code)));
 		expect(response.status).toBe(400);
@@ -115,7 +115,7 @@ describe('token', () => {
 
 	it('does not leak why a refresh token failed: every cause has the same body, and onError has the detail', async () => {
 		const env = wire();
-		const code = await approved(env);
+		const code = await approvedCode(env);
 		const issued = (await (
 			await env.endpoints.token(form(codeBody(code)))
 		).json()) as { refresh_token: string };
@@ -145,7 +145,7 @@ describe('token', () => {
 
 	it('refuses client authentication in the Authorization header: 401 with WWW-Authenticate', async () => {
 		const env = wire();
-		const code = await approved(env);
+		const code = await approvedCode(env);
 		const response = await env.endpoints.token(
 			form(codeBody(code), { authorization: `Basic ${btoa('client:secret')}` }),
 		);
@@ -156,7 +156,7 @@ describe('token', () => {
 
 	it('answers an unknown client in the body as 400, since no header authentication was tried', async () => {
 		const env = wire();
-		const code = await approved(env);
+		const code = await approvedCode(env);
 		const response = await env.endpoints.token(
 			form({ ...codeBody(code), client_id: 'nobody' }),
 		);

@@ -1,3 +1,4 @@
+import { publicHost } from '../../test/resolve';
 import type { OAuthServerOptions } from './options';
 
 export const clientUrl = 'https://app.example/oauth/client.json';
@@ -21,8 +22,6 @@ export function transport(
 	};
 	return { calls, fetch };
 }
-
-export const publicHost = async () => ['93.184.216.34'];
 
 export function withDocuments(
 	t: ReturnType<typeof transport>,

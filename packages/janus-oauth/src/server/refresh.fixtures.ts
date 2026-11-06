@@ -1,5 +1,11 @@
-import { ada } from './consent.fixtures';
-import { clientId, codeOf, query, setup, tokenRequest } from './flow.fixtures';
+import {
+	ada,
+	clientId,
+	codeOf,
+	query,
+	setup,
+	tokenRequest,
+} from '../../test/flow';
 
 export const DAY = 86_400_000;
 
@@ -14,11 +20,11 @@ export async function opened(options: Parameters<typeof setup>[0] = {}) {
 }
 
 export const refreshRequest = (
-	refresh_token: string,
+	refreshToken: string,
 	overrides: Readonly<Record<string, string | undefined>> = {},
 ) => ({
 	grant_type: 'refresh_token',
-	refresh_token,
+	refresh_token: refreshToken,
 	client_id: clientId,
 	...overrides,
 });

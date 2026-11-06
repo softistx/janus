@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import type { OAuthError } from './errors';
 import {
 	challenge,
 	clientId,
@@ -9,7 +8,8 @@ import {
 	refused,
 	resource,
 	setup,
-} from './flow.fixtures';
+} from '../../test/flow';
+import type { OAuthError } from './errors';
 
 describe('authorize', () => {
 	it('keeps a valid request pending and answers what the consent screen shows', async () => {

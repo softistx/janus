@@ -1,12 +1,12 @@
+import { publicHost } from '../../../test/resolve';
 import {
 	ClientMetadataError,
 	createClientMetadataFetcher,
 	type OAuthMetadataDocumentOptions,
-} from './metadata';
+} from './index';
 
 export const clientId = 'https://client.example/oauth/client.json';
 export const now = new Date('2026-11-03T12:00:00Z');
-export const publicResolve = async () => ['93.184.216.34'];
 
 export function document(overrides: Record<string, unknown> = {}) {
 	return {
@@ -36,7 +36,7 @@ export function fetcher(
 			calls.push({ url, init });
 			return respond(url, init);
 		},
-		resolve: publicResolve,
+		resolve: publicHost,
 		...options,
 	});
 	return { fetch, calls };

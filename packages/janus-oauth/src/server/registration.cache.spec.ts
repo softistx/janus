@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { query, refused, setup } from './flow.fixtures';
+import { query, refused, setup } from '../../test/flow';
 import {
 	callback,
 	clientDocument,

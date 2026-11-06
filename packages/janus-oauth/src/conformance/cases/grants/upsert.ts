@@ -1,7 +1,7 @@
 import { mintId } from '@softistx/janus';
-import { equal } from '../assert';
-import { at, grantOf, T0 } from '../fixtures';
-import type { OAuthStoreCase } from '../types';
+import { equal } from '../../assert';
+import { at, grantOf, T0 } from '../../fixtures';
+import type { OAuthStoreCase } from '../../types';
 
 const group = 'grants';
 
