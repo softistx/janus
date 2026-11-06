@@ -70,6 +70,34 @@ describe('deviceCookie()', () => {
 		}
 	});
 
+	it('refuses an invalid name and the prefix terms', () => {
+		const refused = (options: Parameters<typeof deviceCookie>[1]) =>
+			expect(() => deviceCookie('t', options)).toThrow(TypeError);
+		refused({ name: 'a b' });
+		refused({ name: '' });
+		refused({ name: '__Secure-d', secure: false });
+		refused({ name: '__Host-d', secure: false });
+		refused({ name: '__Host-d', path: '/auth' });
+		refused({ name: '__Host-d', domain: 'example.test' });
+		expect(() => deviceCookie('t', { name: 'a b' })).toThrow(
+			/deviceCookie\(\).*name/,
+		);
+	});
+
+	it('accepts a __Host- name that meets its terms', () => {
+		expect(deviceCookie('t', { name: '__Host-d' })).toStartWith('__Host-d=t;');
+		expect(deviceCookie('t', { name: '__Secure-d' })).toStartWith(
+			'__Secure-d=t;',
+		);
+	});
+
+	it('refuses a ;, CR or LF in an attribute', () => {
+		for (const bad of ['a;b', 'a\rb', 'a\nb']) {
+			expect(() => deviceCookie('t', { domain: bad })).toThrow(TypeError);
+			expect(() => deviceCookie('t', { path: bad })).toThrow(/path/);
+		}
+	});
+
 	it('accepts the bounds', () => {
 		expect(deviceCookie('t', { maxAge: 0 })).toContain('Max-Age=0;');
 		expect(deviceCookie('t', { maxAge: 34560000 })).toContain(

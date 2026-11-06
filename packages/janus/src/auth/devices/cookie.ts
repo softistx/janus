@@ -35,6 +35,9 @@ export interface DeviceCookieOptions {
 	readonly maxAge?: number;
 }
 
+/** The cookie names RFC 6265 allows, as Hono's `setCookie` checks them. */
+const NAME = /^[\w!#$%&'*.^`|~+-]+$/;
+
 /** The raw value of the cookie `name` in a `Cookie` header, or `null`. */
 function rawValue(header: string, name: string): string | null {
 	for (const pair of header.split(';')) {
@@ -78,7 +81,10 @@ export function deviceFromCookieHeader(
 /**
  * The `Set-Cookie` value that sets the device cookie, or sets it again so it
  * lasts another `maxAge`. Append it to the response, beside any other cookie.
- * Throws a `RangeError` for a `maxAge` a browser would not keep.
+ * Throws what Hono's `setCookie` refuses: a `TypeError` for an invalid name, a
+ * `__Secure-` or `__Host-` name without its terms, or a `;`, CR or LF in
+ * `domain`, `path` or `sameSite`; a `RangeError` for a `maxAge` a browser
+ * would not keep.
  *
  * ```ts
  * headers.append('Set-Cookie', deviceCookie(signedIn.deviceToken));
@@ -88,19 +94,60 @@ export function deviceCookie(
 	deviceToken: string,
 	options: DeviceCookieOptions = {},
 ): string {
+	const name = options.name ?? DEVICE_COOKIE;
+	const secure = options.secure ?? true;
+	const path = options.path ?? '/';
 	const maxAge = options.maxAge ?? MAX_AGE;
+	if (!NAME.test(name)) {
+		throw new TypeError(
+			`deviceCookie(): name '${name}' is not a valid cookie name`,
+		);
+	}
+	if (name.startsWith('__Secure-') && !secure) {
+		throw new TypeError(
+			'deviceCookie(): a __Secure- cookie must have secure: true',
+		);
+	}
+	if (name.startsWith('__Host-')) {
+		if (!secure) {
+			throw new TypeError(
+				'deviceCookie(): a __Host- cookie must have secure: true',
+			);
+		}
+		if (path !== '/') {
+			throw new TypeError(
+				"deviceCookie(): a __Host- cookie must have path: '/'",
+			);
+		}
+		if (options.domain) {
+			throw new TypeError(
+				'deviceCookie(): a __Host- cookie must have no domain',
+			);
+		}
+	}
+	for (const [key, value] of [
+		['domain', options.domain],
+		['path', options.path],
+		['sameSite', options.sameSite],
+	] as const) {
+		if (value && /[;\r\n]/.test(value)) {
+			throw new TypeError(
+				`deviceCookie(): ${key} must not contain ';', '\\r' or '\\n'`,
+			);
+		}
+	}
 	if (!Number.isFinite(maxAge) || maxAge < 0 || maxAge > MAX_AGE) {
 		throw new RangeError(
 			`deviceCookie(): maxAge must be a number of seconds from 0 to ${MAX_AGE} (400 days), got ${maxAge}`,
 		);
 	}
 	return [
-		`${options.name ?? DEVICE_COOKIE}=${encodeURIComponent(deviceToken)}`,
+		`${name}=${encodeURIComponent(deviceToken)}`,
 		`Max-Age=${Math.floor(maxAge)}`,
-		...(options.domain === undefined ? [] : [`Domain=${options.domain}`]),
-		`Path=${options.path ?? '/'}`,
+		...(options.domain ? [`Domain=${options.domain}`] : []),
+		...(path ? [`Path=${path}`] : []),
 		'HttpOnly',
-		...(options.secure === false ? [] : ['Secure']),
+		...(secure ? ['Secure'] : []),
 		`SameSite=${options.sameSite ?? 'Lax'}`,
 	].join('; ');
 }
