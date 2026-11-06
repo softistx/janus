@@ -21,9 +21,10 @@
  * same copy inside the store entry of one of their dependencies
  * (`peer-floor/dependents.ts`) — `@softistx/mongo`'s own `mongodb`, or the
  * one `mongodb-memory-server-core` takes as a plain dependency — or the run
- * would load two copies. Whatever the command does, the links are put back and the directory removed afterwards — on
- * SIGINT or SIGTERM as well, forwarded to the command first — so a later
- * step, or the developer's tree, is left as the install made it.
+ * would load two copies. Whatever the command does, the links are put back
+ * and the directory removed afterwards — on SIGINT or SIGTERM as well,
+ * forwarded to the command first — so a later step, or the developer's
+ * tree, is left as the install made it.
  *
  * A link that does not point into `node_modules/.bun` — one left by a run
  * killed outright — is refused rather than taken for the original.
