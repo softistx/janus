@@ -85,7 +85,7 @@ each with the adapters that peer it and the kit's whole suite.
 nxgt-mail, peers `janus-mail` at `>=1.3.0 <2` — 1.1.0 was the first version with
 `createMailRenderer({ files })` and the exported `MANIFEST_FORMAT` (raised to 1.3.0 with the mail-* build packages) — and the
 specs run on 1.3.0 from the lock (also the floor),
-with `@softistx/mail-i18n` 1.1.0 (whose `@nxgt/i18n-vue` is 0.4.0), `@softistx/mail-ui`
+with `@softistx/mail-i18n` 1.1.1 (whose `@softistx/i18n-vue` is 0.5.0; GitHub Packages drops `peerDependenciesMeta`, so the lock also installs its optional peers, nxgt-janus#389), `@softistx/mail-ui`
 1.1.0, `@softistx/mail-config` 1.1.0 and `@softistx/mail-presets` 1.4.0 (whose
 `confirm-action` is the step-up's e-mail, `stepUp`, and `confirm-new-email`
 the new address's, `changeEmail`; the manifest stays format 1), building `mails/` — whose
