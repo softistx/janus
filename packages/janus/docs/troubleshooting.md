@@ -175,6 +175,8 @@ How the messages are shaped:
 - [`PASSKEY_TAKEN` — `passkeys.register: this credential is already registered`](#passkey_taken--passkeysregister-this-credential-is-already-registered)
 - [`PASSKEY_LIMIT` — `passkeys.register: the user already holds <n> passkeys …`](#passkey_limit--passkeysregister-the-user-already-holds-n-passkeys--remove-one-first)
 - [`SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP …`](#second_factor_not_enrolled--passkeysregistrationoptions-the-user-has-no-active-totp--a-passkey-is-only-registered-beside-one)
+- [`CODE_INVALID` — `secondFactor.confirmPasskey` / `stepUp.confirmPasskey` refused an assertion](#code_invalid--secondfactorconfirmpasskey--stepupconfirmpasskey-refused-an-assertion)
+- [`SECOND_FACTOR_NOT_ENROLLED` — `stepUp.request: the user holds no passkey …`](#second_factor_not_enrolled--stepuprequest-the-user-holds-no-passkey-)
 - [`janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …](#janus-passkeys-needs-secondfactor--storepasskeys-is-missing-passkeysrpid--origins--verifier-)
 
 **User events**
@@ -1960,7 +1962,10 @@ Followed by `Property 'code' does not exist on type 'StepUpByApp<…>'.`
 **When:** `tsc`, on `issued.code` after `stepUp.request`, with
 `secondFactor` configured on a type with a password.
 **Why:** a user whose factor is active is sent no code — the answer is
-`via: 'secondFactor'`, with a challenge only.
+`via: 'secondFactor'`, with a challenge only. `request(user)` without `via`
+answers `StepUpByEmail` or `StepUpByApp`; `request(user, { via: 'passkey' })`
+(with `passkeys` configured) answers `StepUpByPasskey`, which has `options`
+and no code either.
 **Fix:** narrow on `via` first:
 
 ```ts
@@ -2367,6 +2372,28 @@ passkeys: { /* … */ maxPerUser: 20 },
 **When:** a user without an **active** TOTP — none, or one enrolled but never activated — asks to register a passkey.
 **Why:** a passkey is a second factor beside TOTP, never instead of it.
 **Fix:** answer 409 and send the user through `secondFactor.enroll` and `activate` first.
+
+### `CODE_INVALID` — `secondFactor.confirmPasskey` / `stepUp.confirmPasskey` refused an assertion
+
+`TokenError`, 401, carrying `attemptsLeft`, `userId` and `userType`.
+
+**When:** the browser's answer did not verify; named a credential that is not the user's or does not exist; was made for another challenge (another `signIn`, or a step-up's); had a counter that did not move forward (both counters non-zero) — which also emits `user.passkeyCloneSuspected`; or the sealing keys were rotated between `signIn` and the assertion.
+**Why:** every such refusal is one attempt of the challenge's five, shared with the app's codes, and tells the visitor nothing more. The cause is in the verifier's `reason` only if your verifier logs it, and in `user.passkeyCloneSuspected` for a regression.
+**Fix:** let the user try again (`attemptsLeft`), or sign in again once it reaches `0`. If every assertion fails, check that the page passed `result.passkeyOptions` (or `issued.options`) unchanged to `navigator.credentials.get`, and that `rpId` and `origins` match the page. A regression that is a false alarm (a restored backup) is cleared by removing the passkey and registering it again.
+
+```ts
+if (result.status === 'secondFactor' && result.methods.includes('passkey')) {
+	const assertion = await navigator.credentials.get({ publicKey: parse(result.passkeyOptions) });
+}
+```
+
+### `SECOND_FACTOR_NOT_ENROLLED` — `stepUp.request: the user holds no passkey …`
+
+`SecondFactorError`, 409, carrying `userId` and `userType`. Also `stepUp.confirmPasskey: the user no longer has a second factor — request a step-up again` (the TOTP was disabled between the request and the confirmation: the challenge is spent), and `secondFactor.confirmPasskey: the user no longer has a second factor — sign in again`.
+
+**When:** `stepUp.request(user, { via: 'passkey' })` for a user with no passkey (or without an active TOTP).
+**Why:** nothing could answer the challenge, and a code is not silently sent instead.
+**Fix:** for the "no longer has a second factor" form, request a new step-up (or sign in again) with what the user has now. Otherwise offer `stepUp.request(user)` (the app's code) to a user with no passkey, or send them to register one. Read `result.methods` / `passkeys.list(user)` to decide which to offer.
 
 ### `janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …
 

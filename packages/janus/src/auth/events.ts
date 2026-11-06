@@ -54,6 +54,10 @@ import type { Context } from './context';
  *   and by `secondFactor.disable` (and a first proof that removed an active
  *   TOTP) once per passkey it took with the factor.
  *   Both carry `passkey`, the credential id and name;
+ * - `user.passkeyCloneSuspected` — by `secondFactor.confirmPasskey` and
+ *   `stepUp.confirmPasskey`, when an assertion's counter went backwards
+ *   (both counters non-zero): the sign-in is refused, the passkey stays
+ *   active. Carries `passkey`, the credential id and name;
  * - `user.deleted` — by `delete`, once; a replay that finds nobody is none.
  */
 export type UserEventType =
@@ -73,6 +77,7 @@ export type UserEventType =
 	| 'user.socialUnlinked'
 	| 'user.passkeyAdded'
 	| 'user.passkeyRemoved'
+	| 'user.passkeyCloneSuspected'
 	| 'user.deleted';
 
 /**
@@ -132,8 +137,9 @@ export interface UserEvent {
 	 */
 	readonly provider?: string;
 	/**
-	 * On `user.passkeyAdded` and `user.passkeyRemoved` only: which passkey, and
-	 * the name the user gave it — for a "passkey added" notice. Stays in the
+	 * On the three passkey events only: which passkey, and
+	 * the name the user gave it — for a "passkey added" or "clone suspected"
+	 * notice. Stays in the
 	 * process, like `formerEmail`: an event a webhook delivers does not carry it.
 	 */
 	readonly passkey?: {

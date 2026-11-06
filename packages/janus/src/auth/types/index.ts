@@ -35,6 +35,7 @@ export type { MagicLinkApi } from './magic-link';
 export type {
 	Passkey,
 	PasskeyRegistrationOptions,
+	PasskeySignInApi,
 	PasskeysApi,
 } from './passkeys';
 export type { PasswordApi, SignUpPrepareApi } from './password';
@@ -61,6 +62,7 @@ export type {
 	Session,
 } from './session';
 export type {
+	SecondFactorMethod,
 	SecondFactorRequired,
 	SignedIn,
 	SignInOptions,
@@ -73,7 +75,13 @@ export type {
 	SocialLink,
 	SocialLinked,
 } from './social';
-export type { StepUpApi, StepUpByApp, StepUpByEmail } from './step-up';
+export type {
+	StepUpApi,
+	StepUpByApp,
+	StepUpByEmail,
+	StepUpByPasskey,
+	StepUpPasskeyApi,
+} from './step-up';
 export type {
 	User,
 	UserAvatar,

@@ -24,11 +24,28 @@ export interface FakeResponse {
 	readonly refuse?: PasskeyRefusalReason;
 }
 
+/**
+ * What the fake browser answers to `navigator.credentials.get`: `id` is the
+ * credential's, `challenge` the one in the options, and `counter` the one
+ * the authenticator reports (the stored one plus one when absent).
+ */
+export interface FakeAssertion {
+	readonly id: string;
+	readonly challenge: string;
+	readonly counter?: number;
+	readonly backedUp?: boolean;
+	readonly refuse?: PasskeyRefusalReason;
+}
+
 /** A verifier that records what it was asked, and accepts a `FakeResponse` made for the challenge it was given. */
 export function fakeVerifier() {
 	const calls = {
 		options: [] as Parameters<PasskeyVerifier['registrationOptions']>[0][],
 		verified: [] as Parameters<PasskeyVerifier['verifyRegistration']>[0][],
+		assertionOptions: [] as Parameters<
+			PasskeyVerifier['authenticationOptions']
+		>[0][],
+		assertions: [] as Parameters<PasskeyVerifier['verifyAuthentication']>[0][],
 	};
 	const verifier: PasskeyVerifier = {
 		async registrationOptions(input) {
@@ -60,11 +77,36 @@ export function fakeVerifier() {
 				backedUp: false,
 			};
 		},
-		async authenticationOptions() {
-			throw new Error('not used by the registration flows');
+		async authenticationOptions(input) {
+			calls.assertionOptions.push(input);
+			return {
+				challenge: input.challenge,
+				rpId: input.rp.rpId,
+				allowCredentials: input.allow.map((one) => one.credentialId),
+			};
 		},
-		async verifyAuthentication() {
-			throw new Error('not used by the registration flows');
+		async verifyAuthentication(input) {
+			calls.assertions.push(input);
+			const response = input.response as Partial<FakeAssertion> | null;
+			if (typeof response?.id !== 'string') {
+				return { ok: false, reason: 'malformed' };
+			}
+			if (response.refuse !== undefined) {
+				return { ok: false, reason: response.refuse };
+			}
+			if (
+				response.id !== input.credential.credentialId ||
+				response.challenge !== input.expectedChallenge
+			) {
+				return { ok: false, reason: 'challenge' };
+			}
+			return {
+				ok: true,
+				credentialId: input.credential.credentialId,
+				counter: response.counter ?? input.credential.counter + 1,
+				backedUp: response.backedUp ?? false,
+				userVerified: true,
+			};
 		},
 	};
 	return { verifier, calls };
@@ -83,18 +125,31 @@ export function setup(
 		events?: UserEventListener;
 		freshWithin?: '10m' | '1h';
 		maxPerUser?: number;
+		/** The sealing keys, the first one seals: another list rotates them. */
+		keys?: readonly { id: string; key: string }[];
+		/** Another instance over this one's store, clock and verifier. */
+		like?: {
+			readonly store: JanusStores;
+			readonly clock: ReturnType<typeof fixedClock>;
+			readonly verifier: PasskeyVerifier;
+			readonly calls: ReturnType<typeof fakeVerifier>['calls'];
+		};
 	} = {},
 ) {
-	const clock = fixedClock(Date.UTC(2026, 8, 26));
-	const store = options.store ?? createMemoryStores();
-	const { verifier, calls } = fakeVerifier();
+	const clock = options.like?.clock ?? fixedClock(Date.UTC(2026, 8, 26));
+	const store = options.like?.store ?? options.store ?? createMemoryStores();
+	const { verifier, calls } = options.like ?? fakeVerifier();
+	const keys = options.keys ?? [{ id: 'k1', key: key(1) }];
 	const auth = janus({
 		user: person,
 		password: { login: 'email' },
 		store,
 		hasher,
 		clock,
-		secondFactor: { issuer: 'Clinic', keys: [{ id: 'k1', key: key(1) }] },
+		secondFactor: {
+			issuer: 'Clinic',
+			keys: keys as [(typeof keys)[number], ...(typeof keys)[number][]],
+		},
 		passkeys: {
 			rpId: 'example.test',
 			rpName: 'Clinic',
@@ -134,4 +189,40 @@ export async function signedInWithoutTotp(context: ReturnType<typeof setup>) {
 	const signed = await auth.signIn({ email: ada.email, password });
 	if (signed.status === 'secondFactor') throw new Error('unexpected challenge');
 	return { user: signed.user };
+}
+
+/** The browser's answer to the assertion `options` of a challenge. */
+export const assertion = (
+	options: Readonly<Record<string, unknown>> | undefined,
+	id: string,
+	extra: Partial<FakeAssertion> = {},
+): FakeAssertion => ({
+	id,
+	challenge: String(options?.['challenge']),
+	...extra,
+});
+
+/** Ada with an active TOTP and one registered passkey, `credentialId`. */
+export async function withPasskey(
+	context: ReturnType<typeof setup>,
+	credentialId = 'cred-1',
+) {
+	const base = await signedInWithTotp(context);
+	const { auth } = context;
+	const { challenge } = await auth.passkeys.registrationOptions(base.user);
+	await auth.passkeys.register(base.current, {
+		challenge,
+		response: answer(challenge, credentialId),
+		name: 'Laptop',
+	});
+	return { ...base, credentialId };
+}
+
+/** `signIn`'s challenge for a user with a second factor. */
+export async function secondFactorChallenge(
+	auth: ReturnType<typeof setup>['auth'],
+) {
+	const result = await auth.signIn({ email: ada.email, password });
+	if (result.status !== 'secondFactor') throw new Error('expected a challenge');
+	return result;
 }

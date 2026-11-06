@@ -4,11 +4,12 @@ import type { AnyUser, Context } from '../context';
 import type { DeviceHint } from '../devices';
 import type { UserRecord } from '../port/types';
 import { openSession } from '../sessions';
-import type { SecondFactorApi, SignInResult } from '../types';
+import type { PasskeySignInApi, SecondFactorApi, SignInResult } from '../types';
 import { challengeFlows } from './challenge';
 import { recoveryCodesLeftOf } from './codes-left';
 import { isActive } from './factor';
 import { lifecycleFlows } from './lifecycle';
+import { confirmWithPasskey } from './passkey-confirm';
 import { recoverWithCode } from './recovery';
 
 /**
@@ -21,9 +22,12 @@ export function secondFactorFlows(
 	at: At,
 ) {
 	const challenges = challengeFlows(context, type, at);
-	const api: SecondFactorApi<AnyUser>['secondFactor'] = {
+	const api: (SecondFactorApi<AnyUser> &
+		PasskeySignInApi<AnyUser>)['secondFactor'] = {
 		...lifecycleFlows(context, type, at),
 		confirm: challenges.confirm,
+		confirmPasskey: (challenge, assertion, options) =>
+			confirmWithPasskey(context, type, { challenge, assertion, options }, at),
 		recover: (challenge, code, options) =>
 			recoverWithCode(context, type, { challenge, code, options }, at),
 		recoveryCodesLeft: (user) =>

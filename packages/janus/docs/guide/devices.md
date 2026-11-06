@@ -233,7 +233,7 @@ the price of storing nothing.
 ## The event: `user.newDeviceSignedIn`
 
 A sign-in from a new device sends
-[`user.newDeviceSignedIn`](events.md#the-seventeen-types) to `janus({ events })`:
+[`user.newDeviceSignedIn`](events.md#the-eighteen-types) to `janus({ events })`:
 
 ```ts
 {
@@ -433,7 +433,7 @@ a `secondFactor`, and `SignedIn<U>` everywhere else. `DevicesConfig`,
 
 ## See also
 
-- [User events](events.md) — `user.newDeviceSignedIn` among the seventeen types, and when the listener runs
+- [User events](events.md) — `user.newDeviceSignedIn` among the eighteen types, and when the listener runs
 - [The second factor](second-factor.md#confirming-the-code-at-sign-in) — the challenge the device is given again after
 - [Sessions](sessions.md) — the session cookie, beside the device cookie
 - [`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#the-device-cookie) — `deviceOf` and `sendSession`'s device cookie

@@ -5,6 +5,7 @@ import type {
 	FindByEmailApi,
 	FindOrCreateApi,
 	MagicLinkApi,
+	PasskeySignInApi,
 	PasskeysApi,
 	PasswordApi,
 	ProvenSignInApi,
@@ -16,6 +17,7 @@ import type {
 	StepUpApi,
 	StepUpByApp,
 	StepUpByEmail,
+	StepUpPasskeyApi,
 	UserTypeApi,
 	VerifyEmailApi,
 } from '../types';
@@ -28,10 +30,12 @@ export type AnyTypeApi = UserTypeApi<AnyUser, Input> &
 	SignUpPrepareApi<AnyUser, Input> &
 	SecondFactorApi<AnyUser> &
 	PasskeysApi<AnyUser> &
+	PasskeySignInApi<AnyUser> &
 	ProvenSignInApi<AnyUser, SignInResult<AnyUser>> &
 	SignInCodeApi<AnyUser, SignInResult<AnyUser>> &
 	MagicLinkApi<AnyUser, SignInResult<AnyUser>> &
 	StepUpApi<AnyUser, StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>> &
+	StepUpPasskeyApi<AnyUser> &
 	VerifyEmailApi<AnyUser> &
 	ChangeEmailApi<AnyUser> &
 	FindByEmailApi<AnyUser> &

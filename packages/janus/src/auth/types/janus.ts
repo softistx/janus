@@ -25,7 +25,7 @@ import type {
 	UserOfType,
 } from './inference';
 import type { MagicLinkApi } from './magic-link';
-import type { PasskeysApi } from './passkeys';
+import type { PasskeySignInApi, PasskeysApi } from './passkeys';
 import type { PasswordApi, SignUpPrepareApi } from './password';
 import type { ProvenSignInApi } from './proven-sign-in';
 import type { AnyTypeResetPasswordApi } from './reset-password';
@@ -33,7 +33,12 @@ import type { SecondFactorApi } from './second-factor';
 import type { Authenticated, Principal, RequestLike, Session } from './session';
 import type { SignedIn, SignInResult } from './sign-in';
 import type { SocialOf } from './social';
-import type { StepUpApi, StepUpByApp, StepUpByEmail } from './step-up';
+import type {
+	StepUpApi,
+	StepUpByApp,
+	StepUpByEmail,
+	StepUpPasskeyApi,
+} from './step-up';
 import type { UserRef } from './user';
 import type { UserTypeApi } from './user-type';
 import type { AnyTypeVerifyEmailApi } from './verify-email';
@@ -77,7 +82,10 @@ export type TypeApi<
 					SignInResult<UserOfType<Name, Def>>
 				> &
 					SecondFactorApi<UserOfType<Name, Def>> &
-					(Passkeys extends true ? PasskeysApi<UserOfType<Name, Def>> : unknown)
+					(Passkeys extends true
+						? PasskeysApi<UserOfType<Name, Def>> &
+								PasskeySignInApi<UserOfType<Name, Def>>
+						: unknown)
 			: PasswordApi<UserOfType<Name, Def>, FieldsInput<Def>, LoginOf<Def>>) &
 	([LoginOf<Def>] extends [never]
 		? unknown
@@ -113,7 +121,15 @@ export type TypeApi<
 									| StepUpByEmail<UserOfType<Name, Def>>
 									| StepUpByApp<UserOfType<Name, Def>>
 						: StepUpByEmail<UserOfType<Name, Def>>
-				>) &
+				> &
+				// A step-up by passkey needs the password's second factor too.
+				([LoginOf<Def>] extends [never]
+					? unknown
+					: TwoFactor extends true
+						? Passkeys extends true
+							? StepUpPasskeyApi<UserOfType<Name, Def>>
+							: unknown
+						: unknown)) &
 	([LoginOf<Def>] extends [never]
 		? unknown
 		: [EmailOf<Def>] extends [never]

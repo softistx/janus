@@ -2,7 +2,7 @@
  * Passkeys: the block without a TOTP or without a store slot, a relying party
  * the types can already see is wrong, no `auth.passkeys` without the block, a
  * key principal that is never fresh, and what a passkey never shows. Cases
- * 119–128 of the one hundred and thirty-two — see `fixtures.ts`. The shapes
+ * 119–128 and 133–138 of the one hundred and thirty-eight — see `fixtures.ts`. The shapes
  * that must keep compiling are at the end.
  */
 
@@ -15,8 +15,9 @@ import {
 	type Passkey,
 } from '../../../src/index';
 import { fakeVerifier } from '../../passkeys';
-import { hasher, one, request } from './fixtures';
+import { hasher, one, request, twoFactor } from './fixtures';
 
+const id = '0192b3a4-0000-7000-8000-000000000001';
 const { verifier } = fakeVerifier();
 const User = z.object({ email: z.email(), name: z.string() });
 const relyingParty = {
@@ -146,6 +147,31 @@ async function passkeyMistakes() {
 		},
 	});
 
+	// ── 133. Confirming a sign-in by passkey without the passkeys block ───
+	// @ts-expect-error twoFactor was given no `passkeys`: there is no confirmPasskey
+	await twoFactor.patient.secondFactor.confirmPasskey('challenge', {});
+
+	// ── 134. A passkey step-up without the passkeys block ─────────────────
+	// @ts-expect-error twoFactor was given no `passkeys`: there is no via 'passkey'
+	await twoFactor.patient.stepUp.request(id, { via: 'passkey' });
+
+	// ── 135. Confirming a passkey step-up without the passkeys block ──────
+	// @ts-expect-error twoFactor was given no `passkeys`: there is no stepUp.confirmPasskey
+	await twoFactor.patient.stepUp.confirmPasskey(request, 'challenge', {});
+
+	// ── 136. A passkey sign-in with no assertion ──────────────────────────
+	// @ts-expect-error the browser's answer is required: pass it after the challenge
+	await withPasskeys.secondFactor.confirmPasskey('challenge');
+
+	// ── 137. A step-up via a method that does not exist ───────────────────
+	// @ts-expect-error 'sms' is not a way to request a step-up
+	await withPasskeys.stepUp.request(id, { via: 'sms' });
+
+	// ── 138. A code read off a step-up by passkey ─────────────────────────
+	const byPasskey = await withPasskeys.stepUp.request(id, { via: 'passkey' });
+	// @ts-expect-error nothing is sent for a passkey: there is no code
+	void byPasskey.code;
+
 	// ── 127. A registration with no name ──────────────────────────────────
 	// @ts-expect-error name is required: the user names the passkey
 	await withPasskeys.passkeys.register(current, {
@@ -181,6 +207,39 @@ async function allowedPasskeys() {
 		passkey.credentialId,
 	);
 	void [options, expiresAt, listed, renamed, removed];
+
+	// A sign-in answered by a passkey, from the challenge's own options.
+	const result = await withPasskeys.signIn({
+		email: 'a@b.test',
+		password: 'x',
+	});
+	if (result.status === 'secondFactor') {
+		const methods: readonly ('totp' | 'passkey')[] = result.methods;
+		const options: Readonly<Record<string, unknown>> | undefined =
+			result.passkeyOptions;
+		const signedIn = await withPasskeys.secondFactor.confirmPasskey(
+			result.challenge,
+			{ whatever: 'the browser sent' },
+			{ device: null },
+		);
+		const token: string = signedIn.token;
+		void [methods, options, token];
+	}
+
+	// A step-up by passkey, beside the existing kinds.
+	const issuedByPasskey = await withPasskeys.stepUp.request(id, {
+		via: 'passkey',
+	});
+	const stepUpOptions: Readonly<Record<string, unknown>> =
+		issuedByPasskey.options;
+	const stepped = await withPasskeys.stepUp.confirmPasskey(
+		request,
+		issuedByPasskey.challenge,
+		{ anything: true },
+	);
+	const either = await withPasskeys.stepUp.request(id);
+	if (either.via === 'email') void either.code;
+	void [stepUpOptions, stepped.authenticatedAt];
 
 	// Every optional field, and a userVerification of the three.
 	janus({

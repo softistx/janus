@@ -8,6 +8,7 @@
 
 import type { Id } from '../../ids/id';
 import type { Authenticated } from './session';
+import type { SignedIn, SignInOptions } from './sign-in';
 import type { UserRef } from './user';
 
 /**
@@ -102,5 +103,36 @@ export interface PasskeysApi<U> {
 		 * not there. Emits `user.passkeyRemoved` when it did.
 		 */
 		remove(current: Authenticated<U>, credentialId: string): Promise<boolean>;
+	};
+}
+
+/**
+ * What a user type answers besides, once `janus()` is given `passkeys` and a
+ * `secondFactor`: finishing a sign-in with a passkey.
+ */
+export interface PasskeySignInApi<U> {
+	readonly secondFactor: {
+		/**
+		 * Redeems `signIn`'s challenge with the browser's answer to
+		 * `challenge.passkeyOptions` — `assertion`, the JSON
+		 * `navigator.credentials.get` produced, as received — and opens the
+		 * session.
+		 *
+		 * It takes the challenge's **five attempts**, the ones `confirm` and
+		 * `recover` count: an assertion that does not verify, or names a
+		 * passkey that is not the user's, is `CODE_INVALID` with
+		 * `attemptsLeft`, and the fifth spends the challenge. An assertion
+		 * whose counter went backwards is refused the same way **and** emits
+		 * `user.passkeyCloneSuspected`; the passkey stays active. On success
+		 * the passkey's counter, `backedUp` and `lastUsedAt` are updated.
+		 * An unknown, spent or lapsed challenge is `TOKEN_UNKNOWN`,
+		 * `TOKEN_SPENT` or `TOKEN_EXPIRED`. The `device` is given here again,
+		 * as for `confirm`.
+		 */
+		confirmPasskey(
+			challenge: string,
+			assertion: unknown,
+			options?: SignInOptions,
+		): Promise<SignedIn<U>>;
 	};
 }

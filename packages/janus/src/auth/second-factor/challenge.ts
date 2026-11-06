@@ -3,6 +3,7 @@ import type { ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
 import { deviceHint, reportNewDevice } from '../devices';
 import { issueOneTime } from '../one-time';
+import { assertionOptions } from '../passkeys/assertion-options';
 import type { UserRecord } from '../port/types';
 import { openSession } from '../sessions';
 import { restartSignInCount } from '../sign-in-attempts';
@@ -33,11 +34,20 @@ export function challengeFlows(context: Context, type: ResolvedType, at: At) {
 				address: '',
 				ttlMs: configured.challengeTtlMs,
 			});
+			const passkeyOptions = await assertionOptions(
+				context,
+				record.id,
+				'secondFactor',
+				secret,
+				where,
+			);
 			return {
 				status: 'secondFactor',
 				challenge: secret,
 				expiresAt,
 				userId: record.id,
+				methods: passkeyOptions === null ? ['totp'] : ['totp', 'passkey'],
+				...(passkeyOptions === null ? {} : { passkeyOptions }),
 			};
 		},
 
