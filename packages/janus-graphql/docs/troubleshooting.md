@@ -840,11 +840,10 @@ leave `clock` out.
 ## Optional peers are installed as required (GitHub Packages)
 
 **When:** after `bun add @softistx/janus-graphql` from GitHub Packages, `node_modules` holds `graphql-ws`, or a second copy of a library sits beside yours.
-**Why:** the registry's package document has no `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the registry's copy drops the field. Where the subscriptions transport is not used, its peers still arrive, and a range that differs from yours can add a duplicate copy.
-**Fix:** install without peers, and declare the ones you use as direct dependencies. Verified with Bun 1.4.4: `--omit=peer` skips every peer, required ones too, while direct dependencies install.
+**Why:** the registry's package document has no `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the registry's copy drops the field. Where you do not use subscriptions, `graphql-ws` still arrives, and a range that differs from yours can add a duplicate copy.
+**Fix:** install with `--omit=peer`, which skips every peer, **the required ones too** (verified with Bun 1.4.4), then add the required peers back as direct dependencies, plus `graphql-ws` only for subscriptions.
 
 ```bash
-bun add <the peers you use, e.g. graphql>
+bun add @softistx/janus @envelop/core @graphql-tools/utils graphql typescript
 bun install --omit=peer
 ```
-

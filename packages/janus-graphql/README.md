@@ -315,8 +315,7 @@ createYoga({
 
 ## Traps
 
-- **GitHub Packages installs the optional peers as required.** Its registry omits `peerDependenciesMeta`, so Bun installs `graphql-ws` even when you use none of them - a WebSocket library you never import. Install with `bun install --omit=peer`, and list the peers you do use as direct dependencies.
-
+- **GitHub Packages installs the optional peers as required.** Its registry omits `peerDependenciesMeta`, so Bun installs `graphql-ws` even when you do not use them. `bun install --omit=peer` skips them, but it also skips the required peers: add those back with `bun add @softistx/janus @envelop/core @graphql-tools/utils graphql typescript`, plus `graphql-ws` only for subscriptions.
 - **Without `janusMaskError()`, a `JanusError` from a resolver is Yoga's
   masked 500.** A guarded field and `requireUser()` answer an outage 503 on
   their own; `ctx.janus.user()` read directly, or `auth.signIn` in a mutation,

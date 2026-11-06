@@ -165,8 +165,7 @@ has each key in detail.
 
 ## Traps
 
-- **GitHub Packages installs the optional peers as required.** Its registry omits `peerDependenciesMeta`, so Bun installs `@softistx/drizzle`, `@softistx/mongo`, `@softistx/janus-drizzle`, `@softistx/janus-mongo`, `@softistx/janus-telemetry`, `drizzle-orm` and `mongodb` even when you use only one of the two database stacks. Install with `bun install --omit=peer`, and list the peers you do use as direct dependencies.
-
+- **GitHub Packages installs the optional peers as required.** Its registry omits `peerDependenciesMeta`, so Bun installs `@softistx/drizzle`, `@softistx/mongo`, `@softistx/janus-drizzle`, `@softistx/janus-mongo`, `@softistx/janus-telemetry`, `drizzle-orm` and `mongodb` even when you do not use them. `bun install --omit=peer` skips them, but it also skips the required peers: add those back with `bun add @softistx/janus @softistx/redis typescript`, plus the database stack you use: `@softistx/drizzle @softistx/janus-drizzle drizzle-orm` for PostgreSQL, or `@softistx/mongo @softistx/janus-mongo mongodb` for MongoDB (and `@softistx/janus-telemetry` if you use it).
 - **Social login needs its store created first.** On MongoDB the kit refuses
   to start until `syncMongoAdapter(db)` has created `socialLinks`. On
   PostgreSQL it wires `social_links` only when `postgres.tables` defines it
