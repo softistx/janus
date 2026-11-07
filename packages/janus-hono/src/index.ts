@@ -57,7 +57,10 @@ export { type FreshOptions, fresh } from './fresh';
 export {
 	type PasskeyAuth,
 	type PasskeyRoutesOptions,
+	type PasskeySurface,
 	type PasskeysSurface,
+	type PasskeyTypeApi,
+	type PasskeyTypeNames,
 	passkeyRoutes,
 	type StepUpPasskeySurface,
 } from './passkeys';

@@ -52,14 +52,11 @@ export interface StepUpPasskeySurface {
 }
 
 /**
- * What `passkeyRoutes()` takes as `auth`: the `janus()` instance of a type
- * configured with a `secondFactor` and `passkeys`. `stepUp` is there for a
- * type with an e-mail; without it the step-up routes are not mounted.
+ * What a user type answers once `janus()` is given `passkeys` and a
+ * `secondFactor`. The core builds `stepUp` for every type; it is optional
+ * only in this structural type.
  */
-export type PasskeyAuth = Auth<{
-	readonly type: string;
-	readonly id: string;
-}> & {
+export interface PasskeyTypeApi {
 	readonly passkeys: PasskeysSurface;
 	readonly secondFactor: {
 		confirmPasskey(
@@ -69,12 +66,43 @@ export type PasskeyAuth = Auth<{
 		): Promise<SignedIn<{ readonly id: string }>>;
 	};
 	readonly stepUp?: StepUpPasskeySurface;
-};
+}
+
+/**
+ * What `passkeyRoutes()` calls of every `janus()` answer: `authenticate` and
+ * the session `cookie`. The passkey surface is required beside it by
+ * {@link PasskeySurface}.
+ */
+export type PasskeyAuth = Auth<{
+	readonly type: string;
+	readonly id: string;
+}>;
+
+/**
+ * What `auth` must carry besides {@link PasskeyAuth}: the surface of
+ * {@link PasskeyTypeApi} at its top (one user type; `type` then only names
+ * it for the session), or under the named `type` with several (`T` is the
+ * `type` given). An instance whose `janus()` was given no `passkeys` carries
+ * neither, and is refused.
+ */
+export type PasskeySurface<T extends string> = [T] extends [never]
+	? PasskeyTypeApi
+	: PasskeyTypeApi | { readonly [K in T]: PasskeyTypeApi };
+
+/** The user types of `A` that answer the passkey surface: what `type` may name. */
+export type PasskeyTypeNames<A> = Extract<
+	{ [K in keyof A]: A[K] extends PasskeyTypeApi ? K : never }[keyof A],
+	string
+>;
 
 /** What `passkeyRoutes()` takes besides `auth`. */
-export interface PasskeyRoutesOptions {
-	/** The user type, needed only when several types are configured. */
-	readonly type?: string;
+export interface PasskeyRoutesOptions<T extends string = string> {
+	/**
+	 * The user type that registers, lists and signs in with passkeys. Needed
+	 * when several user types are configured (`auth.<type>.passkeys` is then
+	 * the surface); it also limits the session to that type's users.
+	 */
+	readonly type?: T;
 	/**
 	 * The middleware that guards the routes behind a session, when
 	 * `session(auth, { required: true })` is not it. It must answer 401 to an

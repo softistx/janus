@@ -8,12 +8,16 @@ import { bodyOf, textOf } from './body';
 import type {
 	PasskeyAuth,
 	PasskeyRoutesOptions,
+	PasskeySurface,
+	PasskeyTypeApi,
 	StepUpPasskeySurface,
 } from './types';
 
 /** What every handler needs, resolved once by `passkeyRoutes()`. */
-interface Wiring<A extends PasskeyAuth> {
-	readonly auth: A;
+interface Wiring {
+	readonly auth: PasskeyAuth;
+	/** The surface of the user type: the instance itself with one type, `auth[type]` with several. */
+	readonly api: PasskeyTypeApi;
 	readonly options: PasskeyRoutesOptions;
 	/** The session of the request, or `null`. */
 	current(c: Context): Promise<Authenticated<{ readonly id: string }> | null>;
@@ -32,9 +36,9 @@ interface Wiring<A extends PasskeyAuth> {
  * - `DELETE /:credentialId` — 204, or 404 (fresh, like registering);
  * - `POST /sign-in` — `{ challenge, assertion }`, no session needed: answers
  *   a sign-in's second factor, sets the session cookie, `200 { id }`;
- * - `POST /step-up` and `POST /step-up/confirm` — behind `session()`, only
- *   when `auth.stepUp` exists: `{ challenge, options, expiresAt }`, then
- *   `{ challenge, assertion }` → 204.
+ * - `POST /step-up` and `POST /step-up/confirm` — behind `session()`:
+ *   `{ challenge, options, expiresAt }`, then `{ challenge, assertion }` →
+ *   204, or 409 when the user cannot step up by passkey.
  *
  * ```ts
  * app.route('/auth/passkeys', passkeyRoutes(auth));
@@ -45,13 +49,15 @@ interface Wiring<A extends PasskeyAuth> {
  * `PASSKEY_INVALID` is 400, `PASSKEY_TAKEN` and `PASSKEY_LIMIT` 409,
  * `CODE_INVALID` 401 with `attemptsLeft`, `STORE_FAILED` 503.
  */
-export function passkeyRoutes<const A extends PasskeyAuth>(
-	auth: A,
-	options: PasskeyRoutesOptions = {},
-): Hono {
+export function passkeyRoutes<
+	A extends PasskeyAuth,
+	const T extends string = never,
+>(auth: A & PasskeySurface<T>, options: PasskeyRoutesOptions<T> = {}): Hono {
 	const typeOption = options.type === undefined ? {} : { type: options.type };
-	const wiring: Wiring<A> = {
+	const api = apiOf(auth, options.type);
+	const wiring: Wiring = {
 		auth,
+		api,
 		options,
 		current: (c) =>
 			auth.authenticate(
@@ -69,7 +75,7 @@ export function passkeyRoutes<const A extends PasskeyAuth>(
 		.post('/sign-in', signInHandler(wiring))
 		.post('/:credentialId/rename', signedIn, renameHandler(wiring))
 		.delete('/:credentialId', signedIn, removeHandler(wiring));
-	const { stepUp } = auth;
+	const { stepUp } = api;
 	if (stepUp !== undefined) {
 		app
 			.post('/step-up', signedIn, stepUpHandler(wiring, stepUp))
@@ -78,31 +84,54 @@ export function passkeyRoutes<const A extends PasskeyAuth>(
 	return app;
 }
 
+/** The surface of the user type: the instance itself with one type, `auth[type]` with several. */
+function apiOf(auth: PasskeyAuth, type: string | undefined): PasskeyTypeApi {
+	const top = auth as unknown as Partial<PasskeyTypeApi>;
+	// One user type puts the surface on `auth`; several, under the type's name.
+	const holder: Partial<PasskeyTypeApi> | undefined =
+		type === undefined || top.passkeys !== undefined
+			? top
+			: (
+					auth as unknown as Record<string, Partial<PasskeyTypeApi> | undefined>
+				)[type];
+	if (
+		holder?.passkeys === undefined ||
+		holder.secondFactor?.confirmPasskey === undefined
+	) {
+		throw new TypeError(
+			type === undefined
+				? 'passkeyRoutes(): auth has no passkeys — give janus() `passkeys` and a `secondFactor`; with several user types, name the one with `type`'
+				: `passkeyRoutes(): auth.${type} has no passkeys — give janus() \`passkeys\` and a \`secondFactor\`, and name a user type that exists`,
+		);
+	}
+	return holder as PasskeyTypeApi;
+}
+
 /** `GET /`: `{ passkeys }`. */
-function listHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
+function listHandler(wiring: Wiring) {
 	return async (c: Context) => {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);
-		return c.json({ passkeys: await wiring.auth.passkeys.list(current.user) });
+		return c.json({ passkeys: await wiring.api.passkeys.list(current.user) });
 	};
 }
 
 /** `POST /registration-options`: `{ options, challenge, expiresAt }`. */
-function optionsHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
+function optionsHandler(wiring: Wiring) {
 	return async (c: Context) => {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);
-		return c.json(await wiring.auth.passkeys.registrationOptions(current.user));
+		return c.json(await wiring.api.passkeys.registrationOptions(current.user));
 	};
 }
 
 /** `POST /`: registers the browser's credential, 201 with the passkey. */
-function registerHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
+function registerHandler(wiring: Wiring) {
 	return async (c: Context) => {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);
 		const body = await bodyOf(c);
-		const passkey = await wiring.auth.passkeys.register(current, {
+		const passkey = await wiring.api.passkeys.register(current, {
 			challenge: textOf(body, 'challenge'),
 			response: body['response'],
 			name: textOf(body, 'name'),
@@ -112,12 +141,12 @@ function registerHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
 }
 
 /** `POST /:credentialId/rename`: 204, or 404 for a passkey that is not the user's. */
-function renameHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
+function renameHandler(wiring: Wiring) {
 	return async (c: Context) => {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);
 		const body = await bodyOf(c);
-		const renamed = await wiring.auth.passkeys.rename(
+		const renamed = await wiring.api.passkeys.rename(
 			current.user,
 			c.req.param('credentialId') ?? '',
 			textOf(body, 'name'),
@@ -127,11 +156,11 @@ function renameHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
 }
 
 /** `DELETE /:credentialId`: 204, or 404 for a passkey that is not the user's. */
-function removeHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
+function removeHandler(wiring: Wiring) {
 	return async (c: Context) => {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);
-		const removed = await wiring.auth.passkeys.remove(
+		const removed = await wiring.api.passkeys.remove(
 			current,
 			c.req.param('credentialId') ?? '',
 		);
@@ -140,10 +169,10 @@ function removeHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
 }
 
 /** `POST /sign-in`: answers `signIn`'s second factor, then the session cookie. */
-function signInHandler<A extends PasskeyAuth>({ auth, options }: Wiring<A>) {
+function signInHandler({ auth, api, options }: Wiring) {
 	return async (c: Context) => {
 		const body = await bodyOf(c);
-		const signedIn = await auth.secondFactor.confirmPasskey(
+		const signedIn = await api.secondFactor.confirmPasskey(
 			textOf(body, 'challenge'),
 			body['assertion'],
 			options.device === undefined
@@ -163,10 +192,7 @@ function signInHandler<A extends PasskeyAuth>({ auth, options }: Wiring<A>) {
 }
 
 /** `POST /step-up`: `{ challenge, options, expiresAt }`. */
-function stepUpHandler<A extends PasskeyAuth>(
-	wiring: Wiring<A>,
-	stepUp: StepUpPasskeySurface,
-) {
+function stepUpHandler(wiring: Wiring, stepUp: StepUpPasskeySurface) {
 	return async (c: Context) => {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);

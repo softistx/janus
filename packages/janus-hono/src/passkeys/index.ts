@@ -8,6 +8,9 @@ export { passkeyRoutes } from './routes';
 export type {
 	PasskeyAuth,
 	PasskeyRoutesOptions,
+	PasskeySurface,
 	PasskeysSurface,
+	PasskeyTypeApi,
+	PasskeyTypeNames,
 	StepUpPasskeySurface,
 } from './types';
