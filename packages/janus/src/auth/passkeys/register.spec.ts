@@ -364,7 +364,7 @@ describe('passkeys.maxPerUser', () => {
 		expect(passkey.credentialId).toBe('c3');
 	});
 
-	it('holds the cap against two registrations at 9: at most 10 stay, and one that withdrew is PASSKEY_LIMIT without an event', async () => {
+	it('holds the cap against two registrations at 9: one challenge is live per user, so the second is spent, and at most 10 stay', async () => {
 		const received: UserEvent[] = [];
 		const context = setup({ events: (event) => void received.push(event) });
 		const { user, current } = await signedInWithTotp(context);
@@ -387,16 +387,14 @@ describe('passkeys.maxPerUser', () => {
 		const kept = await context.auth.passkeys.list(user);
 		expect(kept.length).toBeLessThanOrEqual(10);
 		const refused = outcomes.filter((outcome) => outcome.status === 'rejected');
-		expect(refused.length).toBeGreaterThanOrEqual(1);
-		for (const outcome of refused) {
-			expect(outcome.reason).toMatchObject({ code: 'PASSKEY_LIMIT' });
-		}
+		expect(refused).toHaveLength(1);
+		expect(refused[0]?.reason).toMatchObject({ code: 'TOKEN_SPENT' });
 		expect(
 			received
 				.slice(before)
 				.filter((event) => event.type === 'user.passkeyAdded'),
-		).toHaveLength(outcomes.length - refused.length);
-		expect(kept).toHaveLength(9 + outcomes.length - refused.length);
+		).toHaveLength(1);
+		expect(kept).toHaveLength(10);
 	});
 
 	it('is 10 by default', async () => {

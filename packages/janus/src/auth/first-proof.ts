@@ -84,7 +84,14 @@ export async function proveFirstEmail(
 				proved,
 				proved.updatedAt,
 			);
+		}
+		// Whether or not a factor was active: a passkey is only legitimate
+		// beside one, and a squatter's must not outlive this proof. An outage
+		// here still leaves the sweep below, then the one at activation.
+		try {
 			await removeAllPasskeys(context, proved, proved.updatedAt);
+		} finally {
+			await context.store.passkeys?.deleteUserPasskeys(proved.id);
 		}
 	}
 	return proved;

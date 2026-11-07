@@ -5,6 +5,7 @@ import type { ResolvedType } from '../config';
 import { type Context, emailOf, getRecord, idOf } from '../context';
 import { issueOneTime } from '../one-time';
 import { isActive } from '../second-factor/factor';
+import { hashSecret } from '../secrets';
 import type { PasskeyRegistrationOptions, UserRef } from '../types';
 import { requirePasskeys } from './wiring';
 
@@ -53,6 +54,14 @@ export async function registrationOptions(
 		address: '',
 		ttlMs: context.config.tokenTtlMs.passkeyRegistration,
 	});
+	// One live registration per user, as for a step-up: issued first, the
+	// others spent after, so requests that race leave at most one.
+	await context.store.tokens.spendUserTokens(
+		record.id,
+		'passkeyRegistration',
+		context.clock.now(),
+		hashSecret(secret),
+	);
 	const options = await settings.verifier.registrationOptions({
 		rp: settings.rp,
 		// Opaque and stable: the same user always gets the same handle, so an

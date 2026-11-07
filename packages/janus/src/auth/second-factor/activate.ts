@@ -72,6 +72,9 @@ export async function activateFactor(
 			};
 		},
 	);
+	// No legitimate passkey can exist before a TOTP is active: whatever a
+	// failed removal (a first proof, a disable) left is not the owner's.
+	await context.store.passkeys?.deleteUserPasskeys(written.id);
 	// After the write, the flow's last step: the factor is asked for from now.
 	await emit(context, 'user.secondFactorEnabled', written, written.updatedAt);
 	return { user: toUser(written), recoveryCodes };

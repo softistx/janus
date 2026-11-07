@@ -34,6 +34,8 @@ export interface FakeAssertion {
 	readonly challenge: string;
 	readonly counter?: number;
 	readonly backedUp?: boolean;
+	/** Whether the authenticator verified the user; true when absent. */
+	readonly userVerified?: boolean;
 	readonly refuse?: PasskeyRefusalReason;
 }
 
@@ -105,7 +107,7 @@ export function fakeVerifier() {
 				credentialId: input.credential.credentialId,
 				counter: response.counter ?? input.credential.counter + 1,
 				backedUp: response.backedUp ?? false,
-				userVerified: true,
+				userVerified: response.userVerified ?? true,
 			};
 		},
 	};
@@ -125,6 +127,7 @@ export function setup(
 		events?: UserEventListener;
 		freshWithin?: '10m' | '1h';
 		maxPerUser?: number;
+		userVerification?: 'required' | 'preferred' | 'discouraged';
 		/** The sealing keys, the first one seals: another list rotates them. */
 		keys?: readonly { id: string; key: string }[];
 		/** Another instance over this one's store, clock and verifier. */
@@ -155,6 +158,9 @@ export function setup(
 			rpName: 'Clinic',
 			origins: ['https://app.example.test'],
 			verifier,
+			...(options.userVerification === undefined
+				? {}
+				: { userVerification: options.userVerification }),
 			...(options.maxPerUser === undefined
 				? {}
 				: { maxPerUser: options.maxPerUser }),
