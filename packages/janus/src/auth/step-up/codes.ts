@@ -13,10 +13,12 @@ import {
 	codeMatches,
 	refuseStale,
 	spendOneTime,
+	unknownChallenge,
 } from '../one-time';
 import type { TokenRecord, UserRecord } from '../port/types';
 import { countAppCodeAttempt } from '../second-factor/app-code-attempts';
 import { acceptCode, isActive, requireSettings } from '../second-factor/factor';
+import { PASSKEY_MARK } from './passkey';
 
 /** A challenge counted: the token as counted, its secret, and what is left of its attempts. */
 export interface CountedStepUp {
@@ -114,4 +116,28 @@ export async function checkAppCode(
 		user.version,
 	);
 	await spend(context, secret, where);
+}
+
+/**
+ * Checks the code a `stepUp.confirm` was given, by the kind of challenge:
+ * a passkey's is confirmed by an assertion alone (it is unknown here), one
+ * without a code hash was issued for the user's app, the rest were e-mailed.
+ */
+export async function checkCode(
+	context: Context,
+	type: ResolvedType,
+	user: UserRecord,
+	counted: CountedStepUp,
+	code: string,
+	where: string,
+): Promise<void> {
+	const { token } = counted;
+	if (token.address === PASSKEY_MARK) {
+		throw await unknownChallenge(context, token, counted.secret, where);
+	}
+	if (token.codeHash === null) {
+		await checkAppCode(context, type, user, counted, code, where);
+	} else {
+		await checkEmailedCode(context, type, user, counted, code, where);
+	}
 }

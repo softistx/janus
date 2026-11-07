@@ -14,7 +14,7 @@ import { TokenError } from '../../errors/janus-error';
 import type { At } from '../at';
 import type { ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
-import { countCodeAttempt, unknownChallenge } from '../one-time';
+import { countCodeAttempt } from '../one-time';
 import { requirePasskeys } from '../passkeys/wiring';
 import type { UserRecord } from '../port/types';
 import { toSession } from '../sessions/open-session';
@@ -24,14 +24,12 @@ import type {
 	StepUpApi,
 	StepUpByApp,
 	StepUpByEmail,
-	StepUpByPasskey,
 	StepUpPasskeyApi,
-	UserRef,
 } from '../types';
-import { type CountedStepUp, checkAppCode, checkEmailedCode } from './codes';
+import { type CountedStepUp, checkCode } from './codes';
 import { openStepUp } from './open';
-import { checkPasskey, PASSKEY_MARK } from './passkey';
-import { type IssuedStepUp, requestStepUp } from './request';
+import { checkPasskey } from './passkey';
+import { stepUpRequest } from './request';
 
 /** The step-up of one user type. */
 export function stepUpFlows(
@@ -40,28 +38,8 @@ export function stepUpFlows(
 	at: At,
 ): (StepUpApi<AnyUser, StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>> &
 	StepUpPasskeyApi<AnyUser>)['stepUp'] {
-	function request(
-		user: UserRef,
-	): Promise<StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>>;
-	function request(
-		user: UserRef,
-		options: { readonly via: 'passkey' },
-	): Promise<StepUpByPasskey<AnyUser>>;
-	function request(
-		user: UserRef,
-		options?: { readonly via: 'passkey' },
-	): Promise<IssuedStepUp> {
-		return requestStepUp(
-			context,
-			type,
-			user,
-			at('stepUp.request'),
-			options?.via === 'passkey' ? 'passkey' : undefined,
-		);
-	}
-
 	return {
-		request,
+		request: stepUpRequest(context, type, at),
 
 		async confirm(request, challenge, code) {
 			const where = at('stepUp.confirm');
@@ -71,33 +49,8 @@ export function stepUpFlows(
 				request,
 				String(challenge),
 				where,
-				async (user, counted) => {
-					const { token } = counted;
-					// A passkey's challenge is confirmed by an assertion alone.
-					if (token.address === PASSKEY_MARK) {
-						throw await unknownChallenge(context, token, counted.secret, where);
-					}
-					// No code hash: the challenge was issued for the user's app.
-					if (token.codeHash === null) {
-						await checkAppCode(
-							context,
-							type,
-							user,
-							counted,
-							String(code),
-							where,
-						);
-					} else {
-						await checkEmailedCode(
-							context,
-							type,
-							user,
-							counted,
-							String(code),
-							where,
-						);
-					}
-				},
+				(user, counted) =>
+					checkCode(context, type, user, counted, String(code), where),
 			);
 		},
 

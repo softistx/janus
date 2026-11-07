@@ -4,6 +4,7 @@
  */
 
 import { NotFoundError, UserInactiveError } from '../../errors/janus-error';
+import type { At } from '../at';
 import type { ResolvedType } from '../config';
 import {
 	type AnyUser,
@@ -19,9 +20,11 @@ import type { UserRecord } from '../port/types';
 import { isActive, requireSettings } from '../second-factor/factor';
 import { hashSecret } from '../secrets';
 import type {
+	StepUpApi,
 	StepUpByApp,
 	StepUpByEmail,
 	StepUpByPasskey,
+	StepUpPasskeyApi,
 	UserRef,
 } from '../types';
 import { byPasskey } from './passkey';
@@ -118,4 +121,33 @@ async function byEmail(
 		expiresAt,
 		user: toUser(record),
 	};
+}
+
+/** `stepUp.request` of one user type: the overloads, then {@link requestStepUp}. */
+export function stepUpRequest(
+	context: Context,
+	type: ResolvedType,
+	at: At,
+): (StepUpApi<AnyUser, StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>> &
+	StepUpPasskeyApi<AnyUser>)['stepUp']['request'] {
+	function request(
+		user: UserRef,
+	): Promise<StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>>;
+	function request(
+		user: UserRef,
+		options: { readonly via: 'passkey' },
+	): Promise<StepUpByPasskey<AnyUser>>;
+	function request(
+		user: UserRef,
+		options?: { readonly via: 'passkey' },
+	): Promise<IssuedStepUp> {
+		return requestStepUp(
+			context,
+			type,
+			user,
+			at('stepUp.request'),
+			options?.via === 'passkey' ? 'passkey' : undefined,
+		);
+	}
+	return request;
 }
