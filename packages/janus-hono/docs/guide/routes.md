@@ -278,6 +278,15 @@ app.post('/sign-in/code', async (c) => {
 });
 ```
 
+With `janus({ passkeys })`, the challenge also says how it can be answered:
+`result.methods` is `['totp']` or `['totp', 'passkey']`, and
+`result.passkeyOptions` is present exactly when `methods` holds `'passkey'`.
+Answer them to the page with the challenge (`c.json({ next: 'code', methods:
+result.methods, passkeyOptions: result.passkeyOptions })`) and it picks; the
+passkey answer goes to [`POST /sign-in` of `passkeyRoutes()`](#passkeys).
+`passkeyOptions` names the user's credential ids: hand it only to a visitor
+who just proved the first factor, which `signIn` checked.
+
 A wrong code leaves the cookie in place, so the visitor types the next one.
 `janusErrors()` answers what `confirm` throws:
 
@@ -1017,6 +1026,89 @@ route.
 per request, so anyone can fill the token store. Put a rate limit in front of
 it, for example with `@softistx/redis`.
 
+## Passkeys
+
+`passkeyRoutes(auth, options?)` is the one set of routes this package mounts
+for you besides the social ones: the bodies are the browser's WebAuthn JSON,
+which an application has no reason to reshape. It needs `janus({ secondFactor,
+passkeys })` (a passkey stands beside an active TOTP) and a verifier; the
+core's [passkeys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md)
+has the wiring.
+
+```ts
+import { janusErrors, passkeyRoutes } from '@softistx/janus-hono';
+
+app.route('/auth/passkeys', passkeyRoutes(auth, { device: {} })); // device: only with janus({ devices })
+app.onError(janusErrors());
+```
+
+A page registers a passkey in two requests, the second after the browser's
+prompt:
+
+```ts
+const issued = await (await fetch('/auth/passkeys/registration-options', { method: 'POST' })).json();
+const credential = await navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(issued.options) });
+await fetch('/auth/passkeys', {
+	method: 'POST',
+	headers: { 'content-type': 'application/json' },
+	body: JSON.stringify({ challenge: issued.challenge, response: credential.toJSON(), name: 'Laptop' }),
+}); // 201 { credentialId, name, … }
+```
+
+Signing in is `signIn` (your route), then a second request to
+`POST /sign-in` with the `challenge` it answered and the browser's
+assertion; the session cookie is set and the answer is `{ id }`:
+
+```ts
+const assertion = await navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(passkeyOptions) });
+await fetch('/auth/passkeys/sign-in', {
+	method: 'POST',
+	headers: { 'content-type': 'application/json' },
+	body: JSON.stringify({ challenge, assertion: assertion.toJSON() }),
+});
+```
+
+`onSignedIn: (c, signedIn) => c.json({ token: signedIn.token })` answers a
+bearer client the token instead (the cookie is set all the same). With
+`device`, the route reads the device cookie as the sign-in's `device` and sets
+it again, as [the device cookie](#the-device-cookie) describes.
+
+A step-up is `POST /step-up` (`{ challenge, options, expiresAt }`) and
+`POST /step-up/confirm` with `{ challenge, assertion }`; mounted only when
+`auth.stepUp` exists (a type with an e-mail). It stamps the session the
+request presents, like `stepUp.confirm`.
+
+| Thrown | Answered |
+| --- | --- |
+| `CODE_INVALID` | 401 `{ code, attemptsLeft }` — a wrong, foreign or replayed assertion; the fifth spends the challenge |
+| `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | 400 `{ code }` — a missing, spent or lapsed challenge |
+| `PASSKEY_INVALID` | 400 `{ code }`, plus `field: 'name'` for a bad name (nothing is spent); a response that did not verify spends its challenge, `reason` stays in your logs |
+| `PASSKEY_TAKEN`, `PASSKEY_LIMIT` | 409 `{ code }`; `maxActive` is the cap |
+| `SECOND_FACTOR_NOT_ENROLLED` | 409 `{ code }` — no active TOTP, or no passkey for a step-up |
+| `STEP_UP_REQUIRED` | 403 `{ code }` — register or remove with a session older than `passkeys.freshWithin`: step up, then retry |
+
+A body that is not JSON, or not an object, reads as `{}`: the core then
+refuses the absent field with its own code (`PASSKEY_INVALID` for the name,
+`TOKEN_UNKNOWN` for the challenge), never a 500. A missing session on the
+routes that need one is 401 with no body.
+
+The routes ask for no CSRF token: the session cookie is `SameSite=Lax`, so a
+cross-site `POST` does not carry it. With `sameSite: 'None'` they are exposed,
+and the body is read as JSON whatever its `Content-Type`, so a `text/plain`
+cross-site form is parsed too. Mount Hono's `csrf({ origin })` before the
+sub-app, as for any cookie-authenticated `POST`:
+
+```ts
+import { csrf } from 'hono/csrf';
+
+app.use('/auth/passkeys/*', csrf({ origin: ORIGIN }));
+app.route('/auth/passkeys', passkeyRoutes(auth));
+```
+
+**Rate-limit `POST /sign-in`** per IP with `@softistx/redis` rate limits, like
+any anonymous route: the challenge's five attempts bound guessing one
+challenge, not a flood of requests.
+
 ## Several user types
 
 With `janus({ users: { patient, staff } })`, each type's flows are under its
@@ -1047,6 +1139,7 @@ as staff replaces the patient's cookie.
 - [`@softistx/janus` — the second factor](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md) — keys, states, attempts
 - [`@softistx/janus` — devices](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md) — the device token, the event, rotating the keys
 - [`@softistx/janus` — sign-in codes](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md) — requesting, the challenge, attempts, passwordless types
+- [`@softistx/janus` — passkeys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md) — wiring, registering, the counter rule, the events
 - [`@softistx/janus` — social sign-in](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md) — the flow, every case `complete` decides, writing a provider
 - [Guarded routes and writing tuples](permissions.md) — `permission()`, `provide()`
 - [Troubleshooting](../troubleshooting.md)

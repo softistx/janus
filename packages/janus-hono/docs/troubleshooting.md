@@ -45,6 +45,7 @@ for what causes each.
 - [`429 {"code":"MAIL_THROTTLED","retryAfter":<n>}` on a request for an e-mail](#429-codemail_throttledretryaftern-on-a-request-for-an-e-mail)
 - [`403 Forbidden` on `POST /sign-in/link`](#403-forbidden-on-post-sign-inlink) — Hono's `csrf()`, not `janusErrors()`
 - [`409 {"code":"SECOND_FACTOR_ACTIVE"}` or `409 {"code":"SECOND_FACTOR_NOT_ENROLLED"}`](#409-codesecond_factor_active-or-409-codesecond_factor_not_enrolled)
+- [`409 {"code":"PASSKEY_TAKEN"}` or `409 {"code":"PASSKEY_LIMIT"}` on `POST /auth/passkeys`](#409-codepasskey_taken-or-409-codepasskey_limit-on-post-authpasskeys)
 - [`?socialError=<code>` on the landing page](#socialerrorcode-on-the-landing-page)
 - [Every social callback is `FLOW_MISMATCH`](#every-social-callback-is-flow_mismatch)
 - [The browser never sends the cookie back](#the-browser-never-sends-the-cookie-back)
@@ -647,6 +648,30 @@ app.post('/me/second-factor', session(auth, { required: true }), async (c) => {
 	return c.json(await auth.secondFactor.enroll(c.var.user)); // { secret, uri }
 });
 ```
+
+### `409 {"code":"PASSKEY_TAKEN"}` or `409 {"code":"PASSKEY_LIMIT"}` on `POST /auth/passkeys`
+
+Also `400 {"code":"PASSKEY_INVALID"}` and `403 {"code":"STEP_UP_REQUIRED"}`
+on the same route, and `401 {"code":"CODE_INVALID","attemptsLeft":<n>}` on
+`POST /auth/passkeys/sign-in`.
+
+**When:** a page registers a passkey with `passkeyRoutes()`.
+
+**Why:** `PASSKEY_TAKEN` — the authenticator's credential is already
+registered, by this user or another (the options exclude the user's own, so
+this is usually a retry after a lost answer). `PASSKEY_LIMIT` — the user holds
+`maxPerUser` passkeys (`maxActive` in the body): remove one first.
+`PASSKEY_INVALID` carries `field: 'name'` for a name that is not 1 to 100
+characters (the challenge is still good), and no field for a response that did
+not verify — the challenge is spent, so ask `registration-options` again;
+`reason` is in the error for your logs, never in the body. `STEP_UP_REQUIRED`
+— the session proved who it is longer ago than `passkeys.freshWithin`.
+
+**Fix:** show the message for the code; for `STEP_UP_REQUIRED`, run `POST
+/auth/passkeys/step-up` and `/step-up/confirm`, then send the request again.
+A `CODE_INVALID` on `/sign-in` is a wrong, foreign or replayed assertion:
+`attemptsLeft` is what the challenge has left, and at `0` the visitor signs in
+again.
 
 ### `?socialError=<code>` on the landing page
 

@@ -4,6 +4,7 @@
 import {
 	createMemoryStores,
 	janus,
+	type PasskeyVerifier,
 	type SocialProvider,
 	type StandardSchemaV1,
 	scryptHasher,
@@ -22,6 +23,7 @@ import {
 	fresh,
 	janusErrors,
 	type PrincipalEnv,
+	passkeyRoutes,
 	permission,
 	provide,
 	type SessionEnv,
@@ -214,3 +216,25 @@ export const boundSocial = bindJanus({ auth: socialAuth }).socialRoutes({
 });
 
 export const withSocial = new Hono().route('/auth/social', social);
+
+// Passkeys: the routes, free and bound, nameable by a declaration build.
+declare const verifier: PasskeyVerifier;
+export const passkeyAuth = janus({
+	user: schema<{ email: string; name: string }>(),
+	password: { login: 'email' },
+	store: createMemoryStores(),
+	hasher: scryptHasher({ cost: 10 }),
+	secondFactor: { issuer: 'Clinic', keys: [{ id: 'k1', key: 'a'.repeat(44) }] },
+	passkeys: {
+		rpId: 'example.test',
+		rpName: 'Clinic',
+		origins: ['https://app.example.test'],
+		verifier,
+	},
+});
+
+export const passkeys = passkeyRoutes(passkeyAuth, { device: {} });
+
+export const boundPasskeys = bindJanus({ auth: passkeyAuth }).passkeyRoutes();
+
+export const withPasskeys = new Hono().route('/auth/passkeys', passkeys);

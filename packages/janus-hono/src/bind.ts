@@ -7,6 +7,11 @@ import type {
 } from '@softistx/janus/permissions';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import {
+	type PasskeyAuth,
+	type PasskeyRoutesOptions,
+	passkeyRoutes,
+} from './passkeys';
+import {
 	type Awaitable,
 	type ObjectData,
 	type OptionsArgs,
@@ -96,6 +101,11 @@ export interface BoundSocial<A extends SocialAuth> {
 	readonly socialRoutes: (options: SocialRoutesOptions<A>) => Hono;
 }
 
+/** `passkeyRoutes(auth, options?)`, with `auth` bound: present when `auth` configures `passkeys`. */
+export interface BoundPasskeys {
+	readonly passkeyRoutes: (options?: PasskeyRoutesOptions) => Hono;
+}
+
 /** What `bindJanus()` takes: the `janus()` instance, the `permissions()` one, or both. */
 export interface Bindable {
 	readonly auth?: Auth<{ readonly type: string }>;
@@ -105,7 +115,7 @@ export interface Bindable {
 
 /**
  * What `bindJanus(instances)` answers: `provide()` always; `session`,
- * `sendSession` and `signOut` with `auth`, `socialRoutes` when it configures `social`; `permission` with `access`.
+ * `sendSession` and `signOut` with `auth`, `socialRoutes` when it configures `social`, `passkeyRoutes` when it configures `passkeys`; `permission` with `access`.
  */
 export type Bound<I extends Bindable> = {
 	/** `provide(instances)`: every instance bound, on the context. */
@@ -115,7 +125,8 @@ export type Bound<I extends Bindable> = {
 	}>;
 } & (I['auth'] extends Auth<{ readonly type: string }>
 	? BoundAuth<I['auth']> &
-			(I['auth'] extends SocialAuth ? BoundSocial<I['auth']> : unknown)
+			(I['auth'] extends SocialAuth ? BoundSocial<I['auth']> : unknown) &
+			(I['auth'] extends PasskeyAuth ? BoundPasskeys : unknown)
 	: unknown) &
 	(I['access'] extends Pick<Permissions<infer C>, 'can'>
 		? { readonly permission: BoundPermission<C> }
@@ -154,6 +165,11 @@ export function bindJanus<const I extends Bindable>(instances: I): Bound<I> {
 			const social = auth as SocialAuth;
 			bound['socialRoutes'] = (options: SocialRoutesOptions<SocialAuth>) =>
 				socialRoutes(social, options);
+		}
+		if ('passkeys' in auth) {
+			const passkeys = auth as PasskeyAuth;
+			bound['passkeyRoutes'] = (options?: PasskeyRoutesOptions) =>
+				passkeyRoutes(passkeys, options);
 		}
 	}
 	if (access !== undefined) {
