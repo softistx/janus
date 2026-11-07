@@ -72,9 +72,8 @@ export interface SoftwareAuthenticator {
 	assert(ceremony: Ceremony): Promise<unknown>;
 }
 
-export async function softwareAuthenticator(
-	credentialBytes = crypto.getRandomValues(new Uint8Array(16)),
-): Promise<SoftwareAuthenticator> {
+/** A fresh ES256 key pair and its public half as COSE. */
+async function newKey() {
 	const pair = await crypto.subtle.generateKey(
 		{ name: 'ECDSA', namedCurve: 'P-256' },
 		true,
@@ -90,79 +89,102 @@ export async function softwareAuthenticator(
 			[-3, Buffer.from(jwk.y ?? '', 'base64url')],
 		]),
 	);
-	const credentialId = b64(credentialBytes);
+	return { privateKey: pair.privateKey, cose };
+}
 
-	const clientData = (ceremony: Ceremony, fallbackType: string) =>
-		new TextEncoder().encode(
-			JSON.stringify({
-				type: ceremony.type ?? fallbackType,
-				challenge: ceremony.challenge,
-				origin: ceremony.origin ?? ORIGIN,
-				crossOrigin: false,
-			}),
-		);
-	const rpIdHash = (ceremony: Ceremony) =>
-		sha256(new TextEncoder().encode(ceremony.rpId ?? RP_ID));
+const clientData = (ceremony: Ceremony, fallbackType: string) =>
+	new TextEncoder().encode(
+		JSON.stringify({
+			type: ceremony.type ?? fallbackType,
+			challenge: ceremony.challenge,
+			origin: ceremony.origin ?? ORIGIN,
+			crossOrigin: false,
+		}),
+	);
 
+const rpIdHash = (ceremony: Ceremony) =>
+	sha256(new TextEncoder().encode(ceremony.rpId ?? RP_ID));
+
+/** The credential the browser hands over, with the `response` of the ceremony. */
+const credential = (
+	id: string,
+	response: Record<string, unknown>,
+	extra = {},
+) => ({
+	id,
+	rawId: id,
+	type: 'public-key',
+	clientExtensionResults: {},
+	...extra,
+	response,
+});
+
+async function registration(
+	ceremony: Ceremony,
+	credentialBytes: Uint8Array,
+	cose: Uint8Array,
+) {
+	const authData = join(
+		await rpIdHash(ceremony),
+		Uint8Array.of(flags(ceremony, true)),
+		counterBytes(ceremony.counter ?? 0),
+		AAGUID_BYTES,
+		Uint8Array.of(0, credentialBytes.length),
+		credentialBytes,
+		cose,
+	);
+	const attestation = encode(
+		new Map<Cbor, Cbor>([
+			['fmt', ceremony.attestation ?? 'none'],
+			['attStmt', new Map<Cbor, Cbor>()],
+			['authData', authData],
+		]),
+	);
+	return credential(
+		b64(credentialBytes),
+		{
+			clientDataJSON: b64(clientData(ceremony, 'webauthn.create')),
+			attestationObject: b64(attestation),
+			transports: ['internal', 'hybrid'],
+		},
+		{ authenticatorAttachment: 'platform' },
+	);
+}
+
+async function assertion(
+	ceremony: Ceremony,
+	credentialBytes: Uint8Array,
+	privateKey: CryptoKey,
+) {
+	const authData = join(
+		await rpIdHash(ceremony),
+		Uint8Array.of(flags(ceremony, false)),
+		counterBytes(ceremony.counter ?? 1),
+	);
+	const data = clientData(ceremony, 'webauthn.get');
+	const signed = join(authData, await sha256(data));
+	const signature = new Uint8Array(
+		await crypto.subtle.sign(
+			{ name: 'ECDSA', hash: 'SHA-256' },
+			privateKey,
+			signed as BufferSource,
+		),
+	);
+	return credential(b64(credentialBytes), {
+		clientDataJSON: b64(data),
+		authenticatorData: b64(authData),
+		signature: b64(toDer(signature)),
+	});
+}
+
+export async function softwareAuthenticator(
+	credentialBytes = crypto.getRandomValues(new Uint8Array(16)),
+): Promise<SoftwareAuthenticator> {
+	const { privateKey, cose } = await newKey();
 	return {
-		credentialId,
+		credentialId: b64(credentialBytes),
 		publicKey: b64(cose),
-		async register(ceremony) {
-			const authData = join(
-				await rpIdHash(ceremony),
-				Uint8Array.of(flags(ceremony, true)),
-				counterBytes(ceremony.counter ?? 0),
-				AAGUID_BYTES,
-				Uint8Array.of(0, credentialBytes.length),
-				credentialBytes,
-				cose,
-			);
-			const attestation = encode(
-				new Map<Cbor, Cbor>([
-					['fmt', ceremony.attestation ?? 'none'],
-					['attStmt', new Map<Cbor, Cbor>()],
-					['authData', authData],
-				]),
-			);
-			return {
-				id: credentialId,
-				rawId: credentialId,
-				type: 'public-key',
-				clientExtensionResults: {},
-				authenticatorAttachment: 'platform',
-				response: {
-					clientDataJSON: b64(clientData(ceremony, 'webauthn.create')),
-					attestationObject: b64(attestation),
-					transports: ['internal', 'hybrid'],
-				},
-			};
-		},
-		async assert(ceremony) {
-			const authData = join(
-				await rpIdHash(ceremony),
-				Uint8Array.of(flags(ceremony, false)),
-				counterBytes(ceremony.counter ?? 1),
-			);
-			const data = clientData(ceremony, 'webauthn.get');
-			const signed = join(authData, await sha256(data));
-			const signature = new Uint8Array(
-				await crypto.subtle.sign(
-					{ name: 'ECDSA', hash: 'SHA-256' },
-					pair.privateKey,
-					signed as BufferSource,
-				),
-			);
-			return {
-				id: credentialId,
-				rawId: credentialId,
-				type: 'public-key',
-				clientExtensionResults: {},
-				response: {
-					clientDataJSON: b64(data),
-					authenticatorData: b64(authData),
-					signature: b64(toDer(signature)),
-				},
-			};
-		},
+		register: (ceremony) => registration(ceremony, credentialBytes, cose),
+		assert: (ceremony) => assertion(ceremony, credentialBytes, privateKey),
 	};
 }
