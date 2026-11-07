@@ -223,7 +223,7 @@
     },
     "packages/janus-passkeys": {
       "name": "@softistx/janus-passkeys",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@simplewebauthn/server": "^14.0.3",
       },
