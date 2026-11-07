@@ -1,5 +1,16 @@
 # @nxgt/janus-hono
 
+## 0.11.0
+
+### Minor Changes
+
+- [#438](https://github.com/softistx/nxgt-janus/pull/438) [`d7b5a22`](https://github.com/softistx/nxgt-janus/commit/d7b5a228b6bd2dfc96224463c739172a6ff8eee2) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `passkeyRoutes(auth, options?)` (and `bindJanus(...).passkeyRoutes(options?)`), opt-in JSON routes for passkeys as a second factor: `GET /` lists the user's passkeys, `POST /registration-options` and `POST /` register one, `POST /:credentialId/rename` and `DELETE /:credentialId` manage them, `POST /sign-in` answers a sign-in's second factor with an assertion (session cookie, optional device cookie, `onSignedIn` for a bearer client), and `POST /step-up` with `POST /step-up/confirm` step up by passkey (409 for a type that cannot). Refusals go through `janusErrors()`; `bodyOf()` now carries `field: 'name'` for `PASSKEY_INVALID` and `maxActive` for `PASSKEY_LIMIT`. Needs `@softistx/janus` with passkeys. With several user types, `passkeyRoutes(auth, { type })` reads `auth[type].passkeys`, `.secondFactor` and `.stepUp`, and `type` is required (a compile error without it or with an unknown one). `bindJanus({ auth })` now always binds `passkeyRoutes` at runtime (`Object.keys` includes it; only the types hide it).
+
+### Patch Changes
+
+- Updated dependencies [[`519f5a7`](https://github.com/softistx/nxgt-janus/commit/519f5a74d99604830a7b7b5a8c5f596f50ee3946), [`79654ce`](https://github.com/softistx/nxgt-janus/commit/79654ce888d6ce6974d078055c69b476550d1753), [`a1d3caf`](https://github.com/softistx/nxgt-janus/commit/a1d3caf90f182772792e0a0450739beaf68db5d0), [`f61b81a`](https://github.com/softistx/nxgt-janus/commit/f61b81aa10d32c0a5667b75757249338a2a68183)]:
+  - @softistx/janus@0.42.0
+
 ## 0.10.4
 
 ### Patch Changes

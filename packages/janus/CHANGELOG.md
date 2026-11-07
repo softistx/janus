@@ -1,5 +1,21 @@
 # @nxgt/janus
 
+## 0.42.0
+
+### Minor Changes
+
+- [#435](https://github.com/softistx/nxgt-janus/pull/435) [`519f5a7`](https://github.com/softistx/nxgt-janus/commit/519f5a74d99604830a7b7b5a8c5f596f50ee3946) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add passkeys as a second factor: `janus({ passkeys: { rpId, rpName, origins, verifier, userVerification?, freshWithin? } })` — refused by the types without `secondFactor` or a store with a `passkeys` slot — and `auth.<type>.passkeys` with `registrationOptions`, `register` (fresh), `list`, `rename` and `remove` (fresh). A passkey is registered only by a user whose TOTP is active. New events `user.passkeyAdded` and `user.passkeyRemoved`, new codes `PASSKEY_INVALID` (400) and `PASSKEY_TAKEN` (409) on `PasskeyError`, and `PASSKEY_LIMIT` (409) on `PasskeyLimitError` (10 passkeys per user by default), `tokens.passkeyRegistration` (`'5m'`), and the `Passkey`, `PasskeysApi` and `PasskeysConfig` types. Both events carry `passkey: { credentialId, name }`. Disabling a user's TOTP deletes their passkeys, one `user.passkeyRemoved` each. A `switch` over `UserEventType`, `JanusErrorCode` or `statusOf`'s codes must handle the new members.
+
+- [#436](https://github.com/softistx/nxgt-janus/pull/436) [`79654ce`](https://github.com/softistx/nxgt-janus/commit/79654ce888d6ce6974d078055c69b476550d1753) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Answer a sign-in's second factor and a step-up with a passkey. `auth.<type>.secondFactor.confirmPasskey(challenge, assertion, options?)` finishes a sign-in that answered `SecondFactorRequired`, with the challenge's five attempts shared with `confirm` and `recover`, the same session opening and new-device handling. `SecondFactorRequired` gains, additively, `methods` (`['totp']`, or `['totp', 'passkey']` for a user who holds a passkey) and `passkeyOptions`, the WebAuthn assertion options when the user has passkeys. `auth.<type>.stepUp.request(user, { via: 'passkey' })` issues a step-up answered by `stepUp.confirmPasskey(request, challenge, assertion)`. The WebAuthn challenge is an HMAC of the token's secret per purpose: nothing new is stored. A counter of `0` is always accepted; a counter that did not move forward is refused and emits the new event `user.passkeyCloneSuspected` (with `passkey: { credentialId, name }`), the passkey staying active; a success updates the passkey's `counter`, `backedUp` and `lastUsedAt`. `confirmPasskey` and `via: 'passkey'` exist only when `janus()` is given `passkeys`. New types `PasskeySignInApi`, `StepUpPasskeyApi`, `StepUpByPasskey` and `SecondFactorMethod`. A `switch` over `UserEventType` must handle the new member. **Breaking for code that builds a `SecondFactorRequired`**: `methods` is a required field, so a test double or a custom producer constructing one must add it (`['totp']`); code that only reads a `SecondFactorRequired` is unaffected.
+  
+  With `userVerification: 'required'`, an assertion the verifier reports as not user-verified is now refused at sign-in and step-up, as at registration.
+
+- [#430](https://github.com/softistx/nxgt-janus/pull/430) [`a1d3caf`](https://github.com/softistx/nxgt-janus/commit/a1d3caf90f182772792e0a0450739beaf68db5d0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add a passkey store port and its conformance suite: an optional `stores.passkeys` slot (`PasskeyStore`, `PasskeyRecord`), a memory implementation in `createMemoryStores()`, a `passkeys` conformance group with its outage cases, and `deleteUserPasskeys` on user deletion.
+  
+  Add the `passkeyRegistration` token kind (`TokenKind`): the challenge of one passkey registration in progress.
+
+- [#432](https://github.com/softistx/nxgt-janus/pull/432) [`f61b81a`](https://github.com/softistx/nxgt-janus/commit/f61b81aa10d32c0a5667b75757249338a2a68183) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the `PasskeyVerifier` port that a WebAuthn library implements: the registration and authentication options, and the verification of what the browser answers, as a `PasskeyRegistration`, a `PasskeyAssertion` or a `PasskeyRefusal` with a closed `reason` (a response that does not verify is an answer, never a throw).
+
 ## 0.41.0
 
 ### Minor Changes

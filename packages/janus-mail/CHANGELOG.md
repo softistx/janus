@@ -1,5 +1,16 @@
 # @nxgt/janus-mail
 
+## 0.17.0
+
+### Minor Changes
+
+- [#437](https://github.com/softistx/nxgt-janus/pull/437) [`1e5cc03`](https://github.com/softistx/nxgt-janus/commit/1e5cc038628e2e1162e9bc9db48ce5b27e2b3966) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `mail.passkeyAdded(to, { passkey, when })` and `mail.passkeyRemoved(to, { passkey, when })`, notices in English and French for `user.passkeyAdded` and `user.passkeyRemoved`: they show the passkey's name (never its credential id) and when, with a button to `links.secureAccount()`. Nineteen templates now. BREAKING for a custom locale: a locale beyond `en` and `fr` must also pass `passkeyAdded` and `passkeyRemoved`. `user.passkeyRemoved` fires once per passkey when the second factor is disabled; debounce in your listener for a single mail.
+
+### Patch Changes
+
+- Updated dependencies [[`519f5a7`](https://github.com/softistx/nxgt-janus/commit/519f5a74d99604830a7b7b5a8c5f596f50ee3946), [`79654ce`](https://github.com/softistx/nxgt-janus/commit/79654ce888d6ce6974d078055c69b476550d1753), [`a1d3caf`](https://github.com/softistx/nxgt-janus/commit/a1d3caf90f182772792e0a0450739beaf68db5d0), [`f61b81a`](https://github.com/softistx/nxgt-janus/commit/f61b81aa10d32c0a5667b75757249338a2a68183)]:
+  - @softistx/janus@0.42.0
+
 ## 0.16.0
 
 ### Minor Changes
