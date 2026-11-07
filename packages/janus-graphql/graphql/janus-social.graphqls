@@ -93,6 +93,17 @@ type SocialSecondFactor {
 	When the challenge lapses, as an ISO-8601 string.
 	"""
 	expiresAt: String!
+	"""
+	What can answer the challenge: `totp` always, and `passkey` when the
+	user holds one. Show only these.
+	"""
+	methods: [String!]!
+	"""
+	The JSON text for `navigator.credentials.get({ publicKey })`, present
+	exactly when `methods` holds `passkey`. Answer it with
+	`confirmSecondFactorPasskey` (`janusPasskeyTypeDefs`).
+	"""
+	passkeyOptions: String
 	returnTo: String
 }
 

@@ -155,6 +155,8 @@ export type CompletedOut =
 			readonly status: 'secondFactor';
 			readonly challenge: string;
 			readonly expiresAt: string;
+			readonly methods: readonly string[];
+			readonly passkeyOptions: string | null;
 			readonly returnTo: string | null;
 	  }
 	| {

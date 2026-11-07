@@ -13,6 +13,7 @@ give the detail.
 | [Telemetry](guide/telemetry.md) | You want a span per authentication and per permission check, with `@softistx/janus-telemetry` |
 | [Account avatars](guide/avatars.md) | Accounts have an avatar: `JanusAvatar`, `toJanusAvatar()`, `avatarResolvers({ url })`, the `url(size:)` that points at your own authenticated route, and guarding the field |
 | [Social sign-in](guide/social.md) | Users sign in, sign up or link accounts with a provider: `janusSocialTypeDefs`, `socialResolvers()`, the flow the BFF keeps, the session cookie of a completed sign-in, and the errors with `returnTo` and `flowSpent` |
+| [Passkeys](guide/passkeys.md) | Users hold passkeys as a second factor: `janusPasskeyTypeDefs`, `passkeyResolvers()`, the browser's JSON as strings, `confirmSecondFactorPasskey` and its cookies, the step-up, and the errors |
 | [Federation](guide/federation.md) | The server is a subgraph: where the directives are checked, what the router must forward, and `@composeDirective` |
 | [Troubleshooting](troubleshooting.md) | A query answers something you did not expect, the server refuses to start, or the compiler refuses a resolver |
 | [Roadmap](roadmap.md) | You want to know what is coming — anonymous graphql-ws connections — and what is deliberately not planned |
