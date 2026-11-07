@@ -106,4 +106,23 @@ describe('stepUp by passkey: what it must not touch or accept', () => {
 			),
 		).toMatchObject({ code: 'CODE_INVALID', attemptsLeft: 4 });
 	});
+
+	it('refuses an assertion the authenticator did not verify when "required", like a bad one', async () => {
+		const context = setup({ userVerification: 'required' });
+		const { auth, store } = context;
+		const { user, credentialId, request } = await signedInWithPasskey(context);
+		const before = await store.passkeys?.findPasskey(credentialId);
+		const issued = await auth.stepUp.request(user, { via: 'passkey' });
+
+		expect(
+			await rejection(
+				auth.stepUp.confirmPasskey(
+					request,
+					issued.challenge,
+					assertion(issued.options, credentialId, { userVerified: false }),
+				),
+			),
+		).toMatchObject({ code: 'CODE_INVALID', attemptsLeft: 4 });
+		expect(await store.passkeys?.findPasskey(credentialId)).toEqual(before);
+	});
 });
