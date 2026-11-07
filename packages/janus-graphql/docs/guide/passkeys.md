@@ -114,10 +114,20 @@ which reads `auth.staff.passkeys` and limits every field to that type's users.
 ## Step-up with a passkey
 
 `@softistx/janus-graphql` declares no step-up mutations: [yours](step-up.md)
-call `auth.stepUp.request(user, { via: 'passkey' })` and answer the WebAuthn
-options as a JSON string (`JSON.stringify(issued.options)`), then
-`auth.stepUp.confirmPasskey(request, challenge, JSON.parse(assertion))`, with
-the same `rethrown` handling.
+call the core's two methods, with the same `rethrown` handling:
+
+```ts
+// StepUpByPasskey: { via: 'passkey', challenge, options, expiresAt, user }
+const issued = await auth.stepUp.request(user, { via: 'passkey' });
+// answer { challenge: issued.challenge, options: JSON.stringify(issued.options) }
+
+// the page sends back the challenge and the assertion as a JSON string
+const session = await auth.stepUp.confirmPasskey(
+	request,                // the request that presents the session
+	challenge,
+	JSON.parse(assertion),  // what navigator.credentials.get produced
+);
+```
 
 ## Errors
 

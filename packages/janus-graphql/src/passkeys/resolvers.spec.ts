@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { passkeyResolvers } from './index';
 import {
 	adaWithTotp,
 	CONFIRM,
@@ -178,6 +179,25 @@ describe('passkeyResolvers: managing', () => {
 	});
 });
 
+describe('passkeyResolvers: removePasskey on a stale session', () => {
+	it('asks for a fresh proof: STEP_UP_REQUIRED, 403, and keeps the passkey', async () => {
+		const h = setup();
+		const { cookie } = await adaWithTotp(h);
+		await register(h, cookie);
+		h.clock.advance(11 * 60_000);
+		const stale = await h.ask(
+			`mutation { removePasskey(credentialId: "cred-1") }`,
+			{ cookie },
+		);
+		expect(stale.status).toBe(403);
+		expect(stale.body.errors?.[0]?.extensions?.['code']).toBe(
+			'STEP_UP_REQUIRED',
+		);
+		const listed = await h.ask(LIST, { cookie });
+		expect(listed.body.data?.['passkeys']).toHaveLength(1);
+	});
+});
+
 describe('passkeyResolvers: confirmSecondFactorPasskey', () => {
 	async function challenged(h: ReturnType<typeof setup>) {
 		const { cookie } = await adaWithTotp(h);
@@ -287,10 +307,17 @@ describe('passkeyResolvers: confirmSecondFactorPasskey', () => {
 });
 
 describe('passkeyResolvers: wiring', () => {
-	it('refuses an auth without passkeys with a TypeError naming the call', async () => {
-		const { passkeyResolvers } = await import('./index');
-		const auth = setup().auth;
-		expect(() => passkeyResolvers({ auth, type: 'staff' })).toThrow(
+	// A JavaScript caller, or a cast: what the types refuse still has a net.
+	const bare = { authenticate: async () => null, cookie: {} } as never;
+
+	it('refuses an auth without passkeys with a TypeError naming the call', () => {
+		expect(() => passkeyResolvers({ auth: bare })).toThrow(
+			/passkeyResolvers\(\): auth has no passkeys/,
+		);
+	});
+
+	it('refuses a user type that carries no passkeys', () => {
+		expect(() => passkeyResolvers({ auth: bare, type: 'staff' })).toThrow(
 			/passkeyResolvers\(\): auth\.staff has no passkeys/,
 		);
 	});

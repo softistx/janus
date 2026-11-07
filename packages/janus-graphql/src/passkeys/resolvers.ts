@@ -34,10 +34,13 @@ import type {
  * `Query` and `Mutation` are keys of the map: merge it with yours rather than
  * spreading over them.
  */
-export function passkeyResolvers(
-	options: PasskeyResolversOptions,
-): PasskeyResolvers {
-	const { auth, type, answerToken = false } = options;
+export function passkeyResolvers<
+	A extends PasskeyAuth,
+	const T extends string = never,
+>(options: PasskeyResolversOptions<A, T>): PasskeyResolvers {
+	const { answerToken = false } = options;
+	const auth: PasskeyAuth = options.auth;
+	const type: string | undefined = options.type;
 	const device = options.device === true ? {} : options.device;
 	const api = apiOf(auth, type);
 	const only = type === undefined ? {} : { type };
@@ -73,9 +76,11 @@ export function passkeyResolvers(
 
 /** The surface of the user type: the instance itself with one type, `auth[type]` with several. */
 function apiOf(auth: PasskeyAuth, type: string | undefined): PasskeyTypeApi {
-	const holder =
-		type === undefined
-			? auth
+	const top = auth as unknown as Partial<PasskeyTypeApi>;
+	// One user type puts the surface on `auth`; several, under the type's name.
+	const holder: Partial<PasskeyTypeApi> | undefined =
+		type === undefined || top.passkeys !== undefined
+			? top
 			: (
 					auth as unknown as Record<string, Partial<PasskeyTypeApi> | undefined>
 				)[type];

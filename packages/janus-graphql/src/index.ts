@@ -28,7 +28,7 @@
  *   `linkSocial`, `unlinkSocial` and `socialLinks`
  *   (`graphql/janus-social.graphqls`).
  *
- * - `janusPasskeyTypeDefs` and `passkeyResolvers({ auth, type?, answerToken? })`
+ * - `janusPasskeyTypeDefs` and `passkeyResolvers({ auth, type?, answerToken?, device? })`
  *   — the opt-in passkey fields: `passkeys`, `passkeyRegistrationOptions`,
  *   `registerPasskey`, `renamePasskey`, `removePasskey` and
  *   `confirmSecondFactorPasskey` (`graphql/janus-passkeys.graphqls`).
@@ -82,6 +82,7 @@ export {
 	type PasskeyAuth,
 	type PasskeyResolvers,
 	type PasskeyResolversOptions,
+	type PasskeySurface,
 	type PasskeyTypeApi,
 	passkeyResolvers,
 } from './passkeys';

@@ -11,5 +11,6 @@ export type {
 	PasskeyAuth,
 	PasskeyResolvers,
 	PasskeyResolversOptions,
+	PasskeySurface,
 	PasskeyTypeApi,
 } from './types';

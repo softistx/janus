@@ -52,13 +52,12 @@ export interface PasskeyTypeApi {
 }
 
 /**
- * What these resolvers call of `janus()`'s answer: `authenticate`, the
- * session `cookie`, and — at the top with one user type, under the type's
- * name with several — `passkeys` and `secondFactor`. Loosely typed on
- * purpose: the types of your instance narrow its own calls. A call without
- * `passkeys` in `janus()` is refused at wiring.
+ * What these resolvers call of every `janus()` answer: `authenticate` and the
+ * session `cookie`. The passkey surface is required beside it by
+ * {@link PasskeySurface}: loosely typed on purpose, the types of your
+ * instance narrow its own calls.
  */
-export interface PasskeyAuth extends Partial<PasskeyTypeApi> {
+export interface PasskeyAuth {
 	authenticate(
 		request: Request,
 		options?: { readonly type?: string },
@@ -68,16 +67,29 @@ export interface PasskeyAuth extends Partial<PasskeyTypeApi> {
 	};
 }
 
+/**
+ * What `auth` must carry besides {@link PasskeyAuth}: `passkeys` and
+ * `secondFactor.confirmPasskey` at its top (one user type; `type` then only
+ * limits the fields), or under the named `type` with several. An instance whose `janus()` was given
+ * no `passkeys` carries neither, and is refused on `auth`.
+ */
+export type PasskeySurface<T extends string> = [T] extends [never]
+	? PasskeyTypeApi
+	: PasskeyTypeApi | { readonly [K in T]: PasskeyTypeApi };
+
 /** What `passkeyResolvers()` takes. */
-export interface PasskeyResolversOptions {
+export interface PasskeyResolversOptions<
+	A extends PasskeyAuth = PasskeyAuth,
+	T extends string = string,
+> {
 	/** What `janus()` answered; its instance needs `passkeys` (and a `secondFactor`). */
-	readonly auth: PasskeyAuth;
+	readonly auth: A & PasskeySurface<T>;
 	/**
 	 * The user type that registers, lists and signs in with passkeys. Needed
 	 * when several user types are configured (`auth.<type>.passkeys` is then
 	 * the surface); it also limits the fields to that type's users.
 	 */
-	readonly type?: string;
+	readonly type?: T;
 	/**
 	 * Answer the session token in `PasskeySignedIn.token` instead of setting
 	 * the session cookie, for a backend-for-frontend that keeps the token in
