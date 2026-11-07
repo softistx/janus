@@ -1,5 +1,11 @@
 # @nxgt/janus-mail
 
+## 0.19.0
+
+### Minor Changes
+
+- [#462](https://github.com/softistx/nxgt-janus/pull/462) [`afe80d1`](https://github.com/softistx/nxgt-janus/commit/afe80d126441ff668464bb5d63526f522cb55a3d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The passkey-added and social-linked e-mails show the "Not you?" callout as a bold lead-in then the action, from `@softistx/mail-presets` 1.6.0's opt-in `presetLeadIns` (falling back to the one sentence when the catalogue is not listed). Built on `@softistx/mail-ui` 1.4.0, whose dark muted pair is the one janus-mail already used, so the build no longer overrides it.
+
 ## 0.18.0
 
 ### Minor Changes
