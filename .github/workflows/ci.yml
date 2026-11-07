@@ -109,13 +109,13 @@ jobs:
       # its own so no test's timeout includes it. Skipped when no selected
       # package needs it.
       - name: Cache the Redis build
-        if: steps.affected.outputs.redis == 'true'
+        if: steps.affected.outputs.redis == 'true' && github.head_ref != 'changeset-release/develop'
         uses: actions/cache@v4
         with:
           path: .cache/redis
           key: redis-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-redis/test/server.ts', 'packages/janus-kit/test/server.ts', 'packages/janus-webhooks-redis/test/server.ts') }}
       - name: Build Redis
-        if: steps.affected.outputs.redis == 'true'
+        if: steps.affected.outputs.redis == 'true' && github.head_ref != 'changeset-release/develop'
         run: bun -e "const { redisBinary } = await import('./packages/janus-redis/test/server.ts'); console.log(await redisBinary())"
       # @softistx/janus-drizzle's and janus-kit's specs run on a real
       # PostgreSQL 17 when one of them is selected, and on PGlite otherwise
@@ -123,13 +123,15 @@ jobs:
       # without the lock a server needs). Started on a free loopback port,
       # removed at the end. nightly.yml adds node-postgres and postgres.js.
       - name: Start PostgreSQL
-        if: steps.affected.outputs.postgres == 'true'
+        if: steps.affected.outputs.postgres == 'true' && github.head_ref != 'changeset-release/develop'
         uses: ./.github/actions/postgres
         with:
           image: postgres:17-alpine
       # The selected packages' own specs, then the scripts' (under a second).
       # The specs read JANUS_POSTGRES_URL, and an empty one counts as set.
+      # The Version PR only moves versions and changelogs; its code was tested on its own PRs.
       - name: Run tests
+        if: github.head_ref != 'changeset-release/develop'
         run: |
           if [ -n "$JANUS_PG_URL" ]; then export JANUS_POSTGRES_URL="$JANUS_PG_URL"; fi
           bun scripts/affected.ts --since="origin/$BASE" --run test
@@ -156,5 +158,5 @@ jobs:
         run: bun run changeset:status
 
       - name: Stop PostgreSQL
-        if: ${{ always() && steps.affected.outputs.postgres == 'true' }}
+        if: ${{ always() && steps.affected.outputs.postgres == 'true' && github.head_ref != 'changeset-release/develop' }}
         run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
