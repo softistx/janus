@@ -87,6 +87,32 @@ new scopes. Refresh and `authenticate` also cap a token's scopes by the grant's.
 `deleteUserGrants` is what deleting a user calls: it removes the user's
 grants, tokens and codes.
 
+### Revoking by resource
+
+When the protected resource URL changes, `revokeGrantsByResource` closes
+everything minted for the old one, for every user and client:
+
+```ts
+const now = new Date();
+// How many would go? Writes nothing.
+const would = await store.revokeGrantsByResource(
+  { differs: 'https://app.example.com/mcp' },
+  now,
+  { dryRun: true },
+);
+// { grants: 12, accessTokens: 30, refreshTokens: 12 }
+
+await store.revokeGrantsByResource({ differs: 'https://app.example.com/mcp' }, now);
+```
+
+The selector is `{ equals: resource }` or `{ differs: resource }`. Grants and
+tokens are matched by their own `resource` and only the standing ones are
+revoked and counted, so a second call answers zeros and changes nothing, and
+a record revoked earlier keeps its first `revokedAt`. Grants are marked
+before the tokens are swept, as in `revokeGrant`. A database store has no
+index on `resource`: the call scans the collections, which suits a cutover
+step, not a request path.
+
 ## Cleaning up
 
 `deleteExpiredOAuthRecords(before)` is optional: it deletes requests, codes,

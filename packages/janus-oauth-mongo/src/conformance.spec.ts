@@ -31,6 +31,7 @@ const COMMAND_OF: Record<OAuthStoreMethod, readonly string[]> = {
 	listUserGrants: ['find'],
 	revokeGrant: ['update'],
 	revokeUserGrants: ['update'],
+	revokeGrantsByResource: ['update'],
 	deleteUserGrants: ['delete'],
 	insertAccessToken: ['insert'],
 	findAccessToken: ['find'],

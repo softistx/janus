@@ -15,7 +15,11 @@
 import type { Id } from '@softistx/janus';
 import type { OAuthClientRecord } from './clients';
 import type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
-import type { OAuthGrantRecord } from './grants';
+import type {
+	OAuthGrantRecord,
+	OAuthResourceRevocation,
+	OAuthResourceSelector,
+} from './grants';
 import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
 import type { OAuthAuthorizationRequestRecord } from './requests';
 import type {
@@ -131,6 +135,28 @@ export interface OAuthStore {
 	revokeGrant(id: OAuthGrantId, at: Date): Promise<boolean>;
 	/** Revokes every standing grant of a user, with their tokens; answers how many this call revoked. */
 	revokeUserGrants(userId: Id, at: Date): Promise<number>;
+	/**
+	 * Revokes, at `at`, every standing grant **and every standing access and
+	 * refresh token** whose `resource` matches `selector` (`{ equals }` or
+	 * `{ differs }`), whatever the user or client. For a change of the
+	 * resource URL: `{ differs: current }` closes everything minted for an
+	 * earlier one. Answers how many records of each kind this call revoked.
+	 *
+	 * - **`dryRun: true` writes nothing** and answers the counts a real call
+	 *   would revoke now.
+	 * - **Idempotent**: records already revoked keep their first `revokedAt`
+	 *   and are not counted, so a second call answers zeros and changes
+	 *   nothing.
+	 * - Tokens are matched by their own `resource`, so one stored under a
+	 *   grant that was revoked earlier is still closed.
+	 * - Same **ordering** as `revokeGrant`: grants are marked first, then
+	 *   tokens are swept.
+	 */
+	revokeGrantsByResource(
+		selector: OAuthResourceSelector,
+		at: Date,
+		options?: { readonly dryRun?: boolean },
+	): Promise<OAuthResourceRevocation>;
 	/** Deletes every grant, token and code of a user; answers how many grants. What deleting a user calls. */
 	deleteUserGrants(userId: Id): Promise<number>;
 

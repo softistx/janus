@@ -79,6 +79,7 @@ the same conditional write.
 | `rotateRefreshToken` | transaction: `findOneAndUpdate` on `{ _id, rotatedAt: null, revokedAt: null, expiresAt > now }`, then the new pair; the loser reads `reused` or `absent` |
 | `upsertGrant` | upsert on the unique key, `$setOnInsert` for `id` and `createdAt` |
 | `revokeGrant` | a pipeline update keeping the first `revokedAt`, then the grant's tokens still standing |
+| `revokeGrantsByResource` | `updateMany` on `{ resource: <equals> or { $ne: <differs> }, revokedAt: null }` over grants, then access and refresh tokens (no index on `resource`: a scan); `dryRun` uses `countDocuments` |
 | `revokeAccessToken`, `revokeRefreshToken` | a pipeline update keeping the first `revokedAt` |
 | `insert…` | `insertOne`; a duplicate `_id` is a retry and writes nothing |
 

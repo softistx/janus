@@ -18,3 +18,18 @@ export interface OAuthGrantRecord {
 	/** `null` while the grant stands. */
 	readonly revokedAt: Date | null;
 }
+
+/**
+ * Which resources `revokeGrantsByResource` reaches: those equal to `equals`,
+ * or all but that one (`differs`). Exactly one key.
+ */
+export type OAuthResourceSelector =
+	| { readonly equals: string; readonly differs?: never }
+	| { readonly differs: string; readonly equals?: never };
+
+/** What `revokeGrantsByResource` revoked, or with `dryRun` would revoke: standing records only. */
+export interface OAuthResourceRevocation {
+	readonly grants: number;
+	readonly accessTokens: number;
+	readonly refreshTokens: number;
+}

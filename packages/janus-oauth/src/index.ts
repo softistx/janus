@@ -120,6 +120,8 @@ export type {
 	OAuthGrantId,
 	OAuthGrantRecord,
 	OAuthRefreshTokenRecord,
+	OAuthResourceRevocation,
+	OAuthResourceSelector,
 	OAuthRotation,
 	OAuthStore,
 	OAuthTokenPair,

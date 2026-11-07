@@ -1,4 +1,9 @@
-import type { OAuthGrantRecord, OAuthStore } from '@softistx/janus-oauth';
+import type {
+	OAuthGrantRecord,
+	OAuthResourceRevocation,
+	OAuthResourceSelector,
+	OAuthStore,
+} from '@softistx/janus-oauth';
 import { toGrant, toGrantDocument } from '../records';
 import { duplicateOf, onKey, run, unexpectedDuplicate } from '../translate';
 import type { StoreContext } from './context';
@@ -11,6 +16,7 @@ type GrantMethods = Pick<
 	| 'listUserGrants'
 	| 'revokeGrant'
 	| 'revokeUserGrants'
+	| 'revokeGrantsByResource'
 	| 'deleteUserGrants'
 >;
 
@@ -100,6 +106,46 @@ function revokeUserGrants(ctx: Ctx, userId: string, at: Date): Promise<number> {
 	});
 }
 
+function revokeGrantsByResource(
+	{ collections }: Ctx,
+	selector: OAuthResourceSelector,
+	at: Date,
+	dryRun: boolean,
+): Promise<OAuthResourceRevocation> {
+	const { grants, access, refresh } = collections;
+	if ((selector.equals === undefined) === (selector.differs === undefined)) {
+		return Promise.reject(
+			new TypeError(
+				'revokeGrantsByResource: pass exactly one of { equals } or { differs }',
+			),
+		);
+	}
+	return run('revokeGrantsByResource', async () => {
+		const resource =
+			selector.equals !== undefined
+				? selector.equals
+				: { $ne: selector.differs };
+		const open = { resource, revokedAt: null };
+		if (dryRun) {
+			return {
+				grants: await grants.countDocuments(open),
+				accessTokens: await access.countDocuments(open),
+				refreshTokens: await refresh.countDocuments(open),
+			};
+		}
+		const stamp = { $set: { revokedAt: new Date(at.getTime()) } };
+		// Grants first and readable, then the tokens: the order of `revokeGrant`.
+		const revokedGrants = await grants.updateMany(open, stamp);
+		const revokedAccess = await access.updateMany(open, stamp);
+		const revokedRefresh = await refresh.updateMany(open, stamp);
+		return {
+			grants: revokedGrants.modifiedCount,
+			accessTokens: revokedAccess.modifiedCount,
+			refreshTokens: revokedRefresh.modifiedCount,
+		};
+	});
+}
+
 function deleteUserGrants(
 	{ collections }: Ctx,
 	userId: string,
@@ -138,6 +184,8 @@ export function grantStore(ctx: StoreContext): GrantMethods {
 			}),
 		revokeGrant: (id, at) => revokeGrant(ctx, id, at),
 		revokeUserGrants: (userId, at) => revokeUserGrants(ctx, userId, at),
+		revokeGrantsByResource: (selector, at, options) =>
+			revokeGrantsByResource(ctx, selector, at, options?.dryRun === true),
 		deleteUserGrants: (userId) => deleteUserGrants(ctx, userId),
 	};
 }
