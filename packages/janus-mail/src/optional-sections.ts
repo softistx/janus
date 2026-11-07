@@ -27,7 +27,9 @@ const placeholder = (name: string): RegExp =>
  * `<!--nx:unless NAME-->` and `<!--nx:end NAME-->`. The space after the
  * keyword is read as any white space: the build's HTML formatter wraps a long
  * line inside a comment, so `<!--nx:end` and its name can sit on two lines
- * (measured on mail-ui 1.2.0; softistx/nxgt-mail#139). A marker of another
+ * (mail-ui 1.2.0; fixed in 1.2.1, which keeps them on one line,
+ * softistx/nxgt-mail#139). The tolerance also matches the exact form and stays
+ * for a lock still on 1.2.0. A marker of another
  * name is left alone, and `resolveFiles` refuses it.
  */
 const MARKER = new RegExp(
