@@ -19,6 +19,9 @@ Nothing yet.
 - **More built-in languages** — each one a catalogue of the presets'
   messages, so a locale beyond `en` and `fr` no longer requires every
   template.
+- **`brand.color` per application** — an optional `#rrggbb` next to `logoUrl`
+  and `supportUrl` that colours the button and the links, once
+  `@softistx/mail-ui` can recolour a prebuilt e-mail at send time.
 - **Your colours at build time** — your own palette, from a Maizzle build of
   your own over the same presets, read by the same renderer. (A logo and a
   help link need no build: see `brand` below.)

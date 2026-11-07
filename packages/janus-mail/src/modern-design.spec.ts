@@ -116,9 +116,13 @@ describe('the not-you sentence is said once in each of the five e-mails', () => 
 	const sentence = {
 		en: [
 			'If this was not you, secure your account now',
+			'Not you? Secure your account now.',
 			"If this wasn't you, secure your account",
 		],
-		fr: ["Si ce n'était pas vous, sécurisez votre compte"],
+		fr: [
+			"Si ce n'était pas vous, sécurisez votre compte",
+			'Pas vous ? Sécurisez votre compte dès maintenant.',
+		],
 	} as const;
 
 	for (const { name, send } of cases) {

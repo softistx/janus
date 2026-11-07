@@ -38,7 +38,7 @@ describe('janusMail().passkeyAdded', () => {
 		const [sent] = options.mailer.sent;
 		expect(sent?.subject).toBe('A passkey was added to your account');
 		expect(sent?.text).toContain('MacBook Touch ID');
-		expect(sent?.text).toContain('If this was not you');
+		expect(sent?.text).toContain('Not you? Secure your account now.');
 	});
 
 	test('a wrong argument rejects with a TypeError naming the method', async () => {
