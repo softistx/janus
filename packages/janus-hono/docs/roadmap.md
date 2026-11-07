@@ -5,7 +5,7 @@ no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Passkey routes** — `passkeyRoutes(auth)`: opt-in JSON routes to register, manage and answer a sign-in's second factor and a step-up with passkeys. Landed on the passkeys integration branch; ships with the passkeys release. Tracked in #415, #426.
+Nothing yet.
 
 ## Next
 
@@ -38,6 +38,7 @@ Nothing yet.
 
 Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
 
+- **Passkey routes** — 0.11.0. `passkeyRoutes(auth)`: opt-in JSON routes to register, manage and answer a sign-in's second factor and a step-up with passkeys.
 - **Social login** — 0.10.0. `socialRoutes(auth, options)` and `j.socialRoutes(options)`: a sub-app whose `GET /:provider` sets the flow cookie and redirects to the provider, and whose `GET /:provider/callback` completes the flow, sends the session cookie and redirects. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.

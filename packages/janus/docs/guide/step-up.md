@@ -116,7 +116,9 @@ confirmed with `auth.stepUp.confirmPasskey(request, challenge, assertion)`.
 The request answers a `StepUpByPasskey`, and the two calls are the
 `StepUpPasskeyApi` addition to `stepUp`.
 See [passkeys](passkeys.md#stepping-up-with-a-passkey). `request(user)` without
-`via` is unchanged.
+`via` is unchanged. A passkey step-up token confirmed with `stepUp.confirm`
+(a code), or an app or e-mail token confirmed with `confirmPasskey`, is refused
+`TOKEN_UNKNOWN`.
 
 A user whose factor is active **confirms with their app, never by e-mail**:
 a step-up is never weaker than the sign-in their account asks for, so

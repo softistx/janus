@@ -389,7 +389,7 @@ direct code exchange (OpenID Connect Core §3.1.3.7; oauth4webapi does not
 either): the README's *Traps* says so. A published entry point is a **public promise**, so a subpath appears in
 `exports` only once it exports something a consumer should call.
 
-The fifteenth is `@softistx/janus-passkeys` (**private** until the passkeys effort publishes it, so no changeset names it): the WebAuthn verifier, implementing the core's `PasskeyVerifier`. Like `janus-social` it holds its protocol library, `@simplewebauthn/server`, as a `dependency`, and defines no error class: a response that does not verify is a `PasskeyRefusal` answer, never a throw. Its specs run a software authenticator on WebCrypto (`test/authenticator.ts`), no browser.
+The fifteenth is `@softistx/janus-passkeys` (published like the others, from its first release `0.1.0`): the WebAuthn verifier, implementing the core's `PasskeyVerifier`. Like `janus-social` it holds its protocol library, `@simplewebauthn/server`, as a `dependency`, and defines no error class: a response that does not verify is a `PasskeyRefusal` answer, never a throw. Its specs run a software authenticator on WebCrypto (`test/authenticator.ts`), no browser.
 
 | Entry point | State |
 | --- | --- |

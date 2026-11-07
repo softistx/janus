@@ -5,8 +5,6 @@ on [@simplewebauthn/server](https://simplewebauthn.dev). `@softistx/janus` owns
 the ceremony (the challenge, its storage, the user, the counter rule); this
 package only shapes the JSON the browser needs and verifies what it answers.
 
-> Not published yet: the package is private until the passkeys effort lands.
-
 ```ts
 import type { PasskeyCredential, PasskeyRelyingParty } from '@softistx/janus';
 import { simpleWebAuthnVerifier } from '@softistx/janus-passkeys';
