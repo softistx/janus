@@ -57,7 +57,9 @@ describe('a first proof by e-mail, and a squatter’s passkeys', () => {
 		expect((await confirmCode(context.auth)).status).toBe('signedIn');
 
 		expect(await context.auth.passkeys.list(user)).toEqual([]);
-		expect(received.map((event) => event.type)).toContain('user.passkeyRemoved');
+		expect(received.map((event) => event.type)).toContain(
+			'user.passkeyRemoved',
+		);
 	});
 
 	it('sweeps them all the same when listing them fails once', async () => {
@@ -82,7 +84,9 @@ describe('a first proof by e-mail, and a squatter’s passkeys', () => {
 		await expect(confirmCode(context.auth)).rejects.toMatchObject({
 			code: 'STORE_FAILED',
 		});
-		expect(await store.base.passkeys?.listUserPasskeys(user.id)).toHaveLength(1);
+		expect(await store.base.passkeys?.listUserPasskeys(user.id)).toHaveLength(
+			1,
+		);
 
 		// The owner later enrols and activates a TOTP of their own.
 		const { secret } = await context.auth.secondFactor.enroll(user);
