@@ -1,5 +1,11 @@
 import type { ResolvedType } from '../config';
-import { type AnyUser, type Context, toUser, writeUser } from '../context';
+import {
+	type AnyUser,
+	type Context,
+	idOf,
+	toUser,
+	writeUser,
+} from '../context';
 import { emit } from '../events';
 import { codeInvalid } from '../one-time';
 import type { RecoveryCodesIssued, UserRef, WriteOptions } from '../types';
@@ -25,6 +31,14 @@ export async function activateFactor(
 		'a second factor is being activated',
 	);
 	const recoveryCodes = mintRecoveryCodes();
+
+	// Before the write, so an outage here loses no recovery codes and sends no
+	// event: no legitimate passkey can exist before a TOTP is active (a
+	// registration needs an active factor), so whatever a failed removal (a
+	// first proof, a disable) left is not the owner's.
+	if (context.config.passkeys !== null) {
+		await context.store.passkeys?.deleteUserPasskeys(idOf(user));
+	}
 
 	const written = await writeUser(
 		context,

@@ -1,0 +1,116 @@
+import type { AvatarApi } from './avatar';
+import type { ChangeEmailApi } from './change-email';
+import type {
+	ResetPasswordApi,
+	SignInCodeApi,
+	VerifyEmailApi,
+} from './email-flows';
+import type { FindByEmailApi } from './find-by-email';
+import type { FindOrCreateApi } from './find-or-create';
+import type { EmailOf, FieldsInput, LoginOf, UserOfType } from './inference';
+import type { MagicLinkApi } from './magic-link';
+import type { PasskeySignInApi, PasskeysApi } from './passkeys';
+import type { PasswordApi, SignUpPrepareApi } from './password';
+import type { ProvenSignInApi } from './proven-sign-in';
+import type { SecondFactorApi } from './second-factor';
+import type { SignedIn, SignInResult } from './sign-in';
+import type {
+	StepUpApi,
+	StepUpByApp,
+	StepUpByEmail,
+	StepUpPasskeyApi,
+} from './step-up';
+import type { UserTypeApi } from './user-type';
+
+/**
+ * What a sign-in other than the password's answers — a code, a link, or
+ * the application's own proof: a session, or a challenge when the type has
+ * a password in an instance given a `secondFactor`, since none of them
+ * proves the factor.
+ */
+export type SignInAnswer<
+	Name extends string,
+	Def,
+	TwoFactor extends boolean,
+> = TwoFactor extends true
+	? [LoginOf<Def>] extends [never]
+		? SignedIn<UserOfType<Name, Def>>
+		: SignInResult<UserOfType<Name, Def>>
+	: SignedIn<UserOfType<Name, Def>>;
+
+/**
+ * The whole surface of one user type, with only the flows its configuration
+ * allows. `TwoFactor` is whether `janus()` was given a `secondFactor`, and
+ * `Passkeys` whether it was given `passkeys`.
+ */
+export type TypeApi<
+	Name extends string,
+	Def,
+	TwoFactor extends boolean = false,
+	Passkeys extends boolean = false,
+> = UserTypeApi<UserOfType<Name, Def>, FieldsInput<Def>> &
+	AvatarApi<UserOfType<Name, Def>> &
+	ProvenSignInApi<UserOfType<Name, Def>, SignInAnswer<Name, Def, TwoFactor>> &
+	([LoginOf<Def>] extends [never]
+		? unknown
+		: TwoFactor extends true
+			? PasswordApi<
+					UserOfType<Name, Def>,
+					FieldsInput<Def>,
+					LoginOf<Def>,
+					SignInResult<UserOfType<Name, Def>>
+				> &
+					SecondFactorApi<UserOfType<Name, Def>> &
+					(Passkeys extends true
+						? PasskeysApi<UserOfType<Name, Def>> &
+								PasskeySignInApi<UserOfType<Name, Def>>
+						: unknown)
+			: PasswordApi<UserOfType<Name, Def>, FieldsInput<Def>, LoginOf<Def>>) &
+	([LoginOf<Def>] extends [never]
+		? unknown
+		: [EmailOf<Def>] extends [never]
+			? unknown
+			: [LoginOf<Def>] extends [EmailOf<Def>]
+				? SignUpPrepareApi<UserOfType<Name, Def>, FieldsInput<Def>>
+				: unknown) &
+	([LoginOf<Def>] extends [never]
+		? [EmailOf<Def>] extends [never]
+			? unknown
+			: FindOrCreateApi<UserOfType<Name, Def>, FieldsInput<Def>>
+		: FindOrCreateApi<UserOfType<Name, Def>, FieldsInput<Def>>) &
+	([EmailOf<Def>] extends [never]
+		? unknown
+		: FindByEmailApi<UserOfType<Name, Def>> &
+				VerifyEmailApi<UserOfType<Name, Def>> &
+				ChangeEmailApi<UserOfType<Name, Def>> &
+				SignInCodeApi<
+					UserOfType<Name, Def>,
+					SignInAnswer<Name, Def, TwoFactor>
+				> &
+				MagicLinkApi<
+					UserOfType<Name, Def>,
+					SignInAnswer<Name, Def, TwoFactor>
+				> &
+				StepUpApi<
+					UserOfType<Name, Def>,
+					TwoFactor extends true
+						? [LoginOf<Def>] extends [never]
+							? StepUpByEmail<UserOfType<Name, Def>>
+							:
+									| StepUpByEmail<UserOfType<Name, Def>>
+									| StepUpByApp<UserOfType<Name, Def>>
+						: StepUpByEmail<UserOfType<Name, Def>>
+				> &
+				// A step-up by passkey needs the password's second factor too.
+				([LoginOf<Def>] extends [never]
+					? unknown
+					: TwoFactor extends true
+						? Passkeys extends true
+							? StepUpPasskeyApi<UserOfType<Name, Def>>
+							: unknown
+						: unknown)) &
+	([LoginOf<Def>] extends [never]
+		? unknown
+		: [EmailOf<Def>] extends [never]
+			? unknown
+			: ResetPasswordApi<UserOfType<Name, Def>>);

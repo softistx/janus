@@ -72,6 +72,10 @@ export async function acceptAssertion(
 		return false;
 	}
 	if (verified.credentialId !== held.credentialId) return false;
+	// The verifier is the application's to replace: `required` is held here too.
+	if (settings.rp.userVerification === 'required' && !verified.userVerified) {
+		return false;
+	}
 	// The verifier is the application's to replace: the rule is held here too.
 	if (regressed(held.counter, verified.counter)) {
 		await suspected();

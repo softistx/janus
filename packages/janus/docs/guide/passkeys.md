@@ -41,7 +41,7 @@ const auth = janus({
 | `rpName` | required | The name the browser shows when it asks |
 | `origins` | required, at least one | The origins a response may come from. Each is `https` (or `http://localhost`) and on `rpId`: the same host or a subdomain |
 | `verifier` | required | A `PasskeyVerifier` |
-| `userVerification` | `'preferred'` | `'required'` asks the authenticator to verify the user (PIN, biometrics); `'discouraged'` does not |
+| `userVerification` | `'preferred'` | `'required'` asks the authenticator to verify the user (PIN, biometrics) and the core refuses any response, at registration, sign-in or step-up, whose verifier reports `userVerified: false`; at sign-in and step-up the refusal counts as a wrong code (a spent attempt); `'discouraged'` does not |
 | `freshWithin` | `'10m'` | How recently the session must have proved who it is to `register` or `remove` |
 | `maxPerUser` | `10` | The passkeys one user may hold: a positive integer. `register` refuses the next with `PASSKEY_LIMIT` (409, `maxActive` carries the cap) |
 

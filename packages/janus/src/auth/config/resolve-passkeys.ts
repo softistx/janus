@@ -48,7 +48,7 @@ export function resolvePasskeys(
 			] !== 'function'
 		) {
 			throw new TypeError(
-				`${at}.verifier must be a PasskeyVerifier — ${method} is missing (passkeyVerifier() from @softistx/janus-passkeys is one)`,
+				`${at}.verifier must be a PasskeyVerifier — ${method} is missing (simpleWebAuthnVerifier() from @softistx/janus-passkeys is one)`,
 			);
 		}
 	}

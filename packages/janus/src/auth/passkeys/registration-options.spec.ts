@@ -72,6 +72,29 @@ describe('passkeys.registrationOptions', () => {
 		]);
 	});
 
+	it('spends the user’s other live registration challenges: only the last one registers', async () => {
+		const context = setup();
+		const { user, current } = await signedInWithTotp(context);
+		const first = await context.auth.passkeys.registrationOptions(user);
+		const second = await context.auth.passkeys.registrationOptions(user);
+
+		const stale = await rejection(
+			context.auth.passkeys.register(current, {
+				challenge: first.challenge,
+				response: { challenge: first.challenge, credentialId: 'cred-1' },
+				name: 'Laptop',
+			}),
+		);
+		const fresh = await context.auth.passkeys.register(current, {
+			challenge: second.challenge,
+			response: { challenge: second.challenge, credentialId: 'cred-1' },
+			name: 'Laptop',
+		});
+
+		expect(stale).toMatchObject({ code: 'TOKEN_SPENT' });
+		expect(fresh.credentialId).toBe('cred-1');
+	});
+
 	it('refuses a user whose TOTP is not active, and issues nothing', async () => {
 		const context = setup();
 		const { user } = await signedInWithoutTotp(context);

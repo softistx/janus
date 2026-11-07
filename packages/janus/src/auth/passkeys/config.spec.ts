@@ -92,6 +92,11 @@ describe('janus({ passkeys })', () => {
 			{ ...good, verifier: { registrationOptions: () => ({}) } },
 			'verifier must be a PasskeyVerifier',
 		],
+		[
+			'a verifier missing a method, naming the export that is one',
+			{ ...good, verifier: { registrationOptions: () => ({}) } },
+			'simpleWebAuthnVerifier() from @softistx/janus-passkeys',
+		],
 		['no verifier', { ...good, verifier: undefined }, 'verifier must be'],
 		[
 			'a userVerification outside the set',
