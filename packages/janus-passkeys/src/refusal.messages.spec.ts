@@ -21,6 +21,7 @@ const messages: [string, PasskeyRefusalReason][] = [
 		'Unexpected cross-origin authentication response top origin of "a", expected: b',
 		'origin',
 	],
+	['Unexpected response origin "a", expected one of: b', 'origin'],
 	['Unexpected RP ID hash', 'rpId'],
 	[
 		'User verification required, but user could not be verified',
@@ -74,6 +75,25 @@ describe('refusalFor', () => {
 			code: 'RUNTIME_NO_PQC_SUPPORT',
 		});
 		expect(refusalFor(error)).toEqual({ ok: false, reason: 'unsupported' });
+	});
+
+	test.each([
+		['UNEXPECTED_ORIGIN', 'origin'],
+		['UNEXPECTED_RP_ID', 'rpId'],
+	] as const)('the 14.1 code %s is %s', (code, reason) => {
+		const error = new SimpleWebAuthnError({
+			message: 'x',
+			code: code as never,
+		});
+		expect(refusalFor(error)).toEqual({ ok: false, reason });
+	});
+
+	test('a misconfigured expected origin or RP ID (BAD_ARGUMENT) is thrown again', () => {
+		const error = new SimpleWebAuthnError({
+			message: 'x',
+			code: 'BAD_ARGUMENT' as never,
+		});
+		expect(() => refusalFor(error)).toThrow(error);
 	});
 
 	test('anything else is thrown again', () => {

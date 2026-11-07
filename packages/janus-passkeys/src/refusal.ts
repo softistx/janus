@@ -1,8 +1,9 @@
 /**
  * Maps what `@simplewebauthn/server` throws about a bad browser response to a
- * refusal reason. The library signals every failed check with a plain `Error`
- * whose message is the only discriminator, so the table below is the one place
- * that reads messages, and **it is an allowlist**: a message listed here is
+ * refusal reason. A `SimpleWebAuthnError` is read by its `code` first (14.1
+ * gives the origin and RP ID checks one); the library's other failed checks are
+ * plain `Error`s whose message is the only discriminator, so the table below is
+ * the one place that reads messages, and **both are allowlists**: a message listed here is
  * about the response and becomes a refusal; anything else (a `TypeError`, a
  * `RangeError`, a message nobody listed, an unknown `SimpleWebAuthnError`
  * code) is unexpected and is thrown again. `refusal.spec.ts` pins one message
@@ -12,9 +13,19 @@
 import { SimpleWebAuthnError } from '@simplewebauthn/server';
 import type { PasskeyRefusal, PasskeyRefusalReason } from '@softistx/janus';
 
+/** `error.code` is read as a string so the table typechecks on 14.0.x and 14.1.x. */
+const BY_CODE: ReadonlyMap<string, PasskeyRefusalReason> = new Map([
+	['RUNTIME_NO_PQC_SUPPORT', 'unsupported'],
+	['UNEXPECTED_ORIGIN', 'origin'],
+	['UNEXPECTED_RP_ID', 'rpId'],
+]);
+
 const BY_MESSAGE: readonly (readonly [RegExp, PasskeyRefusalReason])[] = [
 	[/^Unexpected (registration|authentication) response challenge/, 'challenge'],
-	[/^Unexpected (registration|authentication) response origin/, 'origin'],
+	[
+		/^Unexpected (registration|authentication) response origin|^Unexpected response origin/,
+		'origin',
+	],
 	[/top origin/, 'origin'],
 	[/^Unexpected RP ID hash/, 'rpId'],
 	[/^User verification (was )?required/, 'userVerification'],
@@ -33,7 +44,8 @@ export function refuse(reason: PasskeyRefusalReason): PasskeyRefusal {
 /** The refusal for an error the library threw about a response, or the error again. */
 export function refusalFor(error: unknown): PasskeyRefusal {
 	if (error instanceof SimpleWebAuthnError) {
-		if (error.code === 'RUNTIME_NO_PQC_SUPPORT') return refuse('unsupported');
+		const reason = BY_CODE.get(String(error.code));
+		if (reason !== undefined) return refuse(reason);
 		throw error;
 	}
 	if (error instanceof Error) {
