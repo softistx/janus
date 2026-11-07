@@ -8,6 +8,7 @@
  * memory (`createMailRenderer({ files })`): nothing is written anywhere.
  */
 import type { Rendered } from '@softistx/mail';
+import { recolor } from '@softistx/mail/brand-color';
 import { createMailRenderer, type MailRenderer } from '@softistx/mail/renderer';
 import { INLINE_MAILS } from './generated/inline-mails';
 import type { MailEmails } from './generated/mail';
@@ -17,7 +18,10 @@ import {
 	resolveFiles,
 } from './optional-sections';
 
-/** The renderers created, by the values they leave out: at most four, one per combination. */
+/**
+ * The renderers created, by colour and by the values they leave out: at most
+ * four per colour (`-` for the neutral set), one per combination.
+ */
 const renderers = new Map<string, MailRenderer<MailEmails>>();
 
 /**
@@ -31,13 +35,57 @@ const renderers = new Map<string, MailRenderer<MailEmails>>();
 export function defaultRenderer(
 	absent: readonly OptionalVariable[] = [],
 ): MailRenderer<MailEmails> {
-	const key = absent.join(',');
+	const key = `-|${absent.join(',')}`;
 	let renderer = renderers.get(key);
 	if (renderer === undefined) {
 		renderer = createMailRenderer<MailEmails>({
 			files: resolveFiles(INLINE_MAILS, absent),
 		});
 		renderers.set(key, renderer);
+	}
+	return renderer;
+}
+
+/** The neutral set stays in the bundle; the brandable one is a chunk, loaded by the first coloured send. */
+async function brandableMails(): Promise<Readonly<Record<string, string>>> {
+	return (await import('./generated/inline-mails-brandable'))
+		.INLINE_MAILS_BRANDABLE;
+}
+
+/** The files of the brandable set recoloured: each HTML before anything else reads it. */
+function recolored(
+	files: Readonly<Record<string, string>>,
+	color: string,
+): Record<string, string> {
+	return Object.fromEntries(
+		Object.entries(files).map(([path, content]) => [
+			path,
+			path.endsWith('.html') ? recolor(content, color) : content,
+		]),
+	);
+}
+
+/**
+ * The renderer of the default e-mails in the brand's colour `color`
+ * (`#rrggbb`, lower case), for a send that leaves `absent` out. It loads the
+ * brandable set on first use, recolours it before the optional sections are
+ * resolved, and keeps the renderer by (colour, absent).
+ */
+export async function brandedRenderer(
+	color: string,
+	absent: readonly OptionalVariable[] = [],
+): Promise<MailRenderer<MailEmails>> {
+	const key = `${color}|${absent.join(',')}`;
+	let renderer = renderers.get(key);
+	if (renderer === undefined) {
+		const files = recolored(await brandableMails(), color);
+		renderer = renderers.get(key);
+		if (renderer === undefined) {
+			renderer = createMailRenderer<MailEmails>({
+				files: resolveFiles(files, absent),
+			});
+			renderers.set(key, renderer);
+		}
 	}
 	return renderer;
 }
@@ -58,6 +106,34 @@ export function renderDefault<K extends keyof MailEmails>(
 	variables: RenderVariables<K> | Readonly<Record<string, string>>,
 	locale: string,
 ): Rendered {
+	const { given, absent } = leaveOut(variables);
+	return defaultRenderer(absent).render(
+		name,
+		given as unknown as MailEmails[K],
+		{ locale },
+	);
+}
+
+/** The same in the brand's colour: asynchronous, since the brandable set is loaded on demand. */
+export async function renderBranded<K extends keyof MailEmails>(
+	color: string,
+	name: K,
+	variables: RenderVariables<K> | Readonly<Record<string, string>>,
+	locale: string,
+): Promise<Rendered> {
+	const { given, absent } = leaveOut(variables);
+	return (await brandedRenderer(color, absent)).render(
+		name,
+		given as unknown as MailEmails[K],
+		{ locale },
+	);
+}
+
+/** The variables without the optional ones a send leaves out, and the names left out. */
+function leaveOut(variables: Readonly<Record<string, unknown>>): {
+	given: Record<string, unknown>;
+	absent: OptionalVariable[];
+} {
 	const given: Record<string, unknown> = { ...variables };
 	const absent = OPTIONAL_VARIABLES.filter((variable) => {
 		const value = given[variable];
@@ -65,9 +141,5 @@ export function renderDefault<K extends keyof MailEmails>(
 		if (missing) delete given[variable];
 		return missing;
 	});
-	return defaultRenderer(absent).render(
-		name,
-		given as unknown as MailEmails[K],
-		{ locale },
-	);
+	return { given, absent };
 }

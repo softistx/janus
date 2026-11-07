@@ -6,11 +6,11 @@
 
 import type { Clock } from '@softistx/janus';
 import type { Address, Mailer } from '@softistx/mail';
-import { brandAssets, brandName, checkBrand } from './brand';
+import { brandAssets, brandColor, brandName, checkBrand } from './brand';
 import { LOCALES } from './generated/locales';
 import { checkLinks, frozenLinks } from './links';
 import { refuse } from './refuse';
-import { janusTemplates } from './templates';
+import { defaultTemplates } from './templates';
 import type {
 	JanusMailBrandAssets,
 	JanusMailLinks,
@@ -186,7 +186,9 @@ function resolveTemplates(
 	}
 	// The one cast: a default template takes a built locale only, and the check
 	// above proves every locale is one whenever a default is kept.
-	const defaults = janusTemplates() as unknown as JanusMailTemplates<string>;
+	const defaults = defaultTemplates(
+		brandColor(options['brand']),
+	) as unknown as JanusMailTemplates<string>;
 	return Object.freeze({ ...defaults, ...given }) as JanusMailTemplates<string>;
 }
 

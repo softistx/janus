@@ -3,7 +3,7 @@ import { baseOptions } from '../test/setup';
 import { janusMail } from './janus-mail';
 import { defaultRenderer } from './mails';
 
-// `brand` as a name, or { name, logoUrl, supportUrl }: checked when janusMail()
+// `brand` as a name, or { name, color, logoUrl, supportUrl }: checked when janusMail()
 // is called, passed to the templates only when set, and shown by the default
 // e-mails.
 
@@ -36,7 +36,7 @@ describe('brand as an object', () => {
 	])('%s is a TypeError', (_what, brand) => {
 		expect(wire(brand)).toThrow(
 			new TypeError(
-				"janusMail: brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', logoUrl, supportUrl }",
+				"janusMail: brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', color, logoUrl, supportUrl }",
 			),
 		);
 	});
@@ -68,7 +68,7 @@ describe('a field that is not a brand field', () => {
 		(key) => {
 			expect(wire({ name: 'Acme', [key]: 'https://acme.example/x' })).toThrow(
 				new TypeError(
-					`janusMail: brand.${key} is not a brand field — use name, logoUrl or supportUrl`,
+					`janusMail: brand.${key} is not a brand field — use name, color, logoUrl or supportUrl`,
 				),
 			);
 		},

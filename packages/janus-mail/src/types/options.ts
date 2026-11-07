@@ -8,7 +8,7 @@ import type { JanusMailLinks } from '../link-types';
 import type { JanusMailTemplates } from '../template-types';
 
 /**
- * A brand with a logo and a help link. Both are optional and independent:
+ * A brand with a colour, a logo and a help link. Each is optional and independent:
  * without `logoUrl` the header shows `name`, without `supportUrl` the footer
  * has no help line.
  */
@@ -22,6 +22,12 @@ export interface JanusMailBrand {
 	readonly logoUrl?: string;
 	/** The footer's "Need help? Contact us" link: an absolute `http(s)` URL or a `mailto:` address. */
 	readonly supportUrl?: string;
+	/**
+	 * The brand's colour as `#rrggbb`: it colours the action button and the
+	 * links, each nudged to AA in light and dark. Left out, the button stays
+	 * neutral near-black. Any other form is a `TypeError`.
+	 */
+	readonly color?: string;
 }
 
 /** The options every locale set shares. */
@@ -34,8 +40,8 @@ interface JanusMailBaseOptions<L extends string> {
 	readonly replyTo?: Address;
 	/**
 	 * The brand the e-mails show: its name — in the header, the body and the
-	 * footer, text only — or `{ name, logoUrl?, supportUrl? }` for a logo in
-	 * the header and a help link in the footer.
+	 * footer, text only — or `{ name, color?, logoUrl?, supportUrl? }` for a colour,
+	 * a logo in the header and a help link in the footer.
 	 */
 	readonly brand: string | JanusMailBrand;
 	readonly links: JanusMailLinks;

@@ -8,7 +8,7 @@
 import type { Rendered } from '@softistx/mail';
 import type { MailEmails } from './generated/mail';
 import { roleSuffix } from './invitation-role';
-import { renderDefault } from './mails';
+import { renderBranded, renderDefault } from './mails';
 import type { JanusMailTemplateName, JanusMailTemplates } from './types';
 
 /** An e-mail and the variables a template picks for it: each must be one the e-mail takes. */
@@ -117,7 +117,8 @@ const BRAND_LINKS = ['logoUrl', 'supportUrl'] as const;
 /** One default template: the variables its e-mail takes, picked, and the locale apart. */
 function defaultTemplate(
 	name: JanusMailTemplateName,
-): (variables: Record<string, string>) => Rendered {
+	color?: string,
+): (variables: Record<string, string>) => Rendered | Promise<Rendered> {
 	const [email, keys] = DEFAULTS[name];
 	return (variables) => {
 		const picked: Record<string, string> = {};
@@ -132,8 +133,26 @@ function defaultTemplate(
 				variables['locale'] as string,
 			);
 		}
-		return renderDefault(email, picked, variables['locale'] as string);
+		const locale = variables['locale'] as string;
+		return color === undefined
+			? renderDefault(email, picked, locale)
+			: renderBranded(color, email, picked, locale);
 	};
+}
+
+/**
+ * The default templates in the brand's colour (`#rrggbb`, lower case), or the
+ * neutral ones when `color` is left out. Coloured, each answers a promise: the
+ * brandable set is loaded on the first render.
+ */
+export function defaultTemplates(color?: string): JanusMailTemplates {
+	const names = Object.keys(DEFAULTS) as JanusMailTemplateName[];
+	// One cast: every template reads its variables as text, whatever its name.
+	return Object.freeze(
+		Object.fromEntries(
+			names.map((name) => [name, defaultTemplate(name, color)]),
+		),
+	) as unknown as JanusMailTemplates;
 }
 
 /**
@@ -149,9 +168,5 @@ function defaultTemplate(
  * missing `mails/` folder throws when the first one renders.
  */
 export function janusTemplates(): JanusMailTemplates {
-	const names = Object.keys(DEFAULTS) as JanusMailTemplateName[];
-	// One cast: every template reads its variables as text, whatever its name.
-	return Object.freeze(
-		Object.fromEntries(names.map((name) => [name, defaultTemplate(name)])),
-	) as unknown as JanusMailTemplates;
+	return defaultTemplates();
 }
