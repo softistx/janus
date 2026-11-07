@@ -11,53 +11,104 @@ import { roleSuffix } from './invitation-role';
 import { renderDefault } from './mails';
 import type { JanusMailTemplateName, JanusMailTemplates } from './types';
 
+/** An e-mail and the variables a template picks for it: each must be one the e-mail takes. */
+type Entry = readonly [keyof MailEmails, readonly string[]];
+
+/** An `Entry` checked against its e-mail: a misspelled variable does not compile. */
+function entry<E extends keyof MailEmails>(
+	email: E,
+	keys: readonly (keyof MailEmails[E])[],
+): Entry {
+	return [email, keys as readonly string[]];
+}
+
 /** The e-mail each template sends, and the variables that e-mail takes besides the brand's links. */
-const DEFAULTS: Readonly<
-	Record<JanusMailTemplateName, readonly [keyof MailEmails, readonly string[]]>
-> = {
-	verifyEmail: ['verify-email', ['brand', 'name', 'link', 'expiresIn']],
-	resetPassword: ['reset-password', ['brand', 'name', 'link', 'expiresIn']],
-	signInCode: ['sign-in-code', ['brand', 'code', 'expiresIn']],
-	magicLink: ['magic-link', ['brand', 'link', 'expiresIn']],
-	stepUp: ['confirm-action', ['brand', 'name', 'code', 'expiresIn', 'link']],
-	changeEmail: ['confirm-new-email', ['brand', 'name', 'link', 'expiresIn']],
-	welcome: ['welcome', ['brand', 'name', 'link']],
-	passwordChanged: ['password-changed', ['brand', 'name', 'link']],
-	emailChanged: ['email-changed', ['brand', 'name', 'link', 'newEmail']],
-	twoFactorEnabled: ['two-factor-enabled', ['brand', 'name', 'link']],
-	twoFactorDisabled: ['two-factor-disabled', ['brand', 'name', 'link']],
-	recoveryCodeUsed: [
-		'recovery-code-used',
-		['brand', 'name', 'when', 'recoveryCodesLeft', 'link'],
-	],
-	newSignIn: [
-		'new-sign-in',
-		['brand', 'name', 'device', 'location', 'time', 'link'],
-	],
-	signUpAttempted: [
-		'sign-up-attempted',
-		['brand', 'name', 'device', 'time', 'link'],
-	],
-	socialLinked: [
-		'social-linked',
-		['brand', 'name', 'provider', 'when', 'link'],
-	],
-	socialUnlinked: [
-		'social-unlinked',
-		['brand', 'name', 'provider', 'when', 'link'],
-	],
-	passkeyAdded: [
-		'passkey-added',
-		['brand', 'name', 'passkeyName', 'when', 'link'],
-	],
-	passkeyRemoved: [
-		'passkey-removed',
-		['brand', 'name', 'passkeyName', 'when', 'link'],
-	],
-	invitation: [
-		'invitation',
-		['brand', 'inviter', 'organization', 'role', 'link', 'expiresIn'],
-	],
+const DEFAULTS: Readonly<Record<JanusMailTemplateName, Entry>> = {
+	verifyEmail: entry('verify-email', ['brand', 'name', 'link', 'expiresIn']),
+	resetPassword: entry('reset-password', [
+		'brand',
+		'name',
+		'link',
+		'expiresIn',
+	]),
+	signInCode: entry('sign-in-code', ['brand', 'code', 'expiresIn']),
+	magicLink: entry('magic-link', ['brand', 'link', 'expiresIn']),
+	stepUp: entry('confirm-action', [
+		'brand',
+		'name',
+		'code',
+		'expiresIn',
+		'link',
+	]),
+	changeEmail: entry('confirm-new-email', [
+		'brand',
+		'name',
+		'link',
+		'expiresIn',
+	]),
+	welcome: entry('welcome', ['brand', 'name', 'link']),
+	passwordChanged: entry('password-changed', ['brand', 'name', 'link']),
+	emailChanged: entry('email-changed', ['brand', 'name', 'link', 'newEmail']),
+	twoFactorEnabled: entry('two-factor-enabled', ['brand', 'name', 'link']),
+	twoFactorDisabled: entry('two-factor-disabled', ['brand', 'name', 'link']),
+	recoveryCodeUsed: entry('recovery-code-used', [
+		'brand',
+		'name',
+		'when',
+		'recoveryCodesLeft',
+		'link',
+	]),
+	newSignIn: entry('new-sign-in', [
+		'brand',
+		'name',
+		'device',
+		'location',
+		'time',
+		'link',
+	]),
+	signUpAttempted: entry('sign-up-attempted', [
+		'brand',
+		'name',
+		'device',
+		'time',
+		'link',
+	]),
+	socialLinked: entry('social-linked', [
+		'brand',
+		'name',
+		'provider',
+		'when',
+		'link',
+	]),
+	socialUnlinked: entry('social-unlinked', [
+		'brand',
+		'name',
+		'provider',
+		'when',
+		'link',
+	]),
+	passkeyAdded: entry('passkey-added', [
+		'brand',
+		'name',
+		'passkeyName',
+		'when',
+		'link',
+	]),
+	passkeyRemoved: entry('passkey-removed', [
+		'brand',
+		'name',
+		'passkeyName',
+		'when',
+		'link',
+	]),
+	invitation: entry('invitation', [
+		'brand',
+		'inviter',
+		'organization',
+		'role',
+		'link',
+		'expiresIn',
+	]),
 };
 
 /** The brand's optional links, given to every e-mail when set. */
@@ -81,11 +132,7 @@ function defaultTemplate(
 				variables['locale'] as string,
 			);
 		}
-		return renderDefault(
-			email,
-			picked as unknown as Parameters<typeof renderDefault>[1],
-			variables['locale'] as string,
-		);
+		return renderDefault(email, picked, variables['locale'] as string);
 	};
 }
 

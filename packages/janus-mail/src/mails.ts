@@ -55,7 +55,7 @@ export type RenderVariables<K extends keyof MailEmails> = Omit<
  */
 export function renderDefault<K extends keyof MailEmails>(
 	name: K,
-	variables: RenderVariables<K>,
+	variables: RenderVariables<K> | Readonly<Record<string, string>>,
 	locale: string,
 ): Rendered {
 	const given: Record<string, unknown> = { ...variables };
