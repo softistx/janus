@@ -42,7 +42,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
-- **The modern mail design, your logo and your help link** (next minor) — the
+- **The modern mail design, your logo and your help link** — 0.18.0. The
   nineteen e-mails get a badge for their kind (success, security or action), a
   footer that says why they were sent, restyled buttons and links, and
   shorter titles on the five of this package's own. `janusMail({ brand: {
