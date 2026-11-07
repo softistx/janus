@@ -2465,7 +2465,7 @@ subdomain) and `https`, except `http://localhost` for development.
 
 ## Type safety, counted
 
-**Two hundred and sixty-four plausible mistakes, two hundred and sixty-four refused at compile time — and
+**Two hundred and seventy plausible mistakes, two hundred and seventy refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per

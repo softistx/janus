@@ -27,6 +27,10 @@ import { spendStepUp } from './spend';
  * The mark a passkey step-up's token carries in `address` (nothing is sent,
  * so there is no address): it tells the token from the app's, which has
  * none, so neither kind confirms the other.
+ *
+ * `TokenRecord.address` carries this mark only for a passkey step-up's token:
+ * no e-mail address can equal it (an address holds an `@`), so a token sent
+ * to a real address is never taken for a passkey's.
  */
 export const PASSKEY_MARK = 'passkey';
 
