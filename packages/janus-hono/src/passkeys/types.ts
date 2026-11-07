@@ -53,7 +53,7 @@ export interface StepUpPasskeySurface {
 
 /**
  * What a user type answers once `janus()` is given `passkeys` and a
- * `secondFactor`. the core builds `stepUp` for every type; it is optional
+ * `secondFactor`. The core builds `stepUp` for every type; it is optional
  * only in this structural type.
  */
 export interface PasskeyTypeApi {
