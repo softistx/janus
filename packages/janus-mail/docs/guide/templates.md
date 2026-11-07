@@ -222,7 +222,7 @@ The defaults are [`@softistx/mail-presets`](https://www.npmjs.com/package/@softi
 Each has a header and a footer with the brand, a heading, a greeting by name
 (but `signInCode`, `magicLink` and `invitation`), a button with its link and the link again in text for a
 client that shows no button, and a text part. The notices other than `recoveryCodeUsed` add a warning:
-*if this was not you, secure your account now*. `stepUp` shows its code as
+*if this was not you, secure your account now*. `passkeyAdded` and `socialLinked` show it as the security alert's one-line callout, a bold lead-in then the action — **Not you?** *Secure your account now.*, **Pas vous ?** in French — from `@softistx/mail-presets` 1.6.0's `presetLeadIns`; the build lists that catalogue, and a template falls back to the one sentence `presets.not-you` when it is not listed (`has('presets.not-you-lead')`). `stepUp` shows its code as
 the sign-in code does, names no action — *someone, we hope you, asked to do
 something sensitive on your account* — and warns not to share the code if
 it was not the user, its button saying **Secure my account**. `recoveryCodeUsed` says it
@@ -254,7 +254,7 @@ is 5% of the light primary over the dark background, a shade darker than the
 card, which its border outlines. The code's box — the sign-in code's and the step-up's — is a light grey
 (`#f1f5f9`) with near-black code (`#020918`) in light mode, and a slate a
 step above the dark card (`#1e293b`) with light code (`#cbd5e1`) in dark
-mode, 9.85:1. The muted text — the footer, and the closing *if you did not
+mode, 9.85:1 — `@softistx/mail-ui` 1.4.0's own dark muted pair, which the build no longer overrides. The muted text — the footer, and the closing *if you did not
 ask for this* — is a slate grey (`#5f718a`) in light mode, 4.53:1 on the
 page, and turns `#cbd5e1` in dark mode, 12.01:1 on the dark card and
 13.31:1 on the page. The notices' alerts keep their light ground and grey

@@ -22,7 +22,7 @@
  *   flips: the sign-in code (`NxCode`) and the muted text, on the muted box,
  *   the dark card or the dark page, follow `color-muted-foreground-dark`,
  *   while a notice's alert keeps its light ground and its light text. The box
- *   turns a step above the dark card, `#1e293b`, with the code in `#cbd5e1` on
+ *   turns a step above the dark card, `#1e293b` (@softistx/mail-ui 1.4.0's own dark muted pair, so no override is left), with the code in `#cbd5e1` on
  *   it at 9.85:1; the muted text reads that slate at 12.01:1 on the card and
  *   13.31:1 on the page. A mid-slate box would need dark text there, and the
  *   card and page light text, which no one `color-muted-foreground-dark` gives
@@ -44,7 +44,7 @@ import { fileURLToPath } from 'node:url';
 import type { MaizzleConfig } from '@maizzle/framework';
 import { defineMailConfig, productionConfig } from '@softistx/mail-config';
 import { i18n } from '@softistx/mail-i18n';
-import { presetReasons, presets } from '@softistx/mail-presets';
+import { presetLeadIns, presetReasons, presets } from '@softistx/mail-presets';
 import { ui, uiCatalogues, uiFooterCatalogues } from '@softistx/mail-ui';
 
 /**
@@ -93,8 +93,6 @@ const config: MaizzleConfig = productionConfig(
 					'color-primary-dark': '#fafafa',
 					'color-primary-foreground-dark': '#18181b',
 					'color-muted-foreground': '#5f718a',
-					'color-muted-dark': '#1e293b',
-					'color-muted-foreground-dark': '#cbd5e1',
 					'color-info': '#1d4ed8',
 					'color-info-dark': '#93c5fd',
 				},
@@ -107,6 +105,7 @@ const config: MaizzleConfig = productionConfig(
 					uiFooterCatalogues,
 					mails.catalogues,
 					presetReasons,
+					presetLeadIns,
 				],
 				templates: [mails.templates],
 				rendererTypes: '../src/generated/mail.ts',
