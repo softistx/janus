@@ -169,7 +169,7 @@ jobs:
   # Valkey; and @softistx/janus-kit's drizzle specs, whose Redis is real, on Redis
   # 7.0 as well, since it promises the same floor. Each server floor is the
   # newest patch of its line. And, at the end of the job, the library peers'
-  # floors, `@softistx/mail` 1.3.0 (equal to the lock), `@softistx/mongo` 0.27.0, `@softistx/redis` 0.14.0,
+  # floors, `@softistx/mail` 1.4.0 (equal to the lock), `@softistx/mongo` 0.27.0, `@softistx/redis` 0.14.0,
   # `@softistx/drizzle` 0.8.0, `@softistx/telemetry` 0.3.0, and @softistx/janus-graphql's
   # graphql 16.9.0, `@envelop/core` 5.0.0, `@graphql-tools/utils` 10.0.0 and
   # graphql-ws 6.0.0 — each the exact lower bound of its peer range, not the
@@ -264,7 +264,7 @@ jobs:
       # The library floors. Every `@softistx/*` peer is `>=<floor>` below its next major, and the
       # job above runs the version bun.lock holds, npm's latest when the lock
       # was last refreshed; the newest end is the `Newest peers` job's. Every
-      # floor sits at or below the lock — `@softistx/mail` 1.3.0 (equal to it today:
+      # floor sits at or below the lock — `@softistx/mail` 1.4.0 (equal to it today:
       # the step still proves the tarball links and runs), `@softistx/mongo` 0.27.0,
       # `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry`
       # 0.3.0 — and the unscoped `hono` 4.13.4 — so each runs here. `drizzle-orm` and

@@ -1,9 +1,7 @@
 /**
  * Builds the default e-mails: `maizzle build` in `mail/`, which writes the
  * HTML and text of each e-mail per locale, and the manifest, to `mails/` —
- * and `src/generated/mail.ts`, the e-mails' variables as a type.
- *
- * It builds two sets from one source: the neutral `mails/` (near-black button,
+ * and `src/generated/mail.ts`, the e-mails' variables as a type. It builds two sets from one source: the neutral `mails/` (near-black button,
  * as always) and `mails-brandable/`, built for a colour chosen at send time
  * (`brand.color: BRAND_COLOR_AT_SEND`, recoloured at run time by
  * `@softistx/mail/brand-color`). The build **fails unless the two manifests
@@ -33,7 +31,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MANIFEST_FORMAT as PEER_MANIFEST_FORMAT } from '@softistx/mail/renderer';
 import { MANIFEST_FORMAT } from '@softistx/mail-i18n';
-import { $ } from 'bun';
+import { buildSets } from './build-mail/build-sets';
 import {
 	type BuiltManifest,
 	setsProblem,
@@ -198,16 +196,7 @@ async function writeIfChanged(path: string, source: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-	for (const brandable of ['0', '1']) {
-		const build = await $`maizzle build`
-			.cwd(MAIL_DIR)
-			.env({ ...process.env, ['JANUS_MAIL_BRANDABLE']: brandable })
-			.nothrow();
-		if (build.exitCode !== 0) {
-			console.error('build-mail: maizzle build failed — see its output above');
-			process.exit(1);
-		}
-	}
+	await buildSets(MAIL_DIR);
 
 	const manifest: BuiltManifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
 	const brandableManifest: BuiltManifest = JSON.parse(
