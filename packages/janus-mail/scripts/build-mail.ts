@@ -37,6 +37,8 @@ export const EXPECTED_EMAILS = [
 	'invitation',
 	'magic-link',
 	'new-sign-in',
+	'passkey-added',
+	'passkey-removed',
 	'password-changed',
 	'recovery-code-used',
 	'reset-password',

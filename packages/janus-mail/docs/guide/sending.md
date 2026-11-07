@@ -355,6 +355,40 @@ account, with a button to `links.secureAccount()`.
   event's `occurredAt`.
 - A wrong argument rejects with a `TypeError` naming the method and the field.
 
+### `passkeyAdded(to, added)` and `passkeyRemoved(to, removed)`
+
+```ts
+// On the passkey events @softistx/janus sends once a passkey is stored or deleted.
+// They carry the passkey (credential id and name) and name the user by id alone.
+async events(event) {
+	if (event.type !== 'user.passkeyAdded' && event.type !== 'user.passkeyRemoved') return;
+	const user = await auth.get(event.userId);
+	const when = new Intl.DateTimeFormat(user.locale, {
+		dateStyle: 'long',
+		timeStyle: 'short',
+		timeZone: 'Europe/Paris',
+	}).format(event.occurredAt);
+	const to = { name: user.name, locale: user.locale, email: user.email };
+	const notice = { passkey: event.passkey, when };
+	if (event.type === 'user.passkeyAdded') await mail.passkeyAdded(to, notice);
+	else await mail.passkeyRemoved(to, notice);
+},
+```
+
+Tell the user a passkey was added to, or removed from, their account, with a
+button to `links.secureAccount()`.
+
+- `passkey` is the event's `passkey`: only its `name`, the one the user gave
+  it ("MacBook Touch ID"), is shown. The credential id is never read.
+- `when` is your text, in the recipient's locale and time zone, from the
+  event's `occurredAt`.
+- `user.passkeyRemoved` fires once per passkey, so `secondFactor.disable` on
+  an account with three passkeys emits three events. This package sends one
+  mail per call and does not batch: debounce on `event.userId` in your
+  listener if you want a single mail.
+- There is no notice for `user.passkeyCloneSuspected`.
+- A wrong argument rejects with a `TypeError` naming the method and the field.
+
 ### `invitation(to, invitation, options?)`
 
 `@softistx/janus` has no invitation flow: your application runs it (create the
@@ -583,6 +617,7 @@ a `TypeError`, and nothing reaches the mailer: revive the date with
 | `welcome` | `to.email` | — |
 | `signUpAttempted` | `to.email` | `attempt.device`, `attempt.time` (optional) |
 | `socialLinked`, `socialUnlinked` | `to.email` | — |
+| `passkeyAdded`, `passkeyRemoved` | `to.email` | `added.passkey.name`, `added.when` |
 | `invitation` | `to.email` | `invitation.expiresAt` (a `Date`) |
 
 `issued.email` is the address the user's record holds, as they registered

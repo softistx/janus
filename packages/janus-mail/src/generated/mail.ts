@@ -9,6 +9,8 @@ export interface MailEmails {
 	"invitation": { readonly brand: string | number; readonly expiresIn: string | number; readonly inviter: string | number; readonly link: string; readonly organization: string | number; readonly role: string | number };
 	"magic-link": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string };
 	"new-sign-in": { readonly brand: string | number; readonly device: string | number; readonly link: string; readonly location: string | number; readonly name: string | number; readonly time: string | number };
+	"passkey-added": { readonly brand: string | number; readonly link: string; readonly name: string | number; readonly passkeyName: string | number; readonly when: string | number };
+	"passkey-removed": { readonly brand: string | number; readonly link: string; readonly name: string | number; readonly passkeyName: string | number; readonly when: string | number };
 	"password-changed": { readonly brand: string | number; readonly link: string; readonly name: string | number };
 	"recovery-code-used": { readonly brand: string | number; readonly link: string; readonly name: string | number; readonly recoveryCodesLeft: string | number; readonly when: string | number };
 	"reset-password": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string; readonly name: string | number };

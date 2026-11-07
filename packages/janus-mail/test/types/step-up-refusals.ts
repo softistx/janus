@@ -106,6 +106,8 @@ export const templateNames: Equal<
 	| 'signUpAttempted'
 	| 'socialLinked'
 	| 'socialUnlinked'
+	| 'passkeyAdded'
+	| 'passkeyRemoved'
 	| 'invitation'
 > = true;
 

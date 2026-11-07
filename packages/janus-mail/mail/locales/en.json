@@ -22,5 +22,21 @@
 		"banner": "A {provider} account was unlinked from your account at {when}.",
 		"body": "It can no longer be used to sign in to your {brand} account.",
 		"action": "Secure my account"
+	},
+	"passkey-added": {
+		"subject": "A passkey was added to your account",
+		"preheader": "The passkey {passkey} was just added to your account.",
+		"title": "A passkey was added to your account",
+		"banner": "The passkey {passkey} was added to your account at {when}.",
+		"body": "From now on, it can be used as a second step when you sign in to your {brand} account.",
+		"action": "Secure my account"
+	},
+	"passkey-removed": {
+		"subject": "A passkey was removed from your account",
+		"preheader": "The passkey {passkey} was just removed from your account.",
+		"title": "A passkey was removed from your account",
+		"banner": "The passkey {passkey} was removed from your account at {when}.",
+		"body": "It can no longer be used to sign in to your {brand} account.",
+		"action": "Secure my account"
 	}
 }

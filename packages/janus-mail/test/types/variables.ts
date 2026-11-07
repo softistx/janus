@@ -29,6 +29,8 @@ interface EmailOf {
 	readonly signUpAttempted: 'sign-up-attempted';
 	readonly socialLinked: 'social-linked';
 	readonly socialUnlinked: 'social-unlinked';
+	readonly passkeyAdded: 'passkey-added';
+	readonly passkeyRemoved: 'passkey-removed';
 	readonly invitation: 'invitation';
 }
 
@@ -68,5 +70,7 @@ export const accepted: {
 	signUpAttempted: true,
 	socialLinked: true,
 	socialUnlinked: true,
+	passkeyAdded: true,
+	passkeyRemoved: true,
 	invitation: true,
 };

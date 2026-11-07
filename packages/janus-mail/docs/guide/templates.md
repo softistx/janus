@@ -1,7 +1,7 @@
 # Templates
 
 This page is for changing what an e-mail says or looks like: what a template
-is given and answers, replacing some of the seventeen, using the defaults on their
+is given and answers, replacing some of the nineteen, using the defaults on their
 own, and what the defaults say.
 
 ```ts
@@ -75,6 +75,8 @@ e-mail.
 | `signUpAttempted` | `brand`, `name`, `device`, `time`, `link` | `mail.signUpAttempted(to, { device?, time? })` |
 | `socialLinked` | `brand`, `name`, `provider`, `when`, `link` | `mail.socialLinked(to, { provider, when })` |
 | `socialUnlinked` | `brand`, `name`, `provider`, `when`, `link` | `mail.socialUnlinked(to, { provider, when })` |
+| `passkeyAdded` | `brand`, `name`, `passkeyName`, `when`, `link` | `mail.passkeyAdded(to, { passkey: { name }, when })` |
+| `passkeyRemoved` | `brand`, `name`, `passkeyName`, `when`, `link` | `mail.passkeyRemoved(to, { passkey: { name }, when })` |
 | `invitation` | `brand`, `inviter`, `organization`, `role`, `link`, `expiresIn` | `mail.invitation(to, { inviter, organization, role?, link, expiresAt })` |
 
 Every one also gets `locale`, one of `locales`. Every value is a string:
@@ -140,12 +142,12 @@ methods live on its prototype and are refused — see
 [troubleshooting](../troubleshooting.md#janusmail-templatesname-is-not-an-own-enumerable-property--pass-a-plain-object-as--name-variables--rendered-).
 
 `templates` is `Partial` while `locales` stays within `en` and `fr`: give
-any of the seventeen, and the defaults render the rest. Once `locales` holds
-another locale, it takes **all seventeen** — `stepUp` included, since 0.8,
-`newSignIn`, since 0.9, `changeEmail`, since 0.10, `signUpAttempted`, since 0.11, and `socialLinked` and `socialUnlinked`, since 0.15, and `invitation`, since 0.16 — see
+any of the nineteen, and the defaults render the rest. Once `locales` holds
+another locale, it takes **all nineteen** — `stepUp` included, since 0.8,
+`newSignIn`, since 0.9, `changeEmail`, since 0.10, `signUpAttempted`, since 0.11, and `socialLinked` and `socialUnlinked`, since 0.15, `invitation`, since 0.16, and `passkeyAdded` and `passkeyRemoved`, since 0.17 — see
 [Adding a locale](locales.md#adding-a-locale).
 
-`mail.templates` answers the seventeen in use — yours, and the defaults for the
+`mail.templates` answers the nineteen in use — yours, and the defaults for the
 rest — frozen:
 
 ```ts
@@ -167,7 +169,7 @@ const { subject, html, text } = await defaults.resetPassword({
 });
 ```
 
-It answers the seventeen defaults, typed for `'en' | 'fr'`, without a mailer:
+It answers the nineteen defaults, typed for `'en' | 'fr'`, without a mailer:
 to preview an e-mail, to wrap one — add a line to the default text, say — or
 to send one through something other than `janusMail()`. A default reused for
 a wider set of locales is a compile error: it could not render the one it
@@ -213,6 +215,8 @@ The defaults are [`@softistx/mail-presets`](https://www.npmjs.com/package/@softi
 | `signUpAttempted` | `sign-up-attempted` | Someone tried to sign up with your e-mail address | Quelqu'un a tenté de s'inscrire avec votre adresse e-mail |
 | `socialLinked` | `social-linked` | A `Google` account was linked to your account | Un compte `Google` a été lié à votre compte |
 | `socialUnlinked` | `social-unlinked` | A `Google` account was unlinked from your account | Un compte `Google` a été dissocié de votre compte |
+| `passkeyAdded` | `passkey-added` | A passkey was added to your account | Une clé d’accès a été ajoutée à votre compte |
+| `passkeyRemoved` | `passkey-removed` | A passkey was removed from your account | Une clé d’accès a été supprimée de votre compte |
 | `invitation` | `invitation` | `Grace` invited you to join `Globex` | `Grace` vous invite à rejoindre `Globex` |
 
 Each has a header and a footer with the brand, a heading, a greeting by name

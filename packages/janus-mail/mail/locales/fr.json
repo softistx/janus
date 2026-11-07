@@ -22,5 +22,21 @@
 		"banner": "Un compte {provider} a été dissocié de votre compte le {when}.",
 		"body": "Il ne peut plus servir à vous connecter à votre compte {brand}.",
 		"action": "Sécuriser mon compte"
+	},
+	"passkey-added": {
+		"subject": "Une clé d’accès a été ajoutée à votre compte",
+		"preheader": "La clé d’accès {passkey} vient d’être ajoutée à votre compte.",
+		"title": "Une clé d’accès a été ajoutée à votre compte",
+		"banner": "La clé d’accès {passkey} a été ajoutée à votre compte le {when}.",
+		"body": "Elle peut désormais servir de seconde étape lorsque vous vous connectez à votre compte {brand}.",
+		"action": "Sécuriser mon compte"
+	},
+	"passkey-removed": {
+		"subject": "Une clé d’accès a été supprimée de votre compte",
+		"preheader": "La clé d’accès {passkey} vient d’être supprimée de votre compte.",
+		"title": "Une clé d’accès a été supprimée de votre compte",
+		"banner": "La clé d’accès {passkey} a été supprimée de votre compte le {when}.",
+		"body": "Elle ne peut plus servir à vous connecter à votre compte {brand}.",
+		"action": "Sécuriser mon compte"
 	}
 }

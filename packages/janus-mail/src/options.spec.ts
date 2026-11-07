@@ -137,7 +137,7 @@ const cases: readonly [string, Record<string, unknown>, string][] = [
 	[
 		'a template that is not one',
 		{ templates: { accountDeleted: () => null } },
-		'templates has no template accountDeleted — name one of verifyEmail, resetPassword, signInCode, magicLink, stepUp, changeEmail, passwordChanged, emailChanged, twoFactorEnabled, twoFactorDisabled, recoveryCodeUsed, newSignIn, welcome, signUpAttempted, socialLinked, socialUnlinked, invitation',
+		'templates has no template accountDeleted — name one of verifyEmail, resetPassword, signInCode, magicLink, stepUp, changeEmail, passwordChanged, emailChanged, twoFactorEnabled, twoFactorDisabled, recoveryCodeUsed, newSignIn, welcome, signUpAttempted, socialLinked, socialUnlinked, passkeyAdded, passkeyRemoved, invitation',
 	],
 	[
 		'a template that is not a function',

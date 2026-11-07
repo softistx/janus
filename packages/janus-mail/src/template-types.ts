@@ -150,6 +150,26 @@ export interface JanusMailVariables {
 		readonly link: string;
 	};
 	/**
+	 * `passkeyName` is the name the user gave the passkey, never its
+	 * credential id; `when` the sender's text, in the recipient's locale and
+	 * time zone; `link` is where the account is secured.
+	 */
+	readonly passkeyAdded: {
+		readonly brand: string;
+		readonly name: string;
+		readonly passkeyName: string;
+		readonly when: string;
+		readonly link: string;
+	};
+	/** The same variables as `passkeyAdded`. */
+	readonly passkeyRemoved: {
+		readonly brand: string;
+		readonly name: string;
+		readonly passkeyName: string;
+		readonly when: string;
+		readonly link: string;
+	};
+	/**
 	 * `inviter` and `organization` are the names to show; `role` the role as
 	 * the sender wrote it ("Editor"), or `''` when the invitation has none.
 	 * `link` is the page that accepts the invitation, built by the
