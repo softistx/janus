@@ -3,7 +3,7 @@ import type { MemoryContext } from './context';
 
 /** The predicate of a selector; a `TypeError` unless exactly one key holds a string. */
 function resourceMatcher(selector: OAuthResourceSelector) {
-	const { equals, differs } = selector;
+	const { equals, differs } = selector ?? {};
 	if (
 		(equals === undefined) === (differs === undefined) ||
 		typeof (equals ?? differs) !== 'string'

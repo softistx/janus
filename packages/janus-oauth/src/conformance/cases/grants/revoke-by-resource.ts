@@ -171,7 +171,7 @@ export const grantRevokeByResourceCases: readonly OAuthStoreCase[] = [
 	{
 		id: 'grants.revokeByResourceRefusesBadSelector',
 		group,
-		name: 'refuses a selector with no key, both keys or a non-string value with a TypeError that is not a StoreFailure, and revokes nothing',
+		name: 'refuses a missing selector, a selector with no key, both keys or a non-string value with a TypeError that is not a StoreFailure, and revokes nothing',
 		async run({ store }) {
 			const grant = grantOf({});
 			await store.upsertGrant(grant);
@@ -182,6 +182,8 @@ export const grantRevokeByResourceCases: readonly OAuthStoreCase[] = [
 				{ equals: { $exists: true } },
 				{ differs: { $ne: null } },
 				{ equals: 5 },
+				null,
+				undefined,
 			];
 			for (const selector of bad) {
 				const outcome = await store

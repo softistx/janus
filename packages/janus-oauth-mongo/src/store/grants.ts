@@ -113,7 +113,7 @@ function revokeGrantsByResource(
 	dryRun: boolean,
 ): Promise<OAuthResourceRevocation> {
 	const { grants, access, refresh } = collections;
-	const { equals, differs } = selector;
+	const { equals, differs } = selector ?? {};
 	if (
 		(equals === undefined) === (differs === undefined) ||
 		typeof (equals ?? differs) !== 'string'
