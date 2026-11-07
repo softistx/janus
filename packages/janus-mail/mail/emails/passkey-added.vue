@@ -3,8 +3,7 @@
     <NxTypography variant="headline-small">{{ t('passkey-added.title') }}</NxTypography>
     <NxTypography>{{ t('common.greeting', { name: placeholder('name') }) }}</NxTypography>
     <NxTypography>{{ t('passkey-added.banner', { passkey: placeholder('passkeyName'), when: placeholder('when') }) }}</NxTypography>
-    <NxTypography>{{ t('passkey-added.body', { brand: brand.name }) }}</NxTypography>
-    <NxAlert variant="security" :description="t('presets.not-you')" />
+    <NxTypography>{{ t('passkey-added.body', { brand: brand.name }) }} {{ t('presets.not-you') }}</NxTypography>
     <NxButton :href="placeholder('link')">{{ t('passkey-added.action') }}</NxButton>
     <Spacer class="h-6" />
     <NxTypography variant="body-small" class="text-muted-foreground nx-dark-text-muted-foreground">

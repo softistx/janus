@@ -21,8 +21,8 @@
 		"subject": "A {provider} account was unlinked from your account",
 		"preheader": "A {provider} account was just unlinked from your account.",
 		"title": "{provider} account unlinked",
-		"banner": "A {provider} account was unlinked from your account at {when}.",
-		"body": "It can no longer be used to sign in to your {brand} account.",
+		"banner": "If this wasn't you, secure your account.",
+		"body": "A {provider} account was unlinked from your account at {when}. It can no longer be used to sign in to your {brand} account.",
 		"action": "Secure my account",
 		"reason": "You're receiving this because a {provider} account was unlinked from your {brand} account."
 	},
@@ -39,8 +39,8 @@
 		"subject": "A passkey was removed from your account",
 		"preheader": "The passkey {passkey} was just removed from your account.",
 		"title": "Passkey removed",
-		"banner": "The passkey {passkey} was removed from your account at {when}.",
-		"body": "It can no longer be used to sign in to your {brand} account.",
+		"banner": "If this wasn't you, secure your account.",
+		"body": "The passkey {passkey} was removed from your account at {when}. It can no longer be used to sign in to your {brand} account.",
 		"action": "Secure my account",
 		"reason": "You're receiving this because a passkey was removed from your {brand} account."
 	}

@@ -21,8 +21,8 @@
 		"subject": "Un compte {provider} a été dissocié de votre compte",
 		"preheader": "Un compte {provider} vient d'être dissocié de votre compte.",
 		"title": "Compte {provider} dissocié",
-		"banner": "Un compte {provider} a été dissocié de votre compte le {when}.",
-		"body": "Il ne peut plus servir à vous connecter à votre compte {brand}.",
+		"banner": "Si ce n'était pas vous, sécurisez votre compte.",
+		"body": "Un compte {provider} a été dissocié de votre compte le {when}. Il ne peut plus servir à vous connecter à votre compte {brand}.",
 		"action": "Sécuriser mon compte",
 		"reason": "Vous recevez cet e-mail car un compte {provider} a été dissocié de votre compte {brand}."
 	},
@@ -39,8 +39,8 @@
 		"subject": "Une clé d’accès a été supprimée de votre compte",
 		"preheader": "La clé d’accès {passkey} vient d’être supprimée de votre compte.",
 		"title": "Clé d’accès supprimée",
-		"banner": "La clé d’accès {passkey} a été supprimée de votre compte le {when}.",
-		"body": "Elle ne peut plus servir à vous connecter à votre compte {brand}.",
+		"banner": "Si ce n'était pas vous, sécurisez votre compte.",
+		"body": "La clé d’accès {passkey} a été supprimée de votre compte le {when}. Elle ne peut plus servir à vous connecter à votre compte {brand}.",
 		"action": "Sécuriser mon compte",
 		"reason": "Vous recevez cet e-mail car une clé d’accès a été supprimée de votre compte {brand}."
 	}

@@ -111,3 +111,39 @@ describe('the five e-mails keep their variables', () => {
 		expect(sent?.html).toContain('MacBook Touch ID');
 	});
 });
+
+describe('the not-you sentence is said once in each of the five e-mails', () => {
+	const sentence = {
+		en: [
+			'If this was not you, secure your account now',
+			"If this wasn't you, secure your account",
+		],
+		fr: ["Si ce n'était pas vous, sécurisez votre compte"],
+	} as const;
+
+	for (const { name, send } of cases) {
+		for (const locale of ['en', 'fr'] as const) {
+			if (name === 'invitation') continue;
+			test(`${name} (${locale}): once in the text part`, async () => {
+				const options = baseOptions();
+				await send(janusMail(options), locale);
+				const [sent] = options.mailer.sent;
+				const count = (sentence[locale] as readonly string[]).reduce(
+					(total, text) => total + (sent?.text.split(text).length ?? 1) - 1,
+					0,
+				);
+				expect(count).toBe(1);
+			});
+		}
+	}
+
+	test('the removed and unlinked callouts are one short line, the fact is in the body', async () => {
+		const options = baseOptions();
+		await janusMail(options).passkeyRemoved(ada, { passkey, when });
+		const [sent] = options.mailer.sent;
+		expect(sent?.text).toContain(
+			`The passkey MacBook Touch ID was removed from your account at ${when}. It can no longer be used`,
+		);
+		expect(sent?.text).toContain("If this wasn't you, secure your account.");
+	});
+});
