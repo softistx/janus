@@ -150,6 +150,26 @@ export interface JanusMailVariables {
 		readonly link: string;
 	};
 	/**
+	 * `passkeyName` is the name the user gave the passkey, never its
+	 * credential id; `when` the sender's text, in the recipient's locale and
+	 * time zone; `link` is where the account is secured.
+	 */
+	readonly passkeyAdded: {
+		readonly brand: string;
+		readonly name: string;
+		readonly passkeyName: string;
+		readonly when: string;
+		readonly link: string;
+	};
+	/** The same variables as `passkeyAdded`. */
+	readonly passkeyRemoved: {
+		readonly brand: string;
+		readonly name: string;
+		readonly passkeyName: string;
+		readonly when: string;
+		readonly link: string;
+	};
+	/**
 	 * `inviter` and `organization` are the names to show; `role` the role as
 	 * the sender wrote it ("Editor"), or `''` when the invitation has none.
 	 * `link` is the page that accepts the invitation, built by the
@@ -166,7 +186,7 @@ export interface JanusMailVariables {
 	};
 }
 
-/** The name of one of the seventeen templates: `verifyEmail`, `resetPassword`, … */
+/** The name of one of the nineteen templates: `verifyEmail`, `resetPassword`, … */
 export type JanusMailTemplateName = keyof JanusMailVariables;
 
 /**
@@ -179,7 +199,7 @@ export type JanusMailTemplate<V, L extends string = JanusMailLocale> = (
 	variables: V & { readonly locale: L },
 ) => Rendered | PromiseLike<Rendered>;
 
-/** The seventeen templates, each for the locales `L`. */
+/** The nineteen templates, each for the locales `L`. */
 export type JanusMailTemplates<L extends string = JanusMailLocale> = {
 	readonly [K in JanusMailTemplateName]: JanusMailTemplate<
 		JanusMailVariables[K],

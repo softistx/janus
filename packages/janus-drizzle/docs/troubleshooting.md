@@ -39,6 +39,7 @@ How PostgreSQL's errors become the port's:
 - [`STORE_FAILED` caused by `column "second_factor_recovery_codes" does not exist`](#store_failed-caused-by-column-second_factor_recovery_codes-does-not-exist)
 - [`STORE_FAILED` caused by `column "avatar_id" does not exist`](#store_failed-caused-by-column-avatar_id-does-not-exist)
 - [`STORE_FAILED` caused by `relation "social_links" does not exist`](#store_failed-caused-by-relation-social_links-does-not-exist)
+- [`STORE_FAILED` caused by `relation "passkeys" does not exist`](#store_failed-caused-by-relation-passkeys-does-not-exist)
 - [`STORE_FAILED` caused by `new row for relation "tokens" violates check constraint "tokens_kind"`](#store_failed-caused-by-new-row-for-relation-tokens-violates-check-constraint-tokens_kind)
 - [`STORE_FAILED` caused by `column "type" does not exist`](#store_failed-caused-by-column-type-does-not-exist)
 - [`schema "janus" does not exist` while migrating](#schema-janus-does-not-exist-while-migrating)
@@ -273,6 +274,21 @@ bunx drizzle-kit generate --config drizzle.janus.config.ts
 bunx drizzle-kit migrate --config drizzle.janus.config.ts
 ```
 
+### `STORE_FAILED` caused by `relation "passkeys" does not exist`
+
+The code is `42P01`.
+
+**When:** after passing `passkeys` in `{ tables }` (0.16), on `auth.delete` and on every passkey call.
+
+**Why:** the slot is wired because the tables you passed include `passkeys`, and the migration that creates `passkeys` was not generated, or not applied. Most often the schema file does not export `passkeys` yet.
+
+**Fix:** export `passkeys` from the schema file, then generate and apply the migration (or stop passing it, if you do not use passkeys); see [To 0.16](guide/migrations.md#to-016-passkeys-and-the-passkeyregistration-kind).
+
+```sh
+bunx drizzle-kit generate --config drizzle.janus.config.ts
+bunx drizzle-kit migrate --config drizzle.janus.config.ts
+```
+
 ### `STORE_FAILED` caused by `new row for relation "tokens" violates check constraint "tokens_kind"`
 
 The code is `23514`.
@@ -281,16 +297,17 @@ The code is `23514`.
 a token of kind `stepUp`; after upgrading to 0.6, on `magicLink.request` —
 the first write of a token of kind `magicLink`; after upgrading to 0.8, on
 the first write of a token of kind `changeEmail`; after upgrading to 0.14,
-the first write of a token of kind `socialFlow`. Every other flow still
-works.
+the first write of a token of kind `socialFlow`; after upgrading to 0.16, the
+first write of a token of kind `passkeyRegistration` (a passkey registration
+starting). Every other flow still works.
 
 **Why:** the `tokens_kind` check lists the kinds a token may have, and the
 migration that adds the new kind to it was not generated, or not applied.
 
 **Fix:** generate and apply it. It re-creates the one check, and rewrites no
 row; see [To 0.5](guide/migrations.md#to-05-the-step-up-kind) and
-[To 0.6](guide/migrations.md#to-06-the-sign-in-link-kind), and
-[To 0.14](guide/migrations.md#to-014-social-links-and-the-socialflow-kind).
+[To 0.6](guide/migrations.md#to-06-the-sign-in-link-kind), [To 0.14](guide/migrations.md#to-014-social-links-and-the-socialflow-kind) and
+[To 0.16](guide/migrations.md#to-016-passkeys-and-the-passkeyregistration-kind).
 
 ```sh
 bunx drizzle-kit generate --config drizzle.janus.config.ts

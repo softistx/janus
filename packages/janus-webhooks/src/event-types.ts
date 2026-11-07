@@ -20,6 +20,9 @@ const EVENT_TYPES = {
 	'user.avatarRemoved': true,
 	'user.socialLinked': true,
 	'user.socialUnlinked': true,
+	'user.passkeyAdded': true,
+	'user.passkeyRemoved': true,
+	'user.passkeyCloneSuspected': true,
 	'user.deleted': true,
 } as const satisfies Record<UserEventType, true>;
 

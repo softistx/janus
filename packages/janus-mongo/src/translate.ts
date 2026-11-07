@@ -30,7 +30,8 @@ export async function run<T>(
 		| 'tokens'
 		| 'relations'
 		| 'apiKeys'
-		| 'socialLinks',
+		| 'socialLinks'
+		| 'passkeys',
 	operation: string,
 	body: () => Promise<T>,
 ): Promise<T> {
@@ -127,7 +128,13 @@ export function refuseDuplicate(
 
 /** A duplicate on an index the adapter never meant to collide on: a bug, reported as one. */
 export function unexpectedDuplicate(
-	slot: 'users' | 'sessions' | 'tokens' | 'apiKeys' | 'socialLinks',
+	slot:
+		| 'users'
+		| 'sessions'
+		| 'tokens'
+		| 'apiKeys'
+		| 'socialLinks'
+		| 'passkeys',
 	operation: string,
 	duplicate: DuplicateKey,
 ): StoreFailure {

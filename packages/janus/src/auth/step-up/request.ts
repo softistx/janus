@@ -4,6 +4,7 @@
  */
 
 import { NotFoundError, UserInactiveError } from '../../errors/janus-error';
+import type { At } from '../at';
 import type { ResolvedType } from '../config';
 import {
 	type AnyUser,
@@ -18,10 +19,21 @@ import { issueCode, issueOneTime } from '../one-time';
 import type { UserRecord } from '../port/types';
 import { isActive, requireSettings } from '../second-factor/factor';
 import { hashSecret } from '../secrets';
-import type { StepUpByApp, StepUpByEmail, UserRef } from '../types';
+import type {
+	StepUpApi,
+	StepUpByApp,
+	StepUpByEmail,
+	StepUpByPasskey,
+	StepUpPasskeyApi,
+	UserRef,
+} from '../types';
+import { byPasskey } from './passkey';
 
 /** What `stepUp.request` answers, whatever the type's configuration. */
-export type IssuedStepUp = StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>;
+export type IssuedStepUp =
+	| StepUpByEmail<AnyUser>
+	| StepUpByApp<AnyUser>
+	| StepUpByPasskey<AnyUser>;
 
 /** Issues a step-up for the user, and spends every other they had. */
 export async function requestStepUp(
@@ -29,6 +41,7 @@ export async function requestStepUp(
 	type: ResolvedType,
 	user: UserRef,
 	where: string,
+	via?: 'passkey',
 ): Promise<IssuedStepUp> {
 	const record = await getRecord(context, idOf(user), type.name, where);
 	if (!record.active) {
@@ -38,9 +51,12 @@ export async function requestStepUp(
 		});
 	}
 
-	const issued = isActive(record.secondFactor)
-		? await byApp(context, record, where)
-		: await byEmail(context, type, record, where);
+	const issued =
+		via === 'passkey'
+			? await byPasskey(context, type, record, where)
+			: isActive(record.secondFactor)
+				? await byApp(context, record, where)
+				: await byEmail(context, type, record, where);
 	// One live step-up per user, as for a sign-in code: issued first, the
 	// others spent after, so requests that race leave at most one.
 	await context.store.tokens.spendUserTokens(
@@ -105,4 +121,33 @@ async function byEmail(
 		expiresAt,
 		user: toUser(record),
 	};
+}
+
+/** `stepUp.request` of one user type: the overloads, then {@link requestStepUp}. */
+export function stepUpRequest(
+	context: Context,
+	type: ResolvedType,
+	at: At,
+): (StepUpApi<AnyUser, StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>> &
+	StepUpPasskeyApi<AnyUser>)['stepUp']['request'] {
+	function request(
+		user: UserRef,
+	): Promise<StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>>;
+	function request(
+		user: UserRef,
+		options: { readonly via: 'passkey' },
+	): Promise<StepUpByPasskey<AnyUser>>;
+	function request(
+		user: UserRef,
+		options?: { readonly via: 'passkey' },
+	): Promise<IssuedStepUp> {
+		return requestStepUp(
+			context,
+			type,
+			user,
+			at('stepUp.request'),
+			options?.via === 'passkey' ? 'passkey' : undefined,
+		);
+	}
+	return request;
 }

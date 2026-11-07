@@ -86,6 +86,8 @@ describe('the codes a caller switches on', () => {
 				case 'EMAIL_NOT_VERIFIED_FOR_LINK':
 				case 'SOCIAL_ACCOUNT_TAKEN':
 				case 'LAST_SIGN_IN_METHOD':
+				case 'PASSKEY_TAKEN':
+				case 'PASSKEY_LIMIT':
 					return 409;
 				case 'USER_INVALID':
 				case 'AVATAR_ID_INVALID':
@@ -93,6 +95,7 @@ describe('the codes a caller switches on', () => {
 				case 'HASH_UNSUPPORTED':
 				case 'INVALID_CURSOR':
 				case 'API_KEY_INVALID':
+				case 'PASSKEY_INVALID':
 				case 'TOKEN_UNKNOWN':
 				case 'TOKEN_SPENT':
 				case 'TOKEN_EXPIRED':

@@ -41,6 +41,7 @@ Nothing yet.
 
 Each entry names the version it came in; `CHANGELOG.md` holds the rest.
 
+- **Passkey store** — 0.17.0. The `passkeys` collection (unique `credentialId` index) and the `passkeyRegistration` token kind, wired by `createMongoStores`, so passkeys work on MongoDB. Run `syncMongoAdapter(db)` before deploying.
 - **Social login** — 0.15.0. The `socialLinks` collection (unique `{ provider, accountId }` index) and the `socialFlow` token kind, wired by `createMongoStores`, so sign-in with Google, GitHub and Microsoft works on MongoDB. Run `syncMongoAdapter(db)` before deploying. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
@@ -79,7 +80,7 @@ Each entry names the version it came in; `CHANGELOG.md` holds the rest.
   still names it. — v0.2.0
 - **One call for both sides** — `createMongoAdapter(db)` answers
   `{ store, relations }`, spread into `janus()` so deleting a user deletes
-  their tuples without a second wiring; `syncMongoAdapter(db)` syncs the four
+  their tuples without a second wiring; `syncMongoAdapter(db)` syncs the
   collections in one step. — v0.1.2
 - **Guides and troubleshooting pages** — a `docs/` folder shipped in the
   package, with the errors and traps you can meet running the adapter, each

@@ -33,7 +33,7 @@ const REQUIRED = {
 		'deleteUserTokens',
 	],
 } as const satisfies Record<
-	Exclude<keyof JanusStores, 'socialLinks'>,
+	Exclude<keyof JanusStores, 'socialLinks' | 'passkeys'>,
 	readonly string[]
 >;
 
@@ -44,6 +44,17 @@ const SOCIAL_LINKS = [
 	'listUserSocialLinks',
 	'deleteSocialLink',
 	'deleteUserSocialLinks',
+] as const;
+
+/** The methods the optional `passkeys` slot must answer, when it is there. */
+const PASSKEYS = [
+	'insertPasskey',
+	'findPasskey',
+	'listUserPasskeys',
+	'recordPasskeyUse',
+	'renamePasskey',
+	'deletePasskey',
+	'deleteUserPasskeys',
 ] as const;
 
 /**
@@ -86,6 +97,7 @@ export function assertStores(
 	}
 
 	assertSocialLinks((stores as JanusStores).socialLinks, where);
+	assertPasskeys((stores as JanusStores).passkeys, where);
 
 	const slots = stores as Record<
 		keyof typeof REQUIRED,
@@ -139,6 +151,24 @@ function assertSocialLinks(store: unknown, where: string): void {
 		if (typeof (store as Record<string, unknown>)[method] !== 'function') {
 			throw new TypeError(
 				`${where}: store.socialLinks has no method ${method}, which the port requires`,
+			);
+		}
+	}
+}
+
+/** The optional `passkeys` slot: absent is fine, but present it must answer the whole port. */
+function assertPasskeys(store: unknown, where: string): void {
+	if (store === undefined) return;
+	if (typeof store !== 'object' || store === null) {
+		throw new TypeError(
+			`${where}: store.passkeys must be a passkey store or absent`,
+		);
+	}
+
+	for (const method of PASSKEYS) {
+		if (typeof (store as Record<string, unknown>)[method] !== 'function') {
+			throw new TypeError(
+				`${where}: store.passkeys has no method ${method}, which the port requires`,
 			);
 		}
 	}

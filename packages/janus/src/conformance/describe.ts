@@ -1,4 +1,5 @@
 import { outageCases } from './cases/outage';
+import { passkeyStoreCases } from './cases/passkeys';
 import { sessionStoreCases } from './cases/sessions';
 import { socialLinkStoreCases } from './cases/social-links';
 import { tokenStoreCases } from './cases/tokens';
@@ -17,6 +18,7 @@ export const allCases: readonly ConformanceCase[] = [
 	...sessionStoreCases,
 	...tokenStoreCases,
 	...socialLinkStoreCases,
+	...passkeyStoreCases,
 	...outageCases,
 ];
 
@@ -32,6 +34,8 @@ export const SKIP_REASONS = {
 		'stores.users does not implement the optional findUsers: findMany reads with findUser instead',
 	socialLinks:
 		'stores.socialLinks is not provided: the slot is optional, needed only for social sign-in',
+	passkeys:
+		'stores.passkeys is not provided: the slot is optional, needed only for passkeys',
 } as const;
 
 /**
@@ -82,6 +86,8 @@ function provides(opened: OpenedStores, need: CaseNeed): boolean {
 			return opened.stores.users.findUsers !== undefined;
 		case 'socialLinks':
 			return opened.stores.socialLinks !== undefined;
+		case 'passkeys':
+			return opened.stores.passkeys !== undefined;
 	}
 }
 

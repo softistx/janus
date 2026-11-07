@@ -5,7 +5,7 @@ import { emit } from '../events';
 import type { UserRef } from '../types';
 
 /**
- * Deletes the user, then every session, token, API key, social link and tuple naming them. `true`
+ * Deletes the user, then every session, token, API key, social link, passkey and tuple naming them. `true`
  * when this call deleted them; a replay finds nobody, answers `false`, and
  * still deletes what was left.
  */
@@ -34,6 +34,7 @@ export async function deleteUser(
 		await store.tokens.deleteUserTokens(id);
 		await context.apiKeys?.deleteUserApiKeys(id);
 		await store.socialLinks?.deleteUserSocialLinks(id);
+		await store.passkeys?.deleteUserPasskeys(id);
 		// Last, and on a replay too: the tuples naming them.
 		await context.relations?.deleteEntity({ type: type.name, id });
 	} finally {

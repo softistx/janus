@@ -106,7 +106,9 @@ and how long it stays.
   `user.newDeviceSignedIn`, written by 0.5.0, in a 0.4.x process, and one of
   `user.avatarChanged` or `user.avatarRemoved`, written by 0.6.0, in a 0.5.x
   process, and one of `user.socialLinked` or `user.socialUnlinked`, written by
-  0.8.0, in a 0.7.x process — and that
+  0.8.0, in a 0.7.x process, and one of `user.passkeyAdded`,
+  `user.passkeyRemoved` or `user.passkeyCloneSuspected`, written by 0.10.0, in
+  a 0.9.x process — and that
   endpoint's claims fail
   there until every process is upgraded. Upgrade
   `@softistx/janus`, `@softistx/janus-webhooks` and `@softistx/janus-webhooks-redis`
@@ -141,6 +143,10 @@ and how long it stays.
   ```ts
   types: ['user.created', 'user.emailVerified', 'user.passwordReset', 'user.passwordChanged', 'user.emailChanged', 'user.secondFactorEnabled', 'user.secondFactorDisabled', 'user.recoveryCodesRegenerated', 'user.recoveryCodeUsed', 'user.deleted'],
   ```
+
+  The same holds for the passkey events: when the oldest run 0.9.x, leave
+  `user.passkeyAdded`, `user.passkeyRemoved` and `user.passkeyCloneSuspected`
+  out of the list until every process runs 0.10.0 or later.
 
 - **Eviction is data loss.** A Redis whose `maxmemory-policy` evicts keys
   drops deliveries without a word — no retry, no `onGivingUp`. Run this on a

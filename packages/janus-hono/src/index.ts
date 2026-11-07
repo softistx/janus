@@ -21,6 +21,9 @@
  * - `socialRoutes(auth, { onSecondFactor, … })` — a sub-app: sign in, sign up
  *   and link accounts through an external provider (redirect, callback,
  *   unlink), refusals as `?socialError=<code>` redirects;
+ * - `passkeyRoutes(auth, options?)` — a sub-app: register, list, rename and
+ *   remove passkeys, answer a sign-in's second factor and a step-up with one,
+ *   all JSON;
  * - `provide({ auth, access })` — the instances on the context, for a route
  *   that writes users or tuples;
  * - `janusErrors({ report?, fallback? })` — `app.onError`: every `JanusError`
@@ -37,6 +40,7 @@ export {
 	type Bindable,
 	type Bound,
 	type BoundAuth,
+	type BoundPasskeys,
 	type BoundPermission,
 	type BoundSession,
 	type BoundSocial,
@@ -50,6 +54,16 @@ export {
 	statusOf,
 } from './errors';
 export { type FreshOptions, fresh } from './fresh';
+export {
+	type PasskeyAuth,
+	type PasskeyRoutesOptions,
+	type PasskeySurface,
+	type PasskeysSurface,
+	type PasskeyTypeApi,
+	type PasskeyTypeNames,
+	passkeyRoutes,
+	type StepUpPasskeySurface,
+} from './passkeys';
 export {
 	byParam,
 	type ObjectData,

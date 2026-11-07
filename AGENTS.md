@@ -357,11 +357,11 @@ What this commits us to in the code:
 
 ## Layout
 
-Fourteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
+Fifteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
 the adapters and integrations that peer it. The core has several entry
 points, below.
 
-Two of the fourteen are the OAuth add-on, whose dependencies run differently
+Two of the fourteen packages that peer the core are the OAuth add-on, whose dependencies run differently
 from the rest. `@softistx/janus-oauth` peers `@softistx/janus` and has `@softistx/janus-graphql`
 (with `graphql`) as an **optional peer**, needed only by its `/graphql` subpath;
 `@softistx/janus-oauth-mongo` peers `@softistx/janus-oauth`, whose `OAuthStore` port it
@@ -373,7 +373,7 @@ extends `JanusError`: a protocol answer is not a flow refusal, and rule 1 of
 not an add-on with a protocol of its own. `janus-oauth-mongo` throws the core's
 `StoreFailure` and defines none.
 
-The fourteenth is `@softistx/janus-social`, the providers behind social sign-in
+Another is `@softistx/janus-social`, the providers behind social sign-in
 (`google`, `github`, `microsoft`, `oidcProvider`, `oauth2Provider`). It peers
 `@softistx/janus`, whose `SocialProvider` it implements and whose `SocialError`
 it throws, and **defines no error class**. It declares one more divergence: its
@@ -388,6 +388,8 @@ test sees only `https`. And the ID token's signature is not verified for the
 direct code exchange (OpenID Connect Core §3.1.3.7; oauth4webapi does not
 either): the README's *Traps* says so. A published entry point is a **public promise**, so a subpath appears in
 `exports` only once it exports something a consumer should call.
+
+The fifteenth is `@softistx/janus-passkeys` (published like the others, from its first release `0.1.0`): the WebAuthn verifier, implementing the core's `PasskeyVerifier`. Like `janus-social` it holds its protocol library, `@simplewebauthn/server`, as a `dependency`, and defines no error class: a response that does not verify is a `PasskeyRefusal` answer, never a throw. Its specs run a software authenticator on WebCrypto (`test/authenticator.ts`), no browser.
 
 | Entry point | State |
 | --- | --- |
@@ -474,7 +476,7 @@ only another package's dependency fails silently, and the build succeeds with
 no styles. The Maizzle project is `packages/janus-mail/mail/`; the package's
 `build` runs `scripts/build-mail.ts` (Maizzle, then checks that the manifest's format is one
 `@softistx/mail` 1.3.0 reads and that exactly the
-seventeen e-mails were built, then writes the generated files) before `../../build.ts`. No `postinstall`: nothing
+nineteen e-mails were built, then writes the generated files) before `../../build.ts`. No `postinstall`: nothing
 runs in a consumer's install. The run-time side is `@softistx/mail`'s renderer,
 a peer. The `maizzle` bin runs on the `node` on the `PATH`, even under
 `bun run`, and Maizzle 6.1.7 needs Node `^22.22.3`, `^24.15.0` or `>=26`

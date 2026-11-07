@@ -45,6 +45,9 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'EMAIL_NOT_VERIFIED_FOR_LINK':
 		case 'SOCIAL_ACCOUNT_TAKEN':
 		case 'LAST_SIGN_IN_METHOD':
+		case 'PASSKEY_INVALID':
+		case 'PASSKEY_TAKEN':
+		case 'PASSKEY_LIMIT':
 			return 'refusal';
 	}
 }

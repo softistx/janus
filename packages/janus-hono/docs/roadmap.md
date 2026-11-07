@@ -23,8 +23,9 @@ Nothing yet.
   named, with the `find` it is given.
 - **Routes of its own** — no `/sign-in` mounted for you. Every application
   names, validates and answers its routes its own way; the flows are one call
-  each. The one exception is `socialRoutes()`: a social callback is a redirect
-  protocol with no body for an application to shape.
+  each. The exceptions are `socialRoutes()`, a redirect protocol with no body
+  for an application to shape, and `passkeyRoutes()`, whose bodies are the
+  browser's WebAuthn JSON, passed through untouched.
 - **Body validation** — the shape of a request body is the route's to check,
   with Hono's validator or your own. `janus()` validates the fields against
   your schema, not that `password` is a string.
@@ -37,6 +38,7 @@ Nothing yet.
 
 Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
 
+- **Passkey routes** — 0.11.0. `passkeyRoutes(auth)`: opt-in JSON routes to register, manage and answer a sign-in's second factor and a step-up with passkeys.
 - **Social login** — 0.10.0. `socialRoutes(auth, options)` and `j.socialRoutes(options)`: a sub-app whose `GET /:provider` sets the flow cookie and redirects to the provider, and whose `GET /:provider/callback` completes the flow, sends the session cookie and redirects. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.

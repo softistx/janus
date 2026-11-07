@@ -42,6 +42,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Passkey notices** — 0.17.0. `passkeyAdded` and `passkeyRemoved`, in English and French: an e-mail when a passkey is added to an account and when one is removed.
 - **The invitation e-mail** (next minor) — `invitation(to, { inviter,
   organization, role?, link, expiresAt })`, in English and French: it invites
   an address to join an organisation — who invited, to which, optionally as

@@ -7,6 +7,13 @@ import type {
 } from '@softistx/janus/permissions';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import {
+	type PasskeyAuth,
+	type PasskeyRoutesOptions,
+	type PasskeyTypeApi,
+	type PasskeyTypeNames,
+	passkeyRoutes,
+} from './passkeys';
+import {
 	type Awaitable,
 	type ObjectData,
 	type OptionsArgs,
@@ -96,6 +103,21 @@ export interface BoundSocial<A extends SocialAuth> {
 	readonly socialRoutes: (options: SocialRoutesOptions<A>) => Hono;
 }
 
+/**
+ * `passkeyRoutes(auth, options?)`, with `auth` bound: present when `auth`
+ * configures `passkeys`. With several user types the `type` is required and
+ * names one that does.
+ */
+export type BoundPasskeys<A> = A extends PasskeyTypeApi
+	? { readonly passkeyRoutes: (options?: PasskeyRoutesOptions) => Hono }
+	: [PasskeyTypeNames<A>] extends [never]
+		? unknown
+		: {
+				readonly passkeyRoutes: <const T extends PasskeyTypeNames<A>>(
+					options: PasskeyRoutesOptions<T> & { readonly type: T },
+				) => Hono;
+			};
+
 /** What `bindJanus()` takes: the `janus()` instance, the `permissions()` one, or both. */
 export interface Bindable {
 	readonly auth?: Auth<{ readonly type: string }>;
@@ -105,7 +127,7 @@ export interface Bindable {
 
 /**
  * What `bindJanus(instances)` answers: `provide()` always; `session`,
- * `sendSession` and `signOut` with `auth`, `socialRoutes` when it configures `social`; `permission` with `access`.
+ * `sendSession` and `signOut` with `auth`, `socialRoutes` when it configures `social`, `passkeyRoutes` when it configures `passkeys`; `permission` with `access`.
  */
 export type Bound<I extends Bindable> = {
 	/** `provide(instances)`: every instance bound, on the context. */
@@ -115,7 +137,8 @@ export type Bound<I extends Bindable> = {
 	}>;
 } & (I['auth'] extends Auth<{ readonly type: string }>
 	? BoundAuth<I['auth']> &
-			(I['auth'] extends SocialAuth ? BoundSocial<I['auth']> : unknown)
+			(I['auth'] extends SocialAuth ? BoundSocial<I['auth']> : unknown) &
+			BoundPasskeys<I['auth']>
 	: unknown) &
 	(I['access'] extends Pick<Permissions<infer C>, 'can'>
 		? { readonly permission: BoundPermission<C> }
@@ -155,6 +178,12 @@ export function bindJanus<const I extends Bindable>(instances: I): Bound<I> {
 			bound['socialRoutes'] = (options: SocialRoutesOptions<SocialAuth>) =>
 				socialRoutes(social, options);
 		}
+		// No runtime marker tells that `janus()` was given `passkeys`: the core
+		// builds `auth.passkeys` for every type and throws on use. The types gate
+		// `passkeyRoutes`; at runtime `passkeyRoutes()` refuses an `auth` or a
+		// `type` with no surface, with a TypeError.
+		bound['passkeyRoutes'] = (options?: PasskeyRoutesOptions) =>
+			passkeyRoutes(auth as PasskeyAuth & PasskeyTypeApi, options);
 	}
 	if (access !== undefined) {
 		const guard = permission as unknown as (

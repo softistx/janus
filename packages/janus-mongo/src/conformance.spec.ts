@@ -45,6 +45,13 @@ const COMMAND_OF: Record<string, readonly string[]> = {
 	listUserSocialLinks: ['find'],
 	deleteSocialLink: ['delete'],
 	deleteUserSocialLinks: ['delete'],
+	insertPasskey: ['update'],
+	findPasskey: ['find'],
+	listUserPasskeys: ['find'],
+	recordPasskeyUse: ['findAndModify'],
+	renamePasskey: ['update'],
+	deletePasskey: ['delete'],
+	deleteUserPasskeys: ['delete'],
 };
 
 // The kit opens and closes the stores inside each case (index creation, then

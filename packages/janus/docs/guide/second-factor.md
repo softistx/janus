@@ -222,8 +222,15 @@ interface SecondFactorRequired {
 	readonly challenge: string; // a secret, like a session token
 	readonly expiresAt: Date;   // five minutes from now, by default
 	readonly userId: Id;        // for your logs and rate limits — not for the visitor
+	readonly methods: readonly ('totp' | 'passkey')[]; // always has 'totp'; 'passkey' too when the user holds a passkey
+	readonly passkeyOptions?: Readonly<Record<string, unknown>>; // navigator.credentials.get options, with 'passkey'
 }
 ```
+
+`methods` and `passkeyOptions` are additive: without `passkeys` in `janus()`,
+`methods` is `['totp']` and there are no options. With a passkey, the page can
+answer with `secondFactor.confirmPasskey(challenge, assertion)` instead of a
+code — see [passkeys](passkeys.md#signing-in-with-a-passkey).
 
 A user whose factor is active gets **no session from their password** — nor
 from a [code sent by e-mail](sign-in-code.md#a-second-factor-is-still-asked-for),
@@ -910,6 +917,13 @@ interface SecondFactorApi<U> {
 	};
 }
 
+// With janus({ passkeys }) — see passkeys.md
+interface PasskeySignInApi<U> {
+	readonly secondFactor: {
+		confirmPasskey(challenge: string, assertion: unknown, options?: SignInOptions): Promise<SignedIn<U>>;
+	};
+}
+
 interface RecoveryCodesIssued<U> {
 	readonly user: U;
 	readonly recoveryCodes: readonly string[]; // ten, `xxxxx-xxxxx`, shown once
@@ -930,6 +944,7 @@ with `STORE_FAILED`.
 
 - [Sign-in codes](sign-in-code.md) — a sign-in by e-mailed code, which still asks for an active factor, with the same challenge
 - [Sign-in links](magic-link.md) — a sign-in by e-mailed link, which does the same
+- [Passkeys](passkeys.md) — a passkey as the second factor at sign-in (`confirmPasskey`) and in a step-up
 - [Sessions](sessions.md) — the cookie `confirm`'s session is sent in, and `authenticatedAt`
 - [Devices](devices.md) — the `device` `confirm` and `recover` are given again, and the notice of a new one
 - [User events](events.md) — `user.secondFactorEnabled`, `user.secondFactorDisabled`, `user.recoveryCodesRegenerated` and `user.recoveryCodeUsed`

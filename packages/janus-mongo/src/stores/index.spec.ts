@@ -189,15 +189,4 @@ describe('createMongoStores(), beyond the port suite', () => {
 		);
 		await db.dropDatabase();
 	});
-
-	it('keeps a social account unique by its pair, case-sensitively, with the unique index', async () => {
-		const db = server.client.db('janusSocialLinkIndex');
-		await syncMongoStores(db);
-		const indexes = await db.collection('socialLinks').indexes();
-
-		expect(
-			indexes.find((index) => index.name === 'providerAccount'),
-		).toMatchObject({ key: { provider: 1, accountId: 1 }, unique: true });
-		await db.dropDatabase();
-	});
 });

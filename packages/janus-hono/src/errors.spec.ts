@@ -3,6 +3,8 @@ import {
 	CredentialError,
 	type JanusErrorCode,
 	NotFoundError,
+	PasskeyError,
+	PasskeyLimitError,
 	StoreFailure,
 	TokenError,
 	UserInvalidError,
@@ -192,6 +194,33 @@ describe('statusOf()', () => {
 		]);
 		for (const code of codes)
 			expect(statusOf(code)).toBeGreaterThanOrEqual(400);
+	});
+
+	it('answers a passkey refusal with the cap or the field, and never the reason', async () => {
+		const limit = await throwing(
+			new PasskeyLimitError('full', { maxActive: 10, userId: 'u1' }),
+		);
+		expect(limit.status).toBe(409);
+		expect(await limit.json()).toEqual({
+			code: 'PASSKEY_LIMIT',
+			maxActive: 10,
+		});
+
+		const name = await throwing(
+			new PasskeyError('PASSKEY_INVALID', 'bad name', { field: 'name' }),
+		);
+		expect(name.status).toBe(400);
+		expect(await name.json()).toEqual({
+			code: 'PASSKEY_INVALID',
+			field: 'name',
+		});
+
+		const response = await throwing(
+			new PasskeyError('PASSKEY_INVALID', 'did not verify', {
+				reason: 'challenge',
+			}),
+		);
+		expect(await response.json()).toEqual({ code: 'PASSKEY_INVALID' });
 	});
 
 	it('answers a throttled sign-in 401 with retryAfter and the Retry-After header', async () => {

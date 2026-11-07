@@ -28,6 +28,7 @@ export const authOnly = createDrizzleStores(drizzle({ client }), {
 		sessions: tables.sessions,
 		tokens: tables.tokens,
 		socialLinks: tables.socialLinks,
+		passkeys: tables.passkeys,
 	},
 });
 

@@ -1,0 +1,81 @@
+/** `passkeys.registrationOptions`: a challenge, and the options the browser needs. */
+
+import { SecondFactorError, UserInactiveError } from '../../errors/janus-error';
+import type { ResolvedType } from '../config';
+import { type Context, emailOf, getRecord, idOf } from '../context';
+import { issueOneTime } from '../one-time';
+import { isActive } from '../second-factor/factor';
+import { hashSecret } from '../secrets';
+import type { PasskeyRegistrationOptions, UserRef } from '../types';
+import { requirePasskeys } from './wiring';
+
+/**
+ * Refuses a user who cannot hold a passkey: unknown, inactive, or without an
+ * active TOTP — a passkey is only ever registered beside one.
+ */
+export function assertCanHold(
+	record: {
+		readonly id: string;
+		readonly active: boolean;
+		readonly secondFactor: Parameters<typeof isActive>[0];
+	},
+	type: ResolvedType,
+	where: string,
+): void {
+	if (!record.active) {
+		throw new UserInactiveError(`${where}: the user is inactive`, {
+			userId: record.id,
+		});
+	}
+	if (!isActive(record.secondFactor)) {
+		throw new SecondFactorError(
+			'SECOND_FACTOR_NOT_ENROLLED',
+			`${where}: the user has no active TOTP — a passkey is only registered beside one`,
+			{ userId: record.id, userType: type.name },
+		);
+	}
+}
+
+export async function registrationOptions(
+	context: Context,
+	type: ResolvedType,
+	user: UserRef,
+	where: string,
+): Promise<PasskeyRegistrationOptions> {
+	const { settings, store } = requirePasskeys(context, where);
+	const record = await getRecord(context, idOf(user), type.name, where);
+	assertCanHold(record, type, where);
+
+	const existing = await store.listUserPasskeys(record.id);
+	const name = emailOf(type, record.fields) ?? record.id;
+	const { secret, expiresAt } = await issueOneTime(context, {
+		kind: 'passkeyRegistration',
+		userId: record.id,
+		address: '',
+		ttlMs: context.config.tokenTtlMs.passkeyRegistration,
+	});
+	// One live registration per user, as for a step-up: issued first, the
+	// others spent after, so requests that race leave at most one.
+	await context.store.tokens.spendUserTokens(
+		record.id,
+		'passkeyRegistration',
+		context.clock.now(),
+		hashSecret(secret),
+	);
+	const options = await settings.verifier.registrationOptions({
+		rp: settings.rp,
+		// Opaque and stable: the same user always gets the same handle, so an
+		// authenticator that already holds a credential for them is recognised.
+		user: {
+			handle: Buffer.from(record.id, 'utf8').toString('base64url'),
+			name,
+			displayName: name,
+		},
+		challenge: secret,
+		exclude: existing.map((passkey) => ({
+			credentialId: passkey.credentialId,
+			transports: passkey.transports,
+		})),
+	});
+	return { options, challenge: secret, expiresAt };
+}

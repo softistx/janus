@@ -25,6 +25,8 @@ dates here, and the version something shipped in is the only number.
 
 ## Later
 
+- **Passwordless sign-in with a passkey** — a passkey as the first factor, with no password. The passkey store is built to allow it; passkeys v1 only add a second factor.
+
 - **Apple sign-in** — Apple as a fourth provider of social login.
 
 - **Encrypted provider tokens** — keeping the access and refresh tokens a
@@ -90,6 +92,7 @@ dates here, and the version something shipped in is the only number.
 The last ten, newest first, each with the version it came in. Everything
 before is in the [CHANGELOG](../CHANGELOG.md).
 
+- **Passkeys as a second factor** — 0.42.0. A user with TOTP active can register passkeys, name, list and remove them, and answer a sign-in or a step-up with one instead of a code, through `passkeys: { rpId, rpName, origins, verifier }`, the optional `passkeys` store slot (in `createMemoryStores()`, with conformance cases) and the `PasskeyVerifier` port that `@softistx/janus-passkeys` implements. A counter that goes backwards refuses the passkey and raises `user.passkeyCloneSuspected`. Attestation is `none`.
 - **Social login** — 0.38.0. Sign in, sign up and link accounts through an external provider with `auth.social` (`start`, `link`, `complete`, `unlink`, `list`), the `SocialProvider` seam, the optional `socialLinks` slot (in `createMemoryStores()`, with conformance cases), nine error codes and the `user.socialLinked` and `user.socialUnlinked` events. A provider account links to an existing user automatically only when both e-mails are verified, and unlinking the last sign-in method is refused. Providers come from `@softistx/janus-social`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.

@@ -1,5 +1,10 @@
 import { afterAll, beforeAll } from 'bun:test';
-import { janus, scryptHasher } from '@softistx/janus';
+import {
+	janus,
+	mintId,
+	type PasskeyRecord,
+	scryptHasher,
+} from '@softistx/janus';
 import { syncMongoAdapter } from '@softistx/janus-mongo';
 import { closeMongo } from '@softistx/mongo';
 import type { Db } from 'mongodb';
@@ -60,3 +65,18 @@ const hasher = scryptHasher({ cost: 10 });
 export const auth = (
 	adapters: Parameters<Parameters<typeof defineConfig>[0]['auth']>[0],
 ) => janus({ user, password: { login: 'email' }, hasher, ...adapters });
+
+/** A passkey the wiring specs write through the store `connectKit` built. */
+export const passkey = (): PasskeyRecord => ({
+	credentialId: 'cred-1',
+	userId: mintId(),
+	publicKey: 'pk',
+	counter: 0,
+	transports: ['usb'],
+	aaguid: '00000000-0000-0000-0000-000000000000',
+	backupEligible: false,
+	backedUp: false,
+	name: 'key',
+	createdAt: new Date(),
+	lastUsedAt: null,
+});

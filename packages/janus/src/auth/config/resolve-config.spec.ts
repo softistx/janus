@@ -35,6 +35,7 @@ describe('the defaults', () => {
 			stepUp: 600_000,
 			changeEmail: 3_600_000,
 			socialFlow: 600_000,
+			passkeyRegistration: 300_000,
 		});
 		expect(resolved.cookie).toEqual({
 			name: 'janus-session',

@@ -27,6 +27,7 @@ packages/janus-mail    @softistx/janus-mail — the flows' e-mails, prebuilt in 
 packages/janus-oauth   @softistx/janus-oauth — OAuth 2.1 authorization server add-on: the OAuthStore port, its memory store and conformance suite
 packages/janus-oauth-mongo @softistx/janus-oauth-mongo — the MongoDB store for @softistx/janus-oauth, on @softistx/mongo
 packages/janus-social  @softistx/janus-social — social sign-in providers on oauth4webapi: Google, GitHub, Microsoft, any OpenID Connect or OAuth 2.0 provider
+packages/janus-passkeys @softistx/janus-passkeys — the WebAuthn verifier for passkeys, on @simplewebauthn/server
 ```
 
 ## Two things it is trying to be

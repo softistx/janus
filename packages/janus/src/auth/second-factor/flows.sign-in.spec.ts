@@ -16,6 +16,7 @@ describe('signIn with a second factor', () => {
 			challenge: expect.any(String),
 			expiresAt: new Date(now + 5 * 60_000),
 			userId: user.id,
+			methods: ['totp'],
 		});
 		expect(Object.keys(result)).not.toContain('token');
 	});

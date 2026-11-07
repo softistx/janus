@@ -152,6 +152,8 @@ describe('socialResolvers', () => {
 		expect(new Date(done.expiresAt).getTime()).toBeGreaterThan(
 			Date.UTC(2026, 10, 4),
 		);
+		expect(done.methods).toEqual(['totp']);
+		expect(done.passkeyOptions).toBeNull();
 		expect(cookies).toEqual([]);
 	});
 

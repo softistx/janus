@@ -34,6 +34,8 @@ import type { Id } from '../../../ids/id';
  *   the flow cookie; `address` is `''` and `codeHash` is the keyed hash that
  *   binds the cookie's contents. A kind of its own, so no e-mailed token
  *   completes a social flow nor a flow's secret redeems as an e-mailed one.
+ * - `passkeyRegistration`: the challenge of one passkey registration in
+ *   progress. A kind of its own, so no other token completes a registration.
  */
 export type TokenKind =
 	| 'verifyEmail'
@@ -43,7 +45,8 @@ export type TokenKind =
 	| 'magicLink'
 	| 'stepUp'
 	| 'changeEmail'
-	| 'socialFlow';
+	| 'socialFlow'
+	| 'passkeyRegistration';
 
 /** A one-time token, as a store holds it: its hash, never its secret. */
 export interface TokenRecord {

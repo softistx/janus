@@ -30,8 +30,14 @@ export type {
 	TypesOf,
 	UserOf,
 } from './inference';
-export type { Janus, SharedApi, TypeApi } from './janus';
+export type { Janus } from './janus';
 export type { MagicLinkApi } from './magic-link';
+export type {
+	Passkey,
+	PasskeyRegistrationOptions,
+	PasskeySignInApi,
+	PasskeysApi,
+} from './passkeys';
 export type { PasswordApi, SignUpPrepareApi } from './password';
 export type {
 	PreparedCode,
@@ -55,7 +61,9 @@ export type {
 	RequestLike,
 	Session,
 } from './session';
+export type { SharedApi } from './shared-api';
 export type {
+	SecondFactorMethod,
 	SecondFactorRequired,
 	SignedIn,
 	SignInOptions,
@@ -68,7 +76,14 @@ export type {
 	SocialLink,
 	SocialLinked,
 } from './social';
-export type { StepUpApi, StepUpByApp, StepUpByEmail } from './step-up';
+export type {
+	StepUpApi,
+	StepUpByApp,
+	StepUpByEmail,
+	StepUpByPasskey,
+	StepUpPasskeyApi,
+} from './step-up';
+export type { TypeApi } from './type-api';
 export type {
 	User,
 	UserAvatar,

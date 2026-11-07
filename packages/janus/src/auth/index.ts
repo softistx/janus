@@ -8,6 +8,7 @@ export type {
 	MailThrottleConfig,
 	MultiTypeConfig,
 	Normalize,
+	PasskeysConfig,
 	PasswordConfig,
 	PasswordHasher,
 	SecondFactorConfig,
@@ -35,6 +36,17 @@ export type {
 } from './events';
 export { bunHasher, scryptHasher } from './hashers';
 export { janus } from './janus';
+export type {
+	PasskeyAssertion,
+	PasskeyCredential,
+	PasskeyDescriptor,
+	PasskeyRefusal,
+	PasskeyRefusalReason,
+	PasskeyRegistration,
+	PasskeyRelyingParty,
+	PasskeyUser,
+	PasskeyVerifier,
+} from './passkeys/verifier';
 export {
 	type ApiKeyStoreCapabilities,
 	assertApiKeyStore,
@@ -50,6 +62,9 @@ export type {
 	JanusStores,
 	Json,
 	JsonObject,
+	PasskeyRecord,
+	PasskeyStore,
+	PasskeyUse,
 	PasswordRecord,
 	SecondFactorRecord,
 	SessionId,
@@ -92,6 +107,10 @@ export type {
 	KeyAuthenticated,
 	LoginOf,
 	MagicLinkApi,
+	Passkey,
+	PasskeyRegistrationOptions,
+	PasskeySignInApi,
+	PasskeysApi,
 	PasswordApi,
 	PreparedCode,
 	PreparedRequest,
@@ -104,6 +123,7 @@ export type {
 	ResetPasswordApi,
 	SecondFactorApi,
 	SecondFactorEnrolment,
+	SecondFactorMethod,
 	SecondFactorRequired,
 	Session,
 	SharedApi,
@@ -119,6 +139,8 @@ export type {
 	StepUpApi,
 	StepUpByApp,
 	StepUpByEmail,
+	StepUpByPasskey,
+	StepUpPasskeyApi,
 	TypeApi,
 	TypesOf,
 	User,

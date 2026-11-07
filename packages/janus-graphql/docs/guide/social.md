@@ -108,7 +108,7 @@ const resolvers = socialResolvers({ auth, answerToken: true });
 mutation($u: String!, $f: String!) {
   socialSignInComplete(callbackUrl: $u, flow: $f) {
     ... on SocialSignedIn { token expiresAt returnTo }
-    ... on SocialSecondFactor { challenge expiresAt returnTo }
+    ... on SocialSecondFactor { challenge expiresAt methods passkeyOptions returnTo }
   }
 }
 ```

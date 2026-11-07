@@ -66,16 +66,18 @@ declarations import without extensions, so `nodenext` is not supported.
 | `signOut(c, auth)` | Revokes the session the request presents and clears the cookie, whatever the answer. `false` when the request presented no session, or an unknown one |
 | `janusErrors({ report?, fallback? })` | An `app.onError` handler: every `JanusError` answered with `statusOf(code)` and `bodyOf(error)` — and a `Retry-After` header when it carries `retryAfter`, a throttled sign-in, a throttled e-mail request or an app's code past the user's window; anything else to `fallback`, or to Hono's own handling. `report(error, c)` sees every one answered 5xx first — `STORE_FAILED` and the like, for your logs — and cannot change the answer: one that throws or rejects is a warning, and the 503 is sent |
 | `statusOf(code)` | The status a code deserves — `@softistx/janus`'s `statusOf`, typed as Hono's `ContentfulStatusCode`: `STORE_FAILED` 503, `CREDENTIALS_INVALID` and `CODE_INVALID` 401, `MAIL_THROTTLED` 429, `USER_INACTIVE`, `EMAIL_UNVERIFIED` and `STEP_UP_REQUIRED` 403, `LOGIN_TAKEN`, `SECOND_FACTOR_NOT_ENROLLED` and `SECOND_FACTOR_ACTIVE` 409, … Exhaustive over `JanusErrorCode` |
-| `bodyOf(error)` | `{ code }`, plus `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT` and `attemptsLeft` for any `CODE_INVALID` that carries it, with `retryAfter` when the user's app-code window is spent — `secondFactor.confirm`'s, `secondFactor.recover`'s, `signInCode.confirm`'s and `stepUp.confirm`'s — `maxActive` for `API_KEY_LIMIT`, `field` for `API_KEY_INVALID`, and `retryAfter` for a `CREDENTIALS_INVALID` whose login is throttled, and for `MAIL_THROTTLED` (429): what the client can act on, and nothing else |
+| `bodyOf(error)` | `{ code }`, plus `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT` and `attemptsLeft` for any `CODE_INVALID` that carries it, with `retryAfter` when the user's app-code window is spent — `secondFactor.confirm`'s, `secondFactor.recover`'s, `signInCode.confirm`'s and `stepUp.confirm`'s — `maxActive` for `API_KEY_LIMIT` and `PASSKEY_LIMIT`, `field` for `API_KEY_INVALID` and `PASSKEY_INVALID`, and `retryAfter` for a `CREDENTIALS_INVALID` whose login is throttled, and for `MAIL_THROTTLED` (429): what the client can act on, and nothing else |
 | `SessionOptions<Type>` | `{ type?, required?, apiKey? }`, the options of `session()` — for a wrapper of your own |
 | `SessionEnv<typeof auth, Type?, Required?>` | The `Env` `session()` sets, for `new Hono<SessionEnv<typeof auth>>()` |
 | `PrincipalEnv<typeof auth, Type?, Required?>` | The `Env` of `session(auth, { apiKey: true })`: `user`, `session`, `principal` and `apiKey` |
 | `UserOfAuth<typeof auth>` | The users an instance knows, as a union narrowed by `user.type` |
 | `permission(access, permission, type, load, options?)` | Middleware. Loads the object with `load(c)`, checks `access.can(c.var.user, permission, object)` with `type` added, and sets `c.var.object` to what `load` answered. Anonymous: 401, before loading. `load` answers `null`: 404. A denial: 403. `{ ctx: (c, object) => … }` is required exactly when the permission reaches a condition; `{ subject: (c) => … }` replaces `c.var.user`. One per route |
 | `byParam(name, find)` | A `load` for `permission()`: `find(c.req.param(name))`, or `null` — a 404 — when the route has no such parameter |
-| `bindJanus({ auth?, access? })` | The functions above with the instances bound: `session(options?)`, `sendSession(c, signedIn, options?)` and `signOut(c)` with `auth`; `socialRoutes(options)` when `auth` configures `social`; `permission(permission, type, load, options?)` with `access`; `provide()` always |
+| `bindJanus({ auth?, access? })` | The functions above with the instances bound: `session(options?)`, `sendSession(c, signedIn, options?)` and `signOut(c)` with `auth`; `socialRoutes(options)` when `auth` configures `social`; `passkeyRoutes(options?)` when it configures `passkeys` (with several user types, `options.type` is required and names one that does); `permission(permission, type, load, options?)` with `access`; `provide()` always |
 | `socialRoutes(auth, options)` | A Hono sub-app for sign-in through an external provider: `GET /:provider` (the flow cookie and a 302 to the provider), `GET /:provider/callback` (completes the flow, sends the session cookie, 302 to the path the flow was started with), `POST /:provider/link` and `DELETE /links/:provider/:accountId` (behind `session()` and `fresh()`). `options` are `onSecondFactor` (required), `onRefusal?`, `defaultReturnTo?`, `type?`, `session?`, `device?`, `freshWithin?` and `clock?`. A refusal is a 302 with `?socialError=<code>`, never a body. See [Social sign-in](#social-sign-in) |
 | `SocialRoutesOptions<typeof auth>`, `SocialAuth`, `SocialSurface`, `SecondFactorOf<typeof auth>` | The types of `socialRoutes()`: its options, the `auth` it takes, the part of `auth.social` it calls, and the challenge `onSecondFactor` receives |
+| `passkeyRoutes(auth, options?)` | A Hono sub-app, all JSON, for a second factor by passkey (needs `janus({ secondFactor, passkeys })`): `GET /` (the user's passkeys), `POST /registration-options`, `POST /` (register), `POST /:credentialId/rename`, `DELETE /:credentialId`, `POST /sign-in` (answers a sign-in's second factor, sets the session cookie) and `POST /step-up` and `POST /step-up/confirm` (behind `session()`; a type with no e-mail answers 409). Every route but `/sign-in` is behind `session()`. `options` are `type?` (required with several user types: the routes then call `auth[type].passkeys`, `.secondFactor` and `.stepUp`), `session?`, `device?` and `onSignedIn?`. Refusals are thrown to `janusErrors()`. See [Passkeys](#passkeys) |
+| `PasskeyRoutesOptions`, `PasskeyAuth`, `PasskeyTypeApi`, `PasskeySurface`, `PasskeyTypeNames`, `PasskeysSurface`, `StepUpPasskeySurface` | The types of `passkeyRoutes()`: its options, the `auth` it takes (`PasskeyAuth`: `authenticate` and the cookie), the surface a user type must answer (`PasskeyTypeApi`, at the top of `auth` or under `auth[type]`) and the parts of `auth.passkeys` and `auth.stepUp` it calls |
 | `provide({ auth?, access? })` | Middleware. Sets `c.var.auth` and `c.var.access` to the instances given — only those — for a route that writes users or tuples |
 | `ObjectData<C, Type>`, `PermissionOptions`, `Instances` | The types of `load`'s answer, of `permission()`'s options and of `provide()`'s argument |
 | `FreshOptions` | `{ clock? }`, the options of `fresh()` |
@@ -355,6 +357,43 @@ Linking is for a signed-in user whose session proved who it is within
 `DELETE /auth/social/links/github/<accountId>` answers 204, or 404 for a link
 that is not theirs. See [the routes guide](docs/guide/routes.md#social-sign-in).
 
+## Passkeys
+
+`passkeyRoutes()` mounts the JSON routes of a passkey as a second factor, beside
+a TOTP (see [`@softistx/janus`'s passkeys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md)).
+Mount it under a prefix:
+
+```ts
+import { Hono } from 'hono';
+import { janusErrors, passkeyRoutes } from '@softistx/janus-hono';
+
+const app = new Hono();
+app.route('/auth/passkeys', passkeyRoutes(auth)); // janus({ …, secondFactor, passkeys })
+app.onError(janusErrors());
+```
+
+| Route | Body | Answers |
+| --- | --- | --- |
+| `GET /` | | `{ passkeys }`, oldest first, without key or counter |
+| `POST /registration-options` | | `{ options, challenge, expiresAt }`: `options` go to `navigator.credentials.create({ publicKey })` |
+| `POST /` | `{ challenge, response, name }` | 201 with the passkey; fresh session required |
+| `POST /:credentialId/rename` | `{ name }` | 204, or 404 for a passkey that is not the user's |
+| `DELETE /:credentialId` | | 204, or 404; fresh session required |
+| `POST /sign-in` | `{ challenge, assertion }` | Sets the session cookie, `200 { id }`. No session needed: it is the sign-in |
+| `POST /step-up` | | `{ challenge, options, expiresAt }` |
+| `POST /step-up/confirm` | `{ challenge, assertion }` | 204; the session the request presents is fresh now |
+
+`signIn` already hands the page what it needs: `result.methods` and
+`result.passkeyOptions` (see [A second factor](docs/guide/routes.md#a-second-factor)).
+Send `result.challenge` and `result.passkeyOptions` to the page, which calls
+`navigator.credentials.get({ publicKey: passkeyOptions })` and posts the
+result to `/sign-in`. `CODE_INVALID` is 401 with `attemptsLeft`;
+`PASSKEY_INVALID` 400 (`field: 'name'` for a bad name), `PASSKEY_TAKEN` and
+`PASSKEY_LIMIT` (`maxActive`) 409, `SECOND_FACTOR_NOT_ENROLLED` 409,
+`STEP_UP_REQUIRED` 403. Pass `device` when `janus({ devices })` is wired, and
+`onSignedIn` to answer a bearer client the token. See [the routes
+guide](docs/guide/routes.md#passkeys).
+
 ## Traps
 
 - **A social refusal is a redirect, not a JSON body.** Read `?socialError=<code>` on
@@ -422,18 +461,45 @@ that is not theirs. See [the routes guide](docs/guide/routes.md#social-sign-in).
 - **With a second factor, give the device again.** `auth.secondFactor.confirm(challenge,
   code, { device: deviceOf(c) })`: the challenge carries none, and a
   confirmation given no device sets no device cookie and reports nothing.
+- **Several user types: name the one with `type`.** `janus()` then puts
+  `passkeys`, `secondFactor` and `stepUp` under `auth.<type>`, and
+  `passkeyRoutes(auth, { type: 'staff' })` calls those (the session and the
+  cookie come from `auth`); one mount per type, each under its own prefix.
+  Without `type`, or with an unknown one, the compiler refuses, and a
+  JavaScript caller gets a `TypeError` at wiring. `bindJanus({ auth })
+  .passkeyRoutes()` is bound for every type, since the core always builds
+  `auth.passkeys`; only the types hide it.
+- **The passkey sign-in's challenge travels in the JSON body.** Unlike the
+  cookie the guides keep a code's challenge in, `POST /sign-in` and
+  `POST /step-up/confirm` read `challenge` from the body, so the page holds it.
+  It is a secret like a session token: never in a URL or a log. An application
+  that wants a cookie sets it on its own `signIn` route and calls
+  `auth.secondFactor.confirmPasskey` itself.
+- **No CSRF token is asked.** The session cookie is `SameSite=Lax`, which keeps
+  a cross-site `POST` from carrying it; with `sameSite: 'None'` the routes are
+  exposed. Mount Hono's `csrf({ origin })` before
+  `app.route('/auth/passkeys', …)`: the body is read as JSON whatever its
+  `Content-Type`, so a `text/plain` cross-site form is parsed too.
+- **Rate-limit `POST /sign-in`** per IP with `@softistx/redis` rate limits: the
+  challenge's five attempts bound guessing one challenge, not a flood of
+  requests.
+- **Register and remove are refused `403 STEP_UP_REQUIRED` by the core**, not
+  by a `fresh()` the routes add: a session older than the core's
+  `passkeys.freshWithin` runs `POST /step-up` and `/step-up/confirm`, then
+  sends the request again. Registering spends its challenge once: ask for new
+  options after a response that did not verify.
 - **A denial is 403, so it tells that the object exists.** Where that is a
   leak, load only what the user may see and let `load` answer `null` — a 404.
 
 ## Documentation
 
-- [Guides](docs/README.md) — wiring the middleware, the routes of a sign-in, of a second factor, of a code or a link sent by e-mail and of the device cookie, guarded routes
+- [Guides](docs/README.md) — wiring the middleware, the routes of a sign-in, of a second factor, of a code or a link sent by e-mail and of the device cookie, of a passkey, guarded routes
 - [Troubleshooting](docs/troubleshooting.md) — by the symptom or message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
 ## Type safety, counted
 
-Thirty-one plausible mistakes are refused by the compiler, each with a
+Thirty-nine plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `session.ts`: reading `c.var.user` where it may be `null` (twice,
@@ -458,7 +524,13 @@ Thirty-one plausible mistakes are refused by the compiler, each with a
   device cookie, whose `'Lax'` is Hono's, and the device cookie's options
   given to `sendSession` at the top rather than under `device`;
 - two in `social.ts`: `socialRoutes` without `onSecondFactor`, and
-  `socialRoutes` on an instance no user type configures `social` on.
+  `socialRoutes` on an instance no user type configures `social` on;
+- eight in `passkeys.ts`: `passkeyRoutes` on an instance no user type configures
+  `passkeys` on, `passkeyRoutes` through `bindJanus()` of such an instance, the
+  session cookie's lowercase `sameSite` given to the device cookie, an
+  `onSignedIn` that answers no `Response`, and, with several user types, no
+  `type` and a `type` the instance does not know (each in `passkeyRoutes()` and
+  through `bindJanus()`).
 
 ## Licence
 

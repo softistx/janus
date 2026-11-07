@@ -1,0 +1,290 @@
+# Passkeys as a second factor
+
+A passkey is a WebAuthn credential kept by the user's device, password manager
+or security key. In Janus it is a **second factor beside TOTP, never instead
+of it**: a user may register a passkey only while their TOTP is active.
+Registering and managing passkeys, then answering a sign-in's second factor
+and a step-up with one, are on this page.
+
+Install the verifier beside the core: `bun add @softistx/janus-passkeys`, with the
+`@softistx` scope pointed at GitHub Packages as in the
+[core's install section](../../README.md#install).
+
+The core does no WebAuthn. It makes and spends the challenge, checks the user
+and the session, and stores the credential; a `PasskeyVerifier` reads the
+browser's JSON. `@softistx/janus-passkeys` is one, on `@simplewebauthn/server`;
+the port is documented in the [README](../../README.md#api).
+
+## Wiring
+
+```ts
+import { simpleWebAuthnVerifier } from '@softistx/janus-passkeys';
+
+const auth = janus({
+	user,
+	password: { login: 'email' },
+	store,                                  // needs the passkeys slot: createMemoryStores(), or an adapter's
+	hasher,
+	secondFactor: { issuer: 'Clinic', keys },
+	passkeys: {
+		rpId: 'example.com',
+		rpName: 'Clinic',
+		origins: ['https://app.example.com'],
+		verifier: simpleWebAuthnVerifier(),
+	},
+});
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `rpId` | required | The domain credentials are scoped to: a lowercase host (`example.com`), no scheme, port or path. Changing it strands every registered passkey |
+| `rpName` | required | The name the browser shows when it asks |
+| `origins` | required, at least one | The origins a response may come from. Each is `https` (or `http://localhost`) and on `rpId`: the same host or a subdomain |
+| `verifier` | required | A `PasskeyVerifier` |
+| `userVerification` | `'preferred'` | `'required'` asks the authenticator to verify the user (PIN, biometrics) and the core refuses any response, at registration, sign-in or step-up, whose verifier reports `userVerified: false`; at sign-in and step-up the refusal counts as a wrong code (a spent attempt); `'discouraged'` does not |
+| `freshWithin` | `'10m'` | How recently the session must have proved who it is to `register` or `remove` |
+| `maxPerUser` | `10` | The passkeys one user may hold: a positive integer. `register` refuses the next with `PASSKEY_LIMIT` (409, `maxActive` carries the cap) |
+
+`tokens: { passkeyRegistration }` is how long a registration's challenge waits
+(`'5m'` by default).
+
+**The types refuse the configuration** without `secondFactor` and over a store
+whose type has no `passkeys` slot, on the `passkeys` key. A store typed as
+`JanusStores`, where the slot is optional, passes the types and is refused at
+wiring with a `TypeError` naming the slot; so is every option the types cannot
+see (an `rpId` with a scheme, an origin off `rpId`, a verifier missing a method).
+
+The calls below exist on a user type's API (`auth.passkeys` with one type,
+`auth.staff.passkeys` with several).
+
+## Registering
+
+Registration is two calls: the options the browser needs, then what it answered.
+
+```ts
+// 1. The user asks to add a passkey.
+const { options, challenge, expiresAt } = await auth.passkeys.registrationOptions(user);
+// Send `options` to the page: navigator.credentials.create({ publicKey: options }).
+// Keep `challenge` with the user (page state, a short-lived cookie).
+
+// 2. The page sends the credential back.
+const current = await auth.authenticate(request);
+const passkey = await auth.passkeys.register(current, {
+	challenge,
+	response,               // what navigator.credentials.create() resolved to, as JSON, as received
+	name: 'Laptop',         // the user's, 1 to 100 characters once trimmed
+});
+```
+
+`registrationOptions` refuses a user whose TOTP is not active with
+`SECOND_FACTOR_NOT_ENROLLED`, and an inactive one with `USER_INACTIVE`. It
+makes a challenge (32 random bytes, base64url), stores only its hash for
+`tokens.passkeyRegistration`, and asks the verifier for the options with the
+user's existing credentials excluded, so one authenticator is not registered
+twice. The user handle is derived from the user's id, never the e-mail.
+
+`register` takes the session (`Authenticated`, from `authenticate`), because
+it is **fresh**: a session that proved who it is more than `freshWithin` ago
+is `STEP_UP_REQUIRED`, and the usual [step-up](step-up.md) fixes it. Then, in this order:
+
+1. the name is checked (`PASSKEY_INVALID`, `field: 'name'`) — **nothing is
+   spent** for a bad name;
+2. the user's passkeys are counted: at `maxPerUser`, `PASSKEY_LIMIT`, **nothing
+   spent**;
+3. the challenge is spent, once: unknown, used and lapsed are
+   `TOKEN_UNKNOWN`, `TOKEN_SPENT` and `TOKEN_EXPIRED`; another user's challenge is
+   unknown — **and spent**: the token is consumed before its owner is compared,
+   so a challenge presented by the wrong user is burnt (fail closed), never
+   left usable;
+4. the user must still have an active TOTP;
+5. the verifier checks the response. One that does not verify is
+   `PASSKEY_INVALID` with `reason`, **and the challenge stays spent** — ask for
+   new options. An unexpected failure of the verifier propagates as thrown;
+6. the passkey is inserted. A credential already registered, by this user or
+   another, is `PASSKEY_TAKEN`; nothing is written over it;
+7. the TOTP is checked again: if a `secondFactor.disable` landed meanwhile,
+   the passkey just inserted is deleted and the call is
+   `SECOND_FACTOR_NOT_ENROLLED`, with no event. The count is read again too:
+   two registrations racing at `maxPerUser - 1` can both see the user over the
+   cap, and then **both** withdraw with `PASSKEY_LIMIT` (fail closed; the
+   user registers again);
+8. `user.passkeyAdded` is emitted, carrying `passkey: { credentialId, name }`.
+
+## Listing, renaming and removing
+
+```ts
+const passkeys = await auth.passkeys.list(user);   // oldest first; [] for none
+await auth.passkeys.rename(user, credentialId, 'Work laptop'); // true | false
+await auth.passkeys.remove(current, credentialId);              // true | false
+```
+
+A `Passkey` carries `credentialId`, `userId`, `name`, `transports`, `aaguid`,
+`backupEligible`, `backedUp`, `createdAt` and `lastUsedAt`. **It never carries the public key or the counter.**
+`rename` and `remove` answer `false` for a passkey that is not the user's or not there, and
+change nothing — a request-supplied credential id tells nothing about whose it is.
+`remove` is fresh, like `register`, and emits `user.passkeyRemoved` when it
+deleted one. Deleting a user deletes their passkeys, and so does
+**disabling their TOTP**: a passkey only stands beside an active TOTP, so
+`secondFactor.disable` (and a first proof that removes an active TOTP) deletes
+them all and emits one `user.passkeyRemoved` for each passkey it deleted. A
+final sweep deletes whatever a registration inserted in the meantime, with no
+event.
+
+## Signing in with a passkey
+
+`signIn` (and every first proof that ends at a second factor: a sign-in code, a
+link, `signInProven`, social) answers `SecondFactorRequired`. It now says what
+can answer it:
+
+```ts
+const result = await auth.signIn({ email, password });
+if (result.status === 'secondFactor') {
+	result.challenge;       // keep it with the visitor, as before
+	result.methods;         // ['totp'] | ['totp', 'passkey']
+	result.passkeyOptions;  // present exactly when methods has 'passkey'
+}
+```
+
+`methods` is always there and always has `'totp'`; `'passkey'` and
+`passkeyOptions` appear when `janus()` was given `passkeys` and the user holds
+at least one. Existing callers that ignore them keep working. The page hands
+`passkeyOptions` to `navigator.credentials.get({ publicKey })` and sends the
+result back:
+
+```ts
+const signedIn = await auth.secondFactor.confirmPasskey(challenge, assertion, { device });
+```
+
+- **The WebAuthn challenge is derived, not stored**: an HMAC (SHA-256, base64url)
+  of the sign-in token's secret, with a key derived from the sealing keys for
+  this purpose alone. A step-up derives with another purpose, so an assertion
+  made for one never answers the other. Rotating the sealing keys between
+  `signIn` and the assertion refuses that one assertion.
+- **The attempts are the challenge's five**, shared with `confirm` and
+  `recover`: a TOTP guess and a passkey assertion draw on the same count.
+  Anything the visitor can cause — a response that does not verify, a credential
+  that is unknown or another user's, a counter regression, a malformed body — is
+  `CODE_INVALID` with `attemptsLeft`; the fifth spends the challenge. An
+  unknown, spent or lapsed challenge is `TOKEN_UNKNOWN`, `TOKEN_SPENT`,
+  `TOKEN_EXPIRED`; a user whose TOTP was disabled meanwhile is
+  `SECOND_FACTOR_NOT_ENROLLED`.
+- **The session** opens as after `confirm`: the sign-in count restarts, and a
+  `device` given again handles `newDevice` and `user.newDeviceSignedIn`.
+  The user record is not written (a passkey leaves the TOTP's `lastStep` alone).
+- **The counter** follows one rule. A stored counter of `0`, or a received `0`,
+  is always accepted (an authenticator without a counter; a received `0` after
+  a counted history never lowers the stored one). A counter that did not move
+  forward (`new <= stored`, both non-zero) is refused as above **and** emits
+  `user.passkeyCloneSuspected` with `passkey: { credentialId, name }`; the
+  passkey stays active, so a user is not locked out by a false alarm. The
+  event fires **once per refused assertion**, with no deduplication: debounce
+  it in your listener before notifying the user. Your
+  listener decides: a notice, an alert, `passkeys.remove`. A verifier that
+  reports `counterRegression` itself is treated the same way.
+- **On success** the passkey's `counter`, `backedUp` and `lastUsedAt` are
+  written, conditionally on the counter read: of two assertions on one counter,
+  only one passes.
+
+## Counter policy
+
+A stored or received counter of `0` is always accepted. Otherwise a counter that
+did not move forward is refused and emits `user.passkeyCloneSuspected`; the
+passkey stays active, and the stored counter is never lowered (it is the
+maximum seen). Details in [signing in](#signing-in-with-a-passkey); see also the
+[Traps](#traps).
+
+## Stepping up with a passkey
+
+```ts
+const issued = await auth.stepUp.request(user, { via: 'passkey' });
+// { via: 'passkey', challenge, options, expiresAt, user } — nothing is sent
+// `options` → navigator.credentials.get({ publicKey }); keep `challenge`
+const session = await auth.stepUp.confirmPasskey(request, issued.challenge, assertion);
+```
+
+It mirrors the other kinds: one live step-up per user, a session that is not
+the challenge's user's is `TOKEN_UNKNOWN`, and the session presented is
+stamped (`authenticatedAt` moves). Its token is marked as a passkey's: a code
+sent to `stepUp.confirm` for it, or an assertion sent to `confirmPasskey` for an
+app's or e-mailed challenge, is `TOKEN_UNKNOWN`. `stepUp.request(user)` without `via` is
+unchanged — the app's code for a user with a second factor, an e-mailed code
+otherwise. A user with no passkey is refused with `SECOND_FACTOR_NOT_ENROLLED`.
+The challenge's five attempts and the counter rule are the sign-in's; the
+per-user window the app's codes share is not applied to assertions, which
+cannot be guessed. Like every step-up it exists on types with an e-mail.
+
+Types: the request answers `StepUpByPasskey`; `stepUp.request(user, { via })`
+and `stepUp.confirmPasskey` are the `StepUpPasskeyApi` addition, and
+`secondFactor.confirmPasskey` is `PasskeySignInApi`'s; `methods` is a list of
+`SecondFactorMethod` (`'totp' | 'passkey'`). They exist only when `janus()` is given
+`passkeys`; without the block they are absent from the type, and a JavaScript
+caller gets a `TypeError` naming `passkeys` before any attempt is counted.
+
+## The store slot
+
+Passkeys live in an optional fifth store slot, `passkeys`. Bring one:
+
+| You use | The slot comes from |
+| --- | --- |
+| `createMemoryStores()` | Already there, for specs and local runs |
+| `@softistx/janus-mongo` | `createMongoStores(db)`; run `syncMongoAdapter(db)` first so the `passkeys` collection and its unique `credentialId` index exist |
+| `@softistx/janus-drizzle` | Add `passkeys` to `defineJanusTables()` and migrate ([to 0.16](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-016-passkeys-and-the-passkeyregistration-kind)) |
+| `@softistx/janus-kit` | Wires whichever adapter you chose; it refuses to start on MongoDB until the collection exists |
+
+An adapter of your own implements the slot and runs the `passkeys` group of
+`describeJanusStores` from `@softistx/janus/conformance`.
+
+## Mails and events
+
+`janus()` sends nothing. It emits `user.passkeyAdded` and `user.passkeyRemoved`
+(each with `passkey: { credentialId, name }`) and `user.passkeyCloneSuspected`.
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/docs/guide/sending.md#passkeyaddedto-added-and-passkeyremovedto-removed)
+has `passkeyAdded` and `passkeyRemoved` notices for the first two; the clone
+alarm has no mail, so route it in your listener. Removing a user's TOTP emits
+one `passkeyRemoved` per passkey, so debounce on `event.userId` if you mail.
+
+## Over HTTP and GraphQL
+
+- [`passkeyRoutes(auth)`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#passkeys) of `@softistx/janus-hono`: the routes for all of the above.
+- [`passkeyResolvers`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/passkeys.md) of `@softistx/janus-graphql`: the SDL and resolvers.
+
+## Testing with a fake verifier
+
+The core never depends on the WebAuthn library, so a spec needs no browser:
+
+```ts
+const verifier: PasskeyVerifier = {
+	async registrationOptions(input) { return { challenge: input.challenge }; },
+	async verifyRegistration({ response, expectedChallenge }) {
+		const { challenge, credentialId } = response as { challenge: string; credentialId: string };
+		if (challenge !== expectedChallenge) return { ok: false, reason: 'challenge' };
+		return { ok: true, credentialId, publicKey: 'key', counter: 0, transports: ['internal'], aaguid: '', backupEligible: true, backedUp: false };
+	},
+	async authenticationOptions({ challenge }) { return { challenge }; },
+	async verifyAuthentication({ response, expectedChallenge, credential }) {
+		const { id, challenge, counter } = response as { id: string; challenge: string; counter: number };
+		if (id !== credential.credentialId || challenge !== expectedChallenge) return { ok: false, reason: 'challenge' };
+		return { ok: true, credentialId: id, counter, backedUp: false, userVerified: true };
+	},
+};
+
+const { challenge } = await auth.passkeys.registrationOptions(user);
+await auth.passkeys.register(current, { challenge, response: { challenge, credentialId: 'c1' }, name: 'Test' });
+
+// Sign-in: answer with the challenge of passkeyOptions.
+const result = await auth.signIn({ email, password });
+if (result.status === 'secondFactor' && result.passkeyOptions) {
+	const assertion = { id: 'c1', challenge: String(result.passkeyOptions.challenge), counter: 1 };
+	await auth.secondFactor.confirmPasskey(result.challenge, assertion);
+}
+```
+
+## Traps
+
+- **Disabling TOTP removes every passkey.** Warn the user before they do.
+- **One attempt per registration challenge.** A response that does not verify spends it. A sign-in or
+  step-up challenge takes five, shared with the app's codes.
+- **A counter regression refuses, it does not disable.** Handle `user.passkeyCloneSuspected`.
+- **`rpId` is forever.** Credentials are scoped to it by the browser.
+
+Related: [the second factor](second-factor.md), [step-up](step-up.md), [user events](events.md), [errors](errors.md).

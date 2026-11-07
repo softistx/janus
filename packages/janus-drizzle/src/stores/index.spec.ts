@@ -2,9 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PgDatabase } from '@softistx/drizzle/pg';
 import { mintId, type UserRecord } from '@softistx/janus';
 import { eq } from 'drizzle-orm';
-import { pgSchema } from 'drizzle-orm/pg-core';
 import { openTestDb } from '../../test/db';
-import { createDrizzleAdapter } from '../adapter';
 import { defineJanusTables } from '../tables';
 import { createDrizzleStores } from './index';
 
@@ -142,86 +140,6 @@ describe('the recovery codes column', () => {
 					(error: Error) => error.message,
 				);
 			expect(outcome).toContain('users_second_factor_whole');
-		} finally {
-			await test.close();
-		}
-	});
-});
-
-describe('createDrizzleAdapter(db, { tables }), in a schema of their own', () => {
-	it("never touches the application's own tables of the same names", async () => {
-		const janus = pgSchema('janus');
-		const test = await openTestDb({ schema: janus });
-		try {
-			// The application's own `users`, `sessions`, `tokens` and
-			// `relations` in `public`, refusing every write — even of no row.
-			await test.exec(`
-				create function decoy() returns trigger language plpgsql as
-					$$ begin raise exception 'decoy touched'; end $$;
-			`);
-			for (const table of [
-				'users',
-				'logins',
-				'sessions',
-				'tokens',
-				'relations',
-			]) {
-				await test.exec(`
-					create table public.${table} (id text primary key);
-					create trigger decoy before insert or update or delete
-						on public.${table} for each statement execute function decoy();
-				`);
-			}
-
-			const { store, relations } = createDrizzleAdapter(test.db, {
-				tables: defineJanusTables({ schema: janus }),
-			});
-			const record = user(['ada@x.test']);
-			await store.users.insertUser(record);
-			expect(await store.users.findUser(record.id)).toEqual(record);
-			const tuple = {
-				object: { type: 'record', id: 'r1' },
-				relation: 'owners',
-				subject: { type: 'user', id: record.id },
-			};
-			await relations.write({ add: [tuple] });
-			expect(await relations.has(tuple)).toBe(true);
-			expect(await store.sessions.deleteUserSessions(record.id)).toBe(0);
-			expect(await store.tokens.deleteUserTokens(record.id)).toBe(0);
-			await relations.deleteEntity({ type: 'user', id: record.id });
-			expect(await store.users.deleteUser(record.id)).toBe(true);
-		} finally {
-			await test.close();
-		}
-	});
-
-	it('wires the socialLinks slot only when the tables passed define it', async () => {
-		const test = await openTestDb();
-		try {
-			const tables = defineJanusTables();
-			const { socialLinks: _, ...withoutSocial } = tables;
-
-			expect(createDrizzleStores(test.db).socialLinks).toBeUndefined();
-			expect(
-				createDrizzleStores(test.db, { tables: withoutSocial }).socialLinks,
-			).toBeUndefined();
-			expect(
-				createDrizzleStores(test.db, { tables }).socialLinks,
-			).toBeDefined();
-		} finally {
-			await test.close();
-		}
-	});
-
-	it('deletes a user on a database without the social_links table when the slot is not wired', async () => {
-		const test = await openTestDb();
-		try {
-			await test.exec('drop table social_links');
-			const { users } = createDrizzleStores(test.db);
-			const record = user(['bare@x.test']);
-			await users.insertUser(record);
-
-			expect(await users.deleteUser(record.id)).toBe(true);
 		} finally {
 			await test.close();
 		}

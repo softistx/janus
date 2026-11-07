@@ -1,0 +1,57 @@
+/**
+ * `janusMail()`'s options, and the per-send options, in their generic form.
+ */
+import type { Clock } from '@softistx/janus';
+import type { Address, Mailer } from '@softistx/mail';
+import type { JanusMailLocale } from '../generated/locales';
+import type { JanusMailLinks } from '../link-types';
+import type { JanusMailTemplates } from '../template-types';
+
+/** The options every locale set shares. */
+interface JanusMailBaseOptions<L extends string> {
+	/** The transport — `@softistx/mail-smtp`, `@softistx/mail-resend`, or `createMemoryMailer()` in tests. */
+	readonly mailer: Mailer;
+	/** The sender of every e-mail. */
+	readonly from: Address;
+	/** Where a reply goes, when not to `from`. */
+	readonly replyTo?: Address;
+	/** The name the e-mails show — in the header, the body and the footer. Text only. */
+	readonly brand: string;
+	readonly links: JanusMailLinks;
+	/** The locales to send in. Default the built ones, `['en', 'fr']`. */
+	readonly locales?: readonly L[];
+	/** The locale when the recipient wants none of `locales`. Default `en`, else the first of `locales`. */
+	readonly fallbackLocale?: NoInfer<L>;
+	/**
+	 * What the time left until a flow's `expiresAt` is measured against: pass
+	 * the clock given to `janus({ clock })` — a `fixedClock` in tests. Default
+	 * the system clock.
+	 */
+	readonly clock?: Clock;
+}
+
+/**
+ * What one send of `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`,
+ * `changeEmail`, `stepUp` or `invitation` may pass
+ * besides the flow's answer and the recipient.
+ */
+export interface JanusMailSendOptions {
+	/**
+	 * How long the link or the code stays valid, as the e-mail shows it —
+	 * plain text, already in the recipient's language: `'24 heures'`. Default:
+	 * the time left until the flow's `expiresAt`, in the largest whole unit,
+	 * in the recipient's locale.
+	 */
+	readonly expiresIn?: string;
+}
+
+/**
+ * `janusMail()`'s options. `templates` replaces any of the defaults — and
+ * **every** one once `locales` holds a locale the defaults are not built in:
+ * a default could not render it.
+ */
+export type JanusMailOptions<L extends string = JanusMailLocale> =
+	JanusMailBaseOptions<L> &
+		([L] extends [JanusMailLocale]
+			? { readonly templates?: Partial<JanusMailTemplates<L>> }
+			: { readonly templates: JanusMailTemplates<L> });

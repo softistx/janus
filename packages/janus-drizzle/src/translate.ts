@@ -31,6 +31,7 @@ export type Slot =
 	| 'sessions'
 	| 'tokens'
 	| 'socialLinks'
+	| 'passkeys'
 	| 'relations';
 
 /** Runs one port method, and makes every rejection one the port allows. */

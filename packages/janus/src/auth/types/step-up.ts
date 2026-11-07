@@ -39,6 +39,60 @@ export interface StepUpByApp<U> {
 }
 
 /**
+ * A step-up confirmed by a passkey, since the user holds one: **nothing to
+ * send** — hand `options` to `navigator.credentials.get`, then give the
+ * answer to `stepUp.confirmPasskey` with `challenge`. Asked for with
+ * `request(user, { via: 'passkey' })`.
+ */
+export interface StepUpByPasskey<U> {
+	readonly via: 'passkey';
+	/** The secret the assertion is confirmed with. Keep it as for an e-mail. */
+	readonly challenge: string;
+	/**
+	 * The JSON for `navigator.credentials.get({ publicKey })`, as the verifier
+	 * shaped it, allowing the user's passkeys. Its WebAuthn challenge is
+	 * derived from `challenge`: nothing more is stored.
+	 */
+	readonly options: Readonly<Record<string, unknown>>;
+	readonly expiresAt: Date;
+	readonly user: U;
+}
+
+/**
+ * What a user type with an e-mail answers besides, once `janus()` is given
+ * `passkeys` and a `secondFactor`: a step-up by passkey.
+ */
+export interface StepUpPasskeyApi<U> {
+	readonly stepUp: {
+		/**
+		 * Issues a challenge the user answers with a passkey
+		 * (`via: 'passkey'`). Nothing is sent. **One step-up is live per
+		 * user**, as for the other kinds. `SECOND_FACTOR_NOT_ENROLLED` when the
+		 * user holds no passkey, `NOT_FOUND` for no such user, `USER_INACTIVE`
+		 * for an inactive one.
+		 */
+		request(
+			user: UserRef,
+			options: { readonly via: 'passkey' },
+		): Promise<StepUpByPasskey<U>>;
+		/**
+		 * Checks the browser's answer to `options` against its challenge and
+		 * **marks the session the request presents as freshly confirmed**, as
+		 * `confirm` does for a code. A challenge takes **five attempts**: an
+		 * assertion that does not verify is `CODE_INVALID` with `attemptsLeft`,
+		 * and the fifth spends it. A counter that went backwards is refused
+		 * the same way and emits `user.passkeyCloneSuspected`. The other
+		 * refusals are `confirm`'s.
+		 */
+		confirmPasskey(
+			request: RequestLike,
+			challenge: string,
+			assertion: unknown,
+		): Promise<Session>;
+	};
+}
+
+/**
  * What a user type with an e-mail answers besides: a **step-up**, which a
  * route asks for before something a stolen session should not do alone —
  * changing the e-mail, disabling the second factor, deleting the account.

@@ -109,6 +109,17 @@ What it answers depends on the user:
 | no active second factor | `'email'` | send `issued.code` to `issued.email`, keep `issued.challenge` |
 | an active second factor | `'secondFactor'` | send nothing: ask for the code their app shows, keep `issued.challenge` |
 
+A third kind exists when `janus()` is given `passkeys`: ask for it with
+`auth.stepUp.request(user, { via: 'passkey' })` — it answers
+`{ via: 'passkey', challenge, options, expiresAt, user }`, sends nothing, and is
+confirmed with `auth.stepUp.confirmPasskey(request, challenge, assertion)`.
+The request answers a `StepUpByPasskey`, and the two calls are the
+`StepUpPasskeyApi` addition to `stepUp`.
+See [passkeys](passkeys.md#stepping-up-with-a-passkey). `request(user)` without
+`via` is unchanged. A passkey step-up token confirmed with `stepUp.confirm`
+(a code), or an app or e-mail token confirmed with `confirmPasskey`, is refused
+`TOKEN_UNKNOWN`.
+
 A user whose factor is active **confirms with their app, never by e-mail**:
 a step-up is never weaker than the sign-in their account asks for, so
 somebody who reads the user's inbox cannot disable the factor with a stolen
@@ -200,7 +211,7 @@ refused request spends nothing, so the code last sent still works until it
 expires. Tell the user to use the last e-mail they received, or to wait
 `retryAfter` seconds.
 It counts **only** `via: 'email'`: a step-up confirmed with the app
-(`via: 'secondFactor'`) sends nothing and is not counted.
+(`via: 'secondFactor'`) or a passkey (`via: 'passkey'`) sends nothing and is not counted.
 
 It is per user rather than per address because the application calls it for a
 user it knows: nobody without their session can spend the count, so an

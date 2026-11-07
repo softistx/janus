@@ -55,6 +55,11 @@ for what causes each.
 - [`PROVIDER_ERROR`, 502, `Bad gateway`](#provider_error-502-bad-gateway)
 - [`TypeError: socialResolvers(): the GraphQL context has no request`](#typeerror-socialresolvers-the-graphql-context-has-no-request)
 - [`BAD_USER_INPUT`, 400, on `socialSignInComplete`](#bad_user_input-400-on-socialsignincomplete)
+- [`TypeError: passkeyResolvers(): auth has no passkeys — …`](#typeerror-passkeyresolvers-auth-has-no-passkeys--)
+- [`TypeError: passkeyResolvers(): the GraphQL context has no request`](#typeerror-passkeyresolvers-the-graphql-context-has-no-request)
+- [`BAD_USER_INPUT`, 400, on a passkey field](#bad_user_input-400-on-a-passkey-field)
+- [`PASSKEY_INVALID`, `PASSKEY_TAKEN` or `STEP_UP_REQUIRED` on `registerPasskey`](#passkey_invalid-passkey_taken-or-step_up_required-on-registerpasskey)
+- [A passkey sign-in sets no session cookie](#a-passkey-sign-in-sets-no-session-cookie)
 - [`CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password](#credentials_invalid-with-retryafter-401-for-the-right-password)
 - [`CODE_INVALID` with `retryAfter`, 401, `too many codes tried`](#code_invalid-with-retryafter-401-too-many-codes-tried)
 - [`FORBIDDEN` where the user should be allowed](#forbidden-where-the-user-should-be-allowed)
@@ -793,6 +798,45 @@ graphql-ws operation, or a hand-built context).
 **Why:** `callbackUrl` is not a URL. Pass the full callback URL the provider redirected to.
 
 **Fix:** forward the request URL as received; only its query is read.
+
+### `TypeError: passkeyResolvers(): auth has no passkeys — …`
+
+**Why:** `janus()` was given no `passkeys` (or no `secondFactor`), or, with several
+user types, `type` is missing or names a type that does not exist: the
+surface is `auth.<type>.passkeys`.
+
+**Fix:** configure `janus({ secondFactor, passkeys })` and pass `passkeyResolvers({ auth, type })` with the user type's name.
+
+### `TypeError: passkeyResolvers(): the GraphQL context has no request`
+
+**Why:** `confirmSecondFactorPasskey` ran on a context built without an HTTP
+request (a graphql-ws operation, or a hand-built context): the session and
+device cookies are HTTP.
+
+**Fix:** serve it over HTTP through Yoga, which puts `request` on the context.
+
+### `BAD_USER_INPUT`, 400, on a passkey field
+
+**Why:** `response` (`registerPasskey`) or `assertion`
+(`confirmSecondFactorPasskey`) is not JSON. Nothing was spent.
+
+**Fix:** send the credential as `JSON.stringify(credential.toJSON())`, the string as received from the browser's API, never a hand-built object.
+
+### `PASSKEY_INVALID`, `PASSKEY_TAKEN` or `STEP_UP_REQUIRED` on `registerPasskey`
+
+**Why:** `PASSKEY_INVALID` is a response that did not verify (the challenge is
+now spent) or a name outside 1 to 100 characters (`extensions.field` is
+`name`, nothing spent); `PASSKEY_TAKEN` is a credential already registered;
+`STEP_UP_REQUIRED` is a session that proved who it is longer ago than
+`passkeys.freshWithin`.
+
+**Fix:** ask for new `passkeyRegistrationOptions` after a failed verification; run the step-up and retry on `STEP_UP_REQUIRED`; let the user keep the passkey they have on `PASSKEY_TAKEN`.
+
+### A passkey sign-in sets no session cookie
+
+**Why:** as for [social sign-in](#a-completed-social-sign-in-sets-no-session-cookie): `useJanus()` is not among the plugins, the BFF did not forward `Set-Cookie`, or `passkeyResolvers({ answerToken: true })` sets none on purpose and answers `token`.
+
+**Fix:** add `useJanus({ auth })` under Yoga and forward `Set-Cookie`, or read `token`.
 
 ### `Warning: janusMaskError: report failed on …`
 

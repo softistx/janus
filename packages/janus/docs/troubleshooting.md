@@ -169,6 +169,16 @@ How the messages are shaped:
 - [`janus: the user type "<name>" configures social and store.socialLinks is missing …`](#janus-the-user-type-name-configures-social-and-storesociallinks-is-missing-)
 - [`janus: social.signUp needs a type whose login is its e-mail …`](#janus-socialsignup-needs-a-type-whose-login-is-its-e-mail-)
 
+**Passkeys**
+- [`PASSKEY_INVALID` — `passkeys.register: the browser's response did not verify (<reason>) …`](#passkey_invalid--passkeysregister-the-browsers-response-did-not-verify-reason--ask-for-new-options)
+- [`PASSKEY_INVALID` — `<call>: name must be 1 to 100 characters once trimmed`](#passkey_invalid--call-name-must-be-1-to-100-characters-once-trimmed)
+- [`PASSKEY_TAKEN` — `passkeys.register: this credential is already registered`](#passkey_taken--passkeysregister-this-credential-is-already-registered)
+- [`PASSKEY_LIMIT` — `passkeys.register: the user already holds <n> passkeys …`](#passkey_limit--passkeysregister-the-user-already-holds-n-passkeys--remove-one-first)
+- [`SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP …`](#second_factor_not_enrolled--passkeysregistrationoptions-the-user-has-no-active-totp--a-passkey-is-only-registered-beside-one)
+- [`CODE_INVALID` — `secondFactor.confirmPasskey` / `stepUp.confirmPasskey` refused an assertion](#code_invalid--secondfactorconfirmpasskey--stepupconfirmpasskey-refused-an-assertion)
+- [`SECOND_FACTOR_NOT_ENROLLED` — `stepUp.request: the user holds no passkey …`](#second_factor_not_enrolled--stepuprequest-the-user-holds-no-passkey-)
+- [`janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …](#janus-passkeys-needs-secondfactor--storepasskeys-is-missing-passkeysrpid--origins--verifier-)
+
 **User events**
 - [`[JANUS_EVENT_FAILED] Warning: janus: the events listener failed on <type> <event id> for user <user id>: <name>`](#janus_event_failed-warning-janus-the-events-listener-failed-on-type-event-id-for-user-user-id-name)
 - [An event you expected never arrived](#an-event-you-expected-never-arrived)
@@ -1952,7 +1962,10 @@ Followed by `Property 'code' does not exist on type 'StepUpByApp<…>'.`
 **When:** `tsc`, on `issued.code` after `stepUp.request`, with
 `secondFactor` configured on a type with a password.
 **Why:** a user whose factor is active is sent no code — the answer is
-`via: 'secondFactor'`, with a challenge only.
+`via: 'secondFactor'`, with a challenge only. `request(user)` without `via`
+answers `StepUpByEmail` or `StepUpByApp`; `request(user, { via: 'passkey' })`
+(with `passkeys` configured) answers `StepUpByPasskey`, which has `options`
+and no code either.
 **Fix:** narrow on `via` first:
 
 ```ts
@@ -2310,6 +2323,99 @@ password: { login: 'email' },
 
 ---
 
+## Passkeys
+
+### `PASSKEY_INVALID` — `passkeys.register: the browser's response did not verify (<reason>) — ask for new options`
+
+`PasskeyError`, 400, carrying `reason` (`malformed`, `challenge`, `origin`, `rpId`, `userVerification`, `signature`, `counterRegression`, `unsupported`), `userId` and `userType`.
+
+**When:** `passkeys.register` was given a response the verifier refused.
+**Why:** the response is not the one the options asked for: a wrong `challenge`, an `origin` or `rpId` that is not the configured one, a user who was not verified when `userVerification` is `'required'`, a bad signature, or JSON that is not a credential. The challenge is spent either way. `reason` is for your logs; do not send it to the page.
+**Fix:** answer 400, and ask for new options. For `origin` or `rpId`, compare `passkeys.origins` and `rpId` with the address bar the page is served from.
+
+```ts
+const { options, challenge } = await auth.passkeys.registrationOptions(user);
+```
+
+### `PASSKEY_INVALID` — `<call>: name must be 1 to 100 characters once trimmed`
+
+`PasskeyError`, 400, carrying `field: 'name'`.
+
+**When:** `passkeys.register` or `passkeys.rename` with a name that is empty, over 100 characters once trimmed, not a string, or holding a NUL or a lone surrogate.
+**Why:** the name is what the user sees in their list. `register` checks it before the challenge is spent, so the user can correct it and send the same response again.
+**Fix:** answer 400 with `field`, and let the user retype the name.
+
+### `PASSKEY_TAKEN` — `passkeys.register: this credential is already registered`
+
+`PasskeyError`, 409.
+
+**When:** the credential the response proved is already stored, for this user or another.
+**Why:** a credential id is unique across all users, and the first registration keeps it. Nothing was written. The excluded credentials in `registrationOptions` make a browser refuse the same authenticator for the same user, so this is mostly a replay or a cloned response.
+**Fix:** answer 409; to replace a passkey, `passkeys.remove` it first.
+
+### `PASSKEY_LIMIT` — `passkeys.register: the user already holds <n> passkeys — remove one first`
+
+`PasskeyLimitError`, 409, carrying `maxActive` (the cap) and `userId`.
+
+**When:** `passkeys.register` for a user who already holds `passkeys.maxPerUser` passkeys (10 by default).
+**Why:** a cap keeps a stolen session from filling the list. It is checked before the challenge is spent, so the same challenge and response work once a passkey is removed.
+**Fix:** answer 409 and let the user remove one (`passkeys.list`, then `passkeys.remove`), or raise the cap:
+
+```ts
+passkeys: { /* … */ maxPerUser: 20 },
+```
+
+### `SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP — a passkey is only registered beside one`
+
+`SecondFactorError`, 409, carrying `userId` and `userType`. Also from `passkeys.register` when the TOTP was disabled between the two calls, or while the passkey was being stored: the passkey is deleted then, with no event.
+
+**When:** a user without an **active** TOTP — none, or one enrolled but never activated — asks to register a passkey.
+**Why:** a passkey is a second factor beside TOTP, never instead of it.
+**Fix:** answer 409 and send the user through `secondFactor.enroll` and `activate` first.
+
+### `CODE_INVALID` — `secondFactor.confirmPasskey` / `stepUp.confirmPasskey` refused an assertion
+
+`TokenError`, 401, carrying `attemptsLeft`, `userId` and `userType`.
+
+**When:** the browser's answer did not verify; named a credential that is not the user's or does not exist; was made for another challenge (another `signIn`, or a step-up's); had a counter that did not move forward (both counters non-zero) — which also emits `user.passkeyCloneSuspected`; or the sealing keys were rotated between `signIn` and the assertion.
+**Why:** every such refusal is one attempt of the challenge's five, shared with the app's codes, and tells the visitor nothing more. The cause is in the verifier's `reason` only if your verifier logs it, and in `user.passkeyCloneSuspected` for a regression.
+**Fix:** let the user try again (`attemptsLeft`), or sign in again once it reaches `0`. If every assertion fails, check that the page passed `result.passkeyOptions` (or `issued.options`) unchanged to `navigator.credentials.get`, and that `rpId` and `origins` match the page. A regression that is a false alarm (a restored backup) is cleared by removing the passkey and registering it again.
+
+```ts
+if (result.status === 'secondFactor' && result.methods.includes('passkey')) {
+	const assertion = await navigator.credentials.get({ publicKey: parse(result.passkeyOptions) });
+}
+```
+
+### `SECOND_FACTOR_NOT_ENROLLED` — `stepUp.request: the user holds no passkey …`
+
+`SecondFactorError`, 409, carrying `userId` and `userType`. Also `stepUp.confirmPasskey: the user no longer has a second factor — request a step-up again` (the TOTP was disabled between the request and the confirmation: the challenge is spent), and `secondFactor.confirmPasskey: the user no longer has a second factor — sign in again`.
+
+**When:** `stepUp.request(user, { via: 'passkey' })` for a user with no passkey (or without an active TOTP).
+**Why:** nothing could answer the challenge, and a code is not silently sent instead.
+**Fix:** for the "no longer has a second factor" form, request a new step-up (or sign in again) with what the user has now. Otherwise offer `stepUp.request(user)` (the app's code) to a user with no passkey, or send them to register one. Read `result.methods` / `passkeys.list(user)` to decide which to offer.
+
+### `janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …
+
+A `TypeError` at wiring, and for the first two a compile error on the `passkeys` key.
+
+**When:** `passkeys` without `secondFactor`; with a store that has no `passkeys` slot (`janus() is given passkeys and store.passkeys is missing`); an `rpId` that is not a lowercase host; no `origins`, or one that is not an `https` origin (or `http://localhost`) on `rpId`; a `verifier` missing a method; a `userVerification` outside the three; a `freshWithin` that is not a duration; a `maxPerUser` that is not a positive integer.
+**Why:** each would make registration fail for every user, or accept a response from the wrong place.
+**Fix:** read the message, which names the key:
+
+```ts
+passkeys: {
+	rpId: 'example.com',                  // no scheme, port or path
+	rpName: 'Clinic',
+	origins: ['https://app.example.com'], // on rpId
+	verifier: simpleWebAuthnVerifier(),
+},
+```
+
+An adapter's stores need their passkeys table or collection — [writing an adapter](guide/adapters.md).
+
+---
+
 ## User events
 
 ### `[JANUS_EVENT_FAILED] Warning: janus: the events listener failed on <type> <event id> for user <user id>: <name>`
@@ -2653,8 +2759,8 @@ In SQL, `update … set authenticated_at = $2 where id = $1 and revoked_at is nu
 ### `tokens.insertToken: the store could not answer`, in `tokens.everyKind`
 
 **When:** the case `tokens.everyKind`, on an adapter whose database lists the token kinds — a `CHECK`, a validator's enum.
-**Why:** the list does not hold `stepUp`, which came in `@softistx/janus` 0.12, `magicLink`, which came in 0.15, or `changeEmail`, which came in 0.23, so the database refuses the insert, and the adapter reports it as the outage it cannot tell apart.
-**Fix:** add the missing kind to the list, and ship the migration or the validator with it: `'verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail'`.
+**Why:** the list does not hold `stepUp`, which came in `@softistx/janus` 0.12, `magicLink`, which came in 0.15, `changeEmail`, which came in 0.23, `socialFlow`, or `passkeyRegistration` (passkeys), so the database refuses the insert, and the adapter reports it as the outage it cannot tell apart.
+**Fix:** add the missing kind to the list, and ship the migration or the validator with it: `'verifyEmail', 'resetPassword', 'secondFactor', 'signInCode', 'magicLink', 'stepUp', 'changeEmail', 'socialFlow', 'passkeyRegistration'`.
 
 ### `consumeToken for a signInCode token redeemed as magicLink`, in `tokens.magicLinkKind`
 

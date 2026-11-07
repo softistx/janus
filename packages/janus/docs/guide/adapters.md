@@ -31,7 +31,7 @@ describeJanusStores({
 
 | Port | Taken by | Methods |
 | --- | --- | --- |
-| `JanusStores` — `{ users: UserStore, sessions: SessionStore, tokens: TokenStore, socialLinks?: SocialLinkStore }` | `janus({ store })` | 6 (+ 1 optional) + 7 (+ 1 optional) + 5 (+ 1 optional) + 5 (the optional slot) |
+| `JanusStores` — `{ users: UserStore, sessions: SessionStore, tokens: TokenStore, socialLinks?: SocialLinkStore, passkeys?: PasskeyStore }` | `janus({ store })` | 6 (+ 1 optional) + 7 (+ 1 optional) + 5 (+ 1 optional) + 5 (the optional `socialLinks` slot) + 7 (the optional `passkeys` slot) |
 | `RelationStore` | `permissions({ store })`, `janus({ relations })` | 6 (+ 1 optional) |
 
 They are separate on purpose: an application that only authenticates
@@ -218,7 +218,7 @@ update. A read followed by a write lets two requests redeem one reset token.
 A token is its hash, never its secret, and what it is for:
 
 ```ts
-type TokenKind = 'verifyEmail' | 'resetPassword' | 'secondFactor' | 'signInCode' | 'magicLink' | 'stepUp' | 'changeEmail' | 'socialFlow';
+type TokenKind = 'verifyEmail' | 'resetPassword' | 'secondFactor' | 'signInCode' | 'magicLink' | 'stepUp' | 'changeEmail' | 'socialFlow' | 'passkeyRegistration';
 
 interface TokenRecord {
 	readonly tokenHash: string;
@@ -247,8 +247,11 @@ token's secret — a store keeps both byte for byte. It is kept apart from
 `verifyEmail` the same way: redeemed as a verification it would mark the new
 address verified without changing it, and `tokens.changeEmailKind` holds that
 it is not. A store that lists the kinds — a `CHECK`, an enum in a validator —
-lists `stepUp`, `magicLink`, `changeEmail` and `socialFlow` too, which
-`tokens.everyKind` proves. A `socialFlow` token (new in 0.38) is the state of
+lists `stepUp`, `magicLink`, `changeEmail`, `socialFlow` and
+`passkeyRegistration` too — **before** the version that writes a new kind is
+deployed — which `tokens.everyKind` proves. A `passkeyRegistration` token is
+the challenge of one passkey registration in progress, kept apart so no other
+token completes a registration. A `socialFlow` token (new in 0.38) is the state of
 a social sign-in or link in progress: its `address` is `''` and its `codeHash`
 the keyed hash binding the flow cookie, and `tokens.socialFlowKind` holds that
 it is kept apart from a verification. A `secondFactor` token is the challenge `signIn`
@@ -472,6 +475,30 @@ count, and is what deleting a user calls. The suite's `socialLinks` cases and
 five outage cases run when the harness opens stores with the slot.
 `createMemoryStores()` is the reference.
 
+### `PasskeyStore` (the optional `passkeys` slot)
+
+A slot of `JanusStores`, **optional** like `socialLinks`: an adapter that does
+not write it still compiles, and `assertStores` checks it only when it is
+there. A `PasskeyRecord` is `{ credentialId, userId, publicKey, counter,
+transports, aaguid, backupEligible, backedUp, name, createdAt, lastUsedAt }`.
+`credentialId` (base64url) is the key, compared byte for byte, and `publicKey`
+(COSE, base64url) must round-trip byte for byte: a re-encoded key no longer
+verifies a signature. `insertPasskey` is one atomic insert-if-absent and
+**answers the record the store holds for the credential**: its own when it
+wrote, the holder's otherwise (nothing is written then; the core reads `userId`
+to learn it lost) — twenty concurrent inserts leave one record.
+`findPasskey` answers the record or `null`; `listUserPasskeys` a list, `[]` for
+none. `recordPasskeyUse(userId, credentialId, { counter, backedUp, lastUsedAt },
+ifCounter)` is one **conditional** write: it sets the three fields and answers
+the updated record only if the passkey belongs to `userId` and its stored
+counter is still `ifCounter`, and answers `null` otherwise, so two concurrent
+uses that read the same counter cannot both pass. `renamePasskey(userId,
+credentialId, name)` and `deletePasskey(userId, credentialId)` are conditional
+on the owner and answer `true` or `false`. `deleteUserPasskeys` answers a
+count, and is what deleting a user calls. The suite's twelve `passkeys` cases
+and seven outage cases run when the harness opens stores with the slot.
+`createMemoryStores()` is the reference.
+
 ### `ApiKeyStore` (optional)
 
 A port of its own, not a slot of `JanusStores`: an adapter that does not
@@ -547,7 +574,7 @@ compile error naming the missing method.
 
 | Suite | Cases | Harness opens |
 | --- | --- | --- |
-| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 77: users, sessions, tokens, the optional `socialLinks` slot, and one outage per method whose honest answer can be "nothing" — twenty-one of them | `{ stores, faults?, close? }` |
+| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 96: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — twenty-eight of them | `{ stores, faults?, close? }` |
 | `describeRelationStores({ name, harness, runner?, faults?, skip? })` | 16: the relation store, ids of edge characters, and one outage per method | `{ store, faults?, close? }` |
 | `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method | `{ store, faults?, close? }` |
 

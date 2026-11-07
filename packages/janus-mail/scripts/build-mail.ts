@@ -9,7 +9,7 @@
  *   writes, and one `@softistx/mail` 1.3.0 reads** — the peer is `>=1.3.0 <2`, and
  *   a renderer reads every format up to its own, so a newer format would
  *   break an application on the floor;
- * - it **fails unless exactly the seventeen e-mails** of Janus's flows were built,
+ * - it **fails unless exactly the nineteen e-mails** of Janus's flows were built,
  *   so a preset added or dropped by a new `@softistx/mail-presets` is a failed
  *   build here, not a surprise in a consumer's outbox;
  * - it writes `src/generated/locales.ts` — the locales built, as a type —
@@ -37,6 +37,8 @@ export const EXPECTED_EMAILS = [
 	'invitation',
 	'magic-link',
 	'new-sign-in',
+	'passkey-added',
+	'passkey-removed',
 	'password-changed',
 	'recovery-code-used',
 	'reset-password',

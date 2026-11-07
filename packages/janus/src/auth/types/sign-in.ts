@@ -55,7 +55,10 @@ export interface SignInOptions {
 
 /**
  * The password was right, and the user has a second factor: no session yet.
- * Ask for a code, then call `secondFactor.confirm(challenge, code)`.
+ * Ask for a code, then call `secondFactor.confirm(challenge, code)` — or,
+ * when `methods` holds `'passkey'`, hand `passkeyOptions` to
+ * `navigator.credentials.get` and call
+ * `secondFactor.confirmPasskey(challenge, assertion)`.
  *
  * **The challenge is a secret** like a session token: keep it where the
  * visitor's next request can present it — a short-lived cookie, or the body
@@ -72,7 +75,25 @@ export interface SecondFactorRequired {
 	 * yet who they are, so answer them the challenge alone.
 	 */
 	readonly userId: Id;
+	/**
+	 * What the user can answer the challenge with: always `'totp'` (the app's
+	 * code, or a recovery code), plus `'passkey'` when `janus()` was given
+	 * `passkeys` and the user holds at least one. Show only these.
+	 */
+	readonly methods: readonly SecondFactorMethod[];
+	/**
+	 * The JSON for `navigator.credentials.get({ publicKey })`, as the
+	 * verifier shaped it, allowing the user's passkeys — present exactly when
+	 * `methods` holds `'passkey'`. Its WebAuthn challenge is derived from
+	 * `challenge`: nothing more is stored. Like `userId`, it names the user's
+	 * credential ids: **answer it only to a visitor who proved the first
+	 * factor**, which `signIn` just checked.
+	 */
+	readonly passkeyOptions?: Readonly<Record<string, unknown>>;
 }
+
+/** A way to answer a {@link SecondFactorRequired}. */
+export type SecondFactorMethod = 'totp' | 'passkey';
 
 /** What `signIn` answers once a second factor is configured: switch on `status`. */
 export type SignInResult<U> = SignedIn<U> | SecondFactorRequired;

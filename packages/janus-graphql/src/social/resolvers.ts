@@ -185,6 +185,11 @@ function completedOut(
 			status: 'secondFactor',
 			challenge: done.challenge,
 			expiresAt: done.expiresAt.toISOString(),
+			methods: done.methods,
+			passkeyOptions:
+				done.passkeyOptions === undefined
+					? null
+					: JSON.stringify(done.passkeyOptions),
 			returnTo: done.returnTo,
 		};
 	}

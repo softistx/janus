@@ -50,9 +50,9 @@ supported.
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
+| `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`), the `PasskeyVerifier` port a WebAuthn library implements and its types (`PasskeyRelyingParty`, `PasskeyRegistration`, `PasskeyAssertion`, `PasskeyRefusal`, `PasskeyRefusalReason`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
 | `@softistx/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
-| `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores`, `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
+| `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores` (with the optional `socialLinks` and `passkeys` groups), `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
 
 A subpath appears in `exports` only once it exports something you should call:
 a published entry point is a promise.
@@ -214,6 +214,9 @@ if (error instanceof JanusError) {
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
 | `API_KEY_INVALID` | 400 — a key's name or lifetime is refused; `field` says which |
+| `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
+| `PASSKEY_TAKEN` | 409 — the credential is already registered |
+| `PASSKEY_LIMIT` | 409 — the user holds `passkeys.maxPerUser` passkeys; `maxActive` carries the cap |
 | `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow; a flow of the other kind than the `purpose` (`'signIn'` or `'link'`) passed to `social.complete`; a `returnTo` that leaves the site. Start again |
 | `PROVIDER_ERROR` | 502 — the social provider failed, refused or was unreachable; `reason` (`denied`, `refused`, `unreachable`) is for your logs, never a body |
 | `SOCIAL_PROVIDER_UNKNOWN` | 404 — a provider the user type does not configure; `provider` |
@@ -224,7 +227,7 @@ Each code has its class, all exported: `StoreFailure`, `StoreConflict` (`on:
 'login' | 'version'`), `NotFoundError`, `UserInvalidError`, `AvatarIdInvalidError`, `CredentialError`,
 `UserInactiveError`, `StepUpRequiredError`, `MailThrottledError`, `TokenError` (the `TOKEN_*` codes and `CODE_INVALID`),
 `SecondFactorError`, `InvalidCursorError`, `UnsupportedError`,
-`PermissionDepthError`, `ApiKeyLimitError`, `ApiKeyInvalidError` and `SocialError` (the nine social codes). `StoreFailure` and `StoreConflict` are exported
+`PermissionDepthError`, `ApiKeyLimitError`, `ApiKeyInvalidError`, `PasskeyError` (`PASSKEY_INVALID`, `PASSKEY_TAKEN`), `PasskeyLimitError` (`PASSKEY_LIMIT`) and `SocialError` (the nine social codes). `StoreFailure` and `StoreConflict` are exported
 **because an adapter throws them**. An adapter defines no error class of its own, so `instanceof` holds
 across the two packages.
 
@@ -524,6 +527,36 @@ holder's when the pair was already linked, in which case nothing is written;
 links (`deleteUserSocialLinks`) after their API keys. `createMemoryStores()`
 provides the slot; the Mongo and Drizzle adapters wire it too.
 
+**An optional fifth slot, `passkeys`.** `JanusStores.passkeys?` is a
+`PasskeyStore` — the WebAuthn credentials a user registered, a `PasskeyRecord`
+each: `{ credentialId, userId, publicKey, counter, transports, aaguid,
+backupEligible, backedUp, name, createdAt, lastUsedAt }`. `credentialId` is
+unique and compared byte for byte, so `insertPasskey` is one atomic
+insert-if-absent that answers the stored record (the holder's when the
+credential was already registered); `publicKey` (COSE, base64url) round-trips
+byte for byte. `recordPasskeyUse(userId, credentialId, { counter, backedUp,
+lastUsedAt }, ifCounter)` is one conditional write: it answers the updated
+record, or `null` when the counter is no longer `ifCounter` (so two concurrent
+uses cannot both pass), the passkey is another user's, or there is none.
+`renamePasskey` and `deletePasskey` are conditional on the owner and answer
+`true` or `false`. Deleting a user deletes their passkeys
+(`deleteUserPasskeys`). `createMemoryStores()` provides the slot; the flows that
+use it are [`auth.passkeys`](#passkeys-as-a-second-factor).
+
+**The `PasskeyVerifier` port.** The core does no WebAuthn: it makes and stores
+the challenge, and calls a `PasskeyVerifier` for the rest —
+`registrationOptions` and `authenticationOptions` shape the JSON the browser
+needs, `verifyRegistration` and `verifyAuthentication` check what it answered.
+**A refusal is an answer, a failure throws**: a response that does not verify
+is `{ ok: false, reason }` with `reason` one of `malformed`, `challenge`,
+`origin`, `rpId`, `userVerification`, `signature`, `counterRegression` (the
+counter went backwards; a counter of `0` is never one) or `unsupported`; only
+an unexpected failure of the library or the infrastructure throws, and the
+core lets it propagate. Success is `PasskeyRegistration` (the fields of a
+`PasskeyRecord`) or `PasskeyAssertion` (`counter`, `backedUp`,
+`userVerified`). `@softistx/janus-passkeys` implements it on
+`@simplewebauthn/server`; so can your own code.
+
 The port holds what one-time codes need: a user's `secondFactor` (a TOTP
 secret the core seals before a store sees it, or `null`), a token's
 `codeHash` and `attempts`, and `TokenStore.countAttempt`, which counts one
@@ -607,8 +640,10 @@ kept apart from `verifyEmail` so neither is redeemed as the other. The same
 store adds `changeEmail`. A token of kind `socialFlow`, new in 0.38, is the
 state of a social sign-in or link between the redirect to the provider and its
 callback: its `address` is `''` and its `codeHash` the keyed hash that binds the
-flow cookie's contents. The same stores add `socialFlow` — **before** the
-version that writes it is deployed.
+flow cookie's contents. The same stores add `socialFlow`. A token of kind
+`passkeyRegistration` is the challenge of one passkey registration in progress;
+the same stores add it. A store that lists kinds (a `CHECK`, an enum) must
+accept each new kind **before** the version that writes it is deployed.
 
 An adapter written against `@softistx/janus` 0.3 does not compile against this
 port until it implements `countAttempt`, nor one written against 0.6 until it
@@ -1473,6 +1508,9 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `user.avatarRemoved` | `avatar.remove`, when the user had one — carrying `formerAvatarId` |
 | `user.socialLinked` | `social.complete`, when it linked an account: a link flow, a user matched by a verified e-mail, or the user a social sign-up created — carrying `provider`. Not for an account already linked to that user |
 | `user.socialUnlinked` | `social.unlink`, when it deleted a link — carrying `provider` |
+| `user.passkeyAdded` | `passkeys.register`, once the passkey is stored — carrying `passkey: { credentialId, name }` |
+| `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey; `secondFactor.disable`, once per passkey it removed with the factor — carrying `passkey` |
+| `user.passkeyCloneSuspected` | `secondFactor.confirmPasskey` or `stepUp.confirmPasskey`, when an assertion's counter did not move forward (both counters non-zero) — carrying `passkey`; the call is refused and the passkey stays active |
 | `user.deleted` | `delete`, once — a replay that deletes nobody sends nothing |
 
 - **The user is named by id, and nothing else**: no login, no field, no
@@ -1489,7 +1527,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
   flow answers, so a durable queue has the event by then. `occurredAt` is the
   write's own time. A refused flow sends nothing.
 - **Typed**: `events` is a `UserEventListener`; `UserEventType` is the closed
-  union of the fifteen types, so a `switch` on `event.type` is exhaustive —
+  union of the eighteen types, so a `switch` on `event.type` is exhaustive —
   and a new type, like the two recovery-code ones in 0.10, the two change
   ones in 0.14, `user.newDeviceSignedIn` in 0.17, the two avatar ones in 0.29 or
   the two social ones in 0.38,
@@ -1530,7 +1568,7 @@ async events(event) {
 
 To post them as signed webhooks:
 [`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks).
-[The user events guide](docs/guide/events.md) has the listener, the fifteen
+[The user events guide](docs/guide/events.md) has the listener, the eighteen
 types, mail for a recovery code used or a password or e-mail changed, what a failure costs, and a test.
 
 ### Permissions — `@softistx/janus/permissions`
@@ -1699,7 +1737,7 @@ describeJanusStores({
 });
 ```
 
-There are 77 cases. They cover:
+There are 96 cases. They cover:
 - round-trip, byte for byte — including every edge character the core lets
   through (control characters, U+FFFF, a surrogate pair);
 - uniqueness, as a constraint: of twenty concurrent inserts of one login,
@@ -1714,7 +1752,7 @@ There are 77 cases. They cover:
   created strictly before the cut-off (one created at it stands), with or
   without an `except`;
 - one-time tokens: a token of every kind the port names is stored, counted
-  and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink`, `changeEmail` or `socialFlow` fails
+  and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink`, `changeEmail`, `socialFlow` or `passkeyRegistration` fails
   here — and neither a step-up nor a sign-in link is ever counted, spent nor
   answered as a sign-in code, nor an e-mail change as a verification; of twenty
   concurrent redemptions, exactly one succeeds; of twenty concurrent
@@ -1739,19 +1777,25 @@ There are 77 cases. They cover:
   nothing is written; of twenty concurrent inserts, one is stored and all are
   answered it), a link is deleted only by its owner, and a user's links go
   together and are counted;
+- the optional `passkeys` slot (12 cases, skipped with their reason when the
+  stores lack it): a passkey and its public key round-trip byte for byte, a
+  credential is registered once (of twenty concurrent inserts, one is stored and
+  all are answered it), a use is recorded only if the counter is still
+  `ifCounter` (of twenty concurrent uses, one passes), rename and delete are
+  owner-only, and a user's passkeys go together and are counted;
 - a social flow's token, kept apart from a verification;
-- **outages**, one case for each of the twenty-one methods whose honest answer can
+- **outages**, one case for each of the twenty-eight methods whose honest answer can
   be "nothing".
 
 **An optional method a store lacks skips its cases, with the reason** — a
 store without `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens`,
-`users.findUsers` or the whole `socialLinks` slot passes the suite. A case's `needs` names what it cannot run without, one `CaseNeed` or a list
+`users.findUsers`, the whole `socialLinks` slot or the whole `passkeys` slot passes the suite. A case's `needs` names what it cannot run without, one `CaseNeed` or a list
 (`outage.findUsers` needs `['faults', 'findUsers']`).
 
 The suite imports no test framework and no assertion library. It runs under
 `bun test`, vitest and jest. Its cases are also exported as data
 (`allCases`, or by store: `userStoreCases`, `sessionStoreCases`,
-`tokenStoreCases`, `socialLinkStoreCases`, `outageCases`), with `runCase` to run one without any
+`tokenStoreCases`, `socialLinkStoreCases`, `passkeyStoreCases`, `outageCases`), with `runCase` to run one without any
 runner. `skip: { [caseId]: reason }` skips a case and reports why;
 `SKIP_REASONS` holds the reasons the suite gives itself.
 
@@ -1781,6 +1825,82 @@ has to implement it, and `JanusStores` does not change. Its suite is
 `describeApiKeyStores({ name, harness })` (`referenceApiKeyHarness()` is the
 example; `assertApiKeyStore` and `createMemoryApiKeys()` are its guard and
 reference store). The flows that use it are in the [API keys guide](./docs/guide/api-keys.md).
+
+### Passkeys as a second factor
+
+A passkey (a WebAuthn credential) is a second factor **beside TOTP, never
+instead of it**: only a user whose TOTP is active may register one. The core
+makes the challenge and keeps the rules; a `PasskeyVerifier` — `simpleWebAuthnVerifier()`
+from `@softistx/janus-passkeys`, or your own — does the WebAuthn. Needs
+`secondFactor` and a store with the `passkeys` slot; a type refuses the
+configuration without either. A user who holds one can answer a sign-in's
+second factor with it (`secondFactor.confirmPasskey`) and confirm a step-up
+with it (`stepUp.request(user, { via: 'passkey' })`)
+([guide](docs/guide/passkeys.md)).
+
+```ts
+import { simpleWebAuthnVerifier } from '@softistx/janus-passkeys';
+
+const auth = janus({
+	user, password: { login: 'email' }, store, hasher,
+	secondFactor: { issuer: 'Clinic', keys },
+	passkeys: {
+		rpId: 'example.com',                       // a host: no scheme, port or path
+		rpName: 'Clinic',                          // what the browser shows
+		origins: ['https://app.example.com'],      // https (or http://localhost), on rpId
+		verifier: simpleWebAuthnVerifier(),
+		// userVerification: 'preferred' | 'required' | 'discouraged'   ('preferred')
+		// freshWithin: '10m'                      how recent the session must be to register or remove
+		// maxPerUser: 10                          passkeys one user may hold
+	},
+	// tokens: { passkeyRegistration: '5m' }       how long the challenge waits
+	events,                                        // user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected
+});
+
+const { options, challenge } = await auth.passkeys.registrationOptions(user); // options → navigator.credentials.create({ publicKey })
+// `response` is what navigator.credentials.create() resolved to, as JSON (PublicKeyCredential.toJSON()), sent by the page
+const passkey = await auth.passkeys.register(current, { challenge, response, name: 'Laptop' }); // fresh session
+await auth.passkeys.list(user);                          // Passkey[], oldest first — no public key, no counter
+await auth.passkeys.rename(user, passkey.credentialId, 'Work laptop'); // true | false
+await auth.passkeys.remove(current, passkey.credentialId);            // true | false; fresh session
+
+// Sign-in: `signIn` answers a challenge that says what can answer it.
+const result = await auth.signIn({ email, password });
+if (result.status === 'secondFactor') {
+	result.methods;                  // ['totp'] or ['totp', 'passkey']
+	result.passkeyOptions;           // → navigator.credentials.get({ publicKey }); only with 'passkey'
+	// `assertion` is what navigator.credentials.get() resolved to, as JSON, sent by the page
+	const signedIn = await auth.secondFactor.confirmPasskey(result.challenge, assertion, { device });
+}
+
+// Step-up: nothing is sent, the options come back.
+const issued = await auth.stepUp.request(user, { via: 'passkey' }); // { via: 'passkey', challenge, options, expiresAt, user }
+const session = await auth.stepUp.confirmPasskey(request, issued.challenge, assertion); // stamps the session
+```
+
+The types are `PasskeySignInApi` (the `secondFactor.confirmPasskey` addition),
+`StepUpPasskeyApi` (the `stepUp.request(…, { via: 'passkey' })` and
+`stepUp.confirmPasskey` addition), `StepUpByPasskey` (what that request
+answers) and `SecondFactorMethod` (`'totp' | 'passkey'`, the items of
+`methods`); all exist only with the `passkeys` block.
+
+The WebAuthn challenge is **an HMAC of the sign-in's (or step-up's) token
+secret**, derived per purpose from the sealing keys: nothing else is stored.
+`confirmPasskey` takes the same five attempts per challenge as `confirm` and
+`recover` — an assertion that does not verify, or names a credential that is
+not the user's, is `CODE_INVALID` with `attemptsLeft`, the fifth spends the
+challenge — and opens the session, with the same new-device handling. A counter
+of `0` (stored or received) is always accepted; a counter that did not move
+forward (both non-zero) is refused the same way **and** emits
+`user.passkeyCloneSuspected` — the passkey stays active. On success the
+passkey's `counter`, `backedUp` and `lastUsedAt` are updated.
+
+`PASSKEY_INVALID` (400) is a response that does not verify (`reason` says why:
+`challenge`, `origin`, `rpId`, `signature`, …) or a name that is not 1 to 100
+characters (`field: 'name'`); `PASSKEY_TAKEN` (409) a credential already
+registered; `PASSKEY_LIMIT` (409) a user at `maxPerUser`. A user without an active TOTP gets `SECOND_FACTOR_NOT_ENROLLED`; a
+stale session `STEP_UP_REQUIRED`; the challenge `TOKEN_UNKNOWN`, `TOKEN_SPENT`
+or `TOKEN_EXPIRED`.
 
 ## Traps
 
@@ -2297,29 +2417,66 @@ is `STEP_UP_REQUIRED`. Pass the same `current` to `complete`.
 **Events carry the provider, never the account id.** Keep `accountId` out of
 logs too; `PROVIDER_ERROR`'s `reason` is for logs, never for a response body.
 
+**A passkey challenge is spent by `register`, verified or not.** One challenge
+makes one attempt: a response that does not verify costs the challenge, and the
+page asks for new options. A bad name, a stale session and a user without an
+active TOTP are refused before it is spent. Keep `challenge` with the user —
+the page's state or a short-lived cookie — and send it back with the browser's
+answer; it is not secret, it is single-use.
+
+**`confirmPasskey` answers a refusal as a code that does not match.** A wrong,
+unknown or other user's credential, a counter that went backwards and a
+response that does not verify are all `CODE_INVALID` with `attemptsLeft` —
+the visitor learns nothing more, and `passkeyOptions` is the only place the
+user's credential ids appear (answer it only to someone who proved the first
+factor, which `signIn` just checked). The WebAuthn challenge is derived from
+the first sealing key: rotating the keys between `signIn` and the assertion
+(a five-minute window) refuses that one sign-in, and the user signs in again.
+A counter regression is not a lockout: listen to `user.passkeyCloneSuspected`
+and decide (notify the user, remove the passkey).
+
+**`stepUp.request(user)` is still the app's code.** A passkey step-up is asked
+for with `{ via: 'passkey' }`; a user with no passkey is refused
+(`SECOND_FACTOR_NOT_ENROLLED`) rather than silently sent a code. It exists on
+types with an e-mail, like every step-up, and only counts its challenge's five
+attempts, not the per-user window the app's codes share.
+
+**Disabling the TOTP removes the user's passkeys.** A passkey only stands
+beside an active TOTP, so `secondFactor.disable` (and a first proof that
+removes an active TOTP) deletes them all and sends one `user.passkeyRemoved`
+each. A user holds at most `passkeys.maxPerUser` (10) passkeys:
+`register` refuses the next with `PASSKEY_LIMIT` (409) before it spends the
+challenge.
+
+**`rpId` and `origins` are a promise to the browser.** A credential made for
+`example.com` is useless from another domain, and changing `rpId` later strands
+every registered passkey. Each origin must be on `rpId` (the same host or a
+subdomain) and `https`, except `http://localhost` for development.
+
 ## Documentation
 
 - [Guides](docs/README.md) — one page per area, every option with an example
 - [Account avatars](docs/guide/avatars.md) — the upload, remove and proxy routes, who may see an image, and the failure order
 - [Devices](docs/guide/devices.md) — a sign-in from a new device: the token, the cookie, the notice
+- [Passkeys](docs/guide/passkeys.md) — registering, listing, renaming and removing a second-factor passkey: the configuration, the two-step registration, freshness, the errors and a test with a fake verifier
 - [Social sign-in](docs/guide/social.md) — the flow, every sign-in case, linking, writing a provider, a test with a fake
 - [Troubleshooting](docs/troubleshooting.md) — by the error message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
 ## Type safety, counted
 
-**Two hundred and thirty-eight plausible mistakes, two hundred and thirty-eight refused at compile time — and
+**Two hundred and seventy plausible mistakes, two hundred and seventy refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
-are folders with one file per behaviour: `test/types/port/` (thirty, on
+are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and twenty-two, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and thirty-eight, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, two on `findMany`, five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, eight on confirming a link at the root of several types and two on reserved type names, four on `findOrCreate`, five on avatars, five on verified sign-up two on the cut-off of `signOutEverywhere` and four on API keys) `test/types/social/` (eleven, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible
