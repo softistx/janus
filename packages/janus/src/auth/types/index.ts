@@ -30,7 +30,7 @@ export type {
 	TypesOf,
 	UserOf,
 } from './inference';
-export type { Janus, SharedApi, TypeApi } from './janus';
+export type { Janus } from './janus';
 export type { MagicLinkApi } from './magic-link';
 export type {
 	Passkey,
@@ -61,6 +61,7 @@ export type {
 	RequestLike,
 	Session,
 } from './session';
+export type { SharedApi } from './shared-api';
 export type {
 	SecondFactorMethod,
 	SecondFactorRequired,
@@ -82,6 +83,7 @@ export type {
 	StepUpByPasskey,
 	StepUpPasskeyApi,
 } from './step-up';
+export type { TypeApi } from './type-api';
 export type {
 	User,
 	UserAvatar,
