@@ -208,6 +208,16 @@ export const assertion = (
 	...extra,
 });
 
+/** Options asked for, and the answer a browser would give. */
+export async function begin(
+	context: ReturnType<typeof setup>,
+	user: { readonly id: string },
+	credentialId = 'cred-1',
+) {
+	const { challenge } = await context.auth.passkeys.registrationOptions(user);
+	return { challenge, response: answer(challenge, credentialId) };
+}
+
 /** Ada with an active TOTP and one registered passkey, `credentialId`. */
 export async function withPasskey(
 	context: ReturnType<typeof setup>,
