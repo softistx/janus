@@ -33,19 +33,19 @@ const mail = janusMail({
 
 // ── The refusals ────────────────────────────────────────────────────────────
 
-// 37. A sign-in code given to magicLink: it has no token, and its challenge must never be mailed.
+// 38. A sign-in code given to magicLink: it has no token, and its challenge must never be mailed.
 // @ts-expect-error
 await mail.magicLink(issuedCode);
 
-// 38. magicLink.request's answer, not checked for null.
+// 39. magicLink.request's answer, not checked for null.
 // @ts-expect-error
 await mail.magicLink(maybeLink);
 
-// 39. The token alone, not what the flow answered: the address and the expiry are in it.
+// 40. The token alone, not what the flow answered: the address and the expiry are in it.
 // @ts-expect-error
 await mail.magicLink('tok-link-789');
 
-// 40. A sign-in link's page computed asynchronously: the e-mail needs the string now.
+// 41. A sign-in link's page computed asynchronously: the e-mail needs the string now.
 janusMail({
 	mailer: createMemoryMailer(),
 	from: 'noreply@acme.example',

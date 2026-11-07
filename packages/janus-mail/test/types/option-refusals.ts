@@ -53,16 +53,37 @@ janusMail({
 	links: { ...links, verifyEmail: 'https://acme.example/verify' },
 });
 
-// 11. brand given as mail-ui's brand object rather than its name.
+// 11. brand given as an object without its name.
 janusMail({
 	mailer,
 	from: 'noreply@acme.example',
 	// @ts-expect-error
-	brand: { name: 'Acme' },
+	brand: { logoUrl: 'https://acme.example/logo.png' },
 	links,
 });
 
-// 12. A template that answers a string rather than { subject, html, text }.
+// 12. brand's logoUrl given as a number rather than a URL.
+janusMail({
+	mailer,
+	from: 'noreply@acme.example',
+	// @ts-expect-error
+	brand: { name: 'Acme', logoUrl: 42 },
+	links,
+});
+
+// brand with its name, a logo and a help link: accepted.
+janusMail({
+	mailer,
+	from: 'noreply@acme.example',
+	brand: {
+		name: 'Acme',
+		logoUrl: 'https://acme.example/logo.png',
+		supportUrl: 'mailto:help@acme.example',
+	},
+	links,
+});
+
+// 13. A template that answers a string rather than { subject, html, text }.
 janusMail({
 	mailer,
 	from: 'noreply@acme.example',
@@ -72,7 +93,7 @@ janusMail({
 	templates: { signInCode: ({ code }) => `Your code is ${code}` },
 });
 
-// 13. A template that reads a variable its e-mail does not have.
+// 14. A template that reads a variable its e-mail does not have.
 janusMail({
 	mailer,
 	from: 'noreply@acme.example',
@@ -82,7 +103,7 @@ janusMail({
 	templates: { signInCode: ({ name }) => ({ ...rendered, subject: name }) },
 });
 
-// 14. A template for an e-mail the package does not send.
+// 15. A template for an e-mail the package does not send.
 janusMail({
 	mailer,
 	from: 'noreply@acme.example',
@@ -92,7 +113,7 @@ janusMail({
 	templates: { accountDeleted: () => rendered },
 });
 
-// 15. A fallbackLocale outside locales.
+// 16. A fallbackLocale outside locales.
 janusMail({
 	mailer,
 	from: 'noreply@acme.example',
@@ -103,7 +124,7 @@ janusMail({
 	fallbackLocale: 'de',
 });
 
-// 16. A locale beyond en and fr with only some templates: the defaults cannot render it.
+// 17. A locale beyond en and fr with only some templates: the defaults cannot render it.
 janusMail({
 	mailer,
 	from: 'noreply@acme.example',
@@ -114,7 +135,7 @@ janusMail({
 	templates: { verifyEmail: () => rendered },
 });
 
-// 17. A default template reused for a locale it is not built in.
+// 18. A default template reused for a locale it is not built in.
 const defaults = janusTemplates();
 const wide: JanusMailTemplates<'en' | 'fr' | 'de'> = {
 	// @ts-expect-error
@@ -128,11 +149,11 @@ const wide: JanusMailTemplates<'en' | 'fr' | 'de'> = {
 	welcome: () => rendered,
 };
 
-// 18. A template that does not exist, read from what janusMail answered.
+// 19. A template that does not exist, read from what janusMail answered.
 // @ts-expect-error
 void mail.templates.accountDeleted;
 
-// 19. A link computed asynchronously: the e-mail needs the string now.
+// 20. A link computed asynchronously: the e-mail needs the string now.
 janusMail({
 	mailer,
 	from: 'noreply@acme.example',
@@ -144,7 +165,7 @@ janusMail({
 	},
 });
 
-// 20. A link answered as a URL object rather than its href.
+// 21. A link answered as a URL object rather than its href.
 janusMail({
 	mailer,
 	from: 'noreply@acme.example',

@@ -9,8 +9,10 @@
  *   writes `{{ brand }}` wherever `<NxLayout>` and the presets show the brand's
  *   name, so the manifest lists `brand` among each e-mail's variables and the
  *   renderer fills it at send time, with the name `janusMail({ brand })` was
- *   given. No `url` and no `logo`: both must be absolute URLs known at build
- *   time, which the package cannot know.
+ *   given. The logo and the help link are placeholders too (`{{ logoUrl }}`,
+ *   `{{ supportUrl }}`), optional sections that `src/optional-sections.ts`
+ *   resolves before each render. No `url`: it must be absolute and known at
+ *   build time.
  * - **A neutral theme.** The primary colour is a near-black grey, and the
  *   tints follow it, so the defaults carry no one's colours. Under dark mode
  *   the button inverts to near-white with near-black text: `#27272a` on the
@@ -42,8 +44,8 @@ import { fileURLToPath } from 'node:url';
 import type { MaizzleConfig } from '@maizzle/framework';
 import { defineMailConfig, productionConfig } from '@softistx/mail-config';
 import { i18n } from '@softistx/mail-i18n';
-import { presets } from '@softistx/mail-presets';
-import { ui, uiCatalogues } from '@softistx/mail-ui';
+import { presetReasons, presets } from '@softistx/mail-presets';
+import { ui, uiCatalogues, uiFooterCatalogues } from '@softistx/mail-ui';
 
 /**
  * The presets among the nineteen e-mails: `social-linked`, `social-unlinked`,
@@ -81,7 +83,11 @@ const config: MaizzleConfig = productionConfig(
 	defineMailConfig({
 		plugins: [
 			ui({
-				brand: { name: '{{ brand }}' },
+				brand: {
+					name: '{{ brand }}',
+					supportUrl: '{{ supportUrl }}',
+					logo: { src: '{{ logoUrl }}' },
+				},
 				theme: {
 					'color-primary': '#27272a',
 					'color-primary-dark': '#fafafa',
@@ -96,7 +102,12 @@ const config: MaizzleConfig = productionConfig(
 			i18n({
 				locales,
 				fallbackLocale: 'en',
-				catalogues: [uiCatalogues, mails.catalogues],
+				catalogues: [
+					uiCatalogues,
+					uiFooterCatalogues,
+					mails.catalogues,
+					presetReasons,
+				],
 				templates: [mails.templates],
 				rendererTypes: '../src/generated/mail.ts',
 			}),

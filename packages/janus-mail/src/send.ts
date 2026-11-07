@@ -62,7 +62,10 @@ export async function send<K extends JanusMailTemplateName>(
 	const template = options.templates[name] as (
 		variables: JanusMailVariables[K] & { readonly locale: string },
 	) => Rendered | PromiseLike<Rendered>;
-	const { subject, html, text }: Rendered = await template(variables);
+	const { subject, html, text }: Rendered = await template({
+		...variables,
+		...options.brandAssets,
+	});
 	const replyTo: { replyTo?: Address } =
 		options.replyTo === undefined ? {} : { replyTo: options.replyTo };
 	return options.mailer.send({

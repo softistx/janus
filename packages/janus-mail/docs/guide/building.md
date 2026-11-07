@@ -180,6 +180,16 @@ own file (`bun build`, esbuild, Vite) takes them along, and needs no `mails/`
 folder at run time; an earlier version resolved `new URL('../mails/',
 import.meta.url)`, which a bundle moved.
 
+The brand's logo and help link are **optional sections** of the built HTML
+(`<!--nx:if logoUrl-->…<!--nx:end logoUrl-->`, `@softistx/mail-ui`'s marker
+contract). `src/optional-sections.ts` resolves them before the renderer reads
+the files: an absent value loses its `nx:if` sections, keeps its `nx:unless`
+ones (the name as a wordmark), loses its line in the text part and its name in
+the manifest's `variables` and `urlVariables`, and any `{{ name }}` left over
+throws. `src/mails.ts` keeps one renderer per set of absent values, four at
+most, created on first use. The markers are read with any white space after
+their keyword, since the build's formatter wraps a long line inside a comment.
+
 The first render hands the inlined files to `@softistx/mail`'s renderer from
 memory, `createMailRenderer({ files })` (`@softistx/mail` 1.3.0 or later); nothing
 is written to disk.

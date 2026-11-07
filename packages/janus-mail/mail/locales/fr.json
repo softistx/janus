@@ -5,38 +5,43 @@
 		"title": "Rejoignez {organization}",
 		"body": "{inviter} vous invite à rejoindre {organization}{role} sur {brand}.",
 		"action": "Accepter l'invitation",
-		"expires": "Cette invitation expire dans {expiresIn}."
+		"expires": "Cette invitation expire dans {expiresIn}.",
+		"reason": "Vous recevez cet e-mail car vous avez été invité à rejoindre {organization} sur {brand}."
 	},
 	"social-linked": {
 		"subject": "Un compte {provider} a été lié à votre compte",
 		"preheader": "Un compte {provider} vient d'être lié à votre compte.",
-		"title": "Un compte {provider} a été lié à votre compte",
+		"title": "Compte {provider} lié",
 		"banner": "Un compte {provider} a été lié à votre compte le {when}.",
 		"body": "Il peut désormais servir à vous connecter à votre compte {brand}.",
-		"action": "Sécuriser mon compte"
+		"action": "Sécuriser mon compte",
+		"reason": "Vous recevez cet e-mail car un compte {provider} a été lié à votre compte {brand}."
 	},
 	"social-unlinked": {
 		"subject": "Un compte {provider} a été dissocié de votre compte",
 		"preheader": "Un compte {provider} vient d'être dissocié de votre compte.",
-		"title": "Un compte {provider} a été dissocié de votre compte",
-		"banner": "Un compte {provider} a été dissocié de votre compte le {when}.",
-		"body": "Il ne peut plus servir à vous connecter à votre compte {brand}.",
-		"action": "Sécuriser mon compte"
+		"title": "Compte {provider} dissocié",
+		"banner": "Si ce n'était pas vous, sécurisez votre compte.",
+		"body": "Un compte {provider} a été dissocié de votre compte le {when}. Il ne peut plus servir à vous connecter à votre compte {brand}.",
+		"action": "Sécuriser mon compte",
+		"reason": "Vous recevez cet e-mail car un compte {provider} a été dissocié de votre compte {brand}."
 	},
 	"passkey-added": {
 		"subject": "Une clé d’accès a été ajoutée à votre compte",
 		"preheader": "La clé d’accès {passkey} vient d’être ajoutée à votre compte.",
-		"title": "Une clé d’accès a été ajoutée à votre compte",
+		"title": "Clé d’accès ajoutée",
 		"banner": "La clé d’accès {passkey} a été ajoutée à votre compte le {when}.",
 		"body": "Elle peut désormais servir de seconde étape lorsque vous vous connectez à votre compte {brand}.",
-		"action": "Sécuriser mon compte"
+		"action": "Sécuriser mon compte",
+		"reason": "Vous recevez cet e-mail car une clé d’accès a été ajoutée à votre compte {brand}."
 	},
 	"passkey-removed": {
 		"subject": "Une clé d’accès a été supprimée de votre compte",
 		"preheader": "La clé d’accès {passkey} vient d’être supprimée de votre compte.",
-		"title": "Une clé d’accès a été supprimée de votre compte",
-		"banner": "La clé d’accès {passkey} a été supprimée de votre compte le {when}.",
-		"body": "Elle ne peut plus servir à vous connecter à votre compte {brand}.",
-		"action": "Sécuriser mon compte"
+		"title": "Clé d’accès supprimée",
+		"banner": "Si ce n'était pas vous, sécurisez votre compte.",
+		"body": "La clé d’accès {passkey} a été supprimée de votre compte le {when}. Elle ne peut plus servir à vous connecter à votre compte {brand}.",
+		"action": "Sécuriser mon compte",
+		"reason": "Vous recevez cet e-mail car une clé d’accès a été supprimée de votre compte {brand}."
 	}
 }

@@ -50,7 +50,9 @@ export const sameVariables: Equal<Promised, Built> = true;
 
 /** Every variable a template is given is one the build's renderer accepts. */
 export const accepted: {
-	readonly [K in keyof JanusMailVariables]: JanusMailVariables[K] extends MailEmails[EmailOf[K]]
+	readonly [K in keyof JanusMailVariables]: Required<
+		JanusMailVariables[K]
+	> extends MailEmails[EmailOf[K]]
 		? true
 		: false;
 } = {

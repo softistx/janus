@@ -1,12 +1,12 @@
 <template>
-  <NxLayout :preheader="t('passkey-added.preheader', { passkey: placeholder('passkeyName') })">
+  <NxLayout kind="success" :preheader="t('passkey-added.preheader', { passkey: placeholder('passkeyName') })" :reason="t('passkey-added.reason', { brand: brand.name })">
     <NxTypography variant="headline-small">{{ t('passkey-added.title') }}</NxTypography>
     <NxTypography>{{ t('common.greeting', { name: placeholder('name') }) }}</NxTypography>
-    <NxBanner tone="warning" :title="t('passkey-added.banner', { passkey: placeholder('passkeyName'), when: placeholder('when') })" />
+    <NxTypography>{{ t('passkey-added.banner', { passkey: placeholder('passkeyName'), when: placeholder('when') }) }}</NxTypography>
     <NxTypography>{{ t('passkey-added.body', { brand: brand.name }) }} {{ t('presets.not-you') }}</NxTypography>
     <NxButton :href="placeholder('link')">{{ t('passkey-added.action') }}</NxButton>
     <Spacer class="h-6" />
-    <NxTypography variant="body-small" class="text-muted-foreground">
+    <NxTypography variant="body-small" class="text-muted-foreground nx-dark-text-muted-foreground">
       {{ t('presets.link-fallback') }}
       <NxLink :href="placeholder('link')">{{ placeholder('link') }}</NxLink>
     </NxTypography>

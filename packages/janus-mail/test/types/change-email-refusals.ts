@@ -36,31 +36,31 @@ const mail = janusMail({
 
 // ── The refusals ────────────────────────────────────────────────────────────
 
-// 51. A sign-in code given to changeEmail: it has no token, and its challenge must never be mailed.
+// 52. A sign-in code given to changeEmail: it has no token, and its challenge must never be mailed.
 // @ts-expect-error
 await mail.changeEmail(issuedCode, { name: 'Ada' });
 
-// 52. A step-up's code given to changeEmail: it has a code to type, no link to follow.
+// 53. A step-up's code given to changeEmail: it has a code to type, no link to follow.
 // @ts-expect-error
 await mail.changeEmail(stepUp, { name: 'Ada' });
 
-// 53. The token alone, not what changeEmail.send answered: the new address and the expiry are in it.
+// 54. The token alone, not what changeEmail.send answered: the new address and the expiry are in it.
 // @ts-expect-error
 await mail.changeEmail('tok-change-321', { name: 'Ada' });
 
-// 54. changeEmail.send's answer, not checked for null.
+// 55. changeEmail.send's answer, not checked for null.
 // @ts-expect-error
 await mail.changeEmail(maybeIssued, { name: 'Ada' });
 
-// 55. changeEmail without the recipient: its e-mail greets the user by name.
+// 56. changeEmail without the recipient: its e-mail greets the user by name.
 // @ts-expect-error
 await mail.changeEmail(issued);
 
-// 56. A recipient without a name.
+// 57. A recipient without a name.
 // @ts-expect-error
 await mail.changeEmail(issued, { locale: 'fr-CA' });
 
-// 57. An e-mail change link's page computed asynchronously: the e-mail needs the string now.
+// 58. An e-mail change link's page computed asynchronously: the e-mail needs the string now.
 janusMail({
 	mailer: createMemoryMailer(),
 	from: 'noreply@acme.example',
@@ -72,7 +72,7 @@ janusMail({
 	},
 });
 
-// 58. An e-mail change link answered as a URL object rather than its href.
+// 59. An e-mail change link answered as a URL object rather than its href.
 janusMail({
 	mailer: createMemoryMailer(),
 	from: 'noreply@acme.example',

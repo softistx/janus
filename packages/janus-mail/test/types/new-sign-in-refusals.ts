@@ -38,22 +38,22 @@ const time = '29 septembre 2026 à 09:12';
 
 // ── The refusals ────────────────────────────────────────────────────────────
 
-// 47. The user.newDeviceSignedIn event itself: it names the user by id, with neither a name nor an address.
+// 48. The user.newDeviceSignedIn event itself: it names the user by id, with neither a name nor an address.
 // @ts-expect-error
 await mail.newSignIn(event, { device: 'Firefox on macOS', time });
 
-// 48. Without the device and the time: the e-mail says both.
+// 49. Without the device and the time: the e-mail says both.
 // @ts-expect-error
 await mail.newSignIn(ada);
 
-// 49. time as the session's Date, not the text in the recipient's locale and time zone.
+// 50. time as the session's Date, not the text in the recipient's locale and time zone.
 await mail.newSignIn(ada, {
 	device: 'Firefox on macOS',
 	// @ts-expect-error
 	time: signedIn.session.createdAt,
 });
 
-// 50. A location lookup that found nothing, passed as null: leave location out.
+// 51. A location lookup that found nothing, passed as null: leave location out.
 await mail.newSignIn(ada, {
 	device: 'Firefox on macOS',
 	time,
