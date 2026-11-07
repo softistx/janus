@@ -39,6 +39,165 @@ const newSignIn: JanusMailTemplates['newSignIn'] = ({
 		{ locale },
 	);
 
+/** The e-mails that carry a code or a link to act on. */
+const accountTemplates = (): Pick<
+	JanusMailTemplates,
+	| 'verifyEmail'
+	| 'resetPassword'
+	| 'signInCode'
+	| 'magicLink'
+	| 'stepUp'
+	| 'changeEmail'
+	| 'welcome'
+> => ({
+	verifyEmail: ({ brand, name, link, expiresIn, locale }): Rendered =>
+		defaultRenderer().render(
+			'verify-email',
+			{ brand, name, link, expiresIn },
+			{ locale },
+		),
+	resetPassword: ({ brand, name, link, expiresIn, locale }): Rendered =>
+		defaultRenderer().render(
+			'reset-password',
+			{ brand, name, link, expiresIn },
+			{ locale },
+		),
+	signInCode: ({ brand, code, expiresIn, locale }): Rendered =>
+		defaultRenderer().render(
+			'sign-in-code',
+			{ brand, code, expiresIn },
+			{ locale },
+		),
+	magicLink: ({ brand, link, expiresIn, locale }): Rendered =>
+		defaultRenderer().render(
+			'magic-link',
+			{ brand, link, expiresIn },
+			{ locale },
+		),
+	stepUp: ({ brand, name, code, expiresIn, link, locale }): Rendered =>
+		defaultRenderer().render(
+			'confirm-action',
+			{ brand, name, code, expiresIn, link },
+			{ locale },
+		),
+	changeEmail: ({ brand, name, link, expiresIn, locale }): Rendered =>
+		defaultRenderer().render(
+			'confirm-new-email',
+			{ brand, name, link, expiresIn },
+			{ locale },
+		),
+	welcome: ({ brand, name, link, locale }): Rendered =>
+		defaultRenderer().render('welcome', { brand, name, link }, { locale }),
+});
+
+/** The notices of a change to the sign-in. */
+const securityTemplates = (): Pick<
+	JanusMailTemplates,
+	| 'passwordChanged'
+	| 'emailChanged'
+	| 'twoFactorEnabled'
+	| 'twoFactorDisabled'
+	| 'recoveryCodeUsed'
+	| 'newSignIn'
+	| 'signUpAttempted'
+> => ({
+	passwordChanged: ({ brand, name, link, locale }): Rendered =>
+		defaultRenderer().render(
+			'password-changed',
+			{ brand, name, link },
+			{ locale },
+		),
+	emailChanged: ({ brand, name, link, newEmail, locale }): Rendered =>
+		defaultRenderer().render(
+			'email-changed',
+			{ brand, name, link, newEmail },
+			{ locale },
+		),
+	twoFactorEnabled: ({ brand, name, link, locale }): Rendered =>
+		defaultRenderer().render(
+			'two-factor-enabled',
+			{ brand, name, link },
+			{ locale },
+		),
+	twoFactorDisabled: ({ brand, name, link, locale }): Rendered =>
+		defaultRenderer().render(
+			'two-factor-disabled',
+			{ brand, name, link },
+			{ locale },
+		),
+	recoveryCodeUsed,
+	newSignIn,
+	signUpAttempted: ({ brand, name, device, time, link, locale }): Rendered =>
+		defaultRenderer().render(
+			'sign-up-attempted',
+			{ brand, name, device, time, link },
+			{ locale },
+		),
+});
+
+/** The notices of a social account or a passkey linked or removed. */
+const linkedTemplates = (): Pick<
+	JanusMailTemplates,
+	'socialLinked' | 'socialUnlinked' | 'passkeyAdded' | 'passkeyRemoved'
+> => ({
+	socialLinked: ({ brand, name, provider, when, link, locale }): Rendered =>
+		defaultRenderer().render(
+			'social-linked',
+			{ brand, name, provider, when, link },
+			{ locale },
+		),
+	socialUnlinked: ({ brand, name, provider, when, link, locale }): Rendered =>
+		defaultRenderer().render(
+			'social-unlinked',
+			{ brand, name, provider, when, link },
+			{ locale },
+		),
+	passkeyAdded: ({ brand, name, passkeyName, when, link, locale }): Rendered =>
+		defaultRenderer().render(
+			'passkey-added',
+			{ brand, name, passkeyName, when, link },
+			{ locale },
+		),
+	passkeyRemoved: ({
+		brand,
+		name,
+		passkeyName,
+		when,
+		link,
+		locale,
+	}): Rendered =>
+		defaultRenderer().render(
+			'passkey-removed',
+			{ brand, name, passkeyName, when, link },
+			{ locale },
+		),
+});
+
+/** The organization invitation. */
+const invitationTemplates = (): Pick<JanusMailTemplates, 'invitation'> => ({
+	invitation: ({
+		brand,
+		inviter,
+		organization,
+		role,
+		link,
+		expiresIn,
+		locale,
+	}): Rendered =>
+		defaultRenderer().render(
+			'invitation',
+			{
+				brand,
+				inviter,
+				organization,
+				role: roleSuffix(role, locale),
+				link,
+				expiresIn,
+			},
+			{ locale },
+		),
+});
+
 /**
  * The nineteen default templates, in the locales they are built in. The
  * renderer behind them is created on the first render, not here.
@@ -53,134 +212,9 @@ const newSignIn: JanusMailTemplates['newSignIn'] = ({
  */
 export function janusTemplates(): JanusMailTemplates {
 	return Object.freeze({
-		verifyEmail: ({ brand, name, link, expiresIn, locale }): Rendered =>
-			defaultRenderer().render(
-				'verify-email',
-				{ brand, name, link, expiresIn },
-				{ locale },
-			),
-		resetPassword: ({ brand, name, link, expiresIn, locale }): Rendered =>
-			defaultRenderer().render(
-				'reset-password',
-				{ brand, name, link, expiresIn },
-				{ locale },
-			),
-		signInCode: ({ brand, code, expiresIn, locale }): Rendered =>
-			defaultRenderer().render(
-				'sign-in-code',
-				{ brand, code, expiresIn },
-				{ locale },
-			),
-		magicLink: ({ brand, link, expiresIn, locale }): Rendered =>
-			defaultRenderer().render(
-				'magic-link',
-				{ brand, link, expiresIn },
-				{ locale },
-			),
-		stepUp: ({ brand, name, code, expiresIn, link, locale }): Rendered =>
-			defaultRenderer().render(
-				'confirm-action',
-				{ brand, name, code, expiresIn, link },
-				{ locale },
-			),
-		changeEmail: ({ brand, name, link, expiresIn, locale }): Rendered =>
-			defaultRenderer().render(
-				'confirm-new-email',
-				{ brand, name, link, expiresIn },
-				{ locale },
-			),
-		passwordChanged: ({ brand, name, link, locale }): Rendered =>
-			defaultRenderer().render(
-				'password-changed',
-				{ brand, name, link },
-				{ locale },
-			),
-		emailChanged: ({ brand, name, link, newEmail, locale }): Rendered =>
-			defaultRenderer().render(
-				'email-changed',
-				{ brand, name, link, newEmail },
-				{ locale },
-			),
-		twoFactorEnabled: ({ brand, name, link, locale }): Rendered =>
-			defaultRenderer().render(
-				'two-factor-enabled',
-				{ brand, name, link },
-				{ locale },
-			),
-		twoFactorDisabled: ({ brand, name, link, locale }): Rendered =>
-			defaultRenderer().render(
-				'two-factor-disabled',
-				{ brand, name, link },
-				{ locale },
-			),
-		recoveryCodeUsed,
-		newSignIn,
-		welcome: ({ brand, name, link, locale }): Rendered =>
-			defaultRenderer().render('welcome', { brand, name, link }, { locale }),
-		signUpAttempted: ({ brand, name, device, time, link, locale }): Rendered =>
-			defaultRenderer().render(
-				'sign-up-attempted',
-				{ brand, name, device, time, link },
-				{ locale },
-			),
-		socialLinked: ({ brand, name, provider, when, link, locale }): Rendered =>
-			defaultRenderer().render(
-				'social-linked',
-				{ brand, name, provider, when, link },
-				{ locale },
-			),
-		socialUnlinked: ({ brand, name, provider, when, link, locale }): Rendered =>
-			defaultRenderer().render(
-				'social-unlinked',
-				{ brand, name, provider, when, link },
-				{ locale },
-			),
-		passkeyAdded: ({
-			brand,
-			name,
-			passkeyName,
-			when,
-			link,
-			locale,
-		}): Rendered =>
-			defaultRenderer().render(
-				'passkey-added',
-				{ brand, name, passkeyName, when, link },
-				{ locale },
-			),
-		passkeyRemoved: ({
-			brand,
-			name,
-			passkeyName,
-			when,
-			link,
-			locale,
-		}): Rendered =>
-			defaultRenderer().render(
-				'passkey-removed',
-				{ brand, name, passkeyName, when, link },
-				{ locale },
-			),
-		invitation: ({
-			brand,
-			inviter,
-			organization,
-			role,
-			link,
-			expiresIn,
-			locale,
-		}): Rendered =>
-			defaultRenderer().render(
-				'invitation',
-				{
-					brand,
-					inviter,
-					organization,
-					role: roleSuffix(role, locale),
-					link,
-					expiresIn,
-				},
-				{ locale },
-			),
+		...accountTemplates(),
+		...securityTemplates(),
+		...linkedTemplates(),
+		...invitationTemplates(),
 	});
 }
