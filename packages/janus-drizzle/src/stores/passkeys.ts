@@ -30,6 +30,45 @@ function toRecord(row: Row): PasskeyRecord {
 	};
 }
 
+/** The row that holds `credentialId`, or `null`. */
+async function held(
+	db: PgDatabase,
+	passkeys: PasskeysTable,
+	credentialId: string,
+): Promise<PasskeyRecord | null> {
+	const [row] = await db
+		.select()
+		.from(passkeys)
+		.where(eq(passkeys.credentialId, credentialId));
+	return row === undefined ? null : toRecord(row);
+}
+
+/**
+ * Inserts the record, or answers the credential's holder. A holder deleted
+ * between the two statements is tried once more; a second miss throws.
+ */
+async function insertIfAbsent(
+	db: PgDatabase,
+	passkeys: PasskeysTable,
+	record: PasskeyRecord,
+): Promise<PasskeyRecord> {
+	for (let attempt = 0; attempt < 2; attempt += 1) {
+		const [written] = await db
+			.insert(passkeys)
+			.values({ ...record, transports: [...record.transports] })
+			.onConflictDoNothing()
+			.returning();
+		if (written !== undefined) return toRecord(written);
+
+		const holder = await held(db, passkeys, record.credentialId);
+		if (holder !== null) return holder;
+	}
+	throw new StoreFailure(
+		'passkeys.insertPasskey: the credential was held, then gone, twice',
+		{ slot: 'passkeys', operation: 'insertPasskey' },
+	);
+}
+
 /**
  * The optional `passkeys` slot over one PostgreSQL database.
  *
@@ -51,36 +90,12 @@ export function passkeyStore(
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('passkeys', operation, body);
 
-	const held = async (credentialId: string) => {
-		const [row] = await db
-			.select()
-			.from(passkeys)
-			.where(eq(passkeys.credentialId, credentialId));
-		return row === undefined ? null : toRecord(row);
-	};
-
 	return {
 		insertPasskey: (record) =>
-			run$('insertPasskey', async () => {
-				for (let attempt = 0; attempt < 2; attempt += 1) {
-					const [written] = await db
-						.insert(passkeys)
-						.values({ ...record, transports: [...record.transports] })
-						.onConflictDoNothing()
-						.returning();
-					if (written !== undefined) return toRecord(written);
-
-					const holder = await held(record.credentialId);
-					if (holder !== null) return holder;
-				}
-				throw new StoreFailure(
-					'passkeys.insertPasskey: the credential was held, then gone, twice',
-					{ slot: 'passkeys', operation: 'insertPasskey' },
-				);
-			}),
+			run$('insertPasskey', () => insertIfAbsent(db, passkeys, record)),
 
 		findPasskey: (credentialId) =>
-			run$('findPasskey', () => held(credentialId)),
+			run$('findPasskey', () => held(db, passkeys, credentialId)),
 
 		listUserPasskeys: (userId) =>
 			run$('listUserPasskeys', async () => {
