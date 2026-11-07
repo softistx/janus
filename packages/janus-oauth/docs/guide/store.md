@@ -90,23 +90,29 @@ grants, tokens and codes.
 ### Revoking by resource
 
 When the protected resource URL changes, `revokeGrantsByResource` closes
-everything minted for the old one, for every user and client:
+everything minted for the old one, for every user and client. Call it once per
+old URL with `{ equals }`:
 
 ```ts
 const now = new Date();
 // How many would go? Writes nothing.
 const would = await store.revokeGrantsByResource(
-  { differs: 'https://app.example.com/mcp' },
+  { equals: 'https://old.example.com/mcp' },
   now,
   { dryRun: true },
 );
 // { grants: 12, accessTokens: 30, refreshTokens: 12 }
 
-await store.revokeGrantsByResource({ differs: 'https://app.example.com/mcp' }, now);
+await store.revokeGrantsByResource({ equals: 'https://old.example.com/mcp' }, now);
 ```
 
-The selector is `{ equals: resource }` or `{ differs: resource }`. Grants and
-tokens are matched by their own `resource` and only the standing ones are
+The selector is `{ equals: resource }` or `{ differs: resource }`.
+**`differs` revokes every resource but one**, and `createOAuthServer` can serve
+several: `{ differs: current }` would close the grants and tokens of every
+other resource the server serves. Use `differs` only on a server with a single
+resource; a server with several calls `{ equals: old }` once per old URL.
+
+Grants and tokens are matched by their own `resource` and only the standing ones are
 revoked and counted, so a second call answers zeros and changes nothing, and
 a record revoked earlier keeps its first `revokedAt`. Grants are marked
 before the tokens are swept, as in `revokeGrant`. A database store has no

@@ -139,8 +139,11 @@ export interface OAuthStore {
 	 * Revokes, at `at`, every standing grant **and every standing access and
 	 * refresh token** whose `resource` matches `selector` (`{ equals }` or
 	 * `{ differs }`), whatever the user or client. For a change of the
-	 * resource URL: `{ differs: current }` closes everything minted for an
-	 * earlier one. Answers how many records of each kind this call revoked.
+	 * resource URL: `{ equals: old }` closes everything minted for that URL.
+	 * `{ differs: current }` revokes every resource **but** one, so it is for a
+	 * server that serves a single resource; a server with several resources
+	 * calls `{ equals: old }` once per old URL. Answers how many records of
+	 * each kind this call revoked.
 	 *
 	 * - **`dryRun: true` writes nothing** and answers the counts a real call
 	 *   would revoke now.

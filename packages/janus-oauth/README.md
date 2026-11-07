@@ -298,6 +298,8 @@ Restrict `allowHosts`, or inject a `fetch` that connects to the checked address.
 a refresh it did not see the answer of loses its access, by design: reuse is
 how a stolen token is told.
 
+**`{ differs }` revokes every other resource.** `revokeGrantsByResource({ differs: current })` closes the grants and tokens of every resource the server serves but `current`; `createOAuthServer` takes several. Use it only on a single-resource server. A server with several resources calls `{ equals: old }` once per old URL, after a `dryRun` count.
+
 **A resource is its canonical URL.** `resources` keys and the `resource` a
 client sends must be the same string, with no trailing slash: a token is bound
 to exactly one.
