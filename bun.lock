@@ -103,7 +103,7 @@
         "@softistx/janus-mongo": "workspace:^",
         "@softistx/janus-telemetry": "workspace:^",
         "@softistx/mongo": "^0.27.0",
-        "@softistx/redis": "0.15.0",
+        "@softistx/redis": "0.16.0",
         "@softistx/telemetry": "0.3.0",
         "@types/bun": "^1.4.4",
         "drizzle-kit": "1.0.0-rc.4",
@@ -241,7 +241,7 @@
       "version": "0.7.4",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
-        "@softistx/redis": "0.15.0",
+        "@softistx/redis": "0.16.0",
         "@types/bun": "^1.4.4",
         "redis-memory-server": "0.17.1",
         "zod": "^4.6.5",
@@ -302,7 +302,7 @@
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-webhooks": "workspace:^",
-        "@softistx/redis": "0.15.0",
+        "@softistx/redis": "0.16.0",
         "@types/bun": "^1.4.4",
         "redis-memory-server": "0.17.1",
         "zod": "^4.6.5",
@@ -871,7 +871,7 @@
 
     "@softistx/mongo": ["@softistx/mongo@0.27.0", "https://npm.pkg.github.com/download/@softistx/mongo/0.27.0/f4039b7167bc2d13fdb571500623af4828e8b0a5", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-HqJ6Ed//rLZ6Rbz6NsMgx2OmrmPl6WYYxSWBpQhCGndAtu7Jz6Cq0PMK48vbHP77mm9nVCU9Ee4UHXPNZlFNlA=="],
 
-    "@softistx/redis": ["@softistx/redis@0.15.0", "https://npm.pkg.github.com/download/@softistx/redis/0.15.0/d1938413bae18e112d8bc624108d9343da3662ec", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-tAYbvFgAIC2f57mHI8O5a1RNsfWbjpJEE5vNbXXDWcsIq8SMwB71wjbcyMIR/CiXtjgF8OZQ5v9BY9p+k3e7lg=="],
+    "@softistx/redis": ["@softistx/redis@0.16.0", "https://npm.pkg.github.com/download/@softistx/redis/0.16.0/1d24b40c25b04b0a4366ea0f823d25b4f590229f", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-bvkqYd5h9YRHdi6Q85aS3M2uPEdX1Emxs5sl1sLOl8X07fTe/N2SNAaibnfF7WJjMs32A+HdVmZJNqd7YoGx4Q=="],
 
     "@softistx/telemetry": ["@softistx/telemetry@0.3.0", "https://npm.pkg.github.com/download/@softistx/telemetry/0.3.0/19886f05ba2ad41d201405e592d775453dca1f56", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-0uX+DQxx+LundZq8Gd47aqjdKCRMiT1H8d9RKosU9LBk6/pNf9v3i/9NvUUqE8bkre5N1E6pTXhWHtP/f1nOkg=="],
 
