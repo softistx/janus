@@ -1,5 +1,11 @@
 # @softistx/janus-passkeys
 
+## 0.1.1
+
+### Patch Changes
+
+- [#459](https://github.com/softistx/nxgt-janus/pull/459) [`268a11e`](https://github.com/softistx/nxgt-janus/commit/268a11e5443a1ed1a9647b3c7124008de82d6975) Thanks [@SteveGT96](https://github.com/SteveGT96)! - With `@simplewebauthn/server` 14.1.0, a wrong origin or RP ID threw instead of answering `{ ok: false, reason: 'origin' | 'rpId' }`. The library now reports them with the codes `UNEXPECTED_ORIGIN` and `UNEXPECTED_RP_ID`; they are refused again, on 14.0.x and 14.1.x. A misconfigured expected origin or RP ID (`BAD_ARGUMENT`) is still thrown.
+
 ## 0.1.0
 
 ### Minor Changes
