@@ -20,6 +20,7 @@ const METHODS = {
 	listUserGrants: true,
 	revokeGrant: true,
 	revokeUserGrants: true,
+	revokeGrantsByResource: true,
 	deleteUserGrants: true,
 	insertAccessToken: true,
 	findAccessToken: true,

@@ -25,6 +25,9 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Revoke by resource** (next minor) — `OAuthStore.revokeGrantsByResource`,
+  with a dry-run count, for a change of the resource URL.
+
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 

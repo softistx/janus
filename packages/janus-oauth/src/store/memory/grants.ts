@@ -11,6 +11,7 @@ type GrantMethods = Pick<
 	| 'listUserGrants'
 	| 'revokeGrant'
 	| 'revokeUserGrants'
+	| 'revokeGrantsByResource'
 	| 'deleteUserGrants'
 >;
 
@@ -92,6 +93,39 @@ export function grantStore(state: MemoryContext): GrantMethods {
 				revoked += 1;
 			}
 			return revoked;
+		},
+		async revokeGrantsByResource(selector, at, options) {
+			if (
+				(selector.equals === undefined) ===
+				(selector.differs === undefined)
+			) {
+				throw new TypeError(
+					'revokeGrantsByResource: pass exactly one of { equals } or { differs }',
+				);
+			}
+			const matches = (resource: string) =>
+				selector.equals !== undefined
+					? resource === selector.equals
+					: resource !== selector.differs;
+			const stamp = () => new Date(at.getTime());
+			const dryRun = options?.dryRun === true;
+			const counts = { grants: 0, accessTokens: 0, refreshTokens: 0 };
+			for (const grant of [...grants.values()]) {
+				if (grant.revokedAt !== null || !matches(grant.resource)) continue;
+				counts.grants += 1;
+				if (!dryRun) grants.set(grant.id, { ...grant, revokedAt: stamp() });
+			}
+			for (const [hash, token] of access) {
+				if (token.revokedAt !== null || !matches(token.resource)) continue;
+				counts.accessTokens += 1;
+				if (!dryRun) access.set(hash, { ...token, revokedAt: stamp() });
+			}
+			for (const [hash, token] of refresh) {
+				if (token.revokedAt !== null || !matches(token.resource)) continue;
+				counts.refreshTokens += 1;
+				if (!dryRun) refresh.set(hash, { ...token, revokedAt: stamp() });
+			}
+			return counts;
 		},
 		async deleteUserGrants(userId) {
 			let deleted = 0;

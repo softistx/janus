@@ -77,6 +77,9 @@ the server compares `expiresAt` on every read.
 - `rotateRefreshToken` also stores the new pair, all or nothing, in a transaction.
 - `revokeGrant` is idempotent, keeps the first `revokedAt`, and revokes again
   the tokens stored since.
+- `revokeGrantsByResource` revokes the standing grants and tokens of a resource
+  (or of every other one) with `updateMany`, or counts them with `dryRun`; a
+  second call changes nothing.
 - `upsertGrant` keeps the existing grant's `id` and `createdAt`.
 
 Details, the sync options and failures are in the [documentation](docs/README.md); an error message is looked up in [troubleshooting](docs/troubleshooting.md). The server it plugs into is wired end to end in [An MCP server, end to end](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/oauth.md).
