@@ -53,8 +53,8 @@ export interface StepUpPasskeySurface {
 
 /**
  * What a user type answers once `janus()` is given `passkeys` and a
- * `secondFactor`. `stepUp` is there for a type with an e-mail; without it the
- * step-up routes are not mounted.
+ * `secondFactor`. the core builds `stepUp` for every type; it is optional
+ * only in this structural type.
  */
 export interface PasskeyTypeApi {
 	readonly passkeys: PasskeysSurface;

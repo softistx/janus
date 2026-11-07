@@ -1087,8 +1087,8 @@ bearer client the token instead (the cookie is set all the same). With
 it again, as [the device cookie](#the-device-cookie) describes.
 
 A step-up is `POST /step-up` (`{ challenge, options, expiresAt }`) and
-`POST /step-up/confirm` with `{ challenge, assertion }`; mounted only when
-`auth.stepUp` exists (a type with an e-mail). It stamps the session the
+`POST /step-up/confirm` with `{ challenge, assertion }`; always mounted; a user
+without a passkey, or a type without an e-mail, is answered 409. It stamps the session the
 request presents, like `stepUp.confirm`.
 
 | Thrown | Answered |

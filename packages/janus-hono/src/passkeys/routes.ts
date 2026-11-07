@@ -36,9 +36,9 @@ interface Wiring {
  * - `DELETE /:credentialId` — 204, or 404 (fresh, like registering);
  * - `POST /sign-in` — `{ challenge, assertion }`, no session needed: answers
  *   a sign-in's second factor, sets the session cookie, `200 { id }`;
- * - `POST /step-up` and `POST /step-up/confirm` — behind `session()`, only
- *   when `auth.stepUp` exists: `{ challenge, options, expiresAt }`, then
- *   `{ challenge, assertion }` → 204.
+ * - `POST /step-up` and `POST /step-up/confirm` — behind `session()`:
+ *   `{ challenge, options, expiresAt }`, then `{ challenge, assertion }` →
+ *   204, or 409 when the user cannot step up by passkey.
  *
  * ```ts
  * app.route('/auth/passkeys', passkeyRoutes(auth));
