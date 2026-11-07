@@ -114,6 +114,43 @@ export function setup(options: { routes?: PasskeyRoutesOptions } = {}) {
 	return { auth, clock, routes };
 }
 
+/**
+ * Two user types over the same passkeys: `patient` (an e-mail, so a step-up)
+ * and `staff` (a username, no step-up). With several types `janus()` puts
+ * `passkeys`, `secondFactor` and `stepUp` under each type's name.
+ */
+export function severalTypes() {
+	const clock = fixedClock(Date.UTC(2026, 10, 6));
+	return {
+		clock,
+		auth: janus({
+			users: {
+				patient: {
+					schema: z.strictObject({ email: z.email(), name: z.string() }),
+					password: { login: 'email' },
+				},
+				staff: {
+					schema: z.strictObject({ username: z.string() }),
+					password: { login: 'username' },
+				},
+			},
+			store: createMemoryStores(),
+			hasher: scryptHasher({ cost: 10 }),
+			clock,
+			secondFactor: {
+				issuer: 'Clinic',
+				keys: [{ id: 'k1', key: Buffer.alloc(32, 1).toString('base64') }],
+			},
+			passkeys: {
+				rpId: 'example.test',
+				rpName: 'Clinic',
+				origins: ['https://app.example.test'],
+				verifier: fakeVerifier(),
+			},
+		}),
+	};
+}
+
 export type Context = ReturnType<typeof setup>;
 
 export const json = (body: unknown, cookie?: string) => ({

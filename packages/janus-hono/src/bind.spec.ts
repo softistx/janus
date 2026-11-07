@@ -90,7 +90,11 @@ describe('bindJanus()', () => {
 	it('binds only what it is given', () => {
 		const { auth } = setup();
 		const only = bindJanus({ auth });
+		// `passkeyRoutes` is bound at runtime whatever the configuration: the core
+		// builds `auth.passkeys` for every type, so nothing tells a missing
+		// `passkeys` there. The types hide it (see test/types/bind.ts).
 		expect(Object.keys(only).sort()).toEqual([
+			'passkeyRoutes',
 			'provide',
 			'sendSession',
 			'session',

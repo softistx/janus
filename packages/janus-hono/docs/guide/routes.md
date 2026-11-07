@@ -1042,6 +1042,19 @@ app.route('/auth/passkeys', passkeyRoutes(auth, { device: {} })); // device: onl
 app.onError(janusErrors());
 ```
 
+With several user types, name the one that holds passkeys: `janus()` puts
+`passkeys`, `secondFactor` and `stepUp` under `auth.<type>`, and the routes call
+those (the session and the cookie come from `auth`). Mount one set per type;
+a session of another type is answered 401:
+
+```ts
+app.route('/staff/passkeys', passkeyRoutes(auth, { type: 'staff' }));
+app.route('/patient/passkeys', passkeyRoutes(auth, { type: 'patient' }));
+```
+
+Leaving `type` out, or naming one the instance does not have, is a compile
+error (a `TypeError` at wiring in JavaScript).
+
 A page registers a passkey in two requests, the second after the browser's
 prompt:
 

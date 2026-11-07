@@ -73,11 +73,11 @@ declarations import without extensions, so `nodenext` is not supported.
 | `UserOfAuth<typeof auth>` | The users an instance knows, as a union narrowed by `user.type` |
 | `permission(access, permission, type, load, options?)` | Middleware. Loads the object with `load(c)`, checks `access.can(c.var.user, permission, object)` with `type` added, and sets `c.var.object` to what `load` answered. Anonymous: 401, before loading. `load` answers `null`: 404. A denial: 403. `{ ctx: (c, object) => … }` is required exactly when the permission reaches a condition; `{ subject: (c) => … }` replaces `c.var.user`. One per route |
 | `byParam(name, find)` | A `load` for `permission()`: `find(c.req.param(name))`, or `null` — a 404 — when the route has no such parameter |
-| `bindJanus({ auth?, access? })` | The functions above with the instances bound: `session(options?)`, `sendSession(c, signedIn, options?)` and `signOut(c)` with `auth`; `socialRoutes(options)` when `auth` configures `social`; `passkeyRoutes(options?)` when it configures `passkeys`; `permission(permission, type, load, options?)` with `access`; `provide()` always |
+| `bindJanus({ auth?, access? })` | The functions above with the instances bound: `session(options?)`, `sendSession(c, signedIn, options?)` and `signOut(c)` with `auth`; `socialRoutes(options)` when `auth` configures `social`; `passkeyRoutes(options?)` when it configures `passkeys` (with several user types, `options.type` is required and names one that does); `permission(permission, type, load, options?)` with `access`; `provide()` always |
 | `socialRoutes(auth, options)` | A Hono sub-app for sign-in through an external provider: `GET /:provider` (the flow cookie and a 302 to the provider), `GET /:provider/callback` (completes the flow, sends the session cookie, 302 to the path the flow was started with), `POST /:provider/link` and `DELETE /links/:provider/:accountId` (behind `session()` and `fresh()`). `options` are `onSecondFactor` (required), `onRefusal?`, `defaultReturnTo?`, `type?`, `session?`, `device?`, `freshWithin?` and `clock?`. A refusal is a 302 with `?socialError=<code>`, never a body. See [Social sign-in](#social-sign-in) |
 | `SocialRoutesOptions<typeof auth>`, `SocialAuth`, `SocialSurface`, `SecondFactorOf<typeof auth>` | The types of `socialRoutes()`: its options, the `auth` it takes, the part of `auth.social` it calls, and the challenge `onSecondFactor` receives |
-| `passkeyRoutes(auth, options?)` | A Hono sub-app, all JSON, for a second factor by passkey (needs `janus({ secondFactor, passkeys })`): `GET /` (the user's passkeys), `POST /registration-options`, `POST /` (register), `POST /:credentialId/rename`, `DELETE /:credentialId`, `POST /sign-in` (answers a sign-in's second factor, sets the session cookie) and, when `auth.stepUp` exists, `POST /step-up` and `POST /step-up/confirm`. Every route but `/sign-in` is behind `session()`. `options` are `type?`, `session?`, `device?` and `onSignedIn?`. Refusals are thrown to `janusErrors()`. See [Passkeys](#passkeys) |
-| `PasskeyRoutesOptions`, `PasskeyAuth`, `PasskeysSurface`, `StepUpPasskeySurface` | The types of `passkeyRoutes()`: its options, the `auth` it takes and the parts of `auth.passkeys` and `auth.stepUp` it calls |
+| `passkeyRoutes(auth, options?)` | A Hono sub-app, all JSON, for a second factor by passkey (needs `janus({ secondFactor, passkeys })`): `GET /` (the user's passkeys), `POST /registration-options`, `POST /` (register), `POST /:credentialId/rename`, `DELETE /:credentialId`, `POST /sign-in` (answers a sign-in's second factor, sets the session cookie) and, when `auth.stepUp` exists, `POST /step-up` and `POST /step-up/confirm`. Every route but `/sign-in` is behind `session()`. `options` are `type?` (required with several user types: the routes then call `auth[type].passkeys`, `.secondFactor` and `.stepUp`), `session?`, `device?` and `onSignedIn?`. Refusals are thrown to `janusErrors()`. See [Passkeys](#passkeys) |
+| `PasskeyRoutesOptions`, `PasskeyAuth`, `PasskeyTypeApi`, `PasskeySurface`, `PasskeyTypeNames`, `PasskeysSurface`, `StepUpPasskeySurface` | The types of `passkeyRoutes()`: its options, the `auth` it takes (`PasskeyAuth`: `authenticate` and the cookie), the surface a user type must answer (`PasskeyTypeApi`, at the top of `auth` or under `auth[type]`) and the parts of `auth.passkeys` and `auth.stepUp` it calls |
 | `provide({ auth?, access? })` | Middleware. Sets `c.var.auth` and `c.var.access` to the instances given — only those — for a route that writes users or tuples |
 | `ObjectData<C, Type>`, `PermissionOptions`, `Instances` | The types of `load`'s answer, of `permission()`'s options and of `provide()`'s argument |
 | `FreshOptions` | `{ clock? }`, the options of `fresh()` |
@@ -461,6 +461,15 @@ guide](docs/guide/routes.md#passkeys).
 - **With a second factor, give the device again.** `auth.secondFactor.confirm(challenge,
   code, { device: deviceOf(c) })`: the challenge carries none, and a
   confirmation given no device sets no device cookie and reports nothing.
+- **Several user types: name the one with `type`.** `janus()` then puts
+  `passkeys`, `secondFactor` and `stepUp` under `auth.<type>`, and
+  `passkeyRoutes(auth, { type: 'staff' })` calls those (the session and the
+  cookie come from `auth`); one mount per type, each under its own prefix.
+  Without `type`, or with an unknown one, the compiler refuses, and a
+  JavaScript caller gets a `TypeError` at wiring. `bindJanus({ auth })
+  .passkeyRoutes()` is bound whatever the configuration (the core builds
+  `auth.passkeys` for every type), so the types are what hide it from an
+  instance given no `passkeys`.
 - **The passkey sign-in's challenge travels in the JSON body.** Unlike the
   cookie the guides keep a code's challenge in, `POST /sign-in` and
   `POST /step-up/confirm` read `challenge` from the body, so the page holds it.
@@ -491,7 +500,7 @@ guide](docs/guide/routes.md#passkeys).
 
 ## Type safety, counted
 
-Thirty-five plausible mistakes are refused by the compiler, each with a
+Thirty-nine plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `session.ts`: reading `c.var.user` where it may be `null` (twice,
@@ -517,10 +526,12 @@ Thirty-five plausible mistakes are refused by the compiler, each with a
   given to `sendSession` at the top rather than under `device`;
 - two in `social.ts`: `socialRoutes` without `onSecondFactor`, and
   `socialRoutes` on an instance no user type configures `social` on;
-- four in `passkeys.ts`: `passkeyRoutes` on an instance no user type configures
+- eight in `passkeys.ts`: `passkeyRoutes` on an instance no user type configures
   `passkeys` on, `passkeyRoutes` through `bindJanus()` of such an instance, the
-  session cookie's lowercase `sameSite` given to the device cookie, and an
-  `onSignedIn` that answers no `Response`.
+  session cookie's lowercase `sameSite` given to the device cookie, an
+  `onSignedIn` that answers no `Response`, and, with several user types, no
+  `type` and a `type` the instance does not know (each in `passkeyRoutes()` and
+  through `bindJanus()`).
 
 ## Licence
 
