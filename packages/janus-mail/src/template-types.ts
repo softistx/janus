@@ -6,7 +6,20 @@ import type { Rendered } from '@softistx/mail';
 import type { JanusMailLocale } from './generated/locales';
 
 /**
- * What each e-mail's template is given, by template name. Every value is
+ * The brand's two optional links, given to every template when
+ * `janusMail({ brand: { name, logoUrl, supportUrl } })` was given them, and
+ * left out of the variables otherwise.
+ */
+export interface JanusMailBrandAssets {
+	/** The header's logo: an absolute `http(s)` URL. Without it, the header shows the brand's name. */
+	readonly logoUrl?: string;
+	/** The footer's help link: an absolute `http(s)` URL or a `mailto:` address. Without it, no help line. */
+	readonly supportUrl?: string;
+}
+
+/**
+ * What each e-mail's template is given, by template name, before the brand's
+ * links. Every value is
  * text: `brand` is the name `janusMail({ brand })` was given, `name` the
  * recipient's, `link` an absolute URL from `links`, and `expiresIn` how long
  * the link or the code stays valid, in the recipient's locale — "1 hour",
@@ -15,7 +28,7 @@ import type { JanusMailLocale } from './generated/locales';
  * Held equal to the build's variables by `test/types/variables.ts`: an e-mail
  * of the build that gains or loses a variable fails the typecheck there.
  */
-export interface JanusMailVariables {
+interface TemplateVariables {
 	readonly verifyEmail: {
 		readonly brand: string;
 		readonly name: string;
@@ -185,6 +198,15 @@ export interface JanusMailVariables {
 		readonly expiresIn: string;
 	};
 }
+
+/**
+ * What each e-mail's template is given, by template name: the e-mail's own
+ * variables and the brand's optional `logoUrl` and `supportUrl`.
+ */
+export type JanusMailVariables = {
+	readonly [K in keyof TemplateVariables]: TemplateVariables[K] &
+		JanusMailBrandAssets;
+};
 
 /** The name of one of the nineteen templates: `verifyEmail`, `resetPassword`, … */
 export type JanusMailTemplateName = keyof JanusMailVariables;

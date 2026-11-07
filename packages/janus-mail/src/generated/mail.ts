@@ -3,23 +3,23 @@
 
 /** The e-mails of the build, each with the variables it takes when it is sent. */
 export interface MailEmails {
-	"confirm-action": { readonly brand: string | number; readonly code: string | number; readonly expiresIn: string | number; readonly link: string; readonly name: string | number };
-	"confirm-new-email": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string; readonly name: string | number };
-	"email-changed": { readonly brand: string | number; readonly link: string; readonly name: string | number; readonly newEmail: string | number };
-	"invitation": { readonly brand: string | number; readonly expiresIn: string | number; readonly inviter: string | number; readonly link: string; readonly organization: string | number; readonly role: string | number };
-	"magic-link": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string };
-	"new-sign-in": { readonly brand: string | number; readonly device: string | number; readonly link: string; readonly location: string | number; readonly name: string | number; readonly time: string | number };
-	"passkey-added": { readonly brand: string | number; readonly link: string; readonly name: string | number; readonly passkeyName: string | number; readonly when: string | number };
-	"passkey-removed": { readonly brand: string | number; readonly link: string; readonly name: string | number; readonly passkeyName: string | number; readonly when: string | number };
-	"password-changed": { readonly brand: string | number; readonly link: string; readonly name: string | number };
-	"recovery-code-used": { readonly brand: string | number; readonly link: string; readonly name: string | number; readonly recoveryCodesLeft: string | number; readonly when: string | number };
-	"reset-password": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string; readonly name: string | number };
-	"sign-in-code": { readonly brand: string | number; readonly code: string | number; readonly expiresIn: string | number };
-	"sign-up-attempted": { readonly brand: string | number; readonly device: string | number; readonly link: string; readonly name: string | number; readonly time: string | number };
-	"social-linked": { readonly brand: string | number; readonly link: string; readonly name: string | number; readonly provider: string | number; readonly when: string | number };
-	"social-unlinked": { readonly brand: string | number; readonly link: string; readonly name: string | number; readonly provider: string | number; readonly when: string | number };
-	"two-factor-disabled": { readonly brand: string | number; readonly link: string; readonly name: string | number };
-	"two-factor-enabled": { readonly brand: string | number; readonly link: string; readonly name: string | number };
-	"verify-email": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string; readonly name: string | number };
-	"welcome": { readonly brand: string | number; readonly link: string; readonly name: string | number };
+	"confirm-action": { readonly brand: string | number; readonly code: string | number; readonly expiresIn: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly supportUrl: string };
+	"confirm-new-email": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly supportUrl: string };
+	"email-changed": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly newEmail: string | number; readonly supportUrl: string };
+	"invitation": { readonly brand: string | number; readonly expiresIn: string | number; readonly inviter: string | number; readonly link: string; readonly logoUrl: string; readonly organization: string | number; readonly role: string | number; readonly supportUrl: string };
+	"magic-link": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string; readonly logoUrl: string; readonly supportUrl: string };
+	"new-sign-in": { readonly brand: string | number; readonly device: string | number; readonly link: string; readonly location: string | number; readonly logoUrl: string; readonly name: string | number; readonly supportUrl: string; readonly time: string | number };
+	"passkey-added": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly passkeyName: string | number; readonly supportUrl: string; readonly when: string | number };
+	"passkey-removed": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly passkeyName: string | number; readonly supportUrl: string; readonly when: string | number };
+	"password-changed": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly supportUrl: string };
+	"recovery-code-used": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly recoveryCodesLeft: string | number; readonly supportUrl: string; readonly when: string | number };
+	"reset-password": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly supportUrl: string };
+	"sign-in-code": { readonly brand: string | number; readonly code: string | number; readonly expiresIn: string | number; readonly logoUrl: string; readonly supportUrl: string };
+	"sign-up-attempted": { readonly brand: string | number; readonly device: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly supportUrl: string; readonly time: string | number };
+	"social-linked": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly provider: string | number; readonly supportUrl: string; readonly when: string | number };
+	"social-unlinked": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly provider: string | number; readonly supportUrl: string; readonly when: string | number };
+	"two-factor-disabled": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly supportUrl: string };
+	"two-factor-enabled": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly supportUrl: string };
+	"verify-email": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly supportUrl: string };
+	"welcome": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly supportUrl: string };
 }

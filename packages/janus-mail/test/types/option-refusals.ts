@@ -53,12 +53,31 @@ janusMail({
 	links: { ...links, verifyEmail: 'https://acme.example/verify' },
 });
 
-// 11. brand given as mail-ui's brand object rather than its name.
+// 11. brand given as an object without its name, or with a logo that is not a string.
 janusMail({
 	mailer,
 	from: 'noreply@acme.example',
 	// @ts-expect-error
-	brand: { name: 'Acme' },
+	brand: { logoUrl: 'https://acme.example/logo.png' },
+	links,
+});
+janusMail({
+	mailer,
+	from: 'noreply@acme.example',
+	// @ts-expect-error
+	brand: { name: 'Acme', logoUrl: 42 },
+	links,
+});
+
+// 11b. brand with its name, a logo and a help link: accepted.
+janusMail({
+	mailer,
+	from: 'noreply@acme.example',
+	brand: {
+		name: 'Acme',
+		logoUrl: 'https://acme.example/logo.png',
+		supportUrl: 'mailto:help@acme.example',
+	},
 	links,
 });
 

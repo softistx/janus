@@ -7,6 +7,23 @@ import type { JanusMailLocale } from '../generated/locales';
 import type { JanusMailLinks } from '../link-types';
 import type { JanusMailTemplates } from '../template-types';
 
+/**
+ * A brand with a logo and a help link. Both are optional and independent:
+ * without `logoUrl` the header shows `name`, without `supportUrl` the footer
+ * has no help line.
+ */
+export interface JanusMailBrand {
+	/** The name the e-mails show — in the header, the body and the footer. Text only. */
+	readonly name: string;
+	/**
+	 * The header's logo, instead of the name: an absolute `http(s)` URL, 120px
+	 * wide. A mail client loads nothing relative.
+	 */
+	readonly logoUrl?: string;
+	/** The footer's "Need help? Contact us" link: an absolute `http(s)` URL or a `mailto:` address. */
+	readonly supportUrl?: string;
+}
+
 /** The options every locale set shares. */
 interface JanusMailBaseOptions<L extends string> {
 	/** The transport — `@softistx/mail-smtp`, `@softistx/mail-resend`, or `createMemoryMailer()` in tests. */
@@ -15,8 +32,12 @@ interface JanusMailBaseOptions<L extends string> {
 	readonly from: Address;
 	/** Where a reply goes, when not to `from`. */
 	readonly replyTo?: Address;
-	/** The name the e-mails show — in the header, the body and the footer. Text only. */
-	readonly brand: string;
+	/**
+	 * The brand the e-mails show: its name — in the header, the body and the
+	 * footer, text only — or `{ name, logoUrl?, supportUrl? }` for a logo in
+	 * the header and a help link in the footer.
+	 */
+	readonly brand: string | JanusMailBrand;
 	readonly links: JanusMailLinks;
 	/** The locales to send in. Default the built ones, `['en', 'fr']`. */
 	readonly locales?: readonly L[];

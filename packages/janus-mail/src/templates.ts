@@ -6,7 +6,7 @@
  */
 import type { Rendered } from '@softistx/mail';
 import { roleSuffix } from './invitation-role';
-import { defaultRenderer } from './mails';
+import { renderDefault } from './mails';
 import type { JanusMailTemplates } from './types';
 
 /** The two whose variables fill a summary, apart to keep the list short. */
@@ -16,12 +16,14 @@ const recoveryCodeUsed: JanusMailTemplates['recoveryCodeUsed'] = ({
 	when,
 	recoveryCodesLeft,
 	link,
+	logoUrl,
+	supportUrl,
 	locale,
 }): Rendered =>
-	defaultRenderer().render(
+	renderDefault(
 		'recovery-code-used',
-		{ brand, name, when, recoveryCodesLeft, link },
-		{ locale },
+		{ brand, name, when, recoveryCodesLeft, link, logoUrl, supportUrl },
+		locale,
 	);
 
 const newSignIn: JanusMailTemplates['newSignIn'] = ({
@@ -31,12 +33,14 @@ const newSignIn: JanusMailTemplates['newSignIn'] = ({
 	location,
 	time,
 	link,
+	logoUrl,
+	supportUrl,
 	locale,
 }): Rendered =>
-	defaultRenderer().render(
+	renderDefault(
 		'new-sign-in',
-		{ brand, name, device, location, time, link },
-		{ locale },
+		{ brand, name, device, location, time, link, logoUrl, supportUrl },
+		locale,
 	);
 
 /** The e-mails that carry a code or a link to act on. */
@@ -50,44 +54,95 @@ const accountTemplates = (): Pick<
 	| 'changeEmail'
 	| 'welcome'
 > => ({
-	verifyEmail: ({ brand, name, link, expiresIn, locale }): Rendered =>
-		defaultRenderer().render(
+	verifyEmail: ({
+		brand,
+		name,
+		link,
+		expiresIn,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'verify-email',
-			{ brand, name, link, expiresIn },
-			{ locale },
+			{ brand, name, link, expiresIn, logoUrl, supportUrl },
+			locale,
 		),
-	resetPassword: ({ brand, name, link, expiresIn, locale }): Rendered =>
-		defaultRenderer().render(
+	resetPassword: ({
+		brand,
+		name,
+		link,
+		expiresIn,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'reset-password',
-			{ brand, name, link, expiresIn },
-			{ locale },
+			{ brand, name, link, expiresIn, logoUrl, supportUrl },
+			locale,
 		),
-	signInCode: ({ brand, code, expiresIn, locale }): Rendered =>
-		defaultRenderer().render(
+	signInCode: ({
+		brand,
+		code,
+		expiresIn,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'sign-in-code',
-			{ brand, code, expiresIn },
-			{ locale },
+			{ brand, code, expiresIn, logoUrl, supportUrl },
+			locale,
 		),
-	magicLink: ({ brand, link, expiresIn, locale }): Rendered =>
-		defaultRenderer().render(
+	magicLink: ({
+		brand,
+		link,
+		expiresIn,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'magic-link',
-			{ brand, link, expiresIn },
-			{ locale },
+			{ brand, link, expiresIn, logoUrl, supportUrl },
+			locale,
 		),
-	stepUp: ({ brand, name, code, expiresIn, link, locale }): Rendered =>
-		defaultRenderer().render(
+	stepUp: ({
+		brand,
+		name,
+		code,
+		expiresIn,
+		link,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'confirm-action',
-			{ brand, name, code, expiresIn, link },
-			{ locale },
+			{ brand, name, code, expiresIn, link, logoUrl, supportUrl },
+			locale,
 		),
-	changeEmail: ({ brand, name, link, expiresIn, locale }): Rendered =>
-		defaultRenderer().render(
+	changeEmail: ({
+		brand,
+		name,
+		link,
+		expiresIn,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'confirm-new-email',
-			{ brand, name, link, expiresIn },
-			{ locale },
+			{ brand, name, link, expiresIn, logoUrl, supportUrl },
+			locale,
 		),
-	welcome: ({ brand, name, link, locale }): Rendered =>
-		defaultRenderer().render('welcome', { brand, name, link }, { locale }),
+	welcome: ({ brand, name, link, logoUrl, supportUrl, locale }): Rendered =>
+		renderDefault(
+			'welcome',
+			{ brand, name, link, logoUrl, supportUrl },
+			locale,
+		),
 });
 
 /** The notices of a change to the sign-in. */
@@ -101,37 +156,75 @@ const securityTemplates = (): Pick<
 	| 'newSignIn'
 	| 'signUpAttempted'
 > => ({
-	passwordChanged: ({ brand, name, link, locale }): Rendered =>
-		defaultRenderer().render(
+	passwordChanged: ({
+		brand,
+		name,
+		link,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'password-changed',
-			{ brand, name, link },
-			{ locale },
+			{ brand, name, link, logoUrl, supportUrl },
+			locale,
 		),
-	emailChanged: ({ brand, name, link, newEmail, locale }): Rendered =>
-		defaultRenderer().render(
+	emailChanged: ({
+		brand,
+		name,
+		link,
+		newEmail,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'email-changed',
-			{ brand, name, link, newEmail },
-			{ locale },
+			{ brand, name, link, newEmail, logoUrl, supportUrl },
+			locale,
 		),
-	twoFactorEnabled: ({ brand, name, link, locale }): Rendered =>
-		defaultRenderer().render(
+	twoFactorEnabled: ({
+		brand,
+		name,
+		link,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'two-factor-enabled',
-			{ brand, name, link },
-			{ locale },
+			{ brand, name, link, logoUrl, supportUrl },
+			locale,
 		),
-	twoFactorDisabled: ({ brand, name, link, locale }): Rendered =>
-		defaultRenderer().render(
+	twoFactorDisabled: ({
+		brand,
+		name,
+		link,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'two-factor-disabled',
-			{ brand, name, link },
-			{ locale },
+			{ brand, name, link, logoUrl, supportUrl },
+			locale,
 		),
 	recoveryCodeUsed,
 	newSignIn,
-	signUpAttempted: ({ brand, name, device, time, link, locale }): Rendered =>
-		defaultRenderer().render(
+	signUpAttempted: ({
+		brand,
+		name,
+		device,
+		time,
+		link,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'sign-up-attempted',
-			{ brand, name, device, time, link },
-			{ locale },
+			{ brand, name, device, time, link, logoUrl, supportUrl },
+			locale,
 		),
 });
 
@@ -140,23 +233,50 @@ const linkedTemplates = (): Pick<
 	JanusMailTemplates,
 	'socialLinked' | 'socialUnlinked' | 'passkeyAdded' | 'passkeyRemoved'
 > => ({
-	socialLinked: ({ brand, name, provider, when, link, locale }): Rendered =>
-		defaultRenderer().render(
+	socialLinked: ({
+		brand,
+		name,
+		provider,
+		when,
+		link,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'social-linked',
-			{ brand, name, provider, when, link },
-			{ locale },
+			{ brand, name, provider, when, link, logoUrl, supportUrl },
+			locale,
 		),
-	socialUnlinked: ({ brand, name, provider, when, link, locale }): Rendered =>
-		defaultRenderer().render(
+	socialUnlinked: ({
+		brand,
+		name,
+		provider,
+		when,
+		link,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'social-unlinked',
-			{ brand, name, provider, when, link },
-			{ locale },
+			{ brand, name, provider, when, link, logoUrl, supportUrl },
+			locale,
 		),
-	passkeyAdded: ({ brand, name, passkeyName, when, link, locale }): Rendered =>
-		defaultRenderer().render(
+	passkeyAdded: ({
+		brand,
+		name,
+		passkeyName,
+		when,
+		link,
+		logoUrl,
+		supportUrl,
+		locale,
+	}): Rendered =>
+		renderDefault(
 			'passkey-added',
-			{ brand, name, passkeyName, when, link },
-			{ locale },
+			{ brand, name, passkeyName, when, link, logoUrl, supportUrl },
+			locale,
 		),
 	passkeyRemoved: ({
 		brand,
@@ -164,12 +284,14 @@ const linkedTemplates = (): Pick<
 		passkeyName,
 		when,
 		link,
+		logoUrl,
+		supportUrl,
 		locale,
 	}): Rendered =>
-		defaultRenderer().render(
+		renderDefault(
 			'passkey-removed',
-			{ brand, name, passkeyName, when, link },
-			{ locale },
+			{ brand, name, passkeyName, when, link, logoUrl, supportUrl },
+			locale,
 		),
 });
 
@@ -182,9 +304,11 @@ const invitationTemplates = (): Pick<JanusMailTemplates, 'invitation'> => ({
 		role,
 		link,
 		expiresIn,
+		logoUrl,
+		supportUrl,
 		locale,
 	}): Rendered =>
-		defaultRenderer().render(
+		renderDefault(
 			'invitation',
 			{
 				brand,
@@ -193,8 +317,10 @@ const invitationTemplates = (): Pick<JanusMailTemplates, 'invitation'> => ({
 				role: roleSuffix(role, locale),
 				link,
 				expiresIn,
+				logoUrl,
+				supportUrl,
 			},
-			{ locale },
+			locale,
 		),
 });
 

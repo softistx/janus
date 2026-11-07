@@ -1,0 +1,129 @@
+/**
+ * The optional sections of the built e-mails, resolved before they are
+ * rendered.
+ *
+ * `@softistx/mail-ui` writes the header's logo and the footer's help link as
+ * sections that exist only when a value does: `<!--nx:if logoUrl-->…<!--nx:end
+ * logoUrl-->`, and its wordmark `<!--nx:unless logoUrl-->…<!--nx:end
+ * logoUrl-->`. `@softistx/mail` does not read them: it fills every variable
+ * of the manifest and refuses an empty URL. This module is the consumer's
+ * half of that contract (`@softistx/mail-ui`, docs/guide/plugin.md, "The
+ * marker contract"): given the names of the values a send leaves out, it
+ * answers the built files as they would have been built without them.
+ */
+
+/** The values a send may leave out: the brand's logo and its help link. */
+export const OPTIONAL_VARIABLES = ['logoUrl', 'supportUrl'] as const;
+
+/** The name of a value a send may leave out. */
+export type OptionalVariable = (typeof OPTIONAL_VARIABLES)[number];
+
+/** A `{{ name }}` placeholder, whatever the spaces inside the braces. */
+const placeholder = (name: string): RegExp =>
+	new RegExp(`\\{\\{\\s*${name}\\s*\\}\\}`);
+
+/**
+ * Every section marker, `<!--nx:if NAME-->`, `<!--nx:unless NAME-->` and
+ * `<!--nx:end NAME-->`. The space after the keyword is read as any white
+ * space: the build's HTML formatter wraps a long line inside a comment, so
+ * `<!--nx:end` and its name can sit on two lines (measured on mail-ui 1.2.0).
+ */
+const MARKER = /<!--nx:(?:if|unless|end)\s+[a-z][a-zA-Z0-9]*\s*-->/g;
+
+/**
+ * The HTML with the sections of `absent` and `present` values resolved: an
+ * absent name loses its `nx:if` sections and keeps its `nx:unless` ones, a
+ * present name the reverse, then every marker goes. Sections of other names
+ * inside one removed go with it; the end marker is matched by name.
+ */
+export function resolveHtml(
+	html: string,
+	absent: readonly OptionalVariable[],
+): string {
+	let resolved = html;
+	for (const name of OPTIONAL_VARIABLES) {
+		const removed = absent.includes(name) ? 'if' : 'unless';
+		resolved = resolved.replace(
+			new RegExp(
+				`<!--nx:${removed}\\s+${name}\\s*-->.*?<!--nx:end\\s+${name}\\s*-->`,
+				'gs',
+			),
+			'',
+		);
+	}
+	return resolved.replace(MARKER, '');
+}
+
+/**
+ * The plain text without the lines that hold an absent `{{ name }}`, and
+ * without the blank lines they leave behind: a slot is one line that carries
+ * its placeholder (the contract), so nothing else of it remains.
+ */
+export function resolveText(
+	text: string,
+	absent: readonly OptionalVariable[],
+): string {
+	if (absent.length === 0) return text;
+	const holds = absent.map(placeholder);
+	const kept = text
+		.split('\n')
+		.filter((line) => !holds.some((hold) => hold.test(line)));
+	return kept.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+/** One e-mail of the manifest, as far as this module reads it. */
+interface ManifestEmail {
+	variables?: readonly string[];
+	urlVariables?: readonly string[];
+	[key: string]: unknown;
+}
+
+/** The manifest with the absent names out of every e-mail's `variables` and `urlVariables`. */
+export function resolveManifest(
+	manifest: string,
+	absent: readonly OptionalVariable[],
+): string {
+	const parsed = JSON.parse(manifest) as {
+		emails: Record<string, ManifestEmail>;
+	};
+	const without = (names: readonly string[] | undefined) =>
+		names?.filter((name) => !(absent as readonly string[]).includes(name));
+	for (const email of Object.values(parsed.emails)) {
+		if (email.variables) email.variables = without(email.variables) ?? [];
+		if (email.urlVariables)
+			email.urlVariables = without(email.urlVariables) ?? [];
+	}
+	return JSON.stringify(parsed, null, 2);
+}
+
+/**
+ * The built files (`INLINE_MAILS`) as they read when `absent` values are left
+ * out of the send: HTML and text resolved, manifest trimmed. Throws an
+ * `Error` naming the file when an absent `{{ name }}` is left over — a
+ * section the build wrote outside the contract, a defect of the build rather
+ * than a wiring mistake.
+ */
+export function resolveFiles(
+	files: Readonly<Record<string, string>>,
+	absent: readonly OptionalVariable[],
+): Record<string, string> {
+	const left = absent.map(placeholder);
+	const resolved: Record<string, string> = {};
+	for (const [path, content] of Object.entries(files)) {
+		let next = content;
+		if (path.endsWith('.html')) next = resolveHtml(content, absent);
+		else if (path.endsWith('.txt')) next = resolveText(content, absent);
+		else if (path.endsWith('mail-manifest.json')) {
+			resolved[path] = resolveManifest(content, absent);
+			continue;
+		}
+		const name = absent.find((_, i) => left[i]?.test(next));
+		if (name !== undefined) {
+			throw new Error(
+				`@softistx/janus-mail: ${path} still holds {{ ${name} }} outside an optional section — rebuild the e-mails`,
+			);
+		}
+		resolved[path] = next;
+	}
+	return resolved;
+}

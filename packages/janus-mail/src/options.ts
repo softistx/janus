@@ -6,11 +6,13 @@
 
 import type { Clock } from '@softistx/janus';
 import type { Address, Mailer } from '@softistx/mail';
+import { brandAssets, brandName, checkBrand } from './brand';
 import { LOCALES } from './generated/locales';
 import { checkLinks, frozenLinks } from './links';
 import { refuse } from './refuse';
 import { janusTemplates } from './templates';
 import type {
+	JanusMailBrandAssets,
 	JanusMailLinks,
 	JanusMailTemplateName,
 	JanusMailTemplates,
@@ -45,6 +47,8 @@ export interface ResolvedOptions {
 	readonly from: Address;
 	readonly replyTo: Address | undefined;
 	readonly brand: string;
+	/** The brand's `logoUrl` and `supportUrl`, only the ones given. */
+	readonly brandAssets: JanusMailBrandAssets;
 	readonly links: JanusMailLinks;
 	readonly locales: readonly string[];
 	readonly fallbackLocale: string;
@@ -85,9 +89,7 @@ function checkSending(options: Record<string, unknown>): void {
 			"replyTo must be an address, as 'support@example.com' or { name, address }",
 		);
 	}
-	if (typeof brand !== 'string' || brand.trim() === '') {
-		refuse("brand must be the name the e-mails show, as 'Acme'");
-	}
+	checkBrand(brand);
 	checkLinks(links);
 }
 
@@ -213,7 +215,8 @@ export function resolveOptions(options: unknown): ResolvedOptions {
 			options['replyTo'] === undefined
 				? undefined
 				: frozenAddress(options['replyTo'] as Address),
-		brand: options['brand'] as string,
+		brand: brandName(options['brand']),
+		brandAssets: brandAssets(options['brand']),
 		links: frozenLinks(options['links'] as unknown as JanusMailLinks),
 		locales,
 		fallbackLocale,

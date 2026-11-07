@@ -12,6 +12,7 @@ import type { JanusMailNotices } from './notices';
 export type { JanusMailLocale } from '../generated/locales';
 export type { JanusMailLinks } from '../link-types';
 export type {
+	JanusMailBrandAssets,
 	JanusMailTemplate,
 	JanusMailTemplateName,
 	JanusMailTemplates,
@@ -19,7 +20,11 @@ export type {
 } from '../template-types';
 export type { JanusMailFlows } from './flows';
 export type { JanusMailNotices } from './notices';
-export type { JanusMailOptions, JanusMailSendOptions } from './options';
+export type {
+	JanusMailBrand,
+	JanusMailOptions,
+	JanusMailSendOptions,
+} from './options';
 export type { Recipient } from './recipient';
 
 /**

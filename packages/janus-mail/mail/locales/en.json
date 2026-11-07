@@ -5,38 +5,43 @@
 		"title": "Join {organization}",
 		"body": "{inviter} invited you to join {organization}{role} on {brand}.",
 		"action": "Accept the invitation",
-		"expires": "This invitation expires in {expiresIn}."
+		"expires": "This invitation expires in {expiresIn}.",
+		"reason": "You're receiving this because you were invited to join {organization} on {brand}."
 	},
 	"social-linked": {
 		"subject": "A {provider} account was linked to your account",
 		"preheader": "A {provider} account was just linked to your account.",
-		"title": "A {provider} account was linked to your account",
+		"title": "{provider} account linked",
 		"banner": "A {provider} account was linked to your account at {when}.",
 		"body": "From now on, it can be used to sign in to your {brand} account.",
-		"action": "Secure my account"
+		"action": "Secure my account",
+		"reason": "You're receiving this because a {provider} account was linked to your {brand} account."
 	},
 	"social-unlinked": {
 		"subject": "A {provider} account was unlinked from your account",
 		"preheader": "A {provider} account was just unlinked from your account.",
-		"title": "A {provider} account was unlinked from your account",
+		"title": "{provider} account unlinked",
 		"banner": "A {provider} account was unlinked from your account at {when}.",
 		"body": "It can no longer be used to sign in to your {brand} account.",
-		"action": "Secure my account"
+		"action": "Secure my account",
+		"reason": "You're receiving this because a {provider} account was unlinked from your {brand} account."
 	},
 	"passkey-added": {
 		"subject": "A passkey was added to your account",
 		"preheader": "The passkey {passkey} was just added to your account.",
-		"title": "A passkey was added to your account",
+		"title": "Passkey added",
 		"banner": "The passkey {passkey} was added to your account at {when}.",
 		"body": "From now on, it can be used as a second step when you sign in to your {brand} account.",
-		"action": "Secure my account"
+		"action": "Secure my account",
+		"reason": "You're receiving this because a passkey was added to your {brand} account."
 	},
 	"passkey-removed": {
 		"subject": "A passkey was removed from your account",
 		"preheader": "The passkey {passkey} was just removed from your account.",
-		"title": "A passkey was removed from your account",
+		"title": "Passkey removed",
 		"banner": "The passkey {passkey} was removed from your account at {when}.",
 		"body": "It can no longer be used to sign in to your {brand} account.",
-		"action": "Secure my account"
+		"action": "Secure my account",
+		"reason": "You're receiving this because a passkey was removed from your {brand} account."
 	}
 }

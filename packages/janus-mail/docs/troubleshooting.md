@@ -27,7 +27,8 @@ How the messages are shaped:
 - [`janusMail: mailer must be a Mailer — an object with a send function`](#janusmail-mailer-must-be-a-mailer--an-object-with-a-send-function)
 - [`janusMail: from must be an address, as 'noreply@example.com' or { name, address }`](#janusmail-from-must-be-an-address-as-noreplyexamplecom-or--name-address-)
 - [`janusMail: replyTo must be an address, as 'support@example.com' or { name, address }`](#janusmail-replyto-must-be-an-address-as-supportexamplecom-or--name-address-)
-- [`janusMail: brand must be the name the e-mails show, as 'Acme'`](#janusmail-brand-must-be-the-name-the-e-mails-show-as-acme)
+- [`janusMail: brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', logoUrl, supportUrl }`](#janusmail-brand-must-be-the-name-the-e-mails-show-as-acme-or--name-acme-logourl-supporturl-)
+- [`janusMail: brand.logoUrl must be an absolute http(s) URL, or left out`](#janusmail-brandlogourl-must-be-an-absolute-https-url-or-left-out)
 - [`janusMail: links must be an object, as { verifyEmail, resetPassword, secureAccount, getStarted }`](#janusmail-links-must-be-an-object-as--verifyemail-resetpassword-secureaccount-getstarted-)
 - [`janusMail: links.<name> must be a function`](#janusmail-linksname-must-be-a-function)
 - [`janusMail: links.recoveryCodes must be a function, or left out`](#janusmail-linksrecoverycodes-must-be-a-function-or-left-out)
@@ -118,13 +119,28 @@ never `'Acme <noreply@acme.example>'` — the mailer refuses that string with
 
 A `replyTo` given, and not an address. Leave it out to reply to `from`.
 
-### `janusMail: brand must be the name the e-mails show, as 'Acme'`
+### `janusMail: brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', logoUrl, supportUrl }`
 
-No `brand`, a blank one, or not a string — `{ name: 'Acme' }`, the shape of
-`@softistx/mail-ui`, included. The brand is the name alone:
+No `brand`, a blank one, an object without a non-blank `name`, or neither a
+string nor an object. The brand is its name, or an object that holds it:
 
 ```ts
 janusMail({ mailer, from, brand: 'Acme', links });
+janusMail({ mailer, from, brand: { name: 'Acme', logoUrl, supportUrl }, links });
+```
+
+### `janusMail: brand.logoUrl must be an absolute http(s) URL, or left out`
+
+Also `janusMail: brand.supportUrl must be an absolute http(s) URL or a mailto:
+address, or left out`. The value is not a string, is relative (`/logo.png`),
+or has another scheme (`data:`, `javascript:`): a mail client opens the e-mail
+far from your site and loads nothing relative. The value is never repeated in
+the message. Give the absolute URL, or leave the field out: without
+`logoUrl` the header shows the name, without `supportUrl` the footer has no
+help line.
+
+```ts
+brand: { name: 'Acme', logoUrl: 'https://acme.example/logo.png', supportUrl: 'mailto:help@acme.example' }
 ```
 
 ### `janusMail: links must be an object, as { verifyEmail, resetPassword, secureAccount, getStarted }`

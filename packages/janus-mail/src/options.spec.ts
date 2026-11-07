@@ -41,12 +41,12 @@ const cases: readonly [string, Record<string, unknown>, string][] = [
 	[
 		'no brand',
 		{ brand: undefined },
-		"brand must be the name the e-mails show, as 'Acme'",
+		"brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', logoUrl, supportUrl }",
 	],
 	[
 		'a blank brand',
 		{ brand: '  ' },
-		"brand must be the name the e-mails show, as 'Acme'",
+		"brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', logoUrl, supportUrl }",
 	],
 	[
 		'no links',

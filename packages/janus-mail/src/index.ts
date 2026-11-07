@@ -19,6 +19,8 @@ export { janusMail } from './janus-mail';
 export { janusTemplates } from './templates';
 export type {
 	JanusMail,
+	JanusMailBrand,
+	JanusMailBrandAssets,
 	JanusMailLinks,
 	JanusMailLocale,
 	JanusMailOptions,

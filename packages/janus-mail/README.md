@@ -76,11 +76,12 @@ needs Node `^22.22.3`, `^24.15.0` or `>=26`, for Maizzle — see
 
 | Export | What it is |
 | --- | --- |
-| `janusMail(options)` | The e-mails, over your mailer: `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`, `passwordChanged`, `emailChanged`, `twoFactorEnabled`, `twoFactorDisabled`, `recoveryCodeUsed`, `newSignIn`, `welcome`, `signUpAttempted`, `socialLinked`, `socialUnlinked`, `passkeyAdded`, `passkeyRemoved`, `invitation`, and `templates` and `locales`. Options: `mailer`, `from`, `replyTo?`, `brand`, `links` (`verifyEmail`, `resetPassword`, `secureAccount`, `getStarted`, and `recoveryCodes?`, `magicLink?` and `changeEmail?`), `locales?`, `fallbackLocale?`, `templates?`, `clock?`. A wrong option is a bare `TypeError`, thrown here |
+| `janusMail(options)` | The e-mails, over your mailer: `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`, `passwordChanged`, `emailChanged`, `twoFactorEnabled`, `twoFactorDisabled`, `recoveryCodeUsed`, `newSignIn`, `welcome`, `signUpAttempted`, `socialLinked`, `socialUnlinked`, `passkeyAdded`, `passkeyRemoved`, `invitation`, and `templates` and `locales`. Options: `mailer`, `from`, `replyTo?`, `brand` (a name, or `{ name, logoUrl?, supportUrl? }`), `links` (`verifyEmail`, `resetPassword`, `secureAccount`, `getStarted`, and `recoveryCodes?`, `magicLink?` and `changeEmail?`), `locales?`, `fallbackLocale?`, `templates?`, `clock?`. A wrong option is a bare `TypeError`, thrown here |
 | `janusTemplates()` | The nineteen default templates alone, each `(variables & { locale }) => Rendered` |
 | `JanusMail<L>`, `JanusMailOptions<L>` | What `janusMail()` answers and takes, for the locales `L` |
 | `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template, the nineteen of them, and their names |
-| `JanusMailVariables` | What each template is given: `brand`, and `name`, `link`, `code`, `expiresIn`, `newEmail`, `when`, `recoveryCodesLeft`, `device`, `time`, `location` and `passkeyName`, or `inviter`, `organization` and `role`, as its e-mail needs |
+| `JanusMailBrand`, `JanusMailBrandAssets` | `brand` as an object, `{ name, logoUrl?, supportUrl? }`, and the two optional links every template is given when they are set |
+| `JanusMailVariables` | What each template is given: `brand`, `logoUrl?` and `supportUrl?`, and `name`, `link`, `code`, `expiresIn`, `newEmail`, `when`, `recoveryCodesLeft`, `device`, `time`, `location` and `passkeyName`, or `inviter`, `organization` and `role`, as its e-mail needs |
 | `JanusMailSendOptions` | The third argument of `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp` and `invitation`: `{ expiresIn? }`, the expiry as text, over the one derived |
 | `JanusMailLocale` | `'en' \| 'fr'`: the locales the defaults are built in |
 | `JanusMailLinks`, `Recipient` | The `links` option; who an e-mail is for — `{ name, locale? }` |
@@ -491,9 +492,18 @@ built in those two only, so `locales: ['en', 'fr', 'de']` without all nineteen
 templates — `recoveryCodeUsed` included, since 0.5, `magicLink`, since
 0.7, `stepUp`, since 0.8, `newSignIn`, since 0.9, `changeEmail`, since 0.10, `signUpAttempted`, since 0.11, `socialLinked` and `socialUnlinked`, since 0.15, `invitation`, since 0.16, and `passkeyAdded` and `passkeyRemoved`, since 0.17 — is a compile error, and a `TypeError` in JavaScript.
 
-**The brand is text only.** `brand: 'Acme'` is written in the header, the
-body and the footer, escaped: no logo, no link, no markup. For those, replace
-the templates.
+**The brand's name is text only.** `brand: 'Acme'` is written in the header, the
+body and the footer, escaped: no markup. A logo and a help link have their own
+fields, `brand: { name: 'Acme', logoUrl: 'https://acme.example/logo.png', supportUrl: 'mailto:help@acme.example' }`:
+`logoUrl` replaces the name in the header with an image 120 px wide, and
+`supportUrl` adds the footer's "Need help? Contact us" link, and the line
+"Need help? <url>" in the text part. Each is an absolute `http(s)` URL
+(`supportUrl` may be a `mailto:` address too): a mail client loads nothing
+relative. Both are optional and independent; one left out leaves its part out
+of the e-mail, with no gap. They are given to your own templates as
+`logoUrl` and `supportUrl`, only when set. The same two links are shown in
+every default e-mail, which now also carries a badge for its kind (security,
+success or action) and a footer line saying why it was sent.
 
 **Send the flow's answer as it came: `expiresAt` must be a `Date`.** The
 expiry is derived from `issued.expiresAt` at send time. A flow's answer that
@@ -582,7 +592,7 @@ the eight of the e-mail change link, 51 to 58:
 8. A locale that is not a locale (a number).
 9. `links` without `secureAccount`.
 10. A link given as a URL rather than a function of the token.
-11. `brand` given as an object (`{ name: 'Acme' }`) rather than its name.
+11. `brand` given as an object without its `name`, or with a `logoUrl` that is not a string.
 12. A template that answers a string rather than `{ subject, html, text }`.
 13. A template that reads a variable its e-mail does not have.
 14. A template for an e-mail the package does not send.

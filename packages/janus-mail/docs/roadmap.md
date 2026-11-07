@@ -19,9 +19,9 @@ Nothing yet.
 - **More built-in languages** — each one a catalogue of the presets'
   messages, so a locale beyond `en` and `fr` no longer requires every
   template.
-- **Your brand at build time** — a logo, a link and your colours, from a
-  Maizzle build of your own over the same presets, read by the same
-  renderer.
+- **Your colours at build time** — your own palette, from a Maizzle build of
+  your own over the same presets, read by the same renderer. (A logo and a
+  help link need no build: see `brand` below.)
 
 ## Not planned
 
@@ -41,6 +41,15 @@ Nothing yet.
 ## Shipped
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
+
+- **The modern mail design, your logo and your help link** (next minor) — the
+  nineteen e-mails get a badge for their kind (success, security or action), a
+  footer that says why they were sent, restyled buttons and links, and
+  shorter titles on the five of this package's own. `janusMail({ brand: {
+  name, logoUrl?, supportUrl? } })` puts your logo in the header and a "Need
+  help? Contact us" link in the footer and the text part; each left out leaves
+  its part out, with no gap, and a `brand` string works as before. Your own
+  templates are given `logoUrl` and `supportUrl` when set.
 
 - **Passkey notices** — 0.17.0. `passkeyAdded` and `passkeyRemoved`, in English and French: an e-mail when a passkey is added to an account and when one is removed.
 - **The invitation e-mail** (next minor) — `invitation(to, { inviter,
