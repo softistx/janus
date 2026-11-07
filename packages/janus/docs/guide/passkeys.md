@@ -6,7 +6,9 @@ of it**: a user may register a passkey only while their TOTP is active.
 Registering and managing passkeys, then answering a sign-in's second factor
 and a step-up with one, are on this page.
 
-Install the verifier beside the core: `bun add @softistx/janus-passkeys`.
+Install the verifier beside the core: `bun add @softistx/janus-passkeys`, with the
+`@softistx` scope pointed at GitHub Packages as in the
+[core's install section](../../README.md#install).
 
 The core does no WebAuthn. It makes and spends the challenge, checks the user
 and the session, and stores the credential; a `PasskeyVerifier` reads the
@@ -182,6 +184,14 @@ const signedIn = await auth.secondFactor.confirmPasskey(challenge, assertion, { 
 - **On success** the passkey's `counter`, `backedUp` and `lastUsedAt` are
   written, conditionally on the counter read: of two assertions on one counter,
   only one passes.
+
+## Counter policy
+
+A stored or received counter of `0` is always accepted. Otherwise a counter that
+did not move forward is refused and emits `user.passkeyCloneSuspected`; the
+passkey stays active, and the stored counter is never lowered (it is the
+maximum seen). Details in [signing in](#signing-in-with-a-passkey); see also the
+[Traps](#traps).
 
 ## Stepping up with a passkey
 

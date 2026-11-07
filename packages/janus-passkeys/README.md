@@ -29,6 +29,16 @@ if (!answer.ok) console.warn(answer.reason); // a refusal is an answer, never a 
 
 ## Install
 
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(`GITHUB_TOKEN` is a `read:packages` token: your `gh auth token` locally, the org
+secret `PACKAGES_TOKEN` in CI, see
+[Installing from GitHub Packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages)):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
 ```sh
 bun add @softistx/janus-passkeys @softistx/janus
 ```
