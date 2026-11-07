@@ -6,8 +6,9 @@ of it**: a user may register a passkey only while their TOTP is active.
 Registering and managing passkeys, then answering a sign-in's second factor
 and a step-up with one, are on this page.
 
-**`@softistx/janus-passkeys` is not published yet**: it ships with the passkeys
-release; until then write a `PasskeyVerifier` of your own or use a fake (below).
+Install the verifier beside the core: `bun add @softistx/janus-passkeys`, with the
+`@softistx` scope pointed at GitHub Packages as in the
+[core's install section](../../README.md#install).
 
 The core does no WebAuthn. It makes and spends the challenge, checks the user
 and the session, and stores the credential; a `PasskeyVerifier` reads the
@@ -184,6 +185,14 @@ const signedIn = await auth.secondFactor.confirmPasskey(challenge, assertion, { 
   written, conditionally on the counter read: of two assertions on one counter,
   only one passes.
 
+## Counter policy
+
+A stored or received counter of `0` is always accepted. Otherwise a counter that
+did not move forward is refused and emits `user.passkeyCloneSuspected`; the
+passkey stays active, and the stored counter is never lowered (it is the
+maximum seen). Details in [signing in](#signing-in-with-a-passkey); see also the
+[Traps](#traps).
+
 ## Stepping up with a passkey
 
 ```ts
@@ -210,6 +219,34 @@ and `stepUp.confirmPasskey` are the `StepUpPasskeyApi` addition, and
 `SecondFactorMethod` (`'totp' | 'passkey'`). They exist only when `janus()` is given
 `passkeys`; without the block they are absent from the type, and a JavaScript
 caller gets a `TypeError` naming `passkeys` before any attempt is counted.
+
+## The store slot
+
+Passkeys live in an optional fifth store slot, `passkeys`. Bring one:
+
+| You use | The slot comes from |
+| --- | --- |
+| `createMemoryStores()` | Already there, for specs and local runs |
+| `@softistx/janus-mongo` | `createMongoStores(db)`; run `syncMongoAdapter(db)` first so the `passkeys` collection and its unique `credentialId` index exist |
+| `@softistx/janus-drizzle` | Add `passkeys` to `defineJanusTables()` and migrate ([to 0.16](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-016-passkeys-and-the-passkeyregistration-kind)) |
+| `@softistx/janus-kit` | Wires whichever adapter you chose; it refuses to start on MongoDB until the collection exists |
+
+An adapter of your own implements the slot and runs the `passkeys` group of
+`describeJanusStores` from `@softistx/janus/conformance`.
+
+## Mails and events
+
+`janus()` sends nothing. It emits `user.passkeyAdded` and `user.passkeyRemoved`
+(each with `passkey: { credentialId, name }`) and `user.passkeyCloneSuspected`.
+[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/docs/guide/sending.md#passkeyaddedto-added-and-passkeyremovedto-removed)
+has `passkeyAdded` and `passkeyRemoved` notices for the first two; the clone
+alarm has no mail, so route it in your listener. Removing a user's TOTP emits
+one `passkeyRemoved` per passkey, so debounce on `event.userId` if you mail.
+
+## Over HTTP and GraphQL
+
+- [`passkeyRoutes(auth)`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#passkeys) of `@softistx/janus-hono`: the routes for all of the above.
+- [`passkeyResolvers`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/passkeys.md) of `@softistx/janus-graphql`: the SDL and resolvers.
 
 ## Testing with a fake verifier
 

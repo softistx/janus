@@ -5,7 +5,7 @@ no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Passkey store** — the passkey store of `@softistx/janus` on MongoDB, with its collection and indexes. Tracked in #415.
+Nothing yet.
 
 ## Next
 
@@ -41,6 +41,7 @@ Nothing yet.
 
 Each entry names the version it came in; `CHANGELOG.md` holds the rest.
 
+- **Passkey store** — 0.17.0. The `passkeys` collection (unique `credentialId` index) and the `passkeyRegistration` token kind, wired by `createMongoStores`, so passkeys work on MongoDB. Run `syncMongoAdapter(db)` before deploying.
 - **Social login** — 0.15.0. The `socialLinks` collection (unique `{ provider, accountId }` index) and the `socialFlow` token kind, wired by `createMongoStores`, so sign-in with Google, GitHub and Microsoft works on MongoDB. Run `syncMongoAdapter(db)` before deploying. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.

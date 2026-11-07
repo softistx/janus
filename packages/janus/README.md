@@ -1831,8 +1831,7 @@ reference store). The flows that use it are in the [API keys guide](./docs/guide
 A passkey (a WebAuthn credential) is a second factor **beside TOTP, never
 instead of it**: only a user whose TOTP is active may register one. The core
 makes the challenge and keeps the rules; a `PasskeyVerifier` — `simpleWebAuthnVerifier()`
-from `@softistx/janus-passkeys`, or your own — does the WebAuthn. **`@softistx/janus-passkeys`
-is not published yet**: it ships with the passkeys release. Needs
+from `@softistx/janus-passkeys`, or your own — does the WebAuthn. Needs
 `secondFactor` and a store with the `passkeys` slot; a type refuses the
 configuration without either. A user who holds one can answer a sign-in's
 second factor with it (`secondFactor.confirmPasskey`) and confirm a step-up
