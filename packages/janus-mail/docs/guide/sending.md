@@ -43,7 +43,7 @@ renderer from them, in memory, and keeps it.
 | `mailer` | `Mailer` | required | The transport every e-mail is handed to |
 | `from` | `Address` | required | The sender: `'noreply@acme.example'` or `{ name, address }` |
 | `replyTo` | `Address` | none | Where a reply goes, when not to `from` |
-| `brand` | `string \| { name, logoUrl?, supportUrl? }` | required | The name the e-mails show, in the header, the body and the footer (text: escaped in the HTML), and optionally `logoUrl`, the header's logo, and `supportUrl`, the footer's help link: absolute `http(s)` URLs, `supportUrl` also a `mailto:` address. Each left out leaves its part out of the e-mail |
+| `brand` | `string \| { name, color?, logoUrl?, supportUrl? }` | required | The name the e-mails show, in the header, the body and the footer (text: escaped in the HTML), and optionally `color`, a `#rrggbb` that colours the button and the links (see [Your colour](building.md#your-colour-per-application)), `logoUrl`, the header's logo, and `supportUrl`, the footer's help link: absolute `http(s)` URLs, `supportUrl` also a `mailto:` address. Each left out leaves its part out of the e-mail |
 | `links.verifyEmail` | `(token) => string` | required | The page that confirms an address, given the one-time token |
 | `links.resetPassword` | `(token) => string` | required | The page that sets a new password, given the one-time token |
 | `links.secureAccount` | `() => string` | required | Where a user who made no change secures their account: the notices link to it — the new sign-in's included — and so does the step-up's code, for a user who asked for none |

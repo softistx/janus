@@ -9,6 +9,11 @@ import {
 	inlineMailsModule,
 	localesModule,
 } from './build-mail';
+import {
+	setsProblem,
+	slotLeakProblem,
+	slotMissingProblem,
+} from './build-mail/sets';
 
 describe('emailsProblem', () => {
 	const built = (emails: readonly string[]) => ({
@@ -56,7 +61,7 @@ describe('formatProblem', () => {
 
 	test("refuses a format newer than the peer's floor reads", () => {
 		expect(formatProblem(built(2), 2)).toBe(
-			"build-mail: mails/mail-manifest.json is manifest format 2, and @softistx/mail 1.3.0, the peer's floor, reads up to 1 — raise the @softistx/mail peer's floor to the first version that reads it",
+			"build-mail: mails/mail-manifest.json is manifest format 2, and @softistx/mail 1.4.0, the peer's floor, reads up to 1 — raise the @softistx/mail peer's floor to the first version that reads it",
 		);
 		expect(formatProblem(built(2), 2, 2)).toBeNull();
 	});
@@ -98,5 +103,43 @@ describe('inlineMailsModule', () => {
 
 	test('is empty for no file', () => {
 		expect(inlineMailsModule({})).toContain('INLINE_MAILS');
+	});
+});
+
+describe('the two sets', () => {
+	const manifest = (variables: string[]) => ({
+		locales: ['en'],
+		emails: { welcome: { variables } },
+	});
+
+	test('setsProblem holds for equal manifests and refuses a difference', () => {
+		expect(setsProblem(manifest(['brand']), manifest(['brand']))).toBeNull();
+		expect(setsProblem(manifest(['brand']), manifest(['name']))).toStartWith(
+			'build-mail: the neutral and the brandable sets differ',
+		);
+	});
+
+	test('slotLeakProblem fails a neutral set holding #f10d, in any case', () => {
+		expect(slotLeakProblem({ 'en/a.html': 'color:#27272a' })).toBeNull();
+		expect(slotLeakProblem({ 'en/a.html': 'color:#F10D10' })).toContain(
+			'en/a.html',
+		);
+	});
+
+	test('slotMissingProblem fails a brandable set whose HTML holds no slot', () => {
+		expect(
+			slotMissingProblem({ 'en/a.html': '#f10d10', 'en/a.txt': 'x' }),
+		).toBeNull();
+		expect(slotMissingProblem({ 'en/a.html': '#27272a' })).toContain(
+			'en/a.html',
+		);
+	});
+
+	test('inlineMailsModule names the brandable set', () => {
+		const source = inlineMailsModule(
+			{},
+			{ name: 'INLINE_MAILS_BRANDABLE', from: 'x/', doc: 'd' },
+		);
+		expect(source).toContain('export const INLINE_MAILS_BRANDABLE');
 	});
 });

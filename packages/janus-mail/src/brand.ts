@@ -1,8 +1,9 @@
 /**
  * `janusMail()`'s `brand`, checked once when it is called: a name, or a name
- * with the logo and the help link. A mistake is a wiring mistake, so a bare
+ * with the logo, the help link and a colour. A mistake is a wiring mistake, so a bare
  * `TypeError` naming the option — never its value.
  */
+import { isBrandColor } from '@softistx/mail/brand-color';
 import { refuse } from './refuse';
 import type { JanusMailBrandAssets } from './template-types';
 
@@ -33,21 +34,25 @@ function isUrlOf(value: string, schemes: readonly string[]): boolean {
 	}
 }
 
-/** `brand`: a name, or `{ name, logoUrl?, supportUrl? }`; throws a `TypeError` otherwise. */
+/** `brand`: a name, or `{ name, color?, logoUrl?, supportUrl? }`; throws a `TypeError` otherwise. */
 export function checkBrand(brand: unknown): void {
 	const name = isObject(brand) ? brand['name'] : brand;
 	if (typeof name !== 'string' || name.trim() === '') {
 		refuse(
-			"brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', logoUrl, supportUrl }",
+			"brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', color, logoUrl, supportUrl }",
 		);
 	}
 	if (!isObject(brand)) return;
-	const known = ['name', ...ASSETS.map(({ key }) => key)];
+	const known = ['name', 'color', ...ASSETS.map(({ key }) => key)];
 	const unknown = Object.keys(brand).find((key) => !known.includes(key));
 	if (unknown !== undefined) {
 		refuse(
-			`brand.${unknown} is not a brand field — use name, logoUrl or supportUrl`,
+			`brand.${unknown} is not a brand field — use name, color, logoUrl or supportUrl`,
 		);
+	}
+	const color = brand['color'];
+	if (color !== undefined && !isBrandColor(color)) {
+		refuse('brand.color must be a colour as #rrggbb, or left out');
 	}
 	for (const { key, schemes, hint } of ASSETS) {
 		const value = brand[key];
@@ -61,6 +66,12 @@ export function checkBrand(brand: unknown): void {
 /** The brand's name, from a checked `brand`. */
 export function brandName(brand: unknown): string {
 	return (isObject(brand) ? brand['name'] : brand) as string;
+}
+
+/** The brand's colour as `#rrggbb` in lower case, from a checked `brand`; `undefined` when left out. */
+export function brandColor(brand: unknown): string | undefined {
+	const color = isObject(brand) ? brand['color'] : undefined;
+	return typeof color === 'string' ? color.toLowerCase() : undefined;
 }
 
 /** The links a checked `brand` gives, only the ones set: a link left out stays out. */

@@ -27,9 +27,10 @@ How the messages are shaped:
 - [`janusMail: mailer must be a Mailer — an object with a send function`](#janusmail-mailer-must-be-a-mailer--an-object-with-a-send-function)
 - [`janusMail: from must be an address, as 'noreply@example.com' or { name, address }`](#janusmail-from-must-be-an-address-as-noreplyexamplecom-or--name-address-)
 - [`janusMail: replyTo must be an address, as 'support@example.com' or { name, address }`](#janusmail-replyto-must-be-an-address-as-supportexamplecom-or--name-address-)
-- [`janusMail: brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', logoUrl, supportUrl }`](#janusmail-brand-must-be-the-name-the-e-mails-show-as-acme-or--name-acme-logourl-supporturl-)
+- [`janusMail: brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', color, logoUrl, supportUrl }`](#janusmail-brand-must-be-the-name-the-e-mails-show-as-acme-or--name-acme-color-logourl-supporturl-)
 - [`janusMail: brand.logoUrl must be an absolute http(s) URL, or left out`](#janusmail-brandlogourl-must-be-an-absolute-https-url-or-left-out)
-- [`janusMail: brand.<key> is not a brand field — use name, logoUrl or supportUrl`](#janusmail-brandkey-is-not-a-brand-field--use-name-logourl-or-supporturl)
+- [`janusMail: brand.color must be a colour as #rrggbb, or left out`](#janusmail-brandcolor-must-be-a-colour-as-rrggbb-or-left-out)
+- [`janusMail: brand.<key> is not a brand field — use name, color, logoUrl or supportUrl`](#janusmail-brandkey-is-not-a-brand-field--use-name-color-logourl-or-supporturl)
 - [`janusMail: links must be an object, as { verifyEmail, resetPassword, secureAccount, getStarted }`](#janusmail-links-must-be-an-object-as--verifyemail-resetpassword-secureaccount-getstarted-)
 - [`janusMail: links.<name> must be a function`](#janusmail-linksname-must-be-a-function)
 - [`janusMail: links.recoveryCodes must be a function, or left out`](#janusmail-linksrecoverycodes-must-be-a-function-or-left-out)
@@ -121,14 +122,14 @@ never `'Acme <noreply@acme.example>'` — the mailer refuses that string with
 
 A `replyTo` given, and not an address. Leave it out to reply to `from`.
 
-### `janusMail: brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', logoUrl, supportUrl }`
+### `janusMail: brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', color, logoUrl, supportUrl }`
 
 No `brand`, a blank one, an object without a non-blank `name`, or neither a
 string nor an object. The brand is its name, or an object that holds it:
 
 ```ts
 janusMail({ mailer, from, brand: 'Acme', links });
-janusMail({ mailer, from, brand: { name: 'Acme', logoUrl, supportUrl }, links });
+janusMail({ mailer, from, brand: { name: 'Acme', color: '#0f766e', logoUrl, supportUrl }, links });
 ```
 
 ### `janusMail: brand.logoUrl must be an absolute http(s) URL, or left out`
@@ -145,20 +146,31 @@ help line.
 brand: { name: 'Acme', logoUrl: 'https://acme.example/logo.png', supportUrl: 'mailto:help@acme.example' }
 ```
 
-### `janusMail: brand.<key> is not a brand field — use name, logoUrl or supportUrl`
+### `janusMail: brand.color must be a colour as #rrggbb, or left out`
+
+`brand.color` is not a string of six hexadecimal digits after a `#`: `#fff`
+(three digits), `teal`, `0f766e` (no `#`), `rgb(15, 118, 110)`, a number or
+`null`. Upper case is accepted. Give the colour as `#rrggbb`, or leave the
+field out for the neutral near-black button:
+
+```ts
+brand: { name: 'Acme', color: '#0f766e' }
+```
+
+The button and the links take the colour with AA text; a colour white cannot
+sit on is darkened or given near-black text. Your own templates are not
+recoloured, and a colour needs `@softistx/mail` 1.4.0 or later (the peer's
+floor).
+
+### `janusMail: brand.<key> is not a brand field — use name, color, logoUrl or supportUrl`
 
 A key of `brand` that the package does not know, almost always a misspelling
-(`logo`, `logourl`, `support`) from JavaScript, where nothing else would
+(`logo`, `logourl`, `support`, `colour`) from JavaScript, where nothing else would
 catch it: the logo would silently not show. Rename it:
 
 ```ts
 brand: { name: 'Acme', logoUrl: 'https://acme.example/logo.png' }
 ```
-
-`brand.color` is not a field either, yet: `@softistx/mail-ui` 1.4.0 derives the
-button and link colours at build time from a literal `#rrggbb`, and these
-e-mails are prebuilt, so a colour per application waits for runtime
-recolouring there (softistx/nxgt-mail#149). The button stays near-black.
 
 ### `janusMail: links must be an object, as { verifyEmail, resetPassword, secureAccount, getStarted }`
 

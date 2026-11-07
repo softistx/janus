@@ -45,7 +45,12 @@ import type { MaizzleConfig } from '@maizzle/framework';
 import { defineMailConfig, productionConfig } from '@softistx/mail-config';
 import { i18n } from '@softistx/mail-i18n';
 import { presetLeadIns, presetReasons, presets } from '@softistx/mail-presets';
-import { ui, uiCatalogues, uiFooterCatalogues } from '@softistx/mail-ui';
+import {
+	BRAND_COLOR_AT_SEND,
+	ui,
+	uiCatalogues,
+	uiFooterCatalogues,
+} from '@softistx/mail-ui';
 
 /**
  * The presets among the nineteen e-mails: `social-linked`, `social-unlinked`,
@@ -71,6 +76,19 @@ const mails = presets({
 	],
 });
 
+/**
+ * Two builds of one source (`scripts/build-mail.ts` runs `maizzle build` twice):
+ * the neutral set, `../mails`, and, with `JANUS_MAIL_BRANDABLE=1`, the
+ * brandable set, `../mails-brandable`, whose button and links are built for a
+ * colour chosen at send time (`brand.color: BRAND_COLOR_AT_SEND`, recoloured by
+ * `@softistx/mail/brand-color`). The brandable set leaves out the three
+ * neutral tokens below that a colour sets (`color-primary`,
+ * `color-primary-dark`, `color-primary-foreground-dark`). A future token
+ * derived from the colour's slots would leak into the neutral set;
+ * `scripts/build-mail.ts` fails the build if `#f10d` is found there.
+ */
+const brandable = process.env['JANUS_MAIL_BRANDABLE'] === '1';
+
 /** `en` first: it is the fallback locale, the catalogue every other one is checked against. */
 const locales = readdirSync(
 	fileURLToPath(new URL('./locales/', import.meta.url)),
@@ -84,14 +102,19 @@ const config: MaizzleConfig = productionConfig(
 		plugins: [
 			ui({
 				brand: {
+					...(brandable ? { color: BRAND_COLOR_AT_SEND } : {}),
 					name: '{{ brand }}',
 					supportUrl: '{{ supportUrl }}',
 					logo: { src: '{{ logoUrl }}' },
 				},
 				theme: {
-					'color-primary': '#27272a',
-					'color-primary-dark': '#fafafa',
-					'color-primary-foreground-dark': '#18181b',
+					...(brandable
+						? {}
+						: {
+								'color-primary': '#27272a',
+								'color-primary-dark': '#fafafa',
+								'color-primary-foreground-dark': '#18181b',
+							}),
 					'color-muted-foreground': '#5f718a',
 					'color-info': '#1d4ed8',
 					'color-info-dark': '#93c5fd',
@@ -111,7 +134,7 @@ const config: MaizzleConfig = productionConfig(
 				rendererTypes: '../src/generated/mail.ts',
 			}),
 		],
-		output: { path: '../mails' },
+		output: { path: brandable ? '../mails-brandable' : '../mails' },
 	}),
 );
 

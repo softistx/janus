@@ -38,6 +38,7 @@ packages/janus-mail/
     mail-manifest.json
     en/verify-email.html   en/verify-email.txt   …
     fr/verify-email.html   fr/verify-email.txt   …
+  mails-brandable/         the same, built for a colour chosen at send time — inlined too
   scripts/build-mail.ts    runs maizzle build, checks the manifest, writes locales.ts
   scripts/codes-left.ts    parses the codes-left plural, writes codes-left.ts
   src/generated/           written by the build — committed
@@ -45,6 +46,7 @@ packages/janus-mail/
     locales.ts             LOCALES and JanusMailLocale
     codes-left.ts          CODES_LEFT: the plural of the recovery codes left
     inline-mails.ts        INLINE_MAILS: every file of mails/ as a string — never committed
+    inline-mails-brandable.ts  INLINE_MAILS_BRANDABLE: the same for mails-brandable/ — never committed, loaded lazily
 ```
 
 ## What `build:mail` does
@@ -102,13 +104,13 @@ The build's messages for the codes left:
 
 ## The manifest's format keeps the peer honest
 
-The package peers `@softistx/mail` at `>=1.3.0 <2`, so the build it ships must
-be readable by `@softistx/mail` 1.3.0 — the peer's floor, which the package's
+The package peers `@softistx/mail` at `>=1.4.0 <2`, so the build it ships must
+be readable by `@softistx/mail` 1.4.0 — the peer's floor, which the package's
 specs and its typecheck run on in the Floors job, on every CI run. The
 manifest says which format it is in — `formatVersion`, its first key,
 `MANIFEST_FORMAT` of the `@softistx/mail-i18n` that built it — and a renderer
 reads every format up to its own.
-`@softistx/mail` 1.3.0 reads format 1, `@softistx/mail-i18n` 1.1.0
+`@softistx/mail` 1.4.0 reads format 1, `@softistx/mail-i18n` 1.1.0
 still writes it, and a manifest without the field is format 1.
 
 `formatProblem` in `scripts/build-mail.ts` (spec'd beside it) fails the build
@@ -117,13 +119,50 @@ when:
 | Message | Cause | Fix |
 | --- | --- | --- |
 | `build-mail: mails/mail-manifest.json is manifest format 2, where @softistx/mail-i18n writes 1 — a mails/ left by another build; run the build again` | `mails/` is not what this `@softistx/mail-i18n` wrote | Run `bun run build:mail` again |
-| `build-mail: mails/mail-manifest.json is manifest format 2, and @softistx/mail 1.3.0, the peer's floor, reads up to 1 — raise the @softistx/mail peer's floor to the first version that reads it` | A new `@softistx/mail-i18n` writes a format the floor cannot read | Raise the peer's floor, then update `@softistx/mail` to it |
+| `build-mail: mails/mail-manifest.json is manifest format 2, and @softistx/mail 1.4.0, the peer's floor, reads up to 1 — raise the @softistx/mail peer's floor to the first version that reads it` | A new `@softistx/mail-i18n` writes a format the floor cannot read | Raise the peer's floor, then update `@softistx/mail` to it |
 
 The format the peer reads is `MANIFEST_FORMAT` from `@softistx/mail/renderer`,
 exported since 1.1.0, and the devDependency the build runs
 on. The pattern is
 `@softistx/mail-i18n`'s
 [Shipping a build in a package](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-i18n/docs/guide/manifest.md#shipping-a-build-in-a-package).
+
+## Two sets of e-mails
+
+`bun run build:mail` runs Maizzle twice over one source and writes two sets:
+
+- **Neutral**, `mails/` → `src/generated/inline-mails.ts`: the near-black
+  button, as always. It is what an application without `brand.color` sends,
+  and it stays in the bundle.
+- **Brandable**, `mails-brandable/` → `src/generated/inline-mails-brandable.ts`:
+  built with `brand.color: BRAND_COLOR_AT_SEND` and without the three neutral
+  primary tokens (`color-primary`, `color-primary-dark`,
+  `color-primary-foreground-dark`). Every colour a brand colour sets is a
+  reserved `#f10d..` slot. It is a lazily loaded chunk (about 620 KB of
+  inlined HTML more in the package), imported by the first send in a colour.
+
+The switch is `JANUS_MAIL_BRANDABLE=1` in `mail/maizzle.config.ts`. The build
+fails unless the two manifests hold the same e-mails and variables, unless the
+neutral set holds no `#f10d`, and unless every HTML file of the brandable set
+holds it. A future token derived from a colour slot would leak into the
+neutral set; that last check is what catches it.
+
+## Your colour per application
+
+With `brand.color`, `src/mails.ts` takes the brandable set, `recolor`s every
+`.html` file with `@softistx/mail/brand-color`, then resolves the optional
+sections (`resolveFiles`) and renders. The files are recoloured once per colour and
+the renderers cached by (colour, absent values), so the cost is paid once per
+colour. At most 16 colours are kept, the least recently used going first: an
+application has one, and a process that sends for many brands recolours again
+after an eviction, at no cost but time. `recolor` is pure and
+synchronous; the only asynchronous step is loading the chunk, which is why a
+coloured default template answers a promise. The colour is lower-cased:
+`#0F766E` and `#0f766e` are one renderer.
+
+```ts
+const mail = janusMail({ mailer, from, links, brand: { name: 'Acme', color: '#0f766e' } });
+```
 
 ## The brand is a placeholder
 
@@ -191,7 +230,7 @@ most, created on first use. The markers are read with any white space after
 their keyword, since the build's formatter wraps a long line inside a comment.
 
 The first render hands the inlined files to `@softistx/mail`'s renderer from
-memory, `createMailRenderer({ files })` (`@softistx/mail` 1.3.0 or later); nothing
+memory, `createMailRenderer({ files })` (`@softistx/mail` 1.4.0 or later); nothing
 is written to disk.
 `src/bundled.spec.ts` bundles a tiny entry with `bun build` and runs it.
 `mails/` is no longer in `files`.

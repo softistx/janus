@@ -143,11 +143,11 @@
         "@maizzle/framework": "6.1.7",
         "@maizzle/tailwindcss": "1.5.6",
         "@softistx/janus": "workspace:^",
-        "@softistx/mail": "1.3.0",
+        "@softistx/mail": "1.4.0",
         "@softistx/mail-config": "1.2.0",
         "@softistx/mail-i18n": "1.2.0",
-        "@softistx/mail-presets": "1.6.0",
-        "@softistx/mail-ui": "1.4.0",
+        "@softistx/mail-presets": "1.7.0",
+        "@softistx/mail-ui": "1.5.0",
         "@types/bun": "^1.4.4",
         "vue": "3.5.43",
         "vue-tsc": "^3.3.11",
@@ -155,7 +155,7 @@
       },
       "peerDependencies": {
         "@softistx/janus": "workspace:^",
-        "@softistx/mail": ">=1.3.0 <2",
+        "@softistx/mail": ">=1.4.0 <2",
         "typescript": "^6.0.3 || ^7.0.0",
       },
     },
@@ -859,15 +859,15 @@
 
     "@softistx/janus-webhooks-redis": ["@softistx/janus-webhooks-redis@workspace:packages/janus-webhooks-redis"],
 
-    "@softistx/mail": ["@softistx/mail@1.3.0", "https://npm.pkg.github.com/download/@softistx/mail/1.3.0/b5062de09ce05246d7f9e6a09ef36c883c235516", { "peerDependencies": { "@opentelemetry/api": "^1.9.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-YThp8g3ZUo75jRS3WVeGPLoOTXAQpSAKQio6CCWqy+V6e3kooCCgk6YUysPnIN2NdNRJQbeRgCLWfIGfviRAKw=="],
+    "@softistx/mail": ["@softistx/mail@1.4.0", "https://npm.pkg.github.com/download/@softistx/mail/1.4.0/41746442d71665f268af47aa4e637769f7d523cb", { "peerDependencies": { "@opentelemetry/api": "^1.9.0", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-zNlqBp59X7wLMwsPN8hQ0Qqogh0O4sCxK/eicB+vnLNTO6BmJXDBz2+ZcLh+rKgRp1QS3VffD6KPkoDQCa5YVg=="],
 
     "@softistx/mail-config": ["@softistx/mail-config@1.2.0", "https://npm.pkg.github.com/download/@softistx/mail-config/1.2.0/9819c84d820d406f84ebdce9b8a8f9001c6aae07", { "dependencies": { "defu": "^6.1.4" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@maizzle/tailwindcss": "^1.5.6", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-HGHsM1UZB8MkQT3cs1dECnqy0/0t0lPO3Yk16Rost1gh/HLU7N0ENA9Bsprttt67h75mMpeHNhvvyZ/8G0TMtw=="],
 
     "@softistx/mail-i18n": ["@softistx/mail-i18n@1.2.0", "https://npm.pkg.github.com/download/@softistx/mail-i18n/1.2.0/3f41ed1b824cd7988d97fe6a189f90ac30633231", { "dependencies": { "@formatjs/icu-messageformat-parser": "3.5.20", "@softistx/i18n-vue": "^0.5.0" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-config": "^1.2.0", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-6zcqy3MBID6j6CoYMwqJwZNAK76cHkIv4LVQv4hjgao97pDjoh+Bpy0LnQTwzfBp8sZDCuaMIZbzK3Ao0WYOxw=="],
 
-    "@softistx/mail-presets": ["@softistx/mail-presets@1.6.0", "https://npm.pkg.github.com/download/@softistx/mail-presets/1.6.0/177c576a952b964bbed2cc3a37d28dd9edeb026b", { "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-i18n": "^1.2.0", "@softistx/mail-ui": "^1.4.0", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-KcVipD/cuMTY1Yj0hxkBehCUBt0HgFBjM/2NTCF4IOhaX1Tq30ghJkjhcbNuaXor9Px5SZRIYupFFMPRawxJDQ=="],
+    "@softistx/mail-presets": ["@softistx/mail-presets@1.7.0", "https://npm.pkg.github.com/download/@softistx/mail-presets/1.7.0/5b1753ef4cd0b8244ea7c279b52028f535d6228c", { "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-i18n": "^1.2.0", "@softistx/mail-ui": "^1.5.0", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-S2trRoNmFPS4hQ/8yDwy2AkbiAJ1KCJNONnXNnKKGNPqG/mN+7D/2J3M8iUjeGm/AtQQ2IaOnwxv8nke3s/bQQ=="],
 
-    "@softistx/mail-ui": ["@softistx/mail-ui@1.4.0", "https://npm.pkg.github.com/download/@softistx/mail-ui/1.4.0/828199873d18ff711d063bff0f5a5b269b8ecc6f", { "dependencies": { "unplugin-vue-components": "^32.1.0" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-config": "^1.2.0", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-LunUHA5lLuxU9pi+By9iU8L32YsgIuVQr34m/Qu0OdaT2EMx/q7IRmJ2kY9w6Db/PmU2iv4RekkarncQxmnZbA=="],
+    "@softistx/mail-ui": ["@softistx/mail-ui@1.5.0", "https://npm.pkg.github.com/download/@softistx/mail-ui/1.5.0/e3130cede613b88e0d47d0bfc3930c2d538ff60b", { "dependencies": { "@softistx/mail": "^1.4.0", "unplugin-vue-components": "^32.1.0" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-config": "^1.2.0", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-P+20T95v26/Zi1FpevMpxdI50onGiikOruipWSTuU5267IPyYlVJs3ZQWbjbXOLv+iJ2bNbEjD2nPZa6d42qzA=="],
 
     "@softistx/mongo": ["@softistx/mongo@0.27.0", "https://npm.pkg.github.com/download/@softistx/mongo/0.27.0/f4039b7167bc2d13fdb571500623af4828e8b0a5", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-HqJ6Ed//rLZ6Rbz6NsMgx2OmrmPl6WYYxSWBpQhCGndAtu7Jz6Cq0PMK48vbHP77mm9nVCU9Ee4UHXPNZlFNlA=="],
 

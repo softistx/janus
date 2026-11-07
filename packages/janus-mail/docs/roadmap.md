@@ -9,10 +9,6 @@ Nothing yet.
 
 ## Next
 
-- **`brand.color` per application** — an optional `#rrggbb` next to `logoUrl`
-  and `supportUrl` that colours the button and the links, once
-  `@softistx/mail-ui` can recolour a prebuilt e-mail at send time
-  (softistx/nxgt-mail#149).
 - **The other presets of `@softistx/mail-presets` 0.4.0** — `account-deleted`,
   after a user is deleted, once `@softistx/janus` has a deletion a link can
   undo; and `invitation-accepted`, which tells the inviter, once the
@@ -45,6 +41,13 @@ Nothing yet.
 ## Shipped
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
+
+- **`brand.color` per application** — `janusMail({ brand: { name, color:
+  '#rrggbb' } })` colours the action button and the links, nudged to AA in
+  light and dark, from a second build recoloured at send time with
+  `@softistx/mail/brand-color` (`@softistx/mail` 1.4.0, `@softistx/mail-ui`
+  1.5.0). Without it the neutral button is unchanged; the coloured set is a
+  lazily loaded chunk of about 620 KB.
 
 - **Lead-in callouts** — the passkey-added and social-linked e-mails show
   "Not you?" as a bold lead-in then the action, from

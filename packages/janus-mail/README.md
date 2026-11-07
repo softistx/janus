@@ -57,13 +57,13 @@ bun add @softistx/janus-mail @softistx/mail @softistx/janus
 bun add -d typescript
 ```
 
-Three peers, all required: `@softistx/mail` (`>=1.3.0 <2`, its transports
+Three peers, all required: `@softistx/mail` (`>=1.4.0 <2`, its transports
 included), which defines the `Mailer` port and the errors;
 `@softistx/janus` (0.17), whose flows' answers the methods take — types only,
 nothing of it is loaded; and `typescript` (6 or 7). **No Maizzle, no Vue, no
 Tailwind**: they run at this package's build, not in yours.
 
-The `@softistx/mail` floor, 1.3.0, is tested, not claimed: the package's specs
+The `@softistx/mail` floor, 1.4.0, is tested, not claimed: the package's specs
 and its typecheck run on that exact version in the Floors job on every CI run
 (today it is also the version the lock holds).
 
@@ -76,11 +76,11 @@ needs Node `^22.22.3`, `^24.15.0` or `>=26`, for Maizzle — see
 
 | Export | What it is |
 | --- | --- |
-| `janusMail(options)` | The e-mails, over your mailer: `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`, `passwordChanged`, `emailChanged`, `twoFactorEnabled`, `twoFactorDisabled`, `recoveryCodeUsed`, `newSignIn`, `welcome`, `signUpAttempted`, `socialLinked`, `socialUnlinked`, `passkeyAdded`, `passkeyRemoved`, `invitation`, and `templates` and `locales`. Options: `mailer`, `from`, `replyTo?`, `brand` (a name, or `{ name, logoUrl?, supportUrl? }`), `links` (`verifyEmail`, `resetPassword`, `secureAccount`, `getStarted`, and `recoveryCodes?`, `magicLink?` and `changeEmail?`), `locales?`, `fallbackLocale?`, `templates?`, `clock?`. A wrong option is a bare `TypeError`, thrown here |
+| `janusMail(options)` | The e-mails, over your mailer: `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`, `passwordChanged`, `emailChanged`, `twoFactorEnabled`, `twoFactorDisabled`, `recoveryCodeUsed`, `newSignIn`, `welcome`, `signUpAttempted`, `socialLinked`, `socialUnlinked`, `passkeyAdded`, `passkeyRemoved`, `invitation`, and `templates` and `locales`. Options: `mailer`, `from`, `replyTo?`, `brand` (a name, or `{ name, color?, logoUrl?, supportUrl? }`), `links` (`verifyEmail`, `resetPassword`, `secureAccount`, `getStarted`, and `recoveryCodes?`, `magicLink?` and `changeEmail?`), `locales?`, `fallbackLocale?`, `templates?`, `clock?`. A wrong option is a bare `TypeError`, thrown here |
 | `janusTemplates()` | The nineteen default templates alone, each `(variables & { locale }) => Rendered` |
 | `JanusMail<L>`, `JanusMailOptions<L>` | What `janusMail()` answers and takes, for the locales `L` |
 | `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template, the nineteen of them, and their names |
-| `JanusMailBrand`, `JanusMailBrandAssets` | `brand` as an object, `{ name, logoUrl?, supportUrl? }`, and the two optional links every template is given when they are set |
+| `JanusMailBrand`, `JanusMailBrandAssets` | `brand` as an object, `{ name, color?, logoUrl?, supportUrl? }`, and the two optional links every template is given when they are set |
 | `JanusMailVariables` | What each template is given: `brand`, `logoUrl?` and `supportUrl?`, and `name`, `link`, `code`, `expiresIn`, `newEmail`, `when`, `recoveryCodesLeft`, `device`, `time`, `location` and `passkeyName`, or `inviter`, `organization` and `role`, as its e-mail needs |
 | `JanusMailSendOptions` | The third argument of `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp` and `invitation`: `{ expiresIn? }`, the expiry as text, over the one derived |
 | `JanusMailLocale` | `'en' \| 'fr'`: the locales the defaults are built in |
@@ -492,6 +492,15 @@ built in those two only, so `locales: ['en', 'fr', 'de']` without all nineteen
 templates — `recoveryCodeUsed` included, since 0.5, `magicLink`, since
 0.7, `stepUp`, since 0.8, `newSignIn`, since 0.9, `changeEmail`, since 0.10, `signUpAttempted`, since 0.11, `socialLinked` and `socialUnlinked`, since 0.15, `invitation`, since 0.16, and `passkeyAdded` and `passkeyRemoved`, since 0.17 — is a compile error, and a `TypeError` in JavaScript.
 
+**Your colour, per application.** `brand: { name: 'Acme', color: '#0f766e' }`
+colours the action button and the links, each nudged to AA in light and dark
+(a colour white cannot sit on gets its text near-black or is darkened). Left
+out, the button stays neutral near-black. Only `#rrggbb` is taken (either
+case): `#fff`, `teal` and the like throw `brand.color must be a colour as
+#rrggbb, or left out`. Your own templates are not recoloured. The coloured set
+is loaded on the first send that needs it (`@softistx/mail-presets` 1.7.0 also underlines the fallback link under the button, in both sets), so an application without
+`brand.color` never reads it; a coloured send is asynchronous like any send.
+
 **The brand's name is text only.** `brand: 'Acme'` is written in the header, the
 body and the footer, escaped: no markup. A logo and a help link have their own
 fields, `brand: { name: 'Acme', logoUrl: 'https://acme.example/logo.png', supportUrl: 'mailto:help@acme.example' }`:
@@ -556,13 +565,13 @@ The symptoms and fixes are in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Fifty-nine plausible mistakes, fifty-nine refused at compile time.**
+**Sixty plausible mistakes, sixty refused at compile time.**
 Ten files hold one `@ts-expect-error` per mistake, beside the calls that
 must keep compiling:
 [`test/types/send-refusals.ts`](test/types/send-refusals.ts) the eight of a
 send, 1 to 8;
-[`test/types/option-refusals.ts`](test/types/option-refusals.ts) the thirteen
-of `janusMail()`'s options, 9 to 21, beside adding a language with every
+[`test/types/option-refusals.ts`](test/types/option-refusals.ts) the fourteen
+of `janusMail()`'s options, 9 to 21 and 60, beside adding a language with every
 template;
 [`test/types/expiry-refusals.ts`](test/types/expiry-refusals.ts) the five of
 the expiry and the clock, 22 to 26;
@@ -580,7 +589,7 @@ the nineteen;
 [`test/types/new-sign-in-refusals.ts`](test/types/new-sign-in-refusals.ts)
 the four of the new sign-in notice, 48 to 51; and
 [`test/types/change-email-refusals.ts`](test/types/change-email-refusals.ts)
-the eight of the e-mail change link, 52 to 59:
+the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, beside the others of `brand`):
 
 1. A sign-in code given to `verifyEmail`: it has no token.
 2. A one-time token given to `signInCode`: it has no code.
