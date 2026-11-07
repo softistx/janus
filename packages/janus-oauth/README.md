@@ -134,6 +134,13 @@ await oauth.revoke(new URLSearchParams(await request.text()));
 const grants = await oauth.grants.list(user); // { id, clientName, resource, scopes, ... }[]
 await oauth.grants.revoke(user, grants[0].id); // only the user's own: true / false
 await oauth.grants.revokeAll(user); // how many
+
+// The resource URL moved: close everything minted for the old one, for every user and client.
+const counts = await store.revokeGrantsByResource(
+  { equals: 'https://old.example.com/mcp' },
+  new Date(),
+  { dryRun: true }, // count first, write nothing
+); // { grants, accessTokens, refreshTokens }
 ```
 
 See [Refresh, revocation and grants](docs/guide/refresh-and-grants.md).
@@ -253,6 +260,7 @@ example to copy.
 | `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`) and their `routes` |
 | `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |
 | `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check |
+| `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
 | `hashOAuthSecret()`, `mintOAuthSecret()`, `s256Challenge()` | The `sha256` hex a store holds, a new secret, and the PKCE challenge of a verifier |
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
 | `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
@@ -311,7 +319,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Twelve plausible mistakes, twelve refused at compile time.**
+**Fourteen plausible mistakes, fourteen refused at compile time.**
 `test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
@@ -320,7 +328,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, and a push to a record's `redirectUris`.
+code RFC 6749 does not define, a push to a record's `redirectUris`, and an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling).
 
 ## Licence
 
