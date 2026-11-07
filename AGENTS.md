@@ -361,7 +361,7 @@ Fifteen packages under `packages/`, all publishable: the core `@softistx/janus`,
 the adapters and integrations that peer it. The core has several entry
 points, below.
 
-Two of the fourteen are the OAuth add-on, whose dependencies run differently
+Two of the fourteen packages that peer the core are the OAuth add-on, whose dependencies run differently
 from the rest. `@softistx/janus-oauth` peers `@softistx/janus` and has `@softistx/janus-graphql`
 (with `graphql`) as an **optional peer**, needed only by its `/graphql` subpath;
 `@softistx/janus-oauth-mongo` peers `@softistx/janus-oauth`, whose `OAuthStore` port it
@@ -373,7 +373,7 @@ extends `JanusError`: a protocol answer is not a flow refusal, and rule 1 of
 not an add-on with a protocol of its own. `janus-oauth-mongo` throws the core's
 `StoreFailure` and defines none.
 
-The fourteenth is `@softistx/janus-social`, the providers behind social sign-in
+Another is `@softistx/janus-social`, the providers behind social sign-in
 (`google`, `github`, `microsoft`, `oidcProvider`, `oauth2Provider`). It peers
 `@softistx/janus`, whose `SocialProvider` it implements and whose `SocialError`
 it throws, and **defines no error class**. It declares one more divergence: its

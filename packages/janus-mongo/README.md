@@ -164,7 +164,7 @@ spend the same one.
   validation`, and a link could be created **without the unique index** (MongoDB
   creates a collection on its first write). `connectKit` refuses to start on a
   database that is not synced. No document is rewritten.
-- **Upgrading to the passkeys release: run the sync before deploying.** The
+- **Upgrading to 0.17: run the sync before deploying.** The
   token kind `passkeyRegistration` is new, and the `passkeys` collection with
   its unique `credentialIdUnique` index must exist: until `syncMongoAdapter(db)`
   has run, the first write of such a token fails with `STORE_FAILED`, and a
