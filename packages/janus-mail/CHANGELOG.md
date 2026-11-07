@@ -1,5 +1,11 @@
 # @nxgt/janus-mail
 
+## 0.20.0
+
+### Minor Changes
+
+- [#464](https://github.com/softistx/nxgt-janus/pull/464) [`4adcda0`](https://github.com/softistx/nxgt-janus/commit/4adcda0580ec824dd8a4bc7a06e49c4bb50171ea) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `janusMail({ brand: { name, color: '#rrggbb' } })` colours the action button and the links of the default e-mails, each nudged to AA in light and dark; a bad value throws `brand.color must be a colour as #rrggbb, or left out`. Built on `@softistx/mail-ui` 1.5.0's `BRAND_COLOR_AT_SEND`: a second, brandable set of e-mails is recoloured at send time with `@softistx/mail/brand-color` and loaded on the first coloured send. Without `brand.color` the neutral set is sent as before, except that `@softistx/mail-presets` 1.7.0 underlines the fallback link. The `@softistx/mail` peer's floor rises to 1.4.0.
+
 ## 0.19.0
 
 ### Minor Changes
