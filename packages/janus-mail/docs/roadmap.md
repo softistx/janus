@@ -9,6 +9,10 @@ Nothing yet.
 
 ## Next
 
+- **`brand.color` per application** — an optional `#rrggbb` next to `logoUrl`
+  and `supportUrl` that colours the button and the links, once
+  `@softistx/mail-ui` can recolour a prebuilt e-mail at send time
+  (softistx/nxgt-mail#149).
 - **The other presets of `@softistx/mail-presets` 0.4.0** — `account-deleted`,
   after a user is deleted, once `@softistx/janus` has a deletion a link can
   undo; and `invitation-accepted`, which tells the inviter, once the
@@ -19,9 +23,6 @@ Nothing yet.
 - **More built-in languages** — each one a catalogue of the presets'
   messages, so a locale beyond `en` and `fr` no longer requires every
   template.
-- **`brand.color` per application** — an optional `#rrggbb` next to `logoUrl`
-  and `supportUrl` that colours the button and the links, once
-  `@softistx/mail-ui` can recolour a prebuilt e-mail at send time.
 - **Your colours at build time** — your own palette, from a Maizzle build of
   your own over the same presets, read by the same renderer. (A logo and a
   help link need no build: see `brand` below.)
@@ -45,6 +46,10 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Lead-in callouts** — the passkey-added and social-linked e-mails show
+  "Not you?" as a bold lead-in then the action, from
+  `@softistx/mail-presets` 1.6.0's `presetLeadIns`, on `@softistx/mail-ui`
+  1.4.0.
 - **The modern mail design, your logo and your help link** — 0.18.0. The
   nineteen e-mails get a badge for their kind (success, security or action), a
   footer that says why they were sent, restyled buttons and links, and

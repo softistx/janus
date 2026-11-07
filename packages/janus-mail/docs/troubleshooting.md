@@ -158,7 +158,7 @@ brand: { name: 'Acme', logoUrl: 'https://acme.example/logo.png' }
 `brand.color` is not a field either, yet: `@softistx/mail-ui` 1.4.0 derives the
 button and link colours at build time from a literal `#rrggbb`, and these
 e-mails are prebuilt, so a colour per application waits for runtime
-recolouring there (softistx/nxgt-janus#461). The button stays near-black.
+recolouring there (softistx/nxgt-mail#149). The button stays near-black.
 
 ### `janusMail: links must be an object, as { verifyEmail, resetPassword, secureAccount, getStarted }`
 
@@ -661,6 +661,8 @@ ui({
 	},
 });
 ```
+
+Janus-mail's own build no longer needs this override: `@softistx/mail-ui` 1.4.0 ships the same pair as its default.
 
 ### The sign-in code turns unreadable in dark mode after upgrading `@softistx/mail-ui` to 0.7
 
