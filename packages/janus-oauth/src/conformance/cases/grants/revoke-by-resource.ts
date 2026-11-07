@@ -193,7 +193,11 @@ export const grantRevokeByResourceCases: readonly OAuthStoreCase[] = [
 								? 'TypeError'
 								: 'other',
 					);
-				equal(outcome, 'TypeError', `a bad selector is refused: ${JSON.stringify(selector)}`);
+				equal(
+					outcome,
+					'TypeError',
+					`a bad selector is refused: ${JSON.stringify(selector)}`,
+				);
 			}
 			equal(
 				(await store.findGrant(grant.id))?.revokedAt,
@@ -201,7 +205,8 @@ export const grantRevokeByResourceCases: readonly OAuthStoreCase[] = [
 				'a refused call revokes nothing',
 			);
 			equal(
-				(await store.findAccessToken(accessOf(grant, 'a').tokenHash))?.revokedAt,
+				(await store.findAccessToken(accessOf(grant, 'a').tokenHash))
+					?.revokedAt,
 				null,
 				'a refused call leaves the tokens open',
 			);

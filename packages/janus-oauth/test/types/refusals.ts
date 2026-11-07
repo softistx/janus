@@ -139,6 +139,8 @@ void neither;
 
 // Each of the two shapes alone must keep compiling.
 const equalsOnly: OAuthResourceSelector = { equals: 'https://a.example.test' };
-const differsOnly: OAuthResourceSelector = { differs: 'https://a.example.test' };
+const differsOnly: OAuthResourceSelector = {
+	differs: 'https://a.example.test',
+};
 void equalsOnly;
 void differsOnly;
