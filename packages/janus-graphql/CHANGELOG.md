@@ -1,5 +1,16 @@
 # @nxgt/janus-graphql
 
+## 0.13.0
+
+### Minor Changes
+
+- [#439](https://github.com/softistx/nxgt-janus/pull/439) [`4ca0d0c`](https://github.com/softistx/nxgt-janus/commit/4ca0d0cd691b773c7b8256d73aaafc3d5930fc79) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add the opt-in passkey fields: `janusPasskeyTypeDefs` (also `graphql/janus-passkeys.graphqls`) and `passkeyResolvers({ auth, type?, answerToken?, device? })`. Queries `passkeys` and `passkeyRegistrationOptions`; mutations `registerPasskey`, `renamePasskey`, `removePasskey` and `confirmSecondFactorPasskey`, which finishes a sign-in's second factor with a passkey and sets the session cookie (or answers `token` with `answerToken`; `device` tracks the device). WebAuthn options, responses and assertions travel as JSON strings; a text that is not JSON is `BAD_USER_INPUT`, 400, before anything is spent. `PASSKEY_INVALID` now carries its `field` and `PASSKEY_LIMIT` its `maxActive` in `extensions`. The social SDL's `SocialSecondFactor` gains, additively, `methods` and `passkeyOptions`. New types `PasskeyAuth`, `PasskeyResolvers`, `PasskeyResolversOptions` and `PasskeyTypeApi`.
+
+### Patch Changes
+
+- Updated dependencies [[`519f5a7`](https://github.com/softistx/nxgt-janus/commit/519f5a74d99604830a7b7b5a8c5f596f50ee3946), [`79654ce`](https://github.com/softistx/nxgt-janus/commit/79654ce888d6ce6974d078055c69b476550d1753), [`a1d3caf`](https://github.com/softistx/nxgt-janus/commit/a1d3caf90f182772792e0a0450739beaf68db5d0), [`f61b81a`](https://github.com/softistx/nxgt-janus/commit/f61b81aa10d32c0a5667b75757249338a2a68183)]:
+  - @softistx/janus@0.42.0
+
 ## 0.12.1
 
 ### Patch Changes

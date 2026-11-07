@@ -1,5 +1,19 @@
 # @nxgt/janus-webhooks-redis
 
+## 0.10.0
+
+### Minor Changes
+
+- [#435](https://github.com/softistx/nxgt-janus/pull/435) [`519f5a7`](https://github.com/softistx/nxgt-janus/commit/519f5a74d99604830a7b7b5a8c5f596f50ee3946) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept the two passkey events, `user.passkeyAdded` and `user.passkeyRemoved`: `webhooks({ types })` and `verifyWebhook` take them (the body carries the user by id, like every event but the social ones), `janus-webhooks-redis` replays them, and `janus-telemetry` classes `PASSKEY_INVALID`, `PASSKEY_TAKEN` and `PASSKEY_LIMIT` as refusals.
+
+- [#436](https://github.com/softistx/nxgt-janus/pull/436) [`79654ce`](https://github.com/softistx/nxgt-janus/commit/79654ce888d6ce6974d078055c69b476550d1753) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept the new passkey event, `user.passkeyCloneSuspected`: `webhooks({ types })` and `verifyWebhook` take it (the body carries the user by id; the `passkey` stays in the process), and `janus-webhooks-redis` replays it.
+
+### Patch Changes
+
+- Updated dependencies [[`519f5a7`](https://github.com/softistx/nxgt-janus/commit/519f5a74d99604830a7b7b5a8c5f596f50ee3946), [`519f5a7`](https://github.com/softistx/nxgt-janus/commit/519f5a74d99604830a7b7b5a8c5f596f50ee3946), [`79654ce`](https://github.com/softistx/nxgt-janus/commit/79654ce888d6ce6974d078055c69b476550d1753), [`79654ce`](https://github.com/softistx/nxgt-janus/commit/79654ce888d6ce6974d078055c69b476550d1753), [`a1d3caf`](https://github.com/softistx/nxgt-janus/commit/a1d3caf90f182772792e0a0450739beaf68db5d0), [`f61b81a`](https://github.com/softistx/nxgt-janus/commit/f61b81aa10d32c0a5667b75757249338a2a68183)]:
+  - @softistx/janus-webhooks@0.11.0
+  - @softistx/janus@0.42.0
+
 ## 0.9.3
 
 ### Patch Changes
