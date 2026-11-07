@@ -3,11 +3,12 @@
  * refusal reason. A `SimpleWebAuthnError` is read by its `code` first (14.1
  * gives the origin and RP ID checks one); the library's other failed checks are
  * plain `Error`s whose message is the only discriminator, so the table below is
- * the one place that reads messages, and **both are allowlists**: a message listed here is
- * about the response and becomes a refusal; anything else (a `TypeError`, a
- * `RangeError`, a message nobody listed, an unknown `SimpleWebAuthnError`
- * code) is unexpected and is thrown again. `refusal.spec.ts` pins one message
- * per pattern, so a library bump that rewords one fails loudly.
+ * the one place that reads messages. **Both tables are allowlists**: a code or
+ * a message listed here is about the response and becomes a refusal; anything
+ * else (a `TypeError`, a `RangeError`, a message nobody listed, an unknown
+ * `SimpleWebAuthnError` code such as `BAD_ARGUMENT`) is unexpected and is
+ * thrown again. `refusal.messages.spec.ts` pins one code or message per entry,
+ * so a library bump that rewords one fails loudly.
  */
 
 import { SimpleWebAuthnError } from '@simplewebauthn/server';
