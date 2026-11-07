@@ -1,5 +1,13 @@
 # @nxgt/janus-mail
 
+## 0.18.0
+
+### Minor Changes
+
+- [#455](https://github.com/softistx/nxgt-janus/pull/455) [`694e7e0`](https://github.com/softistx/nxgt-janus/commit/694e7e0bef89b03acdecc8f2a056ab0c41cb2015) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The default e-mails adopt the modern design of `@softistx/mail-ui` 1.3.0 and `@softistx/mail-presets` 1.5.2: a badge above the title for the kind of e-mail (success, security or action), a footer that says why it was sent and "Sent by {brand}", restyled buttons and links, and shorter titles on the passkey, social-account and invitation e-mails.
+  
+  `janusMail({ brand })` also takes `{ name, logoUrl?, supportUrl? }`: `logoUrl` puts an image in the header instead of the name, `supportUrl` adds a "Need help? Contact us" link to the footer and the text part. Both are absolute `http(s)` URLs (`supportUrl` may be `mailto:`), validated at wiring, optional, and given to your templates as `logoUrl` and `supportUrl` only when set. A `brand` string works as before.
+
 ## 0.17.0
 
 ### Minor Changes
