@@ -4,6 +4,7 @@ import {
 	fixedClock,
 	janus,
 	scryptHasher,
+	TokenError,
 	type UserEvent,
 } from '@softistx/janus';
 import { ORIGIN, RP_ID, softwareAuthenticator } from '../test/authenticator';
@@ -146,15 +147,19 @@ describe('janus() over the real passkey verifier', () => {
 		);
 
 		const again = await secondFactorChallenge(auth);
-		await expect(
-			auth.secondFactor.confirmPasskey(
+		const refusal = await auth.secondFactor
+			.confirmPasskey(
 				again.challenge,
 				await authenticator.assert({
 					challenge: challengeOf(again.passkeyOptions),
 					counter: 3,
 				}),
-			),
-		).rejects.toThrow();
+			)
+			.catch((error: unknown) => error);
+		// The core answers a refused assertion with CODE_INVALID; the event below tells
+		// a counter regression from a failed signature or challenge.
+		expect(refusal).toBeInstanceOf(TokenError);
+		expect((refusal as TokenError).code).toBe('CODE_INVALID');
 		const suspected = events.filter(
 			(event) => event.type === 'user.passkeyCloneSuspected',
 		);
