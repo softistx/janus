@@ -251,7 +251,7 @@ const endpoints = createOAuthEndpoints(oauth, {
 
 **When:** `createOAuthServer()` (or `assertOAuthStore(store)` in your own code), with a value that is not a store, or an adapter missing a port method.
 
-**Why:** the store is checked against the full port at wiring time. A database adapter written by hand or an older adapter version lacks a method the port now has. `revokeGrantsByResource()` is the one added in the latest minor: a custom store, or an adapter older than it, must implement it.
+**Why:** the store is checked against the full port at wiring time. A database adapter written by hand or an older adapter version lacks a method the port now has. `revokeGrantsByResource()` was added in 0.4.0: a custom store, or an adapter older than it, must implement it.
 
 **Fix:**
 

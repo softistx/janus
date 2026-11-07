@@ -134,7 +134,7 @@ rotation is a transaction. It is a separate package, `@softistx/janus-oauth-mong
 ## Writing an adapter
 
 Implement `OAuthStore`, call `assertOAuthStore(store)` where it is wired (`OAUTH_STORE_METHODS` lists the methods it checks), and
-run the suite against it. `revokeGrantsByResource` is required since this minor: an adapter written before it must add it.
+run the suite against it. `revokeGrantsByResource` is required since 0.4.0: an adapter written before it must add it.
 
 ```ts
 import { describe, it } from 'bun:test';
