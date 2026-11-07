@@ -5,7 +5,11 @@ import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { deviceOf } from '../device';
 import { sendSession, session } from '../session';
 import { bodyOf, textOf } from './body';
-import type { PasskeyAuth, PasskeyRoutesOptions } from './types';
+import type {
+	PasskeyAuth,
+	PasskeyRoutesOptions,
+	StepUpPasskeySurface,
+} from './types';
 
 /** What every handler needs, resolved once by `passkeyRoutes()`. */
 interface Wiring<A extends PasskeyAuth> {
@@ -65,10 +69,11 @@ export function passkeyRoutes<const A extends PasskeyAuth>(
 		.post('/sign-in', signInHandler(wiring))
 		.post('/:credentialId/rename', signedIn, renameHandler(wiring))
 		.delete('/:credentialId', signedIn, removeHandler(wiring));
-	if (auth.stepUp !== undefined) {
+	const { stepUp } = auth;
+	if (stepUp !== undefined) {
 		app
-			.post('/step-up', signedIn, stepUpHandler(wiring))
-			.post('/step-up/confirm', signedIn, stepUpConfirmHandler(wiring));
+			.post('/step-up', signedIn, stepUpHandler(wiring, stepUp))
+			.post('/step-up/confirm', signedIn, stepUpConfirmHandler(stepUp));
 	}
 	return app;
 }
@@ -97,14 +102,11 @@ function registerHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);
 		const body = await bodyOf(c);
-		const passkey = await wiring.auth.passkeys.register(
-			current as Authenticated<never>,
-			{
-				challenge: textOf(body, 'challenge'),
-				response: body['response'],
-				name: textOf(body, 'name'),
-			},
-		);
+		const passkey = await wiring.auth.passkeys.register(current, {
+			challenge: textOf(body, 'challenge'),
+			response: body['response'],
+			name: textOf(body, 'name'),
+		});
 		return c.json(passkey, 201);
 	};
 }
@@ -130,7 +132,7 @@ function removeHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);
 		const removed = await wiring.auth.passkeys.remove(
-			current as Authenticated<never>,
+			current,
 			c.req.param('credentialId') ?? '',
 		);
 		return c.body(null, removed ? 204 : 404);
@@ -161,14 +163,14 @@ function signInHandler<A extends PasskeyAuth>({ auth, options }: Wiring<A>) {
 }
 
 /** `POST /step-up`: `{ challenge, options, expiresAt }`. */
-function stepUpHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
+function stepUpHandler<A extends PasskeyAuth>(
+	wiring: Wiring<A>,
+	stepUp: StepUpPasskeySurface,
+) {
 	return async (c: Context) => {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);
-		const issued = await wiring.auth.stepUp?.request(current.user, {
-			via: 'passkey',
-		});
-		if (issued === undefined) return c.body(null, 404);
+		const issued = await stepUp.request(current.user, { via: 'passkey' });
 		return c.json({
 			challenge: issued.challenge,
 			options: issued.options,
@@ -178,10 +180,10 @@ function stepUpHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
 }
 
 /** `POST /step-up/confirm`: stamps the request's session, 204. */
-function stepUpConfirmHandler<A extends PasskeyAuth>(wiring: Wiring<A>) {
+function stepUpConfirmHandler(stepUp: StepUpPasskeySurface) {
 	return async (c: Context) => {
 		const body = await bodyOf(c);
-		await wiring.auth.stepUp?.confirmPasskey(
+		await stepUp.confirmPasskey(
 			c.req.raw,
 			textOf(body, 'challenge'),
 			body['assertion'],

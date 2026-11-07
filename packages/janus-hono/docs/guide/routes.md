@@ -1090,8 +1090,23 @@ request presents, like `stepUp.confirm`.
 A body that is not JSON, or not an object, reads as `{}`: the core then
 refuses the absent field with its own code (`PASSKEY_INVALID` for the name,
 `TOKEN_UNKNOWN` for the challenge), never a 500. A missing session on the
-routes that need one is 401 with no body. **Rate-limit `POST /sign-in`** per
-IP like any anonymous route: the challenge's five attempts bound guessing one
+routes that need one is 401 with no body.
+
+The routes ask for no CSRF token: the session cookie is `SameSite=Lax`, so a
+cross-site `POST` does not carry it. With `sameSite: 'None'` they are exposed,
+and the body is read as JSON whatever its `Content-Type`, so a `text/plain`
+cross-site form is parsed too. Mount Hono's `csrf({ origin })` before the
+sub-app, as for any cookie-authenticated `POST`:
+
+```ts
+import { csrf } from 'hono/csrf';
+
+app.use('/auth/passkeys/*', csrf({ origin: ORIGIN }));
+app.route('/auth/passkeys', passkeyRoutes(auth));
+```
+
+**Rate-limit `POST /sign-in`** per IP with `@softistx/redis` rate limits, like
+any anonymous route: the challenge's five attempts bound guessing one
 challenge, not a flood of requests.
 
 ## Several user types

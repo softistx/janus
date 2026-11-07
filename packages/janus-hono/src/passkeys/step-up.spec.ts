@@ -113,3 +113,51 @@ describe('passkeyRoutes(): step-up', () => {
 		expect(await response.json()).toEqual({ code: 'TOKEN_UNKNOWN' });
 	});
 });
+
+describe('passkeyRoutes(): options', () => {
+	it('mounts no step-up route when auth has no stepUp: 404', async () => {
+		const context = setup();
+		const { passkeyRoutes } = await import('./routes');
+		const { Hono } = await import('hono');
+		const { cookie } = await withTotp(context);
+		const bare = {
+			...context.auth,
+			stepUp: undefined,
+		} as unknown as Parameters<typeof passkeyRoutes>[0];
+		const app = new Hono().route('/p', passkeyRoutes(bare));
+		for (const path of ['/p/step-up', '/p/step-up/confirm']) {
+			const response = await app.request(path, json({}, cookie));
+			expect(response.status).toBe(404);
+		}
+	});
+
+	it('takes a type: a session of the type is admitted', async () => {
+		const context = setup({ routes: { type: 'user' } });
+		const { cookie } = await withTotp(context);
+		const response = await context.routes.request('/auth/passkeys', {
+			headers: { cookie },
+		});
+		expect(response.status).toBe(200);
+	});
+
+	it('takes a session middleware, and re-reads the session from the request', async () => {
+		const seen: string[] = [];
+		const context = setup({
+			routes: {
+				session: async (c, next) => {
+					seen.push(c.req.path);
+					await next();
+				},
+			},
+		});
+		const { cookie } = await withTotp(context);
+		const list = await context.routes.request('/auth/passkeys', {
+			headers: { cookie },
+		});
+		expect(list.status).toBe(200);
+		expect(seen).toEqual(['/auth/passkeys']);
+		// the middleware let it through, but there is no session in the request
+		const anonymous = await context.routes.request('/auth/passkeys');
+		expect(anonymous.status).toBe(401);
+	});
+});

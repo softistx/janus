@@ -19,7 +19,7 @@ export interface PasskeysSurface {
 		readonly id: string;
 	}): Promise<PasskeyRegistrationOptions>;
 	register(
-		current: Authenticated<never>,
+		current: Authenticated<{ readonly id: string }>,
 		input: {
 			readonly challenge: string;
 			readonly response: unknown;
@@ -32,7 +32,10 @@ export interface PasskeysSurface {
 		credentialId: string,
 		name: string,
 	): Promise<boolean>;
-	remove(current: Authenticated<never>, credentialId: string): Promise<boolean>;
+	remove(
+		current: Authenticated<{ readonly id: string }>,
+		credentialId: string,
+	): Promise<boolean>;
 }
 
 /** The part of `auth.stepUp` the step-up routes call. */
@@ -73,9 +76,11 @@ export interface PasskeyRoutesOptions {
 	/** The user type, needed only when several types are configured. */
 	readonly type?: string;
 	/**
-	 * The middleware that authenticates the routes behind a session, when
+	 * The middleware that guards the routes behind a session, when
 	 * `session(auth, { required: true })` is not it. It must answer 401 to an
-	 * anonymous request and set `c.var.session`.
+	 * anonymous request. The handlers re-read the session from the request
+	 * (`auth.authenticate`), as `socialRoutes` does, so it need not set
+	 * anything on the context.
 	 */
 	readonly session?: MiddlewareHandler;
 	/**

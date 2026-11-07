@@ -66,7 +66,7 @@ declarations import without extensions, so `nodenext` is not supported.
 | `signOut(c, auth)` | Revokes the session the request presents and clears the cookie, whatever the answer. `false` when the request presented no session, or an unknown one |
 | `janusErrors({ report?, fallback? })` | An `app.onError` handler: every `JanusError` answered with `statusOf(code)` and `bodyOf(error)` — and a `Retry-After` header when it carries `retryAfter`, a throttled sign-in, a throttled e-mail request or an app's code past the user's window; anything else to `fallback`, or to Hono's own handling. `report(error, c)` sees every one answered 5xx first — `STORE_FAILED` and the like, for your logs — and cannot change the answer: one that throws or rejects is a warning, and the 503 is sent |
 | `statusOf(code)` | The status a code deserves — `@softistx/janus`'s `statusOf`, typed as Hono's `ContentfulStatusCode`: `STORE_FAILED` 503, `CREDENTIALS_INVALID` and `CODE_INVALID` 401, `MAIL_THROTTLED` 429, `USER_INACTIVE`, `EMAIL_UNVERIFIED` and `STEP_UP_REQUIRED` 403, `LOGIN_TAKEN`, `SECOND_FACTOR_NOT_ENROLLED` and `SECOND_FACTOR_ACTIVE` 409, … Exhaustive over `JanusErrorCode` |
-| `bodyOf(error)` | `{ code }`, plus `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT` and `attemptsLeft` for any `CODE_INVALID` that carries it, with `retryAfter` when the user's app-code window is spent — `secondFactor.confirm`'s, `secondFactor.recover`'s, `signInCode.confirm`'s and `stepUp.confirm`'s — `maxActive` for `API_KEY_LIMIT`, `field` for `API_KEY_INVALID`, and `retryAfter` for a `CREDENTIALS_INVALID` whose login is throttled, and for `MAIL_THROTTLED` (429): what the client can act on, and nothing else |
+| `bodyOf(error)` | `{ code }`, plus `issues` for `USER_INVALID`, `minLength` for `PASSWORD_TOO_SHORT` and `attemptsLeft` for any `CODE_INVALID` that carries it, with `retryAfter` when the user's app-code window is spent — `secondFactor.confirm`'s, `secondFactor.recover`'s, `signInCode.confirm`'s and `stepUp.confirm`'s — `maxActive` for `API_KEY_LIMIT` and `PASSKEY_LIMIT`, `field` for `API_KEY_INVALID` and `PASSKEY_INVALID`, and `retryAfter` for a `CREDENTIALS_INVALID` whose login is throttled, and for `MAIL_THROTTLED` (429): what the client can act on, and nothing else |
 | `SessionOptions<Type>` | `{ type?, required?, apiKey? }`, the options of `session()` — for a wrapper of your own |
 | `SessionEnv<typeof auth, Type?, Required?>` | The `Env` `session()` sets, for `new Hono<SessionEnv<typeof auth>>()` |
 | `PrincipalEnv<typeof auth, Type?, Required?>` | The `Env` of `session(auth, { apiKey: true })`: `user`, `session`, `principal` and `apiKey` |
@@ -467,6 +467,14 @@ guide](docs/guide/routes.md#passkeys).
   It is a secret like a session token: never in a URL or a log. An application
   that wants a cookie sets it on its own `signIn` route and calls
   `auth.secondFactor.confirmPasskey` itself.
+- **No CSRF token is asked.** The session cookie is `SameSite=Lax`, which keeps
+  a cross-site `POST` from carrying it; with `sameSite: 'None'` the routes are
+  exposed. Mount Hono's `csrf({ origin })` before
+  `app.route('/auth/passkeys', …)`: the body is read as JSON whatever its
+  `Content-Type`, so a `text/plain` cross-site form is parsed too.
+- **Rate-limit `POST /sign-in`** per IP with `@softistx/redis` rate limits: the
+  challenge's five attempts bound guessing one challenge, not a flood of
+  requests.
 - **Register and remove are refused `403 STEP_UP_REQUIRED` by the core**, not
   by a `fresh()` the routes add: a session older than the core's
   `passkeys.freshWithin` runs `POST /step-up` and `/step-up/confirm`, then
