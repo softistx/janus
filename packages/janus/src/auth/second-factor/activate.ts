@@ -2,6 +2,7 @@ import type { ResolvedType } from '../config';
 import {
 	type AnyUser,
 	type Context,
+	getRecord,
 	idOf,
 	toUser,
 	writeUser,
@@ -33,11 +34,16 @@ export async function activateFactor(
 	const recoveryCodes = mintRecoveryCodes();
 
 	// Before the write, so an outage here loses no recovery codes and sends no
-	// event: no legitimate passkey can exist before a TOTP is active (a
-	// registration needs an active factor), so whatever a failed removal (a
-	// first proof, a disable) left is not the owner's.
+	// event, and only for a factor that is waiting: no legitimate passkey can
+	// exist before a TOTP is active (a registration needs an active factor), so
+	// whatever a failed removal (a first proof, a disable) left is not the
+	// owner's. An active factor, or a user of another type, is refused by the
+	// write below and loses nothing.
 	if (context.config.passkeys !== null) {
-		await context.store.passkeys?.deleteUserPasskeys(idOf(user));
+		const current = await getRecord(context, idOf(user), type.name, where);
+		const waiting =
+			current.secondFactor !== null && !isActive(current.secondFactor);
+		if (waiting) await context.store.passkeys?.deleteUserPasskeys(current.id);
 	}
 
 	const written = await writeUser(
