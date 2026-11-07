@@ -91,7 +91,9 @@ export async function proveFirstEmail(
 		try {
 			await removeAllPasskeys(context, proved, proved.updatedAt);
 		} finally {
-			await context.store.passkeys?.deleteUserPasskeys(proved.id);
+			if (context.config.passkeys !== null) {
+				await context.store.passkeys?.deleteUserPasskeys(proved.id);
+			}
 		}
 	}
 	return proved;

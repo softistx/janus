@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { ada, password } from '../../test/auth';
-import { setup, signedInWithTotp, withPasskey } from '../../test/passkeys';
+import {
+	setup,
+	signedInWithoutTotp,
+	signedInWithTotp,
+	withPasskey,
+} from '../../test/passkeys';
 import { StoreFailure } from '../errors/janus-error';
 import type { UserEvent } from './events';
 import { createMemoryStores } from './port/memory';
@@ -93,6 +98,32 @@ describe('a first proof by e-mail, and a squatter’s passkeys', () => {
 		await context.auth.secondFactor.activate(user, context.codeOf(secret));
 
 		expect(await store.base.passkeys?.listUserPasskeys(user.id)).toEqual([]);
+	});
+
+	it('activates nothing when the sweep before the write fails: no factor is active and no event is sent', async () => {
+		const received: UserEvent[] = [];
+		const store = flaky(1);
+		const context = setup({
+			store,
+			events: (event) => void received.push(event),
+		});
+		const { user } = await signedInWithoutTotp(context);
+		const { secret } = await context.auth.secondFactor.enroll(user);
+		store.arm();
+
+		await expect(
+			context.auth.secondFactor.activate(user, context.codeOf(secret)),
+		).rejects.toMatchObject({ code: 'STORE_FAILED' });
+		expect(
+			received.filter((event) => event.type === 'user.secondFactorEnabled'),
+		).toEqual([]);
+
+		// Still waiting, not active: the same code now activates it.
+		const issued = await context.auth.secondFactor.activate(
+			user,
+			context.codeOf(secret),
+		);
+		expect(issued.recoveryCodes.length).toBeGreaterThan(0);
 	});
 
 	it('is not touched without passkeys on the account', async () => {
