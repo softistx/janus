@@ -14,6 +14,7 @@ import {
 	type OAuthClientRecord,
 	type OAuthDynamicRegistration,
 	OAuthError,
+	type OAuthResourceSelector,
 	type OAuthStore,
 } from '../../src/index';
 
@@ -127,3 +128,19 @@ const record: OAuthClientRecord = {
 };
 // @ts-expect-error redirectUris is readonly
 record.redirectUris.push('https://evil.example');
+
+// A selector names exactly one of `equals` and `differs`.
+// @ts-expect-error equals and differs together are refused
+const both: OAuthResourceSelector = { equals: 'a', differs: 'b' };
+// @ts-expect-error a selector with neither key is refused
+const neither: OAuthResourceSelector = {};
+void both;
+void neither;
+
+// Each of the two shapes alone must keep compiling.
+const equalsOnly: OAuthResourceSelector = { equals: 'https://a.example.test' };
+const differsOnly: OAuthResourceSelector = {
+	differs: 'https://a.example.test',
+};
+void equalsOnly;
+void differsOnly;

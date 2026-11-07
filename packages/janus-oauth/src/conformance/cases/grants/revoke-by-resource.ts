@@ -1,4 +1,4 @@
-import { mintId } from '@softistx/janus';
+import { mintId, StoreFailure } from '@softistx/janus';
 import { equal } from '../../assert';
 import { accessOf, at, grantOf, RESOURCE, refreshOf, T0 } from '../../fixtures';
 import type { OAuthStoreCase } from '../../types';
@@ -44,6 +44,18 @@ export const grantRevokeByResourceCases: readonly OAuthStoreCase[] = [
 				(await store.findGrant(stale.id))?.revokedAt,
 				null,
 				'dryRun writes nothing',
+			);
+			equal(
+				(await store.findAccessToken(accessOf(stale, 's').tokenHash))
+					?.revokedAt,
+				null,
+				'dryRun leaves the stale access token open',
+			);
+			equal(
+				(await store.findRefreshToken(refreshOf(stale, 's').tokenHash))
+					?.revokedAt,
+				null,
+				'dryRun leaves the stale refresh token open',
 			);
 			equal(
 				await store.revokeGrantsByResource({ differs: RESOURCE }, at(10)),
@@ -116,10 +128,24 @@ export const grantRevokeByResourceCases: readonly OAuthStoreCase[] = [
 			await store.revokeGrant(stale.id, at(5));
 			await store.insertAccessToken(accessOf(stale, 'late'));
 			await store.insertAccessToken(accessOf(current, 'c'));
+			await store.insertRefreshToken(refreshOf(stale, 'late'));
 
 			equal(
+				await store.revokeGrantsByResource({ equals: old }, at(10), {
+					dryRun: true,
+				}),
+				{ grants: 0, accessTokens: 1, refreshTokens: 1 },
+				'dryRun with equals counts the access and refresh tokens',
+			);
+			equal(
+				(await store.findRefreshToken(refreshOf(stale, 'late').tokenHash))
+					?.revokedAt,
+				null,
+				'dryRun with equals writes nothing',
+			);
+			equal(
 				await store.revokeGrantsByResource({ equals: old }, at(10)),
-				{ grants: 0, accessTokens: 1, refreshTokens: 0 },
+				{ grants: 0, accessTokens: 1, refreshTokens: 1 },
 				'revokeGrantsByResource equals',
 			);
 			equal(
@@ -129,10 +155,62 @@ export const grantRevokeByResourceCases: readonly OAuthStoreCase[] = [
 				'the token stored after the revoke is closed',
 			);
 			equal(
+				(await store.findRefreshToken(refreshOf(stale, 'late').tokenHash))
+					?.revokedAt,
+				at(10),
+				'the refresh token under equals is closed',
+			);
+			equal(
 				(await store.findAccessToken(accessOf(current, 'c').tokenHash))
 					?.revokedAt,
 				null,
 				'another resource stands',
+			);
+		},
+	},
+	{
+		id: 'grants.revokeByResourceRefusesBadSelector',
+		group,
+		name: 'refuses a missing selector, a selector with no key, both keys or a non-string value with a TypeError that is not a StoreFailure, and revokes nothing',
+		async run({ store }) {
+			const grant = grantOf({});
+			await store.upsertGrant(grant);
+			await store.insertAccessToken(accessOf(grant, 'a'));
+			const bad: readonly unknown[] = [
+				{},
+				{ equals: 'a', differs: 'b' },
+				{ equals: { $exists: true } },
+				{ differs: { $ne: null } },
+				{ equals: 5 },
+				null,
+				undefined,
+			];
+			for (const selector of bad) {
+				const outcome = await store
+					.revokeGrantsByResource(selector as never, at(10))
+					.then(
+						() => 'resolved',
+						(error: unknown) =>
+							error instanceof TypeError && !(error instanceof StoreFailure)
+								? 'TypeError'
+								: 'other',
+					);
+				equal(
+					outcome,
+					'TypeError',
+					`a bad selector is refused: ${JSON.stringify(selector)}`,
+				);
+			}
+			equal(
+				(await store.findGrant(grant.id))?.revokedAt,
+				null,
+				'a refused call revokes nothing',
+			);
+			equal(
+				(await store.findAccessToken(accessOf(grant, 'a').tokenHash))
+					?.revokedAt,
+				null,
+				'a refused call leaves the tokens open',
 			);
 		},
 	},
