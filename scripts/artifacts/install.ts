@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { $ } from 'bun';
 import { type Pkg, ROOT } from './packages';
@@ -115,8 +116,24 @@ export async function installAsConsumer(
 	);
 
 	console.log('Installing them as a consumer would…');
-	const install = await $`bun install`.cwd(workdir).quiet().nothrow();
+	let install = await $`bun install`.cwd(workdir).quiet().nothrow();
+	const names = Object.keys(overrides);
 	if (install.exitCode === 0) {
+		const missing = await missingFromInstall(workdir, names);
+		if (missing.length > 0) {
+			console.warn(poisonedCacheWarning(missing));
+			install = await installWithOwnCache(workdir);
+		}
+	}
+	if (install.exitCode === 0) {
+		const missing = await missingFromInstall(workdir, names);
+		if (missing.length > 0) {
+			console.error(
+				`\nThe install exited 0 but left these without a readable package.json:\n` +
+					missing.map((name) => `  ${name}`).join('\n'),
+			);
+			return false;
+		}
 		const installed = Bun.file(
 			join(workdir, 'node_modules/typescript/package.json'),
 		);
@@ -131,4 +148,51 @@ export async function installAsConsumer(
 			'registry is the usual cause — an optional one never fails an install.',
 	);
 	return false;
+}
+
+/**
+ * The packages of `names` the install in `workdir` left without a
+ * `package.json` that names them (none, or an empty one), which the probe
+ * then reports as `Cannot find package`.
+ */
+export async function missingFromInstall(
+	workdir: string,
+	names: readonly string[],
+): Promise<string[]> {
+	const missing: string[] = [];
+	for (const name of names) {
+		const manifest = Bun.file(
+			join(workdir, 'node_modules', name, 'package.json'),
+		);
+		const read = (await manifest.exists())
+			? await manifest.json().catch(() => undefined)
+			: undefined;
+		if (read?.name !== name) missing.push(name);
+	}
+	return missing;
+}
+
+/**
+ * Bun keys a local tarball in its global cache by the tarball's hash, and
+ * `bun pm pack` is reproducible, so an unchanged package hits the entry the
+ * last run wrote. An entry cut short stays broken for as long as the package
+ * does not change: the self-hosted runner rebooted mid-install on 2026-11-06
+ * and left empty `package.json` files there, the install still exited 0, and
+ * every run after it failed to load the packages that had not changed.
+ */
+function poisonedCacheWarning(missing: readonly string[]): string {
+	return (
+		`\nThe install exited 0 but left ${missing.join(', ')} without a readable\n` +
+		"package.json: Bun's global cache holds a broken entry for its tarball.\n" +
+		'Installing again with a cache of its own. Clear the global one\n' +
+		'(`bun pm cache rm`, as the user that runs this) to stop paying for it.'
+	);
+}
+
+/** Installs again from scratch, with a cache nothing else has written to. */
+async function installWithOwnCache(workdir: string) {
+	await rm(join(workdir, 'node_modules'), { recursive: true, force: true });
+	const env: Record<string, string | undefined> = { ...process.env };
+	env['BUN_INSTALL_CACHE_DIR'] = join(workdir, '.cache');
+	return $`bun install`.cwd(workdir).env(env).quiet().nothrow();
 }

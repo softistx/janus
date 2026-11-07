@@ -845,7 +845,12 @@ pinned exactly or a range other than the one its spec produces, a required peer 
 registry, and a package whose `publishConfig` is not `{ registry:
 "https://npm.pkg.github.com", access: "restricted" }`; then an install that fails, a subpath that does not load, a class
 defined twice, an import in a built file that the manifest does not declare,
-an import whose types do not reach a consumer, and a bin that does not run. The import check reads each package's built `.js`
+an import whose types do not reach a consumer, and a bin that does not run. An install that exits 0 but leaves a package without a `package.json`
+naming it is installed again once, with a cache of its own in the work
+directory, after a warning: Bun keys a local tarball in its global cache by
+the tarball's hash, so a cache entry cut short (the self-hosted runner
+rebooted mid-install on 2026-11-06 and left empty `package.json` files) broke
+every later run of the packages that had not changed, until `bun pm cache rm`. The import check reads each package's built `.js`
 through Bun's own scanner and its `.d.ts` through `declarations.ts` (a
 declaration file's imports are type-only, which Bun's scanner drops), and
 fails `<package>: dist/<file> imports "<specifier>"` for a package named in
