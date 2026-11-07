@@ -357,7 +357,7 @@ What this commits us to in the code:
 
 ## Layout
 
-Fifteen packages under `packages/`, fourteen publishable: the core `@softistx/janus`, and
+Fifteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
 the adapters and integrations that peer it. The core has several entry
 points, below.
 
@@ -476,7 +476,7 @@ only another package's dependency fails silently, and the build succeeds with
 no styles. The Maizzle project is `packages/janus-mail/mail/`; the package's
 `build` runs `scripts/build-mail.ts` (Maizzle, then checks that the manifest's format is one
 `@softistx/mail` 1.3.0 reads and that exactly the
-seventeen e-mails were built, then writes the generated files) before `../../build.ts`. No `postinstall`: nothing
+nineteen e-mails were built, then writes the generated files) before `../../build.ts`. No `postinstall`: nothing
 runs in a consumer's install. The run-time side is `@softistx/mail`'s renderer,
 a peer. The `maizzle` bin runs on the `node` on the `PATH`, even under
 `bun run`, and Maizzle 6.1.7 needs Node `^22.22.3`, `^24.15.0` or `>=26`

@@ -1,6 +1,6 @@
 ---
 '@softistx/janus-webhooks': minor
-'@softistx/janus-webhooks-redis': patch
+'@softistx/janus-webhooks-redis': minor
 '@softistx/janus-telemetry': patch
 ---
 
