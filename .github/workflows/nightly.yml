@@ -273,9 +273,9 @@ jobs:
       # from its registry outside the lock, runs the command, and puts the links back;
       # package.json and bun.lock are never touched. Typecheck too: a floor
       # can lack a type the code names, and only the typecheck (`bun check`) says so.
-      - name: Run janus-mail on @softistx/mail 1.3.0
+      - name: Run janus-mail on @softistx/mail 1.4.0
         run: >-
-          bun scripts/run-on-peer-floor.ts @softistx/mail@1.3.0 janus-mail --
+          bun scripts/run-on-peer-floor.ts @softistx/mail@1.4.0 janus-mail --
           bash -c 'set -e; cd packages/janus-mail; bun test src scripts; bun run typecheck'
       # The mongod the job above caches, under a key of its own: that job runs
       # on the runner's default distro and this one on a pinned key, and mongodb-memory-server

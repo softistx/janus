@@ -151,8 +151,11 @@ neutral set; that last check is what catches it.
 
 With `brand.color`, `src/mails.ts` takes the brandable set, `recolor`s every
 `.html` file with `@softistx/mail/brand-color`, then resolves the optional
-sections (`resolveFiles`) and renders. The renderer is cached by (colour,
-absent values), so the cost is paid once per colour. `recolor` is pure and
+sections (`resolveFiles`) and renders. The files are recoloured once per colour and
+the renderers cached by (colour, absent values), so the cost is paid once per
+colour. At most 16 colours are kept, the least recently used going first: an
+application has one, and a process that sends for many brands recolours again
+after an eviction, at no cost but time. `recolor` is pure and
 synchronous; the only asynchronous step is loading the chunk, which is why a
 coloured default template answers a promise. The colour is lower-cased:
 `#0F766E` and `#0f766e` are one renderer.

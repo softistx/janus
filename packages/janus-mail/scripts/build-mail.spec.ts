@@ -8,10 +8,12 @@ import {
 	formatProblem,
 	inlineMailsModule,
 	localesModule,
+} from './build-mail';
+import {
 	setsProblem,
 	slotLeakProblem,
 	slotMissingProblem,
-} from './build-mail';
+} from './build-mail/sets';
 
 describe('emailsProblem', () => {
 	const built = (emails: readonly string[]) => ({

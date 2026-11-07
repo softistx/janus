@@ -18,11 +18,19 @@ import {
 	resolveFiles,
 } from './optional-sections';
 
-/**
- * The renderers created, by colour and by the values they leave out: at most
- * four per colour (`-` for the neutral set), one per combination.
- */
+/** The neutral renderers, by the values they leave out: at most four, one per combination. */
 const renderers = new Map<string, MailRenderer<MailEmails>>();
+
+/** The colours kept at once: a colour is an application's choice, so a handful at most; the least recently used goes first. */
+export const MAX_COLOURS = 16;
+
+/** One colour: its recoloured files, made once, and its renderers by the values they leave out. */
+interface Coloured {
+	readonly files: Readonly<Record<string, string>>;
+	readonly renderers: Map<string, MailRenderer<MailEmails>>;
+}
+
+const colours = new Map<string, Coloured>();
 
 /**
  * The renderer of the default e-mails for a send that leaves `absent` out,
@@ -35,7 +43,7 @@ const renderers = new Map<string, MailRenderer<MailEmails>>();
 export function defaultRenderer(
 	absent: readonly OptionalVariable[] = [],
 ): MailRenderer<MailEmails> {
-	const key = `-|${absent.join(',')}`;
+	const key = absent.join(',');
 	let renderer = renderers.get(key);
 	if (renderer === undefined) {
 		renderer = createMailRenderer<MailEmails>({
@@ -68,24 +76,34 @@ function recolored(
 /**
  * The renderer of the default e-mails in the brand's colour `color`
  * (`#rrggbb`, lower case), for a send that leaves `absent` out. It loads the
- * brandable set on first use, recolours it before the optional sections are
- * resolved, and keeps the renderer by (colour, absent).
+ * brandable set on first use and recolours it once per colour, before the
+ * optional sections are resolved; the renderers of a colour are made per
+ * combination of absent values. At most `MAX_COLOURS` colours are kept, the
+ * least recently used going first.
  */
 export async function brandedRenderer(
 	color: string,
 	absent: readonly OptionalVariable[] = [],
 ): Promise<MailRenderer<MailEmails>> {
-	const key = `${color}|${absent.join(',')}`;
-	let renderer = renderers.get(key);
-	if (renderer === undefined) {
+	let entry = colours.get(color);
+	if (entry === undefined) {
 		const files = recolored(await brandableMails(), color);
-		renderer = renderers.get(key);
-		if (renderer === undefined) {
-			renderer = createMailRenderer<MailEmails>({
-				files: resolveFiles(files, absent),
-			});
-			renderers.set(key, renderer);
-		}
+		entry = colours.get(color) ?? { files, renderers: new Map() };
+	}
+	// Most recently used last.
+	colours.delete(color);
+	colours.set(color, entry);
+	const oldest = colours.keys().next().value;
+	if (colours.size > MAX_COLOURS && oldest !== undefined) {
+		colours.delete(oldest);
+	}
+	const key = absent.join(',');
+	let renderer = entry.renderers.get(key);
+	if (renderer === undefined) {
+		renderer = createMailRenderer<MailEmails>({
+			files: resolveFiles(entry.files, absent),
+		});
+		entry.renderers.set(key, renderer);
 	}
 	return renderer;
 }

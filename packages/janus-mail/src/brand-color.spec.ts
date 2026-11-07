@@ -4,6 +4,7 @@ import { baseOptions } from '../test/setup';
 import { INLINE_MAILS } from './generated/inline-mails';
 import { INLINE_MAILS_BRANDABLE } from './generated/inline-mails-brandable';
 import { janusMail } from './janus-mail';
+import { brandedRenderer, MAX_COLOURS } from './mails';
 
 // `brand.color`: an optional `#rrggbb` that colours the button and the links,
 // from the brandable set recoloured at send time. Without it, the neutral set
@@ -140,5 +141,16 @@ describe('a colour that is refused', () => {
 				'janusMail: brand.color must be a colour as #rrggbb, or left out',
 			),
 		);
+	});
+});
+
+describe('the colour cache', () => {
+	test('keeps the renderer of a colour, and drops the least recently used past the cap', async () => {
+		const first = await brandedRenderer('#010203');
+		expect(await brandedRenderer('#010203')).toBe(first);
+		for (let i = 0; i < MAX_COLOURS; i++) {
+			await brandedRenderer(`#0a0b${i.toString(16).padStart(2, '0')}`);
+		}
+		expect(await brandedRenderer('#010203')).not.toBe(first);
 	});
 });

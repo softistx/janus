@@ -71,6 +71,15 @@ janusMail({
 	links,
 });
 
+// 60. brand's color given as a number rather than a #rrggbb string.
+janusMail({
+	mailer,
+	from: 'noreply@acme.example',
+	// @ts-expect-error
+	brand: { name: 'Acme', color: 42 },
+	links,
+});
+
 // brand with its name, a logo and a help link: accepted.
 janusMail({
 	mailer,

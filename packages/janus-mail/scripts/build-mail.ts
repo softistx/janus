@@ -13,7 +13,7 @@
  * Then, from the manifest:
  *
  * - it **fails unless the manifest's format is the one `@softistx/mail-i18n`
- *   writes, and one `@softistx/mail` 1.3.0 reads** — the peer is `>=1.3.0 <2`, and
+ *   writes, and one `@softistx/mail` 1.4.0 reads** — the peer is `>=1.4.0 <2`, and
  *   a renderer reads every format up to its own, so a newer format would
  *   break an application on the floor;
  * - it **fails unless exactly the nineteen e-mails** of Janus's flows were built,
@@ -34,6 +34,12 @@ import { fileURLToPath } from 'node:url';
 import { MANIFEST_FORMAT as PEER_MANIFEST_FORMAT } from '@softistx/mail/renderer';
 import { MANIFEST_FORMAT } from '@softistx/mail-i18n';
 import { $ } from 'bun';
+import {
+	type BuiltManifest,
+	setsProblem,
+	slotLeakProblem,
+	slotMissingProblem,
+} from './build-mail/sets';
 import { branchesOf, codesLeftMessage, codesLeftModule } from './codes-left';
 
 /** The e-mails the package promises, sorted as the manifest sorts them. */
@@ -82,63 +88,6 @@ const BRANDABLE_MODULE = fileURLToPath(
 const CODES_LEFT_MODULE = fileURLToPath(
 	new URL('../src/generated/codes-left.ts', import.meta.url),
 );
-
-/** The part of the manifest this script reads. */
-interface BuiltManifest {
-	readonly formatVersion?: unknown;
-	readonly locales: readonly string[];
-	readonly emails: Readonly<Record<string, unknown>>;
-}
-
-/** The family of reserved colours (`#f10d10` to `#f10d29`) a build for a colour chosen at send time writes. */
-const SLOT_FAMILY = '#f10d';
-
-/**
- * Why the brandable set is not the neutral set built for a colour at send
- * time, or `null` when it is: both must list the same e-mails, in the same
- * locales, with the same variables.
- */
-export function setsProblem(
-	neutral: BuiltManifest,
-	brandable: BuiltManifest,
-): string | null {
-	if (JSON.stringify(neutral) === JSON.stringify(brandable)) return null;
-	return (
-		'build-mail: the neutral and the brandable sets differ in their manifests — ' +
-		'the two builds must hold the same e-mails, locales and variables'
-	);
-}
-
-/**
- * Why the neutral set is not neutral, or `null` when it is: a file holding a
- * reserved slot colour (`#f10d..`) would send a sentinel to every application
- * that sets no `brand.color`.
- */
-export function slotLeakProblem(
-	files: Readonly<Record<string, string>>,
-): string | null {
-	const leaking = Object.keys(files).filter((path) =>
-		files[path]?.toLowerCase().includes(SLOT_FAMILY),
-	);
-	if (leaking.length === 0) return null;
-	return (
-		`build-mail: the neutral set holds ${SLOT_FAMILY}.. in ${leaking.join(', ')} — ` +
-		'a colour slot leaked from the brandable build; the neutral set must stay as it was'
-	);
-}
-
-/** Why the brandable set is not built for a colour at send time, or `null` when it is: every HTML file holds the slots. */
-export function slotMissingProblem(
-	files: Readonly<Record<string, string>>,
-): string | null {
-	const bare = Object.keys(files).filter(
-		(path) =>
-			path.endsWith('.html') &&
-			!files[path]?.toLowerCase().includes(SLOT_FAMILY),
-	);
-	if (bare.length === 0) return null;
-	return `build-mail: the brandable set holds no ${SLOT_FAMILY}.. slot in ${bare.join(', ')} — it was not built with brand.color: BRAND_COLOR_AT_SEND`;
-}
 
 /**
  * Why the manifest's format is not one the package can ship, or `null` when
