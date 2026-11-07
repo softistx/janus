@@ -186,7 +186,7 @@ export interface JanusMailVariables {
 	};
 }
 
-/** The name of one of the seventeen templates: `verifyEmail`, `resetPassword`, … */
+/** The name of one of the nineteen templates: `verifyEmail`, `resetPassword`, … */
 export type JanusMailTemplateName = keyof JanusMailVariables;
 
 /**
@@ -199,7 +199,7 @@ export type JanusMailTemplate<V, L extends string = JanusMailLocale> = (
 	variables: V & { readonly locale: L },
 ) => Rendered | PromiseLike<Rendered>;
 
-/** The seventeen templates, each for the locales `L`. */
+/** The nineteen templates, each for the locales `L`. */
 export type JanusMailTemplates<L extends string = JanusMailLocale> = {
 	readonly [K in JanusMailTemplateName]: JanusMailTemplate<
 		JanusMailVariables[K],

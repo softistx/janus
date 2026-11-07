@@ -143,7 +143,7 @@ written. The same holds for a new value: from 0.5 to 0.6, the token kind
 token kind `changeEmail`, which the previous validator's `kind` enum refuses;
 from 0.9 to 0.10, `avatar` on a write that sets one, and from 0.14 to 0.15, the token kind
 `socialFlow` and the `socialLinks` collection with its unique index, and in the
-passkeys release the token kind `passkeyRegistration` and the `passkeys`
+0.17 release the token kind `passkeyRegistration` and the `passkeys`
 collection with its unique `credentialIdUnique` index. Run the sync
 with the new version **before** the code that writes them:
 
@@ -164,7 +164,7 @@ request only; from 0.6 to 0.7, every `magicLink.request` only; from 0.8 to 0.9, 
 first write of a `changeEmail` token only; from 0.9 to 0.10, only a write
 that sets an avatar; from 0.14 to 0.15, the first write of a `socialFlow` token only,
 while a link written before the collection's index exists is not unique; in the
-passkeys release, the first write of a `passkeyRegistration` token only, while a
+0.17 release, the first write of a `passkeyRegistration` token only, while a
 passkey written before the collection's index exists is not unique. No document is
 rewritten either way.
 

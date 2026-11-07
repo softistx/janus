@@ -1,11 +1,16 @@
 import type { Id, PasskeyRecord, PasskeyStore } from '@softistx/janus';
 import { StoreFailure } from '@softistx/janus';
-import { type DocumentOf, getCollection } from '@softistx/mongo';
+import {
+	type DocumentOf,
+	getCollection,
+	type TypedCollection,
+} from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { passkeys } from '../collections';
 import { run, settle } from '../translate';
 
 type PasskeyDocument = DocumentOf<typeof passkeys>;
+type Passkeys = TypedCollection<typeof passkeys>;
 
 // Rebuilt field by field, never spread: a spread would hand the core `_id`
 // and the `id` getter `@softistx/mongo` adds.
@@ -23,6 +28,54 @@ function toRecord(document: PasskeyDocument): PasskeyRecord {
 		createdAt: document.createdAt,
 		lastUsedAt: document.lastUsedAt,
 	};
+}
+
+/** The document that holds `credentialId`, or `null`. */
+async function held(
+	collection: Passkeys,
+	credentialId: string,
+): Promise<PasskeyRecord | null> {
+	const found = await collection.raw.findOne({ credentialId });
+	return found === null ? null : toRecord(found as PasskeyDocument);
+}
+
+/**
+ * Writes the record only if its credential is absent, then reads the holder
+ * back: its absence is a failure, never an answer.
+ */
+async function insertIfAbsent(
+	collection: Passkeys,
+	record: PasskeyRecord,
+): Promise<PasskeyRecord> {
+	// The filter pins the credential, so the upsert's insert carries it too.
+	await settle(
+		collection.raw.updateOne(
+			{ credentialId: record.credentialId },
+			{
+				$setOnInsert: {
+					userId: record.userId,
+					publicKey: record.publicKey,
+					counter: record.counter,
+					transports: [...record.transports],
+					aaguid: record.aaguid,
+					backupEligible: record.backupEligible,
+					backedUp: record.backedUp,
+					name: record.name,
+					createdAt: record.createdAt,
+					lastUsedAt: record.lastUsedAt,
+				},
+			},
+			{ upsert: true },
+		),
+	);
+
+	const stored = await held(collection, record.credentialId);
+	if (stored !== null) return stored;
+	// The write landed or lost a race to a row, so the row is there.
+	throw new StoreFailure(
+		'passkeys.insertPasskey: the passkey was written and cannot be read back',
+		{ slot: 'passkeys', operation: 'insertPasskey' },
+	);
 }
 
 /**
@@ -44,48 +97,12 @@ export function passkeyStore(db: Db): PasskeyStore {
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('passkeys', operation, body);
 
-	const held = async (credentialId: string) => {
-		const found = await collection.raw.findOne({ credentialId });
-		return found === null ? null : toRecord(found as PasskeyDocument);
-	};
-
 	return {
 		insertPasskey: (record) =>
-			run$('insertPasskey', async () => {
-				// The filter pins the credential, so the upsert's insert carries it too.
-				await settle(
-					collection.raw.updateOne(
-						{ credentialId: record.credentialId },
-						{
-							$setOnInsert: {
-								userId: record.userId,
-								publicKey: record.publicKey,
-								counter: record.counter,
-								transports: [...record.transports],
-								aaguid: record.aaguid,
-								backupEligible: record.backupEligible,
-								backedUp: record.backedUp,
-								name: record.name,
-								createdAt: record.createdAt,
-								lastUsedAt: record.lastUsedAt,
-							},
-						},
-						{ upsert: true },
-					),
-				);
-
-				const stored = await held(record.credentialId);
-				if (stored !== null) return stored;
-				// The write landed or lost a race to a row, so the row is there:
-				// its absence is a failure, never an answer.
-				throw new StoreFailure(
-					'passkeys.insertPasskey: the passkey was written and cannot be read back',
-					{ slot: 'passkeys', operation: 'insertPasskey' },
-				);
-			}),
+			run$('insertPasskey', () => insertIfAbsent(collection, record)),
 
 		findPasskey: (credentialId) =>
-			run$('findPasskey', () => held(credentialId)),
+			run$('findPasskey', () => held(collection, credentialId)),
 
 		listUserPasskeys: (userId) =>
 			run$('listUserPasskeys', async () => {
