@@ -43,28 +43,28 @@ const ada: Recipient = { name: 'Ada', locale: 'fr-CA' };
 
 // ── The refusals ────────────────────────────────────────────────────────────
 
-// 41. stepUp.request's answer not narrowed to via: 'email' — an app's step-up has nothing to send.
+// 42. stepUp.request's answer not narrowed to via: 'email' — an app's step-up has nothing to send.
 // @ts-expect-error
 await mail.stepUp(issued, ada);
 
-// 42. A step-up confirmed with the user's app, narrowed to it.
+// 43. A step-up confirmed with the user's app, narrowed to it.
 // @ts-expect-error
 await mail.stepUp(byApp, ada);
 
-// 43. A sign-in code given to stepUp: it signs in, it confirms no action.
+// 44. A sign-in code given to stepUp: it signs in, it confirms no action.
 // @ts-expect-error
 await mail.stepUp(issuedCode, ada);
 
-// 44. A one-time token given to stepUp: it has no code.
+// 45. A one-time token given to stepUp: it has no code.
 // @ts-expect-error
 await mail.stepUp(issuedToken, ada);
 
-// 45. stepUp without the recipient: the e-mail greets the user by name.
+// 46. stepUp without the recipient: the e-mail greets the user by name.
 declare const narrowed: StepUpByEmail<User>;
 // @ts-expect-error
 await mail.stepUp(narrowed);
 
-// 46. The user the flow answered given as the recipient where it has no name.
+// 47. The user the flow answered given as the recipient where it has no name.
 declare const nameless: StepUpByEmail<{ id: string }>;
 // @ts-expect-error
 await mail.stepUp(nameless, nameless.user);

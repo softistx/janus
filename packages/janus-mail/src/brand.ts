@@ -42,6 +42,13 @@ export function checkBrand(brand: unknown): void {
 		);
 	}
 	if (!isObject(brand)) return;
+	const known = ['name', ...ASSETS.map(({ key }) => key)];
+	const unknown = Object.keys(brand).find((key) => !known.includes(key));
+	if (unknown !== undefined) {
+		refuse(
+			`brand.${unknown} is not a brand field — use name, logoUrl or supportUrl`,
+		);
+	}
 	for (const { key, schemes, hint } of ASSETS) {
 		const value = brand[key];
 		if (value === undefined) continue;

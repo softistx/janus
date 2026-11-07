@@ -62,6 +62,19 @@ describe('brand as an object', () => {
 	);
 });
 
+describe('a field that is not a brand field', () => {
+	test.each(['logo', 'logourl', 'support', 'url'])(
+		'brand.%s is a TypeError naming the key',
+		(key) => {
+			expect(wire({ name: 'Acme', [key]: 'https://acme.example/x' })).toThrow(
+				new TypeError(
+					`janusMail: brand.${key} is not a brand field — use name, logoUrl or supportUrl`,
+				),
+			);
+		},
+	);
+});
+
 describe('what the templates are given', () => {
 	function captured(brand: unknown) {
 		const seen: Record<string, unknown>[] = [];

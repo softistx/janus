@@ -29,6 +29,7 @@ How the messages are shaped:
 - [`janusMail: replyTo must be an address, as 'support@example.com' or { name, address }`](#janusmail-replyto-must-be-an-address-as-supportexamplecom-or--name-address-)
 - [`janusMail: brand must be the name the e-mails show, as 'Acme', or { name: 'Acme', logoUrl, supportUrl }`](#janusmail-brand-must-be-the-name-the-e-mails-show-as-acme-or--name-acme-logourl-supporturl-)
 - [`janusMail: brand.logoUrl must be an absolute http(s) URL, or left out`](#janusmail-brandlogourl-must-be-an-absolute-https-url-or-left-out)
+- [`janusMail: brand.<key> is not a brand field — use name, logoUrl or supportUrl`](#janusmail-brandkey-is-not-a-brand-field--use-name-logourl-or-supporturl)
 - [`janusMail: links must be an object, as { verifyEmail, resetPassword, secureAccount, getStarted }`](#janusmail-links-must-be-an-object-as--verifyemail-resetpassword-secureaccount-getstarted-)
 - [`janusMail: links.<name> must be a function`](#janusmail-linksname-must-be-a-function)
 - [`janusMail: links.recoveryCodes must be a function, or left out`](#janusmail-linksrecoverycodes-must-be-a-function-or-left-out)
@@ -46,6 +47,7 @@ How the messages are shaped:
 - [`janusMail: the default templates are built in en and fr only — with another locale in locales, pass every template in templates; <names> missing`](#janusmail-the-default-templates-are-built-in-en-and-fr-only--with-another-locale-in-locales-pass-every-template-in-templates-names-missing)
 
 **Sending**
+- [`janusMail.render: <file> still holds {{ <name> }} outside an optional section — rebuild the e-mails`](#janusmailrender-file-still-holds--name--outside-an-optional-section--rebuild-the-e-mails)
 - [`janusMail.magicLink: links.magicLink is missing — pass it to janusMail({ links }) to send sign-in links`](#janusmailmagiclink-linksmagiclink-is-missing--pass-it-to-janusmail-links--to-send-sign-in-links)
 - [`janusMail.changeEmail: links.changeEmail is missing — pass it to janusMail({ links }) to send e-mail change links`](#janusmailchangeemail-linkschangeemail-is-missing--pass-it-to-janusmail-links--to-send-e-mail-change-links)
 - [`janusMail.stepUp: via must be 'email' — a step-up confirmed with the user's app sends no e-mail`](#janusmailstepup-via-must-be-email--a-step-up-confirmed-with-the-users-app-sends-no-e-mail)
@@ -141,6 +143,16 @@ help line.
 
 ```ts
 brand: { name: 'Acme', logoUrl: 'https://acme.example/logo.png', supportUrl: 'mailto:help@acme.example' }
+```
+
+### `janusMail: brand.<key> is not a brand field — use name, logoUrl or supportUrl`
+
+A key of `brand` that the package does not know, almost always a misspelling
+(`logo`, `logourl`, `support`) from JavaScript, where nothing else would
+catch it: the logo would silently not show. Rename it:
+
+```ts
+brand: { name: 'Acme', logoUrl: 'https://acme.example/logo.png' }
 ```
 
 ### `janusMail: links must be an object, as { verifyEmail, resetPassword, secureAccount, getStarted }`
@@ -289,6 +301,17 @@ janusMail({ mailer, from, brand: 'Acme', links, clock });
 ```
 
 ## Sending
+
+### `janusMail.render: <file> still holds {{ <name> }} outside an optional section — rebuild the e-mails`
+
+Also `janusMail.render: <file> still holds an optional-section marker that is
+not a logoUrl or supportUrl one`. The built e-mails in `mails/` (inlined in
+`dist/`) hold a `{{ logoUrl }}` or `{{ supportUrl }}` that no `<!--nx:if …-->`
+section encloses, or a marker of another name: the build was written by
+another `@softistx/mail-ui` than the one this package expects, or `mails/` is
+stale. It is a defect of the package's build, not of your wiring: run
+`bun run build` in the package, or update to a release built with
+`@softistx/mail-ui` 1.2.0 or later.
 
 ### `janusMail.magicLink: links.magicLink is missing — pass it to janusMail({ links }) to send sign-in links`
 

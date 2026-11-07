@@ -556,31 +556,31 @@ The symptoms and fixes are in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Fifty-eight plausible mistakes, fifty-eight refused at compile time.**
+**Fifty-nine plausible mistakes, fifty-nine refused at compile time.**
 Ten files hold one `@ts-expect-error` per mistake, beside the calls that
 must keep compiling:
 [`test/types/send-refusals.ts`](test/types/send-refusals.ts) the eight of a
 send, 1 to 8;
-[`test/types/option-refusals.ts`](test/types/option-refusals.ts) the twelve
-of `janusMail()`'s options, 9 to 20, beside adding a language with every
+[`test/types/option-refusals.ts`](test/types/option-refusals.ts) the thirteen
+of `janusMail()`'s options, 9 to 21, beside adding a language with every
 template;
 [`test/types/expiry-refusals.ts`](test/types/expiry-refusals.ts) the five of
-the expiry and the clock, 21 to 25;
+the expiry and the clock, 22 to 26;
 [`test/types/notice-refusals.ts`](test/types/notice-refusals.ts) the four of
-the two-factor notices and the welcome, 26 to 29;
+the two-factor notices and the welcome, 27 to 30;
 [`test/types/recovery-refusals.ts`](test/types/recovery-refusals.ts) the
-five of the recovery code notice, 30 to 34;
+five of the recovery code notice, 31 to 35;
 [`test/types/change-refusals.ts`](test/types/change-refusals.ts) the two of
-the e-mail change notice sent on its event, 35 and 36;
+the e-mail change notice sent on its event, 36 and 37;
 [`test/types/magic-link-refusals.ts`](test/types/magic-link-refusals.ts) the
-four of the sign-in link, 37 to 40;
+four of the sign-in link, 38 to 41;
 [`test/types/step-up-refusals.ts`](test/types/step-up-refusals.ts) the six
-of the step-up's code, 41 to 46, beside the names of the templates, held to
+of the step-up's code, 42 to 47, beside the names of the templates, held to
 the nineteen;
 [`test/types/new-sign-in-refusals.ts`](test/types/new-sign-in-refusals.ts)
-the four of the new sign-in notice, 47 to 50; and
+the four of the new sign-in notice, 48 to 51; and
 [`test/types/change-email-refusals.ts`](test/types/change-email-refusals.ts)
-the eight of the e-mail change link, 51 to 58:
+the eight of the e-mail change link, 52 to 59:
 
 1. A sign-in code given to `verifyEmail`: it has no token.
 2. A one-time token given to `signInCode`: it has no code.
@@ -592,57 +592,58 @@ the eight of the e-mail change link, 51 to 58:
 8. A locale that is not a locale (a number).
 9. `links` without `secureAccount`.
 10. A link given as a URL rather than a function of the token.
-11. `brand` given as an object without its `name`, or with a `logoUrl` that is not a string.
-12. A template that answers a string rather than `{ subject, html, text }`.
-13. A template that reads a variable its e-mail does not have.
-14. A template for an e-mail the package does not send.
-15. A `fallbackLocale` outside `locales`.
-16. A locale beyond `en` and `fr` with only some templates.
-17. A default template reused for a locale it is not built in.
-18. A template read from `mail.templates` that does not exist.
-19. A link computed asynchronously.
-20. A link answered as a `URL` object rather than its `href`.
-21. A sign-in code without its `expiresAt`.
-22. A flow's answer that went through JSON: `expiresAt` a string.
-23. `expiresIn` given as a number of seconds rather than the text to show.
-24. `expiresIn` given with the recipient rather than as the send's option.
-25. `clock` given as a function rather than `@softistx/janus`'s `Clock`.
-26. The user event itself given to `twoFactorDisabled`: it has neither a name nor an address.
-27. `twoFactorEnabled` given `emailChanged`'s `formerEmail` rather than `email`.
-28. The `user.created` event itself given to `welcome`: it has neither a name nor an address.
-29. `links` written before the welcome, without `getStarted`.
-30. The `user.recoveryCodeUsed` event itself given to `recoveryCodeUsed`: it has neither a name nor an address.
-31. `recoveryCodeUsed` without `when` and the count.
-32. The count as `recoveryCodesLeft()` answered it, not checked for `null` first.
-33. `when` given as the event's `Date` rather than the text in the recipient's locale and time zone.
-34. `links.recoveryCodes` given as a URL rather than a function.
-35. `user.emailChanged`'s `formerEmail` given to `emailChanged` unchecked: it is `null` for a user who had none.
-36. The `user.emailChanged` event itself given to `emailChanged`: it has the former address, but neither a name nor the new one.
-37. A sign-in code given to `magicLink`: it has no token, and its challenge must never be mailed.
-38. `magicLink.request`'s answer, not checked for `null` first.
-39. The token alone given to `magicLink`, rather than what the flow answered.
-40. `links.magicLink` computed asynchronously.
-41. `stepUp.request`'s answer not narrowed to `via: 'email'`: an app's step-up has nothing to send.
-42. A step-up confirmed with the user's app, narrowed to it, given to `stepUp`.
-43. A sign-in code given to `stepUp`: it signs in, it confirms no action.
-44. A one-time token given to `stepUp`: it has no code.
-45. `stepUp` without the recipient: its e-mail greets the user by name.
-46. The step-up's `user` given as the recipient when the user type has no name.
-47. The `user.newDeviceSignedIn` event itself given to `newSignIn`: it has neither a name nor an address.
-48. `newSignIn` without the device and the time.
-49. `time` given as the session's `Date` rather than the text in the recipient's locale and time zone.
-50. A location lookup's `null` passed as `location`, rather than leaving it out.
-51. A sign-in code given to `changeEmail`: it has no token.
-52. A step-up's code given to `changeEmail`: it has no token either.
-53. The token alone, not what `changeEmail.send` answered.
-54. `changeEmail.send`'s answer, not checked for `null`.
-55. `changeEmail` without the recipient.
-56. A recipient without a name.
-57. `links.changeEmail` computed asynchronously.
-58. `links.changeEmail` answered as a `URL` object rather than its `href`.
+11. `brand` given as an object without its `name`.
+12. `brand.logoUrl` given as a number rather than a URL.
+13. A template that answers a string rather than `{ subject, html, text }`.
+14. A template that reads a variable its e-mail does not have.
+15. A template for an e-mail the package does not send.
+16. A `fallbackLocale` outside `locales`.
+17. A locale beyond `en` and `fr` with only some templates.
+18. A default template reused for a locale it is not built in.
+19. A template read from `mail.templates` that does not exist.
+20. A link computed asynchronously.
+21. A link answered as a `URL` object rather than its `href`.
+22. A sign-in code without its `expiresAt`.
+23. A flow's answer that went through JSON: `expiresAt` a string.
+24. `expiresIn` given as a number of seconds rather than the text to show.
+25. `expiresIn` given with the recipient rather than as the send's option.
+26. `clock` given as a function rather than `@softistx/janus`'s `Clock`.
+27. The user event itself given to `twoFactorDisabled`: it has neither a name nor an address.
+28. `twoFactorEnabled` given `emailChanged`'s `formerEmail` rather than `email`.
+29. The `user.created` event itself given to `welcome`: it has neither a name nor an address.
+30. `links` written before the welcome, without `getStarted`.
+31. The `user.recoveryCodeUsed` event itself given to `recoveryCodeUsed`: it has neither a name nor an address.
+32. `recoveryCodeUsed` without `when` and the count.
+33. The count as `recoveryCodesLeft()` answered it, not checked for `null` first.
+34. `when` given as the event's `Date` rather than the text in the recipient's locale and time zone.
+35. `links.recoveryCodes` given as a URL rather than a function.
+36. `user.emailChanged`'s `formerEmail` given to `emailChanged` unchecked: it is `null` for a user who had none.
+37. The `user.emailChanged` event itself given to `emailChanged`: it has the former address, but neither a name nor the new one.
+38. A sign-in code given to `magicLink`: it has no token, and its challenge must never be mailed.
+39. `magicLink.request`'s answer, not checked for `null` first.
+40. The token alone given to `magicLink`, rather than what the flow answered.
+41. `links.magicLink` computed asynchronously.
+42. `stepUp.request`'s answer not narrowed to `via: 'email'`: an app's step-up has nothing to send.
+43. A step-up confirmed with the user's app, narrowed to it, given to `stepUp`.
+44. A sign-in code given to `stepUp`: it signs in, it confirms no action.
+45. A one-time token given to `stepUp`: it has no code.
+46. `stepUp` without the recipient: its e-mail greets the user by name.
+47. The step-up's `user` given as the recipient when the user type has no name.
+48. The `user.newDeviceSignedIn` event itself given to `newSignIn`: it has neither a name nor an address.
+49. `newSignIn` without the device and the time.
+50. `time` given as the session's `Date` rather than the text in the recipient's locale and time zone.
+51. A location lookup's `null` passed as `location`, rather than leaving it out.
+52. A sign-in code given to `changeEmail`: it has no token.
+53. A step-up's code given to `changeEmail`: it has no token either.
+54. The token alone, not what `changeEmail.send` answered.
+55. `changeEmail.send`'s answer, not checked for `null`.
+56. `changeEmail` without the recipient.
+57. A recipient without a name.
+58. `links.changeEmail` computed asynchronously.
+59. `links.changeEmail` answered as a `URL` object rather than its `href`.
 
-In JavaScript, 19 to 23, 26 to 28, 30 to 33 and 35 to 58 are a `TypeError` at send
-time instead, naming the call or the field, and 25, 29 and 34 one from
+In JavaScript, 20 to 24, 27 to 29, 31 to 34 and 36 to 59 are a `TypeError` at send
+time instead, naming the call or the field, and 11, 12, 26, 30 and 35 one from
 `janusMail()`.
 
 [`test/types/variables.ts`](test/types/variables.ts) also holds

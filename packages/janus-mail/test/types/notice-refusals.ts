@@ -27,19 +27,19 @@ const mail = janusMail({
 
 // ── The refusals ────────────────────────────────────────────────────────────
 
-// 26. The user event itself: it names the user by id, with neither a name nor an address.
+// 27. The user event itself: it names the user by id, with neither a name nor an address.
 // @ts-expect-error
 await mail.twoFactorDisabled(event);
 
-// 27. twoFactorEnabled given emailChanged's former address, not the address to tell.
+// 28. twoFactorEnabled given emailChanged's former address, not the address to tell.
 // @ts-expect-error
 await mail.twoFactorEnabled({ name: 'Ada', formerEmail: 'ada@example.com' });
 
-// 28. The user.created event itself given to welcome: it has neither a name nor an address.
+// 29. The user.created event itself given to welcome: it has neither a name nor an address.
 // @ts-expect-error
 await mail.welcome(event);
 
-// 29. links written before welcome, without getStarted, which it links to.
+// 30. links written before welcome, without getStarted, which it links to.
 janusMail({
 	mailer: createMemoryMailer(),
 	from: 'noreply@acme.example',

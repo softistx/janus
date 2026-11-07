@@ -23,12 +23,17 @@ const placeholder = (name: string): RegExp =>
 	new RegExp(`\\{\\{\\s*${name}\\s*\\}\\}`);
 
 /**
- * Every section marker, `<!--nx:if NAME-->`, `<!--nx:unless NAME-->` and
- * `<!--nx:end NAME-->`. The space after the keyword is read as any white
- * space: the build's HTML formatter wraps a long line inside a comment, so
- * `<!--nx:end` and its name can sit on two lines (measured on mail-ui 1.2.0).
+ * The markers of the names this module resolves: `<!--nx:if NAME-->`,
+ * `<!--nx:unless NAME-->` and `<!--nx:end NAME-->`. The space after the
+ * keyword is read as any white space: the build's HTML formatter wraps a long
+ * line inside a comment, so `<!--nx:end` and its name can sit on two lines
+ * (measured on mail-ui 1.2.0; softistx/nxgt-mail#139). A marker of another
+ * name is left alone, and `resolveFiles` refuses it.
  */
-const MARKER = /<!--nx:(?:if|unless|end)\s+[a-z][a-zA-Z0-9]*\s*-->/g;
+const MARKER = new RegExp(
+	`<!--nx:(?:if|unless|end)\\s+(?:${OPTIONAL_VARIABLES.join('|')})\\s*-->`,
+	'g',
+);
 
 /**
  * The HTML with the sections of `absent` and `present` values resolved: an
@@ -99,9 +104,9 @@ export function resolveManifest(
 /**
  * The built files (`INLINE_MAILS`) as they read when `absent` values are left
  * out of the send: HTML and text resolved, manifest trimmed. Throws an
- * `Error` naming the file when an absent `{{ name }}` is left over — a
- * section the build wrote outside the contract, a defect of the build rather
- * than a wiring mistake.
+ * `Error` naming the file when an absent `{{ name }}` or a marker is left over
+ * — a section the build wrote outside the contract, a defect of the build
+ * rather than a wiring mistake.
  */
 export function resolveFiles(
 	files: Readonly<Record<string, string>>,
@@ -120,7 +125,12 @@ export function resolveFiles(
 		const name = absent.find((_, i) => left[i]?.test(next));
 		if (name !== undefined) {
 			throw new Error(
-				`@softistx/janus-mail: ${path} still holds {{ ${name} }} outside an optional section — rebuild the e-mails`,
+				`janusMail.render: ${path} still holds {{ ${name} }} outside an optional section — rebuild the e-mails`,
+			);
+		}
+		if (path.endsWith('.html') && next.includes('<!--nx:')) {
+			throw new Error(
+				`janusMail.render: ${path} still holds an optional-section marker that is not a logoUrl or supportUrl one — rebuild the e-mails`,
 			);
 		}
 		resolved[path] = next;

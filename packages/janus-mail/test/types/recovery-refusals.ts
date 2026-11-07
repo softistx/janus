@@ -33,29 +33,29 @@ const ada = { name: 'Ada', email: 'ada@example.com', locale: 'fr' };
 
 // ── The refusals ────────────────────────────────────────────────────────────
 
-// 30. The user.recoveryCodeUsed event itself: it names the user by id, with neither a name nor an address.
+// 31. The user.recoveryCodeUsed event itself: it names the user by id, with neither a name nor an address.
 // @ts-expect-error
 await mail.recoveryCodeUsed(event, { when: 'today', recoveryCodesLeft: 9 });
 
-// 31. Without when and the count: the e-mail says both.
+// 32. Without when and the count: the e-mail says both.
 // @ts-expect-error
 await mail.recoveryCodeUsed(ada);
 
-// 32. The count as recoveryCodesLeft() answered it, not checked for null first.
+// 33. The count as recoveryCodesLeft() answered it, not checked for null first.
 await mail.recoveryCodeUsed(ada, {
 	when: 'today',
 	// @ts-expect-error
 	recoveryCodesLeft: left,
 });
 
-// 33. when as the event's Date, not the text in the recipient's locale and time zone.
+// 34. when as the event's Date, not the text in the recipient's locale and time zone.
 await mail.recoveryCodeUsed(ada, {
 	// @ts-expect-error
 	when: event.occurredAt,
 	recoveryCodesLeft: 9,
 });
 
-// 34. links.recoveryCodes given as a URL rather than a function.
+// 35. links.recoveryCodes given as a URL rather than a function.
 janusMail({
 	mailer: createMemoryMailer(),
 	from: 'noreply@acme.example',

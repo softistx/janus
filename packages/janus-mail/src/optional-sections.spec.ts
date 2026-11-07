@@ -103,11 +103,19 @@ describe('resolveFiles', () => {
 		expect(() =>
 			resolveFiles({ 'en/x.html': '<p>{{ logoUrl }}</p>' }, ['logoUrl']),
 		).toThrow(
-			'en/x.html still holds {{ logoUrl }} outside an optional section',
+			'janusMail.render: en/x.html still holds {{ logoUrl }} outside an optional section',
 		);
 		expect(() =>
 			resolveFiles({ 'en/x.txt': 'a\nb' }, ['logoUrl']),
 		).not.toThrow();
+	});
+
+	test('throws, naming the file, on a marker of another name', () => {
+		const other = '<!--nx:if promoUrl-->a<!--nx:end promoUrl-->';
+		expect(resolveHtml(other, [])).toBe(other);
+		expect(() => resolveFiles({ 'en/x.html': other }, [])).toThrow(
+			'janusMail.render: en/x.html still holds an optional-section marker that is not a logoUrl or supportUrl one — rebuild the e-mails',
+		);
 	});
 
 	test('on the built e-mails: no absent placeholder and no marker is left, in any combination', () => {

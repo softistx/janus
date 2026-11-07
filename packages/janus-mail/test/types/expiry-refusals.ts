@@ -29,24 +29,24 @@ const ada: Recipient = { name: 'Ada', locale: 'fr-CA' };
 
 // ── The refusals ────────────────────────────────────────────────────────────
 
-// 21. A sign-in code without its expiry: the e-mail says how long it works.
+// 22. A sign-in code without its expiry: the e-mail says how long it works.
 // @ts-expect-error
 await mail.signInCode({ code: issuedCode.code, email: issuedCode.email });
 
-// 22. A flow's answer that went through JSON: expiresAt is a string by then.
+// 23. A flow's answer that went through JSON: expiresAt is a string by then.
 const queued = { ...issuedToken, expiresAt: '2026-09-27T12:00:00Z' };
 // @ts-expect-error
 await mail.verifyEmail(queued, ada);
 
-// 23. expiresIn given as a number of seconds rather than the text to show.
+// 24. expiresIn given as a number of seconds rather than the text to show.
 // @ts-expect-error
 await mail.resetPassword(issuedToken, ada, { expiresIn: 3600 });
 
-// 24. expiresIn given with the recipient rather than as the send's option.
+// 25. expiresIn given with the recipient rather than as the send's option.
 // @ts-expect-error
 await mail.verifyEmail(issuedToken, { ...ada, expiresIn: '1 heure' });
 
-// 25. clock given as a function of the time rather than janus's Clock.
+// 26. clock given as a function of the time rather than janus's Clock.
 janusMail({
 	mailer: createMemoryMailer(),
 	from: 'noreply@acme.example',

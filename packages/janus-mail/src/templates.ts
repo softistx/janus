@@ -2,327 +2,92 @@
  * The default templates: the prebuilt e-mails, filled by `@softistx/mail`'s
  * renderer. Each picks from its variables exactly what its e-mail takes — the
  * renderer refuses a variable too many — so the `locale` beside them goes to
- * the renderer's options, and nowhere else.
+ * the renderer's options, and nowhere else. The brand's `logoUrl` and
+ * `supportUrl` go with every e-mail, only when set.
  */
 import type { Rendered } from '@softistx/mail';
+import type { MailEmails } from './generated/mail';
 import { roleSuffix } from './invitation-role';
 import { renderDefault } from './mails';
-import type { JanusMailTemplates } from './types';
+import type { JanusMailTemplateName, JanusMailTemplates } from './types';
 
-/** The two whose variables fill a summary, apart to keep the list short. */
-const recoveryCodeUsed: JanusMailTemplates['recoveryCodeUsed'] = ({
-	brand,
-	name,
-	when,
-	recoveryCodesLeft,
-	link,
-	logoUrl,
-	supportUrl,
-	locale,
-}): Rendered =>
-	renderDefault(
+/** The e-mail each template sends, and the variables that e-mail takes besides the brand's links. */
+const DEFAULTS: Readonly<
+	Record<JanusMailTemplateName, readonly [keyof MailEmails, readonly string[]]>
+> = {
+	verifyEmail: ['verify-email', ['brand', 'name', 'link', 'expiresIn']],
+	resetPassword: ['reset-password', ['brand', 'name', 'link', 'expiresIn']],
+	signInCode: ['sign-in-code', ['brand', 'code', 'expiresIn']],
+	magicLink: ['magic-link', ['brand', 'link', 'expiresIn']],
+	stepUp: ['confirm-action', ['brand', 'name', 'code', 'expiresIn', 'link']],
+	changeEmail: ['confirm-new-email', ['brand', 'name', 'link', 'expiresIn']],
+	welcome: ['welcome', ['brand', 'name', 'link']],
+	passwordChanged: ['password-changed', ['brand', 'name', 'link']],
+	emailChanged: ['email-changed', ['brand', 'name', 'link', 'newEmail']],
+	twoFactorEnabled: ['two-factor-enabled', ['brand', 'name', 'link']],
+	twoFactorDisabled: ['two-factor-disabled', ['brand', 'name', 'link']],
+	recoveryCodeUsed: [
 		'recovery-code-used',
-		{ brand, name, when, recoveryCodesLeft, link, logoUrl, supportUrl },
-		locale,
-	);
-
-const newSignIn: JanusMailTemplates['newSignIn'] = ({
-	brand,
-	name,
-	device,
-	location,
-	time,
-	link,
-	logoUrl,
-	supportUrl,
-	locale,
-}): Rendered =>
-	renderDefault(
+		['brand', 'name', 'when', 'recoveryCodesLeft', 'link'],
+	],
+	newSignIn: [
 		'new-sign-in',
-		{ brand, name, device, location, time, link, logoUrl, supportUrl },
-		locale,
-	);
+		['brand', 'name', 'device', 'location', 'time', 'link'],
+	],
+	signUpAttempted: [
+		'sign-up-attempted',
+		['brand', 'name', 'device', 'time', 'link'],
+	],
+	socialLinked: [
+		'social-linked',
+		['brand', 'name', 'provider', 'when', 'link'],
+	],
+	socialUnlinked: [
+		'social-unlinked',
+		['brand', 'name', 'provider', 'when', 'link'],
+	],
+	passkeyAdded: [
+		'passkey-added',
+		['brand', 'name', 'passkeyName', 'when', 'link'],
+	],
+	passkeyRemoved: [
+		'passkey-removed',
+		['brand', 'name', 'passkeyName', 'when', 'link'],
+	],
+	invitation: [
+		'invitation',
+		['brand', 'inviter', 'organization', 'role', 'link', 'expiresIn'],
+	],
+};
 
-/** The e-mails that carry a code or a link to act on. */
-const accountTemplates = (): Pick<
-	JanusMailTemplates,
-	| 'verifyEmail'
-	| 'resetPassword'
-	| 'signInCode'
-	| 'magicLink'
-	| 'stepUp'
-	| 'changeEmail'
-	| 'welcome'
-> => ({
-	verifyEmail: ({
-		brand,
-		name,
-		link,
-		expiresIn,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'verify-email',
-			{ brand, name, link, expiresIn, logoUrl, supportUrl },
-			locale,
-		),
-	resetPassword: ({
-		brand,
-		name,
-		link,
-		expiresIn,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'reset-password',
-			{ brand, name, link, expiresIn, logoUrl, supportUrl },
-			locale,
-		),
-	signInCode: ({
-		brand,
-		code,
-		expiresIn,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'sign-in-code',
-			{ brand, code, expiresIn, logoUrl, supportUrl },
-			locale,
-		),
-	magicLink: ({
-		brand,
-		link,
-		expiresIn,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'magic-link',
-			{ brand, link, expiresIn, logoUrl, supportUrl },
-			locale,
-		),
-	stepUp: ({
-		brand,
-		name,
-		code,
-		expiresIn,
-		link,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'confirm-action',
-			{ brand, name, code, expiresIn, link, logoUrl, supportUrl },
-			locale,
-		),
-	changeEmail: ({
-		brand,
-		name,
-		link,
-		expiresIn,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'confirm-new-email',
-			{ brand, name, link, expiresIn, logoUrl, supportUrl },
-			locale,
-		),
-	welcome: ({ brand, name, link, logoUrl, supportUrl, locale }): Rendered =>
-		renderDefault(
-			'welcome',
-			{ brand, name, link, logoUrl, supportUrl },
-			locale,
-		),
-});
+/** The brand's optional links, given to every e-mail when set. */
+const BRAND_LINKS = ['logoUrl', 'supportUrl'] as const;
 
-/** The notices of a change to the sign-in. */
-const securityTemplates = (): Pick<
-	JanusMailTemplates,
-	| 'passwordChanged'
-	| 'emailChanged'
-	| 'twoFactorEnabled'
-	| 'twoFactorDisabled'
-	| 'recoveryCodeUsed'
-	| 'newSignIn'
-	| 'signUpAttempted'
-> => ({
-	passwordChanged: ({
-		brand,
-		name,
-		link,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'password-changed',
-			{ brand, name, link, logoUrl, supportUrl },
-			locale,
-		),
-	emailChanged: ({
-		brand,
-		name,
-		link,
-		newEmail,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'email-changed',
-			{ brand, name, link, newEmail, logoUrl, supportUrl },
-			locale,
-		),
-	twoFactorEnabled: ({
-		brand,
-		name,
-		link,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'two-factor-enabled',
-			{ brand, name, link, logoUrl, supportUrl },
-			locale,
-		),
-	twoFactorDisabled: ({
-		brand,
-		name,
-		link,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'two-factor-disabled',
-			{ brand, name, link, logoUrl, supportUrl },
-			locale,
-		),
-	recoveryCodeUsed,
-	newSignIn,
-	signUpAttempted: ({
-		brand,
-		name,
-		device,
-		time,
-		link,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'sign-up-attempted',
-			{ brand, name, device, time, link, logoUrl, supportUrl },
-			locale,
-		),
-});
-
-/** The notices of a social account or a passkey linked or removed. */
-const linkedTemplates = (): Pick<
-	JanusMailTemplates,
-	'socialLinked' | 'socialUnlinked' | 'passkeyAdded' | 'passkeyRemoved'
-> => ({
-	socialLinked: ({
-		brand,
-		name,
-		provider,
-		when,
-		link,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'social-linked',
-			{ brand, name, provider, when, link, logoUrl, supportUrl },
-			locale,
-		),
-	socialUnlinked: ({
-		brand,
-		name,
-		provider,
-		when,
-		link,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'social-unlinked',
-			{ brand, name, provider, when, link, logoUrl, supportUrl },
-			locale,
-		),
-	passkeyAdded: ({
-		brand,
-		name,
-		passkeyName,
-		when,
-		link,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'passkey-added',
-			{ brand, name, passkeyName, when, link, logoUrl, supportUrl },
-			locale,
-		),
-	passkeyRemoved: ({
-		brand,
-		name,
-		passkeyName,
-		when,
-		link,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'passkey-removed',
-			{ brand, name, passkeyName, when, link, logoUrl, supportUrl },
-			locale,
-		),
-});
-
-/** The organization invitation. */
-const invitationTemplates = (): Pick<JanusMailTemplates, 'invitation'> => ({
-	invitation: ({
-		brand,
-		inviter,
-		organization,
-		role,
-		link,
-		expiresIn,
-		logoUrl,
-		supportUrl,
-		locale,
-	}): Rendered =>
-		renderDefault(
-			'invitation',
-			{
-				brand,
-				inviter,
-				organization,
-				role: roleSuffix(role, locale),
-				link,
-				expiresIn,
-				logoUrl,
-				supportUrl,
-			},
-			locale,
-		),
-});
+/** One default template: the variables its e-mail takes, picked, and the locale apart. */
+function defaultTemplate(
+	name: JanusMailTemplateName,
+): (variables: Record<string, string>) => Rendered {
+	const [email, keys] = DEFAULTS[name];
+	return (variables) => {
+		const picked: Record<string, string> = {};
+		for (const key of [...keys, ...BRAND_LINKS]) {
+			const value = variables[key];
+			if (value !== undefined) picked[key] = value;
+		}
+		// The invitation's role is a suffix of the sentence, in the recipient's language.
+		if (name === 'invitation') {
+			picked['role'] = roleSuffix(
+				variables['role'] as string,
+				variables['locale'] as string,
+			);
+		}
+		return renderDefault(
+			email,
+			picked as unknown as Parameters<typeof renderDefault>[1],
+			variables['locale'] as string,
+		);
+	};
+}
 
 /**
  * The nineteen default templates, in the locales they are built in. The
@@ -337,10 +102,9 @@ const invitationTemplates = (): Pick<JanusMailTemplates, 'invitation'> => ({
  * missing `mails/` folder throws when the first one renders.
  */
 export function janusTemplates(): JanusMailTemplates {
-	return Object.freeze({
-		...accountTemplates(),
-		...securityTemplates(),
-		...linkedTemplates(),
-		...invitationTemplates(),
-	});
+	const names = Object.keys(DEFAULTS) as JanusMailTemplateName[];
+	// One cast: every template reads its variables as text, whatever its name.
+	return Object.freeze(
+		Object.fromEntries(names.map((name) => [name, defaultTemplate(name)])),
+	) as unknown as JanusMailTemplates;
 }
