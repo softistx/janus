@@ -278,7 +278,7 @@ a code, in the order written; no codes are `null`, read as `[]`.
 
 ## Type safety, counted
 
-Seven plausible mistakes are refused by the compiler, each with a
+Eight plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a Drizzle instance;
 - the driver's client instead of the Drizzle instance over it;
@@ -287,7 +287,8 @@ Seven plausible mistakes are refused by the compiler, each with a
   exports;
 - `{ schema }` given to a factory, instead of the tables built in it;
 - the tables given bare, instead of as `{ tables }`;
-- a `tables` missing a required table (only `socialLinks`, `passkeys` and `invitations` may be left out).
+- a `tables` missing a required table (only `socialLinks`, `passkeys` and `invitations` may be left out);
+- `createDrizzleInvitations` given `tables` without `invitations`, since its own store requires it.
 
 ## Licence
 

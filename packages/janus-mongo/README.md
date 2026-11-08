@@ -133,6 +133,12 @@ once.
 
 ## Traps
 
+- **Keep Janus in its own database.** Importing `@softistx/janus-mongo`
+  registers an `invitations` collection (and the others) in
+  `@softistx/mongo`'s registry, keyed by name, the last definition winning. On
+  a database shared with an application that has its own `invitations`
+  collection, `syncAll(db)` would apply Janus's validator and TTL index to it.
+  Give Janus its own database: `client.db('janus')`.
 - **Read from the primary.** `@softistx/janus` counts on a read seeing every
   write that completed before it: a sign-in re-reads the user to catch a
   password written while it ran. A `db` whose client reads from secondaries

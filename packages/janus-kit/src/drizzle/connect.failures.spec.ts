@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { janus } from '@softistx/janus';
+import { defineJanusTables } from '@softistx/janus-drizzle';
 import { openPglite } from '../../test/postgres';
 import { defineConfig } from './config';
 import { connectKit } from './connect';
@@ -25,6 +26,22 @@ describe('connectKit()', () => {
 			expect(outcome).toBe(
 				`connectKit: Janus's tables are missing from this database: "users", "logins", "sessions", "tokens", "relations". Apply the migration drizzle-kit generated from defineJanusTables(), to the database \`postgres\` names.`,
 			);
+		} finally {
+			await pg.close();
+		}
+	});
+
+	it('never requires the opt-in invitations table, even when the given tables define it', async () => {
+		const pg = await openPglite({ omit: 'invitations' });
+		try {
+			const kit = await connectKit(
+				defineConfig({
+					postgres: { db: pg.db, tables: defineJanusTables() },
+					auth: (adapters) =>
+						janus({ user, password: { login: 'email' }, hasher, ...adapters }),
+				}),
+			);
+			await kit.close();
 		} finally {
 			await pg.close();
 		}

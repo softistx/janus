@@ -58,8 +58,11 @@ export async function connectKit<A extends object, P extends object = never>(
 			invitations: ___,
 			...core
 		} = defineJanusTables();
+		// The kit wires no invitation store, so the opt-in `invitations` table
+		// is never required, even when the application's tables define it.
 		const tables = config.postgres.tables ?? core;
-		await assertTables(db, tables, opened);
+		const { invitations: ____, ...checked }: Partial<JanusTables> = tables;
+		await assertTables(db, checked, opened);
 		const { store, relations } = createDrizzleAdapter(db, { tables });
 		return {
 			database: postgresDatabase,

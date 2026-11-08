@@ -68,8 +68,13 @@ export const { users, logins, sessions, tokens, relations } = janusTables;
 ```
 
 ```ts
-postgres: { db, tables: janusTables }
+postgres: { db, tables: { users, logins, sessions, tokens, relations } }
 ```
+
+Pass the tables you migrated, not the whole `janusTables`: the kit checks (and
+wires) `social_links` and `passkeys` when `tables` defines them, so
+`janusTables` would fail at connect on a database that did not migrate them.
+It never checks `invitations`, whether `tables` defines it or not.
 
 Without it, the kit looks for `users`, `logins`, `sessions`, `tokens` and
 `relations` in the connection's `search_path`, `public` by default.
