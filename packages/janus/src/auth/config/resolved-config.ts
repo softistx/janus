@@ -9,7 +9,7 @@ import type {
 	PasskeyVerifier,
 } from '../passkeys/verifier';
 import type { Sealer } from '../sealing';
-import type { InvitationsConfig } from './janus-config';
+import type { InvitationsConfig } from './invitations-config';
 import type { SocialProfile, SocialProvider } from './social-config';
 import type { UserSchema } from './user-type';
 

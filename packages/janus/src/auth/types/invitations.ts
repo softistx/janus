@@ -19,6 +19,15 @@ import type { UserRef } from './user';
  */
 export type Invitation = Omit<InvitationRecord, 'codeHash' | 'version'>;
 
+/**
+ * What `preview` answers to whoever holds a code, who may be anybody:
+ * the invitation's content, and nothing about who sent it or how it stands.
+ */
+export type InvitationPreview = Pick<
+	Invitation,
+	'id' | 'scope' | 'email' | 'name' | 'role' | 'locale' | 'expiresAt'
+>;
+
 /** An invitation just issued or sent again, and the only time its code is available. */
 export interface IssuedInvitation {
 	readonly invitation: Invitation;
@@ -43,7 +52,9 @@ export interface InvitationsApi {
 		 * with a new id and code. `INVITATION_INVALID` (400, `field`) for an
 		 * input that cannot be kept; `INVITATION_LIMIT` (409, `maxActive`) when
 		 * the scope holds `maxPending` invitations that have not lapsed and none
-		 * is this address's own.
+		 * is this address's own. **A refused issue that replaced a pending
+		 * invitation leaves the old one revoked** (a race over the limit; the
+		 * limit is otherwise checked before anything is written).
 		 */
 		issue(input: {
 			readonly scope: string;
@@ -89,12 +100,13 @@ export interface InvitationsApi {
 		): Promise<CursorPage<Invitation>>;
 
 		/**
-		 * The invitation a code names, **without spending it** — for the page
+		 * The invitation a code names, narrowed to an {@link InvitationPreview}
+		 * (it is unauthenticated), **without spending it** — for the page
 		 * the invitee lands on. `INVITATION_INVALID` (400) for any code that
 		 * names no pending, unlapsed invitation: unknown, malformed, accepted,
 		 * revoked or lapsed, with nothing to tell them apart. Throttle it:
 		 * the library does not.
 		 */
-		preview(code: string): Promise<Invitation>;
+		preview(code: string): Promise<InvitationPreview>;
 	};
 }

@@ -122,6 +122,7 @@ export type {
 	FirstProof,
 	HeaderRecord,
 	Invitation,
+	InvitationPreview,
 	InvitationsApi,
 	IssuedCode,
 	IssuedInvitation,

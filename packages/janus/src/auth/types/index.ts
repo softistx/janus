@@ -32,6 +32,7 @@ export type {
 } from './inference';
 export type {
 	Invitation,
+	InvitationPreview,
 	InvitationsApi,
 	IssuedInvitation,
 } from './invitations';

@@ -121,11 +121,13 @@ function actionable(error: JanusError): Record<string, unknown> {
 				? {}
 				: { retryAfter: error.retryAfter };
 		case 'API_KEY_LIMIT':
+		case 'INVITATION_LIMIT':
 		case 'PASSKEY_LIMIT':
 			return error.maxActive === undefined
 				? {}
 				: { maxActive: error.maxActive };
 		case 'API_KEY_INVALID':
+		case 'INVITATION_INVALID':
 		case 'PASSKEY_INVALID':
 			return error.field === undefined ? {} : { field: error.field };
 		default:

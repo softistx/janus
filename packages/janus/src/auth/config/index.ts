@@ -10,11 +10,11 @@
  */
 
 export type { PasswordHasher } from './hasher';
+export type { InvitationsConfig } from './invitations-config';
 export type {
 	ApiKeysConfig,
 	CookieConfig,
 	DevicesConfig,
-	InvitationsConfig,
 	JanusConfig,
 	MailConfig,
 	MailThrottleConfig,

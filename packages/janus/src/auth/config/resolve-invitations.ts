@@ -1,7 +1,7 @@
 /** Resolves `invitations`: the user type, the lifetime and the limit, each refused at wiring when it cannot work. */
 
 import { parseDuration } from '../../time/duration';
-import type { InvitationsConfig } from './janus-config';
+import type { InvitationsConfig } from './invitations-config';
 import type { ResolvedConfig, ResolvedType } from './resolved-config';
 
 export function resolveInvitations(

@@ -100,8 +100,18 @@ describe('invitations.preview', () => {
 		const first = await auth.invitations.preview(code);
 		const second = await auth.invitations.preview(code);
 
-		expect(first).toEqual(invitation);
-		expect(second).toEqual(invitation);
+		expect(first).toEqual({
+			id: invitation.id,
+			scope: 'org-1',
+			email: 'a@example.com',
+			name: 'Grace',
+			role: 'member',
+			locale: null,
+			expiresAt: invitation.expiresAt,
+		});
+		expect(second).toEqual(first);
+		expect(first).not.toHaveProperty('invitedBy');
+		expect(first).not.toHaveProperty('status');
 		expect((await store.findInvitation(invitation.id))?.version).toBe(0);
 		expect(JSON.stringify(first)).not.toContain(code);
 	});
