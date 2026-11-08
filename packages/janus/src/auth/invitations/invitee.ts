@@ -4,7 +4,8 @@ import {
 	PasswordRequiredError,
 	UserInactiveError,
 } from '../../errors/janus-error';
-import type { AnyUser } from '../context';
+import type { ResolvedType } from '../config';
+import { type AnyUser, checkPassword } from '../context';
 import type { Invitation } from '../types';
 import type { AnyTypeApi } from '../users/any-type-api';
 
@@ -34,6 +35,7 @@ function required(password: unknown, where: string): string {
  */
 export async function inviteeOf(
 	typed: AnyTypeApi,
+	type: ResolvedType,
 	invitation: Invitation,
 	create: Create,
 	password: unknown,
@@ -42,7 +44,7 @@ export async function inviteeOf(
 	const { user, created } = await typed.findOrCreate(
 		invitation.email,
 		async () => {
-			required(password, where);
+			checkPassword(type, required(password, where), where);
 			return create(invitation);
 		},
 	);
@@ -55,6 +57,7 @@ export async function inviteeOf(
 	if (!created && user.emailVerified) return { user, proved: false };
 
 	const chosen = required(password, where);
+	checkPassword(type, chosen, where);
 	const first = await typed.verifyEmail.proveFirst(user);
 	const withPassword = await typed.setPassword(first.user, chosen);
 	return { user: withPassword, proved: true };

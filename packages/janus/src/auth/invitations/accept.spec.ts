@@ -101,6 +101,21 @@ describe('invitations.accept: a new user', () => {
 		}
 	});
 
+	it('answers newDevice and a deviceToken when a device is given', async () => {
+		const { auth } = setup({ devices: true });
+		const issued = await auth.invitations.issue(invite('grace@example.com'));
+
+		const result = await auth.invitations.accept({
+			code: issued.code,
+			password: chosen,
+			device: null,
+		});
+
+		if (result.status !== 'signedIn') throw new Error('expected a session');
+		expect(result.newDevice).toBe(true);
+		expect(typeof result.deviceToken).toBe('string');
+	});
+
 	it('refuses a device on an instance without devices before claiming anything', async () => {
 		const { auth } = setup();
 		const issued = await auth.invitations.issue(invite('grace@example.com'));

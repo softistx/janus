@@ -28,6 +28,7 @@ export function setup(
 		create?: (invitation: Invitation) => Record<string, unknown>;
 		onAccepted?: InvitationsConfig['onAccepted'];
 		secondFactor?: boolean;
+		devices?: boolean;
 	} = {},
 ) {
 	const clock = fixedClock(Date.UTC(2026, 10, 8));
@@ -39,6 +40,13 @@ export function setup(
 		store: createMemoryStores(),
 		hasher,
 		clock,
+		...(options.devices
+			? {
+					devices: {
+						keys: [{ id: 'd1', key: Buffer.alloc(32, 2).toString('base64') }],
+					},
+				}
+			: {}),
 		...(options.secondFactor
 			? {
 					secondFactor: {

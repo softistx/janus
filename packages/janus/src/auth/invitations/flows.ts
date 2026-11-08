@@ -25,11 +25,11 @@ export function invitationsApi(
 	const { clock } = context;
 	// The invited user type's flows, built when the first invitation is accepted.
 	let typed: AnyTypeApi | undefined;
-	const typedApi = (): AnyTypeApi => {
+	const invited = () => {
 		const type = context.config.types.get(settings.type);
 		if (type === undefined) throw new TypeError('janus: invitations.type');
 		typed ??= typeApi(context, type);
-		return typed;
+		return { api: typed, type };
 	};
 
 	return {
@@ -66,13 +66,8 @@ export function invitationsApi(
 		},
 
 		async accept(input) {
-			return acceptInvitation(
-				context,
-				settings,
-				invitations,
-				typedApi(),
-				input,
-			);
+			const { api, type } = invited();
+			return acceptInvitation(context, settings, invitations, api, type, input);
 		},
 
 		...readApi(invitations, clock),

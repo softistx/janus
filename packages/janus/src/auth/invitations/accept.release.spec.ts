@@ -39,7 +39,7 @@ describe('invitations.accept: a failure releases the claim', () => {
 		).toBe('signedIn');
 	});
 
-	it('releases when the password is too short', async () => {
+	it('refuses a short password before any user is made, with the claim released', async () => {
 		const { auth, store } = setup();
 		const issued = await auth.invitations.issue(invite('a@example.com'));
 
@@ -48,6 +48,7 @@ describe('invitations.accept: a failure releases the claim', () => {
 		);
 
 		expect((error as { code?: string }).code).toBe('PASSWORD_TOO_SHORT');
+		expect(await auth.findByLogin('a@example.com')).toBeNull();
 		expect((await store.findInvitation(issued.invitation.id))?.status).toBe(
 			'pending',
 		);

@@ -1,6 +1,7 @@
 /** `invitations.accept`: claim, make the invitee a user, tell the application, sign them in. */
 
 import type { Clock } from '../../time/clock';
+import type { ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
 import { deviceHint } from '../devices';
 import type { InvitationRecord, InvitationStore } from '../port/types';
@@ -30,6 +31,7 @@ export async function acceptInvitation(
 	settings: Settings,
 	invitations: InvitationStore,
 	typed: AnyTypeApi,
+	type: ResolvedType,
 	input: AcceptInput,
 ): Promise<AcceptedInvitation> {
 	const { clock } = context;
@@ -43,7 +45,15 @@ export async function acceptInvitation(
 	const claimed = await claim(invitations, clock, found, WHERE);
 
 	const prepared = await releasedOnFailure(invitations, clock, claimed, () =>
-		prepare(context, settings, invitations, typed, claimed, input.password),
+		prepare(
+			context,
+			settings,
+			invitations,
+			typed,
+			type,
+			claimed,
+			input.password,
+		),
 	);
 	const invitation = toInvitation(prepared.record);
 	await emitInvitation(
@@ -67,11 +77,13 @@ async function prepare(
 	settings: Settings,
 	invitations: InvitationStore,
 	typed: AnyTypeApi,
+	type: ResolvedType,
 	claimed: InvitationRecord,
 	password: unknown,
 ): Promise<Prepared> {
 	const { user, proved } = await inviteeOf(
 		typed,
+		type,
 		toInvitation(claimed),
 		settings.create,
 		password,
