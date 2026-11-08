@@ -696,7 +696,7 @@ The table that exists so a duplication is a decision rather than an accident.
   runs its drizzle cases on PGlite, and only `connectKit() over a PostgreSQL
   URL` on that server.
 - **The floors the READMEs promise are measured, not claimed.** CI's nightly `full` job
-  runs everything on PostgreSQL 17 and Redis 7.4.1; its `floors` job, beside it, runs only the suites a floor concerns on the oldest version each
+  runs everything on PostgreSQL 17 and Redis 7.4.1; its `floors` job, after it (one job at a time), runs only the suites a floor concerns on the oldest version each
   README allows — `@softistx/janus-drizzle` and the kit's PostgreSQL-URL case
   on PostgreSQL 15, the two Redis adapters and the kit's drizzle specs, whose
   Redis is real, on Redis 7.0 (7.0.15), the two Redis adapters on Valkey 7.2
