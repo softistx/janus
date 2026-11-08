@@ -59,6 +59,18 @@ How the messages are shaped:
 - [`TS2769: No overload matches this call` on `authenticate(request, { apiKey })`](#ts2769-no-overload-matches-this-call-on-authenticaterequest--apikey-)
 - [A valid API key answers `null` (anonymous)](#a-valid-api-key-answers-null-anonymous)
 
+**Invitations**
+- [`INVITATION_INVALID` — `invitations.preview: this code names no pending invitation`](#invitation_invalid--invitationspreview-this-code-names-no-pending-invitation)
+- [`INVITATION_INVALID` — `invitations.issue: email must be an address with one "@"` (and the other fields)](#invitation_invalid--invitationsissue-email-must-be-an-address-with-one--and-the-other-fields)
+- [`PASSWORD_REQUIRED` — `invitations.accept: choose a password to accept this invitation`](#password_required--invitationsaccept-choose-a-password-to-accept-this-invitation)
+- [`PASSWORD_TOO_SHORT` on `invitations.accept`](#password_too_short-on-invitationsaccept)
+- [`INVITATION_PENDING` — `invitations.issue: another pending invitation holds this scope and address`](#invitation_pending--invitationsissue-another-pending-invitation-holds-this-scope-and-address)
+- [`INVITATION_LIMIT` — `invitations.issue: the scope already holds <n> pending invitations — revoke one first`](#invitation_limit--invitationsissue-the-scope-already-holds-n-pending-invitations--revoke-one-first)
+- [`INVITATION_NOT_PENDING` — `invitations.resend: the invitation is accepted`](#invitation_not_pending--invitationsresend-the-invitation-is-accepted)
+- [A retry after a failed `onAccepted` answers `signIn`](#a-retry-after-a-failed-onaccepted-answers-signin)
+- [`JANUS_INVITATION_RELEASE_FAILED` process warning](#janus_invitation_release_failed-process-warning)
+- [`janus: invitations …` wiring messages](#janus-invitations--wiring-messages)
+
 **Users, sessions and tokens**
 - [`STORE_FAILED` — `<slot>.<method>: the store could not answer`](#store_failed--slotmethod-the-store-could-not-answer)
 - [`STORE_FAILED` — `tokens.insertToken: the store could not answer`, on `changeEmail.send` alone](#store_failed--tokensinserttoken-the-store-could-not-answer-on-changeemailsend-alone)
@@ -708,6 +720,104 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 **Fix:** add `apiKeys: { store, prefix, lifetimes }` to `janus()`, or drop `apiKey: true`.
 
 ---
+
+## Invitations
+
+### `INVITATION_INVALID` — `invitations.preview: this code names no pending invitation`
+
+`InvitationInvalidError`, 400, with `field: 'code'`. The same message comes from `invitations.accept`.
+
+**When:** `preview` or `accept` was given a code that names no pending, unlapsed invitation.
+**Why:** the code is unknown or malformed (a link cut by a mail client, a code copied with its trailing characters missing), or the invitation was accepted, revoked, replaced by a newer `issue` (the old link stops working) or has lapsed (`lifetime`, `'7d'` by default). One code covers all of them on purpose, so a response cannot tell which codes exist. Of two concurrent `accept`s on one code, the loser gets it too.
+**Fix:** answer 400 with a message that fits every cause: "this invitation is no longer valid — ask whoever invited you to send it again". The inviter uses `list(scope)` to see its status and `resend({ id, scope })` for a new code (it also revives a lapsed one). Check the link carries the whole code: `encodeURIComponent(code)` when building it, `searchParams.get('code')` when reading it.
+
+### `INVITATION_INVALID` — `invitations.issue: email must be an address with one "@"` (and the other fields)
+
+`InvitationInvalidError`, 400, with `field`: `'email'`, `'name'`, `'role'`, `'scope'`, `'locale'` or `'invitedBy'`.
+
+**When:** `invitations.issue` was given a field it cannot keep: an address without exactly one `@`, a blank or over-long `scope`, `name`, `role` or `locale`, or an `invitedBy` that is neither a user nor a user id. Nothing was written.
+**Why:** the values come from a request and were not checked on the way in.
+**Fix:** answer 400 naming `field`, and validate the form before calling `issue`.
+
+### `PASSWORD_REQUIRED` — `invitations.accept: choose a password to accept this invitation`
+
+`PasswordRequiredError`, 400.
+
+**When:** `invitations.accept` for an invitee who has no usable account yet — nobody holds the address, or a user holds it with an e-mail never proved — and no `password` was given.
+**Why:** the password they choose is what they sign in with from now on. An invitee whose address belongs to a proved account needs none, which is why the page may not know in advance.
+**Fix:** nothing was written and the invitation is still pending: show the password field and call `accept` again with it. Send `password` whenever the form has one; it is ignored for a proved account.
+
+```ts
+try {
+	return await auth.invitations.accept({ code, password });
+} catch (error) {
+	if (error instanceof PasswordRequiredError) return Response.json({ code: error.code }, { status: 400 });
+	throw error;
+}
+```
+
+### `PASSWORD_TOO_SHORT` on `invitations.accept`
+
+`CredentialError`, 400, with `minLength`.
+
+**When:** `invitations.accept` with a `password` under the user type's `password.minLength`.
+**Why:** the password is checked against the type's policy before any user is made, as `signUp` would. The invitation was claimed first, so it is released on this failure.
+**Fix:** no user was made and the invitation is pending again. Answer 400 with `minLength` and let the invitee try again; check the length in the form first.
+
+### `INVITATION_PENDING` — `invitations.issue: another pending invitation holds this scope and address`
+
+`StoreConflict` (`on: 'pending'`), 409.
+
+**When:** `invitations.issue` (or a call to the store) could not take the place of the pending invitation for this scope and address.
+**Why:** a scope and address hold one pending invitation, and the store enforces it. `issue` revokes the one in the way and tries again a few times; it surfaces only when other `issue`s for the same address keep winning the place meanwhile, or when a store is called directly with a write that would make a second one pending.
+**Fix:** answer 409 and let the inviter try again; the invitation that won the place stands. Do not call `issue` in a loop for one address.
+
+### `INVITATION_LIMIT` — `invitations.issue: the scope already holds <n> pending invitations — revoke one first`
+
+`InvitationLimitError`, 409, carrying `maxActive`.
+
+**When:** `invitations.issue` into a scope with `maxPending` invitations that are pending and not lapsed, none of them this address's own.
+**Why:** `maxPending` counts pending invitations that have not lapsed, per scope. Re-inviting an address that already has one never hits it: that replaces the old invitation.
+**Fix:** answer 409 with `maxActive`; revoke one (`revoke({ id, scope })`), wait for one to lapse, or raise `invitations.maxPending` (at most 10000).
+
+### `INVITATION_NOT_PENDING` — `invitations.resend: the invitation is accepted`
+
+`InvitationNotPendingError`, 409. The message ends with the status (`accepted` or `revoked`) and names `resend` or `revoke`.
+
+**When:** `invitations.resend` or `revoke` on an invitation that has been accepted or revoked. Nothing was written.
+**Why:** only a pending invitation — lapsed or not — can be sent again or taken back. A revoked one is final; the invitee is invited with a new `issue`.
+**Fix:** answer 409; to invite the person again, `issue` for the same address.
+
+### A retry after a failed `onAccepted` answers `signIn`
+
+**When:** `invitations.accept` threw because `onAccepted` threw (the database was down while adding the member, say). The page showed an error, the invitee submitted again with the same code, and the second `accept` answers `{ status: 'signIn' }` — no session, no password asked.
+**Why:** the first try did what comes before `onAccepted`: it created the user, proved their e-mail and set the password they chose. Then `onAccepted` threw and the invitation was released, so the code works again. The retry finds a user whose e-mail is proved and, as for any proved account, signs nobody in: an invitation proves the inbox, not who holds the account. `onAccepted` runs again on the retry.
+**Fix:** the accept page handles `signIn` after an error as it does at any time: send the person to the sign-in page, where the password they just chose works. Make `onAccepted` safe to run twice for one user.
+
+```ts
+const accepted = await auth.invitations.accept({ code, password });
+if (accepted.status === 'signIn') return redirect('/sign-in?invited=1'); // the account exists; sign in with your password
+```
+
+### `JANUS_INVITATION_RELEASE_FAILED` process warning
+
+**When:** `invitations.accept` failed after claiming the invitation, and giving the claim back failed too (a store outage).
+**Why:** the invitation is left `accepted` although nobody was added to the scope (or, if a newer pending invitation for the same address took the place meanwhile, the old one cannot go back to pending). The error you caught is the first failure; the warning names the second.
+**Fix:** look at the store outage behind the warning. Then `issue` the invitation again for the same address: the accepted one is final, and the new invitation has a new code. If a user was created and their e-mail proved, they can also just sign in.
+
+### `janus: invitations …` wiring messages
+
+| Message | Fix |
+| --- | --- |
+| `janus: invitations must be an object` | `invitations: { store, create, onAccepted }`. |
+| `janus: invitations.create must be a function that returns the fields of the user an invitation makes` | `create: (invitation) => ({ email: invitation.email, name: invitation.name })`. |
+| `janus: invitations.onAccepted must be a function: where the application adds the new user to the scope` | Pass the function that adds the user to the scope with the invitation's role. |
+| `janus: invitations.events must be a function that takes an invitation event` | A function, called once per `invitation.*` event. |
+| `janus: invitations.maxPending must be an integer from 1 to 10000` | Or leave it out for no limit. |
+| `janus: invitations.type must name the user type an invitation makes: this instance has several` | With `users`, name the type: `type: 'member'`. |
+| `janus: invitations.type: "<name>" is not a user type of this instance` | Name a type declared in `user`/`users`. |
+| `janus: invitations.type: "<name>" must sign in with a password whose login is its e-mail …` | The type needs `password: { login: 'email' }`: an invitee chooses a password for the address they were invited at. |
+| `janus: invitations.store: the invitation store has no method <method> …` | Pass `createMemoryInvitations()` or an adapter's `InvitationStore`; it is not a slot of `store`. |
 
 ## Users, sessions and tokens
 

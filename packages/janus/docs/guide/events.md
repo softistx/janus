@@ -411,6 +411,35 @@ janus({ ..., events?: UserEventListener });
 `events` that is not a function is a `TypeError` when `janus()` is called —
 see [troubleshooting](../troubleshooting.md#janus-events-must-be-a-function-that-takes-a-user-event--webhooks---from-nxgtjanus-webhooks-or-your-own).
 
+## Invitation events
+
+`janus({ invitations })` has its own listener, `invitations.events`, and its
+events are **not** `UserEventType`s: an invitation is not a user, and a
+listener for users never hears them. Same contract otherwise: called once the
+write landed, awaited, and a listener that throws fails nothing (a
+`JANUS_EVENT_FAILED` warning names the event).
+
+| `type` | Sent by |
+| --- | --- |
+| `invitation.issued` | `invitations.issue`, once the invitation is stored |
+| `invitation.resent` | `invitations.resend`: the old code stopped working |
+| `invitation.revoked` | `invitations.revoke`, and an `issue` that took the place of a pending invitation for the same address |
+| `invitation.accepted` | `invitations.accept`, once the invitee is a user and `onAccepted` returned. Not sent when the accept failed and the claim was released |
+
+```ts
+invitations: {
+	// …
+	events: (event) => {
+		// { id, type, occurredAt, invitationId, scope, invitedBy }
+		if (event.type === 'invitation.accepted') metrics.count('invitation.accepted', { scope: event.scope });
+	},
+},
+```
+
+An event carries the invitation's id and scope and who sent it (`invitedBy`),
+**never the address, the name or the code**: read the rest from where it is
+kept. See [Invitations](invitations.md).
+
 ## See also
 
 - [E-mail verification, password reset and changing an e-mail](email-flows.md) — the flows that send `user.emailVerified`, `user.passwordReset` and, with `changeEmail`, `user.emailChanged`
@@ -418,6 +447,7 @@ see [troubleshooting](../troubleshooting.md#janus-events-must-be-a-function-that
 - [Devices](devices.md) — the sign-ins that send `user.newDeviceSignedIn`, the device token and the cookie
 - [Account avatars](avatars.md) — what to do with `formerAvatarId`, step by step
 - [Social sign-in](social.md) — what links and unlinks an account
+- [Invitations](invitations.md) — the `invitation.*` events, on their own listener
 - [Users](users.md) — `create`, `signUp`, `update`, `delete`
 - [Passwords](passwords.md) — `changePassword` and `setPassword`, which send `user.passwordChanged`
 - [Troubleshooting](../troubleshooting.md) — `JANUS_EVENT_FAILED`

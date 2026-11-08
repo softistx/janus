@@ -190,6 +190,11 @@ describe('statusOf()', () => {
 			'PERMISSION_DEPTH',
 			'API_KEY_LIMIT',
 			'API_KEY_INVALID',
+			'INVITATION_INVALID',
+			'INVITATION_LIMIT',
+			'INVITATION_NOT_PENDING',
+			'INVITATION_PENDING',
+			'PASSWORD_REQUIRED',
 		];
 		expect(codes.filter((code) => statusOf(code) === 503)).toEqual([
 			'STORE_FAILED',

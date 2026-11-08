@@ -391,8 +391,9 @@ button to `links.secureAccount()`.
 
 ### `invitation(to, invitation, options?)`
 
-`@softistx/janus` has no invitation flow: your application runs it (create the
-invitation, store its token, accept it) and hands this method every field.
+`@softistx/janus`' [invitations](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)
+create the invitation and its code; this method sends the e-mail, from fields
+you hand it (see that guide's recipe for a `janus({ invitations })` instance).
 
 ```ts
 // Your own invitation record: who, to what, with which role, until when.

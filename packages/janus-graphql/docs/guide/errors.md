@@ -48,7 +48,8 @@ What a refusal carries beyond `code` is only what the client can act on:
 `attemptsLeft` for `CODE_INVALID`, `retryAfter` for a throttled
 `CREDENTIALS_INVALID`, `MAIL_THROTTLED` or `CODE_INVALID` past the user's app-code window (with `attemptsLeft: 0`) — with its `Retry-After` header —
 `maxActive` for `API_KEY_LIMIT` (409, the standing keys a user may hold) and
-`field` (`'name'` or `'lifetime'`) for `API_KEY_INVALID` (400), and `returnTo` and `flowSpent` for a social flow's refusal (see [social sign-in](social.md#errors)). **Never** `reason`, `login`, `slot`,
+`INVITATION_LIMIT` (409, the pending invitations a scope may hold) and
+`field` (`'name'` or `'lifetime'`) for `API_KEY_INVALID` (400), `field` for `INVITATION_INVALID` (400), and `returnTo` and `flowSpent` for a social flow's refusal (see [social sign-in](social.md#errors)). **Never** `reason`, `login`, `slot`,
 `operation`, a hash prefix or a cause — those are for your logs. **The
 message is never the core's**: `@softistx/janus`'s messages name a hash prefix or
 a record's versions, so every `JanusError` gets the fixed message of its

@@ -63,7 +63,7 @@ run.
 | Export | What it is |
 | --- | --- |
 | `createMongoAdapter(db)` | `{ store, relations }`: both of the below, keyed as `janus()` takes them, so `janus({ …, ...mongo })` wires both. Connects to nothing. |
-| `syncMongoAdapter(db, options?)` | `syncMongoStores` and `syncMongoRelations` in one step: the six collections. It does not create `apiKeys`. `syncAll(db)` of `@softistx/mongo` creates **seven** (`users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations` and `apiKeys`), since importing the package registers all seven definitions. |
+| `syncMongoAdapter(db, options?)` | `syncMongoStores` and `syncMongoRelations` in one step: the six collections. It does not create `apiKeys` nor `invitations`. `syncAll(db)` of `@softistx/mongo` creates **eight** (`users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations`, `apiKeys` and `invitations`), since importing the package registers all eight definitions. |
 | `MongoAdapter` | The type of what `createMongoAdapter` answers. |
 | `createMongoStores(db)` | The `{ users, sessions, tokens, socialLinks, passkeys }` that `janus()` takes as `store` (`socialLinks` and `passkeys` are optional slots, for social sign-in and passkeys; they stay empty unless you configure them). Connects to nothing. Implements the optional `users.findUsers`, so `auth.<type>.findMany(ids)` is one `$in` query. |
 | `syncMongoStores(db, options?)` | Creates the five collections, their validators and indexes, and answers what it changed. Needs `dbAdmin`; run it when you deploy, never per request. |
@@ -75,6 +75,9 @@ run.
 | `createMongoApiKeys(db)` | The `ApiKeyStore` of `@softistx/janus`' opt-in API key port. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
 | `syncMongoApiKeys(db, options?)` | Creates the `apiKeys` collection and its indexes. A separate step, like `syncMongoRelations`: `syncMongoAdapter` does not run it. |
 | `apiKeys` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
+| `createMongoInvitations(db)` | The `InvitationStore` of `janus({ invitations })`, the opt-in invitations port of `@softistx/janus` ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
+| `syncMongoInvitations(db, options?)` | Creates the `invitations` collection and its indexes. A separate step, like `syncMongoApiKeys`: `syncMongoAdapter` does not run it. |
+| `invitations` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 
 ## What the database holds
 
@@ -89,6 +92,7 @@ encoded. A document read in a shell reads like the record in the code.
 | `socialLinks` | `_id` is generated, the key is the pair: `providerAccount` on `{ provider, accountId }`, unique — **an external account is linked once, and case counts** (binary comparison) · `userId`, for listing and deleting a user's links |
 | `relations` | `_id` **is the tuple**, `{ object: { type, id }, relation, subject: { type, id, relation? } }` — unique by construction · `objectRelation` for one hop forwards · `subjectObjects` for `findObjects`, which it serves with no in-memory sort (measured: 11 keys examined for a page of 10) |
 | `passkeys` | `_id` is generated, the key is `credentialIdUnique` on `{ credentialId }`, unique — **a credential is registered once, and case counts**; `publicKey` is stored verbatim · `userId`, for listing and deleting a user's passkeys |
+| `invitations` | `_id` is the invitation's id · `codeHashUnique` on `{ codeHash }`, unique: an invitation is found by the `sha256` of its code · `pendingUnique`, a **partial** unique index on `{ scope, email }` where `status` is `pending`: one pending invitation per scope and address, a constraint and not a read before a write · `scopeStatus` and `scope`, for listing and counting a scope's invitations · `expiry`, a TTL index that drops an invitation 30 days **after** `expiresAt` |
 | `apiKeys` | `_id` is the key's id · `userId` on `{ userId, _id }`, for listing a user's keys · `expiry`, a TTL index that drops a key 30 days **after** `expiresAt` (the grace keeps a lapsed key listable as "expired") |
 
 No secret is stored: sessions and tokens hold `sha256` of the secret,
@@ -105,6 +109,27 @@ and `_id: { $ne: except }` when `except` is given —
 through the index `deleteUserTokens` already reads: each token it spends is
 matched and written in one step, so a racing redemption and it never both
 spend the same one.
+
+## Invitations
+
+```ts
+import { createMongoInvitations, syncMongoInvitations } from '@softistx/janus-mongo';
+
+await syncMongoInvitations(db); // a deployment step, before the code that uses invitations
+
+const auth = janus({
+	// …
+	invitations: { store: createMongoInvitations(db), create, onAccepted },
+});
+```
+
+`createMongoInvitations(db)` is the `InvitationStore` of the opt-in invitations
+port. It connects to nothing and is not part of `createMongoAdapter`. A failure
+is a `StoreFailure` with `slot: 'invitations'`. `deleteExpiredInvitations` is
+not implemented (a TTL index drops old documents). **Run `syncMongoInvitations`
+(or `syncAll(db)`) before the first invitation**: the partial unique index is
+what keeps one pending invitation per scope and address when two are issued at
+once.
 
 ## Traps
 
