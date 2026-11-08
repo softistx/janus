@@ -492,8 +492,9 @@ Indexes on `(scope, id)` and on `expires_at` serve the scope listing and
 `deleteExpiredInvitations`, which PostgreSQL needs since it has no TTL.
 
 - **Pass `invitations` in `{ tables }` to `createDrizzleInvitations`.** It
-  requires it (`DrizzleAdapterOptions<'invitations'>`); the adapter and the
-  stores ignore it. See [the entry in troubleshooting](../troubleshooting.md#ts2353-object-literal-may-only-specify-known-properties-and-users-does-not-exist-in-type-pick-invitations).
+  requires it, and only it (`DrizzleAdapterOptions<'invitations'>`): pass the
+  whole `defineJanusTables()` result, or `{ invitations }`. The adapter and the
+  stores ignore it. See [the entry in troubleshooting](../troubleshooting.md#property-invitations-is-missing-in-type-).
 - **Apply the migration before deploying the code that wires
   `createDrizzleInvitations`**: until it is applied, every invitation call
   fails with `STORE_FAILED`, caused by `relation "invitations" does not

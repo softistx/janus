@@ -30,6 +30,7 @@ How PostgreSQL's errors become the port's:
 - [`TS2345: Argument of type '…' is not assignable to parameter of type 'PgDatabase'.`](#ts2345-argument-of-type--is-not-assignable-to-parameter-of-type-pgdatabase)
 - [`TS2322: Type 'string' is not assignable to type 'PgSchema<string>'.`](#ts2322-type-string-is-not-assignable-to-type-pgschemastring)
 - [`TS2353: Object literal may only specify known properties, and 'schema' does not exist in type 'DrizzleAdapterOptions<…>'.`](#ts2353-object-literal-may-only-specify-known-properties-and-schema-does-not-exist-in-type-drizzleadapteroptions)
+- [`Property 'invitations' is missing in type …`](#property-invitations-is-missing-in-type-)
 - [`TS2353: Object literal may only specify known properties, and 'users' does not exist in type 'Pick<…, "invitations">'.`](#ts2353-object-literal-may-only-specify-known-properties-and-users-does-not-exist-in-type-pick-invitations)
 - [`TS2559: Type '{ users: …; … }' has no properties in common with type 'DrizzleAdapterOptions<…>'.`](#ts2559-type--users----has-no-properties-in-common-with-type-drizzleadapteroptions)
 - [`error instanceof StoreFailure` is `false` for an outage](#error-instanceof-storefailure-is-false-for-an-outage)
@@ -124,23 +125,34 @@ the stores query exactly the tables your migration created.
 createDrizzleAdapter(db, { tables: janusTables });
 ```
 
-### `TS2353: Object literal may only specify known properties, and 'users' does not exist in type 'Pick<…, "invitations">'.`
+### `Property 'invitations' is missing in type …`
 
-**When:** `createDrizzleInvitations(db, { tables })` with tables that do not
-include `invitations`. With a variable instead of a literal, the same mistake
-reads `Property 'invitations' is missing in type …`.
+Reported on the `tables` argument as `TS2322: Type '{ … }' is not assignable to type 'DrizzleAdapterOptions<"invitations">'`, with this line beneath.
 
-**Why:** `invitations` is opt-in. The adapter and the stores take the tables with
-or without it, but `createDrizzleInvitations` is typed `DrizzleAdapterOptions<'invitations'>`
-and requires it.
+**When:** `createDrizzleInvitations(db, { tables })` where `tables` has no `invitations`.
 
-**Fix:** export `invitations` from the schema file and pass it with the others; see
-[To 0.17](guide/migrations.md#to-017-invitations).
+**Why:** `invitations` is opt-in. The adapter and the stores take the tables with or without it, but `createDrizzleInvitations` is typed `DrizzleAdapterOptions<'invitations'>` and requires it.
+
+**Fix:** export `invitations` from the schema file and pass the tables that include it; see [To 0.17](guide/migrations.md#to-017-invitations).
 
 ```ts
-export const { users, logins, sessions, tokens, invitations, relations } = defineJanusTables();
+export const janusTables = defineJanusTables();
+export const { users, logins, sessions, tokens, invitations, relations } = janusTables;
 // …
-createDrizzleInvitations(db, { tables: { users, logins, sessions, tokens, invitations, relations } });
+createDrizzleInvitations(db, { tables: janusTables });
+```
+
+### `TS2353: Object literal may only specify known properties, and 'users' does not exist in type 'Pick<…, "invitations">'.`
+
+**When:** `createDrizzleInvitations(db, { tables: { users, logins, sessions, tokens, invitations } })`: an object literal with other tables beside `invitations`.
+
+**Why:** the store reads only `invitations`, so its `tables` option is typed with that one table, and a literal with more keys is an excess property.
+
+**Fix:** pass the variable, or only `invitations`.
+
+```ts
+createDrizzleInvitations(db, { tables: janusTables });
+createDrizzleInvitations(db, { tables: { invitations } });
 ```
 
 ### `TS2559: Type '{ users: …; … }' has no properties in common with type 'DrizzleAdapterOptions<…>'.`
