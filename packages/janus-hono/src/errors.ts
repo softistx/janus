@@ -33,7 +33,7 @@ export function bodyOf(error: JanusError): {
 	readonly attemptsLeft?: number;
 	readonly retryAfter?: number;
 	readonly maxActive?: number;
-	readonly field?: 'name' | 'lifetime';
+	readonly field?: JanusError['field'];
 } {
 	switch (error.code) {
 		case 'USER_INVALID':

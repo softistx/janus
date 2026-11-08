@@ -14,6 +14,7 @@ export type {
 	ApiKeysConfig,
 	CookieConfig,
 	DevicesConfig,
+	InvitationsConfig,
 	JanusConfig,
 	MailConfig,
 	MailThrottleConfig,

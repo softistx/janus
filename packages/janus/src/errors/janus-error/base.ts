@@ -59,7 +59,7 @@ export class JanusError extends Error {
 	readonly permission: string | undefined;
 	readonly maxDepth: number | undefined;
 	readonly maxActive: number | undefined;
-	readonly field: 'name' | 'lifetime' | undefined;
+	readonly field: JanusErrorOptions['field'];
 	readonly attemptsLeft: number | undefined;
 	readonly retryAfter: number | undefined;
 

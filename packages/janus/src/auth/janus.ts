@@ -1,7 +1,12 @@
 import { guardRelations, guardStore } from '../stores/guard';
 import { systemClock } from '../time/clock';
 import { anyTypeAvatar } from './avatar';
-import { type ApiKeysConfig, type JanusConfig, resolveConfig } from './config';
+import {
+	type ApiKeysConfig,
+	type InvitationsConfig,
+	type JanusConfig,
+	resolveConfig,
+} from './config';
 import { warnThrottleWindow } from './config/warn-throttle-window';
 import { createContext } from './context';
 import { anyTypeChangeEmail } from './email-flows/any-type-change-email';
@@ -11,8 +16,9 @@ import { resolveEvents } from './events';
 import { guardStores } from './outage';
 import { refusePasskeysWithoutSlot } from './passkeys';
 import { assertApiKeyStore } from './port/assert-api-keys';
+import { assertInvitationStore } from './port/assert-invitations';
 import { assertStores } from './port/assert-stores';
-import type { ApiKeyStore } from './port/types';
+import type { ApiKeyStore, InvitationStore } from './port/types';
 import { sharedSurface } from './shared-api';
 import { refuseSocialWithoutSlot } from './social';
 import type { Checked, Janus } from './types';
@@ -96,6 +102,11 @@ export function janus<const C extends JanusConfig>(
 			? null
 			: wireApiKeyStore(config.apiKeys as ApiKeysConfig, where);
 
+	const invitations =
+		resolved.invitations === null
+			? null
+			: wireInvitationStore(config.invitations as InvitationsConfig, where);
+
 	const context = createContext(
 		resolved,
 		guardStores(config.store),
@@ -106,9 +117,10 @@ export function janus<const C extends JanusConfig>(
 		verifiers,
 		resolveEvents(config.events, where),
 		apiKeys,
+		invitations,
 	);
 
-	const shared = sharedSurface(context, resolved, apiKeys);
+	const shared = sharedSurface(context, resolved, apiKeys, invitations);
 	const types = Object.fromEntries(
 		[...resolved.types.values()].map((type) => [
 			type.name,
@@ -135,4 +147,13 @@ export function janus<const C extends JanusConfig>(
 function wireApiKeyStore(config: ApiKeysConfig, where: string): ApiKeyStore {
 	assertApiKeyStore(config.store, `${where}: apiKeys.store`);
 	return guardStore('apiKeys', config.store);
+}
+
+/** The invitation store, checked and guarded: an outage there is `STORE_FAILED` too. */
+function wireInvitationStore(
+	config: InvitationsConfig,
+	where: string,
+): InvitationStore {
+	assertInvitationStore(config.store, `${where}: invitations.store`);
+	return guardStore('invitations', config.store);
 }

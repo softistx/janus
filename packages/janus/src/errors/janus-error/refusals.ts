@@ -135,6 +135,24 @@ export class ApiKeyInvalidError extends JanusError {
 	override readonly code = 'API_KEY_INVALID' as const;
 }
 
+/** The code or the input given to an `invitations` call is not acceptable. */
+export class InvitationInvalidError extends JanusError {
+	override name = 'InvitationInvalidError';
+	override readonly code = 'INVITATION_INVALID' as const;
+}
+
+/** The scope already holds `maxPending` pending invitations; none was made. */
+export class InvitationLimitError extends JanusError {
+	override name = 'InvitationLimitError';
+	override readonly code = 'INVITATION_LIMIT' as const;
+}
+
+/** The invitation is accepted or revoked: it cannot be sent again or revoked. */
+export class InvitationNotPendingError extends JanusError {
+	override name = 'InvitationNotPendingError';
+	override readonly code = 'INVITATION_NOT_PENDING' as const;
+}
+
 /** A social flow that is expired, mismatched, refused, or that the provider failed. */
 export class SocialError extends JanusError {
 	override name = 'SocialError';

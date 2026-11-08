@@ -37,6 +37,9 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'INVALID_CURSOR':
 		case 'API_KEY_LIMIT':
 		case 'API_KEY_INVALID':
+		case 'INVITATION_LIMIT':
+		case 'INVITATION_NOT_PENDING':
+		case 'INVITATION_INVALID':
 		case 'FLOW_EXPIRED':
 		case 'FLOW_MISMATCH':
 		case 'FLOW_PURPOSE_MISMATCH':

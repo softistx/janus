@@ -39,6 +39,8 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'LOGIN_TAKEN':
 		case 'VERSION_CONFLICT':
 		case 'INVITATION_PENDING':
+		case 'INVITATION_LIMIT':
+		case 'INVITATION_NOT_PENDING':
 		case 'SECOND_FACTOR_NOT_ENROLLED':
 		case 'SECOND_FACTOR_ACTIVE':
 		case 'API_KEY_LIMIT':
@@ -58,6 +60,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'TOKEN_EXPIRED':
 		case 'TOKEN_STALE':
 		case 'API_KEY_INVALID':
+		case 'INVITATION_INVALID':
 		case 'FLOW_EXPIRED':
 		case 'FLOW_MISMATCH':
 		case 'FLOW_PURPOSE_MISMATCH':

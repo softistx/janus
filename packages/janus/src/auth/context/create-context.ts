@@ -10,6 +10,7 @@ import type { PasswordHasher, ResolvedConfig } from '../config';
 import type { UserEventListener } from '../events';
 import type {
 	ApiKeyStore,
+	InvitationStore,
 	JanusStores,
 	StoreCapabilities,
 } from '../port/types';
@@ -31,6 +32,8 @@ export interface Context {
 	readonly events: UserEventListener | null;
 	/** Already guarded. `null` without `janus({ apiKeys })`. */
 	readonly apiKeys: ApiKeyStore | null;
+	/** Already guarded. `null` without `janus({ invitations })`. */
+	readonly invitations: InvitationStore | null;
 }
 
 export function createContext(
@@ -43,6 +46,7 @@ export function createContext(
 	verifiers: readonly PasswordHasher[],
 	events: UserEventListener | null = null,
 	apiKeys: ApiKeyStore | null = null,
+	invitations: InvitationStore | null = null,
 ): Context {
 	let dummy: Promise<string> | null = null;
 
@@ -56,6 +60,7 @@ export function createContext(
 		verifiers,
 		events,
 		apiKeys,
+		invitations,
 		dummyHash: () => {
 			if (hasher === null) {
 				throw new TypeError('janus: no hasher to compare a dummy hash with');

@@ -95,8 +95,16 @@ export interface JanusErrorOptions {
 	readonly maxDepth?: number;
 	/** The standing API keys one user may hold. */
 	readonly maxActive?: number;
-	/** Which input `API_KEY_INVALID` refuses. */
-	readonly field?: 'name' | 'lifetime';
+	/** Which input `API_KEY_INVALID` or `INVITATION_INVALID` refuses. */
+	readonly field?:
+		| 'name'
+		| 'lifetime'
+		| 'scope'
+		| 'email'
+		| 'role'
+		| 'locale'
+		| 'invitedBy'
+		| 'code';
 	/**
 	 * What is left of a challenge's attempts after a code that did not match
 	 * — or of the user's window, for `regenerateRecoveryCodes`.

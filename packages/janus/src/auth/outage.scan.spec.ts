@@ -5,8 +5,8 @@ import { join } from 'node:path';
 /**
  * The files allowed a `catch`: the shared guard, outage.ts, sealing.ts —
  * whose one catch wraps a decipher, never a store, and throws — and
- * events.ts, whose one catch wraps the application's listener, never a
- * store, and warns — and social/provider-call.ts, whose one catch wraps a
+ * events.ts and invitations/events.ts, whose one catch wraps the
+ * application's listener, never a store, and warns — and social/provider-call.ts, whose one catch wraps a
  * social provider's call, never a store, and throws — and
  * devices/cookie.ts, whose one catch wraps a percent-decoding, never a store.
  */
@@ -14,6 +14,7 @@ const GUARD = join(import.meta.dir, '..', 'stores', 'guard.ts');
 const OUTAGE = join(import.meta.dir, 'outage.ts');
 const SEALING = join(import.meta.dir, 'sealing.ts');
 const EVENTS = join(import.meta.dir, 'events.ts');
+const INVITATION_EVENTS = join(import.meta.dir, 'invitations', 'events.ts');
 const PROVIDER = join(import.meta.dir, 'social', 'provider-call.ts');
 const DEVICE_COOKIE = join(import.meta.dir, 'devices', 'cookie.ts');
 const ALLOWED = new Set([
@@ -21,6 +22,7 @@ const ALLOWED = new Set([
 	OUTAGE,
 	SEALING,
 	EVENTS,
+	INVITATION_EVENTS,
 	PROVIDER,
 	DEVICE_COOKIE,
 ]);

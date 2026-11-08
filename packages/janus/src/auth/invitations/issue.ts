@@ -1,0 +1,194 @@
+/** `invitations.issue`: finds room, takes the place of a pending invitation for the same address, inserts, then checks the limit again. */
+
+import { InvitationLimitError, StoreConflict } from '../../errors/janus-error';
+import { mintId } from '../../ids/id';
+import { MAX_PAGE_SIZE } from '../../pagination/cursor-page';
+import type { Context } from '../context';
+import type { InvitationRecord, InvitationStore } from '../port/types';
+import { hashSecret, mintSecret } from '../secrets';
+import type { InvitationsApi, IssuedInvitation } from '../types';
+import { emitInvitation } from './events';
+import { emailOf, inviterOf, localeOf, nameOf, roleOf, scopeOf } from './input';
+import { toInvitation } from './to-invitation';
+import { writeUnderVersion } from './write';
+
+const WHERE = 'invitations.issue';
+const ATTEMPTS = 3;
+
+type Settings = NonNullable<Context['config']['invitations']>;
+type IssueInput = Parameters<InvitationsApi['invitations']['issue']>[0];
+
+export async function issueInvitation(
+	context: Context,
+	settings: Settings,
+	invitations: InvitationStore,
+	input: IssueInput,
+): Promise<IssuedInvitation> {
+	const { clock } = context;
+	const scope = scopeOf(WHERE, input?.scope);
+	const email = emailOf(WHERE, input?.email);
+	const name = nameOf(WHERE, input?.name);
+	const role = roleOf(WHERE, input?.role);
+	const locale = localeOf(WHERE, input?.locale);
+	const invitedBy = inviterOf(WHERE, input?.invitedBy);
+
+	await checkRoom(context, settings, invitations, scope, email);
+
+	const code = mintSecret();
+	const createdAt = clock.now();
+	const record: InvitationRecord = {
+		id: mintId(createdAt.getTime()),
+		scope,
+		email,
+		name,
+		role,
+		locale,
+		codeHash: hashSecret(code),
+		invitedBy,
+		status: 'pending',
+		version: 0,
+		createdAt,
+		updatedAt: createdAt,
+		expiresAt: new Date(createdAt.getTime() + settings.lifetimeMs),
+		acceptedBy: null,
+		acceptedAt: null,
+		revokedAt: null,
+	};
+
+	await insertInPlaceOfPending(context, settings, invitations, record);
+
+	// The count after the insert stays as the race guard: two issues racing at
+	// the limit both insert, both count the other, and both are refused.
+	if (settings.maxPending !== null) {
+		const pending = await invitations.countPendingInvitations(
+			scope,
+			clock.now(),
+		);
+		if (pending > settings.maxPending) {
+			await withdraw(context, settings, invitations, record);
+			throw limitReached(settings);
+		}
+	}
+
+	await emitInvitation(settings.events, 'invitation.issued', record, createdAt);
+	return { invitation: toInvitation(record), code };
+}
+
+/** Refuses a scope at its limit, unless this address's own pending invitation is about to make room. */
+async function checkRoom(
+	context: Context,
+	settings: Settings,
+	invitations: InvitationStore,
+	scope: string,
+	email: string,
+): Promise<void> {
+	if (settings.maxPending === null) return;
+	const now = context.clock.now();
+	const pending = await invitations.countPendingInvitations(scope, now);
+	if (pending < settings.maxPending) return;
+
+	const held = await findPending(invitations, scope, email);
+	if (held === null || held.expiresAt.getTime() <= now.getTime()) {
+		throw limitReached(settings);
+	}
+}
+
+/**
+ * Inserts the record. One pending invitation holds a scope and address, a
+ * constraint of the store: when it refuses, the one that holds the place is
+ * revoked — **lapsed or not**, it is still `pending` — and the insert is
+ * tried again, a few times in case another issue wins the place meanwhile.
+ */
+async function insertInPlaceOfPending(
+	context: Context,
+	settings: Settings,
+	invitations: InvitationStore,
+	record: InvitationRecord,
+): Promise<void> {
+	for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+		if (await invitations.insertInvitation(record)) return;
+
+		const held = await findPending(invitations, record.scope, record.email);
+		if (held === null) continue;
+		const revokedAt = context.clock.now();
+		const written = await writeUnderVersion(invitations, held, {
+			updatedAt: revokedAt,
+			status: 'revoked',
+			revokedAt,
+		});
+		// Changed since it was read: read it again on the next attempt.
+		if (written.moved) continue;
+		await emitInvitation(
+			settings.events,
+			'invitation.revoked',
+			held,
+			revokedAt,
+		);
+	}
+	throw new StoreConflict(
+		'pending',
+		`${WHERE}: another pending invitation holds this scope and address`,
+		{ operation: 'insertInvitation' },
+	);
+}
+
+/** The pending invitation of an address in a scope — lapsed or not — or `null`. */
+async function findPending(
+	invitations: InvitationStore,
+	scope: string,
+	email: string,
+): Promise<InvitationRecord | null> {
+	let after: string | null = null;
+	do {
+		const page = await invitations.listScopeInvitations(scope, {
+			status: 'pending',
+			first: MAX_PAGE_SIZE,
+			after,
+		});
+		const found = page.items.find((record) => record.email === email);
+		if (found !== undefined) return found;
+		after = page.nextCursor;
+	} while (after !== null);
+	return null;
+}
+
+/** Revokes an invitation made over the limit by a race; a failure there is warned of, the refusal stands. */
+async function withdraw(
+	context: Context,
+	settings: Settings,
+	invitations: InvitationStore,
+	record: InvitationRecord,
+): Promise<void> {
+	const revokedAt = context.clock.now();
+	const [revoked] = await Promise.allSettled([
+		invitations.updateInvitation(record.id, record.version, {
+			updatedAt: revokedAt,
+			status: 'revoked',
+			revokedAt,
+		}),
+	]);
+	if (revoked.status === 'rejected') {
+		process.emitWarning(
+			`janus: an invitation could not be revoked after its issue went over the limit: ${
+				revoked.reason instanceof Error
+					? revoked.reason.name
+					: typeof revoked.reason
+			}`,
+			{ code: 'JANUS_INVITATION_REVOKE_FAILED' },
+		);
+		return;
+	}
+	await emitInvitation(
+		settings.events,
+		'invitation.revoked',
+		record,
+		revokedAt,
+	);
+}
+
+function limitReached(settings: Settings): InvitationLimitError {
+	return new InvitationLimitError(
+		`${WHERE}: the scope already holds ${settings.maxPending} pending invitations — revoke one first`,
+		settings.maxPending === null ? {} : { maxActive: settings.maxPending },
+	);
+}

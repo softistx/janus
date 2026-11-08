@@ -16,6 +16,7 @@ import type {
 	UserOf,
 	UserOfType,
 } from './inference';
+import type { InvitationsOf } from './invitations-of';
 import type { AnyTypeResetPasswordApi } from './reset-password';
 import type { SharedApi } from './shared-api';
 import type { SocialOf } from './social';
@@ -59,6 +60,7 @@ type ResetPasswordUsers<C extends MultiTypeConfig> = {
 /** What `janus(config)` answers. */
 export type Janus<C extends JanusConfig> = SharedApi<UserOf<C>> &
 	ApiKeysOf<C> &
+	InvitationsOf<C> &
 	SocialOf<C, TwoFactorOf<C>> &
 	(C extends MultiTypeConfig
 		? {

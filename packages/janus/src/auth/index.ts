@@ -3,6 +3,7 @@ export type {
 	CookieConfig,
 	DevicesConfig,
 	FieldsJson,
+	InvitationsConfig,
 	JanusConfig,
 	MailConfig,
 	MailThrottleConfig,
@@ -35,6 +36,11 @@ export type {
 	UserEventType,
 } from './events';
 export { bunHasher, scryptHasher } from './hashers';
+export type {
+	InvitationEvent,
+	InvitationEventListener,
+	InvitationEventType,
+} from './invitations/events';
 export { janus } from './janus';
 export type {
 	PasskeyAssertion,
@@ -51,6 +57,10 @@ export {
 	type ApiKeyStoreCapabilities,
 	assertApiKeyStore,
 } from './port/assert-api-keys';
+export {
+	assertInvitationStore,
+	type InvitationStoreCapabilities,
+} from './port/assert-invitations';
 export { assertStores } from './port/assert-stores';
 export {
 	createMemoryApiKeys,
@@ -111,7 +121,10 @@ export type {
 	FindOrCreateApi,
 	FirstProof,
 	HeaderRecord,
+	Invitation,
+	InvitationsApi,
 	IssuedCode,
+	IssuedInvitation,
 	IssuedToken,
 	Janus,
 	KeyAuthenticated,
