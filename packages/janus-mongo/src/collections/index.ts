@@ -22,6 +22,7 @@ import { tokens } from './tokens';
 import { users } from './users';
 
 export { API_KEY_GRACE_SECONDS, apiKeys } from './api-keys';
+export { INVITATION_GRACE_SECONDS, invitations } from './invitations';
 export { passkeys, sessions, socialLinks, tokens, users };
 
 /** The five definitions, in the order `syncMongoStores` syncs them. */
