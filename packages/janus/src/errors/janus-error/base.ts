@@ -52,6 +52,7 @@ export class JanusError extends Error {
 		| 'tokens'
 		| 'relations'
 		| 'apiKeys'
+		| 'invitations'
 		| 'socialLinks'
 		| 'passkeys'
 		| undefined;
