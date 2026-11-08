@@ -102,14 +102,15 @@ jobs:
   # pinned Redis, as the first does.
   #
   # The three jobs run one after the other (`needs` + `always()`), never side
-  # by side: on 2026-11-07 the three started together on one self-hosted
+  # by side, and a red job still lets the next one run (`!cancelled()`, so a
+  # cancelled run stops there): on 2026-11-07 the three started together on one self-hosted
   # runner and the Redis servers each one spawns timed out
   # (ERR_REDIS_CONNECTION_CLOSED, #434), while the same specs passed twice on
-  # a quiet machine. A red job still lets the next one run.
+  # a quiet machine.
   newest-peers:
     name: Newest peers
     needs: full
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
     env:
@@ -169,8 +170,8 @@ jobs:
         run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
   # The minimum versions the READMEs promise — PostgreSQL 15, Redis 7.0, and
   # Valkey — measured rather than claimed: the job above runs PostgreSQL 17 and
-  # Redis 7.4.1 only. It runs beside it, so the night's run lasts as long as the
-  # slowest job and not their sum, and only the suites a floor concerns
+  # Redis 7.4.1 only. It runs last (`needs`, one job at a time, #434), so the night's run
+  # lasts the sum of the jobs, and only the suites a floor concerns
   # run here: @softistx/janus-drizzle, and @softistx/janus-kit's one case over a
   # PostgreSQL URL — its other drizzle cases run on PGlite — on PostgreSQL
   # 15; @softistx/janus-redis and @softistx/janus-webhooks-redis on Redis 7.0 and on
@@ -188,7 +189,7 @@ jobs:
   floors:
     name: Floors
     needs: newest-peers
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     # The Valkey binary below is built for Ubuntu 24.04 (`noble`) on x86_64.
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
