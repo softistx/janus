@@ -30,6 +30,7 @@ export async function run<T>(
 		| 'tokens'
 		| 'relations'
 		| 'apiKeys'
+		| 'invitations'
 		| 'socialLinks'
 		| 'passkeys',
 	operation: string,
@@ -133,6 +134,7 @@ export function unexpectedDuplicate(
 		| 'sessions'
 		| 'tokens'
 		| 'apiKeys'
+		| 'invitations'
 		| 'socialLinks'
 		| 'passkeys',
 	operation: string,
