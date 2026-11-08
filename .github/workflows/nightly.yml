@@ -101,9 +101,9 @@ jobs:
   # the servers and of the library peers; this one runs PostgreSQL 17 and the
   # pinned Redis, as the first does.
   #
-  # The three jobs run one after the other (`needs` + `always()`), never side
-  # by side, and a red job still lets the next one run (`!cancelled()`, so a
-  # cancelled run stops there): on 2026-11-07 the three started together on one self-hosted
+  # The three jobs run one after the other (`needs`), never side by side, and
+  # a red job still lets the next one run (`!cancelled()`, so a cancelled run
+  # stops there): on 2026-11-07 the three started together on one self-hosted
   # runner and the Redis servers each one spawns timed out
   # (ERR_REDIS_CONNECTION_CLOSED, #434), while the same specs passed twice on
   # a quiet machine.
@@ -170,8 +170,8 @@ jobs:
         run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
   # The minimum versions the READMEs promise — PostgreSQL 15, Redis 7.0, and
   # Valkey — measured rather than claimed: the job above runs PostgreSQL 17 and
-  # Redis 7.4.1 only. It runs last (`needs`, one job at a time, #434), so the night's run
-  # lasts the sum of the jobs, and only the suites a floor concerns
+  # Redis 7.4.1 only. It runs last (`needs`, one job at a time, #434), so the
+  # night's run lasts the sum of the jobs, and only the suites a floor concerns
   # run here: @softistx/janus-drizzle, and @softistx/janus-kit's one case over a
   # PostgreSQL URL — its other drizzle cases run on PGlite — on PostgreSQL
   # 15; @softistx/janus-redis and @softistx/janus-webhooks-redis on Redis 7.0 and on
