@@ -30,6 +30,7 @@ How PostgreSQL's errors become the port's:
 - [`TS2345: Argument of type '…' is not assignable to parameter of type 'PgDatabase'.`](#ts2345-argument-of-type--is-not-assignable-to-parameter-of-type-pgdatabase)
 - [`TS2322: Type 'string' is not assignable to type 'PgSchema<string>'.`](#ts2322-type-string-is-not-assignable-to-type-pgschemastring)
 - [`TS2353: Object literal may only specify known properties, and 'schema' does not exist in type 'DrizzleAdapterOptions<…>'.`](#ts2353-object-literal-may-only-specify-known-properties-and-schema-does-not-exist-in-type-drizzleadapteroptions)
+- [`TS2353: Object literal may only specify known properties, and 'users' does not exist in type 'Pick<…, "invitations">'.`](#ts2353-object-literal-may-only-specify-known-properties-and-users-does-not-exist-in-type-pick-invitations)
 - [`TS2559: Type '{ users: …; … }' has no properties in common with type 'DrizzleAdapterOptions<…>'.`](#ts2559-type--users----has-no-properties-in-common-with-type-drizzleadapteroptions)
 - [`error instanceof StoreFailure` is `false` for an outage](#error-instanceof-storefailure-is-false-for-an-outage)
 
@@ -40,6 +41,7 @@ How PostgreSQL's errors become the port's:
 - [`STORE_FAILED` caused by `column "avatar_id" does not exist`](#store_failed-caused-by-column-avatar_id-does-not-exist)
 - [`STORE_FAILED` caused by `relation "social_links" does not exist`](#store_failed-caused-by-relation-social_links-does-not-exist)
 - [`STORE_FAILED` caused by `relation "passkeys" does not exist`](#store_failed-caused-by-relation-passkeys-does-not-exist)
+- [`STORE_FAILED` caused by `relation "invitations" does not exist`](#store_failed-caused-by-relation-invitations-does-not-exist)
 - [`STORE_FAILED` caused by `new row for relation "tokens" violates check constraint "tokens_kind"`](#store_failed-caused-by-new-row-for-relation-tokens-violates-check-constraint-tokens_kind)
 - [`STORE_FAILED` caused by `column "type" does not exist`](#store_failed-caused-by-column-type-does-not-exist)
 - [`schema "janus" does not exist` while migrating](#schema-janus-does-not-exist-while-migrating)
@@ -120,6 +122,25 @@ the stores query exactly the tables your migration created.
 
 ```ts
 createDrizzleAdapter(db, { tables: janusTables });
+```
+
+### `TS2353: Object literal may only specify known properties, and 'users' does not exist in type 'Pick<…, "invitations">'.`
+
+**When:** `createDrizzleInvitations(db, { tables })` with tables that do not
+include `invitations`. With a variable instead of a literal, the same mistake
+reads `Property 'invitations' is missing in type …`.
+
+**Why:** `invitations` is opt-in. The adapter and the stores take the tables with
+or without it, but `createDrizzleInvitations` is typed `DrizzleAdapterOptions<'invitations'>`
+and requires it.
+
+**Fix:** export `invitations` from the schema file and pass it with the others; see
+[To 0.17](guide/migrations.md#to-017-invitations).
+
+```ts
+export const { users, logins, sessions, tokens, invitations, relations } = defineJanusTables();
+// …
+createDrizzleInvitations(db, { tables: { users, logins, sessions, tokens, invitations, relations } });
 ```
 
 ### `TS2559: Type '{ users: …; … }' has no properties in common with type 'DrizzleAdapterOptions<…>'.`
@@ -283,6 +304,21 @@ The code is `42P01`.
 **Why:** the slot is wired because the tables you passed include `passkeys`, and the migration that creates `passkeys` was not generated, or not applied. Most often the schema file does not export `passkeys` yet.
 
 **Fix:** export `passkeys` from the schema file, then generate and apply the migration (or stop passing it, if you do not use passkeys); see [To 0.16](guide/migrations.md#to-016-passkeys-and-the-passkeyregistration-kind).
+
+```sh
+bunx drizzle-kit generate --config drizzle.janus.config.ts
+bunx drizzle-kit migrate --config drizzle.janus.config.ts
+```
+
+### `STORE_FAILED` caused by `relation "invitations" does not exist`
+
+The code is `42P01`.
+
+**When:** after wiring `createDrizzleInvitations` (0.17), on every invitation call.
+
+**Why:** the migration that creates `invitations` was not generated, or not applied. Most often the schema file does not export `invitations` yet.
+
+**Fix:** export `invitations` from the schema file, then generate and apply the migration; see [To 0.17](guide/migrations.md#to-017-invitations).
 
 ```sh
 bunx drizzle-kit generate --config drizzle.janus.config.ts

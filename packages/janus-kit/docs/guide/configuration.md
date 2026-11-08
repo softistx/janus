@@ -75,7 +75,8 @@ Without it, the kit looks for `users`, `logins`, `sessions`, `tokens` and
 `relations` in the connection's `search_path`, `public` by default.
 
 **`connectKit` checks that the five tables exist**, and refuses to start
-otherwise:
+otherwise. `social_links`, `passkeys` and `invitations` are opt-in: each is checked
+only when `postgres.tables` defines it.
 
 ```
 connectKit: Janus's tables are missing from this database: "users", "logins", "sessions", "tokens", "relations". Apply the migration drizzle-kit generated from defineJanusTables(), to the database `postgres` names.

@@ -11,8 +11,8 @@ Nothing yet.
 
 - **The other presets of `@softistx/mail-presets` 0.4.0** — `account-deleted`,
   after a user is deleted, once `@softistx/janus` has a deletion a link can
-  undo; and `invitation-accepted`, which tells the inviter, once the
-  application has its invitation accepted to report.
+  undo; and `invitation-accepted`, which tells the inviter when
+  `@softistx/janus` emits `invitation.accepted`.
 
 ## Later
 
@@ -67,9 +67,9 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
   organization, role?, link, expiresAt })`, in English and French: it invites
   an address to join an organisation — who invited, to which, optionally as
   which role, a button to your own accept page, and how long the invitation
-  lasts. Mail only: `@softistx/janus` has no invitation flow, so the
-  application creates, stores and accepts the invitation and hands over every
-  field. Seventeen e-mails now, and seventeen templates to pass for a locale
+  lasts. Mail only: `@softistx/janus`' invitations issue and accept the
+  invitation, and your listener on `invitation.issued` and `invitation.resent`
+  sends this e-mail and hands over every field. Seventeen e-mails now, and seventeen templates to pass for a locale
   beyond `en` and `fr`.
 
 - **Social account notices** (next minor) — `socialLinked(to, { provider,
