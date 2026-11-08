@@ -53,7 +53,14 @@ packages/janus-mail/
 
 1. `maizzle build` in `mail/`, with `productionConfig`: minified HTML, a
    text part for each e-mail, written to `../mails/`. Maizzle empties the
-   folder first, so an e-mail removed leaves no file behind.
+   folder first, so an e-mail removed leaves no file behind. Then
+   `scripts/build-mail/plain-text.ts` tidies each text part of `mails/` and
+   `mails-brandable/`: it drops the
+   header's bare brand line and the kind badge's glyph line (visual only) and
+   the "If the button does not work, open this link:" paragraph, which repeats
+   a link the text already prints after the button's label. It reads the
+   structure, not the wording, so a new locale needs nothing. The build throws, naming the file, when a tidied
+   text no longer holds its e-mail's title (the HTML's `<h1>`).
 2. `@softistx/mail-i18n` writes `mails/mail-manifest.json` and
    `src/generated/mail.ts` (`rendererTypes`), from the build.
 3. `scripts/build-mail.ts` reads the manifest and **fails unless its
