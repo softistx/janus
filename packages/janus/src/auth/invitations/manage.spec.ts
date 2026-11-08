@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { rejection } from '../../../test/rejection';
 import {
+	InvitationLimitError,
 	InvitationNotPendingError,
 	NotFoundError,
 } from '../../errors/janus-error';
@@ -48,6 +49,43 @@ describe('invitations.resend', () => {
 		expect((await auth.invitations.preview(sent.code)).id).toBe(
 			issued.invitation.id,
 		);
+	});
+
+	it('refuses to revive a lapsed invitation when the scope is at its limit', async () => {
+		const { auth, store, clock } = setup({ maxPending: 1 });
+		const old = await auth.invitations.issue(invite('a@example.com'));
+		clock.advance(30 * DAY);
+		// The lapsed one no longer counts: room for another, which fills the scope.
+		await auth.invitations.issue(invite('b@example.com'));
+		const before = await store.findInvitation(old.invitation.id);
+
+		const error = await rejection(
+			auth.invitations.resend({ id: old.invitation.id, scope: 'org-1' }),
+		);
+
+		expect(error).toBeInstanceOf(InvitationLimitError);
+		expect((error as InvitationLimitError).code).toBe('INVITATION_LIMIT');
+		expect(await store.findInvitation(old.invitation.id)).toEqual(before);
+	});
+
+	it('revives a lapsed invitation when the scope has room, and resends a live one at the limit', async () => {
+		const { auth, clock } = setup({ maxPending: 1 });
+		const lapsed = await auth.invitations.issue(invite('a@example.com'));
+		clock.advance(30 * DAY);
+		const revived = await auth.invitations.resend({
+			id: lapsed.invitation.id,
+			scope: 'org-1',
+		});
+		expect((await auth.invitations.preview(revived.code)).id).toBe(
+			lapsed.invitation.id,
+		);
+
+		// Now live and alone at the limit: a resend takes no new place.
+		const again = await auth.invitations.resend({
+			id: lapsed.invitation.id,
+			scope: 'org-1',
+		});
+		expect(again.invitation.id).toBe(lapsed.invitation.id);
 	});
 
 	it('refuses a revoked invitation with INVITATION_NOT_PENDING', async () => {

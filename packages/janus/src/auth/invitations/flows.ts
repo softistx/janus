@@ -10,6 +10,7 @@ import { acceptInvitation } from './accept';
 import { changePending } from './change-pending';
 import { emitInvitation } from './events';
 import { issueInvitation } from './issue';
+import { limitReached } from './limit';
 import { readApi } from './read';
 import { toInvitation } from './to-invitation';
 
@@ -48,6 +49,19 @@ export function invitationsApi(
 					codeHash: hashSecret(code),
 					expiresAt: new Date(at.getTime() + settings.lifetimeMs),
 				}),
+				// A lapsed invitation no longer counts toward the limit: reviving one
+				// takes a place, so it needs room like an issue does.
+				async (found, at) => {
+					if (settings.maxPending === null) return;
+					if (found.expiresAt.getTime() > at.getTime()) return;
+					const pending = await invitations.countPendingInvitations(
+						found.scope,
+						at,
+					);
+					if (pending >= settings.maxPending) {
+						throw limitReached('invitations.resend', settings);
+					}
+				},
 			);
 			await emitInvitation(settings.events, 'invitation.resent', record, now);
 			return { invitation: toInvitation(record), code };
@@ -70,6 +84,6 @@ export function invitationsApi(
 			return acceptInvitation(context, settings, invitations, api, type, input);
 		},
 
-		...readApi(invitations, clock),
+		...readApi(invitations, clock, () => invited().api),
 	};
 }
