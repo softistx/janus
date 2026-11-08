@@ -194,7 +194,7 @@ them renders: that is when it is built from the inlined e-mails, in memory, once
 
 ## What the defaults say
 
-The defaults are [`@softistx/mail-presets`](https://www.npmjs.com/package/@softistx/mail-presets)
+The defaults are [`@softistx/mail-presets`](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-presets/README.md)
 1.1.1, built with a neutral grey theme and no logo:
 
 | Template | Built from | Subject (`en`) | Subject (`fr`) |

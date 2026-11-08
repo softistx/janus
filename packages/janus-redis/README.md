@@ -2,7 +2,7 @@
 
 The Redis adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus):
 its **sessions** and **one-time tokens**, over one Redis, on
-[`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis)'s connection.
+[`@softistx/redis`](https://github.com/softistx/nxgt-data/blob/develop/packages/redis/README.md)'s connection.
 
 A session is read on every request, and a session and a token both expire,
 which is what Redis is for. Users stay in another adapter, since they are

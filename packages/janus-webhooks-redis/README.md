@@ -2,7 +2,7 @@
 
 The Redis queue for [`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks):
 **deliveries wait in Redis**, on
-[`@softistx/redis`](https://www.npmjs.com/package/@softistx/redis)'s connection,
+[`@softistx/redis`](https://github.com/softistx/nxgt-data/blob/develop/packages/redis/README.md)'s connection,
 shared by every process of your application. A retry waiting when a process
 crashes, restarts or is redeployed is sent by the next one, and a request cut
 short is sent again once its lease lapses.

@@ -201,4 +201,4 @@ that is what expires it; the TTL index only keeps storage tidy. It is also why
 ## See also
 
 - [Wiring the stores](wiring.md) — `createMongoStores`, `createMongoRelations`, and what a failure looks like
-- [`@softistx/mongo`](https://www.npmjs.com/package/@softistx/mongo) — `syncAll`, `syncCollections`, `SyncReport`
+- [`@softistx/mongo`](https://github.com/softistx/nxgt-data/blob/develop/packages/mongo/README.md) — `syncAll`, `syncCollections`, `SyncReport`

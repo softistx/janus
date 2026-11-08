@@ -7,7 +7,7 @@ off, a recovery code used, a sign-in from a new device, a welcome to a new user,
 French, with your brand
 in them. `@softistx/janus` sends no e-mail — its flows answer what to send — and
 this package turns that answer into an e-mail and hands it to any
-[`@softistx/mail`](https://www.npmjs.com/package/@softistx/mail) transport.
+[`@softistx/mail`](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail/README.md) transport.
 
 ```ts
 import { createMemoryMailer } from '@softistx/mail';
@@ -33,7 +33,7 @@ await mail.verifyEmail(await auth.verifyEmail.send(user), { name: user.name, loc
 
 The e-mails are built with [Maizzle](https://maizzle.com) when **this
 package** is built — from
-[`@softistx/mail-presets`](https://www.npmjs.com/package/@softistx/mail-presets),
+[`@softistx/mail-presets`](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail-presets/README.md),
 CSS inlined for mail clients — and shipped as HTML and text. At send time
 they are only filled in: your brand, the recipient's name, your links, how
 long the link or code lasts, every value escaped. No template engine and no Maizzle run in your server.
