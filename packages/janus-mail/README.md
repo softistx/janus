@@ -504,7 +504,7 @@ is loaded on the first send that needs it (`@softistx/mail-presets` 1.7.0 also u
 **The brand's name is text only.** `brand: 'Acme'` is written in the header, the
 body and the footer, escaped: no markup. A logo and a help link have their own
 fields, `brand: { name: 'Acme', logoUrl: 'https://acme.example/logo.png', supportUrl: 'mailto:help@acme.example' }`:
-`logoUrl` replaces the name in the header with an image 120 px wide, and
+`logoUrl` replaces the name in the header with an image 32 px high (its width follows), and
 `supportUrl` adds the footer's "Need help? Contact us" link, and the line
 "Need help? <url>" in the text part. Each is an absolute `http(s)` URL
 (`supportUrl` may be a `mailto:` address too): a mail client loads nothing
