@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { json } from '../test/fake-provider';
 import { approved, FLOW } from '../test/oidc-server';
 import { microsoft } from './microsoft';
@@ -9,22 +9,14 @@ import {
 	useMicrosoftFake,
 } from './microsoft.fixtures';
 
-const { fake, account, provider, reasonOf } = useMicrosoftFake();
+const DOMAIN = 'contoso.onmicrosoft.com';
+const { fake, account, provider, reasonOf } = useMicrosoftFake([DOMAIN]);
 
 describe('microsoft with a domain tenant', () => {
-	const DOMAIN = 'contoso.onmicrosoft.com';
 	const route = (guid: string) =>
 		fake.on(HOST, `/${DOMAIN}/v2.0/.well-known/openid-configuration`, () =>
 			json({ issuer: `https://${HOST}/${guid}/v2.0` }),
 		);
-	beforeEach(() => {
-		fake.on(HOST, `/${DOMAIN}/oauth2/v2.0/token`, (call) =>
-			fake.fetch(`https://${HOST}/common/oauth2/v2.0/token`, {
-				method: 'POST',
-				body: call.form,
-			}),
-		);
-	});
 
 	test("holds the account to the domain's tenant id", async () => {
 		route(TENANT);
