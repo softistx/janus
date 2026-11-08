@@ -168,7 +168,7 @@ Declared here so the review agent does not flag them on every pass.
 | Divergence | Reason |
 | --- | --- |
 | `null`, not `undefined`, for an absence | `@softistx/mongo`'s `findById` answers `undefined`. Here it is `null`, because `undefined` is what a missing property **and** a function with no `return` both produce: a store that forgets to answer would report "not found" by accident. `null` has to be written on purpose |
-| Standard Schema, not Zod as a peer | The audience is outside. Accepting Zod *or* Valibot *or* ArkType beats imposing one. Precedent in the parc: `@nxgt/httpyz` already validates its responses this way |
+| Standard Schema, not Zod as a peer | The audience is outside. Accepting Zod *or* Valibot *or* ArkType beats imposing one. Precedent in the parc: `@softistx/httpyz` already validates its responses this way |
 | A redefined `CursorPage` | We cannot depend on a package from another repository for four fields. Deliberate duplication, recorded in the table below |
 
 ### What *is* taken from nxgt-data, without discussion
