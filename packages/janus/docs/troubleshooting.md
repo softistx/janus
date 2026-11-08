@@ -727,7 +727,7 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 
 `InvitationInvalidError`, 400, with `field: 'code'`. The same message comes from `invitations.accept`, with the prefix `invitations.accept:` (`invitations.accept: this code names no pending invitation`).
 
-**When:** `preview` or `accept` was given a code that names no pending, unlapsed invitation. `accept` also answers it for a deactivated user, and when the invitation's version moved under it (a revoke or a resend racing the accept).
+**When:** `preview` or `accept` was given a code that names no pending, unlapsed invitation. `accept` also answers it for a deactivated user, when the invitation's version moved under it (a revoke or a resend racing the accept), and when creating the user met a login another user holds (`LOGIN_TAKEN`).
 **Why:** the code is unknown or malformed (a link cut by a mail client, a code copied with its trailing characters missing), or the invitation was accepted, revoked, replaced by a newer `issue` (the old link stops working) or has lapsed (`lifetime`, `'7d'` by default). One code covers all of them on purpose, so a response cannot tell which codes exist. Of two concurrent `accept`s on one code, the loser gets it too. A deactivated user's invitation is refused alike, so the response does not say an account exists; the claim is released.
 **Fix:** answer 400 with a message that fits every cause: "this invitation is no longer valid — ask whoever invited you to send it again". The inviter uses `list(scope)` to see its status and `resend({ id, scope })` for a new code (it also revives a lapsed one). Check the link carries the whole code: `encodeURIComponent(code)` when building it, `searchParams.get('code')` when reading it.
 

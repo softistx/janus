@@ -1,6 +1,6 @@
 /** Who an invitation makes of the person who follows it: a new user, a user whose e-mail is now proved, or a user who already was. */
 
-import { PasswordRequiredError } from '../../errors/janus-error';
+import { PasswordRequiredError, StoreConflict } from '../../errors/janus-error';
 import type { ResolvedType } from '../config';
 import { type AnyUser, checkPassword } from '../context';
 import type { Invitation } from '../types';
@@ -45,13 +45,20 @@ export async function inviteeOf(
 	password: unknown,
 	where: string,
 ): Promise<{ readonly user: AnyUser; readonly proved: boolean }> {
-	const { user, created } = await typed.findOrCreate(
-		invitation.email,
-		async () => {
+	const [found] = await Promise.allSettled([
+		typed.findOrCreate(invitation.email, async () => {
 			checkPassword(type, required(password, where), where);
 			return create(invitation);
-		},
-	);
+		}),
+	]);
+	if (found.status === 'rejected') {
+		// Another of the new user's logins is taken: nothing tells that from a spent code.
+		if (found.reason instanceof StoreConflict && found.reason.on === 'login') {
+			throw invalidCode(where);
+		}
+		throw found.reason;
+	}
+	const { user, created } = found.value;
 	if (!user.active) {
 		// Nothing tells an inactive account from a spent code.
 		throw invalidCode(where);

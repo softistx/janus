@@ -225,7 +225,7 @@ are in the scope after they sign in as usual.
 
 | Code | Status | When |
 | --- | --- | --- |
-| `INVITATION_INVALID` | 400 | `preview`/`accept` on a code that names no pending, unlapsed invitation (one code for all), `accept` for a deactivated user, or `accept` that lost a race on the invitation's version; `issue` on an input it cannot keep (`field`) |
+| `INVITATION_INVALID` | 400 | `preview`/`accept` on a code that names no pending, unlapsed invitation (one code for all), `accept` for a deactivated user, `accept` that lost a race on the invitation's version, or `accept` whose new user's login is taken (`LOGIN_TAKEN` is never shown); `issue` on an input it cannot keep (`field`) |
 | `INVITATION_LIMIT` | 409 | `issue`, or `resend` of a lapsed invitation, into a scope holding `maxPending` invitations (`maxActive`) |
 | `INVITATION_NOT_PENDING` | 409 | `resend`/`revoke` on an accepted or revoked invitation |
 | `INVITATION_PENDING` | 409 | A store refused a write that would make a second pending invitation for a scope and address; `issue` retries first |

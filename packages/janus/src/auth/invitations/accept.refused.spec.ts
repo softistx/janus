@@ -5,7 +5,7 @@ import {
 	InvitationInvalidError,
 	StoreConflict,
 } from '../../errors/janus-error';
-import { createMemoryInvitations } from '../port/memory';
+import { createMemoryInvitations, createMemoryStores } from '../port/memory';
 import type { InvitationStore } from '../port/types';
 import { DAY, invite, setup } from './invitations.fixtures';
 
@@ -44,6 +44,26 @@ describe('invitations.accept: a code that cannot be accepted', () => {
 			},
 		};
 		const { auth } = setup({ store });
+		const issued = await auth.invitations.issue(invite('a@example.com'));
+
+		await invalid(auth.invitations.accept({ code: issued.code, password }));
+		expect((await store.findInvitation(issued.invitation.id))?.status).toBe(
+			'pending',
+		);
+	});
+
+	it('answers a taken login from findOrCreate as the one code, with the claim released', async () => {
+		const memory = createMemoryStores();
+		const stores = {
+			...memory,
+			users: {
+				...memory.users,
+				async insertUser(): Promise<never> {
+					throw new StoreConflict('login', 'a login is taken');
+				},
+			},
+		};
+		const { auth, store } = setup({ stores });
 		const issued = await auth.invitations.issue(invite('a@example.com'));
 
 		await invalid(auth.invitations.accept({ code: issued.code, password }));
