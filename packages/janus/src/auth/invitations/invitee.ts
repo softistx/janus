@@ -45,6 +45,7 @@ export async function inviteeOf(
 	password: unknown,
 	where: string,
 ): Promise<{ readonly user: AnyUser; readonly proved: boolean }> {
+	// `allSettled`, not a `catch`: the core keeps no `catch` around a store call (`outage.scan.spec.ts`).
 	const [found] = await Promise.allSettled([
 		typed.findOrCreate(invitation.email, async () => {
 			checkPassword(type, required(password, where), where);

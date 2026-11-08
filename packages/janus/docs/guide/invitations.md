@@ -199,6 +199,9 @@ holds the address:
 | A user whose e-mail is proved, with a password | Leaves them as they are; `password` is ignored | `signIn`, nobody signed in |
 | A user whose e-mail is proved, with no password | Sets `password` when one is given (what a retry after a failed `setPassword` finds) | `signedIn` (or `secondFactor`); without a `password`, `signIn` |
 
+A proved account with no password (a social-only or passwordless one) is given
+the invitation's `password` on accept and signed in.
+
 For a proved user nothing is signed in on purpose: an invitation proves the
 inbox, not who holds the account. `onAccepted` has run for them too, so they
 are in the scope after they sign in as usual.
