@@ -6,4 +6,5 @@
  */
 
 export { createMemoryApiKeys } from './api-keys';
+export { createMemoryInvitations } from './invitations';
 export { createMemoryStores } from './stores';

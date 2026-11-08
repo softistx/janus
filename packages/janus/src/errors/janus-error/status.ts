@@ -38,6 +38,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 			return 404;
 		case 'LOGIN_TAKEN':
 		case 'VERSION_CONFLICT':
+		case 'INVITATION_PENDING':
 		case 'SECOND_FACTOR_NOT_ENROLLED':
 		case 'SECOND_FACTOR_ACTIVE':
 		case 'API_KEY_LIMIT':

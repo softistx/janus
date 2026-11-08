@@ -86,6 +86,7 @@ export interface JanusErrorOptions {
 		| 'tokens'
 		| 'relations'
 		| 'apiKeys'
+		| 'invitations'
 		| 'socialLinks'
 		| 'passkeys';
 	/** The permission being checked, in the notation: `record:r1#view`. */

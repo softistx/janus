@@ -52,6 +52,12 @@ export type JanusErrorCode =
 	 */
 	| 'VERSION_CONFLICT'
 	/**
+	 * Another pending invitation already holds the same scope and address, so
+	 * a write that would make one pending again was refused and **nothing was
+	 * written**. Thrown by an invitation store as `StoreConflict('pending')`.
+	 */
+	| 'INVITATION_PENDING'
+	/**
 	 * The fields failed the user type's schema. Carries `issues`, whose paths
 	 * are the fields' own, so a handler can answer 400 field by field.
 	 */

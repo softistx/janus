@@ -5,6 +5,8 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
+- **Invitations** — issue, resend, revoke, preview and accept invitations into an organization, with memory, Mongo and Drizzle stores. The `InvitationStore` port, its in-memory store (`createMemoryInvitations`) and its conformance suite (`describeInvitationStores`) are in.
+
 - **API keys** — personal keys acting as their user, accepted only where
   `authenticate(request, { apiKey: true })` asks, shown once, stored as a hash,
   with a required expiry from the allowed lifetimes, created behind a step-up,
