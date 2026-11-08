@@ -39,6 +39,7 @@ export type Table =
 	| 'tokens'
 	| 'social_links'
 	| 'passkeys'
+	| 'invitations'
 	| 'relations';
 
 /** What a spec gets: a Drizzle instance, a raw `exec`, and the two faults. */

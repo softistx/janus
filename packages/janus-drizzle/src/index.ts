@@ -10,6 +10,7 @@
  */
 
 export { createDrizzleAdapter, type DrizzleAdapter } from './adapter';
+export { createDrizzleInvitations } from './invitations';
 export { createDrizzleRelations } from './relations';
 export { createDrizzleStores } from './stores';
 export {

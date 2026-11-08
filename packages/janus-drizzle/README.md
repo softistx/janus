@@ -19,6 +19,7 @@ identities, `createDrizzleRelations` for permissions.
 import { defineJanusTables } from '@softistx/janus-drizzle';
 
 export const { users, logins, sessions, tokens, socialLinks, passkeys, relations } = defineJanusTables();
+// an application that uses invitations destructures `invitations` too; the others never export or migrate it
 ```
 
 ```ts
@@ -97,7 +98,8 @@ declarations import without extensions, so `nodenext` is not supported.
 | `DrizzleAdapter` | The type of what `createDrizzleAdapter` returns. |
 | `createDrizzleStores(db, options?)` | The `{ users, sessions, tokens, socialLinks, passkeys }` that `janus()` takes as `store` (`socialLinks` and `passkeys`, the optional slots of social sign-in and passkeys, are wired only when `options.tables.socialLinks` / `options.tables.passkeys` is passed: no table, no migration for an application without them). Implements all three optional methods: `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens` and `users.findUsers`, so `auth.<type>.findMany(ids)` is one `inArray` statement. |
 | `createDrizzleRelations(db, options?)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` takes as `relations`. |
-| `defineJanusTables(options?)` | The seven tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
+| `createDrizzleInvitations(db, { tables })` | The `InvitationStore` of `janus({ invitations })`, over the opt-in `invitations` table (unique `code_hash`; a partial unique index on `(scope, email)` where `status = 'pending'`: one pending invitation per scope and address). Implements `deleteExpiredInvitations`. An application without invitations exports and migrates no `invitations` table. |
+| `defineJanusTables(options?)` | The eight tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations, invitations }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
 | `JanusTablesOptions` | `{ schema? }`: a `pgSchema(…)` to put the tables in. Absent, they are in the connection's `search_path`, `public` by default. |
 | `DrizzleAdapterOptions` | `{ tables? }`: the tables the stores query. Absent, `defineJanusTables()`. Pass it whenever the tables are in a schema of their own. |
 | `JanusTables` | The type of what `defineJanusTables` returns. |
@@ -252,7 +254,7 @@ Seven plausible mistakes are refused by the compiler, each with a
   exports;
 - `{ schema }` given to a factory, instead of the tables built in it;
 - the tables given bare, instead of as `{ tables }`;
-- a `tables` missing a required table (only `socialLinks` and `passkeys` may be left out).
+- a `tables` missing a required table (only `socialLinks`, `passkeys` and `invitations` may be left out).
 
 ## Licence
 
