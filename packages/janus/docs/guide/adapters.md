@@ -512,6 +512,26 @@ is optional. `assertApiKeyStore(store, where)` checks the shape and
 `createMemoryApiKeys()` is the reference store. Its suite is
 `describeApiKeyStores`, with `referenceApiKeyHarness()` as the example.
 
+### `InvitationStore` (optional)
+
+A port of its own, not a slot of `JanusStores`: an adapter that does not
+implement it breaks nothing. It keeps **one pending invitation per scope and
+address**, as a constraint (a partial unique index), never a read then a write:
+`insertInvitation` answers `false` when another pending one holds the place
+(and is idempotent by id); `findInvitation` and `findInvitationByCodeHash`
+answer a record verbatim, lapsed or not, or `null`; `listScopeInvitations`
+pages one scope in id order; `countPendingInvitations(scope, now)` counts the
+ones not lapsed; `updateInvitation(id, ifVersion, patch)` is the conditional
+write that makes a claim (of concurrent claims exactly one wins; the others get
+`StoreConflict('version')`, and a patch that would make a second one pending
+gets `StoreConflict('pending')`); `deleteScopeInvitations(scope)` answers a
+count; `deleteExpiredInvitations` is optional. A failure is a `StoreFailure`
+with `slot: 'invitations'`. `assertInvitationStore(store, where)` checks the shape and
+`createMemoryInvitations()` is the reference store. Its suite is
+`describeInvitationStores`, from `@softistx/janus/conformance`, with
+`referenceInvitationHarness()` as the example. The flows that use
+it are in the [invitations guide](invitations.md).
+
 ## The six rules
 
 Written on the port's types, and checked by the suites:
@@ -577,6 +597,7 @@ compile error naming the missing method.
 | `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 96: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — twenty-eight of them | `{ stores, faults?, close? }` |
 | `describeRelationStores({ name, harness, runner?, faults?, skip? })` | 16: the relation store, ids of edge characters, and one outage per method | `{ store, faults?, close? }` |
 | `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method | `{ store, faults?, close? }` |
+| `describeInvitationStores({ name, harness, runner?, faults?, skip? })` | the optional `InvitationStore`: insert and the pending constraint, find by id and by code hash, list, count, the conditional update, delete, and one outage per method | `{ store, faults?, close? }` |
 
 `harness.open()` is called **once per case** and must answer fresh, empty
 stores: a case that leaks into the next is the hardest failure to debug.

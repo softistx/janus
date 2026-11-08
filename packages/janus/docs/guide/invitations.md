@@ -1,0 +1,264 @@
+# Invitations
+
+Inviting somebody into an organization: a person with the right to invite
+names an address, a role and a scope (a school, a team, a workspace); the
+invitee follows a link, picks a password if they have none, and lands signed in.
+`janus({ invitations })` adds `auth.invitations` to the instance: **issue**,
+**resend**, **revoke**, **list**, **preview** and **accept**. Without the block
+there is no `auth.invitations` — not at run time, and not in the type.
+
+An invitation is a **scope** (a string of yours), an **address**, a **name**, a
+**role** (a string of yours) and a **locale**. Janus keeps the invitation, its
+lifetime and its one-time code; **what a role lets someone do, and who may
+invite into a scope, stay with the application** — `onAccepted` is where it
+adds the new member.
+
+## Wiring
+
+```ts
+import { createMemoryInvitations, janus } from '@softistx/janus';
+
+const auth = janus({
+	user: User, // a type that signs in by password, with its e-mail as the login
+	password: { login: 'email' },
+	store,
+	hasher,
+	invitations: {
+		store: createMemoryInvitations(), // or an adapter's: createMongoInvitations(db), createDrizzleInvitations(db, { tables })
+		lifetime: '7d',
+		maxPending: 200,
+		// The fields of the user an invitation makes, for an invitee with no account.
+		create: (invitation) => ({ email: invitation.email, name: invitation.name, locale: invitation.locale }),
+		// The application adds the user to the scope with the role. If it throws, the invitation can be accepted again.
+		onAccepted: async ({ invitation, user }) => {
+			await memberships.add({ scope: invitation.scope, userId: user.id, role: invitation.role });
+		},
+		events: (event) => audit.write(event),
+	},
+});
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `store` | required | An [`InvitationStore`](adapters.md). A port of its own, **not** a slot of `store`: the identity stores are unchanged |
+| `create` | required | The fields of the user an invitation makes (its address, name, locale), validated by the type's schema. Called only for an invitee with no account |
+| `onAccepted` | required | Called once the invitee is a user, with the invitation and `{ id, type }` of the user. Where the application adds them to the scope with the role |
+| `type` | the only user type | The user type an invitation makes or signs in. Required with several types |
+| `lifetime` | `'7d'` | How long a code is good for, from `issue` or `resend` |
+| `maxPending` | none | Pending invitations, not lapsed, one scope may hold (1 to 10000). Absent, no limit: the application limits what it can see |
+| `events` | none | Called with each [invitation event](events.md#invitation-events), awaited |
+
+A wrong value is a `TypeError` naming it, at wiring: `janus: invitations.create
+must be a function …`, `janus: invitations.type must name the user type an
+invitation makes: this instance has several`, `janus: invitations.type: "<name>"
+must sign in with a password whose login is its e-mail …`. `invitations` is a
+reserved user type name.
+
+## Issuing
+
+```ts
+const current = await auth.authenticate(request);
+if (current === null) return new Response(null, { status: 401 });
+// Authorising the inviter is yours: may current.user invite into this scope?
+await assertCanInvite(current.user, scope);
+
+const { invitation, code } = await auth.invitations.issue({
+	scope,
+	email: 'ada@example.com',
+	name: 'Ada Lovelace',
+	role: 'teacher',
+	locale: 'fr-CA', // optional
+	invitedBy: current.user,
+});
+// code: 43 base64url characters — put it in the e-mail's link now. Only its sha256 is stored.
+```
+
+- **The code is shown once.** It is 32 random bytes; the store holds its
+  `sha256`, so a dump of it cannot be replayed. A lost code is a `resend`.
+- **One pending invitation per scope and address.** Issuing again for an
+  address that has one **revokes the old one** (lapsed or not) and makes a new
+  one, with a new id and a new code: the old link stops working. A refused issue
+  that replaced one (a race over `maxPending`) leaves the old one revoked.
+- A scope, address, name, role, locale or `invitedBy` that cannot be kept is
+  `INVITATION_INVALID` (400) with `field`, and nothing is written. The address is
+  normalised as a login is.
+- At `maxPending` pending invitations that have not lapsed, in the scope and
+  none this address's own: `INVITATION_LIMIT` (409, `maxActive`).
+- **Who may invite is yours.** `issue` does not know your roles: check before
+  calling.
+
+## Sending the link
+
+`@softistx/janus-mail` has a ready invitation e-mail, `mail.invitation`. Janus
+hands you the code; you build the link and the e-mail says the rest.
+
+```ts
+const { invitation, code } = await auth.invitations.issue({ scope, email, name, role, invitedBy: current.user });
+
+await mail.invitation(
+	{ email: invitation.email, locale: invitation.locale === null ? undefined : [invitation.locale] },
+	{
+		inviter: current.user.name,
+		organization: organizationName(scope),
+		role: roleLabel(invitation.role), // optional text
+		link: `https://acme.example/invitations/accept?code=${encodeURIComponent(code)}`, // your accept page
+		expiresAt: invitation.expiresAt,
+	},
+);
+```
+
+The accept page is yours. **A GET on it must spend nothing** — mail scanners
+open links — so it calls `preview` (below) and shows a form; the form's POST
+calls `accept`. If sending fails, the invitation exists and still stands:
+`resend` gives it a new code to send again.
+
+## Resending and revoking
+
+```ts
+const again = await auth.invitations.resend({ id, scope }); // { invitation, code }: new code, new lifetime
+await mail.invitation(/* … with again.code … */);
+
+const revoked = await auth.invitations.revoke({ id, scope }); // the invitation, now revoked
+```
+
+- Both take the `scope`: an id of another scope is `NOT_FOUND`, the same as an
+  unknown or malformed one, so a request cannot tell which invitations exist
+  elsewhere.
+- `resend` works on a pending invitation, lapsed or not; the old code stops
+  working. `revoke` takes a pending one back, lapsed or not.
+- On an accepted or revoked invitation both are `INVITATION_NOT_PENDING` (409).
+
+## Listing
+
+```ts
+const page = await auth.invitations.list(scope, { status: 'pending', limit: 20 });
+const next = await auth.invitations.list(scope, { status: 'pending', limit: 20, after: page.nextCursor });
+```
+
+`list` answers one scope's invitations, **oldest first**, as `Invitation`s (no
+code, no hash), of one `status` (`'pending' | 'accepted' | 'revoked'`) or all.
+`limit` is 20 when absent, at most 100; `after` is the previous page's
+`nextCursor`. A `pending` invitation whose `expiresAt` has passed is lapsed: it
+is still listed as `pending`, and `resend` revives it.
+
+## Previewing
+
+```ts
+const code = new URL(request.url).searchParams.get('code') ?? '';
+try {
+	const invitation = await auth.invitations.preview(code);
+	// { id, scope, email, name, role, locale, expiresAt } — nothing about who sent it
+} catch (error) {
+	if (error instanceof InvitationInvalidError) return Response.json({ code: error.code }, { status: 400 });
+	throw error;
+}
+```
+
+`preview` reads the invitation a code names **without spending it**, for the
+page the invitee lands on ("Ada, you are invited to Globex as teacher"). It is
+unauthenticated, so it answers only the `InvitationPreview` fields. Every code
+that names no pending, unlapsed invitation — unknown, malformed, accepted,
+revoked, lapsed — is the same `INVITATION_INVALID`, so a response cannot tell
+them apart. **Janus does not throttle it**: put a rate limit in front of the
+route.
+
+## Accepting
+
+```ts
+const accepted = await auth.invitations.accept({ code, password, device });
+
+switch (accepted.status) {
+	case 'signedIn':
+		// a session: put accepted.token in the cookie; accepted.user, accepted.invitation
+		break;
+	case 'secondFactor':
+		// the user has a second factor to prove, as for any sign-in
+		break;
+	case 'signIn':
+		// the address already belongs to a proved user, who is NOT signed in: send them to the sign-in page
+		break;
+}
+```
+
+**The code is the proof of the invitee's inbox**, so no other proof is asked.
+`accept` claims the invitation first, under its version: of two concurrent
+accepts exactly one wins and the other is `INVITATION_INVALID`. Then, by who
+holds the address:
+
+| Who holds the address | What `accept` does | Answer |
+| --- | --- | --- |
+| Nobody | Creates the user `create` describes, with the e-mail proved and `password` set | `signedIn` (or `secondFactor`) |
+| A user whose e-mail was never proved | Runs `verifyEmail.proveFirst` — **their old password and second factor are dropped, every session revoked** — then sets `password` | `signedIn` (or `secondFactor`) |
+| A user whose e-mail is proved | Leaves them as they are; `password` is ignored | `signIn`, nobody signed in |
+
+For a proved user nothing is signed in on purpose: an invitation proves the
+inbox, not who holds the account. `onAccepted` has run for them too, so they
+are in the scope after they sign in as usual.
+
+- `password` is **required** for the first two rows: without it `PASSWORD_REQUIRED`
+  (400), with nothing written and the invitation still pending. It is checked
+  against the type's policy before any user is made (`PASSWORD_TOO_SHORT`).
+- `device` is as for any sign-in (a [device](devices.md) hint).
+- **If anything fails before `onAccepted` returns, the claim is released** and
+  the invitation can be accepted again; once `onAccepted` returned, it stays
+  accepted. A release that fails too is a `JANUS_INVITATION_RELEASE_FAILED`
+  warning and the first error is the one thrown.
+- **A retry after a failed `onAccepted` answers `signIn`.** The first try made
+  the user and proved their e-mail; the retry finds a proved user and, by the
+  table, signs nobody in. **The accept page must handle `signIn` after an
+  error**: send the person to sign in with the password they just chose. See
+  [troubleshooting](../troubleshooting.md#a-retry-after-a-failed-onaccepted-answers-signin).
+- **Janus does not throttle `accept`** (nor `preview`): rate-limit the route.
+- `accepted.invitation` is the invitation, now `accepted`.
+
+## Errors
+
+| Code | Status | When |
+| --- | --- | --- |
+| `INVITATION_INVALID` | 400 | `preview`/`accept` on a code that names no pending, unlapsed invitation (one code for all); `issue` on an input it cannot keep (`field`) |
+| `INVITATION_LIMIT` | 409 | `issue` into a scope holding `maxPending` invitations (`maxActive`) |
+| `INVITATION_NOT_PENDING` | 409 | `resend`/`revoke` on an accepted or revoked invitation |
+| `INVITATION_PENDING` | 409 | A store refused a write that would make a second pending invitation for a scope and address; `issue` retries first |
+| `PASSWORD_REQUIRED` | 400 | `accept` needs a password and got none |
+| `PASSWORD_TOO_SHORT`, `USER_INVALID` | 400 | `accept` makes a user: as `signUp` |
+| `USER_INACTIVE` | 403 | `accept` for a deactivated user |
+| `NOT_FOUND` | 404 | `resend`/`revoke` on an id that is unknown, malformed or of another scope |
+| `STORE_FAILED` | 503 | A store could not answer. Never a negative answer |
+
+Every code is in [Errors](errors.md); each message is in
+[troubleshooting](../troubleshooting.md#invitations).
+
+## Events
+
+Invitation events go to the block's own `events` listener, never to the
+instance's user events: `invitation.issued`, `invitation.resent`,
+`invitation.revoked` and `invitation.accepted`. They carry the invitation's id
+and scope and who sent it — **never the address or the code**. See
+[Invitation events](events.md#invitation-events).
+
+## Traps
+
+- **The code is in the link, nowhere else.** Do not log it, store it, or put it
+  in an analytics URL. It is the only credential the invitee has.
+- **Authorise the inviter yourself.** `issue` trusts `invitedBy`.
+- **No throttle on `preview` and `accept`.** Rate-limit both.
+- **A GET on the accept page spends nothing.** Preview on GET, accept on POST.
+- **Handle `signIn`.** It is the answer for a proved user, and for a retry after
+  a failed `onAccepted`.
+- **`onAccepted` must be safe to run twice for one user** if it can fail half
+  way: the invitation is released on a throw, and the retry runs it again.
+- **Issuing again revokes the old link.** An inviter who re-invites invalidates
+  the e-mail already in the inbox.
+- **A proved e-mail is never taken over.** Whoever follows a link to an address
+  that already has a proved account is told to sign in; their password is not
+  changed.
+- **Only a never-proved account is replaced**, and its password, second factor
+  and sessions with it: somebody who signed up with an address they did not own
+  loses it to its owner.
+
+## See also
+
+- [Sessions](sessions.md) — what `signedIn` carries and the cookie
+- [E-mail flows](email-flows.md) — `proveFirst`, which `accept` runs for an unproved address
+- [Adapters](adapters.md) — the `InvitationStore` port and `describeInvitationStores`
+- [Errors](errors.md) and [events](events.md#invitation-events)

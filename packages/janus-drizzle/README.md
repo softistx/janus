@@ -108,6 +108,38 @@ declarations import without extensions, so `nodenext` is not supported.
 `bun-sql` or PGlite. A connection string, a raw driver client or a SQLite
 Drizzle does not compile.
 
+## Invitations
+
+```ts
+// src/janus/schema.ts: destructure `invitations` too, and drizzle-kit migrates the table
+export const { users, logins, sessions, tokens, socialLinks, passkeys, relations, invitations } = defineJanusTables();
+```
+
+```ts
+import { createDrizzleAdapter, createDrizzleInvitations } from '@softistx/janus-drizzle';
+import * as tables from './janus/schema';
+
+const postgres = createDrizzleAdapter(db, { tables });
+const auth = janus({
+	// …
+	...postgres,
+	invitations: { store: createDrizzleInvitations(db, { tables }), create, onAccepted },
+});
+```
+
+`createDrizzleInvitations(db, { tables })` is the `InvitationStore` of the
+opt-in invitations port of `@softistx/janus` (the flows that use it are in the
+[invitations guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)).
+It connects to nothing and creates nothing: **your migration creates the
+`invitations` table**, and an application without invitations exports and
+migrates none. One pending invitation per scope and address is a **partial
+unique index** on `(scope, email) where status = 'pending'`, and a claim is one
+conditional `update … where id = $1 and version = $2`, so of concurrent claims
+exactly one wins. `deleteExpiredInvitations` is implemented (PostgreSQL has no
+TTL): schedule it if you want lapsed rows gone, as the core already refuses a
+lapsed code on every read. A failure is a `StoreFailure` with
+`slot: 'invitations'`.
+
 ## What the database holds
 
 The port's records, one column per field. Nothing is encoded, so a row read in
@@ -124,6 +156,7 @@ tables.
 | `passkeys` | primary key `credential_id`, `collate "C"`: **a credential is registered once, and case counts** · `counter` is a `bigint` (an unsigned 32-bit counter) · `public_key` is stored verbatim · `user_id`, for listing and deleting a user's passkeys · no foreign key: the core deletes the passkeys after the user |
 | `social_links` | primary key `(provider, account_id)`, both `collate "C"`: **an external account is linked once, and case counts** · `user_id`, for listing and deleting a user's links · no foreign key: the core deletes the links after the user |
 | `relations` | one row per tuple, unique `nulls not distinct` over all six columns, subject first: the index `findObjects` pages · `(object_type, object_id, relation)` for one hop forwards |
+| `invitations` (opt-in) | primary key `id` · `code_hash` unique: an invitation is found by the `sha256` of its code · `(scope, email)` unique where `status = 'pending'`: one pending invitation per scope and address · `(scope, id)` for listing · `expires_at`, for `deleteExpiredInvitations` · checks on `status` and `version` · identifiers `collate "C"`, so `Acme` and `acme` are two scopes |
 
 `logins` is also a `text[]` on `users`, which the store reads back in order.
 PostgreSQL has no unique index over the elements of an array, so the `logins`

@@ -24,13 +24,14 @@ and creates no `relations` collection.
 Without `syncMongoStores` there is no unique index on logins, and nothing stops
 two concurrent sign-ups with one e-mail.
 
-## `syncMongoAdapter`, `syncMongoStores`, `syncMongoRelations` and `syncMongoApiKeys`
+## `syncMongoAdapter`, `syncMongoStores`, `syncMongoRelations`, `syncMongoApiKeys` and `syncMongoInvitations`
 
 ```ts
 function syncMongoAdapter(db: Db, options?: SyncOptions): Promise<SyncReport[]>; // the two below, in one
 function syncMongoStores(db: Db, options?: SyncOptions): Promise<SyncReport[]>;
 function syncMongoRelations(db: Db, options?: SyncOptions): Promise<SyncReport[]>;
 function syncMongoApiKeys(db: Db, options?: SyncOptions): Promise<SyncReport[]>; // the apiKeys collection only
+function syncMongoInvitations(db: Db, options?: SyncOptions): Promise<SyncReport[]>; // the invitations collection only
 ```
 
 Each creates its collections when they are missing, writes their `$jsonSchema`
@@ -47,6 +48,9 @@ nothing.**
   runs `syncMongoApiKeys(db)` beside the other sync, **before** it deploys the
   code that configures keys. `syncAll(db)` creates `apiKeys` as well, since
   importing the package registers its definition.
+- **Invitations are a separate step too**, for the same reason: run
+  `syncMongoInvitations(db)` before the code that configures `invitations`.
+  `syncAll(db)` creates `invitations` as well.
 
 ```ts
 for (const report of await syncMongoStores(db)) {
@@ -73,7 +77,7 @@ if (pending.length > 0) process.exitCode = 1; // the database is behind the code
 
 ## With `@softistx/mongo`'s `syncAll`
 
-The definitions are exported — `users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations`, `apiKeys`, and
+The definitions are exported — `users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations`, `apiKeys`, `invitations`, and
 `janusCollections` (the first five, in sync order) — and defining them
 registered them with `@softistx/mongo`. An application that already deploys with
 `syncAll(db)` gets them synced with its own collections:
@@ -105,6 +109,7 @@ encoded: a document read in a shell reads like the record in the code.
 | `socialLinks` | one linked external account; `_id` is generated, beside `provider`, `accountId`, `userId`, `email` and `createdAt` | `providerAccount` on `{ provider, accountId }`, unique — an account is linked once, case-sensitively · `userId`, for listing and deleting a user's links |
 | `passkeys` | one registered passkey (WebAuthn credential); `_id` is generated, beside `credentialId`, `userId`, `publicKey` (stored verbatim), `counter`, `transports`, `aaguid`, `backupEligible`, `backedUp`, `name`, `createdAt` and `lastUsedAt` | `credentialIdUnique` on `{ credentialId }`, unique — a credential is registered once, case-sensitively · `userId`, for listing and deleting a user's passkeys |
 | `apiKeys` | one API key; `_id` is the key's id, beside `userId`, `name`, `secretHash` (the `sha256` of the secret, never the secret), `createdAt`, `expiresAt`, `lastUsedAt`, `revokedAt` | `userId` on `{ userId, _id }`, for listing a user's keys in creation order · `expiry`, a TTL index with a 30-day grace |
+| `invitations` | one invitation; `_id` is its id, beside `scope`, `email`, `name`, `role`, `locale`, `codeHash` (the `sha256` of the code, never the code), `invitedBy`, `status`, `version`, `createdAt`, `updatedAt`, `expiresAt`, `acceptedBy`, `acceptedAt`, `revokedAt` | `codeHashUnique` · `pendingUnique`, unique on `{ scope, email }` for `status: 'pending'` alone · `scopeStatus` on `{ scope, status, _id }` and `scope` on `{ scope, _id }`, for listing · `expiry`, a TTL index with a 30-day grace |
 | `relations` | one tuple; `_id` **is** the tuple, `{ object: { type, id }, relation, subject: { type, id, relation? } }` | `objectRelation`, one hop forwards · `subjectObjects`, the reverse index `list()` walks |
 
 - **No secret is stored.** Sessions and tokens hold the `sha256` of the
@@ -128,7 +133,7 @@ encoded: a document read in a shell reads like the record in the code.
   its entity (`team:t1#members`, `team:t1`) are two different keys.
 - `findObjects` is served by `subjectObjects` with no in-memory sort —
   measured, 11 keys examined for a page of 10.
-- The collection names are fixed: `users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations`, `apiKeys`.
+- The collection names are fixed: `users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations`, `apiKeys`, `invitations`.
   Give the adapter a database of its own — `client.db('janus')` — so they
   never meet a collection of your application's.
 
@@ -191,6 +196,11 @@ lapsed key on every read, so the grace changes nothing about who can sign in;
 it keeps a key that just expired listable as expired, instead of vanishing from
 its owner's list. A store that dropped the document answers `null`, which the
 port allows. `deleteExpiredApiKeys` is not implemented either.
+
+**The `invitations` TTL index has the same grace**: 30 days after `expiresAt`.
+The core refuses a lapsed code on every read; the grace keeps an expired
+invitation listable as expired, and `resend` can still revive it.
+`deleteExpiredInvitations` is not implemented.
 
 MongoDB's TTL monitor runs every sixty seconds, so a lapsed session can stay
 readable for up to a minute. The core compares `expiresAt` on every read, and

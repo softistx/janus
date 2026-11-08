@@ -214,6 +214,11 @@ if (error instanceof JanusError) {
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
 | `API_KEY_INVALID` | 400 — a key's name or lifetime is refused; `field` says which |
+| `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed), or an invitation field that cannot be kept (`field`) |
+| `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
+| `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
+| `INVITATION_PENDING` | 409 — a store refused a write that would make a second pending invitation for a scope and address; `issue` retries first |
+| `PASSWORD_REQUIRED` | 400 — `invitations.accept` needs a password (a new user, or an e-mail never proved) and got none; the invitation stays pending |
 | `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
 | `PASSKEY_TAKEN` | 409 — the credential is already registered |
 | `PASSKEY_LIMIT` | 409 — the user holds `passkeys.maxPerUser` passkeys; `maxActive` carries the cap |
@@ -1275,6 +1280,64 @@ A key is never fresh and renews nothing; `lastUsedAt` is written at most once
 per `lastUsedEvery`; an outage is `STORE_FAILED`.
 [The API keys guide](docs/guide/api-keys.md) has every option and error.
 
+### Invitations — `invitations`
+
+```ts
+import { createMemoryInvitations } from '@softistx/janus';
+
+const auth = janus({
+	user: z.object({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store,
+	hasher,
+	invitations: {
+		store: createMemoryInvitations(), // or createMongoInvitations(db), createDrizzleInvitations(db, { tables })
+		create: (invitation) => ({ email: invitation.email, name: invitation.name }),
+		onAccepted: async ({ invitation, user }) => {
+			await memberships.add({ scope: invitation.scope, userId: user.id, role: invitation.role });
+		},
+	},
+});
+
+// The inviter's session; whether they may invite into this scope is yours to check.
+const { invitation, code } = await auth.invitations.issue({
+	scope: 'school-1', email: 'ada@example.com', name: 'Ada', role: 'teacher', invitedBy: current.user,
+});
+// put `code` in the e-mail's link now (@softistx/janus-mail: mail.invitation); it is never readable again
+
+await auth.invitations.resend({ id: invitation.id, scope: 'school-1' }); // { invitation, code }: a new code
+await auth.invitations.revoke({ id: invitation.id, scope: 'school-1' }); // takes it back
+const { items, nextCursor } = await auth.invitations.list('school-1', { status: 'pending' });
+
+// The invitee's page: preview on GET (spends nothing), accept on POST.
+const shown = await auth.invitations.preview(code); // { id, scope, email, name, role, locale, expiresAt }
+const accepted = await auth.invitations.accept({ code, password });
+if (accepted.status === 'signedIn') accepted.token; // put it in the cookie
+else if (accepted.status === 'secondFactor') accepted.challenge; // a second factor to prove first, as for any sign-in
+else if (accepted.status === 'signIn') redirect('/sign-in'); // the address already had a proved account
+```
+
+Inviting somebody into a scope (an organization of yours) with a role of yours.
+**Opt-in**: without the `invitations` block there is no `auth.invitations`, in
+the type too, and the user type must sign in by password with its e-mail as the
+login. The code is 32 random bytes shown once, only its sha256 is stored, and
+it is good for `lifetime` (`'7d'`). One pending invitation per scope and
+address: issuing again revokes the old link. `accept` claims the invitation
+first (of two concurrent accepts one wins), then creates the user with the
+e-mail proved and the chosen password, or, for an e-mail never proved, proves it
+(which drops the old password, second factor and sessions), or, for a proved
+account, leaves it alone and answers `signIn`. `onAccepted` then adds the user
+to the scope; if it throws, the invitation is released and the retry answers
+`signIn`. Events (`invitation.issued`, `resent`, `revoked`, `accepted`) go to
+`invitations.events` and never carry the address or the code.
+
+Traps: **authorise the inviter yourself**; **rate-limit `preview` and `accept`**,
+janus does not; **a GET on the accept page must spend nothing**, mail scanners
+open links; **the accept page must handle `signIn`**, after an error too; and
+`INVITATION_INVALID` is one code for an unknown, accepted, revoked and lapsed
+code. [The invitations guide](docs/guide/invitations.md) has every option, the
+e-mail recipe and every error.
+
 ### Devices — `devices`
 
 ```ts
@@ -1825,6 +1888,12 @@ has to implement it, and `JanusStores` does not change. Its suite is
 `describeApiKeyStores({ name, harness })` (`referenceApiKeyHarness()` is the
 example; `assertApiKeyStore` and `createMemoryApiKeys()` are its guard and
 reference store). The flows that use it are in the [API keys guide](./docs/guide/api-keys.md).
+
+The invitation store, `InvitationStore`, is a separate, optional port in the
+same way. Its suite is `describeInvitationStores({ name, harness })`
+(`referenceInvitationHarness()` is the example; `assertInvitationStore` and
+`createMemoryInvitations()` are its guard and reference store). The flows that
+use it are in the [invitations guide](./docs/guide/invitations.md).
 
 ### Passkeys as a second factor
 
@@ -2458,6 +2527,7 @@ subdomain) and `https`, except `http://localhost` for development.
 - [Guides](docs/README.md) — one page per area, every option with an example
 - [Account avatars](docs/guide/avatars.md) — the upload, remove and proxy routes, who may see an image, and the failure order
 - [Devices](docs/guide/devices.md) — a sign-in from a new device: the token, the cookie, the notice
+- [Invitations](docs/guide/invitations.md) — inviting into an organization: issue, resend, revoke, list, preview and accept, the e-mail link, the errors and the traps
 - [Passkeys](docs/guide/passkeys.md) — registering, listing, renaming and removing a second-factor passkey: the configuration, the two-step registration, freshness, the errors and a test with a fake verifier
 - [Social sign-in](docs/guide/social.md) — the flow, every sign-in case, linking, writing a provider, a test with a fake
 - [Troubleshooting](docs/troubleshooting.md) — by the error message you see

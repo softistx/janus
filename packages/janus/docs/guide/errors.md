@@ -21,7 +21,7 @@ this one. It answers `JanusErrorStatus`, a union of the ten statuses it can
 give (`400 | 401 | 403 | 404 | 409 | 429 | 500 | 501 | 502 | 503`), so a framework whose
 response takes a narrower type than `number` accepts it as it is.
 
-`JanusErrorCode` is a union of thirty-four string literals, and `statusOf` is a
+`JanusErrorCode` is a union of forty-three string literals, and `statusOf` is a
 `switch` over it that is exhaustive: when a code is added, it stops compiling
 instead of answering `undefined` — and so does a `switch` of your own.
 
@@ -52,6 +52,7 @@ that wired the library, so no handler needs to tell it apart.
 | `NOT_FOUND` | `NotFoundError` | 404 | `get`, `getUser`, `signInProven`, `verifyEmail.proveFirst`, or a write to a user who is gone. `find*` answers `null` instead | `userId` |
 | `LOGIN_TAKEN` | `StoreConflict` (`on: 'login'`) | 409 | Another user of the same type holds the login — on `changeEmail.confirm`, the new address | `login`, `userType` |
 | `VERSION_CONFLICT` | `StoreConflict` (`on: 'version'`) | 409 | `ifVersion` no longer matches; nothing was written. From `verifyEmail.confirm(token, { firstProof: true })`, a user written between the read and the proof. From `secondFactor.confirm` or `recover`, the same code used by two sign-ins at once: the other opened the session. From `verifyEmail.proveFirst`, which already retried once: the user was written again during the retry, or the write changed the e-mail address; nothing was proved | `expectedVersion`, `actualVersion` |
+| `INVITATION_PENDING` | `StoreConflict` (`on: 'pending'`) | 409 | An invitation store refused a write that would make an invitation pending while another pending one holds its scope and address. `invitations.issue` revokes the pending one and retries a few times; it surfaces only when other issues keep winning the place, or from a store called directly | |
 | `USER_INVALID` | `UserInvalidError` | 400 | The fields failed the schema | `issues`, field by field |
 | `AVATAR_ID_INVALID` | `AvatarIdInvalidError` | 400 | The id given to `avatar.set` is not a non-empty string of at most 512 characters that every store can keep. Nothing was read or written | `operation` — never the id |
 | `PASSWORD_TOO_SHORT` | `CredentialError` | 400 | Below `password.minLength` | `minLength` — never the password |
@@ -70,6 +71,10 @@ that wired the library, so no handler needs to tell it apart.
 | `PERMISSION_DEPTH` | `PermissionDepthError` | 500 | A check or list walked past `maxDepth`. **Not a denial** | `permission`, `maxDepth` |
 | `API_KEY_LIMIT` | `ApiKeyLimitError` | 409 | `apiKeys.create` for a user who already holds `maxActive` standing keys (refused before anything is written); the key a race inserted is revoked again. Revoke one, then create — see [API keys](api-keys.md#creating-a-key) | `maxActive`, `userId` |
 | `API_KEY_INVALID` | `ApiKeyInvalidError` | 400 | `apiKeys.create` with a name empty, over 100 characters once trimmed, or holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes`. Nothing was written | `field`: `'name'` or `'lifetime'` |
+| `INVITATION_INVALID` | `InvitationInvalidError` | 400 | `invitations.preview` or `accept` given a code that names no pending, unlapsed invitation (unknown, malformed, accepted, revoked or lapsed: **one code for all**, so a response cannot tell which codes exist; of two concurrent accepts the loser gets it too); `invitations.issue` given an email, name, role, locale or scope it cannot keep. Nothing was written — see [Invitations](invitations.md#errors) | `field`: `'code'` for a code, the input's name for `issue` |
+| `INVITATION_LIMIT` | `InvitationLimitError` | 409 | `invitations.issue` into a scope that already holds `maxPending` invitations that have not lapsed, none of them this address's own. Revoke one, or wait for one to lapse | `maxActive`, the limit |
+| `INVITATION_NOT_PENDING` | `InvitationNotPendingError` | 409 | `invitations.resend` or `revoke` on an invitation that is accepted or revoked. Nothing was written | |
+| `PASSWORD_REQUIRED` | `PasswordRequiredError` | 400 | `invitations.accept` for a person who has no usable account yet (a new user, or an e-mail never proved) and gave no `password`. Nothing was written and the invitation stays pending: ask for a password and call `accept` again | |
 | `PASSKEY_INVALID` | `PasskeyError` | 400 | `passkeys.register`: the browser's response did not verify (`reason`: `malformed`, `challenge`, `origin`, `rpId`, `userVerification`, `signature`, `counterRegression`, `unsupported` — for your logs, never a body; the challenge is spent), or a name of `register` or `rename` that is empty, over 100 characters once trimmed, or holds a NUL or a lone surrogate (`field: 'name'`, nothing spent) | `reason`, `field`, `userId`, `userType` |
 | `PASSKEY_TAKEN` | `PasskeyError` | 409 | `passkeys.register`: the credential is already registered, by this user or another. Nothing was stored | `userId`, `userType` |
 | `PASSKEY_LIMIT` | `PasskeyLimitError` | 409 | `passkeys.register` for a user who already holds `passkeys.maxPerUser` passkeys (10 by default). Refused before the challenge is spent; remove one, then register | `maxActive`, `userId` |
