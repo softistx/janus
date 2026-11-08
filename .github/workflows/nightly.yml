@@ -100,8 +100,16 @@ jobs:
   # above runs on the same suites. The `floors` job below is the other end of
   # the servers and of the library peers; this one runs PostgreSQL 17 and the
   # pinned Redis, as the first does.
+  #
+  # The three jobs run one after the other (`needs` + `always()`), never side
+  # by side: on 2026-11-07 the three started together on one self-hosted
+  # runner and the Redis servers each one spawns timed out
+  # (ERR_REDIS_CONNECTION_CLOSED, #434), while the same specs passed twice on
+  # a quiet machine. A red job still lets the next one run.
   newest-peers:
     name: Newest peers
+    needs: full
+    if: ${{ always() }}
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
     env:
@@ -179,6 +187,8 @@ jobs:
   # README is then wrong, and that is a decision, not a CI change.
   floors:
     name: Floors
+    needs: newest-peers
+    if: ${{ always() }}
     # The Valkey binary below is built for Ubuntu 24.04 (`noble`) on x86_64.
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
