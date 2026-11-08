@@ -518,5 +518,5 @@ received.find((signal) => signal.name === 'janus.signIn'); // the event
 
 ## See also
 
-- [`@softistx/telemetry`](https://www.npmjs.com/package/@softistx/telemetry) — installing a telemetry, exporters, sampling
+- [`@softistx/telemetry`](https://github.com/softistx/nxgt-telemetry/blob/develop/packages/telemetry/README.md) — installing a telemetry, exporters, sampling
 - [`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-hono) — the routes these flows run in

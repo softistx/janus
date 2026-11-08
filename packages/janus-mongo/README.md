@@ -3,7 +3,7 @@
 The MongoDB adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus): its identity stores —
 users, sessions and one-time tokens — the relation store of
 `@softistx/janus/permissions`, and the opt-in API key store, over one database, on
-[`@softistx/mongo`](https://www.npmjs.com/package/@softistx/mongo).
+[`@softistx/mongo`](https://github.com/softistx/nxgt-data/blob/develop/packages/mongo/README.md).
 
 It passes both `@softistx/janus/conformance` suites against a real mongod, outages
 included. `createMongoAdapter(db)` gives both sides under the names `janus()`

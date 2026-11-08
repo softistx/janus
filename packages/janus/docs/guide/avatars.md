@@ -12,13 +12,18 @@ of one user type (with several, `auth.<type>.avatar.set`, and the same at the
 root for a page that holds only an id; the reference is in [the README](../../README.md#avatars--avatar)); the
 avatar is read back as `user.avatar`, `{ id, updatedAt } | null`.
 
-The image side below is written with [`@nxgt/image`](https://www.npmjs.com/package/@nxgt/image)
-0.1 and its `@nxgt/image/s3` subpath over `@nxgt/s3`, **for example**: any
-storage works, since janus keeps only the id. Its calls — `defineImageSet`,
-`bindImageStore`, `store.replace`, `store.remove`, `store.bytes` — are the
-ones the recipe uses; swap them for your own storage calls. `@nxgt/image` runs
-on Bun 1.4.1 or later only, and its bucket must accept `image/webp` and a
-`maxSize` of at least the largest size: see its README and `docs/guide/storing.md`.
+The image side below is written with
+[`@softistx/image`](https://github.com/softistx/nxgt-data/blob/develop/packages/image/README.md)
+0.4 and its `@softistx/image/s3` subpath over
+[`@softistx/s3`](https://github.com/softistx/nxgt-data/blob/develop/packages/s3/README.md),
+**for example**: any storage works, since janus keeps only the id. Both are
+private packages on GitHub Packages (they moved from `@nxgt/image` and
+`@nxgt/s3` on npm). Their calls — `defineImageSet`, `bindImageStore`,
+`store.replace`, `store.remove`, `store.bytes` — are the ones the recipe uses;
+swap them for your own storage calls. `@softistx/image` runs on Bun 1.4.1 or
+later only, and its bucket must accept `image/webp` and a `maxSize` of at least
+the largest size: see its README and
+[`docs/guide/storing.md`](https://github.com/softistx/nxgt-data/blob/develop/packages/image/docs/guide/storing.md).
 
 ## What you decide, and what janus does
 
@@ -35,9 +40,9 @@ on Bun 1.4.1 or later only, and its bucket must accept `image/webp` and a
 ## The image store
 
 ```ts
-import { defineImageSet, ImageError } from '@nxgt/image';
-import { bindImageStore } from '@nxgt/image/s3';
-import { bindBucket, defineBucket } from '@nxgt/s3';
+import { defineImageSet, ImageError } from '@softistx/image';
+import { bindImageStore } from '@softistx/image/s3';
+import { bindBucket, defineBucket } from '@softistx/s3';
 
 const sizes = [256, 64]; // the only sizes the proxy route will serve
 
@@ -50,7 +55,7 @@ const avatarBucket = defineBucket({
 const s3Config = { endpoint: env.S3_ENDPOINT, accessKeyId: env.S3_KEY, secretAccessKey: env.S3_SECRET };
 
 export const store = bindImageStore(
-	defineImageSet({ sizes }), // limits, quality: see the @nxgt/image README
+	defineImageSet({ sizes }), // limits, quality: see the @softistx/image README
 	bindBucket(avatarBucket, s3Config), // never with a public default acl
 );
 // store.replace({ imageId }, input)  — decode, resize, write every size
@@ -104,7 +109,7 @@ app.put(
 ```
 
 The body limit is the route's, not janus's: `c.req.arrayBuffer()` reads the
-whole body before `@nxgt/image` can refuse it as `TOO_LARGE`, so without a
+whole body before `@softistx/image` can refuse it as `TOO_LARGE`, so without a
 limit in front, one large request is held in memory first. Any equivalent —
 the framework's, or the reverse proxy's — does the same.
 

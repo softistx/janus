@@ -4,7 +4,7 @@ The PostgreSQL adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-
 its identity stores (users, sessions and one-time tokens) and the relation
 store of `@softistx/janus/permissions`, over one database. It works through your
 [Drizzle](https://orm.drizzle.team) instance and uses
-[`@softistx/drizzle`](https://www.npmjs.com/package/@softistx/drizzle) for
+[`@softistx/drizzle`](https://github.com/softistx/nxgt-data/blob/develop/packages/drizzle/README.md) for
 transactions and error translation.
 
 It passes both `@softistx/janus/conformance` suites on a real PostgreSQL 17 and 15 —

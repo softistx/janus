@@ -1,7 +1,7 @@
 # @softistx/janus-oauth-mongo
 
 The MongoDB store for [`@softistx/janus-oauth`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-oauth),
-on [`@softistx/mongo`](https://www.npmjs.com/package/@softistx/mongo): the clients,
+on [`@softistx/mongo`](https://github.com/softistx/nxgt-data/blob/develop/packages/mongo/README.md): the clients,
 pending authorization requests, codes, grants and hashed tokens of your
 OAuth authorization server, in the database your application already runs.
 
