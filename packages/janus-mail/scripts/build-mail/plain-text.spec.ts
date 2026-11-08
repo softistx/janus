@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { tidyText } from './plain-text';
+import { checkTidied, tidyText, titleOf } from './plain-text';
 
 const verify = [
 	'One click to confirm your address.',
@@ -40,5 +40,29 @@ describe('tidyText', () => {
 	test('leaves a text with no header lines and no repeat unchanged', () => {
 		const plain = 'Your code\n\n{{ code }}\n';
 		expect(tidyText(plain)).toBe(plain);
+	});
+});
+
+describe('the title guard', () => {
+	const html =
+		'<html><h1 style="x">Confirm your <b>e-mail</b> address</h1></html>';
+
+	test('reads the title from the h1', () => {
+		expect(titleOf(html)).toBe('Confirm your e-mail address');
+		expect(titleOf('<p>none</p>')).toBeNull();
+	});
+
+	test('passes while the tidied text holds the title', () => {
+		expect(() => checkTidied('a.txt', tidyText(verify), html)).not.toThrow();
+	});
+
+	test('throws, naming the file, when the title is gone', () => {
+		expect(() => checkTidied('a.txt', 'Hello {{ name }},\n', html)).toThrow(
+			/a\.txt dropped its title "Confirm your e-mail address"/,
+		);
+	});
+
+	test('an e-mail with no h1 is not checked', () => {
+		expect(() => checkTidied('a.txt', 'x\n', '<p>x</p>')).not.toThrow();
 	});
 });
