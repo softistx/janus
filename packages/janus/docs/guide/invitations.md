@@ -218,6 +218,7 @@ are in the scope after they sign in as usual.
 | `INVITATION_INVALID` | 400 | `preview`/`accept` on a code that names no pending, unlapsed invitation (one code for all); `issue` on an input it cannot keep (`field`) |
 | `INVITATION_LIMIT` | 409 | `issue` into a scope holding `maxPending` invitations (`maxActive`) |
 | `INVITATION_NOT_PENDING` | 409 | `resend`/`revoke` on an accepted or revoked invitation |
+| `INVITATION_PENDING` | 409 | A store refused a write that would make a second pending invitation for a scope and address; `issue` retries first |
 | `PASSWORD_REQUIRED` | 400 | `accept` needs a password and got none |
 | `PASSWORD_TOO_SHORT`, `USER_INVALID` | 400 | `accept` makes a user: as `signUp` |
 | `USER_INACTIVE` | 403 | `accept` for a deactivated user |

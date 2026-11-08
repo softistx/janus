@@ -725,7 +725,7 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 
 ### `INVITATION_INVALID` — `invitations.preview: this code names no pending invitation`
 
-`InvitationInvalidError`, 400, with `field: 'code'`. The same message comes from `invitations.accept`.
+`InvitationInvalidError`, 400, with `field: 'code'`. The same message comes from `invitations.accept`, with the prefix `invitations.accept:` (`invitations.accept: this code names no pending invitation`).
 
 **When:** `preview` or `accept` was given a code that names no pending, unlapsed invitation.
 **Why:** the code is unknown or malformed (a link cut by a mail client, a code copied with its trailing characters missing), or the invitation was accepted, revoked, replaced by a newer `issue` (the old link stops working) or has lapsed (`lifetime`, `'7d'` by default). One code covers all of them on purpose, so a response cannot tell which codes exist. Of two concurrent `accept`s on one code, the loser gets it too.
