@@ -105,7 +105,8 @@ const config: MaizzleConfig = productionConfig(
 					...(brandable ? { color: BRAND_COLOR_AT_SEND } : {}),
 					name: '{{ brand }}',
 					supportUrl: '{{ supportUrl }}',
-					logo: { src: '{{ logoUrl }}' },
+					// A header-sized logo, 32 px high (the most mail-ui accepts), not its 120 px default.
+					logo: { src: '{{ logoUrl }}', height: 32 },
 				},
 				theme: {
 					...(brandable

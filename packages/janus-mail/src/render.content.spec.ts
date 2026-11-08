@@ -10,14 +10,16 @@ import {
 import { janusMail } from './janus-mail';
 
 describe("the default e-mails' content", () => {
-	test('the fallback link is its sentence, then the address after its colon', async () => {
+	test('the text part prints the action link once, with no button sentence', async () => {
 		const options = baseOptions();
 		await janusMail(options).magicLink(signInLink);
 		const text = options.mailer.sent[0]?.text ?? '';
-		// A space or a line break: upstream keeps an address on its own line.
+		const address = 'https://acme.example/sign-in/link?token=tok-link-789';
+		expect(text.split(address)).toHaveLength(2);
 		expect(text).toMatch(
-			/If the button does not work, open this link:[ \n]https:\/\/acme\.example\/sign-in\/link\?token=tok-link-789\n/,
+			new RegExp(`Sign in\\n\\n${address.replace(/[.?]/g, '\\$&')}\\n`),
 		);
+		expect(text).not.toContain('If the button does not work');
 	});
 
 	test('a value is HTML-escaped in the html, and written as is in the text', async () => {
