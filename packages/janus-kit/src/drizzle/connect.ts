@@ -49,10 +49,15 @@ export async function connectKit<A extends object, P extends object = never>(
 	checkConfig(config, 'connectKit');
 	return await assembleKit(config, async (closers) => {
 		const { db, opened } = openPostgres(config.postgres, closers);
-		// Without `tables`, the five tables every setup has: `social_links` and
-		// `passkeys` are checked and wired only when the application's tables
-		// define them.
-		const { socialLinks: _, passkeys: __, ...core } = defineJanusTables();
+		// Without `tables`, the five tables every setup has: `social_links`,
+		// `passkeys` and `invitations` are checked and wired only when the
+		// application's tables define them.
+		const {
+			socialLinks: _,
+			passkeys: __,
+			invitations: ___,
+			...core
+		} = defineJanusTables();
 		const tables = config.postgres.tables ?? core;
 		await assertTables(db, tables, opened);
 		const { store, relations } = createDrizzleAdapter(db, { tables });
