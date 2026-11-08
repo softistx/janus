@@ -1,0 +1,87 @@
+/** What `invitations.issue` and its siblings accept from the application, refused as `INVITATION_INVALID` or `NOT_FOUND` when they are not. */
+
+import { InvitationInvalidError } from '../../errors/janus-error';
+import { isId } from '../../ids/id';
+import { isStorable } from '../../stores/storable';
+import { normalizeEmail } from '../config';
+import { refId } from '../context';
+import type { UserRef } from '../types';
+
+const SCOPE_MAX = 512;
+const ROLE_MAX = 100;
+const NAME_MAX = 100;
+const EMAIL_MAX = 254;
+const LOCALE_MAX = 35;
+/** 32 bytes, base64url. */
+const CODE = /^[A-Za-z0-9_-]{43}$/;
+
+/** A string of 1 to `max` characters once trimmed that every store can keep. */
+function text(
+	where: string,
+	field: 'name' | 'role' | 'scope' | 'email' | 'locale',
+	value: unknown,
+	max: number,
+	trim: boolean,
+): string {
+	const shaped = typeof value === 'string' && (trim ? value.trim() : value);
+	if (
+		typeof shaped !== 'string' ||
+		shaped.length < 1 ||
+		shaped.length > max ||
+		!isStorable(shaped)
+	) {
+		throw new InvitationInvalidError(
+			`${where}: ${field} must be 1 to ${max} characters`,
+			{ field },
+		);
+	}
+	return shaped;
+}
+
+/** A scope is the application's own string, kept as given. */
+export function scopeOf(where: string, value: unknown): string {
+	return text(where, 'scope', value, SCOPE_MAX, false);
+}
+
+export function nameOf(where: string, value: unknown): string {
+	return text(where, 'name', value, NAME_MAX, true);
+}
+
+export function roleOf(where: string, value: unknown): string {
+	return text(where, 'role', value, ROLE_MAX, false);
+}
+
+export function localeOf(where: string, value: unknown): string | null {
+	if (value === undefined || value === null) return null;
+	return text(where, 'locale', value, LOCALE_MAX, false);
+}
+
+/** The address, normalised the way every e-mail is, with the shape of one. */
+export function emailOf(where: string, value: unknown): string {
+	const email = normalizeEmail(text(where, 'email', value, EMAIL_MAX, true));
+	const at = email.indexOf('@');
+	if (at < 1 || at !== email.lastIndexOf('@') || at === email.length - 1) {
+		throw new InvitationInvalidError(
+			`${where}: email must be an address with one "@"`,
+			{ field: 'email' },
+		);
+	}
+	return email;
+}
+
+/** The id of the inviter, from a user or an id. */
+export function inviterOf(where: string, value: UserRef): string {
+	const id = refId(value);
+	if (!isId(id)) {
+		throw new InvitationInvalidError(
+			`${where}: invitedBy must be a user or a user id`,
+			{ field: 'invitedBy' },
+		);
+	}
+	return id;
+}
+
+/** Whether `code` has the shape `issue` mints. Anything else names no invitation. */
+export function isCode(code: unknown): code is string {
+	return typeof code === 'string' && CODE.test(code);
+}

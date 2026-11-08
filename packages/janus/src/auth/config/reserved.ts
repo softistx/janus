@@ -39,5 +39,6 @@ export const RESERVED_TYPES = [
 	'verifyEmail',
 	'resetPassword',
 	'apiKeys',
+	'invitations',
 	'social',
 ] as const;

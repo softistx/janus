@@ -14,6 +14,7 @@ import { RESERVED_TYPES, SINGLE_TYPE } from './reserved';
 import { resolveApiKeys } from './resolve-api-keys';
 import { resolveCookie } from './resolve-cookie';
 import { resolveDevices } from './resolve-devices';
+import { resolveInvitations } from './resolve-invitations';
 import { resolvePasskeys } from './resolve-passkeys';
 import { resolveSecondFactor } from './resolve-second-factor';
 import { resolveMailThrottle, resolveSignInThrottle } from './resolve-throttle';
@@ -56,6 +57,7 @@ export function resolveConfig(
 		),
 		devices: resolveDevices(config.devices, where),
 		apiKeys: resolveApiKeys(config.apiKeys, types, where),
+		invitations: resolveInvitations(config.invitations, types, where),
 	};
 }
 

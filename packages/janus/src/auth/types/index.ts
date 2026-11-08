@@ -30,6 +30,12 @@ export type {
 	TypesOf,
 	UserOf,
 } from './inference';
+export type {
+	Invitation,
+	InvitationPreview,
+	InvitationsApi,
+	IssuedInvitation,
+} from './invitations';
 export type { Janus } from './janus';
 export type { MagicLinkApi } from './magic-link';
 export type {

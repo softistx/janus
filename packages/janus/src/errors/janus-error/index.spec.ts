@@ -87,6 +87,8 @@ describe('the codes a caller switches on', () => {
 				case 'LOGIN_TAKEN':
 				case 'VERSION_CONFLICT':
 				case 'INVITATION_PENDING':
+				case 'INVITATION_LIMIT':
+				case 'INVITATION_NOT_PENDING':
 				case 'EMAIL_NOT_VERIFIED_FOR_LINK':
 				case 'SOCIAL_ACCOUNT_TAKEN':
 				case 'LAST_SIGN_IN_METHOD':
@@ -99,6 +101,7 @@ describe('the codes a caller switches on', () => {
 				case 'HASH_UNSUPPORTED':
 				case 'INVALID_CURSOR':
 				case 'API_KEY_INVALID':
+				case 'INVITATION_INVALID':
 				case 'PASSKEY_INVALID':
 				case 'TOKEN_UNKNOWN':
 				case 'TOKEN_SPENT':

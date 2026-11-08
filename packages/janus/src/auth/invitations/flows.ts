@@ -1,0 +1,59 @@
+/** The `auth.invitations` surface: issue, resend, revoke, list, preview. */
+
+import type { Context } from '../context';
+import type { InvitationStore } from '../port/types';
+import { hashSecret, mintSecret } from '../secrets';
+import type { InvitationsApi } from '../types';
+import { changePending } from './change-pending';
+import { emitInvitation } from './events';
+import { issueInvitation } from './issue';
+import { readApi } from './read';
+import { toInvitation } from './to-invitation';
+
+/** The `invitations` of an instance whose `janus()` was given `invitations`. */
+export function invitationsApi(
+	context: Context,
+	invitations: InvitationStore,
+): InvitationsApi['invitations'] {
+	const settings = context.config.invitations;
+	if (settings === null) {
+		throw new TypeError('janus: invitationsApi needs janus({ invitations })');
+	}
+	const { clock } = context;
+
+	return {
+		async issue(input) {
+			return issueInvitation(context, settings, invitations, input);
+		},
+
+		async resend(input) {
+			const code = mintSecret();
+			const { record, now } = await changePending(
+				invitations,
+				clock,
+				'invitations.resend',
+				input,
+				(at) => ({
+					codeHash: hashSecret(code),
+					expiresAt: new Date(at.getTime() + settings.lifetimeMs),
+				}),
+			);
+			await emitInvitation(settings.events, 'invitation.resent', record, now);
+			return { invitation: toInvitation(record), code };
+		},
+
+		async revoke(input) {
+			const { record, now } = await changePending(
+				invitations,
+				clock,
+				'invitations.revoke',
+				input,
+				(at) => ({ status: 'revoked', revokedAt: at }),
+			);
+			await emitInvitation(settings.events, 'invitation.revoked', record, now);
+			return toInvitation(record);
+		},
+
+		...readApi(invitations, clock),
+	};
+}

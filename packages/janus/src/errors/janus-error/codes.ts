@@ -186,6 +186,26 @@ export type JanusErrorCode =
 	 */
 	| 'API_KEY_INVALID'
 	/**
+	 * The invitation is not one to act on: `invitations.preview` was given a
+	 * code that names no pending invitation (unknown, malformed, accepted,
+	 * revoked or lapsed — **one code for all**, so a response cannot tell
+	 * which codes exist), or `invitations.issue` was given a field it cannot
+	 * keep. Nothing was written. For an input, `field` names it.
+	 */
+	| 'INVITATION_INVALID'
+	/**
+	 * The scope already holds `maxPending` pending invitations that have not
+	 * lapsed: `invitations.issue` made none. Revoke one, or wait for one to
+	 * lapse. Carries `maxActive`, the limit.
+	 */
+	| 'INVITATION_LIMIT'
+	/**
+	 * `invitations.resend` or `invitations.revoke` named an invitation that is
+	 * accepted or revoked, so there is nothing to send again or take back.
+	 * Nothing was written.
+	 */
+	| 'INVITATION_NOT_PENDING'
+	/**
 	 * The social flow named by the cookie is unknown, already used, or lapsed
 	 * (`tokens.socialFlow`, ten minutes by default): start the sign-in or the
 	 * link again. The flow is spent either way.
