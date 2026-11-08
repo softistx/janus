@@ -78,7 +78,7 @@ Without it, the kit looks for `users`, `logins`, `sessions`, `tokens` and
 otherwise:
 
 ```
-connectKit: Janus's tables are missing from this database: "users", "logins", "sessions", "tokens", "relations", "invitations". Apply the migration drizzle-kit generated from defineJanusTables(), to the database `postgres` names.
+connectKit: Janus's tables are missing from this database: "users", "logins", "sessions", "tokens", "relations". Apply the migration drizzle-kit generated from defineJanusTables(), to the database `postgres` names.
 ```
 
 ## `mongo`

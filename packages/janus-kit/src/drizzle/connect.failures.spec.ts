@@ -23,7 +23,7 @@ describe('connectKit()', () => {
 				(error: Error) => error.message,
 			);
 			expect(outcome).toBe(
-				`connectKit: Janus's tables are missing from this database: "users", "logins", "sessions", "tokens", "relations", "invitations". Apply the migration drizzle-kit generated from defineJanusTables(), to the database \`postgres\` names.`,
+				`connectKit: Janus's tables are missing from this database: "users", "logins", "sessions", "tokens", "relations". Apply the migration drizzle-kit generated from defineJanusTables(), to the database \`postgres\` names.`,
 			);
 		} finally {
 			await pg.close();

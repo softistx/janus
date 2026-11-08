@@ -115,7 +115,7 @@ you use.
 
 | Subpath | Database | The database key | What `connectKit` checks |
 | --- | --- | --- | --- |
-| `@softistx/janus-kit/drizzle` | PostgreSQL, through `@softistx/janus-drizzle` | `postgres` | Janus's five required tables exist (`social_links` and `passkeys` are opt-in: checked only when `postgres.tables` defines them) |
+| `@softistx/janus-kit/drizzle` | PostgreSQL, through `@softistx/janus-drizzle` | `postgres` | Janus's five required tables exist (`social_links`, `passkeys` and `invitations` are opt-in: checked only when `postgres.tables` defines them) |
 | `@softistx/janus-kit/mongo` | MongoDB, through `@softistx/janus-mongo` | `mongo` | Janus's six collections and their indexes exist (`socialLinks` and `passkeys` are opt-in in use, but synced with the rest); any other difference is a warning |
 
 On MongoDB, the example above changes in its first lines only:
