@@ -61,6 +61,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'TOKEN_STALE':
 		case 'API_KEY_INVALID':
 		case 'INVITATION_INVALID':
+		case 'PASSWORD_REQUIRED':
 		case 'FLOW_EXPIRED':
 		case 'FLOW_MISMATCH':
 		case 'FLOW_PURPOSE_MISMATCH':

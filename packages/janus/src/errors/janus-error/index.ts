@@ -30,6 +30,7 @@ export {
 	MailThrottledError,
 	PasskeyError,
 	PasskeyLimitError,
+	PasswordRequiredError,
 	PermissionDepthError,
 	SecondFactorError,
 	SocialError,

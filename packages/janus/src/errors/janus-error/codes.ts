@@ -206,6 +206,13 @@ export type JanusErrorCode =
 	 */
 	| 'INVITATION_NOT_PENDING'
 	/**
+	 * `invitations.accept` needs a password and was given none: the invitee
+	 * has no usable account yet (a new user, or an e-mail never proved), so
+	 * the password they choose is what they sign in with. The invitation is
+	 * left pending and can be accepted again with one.
+	 */
+	| 'PASSWORD_REQUIRED'
+	/**
 	 * The social flow named by the cookie is unknown, already used, or lapsed
 	 * (`tokens.socialFlow`, ten minutes by default): start the sign-in or the
 	 * link again. The flow is spent either way.

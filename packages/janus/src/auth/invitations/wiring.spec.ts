@@ -94,6 +94,23 @@ describe('janus({ invitations }): wiring', () => {
 		expect(several({ ...valid, type: 'staff' })).not.toThrow();
 	});
 
+	it('refuses a user type that cannot accept: no password, or a login that is not the e-mail', () => {
+		const typed = (user: Record<string, unknown>) => () =>
+			janus({
+				users: { member: user },
+				store: createMemoryStores(),
+				hasher,
+				invitations: { ...valid, type: 'member' } as never,
+			} as never);
+
+		expect(typed({ schema: person })).toThrow(
+			'janus: invitations.type: "member" must sign in with a password',
+		);
+		expect(typed({ schema: person, password: { login: 'nickname' } })).toThrow(
+			'whose login is its e-mail',
+		);
+	});
+
 	it('refuses a user type named invitations', () => {
 		expect(() =>
 			janus({

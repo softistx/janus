@@ -6,9 +6,11 @@
 import { hasher, person } from '../../../test/auth';
 import { mintId } from '../../ids/id';
 import { fixedClock } from '../../time/clock';
+import type { InvitationsConfig } from '../config';
 import { janus } from '../janus';
 import { createMemoryInvitations, createMemoryStores } from '../port/memory';
-import type { InvitationStore } from '../port/types';
+import type { InvitationStore, JanusStores } from '../port/types';
+import type { Invitation } from '../types';
 import type { InvitationEvent, InvitationEventListener } from './events';
 
 export const MINUTE = 60_000;
@@ -23,6 +25,11 @@ export function setup(
 		store?: InvitationStore;
 		maxPending?: number;
 		listener?: InvitationEventListener;
+		create?: (invitation: Invitation) => Record<string, unknown>;
+		onAccepted?: InvitationsConfig['onAccepted'];
+		secondFactor?: boolean;
+		devices?: boolean;
+		stores?: JanusStores;
 	} = {},
 ) {
 	const clock = fixedClock(Date.UTC(2026, 10, 8));
@@ -31,13 +38,30 @@ export function setup(
 	const auth = janus({
 		user: person,
 		password: { login: 'email' },
-		store: createMemoryStores(),
+		store: options.stores ?? createMemoryStores(),
 		hasher,
 		clock,
+		...(options.devices
+			? {
+					devices: {
+						keys: [{ id: 'd1', key: Buffer.alloc(32, 2).toString('base64') }],
+					},
+				}
+			: {}),
+		...(options.secondFactor
+			? {
+					secondFactor: {
+						issuer: 'Org',
+						keys: [{ id: 'k1', key: Buffer.alloc(32, 1).toString('base64') }],
+					},
+				}
+			: {}),
 		invitations: {
 			store,
-			create: () => ({}),
-			onAccepted: async () => {},
+			create:
+				options.create ??
+				((invitation) => ({ email: invitation.email, name: invitation.name })),
+			onAccepted: options.onAccepted ?? (async () => {}),
 			events:
 				options.listener ??
 				((event) => {

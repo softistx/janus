@@ -40,6 +40,7 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'INVITATION_LIMIT':
 		case 'INVITATION_NOT_PENDING':
 		case 'INVITATION_INVALID':
+		case 'PASSWORD_REQUIRED':
 		case 'FLOW_EXPIRED':
 		case 'FLOW_MISMATCH':
 		case 'FLOW_PURPOSE_MISMATCH':

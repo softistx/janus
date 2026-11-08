@@ -39,8 +39,19 @@ export function resolveInvitations(
 		throw new TypeError(`${at}.maxPending must be an integer from 1 to 10000`);
 	}
 
+	const type = typeOf(config.type, types, at);
+	const resolved = types.get(type);
+	if (
+		resolved?.password == null ||
+		resolved.password.login !== resolved.email
+	) {
+		throw new TypeError(
+			`${at}.type: "${type}" must sign in with a password whose login is its e-mail — an invitee chooses a password for the address they were invited at`,
+		);
+	}
+
 	return {
-		type: typeOf(config.type, types, at),
+		type,
 		lifetimeMs: parseDuration(config.lifetime ?? '7d', `${at}.lifetime`),
 		maxPending: maxPending ?? null,
 		create: config.create,

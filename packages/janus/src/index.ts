@@ -42,6 +42,7 @@ export {
 	NotFoundError,
 	PasskeyError,
 	PasskeyLimitError,
+	PasswordRequiredError,
 	PermissionDepthError,
 	type ProviderRefusal,
 	SecondFactorError,

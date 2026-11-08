@@ -102,6 +102,7 @@ describe('the codes a caller switches on', () => {
 				case 'INVALID_CURSOR':
 				case 'API_KEY_INVALID':
 				case 'INVITATION_INVALID':
+				case 'PASSWORD_REQUIRED':
 				case 'PASSKEY_INVALID':
 				case 'TOKEN_UNKNOWN':
 				case 'TOKEN_SPENT':
