@@ -105,7 +105,7 @@ export function createMemoryInvitations(): InvitationStore {
 			};
 			if (next.status === 'pending' && holdsPending(next)) {
 				throw new StoreConflict(
-					'login',
+					'pending',
 					'updateInvitation: another pending invitation holds this scope and address',
 					{ operation: 'updateInvitation' },
 				);

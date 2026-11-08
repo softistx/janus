@@ -1,6 +1,6 @@
 import { StoreConflict } from '../../../errors/janus-error';
 import { mintId } from '../../../ids/id';
-import { equal, isNull, isOurs, ok, rejects } from '../../assert';
+import { equal, isNull, isOurs, rejects } from '../../assert';
 import { invitation } from '../fixtures';
 import type { InvitationCase } from '../types';
 
@@ -230,10 +230,12 @@ export const invitationUpdateCases: readonly InvitationCase[] = [
 				'StoreConflict',
 				'a release onto a held address',
 			);
-			ok(
-				error.on === 'login',
-				'the conflict is on the scope and address, not the version',
+			equal(
+				error.on,
+				'pending',
+				'the conflict is on the pending slot, not the version',
 			);
+			equal(error.code, 'INVITATION_PENDING', 'the conflict code');
 			equal(
 				(await store.findInvitation(record.id))?.status,
 				'accepted',

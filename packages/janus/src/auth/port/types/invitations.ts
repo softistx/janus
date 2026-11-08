@@ -6,7 +6,7 @@
  * (`janus({ invitations })`), and a new required slot would break every
  * adapter that has not written it yet. It is not a `TokenKind` either: a
  * preview reads an invitation without spending it, a claim can be released,
- * and an organisation lists its own. The rules every implementation keeps are
+ * and an organization lists its own. The rules every implementation keeps are
  * the store port's, in `./index`.
  */
 
@@ -28,7 +28,7 @@ export type InvitationStatus = 'pending' | 'accepted' | 'revoked';
  */
 export interface InvitationRecord {
 	readonly id: InvitationId;
-	/** The organisation (or any grouping) the invitation is into. Opaque to the store. */
+	/** The organization (or any grouping) the invitation is into. Opaque to the store. */
 	readonly scope: string;
 	/** The invited address, **already normalised by the core**; stored as given. */
 	readonly email: string;
@@ -38,7 +38,12 @@ export interface InvitationRecord {
 	readonly role: string;
 	/** The language of the invitation e-mail, or `null` for the instance's default. */
 	readonly locale: string | null;
-	/** `sha256` of the code, hex. */
+	/**
+	 * `sha256` of the code, hex. **Unique across the store**: the code is 32
+	 * random bytes, so a collision is not a case to handle, and an adapter
+	 * indexes the hash uniquely, which is also what makes
+	 * {@link InvitationStore.findInvitationByCodeHash} answer one record.
+	 */
 	readonly codeHash: string;
 	/** Who sent it. */
 	readonly invitedBy: Id;
@@ -141,7 +146,7 @@ export interface InvitationStore {
 	 *
 	 * Answers `null`, writing nothing, when no invitation has this id.
 	 * Throws, writing nothing, `StoreConflict('version', …)` when the version
-	 * moved, and `StoreConflict('login', …)` when the patch sets `status` back
+	 * moved, and `StoreConflict('pending', …)` (code `INVITATION_PENDING`) when the patch sets `status` back
 	 * to `pending` while another pending invitation holds the same scope and
 	 * address.
 	 */
@@ -153,7 +158,7 @@ export interface InvitationStore {
 
 	/**
 	 * Deletes every invitation of one scope, whatever its status, and answers
-	 * how many. `0` is an answer. What deleting an organisation calls.
+	 * how many. `0` is an answer. What deleting an organization calls.
 	 */
 	deleteScopeInvitations(scope: string): Promise<number>;
 
