@@ -45,8 +45,13 @@ export const invitations = defineCollection({
 			unique: true,
 			partialFilterExpression: { status: 'pending' },
 		},
-		/** `listScopeInvitations` reads one scope in `_id` order, optionally of one status; its prefix serves the count and the scope delete. */
+		/** `listScopeInvitations` of one status reads this one in `_id` order; its `{ scope, status }` prefix serves `countPendingInvitations`. */
 		{ key: { scope: 1, status: 1, _id: 1 }, name: 'scopeStatus' },
+		/**
+		 * Serves the unfiltered `_id`-ordered listing, which `scopeStatus` cannot
+		 * without a merge sort; its `scope` prefix, like `pendingUnique`'s and
+		 * `scopeStatus`'s, serves `deleteScopeInvitations`.
+		 */
 		{ key: { scope: 1, _id: 1 }, name: 'scope' },
 		/**
 		 * Storage hygiene, **not** the expiry: dropped `INVITATION_GRACE_SECONDS`
