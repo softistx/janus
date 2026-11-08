@@ -183,7 +183,7 @@ type CheckInvitations<C> = C extends { readonly invitations: infer I }
 		? [I] extends [{ readonly type: infer T extends string }]
 			? [T] extends [keyof C['users']]
 				? CheckInvited<C['users'][T], 'schema'>
-				: unknown
+				: Refuse<'invitations.type: not a user type of this instance'>
 			: Refuse<'invitations.type must name the user type an invitation makes: this instance has several'>
 		: CheckInvited<C, 'user'>
 	: unknown;

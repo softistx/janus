@@ -1,7 +1,7 @@
 /**
  * Invitations: a block on a user type that cannot accept one, and an `accept`
- * that is called on an instance without the block. Cases 139–142 of the
- * one hundred and forty-two — see `fixtures.ts`. The shapes that must keep
+ * that is called on an instance without the block. Cases 139–143 of the
+ * one hundred and forty-three — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -48,6 +48,18 @@ janus({
 // ── 142. `accept` on an instance without the block ──────────────────────────
 // @ts-expect-error no `invitations` block, no `auth.invitations`
 void one.invitations.accept({ code: 'x' });
+
+// ── 143. A `type` that is no user type of the instance ─────────────────────
+janus({
+	users: {
+		patient: { schema: Patient, password: { login: 'email' } },
+		staff: { schema: Staff, password: { login: 'username' } },
+	},
+	store,
+	hasher,
+	// @ts-expect-error "nurse" is not one of the two user types
+	invitations: { ...block, type: 'nurse' },
+});
 
 /** What must keep compiling: no refusal lives below. */
 async function allowedInvitations() {

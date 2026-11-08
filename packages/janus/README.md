@@ -1310,7 +1310,7 @@ await auth.invitations.revoke({ id: invitation.id, scope: 'school-1' }); // take
 const { items, nextCursor } = await auth.invitations.list('school-1', { status: 'pending' });
 
 // The invitee's page: preview on GET (spends nothing), accept on POST.
-const shown = await auth.invitations.preview(code); // { id, scope, email, name, role, locale, expiresAt }
+const shown = await auth.invitations.preview(code); // { id, scope, email, name, role, locale, expiresAt, needsPassword }
 const accepted = await auth.invitations.accept({ code, password });
 if (accepted.status === 'signedIn') accepted.token; // put it in the cookie
 else if (accepted.status === 'secondFactor') accepted.challenge; // a second factor to prove first, as for any sign-in
@@ -2535,7 +2535,7 @@ subdomain) and `https`, except `http://localhost` for development.
 
 ## Type safety, counted
 
-**Two hundred and seventy plausible mistakes, two hundred and seventy refused at compile time — and
+**Two hundred and seventy-five plausible mistakes, two hundred and seventy-five refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2543,10 +2543,10 @@ mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and thirty-eight, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and forty-three, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, five on invitations — a user type with no password, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible
