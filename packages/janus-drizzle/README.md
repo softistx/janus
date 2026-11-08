@@ -19,6 +19,7 @@ identities, `createDrizzleRelations` for permissions.
 import { defineJanusTables } from '@softistx/janus-drizzle';
 
 export const { users, logins, sessions, tokens, socialLinks, passkeys, relations } = defineJanusTables();
+// an application that uses invitations destructures `invitations` too; the others never export or migrate it
 ```
 
 ```ts

@@ -31,7 +31,7 @@ import { usersTable } from './users';
  */
 
 /** The tables of an optional slot: wired only when the application passes them. */
-export type OptionalTable = 'socialLinks' | 'passkeys' | 'invitations';
+export type OptionalTable = 'socialLinks' | 'passkeys';
 
 /** Where the tables live. */
 export interface JanusTablesOptions {
@@ -105,10 +105,10 @@ export interface DrizzleAdapterOptions<
 	K extends keyof JanusTables = keyof JanusTables,
 > {
 	/**
-	 * `socialLinks`, `passkeys` and `invitations` are the tables that may be
-	 * left out: the stores wire the optional `socialLinks` and `passkeys` slots
-	 * only when they are here, and `createDrizzleInvitations` needs
-	 * `invitations`, which an application without invitations never migrates.
+	 * `socialLinks` and `passkeys` are the tables that may be left out: the
+	 * stores wire the optional `socialLinks` and `passkeys` slots only when
+	 * they are here. `invitations` is read by `createDrizzleInvitations` alone,
+	 * as `DrizzleAdapterOptions<'invitations'>`.
 	 */
 	readonly tables?: Pick<JanusTables, Exclude<K, OptionalTable>> &
 		Partial<Pick<JanusTables, Extract<K, OptionalTable>>>;

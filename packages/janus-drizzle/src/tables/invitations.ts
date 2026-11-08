@@ -1,6 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+	check,
+	index,
+	integer,
+	primaryKey,
+	text,
+	uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { at, key, type TableFactory } from './columns';
+
+/** The primary key's name, so a violation of it is told from the others. */
+export const INVITATIONS_PKEY = 'invitations_pkey';
 
 /** The name of the partial unique index: how the store tells it from `code_hash`'s. */
 export const INVITATIONS_PENDING_INDEX = 'invitations_pending';
@@ -18,7 +28,7 @@ export function invitationsTable(table: TableFactory) {
 	return table(
 		'invitations',
 		{
-			id: key('id').primaryKey(),
+			id: key('id').notNull(),
 			scope: key('scope').notNull(),
 			email: key('email').notNull(),
 			name: text('name').notNull(),
@@ -38,6 +48,7 @@ export function invitationsTable(table: TableFactory) {
 			revokedAt: at('revoked_at'),
 		},
 		(t) => [
+			primaryKey({ name: INVITATIONS_PKEY, columns: [t.id] }),
 			check(
 				'invitations_status',
 				sql`${t.status} in ('pending', 'accepted', 'revoked')`,

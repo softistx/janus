@@ -6,12 +6,18 @@ import {
 	type InvitationRecord,
 	type InvitationStore,
 	StoreConflict,
-	StoreFailure,
 } from '@softistx/janus';
 import { and, asc, count, eq, gt, lte, sql } from 'drizzle-orm';
 import { deleteAndCount } from '../stores/count-deleted';
-import type { JanusTables } from '../tables';
-import { INVITATIONS_PENDING_INDEX } from '../tables/invitations';
+import {
+	type DrizzleAdapterOptions,
+	defineJanusTables,
+	type JanusTables,
+} from '../tables';
+import {
+	INVITATIONS_PENDING_INDEX,
+	INVITATIONS_PKEY,
+} from '../tables/invitations';
 import { run } from '../translate';
 
 type InvitationsTable = JanusTables['invitations'];
@@ -46,14 +52,12 @@ function definedOnly(patch: InvitationPatch): Partial<Row> {
 	) as Partial<Row>;
 }
 
-/** Whether the database refused a write on the pending index, by the constraint it names. */
-function refusedByPendingIndex(error: unknown): boolean {
+/** The constraint a unique violation names, or `undefined` for any other error. */
+function uniqueViolation(error: unknown): string | undefined {
 	const data = toDataError(error);
-	return (
-		data instanceof DataError &&
-		data.sqlState === '23505' &&
-		data.constraint === INVITATIONS_PENDING_INDEX
-	);
+	return data instanceof DataError && data.sqlState === '23505'
+		? (data.constraint ?? '')
+		: undefined;
 }
 
 /**
@@ -75,15 +79,9 @@ function refusedByPendingIndex(error: unknown): boolean {
  */
 export function createDrizzleInvitations(
 	db: PgDatabase,
-	options: { readonly tables?: Pick<JanusTables, 'invitations'> } = {},
+	options: DrizzleAdapterOptions<'invitations'> = {},
 ): InvitationStore {
-	const invitations = (options.tables ?? { invitations: undefined })
-		.invitations as InvitationsTable | undefined;
-	if (invitations === undefined) {
-		throw new TypeError(
-			'createDrizzleInvitations: pass { tables } with the `invitations` table your schema file exports',
-		);
-	}
+	const { invitations } = options.tables ?? defineJanusTables();
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('invitations', operation, body);
 
@@ -98,34 +96,22 @@ export function createDrizzleInvitations(
 	return {
 		insertInvitation: (record) =>
 			run$('insertInvitation', async () => {
-				const [written] = await db
-					.insert(invitations)
-					.values(record)
-					.onConflictDoNothing()
-					.returning({ id: invitations.id });
-				if (written !== undefined) return true;
-
-				// Idempotent under retry: an invitation with this id is already there.
-				if ((await byId(record.id)) !== undefined) return true;
-				// Otherwise a pending invitation holds the scope and address.
-				if (record.status === 'pending') {
-					const [holder] = await db
-						.select({ id: invitations.id })
-						.from(invitations)
-						.where(
-							and(
-								eq(invitations.scope, record.scope),
-								eq(invitations.email, record.email),
-								eq(invitations.status, 'pending'),
-							),
-						);
-					if (holder !== undefined) return false;
+				try {
+					await db.insert(invitations).values(record);
+					return true;
+				} catch (error) {
+					const constraint = uniqueViolation(error);
+					if (
+						constraint !== INVITATIONS_PKEY &&
+						constraint !== INVITATIONS_PENDING_INDEX
+					) {
+						throw error; // the code hash's index, or not a unique violation
+					}
+					// Idempotent under retry: an invitation with this id is already there.
+					if ((await byId(record.id)) !== undefined) return true;
+					if (constraint === INVITATIONS_PENDING_INDEX) return false;
+					throw error; // an id holder gone since: not an answer
 				}
-				// A violation of the code hash's index, or a holder gone since: not an answer.
-				throw new StoreFailure(
-					'invitations.insertInvitation: the insert was refused and no holder was found',
-					{ slot: 'invitations', operation: 'insertInvitation' },
-				);
 			}),
 
 		findInvitation: (id) =>
@@ -197,7 +183,7 @@ export function createDrizzleInvitations(
 						)
 						.returning();
 				} catch (error) {
-					if (!refusedByPendingIndex(error)) throw error;
+					if (uniqueViolation(error) !== INVITATIONS_PENDING_INDEX) throw error;
 					throw new StoreConflict(
 						'pending',
 						'updateInvitation: another pending invitation holds this scope and address',
