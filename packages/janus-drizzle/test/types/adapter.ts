@@ -10,6 +10,7 @@ import { pgSchema } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/pglite';
 import {
 	createDrizzleAdapter,
+	createDrizzleInvitations,
 	createDrizzleRelations,
 	createDrizzleStores,
 	defineJanusTables,
@@ -40,6 +41,25 @@ export const withoutSocial = createDrizzleStores(drizzle({ client }), {
 		sessions: tables.sessions,
 		tokens: tables.tokens,
 	},
+});
+// Must keep compiling: the adapter takes the tables with or without the opt-in
+// `invitations`, a literal or the whole result of `defineJanusTables`.
+const { invitations: _invitations, ...withoutInvitations } = tables;
+export const adapterWithout = createDrizzleAdapter(drizzle({ client }), {
+	tables: withoutInvitations,
+});
+export const adapterLiteral = createDrizzleAdapter(drizzle({ client }), {
+	tables: { ...tables },
+});
+export const adapterWith = createDrizzleAdapter(drizzle({ client }), {
+	tables: { ...withoutInvitations, invitations: tables.invitations },
+});
+export const invitationsWith = createDrizzleInvitations(drizzle({ client }), {
+	tables: { invitations: tables.invitations },
+});
+createDrizzleInvitations(drizzle({ client }), {
+	// @ts-expect-error invitations is required by its own store
+	tables: withoutInvitations,
 });
 // 7. any other table missing is still refused: tokens
 createDrizzleStores(drizzle({ client }), {

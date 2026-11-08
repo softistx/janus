@@ -102,14 +102,16 @@ export type JanusTables = ReturnType<typeof defineJanusTables>;
  * ```
  */
 export interface DrizzleAdapterOptions<
-	K extends keyof JanusTables = keyof JanusTables,
+	K extends keyof JanusTables = Exclude<keyof JanusTables, 'invitations'>,
 > {
 	/**
 	 * `socialLinks` and `passkeys` are the tables that may be left out: the
 	 * stores wire the optional `socialLinks` and `passkeys` slots only when
-	 * they are here. `invitations` is read by `createDrizzleInvitations` alone,
-	 * as `DrizzleAdapterOptions<'invitations'>`.
+	 * they are here. `invitations` may be here or not for the adapter and the
+	 * stores, which ignore it; `createDrizzleInvitations` requires it, as
+	 * `DrizzleAdapterOptions<'invitations'>`.
 	 */
-	readonly tables?: Pick<JanusTables, Exclude<K, OptionalTable>> &
-		Partial<Pick<JanusTables, Extract<K, OptionalTable>>>;
+	readonly tables?: Pick<JanusTables, Exclude<K, OptionalTable | 'invitations'>> &
+		Partial<Pick<JanusTables, Extract<K, OptionalTable> | 'invitations'>> &
+		('invitations' extends K ? Pick<JanusTables, 'invitations'> : unknown);
 }

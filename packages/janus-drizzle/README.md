@@ -101,7 +101,7 @@ declarations import without extensions, so `nodenext` is not supported.
 | `createDrizzleInvitations(db, { tables })` | The `InvitationStore` of `janus({ invitations })`, over the opt-in `invitations` table (unique `code_hash`; a partial unique index on `(scope, email)` where `status = 'pending'`: one pending invitation per scope and address). Implements `deleteExpiredInvitations`. An application without invitations exports and migrates no `invitations` table. |
 | `defineJanusTables(options?)` | The eight tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations, invitations }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
 | `JanusTablesOptions` | `{ schema? }`: a `pgSchema(…)` to put the tables in. Absent, they are in the connection's `search_path`, `public` by default. |
-| `DrizzleAdapterOptions` | `{ tables? }`: the tables the stores query. Absent, `defineJanusTables()`. Pass it whenever the tables are in a schema of their own. |
+| `DrizzleAdapterOptions` | `{ tables? }`: the tables the stores query. Absent, `defineJanusTables()`. Pass it whenever the tables are in a schema of their own. `socialLinks`, `passkeys` and `invitations` may be left out of it (`createDrizzleInvitations` alone requires `invitations`). |
 | `JanusTables` | The type of what `defineJanusTables` returns. |
 
 `db` is any Drizzle PostgreSQL instance: `node-postgres`, `postgres.js`,
