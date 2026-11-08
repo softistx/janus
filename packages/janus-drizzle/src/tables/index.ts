@@ -111,7 +111,10 @@ export interface DrizzleAdapterOptions<
 	 * stores, which ignore it; `createDrizzleInvitations` requires it, as
 	 * `DrizzleAdapterOptions<'invitations'>`.
 	 */
-	readonly tables?: Pick<JanusTables, Exclude<K, OptionalTable | 'invitations'>> &
+	readonly tables?: Pick<
+		JanusTables,
+		Exclude<K, OptionalTable | 'invitations'>
+	> &
 		Partial<Pick<JanusTables, Extract<K, OptionalTable> | 'invitations'>> &
 		('invitations' extends K ? Pick<JanusTables, 'invitations'> : unknown);
 }
