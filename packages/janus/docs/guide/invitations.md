@@ -125,7 +125,9 @@ const revoked = await auth.invitations.revoke({ id, scope }); // the invitation,
   unknown or malformed one, so a request cannot tell which invitations exist
   elsewhere.
 - `resend` works on a pending invitation, lapsed or not; the old code stops
-  working. `revoke` takes a pending one back, lapsed or not.
+  working. Reviving a **lapsed** one takes a place like an `issue` does, so with
+  `maxPending` set it is `INVITATION_LIMIT` when the scope is already full; a
+  resend of one that has not lapsed takes none. `revoke` takes a pending one back, lapsed or not.
 - On an accepted or revoked invitation both are `INVITATION_NOT_PENDING` (409).
 
 ## Listing
@@ -147,7 +149,7 @@ is still listed as `pending`, and `resend` revives it.
 const code = new URL(request.url).searchParams.get('code') ?? '';
 try {
 	const invitation = await auth.invitations.preview(code);
-	// { id, scope, email, name, role, locale, expiresAt } — nothing about who sent it
+	// { id, scope, email, name, role, locale, expiresAt, needsPassword } — nothing about who sent it
 } catch (error) {
 	if (error instanceof InvitationInvalidError) return Response.json({ code: error.code }, { status: 400 });
 	throw error;
@@ -156,7 +158,12 @@ try {
 
 `preview` reads the invitation a code names **without spending it**, for the
 page the invitee lands on ("Ada, you are invited to Globex as teacher"). It is
-unauthenticated, so it answers only the `InvitationPreview` fields. Every code
+unauthenticated, so it answers only the `InvitationPreview` fields.
+`needsPassword` is `false` only when the address belongs to a user with a
+proved e-mail **and** a password (`accept` then answers `signIn` and needs no
+password); it is `true` for a new invitee, for an account whose e-mail was never
+proved, and for a proved account that holds no password. The page shows its
+password field from it, before it calls `accept`. Every code
 that names no pending, unlapsed invitation — unknown, malformed, accepted,
 revoked, lapsed — is the same `INVITATION_INVALID`, so a response cannot tell
 them apart. **Janus does not throttle it**: put a rate limit in front of the
@@ -189,7 +196,8 @@ holds the address:
 | --- | --- | --- |
 | Nobody | Creates the user `create` describes, with the e-mail proved and `password` set | `signedIn` (or `secondFactor`) |
 | A user whose e-mail was never proved | Runs `verifyEmail.proveFirst` — **their old password and second factor are dropped, every session revoked** — then sets `password` | `signedIn` (or `secondFactor`) |
-| A user whose e-mail is proved | Leaves them as they are; `password` is ignored | `signIn`, nobody signed in |
+| A user whose e-mail is proved, with a password | Leaves them as they are; `password` is ignored | `signIn`, nobody signed in |
+| A user whose e-mail is proved, with no password | Sets `password` when one is given (what a retry after a failed `setPassword` finds) | `signedIn` (or `secondFactor`); without a `password`, `signIn` |
 
 For a proved user nothing is signed in on purpose: an invitation proves the
 inbox, not who holds the account. `onAccepted` has run for them too, so they
@@ -204,8 +212,10 @@ are in the scope after they sign in as usual.
   accepted. A release that fails too is a `JANUS_INVITATION_RELEASE_FAILED`
   warning and the first error is the one thrown.
 - **A retry after a failed `onAccepted` answers `signIn`.** The first try made
-  the user and proved their e-mail; the retry finds a proved user and, by the
-  table, signs nobody in. **The accept page must handle `signIn` after an
+  the user, proved their e-mail and set the password; the retry finds a proved
+  user with a password and, by the table, signs nobody in. If instead the
+  failure was `setPassword` itself (the user is proved and holds no password),
+  the retry sets the password it is given and signs them in. **The accept page must handle `signIn` after an
   error**: send the person to sign in with the password they just chose. See
   [troubleshooting](../troubleshooting.md#a-retry-after-a-failed-onaccepted-answers-signin).
 - **Janus does not throttle `accept`** (nor `preview`): rate-limit the route.
@@ -215,13 +225,12 @@ are in the scope after they sign in as usual.
 
 | Code | Status | When |
 | --- | --- | --- |
-| `INVITATION_INVALID` | 400 | `preview`/`accept` on a code that names no pending, unlapsed invitation (one code for all); `issue` on an input it cannot keep (`field`) |
-| `INVITATION_LIMIT` | 409 | `issue` into a scope holding `maxPending` invitations (`maxActive`) |
+| `INVITATION_INVALID` | 400 | `preview`/`accept` on a code that names no pending, unlapsed invitation (one code for all), `accept` for a deactivated user, or `accept` that lost a race on the invitation's version; `issue` on an input it cannot keep (`field`) |
+| `INVITATION_LIMIT` | 409 | `issue`, or `resend` of a lapsed invitation, into a scope holding `maxPending` invitations (`maxActive`) |
 | `INVITATION_NOT_PENDING` | 409 | `resend`/`revoke` on an accepted or revoked invitation |
 | `INVITATION_PENDING` | 409 | A store refused a write that would make a second pending invitation for a scope and address; `issue` retries first |
 | `PASSWORD_REQUIRED` | 400 | `accept` needs a password and got none |
 | `PASSWORD_TOO_SHORT`, `USER_INVALID` | 400 | `accept` makes a user: as `signUp` |
-| `USER_INACTIVE` | 403 | `accept` for a deactivated user |
 | `NOT_FOUND` | 404 | `resend`/`revoke` on an id that is unknown, malformed or of another scope |
 | `STORE_FAILED` | 503 | A store could not answer. Never a negative answer |
 

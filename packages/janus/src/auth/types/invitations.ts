@@ -27,7 +27,15 @@ export type Invitation = Omit<InvitationRecord, 'codeHash' | 'version'>;
 export type InvitationPreview = Pick<
 	Invitation,
 	'id' | 'scope' | 'email' | 'name' | 'role' | 'locale' | 'expiresAt'
->;
+> & {
+	/**
+	 * Whether `accept` needs a `password`: `false` only for somebody who already
+	 * has an account with a proved e-mail and a password (they sign in with it),
+	 * `true` for a new invitee and for an account to be proved or left without a
+	 * password. Lets the page show the field before it calls `accept`.
+	 */
+	readonly needsPassword: boolean;
+};
 
 /** An invitation just issued or sent again, and the only time its code is available. */
 export interface IssuedInvitation {
