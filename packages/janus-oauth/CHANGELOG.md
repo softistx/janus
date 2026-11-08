@@ -1,5 +1,13 @@
 # @nxgt/janus-oauth
 
+## 0.4.0
+
+### Minor Changes
+
+- [#468](https://github.com/softistx/nxgt-janus/pull/468) [`cded6ac`](https://github.com/softistx/nxgt-janus/commit/cded6ace0fb0c85a71c78aef6b232a428e468197) Thanks [@SteveGT96](https://github.com/SteveGT96)! - **Breaking for a custom OAuthStore**: it must implement `revokeGrantsByResource` (`assertOAuthStore` checks it).
+  
+  Add `OAuthStore.revokeGrantsByResource(selector, at, { dryRun })`: revokes every standing grant, access token and refresh token whose resource equals (or differs from) a given one, answers the counts, counts without writing under `dryRun`, and changes nothing the second time. The selector is `{ equals }` or `{ differs }`, exactly one key and a string: anything else is a `TypeError`, not a `StoreFailure`. New types `OAuthResourceSelector` and `OAuthResourceRevocation`. Implemented in the memory and MongoDB stores and covered by the conformance suite. Fixes [#467](https://github.com/softistx/nxgt-janus/issues/467).
+
 ## 0.3.7
 
 ### Patch Changes
