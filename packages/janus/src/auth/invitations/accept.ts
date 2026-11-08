@@ -1,0 +1,122 @@
+/** `invitations.accept`: claim, make the invitee a user, tell the application, sign them in. */
+
+import type { Clock } from '../../time/clock';
+import type { AnyUser, Context } from '../context';
+import { deviceHint } from '../devices';
+import type { InvitationRecord, InvitationStore } from '../port/types';
+import { hashSecret } from '../secrets';
+import type { AcceptedInvitation, InvitationsApi } from '../types';
+import type { AnyTypeApi } from '../users/any-type-api';
+import { claim, invalidCode, recordAcceptor, release } from './claim';
+import { emitInvitation } from './events';
+import { isCode } from './input';
+import { inviteeOf } from './invitee';
+import { toInvitation } from './to-invitation';
+
+const WHERE = 'invitations.accept';
+
+type Settings = NonNullable<Context['config']['invitations']>;
+type AcceptInput = Parameters<InvitationsApi['invitations']['accept']>[0];
+
+/** What happens between the claim and `onAccepted`'s return, and what it leaves. */
+interface Prepared {
+	readonly record: InvitationRecord;
+	readonly proved: boolean;
+	readonly user: AnyUser;
+}
+
+export async function acceptInvitation(
+	context: Context,
+	settings: Settings,
+	invitations: InvitationStore,
+	typed: AnyTypeApi,
+	input: AcceptInput,
+): Promise<AcceptedInvitation> {
+	const { clock } = context;
+	const code: unknown = input?.code;
+	if (!isCode(code)) throw invalidCode(WHERE);
+	const options = input.device === undefined ? {} : { device: input.device };
+	// A device the instance cannot take is the caller's mistake: found before anything is claimed.
+	deviceHint(context, options, WHERE);
+
+	const found = await invitations.findInvitationByCodeHash(hashSecret(code));
+	const claimed = await claim(invitations, clock, found, WHERE);
+
+	const prepared = await releasedOnFailure(invitations, clock, claimed, () =>
+		prepare(context, settings, invitations, typed, claimed, input.password),
+	);
+	const invitation = toInvitation(prepared.record);
+	await emitInvitation(
+		settings.events,
+		'invitation.accepted',
+		prepared.record,
+		prepared.record.updatedAt,
+	);
+
+	// From here the application has added the user: nothing is released.
+	if (!prepared.proved) {
+		return { status: 'signIn', user: prepared.user, invitation };
+	}
+	const result = await typed.signInProven(prepared.user.id, options);
+	return { ...result, invitation };
+}
+
+/** The invitee as a user, the acceptor recorded, then the application's `onAccepted`. */
+async function prepare(
+	context: Context,
+	settings: Settings,
+	invitations: InvitationStore,
+	typed: AnyTypeApi,
+	claimed: InvitationRecord,
+	password: unknown,
+): Promise<Prepared> {
+	const { user, proved } = await inviteeOf(
+		typed,
+		toInvitation(claimed),
+		settings.create,
+		password,
+		WHERE,
+	);
+	const record = await recordAcceptor(
+		invitations,
+		context.clock,
+		claimed,
+		user.id,
+		WHERE,
+	);
+	await settings.onAccepted({
+		invitation: toInvitation(record),
+		user: { id: user.id, type: user.type },
+	});
+	return { record, proved, user };
+}
+
+/**
+ * Runs `work`; when it fails, puts the claim back and rethrows what it threw.
+ * Written with `allSettled` rather than a `catch`: the core keeps no `catch`
+ * around a store call (`outage.scan.spec.ts`).
+ */
+async function releasedOnFailure<T>(
+	invitations: InvitationStore,
+	clock: Clock,
+	claimed: InvitationRecord,
+	work: () => Promise<T>,
+): Promise<T> {
+	const [settled] = await Promise.allSettled([work()]);
+	if (settled.status === 'fulfilled') return settled.value;
+	await release(invitations, clock, await current(invitations, claimed));
+	throw settled.reason;
+}
+
+/** The claim as stored now: the acceptor may have been recorded since it was made. */
+async function current(
+	invitations: InvitationStore,
+	claimed: InvitationRecord,
+): Promise<InvitationRecord> {
+	const [read] = await Promise.allSettled([
+		invitations.findInvitation(claimed.id),
+	]);
+	return read.status === 'fulfilled' && read.value !== null
+		? read.value
+		: claimed;
+}

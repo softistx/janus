@@ -31,6 +31,7 @@ export type {
 	UserOf,
 } from './inference';
 export type {
+	AcceptedInvitation,
 	Invitation,
 	InvitationPreview,
 	InvitationsApi,

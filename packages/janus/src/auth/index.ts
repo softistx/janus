@@ -106,6 +106,7 @@ export { assertFresh } from './sessions/fresh';
 export { isReturnTo } from './social/return-to';
 export type { StandardSchemaV1 } from './standard-schema';
 export type {
+	AcceptedInvitation,
 	AnyTypeChangeEmailApi,
 	AnyTypeResetPasswordApi,
 	AnyTypeVerifyEmailApi,

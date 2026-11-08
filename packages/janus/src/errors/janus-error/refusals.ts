@@ -153,6 +153,12 @@ export class InvitationNotPendingError extends JanusError {
 	override readonly code = 'INVITATION_NOT_PENDING' as const;
 }
 
+/** `invitations.accept` was given no password where the invitee needs to choose one. */
+export class PasswordRequiredError extends JanusError {
+	override name = 'PasswordRequiredError';
+	override readonly code = 'PASSWORD_REQUIRED' as const;
+}
+
 /** A social flow that is expired, mismatched, refused, or that the provider failed. */
 export class SocialError extends JanusError {
 	override name = 'SocialError';

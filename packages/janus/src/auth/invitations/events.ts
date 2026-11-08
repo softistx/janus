@@ -8,12 +8,15 @@ import { type Id, mintId } from '../../ids/id';
  * - `invitation.issued` — by `issue`, once the invitation is stored;
  * - `invitation.resent` — by `resend`: the old code stopped working;
  * - `invitation.revoked` — by `revoke`, and by an `issue` that took the place
- *   of a pending invitation for the same address.
+ *   of a pending invitation for the same address;
+ * - `invitation.accepted` — by `accept`, once the invitee is a user and the
+ *   application's `onAccepted` returned.
  */
 export type InvitationEventType =
 	| 'invitation.issued'
 	| 'invitation.resent'
-	| 'invitation.revoked';
+	| 'invitation.revoked'
+	| 'invitation.accepted';
 
 /**
  * An invitation event: **the invitation named by id and scope, and nothing

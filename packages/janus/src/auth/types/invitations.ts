@@ -7,7 +7,8 @@
 
 import type { CursorPage } from '../../pagination/cursor-page';
 import type { InvitationRecord, InvitationStatus } from '../port/types';
-import type { UserRef } from './user';
+import type { SecondFactorRequired, SignedIn, SignInOptions } from './sign-in';
+import type { User, UserRef } from './user';
 
 /**
  * An invitation, as application code sees it: everything but the hash of its
@@ -38,6 +39,28 @@ export interface IssuedInvitation {
 	 */
 	readonly code: string;
 }
+
+/**
+ * What `accept` answers: the invitation, now accepted, and how the invitee
+ * stands — switch on `status`:
+ *
+ * - `signedIn` — a session was opened (a new user, or an account whose
+ *   e-mail was never proved); put `token` in a cookie;
+ * - `secondFactor` — a second factor is still to prove, as for any sign-in;
+ * - `signIn` — the address already belongs to a proved user, who is **not**
+ *   signed in: an invitation proves the inbox, not who holds the account.
+ *   Send them to the sign-in page, where they use what they already have.
+ */
+export type AcceptedInvitation =
+	| (SignedIn<User<string, Record<string, unknown>>> & {
+			readonly invitation: Invitation;
+	  })
+	| (SecondFactorRequired & { readonly invitation: Invitation })
+	| {
+			readonly status: 'signIn';
+			readonly user: User<string, Record<string, unknown>>;
+			readonly invitation: Invitation;
+	  };
 
 /** The `invitations` of an instance configured with `janus({ invitations })`. */
 export interface InvitationsApi {
@@ -108,5 +131,38 @@ export interface InvitationsApi {
 		 * the library does not.
 		 */
 		preview(code: string): Promise<InvitationPreview>;
+
+		/**
+		 * Accepts the invitation a code names, for the person who followed the
+		 * link: **the code is the proof of their inbox**, so no other proof is
+		 * asked. Claims the invitation first, under its version — of two
+		 * concurrent accepts exactly one wins, the other gets
+		 * `INVITATION_INVALID` — then:
+		 *
+		 * - nobody holds the address: the user `invitations.create` describes is
+		 *   created, their e-mail proved and `password` set;
+		 * - a user holds it with an e-mail never proved: `verifyEmail.proveFirst`
+		 *   runs (**their password and second factor are dropped, every session
+		 *   revoked**) and `password` is set;
+		 * - a user holds it with a proved e-mail: nothing of theirs changes, the
+		 *   `password` is ignored and nobody is signed in (`status: 'signIn'`).
+		 *
+		 * Then `onAccepted` is called, and a new or newly proved user is signed
+		 * in as `signInProven` does — `device` as for any sign-in — a session, or
+		 * a second-factor challenge. **If anything fails before `onAccepted`
+		 * returns, the claim is released** and the invitation can be accepted
+		 * again; once it returned, the invitation stays accepted.
+		 *
+		 * `INVITATION_INVALID` (400) for any code that names no pending,
+		 * unlapsed invitation, as `preview`; `PASSWORD_REQUIRED` (400) when a
+		 * password is needed and absent, with nothing written;
+		 * `PASSWORD_TOO_SHORT` and `USER_INVALID` as `create`; `USER_INACTIVE`
+		 * for a deactivated user. Throttle it: the library does not.
+		 */
+		accept(input: {
+			readonly code: string;
+			readonly password?: string;
+			readonly device?: SignInOptions['device'];
+		}): Promise<AcceptedInvitation>;
 	};
 }
