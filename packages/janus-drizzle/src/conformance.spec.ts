@@ -1,11 +1,13 @@
 import { describe, it } from 'bun:test';
 import type { ConformanceRunner } from '@softistx/janus/conformance';
 import {
+	describeInvitationStores,
 	describeJanusStores,
 	describeRelationStores,
 } from '@softistx/janus/conformance';
 import { pgSchema } from 'drizzle-orm/pg-core';
 import { openTestDb, type Table } from '../test/db';
+import { createDrizzleInvitations } from './invitations';
 import { createDrizzleRelations } from './relations';
 import { createDrizzleStores } from './stores';
 import { defineJanusTables, type JanusTablesOptions } from './tables';
@@ -97,6 +99,30 @@ for (const { name, options } of LAYOUTS) {
 							method === 'write'
 								? test.refuseWrites('relations')
 								: test.takeAway('relations'),
+					},
+					close: test.close,
+				};
+			},
+		},
+	});
+	describeInvitationStores({
+		name,
+		runner,
+		harness: {
+			async open() {
+				const test = await openTestDb(options);
+				return {
+					store: createDrizzleInvitations(test.db, {
+						tables: defineJanusTables(options),
+					}),
+					faults: {
+						// A write is checked by reading afterwards, so only writes fail.
+						fail: (method) =>
+							method.startsWith('find') ||
+							method.startsWith('list') ||
+							method.startsWith('count')
+								? test.takeAway('invitations')
+								: test.refuseWrites('invitations'),
 					},
 					close: test.close,
 				};
