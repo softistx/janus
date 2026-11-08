@@ -14,8 +14,12 @@ export const credentials = {
 	redirectUri: 'https://app.example.test/auth/microsoft/callback',
 };
 
-/** Starts one fake for the spec file that calls it, with a fresh server before each case. */
-export function useMicrosoftFake() {
+/**
+ * Starts one fake for the spec file that calls it, with a fresh server before each case.
+ * `tenants` are further tenant names (a domain) whose token endpoint the server answers
+ * itself, as `common`'s: no request of the fake's to the fake from inside a handler.
+ */
+export function useMicrosoftFake(tenants: readonly string[] = []) {
 	const fake = startFake();
 	afterAll(() => fake.close());
 
@@ -38,9 +42,13 @@ export function useMicrosoftFake() {
 			issuer: `https://${HOST}/{tenantid}/v2.0`,
 			clientId: 'ms-client',
 			discovery: false,
-			tokenPath: ['common', 'organizations', 'consumers', TENANT].map(
-				(tenant) => `/${tenant}/oauth2/v2.0/token`,
-			),
+			tokenPath: [
+				'common',
+				'organizations',
+				'consumers',
+				TENANT,
+				...tenants,
+			].map((tenant) => `/${tenant}/oauth2/v2.0/token`),
 		});
 	});
 
