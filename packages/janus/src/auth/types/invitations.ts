@@ -151,7 +151,10 @@ export interface InvitationsApi {
 		 * in as `signInProven` does — `device` as for any sign-in — a session, or
 		 * a second-factor challenge. **If anything fails before `onAccepted`
 		 * returns, the claim is released** and the invitation can be accepted
-		 * again; once it returned, the invitation stays accepted. The password is checked against the type's policy before any user is made (`PASSWORD_TOO_SHORT`). A retry after a failed `onAccepted` finds the user the first try made, already proved, and answers `signIn`.
+		 * again; once it returned, the invitation stays accepted. The password is
+		 * checked against the type's policy before any user is made
+		 * (`PASSWORD_TOO_SHORT`). A retry after a failed `onAccepted` finds the user
+		 * the first try made, already proved, and answers `signIn`.
 		 *
 		 * `INVITATION_INVALID` (400) for any code that names no pending,
 		 * unlapsed invitation, as `preview`; `PASSWORD_REQUIRED` (400) when a

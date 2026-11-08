@@ -9,7 +9,7 @@ import { fixedClock } from '../../time/clock';
 import type { InvitationsConfig } from '../config';
 import { janus } from '../janus';
 import { createMemoryInvitations, createMemoryStores } from '../port/memory';
-import type { InvitationStore } from '../port/types';
+import type { InvitationStore, JanusStores } from '../port/types';
 import type { Invitation } from '../types';
 import type { InvitationEvent, InvitationEventListener } from './events';
 
@@ -29,6 +29,7 @@ export function setup(
 		onAccepted?: InvitationsConfig['onAccepted'];
 		secondFactor?: boolean;
 		devices?: boolean;
+		stores?: JanusStores;
 	} = {},
 ) {
 	const clock = fixedClock(Date.UTC(2026, 10, 8));
@@ -37,7 +38,7 @@ export function setup(
 	const auth = janus({
 		user: person,
 		password: { login: 'email' },
-		store: createMemoryStores(),
+		store: options.stores ?? createMemoryStores(),
 		hasher,
 		clock,
 		...(options.devices

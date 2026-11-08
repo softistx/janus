@@ -40,9 +40,10 @@ export interface InvitationsConfig {
 	}) => void | Promise<void>;
 	/**
 	 * Called with every invitation event — `invitation.issued`,
-	 * `invitation.resent`, `invitation.revoked`, `invitation.accepted` — once the write landed, and
-	 * awaited. **Never carries the address or the code.** A listener that
-	 * throws fails nothing: a `JANUS_EVENT_FAILED` warning names the event.
+	 * `invitation.resent`, `invitation.revoked`, `invitation.accepted` — once
+	 * the write landed, and awaited. **Never carries the address or the
+	 * code.** A listener that throws fails nothing: a `JANUS_EVENT_FAILED`
+	 * warning names the event.
 	 */
 	readonly events?: InvitationEventListener;
 }

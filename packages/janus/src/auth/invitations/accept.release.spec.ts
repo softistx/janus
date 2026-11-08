@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { password } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { StoreFailure } from '../../errors/janus-error';
-import { createMemoryInvitations } from '../port/memory';
+import { createMemoryInvitations, createMemoryStores } from '../port/memory';
 import type { InvitationStore } from '../port/types';
 import { codeAt, fromBase32, stepAt } from '../totp';
 import { invite, setup } from './invitations.fixtures';
@@ -124,6 +124,74 @@ describe('invitations.accept: a failure releases the claim', () => {
 		expect(seen).toBe(1);
 		expect(warnings).toHaveLength(1);
 		expect(warnings[0]).not.toContain('a@example.com');
+	});
+});
+
+describe('invitations.accept: what is not released', () => {
+	it('keeps the invitation accepted when the sign-in fails after onAccepted, with no warning', async () => {
+		const stores = createMemoryStores();
+		const sessions = {
+			...stores.sessions,
+			insertSession: async () => {
+				throw new StoreFailure('down', { operation: 'insertSession' });
+			},
+		};
+		const { auth, store } = setup({ stores: { ...stores, sessions } });
+		const issued = await auth.invitations.issue(invite('a@example.com'));
+		const warnings: string[] = [];
+		const listener = (warning: Error & { code?: string }) => {
+			if (warning.code === 'JANUS_INVITATION_RELEASE_FAILED')
+				warnings.push(warning.message);
+		};
+		process.on('warning', listener);
+
+		const error = await rejection(
+			auth.invitations.accept({ code: issued.code, password }),
+		);
+		await new Promise((resolve) => setImmediate(resolve));
+		process.off('warning', listener);
+
+		expect(error).toBeInstanceOf(Error);
+		expect((await store.findInvitation(issued.invitation.id))?.status).toBe(
+			'accepted',
+		);
+		expect(warnings).toHaveLength(0);
+	});
+
+	it('leaves an invitation revoked inside onAccepted revoked when onAccepted throws, with no warning', async () => {
+		const store = createMemoryInvitations();
+		const { auth } = setup({
+			store,
+			onAccepted: async ({ invitation }) => {
+				const held = await store.findInvitation(invitation.id);
+				if (held === null) throw new Error('gone');
+				await store.updateInvitation(held.id, held.version, {
+					updatedAt: new Date(),
+					status: 'revoked',
+					revokedAt: new Date(),
+				});
+				throw new Error('scope is full');
+			},
+		});
+		const issued = await auth.invitations.issue(invite('a@example.com'));
+		const warnings: string[] = [];
+		const listener = (warning: Error & { code?: string }) => {
+			if (warning.code === 'JANUS_INVITATION_RELEASE_FAILED')
+				warnings.push(warning.message);
+		};
+		process.on('warning', listener);
+
+		const error = await rejection(
+			auth.invitations.accept({ code: issued.code, password }),
+		);
+		await new Promise((resolve) => setImmediate(resolve));
+		process.off('warning', listener);
+
+		expect((error as Error).message).toBe('scope is full');
+		expect((await store.findInvitation(issued.invitation.id))?.status).toBe(
+			'revoked',
+		);
+		expect(warnings).toHaveLength(0);
 	});
 });
 

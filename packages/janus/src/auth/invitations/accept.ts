@@ -116,7 +116,9 @@ async function releasedOnFailure<T>(
 ): Promise<T> {
 	const [settled] = await Promise.allSettled([work()]);
 	if (settled.status === 'fulfilled') return settled.value;
-	await release(invitations, clock, await current(invitations, claimed));
+	const held = await current(invitations, claimed);
+	// Revoked (or anything else) meanwhile: not the claim any more, left alone.
+	if (held.status === 'accepted') await release(invitations, clock, held);
 	throw settled.reason;
 }
 
