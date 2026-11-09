@@ -49,7 +49,8 @@ export async function recordAcceptor(
 	userId: InvitationRecord['acceptedBy'],
 	where: string,
 ): Promise<InvitationRecord> {
-	// A version that moved (a revoke racing the accept) is the same refusal as a null.
+	// A version that moved after the claim comes from a write outside Janus
+	// (`changePending` refuses a non-pending invitation): the same refusal as a null.
 	const written = await writeUnderVersion(invitations, claimed, {
 		updatedAt: clock.now(),
 		acceptedBy: userId,

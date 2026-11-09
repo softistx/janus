@@ -169,7 +169,7 @@ describe('invitations.accept: a user who exists', () => {
 		).toBeDefined();
 	});
 
-	it('needs no password for a proved user', async () => {
+	it('accepts a proved user who holds no password without one, answering signIn', async () => {
 		const { auth } = setup();
 		const { user } = await auth.signUp({
 			email: 'grace@example.com',

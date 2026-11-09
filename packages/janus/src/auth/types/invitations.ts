@@ -29,10 +29,11 @@ export type InvitationPreview = Pick<
 	'id' | 'scope' | 'email' | 'name' | 'role' | 'locale' | 'expiresAt'
 > & {
 	/**
-	 * Whether `accept` needs a `password`: `false` only for somebody who already
-	 * has an account with a proved e-mail and a password (they sign in with it),
-	 * `true` for a new invitee and for an account to be proved or left without a
-	 * password. Lets the page show the field before it calls `accept`.
+	 * Whether the page should ask for a password: `false` only for somebody who
+	 * already has an account with a proved e-mail and a password (they sign in
+	 * with it). `accept` refuses without one only for a new invitee or an e-mail
+	 * never proved; a proved account with no password may omit it (it is signed
+	 * in as `signIn`), and gets the one given if there is one.
 	 */
 	readonly needsPassword: boolean;
 };
