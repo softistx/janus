@@ -52,13 +52,14 @@ export class JanusError extends Error {
 		| 'tokens'
 		| 'relations'
 		| 'apiKeys'
+		| 'invitations'
 		| 'socialLinks'
 		| 'passkeys'
 		| undefined;
 	readonly permission: string | undefined;
 	readonly maxDepth: number | undefined;
 	readonly maxActive: number | undefined;
-	readonly field: 'name' | 'lifetime' | undefined;
+	readonly field: JanusErrorOptions['field'];
 	readonly attemptsLeft: number | undefined;
 	readonly retryAfter: number | undefined;
 

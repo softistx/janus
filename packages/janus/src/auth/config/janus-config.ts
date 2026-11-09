@@ -10,6 +10,7 @@ import type { UserEventListener } from '../events';
 import type { ApiKeyStore, JanusStores } from '../port/types';
 import type { SealingKey } from '../sealing';
 import type { PasswordHasher } from './hasher';
+import type { InvitationsConfig } from './invitations-config';
 import type { PasskeysConfig } from './passkeys-config';
 import type { UserSchema, UserTypeConfig } from './user-type';
 
@@ -103,6 +104,12 @@ interface SharedConfig {
 	 * accepted only where `authenticate` is told to, never by default.
 	 */
 	readonly apiKeys?: ApiKeysConfig;
+	/**
+	 * Invitations: a person is invited into a scope (an organization, a
+	 * team) with a role, by a code the application sends them. Absent, there
+	 * is no `auth.invitations`. **Opt-in**, with a store of its own.
+	 */
+	readonly invitations?: InvitationsConfig;
 	/**
 	 * Called with every user event — `user.created`, `user.emailVerified`,
 	 * `user.passwordReset`, `user.passwordChanged`, `user.emailChanged`,

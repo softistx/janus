@@ -93,6 +93,30 @@ It connects to nothing. `touchApiKey` is one conditional `updateOne`, so a busy
 key costs one write per throttle window and, of concurrent calls, exactly one
 answers `true`. A failure is a `StoreFailure` with `slot: 'apiKeys'`.
 
+## `createMongoInvitations(db)`
+
+```ts
+function createMongoInvitations(db: Db): InvitationStore;
+```
+
+The `InvitationStore` of `@softistx/janus`' opt-in invitations port (the flows
+that use it are in the [invitations guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)).
+Like the API key store it is **not** part of `createMongoAdapter` or
+`createMongoStores`:
+
+```ts
+import { createMongoAdapter, createMongoInvitations, syncMongoInvitations } from '@softistx/janus-mongo';
+
+await syncMongoInvitations(db); // a deployment step, before the code that uses invitations
+const adapter = createMongoAdapter(db);
+const auth = janus({ ...adapter, invitations: { store: createMongoInvitations(db), create, onAccepted } });
+```
+
+It connects to nothing. One pending invitation per scope and address is a
+partial unique index, and `updateInvitation` is one conditional `updateOne` on
+`{ _id, version }`, so of concurrent claims exactly one wins. A failure is a
+`StoreFailure` with `slot: 'invitations'`.
+
 ## `createMongoRelations(db)`
 
 ```ts

@@ -19,22 +19,29 @@ export class StoreFailure extends JanusError {
  * A uniqueness or a version constraint the store refused.
  *
  * Also thrown by an adapter, and also for the `instanceof` reason. `on` says
- * which constraint, because the two are answered differently: a login
- * collision is the caller's to fix, a version conflict is a retry.
+ * which constraint, because they are answered differently: a login
+ * collision is the caller's to fix, a version conflict is a retry, and a
+ * `pending` conflict (an invitation store: another pending invitation holds
+ * the scope and address) is the inviter's to resolve.
  */
 export class StoreConflict extends JanusError {
 	override name = 'StoreConflict';
 	override readonly code: JanusErrorCode;
-	readonly on: 'login' | 'version';
+	readonly on: 'login' | 'version' | 'pending';
 
 	constructor(
-		on: 'login' | 'version',
+		on: 'login' | 'version' | 'pending',
 		message: string,
 		options?: JanusErrorOptions,
 	) {
 		super(message, options);
 		this.on = on;
-		this.code = on === 'login' ? 'LOGIN_TAKEN' : 'VERSION_CONFLICT';
+		this.code =
+			on === 'login'
+				? 'LOGIN_TAKEN'
+				: on === 'pending'
+					? 'INVITATION_PENDING'
+					: 'VERSION_CONFLICT';
 	}
 }
 

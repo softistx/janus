@@ -19,6 +19,7 @@ identities, `createDrizzleRelations` for permissions.
 import { defineJanusTables } from '@softistx/janus-drizzle';
 
 export const { users, logins, sessions, tokens, socialLinks, passkeys, relations } = defineJanusTables();
+// an application that uses invitations destructures `invitations` too; the others never export or migrate it
 ```
 
 ```ts
@@ -97,14 +98,47 @@ declarations import without extensions, so `nodenext` is not supported.
 | `DrizzleAdapter` | The type of what `createDrizzleAdapter` returns. |
 | `createDrizzleStores(db, options?)` | The `{ users, sessions, tokens, socialLinks, passkeys }` that `janus()` takes as `store` (`socialLinks` and `passkeys`, the optional slots of social sign-in and passkeys, are wired only when `options.tables.socialLinks` / `options.tables.passkeys` is passed: no table, no migration for an application without them). Implements all three optional methods: `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens` and `users.findUsers`, so `auth.<type>.findMany(ids)` is one `inArray` statement. |
 | `createDrizzleRelations(db, options?)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` takes as `relations`. |
-| `defineJanusTables(options?)` | The seven tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
+| `createDrizzleInvitations(db, { tables })` | The `InvitationStore` of `janus({ invitations })`, over the opt-in `invitations` table (unique `code_hash`; a partial unique index on `(scope, email)` where `status = 'pending'`: one pending invitation per scope and address). Implements `deleteExpiredInvitations`. An application without invitations exports and migrates no `invitations` table. |
+| `defineJanusTables(options?)` | The eight tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations, invitations }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
 | `JanusTablesOptions` | `{ schema? }`: a `pgSchema(…)` to put the tables in. Absent, they are in the connection's `search_path`, `public` by default. |
-| `DrizzleAdapterOptions` | `{ tables? }`: the tables the stores query. Absent, `defineJanusTables()`. Pass it whenever the tables are in a schema of their own. |
+| `DrizzleAdapterOptions` | `{ tables? }`: the tables the stores query. Absent, `defineJanusTables()`. Pass it whenever the tables are in a schema of their own. `socialLinks`, `passkeys` and `invitations` may be left out of it (`createDrizzleInvitations` alone requires `invitations`). |
 | `JanusTables` | The type of what `defineJanusTables` returns. |
 
 `db` is any Drizzle PostgreSQL instance: `node-postgres`, `postgres.js`,
 `bun-sql` or PGlite. A connection string, a raw driver client or a SQLite
 Drizzle does not compile.
+
+## Invitations
+
+```ts
+// src/janus/schema.ts: destructure `invitations` too, and drizzle-kit migrates the table
+export const { users, logins, sessions, tokens, socialLinks, passkeys, relations, invitations } = defineJanusTables();
+```
+
+```ts
+import { createDrizzleAdapter, createDrizzleInvitations } from '@softistx/janus-drizzle';
+import * as tables from './janus/schema';
+
+const postgres = createDrizzleAdapter(db, { tables });
+const auth = janus({
+	// …
+	...postgres,
+	invitations: { store: createDrizzleInvitations(db, { tables }), create, onAccepted },
+});
+```
+
+`createDrizzleInvitations(db, { tables })` is the `InvitationStore` of the
+opt-in invitations port of `@softistx/janus` (the flows that use it are in the
+[invitations guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)).
+It connects to nothing and creates nothing: **your migration creates the
+`invitations` table**, and an application without invitations exports and
+migrates none. One pending invitation per scope and address is a **partial
+unique index** on `(scope, email) where status = 'pending'`, and a claim is one
+conditional `update … where id = $1 and version = $2`, so of concurrent claims
+exactly one wins. `deleteExpiredInvitations` is implemented (PostgreSQL has no
+TTL): schedule it if you want lapsed rows gone, as the core already refuses a
+lapsed code on every read. A failure is a `StoreFailure` with
+`slot: 'invitations'`.
 
 ## What the database holds
 
@@ -122,6 +156,7 @@ tables.
 | `passkeys` | primary key `credential_id`, `collate "C"`: **a credential is registered once, and case counts** · `counter` is a `bigint` (an unsigned 32-bit counter) · `public_key` is stored verbatim · `user_id`, for listing and deleting a user's passkeys · no foreign key: the core deletes the passkeys after the user |
 | `social_links` | primary key `(provider, account_id)`, both `collate "C"`: **an external account is linked once, and case counts** · `user_id`, for listing and deleting a user's links · no foreign key: the core deletes the links after the user |
 | `relations` | one row per tuple, unique `nulls not distinct` over all six columns, subject first: the index `findObjects` pages · `(object_type, object_id, relation)` for one hop forwards |
+| `invitations` (opt-in) | primary key `id` · `code_hash` unique: an invitation is found by the `sha256` of its code · `(scope, email)` unique where `status = 'pending'`: one pending invitation per scope and address · `(scope, id)` for listing · `expires_at`, for `deleteExpiredInvitations` · checks on `status` and `version` · identifiers `collate "C"`, so `Acme` and `acme` are two scopes |
 
 `logins` is also a `text[]` on `users`, which the store reads back in order.
 PostgreSQL has no unique index over the elements of an array, so the `logins`
@@ -243,7 +278,7 @@ a code, in the order written; no codes are `null`, read as `[]`.
 
 ## Type safety, counted
 
-Seven plausible mistakes are refused by the compiler, each with a
+Eight plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a Drizzle instance;
 - the driver's client instead of the Drizzle instance over it;
@@ -252,7 +287,8 @@ Seven plausible mistakes are refused by the compiler, each with a
   exports;
 - `{ schema }` given to a factory, instead of the tables built in it;
 - the tables given bare, instead of as `{ tables }`;
-- a `tables` missing a required table (only `socialLinks` and `passkeys` may be left out).
+- a `tables` missing a required table (only `socialLinks`, `passkeys` and `invitations` may be left out);
+- `createDrizzleInvitations` given `tables` without `invitations`, since its own store requires it.
 
 ## Licence
 

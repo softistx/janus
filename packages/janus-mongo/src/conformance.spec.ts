@@ -5,11 +5,13 @@ import type {
 } from '@softistx/janus/conformance';
 import {
 	describeApiKeyStores,
+	describeInvitationStores,
 	describeJanusStores,
 	describeRelationStores,
 } from '@softistx/janus/conformance';
 import { startMongo, type TestServer } from '../test/server';
 import { createMongoApiKeys, syncMongoApiKeys } from './api-keys';
+import { createMongoInvitations, syncMongoInvitations } from './invitations';
 import { createMongoRelations, syncMongoRelations } from './relations';
 import { createMongoStores, syncMongoStores } from './stores';
 
@@ -179,6 +181,46 @@ describeApiKeyStores({
 				faults: {
 					async fail(method) {
 						const commands = API_KEY_COMMAND_OF[method];
+						if (commands === undefined) {
+							throw new TypeError(`no command is failed for ${method}`);
+						}
+						await server.failAlways(commands, 91);
+					},
+				},
+				close: async () => {
+					await server.clearFailures();
+					await db.dropDatabase();
+				},
+			};
+		},
+	},
+});
+
+/** The command each invitation store method sends, failed by the same fail point. */
+const INVITATION_COMMAND_OF: Record<string, readonly string[]> = {
+	findInvitation: ['find'],
+	findInvitationByCodeHash: ['find'],
+	listScopeInvitations: ['find'],
+	countPendingInvitations: ['aggregate', 'count'],
+	insertInvitation: ['insert'],
+	updateInvitation: ['findAndModify'],
+	deleteScopeInvitations: ['delete'],
+};
+
+describeInvitationStores({
+	name: '@softistx/janus-mongo',
+	runner,
+	harness: {
+		async open() {
+			opened += 1;
+			const db = server.client.db(`janusInvitations${opened}`);
+			await syncMongoInvitations(db);
+
+			return {
+				store: createMongoInvitations(db),
+				faults: {
+					async fail(method) {
+						const commands = INVITATION_COMMAND_OF[method];
 						if (commands === undefined) {
 							throw new TypeError(`no command is failed for ${method}`);
 						}

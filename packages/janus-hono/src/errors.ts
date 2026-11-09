@@ -33,7 +33,7 @@ export function bodyOf(error: JanusError): {
 	readonly attemptsLeft?: number;
 	readonly retryAfter?: number;
 	readonly maxActive?: number;
-	readonly field?: 'name' | 'lifetime';
+	readonly field?: JanusError['field'];
 } {
 	switch (error.code) {
 		case 'USER_INVALID':
@@ -58,11 +58,13 @@ export function bodyOf(error: JanusError): {
 				? { code: error.code }
 				: { code: error.code, retryAfter: error.retryAfter };
 		case 'API_KEY_LIMIT':
+		case 'INVITATION_LIMIT':
 		case 'PASSKEY_LIMIT':
 			return error.maxActive === undefined
 				? { code: error.code }
 				: { code: error.code, maxActive: error.maxActive };
 		case 'API_KEY_INVALID':
+		case 'INVITATION_INVALID':
 		case 'PASSKEY_INVALID':
 			return error.field === undefined
 				? { code: error.code }

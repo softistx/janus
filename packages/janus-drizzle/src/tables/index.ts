@@ -1,5 +1,6 @@
 import { type PgSchema, pgTable } from 'drizzle-orm/pg-core';
 import type { TableFactory } from './columns';
+import { invitationsTable } from './invitations';
 import { loginsTable } from './logins';
 import { passkeysTable } from './passkeys';
 import { relationsTable } from './relations';
@@ -9,12 +10,12 @@ import { tokensTable } from './tokens';
 import { usersTable } from './users';
 
 /**
- * The seven tables, as Drizzle definitions: **your migrations create them**.
+ * The eight tables, as Drizzle definitions: **your migrations create them**.
  * Export them from the schema file drizzle-kit reads, and `drizzle-kit
  * generate` writes them into your next migration like any table of your own.
  *
  * **The names carry no prefix** — `users`, `logins`, `sessions`, `tokens`,
- * `social_links`, `passkeys`, `relations` — because the setup this package recommends is **a database of
+ * `social_links`, `passkeys`, `relations`, and the opt-in `invitations` — because the setup this package recommends is **a database of
  * its own**, backed up and restored on its own. Beside an application's own
  * tables, give them a PostgreSQL schema instead: `{ schema: pgSchema('janus') }`
  * makes them `janus.users` and the rest, and `pg_dump -n janus` backs them up
@@ -45,7 +46,7 @@ export interface JanusTablesOptions {
 }
 
 /**
- * The seven tables, in the schema `options` names, or in none.
+ * The eight tables, in the schema `options` names, or in none.
  *
  * ```ts
  * // src/janus/schema.ts — the schema file of Janus's own drizzle-kit config
@@ -69,10 +70,20 @@ export function defineJanusTables(options: JanusTablesOptions = {}) {
 	const socialLinks = socialLinksTable(table);
 	const passkeys = passkeysTable(table);
 	const relations = relationsTable(table);
-	return { users, logins, sessions, tokens, socialLinks, passkeys, relations };
+	const invitations = invitationsTable(table);
+	return {
+		users,
+		logins,
+		sessions,
+		tokens,
+		socialLinks,
+		passkeys,
+		relations,
+		invitations,
+	};
 }
 
-/** The seven tables `defineJanusTables` answers. */
+/** The eight tables `defineJanusTables` answers. */
 export type JanusTables = ReturnType<typeof defineJanusTables>;
 
 /**
@@ -91,13 +102,19 @@ export type JanusTables = ReturnType<typeof defineJanusTables>;
  * ```
  */
 export interface DrizzleAdapterOptions<
-	K extends keyof JanusTables = keyof JanusTables,
+	K extends keyof JanusTables = Exclude<keyof JanusTables, 'invitations'>,
 > {
 	/**
 	 * `socialLinks` and `passkeys` are the tables that may be left out: the
 	 * stores wire the optional `socialLinks` and `passkeys` slots only when
-	 * they are here.
+	 * they are here. `invitations` may be here or not for the adapter and the
+	 * stores, which ignore it; `createDrizzleInvitations` requires it, as
+	 * `DrizzleAdapterOptions<'invitations'>`.
 	 */
-	readonly tables?: Pick<JanusTables, Exclude<K, OptionalTable>> &
-		Partial<Pick<JanusTables, Extract<K, OptionalTable>>>;
+	readonly tables?: Pick<
+		JanusTables,
+		Exclude<K, OptionalTable | 'invitations'>
+	> &
+		Partial<Pick<JanusTables, Extract<K, OptionalTable> | 'invitations'>> &
+		('invitations' extends K ? Pick<JanusTables, 'invitations'> : unknown);
 }

@@ -414,4 +414,5 @@ cannot be replayed. `Session` is the stored record without that hash: `id`,
 - [Step-up](step-up.md) — proving again who you are, and `assertFresh`
 - [Devices](devices.md) — the device cookie beside the session cookie, and a sign-in from a new device
 - [E-mail flows](email-flows.md) — verification and password reset
+- [Invitations](invitations.md) — `accept` opens a session for an invitee, as `signInProven` does: `signedIn`, `secondFactor`, or `signIn` for an account that already exists
 - [Errors](errors.md) — `STORE_FAILED`, `UNSUPPORTED` and the rest

@@ -3,11 +3,13 @@
  * milliseconds — what the core reads, and never the configuration itself.
  */
 
+import type { InvitationEventListener } from '../invitations/events';
 import type {
 	PasskeyRelyingParty,
 	PasskeyVerifier,
 } from '../passkeys/verifier';
 import type { Sealer } from '../sealing';
+import type { InvitationsConfig } from './invitations-config';
 import type { SocialProfile, SocialProvider } from './social-config';
 import type { UserSchema } from './user-type';
 
@@ -83,6 +85,16 @@ export interface ResolvedConfig {
 		readonly lastUsedEveryMs: number;
 		readonly types: ReadonlySet<string>;
 		readonly revokeOnPasswordReset: boolean;
+	} | null;
+	/** `null` without `invitations`. */
+	readonly invitations: {
+		readonly type: string;
+		readonly lifetimeMs: number;
+		/** `null` for no limit. */
+		readonly maxPending: number | null;
+		readonly create: InvitationsConfig['create'];
+		readonly onAccepted: InvitationsConfig['onAccepted'];
+		readonly events: InvitationEventListener | null;
 	} | null;
 	readonly cookie: {
 		readonly name: string;

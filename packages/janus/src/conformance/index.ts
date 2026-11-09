@@ -25,6 +25,10 @@
  * `apiKeyStoreCases`, `apiKeyOutageCases`, `allApiKeyCases`; `runApiKeyCase`;
  * `describeApiKeyStores`.
  *
+ * And for an invitation store, the opt-in port `janus({ invitations })` reads:
+ * `invitationStoreCases`, `invitationOutageCases`, `allInvitationCases`;
+ * `runInvitationCase`; `describeInvitationStores`.
+ *
  * It imports no test framework and no assertion library.
  */
 
@@ -54,6 +58,20 @@ export {
 	runCase,
 	SKIP_REASONS,
 } from './describe';
+export {
+	allInvitationCases,
+	describeInvitationStores,
+	type InvitationCase,
+	type InvitationContext,
+	type InvitationFaults,
+	type InvitationHarness,
+	type InvitationMethod,
+	invitationOutageCases,
+	invitationStoreCases,
+	type OpenedInvitations,
+	referenceInvitationHarness,
+	runInvitationCase,
+} from './invitations';
 export { referenceHarness } from './reference';
 export {
 	allRelationCases,

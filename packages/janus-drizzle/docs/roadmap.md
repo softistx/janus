@@ -36,6 +36,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Invitation store** — 0.17.0. `createDrizzleInvitations` and an opt-in `invitations` table (unique `code_hash`, one pending invitation per scope and address), so invitations work on PostgreSQL. An application without invitations exports and migrates nothing; apply the migration before wiring it.
 - **Passkey store** — 0.16.0. The `passkeys` table and the `passkeyRegistration` token kind, so passkeys work on PostgreSQL. The stores wire the slot only when the tables you pass include `passkeys`; apply the migration first.
 - **Social login** — 0.14.0. The `social_links` table (primary key `(provider, account_id)`) and the `socialFlow` token kind, so sign-in with Google, GitHub and Microsoft works on PostgreSQL. The stores wire the slot only when the tables you pass include `socialLinks`. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly

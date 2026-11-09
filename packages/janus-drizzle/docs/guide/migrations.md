@@ -1,7 +1,7 @@
 # The tables in your migrations
 
 This page covers:
-- adding the seven tables to the schema drizzle-kit reads;
+- adding the tables to the schema drizzle-kit reads;
 - what the migration creates;
 - upgrading: the migration a new version of the tables needs;
 - collecting lapsed sessions and tokens;
@@ -12,14 +12,14 @@ The core never manages a schema, and the stores create nothing per request.
 
 ## In your schema
 
-`defineJanusTables()` returns the seven tables. Export them from the file, or
+`defineJanusTables()` returns the tables. Export them from the file, or
 one of the files, that a drizzle-kit config names as `schema`:
 
 ```ts
 // src/janus/schema.ts
 import { defineJanusTables } from '@softistx/janus-drizzle';
 
-export const { users, logins, sessions, tokens, socialLinks, passkeys, relations } = defineJanusTables();
+export const { users, logins, sessions, tokens, socialLinks, passkeys, invitations, relations } = defineJanusTables();
 ```
 
 Which config, and which database, is the choice
@@ -42,8 +42,8 @@ drizzle-kit only picks up top-level table exports, so export each table: the
 object `defineJanusTables()` returns is not itself a table, and drizzle-kit
 finds nothing in it. Measured on drizzle-kit 1.0.0-rc.4.
 
-**Keep every table you export.** `socialLinks` and `passkeys` are the ones you may leave out
-until you turn social sign-in or passkeys on. drizzle-kit writes a `DROP TABLE` for a table the schema no
+**Keep every table you export.** `socialLinks`, `passkeys` and `invitations` are the ones you may leave out
+until you turn social sign-in, passkeys or invitations on. drizzle-kit writes a `DROP TABLE` for a table the schema no
 longer names, and that drops every user. Read the migration before you apply
 it, as with any other.
 
@@ -466,6 +466,40 @@ ones (`"janus"."passkeys"` with a PostgreSQL schema). Four things to know:
   `passkeyRegistration` token fails against the old check, caused by `new row
   for relation "tokens" violates check constraint "tokens_kind"`. An instance
   still on 0.15 writes no such token, so the two run side by side.
+
+### To 0.17: invitations
+
+**A migration is required only when you turn invitations on.** One new table,
+`invitations`, which holds the invitations of `@softistx/janus`' opt-in
+invitations port. It is additive: no row is rewritten. An application that
+does not use invitations needs no migration: its schema file does not export
+`invitations`, so drizzle-kit creates nothing, and `createDrizzleStores` and
+`createDrizzleAdapter` wire nothing for it.
+
+Export `invitations` from your schema file
+(`export const { users, logins, sessions, tokens, invitations, relations } =
+defineJanusTables();`), then let drizzle-kit generate the migration. It
+creates the table with three guarantees held by the database:
+
+- a **unique `code_hash`**: the hash of the invitation's code, so one hash
+  finds one invitation;
+- a **partial unique index on `(scope, email) where status = 'pending'`**: one
+  pending invitation per scope and address;
+- `scope`, `email`, `id` and the user-id columns are `collate "C"`, so `Acme`
+  and `acme` are two scopes.
+
+Indexes on `(scope, id)` and on `expires_at` serve the scope listing and
+`deleteExpiredInvitations`, which PostgreSQL needs since it has no TTL.
+
+- **Pass `invitations` in `{ tables }` to `createDrizzleInvitations`.** It
+  requires it, and only it (`DrizzleAdapterOptions<'invitations'>`): pass the
+  whole `defineJanusTables()` result, or `{ invitations }`. The adapter and the
+  stores ignore it. See [the entry in troubleshooting](../troubleshooting.md#property-invitations-is-missing-in-type-).
+- **Apply the migration before deploying the code that wires
+  `createDrizzleInvitations`**: until it is applied, every invitation call
+  fails with `STORE_FAILED`, caused by `relation "invitations" does not
+  exist`. An instance that does not wire it is unaffected, so the two run side
+  by side.
 
 ## Collecting lapsed sessions and tokens
 

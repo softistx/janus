@@ -71,6 +71,14 @@ export type {
 	ApiKeyStore,
 } from './api-keys';
 export type { PasswordRecord, SecondFactorRecord } from './credentials';
+export type {
+	InvitationId,
+	InvitationPageRequest,
+	InvitationPatch,
+	InvitationRecord,
+	InvitationStatus,
+	InvitationStore,
+} from './invitations';
 export type { Json } from './json';
 export type { PasskeyRecord, PasskeyStore, PasskeyUse } from './passkeys';
 export type { SessionId, SessionRecord, SessionStore } from './sessions';

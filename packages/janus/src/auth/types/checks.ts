@@ -163,6 +163,31 @@ type CheckPasskeys<C> = C extends { readonly passkeys: unknown }
 	? CheckPasskeysSecondFactor<C> & CheckPasskeysSlot<C>
 	: unknown;
 
+/** The refusal `invitations` carries, on its own key, with the reason as the key of an object type. */
+type Refuse<Reason extends string> = {
+	readonly invitations: { readonly [M in Reason]: never };
+};
+
+/** A user type an invitation can make: it signs in with a password whose login is its e-mail. */
+type CheckInvited<Def, SchemaKey extends string> = [LoginOf<Def>] extends [
+	never,
+]
+	? Refuse<'invitations need a user type with a password: the invitee chooses one'>
+	: [LoginOf<Def>] extends [EmailKeyOf<Def, SchemaKey>]
+		? unknown
+		: Refuse<'invitations need a user type whose password login is its e-mail: password.login names another field'>;
+
+/** The checks on `invitations`, when the configuration has the block: the user type it makes. */
+type CheckInvitations<C> = C extends { readonly invitations: infer I }
+	? C extends MultiTypeConfig
+		? [I] extends [{ readonly type: infer T extends string }]
+			? [T] extends [keyof C['users']]
+				? CheckInvited<C['users'][T], 'schema'>
+				: Refuse<'invitations.type: not a user type of this instance'>
+			: Refuse<'invitations.type must name the user type an invitation makes: this instance has several'>
+		: CheckInvited<C, 'user'>
+	: unknown;
+
 /**
  * The compile-time checks `janus` intersects into its parameter.
  *
@@ -172,6 +197,7 @@ type CheckPasskeys<C> = C extends { readonly passkeys: unknown }
  * is measured in `nxgt-data/packages/mongo-kit/src/config/types.ts`.
  */
 export type Checked<C> = CheckPasskeys<C> &
+	CheckInvitations<C> &
 	(C extends MultiTypeConfig
 		? {
 				readonly users: {

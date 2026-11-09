@@ -18,6 +18,7 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'NOT_FOUND':
 		case 'LOGIN_TAKEN':
 		case 'VERSION_CONFLICT':
+		case 'INVITATION_PENDING':
 		case 'USER_INVALID':
 		case 'AVATAR_ID_INVALID':
 		case 'PASSWORD_TOO_SHORT':
@@ -36,6 +37,10 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'INVALID_CURSOR':
 		case 'API_KEY_LIMIT':
 		case 'API_KEY_INVALID':
+		case 'INVITATION_LIMIT':
+		case 'INVITATION_NOT_PENDING':
+		case 'INVITATION_INVALID':
+		case 'PASSWORD_REQUIRED':
 		case 'FLOW_EXPIRED':
 		case 'FLOW_MISMATCH':
 		case 'FLOW_PURPOSE_MISMATCH':

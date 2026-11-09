@@ -5,8 +5,8 @@ This page covers:
 - or **a PostgreSQL schema of its own**, beside your tables in one database;
 - backing up and restoring Janus's tables, in either setup.
 
-The six tables are `users`, `logins`, `sessions`, `tokens`, `social_links` and `relations`,
-with no prefix. Where they live is the one choice you make:
+The tables are `users`, `logins`, `sessions`, `tokens` and `relations`, plus the opt-in
+`social_links`, `passkeys` and `invitations`, with no prefix. Where they live is the one choice you make:
 
 | | A database of its own | A schema of its own |
 | --- | --- | --- |

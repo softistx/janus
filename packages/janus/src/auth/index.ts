@@ -3,6 +3,7 @@ export type {
 	CookieConfig,
 	DevicesConfig,
 	FieldsJson,
+	InvitationsConfig,
 	JanusConfig,
 	MailConfig,
 	MailThrottleConfig,
@@ -35,6 +36,11 @@ export type {
 	UserEventType,
 } from './events';
 export { bunHasher, scryptHasher } from './hashers';
+export type {
+	InvitationEvent,
+	InvitationEventListener,
+	InvitationEventType,
+} from './invitations/events';
 export { janus } from './janus';
 export type {
 	PasskeyAssertion,
@@ -51,14 +57,28 @@ export {
 	type ApiKeyStoreCapabilities,
 	assertApiKeyStore,
 } from './port/assert-api-keys';
+export {
+	assertInvitationStore,
+	type InvitationStoreCapabilities,
+} from './port/assert-invitations';
 export { assertStores } from './port/assert-stores';
-export { createMemoryApiKeys, createMemoryStores } from './port/memory';
+export {
+	createMemoryApiKeys,
+	createMemoryInvitations,
+	createMemoryStores,
+} from './port/memory';
 export type {
 	ApiKeyId,
 	ApiKeyPageRequest,
 	ApiKeyRecord,
 	ApiKeyStore,
 	AvatarRecord,
+	InvitationId,
+	InvitationPageRequest,
+	InvitationPatch,
+	InvitationRecord,
+	InvitationStatus,
+	InvitationStore,
 	JanusStores,
 	Json,
 	JsonObject,
@@ -86,6 +106,7 @@ export { assertFresh } from './sessions/fresh';
 export { isReturnTo } from './social/return-to';
 export type { StandardSchemaV1 } from './standard-schema';
 export type {
+	AcceptedInvitation,
 	AnyTypeChangeEmailApi,
 	AnyTypeResetPasswordApi,
 	AnyTypeVerifyEmailApi,
@@ -101,7 +122,11 @@ export type {
 	FindOrCreateApi,
 	FirstProof,
 	HeaderRecord,
+	Invitation,
+	InvitationPreview,
+	InvitationsApi,
 	IssuedCode,
+	IssuedInvitation,
 	IssuedToken,
 	Janus,
 	KeyAuthenticated,

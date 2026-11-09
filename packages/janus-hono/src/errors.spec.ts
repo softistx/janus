@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	CredentialError,
+	InvitationInvalidError,
+	InvitationLimitError,
 	type JanusErrorCode,
 	NotFoundError,
 	PasskeyError,
@@ -188,12 +190,37 @@ describe('statusOf()', () => {
 			'PERMISSION_DEPTH',
 			'API_KEY_LIMIT',
 			'API_KEY_INVALID',
+			'INVITATION_INVALID',
+			'INVITATION_LIMIT',
+			'INVITATION_NOT_PENDING',
+			'INVITATION_PENDING',
+			'PASSWORD_REQUIRED',
 		];
 		expect(codes.filter((code) => statusOf(code) === 503)).toEqual([
 			'STORE_FAILED',
 		]);
 		for (const code of codes)
 			expect(statusOf(code)).toBeGreaterThanOrEqual(400);
+	});
+
+	it('answers an invitation refusal with the cap or the field', async () => {
+		const limit = await throwing(
+			new InvitationLimitError('full', { maxActive: 50 }),
+		);
+		expect(limit.status).toBe(409);
+		expect(await limit.json()).toEqual({
+			code: 'INVITATION_LIMIT',
+			maxActive: 50,
+		});
+
+		const email = await throwing(
+			new InvitationInvalidError('bad', { field: 'email' }),
+		);
+		expect(email.status).toBe(400);
+		expect(await email.json()).toEqual({
+			code: 'INVITATION_INVALID',
+			field: 'email',
+		});
 	});
 
 	it('answers a passkey refusal with the cap or the field, and never the reason', async () => {

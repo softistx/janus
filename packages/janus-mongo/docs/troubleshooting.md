@@ -39,6 +39,7 @@ How the driver's errors become the port's:
 - [`LOGIN_TAKEN` — `<operation>: the login is taken by another <type>`](#login_taken--operation-the-login-is-taken-by-another-type)
 - [`STORE_FAILED` — `<slot>.<operation>: a duplicate key on <fields>, which this adapter never writes on purpose`](#store_failed--slotoperation-a-duplicate-key-on-fields-which-this-adapter-never-writes-on-purpose)
 - [`janus({ apiKeys })` deployed without `syncMongoApiKeys`: keys work, but are never purged and listing scans](#janus-apikeys-deployed-without-syncmongoapikeys-keys-work-but-are-never-purged-and-listing-scans)
+- [`janus({ invitations })` deployed without `syncMongoInvitations`: two pending invitations for one address, and listing scans](#janus-invitations-deployed-without-syncmonginvitations-two-pending-invitations-for-one-address-and-listing-scans)
 - [`NOT_FOUND` / `VERSION_CONFLICT` — `updateUser: …`](#not_found--version_conflict--updateuser-)
 - [`UNSUPPORTED` — `collectExpired: store.sessions does not implement deleteExpiredSessions, nor store.tokens deleteExpiredTokens …`](#unsupported--collectexpired-storesessions-does-not-implement-deleteexpiredsessions-nor-storetokens-deleteexpiredtokens--)
 - [Lapsed sessions and tokens are still in the collection](#lapsed-sessions-and-tokens-are-still-in-the-collection)
@@ -166,7 +167,7 @@ if (error instanceof JanusError && error.code === 'STORE_FAILED') {
 
 ### `STORE_FAILED` — `<slot>.<operation>: a duplicate key on <fields>, which this adapter never writes on purpose`
 
-**When:** a write refused by a unique index that is not the login index — typically one you added to `users`, `sessions` or `apiKeys` yourself (the slot in the message is then `users`, `sessions`, `tokens` or `apiKeys`, for example `apiKeys.insertApiKey`).
+**When:** a write refused by a unique index that is not the login index — typically one you added to `users`, `sessions`, `apiKeys` or `invitations` yourself (the slot in the message is then `users`, `sessions`, `tokens`, `apiKeys` or `invitations`, for example `apiKeys.insertApiKey` or `invitations.insertInvitation`).
 **Why:** this adapter only ever collides on the login index and on `_id`. A duplicate anywhere else is reported as a failure, not as `LOGIN_TAKEN`: that would tell somebody their e-mail is in use when it is not.
 **Fix:** drop the extra unique index (`db.users.getIndexes()` lists them), or make it non-unique. Uniqueness of your own fields belongs in your own collection.
 
@@ -180,6 +181,18 @@ if (error instanceof JanusError && error.code === 'STORE_FAILED') {
 import { syncMongoApiKeys } from '@softistx/janus-mongo';
 
 await syncMongoApiKeys(db); // or syncAll(db) from @softistx/mongo
+```
+
+### `janus({ invitations })` deployed without `syncMongoInvitations`: two pending invitations for one address, and listing scans
+
+**When:** the application wires `janus({ invitations: { store: createMongoInvitations(db), … } })`, and `syncMongoInvitations(db)` (or `syncAll(db)`) was never run on that database.
+**Why:** nothing fails, which is the trap. MongoDB creates the `invitations` collection on the first insert, without the `$jsonSchema` validator and without the unique `codeHash` and the partial unique `{ scope, email }` indexes. Two invitations issued at once for one address can then both stay pending, listing a scope scans the collection, and lapsed invitations are never dropped. `syncMongoAdapter` does not create it either: invitations are a separate, opt-in step.
+**Fix:** run the sync as a deployment step, before the code that configures invitations; it is safe on a collection that already holds invitations (it fails on a duplicate pending pair, if the missing index let two in: revoke one first):
+
+```ts
+import { syncMongoInvitations } from '@softistx/janus-mongo';
+
+await syncMongoInvitations(db); // or syncAll(db) from @softistx/mongo
 ```
 
 ### `STORE_FAILED` — `Document failed validation` on the first `passkeyRegistration` token
