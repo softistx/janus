@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { password } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
-import { InvitationInvalidError } from '../../errors/janus-error';
+import {
+	InvitationInvalidError,
+	StoreConflict,
+} from '../../errors/janus-error';
+import { createMemoryInvitations, createMemoryStores } from '../port/memory';
+import type { InvitationStore } from '../port/types';
 import { DAY, invite, setup } from './invitations.fixtures';
 
 describe('invitations.accept: a code that cannot be accepted', () => {
@@ -23,6 +28,48 @@ describe('invitations.accept: a code that cannot be accepted', () => {
 		await invalid(auth.invitations.accept({ code: 7 as never, password }));
 		await invalid(auth.invitations.accept(undefined as never));
 		expect(unknown.message).toBe(malformed.message);
+	});
+
+	it('answers a version that moves while the acceptor is recorded as the one code', async () => {
+		const real = createMemoryInvitations();
+		const store: InvitationStore = {
+			...real,
+			updateInvitation: async (id, version, patch) => {
+				if (patch.acceptedBy != null) {
+					throw new StoreConflict('version', 'moved', {
+						operation: 'updateInvitation',
+					});
+				}
+				return real.updateInvitation(id, version, patch);
+			},
+		};
+		const { auth } = setup({ store });
+		const issued = await auth.invitations.issue(invite('a@example.com'));
+
+		await invalid(auth.invitations.accept({ code: issued.code, password }));
+		expect((await store.findInvitation(issued.invitation.id))?.status).toBe(
+			'pending',
+		);
+	});
+
+	it('answers a taken login from findOrCreate as the one code, with the claim released', async () => {
+		const memory = createMemoryStores();
+		const stores = {
+			...memory,
+			users: {
+				...memory.users,
+				async insertUser(): Promise<never> {
+					throw new StoreConflict('login', 'a login is taken');
+				},
+			},
+		};
+		const { auth, store } = setup({ stores });
+		const issued = await auth.invitations.issue(invite('a@example.com'));
+
+		await invalid(auth.invitations.accept({ code: issued.code, password }));
+		expect((await store.findInvitation(issued.invitation.id))?.status).toBe(
+			'pending',
+		);
 	});
 
 	it('refuses a revoked invitation', async () => {

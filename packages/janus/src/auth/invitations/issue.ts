@@ -1,6 +1,6 @@
 /** `invitations.issue`: finds room, takes the place of a pending invitation for the same address, inserts, then checks the limit again. */
 
-import { InvitationLimitError, StoreConflict } from '../../errors/janus-error';
+import { StoreConflict } from '../../errors/janus-error';
 import { mintId } from '../../ids/id';
 import { MAX_PAGE_SIZE } from '../../pagination/cursor-page';
 import type { Context } from '../context';
@@ -9,6 +9,7 @@ import { hashSecret, mintSecret } from '../secrets';
 import type { InvitationsApi, IssuedInvitation } from '../types';
 import { emitInvitation } from './events';
 import { emailOf, inviterOf, localeOf, nameOf, roleOf, scopeOf } from './input';
+import { limitReached } from './limit';
 import { toInvitation } from './to-invitation';
 import { writeUnderVersion } from './write';
 
@@ -66,7 +67,7 @@ export async function issueInvitation(
 		);
 		if (pending > settings.maxPending) {
 			await withdraw(context, settings, invitations, record);
-			throw limitReached(settings);
+			throw limitReached(WHERE, settings);
 		}
 	}
 
@@ -89,7 +90,7 @@ async function checkRoom(
 
 	const held = await findPending(invitations, scope, email);
 	if (held === null || held.expiresAt.getTime() <= now.getTime()) {
-		throw limitReached(settings);
+		throw limitReached(WHERE, settings);
 	}
 }
 
@@ -183,12 +184,5 @@ async function withdraw(
 		'invitation.revoked',
 		record,
 		revokedAt,
-	);
-}
-
-function limitReached(settings: Settings): InvitationLimitError {
-	return new InvitationLimitError(
-		`${WHERE}: the scope already holds ${settings.maxPending} pending invitations — revoke one first`,
-		settings.maxPending === null ? {} : { maxActive: settings.maxPending },
 	);
 }

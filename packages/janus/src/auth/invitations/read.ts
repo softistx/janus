@@ -7,6 +7,7 @@ import type { Clock } from '../../time/clock';
 import type { InvitationStatus, InvitationStore } from '../port/types';
 import { hashSecret } from '../secrets';
 import type { InvitationsApi } from '../types';
+import type { AnyTypeApi } from '../users/any-type-api';
 import { isCode } from './input';
 import { toInvitation, toPreview } from './to-invitation';
 
@@ -21,6 +22,7 @@ const STATUSES: readonly InvitationStatus[] = [
 export function readApi(
 	invitations: InvitationStore,
 	clock: Clock,
+	invited: () => AnyTypeApi,
 ): Pick<Api, 'list' | 'preview'> {
 	return {
 		async list(scope, page) {
@@ -70,7 +72,9 @@ export function readApi(
 			) {
 				throw invalid();
 			}
-			return toPreview(record);
+			const user = await invited().findByEmail(record.email);
+			const signsIn = user?.emailVerified === true && user.hasPassword;
+			return toPreview(record, !signsIn);
 		},
 	};
 }

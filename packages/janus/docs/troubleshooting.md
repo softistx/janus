@@ -727,8 +727,8 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 
 `InvitationInvalidError`, 400, with `field: 'code'`. The same message comes from `invitations.accept`, with the prefix `invitations.accept:` (`invitations.accept: this code names no pending invitation`).
 
-**When:** `preview` or `accept` was given a code that names no pending, unlapsed invitation.
-**Why:** the code is unknown or malformed (a link cut by a mail client, a code copied with its trailing characters missing), or the invitation was accepted, revoked, replaced by a newer `issue` (the old link stops working) or has lapsed (`lifetime`, `'7d'` by default). One code covers all of them on purpose, so a response cannot tell which codes exist. Of two concurrent `accept`s on one code, the loser gets it too.
+**When:** `preview` or `accept` was given a code that names no pending, unlapsed invitation. `accept` also answers it for a deactivated user, when the invitation's version moved under it (a revoke or a resend racing the accept), and when creating the user met a login another user holds (`LOGIN_TAKEN`).
+**Why:** the code is unknown or malformed (a link cut by a mail client, a code copied with its trailing characters missing), or the invitation was accepted, revoked, replaced by a newer `issue` (the old link stops working) or has lapsed (`lifetime`, `'7d'` by default). One code covers all of them on purpose, so a response cannot tell which codes exist. Of two concurrent `accept`s on one code, the loser gets it too. A deactivated user's invitation is refused alike, so the response does not say an account exists; the claim is released.
 **Fix:** answer 400 with a message that fits every cause: "this invitation is no longer valid — ask whoever invited you to send it again". The inviter uses `list(scope)` to see its status and `resend({ id, scope })` for a new code (it also revives a lapsed one). Check the link carries the whole code: `encodeURIComponent(code)` when building it, `searchParams.get('code')` when reading it.
 
 ### `INVITATION_INVALID` — `invitations.issue: email must be an address with one "@"` (and the other fields)
@@ -744,7 +744,7 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 `PasswordRequiredError`, 400.
 
 **When:** `invitations.accept` for an invitee who has no usable account yet — nobody holds the address, or a user holds it with an e-mail never proved — and no `password` was given.
-**Why:** the password they choose is what they sign in with from now on. An invitee whose address belongs to a proved account needs none, which is why the page may not know in advance.
+**Why:** the password they choose is what they sign in with from now on. An invitee whose address belongs to a proved account that has a password needs none; `preview(code).needsPassword` says which case it is, so the page can show the field before it calls `accept`.
 **Fix:** nothing was written and the invitation is still pending: show the password field and call `accept` again with it. Send `password` whenever the form has one; it is ignored for a proved account.
 
 ```ts
@@ -774,9 +774,9 @@ try {
 
 ### `INVITATION_LIMIT` — `invitations.issue: the scope already holds <n> pending invitations — revoke one first`
 
-`InvitationLimitError`, 409, carrying `maxActive`.
+`InvitationLimitError`, 409, carrying `maxActive`. The message starts `invitations.resend:` for a resend.
 
-**When:** `invitations.issue` into a scope with `maxPending` invitations that are pending and not lapsed, none of them this address's own.
+**When:** `invitations.issue`, or `resend` of a lapsed invitation, into a scope with `maxPending` invitations that are pending and not lapsed, none of them this address's own.
 **Why:** `maxPending` counts pending invitations that have not lapsed, per scope. Re-inviting an address that already has one never hits it: that replaces the old invitation.
 **Fix:** answer 409 with `maxActive`; revoke one (`revoke({ id, scope })`), wait for one to lapse, or raise `invitations.maxPending` (at most 10000).
 
@@ -798,6 +798,8 @@ try {
 const accepted = await auth.invitations.accept({ code, password });
 if (accepted.status === 'signIn') return redirect('/sign-in?invited=1'); // the account exists; sign in with your password
 ```
+
+A retry after the first try failed on `setPassword` itself is different: the user was proved and holds no password, so the retry sets the `password` it is given and answers `signedIn`. Send `password` on every try.
 
 ### `JANUS_INVITATION_RELEASE_FAILED` process warning
 

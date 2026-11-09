@@ -49,13 +49,13 @@ export async function recordAcceptor(
 	userId: InvitationRecord['acceptedBy'],
 	where: string,
 ): Promise<InvitationRecord> {
-	const written = await invitations.updateInvitation(
-		claimed.id,
-		claimed.version,
-		{ updatedAt: clock.now(), acceptedBy: userId },
-	);
-	if (written === null) throw invalidCode(where);
-	return written;
+	// A version that moved (a revoke racing the accept) is the same refusal as a null.
+	const written = await writeUnderVersion(invitations, claimed, {
+		updatedAt: clock.now(),
+		acceptedBy: userId,
+	});
+	if (written.moved || written.record === null) throw invalidCode(where);
+	return written.record;
 }
 
 /**

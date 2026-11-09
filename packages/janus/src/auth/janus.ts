@@ -97,15 +97,7 @@ export function janus<const C extends JanusConfig>(
 		);
 	}
 
-	const apiKeys =
-		resolved.apiKeys === null
-			? null
-			: wireApiKeyStore(config.apiKeys as ApiKeysConfig, where);
-
-	const invitations =
-		resolved.invitations === null
-			? null
-			: wireInvitationStore(config.invitations as InvitationsConfig, where);
+	const { apiKeys, invitations } = wireOptionalStores(config, resolved, where);
 
 	const context = createContext(
 		resolved,
@@ -141,6 +133,24 @@ export function janus<const C extends JanusConfig>(
 				...anyTypeResetPassword(context),
 			};
 	return surface as unknown as Janus<C>;
+}
+
+/** The stores of the opt-in blocks `apiKeys` and `invitations`, each `null` without its block. */
+function wireOptionalStores(
+	config: JanusConfig,
+	resolved: ReturnType<typeof resolveConfig>,
+	where: string,
+): { apiKeys: ApiKeyStore | null; invitations: InvitationStore | null } {
+	return {
+		apiKeys:
+			resolved.apiKeys === null
+				? null
+				: wireApiKeyStore(config.apiKeys as ApiKeysConfig, where),
+		invitations:
+			resolved.invitations === null
+				? null
+				: wireInvitationStore(config.invitations as InvitationsConfig, where),
+	};
 }
 
 /** The API key store, checked and guarded: an outage there is `STORE_FAILED` too. */

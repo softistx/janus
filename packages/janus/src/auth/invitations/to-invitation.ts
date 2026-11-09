@@ -8,7 +8,10 @@ export function toInvitation(record: InvitationRecord): Invitation {
 }
 
 /** What a code's holder sees before accepting: no inviter, no status internals. */
-export function toPreview(record: InvitationRecord): InvitationPreview {
+export function toPreview(
+	record: InvitationRecord,
+	needsPassword: boolean,
+): InvitationPreview {
 	return {
 		id: record.id,
 		scope: record.scope,
@@ -17,5 +20,6 @@ export function toPreview(record: InvitationRecord): InvitationPreview {
 		role: record.role,
 		locale: record.locale,
 		expiresAt: record.expiresAt,
+		needsPassword,
 	};
 }

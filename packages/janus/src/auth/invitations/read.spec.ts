@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { password } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import {
 	InvalidCursorError,
@@ -108,12 +109,39 @@ describe('invitations.preview', () => {
 			role: 'member',
 			locale: null,
 			expiresAt: invitation.expiresAt,
+			needsPassword: true,
 		});
 		expect(second).toEqual(first);
 		expect(first).not.toHaveProperty('invitedBy');
 		expect(first).not.toHaveProperty('status');
 		expect((await store.findInvitation(invitation.id))?.version).toBe(0);
 		expect(JSON.stringify(first)).not.toContain(code);
+	});
+
+	it('says a password is not needed only for a user who can sign in with theirs', async () => {
+		const { auth } = setup();
+		const { user } = await auth.signUp({
+			email: 'grace@example.com',
+			name: 'Grace H',
+			password,
+		});
+		const unproved = await auth.invitations.issue(invite('grace@example.com'));
+		expect((await auth.invitations.preview(unproved.code)).needsPassword).toBe(
+			true,
+		);
+
+		await auth.verifyEmail.proveFirst(user);
+		const proved = await auth.invitations.issue(invite('grace@example.com'));
+		// proveFirst dropped the password: a proved account without one needs one.
+		expect((await auth.invitations.preview(proved.code)).needsPassword).toBe(
+			true,
+		);
+
+		await auth.setPassword(user, password);
+		const signsIn = await auth.invitations.issue(invite('grace@example.com'));
+		expect((await auth.invitations.preview(signsIn.code)).needsPassword).toBe(
+			false,
+		);
 	});
 
 	it('refuses every code that names no pending invitation with the one code', async () => {

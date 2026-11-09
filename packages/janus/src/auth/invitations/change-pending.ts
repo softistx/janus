@@ -18,7 +18,8 @@ const ATTEMPTS = 3;
 
 /**
  * `NOT_FOUND` for an invitation that is not in this scope, whatever the
- * reason; `INVITATION_NOT_PENDING` for one that is final. A version that
+ * reason; `INVITATION_NOT_PENDING` for one that is final. `before` runs on the
+ * pending record just before its write, and may refuse it. A version that
  * moved meanwhile is read again, a few times.
  */
 export async function changePending(
@@ -27,6 +28,7 @@ export async function changePending(
 	where: string,
 	input: { readonly id: string; readonly scope: string },
 	patch: (now: Date) => Omit<InvitationPatch, 'updatedAt'>,
+	before?: (found: InvitationRecord, now: Date) => Promise<void>,
 ): Promise<{ readonly record: InvitationRecord; readonly now: Date }> {
 	const missing = () => new NotFoundError(`${where}: no such invitation`);
 	const id: unknown = input?.id;
@@ -47,6 +49,7 @@ export async function changePending(
 		}
 
 		const now = clock.now();
+		await before?.(found, now);
 		const written = await writeUnderVersion(invitations, found, {
 			updatedAt: now,
 			...patch(now),

@@ -257,7 +257,8 @@ describe('invitations.accept: a user who exists', () => {
 			auth.invitations.accept({ code: issued.code, password: chosen }),
 		);
 
-		expect(error).toBeInstanceOf(UserInactiveError);
+		expect(error).toBeInstanceOf(InvitationInvalidError);
+		expect(error).not.toBeInstanceOf(UserInactiveError);
 		expect((await store.findInvitation(issued.invitation.id))?.status).toBe(
 			'pending',
 		);

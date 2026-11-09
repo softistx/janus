@@ -186,10 +186,11 @@ export type JanusErrorCode =
 	 */
 	| 'API_KEY_INVALID'
 	/**
-	 * The invitation is not one to act on: `invitations.preview` was given a
-	 * code that names no pending invitation (unknown, malformed, accepted,
-	 * revoked or lapsed — **one code for all**, so a response cannot tell
-	 * which codes exist), or `invitations.issue` was given a field it cannot
+	 * The invitation is not one to act on: `invitations.preview` or `accept`
+	 * was given a code that names no pending invitation (unknown, malformed,
+	 * accepted, revoked or lapsed — **one code for all**, so a response cannot
+	 * tell which codes exist; `accept` also answers it for a deactivated user,
+	 * and to the loser of a race over the same invitation), or `invitations.issue` was given a field it cannot
 	 * keep. Nothing was written. For an input, `field` names it.
 	 */
 	| 'INVITATION_INVALID'
