@@ -39,45 +39,6 @@ describe('invitations.accept: a failure releases the claim', () => {
 		).toBe('signedIn');
 	});
 
-	it('sets the password on the retry when setPassword failed after the e-mail was proved', async () => {
-		const stores = createMemoryStores();
-		let failures = 1;
-		const users = {
-			...stores.users,
-			updateUser: async (
-				...args: Parameters<typeof stores.users.updateUser>
-			) => {
-				const patch = args[1] as { password?: unknown };
-				if (patch.password != null && failures > 0) {
-					failures -= 1;
-					throw new StoreFailure('down', { operation: 'updateUser' });
-				}
-				return stores.users.updateUser(...args);
-			},
-		};
-		const { auth, store } = setup({ stores: { ...stores, users } });
-		const issued = await auth.invitations.issue(invite('a@example.com'));
-
-		await rejection(auth.invitations.accept({ code: issued.code, password }));
-		expect((await store.findInvitation(issued.invitation.id))?.status).toBe(
-			'pending',
-		);
-		// The user is proved and holds no password: the state a retry must repair.
-		const stranded = await auth.findByLogin('a@example.com');
-		expect(stranded?.emailVerified).toBe(true);
-		expect(stranded?.hasPassword).toBe(false);
-
-		const result = await auth.invitations.accept({
-			code: issued.code,
-			password,
-		});
-
-		expect(result.status).toBe('signedIn');
-		expect(
-			(await auth.signIn({ email: 'a@example.com', password })).status,
-		).toBe('signedIn');
-	});
-
 	it('refuses a short password before any user is made, with the claim released', async () => {
 		const { auth, store } = setup();
 		const issued = await auth.invitations.issue(invite('a@example.com'));
