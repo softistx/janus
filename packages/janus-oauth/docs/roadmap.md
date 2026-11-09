@@ -9,6 +9,7 @@ Nothing yet.
 
 ## Next
 
+- **Device authorization grant** — RFC 8628 for clients with no browser of their own (CLIs, TVs): a `/device_authorization` endpoint and the `device_code` grant on the token endpoint, opt-in per client. Headless like the consent step: your application renders the verification page and calls lookup by user code, then approve or deny. The store methods are optional, so existing stores keep working; the memory and Mongo stores implement them. [#500](https://github.com/softistx/nxgt-janus/issues/500)
 - **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.
 - **Events and webhooks** — OAuth events (grant created, revoked, token reuse) through `@softistx/janus-webhooks`.
 - **Telemetry attributes** — spans and security events for the flow through `@softistx/janus-telemetry`.
