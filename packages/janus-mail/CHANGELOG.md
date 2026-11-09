@@ -1,5 +1,15 @@
 # @nxgt/janus-mail
 
+## 0.20.1
+
+### Patch Changes
+
+- [#490](https://github.com/softistx/nxgt-janus/pull/490) [`cc2d05a`](https://github.com/softistx/nxgt-janus/commit/cc2d05a781da6cadffe7f81a30d71749586f1991) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `invitation` e-mail's docs no longer say `@softistx/janus` has no invitation flow: they point at its invitations guide, whose recipe sends the code `invitations.issue` and `resend` answer through `mail.invitation`.
+
+- [#485](https://github.com/softistx/nxgt-janus/pull/485) [`7911f86`](https://github.com/softistx/nxgt-janus/commit/7911f8619bda4c5895d9cf8a6381720df9a93ba0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix the default e-mails: the plain-text part no longer starts with a bare brand line and the kind badge's glyph line, nor repeats the action link under "If the button does not work"; the invitation's expiry line is muted like the other e-mails'; the header logo (`brand.logoUrl`) is now drawn 32 px high, its width following the image.
+- Updated dependencies [[`029d3d4`](https://github.com/softistx/nxgt-janus/commit/029d3d4848a603f43afedc3321c25557dcdecd04), [`226ea08`](https://github.com/softistx/nxgt-janus/commit/226ea08337a823386492a6f7d9f3fab209d6176d), [`a6ab575`](https://github.com/softistx/nxgt-janus/commit/a6ab5752b373b1f2b300b0142f5161ceaa1fadd6)]:
+  - @softistx/janus@0.43.0
+
 ## 0.20.0
 
 ### Minor Changes

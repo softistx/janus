@@ -1,5 +1,18 @@
 # @nxgt/janus-drizzle
 
+## 0.17.0
+
+### Minor Changes
+
+- [#488](https://github.com/softistx/nxgt-janus/pull/488) [`c6f000d`](https://github.com/softistx/nxgt-janus/commit/c6f000d5e8de862574a31836cb64136060b17817) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createDrizzleInvitations(db, { tables })`: the PostgreSQL `InvitationStore` of `@softistx/janus`' opt-in invitations port, and an opt-in `invitations` table in `defineJanusTables()` (an application without invitations exports and migrates nothing). Its constraints: a unique `code_hash`, a partial unique index on `(scope, email) where status = 'pending'` (one pending invitation per scope and address), and indexes for the scope listing and for `deleteExpiredInvitations`, which is implemented since PostgreSQL has no TTL. Needs the `@softistx/janus` minor that adds the invitations port (0.43.0) released with or before it; the peer floor rises to 0.43.0.
+  
+  `DrizzleAdapterOptions['tables']` (so `createDrizzleAdapter` and `@softistx/janus-kit`'s `postgres.tables`) takes the tables with or without `invitations`: an application's own `tables` object keeps compiling. Only `createDrizzleInvitations` requires it.
+
+### Patch Changes
+
+- Updated dependencies [[`029d3d4`](https://github.com/softistx/nxgt-janus/commit/029d3d4848a603f43afedc3321c25557dcdecd04), [`226ea08`](https://github.com/softistx/nxgt-janus/commit/226ea08337a823386492a6f7d9f3fab209d6176d), [`a6ab575`](https://github.com/softistx/nxgt-janus/commit/a6ab5752b373b1f2b300b0142f5161ceaa1fadd6)]:
+  - @softistx/janus@0.43.0
+
 ## 0.16.0
 
 ### Minor Changes
