@@ -1,5 +1,18 @@
 # @nxgt/janus-mongo
 
+## 0.18.0
+
+### Minor Changes
+
+- [#486](https://github.com/softistx/nxgt-janus/pull/486) [`7c77146`](https://github.com/softistx/nxgt-janus/commit/7c7714687226257d9d455a34254c4fd6c994986f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createMongoInvitations(db)` and `syncMongoInvitations(db)`: the MongoDB `InvitationStore` of `@softistx/janus`' opt-in invitations port, with the `invitations` collection definition. Its indexes: a unique `codeHash`, a partial unique index on `{ scope, email }` for `status: 'pending'` (one pending invitation per scope and address), the listing index, and a TTL index that drops an invitation 30 days after `expiresAt`. A separate, opt-in sync step, like `syncMongoApiKeys`; `deleteExpiredInvitations` is not implemented.
+  
+  Needs the `@softistx/janus` minor that adds the invitations port (0.43.0) released with or before it; the peer floor rises to 0.43.0.
+
+### Patch Changes
+
+- Updated dependencies [[`029d3d4`](https://github.com/softistx/nxgt-janus/commit/029d3d4848a603f43afedc3321c25557dcdecd04), [`226ea08`](https://github.com/softistx/nxgt-janus/commit/226ea08337a823386492a6f7d9f3fab209d6176d), [`a6ab575`](https://github.com/softistx/nxgt-janus/commit/a6ab5752b373b1f2b300b0142f5161ceaa1fadd6)]:
+  - @softistx/janus@0.43.0
+
 ## 0.17.0
 
 ### Minor Changes

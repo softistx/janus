@@ -1,5 +1,17 @@
 # @nxgt/janus-kit
 
+## 0.5.1
+
+### Patch Changes
+
+- [#497](https://github.com/softistx/nxgt-janus/pull/497) [`86e4cce`](https://github.com/softistx/nxgt-janus/commit/86e4cce2e599d8e2c6a89d69de13bd113140df6c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `connectKit` never requires the opt-in `invitations` table: the kit wires no invitation store, so passing the whole `defineJanusTables()` result as `postgres.tables` no longer fails on a database migrated without it.
+- Updated dependencies [[`029d3d4`](https://github.com/softistx/nxgt-janus/commit/029d3d4848a603f43afedc3321c25557dcdecd04), [`226ea08`](https://github.com/softistx/nxgt-janus/commit/226ea08337a823386492a6f7d9f3fab209d6176d), [`a6ab575`](https://github.com/softistx/nxgt-janus/commit/a6ab5752b373b1f2b300b0142f5161ceaa1fadd6), [`c6f000d`](https://github.com/softistx/nxgt-janus/commit/c6f000d5e8de862574a31836cb64136060b17817), [`7c77146`](https://github.com/softistx/nxgt-janus/commit/7c7714687226257d9d455a34254c4fd6c994986f)]:
+  - @softistx/janus@0.43.0
+  - @softistx/janus-telemetry@0.17.5
+  - @softistx/janus-drizzle@0.17.0
+  - @softistx/janus-mongo@0.18.0
+  - @softistx/janus-redis@0.7.5
+
 ## 0.5.0
 
 ### Minor Changes

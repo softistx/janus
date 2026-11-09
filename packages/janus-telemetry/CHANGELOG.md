@@ -1,5 +1,31 @@
 # @nxgt/janus-telemetry
 
+## 0.17.5
+
+### Patch Changes
+
+- [#489](https://github.com/softistx/nxgt-janus/pull/489) [`029d3d4`](https://github.com/softistx/nxgt-janus/commit/029d3d4848a603f43afedc3321c25557dcdecd04) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `auth.invitations.accept({ code, password?, device? })` accepts an invitation for the person who followed its link. It claims the invitation first, under its version, so of two concurrent accepts exactly one wins and the other is `INVITATION_INVALID`; then, by who holds the address: nobody, and the user `invitations.create` describes is created with their e-mail proved and `password` set; a user whose e-mail was never proved, and `verifyEmail.proveFirst` runs (their password and second factor are dropped, every session revoked) before `password` is set; a user whose e-mail is proved and who has a password, and they are left as they are, the password ignored, with nobody signed in (`status: 'signIn'`: send them to the sign-in page); a user whose e-mail is proved and who has no password (what a failed `setPassword` leaves), and the `password` given is set and they are signed in, so a retry can finish the first try. It then calls `onAccepted` and signs a new or newly proved user in as `signInProven` does: `signedIn` with the session token, or `secondFactor`. If anything fails before `onAccepted` returns, the claim is released and the invitation can be accepted again; a release that fails too is a `JANUS_INVITATION_RELEASE_FAILED` warning and the first error is the one thrown. A deactivated user, a login taken while the user is created (`LOGIN_TAKEN`), and a version that moves while the acceptor is recorded, are `INVITATION_INVALID` like any code that cannot be accepted, not `USER_INACTIVE` or `VERSION_CONFLICT`. `AcceptedInvitation` is the answer, and `invitation.accepted` joins the invitation events (never carrying the address or the code).
+  
+  New refusal `PASSWORD_REQUIRED` (400), with `PasswordRequiredError`: a password is needed (a new user, or an e-mail never proved) and none was given, with nothing written; an exhaustive switch over `JanusErrorCode` must handle it. `InvitationEventType` gains `'invitation.accepted'`, which an exhaustive switch must handle too.
+  
+  `janus({ invitations })` now refuses, at wiring and in the types, a user type that cannot accept one: it must sign in with a password whose login is its e-mail, `invitations.type` is required with several user types, and a `type` that is none of them is a compile error.
+  
+  `@softistx/janus-telemetry` classifies `PASSWORD_REQUIRED` as a refusal.
+
+- [#487](https://github.com/softistx/nxgt-janus/pull/487) [`226ea08`](https://github.com/softistx/nxgt-janus/commit/226ea08337a823386492a6f7d9f3fab209d6176d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `janus({ invitations })` adds `auth.invitations`: `issue`, `resend`, `revoke`, `list` and `preview`. The block takes the store (`createMemoryInvitations()`), `type` (required with several user types), `lifetime` (`'7d'`), `maxPending`, `create`, `onAccepted` (read by `accept`, which follows) and `events`. `issue` answers `{ invitation, code }` once, a 32-byte code of which only the sha256 is stored. Issuing again for an address that has a pending invitation, lapsed or not, revokes it and makes a new one. `resend` gives a pending invitation a new code and lifetime; `revoke` takes it back; `list` pages one scope's invitations oldest first; `preview` reads the invitation a code names without spending it, narrowed to an `InvitationPreview` (`id`, `scope`, `email`, `name`, `role`, `locale`, `expiresAt`, and `needsPassword`, so the page can show its password field before it calls `accept`) since it is unauthenticated. `resend` of a lapsed invitation takes a place like an `issue`, so with `maxPending` set it is refused with `INVITATION_LIMIT` when the scope is full.
+  
+  Three new refusals: `INVITATION_INVALID` (400, `field`), `INVITATION_LIMIT` (409, `maxActive`) and `INVITATION_NOT_PENDING` (409), with `InvitationInvalidError`, `InvitationLimitError` and `InvitationNotPendingError`; an exhaustive switch over `JanusErrorCode` must handle them. `JanusError['field']` also names `scope`, `email`, `role`, `locale`, `invitedBy` and `code`. The events (`invitation.issued`, `invitation.resent`, `invitation.revoked`) go to the block's own listener and never carry the address or the code. `assertInvitationStore` checks a store's shape, as `assertApiKeyStore` does. `invitations` is a reserved user type name.
+  
+  `@softistx/janus-telemetry` classifies the new codes as refusals. `@softistx/janus-hono` and `@softistx/janus-graphql` carry `maxActive` on `INVITATION_LIMIT` and `field` on `INVITATION_INVALID`.
+
+- [#483](https://github.com/softistx/nxgt-janus/pull/483) [`a6ab575`](https://github.com/softistx/nxgt-janus/commit/a6ab5752b373b1f2b300b0142f5161ceaa1fadd6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - An `InvitationStore` port for invitations into an organization, with an in-memory store, `createMemoryInvitations`, and its conformance suite, `describeInvitationStores`, from `@softistx/janus/conformance`. The store keeps one pending invitation per scope and address, finds an invitation by the hash of its code, and claims it under a version so that of concurrent claims exactly one wins.
+  
+  `StoreFailure` and `JanusErrorOptions` accept `slot: 'invitations'`. `StoreConflict.on` gains `'pending'` and the new code `INVITATION_PENDING` (409), thrown when a write would make an invitation pending while another pending one holds its scope and address: an exhaustive switch over `StoreConflict.on` or `JanusErrorCode` must handle the new members.
+  
+  `@softistx/janus-telemetry` classifies the new `INVITATION_PENDING` code as a refusal, like `VERSION_CONFLICT`.
+- Updated dependencies [[`029d3d4`](https://github.com/softistx/nxgt-janus/commit/029d3d4848a603f43afedc3321c25557dcdecd04), [`226ea08`](https://github.com/softistx/nxgt-janus/commit/226ea08337a823386492a6f7d9f3fab209d6176d), [`a6ab575`](https://github.com/softistx/nxgt-janus/commit/a6ab5752b373b1f2b300b0142f5161ceaa1fadd6)]:
+  - @softistx/janus@0.43.0
+
 ## 0.17.4
 
 ### Patch Changes
