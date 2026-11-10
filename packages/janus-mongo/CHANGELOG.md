@@ -1,5 +1,12 @@
 # @nxgt/janus-mongo
 
+## 0.18.1
+
+### Patch Changes
+
+- Updated dependencies [[`fd7e81e`](https://github.com/softistx/nxgt-janus/commit/fd7e81e365752293e303f72db0501c0d56b3a9a6), [`c4a0c2d`](https://github.com/softistx/nxgt-janus/commit/c4a0c2dd3182a0e703ec8b191eb9f682b3b1f7af)]:
+  - @softistx/janus@0.44.0
+
 ## 0.18.0
 
 ### Minor Changes

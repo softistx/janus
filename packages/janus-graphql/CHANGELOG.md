@@ -1,5 +1,16 @@
 # @nxgt/janus-graphql
 
+## 0.14.0
+
+### Minor Changes
+
+- [#519](https://github.com/softistx/nxgt-janus/pull/519) [`4eccbc2`](https://github.com/softistx/nxgt-janus/commit/4eccbc212435e02aaeca59f2eacab99bb0e5c83a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add an opt-in TOTP second-factor schema: `janusSecondFactorTypeDefs` (also `graphql/janus-second-factor.graphqls`) and `secondFactorResolvers({ auth, type?, answerToken?, device?, freshWithin?, guard?, sendStepUpCode? })` cover the sign-in challenge, `confirmSecondFactor`, `recoverSecondFactor`, enroll, activate, `regenerateRecoveryCodes`, `disableSecondFactor`, `secondFactor`, `requestStepUp`, `confirmStepUp` and `sessionConfirmedUntil`, with `secondFactorViewerFields` for your own `Viewer` and `secondFactorChallengeOut` for your sign-in. The freshness window, the guard before each write and the step-up mail are options and hooks, not defaults.
+
+### Patch Changes
+
+- Updated dependencies [[`fd7e81e`](https://github.com/softistx/nxgt-janus/commit/fd7e81e365752293e303f72db0501c0d56b3a9a6), [`c4a0c2d`](https://github.com/softistx/nxgt-janus/commit/c4a0c2dd3182a0e703ec8b191eb9f682b3b1f7af)]:
+  - @softistx/janus@0.44.0
+
 ## 0.13.1
 
 ### Patch Changes

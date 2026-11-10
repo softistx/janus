@@ -1,5 +1,18 @@
 # @nxgt/janus-mail
 
+## 0.21.0
+
+### Minor Changes
+
+- [#525](https://github.com/softistx/nxgt-janus/pull/525) [`c3ee8e3`](https://github.com/softistx/nxgt-janus/commit/c3ee8e3aeac40743dbc3131c515e072c85d9cfec) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The seven e-mails that take send options (`verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`, `invitation`) accept `{ preheader }`, which replaces the default e-mail's preheader for that send, in the HTML's hidden line and the text's first paragraph; left out, the catalogue's stays. A custom template is given it as its `preheader` variable. A blank or non-string value throws `janusMail.<method>: preheader must be a non-empty string`.
+
+- [#521](https://github.com/softistx/nxgt-janus/pull/521) [`e9b44f8`](https://github.com/softistx/nxgt-janus/commit/e9b44f88aa6e2c7c5f1bdc5c0239c36416487b44) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `securityNotices({ mail, user, when?, device?, providerLabel? })`, a `janus({ events })` listener that sends the notices of the security events that have a template, in the account's language: password changed or reset (not a first password), e-mail changed (to the former address), two-factor enabled and disabled, recovery code used, new device (with `device`), social account and passkey added or removed. `user.passkeyCloneSuspected` and `user.recoveryCodesRegenerated` have no template and send nothing. `@softistx/mail` stays at `>=1.4.0 <2`: `pickLocale` and `WantedLocales` are in 1.4.0.
+
+### Patch Changes
+
+- Updated dependencies [[`fd7e81e`](https://github.com/softistx/nxgt-janus/commit/fd7e81e365752293e303f72db0501c0d56b3a9a6), [`c4a0c2d`](https://github.com/softistx/nxgt-janus/commit/c4a0c2dd3182a0e703ec8b191eb9f682b3b1f7af)]:
+  - @softistx/janus@0.44.0
+
 ## 0.20.1
 
 ### Patch Changes
