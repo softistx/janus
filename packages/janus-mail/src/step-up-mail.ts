@@ -38,20 +38,26 @@ export function stepUpMail(
 		async stepUp(issued, to, sendOptions) {
 			checkVia(issued);
 			const locale = localeFor(options, to);
-			return send(options, METHOD, field(METHOD, issued, 'email'), {
-				brand,
-				name: field(METHOD, to, 'name'),
-				code: field(METHOD, issued, 'code'),
-				expiresIn: expiresInFor(
-					METHOD,
-					issued,
+			return send(
+				options,
+				METHOD,
+				field(METHOD, issued, 'email'),
+				{
+					brand,
+					name: field(METHOD, to, 'name'),
+					code: field(METHOD, issued, 'code'),
+					expiresIn: expiresInFor(
+						METHOD,
+						issued,
+						locale,
+						sendOptions,
+						options.clock,
+					),
+					link: link(METHOD, links.secureAccount(), 'secureAccount()'),
 					locale,
-					sendOptions,
-					options.clock,
-				),
-				link: link(METHOD, links.secureAccount(), 'secureAccount()'),
-				locale,
-			});
+				},
+				sendOptions,
+			);
 		},
 	};
 }

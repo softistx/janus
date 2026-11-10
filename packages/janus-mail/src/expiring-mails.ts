@@ -21,13 +21,25 @@ function linkMail(options: ResolvedOptions, name: LinkMailName) {
 	return async (issued: unknown, to: unknown, sendOptions?: unknown) => {
 		const token = field(name, issued, 'token');
 		const locale = localeFor(options, to);
-		return send(options, name, field(name, issued, 'email'), {
-			brand: options.brand,
-			name: field(name, to, 'name'),
-			link: link(name, options.links[name](token), `${name}(token)`),
-			expiresIn: expiresInFor(name, issued, locale, sendOptions, options.clock),
-			locale,
-		});
+		return send(
+			options,
+			name,
+			field(name, issued, 'email'),
+			{
+				brand: options.brand,
+				name: field(name, to, 'name'),
+				link: link(name, options.links[name](token), `${name}(token)`),
+				expiresIn: expiresInFor(
+					name,
+					issued,
+					locale,
+					sendOptions,
+					options.clock,
+				),
+				locale,
+			},
+			sendOptions,
+		);
 	};
 }
 
@@ -47,18 +59,24 @@ function magicLinkMail(options: ResolvedOptions) {
 		}
 		const token = field('magicLink', issued, 'token');
 		const locale = localeFor(options, to);
-		return send(options, 'magicLink', field('magicLink', issued, 'email'), {
-			brand: options.brand,
-			link: link('magicLink', build(token), 'magicLink(token)'),
-			expiresIn: expiresInFor(
-				'magicLink',
-				issued,
+		return send(
+			options,
+			'magicLink',
+			field('magicLink', issued, 'email'),
+			{
+				brand: options.brand,
+				link: link('magicLink', build(token), 'magicLink(token)'),
+				expiresIn: expiresInFor(
+					'magicLink',
+					issued,
+					locale,
+					sendOptions,
+					options.clock,
+				),
 				locale,
-				sendOptions,
-				options.clock,
-			),
-			locale,
-		});
+			},
+			sendOptions,
+		);
 	};
 }
 
@@ -77,19 +95,25 @@ function changeEmailMail(options: ResolvedOptions) {
 		}
 		const token = field('changeEmail', issued, 'token');
 		const locale = localeFor(options, to);
-		return send(options, 'changeEmail', field('changeEmail', issued, 'email'), {
-			brand: options.brand,
-			name: field('changeEmail', to, 'name'),
-			link: link('changeEmail', build(token), 'changeEmail(token)'),
-			expiresIn: expiresInFor(
-				'changeEmail',
-				issued,
+		return send(
+			options,
+			'changeEmail',
+			field('changeEmail', issued, 'email'),
+			{
+				brand: options.brand,
+				name: field('changeEmail', to, 'name'),
+				link: link('changeEmail', build(token), 'changeEmail(token)'),
+				expiresIn: expiresInFor(
+					'changeEmail',
+					issued,
+					locale,
+					sendOptions,
+					options.clock,
+				),
 				locale,
-				sendOptions,
-				options.clock,
-			),
-			locale,
-		});
+			},
+			sendOptions,
+		);
 	};
 }
 
@@ -101,18 +125,24 @@ export function expiringMails(options: ResolvedOptions): ExpiringMails {
 		async signInCode(issued, to, sendOptions) {
 			// `code`, `email` and `expiresAt` only: the challenge is the visitor's secret.
 			const locale = localeFor(options, to);
-			return send(options, 'signInCode', field('signInCode', issued, 'email'), {
-				brand: options.brand,
-				code: field('signInCode', issued, 'code'),
-				expiresIn: expiresInFor(
-					'signInCode',
-					issued,
+			return send(
+				options,
+				'signInCode',
+				field('signInCode', issued, 'email'),
+				{
+					brand: options.brand,
+					code: field('signInCode', issued, 'code'),
+					expiresIn: expiresInFor(
+						'signInCode',
+						issued,
+						locale,
+						sendOptions,
+						options.clock,
+					),
 					locale,
-					sendOptions,
-					options.clock,
-				),
-				locale,
-			});
+				},
+				sendOptions,
+			);
 		},
 		magicLink: magicLinkMail(options),
 		changeEmail: changeEmailMail(options),

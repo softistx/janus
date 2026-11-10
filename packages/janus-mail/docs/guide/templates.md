@@ -30,7 +30,7 @@ The sign-in code e-mail is now yours; the thirteen others stay the defaults.
 import type { Rendered } from '@softistx/mail';
 
 type JanusMailTemplate<V, L extends string = 'en' | 'fr'> = (
-	variables: V & { readonly locale: L },
+	variables: V & { readonly locale: L; readonly preheader?: string },
 ) => Rendered | PromiseLike<Rendered>;
 
 interface Rendered {
@@ -48,6 +48,10 @@ template string, another Maizzle build read with `@softistx/mail/renderer`.
 **Escaping is then the template's job.** The defaults escape every value in
 the HTML; a template of yours that writes `name` into HTML must escape it
 itself — a user's name is free text.
+
+A send's own `{ preheader }` reaches an override as its `preheader` variable
+when one was passed (the default templates apply it themselves): use it, or
+ignore it. See [the preheader](./sending.md#the-preheader).
 
 Only `subject`, `html` and `text` are read from what it answers: a `to`, a
 `from` or `headers` it adds are ignored, so a template can never redirect an

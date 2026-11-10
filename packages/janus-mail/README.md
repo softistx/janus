@@ -80,10 +80,10 @@ needs Node `^22.22.3`, `^24.15.0` or `>=26`, for Maizzle — see
 | `securityNotices({ mail, user, when?, device?, providerLabel? })` | One `janus({ events })` listener that sends the security notices — password, e-mail, second factor, recovery code, new device, social account, passkey: it reads the recipient with `user(id)`, skips a first password, and writes in the account's language. See [Sending every security notice at once](#sending-every-security-notice-at-once) |
 | `janusTemplates()` | The nineteen default templates alone, each `(variables & { locale }) => Rendered` |
 | `JanusMail<L>`, `JanusMailOptions<L>` | What `janusMail()` answers and takes, for the locales `L` |
-| `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template, the nineteen of them, and their names |
+| `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template (its variables, the locale and the send's optional `preheader`), the nineteen of them, and their names |
 | `JanusMailBrand`, `JanusMailBrandAssets` | `brand` as an object, `{ name, color?, logoUrl?, supportUrl? }`, and the two optional links every template is given when they are set |
 | `JanusMailVariables` | What each template is given: `brand`, `logoUrl?` and `supportUrl?`, and `name`, `link`, `code`, `expiresIn`, `newEmail`, `when`, `recoveryCodesLeft`, `device`, `time`, `location` and `passkeyName`, or `inviter`, `organization` and `role`, as its e-mail needs |
-| `JanusMailSendOptions` | The third argument of `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp` and `invitation`: `{ expiresIn? }`, the expiry as text, over the one derived |
+| `JanusMailSendOptions` | The third argument of `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp` and `invitation`: `{ expiresIn?, preheader? }`, the expiry and the preheader as text, over the derived and the catalogue's |
 | `JanusMailLocale` | `'en' \| 'fr'`: the locales the defaults are built in |
 | `JanusMailLinks`, `Recipient` | The `links` option; who an e-mail is for — `{ name, locale? }` |
 
@@ -216,6 +216,18 @@ has the confirming route.
 ```ts
 await mail.verifyEmail(issued, { name: user.name, locale: 'fr' }, { expiresIn: '24 heures' });
 ```
+
+### Setting the preheader of one send
+
+```ts
+await mail.verifyEmail(issued, { name: user.name }, { preheader: 'Two minutes to confirm your address.' });
+```
+
+`preheader` replaces the default e-mail's preheader (the hidden line of the
+HTML and the first paragraph of the text) for that send; left out, the
+catalogue's stays. Plain text, in the recipient's language. A custom template
+is given it as its `preheader` variable and decides; a blank or non-string
+value throws `janusMail.<method>: preheader must be a non-empty string`.
 
 ### Telling a user their password or e-mail changed
 
@@ -624,8 +636,8 @@ The symptoms and fixes are in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Sixty-seven plausible mistakes, sixty-seven refused at compile time.**
-Eleven files hold one `@ts-expect-error` per mistake, beside the calls that
+**Sixty-nine plausible mistakes, sixty-nine refused at compile time.**
+Twelve files hold one `@ts-expect-error` per mistake, beside the calls that
 must keep compiling:
 [`test/types/send-refusals.ts`](test/types/send-refusals.ts) the eight of a
 send, 1 to 8;
@@ -646,11 +658,13 @@ four of the sign-in link, 38 to 41;
 of the step-up's code, 42 to 47, beside the names of the templates, held to
 the nineteen;
 [`test/types/new-sign-in-refusals.ts`](test/types/new-sign-in-refusals.ts)
-the four of the new sign-in notice, 48 to 51; and
+the four of the new sign-in notice, 48 to 51;
 [`test/types/change-email-refusals.ts`](test/types/change-email-refusals.ts)
 the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, beside the others of `brand`); and
 [`test/types/security-notices-refusals.ts`](test/types/security-notices-refusals.ts)
 the seven of `securityNotices()`, 61 to 67:
+[`test/types/preheader-refusals.ts`](test/types/preheader-refusals.ts) the two
+of the per-send preheader, 68 and 69:
 
 1. A sign-in code given to `verifyEmail`: it has no token.
 2. A one-time token given to `signInCode`: it has no code.
@@ -711,6 +725,7 @@ the seven of `securityNotices()`, 61 to 67:
 57. A recipient without a name.
 58. `links.changeEmail` computed asynchronously.
 59. `links.changeEmail` answered as a `URL` object rather than its `href`.
+60. `brand`'s `color` given as a number rather than a `#rrggbb` string.
 61. `securityNotices` without the `mail`.
 62. The mailer given where the `janusMail()` goes.
 63. `securityNotices` without `user`: an event names the user by id only.
@@ -719,8 +734,11 @@ the seven of `securityNotices()`, 61 to 67:
 66. `recoveryCodesLeft` given as text rather than the count.
 67. `device` answering a bare string rather than `{ device }`.
 
-In JavaScript, 20 to 24, 27 to 29, 31 to 34 and 36 to 59 are a `TypeError` at send
-time instead, naming the call or the field, 11, 12, 26, 30 and 35 one from
+68. `preheader` given as a number rather than the text to show.
+69. `preheader` given with the recipient rather than as the send's option.
+
+In JavaScript, 20 to 24, 27 to 29, 31 to 34, 36 to 59 and 68 are a `TypeError` at send
+time instead, naming the call or the field, 11, 12, 26, 30, 35 and 60 one from
 `janusMail()`, and 61 to 63 one from `securityNotices()`.
 
 [`test/types/variables.ts`](test/types/variables.ts) also holds

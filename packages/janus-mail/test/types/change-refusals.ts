@@ -29,7 +29,7 @@ const mail = janusMail({
 // ── The refusals ────────────────────────────────────────────────────────────
 
 if (event.type === 'user.emailChanged') {
-	// 35. The former address sent to unchecked: null for a user who had none.
+	// 36. The former address sent to unchecked: null for a user who had none.
 	await mail.emailChanged({
 		name: user.name,
 		// @ts-expect-error
@@ -37,7 +37,7 @@ if (event.type === 'user.emailChanged') {
 		newEmail: user.email,
 	});
 
-	// 36. The user.emailChanged event itself: it has the former address, but neither a name nor the new one.
+	// 37. The user.emailChanged event itself: it has the former address, but neither a name nor the new one.
 	// @ts-expect-error
 	await mail.emailChanged(event);
 }
