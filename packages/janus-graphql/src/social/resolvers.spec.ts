@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { socialResolvers } from './index';
 import {
 	activateSecondFactor,
 	ada,
@@ -27,6 +28,15 @@ describe('socialResolvers', () => {
 			Date.UTC(2026, 10, 4),
 		);
 		expect(cookies).toEqual([]);
+	});
+
+	it('starts a flow for a context with no request, and throws nothing', async () => {
+		const h = setup();
+		const resolvers = socialResolvers({ auth: h.auth });
+		const start = await resolvers.Mutation.socialSignInStart(null, {
+			provider: 'google',
+		});
+		expect(start.flow.length).toBeGreaterThan(20);
 	});
 
 	it('completes a sign-up: a session cookie that signs the next request in', async () => {

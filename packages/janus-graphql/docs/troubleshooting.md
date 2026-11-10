@@ -784,9 +784,9 @@ token in `SocialSignedIn.token` instead.
 
 ### A response that answers a challenge or a flow is cached
 
-**When:** `socialSignInStart`, `linkSocial`, `passkeyRegistrationOptions`, a `SocialSecondFactor` answer or your sign-in's `JanusSecondFactorChallenge` answers a `flow` or a `challenge`, but the response has no `Cache-Control: no-store`.
+**When:** `socialSignInStart`, `linkSocial`, `passkeyRegistrationOptions`, `requestStepUp`, a `SocialSecondFactor` answer or your sign-in's `JanusSecondFactorChallenge` answers a `flow` or a `challenge`, but the response has no `Cache-Control: no-store`.
 
-**Why:** the header is sent through `useJanus()`'s `onResponse`, which only Yoga's HTTP response runs (not graphql-ws, nor an envelop server without `useJanus()`). For `JanusSecondFactorChallenge` your own sign-in resolver builds the answer: it sends the header only when it calls `secondFactorChallengeOut(result, ctx.request)` with the request.
+**Why:** the header is sent through `useJanus()`'s `onResponse`, which only Yoga's HTTP response runs (not graphql-ws, nor an envelop server without `useJanus()`); a context with no request answers without it. For `JanusSecondFactorChallenge` your own sign-in resolver builds the answer: it sends the header only when it calls `secondFactorChallengeOut(result, ctx.request)` with the request.
 
 **Fix:** serve these operations over HTTP through Yoga with `useJanus({ auth })`, pass `ctx.request` to `secondFactorChallengeOut`, or set `Cache-Control: no-store` yourself on every response that carries a `flow` or a `challenge`.
 

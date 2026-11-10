@@ -8,7 +8,7 @@
 
 import { denial, rethrown } from '../errors';
 import { requireUser } from '../helpers';
-import { sendNoStore } from '../renewal';
+import { noStoreOf, sendNoStore } from '../renewal';
 import { requestOf } from '../surface/request';
 import { signedInAnswer } from '../surface/signed-in';
 import { callbackOf, flowOut, linkOut } from './shape';
@@ -109,7 +109,6 @@ function socialSignInStart({
 	only,
 }: Deps): Mutations['socialSignInStart'] {
 	return async (_, { provider, returnTo }, ctx) => {
-		const request = requestOf(ctx, 'socialResolvers');
 		const start = await auth.social
 			.start({
 				provider,
@@ -118,7 +117,7 @@ function socialSignInStart({
 			})
 			.then(undefined, rethrown);
 		// `flow` is a single-use secret: no cache keeps it.
-		sendNoStore(request);
+		noStoreOf(ctx);
 		return flowOut(start);
 	};
 }

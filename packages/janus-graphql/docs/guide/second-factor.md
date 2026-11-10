@@ -90,6 +90,8 @@ signIn: async (_: unknown, args: { email: string; password: string }, ctx: { req
 },
 ```
 
+`requestStepUp` also answers a single-use `challenge`, and its response carries `Cache-Control: no-store` too.
+
 Pass `ctx.request` to `secondFactorChallengeOut`: the challenge is single-use,
 and the response then carries `Cache-Control: no-store` (through `useJanus()`'s
 `onResponse`, over HTTP). Without it nothing is sent, and no cache is told not

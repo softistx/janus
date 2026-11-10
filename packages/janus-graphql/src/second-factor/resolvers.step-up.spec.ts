@@ -28,6 +28,7 @@ describe('secondFactorResolvers: step-up', () => {
 		const issued = await h.ask(REQUEST_STEP_UP, { cookie });
 		const request = issued.body.data?.['requestStepUp'];
 		expect(request.via).toBe('secondFactor');
+		expect(issued.headers.get('cache-control')).toBe('no-store');
 		const done = await h.ask(
 			CONFIRM_STEP_UP,
 			{ cookie },

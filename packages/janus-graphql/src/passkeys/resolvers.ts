@@ -7,7 +7,7 @@
 import { type DeviceCookieOptions, deviceOf } from '../device';
 import { denial, rethrown } from '../errors';
 import { requireUser } from '../helpers';
-import { sendNoStore } from '../renewal';
+import { noStoreOf } from '../renewal';
 import { apiOf, type SurfaceSpec } from '../surface/api';
 import { requestOf } from '../surface/request';
 import { signedInAnswer } from '../surface/signed-in';
@@ -120,13 +120,12 @@ function passkeyRegistrationOptions({
 	userOf,
 }: Deps): Queries['passkeyRegistrationOptions'] {
 	return async (_, __, ctx) => {
-		const request = requestOf(ctx, 'passkeyResolvers');
 		const user = await userOf(ctx);
 		const made = await api.passkeys
 			.registrationOptions(user)
 			.then(undefined, rethrown);
 		// The challenge is single-use: no cache keeps it.
-		sendNoStore(request);
+		noStoreOf(ctx);
 		return {
 			options: JSON.stringify(made.options),
 			challenge: made.challenge,
