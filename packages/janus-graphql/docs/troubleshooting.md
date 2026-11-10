@@ -573,7 +573,7 @@ name the call that failed, its `cause` the driver's error:
 
 ```ts
 maskedErrors: {
-	maskError: janusMaskError({ report: (error) => logger.error(error), fallback: maskError }),
+	maskError: janusMaskError({ report: (error) => logger.error(error) }),
 },
 ```
 

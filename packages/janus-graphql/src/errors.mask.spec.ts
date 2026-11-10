@@ -115,6 +115,21 @@ describe('janusMaskError()', () => {
 		expect(masked.extensions['code']).toBe('SERVICE_UNAVAILABLE');
 	});
 
+	it('finds a JanusError however deep the GraphQLErrors wrap it, as a directive throws it', () => {
+		const thrown = new GraphQLError('located', {
+			path: ['record'],
+			originalError: new GraphQLError('directive', {
+				originalError: new StoreFailure('down'),
+			}),
+		});
+		const masked = mask(thrown, 'Unexpected error.') as GraphQLError;
+		expect(masked.path).toEqual(['record']);
+		expect(masked.extensions).toEqual({
+			code: 'SERVICE_UNAVAILABLE',
+			http: { status: 503 },
+		});
+	});
+
 	it('keeps a GraphQLError of its own, and masks anything else', () => {
 		const own = denial('FORBIDDEN');
 		expect(mask(own, 'Unexpected error.')).toBe(own);
