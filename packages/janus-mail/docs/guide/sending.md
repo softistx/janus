@@ -506,6 +506,76 @@ when opening the session then fails.
   codes; without it, `links.secureAccount()`. `recoveryCodes` is optional,
   so a `links` written for 0.4 still compiles.
 
+### `securityNotices({ mail, user, when?, device?, providerLabel? })`
+
+```ts
+import { securityNotices } from '@softistx/janus-mail';
+
+const events = securityNotices({
+	mail,
+	user: async (id) => {
+		const user = await users.get(id);
+		return user === null
+			? null
+			: { name: user.name, email: user.email, locale: user.locale, recoveryCodesLeft: await codesLeft(user) };
+	},
+	when: (at, locale) =>
+		new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Paris' }).format(at),
+	device: (event) => ({ device: describeSession(event.sessionId) }),
+});
+```
+
+One listener for `janus({ events })` that sends the notices of the security
+events that have a template. It returns `(event) => Promise<void>`.
+
+| Event | Notice | To |
+| --- | --- | --- |
+| `user.passwordChanged` (not a first password), `user.passwordReset` | `passwordChanged` | `email` |
+| `user.emailChanged` | `emailChanged` | the former address, `event.formerEmail` |
+| `user.secondFactorEnabled`, `user.secondFactorDisabled` | `twoFactorEnabled`, `twoFactorDisabled` | `email` |
+| `user.recoveryCodeUsed` | `recoveryCodeUsed` | `email` |
+| `user.newDeviceSignedIn` | `newSignIn` | `email` |
+| `user.socialLinked`, `user.socialUnlinked` | `socialLinked`, `socialUnlinked` | `email` |
+| `user.passkeyAdded`, `user.passkeyRemoved` | `passkeyAdded`, `passkeyRemoved` | `email` |
+
+- **No template, no notice**: `user.passkeyCloneSuspected` and
+  `user.recoveryCodesRegenerated` send nothing. Any other event is ignored
+  without reading the user, so the listener composes with yours.
+- **A first password sends nothing**: `user.passwordChanged` with
+  `first: true` is a passwordless account choosing one, which a sign-up
+  covers.
+- **`user(id, event)` reads the recipient**, since an event names the user by
+  id only. It answers `{ name, email, locale?, recoveryCodesLeft? }`; `null`
+  or `undefined` (the user is gone) sends nothing. `email` is the current
+  address: `user.emailChanged` names it as the new one and writes to
+  `event.formerEmail`, and sends nothing for a user who had none.
+- **The language is the account's `locale`**, picked among the mail's
+  locales as the notices do. `JanusMail` does not expose its
+  `fallbackLocale`, so the time of an account whose locale the mail does not
+  hold is written in `en`, else the first of the mail's locales; the e-mail
+  itself follows `janusMail({ fallbackLocale })`. Tracked in
+  [nxgt-janus#524](https://github.com/softistx/nxgt-janus/issues/524). Pass `when` to write the
+  time yourself.
+- **`recoveryCodesLeft`** is read by `user.recoveryCodeUsed` only. `null` or
+  absent (the factor was turned off since) sends no notice.
+- **`when(at, locale)`** writes the time (recovery code, new device, social
+  account, passkey), in a locale of the mail. Default: the date and the
+  time, in UTC, with the zone.
+- **`device(event, account)`** says which device signed in, as
+  `{ device, location? }`: the event carries only the session. Without
+  `device`, or when it answers `null`, `user.newDeviceSignedIn` sends no
+  notice.
+- **`providerLabel(provider)`** writes the provider's name from the
+  application's name for it on the event; default, the name with a capital.
+  An event with no provider, or a passkey event with no passkey, sends
+  nothing. The passkey's credential id is never read.
+- **`janus()` awaits the listener**, so the flow that raised the event waits
+  for the send. A failed send rejects with the mailer's failure; janus turns
+  it into a `JANUS_EVENT_FAILED` warning and fails no flow (see
+  [troubleshooting](../troubleshooting.md#securitynotices-mail-must-be-a-janusmail-and-securitynotices-user-must-be-a-function-that-reads-a-user-by-id)
+  for a wrong option, thrown when you call `securityNotices`). For a notice
+  that must arrive, queue the event and send from the queue.
+
 ### `newSignIn(to, { device, time, location? })`
 
 ```ts

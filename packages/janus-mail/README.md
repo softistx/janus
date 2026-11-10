@@ -77,6 +77,7 @@ needs Node `^22.22.3`, `^24.15.0` or `>=26`, for Maizzle — see
 | Export | What it is |
 | --- | --- |
 | `janusMail(options)` | The e-mails, over your mailer: `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`, `passwordChanged`, `emailChanged`, `twoFactorEnabled`, `twoFactorDisabled`, `recoveryCodeUsed`, `newSignIn`, `welcome`, `signUpAttempted`, `socialLinked`, `socialUnlinked`, `passkeyAdded`, `passkeyRemoved`, `invitation`, and `templates` and `locales`. Options: `mailer`, `from`, `replyTo?`, `brand` (a name, or `{ name, color?, logoUrl?, supportUrl? }`), `links` (`verifyEmail`, `resetPassword`, `secureAccount`, `getStarted`, and `recoveryCodes?`, `magicLink?` and `changeEmail?`), `locales?`, `fallbackLocale?`, `templates?`, `clock?`. A wrong option is a bare `TypeError`, thrown here |
+| `securityNotices({ mail, user, when?, device?, providerLabel? })` | One `janus({ events })` listener that sends the security notices — password, e-mail, second factor, recovery code, new device, social account, passkey: it reads the recipient with `user(id)`, skips a first password, and writes in the account's language. See [Sending every security notice at once](#sending-every-security-notice-at-once) |
 | `janusTemplates()` | The nineteen default templates alone, each `(variables & { locale }) => Rendered` |
 | `JanusMail<L>`, `JanusMailOptions<L>` | What `janusMail()` answers and takes, for the locales `L` |
 | `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template, the nineteen of them, and their names |
@@ -327,6 +328,64 @@ récupération." — or the sentence itself, as text. The button links to
 `links.recoveryCodes()`, where the user regenerates their codes, and to
 `links.secureAccount()` when you give no `recoveryCodes`.
 
+### Sending every security notice at once
+
+`securityNotices({ mail, user })` is the `events` listener for the security
+events that have a template, so you write no `switch` of your own:
+
+```ts
+import { janusMail, securityNotices } from '@softistx/janus-mail';
+
+const mail = janusMail({ /* mailer, from, brand, links */ });
+
+const auth = janus({
+	...config,
+	events: securityNotices({
+		mail,
+		// Read the recipient by id; `null` (the user is gone) sends nothing.
+		async user(id) {
+			const user = await users.get(id);
+			if (user === null) return null;
+			return {
+				name: user.name,
+				email: user.email,
+				locale: user.locale,
+				// Only `user.recoveryCodeUsed` reads it; `null` sends no notice.
+				recoveryCodesLeft: await auth.secondFactor.recoveryCodesLeft(user),
+			};
+		},
+	}),
+});
+```
+
+| Event | Notice | Sent to |
+| --- | --- | --- |
+| `user.passwordChanged` (not a first password) and `user.passwordReset` | `passwordChanged` | the account's `email` |
+| `user.emailChanged` | `emailChanged`, naming the new `email` (nothing for a user who had no address) | the **former** address, `event.formerEmail` |
+| `user.secondFactorEnabled` | `twoFactorEnabled` | `email` |
+| `user.secondFactorDisabled` | `twoFactorDisabled` | `email` |
+| `user.recoveryCodeUsed` | `recoveryCodeUsed`, with the time and the codes left | `email` |
+| `user.newDeviceSignedIn` | `newSignIn`, with the time and the device `device(event, account)` names; nothing without `device` | `email` |
+| `user.socialLinked` and `user.socialUnlinked` | `socialLinked` and `socialUnlinked`, with the provider (`providerLabel`) and the time | `email` |
+| `user.passkeyAdded` and `user.passkeyRemoved` | `passkeyAdded` and `passkeyRemoved`, with the passkey's name and the time | `email` |
+
+`user.passkeyCloneSuspected` and `user.recoveryCodesRegenerated` have no
+template, so they send nothing; any other event is ignored too, so the
+listener composes with your own. A first password (`event.first`) is a
+sign-up's own and sends nothing.
+
+The notices go out in the account's `locale`, picked among the mail's
+locales, else `en`, else the first of `locales`. The time of an event is
+written in that locale and in UTC by default (`when: (at, locale) => text`
+writes it in your zone); `device` says which device signed in, since the
+event carries only the session: `device: (event, account) => ({ device:
+'Firefox on macOS', location? })`.
+
+`janus()` awaits the listener, so the flow that raised the event waits for the
+send, an SMTP round trip. A send that fails throws, and janus reports it as a
+`JANUS_EVENT_FAILED` warning without failing the flow. See
+[Sending](docs/guide/sending.md#securitynotices-mail-user-when-device-providerlabel-).
+
 ### Telling a user a new device signed in
 
 `@softistx/janus` 0.17, given `janus({ devices })` and a sign-in's `{ device }`,
@@ -565,8 +624,8 @@ The symptoms and fixes are in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Sixty plausible mistakes, sixty refused at compile time.**
-Ten files hold one `@ts-expect-error` per mistake, beside the calls that
+**Sixty-seven plausible mistakes, sixty-seven refused at compile time.**
+Eleven files hold one `@ts-expect-error` per mistake, beside the calls that
 must keep compiling:
 [`test/types/send-refusals.ts`](test/types/send-refusals.ts) the eight of a
 send, 1 to 8;
@@ -589,7 +648,9 @@ the nineteen;
 [`test/types/new-sign-in-refusals.ts`](test/types/new-sign-in-refusals.ts)
 the four of the new sign-in notice, 48 to 51; and
 [`test/types/change-email-refusals.ts`](test/types/change-email-refusals.ts)
-the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, beside the others of `brand`):
+the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, beside the others of `brand`); and
+[`test/types/security-notices-refusals.ts`](test/types/security-notices-refusals.ts)
+the seven of `securityNotices()`, 61 to 67:
 
 1. A sign-in code given to `verifyEmail`: it has no token.
 2. A one-time token given to `signInCode`: it has no code.
@@ -650,10 +711,17 @@ the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, bes
 57. A recipient without a name.
 58. `links.changeEmail` computed asynchronously.
 59. `links.changeEmail` answered as a `URL` object rather than its `href`.
+61. `securityNotices` without the `mail`.
+62. The mailer given where the `janusMail()` goes.
+63. `securityNotices` without `user`: an event names the user by id only.
+64. `user` answering an account without the address to tell.
+65. `when` taking the time as text rather than the event's `Date`.
+66. `recoveryCodesLeft` given as text rather than the count.
+67. `device` answering a bare string rather than `{ device }`.
 
 In JavaScript, 20 to 24, 27 to 29, 31 to 34 and 36 to 59 are a `TypeError` at send
-time instead, naming the call or the field, and 11, 12, 26, 30 and 35 one from
-`janusMail()`.
+time instead, naming the call or the field, 11, 12, 26, 30 and 35 one from
+`janusMail()`, and 61 to 63 one from `securityNotices()`.
 
 [`test/types/variables.ts`](test/types/variables.ts) also holds
 `JanusMailVariables` equal to the variables of the build: an e-mail that
