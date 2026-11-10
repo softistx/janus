@@ -9,6 +9,7 @@ import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { deviceOf } from '../device';
 import { fresh } from '../fresh';
+import { noStore } from '../no-store';
 import { sendSession, session } from '../session';
 import { localPathOr } from './redirect';
 import { isRefusal, refusedResponse } from './refusals';
@@ -136,6 +137,8 @@ function callbackHandler<A extends SocialAuth>(wiring: Wiring<A>) {
 		}
 
 		c.header('Set-Cookie', social.cookie.clear(), { append: true });
+		// a session cookie or a second-factor challenge may follow: never cached
+		noStore(c);
 		if (done.status === 'secondFactor') {
 			return options.onSecondFactor(c, done as SecondFactorOf<A>);
 		}
@@ -181,8 +184,9 @@ function unlinkHandler<A extends SocialAuth>(wiring: Wiring<A>) {
 	};
 }
 
-/** The flow cookie and the redirect to the provider. */
+/** The flow cookie and the redirect to the provider, `no-store`: the flow is a secret. */
 function redirectTo(c: Context, started: SocialFlowStart, status: 302 | 303) {
+	noStore(c);
 	c.header('Set-Cookie', started.setCookie, { append: true });
 	return c.redirect(started.url, status);
 }

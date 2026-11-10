@@ -36,6 +36,7 @@ describe('socialRoutes(): linking', () => {
 			},
 		);
 		expect(start.status).toBe(303);
+		expect(start.headers.get('cache-control')).toBe('no-store');
 		const flow = jar(start);
 		expect(flow[auth.social.cookie.name]).toBeTruthy();
 

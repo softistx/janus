@@ -39,6 +39,7 @@ describe('passkeyRoutes(): step-up', () => {
 			json({}, cookie),
 		);
 		expect(request.status).toBe(200);
+		expect(request.headers.get('cache-control')).toBe('no-store');
 		const issued = (await request.json()) as Issued;
 		expect(issued.options['allowCredentials']).toEqual(['cred-1']);
 

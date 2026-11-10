@@ -46,6 +46,7 @@ for what causes each.
 - [`403 Forbidden` on `POST /sign-in/link`](#403-forbidden-on-post-sign-inlink) — Hono's `csrf()`, not `janusErrors()`
 - [`409 {"code":"SECOND_FACTOR_ACTIVE"}` or `409 {"code":"SECOND_FACTOR_NOT_ENROLLED"}`](#409-codesecond_factor_active-or-409-codesecond_factor_not_enrolled)
 - [`409 {"code":"PASSKEY_TAKEN"}` or `409 {"code":"PASSKEY_LIMIT"}` on `POST /auth/passkeys`](#409-codepasskey_taken-or-409-codepasskey_limit-on-post-authpasskeys)
+- [A response that answers a challenge, a flow or a session token is cached](#a-response-that-answers-a-challenge-a-flow-or-a-session-token-is-cached)
 - [`?socialError=<code>` on the landing page](#socialerrorcode-on-the-landing-page)
 - [Every social callback is `FLOW_MISMATCH`](#every-social-callback-is-flow_mismatch)
 - [The browser never sends the cookie back](#the-browser-never-sends-the-cookie-back)
@@ -672,6 +673,22 @@ not verify — the challenge is spent, so ask `registration-options` again;
 A `CODE_INVALID` on `/sign-in` is a wrong, foreign or replayed assertion:
 `attemptsLeft` is what the challenge has left, and at `0` the visitor signs in
 again.
+
+### A response that answers a challenge, a flow or a session token is cached
+
+**When:** a response that carries a single-use challenge, a social flow or a session token has no `Cache-Control: no-store`, and a proxy or a CDN may keep it.
+
+**Why:** `passkeyRoutes()` (`POST /registration-options`, `POST /step-up`) and `socialRoutes()` (the start and link redirects, and the callback once the flow is spent) send the header themselves. A route of your own does not: your password sign-in that answers `challenge` or a bearer `token` in its body, an `onSignedIn` or an `onSecondFactor` that builds its own response from another `Response`.
+
+**Fix:** set `c.header('Cache-Control', 'no-store')` before answering, on every route of yours that carries a `challenge`, a `flow` or a `token`:
+
+```ts
+app.post('/sign-in', async (c) => {
+	const result = await auth.signIn(await c.req.json());
+	c.header('Cache-Control', 'no-store');
+	// …
+});
+```
 
 ### `?socialError=<code>` on the landing page
 

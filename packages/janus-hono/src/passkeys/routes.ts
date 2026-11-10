@@ -3,6 +3,7 @@
 import type { Authenticated } from '@softistx/janus';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { deviceOf } from '../device';
+import { noStore } from '../no-store';
 import { sendSession, session } from '../session';
 import { bodyOf, textOf } from './body';
 import type {
@@ -29,7 +30,8 @@ interface Wiring {
  * request:
  *
  * - `GET /` — the user's passkeys: `{ passkeys }`;
- * - `POST /registration-options` — `{ options, challenge, expiresAt }`;
+ * - `POST /registration-options` — `{ options, challenge, expiresAt }`
+ *   (`Cache-Control: no-store`, as `POST /step-up`: the challenge is single-use);
  * - `POST /` — `{ challenge, response, name }`: registers, 201 with the
  *   passkey (fresh: `STEP_UP_REQUIRED` past the core's `freshWithin`);
  * - `POST /:credentialId/rename` — `{ name }`: 204, or 404;
@@ -121,6 +123,7 @@ function optionsHandler(wiring: Wiring) {
 	return async (c: Context) => {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);
+		noStore(c);
 		return c.json(await wiring.api.passkeys.registrationOptions(current.user));
 	};
 }
@@ -197,6 +200,7 @@ function stepUpHandler(wiring: Wiring, stepUp: StepUpPasskeySurface) {
 		const current = await wiring.current(c);
 		if (current === null) return c.body(null, 401);
 		const issued = await stepUp.request(current.user, { via: 'passkey' });
+		noStore(c);
 		return c.json({
 			challenge: issued.challenge,
 			options: issued.options,

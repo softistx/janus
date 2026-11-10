@@ -469,6 +469,15 @@ guide](docs/guide/routes.md#passkeys).
   JavaScript caller gets a `TypeError` at wiring. `bindJanus({ auth })
   .passkeyRoutes()` is bound for every type, since the core always builds
   `auth.passkeys`; only the types hide it.
+- **The answers that carry a secret say `Cache-Control: no-store`**:
+  `POST /registration-options` and `POST /step-up` (a single-use `challenge`),
+  the social start and link redirects (they set the flow cookie) and the social
+  callback once the flow is spent (a session cookie, or `onSecondFactor` with a
+  challenge). The built-in routes never put a session token in a body. Your
+  own route does that on its own, so set the header there with
+  `c.header('Cache-Control', 'no-store')`, on a bearer sign-in's token and on
+  a second-factor `challenge` in a body. See
+  [the troubleshooting entry](docs/troubleshooting.md#a-response-that-answers-a-challenge-a-flow-or-a-session-token-is-cached).
 - **The passkey sign-in's challenge travels in the JSON body.** Unlike the
   cookie the guides keep a code's challenge in, `POST /sign-in` and
   `POST /step-up/confirm` read `challenge` from the body, so the page holds it.
