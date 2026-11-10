@@ -28,6 +28,13 @@
  *   `linkSocial`, `unlinkSocial` and `socialLinks`
  *   (`graphql/janus-social.graphqls`).
  *
+ * - `janusSecondFactorTypeDefs` and `secondFactorResolvers({ auth, type?, answerToken?,
+ *   device?, freshWithin?, guard?, sendStepUpCode? })` — the opt-in TOTP fields: the
+ *   sign-in challenge, `confirmSecondFactor`, `recoverSecondFactor`, `enrollSecondFactor`,
+ *   `activateSecondFactor`, `regenerateRecoveryCodes`, `disableSecondFactor`, `secondFactor`,
+ *   `requestStepUp`, `confirmStepUp` and `sessionConfirmedUntil`
+ *   (`graphql/janus-second-factor.graphqls`); `secondFactorViewerFields` puts two of them
+ *   on your `Viewer`.
  * - `janusPasskeyTypeDefs` and `passkeyResolvers({ auth, type?, answerToken?, device? })`
  *   — the opt-in passkey fields: `passkeys`, `passkeyRegistrationOptions`,
  *   `registerPasskey`, `renamePasskey`, `removePasskey` and
@@ -88,6 +95,21 @@ export {
 } from './passkeys';
 export { useJanus } from './plugin';
 export { janusTypeDefs } from './sdl';
+export {
+	type ChallengeIn,
+	type ChallengeOut,
+	janusSecondFactorTypeDefs,
+	type SecondFactorAction,
+	type SecondFactorAuth,
+	type SecondFactorResolvers,
+	type SecondFactorResolversOptions,
+	type SecondFactorSurface,
+	type SecondFactorTypeApi,
+	type SecondFactorViewerFields,
+	secondFactorChallengeOut,
+	secondFactorResolvers,
+	secondFactorViewerFields,
+} from './second-factor';
 export {
 	janusSocialTypeDefs,
 	type SocialAuth,

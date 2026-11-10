@@ -10,6 +10,9 @@ This page shows the whole flow as GraphQL. For the directive alone, see
 error and the codes an app confirms, see
 [`@softistx/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md).
 
+The two step-up mutations and the second factor around them are also shipped
+as an opt-in schema: [second factor](second-factor.md#the-step-up).
+
 ## The schema
 
 ```graphql
