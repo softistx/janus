@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.14.1
+
+### Patch Changes
+
+- [#532](https://github.com/softistx/nxgt-janus/pull/532) [`fc9a1c3`](https://github.com/softistx/nxgt-janus/commit/fc9a1c3ded7649c223b5deb8c1cb75d9b4a75639) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Internal: the passkey, social and second-factor resolvers share one copy of `requestOf`, `apiOf` and the sign-in answer. No API change; every error message is as it was.
+
 ## 0.14.0
 
 ### Minor Changes
