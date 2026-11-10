@@ -304,7 +304,7 @@ createSchema({
 // mutation { acceptInvitation(code: "…", password: "…") { __typename … on InvitationSignedIn { userId scope role } } }
 ```
 
-A new invitee's `acceptInvitation` sets the session cookie; a user who already has a proved account is answered `InvitationSignIn` and sends to the sign-in page. `extend type InvitationSignedIn { user: Viewer! }` plus an `InvitationSignedIn: { user }` resolver is optional. Detail: [the invitations guide](docs/guide/invitations.md).
+A new invitee's `acceptInvitation` sets the session cookie; a proved user who already has a password (or has none and gave none) is answered `InvitationSignIn` and sent to the sign-in page. `extend type InvitationSignedIn { user: Viewer! }` plus an `InvitationSignedIn: { user }` resolver is optional. Detail: [the invitations guide](docs/guide/invitations.md).
 
 ## Subscriptions over graphql-ws
 

@@ -58,8 +58,31 @@ export interface SetupOptions {
 	resolvers?: Partial<
 		Omit<InvitationResolversOptions, 'auth' | 'inviterType'>
 	> & {
-		/** Any string: a spec names a type the instance lacks. */
+		/** Any string: a JavaScript caller's inviterType, past the type check. */
 		readonly inviterType?: string;
+	};
+}
+
+/** The options `setup` gives `invitationResolvers()` beside `auth` and `authorize`: the `sent` capture, then the spec's overrides. */
+function resolverOptionsOf(options: SetupOptions, sent: Sent[]) {
+	const { inviterType, ...overrides } = options.resolvers ?? {};
+	return {
+		sendInvitation: ({
+			action,
+			invitation,
+			code,
+		}: {
+			action: 'issue' | 'resend';
+			invitation: { email: string };
+			code: string;
+		}) => {
+			sent.push({ action, email: invitation.email, code });
+		},
+		...overrides,
+		// A JavaScript caller's inviterType, past the type check.
+		...(inviterType === undefined
+			? {}
+			: { inviterType: inviterType as 'user' }),
 	};
 }
 
@@ -102,15 +125,7 @@ export function setup(options: SetupOptions = {}) {
 				asked.push(action);
 				return scope === SCOPE;
 			},
-			sendInvitation: ({ action, invitation, code }) => {
-				sent.push({ action, email: invitation.email, code });
-			},
-			...(options.resolvers as Partial<
-				Omit<InvitationResolversOptions, 'auth' | 'inviterType'>
-			>),
-			...(options.resolvers?.inviterType === undefined
-				? {}
-				: { inviterType: options.resolvers.inviterType as 'user' }),
+			...resolverOptionsOf(options, sent),
 		}),
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		InvitationSignedIn: { user: (r: { user: { email: string } }) => r.user },
