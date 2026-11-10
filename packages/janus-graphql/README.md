@@ -108,13 +108,13 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `toJanusAvatar(user)` | The parent of an `avatar: JanusAvatar` field: `null` when `user.avatar` is `null`, else the user's id, the avatar's id and its date. Checks nothing about who asks |
 | `avatarResolvers({ url })` | The resolvers of `JanusAvatar`: `updatedAt` as an ISO-8601 string, and `url(size:)` from your `url(avatar, size)`, where `avatar` is the `AvatarParent` (`userId`, `id`, `updatedAt`). A `size` below 1 is `BAD_USER_INPUT`, 400, before `url` is called |
 | `janusSocialTypeDefs` | Opt-in SDL (`graphql/janus-social.graphqls`): `socialSignInStart`, `socialSignInComplete`, `linkSocial`, `unlinkSocial` and `socialLinks`, with `SocialFlowStart`, `JanusSocialLink` and the result union `SocialSignInResult`. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
-| `socialResolvers({ auth, type?, answerToken? })` | The resolvers of that SDL (`Query`, `Mutation`, `SocialSignInResult`; merge them with yours). `socialSignInStart` answers `{ url, flow, expiresAt }` and sets no cookie: the BFF keeps `flow` and hands it to `socialSignInComplete(callbackUrl, flow)`, which sets the session cookie through `useJanus()`'s `onResponse`, or, with `answerToken: true`, sets no cookie and answers the session token in `SocialSignedIn.token` (with `Cache-Control: no-store`) for a BFF that forwards it as `Authorization: Bearer`. A refusal carries `returnTo` and `flowSpent` in `extensions`; `PROVIDER_ERROR` is 502 |
+| `socialResolvers({ auth, type?, answerToken? })` | The resolvers of that SDL (`Query`, `Mutation`, `SocialSignInResult`; merge them with yours). `socialSignInStart` answers `{ url, flow, expiresAt }` (as `linkSocial` does, both with `Cache-Control: no-store`) and sets no cookie: the BFF keeps `flow` and hands it to `socialSignInComplete(callbackUrl, flow)`, which sets the session cookie through `useJanus()`'s `onResponse`, or, with `answerToken: true`, sets no cookie and answers the session token in `SocialSignedIn.token` (with `Cache-Control: no-store`) for a BFF that forwards it as `Authorization: Bearer`. A refusal carries `returnTo` and `flowSpent` in `extensions`; `PROVIDER_ERROR` is 502 |
 | `janusPasskeyTypeDefs` | Opt-in SDL (`graphql/janus-passkeys.graphqls`): `passkeys` and `passkeyRegistrationOptions` on `Query`; `registerPasskey`, `renamePasskey`, `removePasskey` and `confirmSecondFactorPasskey` on `Mutation`, with `JanusPasskey`, `JanusPasskeyRegistration` and `PasskeySignedIn`. WebAuthn options, responses and assertions are JSON `String`s. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
 | `passkeyResolvers({ auth, type?, answerToken?, device? })` | The resolvers of that SDL (`Query`, `Mutation`; merge them with yours). Throws a `TypeError` at wiring when `janus()` has no `passkeys`. `confirmSecondFactorPasskey` redeems a sign-in's challenge and sets the session cookie, or, with `answerToken: true`, answers `token` instead (with `Cache-Control: no-store`); `device: true` (or the device cookie's options) tracks the device and needs `janus({ devices })`. `registerPasskey` and `removePasskey` rely on the core's freshness (`STEP_UP_REQUIRED`). `SocialSecondFactor` carries `methods` and `passkeyOptions` for the page |
 | `janusSecondFactorTypeDefs` | Opt-in SDL (`graphql/janus-second-factor.graphqls`): `secondFactor` and `sessionConfirmedUntil` on `Query`; `confirmSecondFactor`, `recoverSecondFactor`, `enrollSecondFactor`, `activateSecondFactor`, `regenerateRecoveryCodes`, `disableSecondFactor`, `requestStepUp` and `confirmStepUp` on `Mutation`, with `JanusSecondFactorStatus`, `JanusSecondFactorEnrolment`, `JanusRecoveryCodes`, `JanusSecondFactorChallenge`, `SecondFactorSignedIn`, `JanusStepUpChallenge` and `JanusStepUpConfirmed`. Timestamps are ISO-8601 `String`s. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
 | `secondFactorResolvers({ auth, type?, answerToken?, device?, freshWithin?, guard?, sendStepUpCode? })` | The resolvers of that SDL (`Query`, `Mutation`; merge them with yours). Throws a `TypeError` at wiring when `auth` (or `auth[type]`) has no `secondFactor` surface. `confirmSecondFactor` and `recoverSecondFactor` redeem a sign-in's challenge and set the session cookie, or, with `answerToken: true`, answer `token` (with `Cache-Control: no-store`); `device` as for passkeys. Your policy is an option: `freshWithin` (`'10m'`) makes the four writes refuse a stale session (`STEP_UP_REQUIRED`) and `sessionConfirmedUntil` answer its end; `guard(action, user, ctx)` runs before each write and throws to refuse; `sendStepUpCode(issued, ctx)` sends the e-mailed code of a step-up for a user with no factor |
 | `secondFactorViewerFields(options)` | The two fields — `secondFactor { enabled recoveryCodesLeft }` and `sessionConfirmedUntil` — for your own `Viewer` type: `resolvers: { Viewer: secondFactorViewerFields({ auth }) }` |
-| `secondFactorChallengeOut(result)` | The core's `status: 'secondFactor'` sign-in answer as a `JanusSecondFactorChallenge`, for your own sign-in resolver |
+| `secondFactorChallengeOut(result, request?)` | The core's `status: 'secondFactor'` sign-in answer as a `JanusSecondFactorChallenge`, for your own sign-in resolver. Pass `ctx.request` and the response carries `Cache-Control: no-store`, as the challenge is single-use; without it, mark the response yourself |
 | `janusMaskError({ report?, fallback? })` | Yoga's `maskedErrors.maskError`: a `JanusError` a resolver let through answered with its code and status; anything else to `fallback`. `report` is called once with every `JanusError` answered 5xx — a directive's and a helper's too — and cannot change the answer. `janusMaskError(fallback)`, the fallback alone, still works |
 | `janusGraphQLError(error)` | A `JanusError` as the `GraphQLError` the client reads: its code, its status, and only what the client can act on |
 | `denial(code, message?)` | A denial of your own: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404. For a stale session, call `requireFresh()`, whose `STEP_UP_REQUIRED` is `@softistx/janus`'s |
@@ -464,7 +464,8 @@ createYoga({
   `Set-Cookie` of `socialSignInComplete`'s response.
 - **`passkeyRegistrationOptions` is a query that writes.** It makes and stores
   a challenge each time, so a client or a cache that replays queries makes
-  several; ask it once per registration, and keep `cache-control: no-store`.
+  several; ask it once per registration. The response says
+  `cache-control: no-store` by itself (through `useJanus()`'s `onResponse`).
   The challenge is spent by `registerPasskey` even when the response does not
   verify (`PASSKEY_INVALID`): ask for new options.
 - **`registerPasskey` and `removePasskey` carry no `@fresh`.** The core refuses
@@ -488,14 +489,20 @@ createYoga({
   `activateSecondFactor`, `regenerateRecoveryCodes`, `disableSecondFactor`,
   `requestStepUp` and `confirmStepUp` answer `UNAUTHENTICATED` to a key.
 - **The answers that carry a secret say `Cache-Control: no-store`**:
-  `enrollSecondFactor`, `activateSecondFactor`, `regenerateRecoveryCodes`, and
+  `enrollSecondFactor`, `activateSecondFactor`, `regenerateRecoveryCodes`,
   every sign-in that answers the session token with `answerToken`
   (`confirmSecondFactor`, `recoverSecondFactor`, `confirmSecondFactorPasskey`,
-  `socialSignInComplete`; see the [passkeys](docs/guide/passkeys.md),
-  [second-factor](docs/guide/second-factor.md) and [social](docs/guide/social.md)
-  guides). The header goes through `useJanus()`'s `onResponse`: over HTTP
-  through Yoga only, not graphql-ws nor an envelop-only server (see
-  [the troubleshooting entry](docs/troubleshooting.md#a-response-that-answers-the-session-token-is-cached)).
+  `socialSignInComplete`), and every answer that carries a single-use
+  challenge or flow: `socialSignInStart` and `linkSocial` (`flow`),
+  `SocialSecondFactor` (`challenge`), `passkeyRegistrationOptions`
+  (`challenge`), `requestStepUp` (`challenge`), and `JanusSecondFactorChallenge`
+  when your sign-in resolver passes the request:
+  `secondFactorChallengeOut(result, ctx.request)`. See the
+  [passkeys](docs/guide/passkeys.md), [second-factor](docs/guide/second-factor.md)
+  and [social](docs/guide/social.md) guides. The header goes through
+  `useJanus()`'s `onResponse`: over HTTP through Yoga only, not graphql-ws nor
+  an envelop-only server (a context with no request answers without it); see
+  [the troubleshooting entry](docs/troubleshooting.md#a-response-that-answers-a-challenge-or-a-flow-is-cached).
 - **`disableSecondFactor` checks its code through a step-up**, so a user type
   with no e-mail (it has no `stepUp`) cannot use it, nor `requestStepUp` or
   `confirmStepUp`: each throws a `TypeError` naming itself. Disabling the

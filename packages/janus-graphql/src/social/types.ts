@@ -100,6 +100,7 @@ export interface SocialResolvers {
 		readonly socialSignInStart: (
 			parent: unknown,
 			args: { readonly provider: string; readonly returnTo?: string | null },
+			ctx?: Context,
 		) => Promise<FlowOut>;
 		readonly socialSignInComplete: (
 			parent: unknown,

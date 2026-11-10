@@ -53,7 +53,7 @@ export const yoga = createYoga({
 | Field | Guard | Answers |
 | --- | --- | --- |
 | `passkeys` (on `Query`) | `@authenticated` | `[JanusPasskey!]!`, oldest first: `credentialId`, `name`, `transports`, `aaguid`, `backupEligible`, `backedUp`, `createdAt`, `lastUsedAt` (ISO-8601). Never the public key or the counter |
-| `passkeyRegistrationOptions` (on `Query`) | `@authenticated` | `JanusPasskeyRegistration!`: `options` (JSON text), `challenge`, `expiresAt`. It makes and stores a challenge, though it is a query |
+| `passkeyRegistrationOptions` (on `Query`) | `@authenticated` | `JanusPasskeyRegistration!`: `options` (JSON text), `challenge`, `expiresAt`. It makes and stores a challenge, though it is a query; its response carries `Cache-Control: no-store` (through `useJanus()`'s `onResponse`, over HTTP) |
 | `registerPasskey(challenge: String!, response: String!, name: String!)` | `@authenticated` | `JanusPasskey!`. The core asks for a fresh session |
 | `renamePasskey(credentialId: ID!, name: String!)` | `@authenticated` | `Boolean!`: `false` for a passkey that is not the user's |
 | `removePasskey(credentialId: ID!)` | `@authenticated` | `Boolean!`: whether this call removed it. The core asks for a fresh session |

@@ -51,6 +51,16 @@ export function sendNoStore(request: object): void {
 	uncached.add(request);
 }
 
+/**
+ * `sendNoStore` for a resolver that also runs without a request (graphql-ws,
+ * a context built by hand): nothing is sent when `ctx` carries none.
+ */
+export function noStoreOf(
+	ctx: { readonly request?: Request } | undefined,
+): void {
+	if (ctx?.request !== undefined) sendNoStore(ctx.request);
+}
+
 /** Remembers `janus` as a context built for `request`. */
 export function track(request: object, janus: object): void {
 	const known = contexts.get(request);

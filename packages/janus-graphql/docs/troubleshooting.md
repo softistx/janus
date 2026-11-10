@@ -52,6 +52,7 @@ for what causes each.
 - [`BAD_USER_INPUT`, 400, `size must be a positive integer`](#bad_user_input-400-size-must-be-a-positive-integer)
 - [A completed social sign-in sets no session cookie](#a-completed-social-sign-in-sets-no-session-cookie)
 - [A response that answers the session token is cached](#a-response-that-answers-the-session-token-is-cached)
+- [A response that answers a challenge or a flow is cached](#a-response-that-answers-a-challenge-or-a-flow-is-cached)
 - [`FLOW_MISMATCH` on the callback, though the visitor did nothing wrong](#flow_mismatch-on-the-callback-though-the-visitor-did-nothing-wrong)
 - [`PROVIDER_ERROR`, 502, `Bad gateway`](#provider_error-502-bad-gateway)
 - [`TypeError: socialResolvers(): the GraphQL context has no request`](#typeerror-socialresolvers-the-graphql-context-has-no-request)
@@ -780,6 +781,14 @@ token in `SocialSignedIn.token` instead.
 **Why:** the header is sent through `useJanus()`'s `onResponse`, which only Yoga's HTTP response runs. It is missing over graphql-ws, and on an envelop server without `useJanus()`.
 
 **Fix:** serve these operations over HTTP through Yoga with `useJanus({ auth })`, or set `Cache-Control: no-store` yourself on every response that carries `token`.
+
+### A response that answers a challenge or a flow is cached
+
+**When:** `socialSignInStart`, `linkSocial`, `passkeyRegistrationOptions`, `requestStepUp`, a `SocialSecondFactor` answer or your sign-in's `JanusSecondFactorChallenge` answers a `flow` or a `challenge`, but the response has no `Cache-Control: no-store`.
+
+**Why:** the header is sent through `useJanus()`'s `onResponse`, which only Yoga's HTTP response runs (not graphql-ws, nor an envelop server without `useJanus()`); a context with no request answers without it. For `JanusSecondFactorChallenge` your own sign-in resolver builds the answer: it sends the header only when it calls `secondFactorChallengeOut(result, ctx.request)` with the request.
+
+**Fix:** serve these operations over HTTP through Yoga with `useJanus({ auth })`, pass `ctx.request` to `secondFactorChallengeOut`, or set `Cache-Control: no-store` yourself on every response that carries a `flow` or a `challenge`.
 
 ### `FLOW_MISMATCH` on the callback, though the visitor did nothing wrong
 

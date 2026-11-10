@@ -1,6 +1,7 @@
 /** `requestStepUp` and `confirmStepUp`, and the guard on a user type that has no step-up. */
 
 import { rethrown } from '../../errors';
+import { sendNoStore } from '../../renewal';
 import { requestOf } from '../../surface/request';
 import type { SecondFactorResolvers, SecondFactorTypeApi } from '../types';
 import { type Deps, sessionOrDeny } from './deps';
@@ -38,6 +39,8 @@ export function requestStepUp(deps: Deps): Mutations['requestStepUp'] {
 		}
 		const issued = await stepUp.request(user).then(undefined, rethrown);
 		if (issued.via === 'email') await sendStepUpCode?.(issued, ctx);
+		// The challenge is single-use: no cache keeps it.
+		sendNoStore(requestOf(ctx, 'secondFactorResolvers'));
 		return {
 			via: issued.via,
 			challenge: issued.challenge,

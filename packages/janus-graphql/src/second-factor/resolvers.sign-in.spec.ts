@@ -43,6 +43,7 @@ describe('secondFactorResolvers: signing in', () => {
 		await adaWithTotp(h);
 		const first = await h.ask(SIGN_IN, {}, { e: email, p: password });
 		const { challenge } = first.body.data?.['signIn'] ?? {};
+		expect(first.headers.get('cache-control')).toBe('no-store');
 		const out = await h.ask(CONFIRM, {}, { c: challenge, k: '000000' });
 		expect(out.status).toBe(401);
 		expect(out.body.errors?.[0]?.extensions?.['code']).toBe('CODE_INVALID');

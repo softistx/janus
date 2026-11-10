@@ -194,12 +194,16 @@ export function yogaOf({ auth, clock }: Instance, policy: Policy) {
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		Mutation: {
 			...mine.Mutation,
-			signIn: async (_: unknown, args: { email: string; password: string }) => {
+			signIn: async (
+				_: unknown,
+				args: { email: string; password: string },
+				ctx: { request: Request },
+			) => {
 				const result = await auth.signIn(args);
 				if (result.status === 'secondFactor') {
 					return {
 						__typename: 'JanusSecondFactorChallenge',
-						...secondFactorChallengeOut(result),
+						...secondFactorChallengeOut(result, ctx.request),
 					};
 				}
 				return {

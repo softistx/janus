@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { socialResolvers } from './index';
 import {
 	activateSecondFactor,
 	ada,
@@ -14,11 +15,12 @@ import {
 describe('socialResolvers', () => {
 	it('starts a flow: the url, the flow and its expiry, and no cookie', async () => {
 		const h = setup();
-		const { body, cookies } = await h.ask(
+		const { body, cookies, headers } = await h.ask(
 			START,
 			{},
 			{ p: 'google', r: '/home' },
 		);
+		expect(headers.get('cache-control')).toBe('no-store');
 		const start = body.data?.['socialSignInStart'];
 		expect(start.url).toStartWith('https://google.test/authorize?state=');
 		expect(start.flow.length).toBeGreaterThan(20);
@@ -26,6 +28,15 @@ describe('socialResolvers', () => {
 			Date.UTC(2026, 10, 4),
 		);
 		expect(cookies).toEqual([]);
+	});
+
+	it('starts a flow for a context with no request, and throws nothing', async () => {
+		const h = setup();
+		const resolvers = socialResolvers({ auth: h.auth });
+		const start = await resolvers.Mutation.socialSignInStart(null, {
+			provider: 'google',
+		});
+		expect(start.flow.length).toBeGreaterThan(20);
 	});
 
 	it('completes a sign-up: a session cookie that signs the next request in', async () => {
@@ -82,6 +93,7 @@ describe('socialResolvers', () => {
 
 		const link = await h.ask(LINK, cookie);
 		const start = link.body.data?.['linkSocial'];
+		expect(link.headers.get('cache-control')).toBe('no-store');
 		h.google.answers.set('c2', ada);
 		const state = new URL(start.url).searchParams.get('state');
 		const done = await h.ask(COMPLETE, cookie, {
@@ -139,11 +151,12 @@ describe('socialResolvers', () => {
 		await activateSecondFactor(h, user);
 
 		const again = await callback(h, ada, '/home');
-		const { body, cookies } = await h.ask(
+		const { body, cookies, headers } = await h.ask(
 			COMPLETE,
 			{},
 			{ u: again.url, f: again.flow },
 		);
+		expect(headers.get('cache-control')).toBe('no-store');
 
 		const done = body.data?.['socialSignInComplete'];
 		expect(done).toMatchObject({

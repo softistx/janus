@@ -15,8 +15,9 @@ describe('passkeyResolvers: managing', () => {
 	it('answers the options as a JSON string, with the challenge and its expiry', async () => {
 		const h = setup();
 		const { cookie } = await adaWithTotp(h);
-		const { body } = await h.ask(OPTIONS, { cookie });
+		const { body, headers } = await h.ask(OPTIONS, { cookie });
 		const got = body.data?.['passkeyRegistrationOptions'];
+		expect(headers.get('cache-control')).toBe('no-store');
 		expect(JSON.parse(got.options)).toMatchObject({
 			challenge: got.challenge,
 			rpId: 'example.test',
@@ -24,6 +25,16 @@ describe('passkeyResolvers: managing', () => {
 		expect(new Date(got.expiresAt).getTime()).toBeGreaterThan(
 			h.clock.now().getTime(),
 		);
+	});
+
+	it('answers the options for a context with no request, and throws nothing', async () => {
+		const h = setup();
+		const { user } = await adaWithTotp(h);
+		const resolvers = passkeyResolvers({ auth: h.auth });
+		const got = await resolvers.Query.passkeyRegistrationOptions(null, {}, {
+			janus: { user: async () => user },
+		} as never);
+		expect(got.challenge.length).toBeGreaterThan(20);
 	});
 
 	it('registers a passkey and lists it, without a key or a counter', async () => {
