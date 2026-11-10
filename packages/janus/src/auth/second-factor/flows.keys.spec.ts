@@ -4,6 +4,7 @@ import { rejection } from '../../../test/rejection';
 import { challenged, enrolled, key, setup } from '../../../test/second-factor';
 import { janus } from '../janus';
 import { createMemoryStores } from '../port/memory';
+import type { SealingKey } from '../sealing';
 
 describe('the keys', () => {
 	it('opens a secret sealed with an older key, and seals it again with the first', async () => {
