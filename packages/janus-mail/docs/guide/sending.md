@@ -612,6 +612,15 @@ built from the catalogue. The seven methods that take `options` (`verifyEmail`,
 await mail.invitation(to, invitation, { preheader: 'Your team is waiting for you.' });
 ```
 
+- Left out, the catalogue's preheader stays.
+- A blank or non-string `preheader` throws
+  [`janusMail.<method>: preheader must be a non-empty string`](../troubleshooting.md#janusmailmethod-preheader-must-be-a-non-empty-string),
+  and nothing is sent.
+- A [custom template](./templates.md) is given it as its `preheader` variable
+  and decides; only the default templates apply it themselves. If they cannot
+  find the preheader to replace, the send throws
+  [`janusMail.<method>: the e-mail holds no hidden preheader to replace`](../troubleshooting.md#janusmailmethod-the-e-mail-holds-no-hidden-preheader-to-replace--rebuild-the-e-mails).
+
 ## Where each e-mail goes
 
 | Method | To | Never to |

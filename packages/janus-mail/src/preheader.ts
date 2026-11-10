@@ -10,6 +10,7 @@
  */
 import type { Rendered } from '@softistx/mail';
 
+// Temporary, until @softistx/mail-presets#152
 /** The hidden line: its text, then only the filler that pads the preview. */
 const HIDDEN =
 	/(<div style="display:none;">)[^<]*?(?=(?:\s|\u2007|\ufeff|\u034f)*<\/div>)/;
@@ -39,15 +40,20 @@ export function passedPreheader(
 	return read.replace(/\s+/g, ' ').trim();
 }
 
+// Temporary, until @softistx/mail-presets#152
 /**
- * A rendered default e-mail with `preheader` as its preheader, in the HTML
+ * The default e-mail `name`, rendered, with `preheader` as its preheader, in the HTML
  * (escaped) and in the text. Throws an `Error` when the e-mail holds no hidden
  * line to replace — a defect of the build rather than a wiring mistake.
  */
-export function withPreheader(rendered: Rendered, preheader: string): Rendered {
+export function withPreheader(
+	name: string,
+	rendered: Rendered,
+	preheader: string,
+): Rendered {
 	if (!HIDDEN.test(rendered.html)) {
 		throw new Error(
-			'janusMail.render: the e-mail holds no hidden preheader to replace — rebuild the e-mails',
+			`janusMail.${name}: the e-mail holds no hidden preheader to replace — rebuild the e-mails`,
 		);
 	}
 	const escaped = preheader.replace(/[&<>"]/g, (char) => ESCAPES[char] ?? char);

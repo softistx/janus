@@ -79,7 +79,7 @@ needs Node `^22.22.3`, `^24.15.0` or `>=26`, for Maizzle — see
 | `janusMail(options)` | The e-mails, over your mailer: `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`, `passwordChanged`, `emailChanged`, `twoFactorEnabled`, `twoFactorDisabled`, `recoveryCodeUsed`, `newSignIn`, `welcome`, `signUpAttempted`, `socialLinked`, `socialUnlinked`, `passkeyAdded`, `passkeyRemoved`, `invitation`, and `templates` and `locales`. Options: `mailer`, `from`, `replyTo?`, `brand` (a name, or `{ name, color?, logoUrl?, supportUrl? }`), `links` (`verifyEmail`, `resetPassword`, `secureAccount`, `getStarted`, and `recoveryCodes?`, `magicLink?` and `changeEmail?`), `locales?`, `fallbackLocale?`, `templates?`, `clock?`. A wrong option is a bare `TypeError`, thrown here |
 | `janusTemplates()` | The nineteen default templates alone, each `(variables & { locale }) => Rendered` |
 | `JanusMail<L>`, `JanusMailOptions<L>` | What `janusMail()` answers and takes, for the locales `L` |
-| `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template, the nineteen of them, and their names |
+| `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template (its variables, the locale and the send's optional `preheader`), the nineteen of them, and their names |
 | `JanusMailBrand`, `JanusMailBrandAssets` | `brand` as an object, `{ name, color?, logoUrl?, supportUrl? }`, and the two optional links every template is given when they are set |
 | `JanusMailVariables` | What each template is given: `brand`, `logoUrl?` and `supportUrl?`, and `name`, `link`, `code`, `expiresIn`, `newEmail`, `when`, `recoveryCodesLeft`, `device`, `time`, `location` and `passkeyName`, or `inviter`, `organization` and `role`, as its e-mail needs |
 | `JanusMailSendOptions` | The third argument of `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp` and `invitation`: `{ expiresIn?, preheader? }`, the expiry and the preheader as text, over the derived and the catalogue's |
@@ -577,8 +577,8 @@ The symptoms and fixes are in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Sixty plausible mistakes, sixty refused at compile time.**
-Ten files hold one `@ts-expect-error` per mistake, beside the calls that
+**Sixty-two plausible mistakes, sixty-two refused at compile time.**
+Eleven files hold one `@ts-expect-error` per mistake, beside the calls that
 must keep compiling:
 [`test/types/send-refusals.ts`](test/types/send-refusals.ts) the eight of a
 send, 1 to 8;
@@ -599,9 +599,11 @@ four of the sign-in link, 38 to 41;
 of the step-up's code, 42 to 47, beside the names of the templates, held to
 the nineteen;
 [`test/types/new-sign-in-refusals.ts`](test/types/new-sign-in-refusals.ts)
-the four of the new sign-in notice, 48 to 51; and
+the four of the new sign-in notice, 48 to 51;
 [`test/types/change-email-refusals.ts`](test/types/change-email-refusals.ts)
-the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, beside the others of `brand`):
+the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, beside the others of `brand`); and
+[`test/types/preheader-refusals.ts`](test/types/preheader-refusals.ts) the two
+of the per-send preheader, 61 and 62:
 
 1. A sign-in code given to `verifyEmail`: it has no token.
 2. A one-time token given to `signInCode`: it has no code.
@@ -662,8 +664,10 @@ the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, bes
 57. A recipient without a name.
 58. `links.changeEmail` computed asynchronously.
 59. `links.changeEmail` answered as a `URL` object rather than its `href`.
+61. `preheader` given as a number rather than the text to show.
+62. `preheader` given with the recipient rather than as the send's option.
 
-In JavaScript, 20 to 24, 27 to 29, 31 to 34 and 36 to 59 are a `TypeError` at send
+In JavaScript, 20 to 24, 27 to 29, 31 to 34, 36 to 59 and 61 are a `TypeError` at send
 time instead, naming the call or the field, and 11, 12, 26, 30 and 35 one from
 `janusMail()`.
 

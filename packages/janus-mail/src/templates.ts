@@ -140,12 +140,13 @@ function defaultTemplate(
 				? renderDefault(email, picked, locale)
 				: renderBranded(color, email, picked, locale);
 		// The send's own preheader replaces the catalogue's; it is no variable of the e-mail.
+		// Temporary, until @softistx/mail-presets#152
 		const preheader = variables['preheader'];
 		if (preheader === undefined) return rendered;
 		// The neutral templates answer at once, the coloured ones with a promise.
 		return rendered instanceof Promise
-			? rendered.then((done) => withPreheader(done, preheader))
-			: withPreheader(rendered, preheader);
+			? rendered.then((done) => withPreheader(name, done, preheader))
+			: withPreheader(name, rendered, preheader);
 	};
 }
 

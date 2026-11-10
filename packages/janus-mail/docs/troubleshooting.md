@@ -58,6 +58,8 @@ How the messages are shaped:
 - [`janusMail.recoveryCodeUsed: recoveryCodesLeft must be the sentence to show in a locale the default e-mails are not built in`](#janusmailrecoverycodeused-recoverycodesleft-must-be-the-sentence-to-show-in-a-locale-the-default-e-mails-are-not-built-in)
 - [`janusMail.<method>: clock.now() must answer a Date`](#janusmailmethod-clocknow-must-answer-a-date)
 - [`janusMail.<method>: expiresAt is past — the link or code would not work`](#janusmailmethod-expiresat-is-past--the-link-or-code-would-not-work)
+- [`janusMail.<method>: preheader must be a non-empty string`](#janusmailmethod-preheader-must-be-a-non-empty-string)
+- [`janusMail.<method>: the e-mail holds no hidden preheader to replace — rebuild the e-mails`](#janusmailmethod-the-e-mail-holds-no-hidden-preheader-to-replace--rebuild-the-e-mails)
 - [`This link expires in 1 hour.` — in the wrong language, or shorter than the `tokens` TTL](#this-link-expires-in-1-hour--in-the-wrong-language-or-shorter-than-the-tokens-ttl)
 - [`MAIL_REFUSED` — `render: <email>: link must be an http:, https: or mailto: URL`](#mail_refused--render-email-link-must-be-an-http-https-or-mailto-url)
 - [`janusMail.<method>: links.<call> must answer a string`](#janusmailmethod-linkscall-must-answer-a-string)
@@ -507,6 +509,24 @@ sent: an e-mail whose link fails helps nobody. Issue a new one
 (`auth.verifyEmail.send(user)`, `auth.signInCode.request(email)`) and send
 that; if a queue can hold a send that long, lengthen the `tokens` TTL in
 `janus({ tokens })`.
+
+### `janusMail.<method>: preheader must be a non-empty string`
+
+A `TypeError`, before anything is rendered: the send's `{ preheader }` is
+blank or only white space, or not a string. Pass a non-blank string, already
+in the recipient's language, or leave `preheader` out to keep the catalogue's.
+
+```ts
+await mail.verifyEmail(issued, user, { preheader: 'Two minutes to confirm your address.' });
+```
+
+### `janusMail.<method>: the e-mail holds no hidden preheader to replace — rebuild the e-mails`
+
+A send passed `{ preheader }` and the built e-mail has no hidden preheader line
+to replace: `mails/` is stale, or was built by another `@softistx/mail-ui` than
+the one this package expects. It is a defect of the package's build, not of
+your wiring: run `bun run build` in the package, or update to a newer release.
+Meanwhile, leave `preheader` out.
 
 ### `This link expires in 1 hour.` — in the wrong language, or shorter than the `tokens` TTL
 
