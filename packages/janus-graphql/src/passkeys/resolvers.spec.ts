@@ -15,8 +15,9 @@ describe('passkeyResolvers: managing', () => {
 	it('answers the options as a JSON string, with the challenge and its expiry', async () => {
 		const h = setup();
 		const { cookie } = await adaWithTotp(h);
-		const { body } = await h.ask(OPTIONS, { cookie });
+		const { body, headers } = await h.ask(OPTIONS, { cookie });
 		const got = body.data?.['passkeyRegistrationOptions'];
+		expect(headers.get('cache-control')).toBe('no-store');
 		expect(JSON.parse(got.options)).toMatchObject({
 			challenge: got.challenge,
 			rpId: 'example.test',

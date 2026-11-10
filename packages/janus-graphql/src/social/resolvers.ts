@@ -8,6 +8,7 @@
 
 import { denial, rethrown } from '../errors';
 import { requireUser } from '../helpers';
+import { sendNoStore } from '../renewal';
 import { requestOf } from '../surface/request';
 import { signedInAnswer } from '../surface/signed-in';
 import { callbackOf, flowOut, linkOut } from './shape';
@@ -107,16 +108,19 @@ function socialSignInStart({
 	auth,
 	only,
 }: Deps): Mutations['socialSignInStart'] {
-	return async (_, { provider, returnTo }) =>
-		flowOut(
-			await auth.social
-				.start({
-					provider,
-					...(returnTo == null ? {} : { returnTo }),
-					...only,
-				})
-				.then(undefined, rethrown),
-		);
+	return async (_, { provider, returnTo }, ctx) => {
+		const request = requestOf(ctx, 'socialResolvers');
+		const start = await auth.social
+			.start({
+				provider,
+				...(returnTo == null ? {} : { returnTo }),
+				...only,
+			})
+			.then(undefined, rethrown);
+		// `flow` is a single-use secret: no cache keeps it.
+		sendNoStore(request);
+		return flowOut(start);
+	};
 }
 
 /** `Mutation.socialSignInComplete`: completes the flow; a sign-in sets the session cookie, or answers its token with `answerToken`. */
@@ -139,16 +143,17 @@ function socialSignInComplete({
 /** `Mutation.linkSocial`: starts linking an account to the signed-in user. */
 function linkSocial({ auth, session }: Deps): Mutations['linkSocial'] {
 	return async (_, { provider, returnTo }, ctx) => {
+		const request = requestOf(ctx, 'socialResolvers');
 		const current = await session(ctx);
 		if (current === null) throw denial('UNAUTHENTICATED');
-		return flowOut(
-			await auth.social
-				.link(current, {
-					provider,
-					...(returnTo == null ? {} : { returnTo }),
-				})
-				.then(undefined, rethrown),
-		);
+		const start = await auth.social
+			.link(current, {
+				provider,
+				...(returnTo == null ? {} : { returnTo }),
+			})
+			.then(undefined, rethrown);
+		sendNoStore(request);
+		return flowOut(start);
 	};
 }
 
@@ -183,6 +188,8 @@ function completedOut(
 		};
 	}
 	if (done.status === 'secondFactor') {
+		// The challenge is single-use: no cache keeps it.
+		sendNoStore(request);
 		return {
 			status: 'secondFactor',
 			challenge: done.challenge,
