@@ -82,7 +82,7 @@ needs Node `^22.22.3`, `^24.15.0` or `>=26`, for Maizzle — see
 | `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template, the nineteen of them, and their names |
 | `JanusMailBrand`, `JanusMailBrandAssets` | `brand` as an object, `{ name, color?, logoUrl?, supportUrl? }`, and the two optional links every template is given when they are set |
 | `JanusMailVariables` | What each template is given: `brand`, `logoUrl?` and `supportUrl?`, and `name`, `link`, `code`, `expiresIn`, `newEmail`, `when`, `recoveryCodesLeft`, `device`, `time`, `location` and `passkeyName`, or `inviter`, `organization` and `role`, as its e-mail needs |
-| `JanusMailSendOptions` | The third argument of `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp` and `invitation`: `{ expiresIn? }`, the expiry as text, over the one derived |
+| `JanusMailSendOptions` | The third argument of `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp` and `invitation`: `{ expiresIn?, preheader? }`, the expiry and the preheader as text, over the derived and the catalogue's |
 | `JanusMailLocale` | `'en' \| 'fr'`: the locales the defaults are built in |
 | `JanusMailLinks`, `Recipient` | The `links` option; who an e-mail is for — `{ name, locale? }` |
 
@@ -215,6 +215,18 @@ has the confirming route.
 ```ts
 await mail.verifyEmail(issued, { name: user.name, locale: 'fr' }, { expiresIn: '24 heures' });
 ```
+
+### Setting the preheader of one send
+
+```ts
+await mail.verifyEmail(issued, { name: user.name }, { preheader: 'Two minutes to confirm your address.' });
+```
+
+`preheader` replaces the default e-mail's preheader (the hidden line of the
+HTML and the first paragraph of the text) for that send; left out, the
+catalogue's stays. Plain text, in the recipient's language. A custom template
+is given it as its `preheader` variable and decides; a blank or non-string
+value throws `janusMail.<method>: preheader must be a non-empty string`.
 
 ### Telling a user their password or e-mail changed
 

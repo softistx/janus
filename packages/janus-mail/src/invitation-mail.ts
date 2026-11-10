@@ -35,22 +35,28 @@ export function invitationMail(
 	return {
 		async invitation(to, invitation, sendOptions) {
 			const locale = localeFor(options, to);
-			return send(options, METHOD, field(METHOD, to, 'email'), {
-				brand: options.brand,
-				inviter: field(METHOD, invitation, 'inviter'),
-				organization: field(METHOD, invitation, 'organization'),
-				role: roleOf(invitation),
-				// The renderer checks the scheme.
-				link: field(METHOD, invitation, 'link'),
-				expiresIn: expiresInFor(
-					METHOD,
-					invitation,
+			return send(
+				options,
+				METHOD,
+				field(METHOD, to, 'email'),
+				{
+					brand: options.brand,
+					inviter: field(METHOD, invitation, 'inviter'),
+					organization: field(METHOD, invitation, 'organization'),
+					role: roleOf(invitation),
+					// The renderer checks the scheme.
+					link: field(METHOD, invitation, 'link'),
+					expiresIn: expiresInFor(
+						METHOD,
+						invitation,
+						locale,
+						sendOptions,
+						options.clock,
+					),
 					locale,
-					sendOptions,
-					options.clock,
-				),
-				locale,
-			});
+				},
+				sendOptions,
+			);
 		},
 	};
 }

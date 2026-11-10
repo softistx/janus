@@ -70,6 +70,14 @@ export interface JanusMailSendOptions {
 	 * in the recipient's locale.
 	 */
 	readonly expiresIn?: string;
+	/**
+	 * The preheader of this send: the line a mail client shows after the
+	 * subject, in the hidden line of the HTML and the first paragraph of the
+	 * text — plain text, already in the recipient's language. Default: the
+	 * default e-mail's own, from the catalogue. A custom template is given it
+	 * as its `preheader` variable.
+	 */
+	readonly preheader?: string;
 }
 
 /**

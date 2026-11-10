@@ -11,6 +11,7 @@ import type {
 } from '@softistx/mail';
 import { pickLocale } from '@softistx/mail';
 import type { ResolvedOptions } from './options';
+import { passedPreheader } from './preheader';
 import type { JanusMailTemplateName, JanusMailVariables } from './types';
 
 /** A string field of an argument, or a `TypeError` naming the method and the field. */
@@ -51,20 +52,24 @@ export function localeFor(options: ResolvedOptions, to: unknown): string {
 /**
  * Renders one e-mail and hands it to the mailer. Only `subject`, `html` and
  * `text` are read from what the template answered: a template cannot add a
- * recipient or a header.
+ * recipient or a header. `sendOptions.preheader`, when passed, goes to the
+ * template as the `preheader` variable.
  */
 export async function send<K extends JanusMailTemplateName>(
 	options: ResolvedOptions,
 	name: K,
 	address: string,
 	variables: JanusMailVariables[K] & { readonly locale: string },
+	sendOptions?: unknown,
 ): Promise<SentMail> {
+	const preheader = passedPreheader(name, sendOptions);
 	const template = options.templates[name] as (
 		variables: JanusMailVariables[K] & { readonly locale: string },
 	) => Rendered | PromiseLike<Rendered>;
 	const { subject, html, text }: Rendered = await template({
 		...variables,
 		...options.brandAssets,
+		...(preheader === undefined ? {} : { preheader }),
 	});
 	const replyTo: { replyTo?: Address } =
 		options.replyTo === undefined ? {} : { replyTo: options.replyTo };

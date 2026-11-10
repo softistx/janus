@@ -218,7 +218,11 @@ export type JanusMailTemplateName = keyof JanusMailVariables;
  * another Maizzle build.
  */
 export type JanusMailTemplate<V, L extends string = JanusMailLocale> = (
-	variables: V & { readonly locale: L },
+	variables: V & {
+		readonly locale: L;
+		/** The send's own `{ preheader }`, on the methods that take one, when it passed one. */
+		readonly preheader?: string;
+	},
 ) => Rendered | PromiseLike<Rendered>;
 
 /** The nineteen templates, each for the locales `L`. */

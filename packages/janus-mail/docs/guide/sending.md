@@ -600,6 +600,18 @@ through JSON on its way to a queue holds a string — or is already past, is
 a `TypeError`, and nothing reaches the mailer: revive the date with
 `new Date(issued.expiresAt)` when the job runs, or pass `expiresIn`.
 
+## The preheader
+
+The line a mail client shows after the subject is the default e-mail's own,
+built from the catalogue. The seven methods that take `options` (`verifyEmail`,
+`resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`,
+`invitation`) accept `{ preheader }` to replace it for one send, in the HTML
+(its hidden line) and in the text (its first paragraph):
+
+```ts
+await mail.invitation(to, invitation, { preheader: 'Your team is waiting for you.' });
+```
+
 ## Where each e-mail goes
 
 | Method | To | Never to |
@@ -638,7 +650,7 @@ defines no error class and wraps nothing:
 | --- | --- | --- | --- |
 | `MailFailure` (`MAIL_FAILED`) | the mailer | The transport could not hand the e-mail over. Nothing is known to have been sent | A `503`, or a retry from a queue |
 | `MailRefused` (`MAIL_REFUSED`) | the renderer, or the mailer | The e-mail itself is wrong: a link that is not `http:`, `https:` or `mailto:`, an address that is not one | A bug to fix; sending it again fails again |
-| `TypeError` | this package, or the renderer | A call without the value a flow answered — `janusMail.resetPassword: token must be a string` — or, in JavaScript, a link that is not a string (a compile error in TypeScript) — `janusMail.verifyEmail: links.verifyEmail(token) must answer a string`. For [the expiry](#the-expiry): `janusMail.<method>: expiresAt must be a Date`, `janusMail.<method>: expiresAt is past — the link or code would not work`, `janusMail.<method>: expiresIn must be a string`, `janusMail.<method>: clock.now() must answer a Date`. For `stepUp`: `janusMail.stepUp: via must be 'email' — …` | A bug to fix — for a past `expiresAt`, issue a new token or code and send that |
+| `TypeError` | this package, or the renderer | A call without the value a flow answered — `janusMail.resetPassword: token must be a string` — or, in JavaScript, a link that is not a string (a compile error in TypeScript) — `janusMail.verifyEmail: links.verifyEmail(token) must answer a string`. For [the expiry](#the-expiry): `janusMail.<method>: expiresAt must be a Date`, `janusMail.<method>: expiresAt is past — the link or code would not work`, `janusMail.<method>: expiresIn must be a string`, `janusMail.<method>: clock.now() must answer a Date`. For [the preheader](#the-preheader): `janusMail.<method>: preheader must be a non-empty string`. For `stepUp`: `janusMail.stepUp: via must be 'email' — …` | A bug to fix — for a past `expiresAt`, issue a new token or code and send that |
 
 `instanceof` holds against the classes of your own `@softistx/mail`, since it is
 a peer: one copy defines them.
