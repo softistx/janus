@@ -10,6 +10,13 @@ Nothing yet.
 ## Next
 
 - **Device authorization grant** — RFC 8628 for clients with no browser of their own (CLIs, TVs): a `/device_authorization` endpoint and the `device_code` grant on the token endpoint, opt-in per client. Headless like the consent step: your application renders the verification page and calls lookup by user code, then approve or deny. The store methods are optional, so existing stores keep working; the memory and Mongo stores implement them. [#500](https://github.com/softistx/nxgt-janus/issues/500)
+- **OpenID Connect** — ID tokens, userinfo, `openid-configuration` and JWKS, in a companion package `@softistx/janus-oidc` so this one stays OAuth only. [#502](https://github.com/softistx/nxgt-janus/issues/502)
+- **Several issuers in one process** — issuer, keys, policies and store scope chosen per request (for example from the host), for a multi-tenant authorization server. [#503](https://github.com/softistx/nxgt-janus/issues/503)
+- **JWT access tokens and signing keys** — RFC 9068 access tokens beside opaque ones, and a signing-key port with rotation and JWKS publication; a Mongo adapter encrypts keys at rest. [#504](https://github.com/softistx/nxgt-janus/issues/504)
+- **Pushed authorization requests** — RFC 9126, requirable per server or per client. [#505](https://github.com/softistx/nxgt-janus/issues/505)
+- **DPoP** — RFC 9449 sender-constrained access and refresh tokens, with a replay cache port and a resource-side check. [#506](https://github.com/softistx/nxgt-janus/issues/506)
+- **Token exchange** — RFC 8693 delegation and impersonation, with a policy hook; for service-to-service calls and agents acting for a user. [#507](https://github.com/softistx/nxgt-janus/issues/507)
+- **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource and passed to the consent step and to tokens. [#508](https://github.com/softistx/nxgt-janus/issues/508)
 - **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.
 - **Events and webhooks** — OAuth events (grant created, revoked, token reuse) through `@softistx/janus-webhooks`.
 - **Telemetry attributes** — spans and security events for the flow through `@softistx/janus-telemetry`.
