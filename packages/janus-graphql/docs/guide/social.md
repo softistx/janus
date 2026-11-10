@@ -115,7 +115,9 @@ mutation($u: String!, $f: String!) {
 
 The BFF stores `token` in its own `HttpOnly` cookie until `expiresAt` and
 sends it on later calls as `Authorization: Bearer <token>`. It is a secret
-like the session cookie: never in a URL, a log or a page. `SocialSecondFactor`
+like the session cookie: never in a URL, a log or a page. The response that
+answers it carries `Cache-Control: no-store` (through `useJanus()`'s
+`onResponse`, over HTTP), so no cache keeps it. `SocialSecondFactor`
 and `SocialLinked` carry no token, as before.
 
 ## Errors

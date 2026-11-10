@@ -100,7 +100,9 @@ answer goes to `confirmSecondFactorPasskey` of
 [the passkeys guide](passkeys.md).
 
 - **`answerToken: true`** answers the session token in `token` and sets no
-  cookie, for a backend-for-frontend that keeps it in its own cookie.
+  cookie, for a backend-for-frontend that keeps it in its own cookie. A
+  response that answers the token carries `Cache-Control: no-store` (through
+  `useJanus()`'s `onResponse`, over HTTP), so no cache keeps it.
 - **`device: true`** (or the device cookie's options) tracks the device as a
   sign-in mutation does; it needs `janus({ devices })`.
 - A wrong code is `CODE_INVALID` with `attemptsLeft`; the fifth wrong code

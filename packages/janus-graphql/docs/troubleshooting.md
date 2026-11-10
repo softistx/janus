@@ -51,6 +51,7 @@ for what causes each.
 - [`MAIL_THROTTLED`, 429, `Too many requests, retry later`](#mail_throttled-429-too-many-requests-retry-later)
 - [`BAD_USER_INPUT`, 400, `size must be a positive integer`](#bad_user_input-400-size-must-be-a-positive-integer)
 - [A completed social sign-in sets no session cookie](#a-completed-social-sign-in-sets-no-session-cookie)
+- [A response that answers the session token is cached](#a-response-that-answers-the-session-token-is-cached)
 - [`FLOW_MISMATCH` on the callback, though the visitor did nothing wrong](#flow_mismatch-on-the-callback-though-the-visitor-did-nothing-wrong)
 - [`PROVIDER_ERROR`, 502, `Bad gateway`](#provider_error-502-bad-gateway)
 - [`TypeError: socialResolvers(): the GraphQL context has no request`](#typeerror-socialresolvers-the-graphql-context-has-no-request)
@@ -770,7 +771,15 @@ when the BFF did not forward the response's `Set-Cookie` to the browser. A
 `SocialLinked` answer sets none: it is not a sign-in. `socialResolvers({ answerToken: true })` sets none on purpose and answers the session
 token in `SocialSignedIn.token` instead.
 
-**Fix:** add `useJanus({ auth })` under Yoga and forward `Set-Cookie`, or read `token` when `answerToken` is on.
+**Fix:** add `useJanus({ auth })` under Yoga and forward `Set-Cookie`, or read `token` when `answerToken` is on. The response that answers `token` must also say `Cache-Control: no-store`: [see below](#a-response-that-answers-the-session-token-is-cached).
+
+### A response that answers the session token is cached
+
+**When:** a sign-in with `answerToken: true` (`confirmSecondFactor`, `recoverSecondFactor`, `confirmSecondFactorPasskey`, `socialSignInComplete`) answers `token`, but the response has no `Cache-Control: no-store`.
+
+**Why:** the header is sent through `useJanus()`'s `onResponse`, which only Yoga's HTTP response runs. It is missing over graphql-ws, and on an envelop server without `useJanus()`.
+
+**Fix:** serve these operations over HTTP through Yoga with `useJanus({ auth })`, or set `Cache-Control: no-store` yourself on every response that carries `token`.
 
 ### `FLOW_MISMATCH` on the callback, though the visitor did nothing wrong
 
@@ -888,7 +897,7 @@ now spent) or a name outside 1 to 100 characters (`extensions.field` is
 
 ### A passkey sign-in sets no session cookie
 
-**Why:** as for [social sign-in](#a-completed-social-sign-in-sets-no-session-cookie): `useJanus()` is not among the plugins, the BFF did not forward `Set-Cookie`, or `passkeyResolvers({ answerToken: true })` sets none on purpose and answers `token`.
+**Why:** as for [social sign-in](#a-completed-social-sign-in-sets-no-session-cookie): `useJanus()` is not among the plugins, the BFF did not forward `Set-Cookie`, or `passkeyResolvers({ answerToken: true })` sets none on purpose and answers `token`, which must not be cached: [see the entry](#a-response-that-answers-the-session-token-is-cached).
 
 **Fix:** add `useJanus({ auth })` under Yoga and forward `Set-Cookie`, or read `token`.
 

@@ -1,8 +1,8 @@
-/** The sign-in answer's side effects, shared by the passkey and second-factor modules. */
+/** The sign-in answer's side effects, shared by the passkey, second-factor and social modules. */
 
 import type { SignedIn } from '@softistx/janus';
 import { type DeviceCookieOptions, sendDevice } from '../device';
-import { sendCookie } from '../renewal';
+import { sendCookie, sendNoStore } from '../renewal';
 
 /** What the answer reads on the user type's cookie surface and on the options. */
 export interface SignedInSink {
@@ -18,7 +18,8 @@ export interface SignedInSink {
 
 /**
  * A completed sign-in's cookies and fields: the session cookie unless the
- * token is answered, the device cookie when the device is new to track, then
+ * token is answered (then the response is `no-store`, as it carries a
+ * session token), the device cookie when the device is new to track, then
  * the fields every sign-in answer shares.
  */
 export function signedInAnswer<U extends { readonly id: string }>(
@@ -26,7 +27,9 @@ export function signedInAnswer<U extends { readonly id: string }>(
 	request: Request,
 	done: SignedIn<U>,
 ) {
-	if (!answerToken) {
+	if (answerToken) {
+		sendNoStore(request);
+	} else {
 		sendCookie(request, auth.cookie.serialize(done.token, done.session));
 	}
 	if (device !== undefined && done.deviceToken !== null) {

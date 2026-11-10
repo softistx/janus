@@ -99,7 +99,9 @@ mutation($c: String!, $a: String!) {
 - **The session** is set as a cookie through `useJanus()`'s `onResponse`, as
   `socialSignInComplete` does. With `passkeyResolvers({ auth, answerToken: true })` no
   cookie is set and `PasskeySignedIn.token` answers the session token, for a
-  BFF that forwards it as `Authorization: Bearer`.
+  BFF that forwards it as `Authorization: Bearer`. A response that answers the
+  token carries `Cache-Control: no-store` (through `useJanus()`'s `onResponse`,
+  over HTTP), so no cache keeps it.
 - **The device** is tracked only with `passkeyResolvers({ auth, device: true })`
   (or the device cookie's attributes), and needs `janus({ devices })`: a visitor
   without the cookie is a new device (`newDevice`, `user.newDeviceSignedIn`) and gets

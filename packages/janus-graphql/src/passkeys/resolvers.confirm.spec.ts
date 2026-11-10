@@ -45,6 +45,7 @@ describe('passkeyResolvers: confirmSecondFactorPasskey', () => {
 		});
 		expect(done.cookies[0]).toStartWith(`${h.auth.cookie.name}=`);
 		expect(done.cookies[0]).toContain('HttpOnly');
+		expect(done.headers.get('cache-control')).toBeNull();
 		const listed = await h.ask(LIST, { cookie: cookieOf(done.cookies) });
 		expect(listed.body.data?.['passkeys'][0].lastUsedAt).not.toBeNull();
 	});
@@ -59,6 +60,7 @@ describe('passkeyResolvers: confirmSecondFactorPasskey', () => {
 		);
 		const token = done.body.data?.['confirmSecondFactorPasskey'].token;
 		expect(token.length).toBeGreaterThan(20);
+		expect(done.headers.get('cache-control')).toBe('no-store');
 		expect(
 			done.cookies.filter((c) => c.startsWith(h.auth.cookie.name)),
 		).toEqual([]);

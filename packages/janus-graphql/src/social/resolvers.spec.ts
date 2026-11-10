@@ -56,6 +56,7 @@ describe('socialResolvers', () => {
 		const done = await h.ask(COMPLETE, {}, { u: url, f: flow });
 		expect(done.body.data?.['socialSignInComplete'].token).toBeNull();
 		expect(done.cookies).toHaveLength(1);
+		expect(done.headers.get('cache-control')).toBeNull();
 	});
 
 	it('with answerToken, answers the session token and sets no cookie', async () => {
@@ -66,6 +67,7 @@ describe('socialResolvers', () => {
 		expect(signedIn.__typename).toBe('SocialSignedIn');
 		expect(typeof signedIn.token).toBe('string');
 		expect(done.cookies).toEqual([]);
+		expect(done.headers.get('cache-control')).toBe('no-store');
 
 		const links = await h.ask('{ socialLinks { provider } }', {
 			cookie: `${h.auth.cookie.name}=${signedIn.token}`,

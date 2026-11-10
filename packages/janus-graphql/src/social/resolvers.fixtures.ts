@@ -112,6 +112,7 @@ export function setup(
 		return {
 			status: response.status,
 			cookies: response.headers.getSetCookie(),
+			headers: response.headers,
 			text: await response.clone().text(),
 			body: (await response.json()) as {
 				// biome-ignore lint/suspicious/noExplicitAny: a spec reads whatever the query asked.
