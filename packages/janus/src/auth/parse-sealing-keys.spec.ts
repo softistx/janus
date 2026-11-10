@@ -76,7 +76,6 @@ describe('parseSealingKeys', () => {
 	});
 
 	it('refuses a swapped key:id entry without echoing the key', () => {
-		const k = key(3).replace(/=+$/, '');
 		const material = Buffer.alloc(32, 9).toString('base64url');
 		for (const list of [`${material}:dev`, `ok:${key(1)},${material}:dev`]) {
 			let message = '';
@@ -88,7 +87,6 @@ describe('parseSealingKeys', () => {
 			expect(message).toMatch(/looks like key material/);
 			expect(message).not.toContain(material);
 		}
-		expect(k).toHaveLength(43);
 	});
 
 	it('takes an id of 42 characters and refuses one of 43', () => {

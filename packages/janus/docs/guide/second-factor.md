@@ -130,6 +130,8 @@ bare `TypeError` — a wiring mistake, never an answer to a request:
 | `janus: secondFactor.keys: every key needs an id of letters, digits, _ and -, at most 64 of them` | an `id` with a `.`, a space, or over 64 characters |
 | `janus: secondFactor.keys: two keys have the id "<id>"` | a repeated `id` |
 | `janus: secondFactor.keys: the key "<id>" is not 32 bytes in base64 — make one with openssl rand -base64 32` | a key of another length, or not base64 |
+| `janus: secondFactor.keys: entry <n> has the id of an earlier entry` | a repeated `id` of 43 characters or more, named by position so a `key:id` written the wrong way round is never echoed |
+| `janus: secondFactor.keys: entry <n> is not 32 bytes in base64 …` | a key of another length, or not base64, on an `id` of 43 characters or more |
 | `janus: secondFactor.challenge: …` | a `challenge` that is not a duration |
 
 ### What turning it on changes

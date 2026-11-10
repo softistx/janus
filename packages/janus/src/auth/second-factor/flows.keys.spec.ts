@@ -102,6 +102,22 @@ describe('the keys', () => {
 				{ id: material, key: key(2) },
 			]),
 		).not.toContain(material);
+		// boundary: 42 characters is still an id (echoed), 43 is named by position
+		const id42 = 'k'.repeat(42);
+		const id43 = 'k'.repeat(43);
+		expect(refusal([{ id: id42, key: 'dev' }])).toContain(id42);
+		expect(refusal([{ id: id43, key: 'dev' }])).toContain('entry 1');
+		expect(refusal([{ id: id43, key: 'dev' }])).not.toContain(id43);
+		// devices.keys names the entry by position too
+		let devicesMessage = '';
+		try {
+			janus({ ...base, devices: { keys: [{ id: material, key: 'dev' }] } });
+		} catch (error) {
+			devicesMessage = (error as Error).message;
+		}
+		expect(devicesMessage).toContain('devices.keys');
+		expect(devicesMessage).toContain('entry 1');
+		expect(devicesMessage).not.toContain(material);
 		// a legitimate id of 50 characters stays valid
 		expect(() =>
 			janus({
