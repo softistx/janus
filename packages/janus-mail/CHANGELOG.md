@@ -1,5 +1,11 @@
 # @nxgt/janus-mail
 
+## 0.22.0
+
+### Minor Changes
+
+- [#528](https://github.com/softistx/nxgt-janus/pull/528) [`0eeb7a8`](https://github.com/softistx/nxgt-janus/commit/0eeb7a863af66062c8ba43e7fcb574eb9884edd8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The per-send `{ preheader }` is now rendered by `@softistx/mail-presets` 1.8.0 (a run-time `preheader` variable) instead of a rewrite of the rendered e-mail. The peer floor rises to `@softistx/mail` 1.5.0 (manifest format 2): consumers need `@softistx/mail` 1.5.0 or later (peer `>=1.5.0 <2`). The send that threw "the e-mail holds no hidden preheader to replace" no longer exists.
+
 ## 0.21.0
 
 ### Minor Changes
