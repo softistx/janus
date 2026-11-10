@@ -80,12 +80,12 @@ password is a 401 the client must see, and an outage a 503 it must retry.
 
 ```ts
 import { janusMaskError } from '@softistx/janus-graphql';
-import { createYoga, maskError } from 'graphql-yoga';
+import { createYoga } from 'graphql-yoga';
 
 createYoga({
 	schema,
 	plugins: [useJanus({ auth })],
-	maskedErrors: { maskError: janusMaskError({ fallback: maskError }) },
+	maskedErrors: { maskError: janusMaskError() },
 });
 ```
 
@@ -93,12 +93,14 @@ A `JanusError` — thrown by a resolver, or wrapped by graphql-js with its path 
 is answered as the table above says, at the path it was thrown from. Anything
 else goes to `fallback`.
 
-Without a `fallback`, a `GraphQLError` of your own is kept as it is, and
-anything else becomes the mask's message with the code
-`INTERNAL_SERVER_ERROR` and no detail. Pass Yoga's own `maskError`, as above,
-to keep what it shows in development — as `{ fallback }`, or alone:
-`janusMaskError(maskError)`, the form from before `report`, still works. The
-signature is envelop's too, so the same function fits
+Without a `fallback`, every other error is masked the way Yoga's own
+`maskError` does: a `GraphQLError` of your own is kept, anything else becomes
+the mask's message with `INTERNAL_SERVER_ERROR` and `unexpected: true` (so a
+failure with no `data`, such as a context factory that throws, is still HTTP
+500), `extensions.http` is carried over, and the original error is shown only
+in development (`isDev`). Passing Yoga's `maskError` is no longer needed; any
+other function passed as `{ fallback }`, or alone, `janusMaskError(fn)`,
+replaces the default. The signature is envelop's too, so the same function fits
 `useMaskedErrors({ maskError })`.
 
 ## Every outage in your logs: `report`
@@ -116,7 +118,6 @@ createYoga({
 	maskedErrors: {
 		maskError: janusMaskError({
 			report: (error) => logger.error({ code: error.code, cause: error.cause }, error.message),
-			fallback: maskError,
 		}),
 	},
 });

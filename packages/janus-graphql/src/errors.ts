@@ -9,7 +9,8 @@
 
 import { JanusError, type JanusErrorStatus, statusOf } from '@softistx/janus';
 import { GraphQLError } from 'graphql';
-import { reporting } from './report';
+import { maskedError } from './mask-error';
+import { janusErrorIn, reporting } from './report';
 
 /** What a guard answers without asking `@softistx/janus`: no user, or not this one. */
 export type DenialCode = 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND';
@@ -176,7 +177,7 @@ export interface JanusMaskErrorOptions {
 	 * `process.emitWarning`, and the 503 is sent all the same.
 	 */
 	readonly report?: (error: JanusError) => unknown;
-	/** Every error that is not a `JanusError`; see `janusMaskError()`. */
+	/** Every error that is not a `JanusError`; default: Yoga's `maskError` behaviour, see `janusMaskError()`. */
 	readonly fallback?: MaskError;
 }
 
@@ -185,18 +186,20 @@ export interface JanusMaskErrorOptions {
  * answered with its code and status — `STORE_FAILED` as 503, never masked
  * into a 500 and never a denial — and every other error goes to `fallback`.
  *
- * Without a `fallback`, a `GraphQLError` is kept and anything else becomes
- * `message`, with no detail. Pass Yoga's own `maskError` to keep its
- * development-mode details — as the options' `fallback`, or alone, as
- * before `report` existed:
+ * Without a `fallback`, every other error is masked as Yoga's own `maskError`
+ * does: a `GraphQLError` of your own is kept, anything else becomes `message`
+ * with `INTERNAL_SERVER_ERROR` and `unexpected: true` (so a failure with no
+ * `data`, such as a context factory that throws, is still HTTP 500), keeping
+ * `extensions.http`, and showing the original error only in development
+ * (`isDev`). Passing Yoga's `maskError` as `fallback` is no longer needed.
  *
  * ```ts
- * import { createYoga, maskError } from 'graphql-yoga';
+ * import { createYoga } from 'graphql-yoga';
  * createYoga({
  *   schema,
  *   plugins,
  *   maskedErrors: {
- *     maskError: janusMaskError({ report: (error) => logger.error(error), fallback: maskError }),
+ *     maskError: janusMaskError({ report: (error) => logger.error(error) }),
  *   },
  * });
  * ```
@@ -204,14 +207,13 @@ export interface JanusMaskErrorOptions {
 export function janusMaskError(
 	options: JanusMaskErrorOptions | MaskError = {},
 ): MaskError {
-	const { report, fallback = masked } =
+	const { report, fallback = maskedError } =
 		typeof options === 'function' ? { fallback: options } : options;
 	const reported = report === undefined ? undefined : reporting(report);
 	return (error, message, isDev) => {
 		reported?.(error);
-		const original =
-			error instanceof GraphQLError ? error.originalError : error;
-		if (original instanceof JanusError) {
+		const original = janusErrorIn(error);
+		if (original !== null) {
 			const answer = janusGraphQLError(original);
 			return error instanceof GraphQLError
 				? new GraphQLError(answer.message, {
@@ -224,22 +226,4 @@ export function janusMaskError(
 		}
 		return fallback(error, message, isDev);
 	};
-}
-
-/** The default `fallback`: a `GraphQLError` of our own kept, anything else `message`. */
-function masked(error: unknown, message: string): Error {
-	if (error instanceof GraphQLError) {
-		const original = error.originalError;
-		if (original === undefined || original instanceof GraphQLError) {
-			return error;
-		}
-		return new GraphQLError(message, {
-			nodes: error.nodes ?? null,
-			path: error.path ?? null,
-			extensions: { code: 'INTERNAL_SERVER_ERROR' },
-		});
-	}
-	return new GraphQLError(message, {
-		extensions: { code: 'INTERNAL_SERVER_ERROR' },
-	});
 }
