@@ -4,6 +4,7 @@ import { baseOptions } from '../test/setup';
 import { janusMail } from './janus-mail';
 import {
 	type SecurityNoticeAccount,
+	type SecurityNoticesOptions,
 	securityNotices,
 } from './security-notices';
 
@@ -30,10 +31,14 @@ const eventOf = (
 	...extras,
 });
 
-function wired(account: SecurityNoticeAccount | null = ada) {
+function wired(
+	account: SecurityNoticeAccount | null = ada,
+	extra: Partial<SecurityNoticesOptions> = {},
+) {
 	const options = baseOptions();
 	const reads: string[] = [];
 	const listener = securityNotices({
+		...extra,
 		mail: janusMail(options),
 		user: (id) => {
 			reads.push(id);
@@ -137,9 +142,9 @@ describe('securityNotices()', () => {
 		test.each([
 			'user.created',
 			'user.emailVerified',
-			'user.emailChanged',
 			'user.recoveryCodesRegenerated',
-			'user.socialLinked',
+			'user.passkeyCloneSuspected',
+			'user.avatarChanged',
 			'user.deleted',
 		] as const)('for %s, without reading the user', async (type) => {
 			const w = wired();
@@ -191,8 +196,117 @@ describe('securityNotices()', () => {
 		expect(() => wire({ user: () => ada })).toThrow(
 			'securityNotices: mail must be a janusMail()',
 		);
+		expect(() => wire({ mail: {}, user: () => ada })).toThrow(
+			'securityNotices: mail must be a janusMail()',
+		);
 		expect(() => wire({ mail })).toThrow(
 			'securityNotices: user must be a function',
 		);
+	});
+});
+
+describe('the events beyond the password and the second factor', () => {
+	test('user.emailChanged tells the former address, naming the new one', async () => {
+		const w = wired({ ...ada, email: 'ada@new.example' });
+		await w.listener(
+			eventOf('user.emailChanged', { formerEmail: 'ada@old.example' }),
+		);
+		expect(w.sent).toHaveLength(1);
+		expect(w.sent[0]?.to).toBe('ada@old.example');
+		expect(w.sent[0]?.text).toContain('ada@new.example');
+	});
+
+	test('user.emailChanged for a user who had no address sends nothing', async () => {
+		for (const extras of [{ formerEmail: null }, {}]) {
+			const w = wired();
+			await w.listener(eventOf('user.emailChanged', extras));
+			expect(w.sent).toHaveLength(0);
+		}
+	});
+
+	test('user.newDeviceSignedIn sends newSignIn with the device `device` names and the time', async () => {
+		const w = wired(ada, {
+			device: () => ({ device: 'Firefox sur macOS', location: 'Douala' }),
+		});
+		await w.listener(eventOf('user.newDeviceSignedIn', { sessionId: 's1' }));
+		expect(w.sent).toHaveLength(1);
+		expect(w.sent[0]?.to).toBe('ada@example.com');
+		expect(w.sent[0]?.text).toContain('Firefox sur macOS');
+		expect(w.sent[0]?.text).toContain('Douala');
+		expect(w.sent[0]?.text).toContain('29 septembre 2026');
+	});
+
+	test('user.newDeviceSignedIn without a location says it is unknown', async () => {
+		const w = wired(ada, { device: async () => ({ device: 'Chrome' }) });
+		await w.listener(eventOf('user.newDeviceSignedIn'));
+		expect(w.sent[0]?.text).toContain('Inconnu');
+	});
+
+	test('user.newDeviceSignedIn sends nothing without `device`, or when it answers null', async () => {
+		const without = wired();
+		await without.listener(eventOf('user.newDeviceSignedIn'));
+		expect(without.sent).toHaveLength(0);
+		const unknown = wired(ada, { device: () => null });
+		await unknown.listener(eventOf('user.newDeviceSignedIn'));
+		expect(unknown.sent).toHaveLength(0);
+	});
+
+	test('user.socialLinked and user.socialUnlinked name the provider and the time', async () => {
+		const w = wired();
+		await w.listener(eventOf('user.socialLinked', { provider: 'google' }));
+		await w.listener(eventOf('user.socialUnlinked', { provider: 'github' }));
+		expect(w.sent).toHaveLength(2);
+		expect(w.sent[0]?.text).toContain('Google');
+		expect(w.sent[0]?.text).toContain('29 septembre 2026');
+		expect(w.sent[1]?.text).toContain('Github');
+		expect(w.sent[0]?.subject).not.toBe(w.sent[1]?.subject);
+	});
+
+	test('`providerLabel` writes the provider name', async () => {
+		const w = wired(ada, { providerLabel: () => 'GitHub' });
+		await w.listener(eventOf('user.socialLinked', { provider: 'github' }));
+		expect(w.sent[0]?.text).toContain('GitHub');
+	});
+
+	test('a social event with no provider sends nothing', async () => {
+		const w = wired();
+		await w.listener(eventOf('user.socialLinked'));
+		await w.listener(eventOf('user.socialUnlinked'));
+		expect(w.sent).toHaveLength(0);
+	});
+
+	test('user.passkeyAdded and user.passkeyRemoved name the passkey, never its id', async () => {
+		const w = wired();
+		const passkey = { credentialId: 'cred-secret-id', name: 'Clé du bureau' };
+		await w.listener(eventOf('user.passkeyAdded', { passkey }));
+		await w.listener(eventOf('user.passkeyRemoved', { passkey }));
+		expect(w.sent).toHaveLength(2);
+		for (const mail of w.sent) {
+			expect(mail.text).toContain('Clé du bureau');
+			expect(mail.text).not.toContain('cred-secret-id');
+			expect(mail.html).not.toContain('cred-secret-id');
+		}
+		expect(w.sent[0]?.subject).not.toBe(w.sent[1]?.subject);
+	});
+
+	test('a passkey event with no passkey sends nothing', async () => {
+		const w = wired();
+		await w.listener(eventOf('user.passkeyAdded'));
+		expect(w.sent).toHaveLength(0);
+	});
+
+	test('an unknown user gets none of them', async () => {
+		const w = wired(null, { device: () => ({ device: 'Chrome' }) });
+		for (const event of [
+			eventOf('user.emailChanged', { formerEmail: 'a@old.example' }),
+			eventOf('user.newDeviceSignedIn'),
+			eventOf('user.socialLinked', { provider: 'google' }),
+			eventOf('user.passkeyAdded', {
+				passkey: { credentialId: 'c', name: 'k' },
+			}),
+		]) {
+			await w.listener(event);
+		}
+		expect(w.sent).toHaveLength(0);
 	});
 });

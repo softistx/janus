@@ -18,6 +18,7 @@
 export { janusMail } from './janus-mail';
 export type {
 	SecurityNoticeAccount,
+	SecurityNoticeDevice,
 	SecurityNoticesOptions,
 } from './security-notices';
 export { securityNotices } from './security-notices';
