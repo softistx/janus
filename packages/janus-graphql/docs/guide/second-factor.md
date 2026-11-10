@@ -161,6 +161,25 @@ challenge, and five app codes per user per 15 minutes across
 authenticated form. Activating does not sign the user's other sessions out;
 do it in your own resolver wrapper when your policy asks for it.
 
+## Traps
+
+- **The writes need a session, not an API key.** Under `useJanus({ apiKey:
+  true })` a key authenticates as its owner; `enrollSecondFactor`,
+  `activateSecondFactor`, `regenerateRecoveryCodes`, `disableSecondFactor`,
+  `requestStepUp` and `confirmStepUp` answer it `UNAUTHENTICATED`, so a key
+  can neither change its owner's factor nor cancel their step-ups.
+- **No cache.** `enrollSecondFactor`, `activateSecondFactor` and
+  `regenerateRecoveryCodes` answer a secret or the recovery codes, once, with
+  `Cache-Control: no-store` (through `useJanus()`'s `onResponse`, over HTTP).
+- **`disableSecondFactor` also removes every passkey** of the user: in
+  Janus a passkey is a second factor beside TOTP, never instead of it.
+- **A user type with no e-mail has no `stepUp`**, so `disableSecondFactor`,
+  `requestStepUp` and `confirmStepUp` throw a `TypeError` naming themselves
+  for it; the other fields work. Limit the resolvers to a type with an e-mail
+  with `type`.
+- **Your own `requestStepUp` and `confirmStepUp`** collide with the shipped
+  fields: see [the step-up guide](step-up.md#the-resolvers).
+
 ## Errors
 
 A refusal of the core is rethrown as its `GraphQLError`, which

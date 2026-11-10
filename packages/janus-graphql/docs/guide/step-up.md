@@ -79,6 +79,14 @@ token or cookie as the mutation that was refused. With several user types,
 through — `CODE_INVALID`, 401, with `attemptsLeft`, and `retryAfter` once the user's app-code window is spent — and without the mask
 Yoga answers it as a 500.
 
+**A schema that already has these two mutations.** `janusSecondFactorTypeDefs`
+declares `requestStepUp: JanusStepUpChallenge!` and `confirmStepUp:
+JanusStepUpConfirmed!`, with the type names of the shipped schema. An app
+that wrote its own `requestStepUp` and `confirmStepUp` (as above, with
+`StepUpChallenge` and `Boolean!`) and adds `janusSecondFactorTypeDefs` gets
+a schema-merge error on the two fields: remove yours and use the shipped
+ones, or leave `janusSecondFactorTypeDefs` out and keep yours.
+
 ## What the client does
 
 1. It sends `changeEmail`. The session is older than ten minutes:

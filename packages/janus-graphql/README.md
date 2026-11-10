@@ -483,19 +483,31 @@ createYoga({
   fresh session before `enrollSecondFactor`, `activateSecondFactor`,
   `regenerateRecoveryCodes` or `disableSecondFactor`: that is your
   `freshWithin`, not a default.
+- **The writes need a session, not an API key.** Under `useJanus({ apiKey: true })`
+  a key authenticates as its owner, so `enrollSecondFactor`,
+  `activateSecondFactor`, `regenerateRecoveryCodes`, `disableSecondFactor`,
+  `requestStepUp` and `confirmStepUp` answer `UNAUTHENTICATED` to a key.
+- **The three answers that carry a secret say `Cache-Control: no-store`**
+  (`enrollSecondFactor`, `activateSecondFactor`, `regenerateRecoveryCodes`),
+  through `useJanus()`'s `onResponse`: over HTTP through Yoga only.
+- **`disableSecondFactor` checks its code through a step-up**, so a user type
+  with no e-mail (it has no `stepUp`) cannot use it, nor `requestStepUp` or
+  `confirmStepUp`: each throws a `TypeError` naming itself. Disabling the
+  factor also removes every passkey of the user (the core's rule: a passkey
+  is a second factor beside TOTP, never instead of it).
 - **A denial of a list field's item fails the whole list** where the item is
   non-null (`[Doctor!]!`), as GraphQL's null propagation always does. Guard
   the list field, or make the item nullable.
 
 ## Documentation
 
-- [Guides](docs/README.md) — the directives, account avatars, social sign-in, passkeys, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
+- [Guides](docs/README.md) — the directives, account avatars, social sign-in, passkeys, the TOTP second factor, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
 - [Troubleshooting](docs/troubleshooting.md) — by the message or status you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
 ## Type safety, counted
 
-Fifty plausible mistakes are refused by the compiler, each with a
+Fifty-seven plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `context.ts`: reading the user or the session where either may be
@@ -531,6 +543,7 @@ Fifty plausible mistakes are refused by the compiler, each with a
   number or a promise, and `toJanusAvatar()` given an object with no `avatar`;
 - two in `social.ts`: `socialResolvers()` given an instance whose user types configure no `social`, and given no `auth`;
 - five in `passkeys.ts`: `passkeyResolvers()` given an instance whose `janus()` has no `passkeys`, given no `auth`, given a `device` of the wrong shape, given an instance with several user types and no `type`, and given a `type` the instance does not know. The `type` of a single-type instance only limits the fields, so it is allowed.
+- seven in `second-factor.ts`: `secondFactorResolvers()` given an instance whose `janus()` has no `secondFactor`, a `freshWithin` as a bare number or as prose, an instance with several user types and no `type`, a `type` the instance does not know, a `device` of the wrong shape, and `secondFactorViewerFields()` given an instance with no `secondFactor`.
 
 `plugin.ts` also holds this README's quick start, and `connection.ts` the
 graphql-ws wiring — Yoga's recipe, without Yoga, and Bun's `upgrade` —
