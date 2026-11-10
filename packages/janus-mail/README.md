@@ -664,11 +664,12 @@ of the per-send preheader, 61 and 62:
 57. A recipient without a name.
 58. `links.changeEmail` computed asynchronously.
 59. `links.changeEmail` answered as a `URL` object rather than its `href`.
+60. `brand`'s `color` given as a number rather than a `#rrggbb` string.
 61. `preheader` given as a number rather than the text to show.
 62. `preheader` given with the recipient rather than as the send's option.
 
 In JavaScript, 20 to 24, 27 to 29, 31 to 34, 36 to 59 and 61 are a `TypeError` at send
-time instead, naming the call or the field, and 11, 12, 26, 30 and 35 one from
+time instead, naming the call or the field, and 11, 12, 26, 30, 35 and 60 one from
 `janusMail()`.
 
 [`test/types/variables.ts`](test/types/variables.ts) also holds
