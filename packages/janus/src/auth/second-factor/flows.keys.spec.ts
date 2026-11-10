@@ -85,7 +85,7 @@ describe('the keys', () => {
 			hasher,
 		} as const;
 		const material = Buffer.alloc(32, 9).toString('base64url');
-		const refusal = (keys: { id: string; key: string }[]) => {
+		const refusal = (keys: [SealingKey, ...SealingKey[]]) => {
 			try {
 				janus({ ...base, secondFactor: { issuer: 'Clinic', keys } });
 			} catch (error) {
