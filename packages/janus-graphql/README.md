@@ -115,12 +115,14 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `secondFactorResolvers({ auth, type?, answerToken?, device?, freshWithin?, guard?, sendStepUpCode? })` | The resolvers of that SDL (`Query`, `Mutation`; merge them with yours). Throws a `TypeError` at wiring when `auth` (or `auth[type]`) has no `secondFactor` surface. `confirmSecondFactor` and `recoverSecondFactor` redeem a sign-in's challenge and set the session cookie, or, with `answerToken: true`, answer `token` (with `Cache-Control: no-store`); `device` as for passkeys. Your policy is an option: `freshWithin` (`'10m'`) makes the four writes refuse a stale session (`STEP_UP_REQUIRED`) and `sessionConfirmedUntil` answer its end; `guard(action, user, ctx)` runs before each write and throws to refuse; `sendStepUpCode(issued, ctx)` sends the e-mailed code of a step-up for a user with no factor |
 | `secondFactorViewerFields(options)` | The two fields — `secondFactor { enabled recoveryCodesLeft }` and `sessionConfirmedUntil` — for your own `Viewer` type: `resolvers: { Viewer: secondFactorViewerFields({ auth }) }` |
 | `secondFactorChallengeOut(result, request?)` | The core's `status: 'secondFactor'` sign-in answer as a `JanusSecondFactorChallenge`, for your own sign-in resolver. Pass `ctx.request` and the response carries `Cache-Control: no-store`, as the challenge is single-use; without it, mark the response yourself |
+| `janusInvitationTypeDefs` | Opt-in SDL (`graphql/janus-invitations.graphqls`): `invitations` and `invitationPreview` on `Query`; `issueInvitation`, `resendInvitation`, `revokeInvitation` and `acceptInvitation` on `Mutation`, with `JanusInvitation`, `JanusIssuedInvitation`, `JanusInvitationPage`, `JanusInvitationPreview` and the result union `InvitationAcceptResult` (`InvitationSignedIn`, `InvitationSecondFactor`, `InvitationSignIn`). Timestamps are ISO-8601 `String`s. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
+| `invitationResolvers({ auth, authorize, sendInvitation?, answerCode?, answerToken?, device?, inviterType? })` | The resolvers of that SDL (`Query`, `Mutation`, `InvitationAcceptResult`; merge them with yours). Throws a `TypeError` at wiring when `janus()` has no `invitations`, `authorize` is missing, or neither `sendInvitation` nor `answerCode: true` says where the code goes. The four owner fields need a signed-in user (an API key's owner too, with `useJanus({ apiKey: true })`) and `authorize(action, { user, scope }, ctx)` — `'issue' \| 'resend' \| 'revoke' \| 'list'` — to answer `true`, else `NOT_FOUND`. `issueInvitation` and `resendInvitation` hand the code to `sendInvitation({ action, invitation, code }, ctx)` and answer `code: null` (the code with `answerCode: true`), always `Cache-Control: no-store`. `invitationPreview` and `acceptInvitation` are open to whoever holds the code: a new invitee, an account whose e-mail was never proved, or a proved account with no password yet (given one) gets the session cookie (or `token` with `answerToken: true`, the device cookie with `device`); a proved user who already has a password (the one given is ignored), or who has none and gave none, gets `InvitationSignIn` and no session |
 | `janusMaskError({ report?, fallback? })` | Yoga's `maskedErrors.maskError`: a `JanusError` a resolver let through answered with its code and status; anything else to `fallback`, which defaults to what Yoga's own `maskError` does (a failure with no `data`, such as a context factory that throws, stays HTTP 500; `isDev` shows the original error), so passing Yoga's `maskError` is not needed. `report` is called once with every `JanusError` answered 5xx — a directive's and a helper's too — and cannot change the answer. `janusMaskError(fallback)`, the fallback alone, still works |
 | `janusGraphQLError(error)` | A `JanusError` as the `GraphQLError` the client reads: its code, its status, and only what the client can act on |
 | `denial(code, message?)` | A denial of your own: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404. For a stale session, call `requireFresh()`, whose `STEP_UP_REQUIRED` is `@softistx/janus`'s |
 | `JanusContext<typeof auth, typeof access?, Type?, ApiKey?>` | What `useJanus()` adds to the context, for your resolvers' `ctx` |
 | `deviceOf(request, options?)` and `sendDevice(request, deviceToken, options?)` | The device cookie of a sign-in mutation ([guide](docs/guide/context.md#a-sign-in-mutation-and-the-device-cookie)), as in `@softistx/janus-hono`: `deviceOf(ctx.request)` is the token the `janus-device` cookie holds, or `null` (an empty value counts as none) — what `signIn` takes as `device`; `sendDevice(ctx.request, result.deviceToken)` sets it on the response through `useJanus()`, in any resolver, beside a renewed session cookie. `DEVICE_COOKIE` is the default name; `DeviceCookieOptions` (`name?`, `domain?`, `path?`, `sameSite?`, `secure?`, `maxAge?`) are the strict defaults — `Path=/`, `SameSite=Lax`, `Secure`, `HttpOnly`, four hundred days — and the same object goes to both. Throws a `RangeError` for a `maxAge` outside 0 to 34560000 and a `TypeError` for a name, `__Host-`/`__Secure-` prefix or attribute a browser would refuse ([troubleshooting](docs/troubleshooting.md#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)). |
-| `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions`, `PasskeyAuth`, `PasskeySurface`, `PasskeyResolvers`, `PasskeyResolversOptions`, `PasskeyTypeApi`, `SecondFactorAuth`, `SecondFactorSurface`, `SecondFactorResolvers`, `SecondFactorResolversOptions`, `SecondFactorViewerFields`, `SecondFactorTypeApi`, `SecondFactorAction`, `ChallengeIn`, `ChallengeOut`, `DeviceCookieOptions` | The types of the arguments and answers above |
+| `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions`, `PasskeyAuth`, `PasskeySurface`, `PasskeyResolvers`, `PasskeyResolversOptions`, `PasskeyTypeApi`, `SecondFactorAuth`, `SecondFactorSurface`, `SecondFactorResolvers`, `SecondFactorResolversOptions`, `SecondFactorViewerFields`, `SecondFactorTypeApi`, `InvitationAuth`, `InvitationResolvers`, `InvitationResolversOptions`, `InvitationAction`, `SecondFactorAction`, `ChallengeIn`, `ChallengeOut`, `DeviceCookieOptions` | The types of the arguments and answers above |
 
 ## Directives
 
@@ -280,6 +282,30 @@ createSchema({
 
 Detail, with the sign-in and the step-up: [the second-factor guide](docs/guide/second-factor.md).
 
+## Invitations
+
+Opt-in, for people invited into a scope (an organization, a team) with `janus({ invitations })`. You say who may invite and where the code goes:
+
+```ts
+import { invitationResolvers, janusInvitationTypeDefs, janusTypeDefs, can } from '@softistx/janus-graphql';
+
+createSchema({
+	typeDefs: [janusTypeDefs, janusInvitationTypeDefs, typeDefs], // typeDefs declares Query and Mutation
+	resolvers: {
+		...invitationResolvers({
+			auth,
+			authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization', id: scope }),
+			sendInvitation: ({ invitation, code }) => mailer.sendInvitation(invitation, `https://app.test/join#${code}`),
+		}),
+	},
+});
+// mutation { issueInvitation(scope: "acme", email: "grace@example.test", name: "Grace", role: "member") { invitation { id status } } }
+// query { invitationPreview(code: "…") { scope email name role needsPassword } }
+// mutation { acceptInvitation(code: "…", password: "…") { __typename … on InvitationSignedIn { userId scope role } } }
+```
+
+A new invitee's `acceptInvitation` sets the session cookie; a proved user who already has a password (or has none and gave none) is answered `InvitationSignIn` and sent to the sign-in page. `extend type InvitationSignedIn { user: Viewer! }` plus an `InvitationSignedIn: { user }` resolver is optional. Detail: [the invitations guide](docs/guide/invitations.md).
+
 ## Subscriptions over graphql-ws
 
 Yoga's recommended graphql-ws setup, with `onConnect` added:
@@ -438,6 +464,21 @@ createYoga({
 - **Bun's graphql-ws `extra` holds no request.** Without
   `janusConnection({ upgrade })`, a browser's cookie is never read there,
   and only `connectionParams` authenticates.
+- **`invitationPreview` and `acceptInvitation` are not throttled.** They are
+  open to whoever holds a code, and the library limits nothing: throttle them
+  in front of GraphQL (a rate limit by IP on the operation). Send the code in
+  the variables of a POST, never in a GET's URL, which proxies log.
+- **`authorize` is the only guard of the owner fields.** The core authorises
+  nobody: a user who is signed in and passes `authorize` may invite into the
+  scope. `false` answers `NOT_FOUND`, so a scope's existence is not revealed.
+- **A failed `sendInvitation` leaves the invitation pending.** Its error goes
+  up to the client; the invitation exists and counts against `maxPending`.
+  `resendInvitation` makes a new code and calls the hook again.
+- **`InvitationSignIn` means not signed in.** An invitation proves an inbox,
+  not who holds an existing account: the invitee is sent to the sign-in page.
+  Nothing of that user (not their id) is answered to an anonymous caller.
+- **Accepting while signed in as somebody else replaces the session cookie**
+  of a new invitee's accept: the response sets the invitee's cookie over it.
 - **`@fresh` reads seconds; `requireFresh()` a duration.** `@fresh(maxAge:
   10)` is ten seconds, not ten minutes — write `600`. `requireFresh(ctx,
   '10m')` takes the unit, and refuses a bare number, which `@softistx/janus`
@@ -511,13 +552,13 @@ createYoga({
 
 ## Documentation
 
-- [Guides](docs/README.md) — the directives, account avatars, social sign-in, passkeys, the TOTP second factor, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
+- [Guides](docs/README.md) — the directives, account avatars, social sign-in, passkeys, the TOTP second factor, invitations, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
 - [Troubleshooting](docs/troubleshooting.md) — by the message or status you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
 ## Type safety, counted
 
-Fifty-seven plausible mistakes are refused by the compiler, each with a
+Sixty-three plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `context.ts`: reading the user or the session where either may be
@@ -554,6 +595,7 @@ Fifty-seven plausible mistakes are refused by the compiler, each with a
 - two in `social.ts`: `socialResolvers()` given an instance whose user types configure no `social`, and given no `auth`;
 - five in `passkeys.ts`: `passkeyResolvers()` given an instance whose `janus()` has no `passkeys`, given no `auth`, given a `device` of the wrong shape, given an instance with several user types and no `type`, and given a `type` the instance does not know. The `type` of a single-type instance only limits the fields, so it is allowed.
 - seven in `second-factor.ts`: `secondFactorResolvers()` given an instance whose `janus()` has no `secondFactor`, a `freshWithin` as a bare number or as prose, an instance with several user types and no `type`, a `type` the instance does not know, a `device` of the wrong shape, and `secondFactorViewerFields()` given an instance with no `secondFactor`.
+- six in `invitations.ts`: `invitationResolvers()` given an instance whose `janus()` has no `invitations`, given no `auth`, given no `authorize`, given a `device` of the wrong shape, an `authorize` that answers for an action that does not exist, and an `inviterType` the instance has no user of.
 
 `plugin.ts` also holds this README's quick start, and `connection.ts` the
 graphql-ws wiring — Yoga's recipe, without Yoga, and Bun's `upgrade` —

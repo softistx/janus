@@ -68,6 +68,12 @@ for what causes each.
 - [`BAD_USER_INPUT`, 400, on a passkey field](#bad_user_input-400-on-a-passkey-field)
 - [`PASSKEY_INVALID`, `PASSKEY_TAKEN` or `STEP_UP_REQUIRED` on `registerPasskey`](#passkey_invalid-passkey_taken-or-step_up_required-on-registerpasskey)
 - [A passkey sign-in sets no session cookie](#a-passkey-sign-in-sets-no-session-cookie)
+- [`TypeError: invitationResolvers(): auth has no invitations — …`](#typeerror-invitationresolvers-auth-has-no-invitations--)
+- [`` TypeError: invitationResolvers(): `authorize` is required … ``](#typeerror-invitationresolvers-authorize-is-required-)
+- [`TypeError: invitationResolvers(): … the code would reach nobody`](#typeerror-invitationresolvers--the-code-would-reach-nobody)
+- [`NOT_FOUND` on `issueInvitation` for an owner](#not_found-on-issueinvitation-for-an-owner)
+- [`INVITATION_INVALID` on `acceptInvitation` after the preview worked](#invitation_invalid-on-acceptinvitation-after-the-preview-worked)
+- [A response that answers the invitation code is cached](#a-response-that-answers-the-invitation-code-is-cached)
 - [`CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password](#credentials_invalid-with-retryafter-401-for-the-right-password)
 - [`CODE_INVALID` with `retryAfter`, 401, `too many codes tried`](#code_invalid-with-retryafter-401-too-many-codes-tried)
 - [`FORBIDDEN` where the user should be allowed](#forbidden-where-the-user-should-be-allowed)
@@ -484,6 +490,53 @@ Ask for a size your route stores:
 
 A positive size your route does not store is not this error: the URL is built,
 and the route answers 404.
+
+### `TypeError: invitationResolvers(): auth has no invitations — …`
+
+**Why:** `auth.invitations` is absent: `janus()` was not given `invitations`, or `auth` is not what `janus()` answered.
+
+**Fix:**
+
+```ts
+const auth = janus({ …, invitations: { store: createMemoryInvitations(), create, onAccepted } });
+invitationResolvers({ auth, authorize, sendInvitation });
+```
+
+### `` TypeError: invitationResolvers(): `authorize` is required … ``
+
+**Why:** the core authorises nobody, so the resolvers will not guess who may invite into a scope.
+
+**Fix:** pass `authorize(action, { user, scope }, ctx)`, answering `true` for who may do `action` (`'issue'`, `'resend'`, `'revoke'`, `'list'`) in `scope`:
+
+```ts
+authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization', id: scope }),
+```
+
+### `TypeError: invitationResolvers(): … the code would reach nobody`
+
+**Why:** neither `sendInvitation` nor `answerCode: true` was given, so the code `issueInvitation` makes would be dropped at once and nobody could accept.
+
+**Fix:** deliver it with `sendInvitation({ invitation, code }, ctx)` (your e-mail), or answer it with `answerCode: true`.
+
+### `NOT_FOUND` on `issueInvitation` for an owner
+
+**Why:** `authorize` answered `false` (or a scope other than the one it allows). A refusal is `NOT_FOUND`, as `@permission`'s default, so a scope's existence is not revealed. It is also the answer for an invitation id of another scope.
+
+**Fix:** log what `authorize` receives (`action`, `scope`, `user`) and check the permission it reads; make sure the `scope` argument is the one your permission model names.
+
+### `INVITATION_INVALID` on `acceptInvitation` after the preview worked
+
+**Why:** the code was spent or replaced in between: another accept won (of two concurrent accepts exactly one does), the owner called `resendInvitation` (the old code stops working) or `revokeInvitation`, or the invitation lapsed. The refusal tells none of these apart on purpose.
+
+**Fix:** ask the owner to `resendInvitation`. An accept that failed before `onAccepted` returned released the claim and can be retried with the same code.
+
+### A response that answers the invitation code is cached
+
+**When:** `issueInvitation` or `resendInvitation` with `answerCode: true`, or `invitationPreview` and `acceptInvitation`, answer without `Cache-Control: no-store`.
+
+**Why:** the header is sent through `useJanus()`'s `onResponse`, which only Yoga's HTTP response runs (not graphql-ws, nor an envelop server without `useJanus()`); `invitationPreview` called with a context that carries no request answers without it.
+
+**Fix:** serve these operations over HTTP through Yoga with `useJanus({ auth })`, or set `Cache-Control: no-store` yourself on every response that carries a code, a token or a challenge.
 
 ### `CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password
 

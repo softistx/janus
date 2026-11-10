@@ -38,6 +38,10 @@ Yoga reads `extensions.http.status` to answer the HTTP response, and strips
 | `BAD_USER_INPUT` | 400 | `size must be a positive integer` | `JanusAvatar.url(size:)` asked with a size below 1 — see [account avatars](avatars.md) |
 | `SECOND_FACTOR_ACTIVE` | 409 | `Conflict` | `enrollSecondFactor` over an active factor — see [the second factor](second-factor.md#errors) |
 | `SECOND_FACTOR_NOT_ENROLLED` | 409 | `Conflict` | `activateSecondFactor` before an enrolment, `disableSecondFactor` or a recovery-code write without an active factor — see [the second factor](second-factor.md#errors) |
+| `INVITATION_INVALID` | 400 | `Invalid request` | An invitation input that cannot be kept (`field`), or a code that names no pending invitation — see [invitations](invitations.md#errors) |
+| `INVITATION_LIMIT` | 409 | `Conflict` | `issueInvitation` into a scope that holds `maxPending` (`maxActive`) |
+| `INVITATION_NOT_PENDING` | 409 | `Conflict` | `resendInvitation` or `revokeInvitation` of an accepted or revoked invitation |
+| `PASSWORD_REQUIRED` | 400 | `Invalid request` | `acceptInvitation` by a new invitee with no password |
 | `PROVIDER_ERROR` | 502 | `Bad gateway` | The social provider failed — see [social sign-in](social.md) |
 | any other `JanusErrorCode` | its `statusOf(code)` | fixed per status: `Invalid request` 400, `Invalid credentials` 401 (`CREDENTIALS_INVALID`, `CODE_INVALID`), `Forbidden` 403, `Not found` 404, `Conflict` 409, `Internal server error` 500 and 501 | A `JanusError` a resolver let through — `CREDENTIALS_INVALID` 401, `LOGIN_TAKEN` 409, `TOKEN_EXPIRED` 400, … |
 

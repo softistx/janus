@@ -1,0 +1,79 @@
+/**
+ * The answers of the invitation resolvers: a core result as the plain object
+ * the schema's fields read, timestamps as ISO-8601 strings; and the two
+ * arguments that are checked here.
+ */
+
+import type {
+	Invitation,
+	InvitationPreview,
+	InvitationStatus,
+} from '@softistx/janus';
+import { GraphQLError } from 'graphql';
+import type { InvitationOut, PageOut, PreviewOut } from './types';
+
+const iso = (date: Date | null): string | null =>
+	date === null ? null : date.toISOString();
+
+export const invitationOut = (i: Invitation): InvitationOut => ({
+	id: i.id,
+	scope: i.scope,
+	email: i.email,
+	name: i.name,
+	role: i.role,
+	locale: i.locale,
+	status: i.status,
+	invitedBy: i.invitedBy,
+	createdAt: i.createdAt.toISOString(),
+	updatedAt: i.updatedAt.toISOString(),
+	expiresAt: i.expiresAt.toISOString(),
+	acceptedBy: i.acceptedBy,
+	acceptedAt: iso(i.acceptedAt),
+	revokedAt: iso(i.revokedAt),
+});
+
+export const previewOut = (p: InvitationPreview): PreviewOut => ({
+	id: p.id,
+	scope: p.scope,
+	email: p.email,
+	name: p.name,
+	role: p.role,
+	locale: p.locale,
+	expiresAt: p.expiresAt.toISOString(),
+	needsPassword: p.needsPassword,
+});
+
+export const pageOut = (page: {
+	readonly items: readonly Invitation[];
+	readonly nextCursor: string | null;
+}): PageOut => ({
+	items: page.items.map(invitationOut),
+	nextCursor: page.nextCursor,
+});
+
+/** Not denial(): that one speaks of access, this is a bad argument. */
+function badInput(message: string): GraphQLError {
+	return new GraphQLError(message, {
+		extensions: { code: 'BAD_USER_INPUT', http: { status: 400 } },
+	});
+}
+
+const STATUSES: readonly string[] = ['pending', 'accepted', 'revoked'];
+
+/** The `status` filter: absent, or one of the three statuses. */
+export function statusOf(status: string | null | undefined) {
+	if (status == null) return {};
+	if (!STATUSES.includes(status)) {
+		throw badInput('status must be pending, accepted or revoked');
+	}
+	return { status: status as InvitationStatus };
+}
+
+/** The `limit`: absent, or a positive integer (the core bounds it at 100). */
+export function limitOf(limit: number | null | undefined) {
+	if (limit == null) return {};
+	if (!Number.isSafeInteger(limit) || limit < 1) {
+		throw badInput('limit must be a positive integer');
+	}
+	return { limit };
+}
