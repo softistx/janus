@@ -42,6 +42,9 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **The per-send preheader is rendered by the presets** — `{ preheader }` is a
+  run-time variable of the default e-mails (`@softistx/mail` 1.5.0,
+  `@softistx/mail-presets` 1.8.0), not a rewrite of the rendered e-mail.
 - **`securityNotices({ mail, user })`** — one `janus({ events })` listener that
   sends every security notice that has a template — password, e-mail, second
   factor, recovery code, new device, social account, passkey — in the

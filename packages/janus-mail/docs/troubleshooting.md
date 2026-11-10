@@ -160,7 +160,7 @@ brand: { name: 'Acme', color: '#0f766e' }
 
 The button and the links take the colour with AA text; a colour white cannot
 sit on is darkened or given near-black text. Your own templates are not
-recoloured, and a colour needs `@softistx/mail` 1.5.0 or later (the peer's
+recoloured, and a colour needs `@softistx/mail` 1.4.0 or later (the peer's
 floor).
 
 ### `janusMail: brand.<key> is not a brand field — use name, color, logoUrl or supportUrl`

@@ -237,7 +237,7 @@ most, created on first use. The markers are read with any white space after
 their keyword, since the build's formatter wraps a long line inside a comment.
 
 The first render hands the inlined files to `@softistx/mail`'s renderer from
-memory, `createMailRenderer({ files })` (`@softistx/mail` 1.5.0 or later); nothing
+memory, `createMailRenderer({ files })` (`@softistx/mail` 1.4.0 or later, so every version the peer allows); nothing
 is written to disk.
 `src/bundled.spec.ts` bundles a tiny entry with `bun build` and runs it.
 `mails/` is no longer in `files`.
