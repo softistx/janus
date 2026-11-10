@@ -880,27 +880,17 @@ code, a reused one — is not the visitor's business.
 
 ## In a test
 
-The codes come from the secret `enroll` answered and the clock — pass
-`fixedClock` to `janus()`, and compute them as an authenticator app does:
+The codes come from the secret `enroll` answered and the clock. Pass
+`fixedClock` to `janus()`, and compute each code with `totpCode(secret, at?)`
+from `@softistx/janus/testing`: RFC 6238, as an authenticator app does. A
+secret that is not base32, or an invalid `at`, throws a `TypeError` that names
+`totpCode`.
 
 ```ts
-import { createHmac } from 'node:crypto';
 import { expect, it } from 'bun:test';
 import { z } from 'zod';
 import { createMemoryStores, fixedClock, janus, scryptHasher } from '@softistx/janus';
-
-/** The code an authenticator app shows at `at`: RFC 6238, SHA-1, six digits, thirty seconds. */
-function totp(base32: string, at: Date): string {
-	const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-	let bits = '';
-	for (const char of base32) bits += alphabet.indexOf(char).toString(2).padStart(5, '0');
-	const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
-	const counter = Buffer.alloc(8);
-	counter.writeBigUInt64BE(BigInt(Math.floor(at.getTime() / 30_000)));
-	const digest = createHmac('sha1', key).update(counter).digest();
-	const offset = (digest[19] as number) & 0x0f;
-	return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
+import { totpCode } from '@softistx/janus/testing';
 
 it('asks for a code once the factor is active', async () => {
 	const clock = fixedClock(Date.UTC(2026, 0, 1));
@@ -918,12 +908,12 @@ it('asks for a code once the factor is active', async () => {
 	const credentials = { email: 'ada@example.com', password: 'correct horse' };
 	const { user } = await auth.signUp(credentials);
 	const { secret } = await auth.secondFactor.enroll(user);
-	await auth.secondFactor.activate(user, totp(secret, clock.now()));
+	await auth.secondFactor.activate(user, totpCode(secret, clock.now()));
 	clock.advance(30_000); // activation spent this step's code
 
 	const result = await auth.signIn(credentials);
 	if (result.status !== 'secondFactor') throw new Error('expected a challenge');
-	const signedIn = await auth.secondFactor.confirm(result.challenge, totp(secret, clock.now()));
+	const signedIn = await auth.secondFactor.confirm(result.challenge, totpCode(secret, clock.now()));
 
 	expect(signedIn.user.hasSecondFactor).toBe(true);
 });
