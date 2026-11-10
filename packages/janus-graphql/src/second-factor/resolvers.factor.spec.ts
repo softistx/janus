@@ -9,7 +9,7 @@ import {
 	REGENERATE,
 	STATUS,
 	setup,
-} from './setup.fixtures';
+} from './resolvers.fixtures';
 
 describe('secondFactorResolvers: the factor', () => {
 	it('enrolls, activates and counts the recovery codes', async () => {

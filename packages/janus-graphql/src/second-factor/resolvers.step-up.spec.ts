@@ -14,7 +14,7 @@ import {
 	REQUEST_STEP_UP,
 	STATUS,
 	setup,
-} from './setup.fixtures';
+} from './resolvers.fixtures';
 
 const codeOfBody = (out: {
 	body: { errors?: { extensions?: Record<string, unknown> }[] };

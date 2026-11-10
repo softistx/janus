@@ -3,7 +3,7 @@
 import type { SignedIn } from '@softistx/janus';
 import { deviceOf, sendDevice } from '../../device';
 import { rethrown } from '../../errors';
-import { sendCookie } from '../../renewal';
+import { sendCookie, sendNoStore } from '../../renewal';
 import { requestOf } from '../shape';
 import type { AnyUser, SecondFactorResolvers, SignedInOut } from '../types';
 import type { Deps } from './deps';
@@ -17,7 +17,9 @@ function signedIn(
 	done: SignedIn<AnyUser>,
 	recoveryCodesLeft: number | null,
 ): SignedInOut {
-	if (!answerToken) {
+	if (answerToken) {
+		sendNoStore(request);
+	} else {
 		sendCookie(request, auth.cookie.serialize(done.token, done.session));
 	}
 	if (device !== undefined && done.deviceToken !== null) {

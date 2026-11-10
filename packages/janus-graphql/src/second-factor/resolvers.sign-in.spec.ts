@@ -10,7 +10,7 @@ import {
 	SIGN_IN,
 	STATUS,
 	setup,
-} from './setup.fixtures';
+} from './resolvers.fixtures';
 
 describe('secondFactorResolvers: signing in', () => {
 	it('answers the challenge, then confirms it and sets the cookie', async () => {
@@ -63,6 +63,7 @@ describe('secondFactorResolvers: signing in', () => {
 		);
 		expect(typeof out.body.data?.['confirmSecondFactor'].token).toBe('string');
 		expect(out.cookies).toEqual([]);
+		expect(out.headers.get('cache-control')).toBe('no-store');
 	});
 
 	it('recovers with a recovery code, once, and says how many are left', async () => {
