@@ -39,4 +39,6 @@ export interface JanusMail<L extends string = JanusMailLocale>
 	readonly templates: JanusMailTemplates<L>;
 	/** The locales sent in. */
 	readonly locales: readonly L[];
+	/** The locale sent when the recipient wants none of `locales`: the configured `fallbackLocale`, else `en`, else the first of `locales`. */
+	readonly fallbackLocale: L;
 }

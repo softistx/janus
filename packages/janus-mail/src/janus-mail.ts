@@ -57,6 +57,7 @@ export function janusMail<const L extends string = JanusMailLocale>(
 		...stepUpMail(resolved),
 		templates: resolved.templates,
 		locales: resolved.locales,
+		fallbackLocale: resolved.fallbackLocale,
 	});
 	// The one cast at the boundary: the mirror above works on `string` locales.
 	return mail as unknown as JanusMail<L>;
