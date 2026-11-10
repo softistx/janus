@@ -3,6 +3,10 @@
  * `maskError` does, without importing it (Yoga is not a peer of this package).
  * It keeps `extensions.unexpected: true`, which Yoga reads to answer a failure
  * with no `data` as HTTP 500.
+ *
+ * One difference, on purpose: Yoga's `coordinate` is left out, since
+ * `getSchemaCoordinate` is not in every `@graphql-tools/utils` the peer range
+ * allows. It never reaches the response.
  */
 
 import { GraphQLError, type GraphQLErrorOptions } from 'graphql';
