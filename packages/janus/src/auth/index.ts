@@ -42,6 +42,10 @@ export type {
 	InvitationEventType,
 } from './invitations/events';
 export { janus } from './janus';
+export {
+	type ParseSealingKeysOptions,
+	parseSealingKeys,
+} from './parse-sealing-keys';
 export type {
 	PasskeyAssertion,
 	PasskeyCredential,

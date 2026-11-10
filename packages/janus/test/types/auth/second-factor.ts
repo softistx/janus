@@ -9,7 +9,7 @@
  */
 
 import { z } from 'zod';
-import { janus } from '../../../src/index';
+import { janus, parseSealingKeys } from '../../../src/index';
 import { hasher, one, Patient, store, twoFactor } from './fixtures';
 
 // ── What janus() is given ────────────────────────────────────────────────────
@@ -36,6 +36,24 @@ async function configuring() {
 		// @ts-expect-error the first key seals: there must be one
 		secondFactor: { issuer: 'Clinic', keys: [] },
 	});
+
+	// ── 26b. The keys parsed from one variable are what secondFactor takes ─
+	const parsed = parseSealingKeys(process.env['TOTP_KEYS'] ?? '', {
+		refuse: ['dev'],
+		where: 'TOTP_KEYS',
+	});
+	janus({
+		user: Patient,
+		password: { login: 'email' },
+		store,
+		hasher,
+		secondFactor: { issuer: 'Clinic', keys: parsed },
+	});
+	// Non-empty: the first key is there without a check.
+	const first: string = parsed[0].id;
+	void first;
+	// @ts-expect-error a string, not a list of keys
+	parseSealingKeys(['a:b']);
 }
 
 // ── Signing in when a code may be asked for ──────────────────────────────────
