@@ -52,6 +52,7 @@ supported.
 | --- | --- |
 | `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`), the `PasskeyVerifier` port a WebAuthn library implements and its types (`PasskeyRelyingParty`, `PasskeyRegistration`, `PasskeyAssertion`, `PasskeyRefusal`, `PasskeyRefusalReason`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
 | `@softistx/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
+| `@softistx/janus/testing` | **For your tests**: `totpCode(secret, at?)`, the code an authenticator app shows for a base32 secret |
 | `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores` (with the optional `socialLinks` and `passkeys` groups), `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
 
 A subpath appears in `exports` only once it exports something you should call:
@@ -1775,6 +1776,20 @@ tuples is `store.deleteEntity({ type, id })`, from your own code.
 The port is `RelationStore`: six methods answering one-hop questions about
 stored tuples (`write`, `has`, `findSubjectSets`, `findEntities`,
 `findObjects`, `deleteEntity`). The traversal is the core's, written once.
+
+### Testing — `@softistx/janus/testing`
+
+```ts
+import { totpCode } from '@softistx/janus/testing';
+
+const { secret } = await auth.secondFactor.enroll(user);
+await auth.secondFactor.activate(user, totpCode(secret, clock.now()));
+```
+
+`totpCode(secret, at?)` is RFC 6238 as an authenticator app computes it
+(HMAC-SHA-1, six digits, thirty seconds); `at` defaults to now. A secret that
+is not base32 throws a `TypeError`. The
+[second-factor guide](docs/guide/second-factor.md#in-a-test) has a full test.
 
 ### Conformance — `@softistx/janus/conformance`
 
