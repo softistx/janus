@@ -110,6 +110,7 @@ How the messages are shaped:
 - [`TS2339: Property 'token' does not exist on type 'SignInResult<…>'.`](#ts2339-property-token-does-not-exist-on-type-signinresult)
 - [`TS2339: Property 'hasSecondFactor' does not exist on type 'RecoveryCodesIssued<…>'.`](#ts2339-property-hassecondfactor-does-not-exist-on-type-recoverycodesissued)
 - [`CODE_INVALID` — `<call>: the code does not match, or was already used`](#code_invalid--call-the-code-does-not-match-or-was-already-used)
+- [`totpCode: the secret is not base32` / `totpCode: at is not a valid Date`](#totpcode-the-secret-is-not-base32--totpcode-at-is-not-a-valid-date)
 - [`CODE_INVALID` — `secondFactor.regenerateRecoveryCodes: too many codes tried …`](#code_invalid--secondfactorregeneraterecoverycodes-too-many-codes-tried--wait-for-the-next-15-minute-window)
 - [The code the authenticator app shows is refused with `CODE_INVALID`](#the-code-the-authenticator-app-shows-is-refused-with-code_invalid)
 - [A recovery code the user kept is refused with `CODE_INVALID`](#a-recovery-code-the-user-kept-is-refused-with-code_invalid)
@@ -510,6 +511,12 @@ Also:
 - `janus: secondFactor.keys: expected at least one key — [{ id, key }], the first seals`
 - `janus: secondFactor.keys: every key needs an id of letters, digits, _ and -, at most 64 of them`
 - `janus: secondFactor.keys: two keys have the id "<id>"`
+- `janus: secondFactor.keys: entry <n> is not 32 bytes in base64 …` and `entry <n> has the id of an earlier entry`: an id of 43 characters or more may be a key written first (`key:id`), so the message names the entry by position and never echoes it. The same holds for `janus: devices.keys`.
+- `parseSealingKeys` alone: `<where>: entry <n> has an id that looks like key material — write id:key, the id first` (its ids stop at 42 characters; `janus()` takes 64)
+- From `parseSealingKeys`, prefixed with its `where` option (`parseSealingKeys` when none is given), in place of `janus: secondFactor.keys`:
+  - `<where>: entry <n> is not id:key — "id:key,id:key", the first seals`
+  - `<where>: the key "<id>" is refused here — make a real one with openssl rand -base64 32` (the id is in its `refuse` list)
+  - `<where>: expected a string — "id:key,id:key"`
 
 **When:** `janus({ ..., secondFactor })`.
 **Why:** every TOTP secret is sealed with AES-256-GCM before a store sees it, and that takes a 32-byte key: 43 characters of base64 or base64url, with or without the trailing `=`. A hex key (64 characters), a passphrase, or an environment variable that is not set is refused. The id is written into every secret the key seals, so it is short, plain, and names one key only.
@@ -517,6 +524,14 @@ Also:
 
 ```sh
 openssl rand -base64 32
+```
+
+When the keys live in one variable, `"id:key,id:key"`, read them with `parseSealingKeys` instead of splitting by hand: it applies the same rules at start, names the variable with `where`, and never echoes a key.
+
+```ts
+import { parseSealingKeys } from '@softistx/janus';
+
+const keys = parseSealingKeys(process.env.TOTP_KEYS ?? '', { where: 'TOTP_KEYS', refuse: ['dev'] });
 ```
 
 ```ts
@@ -534,7 +549,7 @@ janus({
 Also:
 
 - `janus: devices.keys: every key needs an id of letters, digits, _ and -, at most 64 of them`
-- `janus: devices.keys: two keys have the id "<id>"`
+- `janus: devices.keys: two keys have the id "<id>"`, and `entry <n> …` by position for an id of 43 characters or more (a swapped `key:id`; never echoed)
 - `janus: devices.keys: the key "<id>" is not 32 bytes in base64 — make one with openssl rand -base64 32`
 
 **When:** `janus({ ..., devices })`.
@@ -1756,6 +1771,19 @@ A `TypeError`.
 **When:** `secondFactor.enroll`, from JavaScript, on a user type without `password`. In TypeScript, `secondFactor` is absent from such a type.
 **Why:** a second factor is asked for after a password. A type that signs in otherwise has nothing to ask it after, and no login to show in the app.
 **Fix:** enroll only users of a type with `password: { login }`.
+
+### `totpCode: the secret is not base32` / `totpCode: at is not a valid Date`
+
+Both are a `TypeError`, from `totpCode` of `@softistx/janus/testing`.
+
+**When:** a test calls `totpCode(secret, at?)` with something that is not the secret `secondFactor.enroll` answered, or with an invalid `Date` (`new Date('soon')`, `new Date(NaN)`).
+**Why:** the secret is base32 (A-Z and 2-7; spaces, `=` padding and case are ignored). A string that holds other characters, such as the `otpauth://` URI or the sealed value a store keeps, is not one. A `Date` holding `NaN` has no thirty-second step to compute.
+**Fix:** pass the `secret` field of the enrolment, and a real moment, such as `clock.now()` from `fixedClock`:
+
+```ts
+const { secret } = await auth.secondFactor.enroll(user); // not enrolment.uri
+const code = totpCode(secret, clock.now());
+```
 
 ---
 

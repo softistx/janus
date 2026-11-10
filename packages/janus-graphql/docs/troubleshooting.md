@@ -55,6 +55,12 @@ for what causes each.
 - [`PROVIDER_ERROR`, 502, `Bad gateway`](#provider_error-502-bad-gateway)
 - [`TypeError: socialResolvers(): the GraphQL context has no request`](#typeerror-socialresolvers-the-graphql-context-has-no-request)
 - [`BAD_USER_INPUT`, 400, on `socialSignInComplete`](#bad_user_input-400-on-socialsignincomplete)
+- [`TypeError: secondFactorResolvers(): auth has no secondFactor surface — …`, `… auth.<type> has no secondFactor — …`](#typeerror-secondfactorresolvers-auth-has-no-secondfactor-surface--)
+- [`TypeError: secondFactorResolvers(): freshWithin is a duration with its unit`](#typeerror-secondfactorresolvers-freshwithin-is-a-duration-with-its-unit)
+- [`TypeError: secondFactorResolvers(): the GraphQL context has no request`](#typeerror-secondfactorresolvers-the-graphql-context-has-no-request)
+- [`TypeError: secondFactorResolvers(): a step-up by e-mail needs sendStepUpCode`](#typeerror-secondfactorresolvers-a-step-up-by-e-mail-needs-sendstepupcode)
+- [`TypeError: secondFactorResolvers(): <caller> needs a step-up`](#typeerror-secondfactorresolvers-caller-needs-a-step-up)
+- [`UNAUTHENTICATED` on a second-factor write with an API key](#unauthenticated-on-a-second-factor-write-with-an-api-key)
 - [`TypeError: passkeyResolvers(): auth has no passkeys — …`](#typeerror-passkeyresolvers-auth-has-no-passkeys--)
 - [`TypeError: passkeyResolvers(): the GraphQL context has no request`](#typeerror-passkeyresolvers-the-graphql-context-has-no-request)
 - [`BAD_USER_INPUT`, 400, on a passkey field](#bad_user_input-400-on-a-passkey-field)
@@ -798,6 +804,54 @@ graphql-ws operation, or a hand-built context).
 **Why:** `callbackUrl` is not a URL. Pass the full callback URL the provider redirected to.
 
 **Fix:** forward the request URL as received; only its query is read.
+
+### `TypeError: secondFactorResolvers(): auth has no secondFactor surface — …`, `… auth.<type> has no secondFactor — …`
+
+**When:** `secondFactorResolvers()` or `secondFactorViewerFields()` is called at start-up.
+
+**Why:** `auth` carries no `secondFactor`: it is not what `janus()` answered, or, with several user types, the named `type` is not one of them (the surface is `auth.<type>.secondFactor`). A `janus()` without `secondFactor` is refused by the compiler first.
+
+**Fix:** pass what `janus({ secondFactor })` answered, and with several user types name the one that holds the factor: `secondFactorResolvers({ auth, type: 'staff' })`.
+
+### `TypeError: secondFactorResolvers(): freshWithin is a duration with its unit`
+
+**When:** at start-up, `freshWithin` is not a string.
+
+**Why:** a bare number would be milliseconds here and seconds in `@fresh`; the option takes a duration with its unit.
+
+**Fix:** `freshWithin: '10m'`.
+
+### `TypeError: secondFactorResolvers(): the GraphQL context has no request`
+
+**When:** a second-factor resolver ran over graphql-ws, or a context was built without an HTTP request.
+
+**Why:** the session cookie, the device cookie and `Cache-Control` travel on the HTTP request and response; a graphql-ws operation has neither.
+
+**Fix:** serve these operations over HTTP through Yoga, as for [passkeys](#typeerror-passkeyresolvers-the-graphql-context-has-no-request).
+
+### `TypeError: secondFactorResolvers(): a step-up by e-mail needs sendStepUpCode`
+
+**When:** `requestStepUp` for a user with no active second factor.
+
+**Why:** that user confirms with a code sent to their address, and this package has no mailer. Nothing was issued: the check comes before the core is called.
+
+**Fix:** give `sendStepUpCode: (issued) => mail.stepUp(issued, …)`, or require a second factor of every user.
+
+### `TypeError: secondFactorResolvers(): <caller> needs a step-up`
+
+**When:** `requestStepUp`, `confirmStepUp` or `disableSecondFactor` for a user type that has no e-mail.
+
+**Why:** `stepUp` exists on a user type with an e-mail only, and `disableSecondFactor` checks its code through a step-up.
+
+**Fix:** none in this package: give the type an e-mail, or do not offer those three fields for it (`type` limits the resolvers to one user type).
+
+### `UNAUTHENTICATED` on a second-factor write with an API key
+
+**When:** a request authenticated by an API key (`useJanus({ apiKey: true })`) calls `enrollSecondFactor`, `activateSecondFactor`, `regenerateRecoveryCodes`, `disableSecondFactor`, `requestStepUp` or `confirmStepUp`.
+
+**Why:** a key is no session. It must not enroll, change or disable its owner's factor, or cancel their live step-ups, so these fields need a session.
+
+**Fix:** call them with the session cookie or token.
 
 ### `TypeError: passkeyResolvers(): auth has no passkeys — …`
 

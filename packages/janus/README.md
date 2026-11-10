@@ -52,6 +52,7 @@ supported.
 | --- | --- |
 | `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`), the `PasskeyVerifier` port a WebAuthn library implements and its types (`PasskeyRelyingParty`, `PasskeyRegistration`, `PasskeyAssertion`, `PasskeyRefusal`, `PasskeyRefusalReason`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
 | `@softistx/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
+| `@softistx/janus/testing` | **For your tests**: `totpCode(secret, at?)`, the code an authenticator app shows for a base32 secret |
 | `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores` (with the optional `socialLinks` and `passkeys` groups), `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
 
 A subpath appears in `exports` only once it exports something you should call:
@@ -697,6 +698,8 @@ await auth.secondFactor.disable(user);                       // the factor and i
 
 A TOTP second factor — the six-digit codes of any authenticator app — for
 every user type with a password.
+
+Keeping the keys in one variable (`"id:key,id:key"`)? `parseSealingKeys(process.env.TOTP_KEYS ?? '', { refuse: ['dev'], where: 'TOTP_KEYS' })` (`where` names the variable in a refusal) returns the `keys`, first seals, every one opens, and refuses a malformed list or a named development key ([guide](docs/guide/second-factor.md#keeping-the-list-in-one-variable)).
 
 - **`signIn` answers a union once `secondFactor` is configured**:
   `{ status: 'signedIn', user, session, token }`, or
@@ -1775,6 +1778,22 @@ tuples is `store.deleteEntity({ type, id })`, from your own code.
 The port is `RelationStore`: six methods answering one-hop questions about
 stored tuples (`write`, `has`, `findSubjectSets`, `findEntities`,
 `findObjects`, `deleteEntity`). The traversal is the core's, written once.
+
+### Testing — `@softistx/janus/testing`
+
+```ts
+import { totpCode } from '@softistx/janus/testing';
+
+// `auth` is your janus({ secondFactor, clock }) under test, `user` a signed-up
+// user, `clock` the fixedClock you passed to janus().
+const { secret } = await auth.secondFactor.enroll(user);
+await auth.secondFactor.activate(user, totpCode(secret, clock.now()));
+```
+
+`totpCode(secret, at?)` is RFC 6238 as an authenticator app computes it
+(HMAC-SHA-1, six digits, thirty seconds); `at` defaults to now. A secret that
+is not base32, or an invalid `at`, throws a `TypeError`. The
+[second-factor guide](docs/guide/second-factor.md#in-a-test) has a full test.
 
 ### Conformance — `@softistx/janus/conformance`
 

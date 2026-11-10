@@ -111,12 +111,16 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `socialResolvers({ auth, type?, answerToken? })` | The resolvers of that SDL (`Query`, `Mutation`, `SocialSignInResult`; merge them with yours). `socialSignInStart` answers `{ url, flow, expiresAt }` and sets no cookie: the BFF keeps `flow` and hands it to `socialSignInComplete(callbackUrl, flow)`, which sets the session cookie through `useJanus()`'s `onResponse`, or, with `answerToken: true`, sets no cookie and answers the session token in `SocialSignedIn.token` for a BFF that forwards it as `Authorization: Bearer`. A refusal carries `returnTo` and `flowSpent` in `extensions`; `PROVIDER_ERROR` is 502 |
 | `janusPasskeyTypeDefs` | Opt-in SDL (`graphql/janus-passkeys.graphqls`): `passkeys` and `passkeyRegistrationOptions` on `Query`; `registerPasskey`, `renamePasskey`, `removePasskey` and `confirmSecondFactorPasskey` on `Mutation`, with `JanusPasskey`, `JanusPasskeyRegistration` and `PasskeySignedIn`. WebAuthn options, responses and assertions are JSON `String`s. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
 | `passkeyResolvers({ auth, type?, answerToken?, device? })` | The resolvers of that SDL (`Query`, `Mutation`; merge them with yours). Throws a `TypeError` at wiring when `janus()` has no `passkeys`. `confirmSecondFactorPasskey` redeems a sign-in's challenge and sets the session cookie, or, with `answerToken: true`, answers `token` instead; `device: true` (or the device cookie's options) tracks the device and needs `janus({ devices })`. `registerPasskey` and `removePasskey` rely on the core's freshness (`STEP_UP_REQUIRED`). `SocialSecondFactor` carries `methods` and `passkeyOptions` for the page |
+| `janusSecondFactorTypeDefs` | Opt-in SDL (`graphql/janus-second-factor.graphqls`): `secondFactor` and `sessionConfirmedUntil` on `Query`; `confirmSecondFactor`, `recoverSecondFactor`, `enrollSecondFactor`, `activateSecondFactor`, `regenerateRecoveryCodes`, `disableSecondFactor`, `requestStepUp` and `confirmStepUp` on `Mutation`, with `JanusSecondFactorStatus`, `JanusSecondFactorEnrolment`, `JanusRecoveryCodes`, `JanusSecondFactorChallenge`, `SecondFactorSignedIn`, `JanusStepUpChallenge` and `JanusStepUpConfirmed`. Timestamps are ISO-8601 `String`s. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
+| `secondFactorResolvers({ auth, type?, answerToken?, device?, freshWithin?, guard?, sendStepUpCode? })` | The resolvers of that SDL (`Query`, `Mutation`; merge them with yours). Throws a `TypeError` at wiring when `auth` (or `auth[type]`) has no `secondFactor` surface. `confirmSecondFactor` and `recoverSecondFactor` redeem a sign-in's challenge and set the session cookie, or, with `answerToken: true`, answer `token`; `device` as for passkeys. Your policy is an option: `freshWithin` (`'10m'`) makes the four writes refuse a stale session (`STEP_UP_REQUIRED`) and `sessionConfirmedUntil` answer its end; `guard(action, user, ctx)` runs before each write and throws to refuse; `sendStepUpCode(issued, ctx)` sends the e-mailed code of a step-up for a user with no factor |
+| `secondFactorViewerFields(options)` | The two fields — `secondFactor { enabled recoveryCodesLeft }` and `sessionConfirmedUntil` — for your own `Viewer` type: `resolvers: { Viewer: secondFactorViewerFields({ auth }) }` |
+| `secondFactorChallengeOut(result)` | The core's `status: 'secondFactor'` sign-in answer as a `JanusSecondFactorChallenge`, for your own sign-in resolver |
 | `janusMaskError({ report?, fallback? })` | Yoga's `maskedErrors.maskError`: a `JanusError` a resolver let through answered with its code and status; anything else to `fallback`. `report` is called once with every `JanusError` answered 5xx — a directive's and a helper's too — and cannot change the answer. `janusMaskError(fallback)`, the fallback alone, still works |
 | `janusGraphQLError(error)` | A `JanusError` as the `GraphQLError` the client reads: its code, its status, and only what the client can act on |
 | `denial(code, message?)` | A denial of your own: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404. For a stale session, call `requireFresh()`, whose `STEP_UP_REQUIRED` is `@softistx/janus`'s |
 | `JanusContext<typeof auth, typeof access?, Type?, ApiKey?>` | What `useJanus()` adds to the context, for your resolvers' `ctx` |
 | `deviceOf(request, options?)` and `sendDevice(request, deviceToken, options?)` | The device cookie of a sign-in mutation ([guide](docs/guide/context.md#a-sign-in-mutation-and-the-device-cookie)), as in `@softistx/janus-hono`: `deviceOf(ctx.request)` is the token the `janus-device` cookie holds, or `null` (an empty value counts as none) — what `signIn` takes as `device`; `sendDevice(ctx.request, result.deviceToken)` sets it on the response through `useJanus()`, in any resolver, beside a renewed session cookie. `DEVICE_COOKIE` is the default name; `DeviceCookieOptions` (`name?`, `domain?`, `path?`, `sameSite?`, `secure?`, `maxAge?`) are the strict defaults — `Path=/`, `SameSite=Lax`, `Secure`, `HttpOnly`, four hundred days — and the same object goes to both. Throws a `RangeError` for a `maxAge` outside 0 to 34560000 and a `TypeError` for a name, `__Host-`/`__Secure-` prefix or attribute a browser would refuse ([troubleshooting](docs/troubleshooting.md#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)). |
-| `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions`, `PasskeyAuth`, `PasskeySurface`, `PasskeyResolvers`, `PasskeyResolversOptions`, `PasskeyTypeApi`, `DeviceCookieOptions` | The types of the arguments and answers above |
+| `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions`, `PasskeyAuth`, `PasskeySurface`, `PasskeyResolvers`, `PasskeyResolversOptions`, `PasskeyTypeApi`, `SecondFactorAuth`, `SecondFactorSurface`, `SecondFactorResolvers`, `SecondFactorResolversOptions`, `SecondFactorViewerFields`, `SecondFactorTypeApi`, `SecondFactorAction`, `ChallengeIn`, `ChallengeOut`, `DeviceCookieOptions` | The types of the arguments and answers above |
 
 ## Directives
 
@@ -247,6 +251,34 @@ createSchema({
 ```
 
 The browser's JSON travels as strings. Detail: [the passkeys guide](docs/guide/passkeys.md).
+
+## Second factor (TOTP)
+
+Opt-in, for users who may hold an authenticator app (`janus({ secondFactor })`):
+
+```ts
+import {
+	janusSecondFactorTypeDefs,
+	janusTypeDefs,
+	secondFactorResolvers,
+	secondFactorViewerFields,
+} from '@softistx/janus-graphql';
+
+const options = { auth, freshWithin: '10m' } as const; // your policy: the freshness window
+createSchema({
+	typeDefs: [janusTypeDefs, janusSecondFactorTypeDefs, typeDefs], // typeDefs declares Query, Mutation and Viewer
+	resolvers: {
+		...secondFactorResolvers(options),
+		Viewer: secondFactorViewerFields(options), // Viewer.secondFactor, Viewer.sessionConfirmedUntil
+		SecondFactorSignedIn: { user: (signedIn: { user: unknown }) => signedIn.user },
+	},
+});
+// mutation { enrollSecondFactor { secret uri } }
+// mutation { activateSecondFactor(code: "123456") { recoveryCodes } }
+// mutation { confirmSecondFactor(challenge: "…", code: "654321") { userId expiresAt } }
+```
+
+Detail, with the sign-in and the step-up: [the second-factor guide](docs/guide/second-factor.md).
 
 ## Subscriptions over graphql-ws
 
@@ -442,19 +474,40 @@ createYoga({
   signed in yet. Its protection is the challenge and its five attempts, shared
   with the TOTP code. `SecondFactorRequired.passkeyOptions` names the user's
   credential ids: answer it only to a visitor who proved the first factor.
+- **`confirmSecondFactor` and `recoverSecondFactor` have no `@authenticated`**:
+  the visitor has not signed in yet. Their protection is the challenge and
+  its five attempts. Answer a `JanusSecondFactorChallenge` only to a visitor
+  who proved the first factor, and keep it out of URLs and logs.
+- **`enrollSecondFactor` answers the secret once.** Send the response with
+  `cache-control: no-store`; no call answers it again. The core asks for no
+  fresh session before `enrollSecondFactor`, `activateSecondFactor`,
+  `regenerateRecoveryCodes` or `disableSecondFactor`: that is your
+  `freshWithin`, not a default.
+- **The writes need a session, not an API key.** Under `useJanus({ apiKey: true })`
+  a key authenticates as its owner, so `enrollSecondFactor`,
+  `activateSecondFactor`, `regenerateRecoveryCodes`, `disableSecondFactor`,
+  `requestStepUp` and `confirmStepUp` answer `UNAUTHENTICATED` to a key.
+- **The three answers that carry a secret say `Cache-Control: no-store`**
+  (`enrollSecondFactor`, `activateSecondFactor`, `regenerateRecoveryCodes`),
+  through `useJanus()`'s `onResponse`: over HTTP through Yoga only.
+- **`disableSecondFactor` checks its code through a step-up**, so a user type
+  with no e-mail (it has no `stepUp`) cannot use it, nor `requestStepUp` or
+  `confirmStepUp`: each throws a `TypeError` naming itself. Disabling the
+  factor also removes every passkey of the user (the core's rule: a passkey
+  is a second factor beside TOTP, never instead of it).
 - **A denial of a list field's item fails the whole list** where the item is
   non-null (`[Doctor!]!`), as GraphQL's null propagation always does. Guard
   the list field, or make the item nullable.
 
 ## Documentation
 
-- [Guides](docs/README.md) — the directives, account avatars, social sign-in, passkeys, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
+- [Guides](docs/README.md) — the directives, account avatars, social sign-in, passkeys, the TOTP second factor, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
 - [Troubleshooting](docs/troubleshooting.md) — by the message or status you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
 ## Type safety, counted
 
-Fifty plausible mistakes are refused by the compiler, each with a
+Fifty-seven plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `context.ts`: reading the user or the session where either may be
@@ -490,6 +543,7 @@ Fifty plausible mistakes are refused by the compiler, each with a
   number or a promise, and `toJanusAvatar()` given an object with no `avatar`;
 - two in `social.ts`: `socialResolvers()` given an instance whose user types configure no `social`, and given no `auth`;
 - five in `passkeys.ts`: `passkeyResolvers()` given an instance whose `janus()` has no `passkeys`, given no `auth`, given a `device` of the wrong shape, given an instance with several user types and no `type`, and given a `type` the instance does not know. The `type` of a single-type instance only limits the fields, so it is allowed.
+- seven in `second-factor.ts`: `secondFactorResolvers()` given an instance whose `janus()` has no `secondFactor`, a `freshWithin` as a bare number or as prose, an instance with several user types and no `type`, a `type` the instance does not know, a `device` of the wrong shape, and `secondFactorViewerFields()` given an instance with no `secondFactor`.
 
 `plugin.ts` also holds this README's quick start, and `connection.ts` the
 graphql-ws wiring — Yoga's recipe, without Yoga, and Bun's `upgrade` —

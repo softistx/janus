@@ -395,6 +395,7 @@ The fifteenth is `@softistx/janus-passkeys` (published like the others, from its
 | --- | --- |
 | `.` | **Identities**: `janus()`, the identity stores' port, their reference and the hashers — and the vocabulary shared with permissions: errors, subjects, pagination, time, ids |
 | `./permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the `RelationStore` port and `createMemoryRelations()` |
+| `./testing` | **Test helpers**: `totpCode(secret, at?)`, the RFC 6238 code of a base32 secret, for tests that enroll a second factor and confirm with a code |
 | `./conformance` | The suites an adapter runs — `describeJanusStores`, `describeRelationStores`, `describeApiKeyStores` — and their reference harnesses. Shipped as product surface, not as a test helper |
 
 The permission *vocabulary* — subjects, the notation, `PermissionDepthError` —

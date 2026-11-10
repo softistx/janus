@@ -28,11 +28,11 @@ const ada: Recipient = { name: 'Ada', locale: 'fr-CA' };
 
 // ── The refusals ────────────────────────────────────────────────────────────
 
-// 61. preheader given as something else than the text to show.
+// 68. preheader given as something else than the text to show.
 // @ts-expect-error
 await mail.resetPassword(issuedToken, ada, { preheader: 3 });
 
-// 62. preheader given with the recipient rather than as the send's option.
+// 69. preheader given with the recipient rather than as the send's option.
 // @ts-expect-error
 await mail.verifyEmail(issuedToken, { ...ada, preheader: 'x' });
 

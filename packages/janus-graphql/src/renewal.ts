@@ -40,6 +40,17 @@ export function sendCookie(request: object, setCookie: string): void {
 	else known.push(setCookie);
 }
 
+const uncached = new WeakSet<object>();
+
+/**
+ * Asks `resendRenewed` to answer `Cache-Control: no-store` for `request`: a
+ * response that carries a secret (a TOTP secret, recovery codes). Needs
+ * `useJanus()`'s `onResponse`, so it holds over HTTP through Yoga only.
+ */
+export function sendNoStore(request: object): void {
+	uncached.add(request);
+}
+
 /** Remembers `janus` as a context built for `request`. */
 export function track(request: object, janus: object): void {
 	const known = contexts.get(request);
@@ -61,6 +72,7 @@ export async function resendRenewed(
 	{ request, response }: ResponsePayload,
 	cookie: SessionCookie | undefined,
 ): Promise<void> {
+	if (uncached.has(request)) response.headers.set('Cache-Control', 'no-store');
 	for (const setCookie of pending.get(request) ?? []) {
 		response.headers.append('Set-Cookie', setCookie);
 	}

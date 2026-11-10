@@ -42,6 +42,12 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **`securityNotices({ mail, user })`** — one `janus({ events })` listener that
+  sends every security notice that has a template — password, e-mail, second
+  factor, recovery code, new device, social account, passkey — in the
+  account's language, skipping a first password; `user(id)` reads the
+  recipient.
+
 - **`brand.color` per application** — `janusMail({ brand: { name, color:
   '#rrggbb' } })` colours the action button and the links, nudged to AA in
   light and dark, from a second build recoloured at send time with
