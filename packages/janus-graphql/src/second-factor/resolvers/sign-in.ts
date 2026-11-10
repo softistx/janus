@@ -3,7 +3,6 @@
 import type { SignedIn } from '@softistx/janus';
 import { deviceOf } from '../../device';
 import { rethrown } from '../../errors';
-import { sendNoStore } from '../../renewal';
 import { requestOf } from '../../surface/request';
 import { signedInAnswer } from '../../surface/signed-in';
 import type { AnyUser, SecondFactorResolvers, SignedInOut } from '../types';
@@ -18,7 +17,6 @@ function signedIn(
 	done: SignedIn<AnyUser>,
 	recoveryCodesLeft: number | null,
 ): SignedInOut {
-	if (deps.answerToken) sendNoStore(request);
 	return { ...signedInAnswer(deps, request, done), recoveryCodesLeft };
 }
 

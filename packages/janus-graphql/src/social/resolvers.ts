@@ -8,8 +8,8 @@
 
 import { denial, rethrown } from '../errors';
 import { requireUser } from '../helpers';
-import { sendCookie } from '../renewal';
 import { requestOf } from '../surface/request';
+import { signedInAnswer } from '../surface/signed-in';
 import { callbackOf, flowOut, linkOut } from './shape';
 import type {
 	AnyUser,
@@ -132,10 +132,7 @@ function socialSignInComplete({
 		const done = await auth.social
 			.complete({ callback, flow, current })
 			.then(undefined, rethrown);
-		if (done.status === 'signedIn' && !answerToken) {
-			sendCookie(request, auth.cookie.serialize(done.token, done.session));
-		}
-		return completedOut(done, answerToken);
+		return completedOut(done, { auth, answerToken }, request);
 	};
 }
 
@@ -168,18 +165,20 @@ function unlinkSocial({ auth, userOf }: Deps): Mutations['unlinkSocial'] {
 /** What the core's answer becomes in the schema's union. */
 function completedOut(
 	done: Awaited<ReturnType<SocialAuth['social']['complete']>>,
-	answerToken: boolean,
+	{ auth, answerToken }: Pick<Deps, 'auth' | 'answerToken'>,
+	request: Request,
 ): CompletedOut {
 	if (done.status === 'signedIn') {
 		return {
 			status: 'signedIn',
-			user: done.user,
-			token: answerToken ? done.token : null,
-			userId: done.user.id,
-			expiresAt: done.session.expiresAt.toISOString(),
+			// No device cookie: social tracks no device.
+			...signedInAnswer(
+				{ auth, answerToken, device: undefined },
+				request,
+				done,
+			),
 			created: done.created,
 			linked: done.linked,
-			newDevice: done.newDevice,
 			returnTo: done.returnTo,
 		};
 	}
