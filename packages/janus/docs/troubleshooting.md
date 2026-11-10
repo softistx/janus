@@ -510,7 +510,8 @@ Also:
 - `janus: secondFactor.keys: expected at least one key — [{ id, key }], the first seals`
 - `janus: secondFactor.keys: every key needs an id of letters, digits, _ and -, at most 64 of them`
 - `janus: secondFactor.keys: two keys have the id "<id>"`
-- `janus: secondFactor.keys: entry <n> has an id that looks like key material — write id:key, the id first`
+- `janus: secondFactor.keys: entry <n> is not 32 bytes in base64 …` and `entry <n> has the id of an earlier entry`: an id of 43 characters or more may be a key written first (`key:id`), so the message names the entry by position and never echoes it. The same holds for `janus: devices.keys`.
+- `parseSealingKeys` alone: `<where>: entry <n> has an id that looks like key material — write id:key, the id first` (its ids stop at 42 characters; `janus()` takes 64)
 - From `parseSealingKeys`, prefixed with its `where` option (`parseSealingKeys` when none is given), in place of `janus: secondFactor.keys`:
   - `<where>: entry <n> is not id:key — "id:key,id:key", the first seals`
   - `<where>: the key "<id>" is refused here — make a real one with openssl rand -base64 32` (the id is in its `refuse` list)
@@ -547,7 +548,7 @@ janus({
 Also:
 
 - `janus: devices.keys: every key needs an id of letters, digits, _ and -, at most 64 of them`
-- `janus: devices.keys: two keys have the id "<id>"`
+- `janus: devices.keys: two keys have the id "<id>"`, and `entry <n> …` by position for an id of 43 characters or more (a swapped `key:id`; never echoed)
 - `janus: devices.keys: the key "<id>" is not 32 bytes in base64 — make one with openssl rand -base64 32`
 
 **When:** `janus({ ..., devices })`.

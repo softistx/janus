@@ -91,6 +91,13 @@ describe('parseSealingKeys', () => {
 		expect(k).toHaveLength(43);
 	});
 
+	it('takes an id of 42 characters and refuses one of 43', () => {
+		expect(parseSealingKeys(`${'a'.repeat(42)}:${key(1)}`)).toHaveLength(1);
+		expect(() => parseSealingKeys(`${'a'.repeat(43)}:${key(1)}`)).toThrow(
+			/looks like key material/,
+		);
+	});
+
 	it('refuses a named id on any entry, an opening one included', () => {
 		expect(() =>
 			parseSealingKeys(`prod:${key(2)},dev:${key(1)}`, { refuse: ['dev'] }),

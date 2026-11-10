@@ -75,4 +75,41 @@ describe('the keys', () => {
 			}),
 		).toThrow('secondFactor.challenge');
 	});
+
+	it('never echoes an id that looks like key material, and still takes a long id', () => {
+		const base = {
+			user: person,
+			password: { login: 'email' },
+			store: createMemoryStores(),
+			hasher,
+		} as const;
+		const material = Buffer.alloc(32, 9).toString('base64url');
+		const refusal = (keys: { id: string; key: string }[]) => {
+			try {
+				janus({ ...base, secondFactor: { issuer: 'Clinic', keys } });
+			} catch (error) {
+				return (error as Error).message;
+			}
+			return '';
+		};
+		// key:id swapped — the id is the key, the "key" is a short id
+		expect(refusal([{ id: material, key: 'dev' }])).toContain('entry 1');
+		expect(refusal([{ id: material, key: 'dev' }])).not.toContain(material);
+		expect(
+			refusal([
+				{ id: material, key: key(1) },
+				{ id: material, key: key(2) },
+			]),
+		).not.toContain(material);
+		// a legitimate id of 50 characters stays valid
+		expect(() =>
+			janus({
+				...base,
+				secondFactor: {
+					issuer: 'Clinic',
+					keys: [{ id: 'k'.repeat(50), key: key(1) }],
+				},
+			}),
+		).not.toThrow();
+	});
 });

@@ -19,9 +19,9 @@ export interface ParseSealingKeysOptions {
  * seals, every one opens.
  *
  * Refuses, with a `TypeError` that never echoes a key, an empty list, an entry
- * that is not `id:key`, an id outside letters, digits, `_` and `-` (64 at
- * most; one that looks like key material, `key:id` swapped, is refused without
- * being echoed), a duplicate id, a key that is not 32 bytes in base64 or base64url, and
+ * that is not `id:key`, an id outside letters, digits, `_` and `-` (at most 42 here, 64 for
+ * `janus()`; a longer one looks like key material, `key:id` swapped, and is refused
+ * without being echoed), a duplicate id, a key that is not 32 bytes in base64 or base64url, and
  * any id named in `options.refuse`.
  */
 export function parseSealingKeys(
@@ -45,6 +45,13 @@ export function parseSealingKeys(
 				);
 			}
 			const id = entry.slice(0, at);
+			// janus() accepts ids up to 64; this parser, new, keeps to 42 so a
+			// swapped key:id is caught here and never echoed.
+			if (id.length >= 43) {
+				throw new TypeError(
+					`${where}: entry ${index + 1} has an id that looks like key material — write id:key, the id first`,
+				);
+			}
 			if (refused.has(id)) {
 				throw new TypeError(
 					`${where}: the key "${id}" is refused here — make a real one with openssl rand -base64 32`,
