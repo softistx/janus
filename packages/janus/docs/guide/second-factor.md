@@ -93,6 +93,30 @@ Name a key after when it was made, and never give two keys the same `id`: the
 id is written into every secret the key seals, and it is how the right key is
 found to open it.
 
+### Keeping the list in one variable
+
+`parseSealingKeys` reads the `"id:key,id:key"` form a rotation is easiest to
+deploy in — one variable, the first key seals, every key opens — into the
+`keys` above:
+
+```ts
+import { parseSealingKeys } from '@softistx/janus';
+
+// TOTP_KEYS="2026-10:<base64>,2026-09:<base64>"
+const keys = parseSealingKeys(process.env.TOTP_KEYS ?? '', {
+	where: 'TOTP_KEYS', // names the variable in a refusal
+	refuse: process.env.NODE_ENV === 'production' ? ['dev'] : [], // a development key committed to the repository
+});
+
+const auth = janus({ /* … */ secondFactor: { issuer: 'Example', keys } });
+```
+
+It refuses, with a `TypeError` that never echoes a key: an empty list, an entry
+that is not `id:key`, an id outside letters, digits, `_` and `-`, a duplicate
+id, a key that is not 32 bytes in base64 or base64url, and every id in
+`refuse`. A list it accepts is one `janus()` accepts, so a malformed variable
+stops the process at start instead of at the first enrolment.
+
 ### What `janus()` refuses
 
 A configuration that cannot seal is refused when `janus()` is called, with a

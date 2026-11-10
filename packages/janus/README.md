@@ -698,6 +698,8 @@ await auth.secondFactor.disable(user);                       // the factor and i
 A TOTP second factor — the six-digit codes of any authenticator app — for
 every user type with a password.
 
+Keeping the keys in one variable (`"id:key,id:key"`)? `parseSealingKeys(process.env.TOTP_KEYS ?? '', { refuse: ['dev'] })` returns the `keys`, first seals, every one opens, and refuses a malformed list or a named development key ([guide](docs/guide/second-factor.md#keeping-the-list-in-one-variable)).
+
 - **`signIn` answers a union once `secondFactor` is configured**:
   `{ status: 'signedIn', user, session, token }`, or
   `{ status: 'secondFactor', challenge, expiresAt, userId }` for a user whose factor
