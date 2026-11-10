@@ -93,6 +93,31 @@ Name a key after when it was made, and never give two keys the same `id`: the
 id is written into every secret the key seals, and it is how the right key is
 found to open it.
 
+### Keeping the list in one variable
+
+`parseSealingKeys` reads the `"id:key,id:key"` form a rotation is easiest to
+deploy in — one variable, the first key seals, every key opens — into the
+`keys` above:
+
+```ts
+import { parseSealingKeys } from '@softistx/janus';
+
+// TOTP_KEYS="2026-10:<base64>,2026-09:<base64>"
+const keys = parseSealingKeys(process.env.TOTP_KEYS ?? '', {
+	where: 'TOTP_KEYS', // names the variable in a refusal
+	refuse: process.env.NODE_ENV === 'production' ? ['dev'] : [], // a development key committed to the repository
+});
+
+const auth = janus({ /* … */ secondFactor: { issuer: 'Example', keys } });
+```
+
+It refuses, with a `TypeError` that never echoes a key: an empty list, an entry
+that is not `id:key`, an id outside letters, digits, `_` and `-`, a duplicate
+id, a key that is not 32 bytes in base64 or base64url, and every id in
+`refuse` — matched exactly, case-sensitive, on any entry, the one that seals or one
+that only opens. `parseSealingKeys` takes ids of up to 42 characters (`janus()` takes 64): a longer one is a `key:id` written the wrong way round, refused by position (`entry 2 has an id that looks like key material`), never echoed. `janus()` itself names such an entry by position too. A list it accepts is one `janus()` accepts, so a malformed variable
+stops the process at start instead of at the first enrolment.
+
 ### What `janus()` refuses
 
 A configuration that cannot seal is refused when `janus()` is called, with a
@@ -105,6 +130,8 @@ bare `TypeError` — a wiring mistake, never an answer to a request:
 | `janus: secondFactor.keys: every key needs an id of letters, digits, _ and -, at most 64 of them` | an `id` with a `.`, a space, or over 64 characters |
 | `janus: secondFactor.keys: two keys have the id "<id>"` | a repeated `id` |
 | `janus: secondFactor.keys: the key "<id>" is not 32 bytes in base64 — make one with openssl rand -base64 32` | a key of another length, or not base64 |
+| `janus: secondFactor.keys: entry <n> has the id of an earlier entry` | a repeated `id` of 43 characters or more, named by position so a `key:id` written the wrong way round is never echoed |
+| `janus: secondFactor.keys: entry <n> is not 32 bytes in base64 …` | a key of another length, or not base64, on an `id` of 43 characters or more |
 | `janus: secondFactor.challenge: …` | a `challenge` that is not a duration |
 
 ### What turning it on changes

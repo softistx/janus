@@ -30,6 +30,8 @@ export interface Sealer {
 const TAG_BYTES = 16;
 
 const KEY_ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** An id this long may be a key written first: it is never echoed. */
+const KEY_LENGTH = 43;
 const KEY = /^[A-Za-z0-9+/_-]{43}=?$/;
 
 /** Decodes the keys and refuses what cannot seal. `where` names the option. */
@@ -40,20 +42,28 @@ export function resolveSealer(keys: unknown, where: string): Sealer {
 		);
 	}
 	const decoded = new Map<string, Buffer>();
-	for (const entry of keys as readonly SealingKey[]) {
+	for (const [index, entry] of (keys as readonly SealingKey[]).entries()) {
 		const id = entry?.id;
 		if (typeof id !== 'string' || !KEY_ID.test(id)) {
 			throw new TypeError(
 				`${where}: every key needs an id of letters, digits, _ and -, at most 64 of them`,
 			);
 		}
+		// A swapped entry — key:id — puts key material in the id, so an id that
+		// long is named by its position, never echoed. Ids up to 64 stay valid.
+		const named =
+			id.length >= KEY_LENGTH ? `entry ${index + 1}` : `the key "${id}"`;
 		if (decoded.has(id)) {
-			throw new TypeError(`${where}: two keys have the id "${id}"`);
+			throw new TypeError(
+				id.length >= KEY_LENGTH
+					? `${where}: entry ${index + 1} has the id of an earlier entry`
+					: `${where}: two keys have the id "${id}"`,
+			);
 		}
 		const key = entry.key;
 		if (typeof key !== 'string' || !KEY.test(key)) {
 			throw new TypeError(
-				`${where}: the key "${id}" is not 32 bytes in base64 — make one with openssl rand -base64 32`,
+				`${where}: ${named} is not 32 bytes in base64 — make one with openssl rand -base64 32`,
 			);
 		}
 		decoded.set(id, Buffer.from(key, 'base64'));
