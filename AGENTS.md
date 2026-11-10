@@ -82,13 +82,13 @@ janus-mongo and the kit's mongo specs on @softistx/mongo 0.27.0*, and the
 `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry` 0.3.0 steps,
 each with the adapters that peer it and the kit's whole suite.
 `@softistx/mail`, from
-nxgt-mail, peers `janus-mail` at `>=1.4.0 <2` — 1.1.0 was the first version with
+nxgt-mail, peers `janus-mail` at `>=1.5.0 <2` — 1.1.0 was the first version with
 `createMailRenderer({ files })` and the exported `MANIFEST_FORMAT` (raised to 1.3.0 with the mail-* build packages) — and the
-specs run on 1.4.0 from the lock (also the floor),
-with `@softistx/mail-i18n` 1.2.0 (whose `@softistx/i18n-vue` is 0.5.0; GitHub Packages drops `peerDependenciesMeta`, so the lock also installs its optional peers, nxgt-janus#389), `@softistx/mail-ui`
-1.5.0, `@softistx/mail-config` 1.2.0 and `@softistx/mail-presets` 1.7.0 (whose
+specs run on 1.5.0 from the lock (also the floor),
+with `@softistx/mail-i18n` 1.3.0 (whose `@softistx/i18n-vue` is 0.5.0; GitHub Packages drops `peerDependenciesMeta`, so the lock also installs its optional peers, nxgt-janus#389), `@softistx/mail-ui`
+1.5.0, `@softistx/mail-config` 1.2.0 and `@softistx/mail-presets` 1.8.0 (whose
 `confirm-action` is the step-up's e-mail, `stepUp`, and `confirm-new-email`
-the new address's, `changeEmail`; the manifest stays format 1), building `mails/` — whose
+the new address's, `changeEmail`; the manifest is format 2, and the presets render the send's run-time `preheader`, so no code rewrites the rendered e-mail), building `mails/` — whose
 HTML follows dark mode since `@softistx/mail-ui` 0.4.0, with a dark primary of its
 own (`color-primary-dark`) since 0.5.0, a dark muted (`color-muted-dark`,
 the sign-in code's box) since 0.6.0, and since 0.7.0 a dark muted text
@@ -118,13 +118,13 @@ build refuses it as `missing — en, the fallback locale, has it`;
 in `fr` alone as `not a key of en, the fallback locale`. Nothing here
 names a key — `mail/locales/*.json` are `{}` — so the move built `mails/` byte
 for byte as before. An override added to a catalogue must use the presets'
-kebab-case key. The floor, 1.4.0, is tested in CI, step *Run janus-mail on
-@softistx/mail 1.4.0* of the nightly `floors` job: the `janus-mail` suite and its
+kebab-case key. The floor, 1.5.0, is tested in CI, step *Run janus-mail on
+@softistx/mail 1.5.0* of the nightly `floors` job: the `janus-mail` suite and its
 typecheck, rendering the `mails/` this build wrote, on the floor's tarball
 from GitHub Packages, outside the lock — so every lock bump meets the floor as well as
 the latest. The `mails/` build reads the same under every `@softistx/mail` in
 the range, and **the build checks that it will**: a renderer reads every
-manifest format up to its own, `@softistx/mail` 1.4.0 reads format 1, and
+manifest format up to its own, `@softistx/mail` 1.5.0 reads up to format 2, and
 `scripts/build-mail.ts` fails unless the manifest's `formatVersion` is
 `@softistx/mail-i18n`'s `MANIFEST_FORMAT` and at most `MANIFEST_FORMAT` of `@softistx/mail/renderer` (exported since 1.1.0; the
 floor and the devDependency), 1. A new
@@ -476,7 +476,7 @@ pinned exact and **direct** — under Bun's isolated install, a Tailwind that is
 only another package's dependency fails silently, and the build succeeds with
 no styles. The Maizzle project is `packages/janus-mail/mail/`; the package's
 `build` runs `scripts/build-mail.ts` (Maizzle, then checks that the manifest's format is one
-`@softistx/mail` 1.4.0 reads and that exactly the
+`@softistx/mail` 1.5.0 reads and that exactly the
 nineteen e-mails were built, then writes the generated files) before `../../build.ts`. No `postinstall`: nothing
 runs in a consumer's install. The run-time side is `@softistx/mail`'s renderer,
 a peer. The `maizzle` bin runs on the `node` on the `PATH`, even under
@@ -710,14 +710,14 @@ The table that exists so a duplication is a decision rather than an accident.
   `bun.lock`. The peer is any lowercase npm name, scoped (`@softistx/mongo`) or
   not (`graphql`) — an old name with capitals, such as `JSONStream`, is
   refused; so is a malformed one, or a version other than an exact one, before
-  anything is fetched. It runs `@softistx/mail` 1.4.0 under
+  anything is fetched. It runs `@softistx/mail` 1.5.0 under
   `janus-mail`, and `@softistx/mongo` 0.27.0 under `janus-mongo` and the kit's
   mongo specs, `@softistx/redis` 0.14.0 under `janus-redis`, `janus-webhooks-redis`
   and the kit, `@softistx/drizzle` 0.8.0 under `janus-drizzle` and the kit, and
   `@softistx/telemetry` 0.3.0 under `janus-telemetry` and the kit (added when the
   lock moved off those floors, 2026-10-11). A lock bump that lifts another
   peer above its floor adds a step here. Locally, the command the step runs, for instance
-  `bun scripts/run-on-peer-floor.ts @softistx/mail@1.4.0 janus-mail --
+  `bun scripts/run-on-peer-floor.ts @softistx/mail@1.5.0 janus-mail --
   bash -c 'cd packages/janus-mail && bun test src scripts && bun run typecheck'`;
   a link it refuses as left by an interrupted run is fixed by `bun install`.
   A floor the rest of the workspace also resolves cannot be linked over:

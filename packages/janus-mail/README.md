@@ -57,13 +57,13 @@ bun add @softistx/janus-mail @softistx/mail @softistx/janus
 bun add -d typescript
 ```
 
-Three peers, all required: `@softistx/mail` (`>=1.4.0 <2`, its transports
+Three peers, all required: `@softistx/mail` (`>=1.5.0 <2`, its transports
 included), which defines the `Mailer` port and the errors;
 `@softistx/janus` (0.17), whose flows' answers the methods take — types only,
 nothing of it is loaded; and `typescript` (6 or 7). **No Maizzle, no Vue, no
 Tailwind**: they run at this package's build, not in yours.
 
-The `@softistx/mail` floor, 1.4.0, is tested, not claimed: the package's specs
+The `@softistx/mail` floor, 1.5.0, is tested, not claimed: the package's specs
 and its typecheck run on that exact version in the Floors job on every CI run
 (today it is also the version the lock holds).
 
@@ -224,7 +224,8 @@ await mail.verifyEmail(issued, { name: user.name }, { preheader: 'Two minutes to
 ```
 
 `preheader` replaces the default e-mail's preheader (the hidden line of the
-HTML and the first paragraph of the text) for that send; left out, the
+HTML and the first paragraph of the text) for that send, rendered by
+the presets (this needs `@softistx/mail` 1.5.0 or later); left out, the
 catalogue's stays. Plain text, in the recipient's language. A custom template
 is given it as its `preheader` variable and decides; a blank or non-string
 value throws `janusMail.<method>: preheader must be a non-empty string`.

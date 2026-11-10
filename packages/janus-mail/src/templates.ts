@@ -9,7 +9,6 @@ import type { Rendered } from '@softistx/mail';
 import type { MailEmails } from './generated/mail';
 import { roleSuffix } from './invitation-role';
 import { renderBranded, renderDefault } from './mails';
-import { withPreheader } from './preheader';
 import type { JanusMailTemplateName, JanusMailTemplates } from './types';
 
 /** An e-mail and the variables a template picks for it: each must be one the e-mail takes. */
@@ -134,19 +133,13 @@ function defaultTemplate(
 				variables['locale'] as string,
 			);
 		}
-		const locale = variables['locale'] as string;
-		const rendered =
-			color === undefined
-				? renderDefault(email, picked, locale)
-				: renderBranded(color, email, picked, locale);
-		// The send's own preheader replaces the catalogue's; it is no variable of the e-mail.
-		// Temporary, until @softistx/mail-presets#152
+		// The send's own preheader is a variable of the render: the presets apply it.
 		const preheader = variables['preheader'];
-		if (preheader === undefined) return rendered;
-		// The neutral templates answer at once, the coloured ones with a promise.
-		return rendered instanceof Promise
-			? rendered.then((done) => withPreheader(name, done, preheader))
-			: withPreheader(name, rendered, preheader);
+		if (preheader !== undefined) picked['preheader'] = preheader;
+		const locale = variables['locale'] as string;
+		return color === undefined
+			? renderDefault(email, picked, locale)
+			: renderBranded(color, email, picked, locale);
 	};
 }
 

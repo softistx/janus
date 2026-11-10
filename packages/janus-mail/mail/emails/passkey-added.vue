@@ -1,5 +1,5 @@
 <template>
-  <NxLayout kind="success" :preheader="t('passkey-added.preheader', { passkey: placeholder('passkeyName') })" :reason="t('passkey-added.reason', { brand: brand.name })">
+  <NxLayout kind="success" :preheader="placeholder('preheader', t('passkey-added.preheader', { passkey: placeholder('passkeyName') }))" :reason="t('passkey-added.reason', { brand: brand.name })">
     <NxTypography variant="headline-small">{{ t('passkey-added.title') }}</NxTypography>
     <NxTypography>{{ t('common.greeting', { name: placeholder('name') }) }}</NxTypography>
     <NxTypography>{{ t('passkey-added.banner', { passkey: placeholder('passkeyName'), when: placeholder('when') }) }}</NxTypography>

@@ -59,7 +59,6 @@ How the messages are shaped:
 - [`janusMail.<method>: clock.now() must answer a Date`](#janusmailmethod-clocknow-must-answer-a-date)
 - [`janusMail.<method>: expiresAt is past — the link or code would not work`](#janusmailmethod-expiresat-is-past--the-link-or-code-would-not-work)
 - [`janusMail.<method>: preheader must be a non-empty string`](#janusmailmethod-preheader-must-be-a-non-empty-string)
-- [`janusMail.<method>: the e-mail holds no hidden preheader to replace — rebuild the e-mails`](#janusmailmethod-the-e-mail-holds-no-hidden-preheader-to-replace--rebuild-the-e-mails)
 - [`This link expires in 1 hour.` — in the wrong language, or shorter than the `tokens` TTL](#this-link-expires-in-1-hour--in-the-wrong-language-or-shorter-than-the-tokens-ttl)
 - [`MAIL_REFUSED` — `render: <email>: link must be an http:, https: or mailto: URL`](#mail_refused--render-email-link-must-be-an-http-https-or-mailto-url)
 - [`janusMail.<method>: links.<call> must answer a string`](#janusmailmethod-linkscall-must-answer-a-string)
@@ -542,14 +541,6 @@ in the recipient's language, or leave `preheader` out to keep the catalogue's.
 ```ts
 await mail.verifyEmail(issued, user, { preheader: 'Two minutes to confirm your address.' });
 ```
-
-### `janusMail.<method>: the e-mail holds no hidden preheader to replace — rebuild the e-mails`
-
-A send passed `{ preheader }` and the built e-mail has no hidden preheader line
-to replace: `mails/` is stale, or was built by another `@softistx/mail-ui` than
-the one this package expects. It is a defect of the package's build, not of
-your wiring: run `bun run build` in the package, or update to a newer release.
-Meanwhile, leave `preheader` out.
 
 ### `This link expires in 1 hour.` — in the wrong language, or shorter than the `tokens` TTL
 

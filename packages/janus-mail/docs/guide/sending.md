@@ -676,7 +676,8 @@ The line a mail client shows after the subject is the default e-mail's own,
 built from the catalogue. The seven methods that take `options` (`verifyEmail`,
 `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`,
 `invitation`) accept `{ preheader }` to replace it for one send, in the HTML
-(its hidden line) and in the text (its first paragraph):
+(its hidden line) and in the text (its first paragraph). The presets apply it
+(`@softistx/mail` 1.5.0 or later is required):
 
 ```ts
 await mail.invitation(to, invitation, { preheader: 'Your team is waiting for you.' });
@@ -687,9 +688,7 @@ await mail.invitation(to, invitation, { preheader: 'Your team is waiting for you
   [`janusMail.<method>: preheader must be a non-empty string`](../troubleshooting.md#janusmailmethod-preheader-must-be-a-non-empty-string),
   and nothing is sent.
 - A [custom template](./templates.md) is given it as its `preheader` variable
-  and decides; only the default templates apply it themselves. If they cannot
-  find the preheader to replace, the send throws
-  [`janusMail.<method>: the e-mail holds no hidden preheader to replace`](../troubleshooting.md#janusmailmethod-the-e-mail-holds-no-hidden-preheader-to-replace--rebuild-the-e-mails).
+  and decides; only the default templates apply it themselves.
 
 ## Where each e-mail goes
 
