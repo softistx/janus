@@ -1,32 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	CredentialError,
-	InvitationInvalidError,
-	InvitationLimitError,
-	type JanusErrorCode,
 	NotFoundError,
-	PasskeyError,
-	PasskeyLimitError,
 	StoreFailure,
-	TokenError,
 	UserInvalidError,
 } from '@softistx/janus';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import {
-	bodyOf,
-	type JanusErrorsOptions,
-	janusErrors,
-	statusOf,
-} from './errors';
-
-function throwing(error: unknown, options?: JanusErrorsOptions) {
-	const app = new Hono().get('/', () => {
-		throw error;
-	});
-	app.onError(janusErrors(options));
-	return app.request('/');
-}
+import { janusErrors } from './errors';
+import { throwing } from './errors.fixtures';
 
 describe('janusErrors()', () => {
 	it('answers a store failure 503 — an outage is not a negative answer', async () => {
@@ -160,131 +142,5 @@ describe('janusErrors()', () => {
 			process.off('warning', warn);
 		}
 		expect(warnings.filter((w) => w.includes('report failed'))).toHaveLength(3);
-	});
-});
-
-describe('statusOf()', () => {
-	it('gives every code a status, and 503 to STORE_FAILED alone', () => {
-		const codes: JanusErrorCode[] = [
-			'STORE_FAILED',
-			'NOT_FOUND',
-			'LOGIN_TAKEN',
-			'VERSION_CONFLICT',
-			'USER_INVALID',
-			'AVATAR_ID_INVALID',
-			'PASSWORD_TOO_SHORT',
-			'CREDENTIALS_INVALID',
-			'HASH_UNSUPPORTED',
-			'USER_INACTIVE',
-			'EMAIL_UNVERIFIED',
-			'TOKEN_UNKNOWN',
-			'TOKEN_SPENT',
-			'TOKEN_EXPIRED',
-			'TOKEN_STALE',
-			'CODE_INVALID',
-			'MAIL_THROTTLED',
-			'SECOND_FACTOR_NOT_ENROLLED',
-			'SECOND_FACTOR_ACTIVE',
-			'INVALID_CURSOR',
-			'UNSUPPORTED',
-			'PERMISSION_DEPTH',
-			'API_KEY_LIMIT',
-			'API_KEY_INVALID',
-			'INVITATION_INVALID',
-			'INVITATION_LIMIT',
-			'INVITATION_NOT_PENDING',
-			'INVITATION_PENDING',
-			'PASSWORD_REQUIRED',
-		];
-		expect(codes.filter((code) => statusOf(code) === 503)).toEqual([
-			'STORE_FAILED',
-		]);
-		for (const code of codes)
-			expect(statusOf(code)).toBeGreaterThanOrEqual(400);
-	});
-
-	it('answers an invitation refusal with the cap or the field', async () => {
-		const limit = await throwing(
-			new InvitationLimitError('full', { maxActive: 50 }),
-		);
-		expect(limit.status).toBe(409);
-		expect(await limit.json()).toEqual({
-			code: 'INVITATION_LIMIT',
-			maxActive: 50,
-		});
-
-		const email = await throwing(
-			new InvitationInvalidError('bad', { field: 'email' }),
-		);
-		expect(email.status).toBe(400);
-		expect(await email.json()).toEqual({
-			code: 'INVITATION_INVALID',
-			field: 'email',
-		});
-	});
-
-	it('answers a passkey refusal with the cap or the field, and never the reason', async () => {
-		const limit = await throwing(
-			new PasskeyLimitError('full', { maxActive: 10, userId: 'u1' }),
-		);
-		expect(limit.status).toBe(409);
-		expect(await limit.json()).toEqual({
-			code: 'PASSKEY_LIMIT',
-			maxActive: 10,
-		});
-
-		const name = await throwing(
-			new PasskeyError('PASSKEY_INVALID', 'bad name', { field: 'name' }),
-		);
-		expect(name.status).toBe(400);
-		expect(await name.json()).toEqual({
-			code: 'PASSKEY_INVALID',
-			field: 'name',
-		});
-
-		const response = await throwing(
-			new PasskeyError('PASSKEY_INVALID', 'did not verify', {
-				reason: 'challenge',
-			}),
-		);
-		expect(await response.json()).toEqual({ code: 'PASSKEY_INVALID' });
-	});
-
-	it('answers a throttled sign-in 401 with retryAfter and the Retry-After header', async () => {
-		const response = await throwing(
-			new CredentialError('CREDENTIALS_INVALID', 'too many', {
-				reason: 'throttled',
-				retryAfter: 840,
-			}),
-		);
-		expect(response.status).toBe(401);
-		expect(response.headers.get('retry-after')).toBe('840');
-		expect(await response.json()).toEqual({
-			code: 'CREDENTIALS_INVALID',
-			retryAfter: 840,
-		});
-
-		const wrong = await throwing(
-			new CredentialError('CREDENTIALS_INVALID', 'no match', {
-				reason: 'wrongPassword',
-			}),
-		);
-		expect(wrong.headers.get('retry-after')).toBeNull();
-	});
-
-	it('keeps a body to its code for every other refusal', () => {
-		expect(bodyOf(new NotFoundError('gone'))).toEqual({ code: 'NOT_FOUND' });
-	});
-
-	it('answers a wrong code 401, with the attempts its challenge has left', () => {
-		const wrong = new TokenError('CODE_INVALID', 'no match', {
-			attemptsLeft: 2,
-			userId: 'u1',
-		});
-		expect(statusOf(wrong.code)).toBe(401);
-		expect(bodyOf(wrong)).toEqual({ code: 'CODE_INVALID', attemptsLeft: 2 });
-		expect(bodyOf(new TokenError('CODE_INVALID', 'no match'))).toEqual({
-			code: 'CODE_INVALID',
-		});
 	});
 });
