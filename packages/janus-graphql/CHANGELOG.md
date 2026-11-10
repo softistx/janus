@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.15.0
+
+### Minor Changes
+
+- [#550](https://github.com/softistx/nxgt-janus/pull/550) [`a5a4799`](https://github.com/softistx/nxgt-janus/commit/a5a4799091c2709533e62bde78b60fd2337434aa) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Invitations over GraphQL: the opt-in SDL `janusInvitationTypeDefs` (also `graphql/janus-invitations.graphqls`) and `invitationResolvers({ auth, authorize, sendInvitation?, answerCode?, answerToken?, device?, inviterType? })` — `invitations`, `issueInvitation`, `resendInvitation`, `revokeInvitation`, `invitationPreview` and `acceptInvitation`. `authorize` is required and the only guard (`false` answers `NOT_FOUND`); the code goes through `sendInvitation`, or is answered with `answerCode`, and every such response is `no-store`. A new invitee's accept sets the session cookie. Needs `@softistx/janus` with `invitations`. Fixes [#547](https://github.com/softistx/nxgt-janus/issues/547).
+
 ## 0.14.4
 
 ### Patch Changes
