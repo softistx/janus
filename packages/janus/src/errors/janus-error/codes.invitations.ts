@@ -1,0 +1,43 @@
+/** What API keys and invitations refuse. */
+export type KeyAndInvitationCode =
+	/**
+	 * The user already holds `maxActive` standing API keys: `apiKeys.create`
+	 * made none (a key inserted by a race is revoked again). Revoke one, then
+	 * create. Carries `maxActive` and `userId`.
+	 */
+	| 'API_KEY_LIMIT'
+	/**
+	 * The name or the lifetime given to `apiKeys.create` is not acceptable: a
+	 * name that is empty or longer than 100 characters once trimmed, or a
+	 * lifetime `janus({ apiKeys: { lifetimes } })` does not list. Nothing was
+	 * written. Carries `field`, `'name'` or `'lifetime'`.
+	 */
+	| 'API_KEY_INVALID'
+	/**
+	 * The invitation is not one to act on: `invitations.preview` or `accept`
+	 * was given a code that names no pending invitation (unknown, malformed,
+	 * accepted, revoked or lapsed — **one code for all**, so a response cannot
+	 * tell which codes exist; `accept` also answers it for a deactivated user,
+	 * and to the loser of a race over the same invitation), or `invitations.issue` was given a field it cannot
+	 * keep. Nothing was written. For an input, `field` names it.
+	 */
+	| 'INVITATION_INVALID'
+	/**
+	 * The scope already holds `maxPending` pending invitations that have not
+	 * lapsed: `invitations.issue` made none. Revoke one, or wait for one to
+	 * lapse. Carries `maxActive`, the limit.
+	 */
+	| 'INVITATION_LIMIT'
+	/**
+	 * `invitations.resend` or `invitations.revoke` named an invitation that is
+	 * accepted or revoked, so there is nothing to send again or take back.
+	 * Nothing was written.
+	 */
+	| 'INVITATION_NOT_PENDING'
+	/**
+	 * `invitations.accept` needs a password and was given none: the invitee
+	 * has no usable account yet (a new user, or an e-mail never proved), so
+	 * the password they choose is what they sign in with. The invitation is
+	 * left pending and can be accepted again with one.
+	 */
+	| 'PASSWORD_REQUIRED';
