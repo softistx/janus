@@ -1,5 +1,13 @@
 # @nxgt/janus
 
+## 0.44.0
+
+### Minor Changes
+
+- [#523](https://github.com/softistx/nxgt-janus/pull/523) [`fd7e81e`](https://github.com/softistx/nxgt-janus/commit/fd7e81e365752293e303f72db0501c0d56b3a9a6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add a `@softistx/janus/testing` subpath exporting `totpCode(secret, at?)`: the RFC 6238 code of a base32 secret at a moment, for tests that enroll and confirm a second factor.
+
+- [#520](https://github.com/softistx/nxgt-janus/pull/520) [`c4a0c2d`](https://github.com/softistx/nxgt-janus/commit/c4a0c2dd3182a0e703ec8b191eb9f682b3b1f7af) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `parseSealingKeys(list, options?)`: reads the `"id:key,id:key"` form a key list takes in one environment variable into the `keys` of `secondFactor` (first seals, all open), refusing an empty list, a malformed entry, a duplicate id, a key that is not 32 bytes and, with `refuse`, a named development key. `janus()`: key-list errors no longer echo an id that looks like key material.
+
 ## 0.43.0
 
 ### Minor Changes
