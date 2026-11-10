@@ -72,6 +72,15 @@ export function invitations() {
 		authorize: (action: 'delete') => action === 'delete',
 		answerCode: true,
 	});
+
+	// 63. An inviter type the instance does not know.
+	invitationResolvers({
+		auth: withInvitations,
+		authorize,
+		answerCode: true,
+		// @ts-expect-error — only the configured user types may be `inviterType`.
+		inviterType: 'nurse',
+	});
 }
 
 // ── And the shapes that MUST keep compiling ─────────────────────────────────

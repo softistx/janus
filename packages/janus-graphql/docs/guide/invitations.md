@@ -27,6 +27,7 @@ import { createSchema, createYoga } from 'graphql-yoga';
 const typeDefs = /* GraphQL */ `
 	type Query { hello: String! }
 	type Mutation { noop: Boolean }
+	type Viewer { email: String! }
 	extend type InvitationSignedIn { user: Viewer! } # optional: the user who just signed in
 `;
 
@@ -35,9 +36,9 @@ const schema = createSchema({
 	resolvers: {
 		...invitationResolvers({
 			auth, // janus({ …, invitations: { store, create, onAccepted } })
-			authorize: (action, { user, scope }, ctx) =>
+			authorize: (action, { scope }, ctx) =>
 				can(ctx, 'invite', { type: 'organization', id: scope }),
-			sendInvitation: ({ action, invitation, code }) =>
+			sendInvitation: ({ invitation, code }) =>
 				mailer.sendInvitation(invitation, `https://app.test/join#${code}`),
 		}),
 		InvitationSignedIn: { user: (signedIn: { user: unknown }) => signedIn.user },
@@ -104,9 +105,9 @@ member of `InvitationAcceptResult`:
 
 | Member | When | Cookie |
 | --- | --- | --- |
-| `InvitationSignedIn` | A new invitee, or an account whose e-mail was never proved | The session cookie (and the device cookie with `device`), or `token` with `answerToken: true` |
+| `InvitationSignedIn` | A new invitee, an account whose e-mail was never proved, or a proved account with no password yet, given one | The session cookie (and the device cookie with `device`), or `token` with `answerToken: true` |
 | `InvitationSecondFactor` | A second factor is still to prove | None: confirm with `confirmSecondFactor` (`janusSecondFactorTypeDefs`) |
-| `InvitationSignIn` | The address belongs to a proved user | None: send them to the sign-in page |
+| `InvitationSignIn` | The address belongs to a proved user who already has a password (the password given is ignored), or who has none and gave none | None: send them to the sign-in page |
 
 An anonymous caller learns the invitation's id, scope and role and, for
 `InvitationSignIn`, the address the code was sent to; never who invited and

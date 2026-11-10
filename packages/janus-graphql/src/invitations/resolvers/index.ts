@@ -5,7 +5,13 @@
  * `onResponse`, as a renewed session is.
  */
 
-import type { InvitationResolvers, InvitationResolversOptions } from '../types';
+import type { Auth, UserOfAuth } from '../../types';
+import type {
+	AnyUser,
+	InvitationAuth,
+	InvitationResolvers,
+	InvitationResolversOptions,
+} from '../types';
 import { acceptInvitation, invitationPreview } from './anonymous';
 import { depsOf } from './deps';
 import {
@@ -42,9 +48,10 @@ import {
  * `Query` and `Mutation` are keys of the map: merge it with yours rather than
  * spreading over them.
  */
-export function invitationResolvers(
-	options: InvitationResolversOptions,
-): InvitationResolvers {
+export function invitationResolvers<
+	A extends InvitationAuth & Auth<AnyUser>,
+	const T extends UserOfAuth<A>['type'] = never,
+>(options: InvitationResolversOptions<A, T>): InvitationResolvers {
 	const deps = depsOf(options);
 	return {
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.

@@ -1,8 +1,7 @@
 /** The owner-side fields: `invitations`, `issueInvitation`, `resendInvitation`, `revokeInvitation`. */
 
 import { rethrown } from '../../errors';
-import { sendNoStore } from '../../renewal';
-import { requestOf } from '../../surface/request';
+import { noStoreOf } from '../../renewal';
 import { invitationOut, limitOf, pageOut, statusOf } from '../shape';
 import type { Context, InvitationResolvers, IssuedOut } from '../types';
 import { type Deps, owner } from './deps';
@@ -43,7 +42,7 @@ async function delivered(
 		{ action, invitation: done.invitation, code: done.code },
 		ctx,
 	);
-	sendNoStore(requestOf(ctx, 'invitationResolvers'));
+	noStoreOf(ctx);
 	return {
 		invitation: invitationOut(done.invitation),
 		code: deps.answerCode ? done.code : null,

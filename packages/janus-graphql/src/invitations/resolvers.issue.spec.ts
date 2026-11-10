@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { invitationResolvers } from './index';
 import {
 	ISSUE,
 	invited,
@@ -175,5 +176,31 @@ describe('invitationResolvers: issue, resend, revoke', () => {
 		fail = false;
 		await h.ask(RESEND, { s: SCOPE, i: item.id }, as);
 		expect(h.sent).toHaveLength(1);
+	});
+
+	it('resolves for a context with a janus but no request', async () => {
+		const h = setup();
+		const { user } = await owner(h);
+		const resolvers = invitationResolvers({
+			auth: h.auth,
+			authorize: () => true,
+			answerCode: true,
+		});
+		const issue = resolvers.Mutation?.issueInvitation as unknown as (
+			parent: unknown,
+			args: { scope: string; email: string; name: string; role: string },
+			ctx: unknown,
+		) => Promise<{ code: string | null }>;
+		const done = await issue(
+			null,
+			{
+				scope: SCOPE,
+				email: 'grace@example.test',
+				name: 'Grace',
+				role: 'member',
+			},
+			{ janus: { user: async () => user } },
+		);
+		expect(done.code).toEqual(expect.any(String));
 	});
 });

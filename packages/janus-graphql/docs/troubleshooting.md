@@ -69,7 +69,7 @@ for what causes each.
 - [`PASSKEY_INVALID`, `PASSKEY_TAKEN` or `STEP_UP_REQUIRED` on `registerPasskey`](#passkey_invalid-passkey_taken-or-step_up_required-on-registerpasskey)
 - [A passkey sign-in sets no session cookie](#a-passkey-sign-in-sets-no-session-cookie)
 - [`TypeError: invitationResolvers(): auth has no invitations — …`](#typeerror-invitationresolvers-auth-has-no-invitations--)
-- [`TypeError: invitationResolvers(): `authorize` is required …`](#typeerror-invitationresolvers-authorize-is-required-)
+- [`` TypeError: invitationResolvers(): `authorize` is required … ``](#typeerror-invitationresolvers-authorize-is-required-)
 - [`TypeError: invitationResolvers(): … the code would reach nobody`](#typeerror-invitationresolvers--the-code-would-reach-nobody)
 - [`NOT_FOUND` on `issueInvitation` for an owner](#not_found-on-issueinvitation-for-an-owner)
 - [`INVITATION_INVALID` on `acceptInvitation` after the preview worked](#invitation_invalid-on-acceptinvitation-after-the-preview-worked)
@@ -502,7 +502,7 @@ const auth = janus({ …, invitations: { store: createMemoryInvitations(), creat
 invitationResolvers({ auth, authorize, sendInvitation });
 ```
 
-### `TypeError: invitationResolvers(): `authorize` is required …`
+### `` TypeError: invitationResolvers(): `authorize` is required … ``
 
 **Why:** the core authorises nobody, so the resolvers will not guess who may invite into a scope.
 

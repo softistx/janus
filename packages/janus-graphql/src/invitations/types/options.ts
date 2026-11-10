@@ -12,9 +12,12 @@ export interface Context {
 /** The owner-side operations `authorize` is asked about. */
 export type InvitationAction = 'issue' | 'resend' | 'revoke' | 'list';
 
-export interface InvitationResolversOptions {
+export interface InvitationResolversOptions<
+	A extends InvitationAuth = InvitationAuth,
+	T extends string = string,
+> {
 	/** What `janus()` answered; its instance needs `invitations`. */
-	readonly auth: InvitationAuth;
+	readonly auth: A;
 	/**
 	 * Whether `user` may do `action` in `scope`: **the only guard there is**,
 	 * the core authorises nobody. `false` answers `NOT_FOUND`, as `@permission`
@@ -56,5 +59,5 @@ export interface InvitationResolversOptions {
 	 */
 	readonly device?: DeviceCookieOptions | true;
 	/** Only a user of this type may issue, resend, revoke and list. */
-	readonly inviterType?: string;
+	readonly inviterType?: T;
 }

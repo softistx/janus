@@ -55,7 +55,12 @@ export interface SetupOptions {
 	device?: boolean;
 	maxPending?: number;
 	/** Merged over the resolvers' options; `sendInvitation` is the `sent` capture unless it is overridden. */
-	resolvers?: Partial<InvitationResolversOptions>;
+	resolvers?: Partial<
+		Omit<InvitationResolversOptions, 'auth' | 'inviterType'>
+	> & {
+		/** Any string: a spec names a type the instance lacks. */
+		readonly inviterType?: string;
+	};
 }
 
 export function setup(options: SetupOptions = {}) {
@@ -100,7 +105,12 @@ export function setup(options: SetupOptions = {}) {
 			sendInvitation: ({ action, invitation, code }) => {
 				sent.push({ action, email: invitation.email, code });
 			},
-			...options.resolvers,
+			...(options.resolvers as Partial<
+				Omit<InvitationResolversOptions, 'auth' | 'inviterType'>
+			>),
+			...(options.resolvers?.inviterType === undefined
+				? {}
+				: { inviterType: options.resolvers.inviterType as 'user' }),
 		}),
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		InvitationSignedIn: { user: (r: { user: { email: string } }) => r.user },

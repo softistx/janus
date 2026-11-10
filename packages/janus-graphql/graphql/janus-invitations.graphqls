@@ -75,8 +75,9 @@ type JanusInvitationPreview {
 }
 
 """
-The invitation was accepted and a session was opened (a new user, or an
-account whose e-mail was never proved).
+The invitation was accepted and a session was opened: a new invitee, an
+account whose e-mail was never proved, or a proved account with no password
+yet, given one.
 """
 type InvitationSignedIn {
 	"""
@@ -121,7 +122,8 @@ type InvitationSecondFactor {
 }
 
 """
-The address already belongs to a proved user, who is NOT signed in: an
+The address belongs to a proved user who already has a password (the password
+given is ignored), or who has none and gave none. They are NOT signed in: an
 invitation proves the inbox, not who holds the account. Send them to the
 sign-in page.
 """
@@ -187,9 +189,11 @@ extend type Mutation {
 	revokeInvitation(scope: String!, id: ID!): JanusInvitation! @authenticated
 	"""
 	Accepts the invitation `code` names: the code proves the invitee's inbox.
-	A new invitee is signed in (the session cookie, or `token` with
-	`answerToken`); a proved user with an account is answered `InvitationSignIn`
-	and is not. INVITATION_INVALID (400) for a code that names no pending
+	A new invitee, an account whose e-mail was never proved, or a proved account
+	with no password yet (given one) is signed in (the session cookie, or `token`
+	with `answerToken`); a proved user who already has a password (the password
+	given is ignored), or who has none and gave none, is answered
+	`InvitationSignIn` and is not. INVITATION_INVALID (400) for a code that names no pending
 	invitation, PASSWORD_REQUIRED (400) when a password is needed and absent.
 	Open to anybody and not throttled here.
 	"""
