@@ -1,5 +1,11 @@
 # @nxgt/janus-mail
 
+## 0.23.0
+
+### Minor Changes
+
+- [#530](https://github.com/softistx/nxgt-janus/pull/530) [`c5f0998`](https://github.com/softistx/nxgt-janus/commit/c5f0998d6e55be798de1fc35e70eaaa07d1a22c2) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `JanusMail` now exposes `fallbackLocale`, the locale sent when the recipient wants none of `locales` (the configured one, else `en`, else the first of `locales`). `securityNotices` uses it, so the time written by `when(at, locale)` for an account whose locale the mail does not support follows the same fallback as the e-mail's language, instead of always `en`. A hand-written `JanusMail` fake (one not built by `janusMail()`) must add the `fallbackLocale` member.
+
 ## 0.22.0
 
 ### Minor Changes
