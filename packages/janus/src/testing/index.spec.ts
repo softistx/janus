@@ -28,6 +28,16 @@ describe('totpCode', () => {
 
 	it('refuses a secret that is not base32', () => {
 		expect(() => totpCode('not base32!')).toThrow(TypeError);
+		expect(() => totpCode('not base32!')).toThrow(
+			'totpCode: the secret is not base32',
+		);
+	});
+
+	it('refuses an invalid date with a TypeError naming totpCode', () => {
+		expect(() => totpCode(SECRET, new Date(Number.NaN))).toThrow(TypeError);
+		expect(() => totpCode(SECRET, new Date(Number.NaN))).toThrow(
+			'totpCode: at is not a valid Date',
+		);
 	});
 
 	it('is accepted by the package itself, at enroll and at sign-in', async () => {

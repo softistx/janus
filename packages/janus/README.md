@@ -1784,13 +1784,15 @@ stored tuples (`write`, `has`, `findSubjectSets`, `findEntities`,
 ```ts
 import { totpCode } from '@softistx/janus/testing';
 
+// `auth` is your janus({ secondFactor, clock }) under test, `user` a signed-up
+// user, `clock` the fixedClock you passed to janus().
 const { secret } = await auth.secondFactor.enroll(user);
 await auth.secondFactor.activate(user, totpCode(secret, clock.now()));
 ```
 
 `totpCode(secret, at?)` is RFC 6238 as an authenticator app computes it
 (HMAC-SHA-1, six digits, thirty seconds); `at` defaults to now. A secret that
-is not base32 throws a `TypeError`. The
+is not base32, or an invalid `at`, throws a `TypeError`. The
 [second-factor guide](docs/guide/second-factor.md#in-a-test) has a full test.
 
 ### Conformance — `@softistx/janus/conformance`

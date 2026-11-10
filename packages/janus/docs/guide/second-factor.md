@@ -880,8 +880,11 @@ code, a reused one — is not the visitor's business.
 
 ## In a test
 
-The codes come from the secret `enroll` answered and the clock — pass
-`fixedClock` to `janus()`, and compute them with `totpCode(secret, at?)` from `@softistx/janus/testing` — RFC 6238, as an authenticator app does:
+The codes come from the secret `enroll` answered and the clock. Pass
+`fixedClock` to `janus()`, and compute each code with `totpCode(secret, at?)`
+from `@softistx/janus/testing`: RFC 6238, as an authenticator app does. A
+secret that is not base32, or an invalid `at`, throws a `TypeError` that names
+`totpCode`.
 
 ```ts
 import { expect, it } from 'bun:test';

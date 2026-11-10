@@ -110,6 +110,7 @@ How the messages are shaped:
 - [`TS2339: Property 'token' does not exist on type 'SignInResult<…>'.`](#ts2339-property-token-does-not-exist-on-type-signinresult)
 - [`TS2339: Property 'hasSecondFactor' does not exist on type 'RecoveryCodesIssued<…>'.`](#ts2339-property-hassecondfactor-does-not-exist-on-type-recoverycodesissued)
 - [`CODE_INVALID` — `<call>: the code does not match, or was already used`](#code_invalid--call-the-code-does-not-match-or-was-already-used)
+- [`totpCode: the secret is not base32` / `totpCode: at is not a valid Date`](#totpcode-the-secret-is-not-base32--totpcode-at-is-not-a-valid-date)
 - [`CODE_INVALID` — `secondFactor.regenerateRecoveryCodes: too many codes tried …`](#code_invalid--secondfactorregeneraterecoverycodes-too-many-codes-tried--wait-for-the-next-15-minute-window)
 - [The code the authenticator app shows is refused with `CODE_INVALID`](#the-code-the-authenticator-app-shows-is-refused-with-code_invalid)
 - [A recovery code the user kept is refused with `CODE_INVALID`](#a-recovery-code-the-user-kept-is-refused-with-code_invalid)
@@ -1770,6 +1771,19 @@ A `TypeError`.
 **When:** `secondFactor.enroll`, from JavaScript, on a user type without `password`. In TypeScript, `secondFactor` is absent from such a type.
 **Why:** a second factor is asked for after a password. A type that signs in otherwise has nothing to ask it after, and no login to show in the app.
 **Fix:** enroll only users of a type with `password: { login }`.
+
+### `totpCode: the secret is not base32` / `totpCode: at is not a valid Date`
+
+Both are a `TypeError`, from `totpCode` of `@softistx/janus/testing`.
+
+**When:** a test calls `totpCode(secret, at?)` with something that is not the secret `secondFactor.enroll` answered, or with an invalid `Date` (`new Date('soon')`, `new Date(NaN)`).
+**Why:** the secret is base32 (A-Z and 2-7; spaces, `=` padding and case are ignored). A string that holds other characters, such as the `otpauth://` URI or the sealed value a store keeps, is not one. A `Date` holding `NaN` has no thirty-second step to compute.
+**Fix:** pass the `secret` field of the enrolment, and a real moment, such as `clock.now()` from `fixedClock`:
+
+```ts
+const { secret } = await auth.secondFactor.enroll(user); // not enrolment.uri
+const code = totpCode(secret, clock.now());
+```
 
 ---
 

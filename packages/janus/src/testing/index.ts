@@ -7,10 +7,19 @@ import { codeAt, fromBase32, stepAt } from '../auth/totp';
  * test that passes `fixedClock` to `janus()` passes `clock.now()`.
  *
  * The secret is what `secondFactor.enroll` answers (spaces, padding and case
- * are ignored, as an authenticator app does); anything that is not base32
- * throws a `TypeError`.
+ * are ignored, as an authenticator app does); anything that is not base32,
+ * or an invalid `at`, throws a `TypeError` naming `totpCode`.
  */
 export function totpCode(secret: string, at: Date = new Date()): string {
+	if (!(at instanceof Date) || Number.isNaN(at.getTime())) {
+		throw new TypeError('totpCode: at is not a valid Date');
+	}
 	const clean = secret.replace(/[\s=]/g, '').toUpperCase();
-	return codeAt(fromBase32(clean), stepAt(at));
+	let key: Buffer;
+	try {
+		key = fromBase32(clean);
+	} catch {
+		throw new TypeError('totpCode: the secret is not base32');
+	}
+	return codeAt(key, stepAt(at));
 }
