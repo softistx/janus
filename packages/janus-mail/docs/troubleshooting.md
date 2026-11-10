@@ -384,6 +384,29 @@ return Response.json({ challenge: issued.challenge, via: issued.via });
 In TypeScript the unchecked call does not compile — see
 [`TS2345: Argument of type 'StepUpByEmail<…> | StepUpByApp<…>' …`](#ts2345-argument-of-type-stepupbyemail--stepupbyapp-is-not-assignable-to-parameter-of-type-pickstepupbyemailunknown-).
 
+### `securityNotices: mail must be a janusMail()` and `securityNotices: user must be a function that reads a user by id`
+
+A `TypeError` from `securityNotices()` itself, when you wire it, before any
+event: `mail` is missing or is not what `janusMail()` answered (the mailer
+given in its place, for one), or `user` is missing or is not a function. An
+event names the user by id only, so `user` is how the listener finds an
+address:
+
+```ts
+const events = securityNotices({
+	mail: janusMail({ mailer, from, brand, links }),
+	user: async (id) => {
+		const user = await users.get(id);
+		return user === null ? null : { name: user.name, email: user.email, locale: user.locale };
+	},
+});
+```
+
+A send that fails is not this error: it rejects with the mailer's
+`MailFailure` or `MailRefused`, and `janus()` reports it as a
+`JANUS_EVENT_FAILED` warning without failing the flow that raised the
+event. In TypeScript both mistakes do not compile.
+
 ### `janusMail.<method>: <field> must be a string`
 
 A `TypeError` from a call, naming the method and the field it could not read
