@@ -1,4 +1,4 @@
-/** What a store and a record read or write refuse, and the capabilities a call needs. */
+/** What a store and a record read or write refuse, the capabilities a call needs, and a permission check that could not decide. */
 export type RecordCode =
 	/**
 	 * The store could not answer — a refused connection, a timeout, a primary

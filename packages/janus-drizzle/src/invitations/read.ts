@@ -1,6 +1,5 @@
 import type { InvitationRecord, InvitationStore } from '@softistx/janus';
-import { and, asc, count, eq, gt, lte } from 'drizzle-orm';
-import { deleteAndCount } from '../stores/count-deleted';
+import { and, asc, count, eq, gt } from 'drizzle-orm';
 import { type InvitationsContext, rowById, toRecord } from './records';
 
 type ListQuery = Parameters<InvitationStore['listScopeInvitations']>[1];
@@ -66,18 +65,4 @@ export async function countPendingInvitations(
 			),
 		);
 	return row?.n ?? 0;
-}
-
-export function deleteScopeInvitations(
-	{ db, table }: InvitationsContext,
-	scope: string,
-): Promise<number> {
-	return deleteAndCount(db, table, eq(table.scope, scope));
-}
-
-export function deleteExpiredInvitations(
-	{ db, table }: InvitationsContext,
-	before: Date,
-): Promise<number> {
-	return deleteAndCount(db, table, lte(table.expiresAt, before));
 }

@@ -54,11 +54,3 @@ export function countPendingInvitations(
 		expiresAt: { $gt: now },
 	});
 }
-
-export async function deleteScopeInvitations(
-	{ collection }: InvitationsContext,
-	scope: string,
-): Promise<number> {
-	const result = await collection.raw.deleteMany({ scope });
-	return result.deletedCount;
-}

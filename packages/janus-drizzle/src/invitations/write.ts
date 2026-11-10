@@ -4,7 +4,8 @@ import {
 	type InvitationRecord,
 	StoreConflict,
 } from '@softistx/janus';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, lte, sql } from 'drizzle-orm';
+import { deleteAndCount } from '../stores/count-deleted';
 import {
 	INVITATIONS_PENDING_INDEX,
 	INVITATIONS_PKEY,
@@ -79,4 +80,18 @@ export async function updateInvitation(
 			operation: 'updateInvitation',
 		},
 	);
+}
+
+export function deleteScopeInvitations(
+	{ db, table }: InvitationsContext,
+	scope: string,
+): Promise<number> {
+	return deleteAndCount(db, table, eq(table.scope, scope));
+}
+
+export function deleteExpiredInvitations(
+	{ db, table }: InvitationsContext,
+	before: Date,
+): Promise<number> {
+	return deleteAndCount(db, table, lte(table.expiresAt, before));
 }
