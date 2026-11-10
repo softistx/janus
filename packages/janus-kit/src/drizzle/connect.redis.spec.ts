@@ -22,7 +22,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	await server.stop();
-});
+}, 120_000);
 
 describe('connectKit()', () => {
 	it('keeps sessions and tokens in Redis when it is wired, and closes the connection it opened', async () => {

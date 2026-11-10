@@ -40,11 +40,13 @@ export function mongoPerFile(): MongoPerFile {
 		server = await startMongo();
 	}, 300_000);
 
+	// Stopping mongod and reaping dangling processes outlasts bun's 5 s hook
+	// default on a loaded machine.
 	afterAll(async () => {
 		await closeMongo();
 		await server?.stop();
 		server = undefined;
-	});
+	}, 120_000);
 
 	return {
 		async database(synced = true) {
