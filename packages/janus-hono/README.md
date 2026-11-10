@@ -471,13 +471,16 @@ guide](docs/guide/routes.md#passkeys).
   `auth.passkeys`; only the types hide it.
 - **The answers that carry a secret say `Cache-Control: no-store`**:
   `POST /registration-options` and `POST /step-up` (a single-use `challenge`),
-  the social start and link redirects (they set the flow cookie) and the social
-  callback once the flow is spent (a session cookie, or `onSecondFactor` with a
-  challenge). The built-in routes never put a session token in a body. Your
-  own route does that on its own, so set the header there with
+  `POST /sign-in` (it sets the session cookie), the social start and link
+  redirects (they set the flow cookie) and the social callback once the flow is
+  spent (a session cookie, or `onSecondFactor` with a challenge). So does
+  `sendSession`, and so `session()` when it re-sends a renewed session, on that
+  response only, never on the others behind it. A handler that returns its own
+  `Response` loses the headers set on `c`. The built-in routes never put a
+  session token in a body; your own route that does must set the header, with
   `c.header('Cache-Control', 'no-store')`, on a bearer sign-in's token and on
   a second-factor `challenge` in a body. See
-  [the troubleshooting entry](docs/troubleshooting.md#a-response-that-answers-a-challenge-a-flow-or-a-session-token-is-cached).
+  [the troubleshooting entry](docs/troubleshooting.md#a-response-that-answers-a-challenge-or-a-session-token-is-cached).
 - **The passkey sign-in's challenge travels in the JSON body.** Unlike the
   cookie the guides keep a code's challenge in, `POST /sign-in` and
   `POST /step-up/confirm` read `challenge` from the body, so the page holds it.

@@ -2,6 +2,7 @@ import type { ApiKey, Principal, Session, SharedApi } from '@softistx/janus';
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { type DeviceCookieOptions, sendDevice } from './device';
+import { noStore } from './no-store';
 
 /** Anything `janus()` answered: the part of it this package calls. */
 export type Auth<U extends { readonly type: string }> = Pick<
@@ -192,7 +193,9 @@ export interface SendSessionOptions {
 /**
  * Sends the session cookie — after `signUp`, `signIn`, or anything else that
  * answered a session token and its session — and answers the user. Appends: a
- * cookie set before stays.
+ * cookie set before stays. The response says `Cache-Control: no-store`: it
+ * carries a session token. `session()` calls it for a renewal too, and only
+ * then.
  *
  * When the answer carries a `deviceToken` — the sign-in was given a
  * `device` — the device cookie is set too, or set again so it lasts another
@@ -215,6 +218,7 @@ export function sendSession<U>(
 	},
 	options: SendSessionOptions = {},
 ): U {
+	noStore(c);
 	c.header(
 		'Set-Cookie',
 		auth.cookie.serialize(signedIn.token, signedIn.session),

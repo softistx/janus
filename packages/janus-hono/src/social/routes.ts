@@ -137,7 +137,7 @@ function callbackHandler<A extends SocialAuth>(wiring: Wiring<A>) {
 		}
 
 		c.header('Set-Cookie', social.cookie.clear(), { append: true });
-		// a session cookie or a second-factor challenge may follow: never cached
+		// the session cookie (`sendSession` marks it) or the challenge follows
 		noStore(c);
 		if (done.status === 'secondFactor') {
 			return options.onSecondFactor(c, done as SecondFactorOf<A>);
