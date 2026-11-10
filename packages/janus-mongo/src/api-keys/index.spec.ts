@@ -12,7 +12,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	await server.stop();
-}, 30_000);
+}, 120_000);
 
 describe('syncMongoApiKeys()', () => {
 	it('creates apiKeys with its three indexes, and a second run changes nothing', async () => {

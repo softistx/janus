@@ -60,7 +60,7 @@ describe('formatProblem', () => {
 	});
 
 	test("refuses a format newer than the peer's floor reads", () => {
-		expect(formatProblem(built(3), 3)).toBe(
+		expect(formatProblem(built(3), 3, 2)).toBe(
 			"build-mail: mails/mail-manifest.json is manifest format 3, and @softistx/mail 1.5.0, the peer's floor, reads up to 2 — raise the @softistx/mail peer's floor to the first version that reads it",
 		);
 		expect(formatProblem(built(3), 3, 3)).toBeNull();

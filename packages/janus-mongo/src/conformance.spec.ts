@@ -80,7 +80,7 @@ beforeAll(async () => {
 // Stopping the replica set waits on mongod, which a loaded machine slows past 5 s.
 afterAll(async () => {
 	await server.stop();
-}, 30_000);
+}, 120_000);
 
 describeJanusStores({
 	name: '@softistx/janus-mongo',
