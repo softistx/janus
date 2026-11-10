@@ -8,7 +8,7 @@ const result = {
 };
 
 describe('secondFactorChallengeOut', () => {
-	it('answers without a request, and sets no header', () => {
+	it('answers without a request, and throws nothing', () => {
 		expect(secondFactorChallengeOut(result)).toEqual({
 			challenge: result.challenge,
 			expiresAt: '2026-11-04T00:00:00.000Z',
