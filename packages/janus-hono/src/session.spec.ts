@@ -110,9 +110,12 @@ describe('session()', () => {
 
 		const fresh = await routes.request('/who', cookie(token));
 		expect(fresh.headers.getSetCookie()).toEqual([]);
+		expect(fresh.headers.get('cache-control')).toBeNull();
 
 		clock.advance(25 * HOUR);
 		const renewed = await routes.request('/who', cookie(token));
+		// the renewal re-sends the token: no cache keeps it
+		expect(renewed.headers.get('cache-control')).toBe('no-store');
 		const [sent] = renewed.headers.getSetCookie();
 		expect(sent).toStartWith(`janus-session=${token}; Expires=`);
 		expect(sent).toContain(

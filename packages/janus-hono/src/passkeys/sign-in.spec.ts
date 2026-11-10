@@ -36,6 +36,7 @@ describe('passkeyRoutes(): POST /sign-in', () => {
 			}),
 		);
 		expect(response.status).toBe(200);
+		expect(response.headers.get('cache-control')).toBe('no-store');
 		const cookies = jar(response);
 		expect(cookies[auth.cookie.name]).toBeTruthy();
 		const { id } = (await response.json()) as { id: string };

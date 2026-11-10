@@ -15,6 +15,7 @@ describe('socialRoutes(): sign-in round trip', () => {
 
 		const start = await routes.request('/auth/social/idp?returnTo=/billing');
 		expect(start.status).toBe(302);
+		expect(start.headers.get('cache-control')).toBe('no-store');
 		const location = start.headers.get('location') ?? '';
 		expect(location).toStartWith('https://idp.test/authorize?state=');
 
@@ -28,6 +29,7 @@ describe('socialRoutes(): sign-in round trip', () => {
 			headers: { cookie: cookieHeader(jar(start)) },
 		});
 		expect(callback.status).toBe(302);
+		expect(callback.headers.get('cache-control')).toBe('no-store');
 		expect(callback.headers.get('location')).toBe('/billing');
 		const cookies = jar(callback);
 		// the flow cookie is cleared, the session cookie is set
@@ -110,6 +112,7 @@ describe('socialRoutes(): a user with a second factor', () => {
 		);
 
 		expect(callback.status).toBe(202);
+		expect(callback.headers.get('cache-control')).toBe('no-store');
 		expect(await callback.text()).toBe('second factor');
 		expect(seen.challenge).toBeTruthy();
 		const cookies = jar(callback);

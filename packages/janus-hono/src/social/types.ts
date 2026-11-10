@@ -61,7 +61,9 @@ export interface SocialRoutesOptions<A extends SocialAuth> {
 	/**
 	 * The callback found a user with a second factor: answer the response that
 	 * asks for the code (keep `result.challenge` in a short-lived HttpOnly
-	 * cookie). The flow cookie is cleared already.
+	 * cookie). The flow cookie is cleared already. A handler that returns its
+	 * own `Response` loses the headers set on `c` (`no-store`, the flow-clear
+	 * cookie): set them on that response.
 	 */
 	readonly onSecondFactor: (
 		c: Context,

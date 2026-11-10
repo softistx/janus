@@ -956,7 +956,7 @@ Creating a key can refuse with `API_KEY_LIMIT` (409,
 | Route | What it does |
 | --- | --- |
 | `GET /:provider?returnTo=/path` | `auth.social.start`: appends the flow cookie, 302 to the provider. A bad `returnTo` is `RETURN_TO_INVALID` (400), an unknown provider `SOCIAL_PROVIDER_UNKNOWN` (404), an unreachable one `PROVIDER_ERROR` (502) |
-| `GET /:provider/callback` | `auth.social.complete`: see below |
+| `GET /:provider/callback` | `auth.social.complete`: see below. Its success answers (the session cookie, or `onSecondFactor` with a challenge) carry `Cache-Control: no-store`, as the start and the link redirects do (they set the flow cookie) |
 | `POST /:provider/link?returnTo=/path` | Behind `session({ required: true })` and `fresh()`: `auth.social.link`, 303 to the provider. Anonymous 401, a stale session `STEP_UP_REQUIRED` |
 | `DELETE /links/:provider/:accountId` | Behind the same: `auth.social.unlink`. 204, 404 for a link that is not the user's, `LAST_SIGN_IN_METHOD` (409) for their last way in |
 
@@ -1085,6 +1085,10 @@ await fetch('/auth/passkeys/sign-in', {
 bearer client the token instead (the cookie is set all the same). With
 `device`, the route reads the device cookie as the sign-in's `device` and sets
 it again, as [the device cookie](#the-device-cookie) describes.
+
+`POST /registration-options` and `POST /step-up` answer a single-use `challenge`,
+and `POST /sign-in` sets the session cookie: their responses carry
+`Cache-Control: no-store`.
 
 A step-up is `POST /step-up` (`{ challenge, options, expiresAt }`) and
 `POST /step-up/confirm` with `{ challenge, assertion }`; always mounted; a user

@@ -57,7 +57,7 @@ declarations import without extensions, so `nodenext` is not supported.
 | Export | What it is |
 | --- | --- |
 | `session(auth, options?)` | Middleware. Reads who the request belongs to — `auth.authenticate(c.req.raw)` — and sets `c.var.user` and `c.var.session`, `null` for an anonymous request. `{ required: true }` answers an anonymous request 401 and types `c.var.user` as never `null`. `{ type: 'staff' }` treats a user of any other type as anonymous. `{ apiKey: true }` accepts an API key too and sets `c.var.principal` and `c.var.apiKey` (`c.var.session` is `null` for a key). Sends a renewed session's cookie again |
-| `sendSession(c, auth, signedIn, options?)` | Appends the session cookie to the response — after `signUp`, `signIn`, `secondFactor.confirm`, `secondFactor.recover`, or anything that answered `{ token, session, user }` — and answers the user. When the answer carries a `deviceToken` — the sign-in was given a `device` — it appends the device cookie too, or sets it again for another `maxAge`; `options.device` is its `DeviceCookieOptions`. With a second factor configured, narrow `signIn`'s answer on `status` first |
+| `sendSession(c, auth, signedIn, options?)` | Appends the session cookie to the response — after `signUp`, `signIn`, `secondFactor.confirm`, `secondFactor.recover`, or anything that answered `{ token, session, user }` — marks the response `Cache-Control: no-store`, and answers the user. When the answer carries a `deviceToken` — the sign-in was given a `device` — it appends the device cookie too, or sets it again for another `maxAge`; `options.device` is its `DeviceCookieOptions`. With a second factor configured, narrow `signIn`'s answer on `status` first |
 | `deviceOf(c, options?)` | The device token the request's device cookie holds, or `null` when there is none or it is empty: what a sign-in takes as `device` — `auth.signIn(input, { device: deviceOf(c) })`. `options` are the `DeviceCookieOptions` given to `sendSession` |
 | `DeviceCookieOptions` | The device cookie: `{ name?, domain?, path?, sameSite?, secure?, maxAge? }` — `'janus-device'`, none, `'/'`, `'Lax'`, `true` and 400 days (`34560000` seconds) by default. Always `HttpOnly`. `sameSite` is Hono's capitalised `'Lax' \| 'Strict' \| 'None'`. Throws a `RangeError` for a `maxAge` outside 0 to 34560000 and a `TypeError` for a name, `__Host-`/`__Secure-` prefix or attribute a browser would refuse ([troubleshooting](docs/troubleshooting.md#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)). |
 | `DEVICE_COOKIE` | `'janus-device'`, the device cookie's default name |
@@ -469,6 +469,18 @@ guide](docs/guide/routes.md#passkeys).
   JavaScript caller gets a `TypeError` at wiring. `bindJanus({ auth })
   .passkeyRoutes()` is bound for every type, since the core always builds
   `auth.passkeys`; only the types hide it.
+- **The answers that carry a secret say `Cache-Control: no-store`**:
+  `POST /registration-options` and `POST /step-up` (a single-use `challenge`),
+  `POST /sign-in` (it sets the session cookie), the social start and link
+  redirects (they set the flow cookie) and the social callback once the flow is
+  spent (a session cookie, or `onSecondFactor` with a challenge). So does
+  `sendSession`, and so `session()` when it re-sends a renewed session, on that
+  response only, never on the others behind it. A handler that returns its own
+  `Response` loses the headers set on `c`. The built-in routes never put a
+  session token in a body; your own route that does must set the header, with
+  `c.header('Cache-Control', 'no-store')`, on a bearer sign-in's token and on
+  a second-factor `challenge` in a body. See
+  [the troubleshooting entry](docs/troubleshooting.md#a-response-that-answers-a-challenge-or-a-session-token-is-cached).
 - **The passkey sign-in's challenge travels in the JSON body.** Unlike the
   cookie the guides keep a code's challenge in, `POST /sign-in` and
   `POST /step-up/confirm` read `challenge` from the body, so the page holds it.

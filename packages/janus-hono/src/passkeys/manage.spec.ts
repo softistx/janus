@@ -19,6 +19,8 @@ describe('passkeyRoutes(): registering and managing', () => {
 			json({}, cookie),
 		);
 		expect(options.status).toBe(200);
+		// the challenge is single-use: no cache keeps it
+		expect(options.headers.get('cache-control')).toBe('no-store');
 		const issued = (await options.json()) as {
 			options: { challenge: string };
 			challenge: string;
