@@ -5,7 +5,8 @@ import type { DeviceCookieOptions } from '../../device';
 import { denial, rethrown } from '../../errors';
 import { requireFresh } from '../../fresh';
 import { requireUser } from '../../helpers';
-import { requestOf } from '../shape';
+import { apiOf, type SurfaceSpec } from '../../surface/api';
+import { requestOf } from '../../surface/request';
 import type {
 	AnyUser,
 	Context,
@@ -43,7 +44,7 @@ export function depsOf(options: SecondFactorResolversOptions): Deps {
 	}
 	return {
 		auth,
-		api: apiOf(auth, type),
+		api: apiOf<SecondFactorTypeApi>(auth, type, SURFACE),
 		answerToken: options.answerToken ?? false,
 		device: options.device === true ? {} : options.device,
 		freshWithin,
@@ -53,7 +54,9 @@ export function depsOf(options: SecondFactorResolversOptions): Deps {
 				: parseDuration(freshWithin, 'secondFactorResolvers(): freshWithin'),
 		options,
 		session: (ctx) =>
-			auth.authenticate(requestOf(ctx), only).then(undefined, rethrown),
+			auth
+				.authenticate(requestOf(ctx, 'secondFactorResolvers'), only)
+				.then(undefined, rethrown),
 		// `ctx.janus` is what `useJanus()` puts on every context.
 		userOf: (ctx) =>
 			requireUser<AnyUser>(
@@ -63,30 +66,15 @@ export function depsOf(options: SecondFactorResolversOptions): Deps {
 	};
 }
 
-/** The surface of the user type: the instance itself with one type, `auth[type]` with several. */
-function apiOf(
-	auth: SecondFactorAuth,
-	type: string | undefined,
-): SecondFactorTypeApi {
-	const top = auth as unknown as Partial<SecondFactorTypeApi>;
-	const holder: Partial<SecondFactorTypeApi> | undefined =
-		type === undefined || top.secondFactor !== undefined
-			? top
-			: (
-					auth as unknown as Record<
-						string,
-						Partial<SecondFactorTypeApi> | undefined
-					>
-				)[type];
-	if (holder?.secondFactor === undefined) {
-		throw new TypeError(
-			type === undefined
-				? 'secondFactorResolvers(): auth has no secondFactor surface — pass what janus() answered; with several user types, name the one with `type`'
-				: `secondFactorResolvers(): auth.${type} has no secondFactor — give janus() \`secondFactor\`, and name a user type that exists`,
-		);
-	}
-	return holder as SecondFactorTypeApi;
-}
+const SURFACE: SurfaceSpec<SecondFactorTypeApi> = {
+	name: 'secondFactorResolvers',
+	key: 'secondFactor',
+	complete: (holder) => holder?.secondFactor !== undefined,
+	missing:
+		'auth has no secondFactor surface — pass what janus() answered; with several user types, name the one with `type`',
+	missingOf: (type) =>
+		`auth.${type} has no secondFactor — give janus() \`secondFactor\`, and name a user type that exists`,
+};
 
 /**
  * The request's session, or `UNAUTHENTICATED`: an API key is no session, so

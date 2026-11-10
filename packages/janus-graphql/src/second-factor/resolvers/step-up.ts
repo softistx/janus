@@ -1,7 +1,7 @@
 /** `requestStepUp` and `confirmStepUp`, and the guard on a user type that has no step-up. */
 
 import { rethrown } from '../../errors';
-import { requestOf } from '../shape';
+import { requestOf } from '../../surface/request';
 import type { SecondFactorResolvers, SecondFactorTypeApi } from '../types';
 import { type Deps, sessionOrDeny } from './deps';
 
@@ -51,7 +51,7 @@ export function confirmStepUp(deps: Deps): Mutations['confirmStepUp'] {
 	return async (_, { challenge, code }, ctx) => {
 		await sessionOrDeny(deps, ctx);
 		const session = await stepUpOf(deps.api, 'confirmStepUp')
-			.confirm(requestOf(ctx), challenge, code)
+			.confirm(requestOf(ctx, 'secondFactorResolvers'), challenge, code)
 			.then(undefined, rethrown);
 		const at = session.authenticatedAt;
 		return {

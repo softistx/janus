@@ -3,17 +3,7 @@
  * object the schema's fields read, timestamps as ISO-8601 strings.
  */
 
-import type { ChallengeIn, ChallengeOut, Context } from './types';
-
-/** The request: the session and device cookies are HTTP, so a context with none is a wiring mistake. */
-export function requestOf(ctx: Context | undefined): Request {
-	if (ctx?.request === undefined) {
-		throw new TypeError(
-			'secondFactorResolvers(): the GraphQL context has no request — build the context from an HTTP request (Yoga does)',
-		);
-	}
-	return ctx.request;
-}
+import type { ChallengeIn, ChallengeOut } from './types';
 
 /**
  * The sign-in challenge as `JanusSecondFactorChallenge`, for your own

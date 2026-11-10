@@ -4,11 +4,13 @@
  * cookie through `useJanus()`'s `onResponse`, as a renewed session is.
  */
 
-import { type DeviceCookieOptions, deviceOf, sendDevice } from '../device';
+import { type DeviceCookieOptions, deviceOf } from '../device';
 import { denial, rethrown } from '../errors';
 import { requireUser } from '../helpers';
-import { sendCookie } from '../renewal';
-import { jsonOf, passkeyOut, requestOf } from './shape';
+import { apiOf, type SurfaceSpec } from '../surface/api';
+import { requestOf } from '../surface/request';
+import { signedInAnswer } from '../surface/signed-in';
+import { jsonOf, passkeyOut } from './shape';
 import type {
 	AnyUser,
 	Context,
@@ -42,7 +44,7 @@ export function passkeyResolvers<
 	const auth: PasskeyAuth = options.auth;
 	const type: string | undefined = options.type;
 	const device = options.device === true ? {} : options.device;
-	const api = apiOf(auth, type);
+	const api = apiOf<PasskeyTypeApi>(auth, type, SURFACE);
 	const only = type === undefined ? {} : { type };
 	const deps: Deps = {
 		auth,
@@ -50,7 +52,9 @@ export function passkeyResolvers<
 		answerToken,
 		device,
 		session: (ctx) =>
-			auth.authenticate(requestOf(ctx), only).then(undefined, rethrown),
+			auth
+				.authenticate(requestOf(ctx, 'passkeyResolvers'), only)
+				.then(undefined, rethrown),
 		// `ctx.janus` is what `useJanus()` puts on every context.
 		userOf: (ctx) =>
 			requireUser<AnyUser>(
@@ -74,28 +78,17 @@ export function passkeyResolvers<
 	};
 }
 
-/** The surface of the user type: the instance itself with one type, `auth[type]` with several. */
-function apiOf(auth: PasskeyAuth, type: string | undefined): PasskeyTypeApi {
-	const top = auth as unknown as Partial<PasskeyTypeApi>;
-	// One user type puts the surface on `auth`; several, under the type's name.
-	const holder: Partial<PasskeyTypeApi> | undefined =
-		type === undefined || top.passkeys !== undefined
-			? top
-			: (
-					auth as unknown as Record<string, Partial<PasskeyTypeApi> | undefined>
-				)[type];
-	if (
-		holder?.passkeys === undefined ||
-		holder.secondFactor?.confirmPasskey === undefined
-	) {
-		throw new TypeError(
-			type === undefined
-				? 'passkeyResolvers(): auth has no passkeys — give janus() `passkeys` and a `secondFactor`; with several user types, name the one with `type`'
-				: `passkeyResolvers(): auth.${type} has no passkeys — give janus() \`passkeys\` and a \`secondFactor\`, and name a user type that exists`,
-		);
-	}
-	return holder as PasskeyTypeApi;
-}
+const SURFACE: SurfaceSpec<PasskeyTypeApi> = {
+	name: 'passkeyResolvers',
+	key: 'passkeys',
+	complete: (holder) =>
+		holder?.passkeys !== undefined &&
+		holder.secondFactor?.confirmPasskey !== undefined,
+	missing:
+		'auth has no passkeys — give janus() `passkeys` and a `secondFactor`; with several user types, name the one with `type`',
+	missingOf: (type) =>
+		`auth.${type} has no passkeys — give janus() \`passkeys\` and a \`secondFactor\`, and name a user type that exists`,
+};
 
 /** What every field's resolver reads, resolved once by `passkeyResolvers()`. */
 interface Deps {
@@ -183,7 +176,7 @@ function confirmSecondFactorPasskey({
 	device,
 }: Deps): Mutations['confirmSecondFactorPasskey'] {
 	return async (_, { challenge, assertion }, ctx) => {
-		const request = requestOf(ctx);
+		const request = requestOf(ctx, 'passkeyResolvers');
 		const parsed = jsonOf(assertion, 'assertion');
 		const done = await api.secondFactor
 			.confirmPasskey(
@@ -194,18 +187,6 @@ function confirmSecondFactorPasskey({
 					: { device: deviceOf(request, device) },
 			)
 			.then(undefined, rethrown);
-		if (!answerToken) {
-			sendCookie(request, auth.cookie.serialize(done.token, done.session));
-		}
-		if (device !== undefined && done.deviceToken !== null) {
-			sendDevice(request, done.deviceToken, device);
-		}
-		return {
-			user: done.user,
-			token: answerToken ? done.token : null,
-			userId: done.user.id,
-			expiresAt: done.session.expiresAt.toISOString(),
-			newDevice: done.newDevice,
-		};
+		return signedInAnswer({ auth, answerToken, device }, request, done);
 	};
 }

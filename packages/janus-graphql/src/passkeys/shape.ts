@@ -5,7 +5,7 @@
 
 import type { Passkey } from '@softistx/janus';
 import { GraphQLError } from 'graphql';
-import type { Context, PasskeyOut } from './types';
+import type { PasskeyOut } from './types';
 
 export const passkeyOut = (passkey: Passkey): PasskeyOut => ({
 	credentialId: passkey.credentialId,
@@ -17,16 +17,6 @@ export const passkeyOut = (passkey: Passkey): PasskeyOut => ({
 	createdAt: passkey.createdAt.toISOString(),
 	lastUsedAt: passkey.lastUsedAt?.toISOString() ?? null,
 });
-
-/** The request: the session and device cookies are HTTP, so a context with none is a wiring mistake. */
-export function requestOf(ctx: Context | undefined): Request {
-	if (ctx?.request === undefined) {
-		throw new TypeError(
-			'passkeyResolvers(): the GraphQL context has no request — build the context from an HTTP request (Yoga does)',
-		);
-	}
-	return ctx.request;
-}
 
 /**
  * What the browser answered, parsed from the string the client sent. A text
