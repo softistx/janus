@@ -77,6 +77,7 @@ needs Node `^22.22.3`, `^24.15.0` or `>=26`, for Maizzle — see
 | Export | What it is |
 | --- | --- |
 | `janusMail(options)` | The e-mails, over your mailer: `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`, `passwordChanged`, `emailChanged`, `twoFactorEnabled`, `twoFactorDisabled`, `recoveryCodeUsed`, `newSignIn`, `welcome`, `signUpAttempted`, `socialLinked`, `socialUnlinked`, `passkeyAdded`, `passkeyRemoved`, `invitation`, and `templates` and `locales`. Options: `mailer`, `from`, `replyTo?`, `brand` (a name, or `{ name, color?, logoUrl?, supportUrl? }`), `links` (`verifyEmail`, `resetPassword`, `secureAccount`, `getStarted`, and `recoveryCodes?`, `magicLink?` and `changeEmail?`), `locales?`, `fallbackLocale?`, `templates?`, `clock?`. A wrong option is a bare `TypeError`, thrown here |
+| `securityNotices({ mail, user, when? })` | One `janus({ events })` listener that sends the password, second-factor and recovery-code notices: it reads the recipient with `user(id)`, skips a first password, and writes in the account's language. See [Sending every security notice at once](#sending-every-security-notice-at-once) |
 | `janusTemplates()` | The nineteen default templates alone, each `(variables & { locale }) => Rendered` |
 | `JanusMail<L>`, `JanusMailOptions<L>` | What `janusMail()` answers and takes, for the locales `L` |
 | `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template, the nineteen of them, and their names |
@@ -326,6 +327,48 @@ locale — "You have 1 recovery code left.", "Il ne vous reste aucun code de
 récupération." — or the sentence itself, as text. The button links to
 `links.recoveryCodes()`, where the user regenerates their codes, and to
 `links.secureAccount()` when you give no `recoveryCodes`.
+
+### Sending every security notice at once
+
+`securityNotices({ mail, user })` is the `events` listener for the five
+security events, so you write no `switch` of your own:
+
+```ts
+import { janusMail, securityNotices } from '@softistx/janus-mail';
+
+const mail = janusMail({ /* mailer, from, brand, links */ });
+
+const auth = janus({
+	...config,
+	events: securityNotices({
+		mail,
+		// Read the recipient by id; `null` (the user is gone) sends nothing.
+		async user(id) {
+			const user = await users.get(id);
+			if (user === null) return null;
+			return {
+				name: user.name,
+				email: user.email,
+				locale: user.locale,
+				// Only `user.recoveryCodeUsed` reads it; `null` sends no notice.
+				recoveryCodesLeft: await auth.secondFactor.recoveryCodesLeft(user),
+			};
+		},
+	}),
+});
+```
+
+| Event | Notice |
+| --- | --- |
+| `user.passwordChanged` (not a first password) and `user.passwordReset` | `passwordChanged` |
+| `user.secondFactorEnabled` | `twoFactorEnabled` |
+| `user.secondFactorDisabled` | `twoFactorDisabled` |
+| `user.recoveryCodeUsed` | `recoveryCodeUsed`, with the time and the codes left |
+
+Every other event is ignored, so the listener composes with your own. A first
+password (`event.first`) is a sign-up's own and sends nothing. The time of a
+recovery code is written in UTC by default; pass `when: (at, locale) => text`
+for your own zone. See [Sending](docs/guide/sending.md#securitynotices-mail-user-when-).
 
 ### Telling a user a new device signed in
 

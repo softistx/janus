@@ -16,6 +16,11 @@
  * `false` — so a user is never told to check an inbox that will stay empty.
  */
 export { janusMail } from './janus-mail';
+export type {
+	SecurityNoticeAccount,
+	SecurityNoticesOptions,
+} from './security-notices';
+export { securityNotices } from './security-notices';
 export { janusTemplates } from './templates';
 export type {
 	JanusMail,

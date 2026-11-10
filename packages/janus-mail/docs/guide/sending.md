@@ -506,6 +506,50 @@ when opening the session then fails.
   codes; without it, `links.secureAccount()`. `recoveryCodes` is optional,
   so a `links` written for 0.4 still compiles.
 
+### `securityNotices({ mail, user, when? })`
+
+```ts
+import { securityNotices } from '@softistx/janus-mail';
+
+const events = securityNotices({
+	mail,
+	user: async (id) => {
+		const user = await users.get(id);
+		return user === null
+			? null
+			: { name: user.name, email: user.email, locale: user.locale, recoveryCodesLeft: await codesLeft(user) };
+	},
+	when: (at, locale) =>
+		new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Paris' }).format(at),
+});
+```
+
+One listener for `janus({ events })` that sends the notices of the
+password, second-factor and recovery-code events. It returns
+`(event) => Promise<void>`.
+
+- **Which event sends what**: `user.passwordChanged` and `user.passwordReset`
+  send `passwordChanged`; `user.secondFactorEnabled` and
+  `user.secondFactorDisabled` send `twoFactorEnabled` and `twoFactorDisabled`;
+  `user.recoveryCodeUsed` sends `recoveryCodeUsed`. Any other event is ignored
+  without reading the user.
+- **A first password sends nothing**: `user.passwordChanged` with
+  `first: true` is a passwordless account choosing one, which a sign-up
+  covers.
+- **`user(id, event)` reads the recipient**, since an event names the user by
+  id only. It answers `{ name, email, locale?, recoveryCodesLeft? }`; `null`
+  or `undefined` (the user is gone) sends nothing.
+- **The language is the account's `locale`**, picked among the mail's locales
+  as the notices do, else the fallback locale.
+- **`recoveryCodesLeft`** is read by `user.recoveryCodeUsed` only. `null` or
+  absent (the factor was turned off since) sends no notice.
+- **`when(at, locale)`** writes the time of a recovery code's use, in a
+  locale of the mail. Default: long date and short time, in UTC, with the
+  zone.
+- **A failed send rejects** with the mailer's failure; `janus()` turns it into
+  a `JANUS_EVENT_FAILED` warning and fails no flow. A wrong option is a
+  `TypeError`, thrown when you call `securityNotices`.
+
 ### `newSignIn(to, { device, time, location? })`
 
 ```ts
