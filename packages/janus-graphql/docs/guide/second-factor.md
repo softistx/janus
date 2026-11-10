@@ -81,14 +81,19 @@ The password sign-in is yours: `auth.signIn` answers `status: 'secondFactor'`
 for a user whose factor is active. Answer it as `JanusSecondFactorChallenge`:
 
 ```ts
-signIn: async (_: unknown, args: { email: string; password: string }) => {
+signIn: async (_: unknown, args: { email: string; password: string }, ctx: { request: Request }) => {
 	const result = await auth.signIn(args);
 	if (result.status === 'secondFactor') {
-		return { __typename: 'JanusSecondFactorChallenge', ...secondFactorChallengeOut(result) };
+		return { __typename: 'JanusSecondFactorChallenge', ...secondFactorChallengeOut(result, ctx.request) };
 	}
 	// set the session cookie as your sign-in does, then answer a SecondFactorSignedIn
 },
 ```
+
+Pass `ctx.request` to `secondFactorChallengeOut`: the challenge is single-use,
+and the response then carries `Cache-Control: no-store` (through `useJanus()`'s
+`onResponse`, over HTTP). Without it nothing is sent, and no cache is told not
+to keep the challenge.
 
 The client then asks for a code and calls `confirmSecondFactor(challenge,
 code)`, or `recoverSecondFactor(challenge, recoveryCode)` for a lost phone.

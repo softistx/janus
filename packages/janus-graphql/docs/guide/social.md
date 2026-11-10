@@ -73,7 +73,9 @@ which keeps it in its own `HttpOnly`, `SameSite=Lax` cookie, redirects the
 visitor to `url`, and on the callback route calls
 `socialSignInComplete(callbackUrl:, flow:)` with the cookie's value and the
 full callback URL (only its query is read). Never put `flow` in a URL, a log
-or a page.
+or a page. The responses that answer it (`socialSignInStart` and `linkSocial`)
+carry `Cache-Control: no-store` (through `useJanus()`'s `onResponse`, over
+HTTP), and so does a `SocialSecondFactor` answer with its `challenge`.
 
 1. The BFF calls `socialSignInStart(provider: "google", returnTo: "/home")`,
    stores `flow` in its cookie and redirects to `url`.
