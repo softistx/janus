@@ -5,7 +5,7 @@
 
 import type { SocialFlowStart, SocialLink } from '@softistx/janus';
 import { GraphQLError } from 'graphql';
-import type { Context, FlowOut, LinkOut } from './types';
+import type { FlowOut, LinkOut } from './types';
 
 export const linkOut = (link: SocialLink): LinkOut => ({
 	provider: link.provider,
@@ -19,16 +19,6 @@ export const flowOut = (start: SocialFlowStart): FlowOut => ({
 	flow: start.flow,
 	expiresAt: start.expiresAt.toISOString(),
 });
-
-/** The request: social flows are HTTP, so a context with none is a wiring mistake. */
-export function requestOf(ctx: Context | undefined): Request {
-	if (ctx?.request === undefined) {
-		throw new TypeError(
-			'socialResolvers(): the GraphQL context has no request — build the context from an HTTP request (Yoga does)',
-		);
-	}
-	return ctx.request;
-}
 
 /** The query of the provider's callback URL, absolute or relative; nothing of it is echoed back. */
 export function callbackOf(callbackUrl: string): URLSearchParams {

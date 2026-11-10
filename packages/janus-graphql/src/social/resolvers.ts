@@ -9,7 +9,8 @@
 import { denial, rethrown } from '../errors';
 import { requireUser } from '../helpers';
 import { sendCookie } from '../renewal';
-import { callbackOf, flowOut, linkOut, requestOf } from './shape';
+import { requestOf } from '../surface/request';
+import { callbackOf, flowOut, linkOut } from './shape';
 import type {
 	AnyUser,
 	CompletedOut,
@@ -44,7 +45,9 @@ export function socialResolvers(
 		answerToken,
 		only,
 		session: (ctx) =>
-			auth.authenticate(requestOf(ctx), only).then(undefined, rethrown),
+			auth
+				.authenticate(requestOf(ctx, 'socialResolvers'), only)
+				.then(undefined, rethrown),
 		// `ctx.janus` is what `useJanus()` puts on every context.
 		userOf: (ctx) =>
 			requireUser<AnyUser>(
@@ -123,7 +126,7 @@ function socialSignInComplete({
 	session,
 }: Deps): Mutations['socialSignInComplete'] {
 	return async (_, { callbackUrl, flow }, ctx) => {
-		const request = requestOf(ctx);
+		const request = requestOf(ctx, 'socialResolvers');
 		const callback = callbackOf(callbackUrl);
 		const current = await session(ctx);
 		const done = await auth.social

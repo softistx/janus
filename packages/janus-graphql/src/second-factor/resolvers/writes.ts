@@ -3,7 +3,7 @@
 import { SecondFactorError } from '@softistx/janus';
 import { janusGraphQLError, rethrown } from '../../errors';
 import { sendNoStore } from '../../renewal';
-import { requestOf } from '../shape';
+import { requestOf } from '../../surface/request';
 import type { SecondFactorResolvers } from '../types';
 import { type Deps, writer } from './deps';
 import { stepUpOf } from './step-up';
@@ -16,7 +16,7 @@ export function enrollSecondFactor(
 ): Mutations['enrollSecondFactor'] {
 	return async (_, __, ctx) => {
 		const user = await writer(deps, 'enroll', ctx);
-		sendNoStore(requestOf(ctx));
+		sendNoStore(requestOf(ctx, 'secondFactorResolvers'));
 		const { secret, uri } = await deps.api.secondFactor
 			.enroll(user)
 			.then(undefined, rethrown);
@@ -30,7 +30,7 @@ export function activateSecondFactor(
 ): Mutations['activateSecondFactor'] {
 	return async (_, { code }, ctx) => {
 		const user = await writer(deps, 'activate', ctx);
-		sendNoStore(requestOf(ctx));
+		sendNoStore(requestOf(ctx, 'secondFactorResolvers'));
 		const { recoveryCodes } = await deps.api.secondFactor
 			.activate(user, code)
 			.then(undefined, rethrown);
@@ -44,7 +44,7 @@ export function regenerateRecoveryCodes(
 ): Mutations['regenerateRecoveryCodes'] {
 	return async (_, { code }, ctx) => {
 		const user = await writer(deps, 'regenerateRecoveryCodes', ctx);
-		sendNoStore(requestOf(ctx));
+		sendNoStore(requestOf(ctx, 'secondFactorResolvers'));
 		const { recoveryCodes } = await deps.api.secondFactor
 			.regenerateRecoveryCodes(user, code)
 			.then(undefined, rethrown);
@@ -76,7 +76,7 @@ export function disableSecondFactor(
 		const issued = await stepUp.request(user).then(undefined, rethrown);
 		if (issued.via !== 'secondFactor') throw notEnrolled();
 		await stepUp
-			.confirm(requestOf(ctx), issued.challenge, code)
+			.confirm(requestOf(ctx, 'secondFactorResolvers'), issued.challenge, code)
 			.then(undefined, rethrown);
 		await deps.api.secondFactor.disable(user).then(undefined, rethrown);
 		return true;
