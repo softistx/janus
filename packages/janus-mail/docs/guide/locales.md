@@ -46,7 +46,7 @@ override can branch on it.
 | Option | Default | Effect |
 | --- | --- | --- |
 | `locales` | `['en', 'fr']`, the built ones | The locales an e-mail can be sent in. Its type is inferred as written: `['en']` makes `L` `'en'` |
-| `fallbackLocale` | `'en'` when in `locales`, else the first of them | Sent when the recipient wants none of `locales`. Must be one of them: another is a compile error, and a `TypeError` |
+| `fallbackLocale` | `'en'` when in `locales`, else the first of them | Sent when the recipient wants none of `locales`. Must be one of them: another is a compile error, and a `TypeError`. The built mail exposes it as `mail.fallbackLocale`, beside `mail.locales` |
 
 Each locale must be a BCP 47 tag — `fr-CA`, never `fr_CA` — and `janusMail()`
 refuses anything else with a `TypeError`:

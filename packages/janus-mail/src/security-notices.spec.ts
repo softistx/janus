@@ -110,6 +110,19 @@ describe('securityNotices()', () => {
 		expect(w.sent[0]?.text).toContain('September 29, 2026');
 	});
 
+	test('the time of an unsupported locale follows the configured fallbackLocale', async () => {
+		const options = { ...baseOptions(), fallbackLocale: 'fr' as const };
+		const listener = securityNotices({
+			mail: janusMail(options),
+			user: () => ({ ...ada, locale: 'de' }),
+			when: (at, locale) => `${locale}:${at.toISOString()}`,
+		});
+		await listener(eventOf('user.recoveryCodeUsed'));
+		expect(options.mailer.sent[0]?.text).toContain(
+			'fr:2026-09-29T09:12:00.000Z',
+		);
+	});
+
 	test('`when` writes the time itself', async () => {
 		const options = baseOptions();
 		const listener = securityNotices({

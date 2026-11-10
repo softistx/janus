@@ -128,11 +128,8 @@ export function securityNotices<const L extends string>(
 		);
 	}
 	const when = options.when ?? defaultWhen;
-	// janusMail's own fallback is `en`, else its first locale; a configured
-	// `fallbackLocale` is not exposed on JanusMail, so a time in an
-	// unsupported locale is written in this one (follow-up: nxgt-janus#524).
 	const locales: readonly string[] = mail.locales;
-	const fallback = locales.includes('en') ? 'en' : (locales[0] ?? 'en');
+	const fallback: string = mail.fallbackLocale;
 
 	return async (event) => {
 		if (!Object.hasOwn(CASES, event.type)) return;
