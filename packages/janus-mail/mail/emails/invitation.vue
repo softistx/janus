@@ -1,5 +1,5 @@
 <template>
-  <NxLayout kind="action" :preheader="t('invitation.preheader', { organization: placeholder('organization'), brand: brand.name })" :reason="t('invitation.reason', { organization: placeholder('organization'), brand: brand.name })">
+  <NxLayout kind="action" :preheader="placeholder('preheader', t('invitation.preheader', { organization: placeholder('organization'), brand: brand.name }))" :reason="t('invitation.reason', { organization: placeholder('organization'), brand: brand.name })">
     <NxTypography variant="headline-small">{{ t('invitation.title', { organization: placeholder('organization') }) }}</NxTypography>
     <NxTypography>{{ t('invitation.body', { inviter: placeholder('inviter'), organization: placeholder('organization'), role: placeholder('role'), brand: brand.name }) }}</NxTypography>
     <NxButton :href="placeholder('link')">{{ t('invitation.action') }}</NxButton>

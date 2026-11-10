@@ -111,14 +111,14 @@ The build's messages for the codes left:
 
 ## The manifest's format keeps the peer honest
 
-The package peers `@softistx/mail` at `>=1.4.0 <2`, so the build it ships must
-be readable by `@softistx/mail` 1.4.0 — the peer's floor, which the package's
+The package peers `@softistx/mail` at `>=1.5.0 <2`, so the build it ships must
+be readable by `@softistx/mail` 1.5.0 — the peer's floor, which the package's
 specs and its typecheck run on in the Floors job, on every CI run. The
 manifest says which format it is in — `formatVersion`, its first key,
 `MANIFEST_FORMAT` of the `@softistx/mail-i18n` that built it — and a renderer
 reads every format up to its own.
-`@softistx/mail` 1.4.0 reads format 1, `@softistx/mail-i18n` 1.1.0
-still writes it, and a manifest without the field is format 1.
+`@softistx/mail` 1.5.0 reads up to format 2, `@softistx/mail-i18n` 1.3.0
+writes format 2, and a manifest without the field is format 1.
 
 `formatProblem` in `scripts/build-mail.ts` (spec'd beside it) fails the build
 when:
@@ -126,7 +126,7 @@ when:
 | Message | Cause | Fix |
 | --- | --- | --- |
 | `build-mail: mails/mail-manifest.json is manifest format 2, where @softistx/mail-i18n writes 1 — a mails/ left by another build; run the build again` | `mails/` is not what this `@softistx/mail-i18n` wrote | Run `bun run build:mail` again |
-| `build-mail: mails/mail-manifest.json is manifest format 2, and @softistx/mail 1.4.0, the peer's floor, reads up to 1 — raise the @softistx/mail peer's floor to the first version that reads it` | A new `@softistx/mail-i18n` writes a format the floor cannot read | Raise the peer's floor, then update `@softistx/mail` to it |
+| `build-mail: mails/mail-manifest.json is manifest format 3, and @softistx/mail 1.5.0, the peer's floor, reads up to 2 — raise the @softistx/mail peer's floor to the first version that reads it` | A new `@softistx/mail-i18n` writes a format the floor cannot read | Raise the peer's floor, then update `@softistx/mail` to it |
 
 The format the peer reads is `MANIFEST_FORMAT` from `@softistx/mail/renderer`,
 exported since 1.1.0, and the devDependency the build runs
@@ -237,7 +237,7 @@ most, created on first use. The markers are read with any white space after
 their keyword, since the build's formatter wraps a long line inside a comment.
 
 The first render hands the inlined files to `@softistx/mail`'s renderer from
-memory, `createMailRenderer({ files })` (`@softistx/mail` 1.4.0 or later); nothing
+memory, `createMailRenderer({ files })` (`@softistx/mail` 1.5.0 or later); nothing
 is written to disk.
 `src/bundled.spec.ts` bundles a tiny entry with `bun build` and runs it.
 `mails/` is no longer in `files`.

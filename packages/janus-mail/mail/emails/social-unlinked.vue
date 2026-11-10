@@ -1,5 +1,5 @@
 <template>
-  <NxLayout kind="security" :preheader="t('social-unlinked.preheader', { provider: placeholder('provider') })" :reason="t('social-unlinked.reason', { provider: placeholder('provider'), brand: brand.name })">
+  <NxLayout kind="security" :preheader="placeholder('preheader', t('social-unlinked.preheader', { provider: placeholder('provider') }))" :reason="t('social-unlinked.reason', { provider: placeholder('provider'), brand: brand.name })">
     <NxTypography variant="headline-small">{{ t('social-unlinked.title', { provider: placeholder('provider') }) }}</NxTypography>
     <NxTypography>{{ t('common.greeting', { name: placeholder('name') }) }}</NxTypography>
     <NxAlert variant="security" :title="t('social-unlinked.banner')" />

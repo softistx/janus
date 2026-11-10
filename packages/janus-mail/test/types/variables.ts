@@ -43,7 +43,9 @@ type Equal<A, B> =
 type Promised = {
 	readonly [K in keyof JanusMailVariables as EmailOf[K]]: keyof JanusMailVariables[K];
 };
-type Built = { readonly [E in keyof MailEmails]: keyof MailEmails[E] };
+type Built = {
+	readonly [E in keyof MailEmails]: Exclude<keyof MailEmails[E], 'preheader'>;
+};
 
 /** The same seventeen e-mails, each with the same variables. */
 export const sameVariables: Equal<Promised, Built> = true;

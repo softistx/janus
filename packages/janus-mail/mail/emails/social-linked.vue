@@ -1,5 +1,5 @@
 <template>
-  <NxLayout kind="success" :preheader="t('social-linked.preheader', { provider: placeholder('provider') })" :reason="t('social-linked.reason', { provider: placeholder('provider'), brand: brand.name })">
+  <NxLayout kind="success" :preheader="placeholder('preheader', t('social-linked.preheader', { provider: placeholder('provider') }))" :reason="t('social-linked.reason', { provider: placeholder('provider'), brand: brand.name })">
     <NxTypography variant="headline-small">{{ t('social-linked.title', { provider: placeholder('provider') }) }}</NxTypography>
     <NxTypography>{{ t('common.greeting', { name: placeholder('name') }) }}</NxTypography>
     <NxTypography>{{ t('social-linked.banner', { provider: placeholder('provider'), when: placeholder('when') }) }}</NxTypography>
