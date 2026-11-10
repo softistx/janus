@@ -40,6 +40,11 @@
  *   `registerPasskey`, `renamePasskey`, `removePasskey` and
  *   `confirmSecondFactorPasskey` (`graphql/janus-passkeys.graphqls`).
  *
+ * - `janusInvitationTypeDefs` and `invitationResolvers({ auth, authorize, sendInvitation?,
+ *   answerCode?, answerToken?, device?, inviterType? })` — the opt-in invitation fields:
+ *   `invitations`, `issueInvitation`, `resendInvitation`, `revokeInvitation`,
+ *   `invitationPreview` and `acceptInvitation` (`graphql/janus-invitations.graphqls`).
+ *
  * - `deviceOf(request, options?)`, `sendDevice(request, deviceToken, options?)`,
  *   `DEVICE_COOKIE` and `DeviceCookieOptions` — the device cookie a sign-in
  *   mutation reads and sets.
@@ -84,6 +89,14 @@ export {
 } from './errors';
 export { requireFresh } from './fresh';
 export { can, type RequireUserOptions, requireUser } from './helpers';
+export {
+	type InvitationAction,
+	type InvitationAuth,
+	type InvitationResolvers,
+	type InvitationResolversOptions,
+	invitationResolvers,
+	janusInvitationTypeDefs,
+} from './invitations';
 export {
 	janusPasskeyTypeDefs,
 	type PasskeyAuth,

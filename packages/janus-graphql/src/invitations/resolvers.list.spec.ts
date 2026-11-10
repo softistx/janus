@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'bun:test';
+import {
+	invited,
+	LIST,
+	owner,
+	REVOKE,
+	SCOPE,
+	setup,
+} from './resolvers.fixtures';
+
+describe('invitationResolvers: invitations', () => {
+	it('lists a scope oldest first, filtered by status, paged, asking authorize for list', async () => {
+		const h = setup();
+		const { as } = await owner(h);
+		const emails = ['a@example.test', 'b@example.test', 'c@example.test'];
+		const ids: string[] = [];
+		for (const email of emails) {
+			h.clock.advance(1000);
+			ids.push((await invited(h, email, as)).id);
+		}
+		await h.ask(REVOKE, { s: SCOPE, i: ids[1] }, as);
+		h.asked.length = 0;
+
+		const all = await h.ask(LIST, { s: SCOPE }, as);
+		expect(h.asked).toEqual(['list']);
+		expect(
+			all.body.data?.['invitations'].items.map(
+				(i: { email: string }) => i.email,
+			),
+		).toEqual(emails);
+		expect(all.body.data?.['invitations'].nextCursor).toBeNull();
+
+		const revoked = await h.ask(LIST, { s: SCOPE, st: 'revoked' }, as);
+		expect(revoked.body.data?.['invitations'].items).toEqual([
+			{ id: ids[1], email: 'b@example.test', status: 'revoked' },
+		]);
+
+		const first = await h.ask(LIST, { s: SCOPE, l: 2 }, as);
+		const page = first.body.data?.['invitations'];
+		expect(page.items).toHaveLength(2);
+		expect(page.nextCursor).not.toBeNull();
+		const second = await h.ask(
+			LIST,
+			{ s: SCOPE, l: 2, a: page.nextCursor },
+			as,
+		);
+		expect(
+			second.body.data?.['invitations'].items.map((i: { id: string }) => i.id),
+		).toEqual([ids[2]]);
+		expect(second.body.data?.['invitations'].nextCursor).toBeNull();
+	});
+
+	it('refuses a bad status or limit with BAD_USER_INPUT 400', async () => {
+		const h = setup();
+		const { as } = await owner(h);
+		for (const variables of [{ st: 'lapsed' }, { l: 0 }, { l: -3 }]) {
+			const done = await h.ask(LIST, { s: SCOPE, ...variables }, as);
+			expect(done.status).toBe(400);
+			expect(done.body.errors?.[0]?.extensions?.['code']).toBe(
+				'BAD_USER_INPUT',
+			);
+		}
+	});
+
+	it('answers NOT_FOUND for a scope authorize refuses, and UNAUTHENTICATED anonymously', async () => {
+		const h = setup();
+		const { as } = await owner(h);
+		const refused = await h.ask(LIST, { s: 'elsewhere' }, as);
+		expect(refused.body.errors?.[0]?.extensions?.['code']).toBe('NOT_FOUND');
+		const anonymous = await h.ask(LIST, { s: SCOPE });
+		expect(anonymous.body.errors?.[0]?.extensions?.['code']).toBe(
+			'UNAUTHENTICATED',
+		);
+	});
+});

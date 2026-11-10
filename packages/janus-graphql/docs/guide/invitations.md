@@ -1,0 +1,137 @@
+# Invitations
+
+This page is for inviting people into a scope (an organization, a team, a
+clinic) from a GraphQL API: the schema, the resolvers, who may invite, where
+the code goes, what the invitee sees, the cookies, the errors and the traps. It
+is opt-in: nothing here is declared by `janusTypeDefs`, and a server without
+invitations imports none of it.
+
+What an invitation is, its lifetime, the limits and what accepting does to an
+existing account are
+[`@softistx/janus`'s invitations](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/README.md).
+This package puts the six calls of `auth.invitations` in the schema.
+
+## The schema
+
+```ts
+import {
+	can,
+	invitationResolvers,
+	janusInvitationTypeDefs,
+	janusMaskError,
+	janusTypeDefs,
+	useJanus,
+} from '@softistx/janus-graphql';
+import { createSchema, createYoga } from 'graphql-yoga';
+
+const typeDefs = /* GraphQL */ `
+	type Query { hello: String! }
+	type Mutation { noop: Boolean }
+	extend type InvitationSignedIn { user: Viewer! } # optional: the user who just signed in
+`;
+
+const schema = createSchema({
+	typeDefs: [janusTypeDefs, janusInvitationTypeDefs, typeDefs],
+	resolvers: {
+		...invitationResolvers({
+			auth, // janus({ …, invitations: { store, create, onAccepted } })
+			authorize: (action, { user, scope }, ctx) =>
+				can(ctx, 'invite', { type: 'organization', id: scope }),
+			sendInvitation: ({ action, invitation, code }) =>
+				mailer.sendInvitation(invitation, `https://app.test/join#${code}`),
+		}),
+		InvitationSignedIn: { user: (signedIn: { user: unknown }) => signedIn.user },
+	},
+});
+
+createYoga({ schema, plugins: [useJanus({ auth })], maskedErrors: { maskError: janusMaskError() } });
+```
+
+`janusInvitationTypeDefs` `extend`s your `Query` and `Mutation`. The same text
+ships as `graphql/janus-invitations.graphqls`. Timestamps are ISO-8601
+`String`s, and `status` is a `String` (`pending`, `accepted`, `revoked`).
+
+| Field | Who | What |
+| --- | --- | --- |
+| `invitations(scope, status?, limit?, after?)` | A signed-in user `authorize` lets list | A page of the scope's invitations, oldest first |
+| `issueInvitation(scope, email, name, role, locale?)` | A signed-in user `authorize` lets issue | Invites an address; the inviter is the request's user |
+| `resendInvitation(scope, id)` | as above | A new code and lifetime; the old code stops working |
+| `revokeInvitation(scope, id)` | as above | Takes a pending invitation back |
+| `invitationPreview(code)` | Whoever holds the code | What the page the invitee lands on shows |
+| `acceptInvitation(code, password?)` | Whoever holds the code | Accepts; a new invitee is signed in |
+
+## Who may invite: `authorize`
+
+The core authorises nobody, so `authorize` is required and is the only guard:
+
+```ts
+authorize: async (action, { user, scope }, ctx) => {
+	await requireFresh(ctx, '10m'); // a thrown GraphQLError is answered as it is
+	return can(ctx, 'invite', { type: 'organization', id: scope });
+},
+```
+
+`action` is `'issue' | 'resend' | 'revoke' | 'list'`. `false` answers
+`NOT_FOUND`, as the core does for another scope's id and `@permission` by
+default: a scope's existence is not revealed. The inviter is whatever
+`ctx.janus.user()` answers, an API key's owner included under
+`useJanus({ apiKey: true })`; `inviterType: 'staff'` refuses (`FORBIDDEN`) a user
+of another type before `authorize` runs.
+
+## Where the code goes
+
+The code is a secret that only the e-mail's link should carry. Two options:
+
+- `sendInvitation({ action, invitation, code }, ctx)` — called after `issue`
+  and `resend`, where you send the e-mail. The answer's `code` is `null`.
+- `answerCode: true` — `JanusIssuedInvitation.code` carries it, for an inviter
+  who copies the link.
+
+Neither given is a `TypeError` at wiring: the code would reach nobody. Every
+`issueInvitation` and `resendInvitation` response is `Cache-Control: no-store`
+(through `useJanus()`'s `onResponse`, so over HTTP through Yoga).
+
+If `sendInvitation` throws, the error goes up and the invitation **stays
+pending**, counted against `maxPending`: call `resendInvitation` to deliver it
+again.
+
+## What the invitee sees
+
+`invitationPreview(code)` answers the invitation's `id`, `scope`, `email`,
+`name`, `role`, `locale`, `expiresAt` and `needsPassword`, without spending the
+code, and never who invited. Then `acceptInvitation(code, password)` answers a
+member of `InvitationAcceptResult`:
+
+| Member | When | Cookie |
+| --- | --- | --- |
+| `InvitationSignedIn` | A new invitee, or an account whose e-mail was never proved | The session cookie (and the device cookie with `device`), or `token` with `answerToken: true` |
+| `InvitationSecondFactor` | A second factor is still to prove | None: confirm with `confirmSecondFactor` (`janusSecondFactorTypeDefs`) |
+| `InvitationSignIn` | The address belongs to a proved user | None: send them to the sign-in page |
+
+An anonymous caller learns the invitation's id, scope and role and, for
+`InvitationSignIn`, the address the code was sent to; never who invited and
+never the id of an existing user. Every accept response is `no-store`.
+
+## Errors
+
+| Code | Status | When |
+| --- | --- | --- |
+| `INVITATION_INVALID` | 400 | A bad input (`extensions.field` names it), or a code that names no pending, unlapsed invitation: unknown, accepted, revoked, lapsed, with nothing to tell them apart |
+| `INVITATION_LIMIT` | 409 | The scope holds `maxPending` invitations; `extensions.maxActive` |
+| `INVITATION_NOT_PENDING` | 409 | `resendInvitation` or `revokeInvitation` of an accepted or revoked invitation |
+| `PASSWORD_REQUIRED` | 400 | A new invitee (or an e-mail never proved) accepted without a password; nothing was written |
+| `PASSWORD_TOO_SHORT`, `USER_INVALID`, `USER_INACTIVE` | per `statusOf` | As for `signUp` |
+| `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope |
+| `UNAUTHENTICATED` | 401 | An owner field with no signed-in user |
+| `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, or a `limit` that is not a positive integer |
+
+## Traps
+
+- **Throttle `invitationPreview` and `acceptInvitation`.** The library does not:
+  a rate limit by IP in front of GraphQL, on these two operations.
+- **Send the code by POST.** In the variables, never in a GET's URL: proxies
+  and access logs keep URLs. In the e-mail's link, prefer the fragment
+  (`/join#<code>`), which the browser does not send.
+- **Accepting while signed in as somebody else** replaces the session cookie
+  of the new invitee's accept: the page should say so, or sign the other user out first.
+- **`InvitationSignIn` is not a session.** Do not treat it as a sign-in.
