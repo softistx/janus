@@ -553,7 +553,8 @@ events that have a template. It returns `(event) => Promise<void>`.
   locales as the notices do. `JanusMail` does not expose its
   `fallbackLocale`, so the time of an account whose locale the mail does not
   hold is written in `en`, else the first of the mail's locales; the e-mail
-  itself follows `janusMail({ fallbackLocale })`. Pass `when` to write the
+  itself follows `janusMail({ fallbackLocale })`. Tracked in
+  [nxgt-janus#524](https://github.com/softistx/nxgt-janus/issues/524). Pass `when` to write the
   time yourself.
 - **`recoveryCodesLeft`** is read by `user.recoveryCodeUsed` only. `null` or
   absent (the factor was turned off since) sends no notice.

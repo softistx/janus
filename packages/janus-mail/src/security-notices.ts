@@ -93,20 +93,106 @@ const defaultWhen = (at: Date, locale: string): string =>
 const defaultProviderLabel = (provider: string): string =>
 	provider.charAt(0).toUpperCase() + provider.slice(1);
 
-/** The events this listener answers; every other one is ignored. */
-const HANDLED: ReadonlySet<string> = new Set<UserEvent['type']>([
-	'user.passwordChanged',
-	'user.passwordReset',
-	'user.emailChanged',
-	'user.secondFactorEnabled',
-	'user.secondFactorDisabled',
-	'user.recoveryCodeUsed',
-	'user.newDeviceSignedIn',
-	'user.socialLinked',
-	'user.socialUnlinked',
-	'user.passkeyAdded',
-	'user.passkeyRemoved',
-]);
+/** What a case reads: the recipient, `mail` and the options; `time` writes the event's time, called only by the cases that use it. */
+interface Notice {
+	readonly mail: JanusMail<string>;
+	readonly options: SecurityNoticesOptions<string>;
+	readonly account: SecurityNoticeAccount;
+	/** The recipient, as `mail`'s functions take it. */
+	readonly to: {
+		readonly name: string;
+		readonly email: string;
+		readonly locale: WantedLocales | undefined;
+	};
+	readonly time: () => string;
+}
+
+const passwordChanged = async (
+	_event: UserEvent,
+	{ mail, to }: Notice,
+): Promise<void> => {
+	await mail.passwordChanged(to);
+};
+
+const emailChanged = async (
+	event: UserEvent,
+	{ mail, account }: Notice,
+): Promise<void> => {
+	// The former inbox is the one an account taker-over has not got.
+	if (!event.formerEmail) return;
+	await mail.emailChanged({
+		name: account.name,
+		locale: account.locale,
+		formerEmail: event.formerEmail,
+		newEmail: account.email,
+	});
+};
+
+const recoveryCodeUsed = async (
+	_event: UserEvent,
+	{ mail, account, to, time }: Notice,
+): Promise<void> => {
+	const left = account.recoveryCodesLeft;
+	if (left === null || left === undefined) return;
+	await mail.recoveryCodeUsed(to, { when: time(), recoveryCodesLeft: left });
+};
+
+const newDeviceSignedIn = async (
+	event: UserEvent,
+	{ mail, options, account, to, time }: Notice,
+): Promise<void> => {
+	const signedIn = await options.device?.(event, account);
+	if (signedIn === null || signedIn === undefined) return;
+	await mail.newSignIn(to, {
+		device: signedIn.device,
+		time: time(),
+		...(signedIn.location === undefined ? {} : { location: signedIn.location }),
+	});
+};
+
+const social = async (
+	event: UserEvent,
+	{ mail, options, to, time }: Notice,
+): Promise<void> => {
+	if (!event.provider) return;
+	const label = (options.providerLabel ?? defaultProviderLabel)(event.provider);
+	const notice = { provider: label, when: time() };
+	await (event.type === 'user.socialLinked'
+		? mail.socialLinked(to, notice)
+		: mail.socialUnlinked(to, notice));
+};
+
+const passkey = async (
+	event: UserEvent,
+	{ mail, to, time }: Notice,
+): Promise<void> => {
+	if (!event.passkey) return;
+	const notice = { passkey: { name: event.passkey.name }, when: time() };
+	await (event.type === 'user.passkeyAdded'
+		? mail.passkeyAdded(to, notice)
+		: mail.passkeyRemoved(to, notice));
+};
+
+type Case = (event: never, notice: Notice) => Promise<void>;
+
+/** The events this listener answers, each with its case; every other one is ignored. */
+const CASES: Readonly<Record<string, Case>> = {
+	'user.passwordChanged': passwordChanged,
+	'user.passwordReset': passwordChanged,
+	'user.emailChanged': emailChanged,
+	'user.secondFactorEnabled': async (_event, { mail, to }) => {
+		await mail.twoFactorEnabled(to);
+	},
+	'user.secondFactorDisabled': async (_event, { mail, to }) => {
+		await mail.twoFactorDisabled(to);
+	},
+	'user.recoveryCodeUsed': recoveryCodeUsed,
+	'user.newDeviceSignedIn': newDeviceSignedIn,
+	'user.socialLinked': social,
+	'user.socialUnlinked': social,
+	'user.passkeyAdded': passkey,
+	'user.passkeyRemoved': passkey,
+};
 
 /**
  * The listener for `janus({ events })`:
@@ -145,89 +231,31 @@ export function securityNotices<const L extends string>(
 		);
 	}
 	const when = options.when ?? defaultWhen;
-	const providerLabel = options.providerLabel ?? defaultProviderLabel;
 	// janusMail's own fallback is `en`, else its first locale; a configured
 	// `fallbackLocale` is not exposed on JanusMail, so a time in an
-	// unsupported locale is written in this one.
+	// unsupported locale is written in this one (follow-up: nxgt-janus#524).
 	const locales: readonly string[] = mail.locales;
 	const fallback = locales.includes('en') ? 'en' : (locales[0] ?? 'en');
 
 	return async (event) => {
-		if (!HANDLED.has(event.type)) return;
+		if (!Object.hasOwn(CASES, event.type)) return;
 		// A first password is a sign-up's own: nothing was changed.
 		if (event.type === 'user.passwordChanged' && event.first === true) return;
 		const account = await user(event.userId, event);
 		if (account === null || account === undefined) return;
-		const to = {
-			name: account.name,
-			email: account.email,
-			locale: account.locale,
-		};
-		const locale = pickLocale(account.locale, locales, fallback);
-		const time = when(event.occurredAt, locale);
-
-		switch (event.type) {
-			case 'user.passwordChanged':
-			case 'user.passwordReset':
-				await mail.passwordChanged(to);
-				return;
-			case 'user.emailChanged':
-				// The former inbox is the one an account taker-over has not got.
-				if (!event.formerEmail) return;
-				await mail.emailChanged({
-					name: account.name,
-					locale: account.locale,
-					formerEmail: event.formerEmail,
-					newEmail: account.email,
-				});
-				return;
-			case 'user.secondFactorEnabled':
-				await mail.twoFactorEnabled(to);
-				return;
-			case 'user.secondFactorDisabled':
-				await mail.twoFactorDisabled(to);
-				return;
-			case 'user.recoveryCodeUsed': {
-				const left = account.recoveryCodesLeft;
-				if (left === null || left === undefined) return;
-				await mail.recoveryCodeUsed(to, {
-					when: time,
-					recoveryCodesLeft: left,
-				});
-				return;
-			}
-			case 'user.newDeviceSignedIn': {
-				const signedIn = await options.device?.(event, account);
-				if (signedIn === null || signedIn === undefined) return;
-				await mail.newSignIn(to, {
-					device: signedIn.device,
-					time,
-					...(signedIn.location === undefined
-						? {}
-						: { location: signedIn.location }),
-				});
-				return;
-			}
-			case 'user.socialLinked':
-			case 'user.socialUnlinked': {
-				if (!event.provider) return;
-				const social = { provider: providerLabel(event.provider), when: time };
-				await (event.type === 'user.socialLinked'
-					? mail.socialLinked(to, social)
-					: mail.socialUnlinked(to, social));
-				return;
-			}
-			case 'user.passkeyAdded':
-			case 'user.passkeyRemoved': {
-				if (!event.passkey) return;
-				const passkey = { passkey: { name: event.passkey.name }, when: time };
-				await (event.type === 'user.passkeyAdded'
-					? mail.passkeyAdded(to, passkey)
-					: mail.passkeyRemoved(to, passkey));
-				return;
-			}
-			default:
-				return;
-		}
+		const handle = CASES[event.type] as (
+			event: UserEvent,
+			notice: Notice,
+		) => Promise<void>;
+		await handle(event, {
+			mail: mail as unknown as JanusMail<string>,
+			options: options as unknown as SecurityNoticesOptions<string>,
+			account,
+			to: { name: account.name, email: account.email, locale: account.locale },
+			// Only the cases that print a time call it, so a throwing `when`
+			// never stops the others.
+			time: () =>
+				when(event.occurredAt, pickLocale(account.locale, locales, fallback)),
+		});
 	};
 }

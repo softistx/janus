@@ -123,6 +123,24 @@ describe('securityNotices()', () => {
 		);
 	});
 
+	test('a throwing `when` stops only the notices that print a time', async () => {
+		const throwing = (): string => {
+			throw new Error('when failed');
+		};
+		const w = wired(ada, { when: throwing });
+		await w.listener(eventOf('user.passwordChanged'));
+		await w.listener(eventOf('user.passwordReset'));
+		await w.listener(eventOf('user.secondFactorEnabled'));
+		await w.listener(eventOf('user.secondFactorDisabled'));
+		await w.listener(
+			eventOf('user.emailChanged', { formerEmail: 'old@example.com' }),
+		);
+		expect(w.sent).toHaveLength(5);
+		await expect(w.listener(eventOf('user.recoveryCodeUsed'))).rejects.toThrow(
+			'when failed',
+		);
+	});
+
 	describe('sends nothing', () => {
 		test('for a first password', async () => {
 			const w = wired();
