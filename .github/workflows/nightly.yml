@@ -63,8 +63,12 @@ jobs:
       # Compiled in a step of its own so no test's timeout includes it.
       - name: Build Redis
         run: bun -e "const { redisBinary } = await import('./packages/janus-redis/test/server.ts'); console.log(await redisBinary())"
+      # A package whose tests fail is run once more before the job fails, in
+      # the nightly only (#512: org runner load times the Mongo specs out);
+      # a pull request's CI (ci.yml) does not retry. Same packages, same order
+      # as `bun run test`, which this step replaces, then the scripts' specs.
       - name: Run tests
-        run: bun run test
+        run: bun scripts/test-retry.ts && bun test ./scripts/
         env:
           JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       # Every driver shapes results, dates and errors its own way — measured: a
@@ -158,8 +162,12 @@ jobs:
           key: redis-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-redis/test/server.ts', 'packages/janus-kit/test/server.ts', 'packages/janus-webhooks-redis/test/server.ts') }}
       - name: Build Redis
         run: bun -e "const { redisBinary } = await import('./packages/janus-redis/test/server.ts'); console.log(await redisBinary())"
+      # A package whose tests fail is run once more before the job fails, in
+      # the nightly only (#512: org runner load times the Mongo specs out);
+      # a pull request's CI (ci.yml) does not retry. Same packages, same order
+      # as `bun run test`, which this step replaces, then the scripts' specs.
       - name: Run tests
-        run: bun run test
+        run: bun scripts/test-retry.ts && bun test ./scripts/
         env:
           JANUS_POSTGRES_URL: ${{ env.JANUS_PG_URL }}
       - name: Verify the built artifacts load
