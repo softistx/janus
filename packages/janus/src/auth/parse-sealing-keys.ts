@@ -5,7 +5,8 @@ export interface ParseSealingKeysOptions {
 	/**
 	 * Key ids to refuse, such as a development key committed to the repository:
 	 * `{ refuse: ['dev'] }` in production. Secrets sealed under a key anyone can
-	 * read are not sealed.
+	 * read are not sealed. An id is matched exactly, case-sensitive, on any
+	 * entry — the one that seals or one that only opens.
 	 */
 	readonly refuse?: readonly string[];
 	/** Names the setting in every refusal, e.g. `'TOTP_KEYS'`. */
@@ -19,7 +20,8 @@ export interface ParseSealingKeysOptions {
  *
  * Refuses, with a `TypeError` that never echoes a key, an empty list, an entry
  * that is not `id:key`, an id outside letters, digits, `_` and `-` (64 at
- * most), a duplicate id, a key that is not 32 bytes in base64 or base64url, and
+ * most; one that looks like key material, `key:id` swapped, is refused without
+ * being echoed), a duplicate id, a key that is not 32 bytes in base64 or base64url, and
  * any id named in `options.refuse`.
  */
 export function parseSealingKeys(

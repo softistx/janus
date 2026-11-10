@@ -114,7 +114,9 @@ const auth = janus({ /* … */ secondFactor: { issuer: 'Example', keys } });
 It refuses, with a `TypeError` that never echoes a key: an empty list, an entry
 that is not `id:key`, an id outside letters, digits, `_` and `-`, a duplicate
 id, a key that is not 32 bytes in base64 or base64url, and every id in
-`refuse`. A list it accepts is one `janus()` accepts, so a malformed variable
+`refuse` — matched exactly, case-sensitive, on any entry, the one that seals or one
+that only opens. An entry written `key:id` by mistake is refused by position
+(`entry 2 has an id that looks like key material`), never echoed. A list it accepts is one `janus()` accepts, so a malformed variable
 stops the process at start instead of at the first enrolment.
 
 ### What `janus()` refuses

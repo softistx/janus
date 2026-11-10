@@ -74,4 +74,34 @@ describe('parseSealingKeys', () => {
 			/expected a string/,
 		);
 	});
+
+	it('refuses a swapped key:id entry without echoing the key', () => {
+		const k = key(3).replace(/=+$/, '');
+		const material = Buffer.alloc(32, 9).toString('base64url');
+		for (const list of [`${material}:dev`, `ok:${key(1)},${material}:dev`]) {
+			let message = '';
+			try {
+				parseSealingKeys(list, { refuse: ['dev'] });
+			} catch (error) {
+				message = (error as Error).message;
+			}
+			expect(message).toMatch(/looks like key material/);
+			expect(message).not.toContain(material);
+		}
+		expect(k).toHaveLength(43);
+	});
+
+	it('refuses a named id on any entry, an opening one included', () => {
+		expect(() =>
+			parseSealingKeys(`prod:${key(2)},dev:${key(1)}`, { refuse: ['dev'] }),
+		).toThrow(/"dev" is refused/);
+	});
+
+	it('matches a refused id exactly: case matters', () => {
+		const list = `Dev:${key(1)}`;
+		expect(parseSealingKeys(list, { refuse: ['dev'] })).toHaveLength(1);
+		expect(() => parseSealingKeys(list, { refuse: ['Dev'] })).toThrow(
+			/"Dev" is refused/,
+		);
+	});
 });

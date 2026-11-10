@@ -47,6 +47,13 @@ export function resolveSealer(keys: unknown, where: string): Sealer {
 				`${where}: every key needs an id of letters, digits, _ and -, at most 64 of them`,
 			);
 		}
+		// A swapped entry — key:id — would put key material in the id, and the
+		// messages below name the id. Name the entry by position instead.
+		if (id.length >= 43) {
+			throw new TypeError(
+				`${where}: entry ${decoded.size + 1} has an id that looks like key material — write id:key, the id first`,
+			);
+		}
 		if (decoded.has(id)) {
 			throw new TypeError(`${where}: two keys have the id "${id}"`);
 		}
