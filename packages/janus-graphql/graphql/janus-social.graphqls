@@ -101,7 +101,8 @@ type SocialSecondFactor {
 	"""
 	The JSON text for `navigator.credentials.get({ publicKey })`, present
 	exactly when `methods` holds `passkey`. Answer it with
-	`confirmSecondFactorPasskey` (`janusPasskeyTypeDefs`).
+	`confirmSecondFactorPasskey` (`janusPasskeyTypeDefs`). A `totp` code
+	goes to `confirmSecondFactor` (`janusSecondFactorTypeDefs`).
 	"""
 	passkeyOptions: String
 	returnTo: String

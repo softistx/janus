@@ -10,6 +10,9 @@ This page shows the whole flow as GraphQL. For the directive alone, see
 error and the codes an app confirms, see
 [`@softistx/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md).
 
+The two step-up mutations and the second factor around them are also shipped
+as an opt-in schema: [second factor](second-factor.md#the-step-up).
+
 ## The schema
 
 ```graphql
@@ -75,6 +78,14 @@ token or cookie as the mutation that was refused. With several user types,
 **Wire `janusMaskError()`.** A wrong code is a `JanusError` the resolver lets
 through — `CODE_INVALID`, 401, with `attemptsLeft`, and `retryAfter` once the user's app-code window is spent — and without the mask
 Yoga answers it as a 500.
+
+**A schema that already has these two mutations.** `janusSecondFactorTypeDefs`
+declares `requestStepUp: JanusStepUpChallenge!` and `confirmStepUp:
+JanusStepUpConfirmed!`, with the type names of the shipped schema. An app
+that wrote its own `requestStepUp` and `confirmStepUp` (as above, with
+`StepUpChallenge` and `Boolean!`) and adds `janusSecondFactorTypeDefs` gets
+a schema-merge error on the two fields: remove yours and use the shipped
+ones, or leave `janusSecondFactorTypeDefs` out and keep yours.
 
 ## What the client does
 

@@ -36,6 +36,8 @@ Yoga reads `extensions.http.status` to answer the HTTP response, and strips
 | `NOT_FOUND` | 404 | `Not found` | `@permission`'s default denial, a loader answering `null`, an id `@permission` could not read — and `denial('NOT_FOUND')` |
 | `SERVICE_UNAVAILABLE` | 503 | `The service is unavailable, retry later` | A store could not answer: `STORE_FAILED` |
 | `BAD_USER_INPUT` | 400 | `size must be a positive integer` | `JanusAvatar.url(size:)` asked with a size below 1 — see [account avatars](avatars.md) |
+| `SECOND_FACTOR_ACTIVE` | 409 | `Conflict` | `enrollSecondFactor` over an active factor — see [the second factor](second-factor.md#errors) |
+| `SECOND_FACTOR_NOT_ENROLLED` | 409 | `Conflict` | `activateSecondFactor` before an enrolment, `disableSecondFactor` or a recovery-code write without an active factor — see [the second factor](second-factor.md#errors) |
 | `PROVIDER_ERROR` | 502 | `Bad gateway` | The social provider failed — see [social sign-in](social.md) |
 | any other `JanusErrorCode` | its `statusOf(code)` | fixed per status: `Invalid request` 400, `Invalid credentials` 401 (`CREDENTIALS_INVALID`, `CODE_INVALID`), `Forbidden` 403, `Not found` 404, `Conflict` 409, `Internal server error` 500 and 501 | A `JanusError` a resolver let through — `CREDENTIALS_INVALID` 401, `LOGIN_TAKEN` 409, `TOKEN_EXPIRED` 400, … |
 
