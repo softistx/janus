@@ -1,5 +1,11 @@
 # @nxgt/janus-hono
 
+## 0.11.3
+
+### Patch Changes
+
+- [#539](https://github.com/softistx/nxgt-janus/pull/539) [`94d954e`](https://github.com/softistx/nxgt-janus/commit/94d954e88cfefea5751eb43e30741fb98cdcac34) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Security fix: a response that carries a single-use challenge, a social flow cookie or a session cookie is no longer cacheable. `passkeyRoutes()`'s `POST /registration-options` and `POST /step-up` (`challenge`) and `POST /sign-in` (session cookie), `socialRoutes()`'s start and link redirects (the flow cookie) and its callback once the flow is spent (a session cookie, or `onSecondFactor`'s challenge), and `sendSession()` itself now send `Cache-Control: no-store`. `session()` does the same on the response where it re-sends a renewed session, and only there. The built-in routes never answer a session token in a body; set the header yourself on your own routes that do.
+
 ## 0.11.2
 
 ### Patch Changes

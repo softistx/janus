@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.14.3
+
+### Patch Changes
+
+- [#538](https://github.com/softistx/nxgt-janus/pull/538) [`5fefe1b`](https://github.com/softistx/nxgt-janus/commit/5fefe1b7317a825c0f5c08676087cd5bdc1ef8ed) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Security fix: a response that answers a single-use challenge or flow is no longer cacheable. `socialSignInStart` and `linkSocial` (`flow`), a `SocialSecondFactor` answer and `passkeyRegistrationOptions` and `requestStepUp` (`challenge`) now send `Cache-Control: no-store` (through `useJanus()`'s `onResponse`, over HTTP). `secondFactorChallengeOut(result, request?)` takes the request and does the same for your own sign-in's `JanusSecondFactorChallenge`: pass `ctx.request`.
+
 ## 0.14.2
 
 ### Patch Changes
