@@ -10,7 +10,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	await server.stop();
-}, 30_000);
+}, 120_000);
 
 describe('syncMongoInvitations()', () => {
 	it('creates its indexes, and a second run changes nothing', async () => {
