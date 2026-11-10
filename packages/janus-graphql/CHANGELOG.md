@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.14.2
+
+### Patch Changes
+
+- [#535](https://github.com/softistx/nxgt-janus/pull/535) [`4585935`](https://github.com/softistx/nxgt-janus/commit/45859353773836af296a436751c1f9b9434e9399) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Security fix: a response that answers a session token is no longer cacheable. `passkeyResolvers` and `socialResolvers` with `answerToken: true` now send `Cache-Control: no-store` on the sign-in that answers `token`, as `secondFactorResolvers` already did (through `useJanus()`'s `onResponse`, over HTTP). Cookie-only answers are unchanged.
+
 ## 0.14.1
 
 ### Patch Changes
