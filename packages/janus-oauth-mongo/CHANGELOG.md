@@ -1,5 +1,16 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.5.0
+
+### Minor Changes
+
+- [#576](https://github.com/softistx/nxgt-janus/pull/576) [`9cd682e`](https://github.com/softistx/nxgt-janus/commit/9cd682e67c8bf851442b1b7258b6b0063b0e20ce) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createMongoSigningKeys(db, { encryptionKey, partition? })`: the `SigningKeyStore` of `@softistx/janus-oauth` over MongoDB, for JWT access tokens. Private JWKs are encrypted with AES-256-GCM (WebCrypto, a fresh 12-byte IV per record, the partition and `kid` as additional data), so no private member is stored in the clear; `encryptionKey` is 32 bytes, checked at wiring. A key that does not decrypt throws `StoreFailure` from `findKeys`; `findPublicKeys` reads the public fields only and never decrypts. The `oauthSigningKeys` collection has a TTL index on `publishUntil`, so retired keys past publication are dropped by MongoDB. Adds the `oauthSigningKeys` collection (a seventh in `oauthCollections` and `syncMongoOAuth`; the sync creates it). Refs [#504](https://github.com/softistx/nxgt-janus/issues/504), fixes [#554](https://github.com/softistx/nxgt-janus/issues/554).
+
+### Patch Changes
+
+- Updated dependencies [[`0f7d6c7`](https://github.com/softistx/nxgt-janus/commit/0f7d6c7b7b4a4d835f2ea9d7021934496c4c2cb3), [`b5bf158`](https://github.com/softistx/nxgt-janus/commit/b5bf1587a94155f8eb8f46a57a2b09187c30d999)]:
+  - @softistx/janus-oauth@0.5.0
+
 ## 0.4.9
 
 ### Patch Changes
