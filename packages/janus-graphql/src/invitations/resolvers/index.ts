@@ -24,7 +24,7 @@ import {
 /**
  * The resolvers of the invitation SDL. A refusal of the core —
  * `INVITATION_INVALID` (`field`), `INVITATION_LIMIT` (`maxActive`),
- * `INVITATION_NOT_PENDING`, `PASSWORD_REQUIRED`… — is rethrown as its
+ * `INVITATION_NOT_PENDING`, `INVITATION_REFUSED`, `PASSWORD_REQUIRED`… — is rethrown as its
  * `GraphQLError`, so `janusMaskError()` answers its code and status. Needs
  * `useJanus()` for the directives and for the cookies of an accept. Throws a
  * `TypeError` at wiring when `auth` has no `invitations`, `authorize` is

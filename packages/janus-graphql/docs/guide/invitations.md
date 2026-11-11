@@ -120,6 +120,7 @@ never the id of an existing user. Every accept response is `no-store`.
 | `INVITATION_INVALID` | 400 | A bad input (`extensions.field` names it), or a code that names no pending, unlapsed invitation: unknown, accepted, revoked, lapsed, with nothing to tell them apart |
 | `INVITATION_LIMIT` | 409 | The scope holds `maxPending` invitations; `extensions.maxActive` |
 | `INVITATION_NOT_PENDING` | 409 | `resendInvitation` or `revokeInvitation` of an accepted or revoked invitation |
+| `INVITATION_REFUSED` | 403 | `acceptInvitation` refused by the `beforeAccept` hook of `invitations`; nothing was written, the invitation is still pending (`Forbidden`) |
 | `PASSWORD_REQUIRED` | 400 | A new invitee (or an e-mail never proved) accepted without a password; nothing was written |
 | `PASSWORD_TOO_SHORT`, `USER_INVALID`, `USER_INACTIVE` | per `statusOf` | As for `signUp` |
 | `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope |

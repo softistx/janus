@@ -5,11 +5,6 @@ import type { InvitationEventListener } from '../invitations/events';
 import type { InvitationStore } from '../port/types';
 import type { Invitation } from '../types/invitations';
 
-/** What `beforeAccept` returns to refuse the acceptance. */
-export interface InvitationRefusal {
-	readonly refuse: true;
-}
-
 /** What invitations need: their store, what accepting one makes, and the limits. */
 export interface InvitationsConfig {
 	/** `createMemoryInvitations()`, or an adapter's. */
@@ -38,16 +33,18 @@ export interface InvitationsConfig {
 	 * Called when a code names a pending invitation, **before anything is
 	 * written** — before the claim, the user, the proof of the e-mail and the
 	 * password — and before `onAccepted`. `user` is who already holds the
-	 * invitation's e-mail on the invited type, or `null`. Return
-	 * `{ refuse: true }` to refuse: `accept` throws `INVITATION_REFUSED`, the
-	 * invitation stays pending and can be accepted later. Return nothing to
-	 * go on. If it throws, that failure is thrown as it is and nothing was
-	 * written. It does not run for a code that names no pending invitation.
+	 * invitation's e-mail on the invited type, or `null`. Return `false` to
+	 * refuse: `accept` throws `INVITATION_REFUSED`, the invitation stays
+	 * pending and can be accepted later; `true` goes on. If it throws, that
+	 * failure is thrown as it is and nothing was written. It does not run for
+	 * a code that names no pending invitation, nor for a deactivated user
+	 * (`INVITATION_INVALID`). **It may run for an accept that then loses the
+	 * claim to a concurrent one: keep it free of side effects.**
 	 */
 	readonly beforeAccept?: (accepting: {
 		readonly invitation: Invitation;
 		readonly user: { readonly id: string; readonly type: string } | null;
-	}) => InvitationRefusal | undefined | Promise<InvitationRefusal | undefined>;
+	}) => boolean | Promise<boolean>;
 	/**
 	 * Called once the invitee is a user, with the invitation and who they are —
 	 * where the application adds them to the scope with the role. If it

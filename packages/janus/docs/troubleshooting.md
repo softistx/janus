@@ -808,7 +808,7 @@ try {
 
 `InvitationRefusedError`, 403.
 
-**When:** `invitations.accept` with a valid code, and the `invitations.beforeAccept` hook returned `{ refuse: true }`.
+**When:** `invitations.accept` with a valid code, and the `invitations.beforeAccept` hook returned `false`.
 **Why:** `beforeAccept` runs before the claim, the user, the proof of the e-mail and the password, so nothing was written: the invitation is still pending, no user was made or changed, `onAccepted` did not run.
 **Fix:** answer 403 and tell the person what the application checks (the invited person no longer exists, the address is linked elsewhere…). The same code can be accepted once the condition changes. A hook that throws is not a refusal: its error surfaces as it is.
 
@@ -838,6 +838,7 @@ A retry after the first try failed on `setPassword` itself is different: the use
 | `janus: invitations must be an object` | `invitations: { store, create, onAccepted }`. |
 | `janus: invitations.create must be a function that returns the fields of the user an invitation makes` | `create: (invitation) => ({ email: invitation.email, name: invitation.name })`. |
 | `janus: invitations.onAccepted must be a function: where the application adds the new user to the scope` | Pass the function that adds the user to the scope with the invitation's role. |
+| `janus: invitations.beforeAccept must be a function that may refuse an acceptance` | `beforeAccept: ({ invitation, user }) => boolean | Promise<boolean>`, or leave it out. |
 | `janus: invitations.events must be a function that takes an invitation event` | A function, called once per `invitation.*` event. |
 | `janus: invitations.maxPending must be an integer from 1 to 10000` | Or leave it out for no limit. |
 | `janus: invitations.type must name the user type an invitation makes: this instance has several` | With `users`, name the type: `type: 'member'`. |

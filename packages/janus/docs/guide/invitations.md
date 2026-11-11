@@ -29,9 +29,9 @@ const auth = janus({
 		maxPending: 200,
 		// The fields of the user an invitation makes, for an invitee with no account.
 		create: (invitation) => ({ email: invitation.email, name: invitation.name, locale: invitation.locale }),
-		// Before anything is written: refuse with `{ refuse: true }`, and the invitation stays pending.
+		// Before anything is written: return false to refuse, and the invitation stays pending.
 		beforeAccept: async ({ invitation, user }) => {
-			if (!(await directory.stillExists(invitation.email))) return { refuse: true };
+			return directory.stillExists(invitation.email);
 		},
 		// The application adds the user to the scope with the role. If it throws, the invitation can be accepted again.
 		onAccepted: async ({ invitation, user }) => {
@@ -46,7 +46,7 @@ const auth = janus({
 | --- | --- | --- |
 | `store` | required | An [`InvitationStore`](adapters.md). A port of its own, **not** a slot of `store`: the identity stores are unchanged |
 | `create` | required | The fields of the user an invitation makes (its address, name, locale), validated by the type's schema. Called only for an invitee with no account |
-| `beforeAccept` | none | Called when a code names a pending invitation, **before anything is written** (the claim, the user, the proof of the e-mail, the password), with the invitation and `{ id, type }` of the user who already holds its e-mail, or `user: null`. Return `{ refuse: true }` to refuse: `accept` throws `INVITATION_REFUSED` (403), the invitation stays pending and can be accepted later. Return nothing to go on. A throw is thrown as it is, with nothing written. It runs on every accept path (new user, existing user, second factor) and not for a code that names no pending invitation |
+| `beforeAccept` | none | Called when a code names a pending invitation, **before anything is written** (the claim, the user, the proof of the e-mail, the password), with the invitation and `{ id, type }` of the user who already holds its e-mail, or `user: null`. Return `false` to refuse: `accept` throws `INVITATION_REFUSED` (403), the invitation stays pending and can be accepted later; `true` goes on. A throw is thrown as it is, with nothing written. It runs on every accept path (new user, existing user, second factor) not for a code that names no pending invitation, and not for a deactivated user (`INVITATION_INVALID`). **It may run for an accept that then loses the claim to a concurrent one: keep it free of side effects** |
 | `onAccepted` | required | Called once the invitee is a user, with the invitation and `{ id, type }` of the user. Where the application adds them to the scope with the role |
 | `type` | the only user type | The user type an invitation makes or signs in. Required with several types |
 | `lifetime` | `'7d'` | How long a code is good for, from `issue` or `resend` |

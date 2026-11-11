@@ -95,11 +95,13 @@ async function beforeAccept(
 	if (settings.beforeAccept === null) return;
 	const pending = pendingRecord(clock, found, WHERE);
 	const existing = await typed.findByEmail(pending.email);
-	const refusal = await settings.beforeAccept({
+	// Nothing tells a deactivated account from a spent code: the hook never sees one.
+	if (existing !== null && !existing.active) throw invalidCode(WHERE);
+	const proceed = await settings.beforeAccept({
 		invitation: toInvitation(pending),
 		user: existing === null ? null : { id: existing.id, type: existing.type },
 	});
-	if (refusal?.refuse === true) {
+	if (!proceed) {
 		throw new InvitationRefusedError(
 			`${WHERE}: the application refused this acceptance; the invitation is still pending`,
 		);

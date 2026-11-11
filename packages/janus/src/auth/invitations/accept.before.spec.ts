@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { password } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
-import { InvitationRefusedError } from '../../errors/janus-error';
-import { invite, setup } from './invitations.fixtures';
+import {
+	InvitationInvalidError,
+	InvitationRefusedError,
+} from '../../errors/janus-error';
+import { codeAt, fromBase32, stepAt } from '../totp';
+import { DAY, invite, setup } from './invitations.fixtures';
 
 describe('invitations.beforeAccept', () => {
 	it('refuses before anything is written, and the invitation can be accepted later', async () => {
@@ -12,7 +16,7 @@ describe('invitations.beforeAccept', () => {
 		const { auth, store, events } = setup({
 			beforeAccept: (accepting) => {
 				seen.push(accepting);
-				return refuse ? { refuse: true } : undefined;
+				return !refuse;
 			},
 			onAccepted: async () => {
 				accepted += 1;
@@ -56,6 +60,7 @@ describe('invitations.beforeAccept', () => {
 		const { auth } = setup({
 			beforeAccept: async () => {
 				order.push('before');
+				return true;
 			},
 			onAccepted: async () => {
 				order.push('after');
@@ -96,7 +101,7 @@ describe('invitations.beforeAccept', () => {
 		const { auth, store } = setup({
 			beforeAccept: (accepting) => {
 				seen.push(accepting.user);
-				return { refuse: true };
+				return false;
 			},
 		});
 		const { user } = await auth.signUp({
@@ -132,6 +137,7 @@ describe('invitations.beforeAccept', () => {
 		const { auth } = setup({
 			beforeAccept: () => {
 				calls += 1;
+				return true;
 			},
 		});
 
@@ -140,5 +146,78 @@ describe('invitations.beforeAccept', () => {
 		);
 
 		expect(calls).toBe(0);
+	});
+
+	it('does not run for a lapsed or a revoked code', async () => {
+		let calls = 0;
+		const { auth, clock } = setup({
+			beforeAccept: () => {
+				calls += 1;
+				return true;
+			},
+		});
+		const lapsed = await auth.invitations.issue(invite('a@example.com'));
+		const revoked = await auth.invitations.issue(invite('b@example.com'));
+		await auth.invitations.revoke({
+			id: revoked.invitation.id,
+			scope: 'org-1',
+		});
+		clock.advance(8 * DAY);
+
+		await rejection(auth.invitations.accept({ code: lapsed.code, password }));
+		await rejection(auth.invitations.accept({ code: revoked.code, password }));
+
+		expect(calls).toBe(0);
+	});
+
+	it('answers INVITATION_INVALID for a deactivated user, without calling the hook', async () => {
+		let calls = 0;
+		const { auth } = setup({
+			beforeAccept: () => {
+				calls += 1;
+				return true;
+			},
+		});
+		const { user } = await auth.signUp({
+			email: 'grace@example.com',
+			name: 'Grace H',
+			password,
+		});
+		await auth.setActive(user, false);
+		const issued = await auth.invitations.issue(invite('grace@example.com'));
+
+		const error = await rejection(
+			auth.invitations.accept({ code: issued.code, password }),
+		);
+
+		expect(error).toBeInstanceOf(InvitationInvalidError);
+		expect(calls).toBe(0);
+	});
+
+	it('refuses a proved user with a second factor, leaving the factor alone', async () => {
+		const { auth, clock } = setup({
+			secondFactor: true,
+			beforeAccept: () => false,
+		});
+		const { user } = await auth.signUp({
+			email: 'grace@example.com',
+			name: 'Grace H',
+			password,
+		});
+		await auth.verifyEmail.proveFirst(user);
+		await auth.setPassword(user, password);
+		const { secret } = await auth.secondFactor.enroll(user);
+		await auth.secondFactor.activate(
+			user,
+			codeAt(fromBase32(secret), stepAt(clock.now())),
+		);
+		const issued = await auth.invitations.issue(invite('grace@example.com'));
+
+		const error = await rejection(
+			auth.invitations.accept({ code: issued.code }),
+		);
+
+		expect(error).toBeInstanceOf(InvitationRefusedError);
+		expect((await auth.get(user.id)).hasSecondFactor).toBe(true);
 	});
 });

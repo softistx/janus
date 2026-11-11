@@ -195,6 +195,8 @@ extend type Mutation {
 	given is ignored), or who has none and gave none, is answered
 	`InvitationSignIn` and is not. INVITATION_INVALID (400) for a code that names no pending
 	invitation, PASSWORD_REQUIRED (400) when a password is needed and absent.
+	INVITATION_REFUSED (403) when the application's `beforeAccept` refused, with
+	nothing written.
 	Open to anybody and not throttled here.
 	"""
 	acceptInvitation(code: String!, password: String): InvitationAcceptResult!

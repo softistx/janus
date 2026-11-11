@@ -41,6 +41,7 @@ Yoga reads `extensions.http.status` to answer the HTTP response, and strips
 | `INVITATION_INVALID` | 400 | `Invalid request` | An invitation input that cannot be kept (`field`), or a code that names no pending invitation — see [invitations](invitations.md#errors) |
 | `INVITATION_LIMIT` | 409 | `Conflict` | `issueInvitation` into a scope that holds `maxPending` (`maxActive`) |
 | `INVITATION_NOT_PENDING` | 409 | `Conflict` | `resendInvitation` or `revokeInvitation` of an accepted or revoked invitation |
+| `INVITATION_REFUSED` | 403 | `Forbidden` | `acceptInvitation` refused by the application's `beforeAccept`; nothing was written, the invitation is still pending |
 | `PASSWORD_REQUIRED` | 400 | `Invalid request` | `acceptInvitation` by a new invitee with no password |
 | `PROVIDER_ERROR` | 502 | `Bad gateway` | The social provider failed — see [social sign-in](social.md) |
 | any other `JanusErrorCode` | its `statusOf(code)` | fixed per status: `Invalid request` 400, `Invalid credentials` 401 (`CREDENTIALS_INVALID`, `CODE_INVALID`), `Forbidden` 403, `Not found` 404, `Conflict` 409, `Internal server error` 500 and 501 | A `JanusError` a resolver let through — `CREDENTIALS_INVALID` 401, `LOGIN_TAKEN` 409, `TOKEN_EXPIRED` 400, … |
