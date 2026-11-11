@@ -56,7 +56,7 @@ export interface InvitationResolversOptions<
 	 * `subject` also says what the call is about: `input` for `issue`,
 	 * `invitation` for `resend` and `revoke` (an id that names no invitation in
 	 * the scope is `NOT_FOUND` before `authorize` is asked), `page` for `list` (a malformed `status` or `limit` is
-	 * `BAD_USER_INPUT` before `authorize` is asked).
+	 * `BAD_USER_INPUT`, with the argument in `extensions.field`, before `authorize` is asked).
 	 */
 	readonly authorize: (
 		action: InvitationAction,
