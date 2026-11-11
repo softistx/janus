@@ -171,8 +171,9 @@ again.
 `invitationPreview(code)` answers the invitation's `id`, `scope`, `email`,
 `name`, `role`, `locale`, `type` (the user type the invitation is for, so the
 page can adapt its wording or flow), `organization`, `expiresAt` and
-`needsPassword`, without spending the code, and never who invited. Then `acceptInvitation(code, password)` answers a
-member of `InvitationAcceptResult`:
+`needsPassword`, without spending the code, and never who invited. Then
+`acceptInvitation(code, password)` answers a member of
+`InvitationAcceptResult`:
 
 | Member | When | Cookie |
 | --- | --- | --- |
@@ -189,7 +190,8 @@ never the id of an existing user. Every accept response is `no-store`.
 The preview knows the scope as a string. To say "Join Acme School" on the
 accept page, give `describeScope(scope, ctx)`: it answers `{ name }`, or `null`
 for a scope it does not know, and `organization` carries the name (`null`
-otherwise, or when the option is not given). Nothing is stored: the name stays
+otherwise, or when the option is not given). A throw or rejection fails the
+preview: return `null` to leave the name out. Nothing is stored: the name stays
 in your data.
 
 ```ts

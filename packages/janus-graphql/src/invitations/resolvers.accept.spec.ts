@@ -36,7 +36,7 @@ describe('invitationResolvers: preview', () => {
 		const h = setup({
 			resolvers: {
 				describeScope: (scope, ctx) => {
-					calls.push([scope, typeof ctx]);
+					calls.push([scope, ctx.request instanceof Request]);
 					return scope === 'acme' ? { name: 'Acme School' } : null;
 				},
 			},
@@ -50,7 +50,7 @@ describe('invitationResolvers: preview', () => {
 			scope: 'acme',
 			organization: 'Acme School',
 		});
-		expect(calls).toEqual([['acme', 'object']]);
+		expect(calls).toEqual([['acme', true]]);
 	});
 
 	it('answers organization null when describeScope answers null or is not given', async () => {
@@ -71,6 +71,24 @@ describe('invitationResolvers: preview', () => {
 				'invitationPreview'
 			],
 		).toEqual({ organization: null });
+	});
+
+	it('fails the preview when describeScope throws', async () => {
+		const h = setup({
+			resolvers: {
+				describeScope: () => {
+					throw new Error('directory down');
+				},
+			},
+		});
+		const { as } = await owner(h);
+		const { code } = await invited(h, WHO, as);
+		const done = await h.ask(
+			`query($c: String!) { invitationPreview(code: $c) { organization } }`,
+			{ c: code },
+		);
+		expect(done.body.errors?.length).toBeGreaterThan(0);
+		expect(done.body.data).toBeNull();
 	});
 
 	it('previews for a context with no request, and throws nothing', async () => {

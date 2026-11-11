@@ -95,7 +95,8 @@ export interface InvitationResolversOptions<
 	 * Names the organization (school, clinic, workspace) a scope stands for,
 	 * so the accept page can say which one the invitee joins:
 	 * `JanusInvitationPreview.organization` answers its `name`, or `null` when
-	 * it answers `null` or is not given. Called by `invitationPreview` with the
+	 * it answers `null` or is not given. A throw or rejection fails the preview
+	 * (it propagates): return `null` to leave the name out. Called by `invitationPreview` with the
 	 * invitation's scope, for whoever holds the code, so answer a display name
 	 * only. Your data stays yours: nothing is stored.
 	 */
