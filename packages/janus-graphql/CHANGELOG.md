@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.14.4
+
+### Patch Changes
+
+- [#545](https://github.com/softistx/nxgt-janus/pull/545) [`b035fc4`](https://github.com/softistx/nxgt-janus/commit/b035fc40c824bb4c7b30ced4424bd5d7e8c731a0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `janusMaskError()` without a `fallback` now masks like Yoga's own `maskError`: an error thrown in the context factory answers HTTP 500 again (not 200), `extensions.http` is kept, `isDev` shows the original error, and nested `GraphQLError` chains are kept. Passing Yoga's `maskError` as `fallback` is no longer needed ([#540](https://github.com/softistx/nxgt-janus/issues/540)).
+
 ## 0.14.3
 
 ### Patch Changes
