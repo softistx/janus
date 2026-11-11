@@ -16,6 +16,8 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`](#createmongooauth-pass-the-db-your-app-opened-with-softistxmongo-got-undefined)
 - [`STORE_FAILED` after repeated `TransientTransactionError`](#store_failed-after-repeated-transienttransactionerror)
 - [`not authorized on <db> to execute command` from `syncMongoOAuth`](#not-authorized-on-db-to-execute-command-from-syncmongooauth)
+- [`STORE_FAILED` on `findKeys`: the signing keys do not decrypt](#store_failed-on-findkeys-the-signing-keys-do-not-decrypt)
+- [`createMongoSigningKeys: encryptionKey must be 32 bytes`](#createmongosigningkeys-encryptionkey-must-be-32-bytes)
 - [A lapsed code or token is still found](#a-lapsed-code-or-token-is-still-found)
 
 ---
@@ -106,3 +108,19 @@ await syncMongoOAuth(db); // with a deployment user holding dbAdmin
 **Why:** the TTL monitor runs about every 60 seconds, and codes and metadata clients keep a 24 hour grace on purpose. This is the port's rule 3.
 
 **Fix:** none needed. The server compares `expiresAt`; do not read the collections directly to decide validity.
+
+### `STORE_FAILED` on `findKeys`: the signing keys do not decrypt
+
+**When:** `findKeys` (so every JWT sign, the JWKS and `rotateSigningKeys`) throws `oauthStore.findKeys: the store could not answer`, `error.cause` an `OperationError`.
+
+**Why:** the stored private JWKs were encrypted under another `encryptionKey` (lost, rotated, or set wrong in this environment), or a document was copied to another `partition`.
+
+**Fix:** restore the master key that sealed them. If it is lost, use a new `partition` (or delete the `oauthSigningKeys` documents) and run `rotateSigningKeys`; it creates new keys. Tokens signed by the old keys stop verifying.
+
+### `createMongoSigningKeys: encryptionKey must be 32 bytes`
+
+**When:** wiring.
+
+**Why:** AES-256-GCM takes exactly 32 bytes, as a `Uint8Array`; a string, or a base64 value not decoded, is refused.
+
+**Fix:** `Buffer.from(process.env.JWKS_MASTER_KEY ?? '', 'base64')` of 32 random bytes (`openssl rand -base64 32`).

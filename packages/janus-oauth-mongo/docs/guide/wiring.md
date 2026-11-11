@@ -19,7 +19,7 @@ because the port asks for all or nothing. On a standalone `mongod` the first
 rotation rejects with a `StoreFailure`; every other method works there. A
 single-node replica set is enough for development.
 
-**Reads go to the primary.** The store opens its six collections with
+**Reads go to the primary.** The store opens its six OAuth collections with
 `{ readPreference: 'primary' }` whatever the connection's default is: after it
 stores a token pair the server re-reads the grant, and a lagging secondary
 could answer the grant as standing when a revoke has just been acknowledged.
@@ -30,7 +30,7 @@ could answer the grant as standing when a revoke has just been acknowledged.
 function syncMongoOAuth(db: Db, options?: SyncOptions): Promise<SyncReport[]>;
 ```
 
-It creates the six collections, writes their `$jsonSchema` validators and
+It creates the seven collections, writes their `$jsonSchema` validators and
 creates or rebuilds their indexes, then answers one report per collection.
 **Run it twice and the second run sends nothing.** It is a deployment step,
 never a request-time one: it needs the `dbAdmin` role. `dryRun` reports

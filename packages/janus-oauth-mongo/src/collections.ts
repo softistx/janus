@@ -2,7 +2,7 @@ import { defineCollection } from '@softistx/mongo';
 import { z } from 'zod';
 
 /**
- * The six collections, as `@softistx/mongo` definitions.
+ * The seven collections, as `@softistx/mongo` definitions.
  *
  * **What the database holds is the port's record**, with its key under `_id`:
  * the id for a client, a request and a grant, and the `sha256` hash for a
@@ -174,7 +174,53 @@ export const oauthRefreshTokens = defineCollection({
 	],
 });
 
-/** The six definitions, in the order `syncMongoOAuth` syncs them. */
+const jwk = z.object({
+	kty: z.enum(['EC', 'OKP']),
+	crv: z.enum(['P-256', 'Ed25519']),
+	x: z.string(),
+	y: z.string().optional(),
+	kid: z.string(),
+	alg: z.enum(['ES256', 'EdDSA']),
+	use: z.literal('sig'),
+});
+
+/**
+ * The signing keys of `createMongoSigningKeys`. **The private JWK is never a
+ * field**: `sealed` is its AES-GCM ciphertext, so no `d` (nor any other
+ * private member) is stored in the clear. The public JWK is public.
+ */
+export const oauthSigningKeys = defineCollection({
+	name: 'oauthSigningKeys',
+	schema: z.object({
+		/** `<partition>/<kid>`. */
+		_id: z.string(),
+		partition: z.string(),
+		kid: z.string(),
+		alg: z.enum(['ES256', 'EdDSA']),
+		status: z.enum(['current', 'next', 'retired']),
+		/** Equal to `status` while `current` or `next`, `null` once retired: what the unique index holds to one of each per partition. */
+		slot: z.enum(['current', 'next']).nullable(),
+		publicJwk: jwk,
+		/** The private JWK, encrypted: base64url `iv` (12 bytes) and `data` (ciphertext and tag). */
+		sealed: z.object({ iv: z.string(), data: z.string() }),
+		createdAt: at,
+		activateAt: at,
+		activatedAt: at.nullable(),
+		retiredAt: at.nullable(),
+		publishUntil: at.nullable(),
+	}),
+	indexes: [
+		/** At most one `current` and one `next` key per partition: what makes `insertKey` atomic. */
+		{
+			key: { partition: 1, slot: 1 },
+			name: 'partitionSlotUnique',
+			unique: true,
+			partialFilterExpression: { slot: { $type: 'string' } },
+		},
+	],
+});
+
+/** The seven definitions, in the order `syncMongoOAuth` syncs them. */
 export const oauthCollections = [
 	oauthClients,
 	oauthRequests,
@@ -182,4 +228,5 @@ export const oauthCollections = [
 	oauthGrants,
 	oauthAccessTokens,
 	oauthRefreshTokens,
+	oauthSigningKeys,
 ] as const;
