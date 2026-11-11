@@ -70,25 +70,24 @@ matters.
 ### Introspection
 
 RFC 7662, `POST /introspect` with a form body `token` (and an ignored
-`token_type_hint`). It is **off unless you pass `introspection: { authorize }`**:
-an open introspection endpoint tells anyone which tokens are live and whose they
-are. Client authentication for it comes with confidential clients; until then
-`authorize(request)` is yours (a shared secret per resource server, mTLS...).
-It gets a clone of the request, body unread; `false` answers 401
-`invalid_client`. Answer `{ resources: [...] }` to admit the caller for the
-tokens of those resources only: any other token is `{ "active": false }`, so a
-resource server learns nothing about tokens that are not for it (RFC 7662 §4).
-`true` admits every resource: use it for a trusted gateway only.
+`token_type_hint`). It is **off unless you pass `introspection: { authorize }`**,
+and it answers only a **confidential client** that authenticated with
+`client_secret_basic` ([Client authentication](client-authentication.md)):
+no Basic header, a public client or a wrong secret is a 401 `invalid_client`.
+`authorize(request, client)` then decides what that client may ask about. It
+gets a clone of the request, body unread, and the authenticated client; `false`
+answers 401 `invalid_client`. Answer `{ resources: [...] }` to admit the caller
+for the tokens of those resources only: any other token is `{ "active": false }`,
+so a resource server learns nothing about tokens that are not for it (RFC 7662
+§4). `true` admits every resource: use it for a trusted gateway only.
 Anything else (`undefined`, `{}`, `null`) is a refusal.
 
 ```ts
 const endpoints = createOAuthEndpoints(oauth, {
 	consentUrl: '/consent',
 	introspection: {
-		authorize: (request) =>
-			request.headers.get('x-rs-secret') === process.env.RS_SECRET && {
-				resources: ['https://api.example.com/mcp'],
-			},
+		authorize: (_request, client) =>
+			client.id === mcpServerClientId && { resources: ['https://api.example.com/mcp'] },
 	},
 });
 ```
@@ -96,13 +95,14 @@ const endpoints = createOAuthEndpoints(oauth, {
 The `true` form, for a trusted gateway:
 
 ```ts
-introspection: { authorize: (request) => isGateway(request) },
+introspection: { authorize: (_request, client) => client.id === gatewayClientId },
 ```
 
 A live access token (JWT or opaque) answers `active: true` with `scope`,
 `client_id`, `token_type`, `exp`, `iat`, `sub`, `aud`, `iss` and, for a JWT,
 `jti`. Anything else (unknown, lapsed, revoked, malformed, a refresh token) is
-`{ "active": false }`. The metadata announces `introspection_endpoint`.
+`{ "active": false }`. The metadata announces `introspection_endpoint` and
+`introspection_endpoint_auth_methods_supported: ["client_secret_basic"]`.
 
 Without HTTP, and the JWKS likewise (`undefined` with opaque tokens):
 
@@ -116,5 +116,5 @@ const jwks = await oauth.jwks?.();
 - An offline signature check misses a revocation: call `oauth.authenticate()` or introspect.
 - Run `rotateSigningKeys()` before the first token: issuing without a `current` key throws (see [troubleshooting](../troubleshooting.md)).
 - `retireAfter` at least `lifetimes.accessToken`, or a token outlives its key and is refused.
-- Introspection without a real `authorize` is a token oracle; prefer `{ resources }` to `true`.
+- Introspection needs a confidential client; an `authorize` that admits every one of them is still a token oracle: prefer `{ resources }` to `true`.
 - A JWT is readable by anyone who holds it: put nothing secret in claims (none are added beyond the table).

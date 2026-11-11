@@ -10,6 +10,8 @@ these pages give the detail.
 | [Refresh, revocation and grants](guide/refresh-and-grants.md) | You serve the `refresh_token` grant, revoke tokens (RFC 7009), or build a "connected applications" screen |
 | [Client registration](guide/registration.md) | You decide how clients become known: by hand, by metadata document URL (what the fetch refuses, caching) or by dynamic registration restricted to redirect URIs |
 | [Endpoints and MCP](guide/endpoints.md) | You mount the fetch handlers (metadata, authorize, token, register, revoke), protect an MCP server with `protectedResource()`, or need the rate limits to put in front |
+| [Client authentication](guide/client-authentication.md) | A back end needs `client_secret_basic`, you create a confidential client, or you protect `/introspect` |
+| [OpenID Connect hooks](guide/openid-hooks.md) | You add `id_token` or other fields to the token answer, carry `nonce`, `authTime`, `amr` and `acr`, or set `defaultResource` |
 | [GraphQL](guide/graphql.md) | You add the consent screen's and the connected-applications screen's API to a GraphQL server: the schema, `oauthResolvers()`, step-up, who may decide a request, and the admin variant |
 | [Several issuers](guide/issuers.md) | One process serves several tenants, each with its own issuer, store and keys: `createOAuthIssuers()`, the cache, versions, the GraphQL function form, and the traps |
 | [The store](guide/store.md) | You use `createMemoryOAuthStore()` or write an adapter for a database: the records, the rules, the atomic operations, a test |
@@ -30,6 +32,7 @@ these pages give the detail.
 | **client metadata document** | The JSON document at a `client_id` that is an `https:` URL, naming the client and its redirect URIs | "client manifest" |
 | **JWT access token** | An access token that is an RFC 9068 JWT signed with the current signing key; the store still holds its hash | "bearer JWT" |
 | **signing key** | A key pair that signs tokens, `current`, `next` or `retired`: a `SigningKeyRecord`, known by its `kid` | "certificate" |
+| **confidential client** | A client that holds a secret and sends it in a Basic header (`client_secret_basic`); the store keeps only the secret's hash | "private client" |
 | **grant** | What one user allowed one client on one resource: an `OAuthGrantRecord`. Revoking it revokes its tokens | "consent", "authorization" |
 | **rotation** | Exchanging a refresh token for a new pair; the old token is then spent | "refresh" |
 | **replay / reuse** | A spent code (`replayed`) or a rotated refresh token (`reused`) presented again: the caller revokes the grant | "retry" |

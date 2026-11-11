@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing in progress: the next planned work is below.
+- **OpenID Connect fields** — the collections persist the optional `nonce`, `authTime`, `amr` and `acr` of requests, codes and tokens, and a client's `tokenEndpointAuthMethod` and `secretHash`, for `@softistx/janus-oauth`'s OpenID Connect hooks. Optional in every schema: existing documents read back unchanged. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#556](https://github.com/softistx/nxgt-janus/issues/556)
 
 ## Next
 

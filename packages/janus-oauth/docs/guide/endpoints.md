@@ -41,7 +41,7 @@ served for an issuer it does not name: for `https://id.example.com/tenant-a`
 that is `/.well-known/oauth-authorization-server/tenant-a`. A proxy that strips
 a path prefix before your router needs that path to reach the handler intact.
 The document announces `S256` only, `token_endpoint_auth_methods_supported:
-["none"]` (public clients), both grants, `scopes_supported` (`oauth.scopes`: every scope any
+["none", "client_secret_basic"]` (see [Client authentication](client-authentication.md)), both grants, `scopes_supported` (`oauth.scopes`: every scope any
 resource offers; `oauth.issuer` is the issuer), `authorization_response_iss_parameter_supported`,
 `registration_endpoint` when dynamic registration is on and
 `client_id_metadata_document_supported` when metadata documents are, `jwks_uri` with JWT access tokens and `introspection_endpoint` when introspection is on. It is
@@ -149,9 +149,9 @@ the `resource` it learned.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `metadata` answers 404 | The request path is not the well-known path of the issuer (or of the resource) | Route `endpoints.routes` / `mcp.metadataUrl` as given; keep the path prefix intact behind a proxy |
-| `invalid_client` 401 with `WWW-Authenticate: Basic` on `/token` | The client sends `client_secret_basic` | Register it as a public client (`token_endpoint_auth_method: "none"`) and send `client_id` in the body |
+| `invalid_client` 401 with `WWW-Authenticate: Basic` on `/token` | A wrong or missing secret for a confidential client, or a secret sent by a public one | Send the right secret in a Basic header; a public client sends `client_id` in the body only ([Client authentication](client-authentication.md)) |
 | `invalid_request`: "the body must be application/x-www-form-urlencoded" | A JSON body sent to `/token` or `/revoke` | Send a form body |
 | `invalid_request`: "client_id is required" on `/revoke` | The client omitted it | Send `client_id` with the `token` |
-| `invalid_client` 401 on `/introspect` | `introspection.authorize` answered `false` | Authenticate your resource server in that hook; see [JWT access tokens](jwt.md#introspection) |
+| `invalid_client` 401 on `/introspect` | The caller sent no Basic header, is a public client or sent a wrong secret, or `introspection.authorize` answered `false` | Make the resource server a confidential client; see [Client authentication](client-authentication.md#introspection-requires-a-confidential-client) and [JWT access tokens](jwt.md#introspection) |
 | `invalid_grant` and you cannot tell why | The body is uniform on purpose | Read it in `onError` |
 | A native client's redirect is refused | Its URI is not a loopback IP literal, or the path differs | Register `http://127.0.0.1/callback`; see [Loopback redirect URIs](authorization.md#loopback-redirect-uris) |

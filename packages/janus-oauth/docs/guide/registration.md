@@ -9,7 +9,8 @@ to make it known, and you choose which are on:
 | **Client ID Metadata Documents** | the `https:` URL of a JSON document the client hosts | that document | no |
 | **Dynamic Client Registration** (RFC 7591): `oauth.registerClient()` | minted by the server | the request, checked against your list | no (`'off'`) |
 
-All three give public clients: no secret, PKCE `S256` on every flow. A
+All three give public clients by default: no secret, PKCE `S256` on every flow. A
+confidential client (`client_secret_basic`, [Client authentication](client-authentication.md)) is made by `oauth.createClient()` or by dynamic registration; a metadata document is always public. A
 `redirect_uri` is matched exactly at `authorize` (loopback `127.0.0.1` and
 `[::1]` take any port, RFC 8252 §7.3: see
 [Loopback redirect URIs](authorization.md#loopback-redirect-uris)), whichever
@@ -74,10 +75,10 @@ try {
 ```
 
 The answer is the RFC 7591 body: `client_id`, `client_id_issued_at`,
-`client_name`, `redirect_uris`, `token_endpoint_auth_method: "none"`,
+`client_name`, `redirect_uris`, `token_endpoint_auth_method` (`"none"`, or `"client_secret_basic"` with `client_secret` and `client_secret_expires_at: 0`, shown once),
 `grant_types`, `response_types`. Errors are `invalid_redirect_uri` (a redirect
 URI the rules or your list refuse) and `invalid_client_metadata` (a
-`token_endpoint_auth_method` other than `none`, a `grant_types` outside
+`token_endpoint_auth_method` other than `none` or `client_secret_basic`, a `grant_types` outside
 `authorization_code` and `refresh_token`, a `response_types` other than `code`, a
 `client_name` that is not short plain text). Other fields are ignored. `redirect_uris` holds 1 to 10 entries (missing or not a
 list is `invalid_redirect_uri` too); `client_name` is at most 100 characters
@@ -195,5 +196,5 @@ redirectUriAllowed('http://127.0.0.1:5000/callback', ['http://127.0.0.1/callback
 | `invalid_request`, "dynamic client registration is not offered" | `registration.dynamic` is `'off'` (the default) | Set `'open'` or `{ redirectUris }`, or do not serve the endpoint |
 | `invalid_client`, "the client metadata document could not be fetched or is not valid" | The document fetch was refused; the message is the same for every cause | Read `error.cause.reason` (a `ClientMetadataError`) in your logs |
 | `invalid_redirect_uri` | A redirect URI breaks the rules, or is outside your `redirectUris` list | Register an `https:` or loopback URI from the list |
-| `invalid_client_metadata` | A secret-based auth method, other grant or response types, or a bad `client_name` | Send a public client's metadata |
+| `invalid_client_metadata` | An auth method other than `none` or `client_secret_basic`, other grant or response types, or a bad `client_name` | Send a supported auth method and valid metadata |
 | `TypeError` at wiring, `redirectUris` | An empty list, or an entry the rules refuse | List at least one allowed URI; use `'off'` to refuse registration |
