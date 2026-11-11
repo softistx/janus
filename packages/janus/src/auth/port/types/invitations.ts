@@ -79,13 +79,11 @@ export interface InvitationRecord {
 	readonly revokedAt: Date | null;
 	/**
 	 * **Optional, additive.** Who revoked it (the application's own user id,
-	 * opaque to the store), or `null`. Absent on a record stored before the
-	 * field existed, which reads as `null`.
+	 * opaque to the store), or `null`. Absent reads as `null`.
 	 */
 	readonly revokedBy?: string | null;
 	/**
-	 * **Optional, additive.** Who sent it again last, or `null` when it was
-	 * never resent or the last resend named nobody. Absent reads as `null`.
+	 * **Optional, additive.** Who sent it again last, or `null`. Absent reads as `null`.
 	 */
 	readonly resentBy?: string | null;
 }
@@ -113,6 +111,16 @@ export interface InvitationPatch {
 	readonly resentBy?: string | null;
 }
 
+/**
+ * The lapsed filter: lapsed means `pending` with `expiresAt` at or before
+ * `now` (the core's clock). `'exclude'` drops those and keeps every other
+ * record; `'only'` keeps only those.
+ */
+export interface InvitationLapsedFilter {
+	readonly mode: 'exclude' | 'only';
+	readonly now: Date;
+}
+
 /** Which invitations of one scope a page lists, and how much of it to read. */
 export interface InvitationPageRequest {
 	/** `null` for every status. */
@@ -135,11 +143,12 @@ export interface InvitationPageRequest {
 	 */
 	readonly ref?: string | null;
 	/**
-	 * **Optional, additive.** `'desc'` pages newest first: ids from the
-	 * greatest down, and `after` is then every id strictly **smaller** than it.
-	 * Absent is `'asc'`.
+	 * **Optional, additive.** `'desc'` pages newest first, and `after` is then
+	 * every id strictly **smaller** than it. Absent is `'asc'`.
 	 */
 	readonly order?: 'asc' | 'desc';
+	/** **Optional, additive.** The lapsed filter; absent or `null` for none. */
+	readonly lapsed?: InvitationLapsedFilter | null;
 }
 
 /** What {@link InvitationStore.countScopeInvitations} counts: the filters of a page, without paging. */
@@ -150,6 +159,8 @@ export interface InvitationFilter {
 	readonly role: string | null;
 	/** `null` for every ref. */
 	readonly ref: string | null;
+	/** **Optional, additive.** As {@link InvitationPageRequest.lapsed}. */
+	readonly lapsed?: InvitationLapsedFilter | null;
 }
 
 /**

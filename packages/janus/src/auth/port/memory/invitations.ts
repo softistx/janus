@@ -96,12 +96,15 @@ function listScopeInvitations(
 		role = null,
 		ref = null,
 		order = 'asc',
+		lapsed = null,
 	}: Parameters<InvitationStore['listScopeInvitations']>[1],
 ): { items: InvitationRecord[]; nextCursor: string | null } {
 	const desc = order === 'desc';
 	// A Map keeps insertion order, not id order.
 	const ids = [...byId.values()]
-		.filter((invitation) => matches(invitation, scope, { status, role, ref }))
+		.filter((invitation) =>
+			matches(invitation, scope, { status, role, ref, lapsed }),
+		)
 		.map((invitation) => invitation.id)
 		.filter((id) => after === null || (desc ? id < after : id > after))
 		.sort();
@@ -124,8 +127,21 @@ function matches(
 		invitation.scope === scope &&
 		(filter.status === null || invitation.status === filter.status) &&
 		(filter.role === null || invitation.role === filter.role) &&
-		(filter.ref === null || (invitation.ref ?? null) === filter.ref)
+		(filter.ref === null || (invitation.ref ?? null) === filter.ref) &&
+		keptByLapsed(invitation, filter.lapsed ?? null)
 	);
+}
+
+/** Lapsed: stored `pending` with `expiresAt` at or before `now`. */
+function keptByLapsed(
+	invitation: InvitationRecord,
+	lapsed: InvitationFilter['lapsed'] | null,
+): boolean {
+	if (lapsed === null || lapsed === undefined) return true;
+	const isLapsed =
+		invitation.status === 'pending' &&
+		invitation.expiresAt.getTime() <= lapsed.now.getTime();
+	return lapsed.mode === 'only' ? isLapsed : !isLapsed;
 }
 
 function countScopeInvitations(

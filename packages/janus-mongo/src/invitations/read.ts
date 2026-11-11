@@ -3,9 +3,30 @@ import type {
 	InvitationRecord,
 	InvitationStore,
 } from '@softistx/janus';
-import { type InvitationsContext, toRecord } from './records';
+import type { Filter } from 'mongodb';
+import {
+	type InvitationDocument,
+	type InvitationsContext,
+	toRecord,
+} from './records';
 
 type ListQuery = Parameters<InvitationStore['listScopeInvitations']>[1];
+
+/**
+ * The lapsed filter as a clause: lapsed is `pending` with `expiresAt` at or
+ * before `now`, so `'exclude'` is the negation, which keeps every other record.
+ */
+function lapsedClause(
+	lapsed: InvitationFilter['lapsed'],
+): Filter<InvitationDocument> {
+	if (lapsed === null || lapsed === undefined) return {};
+	const isLapsed: Filter<InvitationDocument> = {
+		status: 'pending',
+		expiresAt: { $lte: lapsed.now },
+	};
+	// Wrapped, so its `status` never replaces the status filter's.
+	return lapsed.mode === 'only' ? { $and: [isLapsed] } : { $nor: [isLapsed] };
+}
 
 export async function findInvitation(
 	{ collection }: InvitationsContext,
@@ -26,7 +47,7 @@ export async function findInvitationByCodeHash(
 export async function listScopeInvitations(
 	{ collection }: InvitationsContext,
 	scope: string,
-	{ status, first, after, role, ref, order }: ListQuery,
+	{ status, first, after, role, ref, order, lapsed }: ListQuery,
 ): Promise<{ items: InvitationRecord[]; nextCursor: string | null }> {
 	const desc = order === 'desc';
 	// One more than the page, to know whether another follows.
@@ -36,6 +57,7 @@ export async function listScopeInvitations(
 			...(status === null ? {} : { status }),
 			...(role == null ? {} : { role }),
 			...(ref == null ? {} : { ref }),
+			...lapsedClause(lapsed),
 			...(after === null
 				? {}
 				: { _id: desc ? { $lt: after } : { $gt: after } }),
@@ -55,13 +77,14 @@ export async function listScopeInvitations(
 export function countScopeInvitations(
 	{ collection }: InvitationsContext,
 	scope: string,
-	{ status, role, ref }: InvitationFilter,
+	{ status, role, ref, lapsed }: InvitationFilter,
 ): Promise<number> {
 	return collection.raw.countDocuments({
 		scope,
 		...(status === null ? {} : { status }),
 		...(role === null ? {} : { role }),
 		...(ref === null ? {} : { ref }),
+		...lapsedClause(lapsed),
 	});
 }
 

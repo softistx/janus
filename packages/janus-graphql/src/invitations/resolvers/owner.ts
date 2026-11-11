@@ -4,6 +4,7 @@ import { rethrown } from '../../errors';
 import { noStoreOf } from '../../renewal';
 import {
 	invitationOut,
+	lapsedOf,
 	limitOf,
 	orderOf,
 	pageOut,
@@ -18,8 +19,16 @@ type Mutations = InvitationResolvers['Mutation'];
 
 /** `Query.invitations`: one scope's invitations, oldest first unless `order` says otherwise. */
 export function invitations(deps: Deps): Queries['invitations'] {
-	return async (_, { scope, status, role, ref, order, limit, after }, ctx) => {
-		const filter = { ...statusOf(status), ...textFiltersOf(role, ref) };
+	return async (
+		_,
+		{ scope, status, role, ref, lapsed, order, limit, after },
+		ctx,
+	) => {
+		const filter = {
+			...statusOf(status),
+			...textFiltersOf(role, ref),
+			...lapsedOf(lapsed),
+		};
 		const asked = {
 			...filter,
 			...orderOf(order),

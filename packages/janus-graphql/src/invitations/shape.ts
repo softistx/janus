@@ -84,6 +84,13 @@ export function orderOf(order: 'OLDEST' | 'NEWEST' | null | undefined) {
 		: ({ order: order === 'NEWEST' ? 'desc' : 'asc' } as const);
 }
 
+/** The `lapsed` argument as the core's: `EXCLUDE` is `exclude`, `ONLY` is `only`. */
+export function lapsedOf(lapsed: 'EXCLUDE' | 'ONLY' | null | undefined) {
+	return lapsed == null
+		? {}
+		: ({ lapsed: lapsed === 'ONLY' ? 'only' : 'exclude' } as const);
+}
+
 /** Not denial(): that one speaks of access, this is a bad argument. */
 function badInput(message: string): GraphQLError {
 	return new GraphQLError(message, {

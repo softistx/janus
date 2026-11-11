@@ -302,6 +302,7 @@ createSchema({
 // mutation { issueInvitation(scope: "acme", email: "grace@example.test", name: "Grace", role: "member") { invitation { id status } } }
 // mutation { issueInvitation(scope: "acme", email: "grace@example.test", name: "Grace", role: "member", ref: "crm-1", type: "staff") { invitation { id ref type } } }
 // query { invitations(scope: "acme", role: "member", ref: "crm-1", order: NEWEST, limit: 20) { items { id email ref type } nextCursor totalCount } }
+// query { invitations(scope: "acme", lapsed: EXCLUDE) { items { id email } totalCount } } # leave lapsed (pending, past expiry) out; ONLY keeps just them
 // query { invitationPreview(code: "…") { scope email name role type organization needsPassword } }
 // mutation { acceptInvitation(code: "…", password: "…") { __typename … on InvitationSignedIn { userId scope role } } }
 ```
