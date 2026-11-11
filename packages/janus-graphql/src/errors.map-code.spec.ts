@@ -55,10 +55,37 @@ describe('janusMaskError({ mapCode })', () => {
 		expect(unexpected.extensions['code']).toBe('INTERNAL_SERVER_ERROR');
 	});
 
-	it('works with a fallback and without mapCode as before', () => {
+	it('leaves an answer alone without mapCode', () => {
 		const plain = janusMaskError({});
 		const e = denial('FORBIDDEN');
 		expect(plain(e, 'x')).toBe(e);
+	});
+});
+
+describe('janusMaskError({ mapCode }) combinations', () => {
+	it('adds http.status to an error that has none', () => {
+		const mask = janusMaskError({
+			mapCode: () => ({ code: 'mine', status: 418 }),
+		});
+		const masked = mask(denial('FORBIDDEN'), 'x') as GraphQLError;
+		expect(masked.extensions).toEqual({ code: 'mine', http: { status: 418 } });
+	});
+
+	it('reports the error before the remap, and maps a custom fallback answer', () => {
+		const seen: string[] = [];
+		const mask = janusMaskError({
+			report: (e) => seen.push(e.code),
+			fallback: () => denial('FORBIDDEN'),
+			mapCode: (code) => ({ code: `mapped.${code}` }),
+		});
+		const out = mask(
+			new GraphQLError('down', { originalError: new StoreFailure('down') }),
+			'x',
+		) as GraphQLError;
+		expect(seen).toEqual(['STORE_FAILED']);
+		expect(out.extensions['code']).toBe('mapped.SERVICE_UNAVAILABLE');
+		const viaFallback = mask(new Error('boom'), 'x') as GraphQLError;
+		expect(viaFallback.extensions['code']).toBe('mapped.FORBIDDEN');
 	});
 });
 

@@ -87,7 +87,6 @@ export {
 	type JanusMaskErrorOptions,
 	janusGraphQLError,
 	janusMaskError,
-	type MappedCode,
 	type MaskError,
 } from './errors';
 export { requireFresh } from './fresh';
@@ -101,6 +100,7 @@ export {
 	invitationResolvers,
 	janusInvitationTypeDefs,
 } from './invitations';
+export type { MappedCode } from './map-code';
 export {
 	janusPasskeyTypeDefs,
 	type PasskeyAuth,

@@ -9,6 +9,7 @@
 
 import { JanusError, type JanusErrorStatus, statusOf } from '@softistx/janus';
 import { GraphQLError } from 'graphql';
+import { type MappedCode, remapped } from './map-code';
 import { maskedError } from './mask-error';
 import { janusErrorIn, reporting } from './report';
 
@@ -207,40 +208,6 @@ export interface JanusMaskErrorOptions {
 		code: string,
 		error: GraphQLError,
 	) => MappedCode | undefined;
-}
-
-/** What `mapCode` answers: the code of your own, and optionally its message and HTTP status. */
-export interface MappedCode {
-	readonly code: string;
-	readonly message?: string;
-	readonly status?: number;
-}
-
-function remapped(
-	error: GraphQLError,
-	mapCode: NonNullable<JanusMaskErrorOptions['mapCode']>,
-): GraphQLError {
-	const code = error.extensions?.['code'];
-	const mapped = typeof code === 'string' ? mapCode(code, error) : undefined;
-	if (mapped === undefined) return error;
-	const extensions: Record<string, unknown> = {
-		...error.extensions,
-		code: mapped.code,
-	};
-	if (mapped.status !== undefined) {
-		extensions['http'] = {
-			...(error.extensions?.['http'] as object | undefined),
-			status: mapped.status,
-		};
-	}
-	return new GraphQLError(mapped.message ?? error.message, {
-		nodes: error.nodes,
-		source: error.source,
-		positions: error.positions,
-		path: error.path,
-		originalError: error.originalError ?? error,
-		extensions,
-	});
 }
 
 /**
