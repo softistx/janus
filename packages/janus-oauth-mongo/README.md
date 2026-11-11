@@ -64,8 +64,10 @@ const oauth = createOAuthServer({
 | `oauthGrants` | grant id | never; unique on `(userId, clientId, resource)` |
 | `oauthAccessTokens` | `sha256(token)` | at `expiresAt` |
 | `oauthRefreshTokens` | `sha256(token)` | at `absoluteExpiresAt`, the 90-day chain cap |
+| `oauthSigningKeys` | `[partition, kid]` as JSON | never; unique `current` and `next` per partition |
 
-No secret is stored, only hashes, and the hash is the unique `_id`.
+No secret is stored in the clear: tokens and codes only as hashes, the hash being
+the unique `_id`, and a signing key's private JWK only as AES-GCM ciphertext.
 **TTL indexes are storage hygiene, not the expiry**: MongoDB's monitor runs
 about every 60 seconds, so a lapsed record can be read for a minute or more;
 the server compares `expiresAt` on every read.
@@ -89,20 +91,61 @@ Details, the sync options and failures are in the [documentation](docs/README.md
 | Export | What it is |
 | --- | --- |
 | `createMongoOAuth(db)` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer` |
-| `syncMongoOAuth(db, options?)` | The deployment step: the six collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
-| `oauthClients`, `oauthRequests`, `oauthCodes`, `oauthGrants`, `oauthAccessTokens`, `oauthRefreshTokens`, `oauthCollections` | The collection definitions, for `@softistx/mongo`'s own `syncAll` |
+| `createMongoSigningKeys(db, { encryptionKey, partition? })` | The `SigningKeyStore` for JWT access tokens: private JWKs encrypted with AES-256-GCM, collection `oauthSigningKeys`. `encryptionKey` is 32 bytes (a `Uint8Array`); `partition` keeps several key sets apart (default `default`) |
+| `syncMongoOAuth(db, options?)` | The deployment step: the seven collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
+| `oauthClients`, `oauthRequests`, `oauthCodes`, `oauthGrants`, `oauthAccessTokens`, `oauthRefreshTokens`, `oauthSigningKeys`, `oauthCollections` | The collection definitions, for `@softistx/mongo`'s own `syncAll` |
 | `CODE_GRACE_SECONDS`, `CLIENT_GRACE_SECONDS` | How long a lapsed code and a lapsed metadata client stay before the TTL monitor drops them: 24 hours |
 
-To sync them with the rest of your collections, import the package before your own `syncAll`: importing registers the six collections.
+To sync them with the rest of your collections, import the package before your own `syncAll`: importing registers the seven collections.
 
 ```ts
 import '@softistx/janus-oauth-mongo'; // registers oauthCollections
 import { syncAll } from '@softistx/mongo';
 
-await syncAll(db); // yours and the six OAuth collections, in one deployment step
+await syncAll(db); // yours and the seven OAuth collections, in one deployment step
 ```
 
+## Encrypted signing keys
+
+`createMongoSigningKeys` is the `SigningKeyStore` that JWT access tokens
+(`accessTokens: { format: 'jwt', keys }`) read their keys from. The master key
+is 32 random bytes from your secret manager, passed as a `Uint8Array`:
+
+```ts
+import { rotateSigningKeys } from '@softistx/janus-oauth';
+import { createMongoSigningKeys } from '@softistx/janus-oauth-mongo';
+
+const encryptionKey = Buffer.from(process.env.JWKS_MASTER_KEY ?? '', 'base64'); // 32 bytes
+const keys = createMongoSigningKeys(db, { encryptionKey });
+
+const oauth = createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	accessTokens: { format: 'jwt', keys },
+});
+
+// in your scheduled job (hourly is enough)
+await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '1h' });
+```
+
+Each private JWK is encrypted with a fresh random 12-byte IV, its partition and
+`kid` bound as additional data; the public JWK stays readable, since the JWKS
+publishes it. A key that does not decrypt makes the call throw `StoreFailure`,
+never answer `[]`. `promote` runs in a transaction, as a refresh rotation does.
+`createMongoSigningKeys` throws a `TypeError` at wiring when `encryptionKey` is
+not a 32-byte `Uint8Array`.
+
 ## Traps
+
+**Losing the master key.** Encrypted keys become unreadable and every
+`findKeys` throws `StoreFailure`: the server can neither sign nor publish them.
+Keep the master key in a secret manager, never in the repository, and back it up
+apart from the database. To recover, point a new store at an empty `partition`
+(or drop the documents) and let `rotateSigningKeys` create new keys; tokens signed
+by the lost keys stop verifying once the JWKS no longer lists them. Changing the
+master key is the same: there is no re-encryption in place.
 
 **MongoDB must be a replica set or a sharded cluster.** A refresh-token
 rotation is a transaction; on a standalone `mongod` it fails the first time a
