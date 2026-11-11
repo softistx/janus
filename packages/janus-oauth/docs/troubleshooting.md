@@ -18,7 +18,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
-- Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver)
+- Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
 - Consent: [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
@@ -225,6 +225,29 @@ const oauth = createOAuthServer({
 	issuer: 'https://id.example.com',
 	resources: { 'https://api.example.com/mcp': { scopes: ['read'] } },
 	lifetimes: { refreshToken: '30d', refreshTokenMax: '90d' },
+});
+```
+
+### `TypeError: createOAuthIssuers: …`
+
+**When:** calling `createOAuthIssuers()`, or on the first request of an issuer. The messages are:
+
+- `createOAuthIssuers: resolve must be a function` / `…: build must be a function`: at wiring.
+- `createOAuthIssuers: cache.max must be a positive integer`, and a `cache.idle` that is not a duration with its unit (`'1h'`, not `'1 hour'`): at wiring.
+- `createOAuthIssuers: resolve must answer null or { issuer, version } with two strings`: `resolve` answered something else (a record without `version`, say), on a request.
+- `createOAuthIssuers: build must answer options whose issuer is the resolved issuer`: `build` answered the options of another issuer than the one `resolve` named, on a request. Serving it would let one tenant's cache entry answer another's.
+- `createOAuthIssuers: handle needs the endpoints option (at least consentUrl)`: `handle()` was called and `endpoints` was not given. `serverFor()` does not need it.
+
+**Why:** the first two groups are checked once, at wiring. The others are mistakes in your `resolve` or `build`, found when a request meets them; they reject that request and are not cached, so the next request runs `build` again. A `resolve` or `build` that throws rejects the request too: only a `null` from `resolve` is a 404.
+
+**Fix:**
+
+```ts
+const issuers = createOAuthIssuers({
+	resolve: (request) => tenants.byHost(request.headers.get('host') ?? ''), // { issuer, version } | null
+	build: (tenant) => ({ auth, store: storeFor(tenant), issuer: tenant.issuer, resources }), // same issuer
+	endpoints: { consentUrl: '/consent' },
+	cache: { max: 100, idle: '1h' },
 });
 ```
 

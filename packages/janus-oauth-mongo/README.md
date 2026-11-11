@@ -90,8 +90,9 @@ Details, the sync options and failures are in the [documentation](docs/README.md
 
 | Export | What it is |
 | --- | --- |
-| `createMongoOAuth(db)` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer` |
+| `createMongoOAuth(db, { partition? })` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer`. With `partition`, the store of one issuer among several in the database: partition-scoped keys and indexes, in the `oauthPartitioned*` collections ([guide](docs/guide/partitions.md)) |
 | `createMongoSigningKeys(db, { encryptionKey, partition? })` | The `SigningKeyStore` for JWT access tokens: private JWKs encrypted with AES-256-GCM, collection `oauthSigningKeys`. `encryptionKey` is 32 bytes (a `Uint8Array`); `partition` keeps several key sets apart (default `default`) |
+| `syncMongoOAuthPartitioned(db, options?)`, `oauthPartitionedCollections` | The deployment step and the definitions of the partitioned layout: six `oauthPartitioned*` collections and the signing keys. Needed only with `partition` |
 | `syncMongoOAuth(db, options?)` | The deployment step: the seven collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
 | `oauthClients`, `oauthRequests`, `oauthCodes`, `oauthGrants`, `oauthAccessTokens`, `oauthRefreshTokens`, `oauthSigningKeys`, `oauthCollections` | The collection definitions, for `@softistx/mongo`'s own `syncAll` |
 | `CODE_GRACE_SECONDS`, `CLIENT_GRACE_SECONDS` | How long a lapsed code and a lapsed metadata client stay before the TTL monitor drops them: 24 hours |
@@ -167,6 +168,15 @@ itself. A metadata client stays 24 hours past `expiresAt`, and a failed refetch 
 **Grants never expire.** They are what a user allowed, and only a revocation or
 `deleteUserGrants` removes one; there is no `deleteExpiredOAuthRecords`.
 
+**Partitions are a different layout** ([guide](docs/guide/partitions.md#traps)):
+`createMongoOAuth(db, { partition })` reads and writes the `oauthPartitioned*`
+collections, never the default ones, so turning it on over a database that
+holds records starts with none: migrate them first. Run
+`syncMongoOAuthPartitioned(db)`, not only `syncMongoOAuth`, or the unique grant
+index and the validators are missing. A partition is a name you choose: two
+issuers that share one share every record, so derive it from the issuer, not
+from the request.
+
 **A secret is never in the database.** Every `_id` of a code or a token is its
 `sha256`; a dump cannot be replayed, and a record cannot be turned back into a
 token.
@@ -174,6 +184,7 @@ token.
 ## Documentation
 
 - [Guides](docs/README.md) — wiring, what the database holds, atomicity
+- [Partitions](docs/guide/partitions.md) — several issuers in one database, and the migration
 - [Troubleshooting](docs/troubleshooting.md) — by the message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 

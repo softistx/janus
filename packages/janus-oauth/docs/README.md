@@ -11,6 +11,7 @@ these pages give the detail.
 | [Client registration](guide/registration.md) | You decide how clients become known: by hand, by metadata document URL (what the fetch refuses, caching) or by dynamic registration restricted to redirect URIs |
 | [Endpoints and MCP](guide/endpoints.md) | You mount the fetch handlers (metadata, authorize, token, register, revoke), protect an MCP server with `protectedResource()`, or need the rate limits to put in front |
 | [GraphQL](guide/graphql.md) | You add the consent screen's and the connected-applications screen's API to a GraphQL server: the schema, `oauthResolvers()`, step-up, who may decide a request, and the admin variant |
+| [Several issuers](guide/issuers.md) | One process serves several tenants, each with its own issuer, store and keys: `createOAuthIssuers()`, the cache, versions, the GraphQL function form, and the traps |
 | [The store](guide/store.md) | You use `createMemoryOAuthStore()` or write an adapter for a database: the records, the rules, the atomic operations, a test |
 | [Signing keys](guide/keys.md) | You rotate the keys that will sign JWT access tokens, serve their JWKS, or write a `SigningKeyStore` adapter |
 | [JWT access tokens](guide/jwt.md) | You issue RFC 9068 access tokens: the option, the claims, serving the JWKS, introspection, verifying in the API and what an offline check misses |

@@ -14,6 +14,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`STORE_FAILED`: `a duplicate key on … which this adapter never writes on purpose`](#store_failed-a-duplicate-key-on--which-this-adapter-never-writes-on-purpose)
 - [`Document failed validation` (code 121)](#document-failed-validation-code-121)
 - [`createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`](#createmongooauth-pass-the-db-your-app-opened-with-softistxmongo-got-undefined)
+- [`createMongoOAuth: partition must be a non-empty string`](#createmongooauth-partition-must-be-a-non-empty-string) and [`a stored _id does not belong to this partition`](#store_failed-a-stored-_id-does-not-belong-to-this-partition)
 - [`STORE_FAILED` after repeated `TransientTransactionError`](#store_failed-after-repeated-transienttransactionerror)
 - [`not authorized on <db> to execute command` from `syncMongoOAuth`](#not-authorized-on-db-to-execute-command-from-syncmongooauth)
 - [`STORE_FAILED` on `findKeys`: the signing keys do not decrypt](#store_failed-on-findkeys-the-signing-keys-do-not-decrypt)
@@ -71,7 +72,7 @@ The full text is `oauthStore.<method>: a duplicate key on <index keys>, which th
 
 **When:** `createMongoOAuth(db)` is called with `undefined` or `null` (the message ends in `got null` for the latter), typically a JS caller or an `as any` before the client connected.
 
-**Why:** the store takes a `Db`, not a URL or a client, and validates no option; a missing `db` is refused at once with a `TypeError` before any collection is touched.
+**Why:** the store takes a `Db`, not a URL or a client; a missing `db` (and `options` that are not an object, `createMongoOAuth: options must be an object`) is refused at once with a `TypeError` before any collection is touched.
 
 **Fix:**
 
@@ -80,6 +81,26 @@ import { createMongoOAuth } from '@softistx/janus-oauth-mongo';
 
 const store = createMongoOAuth(client.db('app')); // a Db from a connected client
 ```
+
+### `createMongoOAuth: partition must be a non-empty string`
+
+**When:** `createMongoOAuth(db, { partition })` with `partition` an empty string, a number or `null`.
+
+**Why:** the partition is the first part of every key and of every index of the partitioned layout; an empty or non-string one would put two issuers in the same keyspace. It is refused at wiring, before any collection is touched. Leave `partition` out to keep the default layout.
+
+**Fix:**
+
+```ts
+const store = createMongoOAuth(db, { partition: tenant.issuer }); // a non-empty string you derive from the issuer
+```
+
+### `STORE_FAILED`: `a stored _id does not belong to this partition`
+
+**When:** a read in a partitioned store (`oauthStore.<method>: the store could not answer`, with this as the `cause`).
+
+**Why:** a document in an `oauthPartitioned*` collection has an `_id` that is not `JSON.stringify([partition, id])` for the store's partition, so it was not written by this adapter: a hand edit, or a migration that copied the default `_id` unchanged. The store refuses to guess.
+
+**Fix:** rewrite the `_id` (and set `partition`) as `docs/guide/partitions.md` shows, or remove the document.
 
 ### `STORE_FAILED` after repeated `TransientTransactionError`
 
