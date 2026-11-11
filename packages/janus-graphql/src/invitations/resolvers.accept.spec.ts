@@ -59,13 +59,17 @@ describe('invitationResolvers: preview', () => {
 		const a = await owner(none);
 		const first = await invited(none, WHO, a.as);
 		expect(
-			(await none.ask(query, { c: first.code })).body.data?.['invitationPreview'],
+			(await none.ask(query, { c: first.code })).body.data?.[
+				'invitationPreview'
+			],
 		).toEqual({ organization: null });
 		const bare = setup();
 		const b = await owner(bare);
 		const second = await invited(bare, WHO, b.as);
 		expect(
-			(await bare.ask(query, { c: second.code })).body.data?.['invitationPreview'],
+			(await bare.ask(query, { c: second.code })).body.data?.[
+				'invitationPreview'
+			],
 		).toEqual({ organization: null });
 	});
 
