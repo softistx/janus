@@ -44,7 +44,12 @@ type Promised = {
 	readonly [K in keyof JanusMailVariables as EmailOf[K]]: keyof JanusMailVariables[K];
 };
 type Built = {
-	readonly [E in keyof MailEmails]: Exclude<keyof MailEmails[E], 'preheader'>;
+	readonly [E in keyof MailEmails]: Exclude<
+		keyof MailEmails[E],
+		// `systemOrganization` is the invitation's other sentence, filled by the
+		// default template from `organization`: no template is given it.
+		'preheader' | 'systemOrganization'
+	>;
 };
 
 /** The same seventeen e-mails, each with the same variables. */
@@ -54,7 +59,7 @@ export const sameVariables: Equal<Promised, Built> = true;
 export const accepted: {
 	readonly [K in keyof JanusMailVariables]: Required<
 		JanusMailVariables[K]
-	> extends MailEmails[EmailOf[K]]
+	> extends Omit<MailEmails[EmailOf[K]], 'systemOrganization'>
 		? true
 		: false;
 } = {

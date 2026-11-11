@@ -50,15 +50,52 @@ describe('invitationResolvers: invitations', () => {
 		expect(second.body.data?.['invitations'].nextCursor).toBeNull();
 	});
 
+	it('refuses a cursor replayed against another filter with BAD_USER_INPUT 400', async () => {
+		const h = setup();
+		const { as } = await owner(h);
+		for (const email of ['a@example.test', 'b@example.test']) {
+			h.clock.advance(1000);
+			await invited(h, email, as);
+		}
+		const first = await h.ask(LIST, { s: SCOPE, st: 'pending', l: 1 }, as);
+		const cursor = first.body.data?.['invitations'].nextCursor;
+		expect(cursor).not.toBeNull();
+
+		const replay = await h.ask(
+			LIST,
+			{ s: SCOPE, st: 'revoked', l: 1, a: cursor },
+			as,
+		);
+		expect(replay.status).toBe(400);
+		expect(replay.body.errors?.[0]?.extensions?.['code']).toBe(
+			'BAD_USER_INPUT',
+		);
+		expect(replay.body.errors?.[0]?.extensions?.['field']).toBe('after');
+	});
+
+	it('names the after argument on a cursor this package did not mint', async () => {
+		const h = setup();
+		const { as } = await owner(h);
+		const done = await h.ask(LIST, { s: SCOPE, a: 'not-a-cursor' }, as);
+		expect(done.body.errors?.[0]?.extensions?.['code']).toBe('INVALID_CURSOR');
+		expect(done.body.errors?.[0]?.extensions?.['field']).toBe('after');
+	});
+
 	it('refuses a bad status or limit with BAD_USER_INPUT 400', async () => {
 		const h = setup();
 		const { as } = await owner(h);
-		for (const variables of [{ st: 'lapsed' }, { l: 0 }, { l: -3 }]) {
+		const cases = [
+			[{ st: 'lapsed' }, 'status'],
+			[{ l: 0 }, 'limit'],
+			[{ l: -3 }, 'limit'],
+		] as const;
+		for (const [variables, field] of cases) {
 			const done = await h.ask(LIST, { s: SCOPE, ...variables }, as);
 			expect(done.status).toBe(400);
 			expect(done.body.errors?.[0]?.extensions?.['code']).toBe(
 				'BAD_USER_INPUT',
 			);
+			expect(done.body.errors?.[0]?.extensions?.['field']).toBe(field);
 		}
 	});
 
@@ -71,5 +108,27 @@ describe('invitationResolvers: invitations', () => {
 		expect(anonymous.body.errors?.[0]?.extensions?.['code']).toBe(
 			'UNAUTHENTICATED',
 		);
+	});
+	it('answers invitedBy null for an invitation the system issued', async () => {
+		const h = setup();
+		const { as } = await owner(h);
+		await h.auth.invitations.issue({
+			scope: SCOPE,
+			email: 'admin@example.test',
+			name: 'Admin',
+			role: 'admin',
+			invitedBy: null,
+		});
+
+		const done = await h.ask(
+			'query($s: String!) { invitations(scope: $s) { items { email invitedBy } } }',
+			{ s: SCOPE },
+			as,
+		);
+
+		expect(done.body.errors).toBeUndefined();
+		expect(done.body.data?.['invitations'].items).toEqual([
+			{ email: 'admin@example.test', invitedBy: null },
+		]);
 	});
 });

@@ -57,6 +57,10 @@ jobs:
       # left, so it passes there.
       - name: Changesets name published packages
         run: bun run changeset:private
+      # The count each README and `test/types/*/fixtures.ts` states is the
+      # number of `// @ts-expect-error` lines it holds (#623). Milliseconds.
+      - name: Type-safety counts match
+        run: bun run check:type-counts
       # Build FIRST, every package (about 5 s). Every package's `exports`
       # points at `./dist/*`, so on a clean checkout a package that imports a
       # sibling resolves it to nothing and typecheck reports phantom TS2307s.

@@ -1,5 +1,89 @@
 # @nxgt/janus-oauth
 
+## 0.4.14
+
+### Patch Changes
+
+- Updated dependencies [[`1bc6492`](https://github.com/softistx/nxgt-janus/commit/1bc6492179176ffe131d6b39ea8d4163070ae402)]:
+  - @softistx/janus-graphql@0.22.0
+
+## 0.4.13
+
+### Patch Changes
+
+- Updated dependencies [[`43e80ce`](https://github.com/softistx/nxgt-janus/commit/43e80cedb75be2b57ff2b0e22393bf762eeb09eb)]:
+  - @softistx/janus@0.51.0
+  - @softistx/janus-graphql@0.21.1
+
+## 0.4.12
+
+### Patch Changes
+
+- Updated dependencies [[`13c2a27`](https://github.com/softistx/nxgt-janus/commit/13c2a277dbcbe5cad01897c6cb353f313f89ede8), [`8373347`](https://github.com/softistx/nxgt-janus/commit/837334790e493ffae000ed5a2e920e2ac95bd605), [`5b5a6f5`](https://github.com/softistx/nxgt-janus/commit/5b5a6f54e256c582d30cd07b31f8c52a1bd340bd)]:
+  - @softistx/janus-graphql@0.21.0
+
+## 0.4.11
+
+### Patch Changes
+
+- Updated dependencies [[`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc)]:
+  - @softistx/janus@0.50.0
+  - @softistx/janus-graphql@0.20.1
+
+## 0.4.10
+
+### Patch Changes
+
+- Updated dependencies [[`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268), [`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268)]:
+  - @softistx/janus-graphql@0.20.0
+  - @softistx/janus@0.49.0
+
+## 0.4.9
+
+### Patch Changes
+
+- Updated dependencies [[`55f2f3f`](https://github.com/softistx/nxgt-janus/commit/55f2f3f2a589cf11b25d6af7275e8cee231ea481), [`23698d9`](https://github.com/softistx/nxgt-janus/commit/23698d9a6131423a3e9e1b64556dfebc37a91f8d), [`a3e98c3`](https://github.com/softistx/nxgt-janus/commit/a3e98c30aa7aa29900a93169806fd3fc5cde0e34), [`9570691`](https://github.com/softistx/nxgt-janus/commit/9570691233cf68b3fb986ae52692b7473f5a4ad7)]:
+  - @softistx/janus@0.48.0
+  - @softistx/janus-graphql@0.19.0
+
+## 0.4.8
+
+### Patch Changes
+
+- Updated dependencies [[`cd45ba9`](https://github.com/softistx/nxgt-janus/commit/cd45ba9459cc28ac207703da7c38f9d710b363c7)]:
+  - @softistx/janus-graphql@0.18.0
+
+## 0.4.7
+
+### Patch Changes
+
+- Updated dependencies [[`37df454`](https://github.com/softistx/nxgt-janus/commit/37df454839b3ffb2c35a26e32189720ade4be775), [`2bf2fcb`](https://github.com/softistx/nxgt-janus/commit/2bf2fcbd557caab29ccc716b0efc295e7901a915), [`8e176af`](https://github.com/softistx/nxgt-janus/commit/8e176af2be6e5899efeaff59ba049c81187af9d8), [`6b2b94c`](https://github.com/softistx/nxgt-janus/commit/6b2b94cc4192b875aac437233d5bba05c2eb066e)]:
+  - @softistx/janus@0.47.0
+  - @softistx/janus-graphql@0.17.0
+
+## 0.4.6
+
+### Patch Changes
+
+- Updated dependencies [[`fd9bd79`](https://github.com/softistx/nxgt-janus/commit/fd9bd79b0ae1e640d5141bc57e46d57faaea995d)]:
+  - @softistx/janus@0.46.0
+  - @softistx/janus-graphql@0.16.1
+
+## 0.4.5
+
+### Patch Changes
+
+- Updated dependencies [[`0751032`](https://github.com/softistx/nxgt-janus/commit/0751032b5649e954be574faa3433966aad4e2869)]:
+  - @softistx/janus-graphql@0.16.0
+
+## 0.4.4
+
+### Patch Changes
+
+- Updated dependencies [[`61fea02`](https://github.com/softistx/nxgt-janus/commit/61fea02ea3be04ac9c163ff5d11a27b1f95fb629), [`97b157d`](https://github.com/softistx/nxgt-janus/commit/97b157d6f6971da03bfb65c4b80bc9668f7eec51)]:
+  - @softistx/janus@0.45.0
+  - @softistx/janus-graphql@0.15.1
+
 ## 0.4.3
 
 ### Patch Changes

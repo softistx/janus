@@ -72,11 +72,11 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
   templates are given `logoUrl` and `supportUrl` when set.
 
 - **Passkey notices** — 0.17.0. `passkeyAdded` and `passkeyRemoved`, in English and French: an e-mail when a passkey is added to an account and when one is removed.
-- **The invitation e-mail** (next minor) — `invitation(to, { inviter,
+- **The invitation e-mail** (next minor) — `invitation(to, { inviter?,
   organization, role?, link, expiresAt })`, in English and French: it invites
   an address to join an organisation — who invited, to which, optionally as
   which role, a button to your own accept page, and how long the invitation
-  lasts, and a greeting by name when `to.name` is given. Mail only: `@softistx/janus`' invitations issue and accept the
+  lasts, and a greeting by name when `to.name` is given. `inviter` is optional: left out, for an invitation the system issued (`invitedBy: null`), the e-mail names no one. Mail only: `@softistx/janus`' invitations issue and accept the
   invitation, and your listener on `invitation.issued` and `invitation.resent`
   sends this e-mail and hands over every field. Seventeen e-mails now, and seventeen templates to pass for a locale
   beyond `en` and `fr`.

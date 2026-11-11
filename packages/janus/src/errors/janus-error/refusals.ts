@@ -111,6 +111,16 @@ export class InvalidCursorError extends JanusError {
 	override readonly code = 'INVALID_CURSOR' as const;
 }
 
+/**
+ * A cursor replayed against a filter other than the one it was issued for
+ * (another scope, status, role, ref or order). Refused, never read as a page
+ * of the other list.
+ */
+export class CursorFilterMismatchError extends JanusError {
+	override name = 'CursorFilterMismatchError';
+	override readonly code = 'CURSOR_FILTER_MISMATCH' as const;
+}
+
 /** The wired store does not implement the optional capability asked for. */
 export class UnsupportedError extends JanusError {
 	override name = 'UnsupportedError';
@@ -139,6 +149,12 @@ export class ApiKeyInvalidError extends JanusError {
 export class InvitationInvalidError extends JanusError {
 	override name = 'InvitationInvalidError';
 	override readonly code = 'INVITATION_INVALID' as const;
+}
+
+/** `invitations.beforeAccept` refused the acceptance: nothing was written, the invitation is still pending. */
+export class InvitationRefusedError extends JanusError {
+	override name = 'InvitationRefusedError';
+	override readonly code = 'INVITATION_REFUSED' as const;
 }
 
 /** The scope already holds `maxPending` pending invitations; none was made. */

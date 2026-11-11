@@ -19,9 +19,14 @@ export const invitations = defineCollection({
 		name: z.string(),
 		role: z.string(),
 		locale: z.string().nullable(),
+		/** The application's opaque reference; absent on a document stored before the field existed. */
+		ref: z.string().nullable().optional(),
+		/** The user type the invitation is for; absent or `null` on a document stored before the field existed. */
+		type: z.string().nullable().optional(),
 		/** `sha256` of the code, hex. The code itself is never stored. */
 		codeHash: z.string(),
-		invitedBy: z.string(),
+		/** The inviter, or `null` for an invitation the system issued. */
+		invitedBy: z.string().nullable(),
 		status: z.enum(['pending', 'accepted', 'revoked']),
 		version: z.number().int(),
 		createdAt: at,
@@ -30,6 +35,10 @@ export const invitations = defineCollection({
 		acceptedBy: z.string().nullable(),
 		acceptedAt: at.nullable(),
 		revokedAt: at.nullable(),
+		/** Who revoked it; absent on a document stored before the field existed. */
+		revokedBy: z.string().nullable().optional(),
+		/** Who sent it again last; absent on a document stored before the field existed. */
+		resentBy: z.string().nullable().optional(),
 	}),
 	indexes: [
 		/** A code hash is unique across the store: it is how an invitation is found by its code. */
@@ -53,6 +62,8 @@ export const invitations = defineCollection({
 		 * `scopeStatus`'s, serves `deleteScopeInvitations`.
 		 */
 		{ key: { scope: 1, _id: 1 }, name: 'scope' },
+		/** `listScopeInvitations` and `countScopeInvitations` of one ref, in `_id` order (either way). */
+		{ key: { scope: 1, ref: 1, _id: 1 }, name: 'scopeRef' },
 		/**
 		 * Storage hygiene, **not** the expiry: dropped `INVITATION_GRACE_SECONDS`
 		 * after `expiresAt`. The core compares `expiresAt` on every read.

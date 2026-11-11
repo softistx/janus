@@ -7,22 +7,21 @@ import { normalizeEmail } from '../config';
 import { refId } from '../context';
 import type { UserRef } from '../types';
 
-const SCOPE_MAX = 512;
-const ROLE_MAX = 100;
-const NAME_MAX = 100;
-const EMAIL_MAX = 254;
-const LOCALE_MAX = 35;
+export const SCOPE_MAX = 512;
+export const ROLE_MAX = 100;
+export const NAME_MAX = 100;
+export const EMAIL_MAX = 254;
+export const LOCALE_MAX = 35;
+export const REF_MAX = 100;
 /** 32 bytes, base64url. */
 const CODE = /^[A-Za-z0-9_-]{43}$/;
 
-/** A string of 1 to `max` characters once trimmed that every store can keep. */
-function text(
-	where: string,
-	field: 'name' | 'role' | 'scope' | 'email' | 'locale',
+/** A string of 1 to `max` characters once trimmed that every store can keep, or `null` when it is not one. */
+export function shapedText(
 	value: unknown,
 	max: number,
 	trim: boolean,
-): string {
+): string | null {
 	const shaped = typeof value === 'string' && (trim ? value.trim() : value);
 	if (
 		typeof shaped !== 'string' ||
@@ -30,6 +29,33 @@ function text(
 		shaped.length > max ||
 		!isStorable(shaped)
 	) {
+		return null;
+	}
+	return shaped;
+}
+
+/** The address in the shape of one, normalised the way every e-mail is, or `null`. */
+export function shapedEmail(value: unknown): string | null {
+	const text = shapedText(value, EMAIL_MAX, true);
+	if (text === null) return null;
+	const email = normalizeEmail(text);
+	const at = email.indexOf('@');
+	if (at < 1 || at !== email.lastIndexOf('@') || at === email.length - 1) {
+		return null;
+	}
+	return email;
+}
+
+/** {@link shapedText}, thrown as `INVITATION_INVALID` on `field` when it is not one. */
+function text(
+	where: string,
+	field: 'name' | 'role' | 'scope' | 'email' | 'locale' | 'ref',
+	value: unknown,
+	max: number,
+	trim: boolean,
+): string {
+	const shaped = shapedText(value, max, trim);
+	if (shaped === null) {
 		throw new InvitationInvalidError(
 			`${where}: ${field} must be 1 to ${max} characters`,
 			{ field },
@@ -56,11 +82,17 @@ export function localeOf(where: string, value: unknown): string | null {
 	return text(where, 'locale', value, LOCALE_MAX, false);
 }
 
+/** The application's opaque reference, kept as given, or `null`. */
+export function refOf(where: string, value: unknown): string | null {
+	if (value === undefined || value === null) return null;
+	return text(where, 'ref', value, REF_MAX, false);
+}
+
 /** The address, normalised the way every e-mail is, with the shape of one. */
 export function emailOf(where: string, value: unknown): string {
-	const email = normalizeEmail(text(where, 'email', value, EMAIL_MAX, true));
-	const at = email.indexOf('@');
-	if (at < 1 || at !== email.lastIndexOf('@') || at === email.length - 1) {
+	text(where, 'email', value, EMAIL_MAX, true);
+	const email = shapedEmail(value);
+	if (email === null) {
 		throw new InvitationInvalidError(
 			`${where}: email must be an address with one "@"`,
 			{ field: 'email' },
@@ -69,8 +101,13 @@ export function emailOf(where: string, value: unknown): string {
 	return email;
 }
 
-/** The id of the inviter, from a user or an id. */
-export function inviterOf(where: string, value: UserRef): string {
+/**
+ * The id of the inviter, from a user or an id, or `null` for the system
+ * (`invitedBy: null`). `undefined` is not `null`: a forgotten inviter is
+ * refused rather than read as a system issue.
+ */
+export function inviterOf(where: string, value: UserRef | null): string | null {
+	if (value === null) return null;
 	const id = refId(value);
 	if (!isId(id)) {
 		throw new InvitationInvalidError(

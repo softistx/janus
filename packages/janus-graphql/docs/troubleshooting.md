@@ -73,6 +73,9 @@ for what causes each.
 - [`TypeError: invitationResolvers(): … the code would reach nobody`](#typeerror-invitationresolvers--the-code-would-reach-nobody)
 - [`NOT_FOUND` on `issueInvitation` for an owner](#not_found-on-issueinvitation-for-an-owner)
 - [`INVITATION_INVALID` on `acceptInvitation` after the preview worked](#invitation_invalid-on-acceptinvitation-after-the-preview-worked)
+- [`BAD_USER_INPUT`, 400, on `invitations(after:)`](#bad_user_input-400-on-invitationsafter)
+- [`BAD_USER_INPUT`, 400, with a `field`, on an invitation argument](#bad_user_input-400-with-a-field-on-an-invitation-argument)
+- [`invitations.issue: type must be one of …`](#invitationsissue-type-must-be-one-of-)
 - [A response that answers the invitation code is cached](#a-response-that-answers-the-invitation-code-is-cached)
 - [`CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password](#credentials_invalid-with-retryafter-401-for-the-right-password)
 - [`CODE_INVALID` with `retryAfter`, 401, `too many codes tried`](#code_invalid-with-retryafter-401-too-many-codes-tried)
@@ -512,6 +515,8 @@ invitationResolvers({ auth, authorize, sendInvitation });
 authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization', id: scope }),
 ```
 
+`subject` also carries `input`, `invitation` and `page`: see the table in the [invitations guide](guide/invitations.md#who-may-invite-authorize).
+
 ### `TypeError: invitationResolvers(): … the code would reach nobody`
 
 **Why:** neither `sendInvitation` nor `answerCode: true` was given, so the code `issueInvitation` makes would be dropped at once and nobody could accept.
@@ -520,15 +525,31 @@ authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization'
 
 ### `NOT_FOUND` on `issueInvitation` for an owner
 
-**Why:** `authorize` answered `false` (or a scope other than the one it allows). A refusal is `NOT_FOUND`, as `@permission`'s default, so a scope's existence is not revealed. It is also the answer for an invitation id of another scope.
+**Why:** `authorize` answered `false` (or a scope other than the one it allows). A refusal is `NOT_FOUND`, as `@permission`'s default, so a scope's existence is not revealed. It is also the answer for an invitation id of another scope, and for an unknown invitation id on `resendInvitation` and `revokeInvitation`, which answers `NOT_FOUND` whatever `authorize` answers (it is asked without an `invitation`, and its answer is ignored, as is any error but a `GraphQLError` such as a step-up, so a known and an unknown id look alike).
 
-**Fix:** log what `authorize` receives (`action`, `scope`, `user`) and check the permission it reads; make sure the `scope` argument is the one your permission model names.
+**Fix:** log what `authorize` receives (`action`, `scope`, `user`, and `input`, `invitation` or `page`) and check the permission it reads; make sure the `scope` argument is the one your permission model names.
 
 ### `INVITATION_INVALID` on `acceptInvitation` after the preview worked
 
 **Why:** the code was spent or replaced in between: another accept won (of two concurrent accepts exactly one does), the owner called `resendInvitation` (the old code stops working) or `revokeInvitation`, or the invitation lapsed. The refusal tells none of these apart on purpose.
 
 **Fix:** ask the owner to `resendInvitation`. An accept that failed before `onAccepted` returned released the claim and can be retried with the same code.
+
+### `invitations.issue: type must be one of "staff", "guardian"`
+
+**When:** `issueInvitation` is refused with `INVITATION_INVALID` and `field: 'type'`.
+
+**Why:** the instance lists several invitation user types and `type` was absent, or it names a type that is not listed.
+
+**Fix:** pass one of the listed types, as in the message:
+
+```graphql
+mutation {
+  issueInvitation(scope: "acme", email: "a@example.test", name: "Ada", role: "member", type: "staff") {
+    invitation { id type }
+  }
+}
+```
 
 ### A response that answers the invitation code is cached
 
@@ -869,6 +890,18 @@ clear the cookie and start again.
 graphql-ws operation, or a hand-built context).
 
 **Fix:** serve social fields over HTTP through Yoga, which puts `request` on the context.
+
+### `BAD_USER_INPUT`, 400, on `invitations(after:)`
+
+**When:** the `after` cursor came from a page of another scope, status, role, ref, lapsed or order.
+**Why:** the cursor is bound to the list that issued it; it is refused rather than paging through the other list. The error carries `extensions.field: "after"`, as does `INVALID_CURSOR`; a bad `status`, `role`, `ref` or `limit` carries its own argument's name, so a form can flag the right input.
+**Fix:** pass `nextCursor` back with the same arguments, and drop `after` when an argument changes. A cursor from before the upgrade that bound cursors to their list is refused as `INVALID_CURSOR`; restart from the first page.
+
+### `BAD_USER_INPUT`, 400, with a `field`, on an invitation argument
+
+**When:** `acceptInvitation`, `invitationPreview` or `issueInvitation` is sent a string over its maximum: `password` 1024 characters, `code` 43, `scope` 512, `email` 254, `name`, `role` and `ref` 100, `locale` 35. `extensions.field` names the argument; the message never echoes the value.
+**Why:** the arguments are bounded before `authorize`, a hash or a store is asked, so a holder of a code cannot make the server hash a megabyte. `name` and `email` are measured once trimmed, as the core does. The refusal spends nothing: an invitation code stays pending.
+**Fix:** cap the form's inputs at those lengths. A `password` over 1024 characters is not a password the form should accept; a `code` is the 43 characters the link carries, so a longer one was mangled on the way.
 
 ### `BAD_USER_INPUT`, 400, on `socialSignInComplete`
 

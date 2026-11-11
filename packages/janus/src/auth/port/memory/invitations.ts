@@ -1,6 +1,12 @@
 import { StoreConflict } from '../../../errors/janus-error';
-import type { InvitationId, InvitationRecord, InvitationStore } from '../types';
+import type {
+	InvitationFilter,
+	InvitationId,
+	InvitationRecord,
+	InvitationStore,
+} from '../types';
 import { copy } from './copy';
+import { findPendingInvitation, holdsPending } from './invitations-pending';
 
 /**
  * The invitation store in memory: the reference implementation of
@@ -21,6 +27,10 @@ export function createMemoryInvitations(): InvitationStore {
 			findInvitationByCodeHash(byId, codeHash),
 		listScopeInvitations: async (scope, query) =>
 			listScopeInvitations(byId, scope, query),
+		findPendingInvitation: async (scope, email) =>
+			findPendingInvitation(byId, scope, email),
+		countScopeInvitations: async (scope, filter) =>
+			countScopeInvitations(byId, scope, filter),
 		countPendingInvitations: async (scope, now) =>
 			countPendingInvitations(byId, scope, now),
 		updateInvitation: async (id, ifVersion, patch) =>
@@ -36,20 +46,6 @@ export function createMemoryInvitations(): InvitationStore {
 }
 
 type Invitations = Map<InvitationId, InvitationRecord>;
-
-function holdsPending(byId: Invitations, record: InvitationRecord): boolean {
-	for (const other of byId.values()) {
-		if (
-			other.id !== record.id &&
-			other.status === 'pending' &&
-			other.scope === record.scope &&
-			other.email === record.email
-		) {
-			return true;
-		}
-	}
-	return false;
-}
 
 function insertInvitation(
 	byId: Invitations,
@@ -86,18 +82,22 @@ function listScopeInvitations(
 		status,
 		first,
 		after,
+		role = null,
+		ref = null,
+		order = 'asc',
+		lapsed = null,
 	}: Parameters<InvitationStore['listScopeInvitations']>[1],
 ): { items: InvitationRecord[]; nextCursor: string | null } {
+	const desc = order === 'desc';
 	// A Map keeps insertion order, not id order.
 	const ids = [...byId.values()]
-		.filter(
-			(invitation) =>
-				invitation.scope === scope &&
-				(status === null || invitation.status === status),
+		.filter((invitation) =>
+			matches(invitation, scope, { status, role, ref, lapsed }),
 		)
 		.map((invitation) => invitation.id)
-		.filter((id) => after === null || id > after)
+		.filter((id) => after === null || (desc ? id < after : id > after))
 		.sort();
+	if (desc) ids.reverse();
 	const pageIds = ids.slice(0, first);
 	const last = pageIds.at(-1);
 
@@ -105,6 +105,44 @@ function listScopeInvitations(
 		items: pageIds.map((id) => copy(byId.get(id) as InvitationRecord)),
 		nextCursor: ids.length > first && last !== undefined ? last : null,
 	};
+}
+
+function matches(
+	invitation: InvitationRecord,
+	scope: string,
+	filter: InvitationFilter,
+): boolean {
+	return (
+		invitation.scope === scope &&
+		(filter.status === null || invitation.status === filter.status) &&
+		(filter.role === null || invitation.role === filter.role) &&
+		(filter.ref === null || (invitation.ref ?? null) === filter.ref) &&
+		keptByLapsed(invitation, filter.lapsed)
+	);
+}
+
+/** Lapsed: stored `pending` with `expiresAt` at or before `now`. */
+function keptByLapsed(
+	invitation: InvitationRecord,
+	lapsed: InvitationFilter['lapsed'] | null,
+): boolean {
+	if (lapsed == null) return true;
+	const isLapsed =
+		invitation.status === 'pending' &&
+		invitation.expiresAt.getTime() <= lapsed.now.getTime();
+	return lapsed.mode === 'only' ? isLapsed : !isLapsed;
+}
+
+function countScopeInvitations(
+	byId: Invitations,
+	scope: string,
+	filter: InvitationFilter,
+): number {
+	let count = 0;
+	for (const stored of byId.values()) {
+		if (matches(stored, scope, filter)) count += 1;
+	}
+	return count;
 }
 
 function countPendingInvitations(

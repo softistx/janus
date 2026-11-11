@@ -1,5 +1,78 @@
 # @nxgt/janus-mongo
 
+## 0.22.1
+
+### Patch Changes
+
+- [#626](https://github.com/softistx/nxgt-janus/pull/626) [`43e80ce`](https://github.com/softistx/nxgt-janus/commit/43e80cedb75be2b57ff2b0e22393bf762eeb09eb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createMongoInvitations` implements `findPendingInvitation`, one indexed read served by the existing `pendingUnique` index: no sync or upgrade step. Fixes [#624](https://github.com/softistx/nxgt-janus/issues/624)
+- Updated dependencies [[`43e80ce`](https://github.com/softistx/nxgt-janus/commit/43e80cedb75be2b57ff2b0e22393bf762eeb09eb)]:
+  - @softistx/janus@0.51.0
+
+## 0.22.0
+
+### Minor Changes
+
+- [#612](https://github.com/softistx/nxgt-janus/pull/612) [`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `syncMongoInvitations(db, { expiry })` takes `keepRevoked` (keeps revoked invitations) and `keepLapsed` (keeps lapsed pending ones) past the TTL, each independent of the other and of `keepAccepted`, so history imported with `importHistory` is not dropped 30 days after its `expiresAt`. With all three options the index drops nothing. **Run `syncMongoInvitations` with the new options**: the sync recreates the `expiry` index. Fixes [#599](https://github.com/softistx/nxgt-janus/issues/599).
+
+### Patch Changes
+
+- Updated dependencies [[`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc)]:
+  - @softistx/janus@0.50.0
+
+## 0.21.2
+
+### Patch Changes
+
+- [#611](https://github.com/softistx/nxgt-janus/pull/611) [`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The invitation store honours the `lapsed` filter of `list` and `count` (a `$nor` on pending and `expiresAt <= now`). Fixes [#598](https://github.com/softistx/nxgt-janus/issues/598)
+- Updated dependencies [[`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268)]:
+  - @softistx/janus@0.49.0
+
+## 0.21.1
+
+### Patch Changes
+
+- Updated dependencies [[`55f2f3f`](https://github.com/softistx/nxgt-janus/commit/55f2f3f2a589cf11b25d6af7275e8cee231ea481), [`9570691`](https://github.com/softistx/nxgt-janus/commit/9570691233cf68b3fb986ae52692b7473f5a4ad7)]:
+  - @softistx/janus@0.48.0
+
+## 0.21.0
+
+### Minor Changes
+
+- [#590](https://github.com/softistx/nxgt-janus/pull/590) [`2bf2fcb`](https://github.com/softistx/nxgt-janus/commit/2bf2fcbd557caab29ccc716b0efc295e7901a915) Thanks [@SteveGT96](https://github.com/SteveGT96)! - One `invitations` block serves several user types, and a user type may have no password. `invitations.type` takes a user type or a **list** of them (list first the type older invitations were issued for: a stored invitation with no `type` reads as the first one listed); `invitations.issue` takes `type`, typed as the listed names (required with several, optional with one; at run time an absent or unlisted type is `INVITATION_INVALID` with `field: 'type'`), fixed at issue and kept by `resend` and `revoke`; `Invitation.type` and `InvitationPreview.type` answer it, and `create`, `beforeAccept` and `onAccepted` get it on `invitation`. One pending invitation still holds a scope and address across types. A stored type that is no longer configured is still listed but `preview` and `accept` answer `INVITATION_INVALID`. A type with no password can be invited (it needs an e-mail): `preview` answers `needsPassword: false`, `accept` ignores a `password` and makes or proves the user and signs them in, or answers `signIn` for a proved account. Wiring errors name the list (`must be a user type, or a non-empty list of distinct user types`, `is listed twice`), and the compile-time checks refuse a listed type that is unknown, has no e-mail or has a password login that is not the e-mail, an empty list and a name listed twice. The `InvitationStore` port gains an optional `InvitationRecord.type`, **stored as given, `null` included**: with several types `issue` reads the record back once and throws a `TypeError` when a store dropped it; the memory store and the conformance suite (`invitations.insert.type`) cover it. `@softistx/janus-mongo` stores `type` in its strict validator: **run `syncMongoInvitations` before deploying**. `@softistx/janus-drizzle` adds a nullable `invitations.type` column: **a migration is needed if you use invitations** (migrations guide, "To 0.19"). The GraphQL SDL (`@softistx/janus-graphql`) issues only single-type configurations until its own `type` argument lands ([#572](https://github.com/softistx/nxgt-janus/issues/572)). Fixes [#567](https://github.com/softistx/nxgt-janus/issues/567).
+
+- [#589](https://github.com/softistx/nxgt-janus/pull/589) [`8e176af`](https://github.com/softistx/nxgt-janus/commit/8e176af2be6e5899efeaff59ba049c81187af9d8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The invitation record says who revoked it and who last resent it. `invitations.revoke({ id, scope, by? })` and `invitations.resend({ id, scope, by? })` take `by`, the actor's user id (optional: existing calls keep working); `Invitation` gains `revokedBy` and `resentBy`, both `null` when not given or never done, and `resentBy` is the last resender (a resend naming nobody resets it to `null`). The `invitation.revoked` and `invitation.resent` events carry `by` when it was given. The `InvitationStore` port gains optional, additive `InvitationRecord.revokedBy` and `resentBy` (and the same keys on `InvitationPatch`); `createMemoryInvitations` and the conformance suite (`invitations.update.actors`) cover them. `@softistx/janus-mongo` stores both fields; documents stored before read as `null`. **Upgrading `@softistx/janus-mongo`: run `syncMongoInvitations` (or `syncAll`) before deploying** — the stored validator is strict (`additionalProperties: false`) and refuses an invitation write that carries the new fields until it runs. `@softistx/janus-drizzle` adds nullable `invitations.revoked_by` and `invitations.resent_by` columns: **a migration is needed if you use invitations** (see the migrations guide, "To 0.19"). **A custom `InvitationStore` must store and answer `revokedBy` and `resentBy`** (the conformance case `invitations.update.actors` checks it). `@softistx/janus-graphql` passes the signed-in user as `by` in `resendInvitation` and `revokeInvitation`, and `JanusInvitation` gains the nullable `revokedBy` and `resentBy`. Fixes [#566](https://github.com/softistx/nxgt-janus/issues/566).
+
+- [#591](https://github.com/softistx/nxgt-janus/pull/591) [`6b2b94c`](https://github.com/softistx/nxgt-janus/commit/6b2b94cc4192b875aac437233d5bba05c2eb066e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - An invitation can be issued by the system, with no inviter. `invitations.issue({ …, invitedBy: null })` stores and answers `invitedBy: null` (a first administrator created from a script has no user to be the inviter); `invitedBy` stays required, so leaving it out is still a type error and `INVITATION_INVALID` (`field: 'invitedBy'`), never a silent system issue. `Invitation.invitedBy`, `InvitationRecord.invitedBy` and the `invitedBy` of the invitation events are now `Id | null`: **code that reads them must handle `null`**, and **a custom `InvitationStore` must store and return `null`** (the conformance case `invitations.insert.system` checks it). `@softistx/janus-mongo` accepts `null` in its collection schema: **run `syncMongoInvitations` (or `syncAll`) before deploying**, or an insert with `invitedBy: null` fails the stored validator. `@softistx/janus-drizzle` drops `NOT NULL` from `invitations.invited_by`: **a migration is needed if you use invitations** (`ALTER TABLE "invitations" ALTER COLUMN "invited_by" DROP NOT NULL`, see the migrations guide, "To 0.19"). `@softistx/janus-graphql` makes `JanusInvitation.invitedBy` nullable (`ID`, was `ID!`); the `issueInvitation` mutation still records the signed-in user. `@softistx/janus-mail`: `mail.invitation(to, { inviter?, … })` takes no `inviter` for such an invitation, and the e-mail names no one: « Vous êtes invité à rejoindre {organization} » / "You are invited to join {organization}", in the subject, the HTML and the text; templates of your own are given `inviter` only when there is one. Fixes [#563](https://github.com/softistx/nxgt-janus/issues/563).
+
+### Patch Changes
+
+- Updated dependencies [[`37df454`](https://github.com/softistx/nxgt-janus/commit/37df454839b3ffb2c35a26e32189720ade4be775), [`2bf2fcb`](https://github.com/softistx/nxgt-janus/commit/2bf2fcbd557caab29ccc716b0efc295e7901a915), [`8e176af`](https://github.com/softistx/nxgt-janus/commit/8e176af2be6e5899efeaff59ba049c81187af9d8), [`6b2b94c`](https://github.com/softistx/nxgt-janus/commit/6b2b94cc4192b875aac437233d5bba05c2eb066e)]:
+  - @softistx/janus@0.47.0
+
+## 0.20.0
+
+### Minor Changes
+
+- [#570](https://github.com/softistx/nxgt-janus/pull/570) [`fd9bd79`](https://github.com/softistx/nxgt-janus/commit/fd9bd79b0ae1e640d5141bc57e46d57faaea995d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Invitations carry an opaque `ref` to the application's own record, and can be filtered, ordered and counted. `invitations.issue` takes `ref` (1 to 100 characters, kept as given, answered as `invitation.ref`, `null` when none); `invitations.list(scope, { status?, role?, ref?, order?: 'asc' | 'desc', limit?, after? })` filters on role and ref and pages newest first with `order: 'desc'`; `invitations.count(scope, { status?, role?, ref? })` answers how many match. The `InvitationStore` port gains optional, additive pieces: `InvitationRecord.ref`, `role`, `ref` and `order` on the page request, and an optional `countScopeInvitations` (the core pages through `listScopeInvitations` without it). `createMemoryInvitations` and the conformance suite cover them. `@softistx/janus-mongo` stores `ref` and adds the `scopeRef` index (`syncMongoInvitations` creates it; documents stored before read as `ref: null`). `@softistx/janus-drizzle` adds a nullable `invitations.ref` column and an `invitations_scope_ref_id` index: **a migration is needed if you use invitations** (see the migrations guide, "To 0.18"). **Upgrading `@softistx/janus-mongo`: run `syncMongoInvitations` (or `syncAll`) before deploying** — the stored validator is strict (`additionalProperties: false`) and refuses every invitation insert, `ref` or not, until it runs. **A custom `InvitationStore` must honour `role`, `ref` and `order` in `listScopeInvitations` and `countScopeInvitations`** (when it implements the latter); the conformance cases `invitations.list-filters` and `invitations.count` check it. Fixes [#560](https://github.com/softistx/nxgt-janus/issues/560).
+
+### Patch Changes
+
+- Updated dependencies [[`fd9bd79`](https://github.com/softistx/nxgt-janus/commit/fd9bd79b0ae1e640d5141bc57e46d57faaea995d)]:
+  - @softistx/janus@0.46.0
+
+## 0.19.0
+
+### Minor Changes
+
+- [#581](https://github.com/softistx/nxgt-janus/pull/581) [`c035796`](https://github.com/softistx/nxgt-janus/commit/c03579601b891a28bf43e740e84148af0f1358bb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createMongoInvitations(db, { collection })` and `syncMongoInvitations(db, { collection, ...syncOptions })` take the name of the invitations collection, for an application that already has an `invitations` collection of its own. Pass the same name to both. The default stays `'invitations'`, and an empty or non-string name is a `TypeError`.
+
+- [#584](https://github.com/softistx/nxgt-janus/pull/584) [`3bb5eef`](https://github.com/softistx/nxgt-janus/commit/3bb5eef0b518deda31a9c1312b340b4ab5c4763c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `syncMongoInvitations(db, { expiry: { graceDays, keepAccepted } })` configures the `expiry` TTL index: `graceDays` (an integer of 0 or more, default 30) is how long a lapsed invitation stays, and `keepAccepted: true` (default `false`) keeps accepted invitations for good, as a history. A wrong shape is a `TypeError` before any I/O. A changed `expiry` on a live collection makes the sync drop and recreate the index. Defaults are unchanged.
+
+### Patch Changes
+
+- Updated dependencies [[`61fea02`](https://github.com/softistx/nxgt-janus/commit/61fea02ea3be04ac9c163ff5d11a27b1f95fb629), [`97b157d`](https://github.com/softistx/nxgt-janus/commit/97b157d6f6971da03bfb65c4b80bc9668f7eec51)]:
+  - @softistx/janus@0.45.0
+
 ## 0.18.1
 
 ### Patch Changes

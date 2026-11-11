@@ -2,9 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { password } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import {
+	CursorFilterMismatchError,
 	InvalidCursorError,
 	InvitationInvalidError,
 } from '../../errors/janus-error';
+import { createMemoryInvitations } from '../port/memory/invitations';
 import { DAY, invite, setup } from './invitations.fixtures';
 
 describe('invitations.list', () => {
@@ -37,10 +39,14 @@ describe('invitations.list', () => {
 			'invitedBy',
 			'locale',
 			'name',
+			'ref',
+			'resentBy',
 			'revokedAt',
+			'revokedBy',
 			'role',
 			'scope',
 			'status',
+			'type',
 			'updatedAt',
 		]);
 	});
@@ -108,6 +114,7 @@ describe('invitations.preview', () => {
 			name: 'Grace',
 			role: 'member',
 			locale: null,
+			type: 'user',
 			expiresAt: invitation.expiresAt,
 			needsPassword: true,
 		});
@@ -185,5 +192,108 @@ describe('invitations.preview', () => {
 		clock.advance(7 * DAY - 1);
 
 		expect((await auth.invitations.preview(code)).email).toBe('a@example.com');
+	});
+});
+
+describe('invitations.get', () => {
+	it('answers the invitation of that scope as list does, and null for another scope or an unknown id', async () => {
+		const { auth } = setup();
+		const issued = await auth.invitations.issue(invite('a@example.com'));
+		const [listed] = (await auth.invitations.list('org-1')).items;
+
+		const found = await auth.invitations.get({
+			id: issued.invitation.id,
+			scope: 'org-1',
+		});
+
+		expect(found).toEqual(listed ?? null);
+		expect(found?.ref).toBeNull();
+		expect(
+			await auth.invitations.get({ id: issued.invitation.id, scope: 'org-2' }),
+		).toBeNull();
+		expect(
+			await auth.invitations.get({ id: 'nope', scope: 'org-1' }),
+		).toBeNull();
+		expect(
+			await auth.invitations.get({ id: issued.invitation.id, scope: '' }),
+		).toBeNull();
+	});
+
+	it('lets a store failure throw instead of answering null', async () => {
+		const memory = createMemoryInvitations();
+		const { auth } = setup({
+			store: {
+				...memory,
+				findInvitation: async () => {
+					throw new Error('down');
+				},
+			},
+		});
+		const issued = await auth.invitations.issue(invite('a@example.com'));
+
+		expect(
+			await rejection(
+				auth.invitations.get({ id: issued.invitation.id, scope: 'org-1' }),
+			),
+		).toBeInstanceOf(Error);
+	});
+});
+
+describe('invitations.list cursor binding', () => {
+	it('refuses a cursor replayed against another scope, status, role, ref or order', async () => {
+		const { auth } = setup();
+		for (const email of ['a', 'b', 'c']) {
+			await auth.invitations.issue(invite(`${email}@example.com`));
+		}
+		const base = { scope: 'org-1', status: 'pending' as const, limit: 1 };
+		const first = await auth.invitations.list(base.scope, {
+			status: base.status,
+			limit: 1,
+		});
+		const after = first.nextCursor;
+		expect(after).not.toBeNull();
+
+		const replays = [
+			auth.invitations.list('org-2', { status: 'pending', after }),
+			auth.invitations.list('org-1', { status: 'revoked', after }),
+			auth.invitations.list('org-1', { after }),
+			auth.invitations.list('org-1', {
+				status: 'pending',
+				role: 'admin',
+				after,
+			}),
+			auth.invitations.list('org-1', { status: 'pending', ref: 'r', after }),
+			auth.invitations.list('org-1', {
+				status: 'pending',
+				order: 'desc',
+				after,
+			}),
+		];
+		for (const replay of replays) {
+			const error = await rejection(replay);
+			expect(error).toBeInstanceOf(CursorFilterMismatchError);
+			expect((error as CursorFilterMismatchError).code).toBe(
+				'CURSOR_FILTER_MISMATCH',
+			);
+		}
+	});
+
+	it('still pages through the filter the cursor was issued for', async () => {
+		const { auth } = setup();
+		for (const email of ['a', 'b', 'c']) {
+			await auth.invitations.issue(invite(`${email}@example.com`));
+		}
+		const seen: string[] = [];
+		let after: string | null = null;
+		do {
+			const page = await auth.invitations.list('org-1', {
+				status: 'pending',
+				limit: 1,
+				after,
+			});
+			seen.push(...page.items.map((item) => item.email));
+			after = page.nextCursor;
+		} while (after !== null);
+		expect(seen).toEqual(['a@example.com', 'b@example.com', 'c@example.com']);
 	});
 });

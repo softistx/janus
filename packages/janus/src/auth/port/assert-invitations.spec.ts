@@ -38,5 +38,11 @@ describe('assertInvitationStore', () => {
 				'janus',
 			),
 		).toThrow('deleteExpiredInvitations must be a function or absent');
+		expect(() =>
+			assertInvitationStore(
+				{ ...createMemoryInvitations(), findPendingInvitation: 'yes' },
+				'janus',
+			),
+		).toThrow('findPendingInvitation must be a function or absent');
 	});
 });

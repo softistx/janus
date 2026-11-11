@@ -114,7 +114,7 @@ describe('resolveFiles', () => {
 		const other = '<!--nx:if promoUrl-->a<!--nx:end promoUrl-->';
 		expect(resolveHtml(other, [])).toBe(other);
 		expect(() => resolveFiles({ 'en/x.html': other }, [])).toThrow(
-			'janusMail.render: en/x.html still holds an optional-section marker that is not a logoUrl or supportUrl one — rebuild the e-mails',
+			'janusMail.render: en/x.html still holds an optional-section marker that is not one of the optional variables — rebuild the e-mails',
 		);
 	});
 
@@ -147,5 +147,31 @@ describe('resolveFiles', () => {
 				}
 			}
 		}
+	});
+});
+
+describe('the invitation without an inviter', () => {
+	const manifestOf = (absent: Parameters<typeof resolveManifest>[1]) =>
+		JSON.parse(
+			resolveManifest(INLINE_MAILS['mail-manifest.json'] as string, absent),
+		).emails.invitation;
+
+	test('swaps the subject and drops the inviter from the variables when it is absent', () => {
+		const email = manifestOf(['inviter']);
+		expect(email.subject.en).toBe('You are invited to join {{ organization }}');
+		expect(email.subject.fr).toBe(
+			'Vous êtes invité à rejoindre {{ organization }}',
+		);
+		expect(email.variables).not.toContain('inviter');
+		expect(email.variables).toContain('systemOrganization');
+	});
+
+	test('keeps the subject and the inviter when it is given, and drops the other sentence', () => {
+		const email = manifestOf(['systemOrganization']);
+		expect(email.subject.en).toBe(
+			'{{ inviter }} invited you to join {{ organization }}',
+		);
+		expect(email.variables).toContain('inviter');
+		expect(email.variables).not.toContain('systemOrganization');
 	});
 });

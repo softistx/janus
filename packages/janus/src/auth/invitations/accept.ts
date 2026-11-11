@@ -1,5 +1,6 @@
 /** `invitations.accept`: claim, make the invitee a user, tell the application, sign them in. */
 
+import { InvitationRefusedError } from '../../errors/janus-error';
 import type { Clock } from '../../time/clock';
 import type { ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
@@ -8,9 +9,16 @@ import type { InvitationRecord, InvitationStore } from '../port/types';
 import { hashSecret } from '../secrets';
 import type { AcceptedInvitation, InvitationsApi } from '../types';
 import type { AnyTypeApi } from '../users/any-type-api';
-import { claim, invalidCode, recordAcceptor, release } from './claim';
+import {
+	claim,
+	invalidCode,
+	pendingRecord,
+	recordAcceptor,
+	release,
+} from './claim';
 import { emitInvitation } from './events';
 import { isCode } from './input';
+import { configuredType, type InvitedType } from './invited-type';
 import { inviteeOf } from './invitee';
 import { toInvitation } from './to-invitation';
 
@@ -30,8 +38,7 @@ export async function acceptInvitation(
 	context: Context,
 	settings: Settings,
 	invitations: InvitationStore,
-	typed: AnyTypeApi,
-	type: ResolvedType,
+	invited: InvitedType,
 	input: AcceptInput,
 ): Promise<AcceptedInvitation> {
 	const { clock } = context;
@@ -42,6 +49,12 @@ export async function acceptInvitation(
 	deviceHint(context, options, WHERE);
 
 	const found = await invitations.findInvitationByCodeHash(hashSecret(code));
+	// A type no longer configured is as unknown as a spent code.
+	const name = found === null ? null : configuredType(settings, found);
+	if (name === null) throw invalidCode(WHERE);
+	const { api: typed, type } = invited(name);
+	// Before the claim: the hook may refuse while nothing has been written.
+	await beforeAccept(clock, settings, typed, found);
 	const claimed = await claim(invitations, clock, found, WHERE);
 
 	const prepared = await releasedOnFailure(invitations, clock, claimed, () =>
@@ -55,7 +68,7 @@ export async function acceptInvitation(
 			input.password,
 		),
 	);
-	const invitation = toInvitation(prepared.record);
+	const invitation = toInvitation(prepared.record, settings.types[0]);
 	await emitInvitation(
 		settings.events,
 		'invitation.accepted',
@@ -71,6 +84,34 @@ export async function acceptInvitation(
 	return { ...result, invitation };
 }
 
+/**
+ * Runs the application's `beforeAccept`, if it has one, on a pending
+ * invitation and the user who already holds its e-mail. Writes nothing: a
+ * refusal, or a failure of the hook or of the lookup, leaves the invitation
+ * pending.
+ */
+async function beforeAccept(
+	clock: Clock,
+	settings: Settings,
+	typed: AnyTypeApi,
+	found: InvitationRecord | null,
+): Promise<void> {
+	if (settings.beforeAccept === null) return;
+	const pending = pendingRecord(clock, found, WHERE);
+	const existing = await typed.findByEmail(pending.email);
+	// Nothing tells a deactivated account from a spent code: the hook never sees one.
+	if (existing !== null && !existing.active) throw invalidCode(WHERE);
+	const proceed = await settings.beforeAccept({
+		invitation: toInvitation(pending, settings.types[0]),
+		user: existing === null ? null : { id: existing.id, type: existing.type },
+	});
+	if (!proceed) {
+		throw new InvitationRefusedError(
+			`${WHERE}: the application refused this acceptance; the invitation is still pending`,
+		);
+	}
+}
+
 /** The invitee as a user, the acceptor recorded, then the application's `onAccepted`. */
 async function prepare(
 	context: Context,
@@ -84,7 +125,7 @@ async function prepare(
 	const { user, proved } = await inviteeOf(
 		typed,
 		type,
-		toInvitation(claimed),
+		toInvitation(claimed, settings.types[0]),
 		settings.create,
 		password,
 		WHERE,
@@ -97,7 +138,7 @@ async function prepare(
 		WHERE,
 	);
 	await settings.onAccepted({
-		invitation: toInvitation(record),
+		invitation: toInvitation(record, settings.types[0]),
 		user: { id: user.id, type: user.type },
 	});
 	return { record, proved, user };

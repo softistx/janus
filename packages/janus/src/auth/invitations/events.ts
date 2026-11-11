@@ -31,8 +31,10 @@ export interface InvitationEvent {
 	readonly occurredAt: Date;
 	readonly invitationId: string;
 	readonly scope: string;
-	/** Who sent the invitation. */
-	readonly invitedBy: Id;
+	/** Who sent the invitation, or `null` when the system did. */
+	readonly invitedBy: Id | null;
+	/** Who acted (`revoke` and `resend`'s `by`); absent when the call named nobody. */
+	readonly by?: string;
 }
 
 /**
@@ -53,9 +55,10 @@ export async function emitInvitation(
 	invitation: {
 		readonly id: string;
 		readonly scope: string;
-		readonly invitedBy: Id;
+		readonly invitedBy: Id | null;
 	},
 	occurredAt: Date,
+	by?: string,
 ): Promise<void> {
 	if (listener === null) return;
 
@@ -66,6 +69,7 @@ export async function emitInvitation(
 		invitationId: invitation.id,
 		scope: invitation.scope,
 		invitedBy: invitation.invitedBy,
+		...(by === undefined ? {} : { by }),
 	});
 	try {
 		await listener(event);

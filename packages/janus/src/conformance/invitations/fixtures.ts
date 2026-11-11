@@ -13,6 +13,8 @@ export function invitation(
 		name: 'Ada',
 		role: 'member',
 		locale: null,
+		ref: null,
+		type: null,
 		codeHash: id.replaceAll('-', '').padEnd(64, 'a'),
 		invitedBy: mintId(),
 		status: 'pending',
@@ -23,6 +25,8 @@ export function invitation(
 		acceptedBy: null,
 		acceptedAt: null,
 		revokedAt: null,
+		revokedBy: null,
+		resentBy: null,
 		...overrides,
 	};
 }

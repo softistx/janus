@@ -1,5 +1,6 @@
 /** The resolver map these resolvers return, and the plain objects the schema's fields read. */
 
+import type { InvitationStatus } from '@softistx/janus';
 import type { AnyUser, Context } from './index';
 
 type Resolver<Args, Out> = (
@@ -15,14 +16,18 @@ export interface InvitationOut {
 	readonly name: string;
 	readonly role: string;
 	readonly locale: string | null;
+	readonly ref: string | null;
+	readonly type: string;
 	readonly status: string;
-	readonly invitedBy: string;
+	readonly invitedBy: string | null;
 	readonly createdAt: string;
 	readonly updatedAt: string;
 	readonly expiresAt: string;
 	readonly acceptedBy: string | null;
 	readonly acceptedAt: string | null;
 	readonly revokedAt: string | null;
+	readonly revokedBy: string | null;
+	readonly resentBy: string | null;
 }
 
 export interface IssuedOut {
@@ -31,9 +36,25 @@ export interface IssuedOut {
 	readonly code: string | null;
 }
 
+/** The filters `invitations` and `totalCount` share: only those given. */
+export interface InvitationFilter {
+	readonly status?: InvitationStatus;
+	readonly role?: string;
+	readonly ref?: string;
+	readonly lapsed?: 'exclude' | 'only';
+}
+
 export interface PageOut {
 	readonly items: readonly InvitationOut[];
 	readonly nextCursor: string | null;
+	/**
+	 * Not in the SDL: the scope and filters `totalCount` counts with, set by
+	 * `invitations` once `authorize` let the scope through.
+	 */
+	readonly counted: {
+		readonly scope: string;
+		readonly filter: InvitationFilter;
+	};
 }
 
 export interface PreviewOut {
@@ -43,6 +64,9 @@ export interface PreviewOut {
 	readonly name: string;
 	readonly role: string;
 	readonly locale: string | null;
+	readonly type: string;
+	/** The scope's organization name, from `describeScope`. */
+	readonly organization: string | null;
 	readonly expiresAt: string;
 	readonly needsPassword: boolean;
 }
@@ -85,6 +109,10 @@ export interface InvitationResolvers {
 			{
 				readonly scope: string;
 				readonly status?: string | null;
+				readonly role?: string | null;
+				readonly ref?: string | null;
+				readonly order?: 'OLDEST' | 'NEWEST' | null;
+				readonly lapsed?: 'EXCLUDE' | 'ONLY' | null;
 				readonly limit?: number | null;
 				readonly after?: string | null;
 			},
@@ -101,6 +129,8 @@ export interface InvitationResolvers {
 				readonly name: string;
 				readonly role: string;
 				readonly locale?: string | null;
+				readonly ref?: string | null;
+				readonly type?: string | null;
 			},
 			IssuedOut
 		>;
@@ -116,6 +146,10 @@ export interface InvitationResolvers {
 			{ readonly code: string; readonly password?: string | null },
 			AcceptedOut
 		>;
+	};
+	// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
+	readonly JanusInvitationPage: {
+		readonly totalCount: (page: PageOut) => Promise<number>;
 	};
 	// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 	readonly InvitationAcceptResult: {

@@ -149,7 +149,9 @@ export interface JanusMailNotices {
 		},
 	): Promise<SentMail>;
 	/**
-	 * Invites `to.email` to join `organization`, from `inviter`, with an
+	 * Invites `to.email` to join `organization`, from `inviter` — or from no
+	 * one when `inviter` is left out (an invitation the system issued, with
+	 * `invitedBy: null`): "You are invited to join Globex" — with an
 	 * optional `role`, a button and a fallback link to `invitation.link` — the
 	 * page of your own that accepts it — saying how long it stays valid, from
 	 * `invitation.expiresAt` unless `options.expiresIn` says it. Opens with a
@@ -165,7 +167,7 @@ export interface JanusMailNotices {
 			readonly locale?: WantedLocales;
 		},
 		invitation: {
-			readonly inviter: string;
+			readonly inviter?: string;
 			readonly organization: string;
 			readonly role?: string;
 			readonly link: string;

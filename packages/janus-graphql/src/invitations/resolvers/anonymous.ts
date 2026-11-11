@@ -7,7 +7,7 @@ import { noStoreOf, sendNoStore } from '../../renewal';
 import { secondFactorChallengeOut } from '../../second-factor/shape';
 import { requestOf } from '../../surface/request';
 import { signedInAnswer } from '../../surface/signed-in';
-import { previewOut } from '../shape';
+import { boundedArgs, previewOut } from '../shape';
 import type { AcceptedOut, AnyUser, InvitationResolvers } from '../types';
 import type { Deps } from './deps';
 
@@ -17,12 +17,14 @@ type Mutations = InvitationResolvers['Mutation'];
 /** `Query.invitationPreview`: what the code names, without spending it. */
 export function invitationPreview(deps: Deps): Queries['invitationPreview'] {
 	return async (_, { code }, ctx) => {
+		boundedArgs({ code });
 		const preview = await deps.invitations
 			.preview(code)
 			.then(undefined, rethrown);
 		// The code is a secret: no cache keeps its answer.
 		noStoreOf(ctx);
-		return previewOut(preview);
+		const organization = await deps.options.describeScope?.(preview.scope, ctx);
+		return previewOut(preview, organization?.name ?? null);
 	};
 }
 
@@ -65,6 +67,7 @@ function acceptedOut(
 /** `Mutation.acceptInvitation`: accepts with the code; a new invitee is signed in. */
 export function acceptInvitation(deps: Deps): Mutations['acceptInvitation'] {
 	return async (_, { code, password }, ctx) => {
+		boundedArgs({ code, password });
 		const request = requestOf(ctx, 'invitationResolvers');
 		// Every answer is no-store: a session token, a challenge, or the proof of an inbox.
 		sendNoStore(request);

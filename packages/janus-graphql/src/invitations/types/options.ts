@@ -1,6 +1,6 @@
 /** What `invitationResolvers()` takes. */
 
-import type { Invitation } from '@softistx/janus';
+import type { Invitation, InvitationStatus } from '@softistx/janus';
 import type { DeviceCookieOptions } from '../../device';
 import type { AnyUser, InvitationAuth } from './surface';
 
@@ -11,6 +11,36 @@ export interface Context {
 
 /** The owner-side operations `authorize` is asked about. */
 export type InvitationAction = 'issue' | 'resend' | 'revoke' | 'list';
+
+/** What `authorize` is asked about, beside the user and the scope. */
+export interface InvitationSubject {
+	readonly user: AnyUser;
+	readonly scope: string;
+	/** `issue`: what the mutation asked for (`locale` is absent when not given). */
+	readonly input?: {
+		readonly scope: string;
+		readonly email: string;
+		readonly name: string;
+		readonly role: string;
+		readonly locale?: string | null;
+		/** The opaque reference asked for, absent when not given. */
+		readonly ref?: string | null;
+		/** The user type asked for, absent when not given. */
+		readonly type?: string | null;
+	};
+	/** `resend` and `revoke`: the stored invitation, read before authorizing. */
+	readonly invitation?: Invitation;
+	/** `list`: the arguments the query gave (`status`, `role`, `ref`, `lapsed`, `order`, `limit`, `after`), only those present. */
+	readonly page?: {
+		readonly status?: InvitationStatus;
+		readonly role?: string;
+		readonly ref?: string;
+		readonly lapsed?: 'exclude' | 'only';
+		readonly order?: 'asc' | 'desc';
+		readonly limit?: number;
+		readonly after?: string;
+	};
+}
 
 export interface InvitationResolversOptions<
 	A extends InvitationAuth = InvitationAuth,
@@ -23,10 +53,16 @@ export interface InvitationResolversOptions<
 	 * the core authorises nobody. `false` answers `NOT_FOUND`, as `@permission`
 	 * does by default, so a scope's existence is not revealed; a thrown
 	 * `GraphQLError` is answered as it is (`requireFresh(ctx, '10m')`).
+	 * `subject` also says what the call is about: `input` for `issue`,
+	 * `invitation` for `resend` and `revoke` (an id that names no invitation in
+	 * the scope is `NOT_FOUND` whatever `authorize` answers: it is still asked,
+	 * without `invitation`, and only a thrown `GraphQLError` gets through),
+	 * `page` for `list` (a malformed `status` or `limit` is `BAD_USER_INPUT`,
+	 * with the argument in `extensions.field`, before `authorize` is asked).
 	 */
 	readonly authorize: (
 		action: InvitationAction,
-		subject: { readonly user: AnyUser; readonly scope: string },
+		subject: InvitationSubject,
 		ctx: Context,
 	) => boolean | Promise<boolean>;
 	/**
@@ -58,6 +94,22 @@ export interface InvitationResolversOptions<
 	 * attributes. Needs `janus({ devices })`.
 	 */
 	readonly device?: DeviceCookieOptions | true;
+	/**
+	 * Names the organization (school, clinic, workspace) a scope stands for,
+	 * so the accept page can say which one the invitee joins:
+	 * `JanusInvitationPreview.organization` answers its `name`, or `null` when
+	 * it answers `null` or is not given. A throw or rejection fails the preview
+	 * (it propagates): return `null` to leave the name out. Called by `invitationPreview` with the
+	 * invitation's scope, for whoever holds the code, so answer a display name
+	 * only. Your data stays yours: nothing is stored.
+	 */
+	readonly describeScope?: (
+		scope: string,
+		ctx: Context,
+	) =>
+		| { readonly name: string }
+		| null
+		| Promise<{ readonly name: string } | null>;
 	/** Only a user of this type may issue, resend, revoke and list. */
 	readonly inviterType?: T;
 }

@@ -100,6 +100,7 @@ describe('the codes a caller switches on', () => {
 				case 'PASSWORD_TOO_SHORT':
 				case 'HASH_UNSUPPORTED':
 				case 'INVALID_CURSOR':
+				case 'CURSOR_FILTER_MISMATCH':
 				case 'API_KEY_INVALID':
 				case 'INVITATION_INVALID':
 				case 'PASSWORD_REQUIRED':
@@ -120,6 +121,7 @@ describe('the codes a caller switches on', () => {
 				case 'SECOND_FACTOR_ACTIVE':
 				case 'API_KEY_LIMIT':
 					return 409;
+				case 'INVITATION_REFUSED':
 				case 'USER_INACTIVE':
 				case 'EMAIL_UNVERIFIED':
 				case 'STEP_UP_REQUIRED':

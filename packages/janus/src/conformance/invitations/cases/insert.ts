@@ -47,6 +47,67 @@ export const invitationInsertCases: readonly InvitationCase[] = [
 		},
 	},
 	{
+		id: 'invitations.insert.system',
+		group,
+		name: 'insertInvitation stores an invitation issued by the system (invitedBy: null) and reads it back as null, not as a missing field or a placeholder',
+		async run({ store }) {
+			const record = invitation({ invitedBy: null });
+			equal(
+				await store.insertInvitation(record),
+				true,
+				'insertInvitation: a system invitation answers true',
+			);
+
+			equal(
+				(await store.findInvitation(record.id))?.invitedBy,
+				null,
+				'findInvitation: invitedBy is null',
+			);
+			equal(
+				(await store.findInvitationByCodeHash(record.codeHash))?.invitedBy,
+				null,
+				'findInvitationByCodeHash: invitedBy is null',
+			);
+			const page = await store.listScopeInvitations(record.scope, {
+				status: null,
+				first: 10,
+				after: null,
+			});
+			equal(
+				page.items.find((item) => item.id === record.id)?.invitedBy,
+				null,
+				'listScopeInvitations: invitedBy is null',
+			);
+		},
+	},
+	{
+		id: 'invitations.insert.type',
+		group,
+		name: 'insertInvitation keeps the user type as stored: a name stays that name and null stays null',
+		async run({ store }) {
+			const named = invitation({ type: 'guardian' });
+			const legacy = invitation({ type: null });
+			await store.insertInvitation(named);
+			await store.insertInvitation(legacy);
+
+			equal(
+				(await store.findInvitation(named.id))?.type,
+				'guardian',
+				'findInvitation: the type as written',
+			);
+			equal(
+				(await store.findInvitationByCodeHash(named.codeHash))?.type,
+				'guardian',
+				'findInvitationByCodeHash: the type as written',
+			);
+			equal(
+				(await store.findInvitation(legacy.id))?.type,
+				null,
+				'findInvitation: a null type is returned as null, not dropped or filled in',
+			);
+		},
+	},
+	{
 		id: 'invitations.insert.idempotent',
 		group,
 		name: 'insertInvitation is idempotent by id: a retry writes nothing, answers true and does not throw',
@@ -105,6 +166,34 @@ export const invitationInsertCases: readonly InvitationCase[] = [
 				await store.insertInvitation(invitation({ email: 'Ada@example.com' })),
 				true,
 				'insertInvitation: addresses are compared as stored bytes, the core normalises',
+			);
+		},
+	},
+	{
+		id: 'invitations.insert.one-pending.concurrent',
+		group,
+		name: 'of 20 concurrent insertInvitation calls for one scope and address exactly one answers true and the others false, leaving one pending invitation',
+		async run({ store }) {
+			const records = Array.from({ length: 20 }, () =>
+				invitation({ email: 'race@example.com' }),
+			);
+
+			const results = await Promise.all(
+				records.map((record) => store.insertInvitation(record)),
+			);
+
+			equal(
+				results.filter((won) => won).length,
+				1,
+				'insertInvitation: exactly one concurrent insert for a held scope and address should win',
+			);
+			equal(
+				await store.countPendingInvitations(
+					records[0]?.scope ?? '',
+					new Date(0),
+				),
+				1,
+				'countPendingInvitations: one pending invitation should remain',
 			);
 		},
 	},

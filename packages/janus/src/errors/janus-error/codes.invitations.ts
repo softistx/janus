@@ -29,6 +29,12 @@ export type KeyAndInvitationCode =
 	 */
 	| 'INVITATION_LIMIT'
 	/**
+	 * The application's `invitations.beforeAccept` hook refused the
+	 * acceptance, before anything was written: the invitation is still
+	 * pending, no user was made or changed, and it can be accepted later.
+	 */
+	| 'INVITATION_REFUSED'
+	/**
 	 * `invitations.resend` or `invitations.revoke` named an invitation that is
 	 * accepted or revoked, so there is nothing to send again or take back.
 	 * Nothing was written.

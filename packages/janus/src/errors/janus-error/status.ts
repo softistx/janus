@@ -55,6 +55,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'PASSWORD_TOO_SHORT':
 		case 'HASH_UNSUPPORTED':
 		case 'INVALID_CURSOR':
+		case 'CURSOR_FILTER_MISMATCH':
 		case 'TOKEN_UNKNOWN':
 		case 'TOKEN_SPENT':
 		case 'TOKEN_EXPIRED':
@@ -71,6 +72,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'CREDENTIALS_INVALID':
 		case 'CODE_INVALID':
 			return 401;
+		case 'INVITATION_REFUSED':
 		case 'USER_INACTIVE':
 		case 'EMAIL_UNVERIFIED':
 		case 'STEP_UP_REQUIRED':

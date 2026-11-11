@@ -3,7 +3,7 @@
  * session read before narrowing, a factor on a type with no password, a
  * confirmation without its code, an activation read as the user, a recovery
  * without its code, a regeneration without its code, the codes left read
- * without their `null`. Cases 21–28 and 35–38 of the one hundred and eighteen — see
+ * without their `null`. Cases 21–28, 35–38 and 163 of the one hundred and seventy-one — see
  * `fixtures.ts`; case 30, a code that may still ask for the factor, is in
  * `sign-in-codes.ts`.
  */
@@ -37,7 +37,7 @@ async function configuring() {
 		secondFactor: { issuer: 'Clinic', keys: [] },
 	});
 
-	// ── 26b. The keys parsed from one variable are what secondFactor takes ─
+	// ── 163. The keys parsed from one variable are what secondFactor takes ─
 	const parsed = parseSealingKeys(process.env['TOTP_KEYS'] ?? '', {
 		refuse: ['dev'],
 		where: 'TOTP_KEYS',

@@ -75,8 +75,8 @@ run.
 | `createMongoApiKeys(db)` | The `ApiKeyStore` of `@softistx/janus`' opt-in API key port. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
 | `syncMongoApiKeys(db, options?)` | Creates the `apiKeys` collection and its indexes. A separate step, like `syncMongoRelations`: `syncMongoAdapter` does not run it. |
 | `apiKeys` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
-| `createMongoInvitations(db)` | The `InvitationStore` of `janus({ invitations })`, the opt-in invitations port of `@softistx/janus` ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
-| `syncMongoInvitations(db, options?)` | Creates the `invitations` collection and its indexes. A separate step, like `syncMongoApiKeys`: `syncMongoAdapter` does not run it. |
+| `createMongoInvitations(db, options?)` | The `InvitationStore` of `janus({ invitations })` (with `ref`, `type`, `revokedBy` and `resentBy`, the `role`/`ref` filters, newest-first paging, `countScopeInvitations`, `findPendingInvitation` (served by the existing `pendingUnique` index, no re-sync needed) and a `null` `invitedBy` for an invitation the system issued: re-run `syncMongoInvitations` before deploying), the opt-in invitations port of `@softistx/janus` ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. **The collection's validator is strict: run `syncMongoInvitations(db)` (or `syncAll(db)`) before deploying 0.21** (it knows `type`, `revokedBy`, `resentBy` and a `null` `invitedBy`; see the upgrade note below). `options.collection` names the collection (default `'invitations'`), for an application that already has one of that name: pass the same name to `syncMongoInvitations`. A name that is not a non-empty string is a `TypeError`. |
+| `syncMongoInvitations(db, options?)` | Creates the invitations collection and its indexes. A separate step, like `syncMongoApiKeys`: `syncMongoAdapter` does not run it. Takes `collection` (default `'invitations'`) beside the sync options: **the same name as `createMongoInvitations`**, so the validator and the indexes land on the collection the store writes to. `expiry` configures the `expiry` TTL index: `graceDays` (integer 0 or more, default 30), `keepAccepted`, `keepRevoked` and `keepLapsed` (each default `false`, independent). A wrong shape is a `TypeError`, before any I/O. |
 | `invitations` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 
 ## What the database holds
@@ -92,7 +92,7 @@ encoded. A document read in a shell reads like the record in the code.
 | `socialLinks` | `_id` is generated, the key is the pair: `providerAccount` on `{ provider, accountId }`, unique — **an external account is linked once, and case counts** (binary comparison) · `userId`, for listing and deleting a user's links |
 | `relations` | `_id` **is the tuple**, `{ object: { type, id }, relation, subject: { type, id, relation? } }` — unique by construction · `objectRelation` for one hop forwards · `subjectObjects` for `findObjects`, which it serves with no in-memory sort (measured: 11 keys examined for a page of 10) |
 | `passkeys` | `_id` is generated, the key is `credentialIdUnique` on `{ credentialId }`, unique — **a credential is registered once, and case counts**; `publicKey` is stored verbatim · `userId`, for listing and deleting a user's passkeys |
-| `invitations` | `_id` is the invitation's id · `codeHashUnique` on `{ codeHash }`, unique: an invitation is found by the `sha256` of its code · `pendingUnique`, a **partial** unique index on `{ scope, email }` where `status` is `pending`: one pending invitation per scope and address, a constraint and not a read before a write · `scopeStatus` and `scope`, for listing and counting a scope's invitations · `expiry`, a TTL index that drops an invitation 30 days **after** `expiresAt` |
+| `invitations` | `_id` is the invitation's id · `codeHashUnique` on `{ codeHash }`, unique: an invitation is found by the `sha256` of its code · `pendingUnique`, a **partial** unique index on `{ scope, email }` where `status` is `pending`: one pending invitation per scope and address, a constraint and not a read before a write · `scopeStatus`, `scope` and `scopeRef` (on `{ scope, ref, _id }`, for the invitations of one `ref`), for listing and counting a scope's invitations · `expiry`, a TTL index that drops an invitation 30 days **after** `expiresAt` |
 | `apiKeys` | `_id` is the key's id · `userId` on `{ userId, _id }`, for listing a user's keys · `expiry`, a TTL index that drops a key 30 days **after** `expiresAt` (the grace keeps a lapsed key listable as "expired") |
 
 No secret is stored: sessions and tokens hold `sha256` of the secret,
@@ -129,7 +129,56 @@ is a `StoreFailure` with `slot: 'invitations'`. `deleteExpiredInvitations` is
 not implemented (a TTL index drops old documents). **Run `syncMongoInvitations`
 (or `syncAll(db)`) before the first invitation**: the partial unique index is
 what keeps one pending invitation per scope and address when two are issued at
-once.
+once. The store honours the `lapsed` filter of `list` and `count` (a `$nor`
+on `status: 'pending'` and `expiresAt <= now`, served by the `scopeStatus`
+index; no new index).
+
+By default the TTL index drops every invitation 30 days after `expiresAt`,
+accepted ones included. To keep accepted invitations as a history of who joined
+and when, and to shorten the grace for the others:
+
+```ts
+await syncMongoInvitations(db, { expiry: { graceDays: 7, keepAccepted: true } });
+```
+
+To keep revoked invitations and lapsed pending ones too, which history imported with
+`auth.invitations.importHistory` needs (its records are long past `expiresAt`), add
+`keepRevoked` and `keepLapsed`, each on its own or together:
+`expiry: { keepAccepted: true, keepRevoked: true, keepLapsed: true }` keeps every
+status and drops nothing. `keepLapsed` keeps status `pending`; the index sees only
+the stored status, so a native pending invitation that lapsed is kept too. **Upgrading to 0.22: run
+`syncMongoInvitations` with the new options** (the sync drops and recreates the `expiry` index), before the import. See
+[Keeping history](docs/guide/sync.md#keeping-history).
+
+`keepAccepted` gives the index a partial filter listing every status but
+`accepted` (MongoDB's partial filters take no `$ne`). The list comes from the
+schema's statuses, so a status added later is dropped like the others, never
+kept by accident. Accepted invitations then stay for good: delete them yourself
+if you must.
+
+**Trap: changing `expiry` on a live collection.** MongoDB cannot alter a TTL
+index's partial filter in place, so the next `syncMongoInvitations` with a
+different `graceDays`, `keepAccepted`, `keepRevoked` or `keepLapsed` drops and recreates the `expiry` index:
+a short window without it, and a rebuild that scans the collection. Dropping
+the filter (back to `keepAccepted: false`) makes the monitor drop every
+accepted invitation already past its grace at once.
+
+**Trap: `syncAll(db)` undoes `expiry`.** It syncs the registered default
+definition (30 days, every status), so a deployment that sets `expiry` and also
+runs `syncAll` over that collection sees the index recreated back to the
+default, and loses the accepted invitations past their grace. Do not run
+`syncAll` over it, or run `syncMongoInvitations` last.
+
+To keep Janus's invitations apart from a collection of your own named
+`invitations`, name theirs, **the same in both calls**:
+
+```ts
+await syncMongoInvitations(db, { collection: 'orgInvitations' });
+const store = createMongoInvitations(db, { collection: 'orgInvitations' });
+```
+
+A named collection is not registered with `@softistx/mongo`, so `syncAll(db)`
+does not create it: run `syncMongoInvitations` for it.
 
 ## Traps
 
@@ -138,7 +187,17 @@ once.
   `@softistx/mongo`'s registry, keyed by name, the last definition winning. On
   a database shared with an application that has its own `invitations`
   collection, `syncAll(db)` would apply Janus's validator and TTL index to it.
-  Give Janus its own database: `client.db('janus')`.
+  Give Janus its own database: `client.db('janus')`. Naming the invitations
+  collection (`collection` above) protects only the `createMongoInvitations` /
+  `syncMongoInvitations` path: importing the package still registers the
+  default `invitations` definition, so `syncAll(db)` would still apply Janus's
+  validator and TTL index to an application's own `invitations`. A database
+  that runs `syncAll` needs its own database for Janus, or must not use
+  `syncAll` for it.
+- **Give both calls the same collection name.**
+  `createMongoInvitations(db, { collection: 'a' })` with
+  `syncMongoInvitations(db)` compiles, and leaves `a` without its validator and
+  indexes (the sync went to `invitations`). Pass the same `collection` to both.
 - **Read from the primary.** `@softistx/janus` counts on a read seeing every
   write that completed before it: a sign-in re-reads the user to catch a
   password written while it ran. A `db` whose client reads from secondaries
@@ -187,6 +246,14 @@ once.
   an avatar fails, with `STORE_FAILED`, caused by `Document failed validation`.
   Sign-up and every other write pass, and no document is rewritten.
   [The sync guide](docs/guide/sync.md) has the detail.
+- **Upgrading to 0.21: run the sync before deploying.** From 0.21,
+  invitations carry `revokedBy`, `resentBy` and `type` (the user type an
+  invitation is for), and `invitedBy` may be `null` (an invitation the system
+  issued); the validator the previous sync wrote refuses them. Run `syncMongoInvitations(db)` (or `syncAll(db)`)
+  before deploying: until then, invitation writes fail with `STORE_FAILED`,
+  caused by `Document failed validation`. No document is rewritten (older
+  ones read all three as `null`, and a `type` of `null` reads as the first
+  invitation type listed).
 - **Upgrading to 0.15: run the sync before deploying.** The token kind
   `socialFlow` — `@softistx/janus` 0.38's state of a social sign-in in progress
   — is new, and the `socialLinks` collection with its unique `providerAccount`
@@ -236,7 +303,7 @@ once.
 
 ## Type safety, counted
 
-Eleven plausible mistakes are refused by the compiler, each with a
+Sixteen plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a database;
 - `@softistx/mongo`'s connection instead of its `db`, to `createMongoAdapter`;
@@ -248,7 +315,12 @@ Eleven plausible mistakes are refused by the compiler, each with a
 - the whole adapter as `janus()`'s `store`, instead of spreading it;
 - the relation store as `janus()`'s `store`;
 - the whole adapter as `permissions()`'s `store`, instead of `mongo.relations`;
-- the identity stores as `permissions()`'s `store`.
+- the identity stores as `permissions()`'s `store`;
+- the invitations collection's name instead of the options object;
+- the invitations option in the plural: `collections` for `collection`;
+- the invitations grace as a bare number instead of the `expiry` object;
+- the invitations grace under a wrong name: `graceSeconds` for `graceDays`;
+- a `keepLapsed` that is a string, not a boolean.
 
 ## Licence
 

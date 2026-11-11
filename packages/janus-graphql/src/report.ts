@@ -47,3 +47,13 @@ export function reporting(
 		}
 	};
 }
+
+/**
+ * The `JanusError` behind any error: itself, or the one a chain of
+ * `GraphQLError`s carries as `originalError` — what the package's resolvers
+ * and directives throw. `undefined` when there is none; use it to map a
+ * resolver's refusal (`INVITATION_NOT_PENDING`, `NOT_FOUND`…) per operation.
+ */
+export function janusErrorOf(error: unknown): JanusError | undefined {
+	return janusErrorIn(error) ?? undefined;
+}

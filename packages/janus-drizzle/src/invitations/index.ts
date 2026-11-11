@@ -4,8 +4,10 @@ import { type DrizzleAdapterOptions, defineJanusTables } from '../tables';
 import { run } from '../translate';
 import {
 	countPendingInvitations,
+	countScopeInvitations,
 	findInvitation,
 	findInvitationByCodeHash,
+	findPendingInvitation,
 	listScopeInvitations,
 } from './read';
 import {
@@ -50,9 +52,17 @@ export function createDrizzleInvitations(
 			run$('findInvitationByCodeHash', () =>
 				findInvitationByCodeHash(context, codeHash),
 			),
+		findPendingInvitation: (scope, email) =>
+			run$('findPendingInvitation', () =>
+				findPendingInvitation(context, scope, email),
+			),
 		listScopeInvitations: (scope, query) =>
 			run$('listScopeInvitations', () =>
 				listScopeInvitations(context, scope, query),
+			),
+		countScopeInvitations: (scope, filter) =>
+			run$('countScopeInvitations', () =>
+				countScopeInvitations(context, scope, filter),
 			),
 		countPendingInvitations: (scope, now) =>
 			run$('countPendingInvitations', () =>

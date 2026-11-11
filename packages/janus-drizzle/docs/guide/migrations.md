@@ -490,6 +490,10 @@ creates the table with three guarantees held by the database:
 
 Indexes on `(scope, id)` and on `expires_at` serve the scope listing and
 `deleteExpiredInvitations`, which PostgreSQL needs since it has no TTL.
+**`deleteExpiredInvitations(before)` deletes every status** whose `expires_at` is at or
+before `before`, accepted and revoked included. A table holding history imported
+with `auth.invitations.importHistory` has rows long past their `expires_at`: do
+not schedule it there, or pass a `before` earlier than the oldest of them.
 
 - **Pass `invitations` in `{ tables }` to `createDrizzleInvitations`.** It
   requires it, and only it (`DrizzleAdapterOptions<'invitations'>`): pass the
@@ -500,6 +504,51 @@ Indexes on `(scope, id)` and on `expires_at` serve the scope listing and
   fails with `STORE_FAILED`, caused by `relation "invitations" does not
   exist`. An instance that does not wire it is unaffected, so the two run side
   by side.
+
+### To 0.18: a `ref` on invitations
+
+**A migration is required if you use invitations**, because the adapter now
+reads and writes the column. `invitations` gains a nullable `ref` (the opaque
+reference to your own record that `invitations.issue` takes) and an index on
+`(scope, ref, id)`. It is additive: no row is rewritten, and existing
+invitations read as `ref: null`.
+
+```sql
+ALTER TABLE "invitations" ADD COLUMN "ref" text COLLATE "C";
+CREATE INDEX "invitations_scope_ref_id" ON "invitations" ("scope", "ref", "id");
+```
+
+That is the shape drizzle-kit writes from the 0.17 tables (check its output
+for the column type of your tables). Until it is applied, every invitation call
+fails with `STORE_FAILED`, caused by `column "ref" does not exist`: apply it
+before deploying the new code.
+
+### To 0.19: who acted on an invitation, and its user type
+
+**A migration is required if you use invitations**, because the adapter now
+reads and writes the columns. `invitations` gains three nullable columns:
+`revoked_by` and `resent_by` (who revoked an invitation and who resent it last,
+the `by` of `invitations.revoke` and `invitations.resend`) and `type` (the user
+type an invitation is for, which `invitations.issue({ type })` takes when
+`invitations.type` lists several), and `invited_by` drops its `NOT NULL`:
+`invitations.issue({ …, invitedBy: null })` (an invitation the system issued,
+with no user to be the inviter) writes a `null` there. It is additive: no row is
+rewritten, existing invitations read as `revokedBy`, `resentBy` and `type`
+`null` and keep their inviter, and a `type` of `null` reads as the first type
+listed.
+
+```sql
+ALTER TABLE "invitations" ADD COLUMN "revoked_by" text COLLATE "C";
+ALTER TABLE "invitations" ADD COLUMN "resent_by" text COLLATE "C";
+ALTER TABLE "invitations" ADD COLUMN "type" text COLLATE "C";
+ALTER TABLE "invitations" ALTER COLUMN "invited_by" DROP NOT NULL;
+```
+
+That is the shape drizzle-kit writes from the 0.18 tables (check its output
+for the column type of your tables). Until it is applied, every invitation call
+fails with `STORE_FAILED`, caused by `column "revoked_by" does not exist`, and
+an issue by the system by `null value in column "invited_by"`: apply it before
+deploying the new code.
 
 ## Collecting lapsed sessions and tokens
 

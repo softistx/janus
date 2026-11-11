@@ -211,6 +211,7 @@ if (error instanceof JanusError) {
 | `STEP_UP_REQUIRED` | 403 — the session proved who it is too long ago for this action: ask for a step-up, then send the request again. With `reason: 'apiKey'` the caller is an API key, which is never fresh: a step-up does not help |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_STALE` | 400 |
 | `INVALID_CURSOR` | 400 |
+| `CURSOR_FILTER_MISMATCH` | 400 |
 | `UNSUPPORTED` | 501 — a wiring mistake, and the message names the store to change |
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
@@ -218,7 +219,8 @@ if (error instanceof JanusError) {
 | `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
-| `INVITATION_PENDING` | 409 — a store refused a write that would make a second pending invitation for a scope and address; `issue` retries first |
+| `INVITATION_REFUSED` | 403 — `invitations.beforeAccept` refused the acceptance before anything was written; the invitation stays pending |
+| `INVITATION_PENDING` | 409 — a store refused a write that would make a second pending invitation for a scope and address, a concurrent `issue` won the place first; `issue` retries only while the place frees up or the invitation it replaces moved, and of concurrent issues exactly one wins and the others throw `INVITATION_PENDING` |
 | `PASSWORD_REQUIRED` | 400 — `invitations.accept` needs a password (a new user, or an e-mail never proved) and got none; the invitation stays pending |
 | `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
 | `PASSKEY_TAKEN` | 409 — the credential is already registered |
@@ -232,7 +234,7 @@ if (error instanceof JanusError) {
 Each code has its class, all exported: `StoreFailure`, `StoreConflict` (`on:
 'login' | 'version'`), `NotFoundError`, `UserInvalidError`, `AvatarIdInvalidError`, `CredentialError`,
 `UserInactiveError`, `StepUpRequiredError`, `MailThrottledError`, `TokenError` (the `TOKEN_*` codes and `CODE_INVALID`),
-`SecondFactorError`, `InvalidCursorError`, `UnsupportedError`,
+`SecondFactorError`, `InvalidCursorError`, `CursorFilterMismatchError`, `UnsupportedError`,
 `PermissionDepthError`, `ApiKeyLimitError`, `ApiKeyInvalidError`, `PasskeyError` (`PASSKEY_INVALID`, `PASSKEY_TAKEN`), `PasskeyLimitError` (`PASSKEY_LIMIT`) and `SocialError` (the nine social codes). `StoreFailure` and `StoreConflict` are exported
 **because an adapter throws them**. An adapter defines no error class of its own, so `instanceof` holds
 across the two packages.
@@ -826,7 +828,7 @@ to type.
   the session. A link lives `'15m'` (`tokens.magicLink`); there are no
   attempts, since there is nothing to guess. `TOKEN_STALE`, `USER_INACTIVE`,
   an active second factor and **an e-mail proved for the first time — the
-  password and the second factor dropped, every session signed out, every API key revoked** — are
+  password, the second factor and the avatar dropped, every session signed out, every API key revoked** — are
   handled as for a code.
 - **Not ended by a password write, nor limited by the sign-in throttle**:
   the password proves nothing a link does, and that throttle counts
@@ -854,7 +856,7 @@ A link sent to the **new** address moves the user there: nothing changes
 until it is followed, and following it proves the address.
 
 **Confirming moves the requester's whole account to the new address** — the
-password and the second factor go with it, so whoever holds the new inbox
+password, the avatar and the second factor go with it, so whoever holds the new inbox
 and follows the link signs in with them. The mail to the new address should
 say so, and say "ignore it if it was not you".
 
@@ -1169,7 +1171,8 @@ type with an e-mail; `signInProven` alone proves nothing.
 
 - **On an e-mail never proved, in one write**: marks it verified and drops
   the password and the second factor — active or waiting, with its recovery
-  codes. It revokes every session and every API key and spends the reset links and
+  codes — and the avatar (`user.avatarRemoved` carries its `formerAvatarId`,
+  so delete the image). It revokes every session and every API key and spends the reset links and
   second-factor challenges, before the write and after it, and sends
   `user.emailVerified`, then `user.passwordChanged` when a password was
   dropped and `user.secondFactorDisabled` when an active factor was.
@@ -1296,6 +1299,10 @@ const auth = janus({
 	invitations: {
 		store: createMemoryInvitations(), // or createMongoInvitations(db), createDrizzleInvitations(db, { tables })
 		create: (invitation) => ({ email: invitation.email, name: invitation.name }),
+		// Runs before anything is written; `false` leaves the invitation pending (INVITATION_REFUSED).
+		beforeAccept: async ({ invitation, user }) => {
+			return directory.stillExists(invitation.email);
+		},
 		onAccepted: async ({ invitation, user }) => {
 			await memberships.add({ scope: invitation.scope, userId: user.id, role: invitation.role });
 		},
@@ -1305,15 +1312,40 @@ const auth = janus({
 // The inviter's session; whether they may invite into this scope is yours to check.
 const { invitation, code } = await auth.invitations.issue({
 	scope: 'school-1', email: 'ada@example.com', name: 'Ada', role: 'teacher', invitedBy: current.user,
+	ref: person.id, // optional: an opaque reference to your own record (1 to 100 characters)
+	// type: 'guardian', // required when `invitations.type` lists several user types
 });
+
+// From a script or a migration, with no user to be the inviter: the system issues it.
+await auth.invitations.issue({ scope: 'school-1', email: 'root@example.com', name: 'Root', role: 'admin', invitedBy: null });
+// invitation.invitedBy is null, and so is the `invitedBy` of its events
 // put `code` in the e-mail's link now (@softistx/janus-mail: mail.invitation); it is never readable again
 
 await auth.invitations.resend({ id: invitation.id, scope: 'school-1' }); // { invitation, code }: a new code
-await auth.invitations.revoke({ id: invitation.id, scope: 'school-1' }); // takes it back
+await auth.invitations.revoke({
+	id: invitation.id, scope: 'school-1',
+	by: current.user.id, // optional: who acted, kept as revokedBy / resentBy
+}); // takes it back
 const { items, nextCursor } = await auth.invitations.list('school-1', { status: 'pending' });
+// Filter on `role` and `ref`, newest first, and count (same filters, no paging):
+await auth.invitations.list('school-1', { ref: person.id, order: 'desc' });
+const pending = await auth.invitations.count('school-1', { status: 'pending' });
+// Leave lapsed ones out ('exclude': pending past expiresAt; every other record stays),
+// or keep only them ('only'); list and count take it, and a cursor is bound to it:
+const live = await auth.invitations.list('school-1', { lapsed: 'exclude' });
+const lapsedTotal = await auth.invitations.count('school-1', { lapsed: 'only' });
+// One invitation by id: one store read; `null` when it is absent from that scope.
+const one = await auth.invitations.get({ id: invitation.id, scope: 'school-1' });
+
+// Moving from an older system: copy its history in (no mail, no code, no event), dry run first.
+const report = await auth.invitations.importHistory(
+	[{ key: 'inv-42', scope: 'school-1', email: 'ada@example.com', name: 'Ada', role: 'teacher',
+	   status: 'accepted', createdAt, acceptedAt, acceptedBy: ada.id }],
+	{ dryRun: true },
+); // { dryRun, inserted, present, refused, items: [{ key, id, outcome, reason? }] }
 
 // The invitee's page: preview on GET (spends nothing), accept on POST.
-const shown = await auth.invitations.preview(code); // { id, scope, email, name, role, locale, expiresAt, needsPassword }
+const shown = await auth.invitations.preview(code); // { id, scope, email, name, role, locale, type, expiresAt, needsPassword }
 const accepted = await auth.invitations.accept({ code, password });
 if (accepted.status === 'signedIn') accepted.token; // put it in the cookie
 else if (accepted.status === 'secondFactor') accepted.challenge; // a second factor to prove first, as for any sign-in
@@ -1322,17 +1354,33 @@ else if (accepted.status === 'signIn') redirect('/sign-in'); // the address alre
 
 Inviting somebody into a scope (an organization of yours) with a role of yours.
 **Opt-in**: without the `invitations` block there is no `auth.invitations`, in
-the type too, and the user type must sign in by password with its e-mail as the
-login. The code is 32 random bytes shown once, only its sha256 is stored, and
+the type too, and the user type must have an e-mail and either no password (the
+invitee is signed in with the link) or a password whose login is that e-mail.
+`type` can be a **list** of user types (`type: ['staff', 'guardian']`), each
+invitation issued for one (`issue({ type })`, answered as `invitation.type`;
+list first the type older invitations were issued for).
+The code is 32 random bytes shown once, only its sha256 is stored, and
 it is good for `lifetime` (`'7d'`). One pending invitation per scope and
-address: issuing again revokes the old link. `accept` claims the invitation
+address: issuing again revokes the old link (of concurrent issues exactly one wins; the others throw `INVITATION_PENDING`). `accept` claims the invitation
 first (of two concurrent accepts one wins), then creates the user with the
 e-mail proved and the chosen password, or, for an e-mail never proved, proves it
-(which drops the old password, second factor and sessions), or, for a proved
+(which drops the old password, second factor, avatar and sessions), or, for a proved
 account, leaves it alone and answers `signIn`. `onAccepted` then adds the user
 to the scope; if it throws, the invitation is released and the retry answers
 `signIn`. Events (`invitation.issued`, `resent`, `revoked`, `accepted`) go to
 `invitations.events` and never carry the address or the code.
+
+`importHistory` takes at most 1000 records per call and is **idempotent by
+(`scope`, `key`)**: the id is derived from them, so a re-run reports the records
+`present`. Accepted, revoked and lapsed pending records are imported; a live
+pending one is refused (`live-pending`: issue it), and so is one whose scope and
+address already hold a pending invitation (`pending-held`). **An imported
+record has no usable code**: it is listed and counted, never previewed or
+accepted. Concurrent runs may both report `inserted`. With
+`@softistx/janus-mongo`, keep the history past its TTL with the sync's
+`keepAccepted`, `keepRevoked` and `keepLapsed`; `deleteExpiredInvitations` of
+`@softistx/janus-drizzle` deletes every status, so do not call it unscoped.
+[Migrating invitations](docs/guide/migrating-invitations.md) walks through it.
 
 Traps: **authorise the inviter yourself**; **rate-limit `preview` and `accept`**,
 janus does not; **a GET on the accept page must spend nothing**, mail scanners
@@ -1912,7 +1960,9 @@ The invitation store, `InvitationStore`, is a separate, optional port in the
 same way. Its suite is `describeInvitationStores({ name, harness })`
 (`referenceInvitationHarness()` is the example; `assertInvitationStore` and
 `createMemoryInvitations()` are its guard and reference store). The flows that
-use it are in the [invitations guide](./docs/guide/invitations.md).
+use it are in the [invitations guide](./docs/guide/invitations.md). A store may
+implement the optional `findPendingInvitation(scope, email)`; without it the
+core pages through the scope's pending invitations.
 
 ### Passkeys as a second factor
 
@@ -1991,6 +2041,22 @@ stale session `STEP_UP_REQUIRED`; the challenge `TOKEN_UNKNOWN`, `TOKEN_SPENT`
 or `TOKEN_EXPIRED`.
 
 ## Traps
+
+**Invitation types: list the former type first, and never reorder while legacy
+invitations are pending.** An invitation stored without a `type` reads as the
+first type listed in `invitations.type`. Putting a passwordless type first would
+make the pending password invitations of before acceptable with the code alone,
+with no password chosen.
+
+**`@softistx/janus-mongo`: run `syncMongoInvitations(db)` before deploying the
+release that adds `type`** (and `revokedBy`/`resentBy`): the collection's strict
+validator refuses the new fields until it runs. `@softistx/janus-drizzle` needs
+its migration first, too.
+
+**The `type` of `invitations.issue` is checked at compile time** against the
+names `invitations.type` lists (required with several, optional with one); a
+value that comes from a request is still refused at run time as
+`INVITATION_INVALID` (`field: 'type'`).
 
 **A custom `SessionStore` on the old signature ends every session once
 `issuedBefore` is passed.** `revokeUserSessions(userId, at, except?)` still
@@ -2118,7 +2184,7 @@ checks no credential, so call it only right after your server verified
 its own proof of the inbox — an invitation token it mailed to that
 address — on the user that proof names, whose e-mail is the address the
 proof reached; never with an id a request supplied, or anybody can wipe
-anybody's password and second factor and sign them out.
+anybody's password, second factor and avatar and sign them out.
 
 **`findByEmail` and `findOrCreate` are account-existence oracles — never
 expose either to an anonymous client.** `findByEmail` answers whether
@@ -2151,7 +2217,7 @@ send a code.
 factor.** `signUp` does not wait for the address to be proved, so anyone can
 register somebody else's e-mail with a password of theirs, and enrol a second
 factor on their own phone. When `signInCode.confirm` or `magicLink.confirm`
-proves an e-mail never verified, it drops the password and the second factor
+proves an e-mail never verified, it drops the password, the avatar and the second factor
 — active or waiting, with its recovery codes — and signs out every session
 before opening its own — so a user who signed
 up, never verified, and then signs in by code has no password afterwards,
@@ -2547,6 +2613,7 @@ subdomain) and `https`, except `http://localhost` for development.
 - [Account avatars](docs/guide/avatars.md) — the upload, remove and proxy routes, who may see an image, and the failure order
 - [Devices](docs/guide/devices.md) — a sign-in from a new device: the token, the cookie, the notice
 - [Invitations](docs/guide/invitations.md) — inviting into an organization: issue, resend, revoke, list, preview and accept, the e-mail link, the errors and the traps
+- [Migrating invitations](docs/guide/migrating-invitations.md) — importing an older system's invitation history: the field mapping, dry run, re-running and what keeps it
 - [Passkeys](docs/guide/passkeys.md) — registering, listing, renaming and removing a second-factor passkey: the configuration, the two-step registration, freshness, the errors and a test with a fake verifier
 - [Social sign-in](docs/guide/social.md) — the flow, every sign-in case, linking, writing a provider, a test with a fake
 - [Troubleshooting](docs/troubleshooting.md) — by the error message you see
@@ -2554,7 +2621,7 @@ subdomain) and `https`, except `http://localhost` for development.
 
 ## Type safety, counted
 
-**Two hundred and seventy-five plausible mistakes, two hundred and seventy-five refused at compile time — and
+**Three hundred and three plausible mistakes, three hundred and three refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2562,10 +2629,10 @@ mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and forty-three, on `janus()`, from the point of view of
-the application — twelve of them on the second factor, three on sign-in codes,
+it), `test/types/auth/` (one hundred and seventy-one, on `janus()`, from the point of view of
+the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, five on invitations — a user type with no password, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

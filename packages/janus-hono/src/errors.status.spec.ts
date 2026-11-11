@@ -35,6 +35,7 @@ describe('statusOf()', () => {
 			'SECOND_FACTOR_NOT_ENROLLED',
 			'SECOND_FACTOR_ACTIVE',
 			'INVALID_CURSOR',
+			'CURSOR_FILTER_MISMATCH',
 			'UNSUPPORTED',
 			'PERMISSION_DEPTH',
 			'API_KEY_LIMIT',
@@ -43,6 +44,7 @@ describe('statusOf()', () => {
 			'INVITATION_LIMIT',
 			'INVITATION_NOT_PENDING',
 			'INVITATION_PENDING',
+			'INVITATION_REFUSED',
 			'PASSWORD_REQUIRED',
 		];
 		expect(codes.filter((code) => statusOf(code) === 503)).toEqual([

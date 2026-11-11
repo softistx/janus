@@ -10,9 +10,11 @@ import { connectMongo } from '@softistx/mongo';
 import { z } from 'zod';
 import {
 	createMongoAdapter,
+	createMongoInvitations,
 	createMongoRelations,
 	createMongoStores,
 	syncMongoAdapter,
+	syncMongoInvitations,
 	syncMongoRelations,
 	syncMongoStores,
 } from '../../src/index';
@@ -86,3 +88,20 @@ export const relationsAlone = permissions({
 permissions({ model, store: mongo });
 // @ts-expect-error 11. the identity stores as the relation store
 permissions({ model, store: createMongoStores(db) });
+
+// @ts-expect-error 12. the collection's name instead of the options object
+createMongoInvitations(db, 'orgInvites');
+// @ts-expect-error 13. the option in the plural: `collections`
+await syncMongoInvitations(db, { collections: 'orgInvites' });
+createMongoInvitations(db, { collection: 'orgInvites' });
+await syncMongoInvitations(db, { collection: 'orgInvites', dryRun: true });
+
+// @ts-expect-error 14. the grace as a bare number instead of the `expiry` object
+await syncMongoInvitations(db, { expiry: 7 });
+// @ts-expect-error 15. the grace in seconds under a wrong name: `graceDays` is the option
+await syncMongoInvitations(db, { expiry: { graceSeconds: 604800 } });
+// @ts-expect-error 16. a `keepLapsed` that is a string: it is a boolean
+await syncMongoInvitations(db, { expiry: { keepLapsed: 'yes' } });
+await syncMongoInvitations(db, {
+	expiry: { graceDays: 7, keepAccepted: true },
+});

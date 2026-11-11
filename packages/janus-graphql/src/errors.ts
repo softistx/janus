@@ -9,6 +9,7 @@
 
 import { JanusError, type JanusErrorStatus, statusOf } from '@softistx/janus';
 import { GraphQLError } from 'graphql';
+import { type MappedCode, remapped } from './map-code';
 import { maskedError } from './mask-error';
 import { janusErrorIn, reporting } from './report';
 
@@ -47,8 +48,7 @@ function denialOf(code: DenialCode): readonly [number, string] {
  */
 export function janusGraphQLError(error: JanusError): GraphQLError {
 	const status = statusOf(error.code);
-	const code =
-		error.code === 'STORE_FAILED' ? 'SERVICE_UNAVAILABLE' : error.code;
+	const code = codeOf(error);
 	return new GraphQLError(messageOf(status), {
 		originalError: error,
 		extensions: {
@@ -58,6 +58,18 @@ export function janusGraphQLError(error: JanusError): GraphQLError {
 			...flowOf(error),
 		},
 	});
+}
+
+/** The client's code: `STORE_FAILED` is an outage, a cursor replayed against another list is the client's bad input. */
+function codeOf(error: JanusError): string {
+	switch (error.code) {
+		case 'STORE_FAILED':
+			return 'SERVICE_UNAVAILABLE';
+		case 'CURSOR_FILTER_MISMATCH':
+			return 'BAD_USER_INPUT';
+		default:
+			return error.code;
+	}
 }
 
 /**
@@ -131,6 +143,9 @@ function actionable(error: JanusError): Record<string, unknown> {
 		case 'INVITATION_INVALID':
 		case 'PASSKEY_INVALID':
 			return error.field === undefined ? {} : { field: error.field };
+		case 'INVALID_CURSOR':
+		case 'CURSOR_FILTER_MISMATCH':
+			return { field: error.field ?? 'after' };
 		default:
 			return {};
 	}
@@ -179,6 +194,20 @@ export interface JanusMaskErrorOptions {
 	readonly report?: (error: JanusError) => unknown;
 	/** Every error that is not a `JanusError`; default: Yoga's `maskError` behaviour, see `janusMaskError()`. */
 	readonly fallback?: MaskError;
+	/**
+	 * Answers a code of yours in place of one of the package's. Called with
+	 * the `extensions.code` of every `GraphQLError` the mask is about to
+	 * return — a directive's `UNAUTHENTICATED`, `FORBIDDEN`,
+	 * `STEP_UP_REQUIRED`, a resolver's `NOT_FOUND`, `SERVICE_UNAVAILABLE`… —
+	 * and that error. Return `undefined` to keep the answer as it is.
+	 * Otherwise the error is rebuilt with `code` (and `message`, and
+	 * `extensions.http.status`, when given), keeping its other extensions,
+	 * nodes, source, positions, path and `originalError`.
+	 */
+	readonly mapCode?: (
+		code: string,
+		error: GraphQLError,
+	) => MappedCode | undefined;
 }
 
 /**
@@ -207,9 +236,27 @@ export interface JanusMaskErrorOptions {
 export function janusMaskError(
 	options: JanusMaskErrorOptions | MaskError = {},
 ): MaskError {
-	const { report, fallback = maskedError } =
-		typeof options === 'function' ? { fallback: options } : options;
+	const {
+		report,
+		fallback = maskedError,
+		mapCode,
+	} = typeof options === 'function' ? { fallback: options } : options;
 	const reported = report === undefined ? undefined : reporting(report);
+	const mask = masking(fallback, reported);
+	return mapCode === undefined
+		? mask
+		: (error, message, isDev) => {
+				const masked = mask(error, message, isDev);
+				return masked instanceof GraphQLError
+					? remapped(masked, mapCode)
+					: masked;
+			};
+}
+
+function masking(
+	fallback: MaskError,
+	reported: ((error: unknown) => void) | undefined,
+): MaskError {
 	return (error, message, isDev) => {
 		reported?.(error);
 		const original = janusErrorIn(error);

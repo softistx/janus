@@ -4,6 +4,7 @@ export type {
 	Context,
 	InvitationAction,
 	InvitationResolversOptions,
+	InvitationSubject,
 } from './options';
 export type {
 	AcceptedOut,

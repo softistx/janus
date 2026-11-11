@@ -35,10 +35,12 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'SECOND_FACTOR_NOT_ENROLLED':
 		case 'SECOND_FACTOR_ACTIVE':
 		case 'INVALID_CURSOR':
+		case 'CURSOR_FILTER_MISMATCH':
 		case 'API_KEY_LIMIT':
 		case 'API_KEY_INVALID':
 		case 'INVITATION_LIMIT':
 		case 'INVITATION_NOT_PENDING':
+		case 'INVITATION_REFUSED':
 		case 'INVITATION_INVALID':
 		case 'PASSWORD_REQUIRED':
 		case 'FLOW_EXPIRED':

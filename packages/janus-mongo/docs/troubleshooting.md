@@ -33,6 +33,8 @@ How the driver's errors become the port's:
 - [Two sign-ups with the same login both succeed](#two-sign-ups-with-the-same-login-both-succeed)
 - [`STORE_FAILED` — `relations.write: the store could not answer` on a standalone mongod](#store_failed--relationswrite-the-store-could-not-answer-on-a-standalone-mongod)
 - [`STORE_FAILED` with `Document failed validation` as its cause](#store_failed-with-document-failed-validation-as-its-cause)
+- [`createMongoInvitations: collection is a non-empty string`](#createmongoinvitations-collection-is-a-non-empty-string-the-name-of-the-invitations-collection)
+- [`syncMongoInvitations: expiry.graceDays is an integer of 0 or more`](#syncmonginvitations-expirygracedays-is-an-integer-of-0-or-more-the-days-an-invitation-stays-after-it-lapsed)
 
 **Runtime**
 - [`STORE_FAILED` — `<slot>.<operation>: the store could not answer`](#store_failed--slotoperation-the-store-could-not-answer)
@@ -130,13 +132,41 @@ idempotent, so retry it yourself.
 
 **When:** a write — `insertUser`, `updateUser`, `insertSession`, … — rejected by the collection's `$jsonSchema` validator (MongoDB error code 121).
 **Why:** the core validates every record before it reaches the store, so a validator refusing one means the collection and the adapter disagree: the collection's validator was set by another version of this adapter, or a collection of the same name (`users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations`, `apiKeys`) already belonged to your application, with its own validator. It is never the caller's fault, and never a 400.
-**Fix:** after upgrading this package, run `syncMongoStores(db)` again — upgrading to 0.3 is exactly this case: the validator the previous sync wrote refuses `secondFactor`, `codeHash` and `attempts` until it runs; so is upgrading to 0.5, whose `secondFactor.recoveryCodes` it refuses on every write of a second factor, upgrading to 0.6, whose token kind `stepUp` it refuses on every step-up request, upgrading to 0.7, whose token kind `magicLink` it refuses on every `magicLink.request`, upgrading to 0.9, whose token kind `changeEmail` it refuses on the first write of one, and upgrading to 0.10, whose `avatar` it refuses on a write that sets one (`avatar.set`, and `avatar.remove`, which writes `avatar: null`) and on no other, and upgrading to 0.15, whose token kind `socialFlow` it refuses on the first write of one, and upgrading to 0.17, whose token kind `passkeyRegistration` it refuses on the first write of one (see below). See [sync before you deploy](guide/sync.md#upgrading-sync-before-you-deploy). If your application already has a `users` collection, the adapter is sharing its database: give it one of its own, `janus`:
+**Fix:** after upgrading this package, run `syncMongoStores(db)` again — upgrading to 0.3 is exactly this case: the validator the previous sync wrote refuses `secondFactor`, `codeHash` and `attempts` until it runs; so is upgrading to 0.5, whose `secondFactor.recoveryCodes` it refuses on every write of a second factor, upgrading to 0.6, whose token kind `stepUp` it refuses on every step-up request, upgrading to 0.7, whose token kind `magicLink` it refuses on every `magicLink.request`, upgrading to 0.9, whose token kind `changeEmail` it refuses on the first write of one, and upgrading to 0.10, whose `avatar` it refuses on a write that sets one (`avatar.set`, and `avatar.remove`, which writes `avatar: null`) and on no other, and upgrading to 0.15, whose token kind `socialFlow` it refuses on the first write of one, and upgrading to 0.17, whose token kind `passkeyRegistration` it refuses on the first write of one (see below), and upgrading to 0.21, whose `revokedBy`, `resentBy` and `type` it refuses on every invitation write (see below), and whose `invitedBy: null (an invitation the system issued, `invitations.issue({ …, invitedBy: null })`) it refuses on that insert alone, as `invitedBy` was a string, and upgrading to 0.19, whose `ref` the strict validator (`additionalProperties: false`) refuses on every invitation insert, `ref` or not, until `syncMongoInvitations(db)` (or `syncAll(db)`) runs again. See [sync before you deploy](guide/sync.md#upgrading-sync-before-you-deploy). If your application already has a `users` collection, the adapter is sharing its database: give it one of its own, `janus`:
 
 ```ts
 const auth = janus({ ..., store: createMongoStores(client.db('janus')) });
 ```
 
 ---
+
+### `createMongoInvitations: collection is a non-empty string, the name of the invitations collection`
+
+**When:** `createMongoInvitations(db, { collection })` or `syncMongoInvitations(db, { collection })` (the message then starts with `syncMongoInvitations`) at wiring time, before any I/O.
+**Why:** `collection` was empty or not a string, for example an unset environment variable.
+**Fix:** pass a name, the same to both calls, or leave the option out for `invitations`:
+
+```ts
+const name = process.env.INVITATIONS_COLLECTION ?? 'orgInvitations';
+await syncMongoInvitations(db, { collection: name });
+const store = createMongoInvitations(db, { collection: name });
+```
+
+### `syncMongoInvitations: expiry.graceDays is an integer of 0 or more, the days an invitation stays after it lapsed`
+
+Also `syncMongoInvitations: expiry is an object, { graceDays?, keepAccepted?, keepRevoked?, keepLapsed? }`, `syncMongoInvitations: expiry.keepAccepted is a boolean, whether accepted invitations are kept`, `syncMongoInvitations: expiry.keepRevoked is a boolean, whether revoked invitations are kept` and `syncMongoInvitations: expiry.keepLapsed is a boolean, whether lapsed pending invitations are kept`.
+
+**When:** `syncMongoInvitations(db, { expiry })` at wiring time, before any I/O.
+**Why:** `expiry` was not an object, `graceDays` was negative, fractional, `NaN` or not a number (for example an unparsed environment variable string), or `keepAccepted`, `keepRevoked` or `keepLapsed` was not a boolean.
+**Fix:** pass numbers and booleans, parsed:
+
+```ts
+await syncMongoInvitations(db, {
+	expiry: { graceDays: Number(process.env.INVITATION_GRACE_DAYS ?? 30), keepAccepted: true },
+});
+```
+
+A valid change on a live collection makes the sync drop and recreate the `expiry` index (MongoDB cannot alter its partial filter in place): a short window without it. Reverting to `keepAccepted: false` purges the accepted invitations past their grace at once. `syncAll(db)` also resets `expiry` to the default: see the "`syncAll(db)` undoes `expiry`" trap in the README's Invitations section.
 
 ## Runtime
 
@@ -186,8 +216,8 @@ await syncMongoApiKeys(db); // or syncAll(db) from @softistx/mongo
 ### `janus({ invitations })` deployed without `syncMongoInvitations`: two pending invitations for one address, and listing scans
 
 **When:** the application wires `janus({ invitations: { store: createMongoInvitations(db), … } })`, and `syncMongoInvitations(db)` (or `syncAll(db)`) was never run on that database.
-**Why:** nothing fails, which is the trap. MongoDB creates the `invitations` collection on the first insert, without the `$jsonSchema` validator and without the unique `codeHash` and the partial unique `{ scope, email }` indexes. Two invitations issued at once for one address can then both stay pending, listing a scope scans the collection, and lapsed invitations are never dropped. `syncMongoAdapter` does not create it either: invitations are a separate, opt-in step.
-**Fix:** run the sync as a deployment step, before the code that configures invitations; it is safe on a collection that already holds invitations (it fails on a duplicate pending pair, if the missing index let two in: revoke one first):
+**Why:** nothing fails, which is the trap. MongoDB creates the `invitations` collection on the first insert, without the `$jsonSchema` validator and without the unique `codeHash` and the partial unique `{ scope, email }` and `{ scope, ref, _id }` (`scopeRef`) indexes. Two invitations issued at once for one address can then both stay pending, listing a scope scans the collection, and lapsed invitations are never dropped. `syncMongoAdapter` does not create it either: invitations are a separate, opt-in step.
+**Fix:** run the sync as a deployment step, before the code that configures invitations, **with the same `collection` as `createMongoInvitations`** (a store named `a` with a sync of the default name compiles and leaves `a` without validator and indexes); it is safe on a collection that already holds invitations (it fails on a duplicate pending pair, if the missing index let two in: revoke one first):
 
 ```ts
 import { syncMongoInvitations } from '@softistx/janus-mongo';
@@ -203,6 +233,16 @@ await syncMongoInvitations(db); // or syncAll(db) from @softistx/mongo
 
 ```ts
 await syncMongoAdapter(db);
+```
+
+### `STORE_FAILED` — `Document failed validation` on the first invitation `revoke` or `resend`
+
+**When:** after upgrading to 0.21, on the first invitation write — `issue` first, since an insert writes `revokedBy` and `resentBy` as `null` and `type` as given, then `revoke` and `resend`. Reads and the users' flows still work.
+**Why:** `invitations` documents now carry `revokedBy`, `resentBy` and `type`, and the strict validator (`additionalProperties: false`) the previous sync wrote refuses them.
+**Fix:** run the sync as a deployment step, before the new code; it rewrites no document, and older invitations read all three fields as `null`:
+
+```ts
+await syncMongoInvitations(db); // or syncAll(db)
 ```
 
 ### `NOT_FOUND` / `VERSION_CONFLICT` — `updateUser: …`

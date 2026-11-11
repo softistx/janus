@@ -22,8 +22,10 @@ export function toRecord(row: Row): InvitationRecord {
 		name: row.name,
 		role: row.role,
 		locale: row.locale,
+		ref: row.ref,
+		type: row.type,
 		codeHash: row.codeHash,
-		invitedBy: row.invitedBy as Id,
+		invitedBy: row.invitedBy as Id | null,
 		status: row.status,
 		version: row.version,
 		createdAt: row.createdAt,
@@ -32,6 +34,8 @@ export function toRecord(row: Row): InvitationRecord {
 		acceptedBy: row.acceptedBy as Id | null,
 		acceptedAt: row.acceptedAt,
 		revokedAt: row.revokedAt,
+		revokedBy: row.revokedBy,
+		resentBy: row.resentBy,
 	};
 }
 

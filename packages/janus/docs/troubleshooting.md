@@ -62,11 +62,15 @@ How the messages are shaped:
 **Invitations**
 - [`INVITATION_INVALID` — `invitations.preview: this code names no pending invitation`](#invitation_invalid--invitationspreview-this-code-names-no-pending-invitation)
 - [`INVITATION_INVALID` — `invitations.issue: email must be an address with one "@"` (and the other fields)](#invitation_invalid--invitationsissue-email-must-be-an-address-with-one--and-the-other-fields)
+- [`TypeError` — `invitations.issue: the invitation store did not keep the invitation's type`](#typeerror--invitationsissue-the-invitation-store-did-not-keep-the-invitations-type)
 - [`PASSWORD_REQUIRED` — `invitations.accept: choose a password to accept this invitation`](#password_required--invitationsaccept-choose-a-password-to-accept-this-invitation)
 - [`PASSWORD_TOO_SHORT` on `invitations.accept`](#password_too_short-on-invitationsaccept)
 - [`INVITATION_PENDING` — `invitations.issue: another pending invitation holds this scope and address`](#invitation_pending--invitationsissue-another-pending-invitation-holds-this-scope-and-address)
 - [`INVITATION_LIMIT` — `invitations.issue: the scope already holds <n> pending invitations — revoke one first`](#invitation_limit--invitationsissue-the-scope-already-holds-n-pending-invitations--revoke-one-first)
+- [`TypeError` — `invitations.importHistory: records must be an array` (and the other call shapes)](#typeerror--invitationsimporthistory-records-must-be-an-array-and-the-other-call-shapes)
+- [`importHistory` refuses a record: `invalid`, `unknown-type`, `live-pending`, `pending-held`, `duplicate-key`, `key-taken`](#importhistory-refuses-a-record-invalid-unknown-type-live-pending-pending-held-duplicate-key-key-taken)
 - [`INVITATION_NOT_PENDING` — `invitations.resend: the invitation is accepted`](#invitation_not_pending--invitationsresend-the-invitation-is-accepted)
+- [`INVITATION_REFUSED` — `invitations.accept: the application refused this acceptance`](#invitation_refused--invitationsaccept-the-application-refused-this-acceptance)
 - [A retry after a failed `onAccepted` answers `signIn`](#a-retry-after-a-failed-onaccepted-answers-signin)
 - [`JANUS_INVITATION_RELEASE_FAILED` process warning](#janus_invitation_release_failed-process-warning)
 - [`janus: invitations …` wiring messages](#janus-invitations--wiring-messages)
@@ -101,6 +105,7 @@ How the messages are shaped:
 - [`TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`](#token_unknown-token_spent-token_expired)
 - [`TOKEN_STALE` — `<call>: the token was sent to an e-mail the user no longer has`](#token_stale--call-the-token-was-sent-to-an-e-mail-the-user-no-longer-has)
 - [`INVALID_CURSOR` — `<call>: this cursor was not minted by this store …`](#invalid_cursor--call-this-cursor-was-not-minted-by-this-store-or-was-minted-for-another-ordering-n-characters)
+- [`CURSOR_FILTER_MISMATCH` — `<call>: this cursor was issued for another scope, status, role, ref, lapsed or order …`](#cursor_filter_mismatch--call-this-cursor-was-issued-for-another-scope-status-role-ref-lapsed-or-order-than-the-one-given)
 - [`<call>: limit must be an integer of at least 1, or absent`](#call-limit-must-be-an-integer-of-at-least-1-or-absent)
 - [`UNSUPPORTED` — `collectExpired: store.sessions does not implement deleteExpiredSessions, nor store.tokens deleteExpiredTokens …`](#unsupported--collectexpired-storesessions-does-not-implement-deleteexpiredsessions-nor-storetokens-deleteexpiredtokens--their-stores-expire-records-on-their-own-or-implement-the-methods)
 - [`<call>: the <type> type does not sign in with a password …`](#call-the-type-type-does-not-sign-in-with-a-password--add-password--login--to-it)
@@ -748,11 +753,19 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 
 ### `INVITATION_INVALID` — `invitations.issue: email must be an address with one "@"` (and the other fields)
 
-`InvitationInvalidError`, 400, with `field`: `'email'`, `'name'`, `'role'`, `'scope'`, `'locale'` or `'invitedBy'`.
+`InvitationInvalidError`, 400, with `field`: `'email'`, `'name'`, `'role'`, `'scope'`, `'locale'`, `'ref'`, `'type'` or `'invitedBy'`. For `'type'` the message is `invitations.issue: type must be one of "staff", "guardian"`: with several `invitations.type` listed, `issue` needs one of them.
 
-**When:** `invitations.issue` was given a field it cannot keep: an address without exactly one `@`, a blank or over-long `scope`, `name`, `role` or `locale`, or an `invitedBy` that is neither a user nor a user id. Nothing was written.
+**When:** `invitations.issue` was given a field it cannot keep: an address without exactly one `@`, a blank or over-long `scope`, `name`, `role`, `locale` or `ref` (1 to 100 characters), or an `invitedBy` that is neither a user, a user id nor `null` (`null` is a system issue; leaving the key out is refused). Nothing was written.
 **Why:** the values come from a request and were not checked on the way in.
 **Fix:** answer 400 naming `field`, and validate the form before calling `issue`.
+
+### `TypeError` — `invitations.issue: the invitation store did not keep the invitation's type`
+
+A bare `TypeError`, thrown at call time. The full message ends `with several invitation types, the store must keep \`type\` — update the adapter`.
+
+**When:** `invitations.issue` on an instance whose `invitations.type` lists several user types.
+**Why:** the `InvitationStore` dropped `InvitationRecord.type` (or changed it) when it kept the invitation: `issue` reads the record back once and finds a different type. Left alone, every invitation would read as the first type listed. This is a defect of the adapter, not of the request.
+**Fix:** make `insertInvitation` store `type` as given, `null` included, and return it from `findInvitation` and `findInvitationByCodeHash`. Run `describeInvitationStores` from `@softistx/janus/conformance`: the case `invitations.insert.type` fails on such a store. `@softistx/janus-mongo` and `@softistx/janus-drizzle` keep it from the release that adds it (the Mongo sync and the Drizzle migration come first).
 
 ### `PASSWORD_REQUIRED` — `invitations.accept: choose a password to accept this invitation`
 
@@ -784,7 +797,7 @@ try {
 `StoreConflict` (`on: 'pending'`), 409.
 
 **When:** `invitations.issue` (or a call to the store) could not take the place of the pending invitation for this scope and address.
-**Why:** a scope and address hold one pending invitation, and the store enforces it. `issue` revokes the one in the way and tries again a few times; it surfaces only when other `issue`s for the same address keep winning the place meanwhile, or when a store is called directly with a write that would make a second one pending.
+**Why:** a scope and address hold one pending invitation, and the store enforces it. `issue` revokes the invitation that was pending when it began and tries again. It surfaces when another `issue` for the same address won the place meanwhile (the loser never revokes that winner, so exactly one invitation stays pending), or when a store is called directly with a write that would make a second one pending.
 **Fix:** answer 409 and let the inviter try again; the invitation that won the place stands. Do not call `issue` in a loop for one address.
 
 ### `INVITATION_LIMIT` — `invitations.issue: the scope already holds <n> pending invitations — revoke one first`
@@ -795,6 +808,34 @@ try {
 **Why:** `maxPending` counts pending invitations that have not lapsed, per scope. Re-inviting an address that already has one never hits it: that replaces the old invitation.
 **Fix:** answer 409 with `maxActive`; revoke one (`revoke({ id, scope })`), wait for one to lapse, or raise `invitations.maxPending` (at most 10000).
 
+### `TypeError` — `invitations.importHistory: records must be an array` (and the other call shapes)
+
+Also `invitations.importHistory: at most 1000 records per call`, `invitations.importHistory: options must be an object` and `invitations.importHistory: options.dryRun must be a boolean`.
+
+**When:** `invitations.importHistory(records, options)`, before anything is read or written.
+**Why:** `records` was not an array (a single record, `null`), held more than 1000 records, or `options` was not `{ dryRun?: boolean }`.
+**Fix:** pass an array, cut a bigger import into calls of at most 1000, and pass a real boolean:
+
+```ts
+for (let from = 0; from < records.length; from += 1000) {
+	await auth.invitations.importHistory(records.slice(from, from + 1000), { dryRun: false });
+}
+```
+
+### `importHistory` refuses a record: `invalid`, `unknown-type`, `live-pending`, `pending-held`, `duplicate-key`, `key-taken`
+
+Not thrown: the report's item says `outcome: 'refused'` with a `reason`, and the other records go on.
+
+**When:** `invitations.importHistory`, for that record.
+**Why:** by `reason`:
+- `invalid`: a field is not valid; `field` names it (`key`, `scope`, `email`, `createdAt` outside the years 1970 to 10889, `acceptedAt`, `acceptedBy` that is no Janus user id, …). The value is never echoed.
+- `unknown-type`: `type` is not one of `invitations.type`.
+- `live-pending`: a `pending` record whose `expiresAt` is still ahead; the invitee may hold a working link. Issue it with `issue`.
+- `pending-held`: a `pending` record whose scope and address already hold a pending invitation.
+- `duplicate-key`: the scope and `key` appear twice in the call.
+- `key-taken`: the scope and `key` were imported before with another `createdAt`; `id` is the stored record's.
+**Fix:** correct the field in your data and run again (records already imported are `present`); for `key-taken`, give the same `createdAt` as the first import.
+
 ### `INVITATION_NOT_PENDING` — `invitations.resend: the invitation is accepted`
 
 `InvitationNotPendingError`, 409. The message ends with the status (`accepted` or `revoked`) and names `resend` or `revoke`.
@@ -802,6 +843,14 @@ try {
 **When:** `invitations.resend` or `revoke` on an invitation that has been accepted or revoked. Nothing was written.
 **Why:** only a pending invitation — lapsed or not — can be sent again or taken back. A revoked one is final; the invitee is invited with a new `issue`.
 **Fix:** answer 409; to invite the person again, `issue` for the same address.
+
+### `INVITATION_REFUSED` — `invitations.accept: the application refused this acceptance`
+
+`InvitationRefusedError`, 403.
+
+**When:** `invitations.accept` with a valid code, and the `invitations.beforeAccept` hook returned `false`.
+**Why:** `beforeAccept` runs before the claim, the user, the proof of the e-mail and the password, so nothing was written: the invitation is still pending, no user was made or changed, `onAccepted` did not run.
+**Fix:** answer 403 and tell the person what the application checks (the invited person no longer exists, the address is linked elsewhere…). The same code can be accepted once the condition changes. A hook that throws is not a refusal: its error surfaces as it is.
 
 ### A retry after a failed `onAccepted` answers `signIn`
 
@@ -829,11 +878,14 @@ A retry after the first try failed on `setPassword` itself is different: the use
 | `janus: invitations must be an object` | `invitations: { store, create, onAccepted }`. |
 | `janus: invitations.create must be a function that returns the fields of the user an invitation makes` | `create: (invitation) => ({ email: invitation.email, name: invitation.name })`. |
 | `janus: invitations.onAccepted must be a function: where the application adds the new user to the scope` | Pass the function that adds the user to the scope with the invitation's role. |
+| `janus: invitations.beforeAccept must be a function that may refuse an acceptance` | `beforeAccept: ({ invitation, user }) => boolean | Promise<boolean>`, or leave it out. |
 | `janus: invitations.events must be a function that takes an invitation event` | A function, called once per `invitation.*` event. |
 | `janus: invitations.maxPending must be an integer from 1 to 10000` | Or leave it out for no limit. |
 | `janus: invitations.type must name the user type an invitation makes: this instance has several` | With `users`, name the type: `type: 'member'`. |
 | `janus: invitations.type: "<name>" is not a user type of this instance` | Name a type declared in `user`/`users`. |
-| `janus: invitations.type: "<name>" must sign in with a password whose login is its e-mail …` | The type needs `password: { login: 'email' }`: an invitee chooses a password for the address they were invited at. |
+| `janus: invitations.type: "<name>" must have no password, or sign in with a password whose login is its e-mail …` | The type needs `password: { login: 'email' }` (an invitee chooses a password for the address they were invited at), or no `password` at all. |
+| `janus: invitations.type must be a user type, or a non-empty list of distinct user types` | `type: 'staff'` or `type: ['staff', 'guardian']`, never `[]`. |
+| `janus: invitations.type: "<name>" is listed twice` | Each type once. |
 | `janus: invitations.store: the invitation store has no method <method> …` | Pass `createMemoryInvitations()` or an adapter's `InvitationStore`; it is not a slot of `store`. |
 
 ## Users, sessions and tokens
@@ -1382,13 +1434,28 @@ janus({ ..., tokens: { magicLink: '30m' } });
 ### `INVALID_CURSOR` — `<call>: this cursor was not minted by this store, or was minted for another ordering (<n> characters)`
 
 **When:** `list({ after })`.
-**Why:** `after` is not a `nextCursor` this store answered — edited, truncated, or from another list. It is never read as "first page", which would make a paging loop run forever.
+**Why:** `after` is not a `nextCursor` this store answered — edited, truncated, or from another store. (A cursor that `invitations.list` issued, replayed with other filters, is [`CURSOR_FILTER_MISMATCH`](#cursor_filter_mismatch--call-this-cursor-was-issued-for-another-scope-status-role-ref-lapsed-or-order-than-the-one-given).) It is never read as "first page", which would make a paging loop run forever. A cursor that `invitations.list` handed out before the upgrade that bound cursors to their list is refused as `INVALID_CURSOR`; the client restarts from the first page.
 **Fix:** pass `nextCursor` back as it came; `null` means the last page:
 
 ```ts
 let after: string | null = null;
 do {
   const page = await auth.list({ after, limit: 100 });
+  after = page.nextCursor;
+} while (after);
+```
+
+### `CURSOR_FILTER_MISMATCH` — `<call>: this cursor was issued for another scope, status, role, ref, lapsed or order than the one given`
+
+**When:** `invitations.list(scope, { after })`.
+**Why:** a `nextCursor` is bound to the list that issued it. It was passed back with a different scope, `status`, `role`, `ref`, `lapsed` or `order`; it is refused rather than paging through the other list from that position. (`@softistx/janus-graphql` answers it `BAD_USER_INPUT`.)
+**Fix:** page with the same filters from the first page to the last, and start again from `after: null` when a filter changes:
+
+```ts
+const filters = { status: 'pending', order: 'asc' } as const;
+let after: string | null = null;
+do {
+  const page = await auth.invitations.list(scope, { ...filters, after });
   after = page.nextCursor;
 } while (after);
 ```

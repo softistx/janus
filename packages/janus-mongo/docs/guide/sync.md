@@ -109,7 +109,7 @@ encoded: a document read in a shell reads like the record in the code.
 | `socialLinks` | one linked external account; `_id` is generated, beside `provider`, `accountId`, `userId`, `email` and `createdAt` | `providerAccount` on `{ provider, accountId }`, unique — an account is linked once, case-sensitively · `userId`, for listing and deleting a user's links |
 | `passkeys` | one registered passkey (WebAuthn credential); `_id` is generated, beside `credentialId`, `userId`, `publicKey` (stored verbatim), `counter`, `transports`, `aaguid`, `backupEligible`, `backedUp`, `name`, `createdAt` and `lastUsedAt` | `credentialIdUnique` on `{ credentialId }`, unique — a credential is registered once, case-sensitively · `userId`, for listing and deleting a user's passkeys |
 | `apiKeys` | one API key; `_id` is the key's id, beside `userId`, `name`, `secretHash` (the `sha256` of the secret, never the secret), `createdAt`, `expiresAt`, `lastUsedAt`, `revokedAt` | `userId` on `{ userId, _id }`, for listing a user's keys in creation order · `expiry`, a TTL index with a 30-day grace |
-| `invitations` | one invitation; `_id` is its id, beside `scope`, `email`, `name`, `role`, `locale`, `codeHash` (the `sha256` of the code, never the code), `invitedBy`, `status`, `version`, `createdAt`, `updatedAt`, `expiresAt`, `acceptedBy`, `acceptedAt`, `revokedAt` | `codeHashUnique` · `pendingUnique`, unique on `{ scope, email }` for `status: 'pending'` alone · `scopeStatus` on `{ scope, status, _id }` and `scope` on `{ scope, _id }`, for listing · `expiry`, a TTL index with a 30-day grace |
+| `invitations` | one invitation; `_id` is its id, beside `scope`, `email`, `name`, `role`, `locale`, `ref` (absent on older documents), `codeHash` (the `sha256` of the code, never the code), `invitedBy` (`null` when the system issued it), `status`, `version`, `createdAt`, `updatedAt`, `expiresAt`, `acceptedBy`, `acceptedAt`, `revokedAt`, `revokedBy`, `resentBy` and `type` (the user type the invitation is for; absent on older documents, which read as the first listed type) | `codeHashUnique` · `pendingUnique`, unique on `{ scope, email }` for `status: 'pending'` alone · `scopeStatus` on `{ scope, status, _id }` and `scope` on `{ scope, _id }` and `scopeRef` on `{ scope, ref, _id }`, for listing · `expiry`, a TTL index with a 30-day grace |
 | `relations` | one tuple; `_id` **is** the tuple, `{ object: { type, id }, relation, subject: { type, id, relation? } }` | `objectRelation`, one hop forwards · `subjectObjects`, the reverse index `list()` walks |
 
 - **No secret is stored.** Sessions and tokens hold the `sha256` of the
@@ -149,7 +149,7 @@ token kind `changeEmail`, which the previous validator's `kind` enum refuses;
 from 0.9 to 0.10, `avatar` on a write that sets one, and from 0.14 to 0.15, the token kind
 `socialFlow` and the `socialLinks` collection with its unique index, and in the
 0.17 release the token kind `passkeyRegistration` and the `passkeys`
-collection with its unique `credentialIdUnique` index. Run the sync
+collection with its unique `credentialIdUnique` index, and from 0.21 `revokedBy`, `resentBy` and `type` on every invitation write. Run the sync
 with the new version **before** the code that writes them:
 
 ```ts
@@ -170,8 +170,14 @@ first write of a `changeEmail` token only; from 0.9 to 0.10, only a write
 that sets an avatar; from 0.14 to 0.15, the first write of a `socialFlow` token only,
 while a link written before the collection's index exists is not unique; in the
 0.17 release, the first write of a `passkeyRegistration` token only, while a
-passkey written before the collection's index exists is not unique. No document is
+passkey written before the collection's index exists is not unique; from 0.21, every invitation write that carries the three fields, the insert of `issue` included (it writes `revokedBy` and `resentBy` as `null` and `type` as given). No document is
 rewritten either way.
+
+**A system invitation (`invitedBy: null`) needs the sync too.** The stored
+validator the previous sync wrote types `invitedBy` as a string, so inserting
+an invitation issued with `invitedBy: null` fails with `STORE_FAILED`, caused by
+`Document failed validation`, until `syncMongoInvitations` (or `syncAll`) has
+run with the new version. Invitations with an inviter are unaffected.
 
 **0.10 adds the `avatar` slot, which `avatar.set` and `avatar.remove`
 write.** `@softistx/janus` stores and returns it. Run the sync before deploying a
@@ -200,7 +206,39 @@ port allows. `deleteExpiredApiKeys` is not implemented either.
 **The `invitations` TTL index has the same grace**: 30 days after `expiresAt`.
 The core refuses a lapsed code on every read; the grace keeps an expired
 invitation listable as expired, and `resend` can still revive it.
-`deleteExpiredInvitations` is not implemented.
+`deleteExpiredInvitations` is not implemented. To keep records past the grace,
+see [Keeping history](#keeping-history).
+
+## Keeping history
+
+By default the `invitations` TTL index drops every invitation 30 days after
+`expiresAt`, whatever its status. To keep a history, which an import with
+`auth.invitations.importHistory` needs (its records are long past their
+`expiresAt`), give `syncMongoInvitations` an `expiry`:
+
+```ts
+await syncMongoInvitations(db, {
+	expiry: { graceDays: 30, keepAccepted: true, keepRevoked: true, keepLapsed: true },
+});
+```
+
+- `keepAccepted` keeps accepted invitations.
+- `keepRevoked` keeps revoked invitations.
+- `keepLapsed` keeps lapsed pending ones (status `pending`). The index sees
+  only the stored status, so it cannot tell an imported lapsed record from a
+  native one: both stay, listed as pending, and an `issue` to their address
+  still revokes them.
+- The three are independent. With all three, the index's partial filter lists
+  no status and drops nothing. Otherwise it lists the statuses left, derived
+  from the schema. Changing any of them makes the sync drop and recreate the
+  `expiry` index.
+
+**Upgrading to 0.22: run `syncMongoInvitations` with the new option.** A changed
+`expiry` makes the sync drop and recreate the `expiry` index (MongoDB cannot
+alter a partial filter in place): a short window without it and a scan of the
+collection. Run it **before** importing, since a record already past its grace
+is dropped by the next TTL pass (every sixty seconds). `syncAll(db)` recreates
+the default index and undoes the option.
 
 MongoDB's TTL monitor runs every sixty seconds, so a lapsed session can stay
 readable for up to a minute. The core compares `expiresAt` on every read, and

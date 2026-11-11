@@ -1,5 +1,115 @@
 # @nxgt/janus-graphql
 
+## 0.22.0
+
+### Minor Changes
+
+- [#629](https://github.com/softistx/nxgt-janus/pull/629) [`1bc6492`](https://github.com/softistx/nxgt-janus/commit/1bc6492179176ffe131d6b39ea8d4163070ae402) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `janusMaskError({ mapCode })` puts an application's own code (and optionally message and HTTP status) on any `GraphQLError` the mask returns, keeping nodes, path and `originalError`; and `janusErrorOf(error)` is exported: the `JanusError` under a resolver's error, or `undefined`. Fixes [#628](https://github.com/softistx/nxgt-janus/issues/628)
+
+## 0.21.1
+
+### Patch Changes
+
+- Updated dependencies [[`43e80ce`](https://github.com/softistx/nxgt-janus/commit/43e80cedb75be2b57ff2b0e22393bf762eeb09eb)]:
+  - @softistx/janus@0.51.0
+
+## 0.21.0
+
+### Minor Changes
+
+- [#621](https://github.com/softistx/nxgt-janus/pull/621) [`5b5a6f5`](https://github.com/softistx/nxgt-janus/commit/5b5a6f54e256c582d30cd07b31f8c52a1bd340bd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The invitation fields bound their string arguments: `acceptInvitation`'s `password` at 1024 characters, `code` at 43 (accept and preview), and `scope`, `email`, `name`, `role`, `locale` and `ref` of `issueInvitation` at the core's maxima. A longer one is `BAD_USER_INPUT`, 400, with `extensions.field`, before `authorize`, a hash or a store is asked. Fixes [#615](https://github.com/softistx/nxgt-janus/issues/615)
+
+### Patch Changes
+
+- [#620](https://github.com/softistx/nxgt-janus/pull/620) [`13c2a27`](https://github.com/softistx/nxgt-janus/commit/13c2a277dbcbe5cad01897c6cb353f313f89ede8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `resendInvitation` and `revokeInvitation` take the same path for a known and an unknown id: `authorize` is asked for both (without `invitation` when the id names none; its answer and any error but a `GraphQLError`, such as a step-up, are ignored there) and an unknown id is `NOT_FOUND`, so a caller cannot tell by timing or by `authorize` side effects whether an id exists. Fixes [#614](https://github.com/softistx/nxgt-janus/issues/614)
+
+- [#619](https://github.com/softistx/nxgt-janus/pull/619) [`8373347`](https://github.com/softistx/nxgt-janus/commit/837334790e493ffae000ed5a2e920e2ac95bd605) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `invitations` list's `BAD_USER_INPUT` refusals carry `extensions.field` naming the argument (`status`, `role`, `ref`, `limit`), and so do `INVALID_CURSOR` and `CURSOR_FILTER_MISMATCH` (`after`). Fixes [#613](https://github.com/softistx/nxgt-janus/issues/613)
+
+## 0.20.1
+
+### Patch Changes
+
+- Updated dependencies [[`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc)]:
+  - @softistx/janus@0.50.0
+
+## 0.20.0
+
+### Minor Changes
+
+- [#611](https://github.com/softistx/nxgt-janus/pull/611) [`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitations(…, lapsed: JanusInvitationLapsed)` (`EXCLUDE` or `ONLY`) leaves lapsed pending invitations out or keeps only them; `totalCount` follows the same filter and `authorize`'s `page` carries `lapsed`. Needs `@softistx/janus` with the `lapsed` filter. Fixes [#598](https://github.com/softistx/nxgt-janus/issues/598)
+
+### Patch Changes
+
+- Updated dependencies [[`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268)]:
+  - @softistx/janus@0.49.0
+
+## 0.19.1
+
+### Patch Changes
+
+- [#609](https://github.com/softistx/nxgt-janus/pull/609) [`743454c`](https://github.com/softistx/nxgt-janus/commit/743454c3875c332bdb132443b1683cbce7b5ae83) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: `CursorFilterMismatchError` in the README's error classes, the `invitations.list` cursor from before the upgrade (refused as `INVALID_CURSOR`), and a shorter statement of how concurrent `invitations.issue` calls end.
+- Updated dependencies [[`743454c`](https://github.com/softistx/nxgt-janus/commit/743454c3875c332bdb132443b1683cbce7b5ae83)]:
+  - @softistx/janus@0.48.1
+
+## 0.19.0
+
+### Minor Changes
+
+- [#606](https://github.com/softistx/nxgt-janus/pull/606) [`23698d9`](https://github.com/softistx/nxgt-janus/commit/23698d9a6131423a3e9e1b64556dfebc37a91f8d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `JanusInvitationPreview` answers `type`, the user type the invitation is for, so the page an invitee lands on can adapt its wording or flow (staff versus guardian) without a second call. Additive: the core's preview already carried it, and the SDL (both copies) and `PreviewOut` now expose it.
+
+- [#607](https://github.com/softistx/nxgt-janus/pull/607) [`a3e98c3`](https://github.com/softistx/nxgt-janus/commit/a3e98c30aa7aa29900a93169806fd3fc5cde0e34) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitationResolvers({ describeScope })` names the organization behind an invitation's scope: `describeScope(scope, ctx)` answers `{ name }` or `null`, and `JanusInvitationPreview.organization` (a nullable `String`) carries the name, so the accept page can say which school or workspace the invitee joins. Nothing is stored in janus. Additive: without the option, `organization` is `null`.
+
+### Patch Changes
+
+- [#605](https://github.com/softistx/nxgt-janus/pull/605) [`9570691`](https://github.com/softistx/nxgt-janus/commit/9570691233cf68b3fb986ae52692b7473f5a4ad7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitations.list`: `nextCursor` now carries a fingerprint of the list it was issued for (scope, status, role, ref and order). Passed back with another filter or order, it is refused with the new `CursorFilterMismatchError` (`CURSOR_FILTER_MISMATCH`, 400) instead of paging through the other list; a cursor that is not one `list` issued stays `INVALID_CURSOR`. The binding is in the core, so every store has it, and stores still receive and return plain ids. `janus-graphql` answers the new error as `BAD_USER_INPUT`; `janus-hono` and `janus-telemetry` know the code. Cursors are opaque: one held from before this release is `INVALID_CURSOR`, so a client restarts its paging after the upgrade.
+- Updated dependencies [[`55f2f3f`](https://github.com/softistx/nxgt-janus/commit/55f2f3f2a589cf11b25d6af7275e8cee231ea481), [`9570691`](https://github.com/softistx/nxgt-janus/commit/9570691233cf68b3fb986ae52692b7473f5a4ad7)]:
+  - @softistx/janus@0.48.0
+
+## 0.18.0
+
+### Minor Changes
+
+- [#593](https://github.com/softistx/nxgt-janus/pull/593) [`cd45ba9`](https://github.com/softistx/nxgt-janus/commit/cd45ba9459cc28ac207703da7c38f9d710b363c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The invitation SDL exposes what the core already stores and counts. `JanusInvitation` answers `ref` (the application's opaque reference, nullable) and `type` (the user type, non-null: an older invitation reads as the first configured type). `issueInvitation` takes optional `ref` and `type`, passed to `invitations.issue` and to `authorize`'s `input` (omitted when not given); a wrong or missing `type` is the core's `INVITATION_INVALID` (`field: 'type'`). `invitations` takes `role`, `ref` and `order` (the new `JanusInvitationOrder` enum, `OLDEST` by default or `NEWEST`), which reach the core's `list` and `authorize`'s `page` (`role`, `ref`, `order: 'asc' | 'desc'`). `JanusInvitationPage` gains `totalCount: Int!`, how many invitations of the scope match `status`, `role` and `ref` whatever the paging, counted with the core's `invitations.count` only when the field is selected. Additive: nothing existing changes. Fixes [#572](https://github.com/softistx/nxgt-janus/issues/572).
+
+## 0.17.0
+
+### Minor Changes
+
+- [#589](https://github.com/softistx/nxgt-janus/pull/589) [`8e176af`](https://github.com/softistx/nxgt-janus/commit/8e176af2be6e5899efeaff59ba049c81187af9d8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The invitation record says who revoked it and who last resent it. `invitations.revoke({ id, scope, by? })` and `invitations.resend({ id, scope, by? })` take `by`, the actor's user id (optional: existing calls keep working); `Invitation` gains `revokedBy` and `resentBy`, both `null` when not given or never done, and `resentBy` is the last resender (a resend naming nobody resets it to `null`). The `invitation.revoked` and `invitation.resent` events carry `by` when it was given. The `InvitationStore` port gains optional, additive `InvitationRecord.revokedBy` and `resentBy` (and the same keys on `InvitationPatch`); `createMemoryInvitations` and the conformance suite (`invitations.update.actors`) cover them. `@softistx/janus-mongo` stores both fields; documents stored before read as `null`. **Upgrading `@softistx/janus-mongo`: run `syncMongoInvitations` (or `syncAll`) before deploying** — the stored validator is strict (`additionalProperties: false`) and refuses an invitation write that carries the new fields until it runs. `@softistx/janus-drizzle` adds nullable `invitations.revoked_by` and `invitations.resent_by` columns: **a migration is needed if you use invitations** (see the migrations guide, "To 0.19"). **A custom `InvitationStore` must store and answer `revokedBy` and `resentBy`** (the conformance case `invitations.update.actors` checks it). `@softistx/janus-graphql` passes the signed-in user as `by` in `resendInvitation` and `revokeInvitation`, and `JanusInvitation` gains the nullable `revokedBy` and `resentBy`. Fixes [#566](https://github.com/softistx/nxgt-janus/issues/566).
+
+- [#591](https://github.com/softistx/nxgt-janus/pull/591) [`6b2b94c`](https://github.com/softistx/nxgt-janus/commit/6b2b94cc4192b875aac437233d5bba05c2eb066e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - An invitation can be issued by the system, with no inviter. `invitations.issue({ …, invitedBy: null })` stores and answers `invitedBy: null` (a first administrator created from a script has no user to be the inviter); `invitedBy` stays required, so leaving it out is still a type error and `INVITATION_INVALID` (`field: 'invitedBy'`), never a silent system issue. `Invitation.invitedBy`, `InvitationRecord.invitedBy` and the `invitedBy` of the invitation events are now `Id | null`: **code that reads them must handle `null`**, and **a custom `InvitationStore` must store and return `null`** (the conformance case `invitations.insert.system` checks it). `@softistx/janus-mongo` accepts `null` in its collection schema: **run `syncMongoInvitations` (or `syncAll`) before deploying**, or an insert with `invitedBy: null` fails the stored validator. `@softistx/janus-drizzle` drops `NOT NULL` from `invitations.invited_by`: **a migration is needed if you use invitations** (`ALTER TABLE "invitations" ALTER COLUMN "invited_by" DROP NOT NULL`, see the migrations guide, "To 0.19"). `@softistx/janus-graphql` makes `JanusInvitation.invitedBy` nullable (`ID`, was `ID!`); the `issueInvitation` mutation still records the signed-in user. `@softistx/janus-mail`: `mail.invitation(to, { inviter?, … })` takes no `inviter` for such an invitation, and the e-mail names no one: « Vous êtes invité à rejoindre {organization} » / "You are invited to join {organization}", in the subject, the HTML and the text; templates of your own are given `inviter` only when there is one. Fixes [#563](https://github.com/softistx/nxgt-janus/issues/563).
+
+### Patch Changes
+
+- [#588](https://github.com/softistx/nxgt-janus/pull/588) [`37df454`](https://github.com/softistx/nxgt-janus/commit/37df454839b3ffb2c35a26e32189720ade4be775) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitations.get({ id, scope })` reads one invitation by id: the same `Invitation` as `list` (with `ref`), or `null` when it is unknown or absent from that scope. One store read through the existing `InvitationStore.findInvitation`, so no store changes: a store outage throws, it is never `null`. `@softistx/janus-graphql` resend and revoke read the stored invitation with `get` instead of paging the scope's list. The conformance case `invitations.get` checks `findInvitation`'s scope and absence. Fixes [#577](https://github.com/softistx/nxgt-janus/issues/577).
+
+- The SDL's `needsPassword` description now says it is also `false` for a user type with no password (`graphqls` regenerated). The SDL still issues only single-type configurations until the `type` argument lands ([#572](https://github.com/softistx/nxgt-janus/issues/572)).
+- Updated dependencies [[`37df454`](https://github.com/softistx/nxgt-janus/commit/37df454839b3ffb2c35a26e32189720ade4be775), [`2bf2fcb`](https://github.com/softistx/nxgt-janus/commit/2bf2fcbd557caab29ccc716b0efc295e7901a915), [`8e176af`](https://github.com/softistx/nxgt-janus/commit/8e176af2be6e5899efeaff59ba049c81187af9d8), [`6b2b94c`](https://github.com/softistx/nxgt-janus/commit/6b2b94cc4192b875aac437233d5bba05c2eb066e)]:
+  - @softistx/janus@0.47.0
+
+## 0.16.1
+
+### Patch Changes
+
+- Updated dependencies [[`fd9bd79`](https://github.com/softistx/nxgt-janus/commit/fd9bd79b0ae1e640d5141bc57e46d57faaea995d)]:
+  - @softistx/janus@0.46.0
+
+## 0.16.0
+
+### Minor Changes
+
+- [#573](https://github.com/softistx/nxgt-janus/pull/573) [`0751032`](https://github.com/softistx/nxgt-janus/commit/0751032b5649e954be574faa3433966aad4e2869) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitationResolvers`' `authorize(action, subject, ctx)` now also gets what the call is about in `subject`: `input` for `issue` (scope, email, name, role, locale), `invitation` for `resend` and `revoke` (the stored invitation, read before authorizing; an id that names none in the scope is `NOT_FOUND` without calling `authorize`) and `page` for `list` (status, limit, after). Additive: a guard that ignores them keeps working. The `InvitationSubject` type is exported. Fixes [#571](https://github.com/softistx/nxgt-janus/issues/571).
+
+## 0.15.1
+
+### Patch Changes
+
+- [#582](https://github.com/softistx/nxgt-janus/pull/582) [`61fea02`](https://github.com/softistx/nxgt-janus/commit/61fea02ea3be04ac9c163ff5d11a27b1f95fb629) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `invitations.beforeAccept`: a hook that runs when a code names a pending invitation, before anything is written, and can refuse by returning `false`. `accept` then throws `INVITATION_REFUSED` (403, `InvitationRefusedError`) and the invitation stays pending.
+  
+  An exhaustive switch over `JanusErrorCode` must handle the new `INVITATION_REFUSED` code (`@softistx/janus-telemetry` counts it as a refusal; `@softistx/janus-graphql` documents it on `acceptInvitation`).
+- Updated dependencies [[`61fea02`](https://github.com/softistx/nxgt-janus/commit/61fea02ea3be04ac9c163ff5d11a27b1f95fb629), [`97b157d`](https://github.com/softistx/nxgt-janus/commit/97b157d6f6971da03bfb65c4b80bc9668f7eec51)]:
+  - @softistx/janus@0.45.0
+
 ## 0.15.0
 
 ### Minor Changes

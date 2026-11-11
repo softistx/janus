@@ -44,6 +44,11 @@ describe('janus({ invitations }): wiring', () => {
 			{ ...valid, onAccepted: 'yes' },
 			'janus: invitations.onAccepted',
 		],
+		[
+			'beforeAccept',
+			{ ...valid, beforeAccept: 'yes' },
+			'janus: invitations.beforeAccept must be a function',
+		],
 		['events', { ...valid, events: 'yes' }, 'janus: invitations.events'],
 		['lifetime', { ...valid, lifetime: 'soon' }, 'janus: invitations.lifetime'],
 		[
@@ -94,7 +99,7 @@ describe('janus({ invitations }): wiring', () => {
 		expect(several({ ...valid, type: 'staff' })).not.toThrow();
 	});
 
-	it('refuses a user type that cannot accept: no password, or a login that is not the e-mail', () => {
+	it('refuses a user type whose password login is not the e-mail, and takes one with no password', () => {
 		const typed = (user: Record<string, unknown>) => () =>
 			janus({
 				users: { member: user },
@@ -103,11 +108,41 @@ describe('janus({ invitations }): wiring', () => {
 				invitations: { ...valid, type: 'member' } as never,
 			} as never);
 
-		expect(typed({ schema: person })).toThrow(
-			'janus: invitations.type: "member" must sign in with a password',
-		);
 		expect(typed({ schema: person, password: { login: 'nickname' } })).toThrow(
-			'whose login is its e-mail',
+			'janus: invitations.type: "member" must have no password, or sign in with a password whose login is its e-mail',
+		);
+		expect(typed({ schema: person })).not.toThrow();
+	});
+
+	it('takes a list of user types, and refuses an empty one, a repeated name, an unknown name and a bad member', () => {
+		const several = (type: unknown) => () =>
+			janus({
+				users: {
+					patient: { schema: person, password: { login: 'email' } },
+					guest: { schema: person },
+					staff: { schema: person, password: { login: 'nickname' } },
+				},
+				store: createMemoryStores(),
+				hasher,
+				invitations: { ...valid, type } as never,
+			} as never);
+
+		expect(several(['patient', 'guest'])).not.toThrow();
+		expect(several([])).toThrow(
+			'janus: invitations.type must be a user type, or a non-empty list of distinct user types',
+		);
+		expect(several(['guest', 'guest'])).toThrow(
+			'janus: invitations.type: "guest" is listed twice',
+		);
+		expect(several(['guest', 'nurse'])).toThrow(
+			'janus: invitations.type: "nurse" is not a user type of this instance',
+		);
+		expect(several(['guest', 'staff'])).toThrow(
+			'janus: invitations.type: "staff" must have no password',
+		);
+		expect(several(['guest', 'staff'])).toThrow(TypeError);
+		expect(several(3)).toThrow(
+			'janus: invitations.type must be a user type, or a non-empty list',
 		);
 	});
 

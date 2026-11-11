@@ -8,9 +8,9 @@
  * holder signing in by e-mail later would verify the address and leave that
  * password, that factor and their sessions working: locked out by a factor
  * they never set, or signed in beside someone who still holds the account.
- * So the write that proves the address also drops the password and the
- * second factor with its recovery codes, and every session is revoked before
- * the new one opens: the same ending as `resetPassword.confirm`, which
+ * So the write that proves the address also drops the password, the avatar
+ * and the second factor with its recovery codes, and every session is
+ * revoked before the new one opens: the same ending as `resetPassword.confirm`, which
  * proves the address too, plus the factor it keeps.
  */
 
@@ -26,8 +26,8 @@ import { isActive } from './second-factor/factor';
 /**
  * Proves `user`'s e-mail, never proved before, under the version read — an
  * address changed since is not the one proved: a `VERSION_CONFLICT` then.
- * Drops the password and the second factor — active or waiting, and its
- * recovery codes with it — in the same write, and revokes every session and
+ * Drops the password, the avatar and the second factor — active or waiting,
+ * and its recovery codes with it — in the same write, and revokes every session and
  * spends what the password opened — reset links and second-factor
  * challenges — **both before the write and after it**.
  *
@@ -36,7 +36,8 @@ import { isActive } from './second-factor/factor';
  * ended too. An outage after the write is the one that leaves a session live.
  *
  * `user.emailVerified` is sent, then `user.passwordChanged` when a password
- * was dropped and `user.secondFactorDisabled` when an active factor was —
+ * was dropped, `user.secondFactorDisabled` when an active factor was and
+ * `user.avatarRemoved` (with `formerAvatarId`) when an avatar was —
  * the rule of `secondFactor.disable` — from a `finally`, so an outage ending
  * the sessions still reports the write, which a retry would not make again.
  */
@@ -49,6 +50,7 @@ export async function proveFirstEmail(
 	await endWhatTheSquatterOpened(context, user.id);
 	let dropped = false;
 	let disabled = false;
+	let formerAvatarId: string | null = null;
 	const proved = await writeUser(
 		context,
 		user.id,
@@ -58,10 +60,12 @@ export async function proveFirstEmail(
 		(record, now) => {
 			dropped = record.password !== null;
 			disabled = isActive(record.secondFactor);
+			formerAvatarId = record.avatar?.id ?? null;
 			return {
 				emailVerifiedAt: now,
 				...(dropped ? { password: null } : {}),
 				...(record.secondFactor === null ? {} : { secondFactor: null }),
+				...(formerAvatarId === null ? {} : { avatar: null }),
 			};
 		},
 	);
@@ -84,6 +88,11 @@ export async function proveFirstEmail(
 				proved,
 				proved.updatedAt,
 			);
+		}
+		if (formerAvatarId !== null) {
+			await emit(context, 'user.avatarRemoved', proved, proved.updatedAt, {
+				formerAvatarId,
+			});
 		}
 		// Whether or not a factor was active: a passkey is only legitimate
 		// beside one, and a squatter's must not outlive this proof. An outage

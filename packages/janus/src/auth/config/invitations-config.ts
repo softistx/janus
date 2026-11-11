@@ -10,10 +10,16 @@ export interface InvitationsConfig {
 	/** `createMemoryInvitations()`, or an adapter's. */
 	readonly store: InvitationStore;
 	/**
-	 * The user type an accepted invitation makes or signs in. May be left out
-	 * for an instance with one user type; required with several.
+	 * The user type an accepted invitation makes or signs in, or a list of
+	 * them: each invitation is issued for one (`issue({ type })`) and accepted
+	 * as that one. May be left out for an instance with one user type; required
+	 * with several. **List the type invitations were issued for before this
+	 * option existed first**: a stored invitation with no type reads as the
+	 * first one listed. A type needs an e-mail, and either no password (the
+	 * invitee is signed in with the link or code they already use) or a
+	 * password whose login is that e-mail (the invitee chooses one).
 	 */
-	readonly type?: string;
+	readonly type?: string | readonly string[];
 	/** How long a code is good for, from issue or resend. `'7d'` when absent. */
 	readonly lifetime?: Duration;
 	/**
@@ -29,6 +35,22 @@ export interface InvitationsConfig {
 	readonly create: (
 		invitation: Invitation,
 	) => Record<string, unknown> | Promise<Record<string, unknown>>;
+	/**
+	 * Called when a code names a pending invitation, **before anything is
+	 * written** — before the claim, the user, the proof of the e-mail and the
+	 * password — and before `onAccepted`. `user` is who already holds the
+	 * invitation's e-mail on the invited type, or `null`. Return `false` to
+	 * refuse: `accept` throws `INVITATION_REFUSED`, the invitation stays
+	 * pending and can be accepted later; `true` goes on. If it throws, that
+	 * failure is thrown as it is and nothing was written. It does not run for
+	 * a code that names no pending invitation, nor for a deactivated user
+	 * (`INVITATION_INVALID`). **It may run for an accept that then loses the
+	 * claim to a concurrent one: keep it free of side effects.**
+	 */
+	readonly beforeAccept?: (accepting: {
+		readonly invitation: Invitation;
+		readonly user: { readonly id: string; readonly type: string } | null;
+	}) => boolean | Promise<boolean>;
 	/**
 	 * Called once the invitee is a user, with the invitation and who they are —
 	 * where the application adds them to the scope with the role. If it

@@ -194,6 +194,10 @@ Declared here so the review agent does not flag them on every pass.
   that is no valid `Date` is a `TypeError` at call time. The cut-off is
   the application's own value, read from its records, and a guess would end
   sessions it did not mean to; nothing is revoked.
+  A fourth: `invitations.issue` on an instance with several invitation types
+  reads the record back once and throws a `TypeError` when the store did not
+  keep its `type`. That is an adapter's defect found at call time, never a
+  value from a request, and its message carries no value.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own
@@ -313,6 +317,16 @@ So, from the first commit: **write the list of plausible mistakes, one
 `@ts-expect-error` per mistake, and put the count in the README.** A count that
 goes down is a visible regression, and a `@ts-expect-error` that stops being
 used fails the typecheck instead of passing unnoticed.
+
+**The count is checked, not trusted** (#623): `bun run check:type-counts`
+(`scripts/check-type-counts.ts`, run by CI beside `changeset:private`) counts
+the `// @ts-expect-error` directive lines under each `packages/*/test/types/`
+(a mention of the word in a doc comment is not one) and fails when the total
+differs from the number the package README's *Type safety, counted* section
+opens with ("Sixty-nine plausible mistakes…"), or when a `test/types/<folder>/`
+with a `fixtures.ts` states another ("**Forty-five plausible mistakes, …**").
+The README and `fixtures.ts` are the source of truth to edit: write the number
+in words, and keep each file's "Cases a–b of the <total>" header on it.
 
 `packages/janus/test/types/refusals.ts` is that list. It also holds the shapes
 that **must keep compiling**: a refusal that also refuses the correct call is
@@ -447,8 +461,8 @@ second resolution mode to keep working is a promise nobody measures.
 
 **Generated code goes in a `generated/` folder**, never behind a suffix such as
 `.generated.ts` or `.gen.ts`. `@softistx/janus-mail` is the first package that
-generates code: `src/generated/mail.ts`, `src/generated/locales.ts` and
-`src/generated/codes-left.ts`, written by its build, and `biome.json`'s `files.includes` has `!**/generated` beside
+generates code: `src/generated/mail.ts`, `src/generated/locales.ts`,
+`src/generated/codes-left.ts` and `src/generated/system-subjects.ts`, written by its build, and `biome.json`'s `files.includes` has `!**/generated` beside
 `!**/dist`. The output is **committed**, so a package type-checks without
 running its generator — except `src/generated/inline-mails.ts` (the e-mails as
 strings, about 380 KB, gitignored), a declared divergence: too large to commit,
@@ -638,7 +652,7 @@ The table that exists so a duplication is a decision rather than an accident.
 | `test/case.ts`, a case as a Redis user of its own prefix, its faults by `ACL SETUSER` | `packages/janus-redis/test/`, adapted in `packages/janus-webhooks-redis/test/` | Same. The adapted copy opens one user per method, since that port's fault fails one method and not the store, and fails the insert half-way by key permissions. Both end with the same `redisPerFile()`, the file's server started and stopped around its cases. A change to how a case opens or fails belongs in both |
 | `test/mongo.ts`, the pinned replica set the specs start | `packages/janus-mongo/test/server.ts`, `packages/janus-kit/test/mongo.ts`, `packages/janus-oauth-mongo/test/server.ts` | Same; the mongod version in all three keys the one `.cache/mongodb` |
 | The DDL helper, drizzle-kit's `generateMigration` over `defineJanusTables()` | `packages/janus-drizzle/test/db.ts`, `packages/janus-kit/test/postgres.ts` | Same |
-| The integrations' reading of `janus()` and of a refusal — `Auth`, `UserOfAuth`, and the fields a client may read from a `JanusError` (`issues`, `minLength`, `attemptsLeft`, `retryAfter`, and its `Retry-After` header) | `packages/janus-hono/src/{session,errors}.ts` (`bodyOf`), `packages/janus-graphql/src/{types,errors}.ts` (`actionable`) | Each is a few lines typed against its framework — Hono's `Env`, GraphQL's `extensions` — and the rule behind the fields is `@softistx/janus`'s: never `reason`, `login` or a cause. The status table is **not** duplicated: both answer `@softistx/janus`'s `statusOf`, moved there so a third integration does not copy it. A field added to what a client may read belongs in both, except the social flow's `returnTo` and `flowSpent`, which only GraphQL carries: Hono's callback answers those refusals with a 302 and its own `?socialError=` location, so it has no body to put them in |
+| The integrations' reading of `janus()` and of a refusal — `Auth`, `UserOfAuth`, and the fields a client may read from a `JanusError` (`issues`, `minLength`, `attemptsLeft`, `retryAfter`, and its `Retry-After` header) | `packages/janus-hono/src/{session,errors}.ts` (`bodyOf`), `packages/janus-graphql/src/{types,errors}.ts` (`actionable`) | Each is a few lines typed against its framework — Hono's `Env`, GraphQL's `extensions` — and the rule behind the fields is `@softistx/janus`'s: never `reason`, `login` or a cause. The status table is **not** duplicated: both answer `@softistx/janus`'s `statusOf`, moved there so a third integration does not copy it. A field added to what a client may read belongs in both, except the social flow's `returnTo` and `flowSpent`, which only GraphQL carries: Hono's callback answers those refusals with a 302 and its own `?socialError=` location, so it has no body to put them in, and the `after` field of `INVALID_CURSOR` / `CURSOR_FILTER_MISMATCH`, which only GraphQL carries: Hono exposes no cursor list (the `invitations` list is GraphQL's), so there is no such refusal to answer |
 | The characters no object id may hold — `@`, `#`, parentheses — and the empty id; and what no store keeps — a NUL character, a lone surrogate | `packages/janus/src/permissions/input.ts` (`RESERVED`, `idOf`) and `packages/janus/src/stores/storable.ts` (`isStorable`), `packages/janus-graphql/src/directives/permission/enforce.ts` (`UNNAMEABLE`, `isNameable`) | `@softistx/janus/permissions` exports no predicate for either, and a regular expression and a two-term test are not worth a public promise. `can()` refuses the first with a `TypeError` and holds the second for nobody; `@permission` reads ids a client sent, so it answers both `NOT_FOUND` before asking, and never hands them to the application's loader. Change one, change both, or an id the core refuses becomes a 500 |
 | The renewed cookie — sent only when `authenticate` answered `renewed`, only to a request that presented the token as the session cookie, never over a `Set-Cookie` of the same name — the reading of the `Cookie` header, and the `report` of a 5xx whose failure is a `process.emitWarning` | `packages/janus-hono/src/session.ts` (`session`) and `src/errors.ts` (`janusErrors`, `reportSafely`), `packages/janus-graphql/src/renewal.ts` (`resendRenewed`, `cookieOf`, `sets`) and `src/report.ts` (`reporting`), `packages/janus/src/auth/sessions/presented-token.ts` (`presentedToken`) | `@softistx/janus` exports no session-cookie reader, and a predicate would be a public promise for a dozen lines; each integration answers through its framework's response — Hono's `c.header`, Yoga's `onResponse`. The GraphQL copy reads the header raw, as `presentedToken` does, since it compares with the token `authenticate` read; Hono's `getCookie` decodes percent escapes, and the two agree because a token is base64url (`packages/janus/src/auth/secrets.ts`). Both guards match `<cookie name>=`. The GraphQL `report` also sees each error once, since a lazy `authenticate` fails several fields with one. Change one, change all |
 | Freshness: `now - authenticatedAt >= maxAge` refuses with `StepUpRequiredError` | `packages/janus/src/auth/sessions/fresh.ts` (`assertFresh`), `packages/janus-hono/src/fresh.ts` (`fresh`) | One comparison, repeated so that the Hono middleware's refusal names `fresh()`, the call the consumer wrote, rather than `assertFresh`; a `where` parameter on `assertFresh` would be a public promise for one message. Both refuse **at** `maxAge`, and a spec in each pins that boundary. Change one, change both. A principal that came in by an API key (`via === 'apiKey'`) is refused before any comparison, with `reason: 'apiKey'`, in both (`assertFresh` takes the principal, `fresh()` reads `c.var.principal`): a key is never fresh at any age, and a step-up cannot change that. `@softistx/janus-graphql` calls `assertFresh` rather than copying it: a client reads only the fixed message of the status, so the call named in the logged cause does not matter, and `fresh.fields.spec.ts` pins the boundary there too |

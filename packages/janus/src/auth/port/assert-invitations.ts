@@ -42,6 +42,13 @@ export function assertInvitationStore(
 		}
 	}
 
+	const pending = methods['findPendingInvitation'];
+	if (pending !== undefined && typeof pending !== 'function') {
+		throw new TypeError(
+			`${where}: the invitation store's findPendingInvitation must be a function or absent`,
+		);
+	}
+
 	const found = methods['deleteExpiredInvitations'];
 	if (found !== undefined && typeof found !== 'function') {
 		throw new TypeError(

@@ -25,6 +25,8 @@ describe('invitations.issue', () => {
 			name: 'Grace',
 			role: 'member',
 			locale: 'fr',
+			ref: null,
+			type: 'user',
 			invitedBy: inviter,
 			status: 'pending',
 			createdAt: clock.now(),
@@ -33,6 +35,8 @@ describe('invitations.issue', () => {
 			acceptedBy: null,
 			acceptedAt: null,
 			revokedAt: null,
+			revokedBy: null,
+			resentBy: null,
 		});
 		const stored = await store.findInvitation(invitation.id);
 		expect(stored?.codeHash).toBe(hashSecret(code));
@@ -112,6 +116,53 @@ describe('invitations.issue', () => {
 
 		expect(error).toBeInstanceOf(StoreConflict);
 		expect((error as StoreConflict).code).toBe('INVITATION_PENDING');
+	});
+
+	it('leaves exactly one pending invitation after concurrent issues for one address', async () => {
+		for (let round = 0; round < 25; round += 1) {
+			const { auth } = setup();
+			const email = `r${round}@example.com`;
+
+			const settled = await Promise.allSettled([
+				auth.invitations.issue(invite(email)),
+				auth.invitations.issue(invite(email)),
+				auth.invitations.issue(invite(email)),
+			]);
+
+			const pending = (
+				await auth.invitations.list('org-1', { status: 'pending' })
+			).items;
+			expect(pending).toHaveLength(1);
+			const won = settled.flatMap((result) =>
+				result.status === 'fulfilled' ? [result.value.invitation.id] : [],
+			);
+			expect(won).toEqual([pending[0]?.id as string]);
+			for (const result of settled) {
+				if (result.status === 'rejected') {
+					expect((result.reason as StoreConflict).code).toBe(
+						'INVITATION_PENDING',
+					);
+				}
+			}
+		}
+	});
+
+	it('replaces an existing pending invitation once when several issues race for the address', async () => {
+		for (let round = 0; round < 25; round += 1) {
+			const { auth } = setup();
+			const email = `s${round}@example.com`;
+			await auth.invitations.issue(invite(email));
+
+			await Promise.allSettled([
+				auth.invitations.issue(invite(email)),
+				auth.invitations.issue(invite(email)),
+				auth.invitations.issue(invite(email)),
+			]);
+
+			expect(
+				(await auth.invitations.list('org-1', { status: 'pending' })).items,
+			).toHaveLength(1);
+		}
 	});
 
 	it('warns and carries on when the events listener throws', async () => {

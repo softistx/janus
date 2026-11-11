@@ -1,5 +1,82 @@
 # @nxgt/janus-kit
 
+## 0.5.9
+
+### Patch Changes
+
+- Updated dependencies [[`43e80ce`](https://github.com/softistx/nxgt-janus/commit/43e80cedb75be2b57ff2b0e22393bf762eeb09eb), [`43e80ce`](https://github.com/softistx/nxgt-janus/commit/43e80cedb75be2b57ff2b0e22393bf762eeb09eb), [`43e80ce`](https://github.com/softistx/nxgt-janus/commit/43e80cedb75be2b57ff2b0e22393bf762eeb09eb)]:
+  - @softistx/janus-drizzle@0.19.4
+  - @softistx/janus@0.51.0
+  - @softistx/janus-mongo@0.22.1
+  - @softistx/janus-redis@0.7.13
+  - @softistx/janus-telemetry@0.17.13
+
+## 0.5.8
+
+### Patch Changes
+
+- Updated dependencies [[`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc), [`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc), [`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc)]:
+  - @softistx/janus-drizzle@0.19.3
+  - @softistx/janus@0.50.0
+  - @softistx/janus-mongo@0.22.0
+  - @softistx/janus-redis@0.7.12
+  - @softistx/janus-telemetry@0.17.12
+
+## 0.5.7
+
+### Patch Changes
+
+- Updated dependencies [[`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268), [`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268), [`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268)]:
+  - @softistx/janus-drizzle@0.19.2
+  - @softistx/janus@0.49.0
+  - @softistx/janus-mongo@0.21.2
+  - @softistx/janus-redis@0.7.11
+  - @softistx/janus-telemetry@0.17.11
+
+## 0.5.6
+
+### Patch Changes
+
+- Updated dependencies [[`55f2f3f`](https://github.com/softistx/nxgt-janus/commit/55f2f3f2a589cf11b25d6af7275e8cee231ea481), [`9570691`](https://github.com/softistx/nxgt-janus/commit/9570691233cf68b3fb986ae52692b7473f5a4ad7)]:
+  - @softistx/janus@0.48.0
+  - @softistx/janus-telemetry@0.17.10
+  - @softistx/janus-drizzle@0.19.1
+  - @softistx/janus-mongo@0.21.1
+  - @softistx/janus-redis@0.7.10
+
+## 0.5.5
+
+### Patch Changes
+
+- Updated dependencies [[`37df454`](https://github.com/softistx/nxgt-janus/commit/37df454839b3ffb2c35a26e32189720ade4be775), [`2bf2fcb`](https://github.com/softistx/nxgt-janus/commit/2bf2fcbd557caab29ccc716b0efc295e7901a915), [`8e176af`](https://github.com/softistx/nxgt-janus/commit/8e176af2be6e5899efeaff59ba049c81187af9d8), [`6b2b94c`](https://github.com/softistx/nxgt-janus/commit/6b2b94cc4192b875aac437233d5bba05c2eb066e)]:
+  - @softistx/janus@0.47.0
+  - @softistx/janus-mongo@0.21.0
+  - @softistx/janus-drizzle@0.19.0
+  - @softistx/janus-redis@0.7.9
+  - @softistx/janus-telemetry@0.17.9
+
+## 0.5.4
+
+### Patch Changes
+
+- Updated dependencies [[`fd9bd79`](https://github.com/softistx/nxgt-janus/commit/fd9bd79b0ae1e640d5141bc57e46d57faaea995d)]:
+  - @softistx/janus@0.46.0
+  - @softistx/janus-mongo@0.20.0
+  - @softistx/janus-drizzle@0.18.0
+  - @softistx/janus-redis@0.7.8
+  - @softistx/janus-telemetry@0.17.8
+
+## 0.5.3
+
+### Patch Changes
+
+- Updated dependencies [[`61fea02`](https://github.com/softistx/nxgt-janus/commit/61fea02ea3be04ac9c163ff5d11a27b1f95fb629), [`c035796`](https://github.com/softistx/nxgt-janus/commit/c03579601b891a28bf43e740e84148af0f1358bb), [`3bb5eef`](https://github.com/softistx/nxgt-janus/commit/3bb5eef0b518deda31a9c1312b340b4ab5c4763c), [`97b157d`](https://github.com/softistx/nxgt-janus/commit/97b157d6f6971da03bfb65c4b80bc9668f7eec51)]:
+  - @softistx/janus@0.45.0
+  - @softistx/janus-telemetry@0.17.7
+  - @softistx/janus-mongo@0.19.0
+  - @softistx/janus-drizzle@0.17.2
+  - @softistx/janus-redis@0.7.7
+
 ## 0.5.2
 
 ### Patch Changes

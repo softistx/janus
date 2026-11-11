@@ -88,11 +88,15 @@ export interface ResolvedConfig {
 	} | null;
 	/** `null` without `invitations`. */
 	readonly invitations: {
-		readonly type: string;
+		/** The user types an invitation can be for, in the order listed: at least one. */
+		readonly types: readonly [string, ...string[]];
 		readonly lifetimeMs: number;
 		/** `null` for no limit. */
 		readonly maxPending: number | null;
 		readonly create: InvitationsConfig['create'];
+		readonly beforeAccept: NonNullable<
+			InvitationsConfig['beforeAccept']
+		> | null;
 		readonly onAccepted: InvitationsConfig['onAccepted'];
 		readonly events: InvitationEventListener | null;
 	} | null;

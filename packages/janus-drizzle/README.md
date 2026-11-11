@@ -98,7 +98,7 @@ declarations import without extensions, so `nodenext` is not supported.
 | `DrizzleAdapter` | The type of what `createDrizzleAdapter` returns. |
 | `createDrizzleStores(db, options?)` | The `{ users, sessions, tokens, socialLinks, passkeys }` that `janus()` takes as `store` (`socialLinks` and `passkeys`, the optional slots of social sign-in and passkeys, are wired only when `options.tables.socialLinks` / `options.tables.passkeys` is passed: no table, no migration for an application without them). Implements all three optional methods: `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens` and `users.findUsers`, so `auth.<type>.findMany(ids)` is one `inArray` statement. |
 | `createDrizzleRelations(db, options?)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` takes as `relations`. |
-| `createDrizzleInvitations(db, { tables })` | The `InvitationStore` of `janus({ invitations })`, over the opt-in `invitations` table (unique `code_hash`; a partial unique index on `(scope, email)` where `status = 'pending'`: one pending invitation per scope and address). Implements `deleteExpiredInvitations`. An application without invitations exports and migrates no `invitations` table. |
+| `createDrizzleInvitations(db, { tables })` | The `InvitationStore` of `janus({ invitations })`, over the opt-in `invitations` table (unique `code_hash`; a partial unique index on `(scope, email)` where `status = 'pending'`: one pending invitation per scope and address). A nullable `ref` column with an `(scope, ref, id)` index holds the application's opaque reference: **a migration is needed since 0.18** ([To 0.18](docs/guide/migrations.md#to-018-a-ref-on-invitations)), and since 0.19 for the nullable `revoked_by`, `resent_by` (who revoked and who last resent the invitation) and `type` (the user type it is for) columns ( [To 0.19](docs/guide/migrations.md#to-019-who-acted-on-an-invitation-and-its-user-type)) and for `invited_by` becoming nullable (an invitation issued with `invitedBy: null`, same section). Implements `findPendingInvitation` (served by the partial unique index, no migration) and `deleteExpiredInvitations`. An application without invitations exports and migrates no `invitations` table. |
 | `defineJanusTables(options?)` | The eight tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations, invitations }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
 | `JanusTablesOptions` | `{ schema? }`: a `pgSchema(…)` to put the tables in. Absent, they are in the connection's `search_path`, `public` by default. |
 | `DrizzleAdapterOptions` | `{ tables? }`: the tables the stores query. Absent, `defineJanusTables()`. Pass it whenever the tables are in a schema of their own. `socialLinks`, `passkeys` and `invitations` may be left out of it (`createDrizzleInvitations` alone requires `invitations`). |
@@ -137,8 +137,13 @@ unique index** on `(scope, email) where status = 'pending'`, and a claim is one
 conditional `update … where id = $1 and version = $2`, so of concurrent claims
 exactly one wins. `deleteExpiredInvitations` is implemented (PostgreSQL has no
 TTL): schedule it if you want lapsed rows gone, as the core already refuses a
-lapsed code on every read. A failure is a `StoreFailure` with
-`slot: 'invitations'`.
+lapsed code on every read. **It deletes every status**, accepted and revoked included: do not schedule
+it on a table that holds history imported with `auth.invitations.importHistory`
+(its records are long past `expiresAt`), or pass a `before` earlier than the
+oldest of them. See [Migrating invitations](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/migrating-invitations.md#what-keeps-the-history). A failure is a `StoreFailure` with
+`slot: 'invitations'`. The store honours the `lapsed` filter of `list` and
+`count` (`status = 'pending' and expires_at <= now`, negated for `'exclude'`);
+no schema change.
 
 ## What the database holds
 
