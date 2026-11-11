@@ -47,9 +47,19 @@ export function invitationsApi(
 				clock,
 				'invitations.revoke',
 				input,
-				(at) => ({ status: 'revoked', revokedAt: at }),
+				(at) => ({
+					status: 'revoked',
+					revokedAt: at,
+					revokedBy: input.by ?? null,
+				}),
 			);
-			await emitInvitation(settings.events, 'invitation.revoked', record, now);
+			await emitInvitation(
+				settings.events,
+				'invitation.revoked',
+				record,
+				now,
+				input.by,
+			);
 			return toInvitation(record);
 		},
 

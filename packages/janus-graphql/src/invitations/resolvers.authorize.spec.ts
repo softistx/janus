@@ -104,6 +104,22 @@ describe('invitationResolvers: what authorize receives', () => {
 		}
 	});
 
+	it('resend and revoke record the signed-in user as resentBy and revokedBy', async () => {
+		const h = setup();
+		const { as, user } = await owner(h);
+		const { id } = await invited(h, 'grace@example.test', as);
+		const resent = await h.ask(RESEND, { s: SCOPE, i: id }, as);
+		expect(resent.body.data?.['resendInvitation']?.invitation?.resentBy).toBe(
+			user.id,
+		);
+		const revoked = await h.ask(REVOKE, { s: SCOPE, i: id }, as);
+		expect(revoked.body.data?.['revokeInvitation']).toMatchObject({
+			status: 'revoked',
+			revokedBy: user.id,
+			resentBy: user.id,
+		});
+	});
+
 	it('a refusal on a real invitation is the same NOT_FOUND', async () => {
 		const h = setup({
 			resolvers: { authorize: (action) => action !== 'revoke' },

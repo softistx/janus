@@ -81,6 +81,45 @@ export const invitationUpdateCases: readonly InvitationCase[] = [
 		},
 	},
 	{
+		id: 'invitations.update.actors',
+		group,
+		name: 'updateInvitation stores revokedBy and resentBy, a record without them reads as absent or null, and null erases a resender',
+		async run({ store }) {
+			const record = invitation();
+			await store.insertInvitation(record);
+			const resender = mintId();
+			const revoker = mintId();
+
+			const resent = await store.updateInvitation(record.id, 0, {
+				updatedAt: t,
+				resentBy: resender,
+			});
+			equal(
+				resent?.resentBy,
+				resender,
+				'updateInvitation: resentBy is stored and answered',
+			);
+			equal(
+				resent?.revokedBy ?? null,
+				null,
+				'updateInvitation: revokedBy stays null until it is written',
+			);
+
+			const revoked = await store.updateInvitation(record.id, 1, {
+				updatedAt: t,
+				status: 'revoked',
+				revokedAt: t,
+				revokedBy: revoker,
+				resentBy: null,
+			});
+			equal(revoked?.revokedBy, revoker, 'updateInvitation: revokedBy');
+			equal(revoked?.resentBy, null, 'updateInvitation: null erases resentBy');
+			const read = await store.findInvitation(record.id);
+			equal(read?.revokedBy, revoker, 'findInvitation reads revokedBy');
+			equal(read?.resentBy, null, 'findInvitation reads resentBy as null');
+		},
+	},
+	{
 		id: 'invitations.update.absent',
 		group,
 		name: 'updateInvitation answers null, writing nothing, for an id that is not stored',

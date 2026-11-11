@@ -110,6 +110,14 @@ void invited.invitations.count('s', { status: 'x' });
 // @ts-expect-error a role is a string
 void invited.invitations.count('s', { role: 1 });
 
+// ── 150. A `by` that is not a string, on `revoke` ───────────────────────────
+// @ts-expect-error the actor is a user id, a string
+void invited.invitations.revoke({ id: 'i', scope: 's', by: 5 });
+
+// ── 151. A `by` that is not a string, on `resend` ───────────────────────────
+// @ts-expect-error the actor is a user id, a string
+void invited.invitations.resend({ id: 'i', scope: 's', by: 5 });
+
 /** What must keep compiling: no refusal lives below. */
 async function allowedInvitations() {
 	const single = janus({
@@ -152,6 +160,9 @@ async function allowedInvitations() {
 		role: 'admin',
 		order: 'desc',
 	});
+	await several.invitations.revoke({ id: 'i', scope: 's', by: 'u' });
+	await several.invitations.resend({ id: 'i', scope: 's', by: 'u' });
+	await several.invitations.revoke({ id: 'i', scope: 's' });
 	await several.invitations.count('s', {
 		status: 'pending',
 		role: 'admin',

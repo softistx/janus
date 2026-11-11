@@ -347,7 +347,7 @@ The code is `42703`.
 **Why:** `invitations` gained the nullable `ref` column and the `invitations_scope_ref_id` index, and the migration that adds them was not generated, or not applied.
 
 **Fix:** generate and apply it before the new version serves requests. It adds one nullable column and one index; see
-[To 0.18](guide/migrations.md#to-018-a-ref-on-invitations).
+[To 0.18](guide/migrations.md#to-018-a-ref-revoked_by-and-resent_by-on-invitations).
 
 ```sh
 bunx drizzle-kit generate --config drizzle.janus.config.ts
