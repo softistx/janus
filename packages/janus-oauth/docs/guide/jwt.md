@@ -79,6 +79,7 @@ It gets a clone of the request, body unread; `false` answers 401
 tokens of those resources only: any other token is `{ "active": false }`, so a
 resource server learns nothing about tokens that are not for it (RFC 7662 §4).
 `true` admits every resource: use it for a trusted gateway only.
+Anything else (`undefined`, `{}`, `null`) is a refusal.
 
 ```ts
 const endpoints = createOAuthEndpoints(oauth, {
@@ -90,6 +91,12 @@ const endpoints = createOAuthEndpoints(oauth, {
 			},
 	},
 });
+```
+
+The `true` form, for a trusted gateway:
+
+```ts
+introspection: { authorize: (request) => isGateway(request) },
 ```
 
 A live access token (JWT or opaque) answers `active: true` with `scope`,

@@ -112,6 +112,15 @@ describe('verifying a JWT access token that has a live record', () => {
 		});
 	}
 
+	it('throws on a key record with an unsupported alg: a fault, not a refusal', async () => {
+		const env = await jwtSetup();
+		const { grantId } = await issueJwt(env);
+		const key = await currentKey(env);
+		const token = await forged(env, grantId);
+		env.keys.findKeys = async () => [{ ...key, alg: 'HS256' } as never];
+		await expect(check(env, token)).rejects.toBeInstanceOf(TypeError);
+	});
+
 	it('refuses a retired key once past its publishUntil, not before', async () => {
 		const env = await jwtSetup({ lifetimes: { accessToken: '10h' } });
 		const { grantId } = await issueJwt(env);

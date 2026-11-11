@@ -130,6 +130,19 @@ describe('introspection endpoint (RFC 7662)', () => {
 		expect(await response?.json()).toMatchObject({ error: 'invalid_client' });
 	});
 
+	it('refuses an authorize result that is neither true nor { resources }', async () => {
+		const env = await jwtSetup();
+		const { tokens } = await issueJwt(env);
+		const endpoints = createOAuthEndpoints(env.oauth, {
+			consentUrl: '/consent',
+			introspection: { authorize: () => ({}) as never },
+		});
+		const response = await endpoints.introspect?.(
+			introspectRequest(tokens.access_token),
+		);
+		expect(response?.status).toBe(401);
+	});
+
 	it('needs a token, and a POST', async () => {
 		const env = await wireJwt();
 		const missing = await env.endpoints.introspect?.(form({}));

@@ -25,26 +25,29 @@ export function endpointUrls(
 	issuer: URL,
 ): EndpointUrls {
 	const paths: OAuthEndpointPaths = options.endpoints ?? {};
-	const at = (
+	const required = (name: keyof OAuthEndpointPaths, fallback: string): URL =>
+		endpointUrl(
+			paths[name],
+			fallback,
+			issuer,
+			`createOAuthEndpoints: endpoints.${name}`,
+		);
+	const optional = (
 		name: keyof OAuthEndpointPaths,
 		fallback: string,
-		on = true,
-	): URL | undefined =>
-		on
-			? endpointUrl(
-					paths[name],
-					fallback,
-					issuer,
-					`createOAuthEndpoints: endpoints.${name}`,
-				)
-			: undefined;
+		on: boolean,
+	): URL | undefined => (on ? required(name, fallback) : undefined);
 	return {
-		authorize: at('authorize', '/authorize') as URL,
-		token: at('token', '/token') as URL,
-		revoke: at('revoke', '/revoke') as URL,
-		register: at('register', '/register', oauth.registration.dynamic !== 'off'),
-		jwks: at('jwks', '/jwks.json', oauth.jwks !== undefined),
-		introspect: at(
+		authorize: required('authorize', '/authorize'),
+		token: required('token', '/token'),
+		revoke: required('revoke', '/revoke'),
+		register: optional(
+			'register',
+			'/register',
+			oauth.registration.dynamic !== 'off',
+		),
+		jwks: optional('jwks', '/jwks.json', oauth.jwks !== undefined),
+		introspect: optional(
 			'introspect',
 			'/introspect',
 			options.introspection !== undefined,

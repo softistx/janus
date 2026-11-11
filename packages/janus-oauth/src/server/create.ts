@@ -93,8 +93,9 @@ export interface OAuthServer {
 	/**
 	 * RFC 7662 introspection of an access token (opaque or JWT): its claims, or
 	 * `{ active: false }` for one that is unknown, lapsed or revoked. **It
-	 * authenticates nobody**: `options.resources` limits the answer to tokens of those resources. the caller must be checked first (the endpoint's
-	 * `introspection.authorize`). Throws `OAuthError` without a `token`.
+	 * authenticates nobody**: the caller must be checked first (the endpoint's
+	 * `introspection.authorize`). `options.resources` limits the answer to
+	 * tokens of those resources. Throws `OAuthError` without a `token`.
 	 */
 	introspect(
 		params: OAuthParams,

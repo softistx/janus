@@ -21,7 +21,12 @@ export function introspectHandler(
 	return async (request) => {
 		if (request.method !== 'POST') return methodNotAllowed('POST');
 		const caller = await authorize(request.clone());
-		if (caller === false) {
+		const admitted =
+			caller === true ||
+			(typeof caller === 'object' &&
+				caller !== null &&
+				Array.isArray(caller.resources));
+		if (!admitted) {
 			const error = new OAuthError(
 				'invalid_client',
 				'the caller is not allowed to introspect tokens',
