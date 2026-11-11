@@ -116,4 +116,22 @@ export const invitationOutageCases: readonly InvitationCase[] = [
 			)(new Date('2100-01-01T00:00:00.000Z')),
 		),
 	),
+	optional(
+		outage('countScopeInvitations', (store) =>
+			(
+				store.countScopeInvitations as NonNullable<
+					typeof store.countScopeInvitations
+				>
+			)(seeded.scope, { status: null, role: null, ref: null, lapsed: null }),
+		),
+	),
+	optional(
+		outage('findPendingInvitation', (store) =>
+			(
+				store.findPendingInvitation as NonNullable<
+					typeof store.findPendingInvitation
+				>
+			)(seeded.scope, 'someone@example.com'),
+		),
+	),
 ];

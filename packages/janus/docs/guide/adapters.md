@@ -524,7 +524,12 @@ and is idempotent by id); `findInvitation` and `findInvitationByCodeHash`
 answer a record verbatim, lapsed or not, or `null` (the `codeHash` is kept verbatim and unique: `sha256` hex for an issued invitation, `import:` and 64 hex digits for one imported with `importHistory`); `listScopeInvitations`
 pages one scope in id order (newest first for `order: 'desc'`, with `after`
 then meaning smaller ids), and optionally only the records of one `role` or
-`ref`; `countScopeInvitations(scope, { status, role, ref, lapsed })` is optional (the
+`ref`; `findPendingInvitation(scope, email)` is optional (without it the core
+pages through the scope's pending invitations, one read per hundred, to find an
+address) and answers the pending invitation of that exact address in that scope,
+lapsed or not, or `null`: an index on `(scope, email)` where `status = 'pending'`
+serves it, and the one-pending-per-address constraint already is that index;
+`countScopeInvitations(scope, { status, role, ref, lapsed })` is optional (the
 core pages through `listScopeInvitations` without it) and counts the matches;
 the record's `ref` is stored as given and indexed with the scope (an adapter
 that predates it reads `null`); the record's `type`, the user type the
@@ -548,7 +553,8 @@ A custom `InvitationStore` must honour `role`, `ref` and `order` in
 `listScopeInvitations` and in `countScopeInvitations` (when it implements it):
 an adapter that ignores a filter lists or counts invitations the caller did not
 ask for. The conformance cases `invitations.list-filters` and
-`invitations.count` check it.
+`invitations.count` check it. `invitations.find-pending` checks
+`findPendingInvitation` (skipped when absent).
 
 It must also honour the `lapsed` field of the page request and of the filter, an
 `InvitationLapsedFilter` (`{ mode: 'exclude' | 'only', now }`) or `null`/absent

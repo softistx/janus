@@ -7,6 +7,7 @@ import {
 	countScopeInvitations,
 	findInvitation,
 	findInvitationByCodeHash,
+	findPendingInvitation,
 	listScopeInvitations,
 } from './read';
 import {
@@ -50,6 +51,10 @@ export function createDrizzleInvitations(
 		findInvitationByCodeHash: (codeHash) =>
 			run$('findInvitationByCodeHash', () =>
 				findInvitationByCodeHash(context, codeHash),
+			),
+		findPendingInvitation: (scope, email) =>
+			run$('findPendingInvitation', () =>
+				findPendingInvitation(context, scope, email),
 			),
 		listScopeInvitations: (scope, query) =>
 			run$('listScopeInvitations', () =>

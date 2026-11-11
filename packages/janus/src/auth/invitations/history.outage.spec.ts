@@ -13,11 +13,14 @@ function failing(
 	method:
 		| 'findInvitationByCodeHash'
 		| 'listScopeInvitations'
+		| 'findPendingInvitation'
 		| 'insertInvitation',
 	nth: number,
+	store: InvitationStore = createMemoryInvitations(),
 ): InvitationStore {
-	const store = createMemoryInvitations();
-	const original = store[method].bind(store) as (...args: never[]) => unknown;
+	const target = store[method];
+	if (target === undefined) throw new Error(`the store has no ${method}`);
+	const original = target.bind(store) as (...args: never[]) => unknown;
 	let calls = 0;
 	(store as unknown as Record<string, unknown>)[method] = (
 		...args: never[]
@@ -53,8 +56,21 @@ describe('invitations.importHistory: a store outage', () => {
 		},
 	);
 
-	it('propagates a StoreFailure from listScopeInvitations (the pending-held lookup)', async () => {
-		const store = failing('listScopeInvitations', 1);
+	it('propagates a StoreFailure from findPendingInvitation (the pending-held lookup)', async () => {
+		const store = failing('findPendingInvitation', 1);
+		const { auth } = setup({ store });
+
+		const error = await rejection(
+			auth.invitations.importHistory([accepted('p0'), lapsed('p1')] as never),
+		);
+
+		expect(error).toBeInstanceOf(StoreFailure);
+	});
+
+	it('propagates a StoreFailure from listScopeInvitations when the store has no findPendingInvitation', async () => {
+		const { findPendingInvitation: _omit, ...memory } =
+			createMemoryInvitations();
+		const store = failing('listScopeInvitations', 1, memory);
 		const { auth } = setup({ store });
 
 		const error = await rejection(

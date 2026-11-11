@@ -34,6 +34,8 @@ describe('the invitation suite itself', () => {
 			'outage.updateInvitation',
 			'outage.deleteScopeInvitations',
 			'outage.deleteExpiredInvitations',
+			'outage.countScopeInvitations',
+			'outage.findPendingInvitation',
 		]);
 	});
 

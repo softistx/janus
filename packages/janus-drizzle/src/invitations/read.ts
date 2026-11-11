@@ -15,6 +15,7 @@ import {
 	ne,
 	or,
 	type SQL,
+	sql,
 } from 'drizzle-orm';
 import { type InvitationsContext, rowById, toRecord } from './records';
 
@@ -51,6 +52,30 @@ export async function findInvitationByCodeHash(
 		.select()
 		.from(table)
 		.where(eq(table.codeHash, codeHash));
+	return row === undefined ? null : toRecord(row);
+}
+
+/**
+ * Served by the partial unique index `invitations_pending`. The status is a
+ * literal in the SQL, not a bound parameter: a generic cached plan could not
+ * prove `status = $3` implies the index predicate and would skip the index.
+ */
+export async function findPendingInvitation(
+	{ db, table }: InvitationsContext,
+	scope: string,
+	email: string,
+): Promise<InvitationRecord | null> {
+	const [row] = await db
+		.select()
+		.from(table)
+		.where(
+			and(
+				eq(table.scope, scope),
+				eq(table.email, email),
+				sql`${table.status} = 'pending'`,
+			),
+		)
+		.limit(1);
 	return row === undefined ? null : toRecord(row);
 }
 
