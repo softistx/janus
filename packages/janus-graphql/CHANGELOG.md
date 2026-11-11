@@ -1,5 +1,13 @@
 # @nxgt/janus-graphql
 
+## 0.19.1
+
+### Patch Changes
+
+- [#609](https://github.com/softistx/nxgt-janus/pull/609) [`743454c`](https://github.com/softistx/nxgt-janus/commit/743454c3875c332bdb132443b1683cbce7b5ae83) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: `CursorFilterMismatchError` in the README's error classes, the `invitations.list` cursor from before the upgrade (refused as `INVALID_CURSOR`), and a shorter statement of how concurrent `invitations.issue` calls end.
+- Updated dependencies [[`743454c`](https://github.com/softistx/nxgt-janus/commit/743454c3875c332bdb132443b1683cbce7b5ae83)]:
+  - @softistx/janus@0.48.1
+
 ## 0.19.0
 
 ### Minor Changes
