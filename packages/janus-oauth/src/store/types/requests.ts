@@ -1,10 +1,11 @@
 import type { OAuthClientId } from './ids';
+import type { OAuthRequestOpenId } from './openid';
 
 /**
  * An authorization request waiting for the user's decision: validated at
  * `/authorize`, resumed by the consuming application's consent screen.
  */
-export interface OAuthAuthorizationRequestRecord {
+export interface OAuthAuthorizationRequestRecord extends OAuthRequestOpenId {
 	/** An opaque random id, safe to put in a URL: it is not a secret, it names a pending request. */
 	readonly id: string;
 	readonly clientId: OAuthClientId;

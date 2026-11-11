@@ -1,15 +1,19 @@
 /** The token endpoint's `authorization_code` grant (RFC 6749 §4.1.3, RFC 7636, RFC 8707). */
 
 import { hashOAuthSecret } from '../secrets';
+import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { verifyPkce } from './pkce';
 import { standingScopes } from './standing';
-import { mintForCode, signingKeyFor, tokenResponse } from './tokens';
+import { tokenResponse } from './token-response';
+import { mintForCode, signingKeyFor } from './tokens';
 
 /** The token endpoint's answer (RFC 6749 §5.1). */
 export interface OAuthTokenResponse {
+	/** Fields the `tokenResponse` hook added (`id_token`, …); never one of the five below. */
+	readonly [extra: string]: unknown;
 	readonly access_token: string;
 	readonly token_type: 'Bearer';
 	/** Rotated at each use: the previous one is then spent (a reuse revokes the grant). */
@@ -23,6 +27,7 @@ export interface OAuthTokenResponse {
 export async function exchangeCode(
 	ctx: ServerContext,
 	params: OAuthParams,
+	credentials: OAuthClientCredentials | null = null,
 ): Promise<OAuthTokenResponse> {
 	const fail = (code: OAuthErrorCode) => (description: string) =>
 		new OAuthError(code, description);
@@ -37,16 +42,18 @@ export async function exchangeCode(
 	const code = param(params, 'code', invalid);
 	const redirectUri = param(params, 'redirect_uri', invalid);
 	const verifier = param(params, 'code_verifier', invalid);
-	const clientId = param(params, 'client_id', invalid);
-	const resource = param(params, 'resource', fail('invalid_target'));
+	const resource =
+		param(params, 'resource', fail('invalid_target')) ?? ctx.defaultResource;
 	if (code === undefined) throw invalid('code is required');
 	if (redirectUri === undefined) throw invalid('redirect_uri is required');
 	if (verifier === undefined) throw invalid('code_verifier is required');
-	if (clientId === undefined) throw invalid('client_id is required');
-	if (resource === undefined) {
+	if (resource === null) {
 		throw fail('invalid_target')('resource is required (RFC 8707)');
 	}
 
+	// Before the code is consumed: a wrong secret must not burn it.
+	const client = await authenticateClient(ctx, params, credentials);
+	const clientId = client?.id ?? param(params, 'client_id', invalid);
 	const now = ctx.clock.now();
 	// Before the code is consumed: a missing key must not burn it.
 	const signingKey = await signingKeyFor(ctx, now);
@@ -79,6 +86,11 @@ export async function exchangeCode(
 	const scopes = await standingScopes(ctx, stored, 'code');
 
 	const tokens = await mintForCode(ctx, stored, scopes, signingKey, now);
+	const answer = await tokenResponse(ctx, tokens, scopes, {
+		...stored,
+		grantType: 'authorization_code',
+		now,
+	});
 	await ctx.store.insertAccessToken(tokens.pair.accessToken);
 	await ctx.store.insertRefreshToken(tokens.pair.refreshToken);
 	// A revoke may have run between the grant check and the inserts, missing the pair just stored.
@@ -87,5 +99,5 @@ export async function exchangeCode(
 		await ctx.store.revokeGrant(stored.grantId, now);
 		throw grantFailed('the grant was revoked');
 	}
-	return tokenResponse(ctx, tokens, scopes);
+	return answer;
 }

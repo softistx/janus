@@ -11,6 +11,7 @@ import {
 	scryptHasher,
 } from '@softistx/janus';
 import { z } from 'zod';
+import { hashOAuthSecret } from '../src/secrets';
 import { createOAuthServer } from '../src/server/create';
 import type { OAuthServerOptions } from '../src/server/options';
 import { s256Challenge } from '../src/server/pkce';
@@ -21,6 +22,8 @@ export const resource = 'https://api.example.test/mcp';
 export const otherResource = 'https://api.example.test/other';
 export const redirectUri = 'https://client.example.test/callback';
 export const clientId = 'client-1';
+export const confidentialId = 'confidential-1';
+export const confidentialSecret = 's3cret/with+odd:chars';
 export const verifier = 'v'.repeat(64);
 export const challenge = s256Challenge(verifier);
 
@@ -45,15 +48,37 @@ export function setup(overrides: Partial<OAuthServerOptions> = {}) {
 		clock,
 		...overrides,
 	});
-	const ready = store.upsertClient({
-		id: clientId,
-		name: 'Example client',
-		redirectUris: [redirectUri],
-		source: 'registered',
-		createdAt: clock.now(),
-		expiresAt: null,
-	});
+	const ready = Promise.all([
+		store.upsertClient({
+			id: clientId,
+			name: 'Example client',
+			redirectUris: [redirectUri],
+			source: 'registered',
+			createdAt: clock.now(),
+			expiresAt: null,
+		}),
+		store.upsertClient({
+			id: confidentialId,
+			name: 'Confidential client',
+			redirectUris: [redirectUri],
+			source: 'registered',
+			createdAt: clock.now(),
+			expiresAt: null,
+			tokenEndpointAuthMethod: 'client_secret_basic',
+			secretHash: hashOAuthSecret(confidentialSecret),
+		}),
+	]).then(() => undefined);
 	return { auth, store, oauth, clock, ready };
+}
+
+/** An `Authorization: Basic` value (RFC 6749 §2.3.1: each part form-urlencoded first). */
+export function basic(
+	id: string = confidentialId,
+	secret: string = confidentialSecret,
+): string {
+	const part = (value: string) =>
+		encodeURIComponent(value).replaceAll('%20', '+');
+	return `Basic ${btoa(`${part(id)}:${part(secret)}`)}`;
 }
 
 /** An `/authorize` query that is valid; override or drop (`undefined`) a parameter. */

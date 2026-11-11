@@ -41,6 +41,44 @@ export const tokenRotateCases: readonly OAuthStoreCase[] = [
 		},
 	},
 	{
+		id: 'tokens.rotateOpenId',
+		group,
+		name: 'rotates a token that carries OpenID fields, and stores them on the new pair as written',
+		async run({ store }) {
+			const grant = grantOf();
+			const openId = {
+				nonce: 'n-0S6_WzA2Mj',
+				authTime: at(-5_000),
+				amr: ['pwd', 'otp'],
+				acr: 'urn:example:mfa',
+			};
+			const current = refreshOf(grant, 'one', openId);
+			const next = {
+				accessToken: accessOf(grant, 'two', openId),
+				refreshToken: refreshOf(grant, 'two', {
+					...openId,
+					createdAt: at(5_000),
+				}),
+			};
+			await store.insertRefreshToken(current);
+			equal(
+				await store.rotateRefreshToken(current.tokenHash, next, at(5_000)),
+				{ status: 'rotated', previous: current },
+				'rotateRefreshToken answers the previous token with its OpenID fields',
+			);
+			equal(
+				await store.findRefreshToken(next.refreshToken.tokenHash),
+				next.refreshToken,
+				'the new refresh token keeps them',
+			);
+			equal(
+				await store.findAccessToken(next.accessToken.tokenHash),
+				next.accessToken,
+				'the new access token keeps them',
+			);
+		},
+	},
+	{
 		id: 'tokens.reuse',
 		group,
 		name: 'answers reused, and writes nothing, for a refresh token already rotated',

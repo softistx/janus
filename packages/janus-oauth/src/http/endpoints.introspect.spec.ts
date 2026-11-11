@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { issuer } from '../../test/flow';
+import { basic, issuer } from '../../test/flow';
 import { jwtSetup } from '../jwt/jwt.fixtures';
 import { OAuthError } from '../server/errors';
 import { createOAuthEndpoints } from './endpoints';
@@ -7,7 +7,10 @@ import { createOAuthEndpoints } from './endpoints';
 const request = () =>
 	new Request(`${issuer}/introspect`, {
 		method: 'POST',
-		headers: { 'content-type': 'application/x-www-form-urlencoded' },
+		headers: {
+			'content-type': 'application/x-www-form-urlencoded',
+			authorization: basic(),
+		},
 		body: new URLSearchParams({ token: 'x' }),
 	});
 
@@ -49,7 +52,8 @@ describe('introspection.authorize', () => {
 			},
 		});
 		const response = await endpoints.introspect?.(request());
-		expect(response?.status).toBe(400);
+		expect(response?.status).toBe(401);
+		expect(response?.headers.get('www-authenticate')).toStartWith('Basic');
 		expect(await response?.json()).toMatchObject({ error: 'invalid_client' });
 		expect(seen).toHaveLength(1);
 	});

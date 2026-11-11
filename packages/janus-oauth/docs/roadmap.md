@@ -5,12 +5,11 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing in progress: the next planned work is below.
+- **OpenID Connect** — the hooks in this package (slice 1 of 3): the optional record fields `nonce`, `authTime`, `amr` and `acr`, the `tokenResponse` hook, `defaultResource`, and `client_secret_basic` client authentication with a confidential client required to introspect. Then the `@softistx/janus-oidc` companion (ID tokens, userinfo, discovery), so this package stays OAuth only. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#556](https://github.com/softistx/nxgt-janus/issues/556)
 
 ## Next
 
 - **Device authorization grant** — RFC 8628 for clients with no browser of their own (CLIs, TVs): a `/device_authorization` endpoint and the `device_code` grant on the token endpoint, opt-in per client. Headless like the consent step: your application renders the verification page and calls lookup by user code, then approve or deny. The store methods are optional, so existing stores keep working; the memory and Mongo stores implement them. [#500](https://github.com/softistx/nxgt-janus/issues/500)
-- **OpenID Connect** — ID tokens, userinfo, `openid-configuration` and JWKS, in a companion package `@softistx/janus-oidc` so this one stays OAuth only. [#502](https://github.com/softistx/nxgt-janus/issues/502)
 - **Pushed authorization requests** — RFC 9126, requirable per server or per client. [#505](https://github.com/softistx/nxgt-janus/issues/505)
 - **DPoP** — RFC 9449 sender-constrained access and refresh tokens, with a replay cache port and a resource-side check. [#506](https://github.com/softistx/nxgt-janus/issues/506)
 - **Token exchange** — RFC 8693 delegation and impersonation, with a policy hook; for service-to-service calls and agents acting for a user. [#507](https://github.com/softistx/nxgt-janus/issues/507)

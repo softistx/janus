@@ -10,7 +10,11 @@ export interface HandlerContext {
 	readonly observe: (error: OAuthError, request: Request) => void;
 }
 
-/** Runs a handler body: an `OAuthError` is answered, anything else rethrown. */
+/**
+ * Runs a handler body: an `OAuthError` is answered, anything else rethrown.
+ * Every endpoint that runs through it offers client authentication, so an
+ * `invalid_client` is a 401 with `WWW-Authenticate: Basic`.
+ */
 export async function guarded(
 	context: HandlerContext,
 	request: Request,
@@ -21,20 +25,6 @@ export async function guarded(
 	} catch (error) {
 		if (!(error instanceof OAuthError)) throw error;
 		context.observe(error, request);
-		return errorResponse(error, { clientAuthSent: false });
+		return errorResponse(error, { clientAuthSent: true });
 	}
-}
-
-/** The clients are public: client authentication in the header is refused, not ignored. */
-export function clientAuthentication(
-	context: HandlerContext,
-	request: Request,
-): Response | null {
-	if (!request.headers.has('authorization')) return null;
-	const error = new OAuthError(
-		'invalid_client',
-		'client authentication is not supported: clients are public (token_endpoint_auth_method "none"); send client_id in the body',
-	);
-	context.observe(error, request);
-	return errorResponse(error, { clientAuthSent: true });
 }

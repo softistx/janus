@@ -116,4 +116,28 @@ export const codeCases: readonly OAuthStoreCase[] = [
 			);
 		},
 	},
+	{
+		id: 'codes.openIdRoundTrip',
+		group,
+		name: 'answers nonce, authTime, amr and acr as written, the list in order',
+		async run({ store }) {
+			const code = codeOf({
+				nonce: 'n-0S6_WzA2Mj',
+				authTime: at(-5_000),
+				amr: ['pwd', 'otp', 'hwk'],
+				acr: 'urn:example:mfa',
+			});
+			await store.insertOAuthCode(code);
+			equal(
+				await store.consumeOAuthCode(code.codeHash, at(0)),
+				{ status: 'consumed', code },
+				'consumeOAuthCode answers the OpenID fields as written',
+			);
+			equal(
+				await store.consumeOAuthCode(code.codeHash, at(1_000)),
+				{ status: 'replayed', code: { ...code, consumedAt: at(0) } },
+				'a replay still carries them',
+			);
+		},
+	},
 ];

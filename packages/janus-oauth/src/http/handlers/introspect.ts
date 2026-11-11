@@ -1,4 +1,5 @@
 import { OAuthError } from '../../server/errors';
+import { basicCredentials } from '../basic';
 import { readForm } from '../body';
 import type { OAuthIntrospectionOptions } from '../endpoints';
 import {
@@ -10,8 +11,10 @@ import {
 import { guarded, type HandlerContext } from './context';
 
 /**
- * `POST`, form body: RFC 7662. The caller is checked by `authorize` first,
- * given a clone of the request (its body still unread); a refusal is a 401
+ * `POST`, form body: RFC 7662. The caller must first be a **confidential
+ * client** that authenticated with `client_secret_basic` (else a 401
+ * `invalid_client`); then `authorize` decides, given a clone of the request
+ * (its body still unread) and the authenticated client. A refusal is a 401
  * `invalid_client` and nothing is introspected. An `authorize` that rejects
  * is a fault, never an admission: an `OAuthError` it throws is answered, any
  * other error is rethrown, as for every handler.
@@ -23,7 +26,24 @@ export function introspectHandler(
 	return async (request) => {
 		if (request.method !== 'POST') return methodNotAllowed('POST');
 		return guarded(context, request, async () => {
-			const caller = await authorize(request.clone());
+			const credentials = basicCredentials(request);
+			if (credentials === null) {
+				throw new OAuthError(
+					'invalid_client',
+					'client authentication is required: send the client_id and client_secret of a confidential client in an HTTP Basic Authorization header',
+				);
+			}
+			const copy = request.clone();
+			const params = await readForm(request);
+			const client = await context.oauth.authenticateClient(
+				params,
+				credentials,
+				{ confidential: true },
+			);
+			if (client === null) {
+				throw new OAuthError('invalid_client', 'client authentication failed');
+			}
+			const caller = await authorize(copy, client);
 			const admitted =
 				caller === true ||
 				(typeof caller === 'object' &&
@@ -39,7 +59,7 @@ export function introspectHandler(
 			}
 			return json(
 				await context.oauth.introspect(
-					await readForm(request),
+					params,
 					caller === true ? {} : { resources: caller.resources },
 				),
 			);

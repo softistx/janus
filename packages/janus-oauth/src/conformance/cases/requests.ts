@@ -103,4 +103,23 @@ export const requestCases: readonly OAuthStoreCase[] = [
 			);
 		},
 	},
+	{
+		id: 'requests.nonceRoundTrip',
+		group,
+		name: 'answers the nonce of a request as written, and none when it had none',
+		async run({ store }) {
+			const withNonce = requestOf({ id: 'req-nonce', nonce: 'n-0S6_WzA2Mj' });
+			await store.insertAuthorizationRequest(withNonce);
+			equal(
+				await store.findAuthorizationRequest(withNonce.id),
+				withNonce,
+				'findAuthorizationRequest answers the nonce',
+			);
+			const taken = await store.consumeAuthorizationRequest(
+				withNonce.id,
+				at(0),
+			);
+			equal(taken, withNonce, 'consumeAuthorizationRequest answers the nonce');
+		},
+	},
 ];

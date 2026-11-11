@@ -1,10 +1,11 @@
 /**
- * Dynamic Client Registration (RFC 7591), restricted: public clients only
- * (`token_endpoint_auth_method: "none"`, PKCE), and in `restricted` mode
- * only redirect URIs the application listed.
+ * Dynamic Client Registration (RFC 7591), restricted: PKCE always, a client
+ * public (`token_endpoint_auth_method: "none"`) or confidential
+ * (`"client_secret_basic"`, whose secret is answered once), and in
+ * `restricted` mode only redirect URIs the application listed.
  */
 
-import { mintOAuthSecret } from '../secrets';
+import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import { OAuthError } from '../server/errors';
 import type { OAuthClientRecord, OAuthStore } from '../store/types';
 import { asMetadata, checkedMetadata } from './client-metadata';
@@ -32,7 +33,11 @@ export interface OAuthRegisteredClient {
 	readonly client_id_issued_at: number;
 	readonly client_name: string;
 	readonly redirect_uris: readonly string[];
-	readonly token_endpoint_auth_method: 'none';
+	readonly token_endpoint_auth_method: 'none' | 'client_secret_basic';
+	/** Only for `client_secret_basic`, **only in this answer**: the server keeps its hash, never the secret. */
+	readonly client_secret?: string;
+	/** `0` with a `client_secret`: it does not expire (RFC 7591 §3.2.1). */
+	readonly client_secret_expires_at?: 0;
 	readonly grant_types: readonly string[];
 	readonly response_types: readonly string[];
 }
@@ -79,7 +84,8 @@ export async function registerClient(
 	}
 	const metadata = asMetadata(body);
 	const uris = checkedRedirectUris(metadata, policy);
-	const { grants, name } = checkedMetadata(metadata);
+	const { grants, name, method } = checkedMetadata(metadata);
+	const secret = method === 'none' ? null : mintOAuthSecret();
 
 	const record: OAuthClientRecord = {
 		id: mintOAuthSecret(),
@@ -88,6 +94,12 @@ export async function registerClient(
 		source: 'registered',
 		createdAt: now,
 		expiresAt: null,
+		...(secret === null
+			? {}
+			: {
+					tokenEndpointAuthMethod: method,
+					secretHash: hashOAuthSecret(secret),
+				}),
 	};
 	await store.upsertClient(record);
 	return {
@@ -95,7 +107,10 @@ export async function registerClient(
 		client_id_issued_at: Math.floor(now.getTime() / 1000),
 		client_name: record.name,
 		redirect_uris: record.redirectUris,
-		token_endpoint_auth_method: 'none',
+		token_endpoint_auth_method: method,
+		...(secret === null
+			? {}
+			: { client_secret: secret, client_secret_expires_at: 0 as const }),
 		grant_types: grants ?? ['authorization_code', 'refresh_token'],
 		response_types: ['code'],
 	};

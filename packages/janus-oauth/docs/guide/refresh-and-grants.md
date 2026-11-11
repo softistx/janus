@@ -67,8 +67,10 @@ return new Response(null, { status: 200 });
 
 The parameters are `token` and `client_id` (both required), and
 `token_type_hint` (accepted, ignored: both kinds are looked up). Without a
-`token` or a `client_id`, `OAuthError` (`invalid_request`). `client_id` is
-required because the clients are public: it is the only proof of who asks, so a
+`token` or a `client_id`, `OAuthError` (`invalid_request`). The client names itself
+because that is the only proof of who asks: a public client with `client_id`, a
+`client_secret_basic` client with its secret in the Basic header (else
+`invalid_client`; see [Client authentication](client-authentication.md)). A
 bare token holder cannot revoke a grant without naming its client.
 
 - **It is idempotent and says nothing about which tokens exist**: an unknown,

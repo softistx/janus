@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { decodeJwt } from 'jose';
-import { bearer, clientId, issuer, resource } from '../../test/flow';
+import {
+	basic,
+	bearer,
+	clientId,
+	confidentialId,
+	issuer,
+	resource,
+} from '../../test/flow';
 import { issueJwt, jwtSetup } from '../jwt/jwt.fixtures';
 import { createOAuthEndpoints } from './endpoints';
 import { approvedCode, codeBody, form, get, wire } from './endpoints.fixtures';
@@ -11,8 +18,8 @@ async function wireJwt(allow: boolean | { resources: string[] } = true) {
 	const endpoints = createOAuthEndpoints(env.oauth, {
 		consentUrl: '/consent',
 		introspection: {
-			authorize: (request) => {
-				calls.push(request.headers.get('authorization') ?? '');
+			authorize: (request, client) => {
+				calls.push(`${client.id} ${request.headers.get('x-caller') ?? ''}`);
 				return allow;
 			},
 		},
@@ -25,6 +32,7 @@ const introspectRequest = (token: string, headers = {}) =>
 		method: 'POST',
 		headers: {
 			'content-type': 'application/x-www-form-urlencoded',
+			authorization: basic(),
 			...headers,
 		},
 		body: new URLSearchParams({ token }),
@@ -71,7 +79,7 @@ describe('introspection endpoint (RFC 7662)', () => {
 		const env = await wireJwt();
 		const { tokens } = await issueJwt(env);
 		const response = await env.endpoints.introspect?.(
-			introspectRequest(tokens.access_token, { authorization: 'Bearer rs' }),
+			introspectRequest(tokens.access_token, { 'x-caller': 'rs' }),
 		);
 		expect(response?.status).toBe(200);
 		expect(response?.headers.get('cache-control')).toBe('no-store');
@@ -88,7 +96,7 @@ describe('introspection endpoint (RFC 7662)', () => {
 			iss: issuer,
 			jti: claims.jti,
 		});
-		expect(env.calls).toEqual(['Bearer rs']);
+		expect(env.calls).toEqual([`${confidentialId} rs`]);
 	});
 
 	it('answers active:false for a revoked JWT', async () => {
@@ -145,7 +153,9 @@ describe('introspection endpoint (RFC 7662)', () => {
 
 	it('needs a token, and a POST', async () => {
 		const env = await wireJwt();
-		const missing = await env.endpoints.introspect?.(form({}));
+		const missing = await env.endpoints.introspect?.(
+			form({}, { authorization: basic() }),
+		);
 		expect(missing?.status).toBe(400);
 		const wrong = await env.endpoints.introspect?.(get('/introspect'));
 		expect(wrong?.status).toBe(405);

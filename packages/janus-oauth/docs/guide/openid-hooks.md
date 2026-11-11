@@ -1,0 +1,78 @@
+# OpenID Connect hooks
+
+`@softistx/janus-oauth` stays OAuth. These hooks are what a companion that
+issues ID Tokens (`@softistx/janus-oidc`) needs from it, and they are usable on
+their own.
+
+## `nonce`, `authTime`, `amr`, `acr`
+
+Four optional fields travel from the authorization request and the user's
+decision to every record the flow writes:
+
+| Field | Comes from | Carried by |
+| --- | --- | --- |
+| `nonce` | The `nonce` parameter of `/authorize` (at most 1 KiB; repeated is `invalid_request`) | The request, the code, the access and refresh tokens |
+| `authTime` | `approve(who, id, { authTime })`; default: `session.authenticatedAt` when you pass the `Authenticated` that `consent()` answered | The code, the tokens |
+| `amr` | `approve(…, { amr: ['pwd', 'otp'] })` (RFC 8176) | The code, the tokens |
+| `acr` | `approve(…, { acr: 'urn:example:mfa' })` | The code, the tokens |
+
+A refresh keeps what the refresh token carries, so the new tokens state the
+authentication they descend from. Absent means "not given": the keys are not
+written as `null`. **They are optional on the store port**: an existing store
+keeps working, and a store that persists them returns them as written (the
+conformance suite checks the round trip). The grant record does not carry them:
+a grant outlives the sign-ins that renew it.
+
+```ts
+await oauth.approve(authenticated, requestId, {
+	amr: ['pwd', 'otp'],
+	acr: 'urn:example:mfa',
+});
+```
+
+## The `tokenResponse` hook
+
+Adds fields to the token endpoint's JSON, for both grants:
+
+```ts
+const oauth = createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	tokenResponse: async ({ tokens, client, user, scopes, grant, nonce, authTime }) => ({
+		id_token: await signIdToken({ sub: user.id, aud: client.id, nonce, authTime, at: tokens.accessToken }),
+	}),
+});
+```
+
+The hook is given data (`OAuthTokenResponseContext`): `grantType`, `tokens`
+(`accessToken`, `refreshToken`, `expiresIn`, `scope`), `client` (without its
+secret hash), `user`, `scopes`, `resource`, `grant`, `issuedAt`, and the
+`nonce`, `authTime`, `amr`, `acr` the record carries. It returns an object of
+extra fields, or nothing.
+
+- **It cannot set `access_token`, `token_type`, `expires_in`, `refresh_token` or
+  `scope`** (`STANDARD_TOKEN_FIELDS`): returning one rejects with a `TypeError`
+  naming it. The standard fields are written last, so they could not be
+  overridden even by mistake.
+- **A failure rejects.** The hook runs after the tokens are minted and before
+  they are stored: a hook that throws, or returns a non-object, leaves no token
+  stored; on a refresh the old refresh token stays usable. The authorization
+  code of an `authorization_code` exchange is spent already. A `TypeError` or
+  your error reaches your framework like a store failure, not an
+  `invalid_grant`.
+- A client or grant deleted in between is `invalid_grant`.
+- Keep it fast: it is in the path of every token request.
+
+## `defaultResource`
+
+```ts
+createOAuthServer({ …, resources: { [mcpUrl]: { scopes } }, defaultResource: mcpUrl });
+```
+
+RFC 8707 asks every client to send `resource`; many do not. With
+`defaultResource` (a key of `resources`, else a `TypeError` at wiring), a request
+with no `resource` is for that one, at `/authorize` and at the token endpoint. A
+`resource` the client sends is never replaced. Without it, a missing `resource`
+is `invalid_target`, as before.

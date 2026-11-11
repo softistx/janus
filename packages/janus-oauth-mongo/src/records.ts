@@ -26,6 +26,30 @@ const date = (value: Date): Date => new Date(value.getTime());
 const dateOrNull = (value: Date | null): Date | null =>
 	value === null ? null : date(value);
 
+/** The OpenID fields a record or a document has, only those: an absent key stays absent. */
+const openId = (r: {
+	readonly nonce?: string | undefined;
+	readonly authTime?: Date | undefined;
+	readonly amr?: readonly string[] | undefined;
+	readonly acr?: string | undefined;
+}) => ({
+	...(r.nonce === undefined ? {} : { nonce: r.nonce }),
+	...(r.authTime === undefined ? {} : { authTime: date(r.authTime) }),
+	...(r.amr === undefined ? {} : { amr: [...r.amr] }),
+	...(r.acr === undefined ? {} : { acr: r.acr }),
+});
+
+/** The client's authentication fields, only those it has. */
+const clientAuth = (r: {
+	readonly tokenEndpointAuthMethod?: 'none' | 'client_secret_basic' | undefined;
+	readonly secretHash?: string | undefined;
+}) => ({
+	...(r.tokenEndpointAuthMethod === undefined
+		? {}
+		: { tokenEndpointAuthMethod: r.tokenEndpointAuthMethod }),
+	...(r.secretHash === undefined ? {} : { secretHash: r.secretHash }),
+});
+
 export type ClientDocument = DocumentOf<typeof oauthClients>;
 export type RequestDocument = DocumentOf<typeof oauthRequests>;
 export type CodeDocument = DocumentOf<typeof oauthCodes>;
@@ -40,6 +64,7 @@ export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
 	source: r.source,
 	createdAt: date(r.createdAt),
 	expiresAt: dateOrNull(r.expiresAt),
+	...clientAuth(r),
 });
 
 export const toClient = (d: ClientDocument): OAuthClientRecord => ({
@@ -49,6 +74,7 @@ export const toClient = (d: ClientDocument): OAuthClientRecord => ({
 	source: d.source,
 	createdAt: date(d.createdAt),
 	expiresAt: dateOrNull(d.expiresAt),
+	...clientAuth(d),
 });
 
 export const toRequestDocument = (
@@ -60,6 +86,7 @@ export const toRequestDocument = (
 	resource: r.resource,
 	scopes: [...r.scopes],
 	state: r.state,
+	...(r.nonce === undefined ? {} : { nonce: r.nonce }),
 	codeChallenge: r.codeChallenge,
 	codeChallengeMethod: r.codeChallengeMethod,
 	createdAt: date(r.createdAt),
@@ -75,6 +102,7 @@ export const toRequest = (
 	resource: d.resource,
 	scopes: [...d.scopes],
 	state: d.state,
+	...(d.nonce === undefined ? {} : { nonce: d.nonce }),
 	codeChallenge: d.codeChallenge,
 	codeChallengeMethod: d.codeChallengeMethod,
 	createdAt: date(d.createdAt),
@@ -94,6 +122,7 @@ export const toCodeDocument = (r: OAuthCodeRecord): CodeDocument => ({
 	createdAt: date(r.createdAt),
 	expiresAt: date(r.expiresAt),
 	consumedAt: dateOrNull(r.consumedAt),
+	...openId(r),
 });
 
 export const toCode = (d: CodeDocument): OAuthCodeRecord => ({
@@ -109,6 +138,7 @@ export const toCode = (d: CodeDocument): OAuthCodeRecord => ({
 	createdAt: date(d.createdAt),
 	expiresAt: date(d.expiresAt),
 	consumedAt: dateOrNull(d.consumedAt),
+	...openId(d),
 });
 
 export const toGrantDocument = (r: OAuthGrantRecord): GrantDocument => ({
@@ -145,6 +175,7 @@ export const toAccessDocument = (
 	createdAt: date(r.createdAt),
 	expiresAt: date(r.expiresAt),
 	revokedAt: dateOrNull(r.revokedAt),
+	...openId(r),
 });
 
 export const toAccess = (d: AccessDocument): OAuthAccessTokenRecord => ({
@@ -157,6 +188,7 @@ export const toAccess = (d: AccessDocument): OAuthAccessTokenRecord => ({
 	createdAt: date(d.createdAt),
 	expiresAt: date(d.expiresAt),
 	revokedAt: dateOrNull(d.revokedAt),
+	...openId(d),
 });
 
 export const toRefreshDocument = (
@@ -173,6 +205,7 @@ export const toRefreshDocument = (
 	absoluteExpiresAt: date(r.absoluteExpiresAt),
 	rotatedAt: dateOrNull(r.rotatedAt),
 	revokedAt: dateOrNull(r.revokedAt),
+	...openId(r),
 });
 
 export const toRefresh = (d: RefreshDocument): OAuthRefreshTokenRecord => ({
@@ -187,4 +220,5 @@ export const toRefresh = (d: RefreshDocument): OAuthRefreshTokenRecord => ({
 	absoluteExpiresAt: date(d.absoluteExpiresAt),
 	rotatedAt: dateOrNull(d.rotatedAt),
 	revokedAt: dateOrNull(d.revokedAt),
+	...openId(d),
 });

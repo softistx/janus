@@ -69,3 +69,16 @@ const differsOnly: OAuthResourceSelector = {
 };
 void equalsOnly;
 void differsOnly;
+
+// A client authenticates by `none` or `client_secret_basic` only: not in the body, not with a key.
+const post: OAuthClientRecord = {
+	id: 'c',
+	name: 'App',
+	redirectUris: ['https://client.example.test/callback'],
+	source: 'registered',
+	createdAt: new Date(),
+	expiresAt: null,
+	// @ts-expect-error client_secret_post is not offered
+	tokenEndpointAuthMethod: 'client_secret_post',
+};
+void post;

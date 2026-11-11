@@ -1,16 +1,19 @@
 /** The token endpoint's `refresh_token` grant (RFC 6749 §6, RFC 9700 §4.14). */
 
 import { hashOAuthSecret } from '../secrets';
+import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { OAuthError, type OAuthErrorCode } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { standingScopes } from './standing';
-import { buildTokens, tokenResponse } from './tokens';
+import { tokenResponse } from './token-response';
+import { buildTokens, openIdOf } from './tokens';
 
 export async function exchangeRefreshToken(
 	ctx: ServerContext,
 	params: OAuthParams,
+	credentials: OAuthClientCredentials | null = null,
 ): Promise<OAuthTokenResponse> {
 	const fail = (code: OAuthErrorCode) => (description: string) =>
 		new OAuthError(code, description);
@@ -21,12 +24,12 @@ export async function exchangeRefreshToken(
 		throw fail('unsupported_grant_type')('grant_type must be refresh_token');
 	}
 	const secret = param(params, 'refresh_token', invalid);
-	const clientId = param(params, 'client_id', invalid);
 	const resource = param(params, 'resource', fail('invalid_target'));
 	const scope = param(params, 'scope', fail('invalid_scope'));
 	if (secret === undefined) throw invalid('refresh_token is required');
-	if (clientId === undefined) throw invalid('client_id is required');
 
+	const client = await authenticateClient(ctx, params, credentials);
+	const clientId = client?.id ?? param(params, 'client_id', invalid);
 	const now = ctx.clock.now();
 	const currentHash = hashOAuthSecret(secret);
 	const current = await ctx.store.findRefreshToken(currentHash);
@@ -61,8 +64,14 @@ export async function exchangeRefreshToken(
 		resource: current.resource,
 		scopes: allowed,
 		accessScopes,
+		...openIdOf(current),
 		now,
 		absoluteExpiresAt: current.absoluteExpiresAt,
+	});
+	const answer = await tokenResponse(ctx, tokens, accessScopes, {
+		...current,
+		grantType: 'refresh_token',
+		now,
 	});
 	const rotation = await ctx.store.rotateRefreshToken(
 		currentHash,
@@ -85,5 +94,5 @@ export async function exchangeRefreshToken(
 		await ctx.store.revokeGrant(current.grantId, now);
 		throw grantFailed('the grant was revoked');
 	}
-	return tokenResponse(ctx, tokens, accessScopes);
+	return answer;
 }

@@ -17,6 +17,8 @@ Each entry is headed by the text you see. Protocol refusals are an
 
 - Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
+- Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-)
+- Hooks: [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
 - Consent: [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
@@ -27,9 +29,11 @@ Each entry is headed by the text you see. Protocol refusals are an
 
 ### `invalid_target`: `resource is required (RFC 8707)`
 
-**When:** `/authorize` or the `authorization_code` grant arrives without a `resource` parameter.
+**When:** `/authorize` or the `authorization_code` grant arrives without a `resource` parameter, and the server has no `defaultResource`.
 
 **Why:** the server issues a token for one named resource and does not guess one. The token request must repeat the `resource` of the authorization request.
+
+**Or:** set `defaultResource` to the resource such clients mean ([guide](guide/openid-hooks.md#defaultresource)); a `resource` the client does send is never replaced.
 
 **Fix:**
 
@@ -75,7 +79,9 @@ const oauth = createOAuthServer({
 
 ### `scope is longer than 1024 characters` / `state is longer than 1024 characters`
 
-**When:** `/authorize`. A long `scope` is answered `invalid_scope` (`scope is longer than 1024 characters`) on the redirect; a long `state` is `invalid_request` (`state is longer than 1024 characters`), shown to the user and never redirected.
+**When:** `/authorize`. A `nonce` longer than 1024 characters is `invalid_request` (`nonce is longer than 1024 characters`), redirected, and a repeated `nonce` is `invalid_request` too.
+
+**Also:** a long `scope` is answered `invalid_scope` (`scope is longer than 1024 characters`) on the redirect; a long `state` is `invalid_request` (`state is longer than 1024 characters`), shown to the user and never redirected.
 
 **Why:** both are echoed back and kept with the pending request, so the server caps each at 1024 characters.
 
@@ -170,6 +176,97 @@ Then see the three entries below by `reason`.
 
 ---
 
+## Client authentication
+
+Every entry here is an `OAuthError` `invalid_client` (401 with `WWW-Authenticate:
+Basic realm="oauth"` at the token, revocation and introspection endpoints)
+unless it says otherwise. See [Client authentication](guide/client-authentication.md).
+
+### `invalid_client`: `client authentication failed` / `… is required`
+
+**When:** a confidential (`client_secret_basic`) client sends a wrong secret or an
+unknown `client_id` in the Basic header (`client authentication failed`), or sends
+no Basic header (`client authentication is required: this client uses
+client_secret_basic`). On `/introspect`: `client authentication is required: send
+the client_id and client_secret of a confidential client…` without a header, and
+`…only a confidential client (client_secret_basic) may do this` for a public one.
+
+**Also:** an introspection hook that read `Authorization` as a bearer token now fails before it runs: `/introspect` requires a confidential client's Basic credentials first.
+
+**Why:** the description is the same for a wrong secret and an unknown client, so
+the answer does not say which client ids exist. A code is not spent by a failed
+authentication.
+
+**Fix:** send `Authorization: Basic base64(urlencode(client_id) + ':' + urlencode(secret))`.
+A secret with `:`, `+` or `%` must be form-urlencoded before the base64, or it is read wrongly.
+Keep the secret from `createClient()` / registration: it is shown once.
+
+### `invalid_client`: `this client is public (token_endpoint_auth_method "none")`
+
+**When:** a client without a secret sends a Basic header at `/token` or `/revoke`.
+
+**Why:** a public client proves itself with PKCE; a credential it holds nothing
+for would be ignored, and ignoring it hides a client that thinks it is
+confidential.
+
+**Fix:** drop the header and send `client_id` in the body, or create the client as
+`client_secret_basic`.
+
+### `invalid_client`: `client_secret in the body is not supported`
+
+**When:** the form body has a `client_secret` parameter.
+
+**Why:** only `client_secret_basic` is offered; the metadata says so
+(`token_endpoint_auth_methods_supported`).
+
+**Fix:** move the secret to the Basic header.
+
+### `invalid_client`: `the Authorization header must be HTTP Basic`
+
+**When:** the header is another scheme (`Bearer`), is not valid base64, has no
+`:` or an empty `client_id`.
+
+**Why:** a credential that cannot be read is refused, never ignored: ignoring it
+would treat the caller as a public client.
+
+**Fix:** `Authorization: Basic <base64 of client_id:client_secret>`. Check that a
+proxy does not rewrite or strip the header.
+
+### `invalid_request`: `client_id differs from the one in the Authorization header`
+
+**When:** the body's `client_id` is not the Basic header's.
+
+**Fix:** send one, or the same in both.
+
+### `TypeError: createClient: …`
+
+**When:** `oauth.createClient()` with a name that is empty or has control or
+bidirectional characters, no redirect URI, a redirect URI the rules refuse
+(`http:` outside localhost, a fragment, …), or a `tokenEndpointAuthMethod` other
+than `none` or `client_secret_basic`.
+
+**Why:** the input comes from your code, so it is a `TypeError`; the same
+problems from a registration request are `invalid_client_metadata` /
+`invalid_redirect_uri`.
+
+**Fix:** pass a short plain-text `name` and `https:` (or loopback) `redirectUris`.
+
+### `TypeError: the tokenResponse hook returned "…", a standard token field it may not set`
+
+**When:** the `tokenResponse` hook returns `access_token`, `token_type`,
+`expires_in`, `refresh_token` or `scope`; or returns something that is not an
+object (`the tokenResponse hook must return an object of extra fields, or
+nothing`).
+
+**Why:** those five fields are the server's; a hook that could replace them could
+hand out a token that is not the one stored. The request is rejected before any
+token is stored.
+
+**Fix:** return only the extra fields (`id_token`, …). It reaches your framework
+as a server error, like a store failure.
+
+---
+
 ## Dynamic registration
 
 ### `invalid_redirect_uri`
@@ -188,9 +285,9 @@ registration: {
 
 ### `invalid_client_metadata`
 
-**When:** `POST /register` with a body that is not `application/json` (`the body must be application/json`), is not valid JSON (`the body is not valid JSON`), is not an object (`the registration request must be a JSON object`), or asks for something this server does not offer (a client secret, another grant type). More descriptions: `grant_types may only hold authorization_code and refresh_token`, `response_types may only hold code`, and for `client_name`: `client_name must be a string`, `client_name must not contain control characters`, `client_name must not contain bidirectional controls` (U+202A to U+202E, U+2066 to U+2069), `client_name is longer than 100 characters`.
+**When:** `POST /register` with a body that is not `application/json` (`the body must be application/json`), is not valid JSON (`the body is not valid JSON`), is not an object (`the registration request must be a JSON object`), or asks for something this server does not offer (a `token_endpoint_auth_method` other than `none` or `client_secret_basic`, another grant type). More descriptions: `grant_types may only hold authorization_code and refresh_token`, `response_types may only hold code`, and for `client_name`: `client_name must be a string`, `client_name must not contain control characters`, `client_name must not contain bidirectional controls` (U+202A to U+202E, U+2066 to U+2069), `client_name is longer than 100 characters`.
 
-**Why:** only public clients using `authorization_code` and `refresh_token` are registered.
+**Why:** only public (`none`) and `client_secret_basic` clients using `authorization_code` and `refresh_token` are registered.
 
 **Fix:** send `content-type: application/json` and a body like this one.
 
@@ -212,6 +309,8 @@ A server with dynamic registration `'off'` answers `invalid_request`: `dynamic c
 - `createOAuthServer: resources needs at least one resource` (and a resource key that is not an absolute URL).
 - `createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken`.
 - `createOAuthServer: registration.dynamic.redirectUris needs at least one URI (use "off" to refuse registration)`, or `…redirectUris: a URI <problem>`.
+- `createOAuthServer: defaultResource must be one of the resources`: it is compared with the keys of `resources`, exactly.
+- `createOAuthServer: tokenResponse must be a function`.
 - `metadata documents: timeoutMs and maxBytes must be positive`.
 
 **Why:** the options are checked once, at wiring time, so a bad value fails at startup and not at the first request.
@@ -367,14 +466,14 @@ createOAuthServer({ auth, store, issuer, resources, accessTokens: { format: 'jwt
 
 **When:** wiring, with `introspection` given and `authorize` anything but a function (`true`, a secret string).
 
-**Why:** `authorize` is how the endpoint knows who may ask which tokens are live; a missing check would leave the endpoint open or dead, so it is refused at wiring.
+**Why:** the endpoint authenticates the caller as a confidential client first; `authorize` then decides which tokens that client may ask about. A missing check would leave the endpoint open or dead, so it is refused at wiring.
 
-**Fix:** pass a function from the request to `true`, `false` or `{ resources }`:
+**Fix:** pass a function from the request and the authenticated client to `true`, `false` or `{ resources }`:
 
 ```ts
 createOAuthEndpoints(oauth, {
   consentUrl: '/consent',
-  introspection: { authorize: (request) => request.headers.get('authorization') === `Bearer ${secret}` },
+  introspection: { authorize: (_request, client) => client.id === gatewayId && { resources: [mcpUrl] } },
 });
 ```
 

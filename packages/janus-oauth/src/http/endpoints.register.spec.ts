@@ -64,7 +64,7 @@ describe('register (RFC 7591)', () => {
 			registering(
 				JSON.stringify({
 					redirect_uris: ['https://chat.example.test/cb'],
-					token_endpoint_auth_method: 'client_secret_basic',
+					token_endpoint_auth_method: 'private_key_jwt',
 				}),
 			),
 		);
