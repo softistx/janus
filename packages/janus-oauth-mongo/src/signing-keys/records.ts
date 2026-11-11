@@ -13,8 +13,23 @@ const date = (value: Date): Date => new Date(value.getTime());
 const dateOrNull = (value: Date | null): Date | null =>
 	value === null ? null : date(value);
 
+/** Only the public members, one by one: a `d` that rode in on a public JWK is never stored. */
+function publicMembers(
+	jwk: Omit<PublicJwk, 'y' | 'd'> & { readonly y?: string | undefined },
+): PublicJwk {
+	return {
+		kty: jwk.kty,
+		crv: jwk.crv,
+		x: jwk.x,
+		...(jwk.y === undefined ? {} : { y: jwk.y }),
+		kid: jwk.kid,
+		alg: jwk.alg,
+		use: jwk.use,
+	};
+}
+
 export const documentId = (partition: string, kid: string): string =>
-	`${partition}/${kid}`;
+	JSON.stringify([partition, kid]);
 
 /** The document for a new key: the private JWK only as `sealed`. */
 export async function toSigningKeyDocument(
@@ -30,7 +45,7 @@ export async function toSigningKeyDocument(
 		alg: key.alg,
 		status: key.status,
 		slot: key.status,
-		publicJwk: { ...key.publicJwk } as PublicJwk,
+		publicJwk: publicMembers(key.publicJwk),
 		sealed,
 		createdAt: date(key.createdAt),
 		activateAt: date(key.activateAt),
@@ -49,7 +64,7 @@ export async function toSigningKey(
 		kid: doc.kid,
 		alg: doc.alg,
 		status: doc.status,
-		publicJwk: { ...doc.publicJwk } as PublicJwk,
+		publicJwk: publicMembers(doc.publicJwk),
 		privateJwk: await sealer.open(doc.sealed, doc.partition, doc.kid),
 		createdAt: date(doc.createdAt),
 		activateAt: date(doc.activateAt),

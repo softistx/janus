@@ -17,7 +17,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`STORE_FAILED` after repeated `TransientTransactionError`](#store_failed-after-repeated-transienttransactionerror)
 - [`not authorized on <db> to execute command` from `syncMongoOAuth`](#not-authorized-on-db-to-execute-command-from-syncmongooauth)
 - [`STORE_FAILED` on `findKeys`: the signing keys do not decrypt](#store_failed-on-findkeys-the-signing-keys-do-not-decrypt)
-- [`createMongoSigningKeys: encryptionKey must be 32 bytes`](#createmongosigningkeys-encryptionkey-must-be-32-bytes)
+- [`createMongoSigningKeys: encryptionKey must be …`](#createmongosigningkeys-encryptionkey-must-be-)
 - [A lapsed code or token is still found](#a-lapsed-code-or-token-is-still-found)
 
 ---
@@ -111,15 +111,15 @@ await syncMongoOAuth(db); // with a deployment user holding dbAdmin
 
 ### `STORE_FAILED` on `findKeys`: the signing keys do not decrypt
 
-**When:** `findKeys` (so every JWT sign, the JWKS and `rotateSigningKeys`) throws `oauthStore.findKeys: the store could not answer`, `error.cause` an `OperationError`.
+**When:** `findKeys` (so every JWT sign, the JWKS and `rotateSigningKeys`) throws `oauthStore.findKeys: the store could not answer`, `error.cause` typically an `OperationError` (a corrupt payload can surface as a `SyntaxError`).
 
 **Why:** the stored private JWKs were encrypted under another `encryptionKey` (lost, rotated, or set wrong in this environment), or a document was copied to another `partition`.
 
 **Fix:** restore the master key that sealed them. If it is lost, use a new `partition` (or delete the `oauthSigningKeys` documents) and run `rotateSigningKeys`; it creates new keys. Tokens signed by the old keys stop verifying.
 
-### `createMongoSigningKeys: encryptionKey must be 32 bytes`
+### `createMongoSigningKeys: encryptionKey must be …`
 
-**When:** wiring.
+**When:** wiring. The full texts are `encryptionKey must be a Uint8Array of 32 bytes (got <type>)` and `encryptionKey must be 32 bytes for AES-256-GCM (got <n>)`. `partition must be a non-empty string` is the same kind of wiring error, and `createMongoSigningKeys: pass the Db your app opened with @softistx/mongo` is the Db error of the entry above, which `createMongoSigningKeys` throws too.
 
 **Why:** AES-256-GCM takes exactly 32 bytes, as a `Uint8Array`; a string, or a base64 value not decoded, is refused.
 

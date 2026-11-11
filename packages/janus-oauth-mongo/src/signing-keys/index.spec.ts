@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { StoreFailure } from '@softistx/janus';
-import { rotateSigningKeys } from '@softistx/janus-oauth';
+import {
+	createMemorySigningKeys,
+	type NewSigningKey,
+	rotateSigningKeys,
+} from '@softistx/janus-oauth';
 import type { Db } from 'mongodb';
 import { startMongo, type TestServer } from '../../test/server';
 import { syncMongoOAuth } from '../sync';
@@ -13,6 +17,15 @@ const now = new Date('2026-11-10T12:00:00Z');
 const step = { now, lead: '1h', retireAfter: '1h' } as const;
 
 const raw = () => db.collection<SigningKeyDocument>('oauthSigningKeys');
+
+/** A real generated `current` key, made by the core's own rotation step on a memory store. */
+async function freshKey(): Promise<NewSigningKey> {
+	const memory = createMemorySigningKeys();
+	await rotateSigningKeys(memory, step);
+	const [key] = await memory.findKeys(now);
+	if (key === undefined) throw new Error('no key generated');
+	return key as NewSigningKey;
+}
 
 let server: TestServer;
 let db: Db;
@@ -107,6 +120,82 @@ describe('createMongoSigningKeys', () => {
 			partition: 'moved',
 		});
 		await expect(moved.findKeys(now)).rejects.toBeInstanceOf(StoreFailure);
+	});
+
+	it('keeps ids apart across partitions that share a slash', async () => {
+		const encryptionKey = masterKey();
+		const one = createMongoSigningKeys(db, {
+			encryptionKey,
+			partition: 'slash/b',
+		});
+		const two = createMongoSigningKeys(db, {
+			encryptionKey,
+			partition: 'slash',
+		});
+		const key = await freshKey();
+		expect(await one.insertKey({ ...key, kid: 'c' })).toBe(true);
+		expect(await two.insertKey({ ...key, kid: 'b/c' })).toBe(true);
+	});
+
+	it('promotes once under a double promote, and never holds two current keys', async () => {
+		const store = createMongoSigningKeys(db, {
+			encryptionKey: masterKey(),
+			partition: 'race1',
+		});
+		await rotateSigningKeys(store, step);
+		await rotateSigningKeys(store, {
+			...step,
+			now: new Date(now.getTime() + 90 * 86_400_000),
+		});
+		const later = new Date(now.getTime() + 91 * 86_400_000);
+		const next = (await store.findKeys(later)).find((k) => k.status === 'next');
+		if (next === undefined) throw new Error('no next key');
+		const until = new Date(later.getTime() + 3_600_000);
+		const results = await Promise.all([
+			store.promote(next.kid, later, until),
+			store.promote(next.kid, later, until),
+		]);
+		expect(results.filter(Boolean)).toHaveLength(1);
+		const keys = await store.findKeys(later);
+		expect(keys.filter((k) => k.status === 'current')).toHaveLength(1);
+	});
+
+	it('never holds two current keys when promote races retire', async () => {
+		const store = createMongoSigningKeys(db, {
+			encryptionKey: masterKey(),
+			partition: 'race2',
+		});
+		await rotateSigningKeys(store, step);
+		await rotateSigningKeys(store, {
+			...step,
+			now: new Date(now.getTime() + 90 * 86_400_000),
+		});
+		const later = new Date(now.getTime() + 91 * 86_400_000);
+		const next = (await store.findKeys(later)).find((k) => k.status === 'next');
+		if (next === undefined) throw new Error('no next key');
+		const until = new Date(later.getTime() + 3_600_000);
+		await Promise.all([
+			store.promote(next.kid, later, until),
+			store.retire(next.kid, later, until),
+		]);
+		const keys = await store.findKeys(later);
+		expect(keys.filter((k) => k.status === 'current').length).toBeLessThan(2);
+		expect(keys.filter((k) => k.status === 'next').length).toBeLessThan(2);
+	});
+
+	it('stores only the public members of a public JWK', async () => {
+		const store = createMongoSigningKeys(db, {
+			encryptionKey: masterKey(),
+			partition: 'leak',
+		});
+		const key = await freshKey();
+		await store.insertKey({
+			...key,
+			publicJwk: { ...key.publicJwk, d: key.privateJwk.d } as never,
+		});
+		const [doc] = await raw().find({ partition: 'leak' }).toArray();
+		expect(doc?.publicJwk).not.toHaveProperty('d');
+		expect(JSON.stringify(doc)).not.toContain(key.privateJwk.d);
 	});
 
 	it('validates the master key at construction', () => {

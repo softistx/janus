@@ -192,7 +192,7 @@ const jwk = z.object({
 export const oauthSigningKeys = defineCollection({
 	name: 'oauthSigningKeys',
 	schema: z.object({
-		/** `<partition>/<kid>`. */
+		/** `JSON.stringify([partition, kid])`, so no two partitions share an id. */
 		_id: z.string(),
 		partition: z.string(),
 		kid: z.string(),
@@ -210,6 +210,8 @@ export const oauthSigningKeys = defineCollection({
 		publishUntil: at.nullable(),
 	}),
 	indexes: [
+		/** `findKeys` reads a partition's standing keys. */
+		{ key: { partition: 1, status: 1 }, name: 'partitionStatus' },
 		/** At most one `current` and one `next` key per partition: what makes `insertKey` atomic. */
 		{
 			key: { partition: 1, slot: 1 },

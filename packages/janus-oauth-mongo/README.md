@@ -64,8 +64,7 @@ const oauth = createOAuthServer({
 | `oauthGrants` | grant id | never; unique on `(userId, clientId, resource)` |
 | `oauthAccessTokens` | `sha256(token)` | at `expiresAt` |
 | `oauthRefreshTokens` | `sha256(token)` | at `absoluteExpiresAt`, the 90-day chain cap |
-
-| `oauthSigningKeys` | `<partition>/<kid>` | never; unique `current` and `next` per partition |
+| `oauthSigningKeys` | `[partition, kid]` as JSON | never; unique `current` and `next` per partition |
 
 No secret is stored in the clear: tokens and codes only as hashes, the hash being
 the unique `_id`, and a signing key's private JWK only as AES-GCM ciphertext.
