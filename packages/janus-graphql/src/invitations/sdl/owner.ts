@@ -130,7 +130,8 @@ export const ownerOperations: string = `extend type Query {
 	What \`code\` names, without spending it. INVITATION_INVALID (400) for
 	any code that names no pending, unlapsed invitation. Open to anybody: the
 	code is a secret (send it in the variables of a POST, never in a URL), and
-	the field is not throttled here.
+	the field is not throttled here. A \`code\` longer than 43 characters is
+	BAD_USER_INPUT (400, \`field: 'code'\`).
 	"""
 	invitationPreview(code: String!): JanusInvitationPreview!
 }
@@ -143,7 +144,9 @@ extend type Mutation {
 	cannot be kept, INVITATION_LIMIT (\`maxActive\`) when the scope is full,
 	NOT_FOUND when \`authorize\` refuses. \`ref\` is an opaque reference to your
 	own record (1 to 100 characters), answered back and usable as a filter of
-	\`invitations\`. \`type\` is the user type the invitee becomes: required when
+	\`invitations\`. An argument over its maximum (\`scope\` 512, \`email\` 254, \`name\`,
+	\`role\` and \`ref\` 100, \`locale\` 35 characters) is BAD_USER_INPUT (400, \`field\`)
+	before \`authorize\` runs. \`type\` is the user type the invitee becomes: required when
 	the instance configures several user types (null or absent means the
 	instance's single type), INVITATION_INVALID
 	(\`field: 'type'\`) when absent then, or when it names none of them.
@@ -178,7 +181,8 @@ extend type Mutation {
 	\`InvitationSignIn\` and is not. INVITATION_INVALID (400) for a code that names no pending
 	invitation, PASSWORD_REQUIRED (400) when a password is needed and absent.
 	INVITATION_REFUSED (403) when the application's \`beforeAccept\` refused, with
-	nothing written.
+	nothing written. A \`code\` over 43 characters or a \`password\` over 1024 is
+	BAD_USER_INPUT (400, \`field\`), the code unspent.
 	Open to anybody and not throttled here.
 	"""
 	acceptInvitation(code: String!, password: String): InvitationAcceptResult!

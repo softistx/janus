@@ -365,7 +365,7 @@ every one carries a `code` and the HTTP status Yoga answers with:
 | `STEP_UP_REQUIRED` | 403 | A session older than `@fresh(maxAge)` or `requireFresh()` allows: ask for a step-up, then send the request again |
 | `NOT_FOUND` | 404 | A `@permission` denied — its default — or a loader answered `null`; `denial('NOT_FOUND')` |
 | `SERVICE_UNAVAILABLE` | 503 | A store could not answer — `STORE_FAILED`. **Never a denial** |
-| `BAD_USER_INPUT` | 400 | `invitations(after:)` with a cursor issued for another list — the core's `CURSOR_FILTER_MISMATCH`, remapped |
+| `BAD_USER_INPUT` | 400 | `invitations(after:)` with a cursor issued for another list — the core's `CURSOR_FILTER_MISMATCH`, remapped; an invitation string argument over its maximum (`password` 1024, `code` 43, `email` 254, `name`, `role` and `ref` 100, …), with `extensions.field` |
 | any other `JanusErrorCode` | its [`statusOf`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md) | A `JanusError` a resolver let through: `CREDENTIALS_INVALID` 401, `MAIL_THROTTLED` 429, `LOGIN_TAKEN` 409, … |
 
 The status sits in `extensions.http.status`, which Yoga reads to answer the

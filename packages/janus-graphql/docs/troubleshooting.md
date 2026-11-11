@@ -74,6 +74,7 @@ for what causes each.
 - [`NOT_FOUND` on `issueInvitation` for an owner](#not_found-on-issueinvitation-for-an-owner)
 - [`INVITATION_INVALID` on `acceptInvitation` after the preview worked](#invitation_invalid-on-acceptinvitation-after-the-preview-worked)
 - [`BAD_USER_INPUT`, 400, on `invitations(after:)`](#bad_user_input-400-on-invitationsafter)
+- [`BAD_USER_INPUT`, 400, with a `field`, on an invitation argument](#bad_user_input-400-with-a-field-on-an-invitation-argument)
 - [`invitations.issue: type must be one of …`](#invitationsissue-type-must-be-one-of-)
 - [A response that answers the invitation code is cached](#a-response-that-answers-the-invitation-code-is-cached)
 - [`CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password](#credentials_invalid-with-retryafter-401-for-the-right-password)
@@ -895,6 +896,12 @@ graphql-ws operation, or a hand-built context).
 **When:** the `after` cursor came from a page of another scope, status, role, ref, lapsed or order.
 **Why:** the cursor is bound to the list that issued it; it is refused rather than paging through the other list. The error carries `extensions.field: "after"`, as does `INVALID_CURSOR`; a bad `status`, `role`, `ref` or `limit` carries its own argument's name, so a form can flag the right input.
 **Fix:** pass `nextCursor` back with the same arguments, and drop `after` when an argument changes. A cursor from before the upgrade that bound cursors to their list is refused as `INVALID_CURSOR`; restart from the first page.
+
+### `BAD_USER_INPUT`, 400, with a `field`, on an invitation argument
+
+**When:** `acceptInvitation`, `invitationPreview` or `issueInvitation` is sent a string over its maximum: `password` 1024 characters, `code` 43, `scope` 512, `email` 254, `name`, `role` and `ref` 100, `locale` 35. `extensions.field` names the argument; the message never echoes the value.
+**Why:** the arguments are bounded before `authorize`, a hash or a store is asked, so a holder of a code cannot make the server hash a megabyte. `name` and `email` are measured once trimmed, as the core does. The refusal spends nothing: an invitation code stays pending.
+**Fix:** cap the form's inputs at those lengths. A `password` over 1024 characters is not a password the form should accept; a `code` is the 43 characters the link carries, so a longer one was mangled on the way.
 
 ### `BAD_USER_INPUT`, 400, on `socialSignInComplete`
 
