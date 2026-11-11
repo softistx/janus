@@ -15,6 +15,7 @@ class of its own.
 - [`createOidcProvider: paths.userinfo …`](#createoidcprovider-pathsuserinfo-)
 - [`createOidcProvider: keys: …`](#createoidcprovider-keys-)
 - [`createOidcProvider: no tokenResponse hook was made for this server's issuer`](#createoidcprovider-no-tokenresponse-hook-was-made-for-this-servers-issuer)
+- [`createOidcProvider: the provider was wired for another issuer than the OAuth server's`](#createoidcprovider-the-provider-was-wired-for-another-issuer-than-the-oauth-servers-the-id_token-would-carry-the-wrong-iss)
 - [`createOidcProvider: the server has no JWKS`](#createoidcprovider-the-server-has-no-jwks)
 - [`createOidcProvider: no resource of the server offers the 'openid' scope`](#createoidcprovider-no-resource-of-the-server-offers-the-openid-scope)
 - [`createOidcProvider: no current signing key`](#createoidcprovider-no-current-signing-key)
@@ -51,6 +52,14 @@ class of its own.
 **When:** `endpoints(oauth, …)` (a `TypeError`, at wiring) or a request through `issuers()` (an `Error`, at request time) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
 
 **Fix:** build the server's options with `tokenResponse: oidc.tokenResponse({ issuer, keys })`, from the same provider, and the same `issuer` string. With several issuers, call it inside `build`.
+
+### `createOidcProvider: the provider was wired for another issuer than the OAuth server's; the id_token would carry the wrong iss`
+
+**When:** a token request (a `TypeError`, at issuing time) on a server whose `issuer` differs from the one given to `provider.tokenResponse({ issuer, keys })`. No token is stored.
+
+**Why:** the ID Token's `iss` would not be the issuer of the discovery document.
+
+**Fix:** pass the server's own `issuer` string to `tokenResponse`; with several issuers, call it inside `build` with that issuer.
 
 ### `createOidcProvider: the server has no JWKS`
 

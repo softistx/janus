@@ -171,7 +171,7 @@ createOAuthEndpoints(oauth, {
 ```
 
 Carry `nonce`, `authTime`, `amr` and `acr` through the flow, and add fields to
-the token answer (what [`@softistx/janus-oidc`](../janus-oidc/README.md) uses for `id_token`; [getting started](../janus-oidc/docs/guide/getting-started.md)):
+the token answer (what [`@softistx/janus-oidc`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md) uses for `id_token`; [getting started](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/docs/guide/getting-started.md)):
 
 ```ts
 const oauth = createOAuthServer({
@@ -373,7 +373,7 @@ example to copy.
 
 | Export | What it is |
 | --- | --- |
-| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`. Also `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument A wiring mistake is a `TypeError` when it is called |
+| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`. Also `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
 | `OAuthError` | A refusal in RFC 6749 form: `code`, `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
 | `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
 | `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |
