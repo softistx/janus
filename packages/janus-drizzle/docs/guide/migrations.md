@@ -519,6 +519,24 @@ for the column type of your tables). Until it is applied, every invitation call
 fails with `STORE_FAILED`, caused by `column "ref" does not exist`: apply it
 before deploying the new code.
 
+### To 0.18: no inviter on an invitation
+
+**A migration is required if you use invitations**, because
+`invitations.issue({ …, invitedBy: null })` (an invitation the system issued, with
+no user to be the inviter) now writes a `null` `invited_by`. The column drops
+its `NOT NULL`. It is additive: no row is rewritten, and existing invitations
+keep their inviter. This ships with the `ref` column above when both are in one
+release; apply both.
+
+```sql
+ALTER TABLE "invitations" ALTER COLUMN "invited_by" DROP NOT NULL;
+```
+
+That is the statement drizzle-kit writes from the new tables (check its output
+for your own). Until it is applied, issuing a system invitation fails with
+`STORE_FAILED`, caused by `null value in column "invited_by" … violates not-null
+constraint`; invitations with an inviter are unaffected.
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays

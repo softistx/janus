@@ -72,6 +72,46 @@ describe('createMongoInvitations()', () => {
 		await db.dropDatabase();
 	});
 
+	it('stores a system invitation (invitedBy null) through the validator and reads it back as null', async () => {
+		const db = server.client.db('janusInvitationsSystem');
+		await syncMongoInvitations(db);
+		const at = new Date('2026-09-01T00:00:00.000Z');
+		const record = {
+			id: 'sys1',
+			scope: 'org',
+			email: 'admin@example.com',
+			name: 'Admin',
+			role: 'admin',
+			locale: null,
+			ref: null,
+			codeHash: 'hs',
+			invitedBy: null,
+			status: 'pending' as const,
+			version: 0,
+			createdAt: at,
+			updatedAt: at,
+			expiresAt: at,
+			acceptedBy: null,
+			acceptedAt: null,
+			revokedAt: null,
+		};
+		const store = createMongoInvitations(db);
+		expect(await store.insertInvitation(record)).toBe(true);
+		const stored: { invitedBy?: unknown } | null = await db
+			.collection('invitations')
+			.findOne({});
+		expect(stored?.invitedBy).toBeNull();
+		expect(await store.findInvitation('sys1')).toEqual(record);
+		expect(await store.findInvitationByCodeHash('hs')).toEqual(record);
+		const page = await store.listScopeInvitations('org', {
+			status: null,
+			first: 10,
+			after: null,
+		});
+		expect(page.items.map((item) => item.invitedBy)).toEqual([null]);
+		await db.dropDatabase();
+	});
+
 	it('reads a document stored before the ref existed as ref null, and counts and lists it', async () => {
 		const db = server.client.db('janusInvitationsLegacy');
 		await syncMongoInvitations(db);
