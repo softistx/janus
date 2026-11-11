@@ -128,7 +128,7 @@ function matches(
 		(filter.status === null || invitation.status === filter.status) &&
 		(filter.role === null || invitation.role === filter.role) &&
 		(filter.ref === null || (invitation.ref ?? null) === filter.ref) &&
-		keptByLapsed(invitation, filter.lapsed ?? null)
+		keptByLapsed(invitation, filter.lapsed)
 	);
 }
 
@@ -137,7 +137,7 @@ function keptByLapsed(
 	invitation: InvitationRecord,
 	lapsed: InvitationFilter['lapsed'] | null,
 ): boolean {
-	if (lapsed === null || lapsed === undefined) return true;
+	if (lapsed == null) return true;
 	const isLapsed =
 		invitation.status === 'pending' &&
 		invitation.expiresAt.getTime() <= lapsed.now.getTime();

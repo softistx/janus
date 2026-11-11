@@ -550,8 +550,9 @@ an adapter that ignores a filter lists or counts invitations the caller did not
 ask for. The conformance cases `invitations.list-filters` and
 `invitations.count` check it.
 
-It must also honour `filter.lapsed` (`{ mode: 'exclude' | 'only', now }`, or
-`null`/absent for none) in both: lapsed means stored `pending` with
+It must also honour the `lapsed` field of the page request and of the filter, an
+`InvitationLapsedFilter` (`{ mode: 'exclude' | 'only', now }`) or `null`/absent
+for none, in both: lapsed means stored `pending` with
 `expiresAt <= now`, so `'exclude'` drops those and keeps every other record,
 and `'only'` keeps only those. A store that ignores it lists and counts
 lapsed invitations the caller asked to leave out. The conformance cases

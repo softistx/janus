@@ -12,7 +12,8 @@ import {
 	gt,
 	lt,
 	lte,
-	not,
+	ne,
+	or,
 	type SQL,
 } from 'drizzle-orm';
 import { type InvitationsContext, rowById, toRecord } from './records';
@@ -28,11 +29,10 @@ function lapsedClause(
 	lapsed: InvitationFilter['lapsed'],
 ): SQL | undefined {
 	if (lapsed === null || lapsed === undefined) return undefined;
-	const isLapsed = and(
-		eq(table.status, 'pending'),
-		lte(table.expiresAt, lapsed.now),
-	);
-	return lapsed.mode === 'only' ? isLapsed : not(isLapsed as SQL);
+	if (lapsed.mode === 'only') {
+		return and(eq(table.status, 'pending'), lte(table.expiresAt, lapsed.now));
+	}
+	return or(ne(table.status, 'pending'), gt(table.expiresAt, lapsed.now));
 }
 
 export async function findInvitation(

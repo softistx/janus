@@ -101,7 +101,8 @@ function createMongoInvitations(db: Db): InvitationStore;
 
 The `InvitationStore` of `@softistx/janus`' opt-in invitations port (the flows
 that use it are in the [invitations guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)).
-It honours the `lapsed` filter of `list` and `count`, with no new index. Like the API key store it is **not** part of `createMongoAdapter` or
+It honours the `lapsed` filter of `list` and `count`, with no new index. Like
+the API key store it is **not** part of `createMongoAdapter` or
 `createMongoStores`:
 
 ```ts

@@ -73,6 +73,7 @@ types existed reads as the first type.
 `ref` is `BAD_USER_INPUT`, before `authorize` is asked). `lapsed` is
 `EXCLUDE` (leave out the invitations that are pending and past `expiresAt`,
 keeping every other one) or `ONLY` (keep just those); `totalCount` follows it.
+`lapsed` needs `@softistx/janus` 0.49 or later, the release that added it to the core.
 `order` is `OLDEST`
 (the default) or `NEWEST`, and `after` is the cursor of the previous page, with
 the same scope, filters and order: a cursor replayed against another list is
@@ -222,7 +223,7 @@ invitationResolvers({
 | `PASSWORD_TOO_SHORT`, `USER_INVALID`, `USER_INACTIVE` | per `statusOf` | As for `signUp` |
 | `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope, or an unknown id on resend or revoke (before `authorize` runs) |
 | `UNAUTHENTICATED` | 401 | An owner field with no signed-in user |
-| `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, a `limit` that is not a positive integer, or an `after` cursor issued for another scope, status, role, ref or order |
+| `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, a `limit` that is not a positive integer, or an `after` cursor issued for another scope, status, role, ref, lapsed or order |
 
 ## Traps
 

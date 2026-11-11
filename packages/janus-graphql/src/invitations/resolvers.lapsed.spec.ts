@@ -73,12 +73,15 @@ describe('invitationResolvers: lapsed', () => {
 			{ s: SCOPE, a: cursor },
 			as,
 		);
-		expect(replay.body.errors).toBeDefined();
+		expect(replay.status).toBe(400);
+		expect(replay.body.errors?.[0]?.extensions?.['code']).toBe(
+			'BAD_USER_INPUT',
+		);
 	});
 
 	it('refuses another value before the resolver runs', async () => {
 		const { h, as } = await seeded();
 		const done = await h.ask(LAPSED_BY, { s: SCOPE, l: 'ALL' }, as);
-		expect(done.body.errors).toBeDefined();
+		expect(done.body.errors?.[0]?.message).toContain('JanusInvitationLapsed');
 	});
 });

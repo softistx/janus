@@ -88,4 +88,19 @@ describe('invitations.list and count with lapsed', () => {
 		});
 		expect(emails(next)).toEqual(['c@example.com']);
 	});
+
+	it('counts by paging when the store has no count of its own', async () => {
+		const { createMemoryInvitations } = await import('../port/memory');
+		const { countScopeInvitations: _omit, ...store } =
+			createMemoryInvitations();
+		const { auth, clock } = setup({ store });
+		await auth.invitations.issue(invite('a@example.com'));
+		clock.advance(DAY);
+		await auth.invitations.issue(invite('b@example.com'));
+		clock.advance(6 * DAY);
+		expect(await auth.invitations.count('org-1', { lapsed: 'exclude' })).toBe(
+			1,
+		);
+		expect(await auth.invitations.count('org-1', { lapsed: 'only' })).toBe(1);
+	});
 });
