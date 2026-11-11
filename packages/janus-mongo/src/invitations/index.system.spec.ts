@@ -35,6 +35,8 @@ describe('createMongoInvitations(): a system invitation', () => {
 			acceptedBy: null,
 			acceptedAt: null,
 			revokedAt: null,
+			revokedBy: null,
+			resentBy: null,
 		};
 		const store = createMongoInvitations(db);
 		expect(await store.insertInvitation(record)).toBe(true);
