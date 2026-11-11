@@ -4,6 +4,8 @@
 		"preheader": "Rejoignez {organization} sur {brand}.",
 		"title": "Rejoignez {organization}",
 		"body": "{inviter} vous invite à rejoindre {organization}{role} sur {brand}.",
+		"body-system": "Vous êtes invité à rejoindre {organization}{role} sur {brand}.",
+		"subject-system": "Vous êtes invité à rejoindre {organization}",
 		"action": "Accepter l'invitation",
 		"expires": "Cette invitation expire dans {expiresIn}.",
 		"reason": "Vous recevez cet e-mail car vous avez été invité à rejoindre {organization} sur {brand}."

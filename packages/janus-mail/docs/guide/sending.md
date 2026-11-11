@@ -415,6 +415,12 @@ when it is left out or empty (the invitee may have no account yet): "Grace Hoppe
 invited you to join Globex as Editor on Acme.", an **Accept the invitation**
 button to `link`, and how long it lasts.
 
+- `inviter` is optional. Leave it out (or pass `''`) for an invitation the
+  system issued (`invitations.issue({ …, invitedBy: null })` in
+  `@softistx/janus`, a first administrator created from a script): the e-mail
+  names no one, "You are invited to join Globex as Editor on Acme." with the
+  subject "You are invited to join Globex" (« Vous êtes invité à rejoindre
+  Globex » in `fr`), and the same greeting, button and expiry.
 - `link` is the page of your own that accepts the invitation, absolute
   (`http:`, `https:` or `mailto:`, as every link); no `links` entry builds it.
   That page should spend nothing on a GET: a mail scanner opens links.

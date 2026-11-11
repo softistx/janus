@@ -37,7 +37,8 @@ export function invitationsTable(table: TableFactory) {
 			/** The application's opaque reference; nullable, so adding it needs no backfill. */
 			ref: key('ref'),
 			codeHash: key('code_hash').notNull(),
-			invitedBy: key('invited_by').notNull(),
+			/** Nullable: an invitation the system issued has no inviter. */
+			invitedBy: key('invited_by'),
 			status: text('status', {
 				enum: ['pending', 'accepted', 'revoked'],
 			}).notNull(),

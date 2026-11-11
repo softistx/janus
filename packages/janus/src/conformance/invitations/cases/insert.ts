@@ -47,6 +47,40 @@ export const invitationInsertCases: readonly InvitationCase[] = [
 		},
 	},
 	{
+		id: 'invitations.insert.system',
+		group,
+		name: 'insertInvitation stores an invitation issued by the system (invitedBy: null) and reads it back as null, not as a missing field or a placeholder',
+		async run({ store }) {
+			const record = invitation({ invitedBy: null });
+			equal(
+				await store.insertInvitation(record),
+				true,
+				'insertInvitation: a system invitation answers true',
+			);
+
+			equal(
+				(await store.findInvitation(record.id))?.invitedBy,
+				null,
+				'findInvitation: invitedBy is null',
+			);
+			equal(
+				(await store.findInvitationByCodeHash(record.codeHash))?.invitedBy,
+				null,
+				'findInvitationByCodeHash: invitedBy is null',
+			);
+			const page = await store.listScopeInvitations(record.scope, {
+				status: null,
+				first: 10,
+				after: null,
+			});
+			equal(
+				page.items.find((item) => item.id === record.id)?.invitedBy,
+				null,
+				'listScopeInvitations: invitedBy is null',
+			);
+		},
+	},
+	{
 		id: 'invitations.insert.idempotent',
 		group,
 		name: 'insertInvitation is idempotent by id: a retry writes nothing, answers true and does not throw',

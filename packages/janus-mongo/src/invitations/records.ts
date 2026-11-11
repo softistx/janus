@@ -45,7 +45,7 @@ export function toRecord(document: InvitationDocument): InvitationRecord {
 		locale: document.locale,
 		ref: document.ref ?? null,
 		codeHash: document.codeHash,
-		invitedBy: document.invitedBy as Id,
+		invitedBy: document.invitedBy as Id | null,
 		status: document.status,
 		version: document.version,
 		createdAt: document.createdAt,

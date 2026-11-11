@@ -4,7 +4,12 @@
     <NxOptional value="{{ invitee }}">
       <NxTypography>{{ t('common.greeting', { name: placeholder('invitee') }) }}</NxTypography>
     </NxOptional>
-    <NxTypography>{{ t('invitation.body', { inviter: placeholder('inviter'), organization: placeholder('organization'), role: placeholder('role'), brand: brand.name }) }}</NxTypography>
+    <NxOptional value="{{ inviter }}">
+      <NxTypography>{{ t('invitation.body', { inviter: placeholder('inviter'), organization: placeholder('organization'), role: placeholder('role'), brand: brand.name }) }}</NxTypography>
+    </NxOptional>
+    <NxOptional value="{{ systemOrganization }}">
+      <NxTypography>{{ t('invitation.body-system', { organization: placeholder('systemOrganization'), role: placeholder('role'), brand: brand.name }) }}</NxTypography>
+    </NxOptional>
     <NxButton :href="placeholder('link')">{{ t('invitation.action') }}</NxButton>
     <Spacer class="h-3" />
     <NxTypography variant="caption">{{ t('invitation.expires', { expiresIn: placeholder('expiresIn') }) }}</NxTypography>

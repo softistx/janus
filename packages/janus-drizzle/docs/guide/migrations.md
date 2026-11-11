@@ -538,6 +538,19 @@ for the column type of your tables). Until it is applied, every invitation call
 fails with `STORE_FAILED`, caused by `column "revoked_by" does not exist`: apply
 it before deploying the new code.
 
+It also drops the `NOT NULL` of `invited_by`: `invitations.issue({ …, invitedBy:
+null })` (an invitation the system issued, with no user to be the inviter) now
+writes a `null` there. No row is rewritten, and existing invitations keep their
+inviter.
+
+```sql
+ALTER TABLE "invitations" ALTER COLUMN "invited_by" DROP NOT NULL;
+```
+
+Until that statement is applied, issuing a system invitation fails with
+`STORE_FAILED`, caused by `null value in column "invited_by" … violates not-null
+constraint`; invitations with an inviter are unaffected.
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays

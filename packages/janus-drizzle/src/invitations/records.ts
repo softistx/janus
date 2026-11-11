@@ -24,7 +24,7 @@ export function toRecord(row: Row): InvitationRecord {
 		locale: row.locale,
 		ref: row.ref,
 		codeHash: row.codeHash,
-		invitedBy: row.invitedBy as Id,
+		invitedBy: row.invitedBy as Id | null,
 		status: row.status,
 		version: row.version,
 		createdAt: row.createdAt,

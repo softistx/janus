@@ -447,8 +447,8 @@ second resolution mode to keep working is a promise nobody measures.
 
 **Generated code goes in a `generated/` folder**, never behind a suffix such as
 `.generated.ts` or `.gen.ts`. `@softistx/janus-mail` is the first package that
-generates code: `src/generated/mail.ts`, `src/generated/locales.ts` and
-`src/generated/codes-left.ts`, written by its build, and `biome.json`'s `files.includes` has `!**/generated` beside
+generates code: `src/generated/mail.ts`, `src/generated/locales.ts`,
+`src/generated/codes-left.ts` and `src/generated/system-subjects.ts`, written by its build, and `biome.json`'s `files.includes` has `!**/generated` beside
 `!**/dist`. The output is **committed**, so a package type-checks without
 running its generator — except `src/generated/inline-mails.ts` (the e-mails as
 strings, about 380 KB, gitignored), a declared divergence: too large to commit,

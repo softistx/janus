@@ -92,6 +92,10 @@ authorize: (action, { user, scope, input, invitation }, ctx) => {
 },
 ```
 
+`JanusInvitation.invitedBy` is `null` for an invitation the system issued
+(`auth.invitations.issue({ …, invitedBy: null })` from a script; the mutation
+itself always records the signed-in user), so a client must not assume an id.
+
 To type a standalone guard, use the exported `InvitationSubject` (the second
 argument) and `InvitationAction` (the first).
 

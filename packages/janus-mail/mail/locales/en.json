@@ -4,6 +4,8 @@
 		"preheader": "Join {organization} on {brand}.",
 		"title": "Join {organization}",
 		"body": "{inviter} invited you to join {organization}{role} on {brand}.",
+		"body-system": "You are invited to join {organization}{role} on {brand}.",
+		"subject-system": "You are invited to join {organization}",
 		"action": "Accept the invitation",
 		"expires": "This invitation expires in {expiresIn}.",
 		"reason": "You're receiving this because you were invited to join {organization} on {brand}."

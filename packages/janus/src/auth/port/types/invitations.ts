@@ -53,8 +53,8 @@ export interface InvitationRecord {
 	 * {@link InvitationStore.findInvitationByCodeHash} answer one record.
 	 */
 	readonly codeHash: string;
-	/** Who sent it. */
-	readonly invitedBy: Id;
+	/** Who sent it, or `null` when the system did (`issue({ invitedBy: null })`). */
+	readonly invitedBy: Id | null;
 	readonly status: InvitationStatus;
 	/**
 	 * `0` at insertion, and one more on every accepted write. What

@@ -2,7 +2,7 @@
  * Invitations: a block on a user type that cannot accept one, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
- * `count`. Cases 139–153 of the one hundred and fifty-three — see `fixtures.ts`. The shapes that must keep
+ * `count`. Cases 139–154 of the one hundred and fifty-four — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -126,6 +126,16 @@ void invited.invitations.revoke({ id: 'i', scope: 's', by: 5 });
 // @ts-expect-error the actor is a user id, a string
 void invited.invitations.resend({ id: 'i', scope: 's', by: 5 });
 
+// ── 154. An `issue` that leaves the inviter out ─────────────────────────────
+// A system issue says `invitedBy: null`; a forgotten inviter is not one.
+// @ts-expect-error invitedBy is required: a user, a user id or null
+void invited.invitations.issue({
+	scope: 's',
+	email: 'a@b.c',
+	name: 'A',
+	role: 'r',
+});
+
 /** What must keep compiling: no refusal lives below. */
 async function allowedInvitations() {
 	const single = janus({
@@ -163,6 +173,13 @@ async function allowedInvitations() {
 		},
 	});
 	void clinic;
+	await several.invitations.issue({
+		scope: 's',
+		email: 'a@b.c',
+		name: 'A',
+		role: 'r',
+		invitedBy: null,
+	});
 	await several.invitations.list('s', {
 		ref: 'r',
 		role: 'admin',
