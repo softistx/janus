@@ -11,6 +11,7 @@
  * marker contract"): given the names of the values a send leaves out, it
  * answers the built files as they would have been built without them.
  */
+import { SYSTEM_INVITATION_SUBJECT } from './generated/system-subjects';
 
 /**
  * The values a send may leave out: the brand's logo and its help link, the
@@ -28,18 +29,6 @@ export const OPTIONAL_VARIABLES = [
 	'inviter',
 	'systemOrganization',
 ] as const;
-
-/**
- * The subject of the invitation without an inviter, by locale, with the
- * manifest's placeholders: `mail/locales/<locale>.json`'s
- * `invitation.subject-system`, which a spec holds equal. The build cannot
- * make it optional (a subject is one string per locale), so the manifest of a
- * send without an inviter swaps it in.
- */
-export const SYSTEM_INVITATION_SUBJECT: Readonly<Record<string, string>> = {
-	en: 'You are invited to join {{ organization }}',
-	fr: 'Vous êtes invité à rejoindre {{ organization }}',
-};
 
 /** The name of a value a send may leave out. */
 export type OptionalVariable = (typeof OPTIONAL_VARIABLES)[number];
@@ -165,7 +154,7 @@ export function resolveFiles(
 		}
 		if (path.endsWith('.html') && next.includes('<!--nx:')) {
 			throw new Error(
-				`janusMail.render: ${path} still holds an optional-section marker that is not a logoUrl or supportUrl one — rebuild the e-mails`,
+				`janusMail.render: ${path} still holds an optional-section marker that is not one of the optional variables — rebuild the e-mails`,
 			);
 		}
 		resolved[path] = next;

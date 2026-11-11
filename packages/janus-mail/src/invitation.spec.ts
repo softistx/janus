@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { baseOptions, rejection } from '../test/setup';
 import { janusMail } from './janus-mail';
+import { janusTemplates } from './templates';
 
 // The invitation: `@softistx/janus` has no invitation flow, so the
 // application hands over every field, the link and the expiry included.
@@ -172,6 +173,24 @@ describe('janusMail().invitation', () => {
 			}
 			expect(sent?.html).not.toMatch(/nx:|\{\{/);
 			expect(sent?.text).not.toMatch(/\{\{/);
+		});
+
+		test('the default template reads an empty inviter as none, in both sections', async () => {
+			const rendered = await janusTemplates().invitation({
+				brand: 'Acme',
+				inviter: '',
+				organization: 'Globex',
+				role: '',
+				link,
+				expiresIn: '3 days',
+				locale: 'en',
+			});
+
+			expect(rendered.subject).toBe('You are invited to join Globex');
+			for (const part of [rendered.html, rendered.text]) {
+				expect(part).toContain('You are invited to join Globex on Acme.');
+				expect(part).not.toMatch(/nx:|\{\{/);
+			}
 		});
 
 		test('an absent, undefined or empty inviter is the same mail, and one is still a mail with a greeting', async () => {

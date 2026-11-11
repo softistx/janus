@@ -97,6 +97,14 @@ const { invitation, code } = await auth.invitations.issue({
   indexed with the scope so `list` and `count` can filter on it.
 - **A system issue has no inviter.** A first administrator created from a
   script or a migration has no user to be the inviter: pass `invitedBy: null`.
+
+  ```ts
+  const { invitation, code } = await auth.invitations.issue({
+  	scope, email: 'root@example.com', name: 'Root', role: 'admin',
+  	invitedBy: null, // the system; invitation.invitedBy is null
+  });
+  ```
+
   The invitation is stored and answered with `invitedBy: null`, and so are its
   events. The key stays required, so leaving `invitedBy` out (a forgotten
   inviter) is a type error and `INVITATION_INVALID`, never a silent system

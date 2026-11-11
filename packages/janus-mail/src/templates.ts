@@ -128,7 +128,8 @@ function defaultTemplate(
 			if (value !== undefined) picked[key] = value;
 		}
 		// Without an inviter the e-mail has its other sentence, which reads the organization under its own name.
-		if (name === 'invitation' && picked['inviter'] === undefined) {
+		if (name === 'invitation' && !picked['inviter']) {
+			delete picked['inviter'];
 			picked['systemOrganization'] = variables['organization'] as string;
 		}
 		// The invitation's role is a suffix of the sentence, in the recipient's language.

@@ -39,6 +39,7 @@ import {
 	slotMissingProblem,
 } from './build-mail/sets';
 import { branchesOf, codesLeftMessage, codesLeftModule } from './codes-left';
+import { systemSubject, systemSubjectsModule } from './system-subject';
 
 /** The e-mails the package promises, sorted as the manifest sorts them. */
 export const EXPECTED_EMAILS = [
@@ -85,6 +86,9 @@ const BRANDABLE_MODULE = fileURLToPath(
 );
 const CODES_LEFT_MODULE = fileURLToPath(
 	new URL('../src/generated/codes-left.ts', import.meta.url),
+);
+const SYSTEM_SUBJECTS_MODULE = fileURLToPath(
+	new URL('../src/generated/system-subjects.ts', import.meta.url),
 );
 
 /**
@@ -237,6 +241,14 @@ async function main(): Promise<void> {
 					locale,
 					branchesOf(locale, codesLeftMessage(locale)),
 				]),
+			),
+		),
+	);
+	await writeIfChanged(
+		SYSTEM_SUBJECTS_MODULE,
+		systemSubjectsModule(
+			Object.fromEntries(
+				manifest.locales.map((locale) => [locale, systemSubject(locale)]),
 			),
 		),
 	);

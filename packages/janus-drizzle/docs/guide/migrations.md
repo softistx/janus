@@ -519,14 +519,13 @@ for the column type of your tables). Until it is applied, every invitation call
 fails with `STORE_FAILED`, caused by `column "ref" does not exist`: apply it
 before deploying the new code.
 
-### To 0.18: no inviter on an invitation
+### To 0.19: no inviter on an invitation
 
 **A migration is required if you use invitations**, because
 `invitations.issue({ …, invitedBy: null })` (an invitation the system issued, with
 no user to be the inviter) now writes a `null` `invited_by`. The column drops
 its `NOT NULL`. It is additive: no row is rewritten, and existing invitations
-keep their inviter. This ships with the `ref` column above when both are in one
-release; apply both.
+keep their inviter.
 
 ```sql
 ALTER TABLE "invitations" ALTER COLUMN "invited_by" DROP NOT NULL;

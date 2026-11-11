@@ -114,7 +114,7 @@ describe('resolveFiles', () => {
 		const other = '<!--nx:if promoUrl-->a<!--nx:end promoUrl-->';
 		expect(resolveHtml(other, [])).toBe(other);
 		expect(() => resolveFiles({ 'en/x.html': other }, [])).toThrow(
-			'janusMail.render: en/x.html still holds an optional-section marker that is not a logoUrl or supportUrl one — rebuild the e-mails',
+			'janusMail.render: en/x.html still holds an optional-section marker that is not one of the optional variables — rebuild the e-mails',
 		);
 	});
 
@@ -155,22 +155,6 @@ describe('the invitation without an inviter', () => {
 		JSON.parse(
 			resolveManifest(INLINE_MAILS['mail-manifest.json'] as string, absent),
 		).emails.invitation;
-
-	test('SYSTEM_INVITATION_SUBJECT is the subject-system message of each locale built', async () => {
-		const { SYSTEM_INVITATION_SUBJECT } = await import('./optional-sections');
-		for (const locale of Object.keys(SYSTEM_INVITATION_SUBJECT)) {
-			const catalogue = (await Bun.file(
-				new URL(`../mail/locales/${locale}.json`, import.meta.url),
-			).json()) as { invitation: Record<string, string> };
-			expect(SYSTEM_INVITATION_SUBJECT[locale]).toBe(
-				catalogue.invitation['subject-system']?.replaceAll(
-					/\{(\w+)\}/g,
-					'{{ $1 }}',
-				),
-			);
-		}
-		expect(Object.keys(SYSTEM_INVITATION_SUBJECT).sort()).toEqual(['en', 'fr']);
-	});
 
 	test('swaps the subject and drops the inviter from the variables when it is absent', () => {
 		const email = manifestOf(['inviter']);

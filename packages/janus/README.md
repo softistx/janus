@@ -1313,7 +1313,10 @@ const { invitation, code } = await auth.invitations.issue({
 	scope: 'school-1', email: 'ada@example.com', name: 'Ada', role: 'teacher', invitedBy: current.user,
 	ref: person.id, // optional: an opaque reference to your own record (1 to 100 characters)
 });
-// issued by the system (a script creating the first administrator, no user to invite): invitedBy: null
+
+// From a script or a migration, with no user to be the inviter: the system issues it.
+await auth.invitations.issue({ scope: 'school-1', email: 'root@example.com', name: 'Root', role: 'admin', invitedBy: null });
+// invitation.invitedBy is null, and so is the `invitedBy` of its events
 // put `code` in the e-mail's link now (@softistx/janus-mail: mail.invitation); it is never readable again
 
 await auth.invitations.resend({ id: invitation.id, scope: 'school-1' }); // { invitation, code }: a new code
