@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.6.0
+
+### Minor Changes
+
+- [#633](https://github.com/softistx/nxgt-janus/pull/633) [`38b9b41`](https://github.com/softistx/nxgt-janus/commit/38b9b4152c7db81aec646a84fd8e7fbebea61ff3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Several issuers in one process: `createOAuthIssuers({ resolve, build, endpoints?, cache? })` keeps one built `OAuthServer` per issuer in an in-process LRU cache (`cache.max`, default 100; `cache.idle`, default `'1h'`), chosen per request. `resolve(request)` answers `{ issuer, version }` or `null` (404) and is cheap; `build(resolved)` runs only on a miss or when `version` changes, once for concurrent misses; failures reject and are not cached. It answers `serverFor(request)` and `evict(issuer)`, and `handle(request)` when `endpoints` (the `createOAuthEndpoints` options, or a function of the resolved issuer) is given; a store object serving two issuers is refused. `oauthResolvers({ oauth })` takes a function of the GraphQL context as well as a server, to pick the issuer's server per request. Refs [#555](https://github.com/softistx/nxgt-janus/issues/555).
+
 ## 0.5.0
 
 ### Minor Changes
