@@ -20,9 +20,11 @@ Nothing beyond the first release.
 
 ## Not planned
 
+- **Step-up per request** — acr_values or max_age on one sign-in rather than the whole provider; the provider port carries no per-request parameter, so build one provider per requirement. [#643](https://github.com/softistx/nxgt-janus/issues/643)
 - **Verifying the ID token's signature for the direct exchange** — the code goes to the token endpoint over TLS and OpenID Connect Core 3.1.3.7 lets the client trust that answer; oauth4webapi does not verify it either. `iss`, `aud`, `exp` and `nonce` are checked.
 - **An option to allow insecure requests** — endpoints carry secrets; `https` only (a loopback `http` redirect URI excepted).
 
 ## Shipped
 
 - **The first release, v0.1.0.** `google()`, `github()` and `microsoft()`; `oidcProvider()` for any OpenID Connect provider and `oauth2Provider()` for a plain OAuth 2.0 one; PKCE `S256`, `state` and `nonce`; Google `hostedDomain`; Microsoft tenants and the `xms_edov` e-mail rule; `PROVIDER_ERROR` with a `reason` for logs.
+- **`clavix()`.** A preset for a Clavix tenant, by its `issuer`, with an optional fixed step-up: `acrValues` and `maxAge` are sent as `acr_values` and `max_age`, and the sign-in is refused unless the ID token's `acr` and `auth_time` prove them.

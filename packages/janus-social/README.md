@@ -1,8 +1,8 @@
 # @softistx/janus-social
 
 Social sign-in providers for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus),
-on [oauth4webapi](https://github.com/panva/oauth4webapi): presets for Google, GitHub
-and Microsoft, and providers of your own for any OpenID Connect or OAuth 2.0
+on [oauth4webapi](https://github.com/panva/oauth4webapi): presets for Google, GitHub,
+Microsoft and Clavix, and providers of your own for any OpenID Connect or OAuth 2.0
 identity provider. `@softistx/janus` owns the flow (the secret, the cookie, the
 links, the sessions); this package only talks to the identity provider.
 
@@ -89,12 +89,13 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 | `google(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `hostedDomain`, `fetch`, `timeout` | `sub`; the e-mail counts when `email_verified` is true |
 | `github(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `fetch`, `timeout` | the numeric user id; the e-mail is the primary address, and only when GitHub says it is verified |
 | `microsoft(options)` | the same, and optional `tenant` | `sub` (pairwise per app registration); the e-mail counts when the `xms_edov` claim is `true` |
+| `clavix(options)` | the credentials, the tenant's `issuer`, optional `acrValues`, `maxAge` | `sub`; the e-mail counts when `email_verified` is true; with `acrValues` or `maxAge`, the ID token's `acr` and `auth_time` must prove them |
 | `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes` | `sub`; the e-mail counts when `email_verified` is true |
 | `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
 
 ```ts
 import type {
-	GithubOptions, GoogleOptions, MicrosoftOptions, OAuth2Identity,
+	ClavixOptions, GithubOptions, GoogleOptions, MicrosoftOptions, OAuth2Identity,
 	OAuth2ProviderOptions, OidcProviderOptions, ProviderCredentials, SocialFetch,
 } from '@softistx/janus-social';
 
@@ -119,6 +120,10 @@ interface ProviderCredentials {
 - **Tenant** (`microsoft`): `'common'` (the default), `'organizations'`,
   `'consumers'`, a tenant id (a GUID) or a verified domain.
 - **`hostedDomain`** (`google`): only accounts of that Google Workspace domain.
+- **`acrValues`, `maxAge`** (`clavix`): a fixed step-up. Both are sent in the
+  authorization request (`acr_values` space-joined, `max_age` in seconds) and
+  checked on the ID token: its `acr` must be one of `acrValues`, its `auth_time`
+  must be a number no older than `maxAge`, else `PROVIDER_ERROR` (`'refused'`).
 - **`clientAuthentication`** (`oauth2Provider`): `'post'` (default) or `'basic'`.
   `oidcProvider` takes `client_secret_post` when the provider lists it, else basic.
 - **Errors.** The package defines no error class. A wiring mistake is a
@@ -141,7 +146,7 @@ if (error instanceof SocialError && error.code === 'PROVIDER_ERROR') {
 ```
 
 Per-provider detail: [Google](docs/guide/google.md), [GitHub](docs/guide/github.md),
-[Microsoft](docs/guide/microsoft.md), [your own provider](docs/guide/custom-providers.md).
+[Microsoft](docs/guide/microsoft.md), [Clavix](docs/guide/clavix.md), [your own provider](docs/guide/custom-providers.md).
 
 ## Traps
 
@@ -180,6 +185,11 @@ user with none cannot sign up (`EMAIL_UNVERIFIED`). A GitHub App needs the
 **Google: `hostedDomain` is checked on the `hd` claim.** The `hd` request
 parameter is only a hint the visitor can edit.
 
+**Clavix: `acrValues` and `maxAge` are checked on the ID token.** The request
+parameters are only asked for; a token with no `acr` or `auth_time` is refused,
+so a tenant that does not return them cannot be used with these options. "Now"
+is the server's clock at the exchange.
+
 **`oidcProvider` reads ID-token claims only.** There is no userinfo call: the
 e-mail needs the `email` scope and a true `email_verified`, or it is `null` or
 unverified.
@@ -208,11 +218,12 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Eight plausible mistakes, eight refused at compile time.**
+**Ten plausible mistakes, ten refused at compile time.**
 `test/types/presets.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (each preset as a `SocialProvider` under
 `social.providers`, the global `fetch` and a plain function as `fetch`): a
 missing secret, a missing `redirectUri`, `oidcProvider` without an `issuer`,
+`clavix` without an `issuer`, `acrValues` on a preset other than `clavix`,
 `oauth2Provider` without `identity`, `hostedDomain` on `github`, `tenant` on
 `google`, an `allowInsecureRequests` option, and an `identity` that does not say
 `emailVerified`.

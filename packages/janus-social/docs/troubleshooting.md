@@ -13,7 +13,7 @@ defines no error class. The refusals the core itself decides (`EMAIL_UNVERIFIED`
 
 ## Index
 
-- Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
+- Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`clavix: "acrValues" must be a non-empty array of values with no spaces`](#clavix-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces), [`clavix: "maxAge" must be a non-negative integer (seconds)`](#clavix-maxage-must-be-a-non-negative-integer-seconds), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
 - Flow: [`<step>: the visitor refused the authorization`](#step-the-visitor-refused-the-authorization), [`the authorization response: the identity provider refused …`](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable), [`the token request: …`](#the-token-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …`](#the-token-response-the-identity-provider-refused-or-answered-something-unusable), [`the ID token: …`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable), [`the account request: …` / `GitHub /user…`](#the-account-request--github-user--github-useremails-the-identity-provider-refused-or-answered-something-unusable), [`discovery: …` / `authorization URL: …`](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable), [`<step>: the identity provider could not be reached`](#step-the-identity-provider-could-not-be-reached)
 - At the provider's page: [`redirect_uri_mismatch`](#redirect_uri_mismatch-or-the-providers-own-words)
 - After the sign-in: [`EMAIL_UNVERIFIED` after a Microsoft sign-up](#email_unverified-after-a-microsoft-sign-up), [`EMAIL_UNVERIFIED` after a GitHub sign-up](#email_unverified-after-a-github-sign-up), [every Microsoft user signs up again](#every-microsoft-user-is-a-new-account-after-a-new-app-registration)
@@ -24,7 +24,7 @@ defines no error class. The refusals the core itself decides (`EMAIL_UNVERIFIED`
 
 ### `<where>: "<name>" must be a non-empty string`
 
-`TypeError`, thrown by `google()`, `microsoft()`, `oidcProvider()` or `oauth2Provider()`.
+`TypeError`, thrown by `google()`, `microsoft()`, `clavix()`, `oidcProvider()` or `oauth2Provider()`.
 
 **When:** at wiring, for `clientId`, `clientSecret`, `redirectUri`, `hostedDomain`, `tenant`, or a missing endpoint.
 **Why:** the option is absent, empty or blank, usually because an environment variable is unset. `<where>` is the function name; `github()` is built on `oauth2Provider`, so its message begins `oauth2Provider:`.
@@ -48,11 +48,31 @@ export const provider = google({
 
 ### `<where>: "<name>" must be an https URL`
 
-`TypeError`, for `issuer` (`oidcProvider`), `authorizationEndpoint` and `tokenEndpoint` (`oauth2Provider`).
+`TypeError`, for `issuer` (`oidcProvider`, `clavix`), `authorizationEndpoint` and `tokenEndpoint` (`oauth2Provider`).
 
 **When:** at wiring.
 **Why:** the value is not an absolute URL, or its scheme is `http`. Endpoints that carry a secret are `https` only; there is no option to allow insecure requests.
 **Fix:** give the `https` URL. For a local identity provider, put a TLS-terminating proxy in front of it.
+
+### `clavix: "acrValues" must be a non-empty array of values with no spaces`
+
+`TypeError`, thrown by `clavix()`.
+
+**When:** at wiring.
+**Why:** `acrValues` is an empty array, not an array, or holds an empty value or one with a space (the values are sent space-joined, so a space would split one into two).
+**Fix:** leave it out for no requirement, or list the values:
+
+```ts
+clavix({ ...options, acrValues: ['urn:example:mfa'] }); // yours: the values the tenant defines
+```
+
+### `clavix: "maxAge" must be a non-negative integer (seconds)`
+
+`TypeError`, thrown by `clavix()`.
+
+**When:** at wiring.
+**Why:** `maxAge` is negative, fractional, `NaN`, or not a number (`'300'`).
+**Fix:** pass whole seconds, such as `maxAge: 300`; `0` asks for a fresh authentication every time.
 
 ### `<where>: "redirectUri" must be an https URL (http only on localhost)`
 
@@ -189,10 +209,12 @@ The three sentences are `the visitor refused the authorization` (`reason`
 
 - **Google `hostedDomain`**: the `hd` claim is not the domain you asked for (a personal Gmail account, or another Workspace).
 - **Microsoft**: the token has no usable `tid`, or the account's tenant is not the one `tenant` allows (`consumers` admits only personal accounts; `organizations` refuses them; a tenant id admits only that organization). It means the wrong kind of account tried to sign in, or `tenant` is wrong.
+- **Clavix `acrValues`**: the ID token's `acr` is absent or not one of the values you listed (the visitor signed in with a weaker method, or the tenant does not return `acr`).
+- **Clavix `maxAge`**: the ID token's `auth_time` is absent, not a number, older than `maxAge` seconds, or more than 60 seconds in the future (clock skew beyond the tolerance; the tenant reused an old session, or does not return `auth_time`).
 - **No `sub`**: the ID token does not name an account.
 - **No ID token** at all, from an OpenID Connect provider (the `openid` scope was not granted).
 
-**Fix:** sign in with an account the provider is configured for; check `tenant` and `hostedDomain`. See [Google](guide/google.md#one-workspace-domain) and [Microsoft](guide/microsoft.md#tenants).
+**Fix:** sign in with an account the provider is configured for; check `tenant`, `hostedDomain`, `acrValues` and `maxAge`. See [Google](guide/google.md#one-workspace-domain), [Clavix](guide/clavix.md#step-up) and [Microsoft](guide/microsoft.md#tenants).
 
 ### `the account request` / `GitHub /user` / `GitHub /user/emails`: the identity provider refused or answered something unusable
 

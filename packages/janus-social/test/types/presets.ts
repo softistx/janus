@@ -12,6 +12,7 @@ import {
 } from '@softistx/janus';
 import { z } from 'zod';
 import {
+	clavix,
 	github,
 	google,
 	microsoft,
@@ -28,6 +29,12 @@ const credentials = {
 // Every provider this package builds is a SocialProvider.
 const providers: Record<string, SocialProvider> = {
 	google: google({ ...credentials, hostedDomain: 'example.test' }),
+	clavix: clavix({
+		...credentials,
+		issuer: 'https://idp.example.test',
+		acrValues: ['urn:mfa'],
+		maxAge: 300,
+	}),
 	github: github(credentials),
 	microsoft: microsoft({ ...credentials, tenant: 'organizations' }),
 	oidc: oidcProvider({ ...credentials, issuer: 'https://idp.example.test' }),
@@ -66,6 +73,12 @@ github({ clientId: 'id', clientSecret: 'secret' });
 
 // @ts-expect-error — oidcProvider needs the issuer
 oidcProvider(credentials);
+
+// @ts-expect-error — clavix needs the tenant's issuer
+clavix(credentials);
+
+// @ts-expect-error — acrValues is Clavix's alone
+google({ ...credentials, acrValues: ['urn:mfa'] });
 
 // @ts-expect-error — oauth2Provider needs identity
 oauth2Provider({
