@@ -154,7 +154,7 @@ const store = createMongoInvitations(db, { collection: name });
 
 ### `syncMongoInvitations: expiry.graceDays is an integer of 0 or more, the days an invitation stays after it lapsed`
 
-Also `syncMongoInvitations: expiry is an object, { graceDays?, keepAccepted? }` and `syncMongoInvitations: expiry.keepAccepted is a boolean, whether accepted invitations are kept`.
+Also `syncMongoInvitations: expiry is an object, { graceDays?, keepAccepted?, keepRevoked? }` and `syncMongoInvitations: expiry.keepAccepted is a boolean, whether accepted invitations are kept`.
 
 **When:** `syncMongoInvitations(db, { expiry })` at wiring time, before any I/O.
 **Why:** `expiry` was not an object, `graceDays` was negative, fractional, `NaN` or not a number (for example an unparsed environment variable string), or `keepAccepted` was not a boolean.

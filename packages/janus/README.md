@@ -1333,6 +1333,13 @@ const pending = await auth.invitations.count('school-1', { status: 'pending' });
 // One invitation by id: one store read; `null` when it is absent from that scope.
 const one = await auth.invitations.get({ id: invitation.id, scope: 'school-1' });
 
+// Moving from an older system: copy its history in (no mail, no code, no event), dry run first.
+const report = await auth.invitations.importHistory(
+	[{ key: 'inv-42', scope: 'school-1', email: 'ada@example.com', name: 'Ada', role: 'teacher',
+	   status: 'accepted', createdAt, acceptedAt, acceptedBy: ada.id }],
+	{ dryRun: true },
+); // { dryRun, inserted, present, refused, items: [{ key, id, outcome, reason? }] }
+
 // The invitee's page: preview on GET (spends nothing), accept on POST.
 const shown = await auth.invitations.preview(code); // { id, scope, email, name, role, locale, type, expiresAt, needsPassword }
 const accepted = await auth.invitations.accept({ code, password });
@@ -1358,6 +1365,18 @@ account, leaves it alone and answers `signIn`. `onAccepted` then adds the user
 to the scope; if it throws, the invitation is released and the retry answers
 `signIn`. Events (`invitation.issued`, `resent`, `revoked`, `accepted`) go to
 `invitations.events` and never carry the address or the code.
+
+`importHistory` takes at most 1000 records per call and is **idempotent by
+(`scope`, `key`)**: the id is derived from them, so a re-run reports the records
+`present`. Accepted, revoked and lapsed pending records are imported; a live
+pending one is refused (`live-pending`: issue it), and so is one whose scope and
+address already hold a pending invitation (`pending-held`). **An imported
+record has no usable code**: it is listed and counted, never previewed or
+accepted. Concurrent runs may both report `inserted`. With
+`@softistx/janus-mongo`, keep the history past its TTL with the sync's
+`keepRevoked` (and `keepAccepted`); `deleteExpiredInvitations` of
+`@softistx/janus-drizzle` deletes every status, so do not call it unscoped.
+[Migrating invitations](docs/guide/migrating-invitations.md) walks through it.
 
 Traps: **authorise the inviter yourself**; **rate-limit `preview` and `accept`**,
 janus does not; **a GET on the accept page must spend nothing**, mail scanners
@@ -2588,6 +2607,7 @@ subdomain) and `https`, except `http://localhost` for development.
 - [Account avatars](docs/guide/avatars.md) — the upload, remove and proxy routes, who may see an image, and the failure order
 - [Devices](docs/guide/devices.md) — a sign-in from a new device: the token, the cookie, the notice
 - [Invitations](docs/guide/invitations.md) — inviting into an organization: issue, resend, revoke, list, preview and accept, the e-mail link, the errors and the traps
+- [Migrating invitations](docs/guide/migrating-invitations.md) — importing an older system's invitation history: the field mapping, dry run, re-running and what keeps it
 - [Passkeys](docs/guide/passkeys.md) — registering, listing, renaming and removing a second-factor passkey: the configuration, the two-step registration, freshness, the errors and a test with a fake verifier
 - [Social sign-in](docs/guide/social.md) — the flow, every sign-in case, linking, writing a provider, a test with a fake
 - [Troubleshooting](docs/troubleshooting.md) — by the error message you see
@@ -2595,7 +2615,7 @@ subdomain) and `https`, except `http://localhost` for development.
 
 ## Type safety, counted
 
-**Two hundred and ninety-five plausible mistakes, two hundred and ninety-five refused at compile time — and
+**Three hundred and one plausible mistakes, three hundred and one refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2603,10 +2623,10 @@ mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and sixty-three, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and sixty-nine, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, twenty-four on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status` or `role` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, thirty on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status` or `role` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key` or with a `type` that is not listed, and a `dryRun` that is no boolean — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

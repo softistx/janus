@@ -2,12 +2,12 @@
 
 import { StoreConflict } from '../../errors/janus-error';
 import { mintId } from '../../ids/id';
-import { MAX_PAGE_SIZE } from '../../pagination/cursor-page';
 import type { Context } from '../context';
 import type { InvitationRecord, InvitationStore } from '../port/types';
 import { hashSecret, mintSecret } from '../secrets';
 import type { InvitationsApi, IssuedInvitation } from '../types';
 import { emitInvitation } from './events';
+import { findPending } from './find-pending';
 import {
 	emailOf,
 	inviterOf,
@@ -179,26 +179,6 @@ async function insertInPlaceOfPending(
 		`${WHERE}: another pending invitation holds this scope and address`,
 		{ operation: 'insertInvitation' },
 	);
-}
-
-/** The pending invitation of an address in a scope — lapsed or not — or `null`. */
-async function findPending(
-	invitations: InvitationStore,
-	scope: string,
-	email: string,
-): Promise<InvitationRecord | null> {
-	let after: string | null = null;
-	do {
-		const page = await invitations.listScopeInvitations(scope, {
-			status: 'pending',
-			first: MAX_PAGE_SIZE,
-			after,
-		});
-		const found = page.items.find((record) => record.email === email);
-		if (found !== undefined) return found;
-		after = page.nextCursor;
-	} while (after !== null);
-	return null;
 }
 
 /** Revokes an invitation made over the limit by a race; a failure there is warned of, the refusal stands. */

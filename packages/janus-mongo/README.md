@@ -139,6 +139,14 @@ and when, and to shorten the grace for the others:
 await syncMongoInvitations(db, { expiry: { graceDays: 7, keepAccepted: true } });
 ```
 
+To keep revoked invitations and lapsed pending ones too, which history imported with
+`auth.invitations.importHistory` needs (its records are long past `expiresAt`), add
+`keepRevoked`: `expiry: { keepAccepted: true, keepRevoked: true }` keeps every
+status and drops nothing. The index sees only the stored status, so a native
+pending invitation that lapsed is kept too. **Upgrading to 0.22: run
+`syncMongoInvitations` with the new option**, before the import. See
+[Keeping history](docs/guide/sync.md#keeping-history).
+
 `keepAccepted` gives the index a partial filter listing every status but
 `accepted` (MongoDB's partial filters take no `$ne`). The list comes from the
 schema's statuses, so a status added later is dropped like the others, never
@@ -147,7 +155,7 @@ if you must.
 
 **Trap: changing `expiry` on a live collection.** MongoDB cannot alter a TTL
 index's partial filter in place, so the next `syncMongoInvitations` with a
-different `graceDays` or `keepAccepted` drops and recreates the `expiry` index:
+different `graceDays`, `keepAccepted` or `keepRevoked` drops and recreates the `expiry` index:
 a short window without it, and a rebuild that scans the collection. Dropping
 the filter (back to `keepAccepted: false`) makes the monitor drop every
 accepted invitation already past its grace at once.

@@ -137,7 +137,10 @@ unique index** on `(scope, email) where status = 'pending'`, and a claim is one
 conditional `update … where id = $1 and version = $2`, so of concurrent claims
 exactly one wins. `deleteExpiredInvitations` is implemented (PostgreSQL has no
 TTL): schedule it if you want lapsed rows gone, as the core already refuses a
-lapsed code on every read. A failure is a `StoreFailure` with
+lapsed code on every read. **It deletes every status**, accepted and revoked included: do not schedule
+it on a table that holds history imported with `auth.invitations.importHistory`
+(its records are long past `expiresAt`), or pass a `before` earlier than the
+oldest of them. See [Migrating invitations](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/migrating-invitations.md#what-keeps-the-history). A failure is a `StoreFailure` with
 `slot: 'invitations'`.
 
 ## What the database holds

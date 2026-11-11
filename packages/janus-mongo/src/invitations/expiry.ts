@@ -21,6 +21,16 @@ export interface InvitationsExpiry {
 	 * Defaults to `false`: every invitation is dropped, whatever its status.
 	 */
 	keepAccepted?: boolean;
+	/**
+	 * Keep revoked invitations **and lapsed pending ones** for good, so that
+	 * history imported with `auth.invitations.importHistory` (revoked, and
+	 * pending whose `expiresAt` is long past) outlives the grace. The TTL
+	 * index sees only the stored status, so a native pending invitation that
+	 * lapsed is kept too: it stays listed and `issue` to its address still
+	 * revokes it. Combined with `keepAccepted` the index drops nothing.
+	 * Defaults to `false`.
+	 */
+	keepRevoked?: boolean;
 }
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
@@ -38,10 +48,10 @@ export function withExpiry(
 	if (expiry === undefined) return definition;
 	if (typeof expiry !== 'object' || expiry === null || Array.isArray(expiry)) {
 		throw new TypeError(
-			`${where}: expiry is an object, { graceDays?, keepAccepted? }`,
+			`${where}: expiry is an object, { graceDays?, keepAccepted?, keepRevoked? }`,
 		);
 	}
-	const { graceDays, keepAccepted } = expiry;
+	const { graceDays, keepAccepted, keepRevoked } = expiry;
 	if (
 		graceDays !== undefined &&
 		(typeof graceDays !== 'number' ||
@@ -57,6 +67,11 @@ export function withExpiry(
 			`${where}: expiry.keepAccepted is a boolean, whether accepted invitations are kept`,
 		);
 	}
+	if (keepRevoked !== undefined && typeof keepRevoked !== 'boolean') {
+		throw new TypeError(
+			`${where}: expiry.keepRevoked is a boolean, whether revoked and lapsed pending invitations are kept`,
+		);
+	}
 
 	const expireAfterSeconds =
 		graceDays === undefined
@@ -67,8 +82,12 @@ export function withExpiry(
 	 * the statuses to drop. It is derived from the schema's enum: a status added
 	 * later is dropped like the others, never kept forever by accident.
 	 */
+	const kept = new Set<string>([
+		...(keepAccepted === true ? ['accepted'] : []),
+		...(keepRevoked === true ? ['revoked', 'pending'] : []),
+	]);
 	const dropped = definition.schema.shape.status.options.filter(
-		(status) => status !== 'accepted',
+		(status) => !kept.has(status),
 	);
 	return {
 		...definition,
@@ -77,7 +96,7 @@ export function withExpiry(
 				? {
 						...index,
 						expireAfterSeconds,
-						...(keepAccepted === true
+						...(kept.size > 0
 							? { partialFilterExpression: { status: { $in: dropped } } }
 							: {}),
 					}
