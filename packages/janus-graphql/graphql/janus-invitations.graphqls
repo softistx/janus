@@ -73,7 +73,8 @@ type JanusInvitationPage {
 	nextCursor: String
 	"""
 	How many invitations of the scope match the filters (`status`, `role`,
-	`ref`), whatever the paging. Counted only when selected. A `pending`
+	`ref`), whatever the paging. Counted only when selected, and answered only on a page
+	`invitations` returned (a page of your own has no count and fails). A `pending`
 	invitation past `expiresAt` still counts, as it is still listed.
 	"""
 	totalCount: Int!
@@ -177,7 +178,8 @@ extend type Query {
 	`status` is `pending`, `accepted` or `revoked` (BAD_USER_INPUT
 	otherwise); `role` and `ref` keep the invitations with exactly that role
 	or reference; `limit` is a positive integer, 20 by default and at most
-	100; `after` is the previous page's `nextCursor`, in the same order.
+	100; `after` is the previous page's `nextCursor`, in the same order. An
+	empty `role` or `ref` is BAD_USER_INPUT.
 	NOT_FOUND when the application's `authorize` refuses the scope.
 	"""
 	invitations(

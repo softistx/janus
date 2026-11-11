@@ -300,6 +300,7 @@ createSchema({
 	},
 });
 // mutation { issueInvitation(scope: "acme", email: "grace@example.test", name: "Grace", role: "member") { invitation { id status } } }
+// mutation { issueInvitation(scope: "acme", email: "grace@example.test", name: "Grace", role: "member", ref: "crm-1", type: "staff") { invitation { id ref type } } }
 // query { invitations(scope: "acme", role: "member", ref: "crm-1", order: NEWEST, limit: 20) { items { id email ref type } nextCursor totalCount } }
 // query { invitationPreview(code: "…") { scope email name role needsPassword } }
 // mutation { acceptInvitation(code: "…", password: "…") { __typename … on InvitationSignedIn { userId scope role } } }
@@ -475,6 +476,9 @@ createYoga({
 - **A failed `sendInvitation` leaves the invitation pending.** Its error goes
   up to the client; the invitation exists and counts against `maxPending`.
   `resendInvitation` makes a new code and calls the hook again.
+- **`totalCount` belongs to the page `invitations` returns.** It counts with
+  the scope and filters that resolver carried, so a `JanusInvitationPage` of
+  your own fails with `totalCount is answered only on pages \`invitations\` returns`.
 - **`InvitationSignIn` means not signed in.** An invitation proves an inbox,
   not who holds an existing account: the invitee is sent to the sign-in page.
   Nothing of that user (not their id) is answered to an anonymous caller.

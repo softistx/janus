@@ -38,10 +38,16 @@ export function invitations(deps: Deps): Queries['invitations'] {
 export function totalCount(
 	deps: Deps,
 ): InvitationResolvers['JanusInvitationPage']['totalCount'] {
-	return ({ counted }) =>
-		deps.invitations
+	return async ({ counted }) => {
+		if (counted === undefined) {
+			throw new Error(
+				'totalCount is answered only on pages `invitations` returns',
+			);
+		}
+		return deps.invitations
 			.count(counted.scope, counted.filter)
 			.then(undefined, rethrown);
+	};
 }
 
 /**

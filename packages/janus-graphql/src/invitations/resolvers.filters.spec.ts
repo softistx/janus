@@ -90,6 +90,19 @@ describe('invitationResolvers: order, role and ref filters', () => {
 		expect(subjects.at(-1)?.page).toEqual({ role: 'admin' });
 	});
 
+	it('refuses an empty role or ref with BAD_USER_INPUT 400, before authorize', async () => {
+		const { h, subjects } = recording();
+		const { as } = await owner(h);
+		for (const variables of [{ r: '' }, { f: '' }]) {
+			const done = await h.ask(LIST_BY, { s: SCOPE, ...variables }, as);
+			expect(done.status).toBe(400);
+			expect(done.body.errors?.[0]?.extensions?.['code']).toBe(
+				'BAD_USER_INPUT',
+			);
+		}
+		expect(subjects).toHaveLength(0);
+	});
+
 	it('refuses a bad order value before the resolver runs', async () => {
 		const { h } = recording();
 		const { as } = await owner(h);

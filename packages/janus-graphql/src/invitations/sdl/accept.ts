@@ -3,7 +3,7 @@
  * `acceptInvitation`. Part of `janusInvitationTypeDefs`, whose text it is
  * spliced into unchanged.
  */
-export const janusInvitationAcceptTypeDefs: string = `"""
+export const acceptTypes: string = `"""
 What a code names, for the page the invitee lands on: the content of the
 invitation, nothing about who sent it or how it stands.
 """

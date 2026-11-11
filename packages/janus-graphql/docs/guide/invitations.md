@@ -63,14 +63,29 @@ ships as `graphql/janus-invitations.graphqls`. Timestamps are ISO-8601
 
 `ref` is an opaque reference to your own record (1 to 100 characters): given
 at issue, answered on `JanusInvitation.ref` (null when absent) and usable as a
-filter. `type` is the user type the invitee becomes: required when the instance
-lists several user types (`INVITATION_INVALID`, `field: 'type'`, when absent or
-unlisted), answered on `JanusInvitation.type` (a `String!`; an invitation stored before types existed reads as the first type). Null or absent means the instance's single type. `status`, `role` and `ref` filter
-`invitations` by equality; `order` is `OLDEST` (the default) or `NEWEST`, and
-`after` is the cursor of the previous page in the same order.
+filter. `type` is the user type the invitee becomes. It is required when the
+instance lists several user types (`INVITATION_INVALID`, `field: 'type'`, when
+absent or unlisted); null or absent means the instance's single type. It is
+answered on `JanusInvitation.type`, a `String!`: an invitation stored before
+types existed reads as the first type.
+
+`status`, `role` and `ref` filter `invitations` by equality (an empty `role` or
+`ref` is `BAD_USER_INPUT`, before `authorize` is asked). `order` is `OLDEST`
+(the default) or `NEWEST`, and `after` is the cursor of the previous page in
+the same order.
+
+```graphql
+mutation {
+  issueInvitation(scope: "acme", email: "grace@example.test", name: "Grace",
+                  role: "member", ref: "crm-1", type: "staff") {
+    invitation { id ref type }
+  }
+}
+```
 
 `JanusInvitationPage.totalCount` is how many invitations of the scope match the
-filters, whatever the paging. It is counted only when the query selects it, and
+filters, whatever the paging. It is counted only when the query selects it, only on a
+page `invitations` returned (a page of your own fails), and
 `authorize` is asked once, for `list`, as for the items. A pending invitation
 past `expiresAt` still counts, as it is still listed.
 

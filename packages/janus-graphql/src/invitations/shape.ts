@@ -59,11 +59,13 @@ export const pageOut = (
 	counted,
 });
 
-/** The `role` and `ref` filters: each only when given (an empty string is a value). */
+/** The `role` and `ref` filters: each only when given, and non-empty (BAD_USER_INPUT otherwise). */
 export function textFiltersOf(
 	role: string | null | undefined,
 	ref: string | null | undefined,
 ) {
+	if (role === '') throw badInput('role must be a non-empty string');
+	if (ref === '') throw badInput('ref must be a non-empty string');
 	return {
 		...(role == null ? {} : { role }),
 		...(ref == null ? {} : { ref }),

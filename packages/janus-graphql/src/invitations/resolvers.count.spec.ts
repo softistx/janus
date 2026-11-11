@@ -1,4 +1,5 @@
 import { describe, expect, it, spyOn } from 'bun:test';
+import { invitationResolvers } from './index';
 import { invited, owner, REVOKE, SCOPE, setup } from './resolvers.fixtures';
 
 const COUNTED = `query($s: String!, $st: String, $r: String, $f: String, $l: Int) {
@@ -60,6 +61,25 @@ describe('invitationResolvers: totalCount', () => {
 		expect(h.asked).toEqual(['list']);
 		const refused = await h.ask(COUNTED, { s: 'elsewhere' }, as);
 		expect(refused.body.errors?.[0]?.extensions?.['code']).toBe('NOT_FOUND');
+	});
+});
+
+describe('invitationResolvers: totalCount on a page of your own', () => {
+	it('fails with a clear error, not a crash on undefined', async () => {
+		const h = setup();
+		const resolvers = invitationResolvers({
+			auth: h.auth,
+			authorize: () => true,
+			answerCode: true,
+		});
+		await expect(
+			resolvers.JanusInvitationPage.totalCount({
+				items: [],
+				nextCursor: null,
+			} as never),
+		).rejects.toThrow(
+			'totalCount is answered only on pages `invitations` returns',
+		);
 	});
 });
 

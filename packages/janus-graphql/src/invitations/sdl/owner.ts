@@ -1,18 +1,9 @@
-import { janusInvitationAcceptTypeDefs } from './sdl-accept';
-
 /**
- * The opt-in invitation SDL: put it beside your own type definitions when
- * people are invited into a scope (an organization, a team). It `extend`s your
- * `Query` and `Mutation`, and needs `janusTypeDefs` for its directives. The
- * same text ships as `graphql/janus-invitations.graphqls` — `sdl.spec.ts`
- * holds that the two are identical. Timestamps are ISO-8601 `String`s: no
- * scalar to collide with.
- *
- * ```ts
- * createSchema({ typeDefs: [janusTypeDefs, janusInvitationTypeDefs, typeDefs], resolvers });
- * ```
+ * The owner side of the invitation SDL: the invitation, its issued and page
+ * answers, the order, and the fields of `Query` and `Mutation`. Part of
+ * `janusInvitationTypeDefs`, whose text they are spliced into unchanged.
  */
-export const janusInvitationTypeDefs: string = `"""
+export const ownerTypes: string = `"""
 An invitation into a scope (an organization, a team), as its owners see it.
 The code is never here: \`issueInvitation\` and \`resendInvitation\` answer it
 once.
@@ -87,7 +78,8 @@ type JanusInvitationPage {
 	nextCursor: String
 	"""
 	How many invitations of the scope match the filters (\`status\`, \`role\`,
-	\`ref\`), whatever the paging. Counted only when selected. A \`pending\`
+	\`ref\`), whatever the paging. Counted only when selected, and answered only on a page
+	\`invitations\` returned (a page of your own has no count and fails). A \`pending\`
 	invitation past \`expiresAt\` still counts, as it is still listed.
 	"""
 	totalCount: Int!
@@ -99,17 +91,16 @@ The order of a scope's invitations: by creation.
 enum JanusInvitationOrder {
 	OLDEST
 	NEWEST
-}
+}`;
 
-${janusInvitationAcceptTypeDefs}
-
-extend type Query {
+export const ownerOperations: string = `extend type Query {
 	"""
 	One scope's invitations, \`OLDEST\` first unless \`order\` says \`NEWEST\`.
 	\`status\` is \`pending\`, \`accepted\` or \`revoked\` (BAD_USER_INPUT
 	otherwise); \`role\` and \`ref\` keep the invitations with exactly that role
 	or reference; \`limit\` is a positive integer, 20 by default and at most
-	100; \`after\` is the previous page's \`nextCursor\`, in the same order.
+	100; \`after\` is the previous page's \`nextCursor\`, in the same order. An
+	empty \`role\` or \`ref\` is BAD_USER_INPUT.
 	NOT_FOUND when the application's \`authorize\` refuses the scope.
 	"""
 	invitations(
@@ -177,5 +168,4 @@ extend type Mutation {
 	Open to anybody and not throttled here.
 	"""
 	acceptInvitation(code: String!, password: String): InvitationAcceptResult!
-}
-`;
+}`;
