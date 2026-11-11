@@ -1,7 +1,6 @@
 {
 	"name": "@softistx/janus-oidc",
 	"version": "0.0.0",
-	"private": true,
 	"description": "An OpenID Connect provider on top of @softistx/janus-oauth: ID Tokens signed with the server's signing keys, the userinfo endpoint and the discovery document, for one issuer or several",
 	"license": "MIT",
 	"type": "module",

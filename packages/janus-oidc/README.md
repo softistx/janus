@@ -128,7 +128,6 @@ original `auth_time` and no `nonce`.
   resource is a 401.
 - **A failure rejects.** A `claims` or store failure is thrown for your
   framework's error handling (answer 503), never turned into a 401.
-- **Private for now**: the first publish is a later slice of #502.
 
 ## Documentation
 
