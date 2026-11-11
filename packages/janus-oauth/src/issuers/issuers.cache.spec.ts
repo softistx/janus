@@ -219,6 +219,11 @@ describe('createOAuthIssuers: failures reject, never null', () => {
 
 	it('refuses wrong options at wiring time', () => {
 		expect(() => wire({ cache: { max: 0 } })).toThrow('cache.max');
+		for (const endpoints of [{}, { consentUrl: '' }]) {
+			expect(() => wire({ endpoints: endpoints as never })).toThrow(
+				'endpoints.consentUrl must be a path or an absolute URL',
+			);
+		}
 		expect(() => wire({ cache: { idle: 'soon' as never } })).toThrow();
 		expect(() => wire({ build: 1 as never })).toThrow(
 			'build must be a function',

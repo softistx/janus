@@ -1,4 +1,8 @@
-import { createOAuthEndpoints, type OAuthEndpoints } from '../http/endpoints';
+import {
+	createOAuthEndpoints,
+	type OAuthEndpoints,
+	type OAuthEndpointsOptions,
+} from '../http/endpoints';
 import { createOAuthServer, type OAuthServer } from '../server/create';
 import type { OAuthStore } from '../store/types';
 import type { OAuthIssuerKey, OAuthIssuersOptions } from './types';
@@ -53,10 +57,8 @@ export async function buildIssuer<T extends OAuthIssuerKey>(
 				typeof options.endpoints === 'function'
 					? options.endpoints(resolved)
 					: options.endpoints;
-			if (config === undefined) {
-				throw new Error('createOAuthIssuers: handle is on without endpoints');
-			}
-			endpoints = createOAuthEndpoints(server, config);
+			// `handle` exists only when `endpoints` was given, so it is defined here.
+			endpoints = createOAuthEndpoints(server, config as OAuthEndpointsOptions);
 			return endpoints;
 		},
 	};
