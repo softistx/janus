@@ -111,7 +111,7 @@ describe('invitationResolvers: bounded string arguments', () => {
 		async (field, max) => {
 			const h = setup();
 			const { as } = await owner(h);
-			const args = { ...base, ...atMax(field, max) };
+			const args: Record<string, string> = { ...base, ...atMax(field, max) };
 			expect(
 				args[field === 'email' ? 'e' : (Var[field] as string)]?.length,
 			).toBe(max);
