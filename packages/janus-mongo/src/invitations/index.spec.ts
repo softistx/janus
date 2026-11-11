@@ -70,3 +70,74 @@ describe('createMongoInvitations()', () => {
 		await db.dropDatabase();
 	});
 });
+
+describe('a named invitations collection', () => {
+	it('syncs and stores on the collection it was given, and nothing on `invitations`', async () => {
+		const db = server.client.db('janusInvitationsNamed');
+		const reports = await syncMongoInvitations(db, {
+			collection: 'orgInvites',
+		});
+		expect(reports.map((report) => [report.name, report.created])).toEqual([
+			['orgInvites', true],
+		]);
+		const names = (await db.listCollections().toArray()).map((c) => c.name);
+		expect(names).toContain('orgInvites');
+		expect(names).not.toContain('invitations');
+
+		const indexes = await db.collection('orgInvites').indexes();
+		expect(indexes.map((index) => index.name)).toContain('pendingUnique');
+		const info = await db
+			.listCollections({ name: 'orgInvites' }, { nameOnly: false })
+			.toArray();
+		expect(
+			(info[0] as { options?: { validator?: unknown } }).options?.validator,
+		).toBeDefined();
+
+		const at = new Date('2026-09-01T00:00:00.000Z');
+		const store = createMongoInvitations(db, { collection: 'orgInvites' });
+		expect(
+			await store.insertInvitation({
+				id: 'i1',
+				scope: 'org',
+				email: 'a@example.com',
+				name: 'A',
+				role: 'member',
+				locale: null,
+				codeHash: 'h',
+				invitedBy: 'u1' as never,
+				status: 'pending',
+				version: 0,
+				createdAt: at,
+				updatedAt: at,
+				expiresAt: at,
+				acceptedBy: null,
+				acceptedAt: null,
+				revokedAt: null,
+			}),
+		).toBe(true);
+		expect(await db.collection('orgInvites').countDocuments()).toBe(1);
+		expect(await db.collection('invitations').countDocuments()).toBe(0);
+		await db.dropDatabase();
+	});
+
+	it('keeps `invitations` as the default, and passes the sync options on', async () => {
+		const db = server.client.db('janusInvitationsDefault');
+		const reports = await syncMongoInvitations(db, {});
+		expect(reports.map((report) => report.name)).toEqual(['invitations']);
+		await db.dropDatabase();
+	});
+
+	it('refuses an empty or non-string name with a TypeError', () => {
+		const db = server.client.db('janusInvitationsRefused');
+		for (const collection of ['', 3 as never]) {
+			expect(() => createMongoInvitations(db, { collection })).toThrow(
+				new TypeError(
+					'createMongoInvitations: collection is a non-empty string, the name of the invitations collection',
+				),
+			);
+		}
+		expect(() => syncMongoInvitations(db, { collection: '' })).toThrow(
+			TypeError,
+		);
+	});
+});

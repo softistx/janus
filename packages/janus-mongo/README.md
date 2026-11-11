@@ -72,11 +72,11 @@ run.
 | `createMongoRelations(db)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` as `relations`. Connects to nothing. |
 | `syncMongoRelations(db, options?)` | Creates the `relations` collection and its indexes. A separate step: an application that uses identities alone keeps no tuples. |
 | `relations` | Its `@softistx/mongo` definition. |
-| `createMongoApiKeys(db)` | The `ApiKeyStore` of `@softistx/janus`' opt-in API key port. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
+| `createMongoApiKeys(db)` | The `ApiKeyStore` of `@softistx/janus`' opt-in API key port. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. `options.collection` names the collection (default `'invitations'`), for an application that already has one of that name: pass the same name to `syncMongoInvitations`. A name that is not a non-empty string is a `TypeError`. |
 | `syncMongoApiKeys(db, options?)` | Creates the `apiKeys` collection and its indexes. A separate step, like `syncMongoRelations`: `syncMongoAdapter` does not run it. |
 | `apiKeys` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
-| `createMongoInvitations(db)` | The `InvitationStore` of `janus({ invitations })`, the opt-in invitations port of `@softistx/janus` ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
-| `syncMongoInvitations(db, options?)` | Creates the `invitations` collection and its indexes. A separate step, like `syncMongoApiKeys`: `syncMongoAdapter` does not run it. |
+| `createMongoInvitations(db, options?)` | The `InvitationStore` of `janus({ invitations })`, the opt-in invitations port of `@softistx/janus` ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. `options.collection` names the collection (default `'invitations'`), for an application that already has one of that name: pass the same name to `syncMongoInvitations`. A name that is not a non-empty string is a `TypeError`. |
+| `syncMongoInvitations(db, options?)` | Creates the invitations collection and its indexes. A separate step, like `syncMongoApiKeys`: `syncMongoAdapter` does not run it. Takes `collection` (default `'invitations'`) beside the sync options: **the same name as `createMongoInvitations`**, so the validator and the indexes land on the collection the store writes to. |
 | `invitations` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 
 ## What the database holds
@@ -131,6 +131,17 @@ not implemented (a TTL index drops old documents). **Run `syncMongoInvitations`
 what keeps one pending invitation per scope and address when two are issued at
 once.
 
+To keep Janus's invitations apart from a collection of your own named
+`invitations`, name theirs, **the same in both calls**:
+
+```ts
+await syncMongoInvitations(db, { collection: 'orgInvitations' });
+const store = createMongoInvitations(db, { collection: 'orgInvitations' });
+```
+
+A named collection is not registered with `@softistx/mongo`, so `syncAll(db)`
+does not create it: run `syncMongoInvitations` for it.
+
 ## Traps
 
 - **Keep Janus in its own database.** Importing `@softistx/janus-mongo`
@@ -138,7 +149,8 @@ once.
   `@softistx/mongo`'s registry, keyed by name, the last definition winning. On
   a database shared with an application that has its own `invitations`
   collection, `syncAll(db)` would apply Janus's validator and TTL index to it.
-  Give Janus its own database: `client.db('janus')`.
+  Give Janus its own database: `client.db('janus')`, or name the invitations
+  collection (`collection` above) and sync it with `syncMongoInvitations`.
 - **Read from the primary.** `@softistx/janus` counts on a read seeing every
   write that completed before it: a sign-in re-reads the user to catch a
   password written while it ran. A `db` whose client reads from secondaries
@@ -236,7 +248,7 @@ once.
 
 ## Type safety, counted
 
-Eleven plausible mistakes are refused by the compiler, each with a
+Thirteen plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a database;
 - `@softistx/mongo`'s connection instead of its `db`, to `createMongoAdapter`;
@@ -248,7 +260,9 @@ Eleven plausible mistakes are refused by the compiler, each with a
 - the whole adapter as `janus()`'s `store`, instead of spreading it;
 - the relation store as `janus()`'s `store`;
 - the whole adapter as `permissions()`'s `store`, instead of `mongo.relations`;
-- the identity stores as `permissions()`'s `store`.
+- the identity stores as `permissions()`'s `store`;
+- the invitations collection's name instead of the options object;
+- the invitations option in the plural: `collections` for `collection`.
 
 ## Licence
 

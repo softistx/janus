@@ -24,7 +24,12 @@ export {
 	tokens,
 	users,
 } from './collections';
-export { createMongoInvitations, syncMongoInvitations } from './invitations';
+export {
+	createMongoInvitations,
+	type InvitationsOptions,
+	type SyncInvitationsOptions,
+	syncMongoInvitations,
+} from './invitations';
 export {
 	createMongoRelations,
 	relations,

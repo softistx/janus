@@ -39,6 +39,7 @@ How the driver's errors become the port's:
 - [`LOGIN_TAKEN` — `<operation>: the login is taken by another <type>`](#login_taken--operation-the-login-is-taken-by-another-type)
 - [`STORE_FAILED` — `<slot>.<operation>: a duplicate key on <fields>, which this adapter never writes on purpose`](#store_failed--slotoperation-a-duplicate-key-on-fields-which-this-adapter-never-writes-on-purpose)
 - [`janus({ apiKeys })` deployed without `syncMongoApiKeys`: keys work, but are never purged and listing scans](#janus-apikeys-deployed-without-syncmongoapikeys-keys-work-but-are-never-purged-and-listing-scans)
+- [`createMongoInvitations: collection is a non-empty string`](#createmongoinvitations-collection-is-a-non-empty-string-the-name-of-the-invitations-collection)
 - [`janus({ invitations })` deployed without `syncMongoInvitations`: two pending invitations for one address, and listing scans](#janus-invitations-deployed-without-syncmonginvitations-two-pending-invitations-for-one-address-and-listing-scans)
 - [`NOT_FOUND` / `VERSION_CONFLICT` — `updateUser: …`](#not_found--version_conflict--updateuser-)
 - [`UNSUPPORTED` — `collectExpired: store.sessions does not implement deleteExpiredSessions, nor store.tokens deleteExpiredTokens …`](#unsupported--collectexpired-storesessions-does-not-implement-deleteexpiredsessions-nor-storetokens-deleteexpiredtokens--)
@@ -193,6 +194,18 @@ await syncMongoApiKeys(db); // or syncAll(db) from @softistx/mongo
 import { syncMongoInvitations } from '@softistx/janus-mongo';
 
 await syncMongoInvitations(db); // or syncAll(db) from @softistx/mongo
+```
+
+### `createMongoInvitations: collection is a non-empty string, the name of the invitations collection`
+
+**When:** `createMongoInvitations(db, { collection })` or `syncMongoInvitations(db, { collection })` (the message then starts with `syncMongoInvitations`) at wiring time, before any I/O.
+**Why:** `collection` was empty or not a string, for example an unset environment variable.
+**Fix:** pass a name, the same to both calls, or leave the option out for `invitations`:
+
+```ts
+const name = process.env.INVITATIONS_COLLECTION ?? 'orgInvitations';
+await syncMongoInvitations(db, { collection: name });
+const store = createMongoInvitations(db, { collection: name });
 ```
 
 ### `STORE_FAILED` — `Document failed validation` on the first `passkeyRegistration` token

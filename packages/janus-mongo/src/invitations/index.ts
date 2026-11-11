@@ -6,8 +6,8 @@ import {
 	syncCollections,
 } from '@softistx/mongo';
 import type { Db } from 'mongodb';
-import { invitations } from '../collections';
 import { run } from '../translate';
+import { invitationsNamed } from './named';
 import {
 	countPendingInvitations,
 	findInvitation,
@@ -19,6 +19,19 @@ import {
 	insertInvitation,
 	updateInvitation,
 } from './write';
+
+/**
+ * Where the invitations live, for the store and for its sync. Both take the
+ * same options type, and the **same name must be given to both**: the sync
+ * creates the validator and the indexes on the collection the store writes to.
+ */
+export interface InvitationsOptions {
+	/**
+	 * The name of the invitations collection. Defaults to `'invitations'`; set
+	 * it when the application already has a collection of that name.
+	 */
+	collection?: string;
+}
 
 /**
  * The `InvitationStore` of `@softistx/janus`' opt-in invitations port, over
@@ -37,8 +50,15 @@ import {
  * `deleteExpiredInvitations` is not implemented: a TTL index drops lapsed
  * invitations (after a grace).
  */
-export function createMongoInvitations(db: Db): InvitationStore {
-	const context = { collection: getCollection(db, invitations) };
+export function createMongoInvitations(
+	db: Db,
+	options: InvitationsOptions = {},
+): InvitationStore {
+	const definition = invitationsNamed(
+		options.collection,
+		'createMongoInvitations',
+	);
+	const context = { collection: getCollection(db, definition) };
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('invitations', operation, body);
 
@@ -70,14 +90,22 @@ export function createMongoInvitations(db: Db): InvitationStore {
 	};
 }
 
+/** `@softistx/mongo`'s sync options, and where the invitations live. */
+export interface SyncInvitationsOptions
+	extends SyncOptions,
+		InvitationsOptions {}
+
 /**
- * Creates the `invitations` collection, its validator and its indexes, and
- * says what it changed. A deployment step, and a separate one, because
- * invitations are opt-in.
+ * Creates the invitations collection (`invitations`, or `options.collection`),
+ * its validator and its indexes, and says what it changed. A deployment step,
+ * and a separate one, because invitations are opt-in. Pass the same
+ * `collection` as to `createMongoInvitations`.
  */
 export function syncMongoInvitations(
 	db: Db,
-	options?: SyncOptions,
+	options: SyncInvitationsOptions = {},
 ): Promise<SyncReport[]> {
-	return syncCollections(db, [invitations], options);
+	const { collection, ...sync } = options;
+	const definition = invitationsNamed(collection, 'syncMongoInvitations');
+	return syncCollections(db, [definition], sync);
 }
