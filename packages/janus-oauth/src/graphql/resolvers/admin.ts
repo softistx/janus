@@ -14,8 +14,8 @@ export function adminResolvers<Ctx extends OAuthGraphQLContext>(
 	query: Record<string, OAuthResolver>;
 	mutation: Record<string, OAuthResolver>;
 } {
-	const { oauth, adminFreshWithin } = options;
-	const { adminOf, appOf } = kit;
+	const { adminFreshWithin } = options;
+	const { adminOf, appOf, serverOf } = kit;
 	return {
 		query: {
 			adminConnectedApps: async (
@@ -24,6 +24,7 @@ export function adminResolvers<Ctx extends OAuthGraphQLContext>(
 				ctx: Ctx,
 			) => {
 				await adminOf(ctx, userId);
+				const oauth = await serverOf(ctx);
 				return (await oauth.grants.list({ id: userId })).map(appOf);
 			},
 		},
@@ -37,6 +38,7 @@ export function adminResolvers<Ctx extends OAuthGraphQLContext>(
 				if (adminFreshWithin !== undefined) {
 					await requireFresh(ctx, adminFreshWithin);
 				}
+				const oauth = await serverOf(ctx);
 				if (!(await oauth.grants.revoke({ id: userId }, id))) {
 					throw denial('NOT_FOUND', 'The connected application was not found');
 				}

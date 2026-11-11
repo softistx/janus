@@ -18,6 +18,7 @@ export type {
 	OAuthGraphQLServer,
 	OAuthResolvers,
 	OAuthResolversOptions,
+	OAuthServerOf,
 	OAuthViewer,
 } from './types';
 
@@ -36,7 +37,7 @@ export function oauthResolvers<Ctx extends OAuthGraphQLContext>(
 	options: OAuthResolversOptions<Ctx>,
 ): OAuthResolvers {
 	const kit = resolverKit(options);
-	const query = queryResolvers(options.oauth, kit);
+	const query = queryResolvers(kit);
 	const mutation = mutationResolvers(options, kit);
 	if (options.admin !== undefined) {
 		const extra = adminResolvers(options, kit);

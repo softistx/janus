@@ -3,6 +3,7 @@ import type { AuthorizationView } from '../../server/authorize';
 import type { OAuthGrantView } from '../../server/grants';
 import type {
 	OAuthGraphQLContext,
+	OAuthGraphQLServer,
 	OAuthResolversOptions,
 	OAuthViewer,
 } from './types';
@@ -37,6 +38,8 @@ export function resolverKit<Ctx extends OAuthGraphQLContext>(
 	options: OAuthResolversOptions<Ctx>,
 ) {
 	const { oauth, userType, scopeLabels = {}, ownsRequest, admin } = options;
+	const serverOf = async (ctx: Ctx): Promise<OAuthGraphQLServer> =>
+		typeof oauth === 'function' ? await oauth(ctx) : oauth;
 	const label = (name: string): Scope => ({
 		name,
 		label: scopeLabels[name] ?? name,
@@ -44,11 +47,12 @@ export function resolverKit<Ctx extends OAuthGraphQLContext>(
 	const viewerOf = (ctx: Ctx): Promise<OAuthViewer> =>
 		requireUser(ctx, userType === undefined ? {} : { type: userType });
 	const pending = async (
+		server: OAuthGraphQLServer,
 		viewer: OAuthViewer,
 		id: string,
 		ctx: Ctx,
 	): Promise<AuthorizationView> => {
-		const found = await oauth.request(id);
+		const found = await server.request(id);
 		if (
 			found === null ||
 			(ownsRequest !== undefined && !(await ownsRequest(viewer, found, ctx)))
@@ -71,7 +75,7 @@ export function resolverKit<Ctx extends OAuthGraphQLContext>(
 			throw denial('FORBIDDEN');
 		}
 	};
-	return { label, viewerOf, pending, appOf, adminOf };
+	return { label, viewerOf, pending, appOf, adminOf, serverOf };
 }
 
 /** What `resolverKit` answers. */
