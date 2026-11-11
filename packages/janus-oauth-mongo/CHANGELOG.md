@@ -1,5 +1,16 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.7.0
+
+### Minor Changes
+
+- [#635](https://github.com/softistx/nxgt-janus/pull/635) [`af6adba`](https://github.com/softistx/nxgt-janus/commit/af6adba2e591e234e72b344a0e40965c705c1328) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The collections persist the optional OpenID Connect fields of `@softistx/janus-oauth`: `nonce` on requests, codes and tokens, `authTime`, `amr` and `acr` on codes and tokens, and a client's `tokenEndpointAuthMethod` and `secretHash`. Optional and absent when not given, so existing documents read back unchanged. Refs [#556](https://github.com/softistx/nxgt-janus/issues/556).
+
+### Patch Changes
+
+- Updated dependencies [[`af6adba`](https://github.com/softistx/nxgt-janus/commit/af6adba2e591e234e72b344a0e40965c705c1328)]:
+  - @softistx/janus-oauth@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
