@@ -57,9 +57,9 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `publicJwks()` and their types |
 | `@softistx/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer` and `OAuthViewer`. Needs the optional peers `@softistx/janus-graphql` and `graphql` |
-| `@softistx/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
+| `@softistx/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs, and the one a `SigningKeyStore` runs |
 
 ## Usage
 
@@ -229,6 +229,41 @@ stored as `sha256` hex hashes, never as the secret**; expiry and revocation are
 the caller's decision, so a read answers a record as it is; time is passed in.
 The [store guide](docs/guide/store.md) has the detail.
 
+### Signing keys
+
+`SigningKeyStore` holds the keys that will sign JWT access tokens: one
+`current` key signs, a `next` key is published ahead so that clients have
+cached it before it signs, and a `retired` key stays in the JWKS until the
+longest token it signed has expired. `rotateSigningKeys()` is the step your
+scheduled job calls; `publicJwks()` is what your `jwks_uri` serves.
+
+```ts
+import {
+	createMemorySigningKeys, // a database adapter's factory in production
+	publicJwks,
+	rotateSigningKeys,
+} from '@softistx/janus-oauth';
+
+const keys = createMemorySigningKeys();
+
+// Hourly, from a scheduler; safe to run twice and from several instances.
+await rotateSigningKeys(keys, {
+	now: new Date(),
+	lead: '1h', // a next key is published this long before it signs
+	retireAfter: '2h', // a retired key stays published this long
+	every: '90d', // a key signs this long (default '90d')
+	// alg: 'EdDSA', // ES256 is the default
+});
+
+// The body of GET /jwks.json
+const jwks = await publicJwks(keys, new Date());
+```
+
+The store holds the private JWK (`d`); encrypting it at rest is the adapter's
+job. Run `describeSigningKeyStores()` from `@softistx/janus-oauth/conformance`
+against an adapter, like `describeOAuthStores()`. This release ships the keys
+only: no token is signed yet. [Signing keys guide](docs/guide/keys.md).
+
 ### Testing a store
 
 ```ts
@@ -260,12 +295,15 @@ example to copy.
 | `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`) and their `routes` |
 | `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |
 | `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check |
+| `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
+| `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
+| `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
 | `hashOAuthSecret()`, `mintOAuthSecret()`, `s256Challenge()` | The `sha256` hex a store holds, a new secret, and the PKCE challenge of a verifier |
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
 | `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
 | `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin? })` |
-| `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS` |
+| `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`; for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
 
@@ -315,13 +353,14 @@ replayable secret.
 ## Documentation
 
 - [Guides](docs/README.md) — the authorization flow, registration, refresh and grants, endpoints and MCP, GraphQL, the store, end to end
+- [Signing keys](docs/guide/keys.md) — rotation, the JWKS, writing an adapter
 - [Troubleshooting](docs/troubleshooting.md) — by the message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 - Words: the words of [`@softistx/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md) keep their meaning; [docs](docs/README.md) lists the words this package adds. When a message surprises you, troubleshooting has an entry per message.
 
 ## Type safety, counted
 
-**Fourteen plausible mistakes, fourteen refused at compile time.**
+**Seventeen plausible mistakes, seventeen refused at compile time.**
 `test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
@@ -330,7 +369,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, and an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling).
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, and a private JWK passed where a `PublicJwk` is expected.
 
 ## Licence
 

@@ -18,7 +18,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
-- Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver)
+- Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver)
 - Consent: [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
@@ -262,6 +262,40 @@ const store = createMemoryOAuthStore(); // or the database adapter's factory, aw
 ```
 
 Update the adapter to the same version as this package.
+
+### `TypeError: rotateSigningKeys: every must be longer than lead`
+
+**When:** `rotateSigningKeys()` with an `every` that is not longer than `lead`. A bad duration (`lead: 'soon'`) is a `TypeError` naming the option.
+
+**Why:** a key is replaced `every` after it started signing, and its successor is published `lead` before that. With `every <= lead` the successor would be due before the current key had signed.
+
+**Fix:**
+
+```ts
+await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '2h', every: '90d' });
+```
+
+### `TypeError: signing key store: pass a SigningKeyStore` / `the store has no <method>() method`
+
+**When:** `assertSigningKeyStore(store)`, with a value that is not a signing-key store or an adapter missing `findKeys`, `insertKey`, `promote` or `retire`.
+
+**Why:** the port is checked at wiring time. `OAuthStore` and `SigningKeyStore` are two ports: the memory OAuth store does not hold keys.
+
+**Fix:**
+
+```ts
+import { createMemorySigningKeys } from '@softistx/janus-oauth';
+
+const keys = createMemorySigningKeys(); // or the database adapter's factory
+```
+
+### The JWKS shows no key, or a key you retired is gone
+
+**When:** `publicJwks()` answers `{ keys: [] }`, or a token signed by a retired key no longer verifies.
+
+**Why:** nothing has run `rotateSigningKeys()` yet (the first run inserts the first key), or a retired key passed its `publishUntil`, which is `retireAfter` after it was retired.
+
+**Fix:** run the rotation step once at start-up and then on a schedule, and set `retireAfter` to at least the longest access token lifetime.
 
 ### `TypeError: <what> is not a sha256 hex hash — a store holds hashes, never a code or a token (hashOAuthSecret)`
 

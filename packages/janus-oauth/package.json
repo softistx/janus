@@ -84,5 +84,8 @@
 		"graphql": {
 			"optional": true
 		}
+	},
+	"dependencies": {
+		"jose": "^6.2.17"
 	}
 }

@@ -28,6 +28,8 @@
  * - `createMemoryOAuthStore()` — its reference, in memory;
  * - `hashOAuthSecret()` and `mintOAuthSecret()` — the sha256 hex a store
  *   holds, and a new secret to hash;
+ * - signing keys — `SigningKeyStore`, `createMemorySigningKeys()`,
+ *   `rotateSigningKeys()` and `publicJwks()`; `docs/guide/keys.md`;
  * - `@softistx/janus-oauth/conformance` — the suite a store runs;
  * - `@softistx/janus-oauth/graphql` — type definitions and resolvers for the
  *   consent and connected-applications screens.
@@ -48,6 +50,24 @@ export {
 	protectedResource,
 } from './http/protected-resource';
 export type { OAuthHandler } from './http/respond';
+export {
+	assertSigningKeyStore,
+	createMemorySigningKeys,
+	type Jwks,
+	type NewSigningKey,
+	type PrivateJwk,
+	type PublicJwk,
+	publicJwks,
+	type RotateSigningKeysOptions,
+	rotateSigningKeys,
+	SIGNING_KEY_STORE_METHODS,
+	type SigningAlg,
+	type SigningKeyRecord,
+	type SigningKeyRotation,
+	type SigningKeyStatus,
+	type SigningKeyStore,
+	type SigningKeyStoreMethod,
+} from './keys';
 export { isPublicAddress } from './registration/address';
 export type {
 	OAuthDynamicRegistration,
