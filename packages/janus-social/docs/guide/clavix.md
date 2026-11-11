@@ -74,10 +74,10 @@ refused with `PROVIDER_ERROR` (`reason: 'refused'`) at "the ID token" when:
 
 - `acrValues` is set and the token's `acr` is missing or not one of the values;
 - `maxAge` is set and `auth_time` is missing, not a number, or older than
-  `maxAge` seconds before the server's clock at the exchange.
+  `maxAge` whole seconds before the server's clock at the exchange, or more
+  than 60 seconds in the future (the tolerance for clock skew).
 
-The step-up is fixed for the provider. Asking for it on one sign-in only is
-tracked in [#643](https://github.com/softistx/nxgt-janus/issues/643).
+The step-up is fixed for the provider. Asking for it on one sign-in only is not planned ([#643](https://github.com/softistx/nxgt-janus/issues/643)): build one provider per requirement (for example `strong` beside `provider`) and put each under its own key in `social.providers`.
 
 ## Traps
 

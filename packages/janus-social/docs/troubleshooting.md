@@ -210,7 +210,7 @@ The three sentences are `the visitor refused the authorization` (`reason`
 - **Google `hostedDomain`**: the `hd` claim is not the domain you asked for (a personal Gmail account, or another Workspace).
 - **Microsoft**: the token has no usable `tid`, or the account's tenant is not the one `tenant` allows (`consumers` admits only personal accounts; `organizations` refuses them; a tenant id admits only that organization). It means the wrong kind of account tried to sign in, or `tenant` is wrong.
 - **Clavix `acrValues`**: the ID token's `acr` is absent or not one of the values you listed (the visitor signed in with a weaker method, or the tenant does not return `acr`).
-- **Clavix `maxAge`**: the ID token's `auth_time` is absent, not a number, or older than `maxAge` seconds (the tenant reused an old session, or does not return `auth_time`).
+- **Clavix `maxAge`**: the ID token's `auth_time` is absent, not a number, older than `maxAge` seconds, or more than 60 seconds in the future (clock skew beyond the tolerance; the tenant reused an old session, or does not return `auth_time`).
 - **No `sub`**: the ID token does not name an account.
 - **No ID token** at all, from an OpenID Connect provider (the `openid` scope was not granted).
 

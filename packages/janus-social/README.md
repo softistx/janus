@@ -218,11 +218,12 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Eight plausible mistakes, eight refused at compile time.**
+**Ten plausible mistakes, ten refused at compile time.**
 `test/types/presets.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (each preset as a `SocialProvider` under
 `social.providers`, the global `fetch` and a plain function as `fetch`): a
 missing secret, a missing `redirectUri`, `oidcProvider` without an `issuer`,
+`clavix` without an `issuer`, `acrValues` on a preset other than `clavix`,
 `oauth2Provider` without `identity`, `hostedDomain` on `github`, `tenant` on
 `google`, an `allowInsecureRequests` option, and an `identity` that does not say
 `emailVerified`.

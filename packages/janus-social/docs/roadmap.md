@@ -10,7 +10,6 @@ Nothing beyond the first release.
 ## Next
 
 - **GitHub Enterprise Server** — a base URL option on `github()`, for GitHub on your own domain.
-- **Step-up per request** — ask for `acr_values` or `max_age` on one sign-in rather than for the whole provider. [#643](https://github.com/softistx/nxgt-janus/issues/643)
 - **OIDC connections at runtime** — create and drop `oidcProvider` connections from stored configuration without a restart, with claim mapping and home-realm discovery by e-mail domain, for enterprise identity providers. [#509](https://github.com/softistx/nxgt-janus/issues/509)
 - **A userinfo fallback for `oidcProvider`** — read the account from the userinfo endpoint when the ID token carries no `email`, for providers that keep claims there.
 
@@ -21,6 +20,7 @@ Nothing beyond the first release.
 
 ## Not planned
 
+- **Step-up per request** — acr_values or max_age on one sign-in rather than the whole provider; the provider port carries no per-request parameter, so build one provider per requirement. [#643](https://github.com/softistx/nxgt-janus/issues/643)
 - **Verifying the ID token's signature for the direct exchange** — the code goes to the token endpoint over TLS and OpenID Connect Core 3.1.3.7 lets the client trust that answer; oauth4webapi does not verify it either. `iss`, `aud`, `exp` and `nonce` are checked.
 - **An option to allow insecure requests** — endpoints carry secrets; `https` only (a loopback `http` redirect URI excepted).
 

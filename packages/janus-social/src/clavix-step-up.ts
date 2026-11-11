@@ -2,6 +2,9 @@
 
 import type { IDToken } from 'oauth4webapi';
 
+/** Seconds an `auth_time` may be ahead of the server's clock. */
+const FUTURE_TOLERANCE = 60;
+
 /** Throws unless `acrValues` is a non-empty array of tokens with no spaces, and `maxAge` a non-negative integer. */
 export function checkStepUp(
 	where: string,
@@ -41,7 +44,8 @@ export function stepUpParams(
 
 /**
  * Whether the ID token proves the step-up: its `acr` is one of `acrValues`,
- * and its `auth_time` is a number no older than `maxAge` seconds before `now`
+ * and its `auth_time` is a number no older than `maxAge` whole seconds before `now`
+ * and no more than 60 s ahead of it
  * (epoch milliseconds). A missing claim fails; a request parameter alone
  * proves nothing, since the visitor can edit the URL.
  */
@@ -60,7 +64,9 @@ export function holdsStepUp(
 		if (typeof authTime !== 'number' || !Number.isFinite(authTime)) {
 			return false;
 		}
-		if (now / 1000 - authTime > maxAge) return false;
+		const seconds = Math.floor(now / 1000);
+		if (seconds - authTime > maxAge) return false;
+		if (authTime > seconds + FUTURE_TOLERANCE) return false;
 	}
 	return true;
 }

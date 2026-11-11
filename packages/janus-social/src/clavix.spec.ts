@@ -132,6 +132,27 @@ describe('clavix', () => {
 			expect((await signIn({ maxAge: 300 })).accountId).toBe('account-1');
 		});
 
+		test('compares in whole seconds', async () => {
+			const real = Date.now;
+			const base = Math.floor(real() / 1000) * 1000 + 700;
+			Date.now = () => base;
+			try {
+				const t = base / 1000 - (base % 1000) / 1000;
+				idp.claims = { auth_time: t };
+				expect((await signIn({ maxAge: 0 })).accountId).toBe('account-1');
+				idp.claims = { auth_time: t - 300 };
+				expect((await signIn({ maxAge: 300 })).accountId).toBe('account-1');
+				idp.claims = { auth_time: t - 301 };
+				await refused(signIn({ maxAge: 300 }));
+				idp.claims = { auth_time: t + 30 };
+				expect((await signIn({ maxAge: 300 })).accountId).toBe('account-1');
+				idp.claims = { auth_time: t + 61 };
+				await refused(signIn({ maxAge: 300 }));
+			} finally {
+				Date.now = real;
+			}
+		});
+
 		test('refuses a stale auth_time', async () => {
 			idp.claims = { auth_time: now() - 3600 };
 			await refused(signIn({ maxAge: 300 }));
