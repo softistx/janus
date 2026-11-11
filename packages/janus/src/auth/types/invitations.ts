@@ -182,10 +182,13 @@ export interface InvitationsApi {
 		 * - nobody holds the address: the user `invitations.create` describes is
 		 *   created, their e-mail proved and `password` set;
 		 * - a user holds it with an e-mail never proved: `verifyEmail.proveFirst`
-		 *   runs (**their password and second factor are dropped, every session
+		 *   runs (**their password, second factor and avatar are dropped, every session
 		 *   revoked**) and `password` is set;
 		 * - a user holds it with a proved e-mail: nothing of theirs changes, the
 		 *   `password` is ignored and nobody is signed in (`status: 'signIn'`).
+		 *
+		 * Before all of it, `invitations.beforeAccept` — when configured — may
+		 * refuse: `INVITATION_REFUSED` (403), with nothing written.
 		 *
 		 * Then `onAccepted` is called, and a new or newly proved user is signed
 		 * in as `signInProven` does — `device` as for any sign-in — a session, or

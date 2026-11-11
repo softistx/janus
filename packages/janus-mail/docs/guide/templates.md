@@ -81,7 +81,7 @@ e-mail.
 | `socialUnlinked` | `brand`, `name`, `provider`, `when`, `link` | `mail.socialUnlinked(to, { provider, when })` |
 | `passkeyAdded` | `brand`, `name`, `passkeyName`, `when`, `link` | `mail.passkeyAdded(to, { passkey: { name }, when })` |
 | `passkeyRemoved` | `brand`, `name`, `passkeyName`, `when`, `link` | `mail.passkeyRemoved(to, { passkey: { name }, when })` |
-| `invitation` | `brand`, `inviter`, `organization`, `role`, `link`, `expiresIn` | `mail.invitation(to, { inviter, organization, role?, link, expiresAt })` |
+| `invitation` | `brand`, `inviter`, `organization`, `role`, `link`, `expiresIn`, `invitee?` | `mail.invitation(to, { inviter, organization, role?, link, expiresAt })` |
 
 Every one also gets `locale`, one of `locales`. Every value is a string:
 `brand` from the options, `name` from the recipient, `link` from `links` —
@@ -98,6 +98,10 @@ the send's own `expiresIn` ([Sending](sending.md#the-expiry)).
 none. The default `invitation` e-mail takes it as a suffix that already
 reads right in the sentence — " as Editor", " en tant que Editor" — and
 nothing without a role; your own template decides how to show it.
+
+`invitee` is `to.name` of an `invitation` send, and is left out of the
+variables when the send has none (or an empty one): the default e-mail then
+writes no greeting.
 
 `recoveryCodesLeft` is a **sentence**, not the count: "You have 9 recovery
 codes left." The method writes it from the count with the preset's plural in
@@ -224,7 +228,7 @@ The defaults are [`@softistx/mail-presets`](https://github.com/softistx/nxgt-mai
 | `invitation` | `invitation` | `Grace` invited you to join `Globex` | `Grace` vous invite à rejoindre `Globex` |
 
 Each has a header and a footer with the brand, a heading, a greeting by name
-(but `signInCode`, `magicLink` and `invitation`), a button with its link and the link again in text for a
+(but `signInCode` and `magicLink`; `invitation` only when `to.name` is given), a button with its link and the link again in text for a
 client that shows no button, and a text part. The notices other than `recoveryCodeUsed` add a warning:
 *if this was not you, secure your account now*. `passkeyAdded` and `socialLinked` show it as the security alert's one-line callout, a bold lead-in then the action — **Not you?** *Secure your account now.*, **Pas vous ?** in French — from `@softistx/mail-presets` 1.6.0's `presetLeadIns`; the build lists that catalogue, and a template falls back to the one sentence `presets.not-you` when it is not listed (`has('presets.not-you-lead')`). `stepUp` shows its code as
 the sign-in code does, names no action — *someone, we hope you, asked to do

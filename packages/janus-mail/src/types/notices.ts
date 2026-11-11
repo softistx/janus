@@ -152,13 +152,18 @@ export interface JanusMailNotices {
 	 * Invites `to.email` to join `organization`, from `inviter`, with an
 	 * optional `role`, a button and a fallback link to `invitation.link` — the
 	 * page of your own that accepts it — saying how long it stays valid, from
-	 * `invitation.expiresAt` unless `options.expiresIn` says it. Greets nobody
-	 * by name: the invitee may have no account yet. `@softistx/janus` has no
+	 * `invitation.expiresAt` unless `options.expiresIn` says it. Opens with a
+	 * greeting ("Hello Ada,") when `to.name` is given, and without one
+	 * otherwise: the invitee may have no account yet. `@softistx/janus` has no
 	 * invitation flow, so everything comes from the application; the link is
 	 * checked by the renderer (`http:`, `https:` or `mailto:`).
 	 */
 	invitation(
-		to: { readonly email: string; readonly locale?: WantedLocales },
+		to: {
+			readonly email: string;
+			readonly name?: string;
+			readonly locale?: WantedLocales;
+		},
 		invitation: {
 			readonly inviter: string;
 			readonly organization: string;

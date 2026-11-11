@@ -169,7 +169,7 @@ and, for an address never proved, the link does what `magicLink.confirm` does:
 ```ts
 // POST handler behind the link
 const user = await auth.verifyEmail.confirm(token, { firstProof: true });
-// the squatter's password and second factor are gone, every session and API key is revoked;
+// the squatter's password, second factor and avatar are gone, every session and API key is revoked;
 // the holder sets a password through resetPassword
 ```
 
@@ -182,7 +182,7 @@ proved** is confirmed exactly as without the option, and a stale token is still
 `TOKEN_STALE`. The option is opt-in: without it nothing changes. It works at the
 root of several types too. Use it when the link is the first thing that proves
 the address (sign-up sends the link). **The trade-off:** a genuine user who
-signed up and has not verified yet also loses their password, second factor and
+signed up and has not verified yet also loses their password, second factor, avatar and
 sessions when they follow the link, and sets a new password through
 `resetPassword`. Leave the option off where you would rather keep that
 credential. If a write lands between reading the link's user and the proof, the
@@ -212,8 +212,8 @@ On an e-mail **never proved**, it is exactly the ending of
 `magicLink.confirm` and `signInCode.confirm` — the same code runs:
 
 - one write, under the version it read, marks the e-mail verified and drops
-  the password and the second factor, active or waiting, with its recovery
-  codes;
+  the password, the avatar and the second factor, active or waiting, with its
+  recovery codes, and clears the avatar (`user.avatarRemoved`);
 - every session and every API key is revoked, and the reset links and second-factor
   challenges are spent — before the write, so an outage there leaves the
   e-mail unproved and a retry runs it all again, and after it, so a sign-in
@@ -237,7 +237,7 @@ in one call), `proveFirst`,
 your server verified a proof that reached the inbox — an invitation token
 it mailed to that address — on the user the proof names, whose current
 e-mail is the address it reached. Never with an id a request supplied:
-whoever chooses it can drop anybody's password and second factor.
+whoever chooses it can drop anybody's password, second factor and avatar.
 
 It sends no e-mail, issues no token, and counts in neither the mail
 throttle nor the sign-in throttle. An inactive user is `USER_INACTIVE`; a

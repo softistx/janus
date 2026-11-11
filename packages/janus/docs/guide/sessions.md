@@ -274,7 +274,7 @@ export async function accept(request: Request): Promise<Response> {
 		(await auth.findByEmail(invitation.email)) ??
 		(await auth.create({ email: invitation.email, name: '' }));
 	// 2. The invitation reached the inbox: prove the e-mail. On an address never proved this
-	// drops whatever someone who signed up with it set — password, second factor, sessions.
+	// drops whatever someone who signed up with it set — password, second factor, avatar, sessions.
 	await auth.verifyEmail.proveFirst(user);
 	// 3. Only now the invitee's own password, if your form asks for one: proveFirst would drop it.
 	if (typeof body.password === 'string') await auth.setPassword(user, body.password);

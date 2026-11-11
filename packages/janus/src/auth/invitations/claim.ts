@@ -25,20 +25,30 @@ export async function claim(
 	where: string,
 ): Promise<InvitationRecord> {
 	const now = clock.now();
-	if (
-		found === null ||
-		found.status !== 'pending' ||
-		found.expiresAt.getTime() <= now.getTime()
-	) {
-		throw invalidCode(where);
-	}
-	const written = await writeUnderVersion(invitations, found, {
+	const pending = pendingRecord(clock, found, where);
+	const written = await writeUnderVersion(invitations, pending, {
 		updatedAt: now,
 		status: 'accepted',
 		acceptedAt: now,
 	});
 	if (written.moved || written.record === null) throw invalidCode(where);
 	return written.record;
+}
+
+/** The invitation when it is pending and unlapsed, else the one refusal; writes nothing. */
+export function pendingRecord(
+	clock: Clock,
+	found: InvitationRecord | null,
+	where: string,
+): InvitationRecord {
+	if (
+		found === null ||
+		found.status !== 'pending' ||
+		found.expiresAt.getTime() <= clock.now().getTime()
+	) {
+		throw invalidCode(where);
+	}
+	return found;
 }
 
 /** Records who accepted, still under the claim. */

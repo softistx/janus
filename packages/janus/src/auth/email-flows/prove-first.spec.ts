@@ -58,6 +58,29 @@ describe('verifyEmail.proveFirst, on an e-mail never proved', () => {
 	});
 });
 
+describe('verifyEmail.proveFirst, on an account with an avatar', () => {
+	it('clears the avatar and sends user.avatarRemoved with its id', async () => {
+		const { auth, received, types } = listening();
+		const { user } = await squatted(auth);
+		await auth.avatar.set(user, { id: 'squatter-picture' });
+		received.length = 0;
+
+		const first = await auth.verifyEmail.proveFirst(user.id);
+
+		expect(first.user.avatar).toBeNull();
+		expect((await auth.get(user.id)).avatar).toBeNull();
+		expect(types()).toEqual([
+			'user.emailVerified',
+			'user.passwordChanged',
+			'user.avatarRemoved',
+		]);
+		expect(received.at(-1)).toMatchObject({
+			type: 'user.avatarRemoved',
+			formerAvatarId: 'squatter-picture',
+		});
+	});
+});
+
 describe('verifyEmail.proveFirst, on an e-mail already proved', () => {
 	it('changes nothing, sends nothing, and answers proved: false', async () => {
 		const { auth, received } = listening();

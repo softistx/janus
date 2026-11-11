@@ -317,7 +317,7 @@ The directive's ids, loaders and the `null`-on-deny alternative are in
   before the release at all: the columns are missing, so every query on
   `users` fails with `STORE_FAILED`, sign-in included.
 - **An avatar set before the address was proven is not cleared by the
-  proof.** The first e-mail proof clears the password and the second factor
+  proof.** The first e-mail proof clears the password, the second factor and the avatar
   of a user who registered an address they do not own (a squatter's), but not
   the avatar. An application that shows avatars of unverified accounts calls
   `avatar.remove` for a user whose `user.emailVerified` has just turned true, or does

@@ -1,5 +1,18 @@
 # @nxgt/janus-mail
 
+## 0.24.1
+
+### Patch Changes
+
+- Updated dependencies [[`61fea02`](https://github.com/softistx/nxgt-janus/commit/61fea02ea3be04ac9c163ff5d11a27b1f95fb629), [`97b157d`](https://github.com/softistx/nxgt-janus/commit/97b157d6f6971da03bfb65c4b80bc9668f7eec51)]:
+  - @softistx/janus@0.45.0
+
+## 0.24.0
+
+### Minor Changes
+
+- [#574](https://github.com/softistx/nxgt-janus/pull/574) [`006179e`](https://github.com/softistx/nxgt-janus/commit/006179ecca437f274427ae9a6e54aad503ef7d11) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `invitation` e-mail opens with a greeting when `to.name` is given ("Hello Ada," / "Bonjour Ada,"), and stays as it was without one. `to.name` is optional, and templates of your own receive it as the optional `invitee` variable.
+
 ## 0.23.0
 
 ### Minor Changes

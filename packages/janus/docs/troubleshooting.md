@@ -67,6 +67,7 @@ How the messages are shaped:
 - [`INVITATION_PENDING` — `invitations.issue: another pending invitation holds this scope and address`](#invitation_pending--invitationsissue-another-pending-invitation-holds-this-scope-and-address)
 - [`INVITATION_LIMIT` — `invitations.issue: the scope already holds <n> pending invitations — revoke one first`](#invitation_limit--invitationsissue-the-scope-already-holds-n-pending-invitations--revoke-one-first)
 - [`INVITATION_NOT_PENDING` — `invitations.resend: the invitation is accepted`](#invitation_not_pending--invitationsresend-the-invitation-is-accepted)
+- [`INVITATION_REFUSED` — `invitations.accept: the application refused this acceptance`](#invitation_refused--invitationsaccept-the-application-refused-this-acceptance)
 - [A retry after a failed `onAccepted` answers `signIn`](#a-retry-after-a-failed-onaccepted-answers-signin)
 - [`JANUS_INVITATION_RELEASE_FAILED` process warning](#janus_invitation_release_failed-process-warning)
 - [`janus: invitations …` wiring messages](#janus-invitations--wiring-messages)
@@ -803,6 +804,14 @@ try {
 **Why:** only a pending invitation — lapsed or not — can be sent again or taken back. A revoked one is final; the invitee is invited with a new `issue`.
 **Fix:** answer 409; to invite the person again, `issue` for the same address.
 
+### `INVITATION_REFUSED` — `invitations.accept: the application refused this acceptance`
+
+`InvitationRefusedError`, 403.
+
+**When:** `invitations.accept` with a valid code, and the `invitations.beforeAccept` hook returned `false`.
+**Why:** `beforeAccept` runs before the claim, the user, the proof of the e-mail and the password, so nothing was written: the invitation is still pending, no user was made or changed, `onAccepted` did not run.
+**Fix:** answer 403 and tell the person what the application checks (the invited person no longer exists, the address is linked elsewhere…). The same code can be accepted once the condition changes. A hook that throws is not a refusal: its error surfaces as it is.
+
 ### A retry after a failed `onAccepted` answers `signIn`
 
 **When:** `invitations.accept` threw because `onAccepted` threw (the database was down while adding the member, say). The page showed an error, the invitee submitted again with the same code, and the second `accept` answers `{ status: 'signIn' }` — no session, no password asked.
@@ -829,6 +838,7 @@ A retry after the first try failed on `setPassword` itself is different: the use
 | `janus: invitations must be an object` | `invitations: { store, create, onAccepted }`. |
 | `janus: invitations.create must be a function that returns the fields of the user an invitation makes` | `create: (invitation) => ({ email: invitation.email, name: invitation.name })`. |
 | `janus: invitations.onAccepted must be a function: where the application adds the new user to the scope` | Pass the function that adds the user to the scope with the invitation's role. |
+| `janus: invitations.beforeAccept must be a function that may refuse an acceptance` | `beforeAccept: ({ invitation, user }) => boolean | Promise<boolean>`, or leave it out. |
 | `janus: invitations.events must be a function that takes an invitation event` | A function, called once per `invitation.*` event. |
 | `janus: invitations.maxPending must be an integer from 1 to 10000` | Or leave it out for no limit. |
 | `janus: invitations.type must name the user type an invitation makes: this instance has several` | With `users`, name the type: `type: 'member'`. |

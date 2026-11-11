@@ -1,5 +1,18 @@
 # @nxgt/janus-mongo
 
+## 0.19.0
+
+### Minor Changes
+
+- [#581](https://github.com/softistx/nxgt-janus/pull/581) [`c035796`](https://github.com/softistx/nxgt-janus/commit/c03579601b891a28bf43e740e84148af0f1358bb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createMongoInvitations(db, { collection })` and `syncMongoInvitations(db, { collection, ...syncOptions })` take the name of the invitations collection, for an application that already has an `invitations` collection of its own. Pass the same name to both. The default stays `'invitations'`, and an empty or non-string name is a `TypeError`.
+
+- [#584](https://github.com/softistx/nxgt-janus/pull/584) [`3bb5eef`](https://github.com/softistx/nxgt-janus/commit/3bb5eef0b518deda31a9c1312b340b4ab5c4763c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `syncMongoInvitations(db, { expiry: { graceDays, keepAccepted } })` configures the `expiry` TTL index: `graceDays` (an integer of 0 or more, default 30) is how long a lapsed invitation stays, and `keepAccepted: true` (default `false`) keeps accepted invitations for good, as a history. A wrong shape is a `TypeError` before any I/O. A changed `expiry` on a live collection makes the sync drop and recreate the index. Defaults are unchanged.
+
+### Patch Changes
+
+- Updated dependencies [[`61fea02`](https://github.com/softistx/nxgt-janus/commit/61fea02ea3be04ac9c163ff5d11a27b1f95fb629), [`97b157d`](https://github.com/softistx/nxgt-janus/commit/97b157d6f6971da03bfb65c4b80bc9668f7eec51)]:
+  - @softistx/janus@0.45.0
+
 ## 0.18.1
 
 ### Patch Changes

@@ -1,8 +1,8 @@
 /**
  * Invitations: a block on a user type that cannot accept one, an `accept`
- * that is called on an instance without the block, and the `ref`, `order`,
- * `status` and `role` of `issue`, `list` and `count`. Cases 139–148 of the
- * one hundred and forty-eight — see `fixtures.ts`. The shapes that must keep
+ * that is called on an instance without the block, a `beforeAccept` that answers
+ * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
+ * `count`. Cases 139–149 of the one hundred and forty-nine — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -62,6 +62,19 @@ janus({
 	invitations: { ...block, type: 'nurse' },
 });
 
+// ── 144. A `beforeAccept` that answers something else than a boolean ───────
+janus({
+	user: z.object({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store,
+	hasher,
+	invitations: {
+		...block,
+		// @ts-expect-error a refusal is `false`, not an object
+		beforeAccept: async () => ({ refuse: true }),
+	},
+});
+
 const invited = janus({
 	user: z.object({ email: z.email(), name: z.string() }),
 	password: { login: 'email' },
@@ -70,7 +83,7 @@ const invited = janus({
 	invitations: block,
 });
 
-// ── 144. A `ref` that is not a string ──────────────────────────────────────
+// ── 145. A `ref` that is not a string ──────────────────────────────────────
 void invited.invitations.issue({
 	scope: 's',
 	email: 'a@b.c',
@@ -81,19 +94,19 @@ void invited.invitations.issue({
 	ref: 5,
 });
 
-// ── 145. A `ref` filter that is not a string ────────────────────────────────
+// ── 146. A `ref` filter that is not a string ────────────────────────────────
 // @ts-expect-error a ref is a string
 void invited.invitations.list('s', { ref: 5 });
 
-// ── 146. An `order` that is neither `asc` nor `desc` ────────────────────────
+// ── 147. An `order` that is neither `asc` nor `desc` ────────────────────────
 // @ts-expect-error "up" is not an order
 void invited.invitations.list('s', { order: 'up' });
 
-// ── 147. A `status` that is none of the statuses ────────────────────────────
+// ── 148. A `status` that is none of the statuses ────────────────────────────
 // @ts-expect-error "x" is not a status
 void invited.invitations.count('s', { status: 'x' });
 
-// ── 148. A `role` that is not a string ──────────────────────────────────────
+// ── 149. A `role` that is not a string ──────────────────────────────────────
 // @ts-expect-error a role is a string
 void invited.invitations.count('s', { role: 1 });
 
@@ -123,6 +136,16 @@ async function allowedInvitations() {
 		invitations: { ...block, type: 'patient' },
 	});
 	await several.invitations.accept({ code: 'x', device: null });
+	janus({
+		user: z.object({ email: z.email(), name: z.string() }),
+		password: { login: 'email' },
+		store,
+		hasher,
+		invitations: {
+			...block,
+			beforeAccept: async ({ user }) => user === null || user.type === 'user',
+		},
+	});
 	void clinic;
 	await several.invitations.list('s', {
 		ref: 'r',

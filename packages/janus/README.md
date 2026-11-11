@@ -218,6 +218,7 @@ if (error instanceof JanusError) {
 | `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
+| `INVITATION_REFUSED` | 403 — `invitations.beforeAccept` refused the acceptance before anything was written; the invitation stays pending |
 | `INVITATION_PENDING` | 409 — a store refused a write that would make a second pending invitation for a scope and address; `issue` retries first |
 | `PASSWORD_REQUIRED` | 400 — `invitations.accept` needs a password (a new user, or an e-mail never proved) and got none; the invitation stays pending |
 | `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
@@ -826,7 +827,7 @@ to type.
   the session. A link lives `'15m'` (`tokens.magicLink`); there are no
   attempts, since there is nothing to guess. `TOKEN_STALE`, `USER_INACTIVE`,
   an active second factor and **an e-mail proved for the first time — the
-  password and the second factor dropped, every session signed out, every API key revoked** — are
+  password, the second factor and the avatar dropped, every session signed out, every API key revoked** — are
   handled as for a code.
 - **Not ended by a password write, nor limited by the sign-in throttle**:
   the password proves nothing a link does, and that throttle counts
@@ -854,7 +855,7 @@ A link sent to the **new** address moves the user there: nothing changes
 until it is followed, and following it proves the address.
 
 **Confirming moves the requester's whole account to the new address** — the
-password and the second factor go with it, so whoever holds the new inbox
+password, the avatar and the second factor go with it, so whoever holds the new inbox
 and follows the link signs in with them. The mail to the new address should
 say so, and say "ignore it if it was not you".
 
@@ -1169,7 +1170,8 @@ type with an e-mail; `signInProven` alone proves nothing.
 
 - **On an e-mail never proved, in one write**: marks it verified and drops
   the password and the second factor — active or waiting, with its recovery
-  codes. It revokes every session and every API key and spends the reset links and
+  codes — and the avatar (`user.avatarRemoved` carries its `formerAvatarId`,
+  so delete the image). It revokes every session and every API key and spends the reset links and
   second-factor challenges, before the write and after it, and sends
   `user.emailVerified`, then `user.passwordChanged` when a password was
   dropped and `user.secondFactorDisabled` when an active factor was.
@@ -1296,6 +1298,10 @@ const auth = janus({
 	invitations: {
 		store: createMemoryInvitations(), // or createMongoInvitations(db), createDrizzleInvitations(db, { tables })
 		create: (invitation) => ({ email: invitation.email, name: invitation.name }),
+		// Runs before anything is written; `false` leaves the invitation pending (INVITATION_REFUSED).
+		beforeAccept: async ({ invitation, user }) => {
+			return directory.stillExists(invitation.email);
+		},
 		onAccepted: async ({ invitation, user }) => {
 			await memberships.add({ scope: invitation.scope, userId: user.id, role: invitation.role });
 		},
@@ -1332,7 +1338,7 @@ it is good for `lifetime` (`'7d'`). One pending invitation per scope and
 address: issuing again revokes the old link. `accept` claims the invitation
 first (of two concurrent accepts one wins), then creates the user with the
 e-mail proved and the chosen password, or, for an e-mail never proved, proves it
-(which drops the old password, second factor and sessions), or, for a proved
+(which drops the old password, second factor, avatar and sessions), or, for a proved
 account, leaves it alone and answers `signIn`. `onAccepted` then adds the user
 to the scope; if it throws, the invitation is released and the retry answers
 `signIn`. Events (`invitation.issued`, `resent`, `revoked`, `accepted`) go to
@@ -2122,7 +2128,7 @@ checks no credential, so call it only right after your server verified
 its own proof of the inbox — an invitation token it mailed to that
 address — on the user that proof names, whose e-mail is the address the
 proof reached; never with an id a request supplied, or anybody can wipe
-anybody's password and second factor and sign them out.
+anybody's password, second factor and avatar and sign them out.
 
 **`findByEmail` and `findOrCreate` are account-existence oracles — never
 expose either to an anonymous client.** `findByEmail` answers whether
@@ -2155,7 +2161,7 @@ send a code.
 factor.** `signUp` does not wait for the address to be proved, so anyone can
 register somebody else's e-mail with a password of theirs, and enrol a second
 factor on their own phone. When `signInCode.confirm` or `magicLink.confirm`
-proves an e-mail never verified, it drops the password and the second factor
+proves an e-mail never verified, it drops the password, the avatar and the second factor
 — active or waiting, with its recovery codes — and signs out every session
 before opening its own — so a user who signed
 up, never verified, and then signs in by code has no password afterwards,
@@ -2558,7 +2564,7 @@ subdomain) and `https`, except `http://localhost` for development.
 
 ## Type safety, counted
 
-**Two hundred and eighty plausible mistakes, two hundred and eighty refused at compile time — and
+**Two hundred and eighty-one plausible mistakes, two hundred and eighty-one refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2566,10 +2572,10 @@ mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and forty-eight, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and forty-nine, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, ten on invitations — a user type with no password, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, and a `ref`, `order`, `status` or `role` of the wrong type — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, eleven on invitations — a `beforeAccept` that answers an object, a user type with no password, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, and a `ref`, `order`, `status` or `role` of the wrong type — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

@@ -26,6 +26,7 @@ export function setup(
 		maxPending?: number;
 		listener?: InvitationEventListener;
 		create?: (invitation: Invitation) => Record<string, unknown>;
+		beforeAccept?: InvitationsConfig['beforeAccept'];
 		onAccepted?: InvitationsConfig['onAccepted'];
 		secondFactor?: boolean;
 		devices?: boolean;
@@ -61,6 +62,9 @@ export function setup(
 			create:
 				options.create ??
 				((invitation) => ({ email: invitation.email, name: invitation.name })),
+			...(options.beforeAccept === undefined
+				? {}
+				: { beforeAccept: options.beforeAccept }),
 			onAccepted: options.onAccepted ?? (async () => {}),
 			events:
 				options.listener ??

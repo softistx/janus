@@ -1,5 +1,6 @@
 /** `invitations.accept`: claim, make the invitee a user, tell the application, sign them in. */
 
+import { InvitationRefusedError } from '../../errors/janus-error';
 import type { Clock } from '../../time/clock';
 import type { ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
@@ -8,7 +9,13 @@ import type { InvitationRecord, InvitationStore } from '../port/types';
 import { hashSecret } from '../secrets';
 import type { AcceptedInvitation, InvitationsApi } from '../types';
 import type { AnyTypeApi } from '../users/any-type-api';
-import { claim, invalidCode, recordAcceptor, release } from './claim';
+import {
+	claim,
+	invalidCode,
+	pendingRecord,
+	recordAcceptor,
+	release,
+} from './claim';
 import { emitInvitation } from './events';
 import { isCode } from './input';
 import { inviteeOf } from './invitee';
@@ -42,6 +49,8 @@ export async function acceptInvitation(
 	deviceHint(context, options, WHERE);
 
 	const found = await invitations.findInvitationByCodeHash(hashSecret(code));
+	// Before the claim: the hook may refuse while nothing has been written.
+	await beforeAccept(clock, settings, typed, found);
 	const claimed = await claim(invitations, clock, found, WHERE);
 
 	const prepared = await releasedOnFailure(invitations, clock, claimed, () =>
@@ -69,6 +78,34 @@ export async function acceptInvitation(
 	}
 	const result = await typed.signInProven(prepared.user.id, options);
 	return { ...result, invitation };
+}
+
+/**
+ * Runs the application's `beforeAccept`, if it has one, on a pending
+ * invitation and the user who already holds its e-mail. Writes nothing: a
+ * refusal, or a failure of the hook or of the lookup, leaves the invitation
+ * pending.
+ */
+async function beforeAccept(
+	clock: Clock,
+	settings: Settings,
+	typed: AnyTypeApi,
+	found: InvitationRecord | null,
+): Promise<void> {
+	if (settings.beforeAccept === null) return;
+	const pending = pendingRecord(clock, found, WHERE);
+	const existing = await typed.findByEmail(pending.email);
+	// Nothing tells a deactivated account from a spent code: the hook never sees one.
+	if (existing !== null && !existing.active) throw invalidCode(WHERE);
+	const proceed = await settings.beforeAccept({
+		invitation: toInvitation(pending),
+		user: existing === null ? null : { id: existing.id, type: existing.type },
+	});
+	if (!proceed) {
+		throw new InvitationRefusedError(
+			`${WHERE}: the application refused this acceptance; the invitation is still pending`,
+		);
+	}
 }
 
 /** The invitee as a user, the acceptor recorded, then the application's `onAccepted`. */
