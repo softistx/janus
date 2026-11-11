@@ -1,5 +1,13 @@
 # @nxgt/janus-mongo
 
+## 0.21.2
+
+### Patch Changes
+
+- [#611](https://github.com/softistx/nxgt-janus/pull/611) [`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The invitation store honours the `lapsed` filter of `list` and `count` (a `$nor` on pending and `expiresAt <= now`). Fixes [#598](https://github.com/softistx/nxgt-janus/issues/598)
+- Updated dependencies [[`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268)]:
+  - @softistx/janus@0.49.0
+
 ## 0.21.1
 
 ### Patch Changes
