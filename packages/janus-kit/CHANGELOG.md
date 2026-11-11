@@ -1,5 +1,16 @@
 # @nxgt/janus-kit
 
+## 0.5.6
+
+### Patch Changes
+
+- Updated dependencies [[`55f2f3f`](https://github.com/softistx/nxgt-janus/commit/55f2f3f2a589cf11b25d6af7275e8cee231ea481), [`9570691`](https://github.com/softistx/nxgt-janus/commit/9570691233cf68b3fb986ae52692b7473f5a4ad7)]:
+  - @softistx/janus@0.48.0
+  - @softistx/janus-telemetry@0.17.10
+  - @softistx/janus-drizzle@0.19.1
+  - @softistx/janus-mongo@0.21.1
+  - @softistx/janus-redis@0.7.10
+
 ## 0.5.5
 
 ### Patch Changes

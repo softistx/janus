@@ -1,5 +1,19 @@
 # @nxgt/janus-graphql
 
+## 0.19.0
+
+### Minor Changes
+
+- [#606](https://github.com/softistx/nxgt-janus/pull/606) [`23698d9`](https://github.com/softistx/nxgt-janus/commit/23698d9a6131423a3e9e1b64556dfebc37a91f8d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `JanusInvitationPreview` answers `type`, the user type the invitation is for, so the page an invitee lands on can adapt its wording or flow (staff versus guardian) without a second call. Additive: the core's preview already carried it, and the SDL (both copies) and `PreviewOut` now expose it.
+
+- [#607](https://github.com/softistx/nxgt-janus/pull/607) [`a3e98c3`](https://github.com/softistx/nxgt-janus/commit/a3e98c30aa7aa29900a93169806fd3fc5cde0e34) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitationResolvers({ describeScope })` names the organization behind an invitation's scope: `describeScope(scope, ctx)` answers `{ name }` or `null`, and `JanusInvitationPreview.organization` (a nullable `String`) carries the name, so the accept page can say which school or workspace the invitee joins. Nothing is stored in janus. Additive: without the option, `organization` is `null`.
+
+### Patch Changes
+
+- [#605](https://github.com/softistx/nxgt-janus/pull/605) [`9570691`](https://github.com/softistx/nxgt-janus/commit/9570691233cf68b3fb986ae52692b7473f5a4ad7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitations.list`: `nextCursor` now carries a fingerprint of the list it was issued for (scope, status, role, ref and order). Passed back with another filter or order, it is refused with the new `CursorFilterMismatchError` (`CURSOR_FILTER_MISMATCH`, 400) instead of paging through the other list; a cursor that is not one `list` issued stays `INVALID_CURSOR`. The binding is in the core, so every store has it, and stores still receive and return plain ids. `janus-graphql` answers the new error as `BAD_USER_INPUT`; `janus-hono` and `janus-telemetry` know the code. Cursors are opaque: one held from before this release is `INVALID_CURSOR`, so a client restarts its paging after the upgrade.
+- Updated dependencies [[`55f2f3f`](https://github.com/softistx/nxgt-janus/commit/55f2f3f2a589cf11b25d6af7275e8cee231ea481), [`9570691`](https://github.com/softistx/nxgt-janus/commit/9570691233cf68b3fb986ae52692b7473f5a4ad7)]:
+  - @softistx/janus@0.48.0
+
 ## 0.18.0
 
 ### Minor Changes
