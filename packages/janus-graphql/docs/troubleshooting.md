@@ -524,7 +524,7 @@ authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization'
 
 ### `NOT_FOUND` on `issueInvitation` for an owner
 
-**Why:** `authorize` answered `false` (or a scope other than the one it allows). A refusal is `NOT_FOUND`, as `@permission`'s default, so a scope's existence is not revealed. It is also the answer for an invitation id of another scope, and for an unknown invitation id on `resendInvitation` and `revokeInvitation`, which answers `NOT_FOUND` before `authorize` runs.
+**Why:** `authorize` answered `false` (or a scope other than the one it allows). A refusal is `NOT_FOUND`, as `@permission`'s default, so a scope's existence is not revealed. It is also the answer for an invitation id of another scope, and for an unknown invitation id on `resendInvitation` and `revokeInvitation`, which answers `NOT_FOUND` whatever `authorize` answers (it is asked without an `invitation`, and its answer or error is ignored, so a known and an unknown id look alike).
 
 **Fix:** log what `authorize` receives (`action`, `scope`, `user`, and `input`, `invitation` or `page`) and check the permission it reads; make sure the `scope` argument is the one your permission model names.
 
