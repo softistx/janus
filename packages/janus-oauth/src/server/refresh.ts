@@ -10,16 +10,16 @@ import { standingScopes } from './standing';
 import { tokenResponse } from './token-response';
 import { buildTokens, openIdOf } from './tokens';
 
-export async function exchangeRefreshToken(
-	ctx: ServerContext,
-	params: OAuthParams,
-	credentials: OAuthClientCredentials | null = null,
-): Promise<OAuthTokenResponse> {
-	const fail = (code: OAuthErrorCode) => (description: string) =>
-		new OAuthError(code, description);
-	const invalid = fail('invalid_request');
-	const grantFailed = fail('invalid_grant');
+const fail = (code: OAuthErrorCode) => (description: string) =>
+	new OAuthError(code, description);
 
+/** The grant type, the refresh token and the optional `resource` and `scope` of the request. */
+function refreshParams(params: OAuthParams): {
+	secret: string;
+	resource: string | undefined;
+	scope: string | undefined;
+} {
+	const invalid = fail('invalid_request');
 	if (param(params, 'grant_type', invalid) !== 'refresh_token') {
 		throw fail('unsupported_grant_type')('grant_type must be refresh_token');
 	}
@@ -27,10 +27,36 @@ export async function exchangeRefreshToken(
 	const resource = param(params, 'resource', fail('invalid_target'));
 	const scope = param(params, 'scope', fail('invalid_scope'));
 	if (secret === undefined) throw invalid('refresh_token is required');
+	return { secret, resource, scope };
+}
 
+/** The scopes of the new access token: `scope` (a subset of `allowed`), else all of `allowed`. */
+function narrowedScopes(
+	scope: string | undefined,
+	allowed: readonly string[],
+): readonly string[] {
+	if (scope === undefined) return allowed;
+	const asked = [...new Set(scope.split(' ').filter((s) => s !== ''))];
+	if (asked.length === 0 || asked.some((s) => !allowed.includes(s))) {
+		throw fail('invalid_scope')(
+			'scope must be a subset of what the refresh token carries',
+		);
+	}
+	return asked.sort();
+}
+
+export async function exchangeRefreshToken(
+	ctx: ServerContext,
+	params: OAuthParams,
+	credentials: OAuthClientCredentials | null = null,
+): Promise<OAuthTokenResponse> {
+	const { secret, resource, scope } = refreshParams(params);
 	const client = await authenticateClient(ctx, params, credentials);
-	const clientId = client?.id ?? param(params, 'client_id', invalid);
+	const clientId =
+		client?.id ??
+		param(params, 'client_id', (d) => new OAuthError('invalid_request', d));
 	const now = ctx.clock.now();
+	const grantFailed = fail('invalid_grant');
 	const currentHash = hashOAuthSecret(secret);
 	const current = await ctx.store.findRefreshToken(currentHash);
 	if (current === null) {
@@ -46,16 +72,7 @@ export async function exchangeRefreshToken(
 		);
 	}
 	const allowed = await standingScopes(ctx, current, 'token');
-	let accessScopes = allowed;
-	if (scope !== undefined) {
-		const asked = [...new Set(scope.split(' ').filter((s) => s !== ''))];
-		if (asked.length === 0 || asked.some((s) => !allowed.includes(s))) {
-			throw fail('invalid_scope')(
-				'scope must be a subset of what the refresh token carries',
-			);
-		}
-		accessScopes = asked.sort();
-	}
+	const accessScopes = narrowedScopes(scope, allowed);
 
 	const tokens = await buildTokens(ctx, {
 		grantId: current.grantId,
