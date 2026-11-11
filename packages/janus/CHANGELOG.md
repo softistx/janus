@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.51.0
+
+### Minor Changes
+
+- [#626](https://github.com/softistx/nxgt-janus/pull/626) [`43e80ce`](https://github.com/softistx/nxgt-janus/commit/43e80cedb75be2b57ff2b0e22393bf762eeb09eb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `InvitationStore` gains an optional `findPendingInvitation(scope, email)`: the pending invitation of an address in a scope, lapsed or not, or `null`. `issue` and `importHistory` use it instead of paging every pending invitation of the scope and comparing addresses client-side; a store without it is paged as before. The memory store implements it and the invitation conformance suite checks it (`invitations.find-pending`, skipped when absent). Fixes [#624](https://github.com/softistx/nxgt-janus/issues/624)
+
 ## 0.50.0
 
 ### Minor Changes
