@@ -28,6 +28,19 @@ function roleOf(invitation: unknown): string {
 	return role;
 }
 
+/** `to.name`: absent, or a string — `undefined` when absent or empty, so the greeting is left out. */
+function nameOf(to: unknown): string | undefined {
+	const name =
+		typeof to === 'object' && to !== null
+			? (to as { name?: unknown }).name
+			: undefined;
+	if (name === undefined) return undefined;
+	if (typeof name !== 'string') {
+		throw new TypeError(`janusMail.${METHOD}: name must be a string`);
+	}
+	return name === '' ? undefined : name;
+}
+
 /** The invitation's e-mail, over the resolved options. */
 export function invitationMail(
 	options: ResolvedOptions,
@@ -35,6 +48,7 @@ export function invitationMail(
 	return {
 		async invitation(to, invitation, sendOptions) {
 			const locale = localeFor(options, to);
+			const invitee = nameOf(to);
 			return send(
 				options,
 				METHOD,
@@ -53,6 +67,7 @@ export function invitationMail(
 						sendOptions,
 						options.clock,
 					),
+					...(invitee === undefined ? {} : { invitee }),
 					locale,
 				},
 				sendOptions,

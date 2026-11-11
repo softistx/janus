@@ -76,7 +76,7 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
   organization, role?, link, expiresAt })`, in English and French: it invites
   an address to join an organisation — who invited, to which, optionally as
   which role, a button to your own accept page, and how long the invitation
-  lasts. Mail only: `@softistx/janus`' invitations issue and accept the
+  lasts, and a greeting by name when `to.name` is given. Mail only: `@softistx/janus`' invitations issue and accept the
   invitation, and your listener on `invitation.issued` and `invitation.resent`
   sends this e-mail and hands over every field. Seventeen e-mails now, and seventeen templates to pass for a locale
   beyond `en` and `fr`.

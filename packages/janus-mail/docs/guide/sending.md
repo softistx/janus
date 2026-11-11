@@ -398,7 +398,7 @@ you hand it (see that guide's recipe for a `janus({ invitations })` instance).
 ```ts
 // Your own invitation record: who, to what, with which role, until when.
 const sent = await mail.invitation(
-	{ email: 'new@example.com', locale: ['fr-CA', 'fr'] }, // no name: they may have no account yet
+	{ email: 'new@example.com', name: 'Ada', locale: ['fr-CA', 'fr'] }, // name: optional, for the greeting
 	{
 		inviter: 'Grace Hopper',
 		organization: 'Globex',
@@ -409,7 +409,9 @@ const sent = await mail.invitation(
 );
 ```
 
-Invites `to.email` to join `organization`, from `inviter`: "Grace Hopper
+Invites `to.email` to join `organization`, from `inviter`, opening with "Hello
+Ada," ("Bonjour Ada," in `fr`) when `to.name` is given and with no greeting
+when it is left out or empty (the invitee may have no account yet): "Grace Hopper
 invited you to join Globex as Editor on Acme.", an **Accept the invitation**
 button to `link`, and how long it lasts.
 
@@ -420,7 +422,7 @@ button to `link`, and how long it lasts.
   recipient's locale. `options.expiresIn` replaces it with your own text.
 - `role` is optional text; without it the sentence reads "…join Globex on
   Acme." and says nothing of a role. `inviter`, `organization` and `role` are
-  escaped in the HTML.
+  escaped in the HTML, as `to.name` is.
 - A wrong argument rejects with a `TypeError` naming the method and the field.
 
 ### `welcome(to)`

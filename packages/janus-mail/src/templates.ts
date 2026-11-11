@@ -108,6 +108,7 @@ const DEFAULTS: Readonly<Record<JanusMailTemplateName, Entry>> = {
 		'role',
 		'link',
 		'expiresIn',
+		'invitee',
 	]),
 };
 
