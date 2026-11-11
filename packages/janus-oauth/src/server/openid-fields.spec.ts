@@ -104,4 +104,18 @@ describe('nonce, authTime, amr and acr', () => {
 			code: 'invalid_request',
 		});
 	});
+
+	it('refuses an amr that is not an array of strings, before the request is consumed', async () => {
+		const { oauth, store, auth, ready } = setup();
+		await ready;
+		const user = await auth.create(ada);
+		const { requestId } = await oauth.authorize(query());
+		for (const amr of ['pwd', [1], { 0: 'pwd' }]) {
+			const error = await refused(
+				oauth.approve(user, requestId, { amr: amr as never }),
+			);
+			expect(error).toBeInstanceOf(TypeError);
+		}
+		expect(await store.findAuthorizationRequest(requestId)).not.toBeNull();
+	});
 });

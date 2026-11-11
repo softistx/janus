@@ -2,6 +2,10 @@
 
 import { assertFresh, mintId } from '@softistx/janus';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
+import type {
+	OAuthAuthorizationRequestRecord,
+	OAuthCodeRecord,
+} from '../store/types';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { redirectWith } from './params';
@@ -42,6 +46,53 @@ export interface Approved extends Redirection {
 	readonly grantId: string;
 }
 
+/** `amr` is data from the caller: an array of strings, or nothing. */
+function validAmr(amr: unknown): readonly string[] | undefined {
+	if (amr === undefined) return undefined;
+	if (!Array.isArray(amr) || amr.some((one) => typeof one !== 'string')) {
+		throw new TypeError('approve: amr must be an array of strings');
+	}
+	return amr as readonly string[];
+}
+
+/** The authorization code record `approve` stores: the request's binding plus what the user proved. */
+function codeRecordOf(
+	ctx: ServerContext,
+	input: {
+		readonly code: string;
+		readonly taken: OAuthAuthorizationRequestRecord;
+		readonly userId: string;
+		readonly grantId: string;
+		readonly scopes: readonly string[];
+		readonly authTime: Date | undefined;
+		readonly amr: readonly string[] | undefined;
+		readonly acr: string | undefined;
+		readonly now: Date;
+	},
+): OAuthCodeRecord {
+	const { taken, authTime, amr, acr, now } = input;
+	return {
+		codeHash: hashOAuthSecret(input.code),
+		clientId: taken.clientId,
+		userId: input.userId,
+		grantId: input.grantId,
+		redirectUri: taken.redirectUri,
+		resource: taken.resource,
+		scopes: [...input.scopes],
+		...(taken.nonce === undefined ? {} : { nonce: taken.nonce }),
+		...(authTime === undefined
+			? {}
+			: { authTime: new Date(authTime.getTime()) }),
+		...(amr === undefined ? {} : { amr: [...amr] }),
+		...(acr === undefined ? {} : { acr }),
+		codeChallenge: taken.codeChallenge,
+		codeChallengeMethod: 'S256',
+		createdAt: now,
+		expiresAt: new Date(now.getTime() + ctx.codeMs),
+		consumedAt: null,
+	};
+}
+
 export async function approve(
 	ctx: ServerContext,
 	who: OAuthApprover,
@@ -54,6 +105,7 @@ export async function approve(
 			'the authorization request is unknown, already decided, or lapsed',
 		);
 	const userId = 'via' in who ? who.user.id : who.id;
+	const amr = validAmr(options.amr); // before the request is consumed
 	if (ctx.freshWithin !== undefined) {
 		if (!('via' in who)) {
 			throw new TypeError(
@@ -97,30 +149,22 @@ export async function approve(
 		updatedAt: now,
 		revokedAt: null,
 	});
-	const authTime =
-		options.authTime ??
-		('via' in who ? who.session.authenticatedAt : undefined);
 	const code = mintOAuthSecret();
-	await ctx.store.insertOAuthCode({
-		codeHash: hashOAuthSecret(code),
-		clientId: taken.clientId,
-		userId,
-		grantId: grant.id,
-		redirectUri: taken.redirectUri,
-		resource: taken.resource,
-		scopes,
-		...(taken.nonce === undefined ? {} : { nonce: taken.nonce }),
-		...(authTime === undefined
-			? {}
-			: { authTime: new Date(authTime.getTime()) }),
-		...(options.amr === undefined ? {} : { amr: [...options.amr] }),
-		...(options.acr === undefined ? {} : { acr: options.acr }),
-		codeChallenge: taken.codeChallenge,
-		codeChallengeMethod: 'S256',
-		createdAt: now,
-		expiresAt: new Date(now.getTime() + ctx.codeMs),
-		consumedAt: null,
-	});
+	await ctx.store.insertOAuthCode(
+		codeRecordOf(ctx, {
+			code,
+			taken,
+			userId,
+			grantId: grant.id,
+			scopes,
+			authTime:
+				options.authTime ??
+				('via' in who ? who.session.authenticatedAt : undefined),
+			amr,
+			acr: options.acr,
+			now,
+		}),
+	);
 	return {
 		grantId: grant.id,
 		redirectTo: redirectWith(taken.redirectUri, {

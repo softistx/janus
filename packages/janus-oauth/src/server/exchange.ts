@@ -6,6 +6,7 @@ import { OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { verifyPkce } from './pkce';
+import { exchangeRefreshToken } from './refresh';
 import { standingScopes } from './standing';
 import { tokenResponse } from './token-response';
 import { mintForCode, signingKeyFor } from './tokens';
@@ -100,4 +101,28 @@ export async function exchangeCode(
 		throw grantFailed('the grant was revoked');
 	}
 	return answer;
+}
+
+/** The token endpoint: the grant type picks `exchangeCode` or `exchangeRefreshToken`. */
+export async function exchange(
+	ctx: ServerContext,
+	params: OAuthParams,
+	credentials: OAuthClientCredentials | null = null,
+): Promise<OAuthTokenResponse> {
+	const type = param(
+		params,
+		'grant_type',
+		(d) => new OAuthError('invalid_request', d),
+	);
+	if (type === 'authorization_code')
+		return exchangeCode(ctx, params, credentials);
+	if (type === 'refresh_token') {
+		return exchangeRefreshToken(ctx, params, credentials);
+	}
+	throw type === undefined
+		? new OAuthError('invalid_request', 'grant_type is required')
+		: new OAuthError(
+				'unsupported_grant_type',
+				'grant_type must be authorization_code or refresh_token',
+			);
 }

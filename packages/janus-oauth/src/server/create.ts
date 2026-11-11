@@ -5,12 +5,10 @@ import { authenticate } from './authenticate';
 import { authorize, request } from './authorize';
 import { authenticateClient, clientInfo } from './client-auth';
 import { approve, deny } from './decide';
-import { OAuthError } from './errors';
-import { exchangeCode } from './exchange';
+import { exchange, exchangeCode } from './exchange';
 import { createGrants } from './grants';
 import { introspect } from './introspect';
 import { type OAuthServerOptions, resolveOptions } from './options';
-import { param } from './params';
 import { exchangeRefreshToken } from './refresh';
 import { revoke } from './revoke';
 import type { OAuthServer } from './server-type';
@@ -56,25 +54,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 			exchangeCode(ctx, params, credentials),
 		exchangeRefreshToken: (params, credentials) =>
 			exchangeRefreshToken(ctx, params, credentials),
-		async exchange(params, credentials) {
-			const type = param(
-				params,
-				'grant_type',
-				(d) => new OAuthError('invalid_request', d),
-			);
-			if (type === 'authorization_code') {
-				return exchangeCode(ctx, params, credentials);
-			}
-			if (type === 'refresh_token') {
-				return exchangeRefreshToken(ctx, params, credentials);
-			}
-			throw type === undefined
-				? new OAuthError('invalid_request', 'grant_type is required')
-				: new OAuthError(
-						'unsupported_grant_type',
-						'grant_type must be authorization_code or refresh_token',
-					);
-		},
+		exchange: (params, credentials) => exchange(ctx, params, credentials),
 		revoke: (params, credentials) => revoke(ctx, params, credentials),
 		async authenticateClient(params, credentials, authOptions) {
 			const client = await authenticateClient(
