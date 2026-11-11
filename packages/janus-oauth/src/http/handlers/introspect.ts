@@ -1,0 +1,34 @@
+import { OAuthError } from '../../server/errors';
+import { readForm } from '../body';
+import {
+	errorResponse,
+	json,
+	methodNotAllowed,
+	type OAuthHandler,
+} from '../respond';
+import { guarded, type HandlerContext } from './context';
+
+/**
+ * `POST`, form body: RFC 7662. The caller is checked by `authorize` first,
+ * given a clone of the request (its body still unread); a refusal is a 401
+ * `invalid_client` and nothing is introspected.
+ */
+export function introspectHandler(
+	context: HandlerContext,
+	authorize: (request: Request) => boolean | Promise<boolean>,
+): OAuthHandler {
+	return async (request) => {
+		if (request.method !== 'POST') return methodNotAllowed('POST');
+		if (!(await authorize(request.clone()))) {
+			const error = new OAuthError(
+				'invalid_client',
+				'the caller is not allowed to introspect tokens',
+			);
+			context.observe(error, request);
+			return errorResponse(error, { clientAuthSent: true });
+		}
+		return guarded(context, request, async () =>
+			json(await context.oauth.introspect(await readForm(request))),
+		);
+	};
+}

@@ -13,7 +13,7 @@
  *   tokens; `OAuthError`;
  *
  * - `createOAuthEndpoints()` — the fetch-style HTTP handlers (metadata,
- *   authorize, token, register, revoke) and `protectedResource()` for the
+ *   authorize, token, register, revoke, and `jwks` and `introspect` when on) and `protectedResource()` for the
  *   API: its RFC 9728 metadata and `WWW-Authenticate` challenges;
  *
  * - client registration: `registration` on the options turns on Client ID
@@ -29,7 +29,8 @@
  * - `hashOAuthSecret()` and `mintOAuthSecret()` — the sha256 hex a store
  *   holds, and a new secret to hash;
  * - signing keys — `SigningKeyStore`, `createMemorySigningKeys()`,
- *   `rotateSigningKeys()` and `publicJwks()`; `docs/guide/keys.md`;
+ *   `rotateSigningKeys()` and `publicJwks()`, which `accessTokens: { format:
+ *   'jwt', keys }` signs RFC 9068 access tokens with; `docs/guide/keys.md`;
  * - `@softistx/janus-oauth/conformance` — the suite a store runs;
  * - `@softistx/janus-oauth/graphql` — type definitions and resolvers for the
  *   consent and connected-applications screens.
@@ -40,6 +41,7 @@ export {
 	type OAuthEndpointPaths,
 	type OAuthEndpoints,
 	type OAuthEndpointsOptions,
+	type OAuthIntrospectionOptions,
 	type OAuthRoute,
 } from './http/endpoints';
 export type { AuthorizationServerMetadata } from './http/metadata';
@@ -114,7 +116,9 @@ export type {
 	OAuthGrants,
 	OAuthGrantView,
 } from './server/grants';
+export type { OAuthIntrospection } from './server/introspect';
 export type {
+	OAuthAccessTokens,
 	OAuthAuth,
 	OAuthLifetimes,
 	OAuthRegistration,

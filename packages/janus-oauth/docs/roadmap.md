@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **JWT access tokens and signing keys** — RFC 9068 access tokens beside opaque ones, and a signing-key port with rotation and JWKS publication; a Mongo adapter encrypts keys at rest. The signing-key port, its memory reference, rotation and `publicJwks()` are in; JWT issuance and the `jwks` and introspection endpoints follow. [#504](https://github.com/softistx/nxgt-janus/issues/504)
+- **JWT access tokens and signing keys** — RFC 9068 access tokens beside opaque ones, and a signing-key port with rotation and JWKS publication; a Mongo adapter encrypts keys at rest. The signing-key port, its memory reference, rotation and `publicJwks()`, JWT issuance (`accessTokens: { format: 'jwt', keys }`) and the `jwks` and `introspect` endpoints are in; the Mongo adapter that encrypts keys follows. [#504](https://github.com/softistx/nxgt-janus/issues/504)
 
 ## Next
 

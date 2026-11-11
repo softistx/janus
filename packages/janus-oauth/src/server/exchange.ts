@@ -76,7 +76,7 @@ export async function exchangeCode(
 	}
 	const scopes = await standingScopes(ctx, stored, 'code');
 
-	const tokens = buildTokens(ctx, {
+	const tokens = await buildTokens(ctx, {
 		grantId: stored.grantId,
 		userId: stored.userId,
 		clientId: stored.clientId,

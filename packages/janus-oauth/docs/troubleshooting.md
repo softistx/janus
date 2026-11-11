@@ -319,6 +319,46 @@ await store.consumeOAuthCode(hashOAuthSecret(code), new Date());
 
 **Fix:** pass the exact key.
 
+### `TypeError: createOAuthServer: accessTokens.format must be 'opaque' or 'jwt' (with keys)`
+
+**When:** `createOAuthServer({ accessTokens })` with a format that is not `'opaque'` or `'jwt'`, or `'jwt'` with no `keys`. TypeScript refuses both before it runs; plain JavaScript reaches this.
+
+**Why:** JWT access tokens are signed with the keys of a `SigningKeyStore`; there is nothing to sign with otherwise.
+
+**Fix:**
+
+```ts
+createOAuthServer({ auth, store, issuer, resources, accessTokens: { format: 'jwt', keys: createMemorySigningKeys() } });
+```
+
+### `TypeError: createOAuthServer: accessTokens.keys: the store has no <method>() method`
+
+**When:** `accessTokens.keys` is not a `SigningKeyStore` (the `OAuthStore` is a different port) or an adapter lacks `findKeys`, `insertKey`, `promote` or `retire`.
+
+**Why:** the port is checked at wiring time.
+
+**Fix:** pass `createMemorySigningKeys()` or the database adapter's factory.
+
+### `Error: createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens`
+
+**When:** the token endpoint (`exchange`, a code or refresh grant) with JWT access tokens on, before any key exists, or after the current key was retired and nothing replaced it.
+
+**Why:** a JWT is signed with the `current` key. This is a server fault, not a client's: it is thrown for your error handling (a 500), never answered as an OAuth error.
+
+**Fix:** run the rotation step at start-up and then on a schedule:
+
+```ts
+await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '2h' });
+```
+
+### A JWT access token is refused by `authenticate` right after a rotation
+
+**When:** `oauth.authenticate()` answers `null` for a JWT whose signature was fine yesterday.
+
+**Why:** its key (`kid`) left the JWKS: `retireAfter` is shorter than the token's lifetime, or the key was retired by hand. A token whose `kid` is not published, whose `typ` is not `at+jwt`, whose `iss` differs or that has expired is refused alike.
+
+**Fix:** set `retireAfter` to at least `lifetimes.accessToken`; the client refreshes and gets a token signed by the new key.
+
 ---
 
 ## Consent

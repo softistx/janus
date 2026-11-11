@@ -1,8 +1,9 @@
 # Signing keys
 
-`SigningKeyStore` is the port that holds the keys JWT access tokens will be
-signed with. This release ships the port, a memory reference, the rotation step
-and the JWKS; signing and the `jwks_uri` endpoint come next. Keys are generated
+`SigningKeyStore` is the port that holds the keys JWT access tokens are
+signed with (`accessTokens: { format: 'jwt', keys }`, see
+[JWT access tokens](jwt.md)). It comes with a memory reference, the rotation
+step and the JWKS, which `createOAuthEndpoints` serves at `jwks_uri`. Keys are generated
 with [`jose`](https://github.com/panva/jose): **ES256** by default, **EdDSA**
 (Ed25519) when you ask for it.
 
@@ -50,6 +51,8 @@ server caches your JWKS. `retire(kid, at, publishUntil)` is the emergency stop
 for one key; it is not part of the step. After it the next step replaces the key at once; clients that have not fetched the JWKS since the `next` key appeared fail to verify until they do.
 
 ## Serving the JWKS
+
+With JWT access tokens on, `createOAuthEndpoints` serves it for you (`endpoints.jwks`, `GET /jwks.json`, `Cache-Control: public, max-age=300`). To serve it by hand:
 
 ```ts
 import { publicJwks } from '@softistx/janus-oauth';

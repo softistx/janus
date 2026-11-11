@@ -1,6 +1,8 @@
 /** Minting a pair of tokens: shared by the code exchange and the refresh rotation. */
 
+import { randomUUID } from 'node:crypto';
 import type { Id } from '@softistx/janus';
+import { signAccessToken } from '../jwt/sign';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import type { OAuthTokenPair } from '../store/types';
 import type { OAuthTokenResponse } from './exchange';
@@ -28,13 +30,28 @@ export interface MintedTokens {
 }
 
 /** Mints an access and a refresh token and their hashed records; stores nothing. */
-export function buildTokens(
+export async function buildTokens(
 	ctx: ServerContext,
 	basis: TokenBasis,
-): MintedTokens {
-	const accessToken = mintOAuthSecret();
+): Promise<MintedTokens> {
 	const refreshToken = mintOAuthSecret();
 	const at = basis.now.getTime();
+	const accessScopes = [...(basis.accessScopes ?? basis.scopes)];
+	const accessExpiresAt = new Date(at + ctx.accessTokenMs);
+	// A JWT is the access token; its record still holds the hash, so the store port is the same.
+	const accessToken =
+		ctx.signingKeys === null
+			? mintOAuthSecret()
+			: await signAccessToken(ctx.signingKeys, {
+					issuer: ctx.issuer,
+					subject: basis.userId,
+					audience: basis.resource,
+					clientId: basis.clientId,
+					scopes: accessScopes,
+					jti: randomUUID(),
+					issuedAt: basis.now,
+					expiresAt: accessExpiresAt,
+				});
 	const shared = {
 		grantId: basis.grantId,
 		userId: basis.userId,
@@ -50,9 +67,9 @@ export function buildTokens(
 		pair: {
 			accessToken: {
 				...shared,
-				scopes: [...(basis.accessScopes ?? basis.scopes)],
+				scopes: accessScopes,
 				tokenHash: hashOAuthSecret(accessToken),
-				expiresAt: new Date(at + ctx.accessTokenMs),
+				expiresAt: accessExpiresAt,
 			},
 			refreshToken: {
 				...shared,
