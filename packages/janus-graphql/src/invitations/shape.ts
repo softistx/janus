@@ -69,8 +69,8 @@ export function textFiltersOf(
 	role: string | null | undefined,
 	ref: string | null | undefined,
 ) {
-	if (role === '') throw badInput('role must be a non-empty string');
-	if (ref === '') throw badInput('ref must be a non-empty string');
+	if (role === '') throw badInput('role must be a non-empty string', 'role');
+	if (ref === '') throw badInput('ref must be a non-empty string', 'ref');
 	return {
 		...(role == null ? {} : { role }),
 		...(ref == null ? {} : { ref }),
@@ -91,17 +91,10 @@ export function lapsedOf(lapsed: 'EXCLUDE' | 'ONLY' | null | undefined) {
 		: ({ lapsed: lapsed === 'ONLY' ? 'only' : 'exclude' } as const);
 }
 
-/**
- * Not denial(): that one speaks of access, this is a bad argument. `field`
- * names it when it is one argument, as `INVITATION_INVALID` does.
- */
-function badInput(message: string, field?: string): GraphQLError {
+/** Not denial(): that one speaks of access, this is a bad argument, named by `extensions.field`. */
+function badInput(message: string, field: string): GraphQLError {
 	return new GraphQLError(message, {
-		extensions: {
-			code: 'BAD_USER_INPUT',
-			http: { status: 400 },
-			...(field === undefined ? {} : { field }),
-		},
+		extensions: { code: 'BAD_USER_INPUT', http: { status: 400 }, field },
 	});
 }
 
@@ -155,7 +148,7 @@ const STATUSES: readonly string[] = ['pending', 'accepted', 'revoked'];
 export function statusOf(status: string | null | undefined) {
 	if (status == null) return {};
 	if (!STATUSES.includes(status)) {
-		throw badInput('status must be pending, accepted or revoked');
+		throw badInput('status must be pending, accepted or revoked', 'status');
 	}
 	return { status: status as InvitationStatus };
 }
@@ -164,7 +157,7 @@ export function statusOf(status: string | null | undefined) {
 export function limitOf(limit: number | null | undefined) {
 	if (limit == null) return {};
 	if (!Number.isSafeInteger(limit) || limit < 1) {
-		throw badInput('limit must be a positive integer');
+		throw badInput('limit must be a positive integer', 'limit');
 	}
 	return { limit };
 }

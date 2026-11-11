@@ -525,7 +525,7 @@ authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization'
 
 ### `NOT_FOUND` on `issueInvitation` for an owner
 
-**Why:** `authorize` answered `false` (or a scope other than the one it allows). A refusal is `NOT_FOUND`, as `@permission`'s default, so a scope's existence is not revealed. It is also the answer for an invitation id of another scope, and for an unknown invitation id on `resendInvitation` and `revokeInvitation`, which answers `NOT_FOUND` before `authorize` runs.
+**Why:** `authorize` answered `false` (or a scope other than the one it allows). A refusal is `NOT_FOUND`, as `@permission`'s default, so a scope's existence is not revealed. It is also the answer for an invitation id of another scope, and for an unknown invitation id on `resendInvitation` and `revokeInvitation`, which answers `NOT_FOUND` whatever `authorize` answers (it is asked without an `invitation`, and its answer is ignored, as is any error but a `GraphQLError` such as a step-up, so a known and an unknown id look alike).
 
 **Fix:** log what `authorize` receives (`action`, `scope`, `user`, and `input`, `invitation` or `page`) and check the permission it reads; make sure the `scope` argument is the one your permission model names.
 
@@ -894,7 +894,7 @@ graphql-ws operation, or a hand-built context).
 ### `BAD_USER_INPUT`, 400, on `invitations(after:)`
 
 **When:** the `after` cursor came from a page of another scope, status, role, ref, lapsed or order.
-**Why:** the cursor is bound to the list that issued it; it is refused rather than paging through the other list.
+**Why:** the cursor is bound to the list that issued it; it is refused rather than paging through the other list. The error carries `extensions.field: "after"`, as does `INVALID_CURSOR`; a bad `status`, `role`, `ref` or `limit` carries its own argument's name, so a form can flag the right input.
 **Fix:** pass `nextCursor` back with the same arguments, and drop `after` when an argument changes. A cursor from before the upgrade that bound cursors to their list is refused as `INVALID_CURSOR`; restart from the first page.
 
 ### `BAD_USER_INPUT`, 400, with a `field`, on an invitation argument
