@@ -71,8 +71,9 @@ types existed reads as the first type.
 
 `status`, `role` and `ref` filter `invitations` by equality (an empty `role` or
 `ref` is `BAD_USER_INPUT`, before `authorize` is asked). `order` is `OLDEST`
-(the default) or `NEWEST`, and `after` is the cursor of the previous page in
-the same order.
+(the default) or `NEWEST`, and `after` is the cursor of the previous page, with
+the same scope, filters and order: a cursor replayed against another list is
+`BAD_USER_INPUT` (`CURSOR_FILTER_MISMATCH` in the core).
 
 ```graphql
 mutation {
@@ -194,7 +195,7 @@ never the id of an existing user. Every accept response is `no-store`.
 | `PASSWORD_TOO_SHORT`, `USER_INVALID`, `USER_INACTIVE` | per `statusOf` | As for `signUp` |
 | `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope, or an unknown id on resend or revoke (before `authorize` runs) |
 | `UNAUTHENTICATED` | 401 | An owner field with no signed-in user |
-| `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, or a `limit` that is not a positive integer |
+| `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, a `limit` that is not a positive integer, or an `after` cursor issued for another scope, status, role, ref or order |
 
 ## Traps
 

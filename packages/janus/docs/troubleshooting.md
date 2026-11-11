@@ -1404,7 +1404,7 @@ janus({ ..., tokens: { magicLink: '30m' } });
 ### `INVALID_CURSOR` — `<call>: this cursor was not minted by this store, or was minted for another ordering (<n> characters)`
 
 **When:** `list({ after })`.
-**Why:** `after` is not a `nextCursor` this store answered — edited, truncated, or from another list. It is never read as "first page", which would make a paging loop run forever.
+**Why:** `after` is not a `nextCursor` this store answered — edited, truncated, or from another store. (A cursor that `invitations.list` issued, replayed with other filters, is [`CURSOR_FILTER_MISMATCH`](#cursor_filter_mismatch--call-this-cursor-was-issued-for-another-scope-status-role-ref-or-order-than-the-one-given).) It is never read as "first page", which would make a paging loop run forever.
 **Fix:** pass `nextCursor` back as it came; `null` means the last page:
 
 ```ts
