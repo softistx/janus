@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { GraphQLError } from 'graphql';
 import {
 	ISSUE,
 	invited,
@@ -66,7 +67,7 @@ describe('invitationResolvers: what authorize receives', () => {
 		}
 	});
 
-	it('an unknown id is NOT_FOUND and authorize is not asked, so existence does not leak', async () => {
+	it('an unknown id is NOT_FOUND and authorize is still asked, without an invitation', async () => {
 		const { h, seen } = recording();
 		const { as } = await owner(h);
 		seen.length = 0;
@@ -76,7 +77,74 @@ describe('invitationResolvers: what authorize receives', () => {
 			expect(done.status).toBe(404);
 			expect(done.body.errors?.[0]?.extensions?.['code']).toBe('NOT_FOUND');
 		}
-		expect(seen).toEqual([]);
+		expect(seen.map((c) => c.action)).toEqual(['resend', 'revoke']);
+		for (const { subject } of seen) expect(subject.invitation).toBeUndefined();
+	});
+
+	it('an unknown id is NOT_FOUND even when authorize allows it or throws', async () => {
+		const unknown = '01900000-0000-7000-8000-000000000000';
+		for (const authorize of [
+			() => true,
+			(): boolean => {
+				throw new Error('reads subject.invitation.email');
+			},
+		]) {
+			const h = setup({ resolvers: { authorize } });
+			const { as } = await owner(h);
+			for (const query of [RESEND, REVOKE]) {
+				const done = await h.ask(query, { s: SCOPE, i: unknown }, as);
+				expect(done.status).toBe(404);
+				expect(done.body.errors?.[0]?.extensions?.['code']).toBe('NOT_FOUND');
+			}
+		}
+	});
+
+	it('an unauthorized caller gets the same answer for a known and an unknown id', async () => {
+		let allowed = true;
+		const h = setup({ resolvers: { authorize: () => allowed } });
+		const { as } = await owner(h);
+		const { id } = await invited(h, 'grace@example.test', as);
+		allowed = false;
+		for (const query of [RESEND, REVOKE]) {
+			const a = await h.ask(query, { s: SCOPE, i: id }, as);
+			const b = await h.ask(
+				query,
+				{ s: SCOPE, i: '01900000-0000-7000-8000-000000000000' },
+				as,
+			);
+			expect(a.status).toBe(b.status);
+			expect(a.body).toEqual(b.body);
+			expect(a.body.errors?.[0]?.extensions?.['code']).toBe('NOT_FOUND');
+		}
+	});
+
+	it('a GraphQLError from authorize is answered alike for a known and an unknown id', async () => {
+		let stepUp = false;
+		const h = setup({
+			resolvers: {
+				authorize: () => {
+					if (stepUp) {
+						throw new GraphQLError('step up', {
+							extensions: { code: 'STEP_UP_REQUIRED' },
+						});
+					}
+					return true;
+				},
+			},
+		});
+		const { as } = await owner(h);
+		const { id } = await invited(h, 'heidi@example.test', as);
+		stepUp = true;
+		for (const query of [RESEND, REVOKE]) {
+			const a = await h.ask(query, { s: SCOPE, i: id }, as);
+			const b = await h.ask(
+				query,
+				{ s: SCOPE, i: '01900000-0000-7000-8000-000000000000' },
+				as,
+			);
+			expect(a.body).toEqual(b.body);
+			expect(a.body.errors?.[0]?.extensions?.['code']).toBe('STEP_UP_REQUIRED');
+		}
 	});
 
 	it('an id of another scope is NOT_FOUND on resend and revoke', async () => {
@@ -89,7 +157,7 @@ describe('invitationResolvers: what authorize receives', () => {
 			expect(done.status).toBe(404);
 			expect(done.body.errors?.[0]?.extensions?.['code']).toBe('NOT_FOUND');
 		}
-		expect(seen).toEqual([]);
+		for (const { subject } of seen) expect(subject.invitation).toBeUndefined();
 	});
 
 	it('anonymously, a known and an unknown id both answer UNAUTHENTICATED', async () => {

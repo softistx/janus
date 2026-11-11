@@ -124,7 +124,7 @@ the call is about, so a guard can look at it:
 | `action` | Extra field | Holds |
 | --- | --- | --- |
 | `issue` | `input` | `{ scope, email, name, role, locale?, ref?, type? }` as asked |
-| `resend`, `revoke` | `invitation` | The stored `Invitation`, read before `authorize` runs |
+| `resend`, `revoke` | `invitation` | The stored `Invitation`, read before `authorize` runs; absent when the id names none (see below) |
 | `list` | `page` | The `status`, `role`, `ref`, `lapsed` (`'exclude'` or `'only'`), `order` (`'asc'` or `'desc'`), `limit` and `after` the query gave (only those present); a malformed `status` or `limit` is `BAD_USER_INPUT` before `authorize` is asked |
 
 ```ts
@@ -143,9 +143,13 @@ To type a standalone guard, use the exported `InvitationSubject` (the second
 argument) and `InvitationAction` (the first).
 
 For `resend` and `revoke`, an id that names no invitation in the scope is
-`NOT_FOUND` and `authorize` is not asked, the same answer a refusal gives, so
-existence is not revealed (an anonymous caller still gets `UNAUTHENTICATED`
-either way). The invitation is read with the core's `invitations.get({ id, scope })`;
+`NOT_FOUND`, the same answer a refusal gives, so existence is not revealed.
+`authorize` is still asked, on the scope and without an `invitation`, so both
+cases take the same path. Its answer is ignored, and so is any error it throws
+except a `GraphQLError` (a step-up from `requireFresh`, say), which is answered
+as it is, as for a known id. A callback that reads `subject.invitation` need not
+guard against this. An anonymous caller still gets `UNAUTHENTICATED` either
+way. The invitation is read with the core's `invitations.get({ id, scope })`;
 a `null` answer (unknown, malformed or other-scope id) is `NOT_FOUND`. `false` answers
 `NOT_FOUND`, as the core does for another scope's id and `@permission` by
 default: a scope's existence is not revealed. The inviter is whatever
@@ -221,7 +225,7 @@ invitationResolvers({
 | `INVITATION_REFUSED` | 403 | `acceptInvitation` refused by the `beforeAccept` hook of `invitations`; nothing was written, the invitation is still pending (`Forbidden`) |
 | `PASSWORD_REQUIRED` | 400 | A new invitee (or an e-mail never proved) accepted without a password; nothing was written |
 | `PASSWORD_TOO_SHORT`, `USER_INVALID`, `USER_INACTIVE` | per `statusOf` | As for `signUp` |
-| `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope, or an unknown id on resend or revoke (before `authorize` runs) |
+| `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope, or an unknown id on resend or revoke (`authorize` is asked without an `invitation`; its answer is ignored) |
 | `UNAUTHENTICATED` | 401 | An owner field with no signed-in user |
 | `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, a `limit` that is not a positive integer, or an `after` cursor issued for another scope, status, role, ref, lapsed or order |
 
