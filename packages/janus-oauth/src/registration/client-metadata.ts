@@ -1,4 +1,4 @@
-/** The metadata checks of an RFC 7591 request: its shape, auth method, grants, response types and name. */
+/** The metadata checks of an RFC 7591 request: its shape, auth method (`none` or `client_secret_basic`), grants, response types and name. */
 
 import { OAuthError } from '../server/errors';
 import { clientName } from './client-name';
@@ -42,11 +42,12 @@ export function asMetadata(body: unknown): ClientMetadata {
 export function checkedMetadata(metadata: ClientMetadata): {
 	readonly grants: readonly string[] | undefined;
 	readonly name: string | null;
+	readonly method: 'none' | 'client_secret_basic';
 } {
-	const method = metadata.token_endpoint_auth_method;
-	if (method !== undefined && method !== 'none') {
+	const method = metadata.token_endpoint_auth_method ?? 'none';
+	if (method !== 'none' && method !== 'client_secret_basic') {
 		throw invalid(
-			'token_endpoint_auth_method must be none: only public clients (with PKCE) register',
+			'token_endpoint_auth_method must be none or client_secret_basic',
 		);
 	}
 	const grants = stringList(metadata, 'grant_types');
@@ -61,5 +62,5 @@ export function checkedMetadata(metadata: ClientMetadata): {
 	}
 	const name = clientName(metadata.client_name);
 	if ('problem' in name) throw invalid(name.problem);
-	return { grants, name: name.name };
+	return { grants, name: name.name, method };
 }

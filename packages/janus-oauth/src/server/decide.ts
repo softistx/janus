@@ -21,6 +21,16 @@ export type OAuthApprover =
 export interface ApproveOptions {
 	/** The scopes the user allows: a subset of those asked for. Default: all of them. */
 	readonly scopes?: readonly string[];
+	/**
+	 * When the user proved who they are, carried to the ID Token's `auth_time`.
+	 * Default: `authenticatedAt` of the session, when `approve` is given the
+	 * `Authenticated` that `consent()` answered; else none.
+	 */
+	readonly authTime?: Date;
+	/** Authentication Methods References (RFC 8176) of that authentication, e.g. `['pwd', 'otp']`. */
+	readonly amr?: readonly string[];
+	/** The Authentication Context Class Reference reached, e.g. a step-up level. */
+	readonly acr?: string;
 }
 
 export interface Redirection {
@@ -87,6 +97,9 @@ export async function approve(
 		updatedAt: now,
 		revokedAt: null,
 	});
+	const authTime =
+		options.authTime ??
+		('via' in who ? who.session.authenticatedAt : undefined);
 	const code = mintOAuthSecret();
 	await ctx.store.insertOAuthCode({
 		codeHash: hashOAuthSecret(code),
@@ -96,6 +109,12 @@ export async function approve(
 		redirectUri: taken.redirectUri,
 		resource: taken.resource,
 		scopes,
+		...(taken.nonce === undefined ? {} : { nonce: taken.nonce }),
+		...(authTime === undefined
+			? {}
+			: { authTime: new Date(authTime.getTime()) }),
+		...(options.amr === undefined ? {} : { amr: [...options.amr] }),
+		...(options.acr === undefined ? {} : { acr: options.acr }),
 		codeChallenge: taken.codeChallenge,
 		codeChallengeMethod: 'S256',
 		createdAt: now,

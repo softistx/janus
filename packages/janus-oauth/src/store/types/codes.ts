@@ -1,8 +1,9 @@
 import type { Id } from '@softistx/janus';
 import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
+import type { OAuthOpenIdFields } from './openid';
 
 /** An authorization code, as a store holds it: single use, bound to its request. */
-export interface OAuthCodeRecord {
+export interface OAuthCodeRecord extends OAuthOpenIdFields {
 	/** The key: `sha256(code)`. */
 	readonly codeHash: SecretHash;
 	readonly clientId: OAuthClientId;

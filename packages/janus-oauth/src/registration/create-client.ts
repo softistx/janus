@@ -1,0 +1,71 @@
+/** Creating a client from the application's own code (an admin screen, a seed), as `registerClient` does for RFC 7591. */
+
+import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
+import { clientInfo, type OAuthClientInfo } from '../server/client-auth';
+import type {
+	OAuthClientAuthMethod,
+	OAuthClientRecord,
+	OAuthStore,
+} from '../store/types';
+import { clientName } from './client-name';
+import { redirectUriProblem } from './redirect-uri';
+
+export interface OAuthNewClient {
+	readonly name: string;
+	readonly redirectUris: readonly string[];
+	/** Default `'none'`: a public client. `'client_secret_basic'` mints a secret. */
+	readonly tokenEndpointAuthMethod?: OAuthClientAuthMethod;
+}
+
+/** What `createClient` answers. */
+export interface OAuthCreatedClient {
+	readonly client: OAuthClientInfo;
+	/** The plain secret of a `client_secret_basic` client, **returned this once**; `null` for a public client. */
+	readonly clientSecret: string | null;
+}
+
+/**
+ * Stores a new `registered` client and answers it, with the plain secret when
+ * it is confidential. A `TypeError` for a name or a redirect URI the rules
+ * refuse (these come from your code, not from a caller).
+ */
+export async function createClient(
+	input: { readonly store: OAuthStore; readonly now: Date },
+	client: OAuthNewClient,
+): Promise<OAuthCreatedClient> {
+	const name = clientName(client.name);
+	if ('problem' in name) throw new TypeError(`createClient: ${name.problem}`);
+	if (name.name === null) throw new TypeError('createClient: name is required');
+	if (client.redirectUris.length === 0) {
+		throw new TypeError('createClient: redirectUris needs at least one URI');
+	}
+	for (const uri of client.redirectUris) {
+		const problem = redirectUriProblem(uri);
+		if (problem !== null) {
+			throw new TypeError(`createClient: redirectUris: a URI ${problem}`);
+		}
+	}
+	const method = client.tokenEndpointAuthMethod ?? 'none';
+	if (method !== 'none' && method !== 'client_secret_basic') {
+		throw new TypeError(
+			'createClient: tokenEndpointAuthMethod must be none or client_secret_basic',
+		);
+	}
+	const secret = method === 'none' ? null : mintOAuthSecret();
+	const record: OAuthClientRecord = {
+		id: mintOAuthSecret(),
+		name: name.name,
+		redirectUris: [...new Set(client.redirectUris)],
+		source: 'registered',
+		createdAt: input.now,
+		expiresAt: null,
+		...(secret === null
+			? {}
+			: {
+					tokenEndpointAuthMethod: method,
+					secretHash: hashOAuthSecret(secret),
+				}),
+	};
+	await input.store.upsertClient(record);
+	return { client: clientInfo(record), clientSecret: secret };
+}

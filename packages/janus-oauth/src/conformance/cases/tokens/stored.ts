@@ -114,4 +114,32 @@ export const tokenStoredCases: readonly OAuthStoreCase[] = [
 			);
 		},
 	},
+	{
+		id: 'tokens.openIdRoundTrip',
+		group,
+		name: 'answers nonce, authTime, amr and acr of an access and a refresh token as written',
+		async run({ store }) {
+			const grant = grantOf();
+			const openId = {
+				nonce: 'n-0S6_WzA2Mj',
+				authTime: at(-5_000),
+				amr: ['pwd', 'otp'],
+				acr: 'urn:example:mfa',
+			};
+			const access = accessOf(grant, 'oidc', openId);
+			const refresh = refreshOf(grant, 'oidc', openId);
+			await store.insertAccessToken(access);
+			await store.insertRefreshToken(refresh);
+			equal(
+				await store.findAccessToken(access.tokenHash),
+				access,
+				'findAccessToken answers the OpenID fields',
+			);
+			equal(
+				await store.findRefreshToken(refresh.tokenHash),
+				refresh,
+				'findRefreshToken answers the OpenID fields',
+			);
+		},
+	},
 ];

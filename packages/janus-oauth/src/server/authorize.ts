@@ -60,15 +60,16 @@ function redirected(
 	});
 }
 
-/** The longest `state` or `scope` string `/authorize` takes (1 KiB). */
+/** The longest `state`, `scope` or `nonce` string `/authorize` takes (1 KiB). */
 const MAX_PARAM = 1024;
 
 type Fail = (code: OAuthErrorCode) => (description: string) => OAuthError;
 
 /** The `resource` (RFC 8707) and the scopes that resource offers. */
 function checkTarget(ctx: ServerContext, params: OAuthParams, fail: Fail) {
-	const resourceUrl = param(params, 'resource', fail('invalid_target'));
-	if (resourceUrl === undefined) {
+	const resourceUrl =
+		param(params, 'resource', fail('invalid_target')) ?? ctx.defaultResource;
+	if (resourceUrl === null) {
 		throw fail('invalid_target')('resource is required (RFC 8707)');
 	}
 	const resource = ctx.resources.get(resourceUrl);
@@ -147,6 +148,12 @@ export async function authorize(
 
 	const { resourceUrl, scopes } = checkTarget(ctx, params, fail);
 	const challenge = checkPkce(params, fail);
+	const nonce = param(params, 'nonce', fail('invalid_request'));
+	if (nonce !== undefined && nonce.length > MAX_PARAM) {
+		throw fail('invalid_request')(
+			`nonce is longer than ${MAX_PARAM} characters`,
+		);
+	}
 
 	const now = ctx.clock.now();
 	const record: OAuthAuthorizationRequestRecord = {
@@ -156,6 +163,7 @@ export async function authorize(
 		resource: resourceUrl,
 		scopes,
 		state,
+		...(nonce === undefined ? {} : { nonce }),
 		codeChallenge: challenge,
 		codeChallengeMethod: 'S256',
 		createdAt: now,

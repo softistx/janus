@@ -1,0 +1,132 @@
+/**
+ * The token endpoint's answer, and the `tokenResponse` hook that may add
+ * fields to it (how an OpenID Provider adds `id_token`).
+ */
+
+import type { OAuthGrantRecord, OAuthOpenIdFields } from '../store/types';
+import { clientInfo, type OAuthClientInfo } from './client-auth';
+import { OAuthError } from './errors';
+import type { OAuthTokenResponse } from './exchange';
+import type { ServerContext } from './options';
+import type { MintedTokens } from './tokens';
+
+/** The fields of RFC 6749 §5.1 the server owns: the hook cannot set them. */
+export const STANDARD_TOKEN_FIELDS = [
+	'access_token',
+	'token_type',
+	'expires_in',
+	'refresh_token',
+	'scope',
+] as const;
+
+/**
+ * What the `tokenResponse` hook is given: data only. The tokens are minted
+ * and not yet stored, so a hook that throws leaves no token behind.
+ */
+export interface OAuthTokenResponseContext extends OAuthOpenIdFields {
+	readonly grantType: 'authorization_code' | 'refresh_token';
+	/** The tokens about to be answered, as the client will receive them. */
+	readonly tokens: {
+		readonly accessToken: string;
+		readonly refreshToken: string;
+		/** Seconds. */
+		readonly expiresIn: number;
+		/** Space-separated, as answered. */
+		readonly scope: string;
+	};
+	readonly client: OAuthClientInfo;
+	readonly user: { readonly id: string };
+	/** The scopes of the access token. */
+	readonly scopes: readonly string[];
+	readonly resource: string;
+	readonly grant: OAuthGrantRecord;
+	/** When the tokens are issued: the server's clock. */
+	readonly issuedAt: Date;
+}
+
+/** The extra fields to add to the answer, or nothing. A promise is awaited. */
+export type OAuthTokenResponseHook = (
+	context: OAuthTokenResponseContext,
+) =>
+	| Readonly<Record<string, unknown>>
+	| undefined
+	| Promise<Readonly<Record<string, unknown>> | undefined>;
+
+/** What the record the tokens were minted from carries. */
+export interface TokenResponseInput extends OAuthOpenIdFields {
+	readonly grantType: OAuthTokenResponseContext['grantType'];
+	readonly grantId: string;
+	readonly userId: string;
+	readonly clientId: string;
+	readonly resource: string;
+	readonly now: Date;
+}
+
+function extrasOf(returned: unknown): Readonly<Record<string, unknown>> {
+	if (returned === undefined) return {};
+	if (
+		typeof returned !== 'object' ||
+		returned === null ||
+		Array.isArray(returned)
+	) {
+		throw new TypeError(
+			'createOAuthServer: the tokenResponse hook must return an object of extra fields, or nothing',
+		);
+	}
+	const reserved = Object.keys(returned).find((key) =>
+		(STANDARD_TOKEN_FIELDS as readonly string[]).includes(key),
+	);
+	if (reserved !== undefined) {
+		throw new TypeError(
+			`createOAuthServer: the tokenResponse hook returned "${reserved}", a standard token field it may not set`,
+		);
+	}
+	return returned as Readonly<Record<string, unknown>>;
+}
+
+/** The token endpoint's answer (RFC 6749 §5.1) for freshly minted tokens, with the hook's extra fields. */
+export async function tokenResponse(
+	ctx: ServerContext,
+	tokens: MintedTokens,
+	scopes: readonly string[],
+	input: TokenResponseInput,
+): Promise<OAuthTokenResponse> {
+	const standard: OAuthTokenResponse = {
+		access_token: tokens.accessToken,
+		token_type: 'Bearer',
+		expires_in: Math.floor(ctx.accessTokenMs / 1000),
+		refresh_token: tokens.refreshToken,
+		scope: scopes.join(' '),
+	};
+	if (ctx.tokenResponse === null) return standard;
+
+	const [client, grant] = await Promise.all([
+		ctx.store.findClient(input.clientId),
+		ctx.store.findGrant(input.grantId),
+	]);
+	if (client === null || grant === null) {
+		throw new OAuthError('invalid_grant', 'the client or the grant is gone');
+	}
+	const extras = extrasOf(
+		await ctx.tokenResponse({
+			grantType: input.grantType,
+			tokens: {
+				accessToken: standard.access_token,
+				refreshToken: standard.refresh_token,
+				expiresIn: standard.expires_in,
+				scope: standard.scope,
+			},
+			client: clientInfo(client),
+			user: { id: input.userId },
+			scopes: [...scopes],
+			resource: input.resource,
+			grant,
+			issuedAt: input.now,
+			...(input.nonce === undefined ? {} : { nonce: input.nonce }),
+			...(input.authTime === undefined ? {} : { authTime: input.authTime }),
+			...(input.amr === undefined ? {} : { amr: [...input.amr] }),
+			...(input.acr === undefined ? {} : { acr: input.acr }),
+		}),
+	);
+	return { ...extras, ...standard };
+}

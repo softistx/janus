@@ -11,6 +11,7 @@
 				"src/server/refresh.ts",
 				"src/server/revoke.ts",
 				"src/server/tokens.ts",
+				"src/server/token-response.ts",
 				"src/server/introspect.ts",
 				"src/jwt/sign.ts",
 				"src/jwt/*.spec.ts",

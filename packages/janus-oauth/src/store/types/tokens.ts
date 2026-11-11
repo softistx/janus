@@ -1,8 +1,9 @@
 import type { Id } from '@softistx/janus';
 import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
+import type { OAuthOpenIdFields } from './openid';
 
 /** An access token, as a store holds it. */
-export interface OAuthAccessTokenRecord {
+export interface OAuthAccessTokenRecord extends OAuthOpenIdFields {
 	/** The key: `sha256(token)`. */
 	readonly tokenHash: SecretHash;
 	readonly grantId: OAuthGrantId;
@@ -16,7 +17,7 @@ export interface OAuthAccessTokenRecord {
 }
 
 /** A refresh token, as a store holds it: used once, then replaced by its successor. */
-export interface OAuthRefreshTokenRecord {
+export interface OAuthRefreshTokenRecord extends OAuthOpenIdFields {
 	/** The key: `sha256(token)`. */
 	readonly tokenHash: SecretHash;
 	readonly grantId: OAuthGrantId;
