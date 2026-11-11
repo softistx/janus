@@ -25,5 +25,6 @@ export async function passwordlessInvitee(
 	);
 	if (!created && user.emailVerified) return { user, proved: false };
 	const first = await typed.verifyEmail.proveFirst(user);
-	return { user: first.user, proved: true };
+	// A holder proved in a race is left as they are: no session, `signIn`.
+	return { user: first.user, proved: first.proved };
 }

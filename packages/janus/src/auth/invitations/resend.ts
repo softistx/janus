@@ -18,7 +18,11 @@ export async function resendInvitation(
 	context: Context,
 	settings: Settings,
 	invitations: InvitationStore,
-	input: { readonly id: string; readonly scope: string },
+	input: {
+		readonly id: string;
+		readonly scope: string;
+		readonly by?: string;
+	},
 ): Promise<IssuedInvitation> {
 	const { clock } = context;
 	const code = mintSecret();
@@ -32,6 +36,7 @@ export async function resendInvitation(
 		(at) => ({
 			codeHash: hashSecret(code),
 			expiresAt: new Date(at.getTime() + settings.lifetimeMs),
+			resentBy: input.by ?? null,
 		}),
 		// A lapsed invitation no longer counts toward the limit: reviving one
 		// takes a place, so it needs room like an issue does.
@@ -62,10 +67,17 @@ export async function resendInvitation(
 				updatedAt: clock.now(),
 				codeHash: revived.codeHash,
 				expiresAt: revived.expiresAt,
+				resentBy: revived.resentBy ?? null,
 			});
 			throw limitReached(WHERE, settings);
 		}
 	}
-	await emitInvitation(settings.events, 'invitation.resent', record, now);
+	await emitInvitation(
+		settings.events,
+		'invitation.resent',
+		record,
+		now,
+		input.by,
+	);
 	return { invitation: toInvitation(record, settings.types[0]), code };
 }

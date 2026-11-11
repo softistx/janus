@@ -80,7 +80,7 @@ export function readApi(
 	clock: Clock,
 	settings: NonNullable<Context['config']['invitations']>,
 	invited: InvitedType,
-): Pick<Api, 'list' | 'count' | 'preview'> {
+): Pick<Api, 'get' | 'list' | 'count' | 'preview'> {
 	return {
 		async count(scope, filter) {
 			const checked = filterOf('invitations.count', filter);
@@ -88,6 +88,18 @@ export function readApi(
 			return invitations.countScopeInvitations === undefined
 				? countByPaging(invitations, scope, checked)
 				: invitations.countScopeInvitations(scope, checked);
+		},
+
+		async get(input) {
+			const id: unknown = input?.id;
+			const scope: unknown = input?.scope;
+			if (typeof id !== 'string' || !isId(id)) return null;
+			if (typeof scope !== 'string' || scope === '') return null;
+			const found = await invitations.findInvitation(id);
+			// An id of another scope is no invitation at all.
+			return found === null || found.scope !== scope
+				? null
+				: toInvitation(found, settings.types[0]);
 		},
 
 		async list(scope, page) {

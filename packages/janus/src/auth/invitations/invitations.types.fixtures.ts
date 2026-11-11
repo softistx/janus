@@ -21,6 +21,8 @@ export function setupTypes(
 		store?: InvitationStore;
 		types?: readonly string[];
 		secondFactor?: boolean;
+		/** Proves the e-mail of the first user found by login, right after the lookup: a race with another proof. */
+		proveAfterLookup?: boolean;
 		beforeAccept?: InvitationsConfig['beforeAccept'];
 		onAccepted?: InvitationsConfig['onAccepted'];
 	} = {},
@@ -29,12 +31,23 @@ export function setupTypes(
 	const store = options.store ?? createMemoryInvitations();
 	const events: InvitationEvent[] = [];
 	const created: string[] = [];
+	const stores = createMemoryStores();
+	let armed = options.proveAfterLookup === true;
+	const lookup = stores.users.findUserByLogin.bind(stores.users);
+	stores.users.findUserByLogin = async (type, login) => {
+		const found = await lookup(type, login);
+		if (found !== null && armed) {
+			armed = false;
+			await auth.guardian.verifyEmail.proveFirst({ id: found.id });
+		}
+		return found;
+	};
 	const auth = janus({
 		users: {
 			staff: { schema: fields, password: { login: 'email' } },
 			guardian: { schema: fields },
 		},
-		store: createMemoryStores(),
+		store: stores,
 		hasher,
 		clock,
 		...(options.secondFactor

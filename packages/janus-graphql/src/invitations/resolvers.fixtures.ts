@@ -178,8 +178,8 @@ export async function owner(h: Harness) {
 export const ISSUE = `mutation($s: String!, $e: String!) { issueInvitation(scope: $s, email: $e, name: "Grace", role: "member", locale: "fr") {
 	code invitation { id scope email name role locale status invitedBy createdAt expiresAt acceptedBy revokedAt }
 } }`;
-export const RESEND = `mutation($s: String!, $i: ID!) { resendInvitation(scope: $s, id: $i) { code invitation { id status expiresAt } } }`;
-export const REVOKE = `mutation($s: String!, $i: ID!) { revokeInvitation(scope: $s, id: $i) { id status revokedAt } }`;
+export const RESEND = `mutation($s: String!, $i: ID!) { resendInvitation(scope: $s, id: $i) { code invitation { id status expiresAt resentBy } } }`;
+export const REVOKE = `mutation($s: String!, $i: ID!) { revokeInvitation(scope: $s, id: $i) { id status revokedAt revokedBy resentBy } }`;
 export const LIST = `query($s: String!, $st: String, $l: Int, $a: String) { invitations(scope: $s, status: $st, limit: $l, after: $a) { items { id email status } nextCursor } }`;
 export const PREVIEW = `query($c: String!) { invitationPreview(code: $c) { id scope email name role locale expiresAt needsPassword } }`;
 export const ACCEPT = `mutation($c: String!, $p: String) { acceptInvitation(code: $c, password: $p) {

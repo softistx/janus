@@ -23,6 +23,8 @@ export interface InvitationOut {
 	readonly acceptedBy: string | null;
 	readonly acceptedAt: string | null;
 	readonly revokedAt: string | null;
+	readonly revokedBy: string | null;
+	readonly resentBy: string | null;
 }
 
 export interface IssuedOut {

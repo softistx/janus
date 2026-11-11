@@ -17,6 +17,7 @@ import type {
 	OutputOf,
 	RequiredStringKeys,
 } from './inference';
+import type { InvitedNames } from './invitations-of';
 
 /**
  * Makes a value that names no key of `Keys` unassignable, and says why on that
@@ -179,11 +180,18 @@ type InvitedProblem<Def, SchemaKey extends string> = [LoginOf<Def>] extends [
 		? never
 		: 'invitations need a user type with no password, or whose password login is its e-mail: password.login names another field';
 
-/** The names `invitations.type` lists: one string, or the members of a list. */
-type InvitedNames<T> = T extends string
-	? T
-	: T extends readonly (infer N extends string)[]
-		? N
+/** Whether a listed tuple names a type twice. */
+type HasDuplicate<L> = L extends readonly [infer H, ...infer R]
+	? H extends R[number]
+		? true
+		: HasDuplicate<R>
+	: false;
+
+/** The refusals about the shape of the list itself: empty, or a repeated name. */
+type ListShape<T> = [T] extends [readonly []]
+	? 'invitations.type must list at least one user type'
+	: HasDuplicate<T> extends true
+		? 'invitations.type lists a user type twice'
 		: never;
 
 /** Why each listed name is refused, as a union of reasons: `never` when every one can accept. */
@@ -197,7 +205,7 @@ type CheckInvitations<C> = C extends { readonly invitations: infer I }
 		? [I] extends [
 				{ readonly type: infer T extends string | readonly string[] },
 			]
-			? Refuse<ListedProblems<C['users'], InvitedNames<T>>>
+			? Refuse<ListShape<T> | ListedProblems<C['users'], InvitedNames<T>>>
 			: Refuse<'invitations.type must name the user type an invitation makes: this instance has several'>
 		: Refuse<InvitedProblem<C, 'user'>>
 	: unknown;

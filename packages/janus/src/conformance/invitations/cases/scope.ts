@@ -1,5 +1,5 @@
 import { mintId } from '../../../ids/id';
-import { equal } from '../../assert';
+import { equal, isNull } from '../../assert';
 import { invitation } from '../fixtures';
 import type { InvitationCase } from '../types';
 
@@ -8,6 +8,31 @@ const at = (iso: string) => new Date(iso);
 const t = at('2026-03-01T00:00:00.000Z');
 
 export const invitationScopeCases: readonly InvitationCase[] = [
+	{
+		id: 'invitations.get',
+		group,
+		name: 'findInvitation answers the invitation with the scope it was stored in, and null for an id nobody stored',
+		async run({ store }) {
+			const scope = `org-${mintId()}`;
+			const mine = invitation({ scope });
+			const theirs = invitation({ scope: `other-${mintId()}` });
+			await store.insertInvitation(mine);
+			await store.insertInvitation(theirs);
+
+			const found = await store.findInvitation(mine.id);
+			equal(found, mine, 'findInvitation: the invitation as written');
+			equal(found?.scope, scope, 'findInvitation: it carries its scope');
+			equal(
+				(await store.findInvitation(theirs.id))?.scope === scope,
+				false,
+				'findInvitation: an invitation of another scope is not of this one',
+			);
+			isNull(
+				await store.findInvitation(mintId()),
+				'findInvitation: an unknown id is null',
+			);
+		},
+	},
 	{
 		id: 'invitations.count-pending',
 		group,

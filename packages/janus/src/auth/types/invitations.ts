@@ -20,7 +20,7 @@ import type { User, UserRef } from './user';
  */
 export type Invitation = Omit<
 	InvitationRecord,
-	'codeHash' | 'version' | 'ref' | 'type'
+	'codeHash' | 'version' | 'ref' | 'type' | 'revokedBy' | 'resentBy'
 > & {
 	/**
 	 * The user type the invitation is for: one of `invitations.type`. An
@@ -31,6 +31,10 @@ export type Invitation = Omit<
 	readonly type: string;
 	/** The opaque reference `issue` was given (the application's own record), or `null`. */
 	readonly ref: string | null;
+	/** Who revoked it (the `by` of `revoke`), or `null` when not revoked or no one was named. */
+	readonly revokedBy: string | null;
+	/** Who sent it again last (the `by` of `resend`), or `null` when never resent or no one was named. */
+	readonly resentBy: string | null;
 };
 
 /**
@@ -84,8 +88,26 @@ export type AcceptedInvitation =
 			readonly invitation: Invitation;
 	  };
 
-/** The `invitations` of an instance configured with `janus({ invitations })`. */
-export interface InvitationsApi {
+/** Whether `T` is a union of several members (`never` and `string` are not). */
+type IsUnion<T, U = T> = [T] extends [never]
+	? false
+	: T extends unknown
+		? [U] extends [T]
+			? false
+			: true
+		: never;
+
+/** `issue`'s `type`: the user types listed, **required** when there are several. */
+type IssueType<Type extends string> = [IsUnion<Type>] extends [true]
+	? { readonly type: Type }
+	: { readonly type?: Type };
+
+/**
+ * The `invitations` of an instance configured with `janus({ invitations })`.
+ * `Type` is the user types `invitations.type` lists, which `issue({ type })`
+ * takes by name.
+ */
+export interface InvitationsApi<Type extends string = string> {
 	readonly invitations: {
 		/**
 		 * Invites `email` into `scope` with `role`, and answers the code once.
@@ -100,29 +122,28 @@ export interface InvitationsApi {
 		 * is this address's own. **A refused issue that replaced a pending
 		 * invitation leaves the old one revoked** (a race over the limit; the
 		 * limit is otherwise checked before anything is written).
+		 *
+		 * **`type`** is the user type the invitee becomes, one of
+		 * `invitations.type`: checked at compile time (required with several
+		 * types, optional with one), fixed at issue (`resend` and `revoke` keep
+		 * it). A wrong one at run time is `INVITATION_INVALID` (`field: 'type'`).
 		 */
-		issue(input: {
-			readonly scope: string;
-			readonly email: string;
-			readonly name: string;
-			readonly role: string;
-			readonly locale?: string | null;
-			readonly invitedBy: UserRef;
-			/**
-			 * An opaque reference to the application's own record the invitation
-			 * is for (1 to 100 characters), answered back on the invitation and
-			 * usable as a `list` and `count` filter. Janus never reads it.
-			 */
-			readonly ref?: string | null;
-			/**
-			 * The user type the invitee becomes, one of `invitations.type`.
-			 * **Optional only with one type configured**; with several, an
-			 * absent or unlisted type is `INVITATION_INVALID` (`field: 'type'`).
-			 * Fixed at issue: `resend` and `revoke` keep it, and one pending
-			 * invitation holds a scope and address whatever its type.
-			 */
-			readonly type?: string;
-		}): Promise<IssuedInvitation>;
+		issue(
+			input: {
+				readonly scope: string;
+				readonly email: string;
+				readonly name: string;
+				readonly role: string;
+				readonly locale?: string | null;
+				readonly invitedBy: UserRef;
+				/**
+				 * An opaque reference to the application's own record the invitation
+				 * is for (1 to 100 characters), answered back on the invitation and
+				 * usable as a `list` and `count` filter. Janus never reads it.
+				 */
+				readonly ref?: string | null;
+			} & IssueType<Type>,
+		): Promise<IssuedInvitation>;
 
 		/**
 		 * A new code and a new lifetime for a pending invitation — lapsed or not;
@@ -133,6 +154,12 @@ export interface InvitationsApi {
 		resend(input: {
 			readonly id: string;
 			readonly scope: string;
+			/**
+			 * The user id of whoever resends, kept as `resentBy` and carried by
+			 * the `invitation.resent` event. The last resend wins; one that names
+			 * nobody resets it to `null`.
+			 */
+			readonly by?: string;
 		}): Promise<IssuedInvitation>;
 
 		/**
@@ -143,6 +170,8 @@ export interface InvitationsApi {
 		revoke(input: {
 			readonly id: string;
 			readonly scope: string;
+			/** The user id of whoever revokes, kept as `revokedBy` and carried by the `invitation.revoked` event. */
+			readonly by?: string;
 		}): Promise<Invitation>;
 
 		/**
@@ -162,6 +191,18 @@ export interface InvitationsApi {
 				readonly after?: string | null;
 			},
 		): Promise<CursorPage<Invitation>>;
+
+		/**
+		 * The invitation `id` names in `scope`, or `null` when there is none
+		 * there: an unknown or malformed id, or an id of another scope (a
+		 * request-supplied id must not tell what exists elsewhere). One store
+		 * read, whatever the scope holds. A store outage throws, it is never
+		 * `null`. Lapsed pending invitations answer `pending`, as `list` does.
+		 */
+		get(input: {
+			readonly id: string;
+			readonly scope: string;
+		}): Promise<Invitation | null>;
 
 		/**
 		 * How many invitations of a scope match, with the filters of `list`

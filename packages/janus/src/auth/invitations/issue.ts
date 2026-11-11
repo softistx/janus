@@ -101,9 +101,9 @@ async function checkTypeKept(
 ): Promise<void> {
 	if (settings.types.length < 2) return;
 	const stored = await invitations.findInvitation(record.id);
-	if (stored !== null && stored.type !== record.type) {
+	if (stored === null || stored.type !== record.type) {
 		throw new TypeError(
-			`${WHERE}: the invitation store did not keep the invitation's type (it read back ${JSON.stringify(stored.type ?? null)}, not "${record.type}"): with several invitation types, the store must keep \`type\` — update the adapter`,
+			`${WHERE}: the invitation store did not keep the invitation's type: with several invitation types, the store must keep \`type\` — update the adapter`,
 		);
 	}
 }

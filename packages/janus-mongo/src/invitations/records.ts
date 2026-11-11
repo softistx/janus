@@ -29,6 +29,8 @@ export function toDocument(record: InvitationRecord): InvitationDocument {
 		acceptedBy: record.acceptedBy,
 		acceptedAt: record.acceptedAt,
 		revokedAt: record.revokedAt,
+		revokedBy: record.revokedBy ?? null,
+		resentBy: record.resentBy ?? null,
 	};
 }
 
@@ -54,6 +56,8 @@ export function toRecord(document: InvitationDocument): InvitationRecord {
 		acceptedBy: document.acceptedBy as Id | null,
 		acceptedAt: document.acceptedAt,
 		revokedAt: document.revokedAt,
+		revokedBy: document.revokedBy ?? null,
+		resentBy: document.resentBy ?? null,
 	};
 }
 

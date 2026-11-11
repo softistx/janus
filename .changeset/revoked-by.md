@@ -1,0 +1,8 @@
+---
+"@softistx/janus": minor
+"@softistx/janus-mongo": minor
+"@softistx/janus-drizzle": minor
+"@softistx/janus-graphql": minor
+---
+
+The invitation record says who revoked it and who last resent it. `invitations.revoke({ id, scope, by? })` and `invitations.resend({ id, scope, by? })` take `by`, the actor's user id (optional: existing calls keep working); `Invitation` gains `revokedBy` and `resentBy`, both `null` when not given or never done, and `resentBy` is the last resender (a resend naming nobody resets it to `null`). The `invitation.revoked` and `invitation.resent` events carry `by` when it was given. The `InvitationStore` port gains optional, additive `InvitationRecord.revokedBy` and `resentBy` (and the same keys on `InvitationPatch`); `createMemoryInvitations` and the conformance suite (`invitations.update.actors`) cover them. `@softistx/janus-mongo` stores both fields; documents stored before read as `null`. **Upgrading `@softistx/janus-mongo`: run `syncMongoInvitations` (or `syncAll`) before deploying** — the stored validator is strict (`additionalProperties: false`) and refuses an invitation write that carries the new fields until it runs. `@softistx/janus-drizzle` adds nullable `invitations.revoked_by` and `invitations.resent_by` columns: **a migration is needed if you use invitations** (see the migrations guide, "To 0.19"). **A custom `InvitationStore` must store and answer `revokedBy` and `resentBy`** (the conformance case `invitations.update.actors` checks it). `@softistx/janus-graphql` passes the signed-in user as `by` in `resendInvitation` and `revokeInvitation`, and `JanusInvitation` gains the nullable `revokedBy` and `resentBy`. Fixes #566.

@@ -519,23 +519,27 @@ for the column type of your tables). Until it is applied, every invitation call
 fails with `STORE_FAILED`, caused by `column "ref" does not exist`: apply it
 before deploying the new code.
 
-### To 0.19: a `type` on invitations
+### To 0.19: who acted on an invitation, and its user type
 
 **A migration is required if you use invitations**, because the adapter now
-reads and writes the column. `invitations` gains a nullable `type` (the user
+reads and writes the columns. `invitations` gains three nullable columns:
+`revoked_by` and `resent_by` (who revoked an invitation and who resent it last,
+the `by` of `invitations.revoke` and `invitations.resend`) and `type` (the user
 type an invitation is for, which `invitations.issue({ type })` takes when
 `invitations.type` lists several). It is additive: no row is rewritten, and
-existing invitations read as `type: null`, which the core reads as the first
-type listed.
+existing invitations read as `revokedBy`, `resentBy` and `type` `null`; a `type`
+of `null` reads as the first type listed.
 
 ```sql
+ALTER TABLE "invitations" ADD COLUMN "revoked_by" text COLLATE "C";
+ALTER TABLE "invitations" ADD COLUMN "resent_by" text COLLATE "C";
 ALTER TABLE "invitations" ADD COLUMN "type" text COLLATE "C";
 ```
 
-That is the shape drizzle-kit writes from the 0.18 tables (check its output for
-the column type of your tables). Until it is applied, every invitation call
-fails with `STORE_FAILED`, caused by `column "type" does not exist`: apply it
-before deploying the new code.
+That is the shape drizzle-kit writes from the 0.18 tables (check its output
+for the column type of your tables). Until it is applied, every invitation call
+fails with `STORE_FAILED`, caused by `column "revoked_by" does not exist`: apply
+it before deploying the new code.
 
 ## Collecting lapsed sessions and tokens
 

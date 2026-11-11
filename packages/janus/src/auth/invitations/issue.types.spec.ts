@@ -44,7 +44,7 @@ describe('invitations.issue: the user type', () => {
 				auth.invitations.issue({
 					...invite('a@example.com'),
 					...(type === undefined ? {} : { type }),
-				}),
+				} as never),
 			);
 			expect(error).toBeInstanceOf(InvitationInvalidError);
 			expect((error as InvitationInvalidError).field).toBe('type');

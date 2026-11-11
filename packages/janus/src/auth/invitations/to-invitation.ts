@@ -15,9 +15,17 @@ export function toInvitation(
 		version: _version,
 		ref,
 		type,
+		revokedBy,
+		resentBy,
 		...invitation
 	} = record;
-	return { ...invitation, ref: ref ?? null, type: type ?? firstType };
+	return {
+		...invitation,
+		ref: ref ?? null,
+		type: type ?? firstType,
+		revokedBy: revokedBy ?? null,
+		resentBy: resentBy ?? null,
+	};
 }
 
 /** What a code's holder sees before accepting: no inviter, no status internals. */

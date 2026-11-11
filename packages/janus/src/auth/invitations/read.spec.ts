@@ -5,6 +5,7 @@ import {
 	InvalidCursorError,
 	InvitationInvalidError,
 } from '../../errors/janus-error';
+import { createMemoryInvitations } from '../port/memory/invitations';
 import { DAY, invite, setup } from './invitations.fixtures';
 
 describe('invitations.list', () => {
@@ -38,7 +39,9 @@ describe('invitations.list', () => {
 			'locale',
 			'name',
 			'ref',
+			'resentBy',
 			'revokedAt',
+			'revokedBy',
 			'role',
 			'scope',
 			'status',
@@ -188,5 +191,49 @@ describe('invitations.preview', () => {
 		clock.advance(7 * DAY - 1);
 
 		expect((await auth.invitations.preview(code)).email).toBe('a@example.com');
+	});
+});
+
+describe('invitations.get', () => {
+	it('answers the invitation of that scope as list does, and null for another scope or an unknown id', async () => {
+		const { auth } = setup();
+		const issued = await auth.invitations.issue(invite('a@example.com'));
+		const [listed] = (await auth.invitations.list('org-1')).items;
+
+		const found = await auth.invitations.get({
+			id: issued.invitation.id,
+			scope: 'org-1',
+		});
+
+		expect(found).toEqual(listed ?? null);
+		expect(found?.ref).toBeNull();
+		expect(
+			await auth.invitations.get({ id: issued.invitation.id, scope: 'org-2' }),
+		).toBeNull();
+		expect(
+			await auth.invitations.get({ id: 'nope', scope: 'org-1' }),
+		).toBeNull();
+		expect(
+			await auth.invitations.get({ id: issued.invitation.id, scope: '' }),
+		).toBeNull();
+	});
+
+	it('lets a store failure throw instead of answering null', async () => {
+		const memory = createMemoryInvitations();
+		const { auth } = setup({
+			store: {
+				...memory,
+				findInvitation: async () => {
+					throw new Error('down');
+				},
+			},
+		});
+		const issued = await auth.invitations.issue(invite('a@example.com'));
+
+		expect(
+			await rejection(
+				auth.invitations.get({ id: issued.invitation.id, scope: 'org-1' }),
+			),
+		).toBeInstanceOf(Error);
 	});
 });

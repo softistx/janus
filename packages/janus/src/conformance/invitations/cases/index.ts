@@ -1,4 +1,5 @@
 import type { InvitationCase } from '../types';
+import { invitationActorCases } from './actors';
 import { invitationInsertCases } from './insert';
 import { invitationListCases } from './list';
 import { invitationListStatusCases } from './list-status';
@@ -12,4 +13,5 @@ export const invitationStoreCases: readonly InvitationCase[] = [
 	...invitationListStatusCases,
 	...invitationScopeCases,
 	...invitationUpdateCases,
+	...invitationActorCases,
 ];

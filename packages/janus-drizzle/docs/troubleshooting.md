@@ -41,6 +41,7 @@ How PostgreSQL's errors become the port's:
 - [`STORE_FAILED` caused by `column "second_factor_recovery_codes" does not exist`](#store_failed-caused-by-column-second_factor_recovery_codes-does-not-exist)
 - [`STORE_FAILED` caused by `column "avatar_id" does not exist`](#store_failed-caused-by-column-avatar_id-does-not-exist)
 - [`STORE_FAILED` caused by `column "ref" does not exist`](#store_failed-caused-by-column-ref-does-not-exist)
+- [`STORE_FAILED` caused by `column "revoked_by" does not exist`](#store_failed-caused-by-column-revoked_by-does-not-exist)
 - [`STORE_FAILED` caused by `relation "social_links" does not exist`](#store_failed-caused-by-relation-social_links-does-not-exist)
 - [`STORE_FAILED` caused by `relation "passkeys" does not exist`](#store_failed-caused-by-relation-passkeys-does-not-exist)
 - [`STORE_FAILED` caused by `relation "invitations" does not exist`](#store_failed-caused-by-relation-invitations-does-not-exist)
@@ -353,6 +354,17 @@ The code is `42703`.
 bunx drizzle-kit generate --config drizzle.janus.config.ts
 bunx drizzle-kit migrate --config drizzle.janus.config.ts
 ```
+
+### `STORE_FAILED` caused by `column "revoked_by" does not exist`
+
+The code is `42703`.
+
+**When:** after upgrading to 0.19, on the first invitation call — `issue`, `list`, `count`, `get`, `preview`, `accept`, `revoke`, `resend`.
+
+**Why:** `invitations` gained the nullable `revoked_by`, `resent_by` and `type` columns, and the migration that adds them was not generated, or not applied.
+
+**Fix:** generate and apply it before the new version serves requests. It adds three nullable columns (`revoked_by`, `resent_by`, `type`); see
+[To 0.19](guide/migrations.md#to-019-who-acted-on-an-invitation-and-its-user-type).
 
 ### `STORE_FAILED` caused by `new row for relation "tokens" violates check constraint "tokens_kind"`
 

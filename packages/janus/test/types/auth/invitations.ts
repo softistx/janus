@@ -1,8 +1,8 @@
 /**
- * Invitations: a block on a user type that cannot accept one, an `accept`
+ * Invitations: a block on a user type that has no e-mail or a login that is not the e-mail, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
- * `count`, a list of user types and a `type` on `issue`. Cases 139–153 of the one hundred and fifty-three — see `fixtures.ts`. The shapes that must keep
+ * `count`, a list of user types (unknown, empty, repeated, unusable) and a `type` on `issue` (wrong, unlisted, missing). Cases 139–161 of the one hundred and sixty-one — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -110,7 +110,23 @@ void invited.invitations.count('s', { status: 'x' });
 // @ts-expect-error a role is a string
 void invited.invitations.count('s', { role: 1 });
 
-// ── 150. A list with a type that is no user type of the instance ────────────
+// ── 150. A `get` without its scope ──────────────────────────────────────────
+// @ts-expect-error a scope is required
+void invited.invitations.get({ id: 'i' });
+
+// ── 151. A `get` with a numeric id ──────────────────────────────────────────
+// @ts-expect-error an id is a string
+void invited.invitations.get({ id: 5, scope: 's' });
+
+// ── 152. A `by` that is not a string, on `revoke` ───────────────────────────
+// @ts-expect-error the actor is a user id, a string
+void invited.invitations.revoke({ id: 'i', scope: 's', by: 5 });
+
+// ── 153. A `by` that is not a string, on `resend` ───────────────────────────
+// @ts-expect-error the actor is a user id, a string
+void invited.invitations.resend({ id: 'i', scope: 's', by: 5 });
+
+// ── 154. A list with a type that is no user type of the instance ────────────
 janus({
 	users: {
 		patient: { schema: Patient, password: { login: 'email' } },
@@ -122,7 +138,7 @@ janus({
 	invitations: { ...block, type: ['patient', 'nurse'] },
 });
 
-// ── 151. A list holding a type whose password login is not its e-mail ───────
+// ── 155. A list holding a type whose password login is not its e-mail ───────
 janus({
 	users: {
 		patient: { schema: Patient, password: { login: 'email' } },
@@ -134,7 +150,7 @@ janus({
 	invitations: { ...block, type: ['patient', 'staff'] },
 });
 
-// ── 152. A list holding a type with no e-mail ───────────────────────────────
+// ── 156. A list holding a type with no e-mail ───────────────────────────────
 janus({
 	users: {
 		patient: { schema: Patient },
@@ -146,7 +162,7 @@ janus({
 	invitations: { ...block, type: ['patient', 'guest'] },
 });
 
-// ── 153. A `type` that is not a string on `issue` ───────────────────────────
+// ── 157. A `type` that is not a string on `issue` ───────────────────────────
 void invited.invitations.issue({
 	scope: 's',
 	email: 'a@b.c',
@@ -155,6 +171,54 @@ void invited.invitations.issue({
 	invitedBy: { id: 'u' } as never,
 	// @ts-expect-error a type is a user type's name
 	type: 5,
+});
+
+// ── 158. An `issue` for a user type the block does not list ─────────────────
+const listed = janus({
+	users: {
+		patient: { schema: Patient, password: { login: 'email' } },
+		guest: { schema: z.object({ email: z.email() }) },
+	},
+	store,
+	hasher,
+	invitations: { ...block, type: ['patient', 'guest'] },
+});
+void listed.invitations.issue({
+	scope: 's',
+	email: 'a@b.c',
+	name: 'A',
+	role: 'r',
+	invitedBy: { id: 'u' } as never,
+	// @ts-expect-error "nurse" is none of the listed types
+	type: 'nurse',
+});
+
+// ── 159. An `issue` with several types listed and no `type` ─────────────────
+// @ts-expect-error which of the two types is the invitation for?
+void listed.invitations.issue({
+	scope: 's',
+	email: 'a@b.c',
+	name: 'A',
+	role: 'r',
+	invitedBy: { id: 'u' } as never,
+});
+
+// ── 160. An empty list of types ─────────────────────────────────────────────
+janus({
+	users: { patient: { schema: Patient, password: { login: 'email' } } },
+	store,
+	hasher,
+	// @ts-expect-error a list names at least one user type
+	invitations: { ...block, type: [] },
+});
+
+// ── 161. A user type listed twice ───────────────────────────────────────────
+janus({
+	users: { patient: { schema: Patient, password: { login: 'email' } } },
+	store,
+	hasher,
+	// @ts-expect-error "patient" is listed twice
+	invitations: { ...block, type: ['patient', 'patient'] },
 });
 
 /** What must keep compiling: no refusal lives below. */
@@ -216,6 +280,10 @@ async function allowedInvitations() {
 		role: 'admin',
 		order: 'desc',
 	});
+	await several.invitations.get({ id: 'i', scope: 's' });
+	await several.invitations.revoke({ id: 'i', scope: 's', by: 'u' });
+	await several.invitations.resend({ id: 'i', scope: 's', by: 'u' });
+	await several.invitations.revoke({ id: 'i', scope: 's' });
 	await several.invitations.count('s', {
 		status: 'pending',
 		role: 'admin',

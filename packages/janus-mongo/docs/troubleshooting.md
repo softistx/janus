@@ -132,7 +132,7 @@ idempotent, so retry it yourself.
 
 **When:** a write — `insertUser`, `updateUser`, `insertSession`, … — rejected by the collection's `$jsonSchema` validator (MongoDB error code 121).
 **Why:** the core validates every record before it reaches the store, so a validator refusing one means the collection and the adapter disagree: the collection's validator was set by another version of this adapter, or a collection of the same name (`users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations`, `apiKeys`) already belonged to your application, with its own validator. It is never the caller's fault, and never a 400.
-**Fix:** after upgrading this package, run `syncMongoStores(db)` again — upgrading to 0.3 is exactly this case: the validator the previous sync wrote refuses `secondFactor`, `codeHash` and `attempts` until it runs; so is upgrading to 0.5, whose `secondFactor.recoveryCodes` it refuses on every write of a second factor, upgrading to 0.6, whose token kind `stepUp` it refuses on every step-up request, upgrading to 0.7, whose token kind `magicLink` it refuses on every `magicLink.request`, upgrading to 0.9, whose token kind `changeEmail` it refuses on the first write of one, and upgrading to 0.10, whose `avatar` it refuses on a write that sets one (`avatar.set`, and `avatar.remove`, which writes `avatar: null`) and on no other, and upgrading to 0.15, whose token kind `socialFlow` it refuses on the first write of one, and upgrading to 0.17, whose token kind `passkeyRegistration` it refuses on the first write of one (see below), and upgrading to 0.19, whose `ref` the strict validator (`additionalProperties: false`) refuses on every invitation insert, `ref` or not, until `syncMongoInvitations(db)` (or `syncAll(db)`) runs again. See [sync before you deploy](guide/sync.md#upgrading-sync-before-you-deploy). If your application already has a `users` collection, the adapter is sharing its database: give it one of its own, `janus`:
+**Fix:** after upgrading this package, run `syncMongoStores(db)` again — upgrading to 0.3 is exactly this case: the validator the previous sync wrote refuses `secondFactor`, `codeHash` and `attempts` until it runs; so is upgrading to 0.5, whose `secondFactor.recoveryCodes` it refuses on every write of a second factor, upgrading to 0.6, whose token kind `stepUp` it refuses on every step-up request, upgrading to 0.7, whose token kind `magicLink` it refuses on every `magicLink.request`, upgrading to 0.9, whose token kind `changeEmail` it refuses on the first write of one, and upgrading to 0.10, whose `avatar` it refuses on a write that sets one (`avatar.set`, and `avatar.remove`, which writes `avatar: null`) and on no other, and upgrading to 0.15, whose token kind `socialFlow` it refuses on the first write of one, and upgrading to 0.17, whose token kind `passkeyRegistration` it refuses on the first write of one (see below), and upgrading to 0.21, whose `revokedBy` and `resentBy` it refuses on every invitation write (see below), and upgrading to 0.19, whose `ref` the strict validator (`additionalProperties: false`) refuses on every invitation insert, `ref` or not, until `syncMongoInvitations(db)` (or `syncAll(db)`) runs again. See [sync before you deploy](guide/sync.md#upgrading-sync-before-you-deploy). If your application already has a `users` collection, the adapter is sharing its database: give it one of its own, `janus`:
 
 ```ts
 const auth = janus({ ..., store: createMongoStores(client.db('janus')) });
@@ -233,6 +233,16 @@ await syncMongoInvitations(db); // or syncAll(db) from @softistx/mongo
 
 ```ts
 await syncMongoAdapter(db);
+```
+
+### `STORE_FAILED` — `Document failed validation` on the first invitation `revoke` or `resend`
+
+**When:** after upgrading to 0.21, on the first invitation write — `issue` first, since an insert writes both fields as `null`, then `revoke` and `resend`. Reads and the users' flows still work.
+**Why:** `invitations` documents now carry `revokedBy`, `resentBy` and `type`, and the strict validator (`additionalProperties: false`) the previous sync wrote refuses them.
+**Fix:** run the sync as a deployment step, before the new code; it rewrites no document, and older invitations read all three fields as `null`:
+
+```ts
+await syncMongoInvitations(db); // or syncAll(db)
 ```
 
 ### `NOT_FOUND` / `VERSION_CONFLICT` — `updateUser: …`

@@ -25,6 +25,8 @@ export function invitation(
 		acceptedBy: null,
 		acceptedAt: null,
 		revokedAt: null,
+		revokedBy: null,
+		resentBy: null,
 		...overrides,
 	};
 }

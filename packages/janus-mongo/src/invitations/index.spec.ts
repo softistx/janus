@@ -63,6 +63,8 @@ describe('createMongoInvitations()', () => {
 			acceptedBy: null,
 			acceptedAt: null,
 			revokedAt: null,
+			revokedBy: 'u2',
+			resentBy: 'u3',
 		};
 		const store = createMongoInvitations(db);
 		expect(await store.insertInvitation(record)).toBe(true);
@@ -98,6 +100,8 @@ describe('createMongoInvitations()', () => {
 		const store = createMongoInvitations(db);
 		expect((await store.findInvitation('old'))?.ref).toBeNull();
 		expect((await store.findInvitation('old'))?.type).toBeNull();
+		expect((await store.findInvitation('old'))?.revokedBy).toBeNull();
+		expect((await store.findInvitation('old'))?.resentBy).toBeNull();
 		expect(
 			await store.countScopeInvitations?.('org', {
 				status: null,

@@ -35,6 +35,8 @@ describe('invitations.issue', () => {
 			acceptedBy: null,
 			acceptedAt: null,
 			revokedAt: null,
+			revokedBy: null,
+			resentBy: null,
 		});
 		const stored = await store.findInvitation(invitation.id);
 		expect(stored?.codeHash).toBe(hashSecret(code));
