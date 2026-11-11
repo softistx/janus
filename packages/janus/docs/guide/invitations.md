@@ -158,7 +158,15 @@ const next = await auth.invitations.list(scope, { status: 'pending', limit: 20, 
 const mine = await auth.invitations.list(scope, { ref: person.id, order: 'desc', limit: 1 });
 const pending = await auth.invitations.count(scope, { status: 'pending' });
 const teachers = await auth.invitations.count(scope, { role: 'teacher', ref: person.id });
+
+// One invitation by id, e.g. to authorize a resend or a revoke.
+const one = await auth.invitations.get({ id, scope }); // Invitation | null
 ```
+
+`get` costs one store read, whatever the scope holds, and answers the same
+`Invitation` as `list` (with `ref`). It is `null` for an id that is unknown,
+malformed or of another scope, so a request-supplied id reveals nothing about
+other scopes. A store outage throws; it is never `null`.
 
 `list` answers one scope's invitations, **oldest first** (`order: 'desc'` for
 newest first), as `Invitation`s (no code, no hash), of one `status`

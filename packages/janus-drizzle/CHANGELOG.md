@@ -1,5 +1,16 @@
 # @nxgt/janus-drizzle
 
+## 0.18.0
+
+### Minor Changes
+
+- [#570](https://github.com/softistx/nxgt-janus/pull/570) [`fd9bd79`](https://github.com/softistx/nxgt-janus/commit/fd9bd79b0ae1e640d5141bc57e46d57faaea995d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Invitations carry an opaque `ref` to the application's own record, and can be filtered, ordered and counted. `invitations.issue` takes `ref` (1 to 100 characters, kept as given, answered as `invitation.ref`, `null` when none); `invitations.list(scope, { status?, role?, ref?, order?: 'asc' | 'desc', limit?, after? })` filters on role and ref and pages newest first with `order: 'desc'`; `invitations.count(scope, { status?, role?, ref? })` answers how many match. The `InvitationStore` port gains optional, additive pieces: `InvitationRecord.ref`, `role`, `ref` and `order` on the page request, and an optional `countScopeInvitations` (the core pages through `listScopeInvitations` without it). `createMemoryInvitations` and the conformance suite cover them. `@softistx/janus-mongo` stores `ref` and adds the `scopeRef` index (`syncMongoInvitations` creates it; documents stored before read as `ref: null`). `@softistx/janus-drizzle` adds a nullable `invitations.ref` column and an `invitations_scope_ref_id` index: **a migration is needed if you use invitations** (see the migrations guide, "To 0.18"). **Upgrading `@softistx/janus-mongo`: run `syncMongoInvitations` (or `syncAll`) before deploying** — the stored validator is strict (`additionalProperties: false`) and refuses every invitation insert, `ref` or not, until it runs. **A custom `InvitationStore` must honour `role`, `ref` and `order` in `listScopeInvitations` and `countScopeInvitations`** (when it implements the latter); the conformance cases `invitations.list-filters` and `invitations.count` check it. Fixes [#560](https://github.com/softistx/nxgt-janus/issues/560).
+
+### Patch Changes
+
+- Updated dependencies [[`fd9bd79`](https://github.com/softistx/nxgt-janus/commit/fd9bd79b0ae1e640d5141bc57e46d57faaea995d)]:
+  - @softistx/janus@0.46.0
+
 ## 0.17.2
 
 ### Patch Changes
