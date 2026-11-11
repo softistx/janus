@@ -1321,6 +1321,8 @@ const { items, nextCursor } = await auth.invitations.list('school-1', { status: 
 // Filter on `role` and `ref`, newest first, and count (same filters, no paging):
 await auth.invitations.list('school-1', { ref: person.id, order: 'desc' });
 const pending = await auth.invitations.count('school-1', { status: 'pending' });
+// One invitation by id: one store read; `null` when it is absent from that scope.
+const one = await auth.invitations.get({ id: invitation.id, scope: 'school-1' });
 
 // The invitee's page: preview on GET (spends nothing), accept on POST.
 const shown = await auth.invitations.preview(code); // { id, scope, email, name, role, locale, expiresAt, needsPassword }

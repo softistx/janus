@@ -1,6 +1,6 @@
 /** What every field's resolver reads, resolved once by `invitationResolvers()`. */
 
-import type { CursorPage, Invitation } from '@softistx/janus';
+import type { Invitation } from '@softistx/janus';
 import type { DeviceCookieOptions } from '../../device';
 import { denial, rethrown } from '../../errors';
 import { requireUser } from '../../helpers';
@@ -54,27 +54,18 @@ export function depsOf(options: InvitationResolversOptions): Deps {
 type About = Pick<InvitationSubject, 'input' | 'invitation' | 'page'>;
 
 /**
- * The stored invitation `id` names in `scope`, found by paging the scope's
- * list (the core has no read by id).
- *
- * Temporary, until nxgt-janus#577 (core `invitations.get({ id, scope })`). An id that names none is `NOT_FOUND`,
- * the answer `authorize` refusing would give, so existence is not revealed.
+ * The stored invitation `id` names in `scope`, read with the core's
+ * `invitations.get`. An id that names none is `NOT_FOUND`, the answer
+ * `authorize` refusing would give, so existence is not revealed.
  */
 export async function stored(
 	{ invitations }: Deps,
 	scope: string,
 	id: string,
 ): Promise<Invitation> {
-	let after: string | null = null;
-	do {
-		const page: CursorPage<Invitation> = await invitations
-			.list(scope, { limit: 100, ...(after === null ? {} : { after }) })
-			.then(undefined, rethrown);
-		const found = page.items.find((one) => one.id === id);
-		if (found !== undefined) return found;
-		after = page.nextCursor;
-	} while (after !== null);
-	throw denial('NOT_FOUND');
+	const found = await invitations.get({ id, scope }).then(undefined, rethrown);
+	if (found === null) throw denial('NOT_FOUND');
+	return found;
 }
 
 /**

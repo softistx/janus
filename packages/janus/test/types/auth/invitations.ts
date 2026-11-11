@@ -152,6 +152,7 @@ async function allowedInvitations() {
 		role: 'admin',
 		order: 'desc',
 	});
+	await several.invitations.get({ id: 'i', scope: 's' });
 	await several.invitations.count('s', {
 		status: 'pending',
 		role: 'admin',
