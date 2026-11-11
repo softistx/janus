@@ -3,6 +3,9 @@ import { generateSigningKey } from './generate';
 import type { SigningKeyStore } from './store';
 import type { SigningAlg } from './types';
 
+/** The algorithm `rotateSigningKeys` generates keys with when `alg` is not given. */
+export const DEFAULT_SIGNING_ALG: SigningAlg = 'ES256';
+
 export interface RotateSigningKeysOptions {
 	/** The instant the step runs at. */
 	readonly now: Date;
@@ -43,7 +46,7 @@ export async function rotateSigningKeys(
 	options: RotateSigningKeysOptions,
 ): Promise<SigningKeyRotation> {
 	const { now } = options;
-	const alg = options.alg ?? 'ES256';
+	const alg = options.alg ?? DEFAULT_SIGNING_ALG;
 	const leadMs = parseDuration(options.lead, 'lead');
 	const retireMs = parseDuration(options.retireAfter, 'retireAfter');
 	const everyMs = parseDuration(options.every ?? '90d', 'every');

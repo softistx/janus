@@ -6,4 +6,6 @@ OpenID Connect hooks and client authentication. Optional record fields `nonce` (
 
 **Breaking (0.x minor):** `/introspect` now answers only an authenticated confidential client, and `introspection.authorize(request, client)` receives it as a second argument. To migrate: create a confidential client per resource server with oauth.createClient(), send its secret in the Basic header, and read the caller from the `client` argument of `introspection.authorize` instead of the Authorization header.
 
+`DEFAULT_SIGNING_ALG` (`'ES256'`) is exported: the algorithm `rotateSigningKeys` generates by default.
+
 Refs #556.

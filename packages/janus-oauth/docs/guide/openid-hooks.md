@@ -63,10 +63,12 @@ extra fields, or nothing.
   code of an `authorization_code` exchange is spent already. A `TypeError` or
   your error reaches your framework like a store failure, not an
   `invalid_grant`.
-- A grant deleted in between, or a client that no longer resolves, is
+- A grant deleted in between, or a client that resolves to nothing, is
   `invalid_grant`. The client is read as the other endpoints read it: a
   metadata-document client whose stored record lapsed is fetched again, so a
-  refresh keeps working after the record's lifetime.
+  refresh keeps working after the record's lifetime. A document that cannot be
+  fetched or is not valid is `invalid_client`; for `authorization_code` the code
+  is already spent at that point.
 - Keep it fast: it is in the path of every token request.
 
 ## `defaultResource`

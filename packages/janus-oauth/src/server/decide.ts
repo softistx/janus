@@ -93,6 +93,34 @@ function codeRecordOf(
 	};
 }
 
+/** A narrower consent must not leave broader tokens alive: sweep them, then re-open the grant. */
+async function reopenGrant(
+	ctx: ServerContext,
+	userId: string,
+	taken: OAuthAuthorizationRequestRecord,
+	scopes: readonly string[],
+	now: Date,
+) {
+	const existing = await ctx.store.findUserGrant(
+		userId,
+		taken.clientId,
+		taken.resource,
+	);
+	if (existing?.scopes.some((s) => !scopes.includes(s))) {
+		await ctx.store.revokeGrant(existing.id, now);
+	}
+	return ctx.store.upsertGrant({
+		id: mintId(),
+		userId,
+		clientId: taken.clientId,
+		resource: taken.resource,
+		scopes: [...scopes],
+		createdAt: now,
+		updatedAt: now,
+		revokedAt: null,
+	});
+}
+
 export async function approve(
 	ctx: ServerContext,
 	who: OAuthApprover,
@@ -130,25 +158,7 @@ export async function approve(
 	const taken = await ctx.store.consumeAuthorizationRequest(id, now);
 	if (taken === null) throw gone();
 
-	// A narrower consent must not leave broader tokens alive: sweep them before the grant re-opens.
-	const existing = await ctx.store.findUserGrant(
-		userId,
-		taken.clientId,
-		taken.resource,
-	);
-	if (existing?.scopes.some((s) => !scopes.includes(s))) {
-		await ctx.store.revokeGrant(existing.id, now);
-	}
-	const grant = await ctx.store.upsertGrant({
-		id: mintId(),
-		userId,
-		clientId: taken.clientId,
-		resource: taken.resource,
-		scopes,
-		createdAt: now,
-		updatedAt: now,
-		revokedAt: null,
-	});
+	const grant = await reopenGrant(ctx, userId, taken, scopes, now);
 	const code = mintOAuthSecret();
 	await ctx.store.insertOAuthCode(
 		codeRecordOf(ctx, {
