@@ -25,6 +25,7 @@ describe('createMongoInvitations(): a system invitation', () => {
 			role: 'admin',
 			locale: null,
 			ref: null,
+			type: null,
 			codeHash: 'hs',
 			invitedBy: null,
 			status: 'pending' as const,

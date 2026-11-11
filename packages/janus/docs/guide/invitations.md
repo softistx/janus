@@ -2,7 +2,8 @@
 
 Inviting somebody into an organization: a person with the right to invite
 names an address, a role and a scope (a school, a team, a workspace); the
-invitee follows a link, picks a password if they have none, and lands signed in.
+invitee follows a link, picks a password if the type has one and they have none,
+and lands signed in.
 `janus({ invitations })` adds `auth.invitations` to the instance: **issue**,
 **resend**, **revoke**, **list**, **preview** and **accept**. Without the block
 there is no `auth.invitations` — not at run time, and not in the type.
@@ -19,7 +20,7 @@ adds the new member.
 import { createMemoryInvitations, janus } from '@softistx/janus';
 
 const auth = janus({
-	user: User, // a type that signs in by password, with its e-mail as the login
+	user: User, // a type with an e-mail: a password login that is the e-mail, or no password
 	password: { login: 'email' },
 	store,
 	hasher,
@@ -48,7 +49,7 @@ const auth = janus({
 | `create` | required | The fields of the user an invitation makes (its address, name, locale), validated by the type's schema. Called only for an invitee with no account |
 | `beforeAccept` | none | Called when a code names a pending invitation, **before anything is written** (the claim, the user, the proof of the e-mail, the password), with the invitation and `{ id, type }` of the user who already holds its e-mail, or `user: null`. Return `false` to refuse: `accept` throws `INVITATION_REFUSED` (403), the invitation stays pending and can be accepted later; `true` goes on. A throw is thrown as it is, with nothing written. It runs on every accept path (new user, existing user, second factor) not for a code that names no pending invitation, and not for a deactivated user (`INVITATION_INVALID`). **It may run for an accept that then loses the claim to a concurrent one: keep it free of side effects** |
 | `onAccepted` | required | Called once the invitee is a user, with the invitation and `{ id, type }` of the user. Where the application adds them to the scope with the role |
-| `type` | the only user type | The user type an invitation makes or signs in. Required with several types |
+| `type` | the only user type | The user type an invitation makes or signs in, or a **list** of them ([several types](#several-user-types)). Required with several types. A type has an e-mail and either no password ([passwordless](#user-types-with-no-password)) or a password whose login is that e-mail |
 | `lifetime` | `'7d'` | How long a code is good for, from `issue` or `resend` |
 | `maxPending` | none | Pending invitations, not lapsed, one scope may hold (1 to 10000). Absent, no limit: the application limits what it can see |
 | `events` | none | Called with each [invitation event](events.md#invitation-events), awaited |
@@ -56,8 +57,82 @@ const auth = janus({
 A wrong value is a `TypeError` naming it, at wiring: `janus: invitations.create
 must be a function …`, `janus: invitations.type must name the user type an
 invitation makes: this instance has several`, `janus: invitations.type: "<name>"
-must sign in with a password whose login is its e-mail …`. `invitations` is a
+must have no password, or sign in with a password whose login is its e-mail …`,
+`janus: invitations.type must be a user type, or a non-empty list of distinct
+user types`, `janus: invitations.type: "<name>" is listed twice`. `invitations` is a
 reserved user type name.
+
+## Several user types
+
+One `invitations` block can invite different kinds of user: list them in
+`type`, and say which one each invitation is for when you issue it.
+
+```ts
+const auth = janus({
+	users: {
+		staff: { schema: Staff, password: { login: 'email' } },
+		guardian: { schema: Guardian }, // no password: see below
+	},
+	store,
+	hasher,
+	invitations: {
+		store: createMemoryInvitations(),
+		type: ['staff', 'guardian'], // list the type your invitations were issued for before this option first
+		create: (invitation) => ({ email: invitation.email, name: invitation.name }),
+		onAccepted: async ({ invitation, user }) => {
+			await memberships.add({ scope: invitation.scope, userId: user.id, role: invitation.role });
+		},
+	},
+});
+
+await auth.invitations.issue({ scope, email, name, role, invitedBy: current.user, type: 'guardian' });
+const shown = await auth.invitations.preview(code); // shown.type === 'guardian'
+```
+
+- **`issue({ type })` is optional only with one type.** With several, an absent
+  or unlisted `type` is `INVITATION_INVALID` (`field: 'type'`, `issue: type must
+  be one of "staff", "guardian"`). It is a `string`, checked at run time.
+- **The type is fixed at issue.** `resend` and `revoke` keep it; to change it,
+  issue again. It is answered as `invitation.type` (on `issue`, `list`, the
+  hooks and `accept`) and as `preview(code).type`.
+- **`create`, `beforeAccept` and `onAccepted` keep their signatures**: read
+  `invitation.type` to tell the kinds apart. `beforeAccept` sees the user who
+  holds the address *on the invitation's type*; `accept` makes, proves or signs
+  in a user of that type.
+- **One pending invitation per scope and address, across types**: issuing as
+  another type revokes the pending one and makes a new one.
+- **An invitation stored before the field existed has no type**, and reads as
+  the **first type listed**. List the type you used until now first.
+- **A stored type that is no longer listed** (you removed it from `type`) is
+  still listed by `list`, but `preview` and `accept` answer `INVITATION_INVALID`
+  like any code that names no invitation.
+- **The store must keep `type`.** With several types, `issue` reads the
+  invitation back once and throws a `TypeError` if the store did not return the
+  type it was given: a dropped type would read as the first one listed. The
+  memory store, `@softistx/janus-mongo` and `@softistx/janus-drizzle` keep it;
+  a custom adapter passes the conformance case `invitations.insert.type`.
+- The GraphQL SDL (`@softistx/janus-graphql`) issues only single-type
+  configurations until it learns the `type` argument.
+
+## User types with no password
+
+A type with no `password` can be invited: there is nothing for the invitee to
+choose, and they come back with the link or code they already use. It needs an
+e-mail (the invitation is for an address).
+
+```ts
+users: { guardian: { schema: Guardian } }, // Guardian has a required string `email`
+invitations: { store, type: 'guardian', create, onAccepted },
+```
+
+`preview` answers `needsPassword: false` for it, and `accept` ignores any
+`password` sent. By who holds the address:
+
+| Who holds the address | What `accept` does | Answer |
+| --- | --- | --- |
+| Nobody | Creates the user `create` describes, with the e-mail proved | `signedIn` |
+| A user whose e-mail was never proved | Runs `verifyEmail.proveFirst` (what an unproved account held is dropped, every session revoked) | `signedIn` |
+| A user whose e-mail is proved | Leaves them as they are | `signIn`: send them to your link or code page |
 
 ## Issuing
 
@@ -74,6 +149,7 @@ const { invitation, code } = await auth.invitations.issue({
 	role: 'teacher',
 	locale: 'fr-CA', // optional
 	ref: person.id, // optional: your own record's id, opaque to Janus
+	type: 'staff', // required with several user types, see below
 	invitedBy: current.user,
 });
 // code: 43 base64url characters — put it in the e-mail's link now. Only its sha256 is stored.
@@ -85,7 +161,7 @@ const { invitation, code } = await auth.invitations.issue({
   address that has one **revokes the old one** (lapsed or not) and makes a new
   one, with a new id and a new code: the old link stops working. A refused issue
   that replaced one (a race over `maxPending`) leaves the old one revoked.
-- A scope, address, name, role, locale, `ref` or `invitedBy` (neither a user, a user id nor `null`) that cannot be kept is
+- A scope, address, name, role, locale, `ref`, `type` or `invitedBy` (neither a user, a user id nor `null`) that cannot be kept is
   `INVITATION_INVALID` (400) with `field`, and nothing is written. The address is
   normalised as a login is.
 - At `maxPending` pending invitations that have not lapsed, in the scope and
@@ -258,8 +334,9 @@ holds the address:
 | A user whose e-mail is proved, with a password | Leaves them as they are; `password` is ignored | `signIn`, nobody signed in |
 | A user whose e-mail is proved, with no password | Sets `password` when one is given (what a retry after a failed `setPassword` finds) | `signedIn` (or `secondFactor`); without a `password`, `signIn` |
 
-A proved account with no password (a social-only or passwordless one) is given
-the invitation's `password` on accept and signed in.
+A proved account with no password (a social-only one) of a type that has a
+password is given the invitation's `password` on accept and signed in. A type
+with no password at all has [its own table](#user-types-with-no-password).
 
 For a proved user nothing is signed in on purpose: an invitation proves the
 inbox, not who holds the account. `onAccepted` has run for them too, so they

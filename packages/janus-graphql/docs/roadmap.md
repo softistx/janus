@@ -9,7 +9,7 @@ Nothing yet.
 
 ## Next
 
-Nothing yet.
+- **Invitation types** — a `type` argument on the SDL's issue, for configurations with several invitation types (#572).
 
 ## Later
 

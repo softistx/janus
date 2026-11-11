@@ -88,8 +88,9 @@ type JanusInvitationPreview {
 	locale: String
 	expiresAt: String!
 	"""
-	Whether the page should ask for a password: false only for somebody who
-	already has an account with a proved e-mail and a password.
+	Whether the page should ask for a password: false for a user type with no
+	password, or somebody who already has an account with a proved e-mail and a
+	password.
 	"""
 	needsPassword: Boolean!
 }

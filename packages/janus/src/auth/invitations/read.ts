@@ -1,6 +1,5 @@
-/** `invitations.list` and `invitations.preview`: reads that write nothing. */
+/** `invitations.get`, `list`, `count` and `preview`: reads that write nothing. */
 
-import { InvitationInvalidError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
 import {
 	invalidCursor,
@@ -8,16 +7,16 @@ import {
 	pageLimit,
 } from '../../pagination/cursor-page';
 import type { Clock } from '../../time/clock';
+import type { Context } from '../context';
 import type {
 	InvitationFilter,
 	InvitationStatus,
 	InvitationStore,
 } from '../port/types';
-import { hashSecret } from '../secrets';
 import type { InvitationsApi } from '../types';
-import type { AnyTypeApi } from '../users/any-type-api';
-import { isCode } from './input';
-import { toInvitation, toPreview } from './to-invitation';
+import type { InvitedType } from './invited-type';
+import { previewInvitation } from './preview';
+import { toInvitation } from './to-invitation';
 
 type Api = InvitationsApi['invitations'];
 
@@ -77,7 +76,8 @@ async function countByPaging(
 export function readApi(
 	invitations: InvitationStore,
 	clock: Clock,
-	invited: () => AnyTypeApi,
+	settings: NonNullable<Context['config']['invitations']>,
+	invited: InvitedType,
 ): Pick<Api, 'get' | 'list' | 'count' | 'preview'> {
 	return {
 		async count(scope, filter) {
@@ -97,7 +97,7 @@ export function readApi(
 			// An id of another scope is no invitation at all.
 			return found === null || found.scope !== scope
 				? null
-				: toInvitation(found);
+				: toInvitation(found, settings.types[0]);
 		},
 
 		async list(scope, page) {
@@ -126,32 +126,15 @@ export function readApi(
 				order,
 			});
 			return {
-				items: found.items.map(toInvitation),
+				items: found.items.map((record) =>
+					toInvitation(record, settings.types[0]),
+				),
 				nextCursor: found.nextCursor,
 			};
 		},
 
 		async preview(code) {
-			const invalid = () =>
-				new InvitationInvalidError(
-					'invitations.preview: this code names no pending invitation',
-					{ field: 'code' },
-				);
-			if (!isCode(code)) throw invalid();
-
-			const record = await invitations.findInvitationByCodeHash(
-				hashSecret(code),
-			);
-			if (
-				record === null ||
-				record.status !== 'pending' ||
-				record.expiresAt.getTime() <= clock.now().getTime()
-			) {
-				throw invalid();
-			}
-			const user = await invited().findByEmail(record.email);
-			const signsIn = user?.emailVerified === true && user.hasPassword;
-			return toPreview(record, !signsIn);
+			return previewInvitation(invitations, clock, settings, invited, code);
 		},
 	};
 }

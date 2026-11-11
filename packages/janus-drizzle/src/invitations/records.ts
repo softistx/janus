@@ -23,6 +23,7 @@ export function toRecord(row: Row): InvitationRecord {
 		role: row.role,
 		locale: row.locale,
 		ref: row.ref,
+		type: row.type,
 		codeHash: row.codeHash,
 		invitedBy: row.invitedBy as Id | null,
 		status: row.status,

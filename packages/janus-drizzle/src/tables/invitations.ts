@@ -36,6 +36,8 @@ export function invitationsTable(table: TableFactory) {
 			locale: text('locale'),
 			/** The application's opaque reference; nullable, so adding it needs no backfill. */
 			ref: key('ref'),
+			/** The user type the invitation is for; nullable, so adding it needs no backfill. */
+			type: key('type'),
 			codeHash: key('code_hash').notNull(),
 			/** Nullable: an invitation the system issued has no inviter. */
 			invitedBy: key('invited_by'),

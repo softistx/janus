@@ -349,7 +349,7 @@ The code is `23502`.
 **Why:** `invitations.invited_by` is nullable since 0.19, and the migration that drops its `NOT NULL` was not generated, or not applied.
 
 **Fix:** generate and apply it before issuing system invitations; see
-[To 0.19](guide/migrations.md#to-019-who-revoked-and-who-resent-an-invitation).
+[To 0.19](guide/migrations.md#to-019-who-acted-on-an-invitation-and-its-user-type).
 
 ```sql
 ALTER TABLE "invitations" ALTER COLUMN "invited_by" DROP NOT NULL;
@@ -377,10 +377,10 @@ The code is `42703`.
 
 **When:** after upgrading to 0.19, on the first invitation call — `issue`, `list`, `count`, `get`, `preview`, `accept`, `revoke`, `resend`.
 
-**Why:** `invitations` gained the nullable `revoked_by` and `resent_by` columns, and the migration that adds them was not generated, or not applied.
+**Why:** `invitations` gained the nullable `revoked_by`, `resent_by` and `type` columns, and the migration that adds them was not generated, or not applied.
 
-**Fix:** generate and apply it before the new version serves requests. It adds two nullable columns; see
-[To 0.19](guide/migrations.md#to-019-who-revoked-and-who-resent-an-invitation).
+**Fix:** generate and apply it before the new version serves requests. It adds three nullable columns (`revoked_by`, `resent_by`, `type`); see
+[To 0.19](guide/migrations.md#to-019-who-acted-on-an-invitation-and-its-user-type).
 
 ### `STORE_FAILED` caused by `new row for relation "tokens" violates check constraint "tokens_kind"`
 

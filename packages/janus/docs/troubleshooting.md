@@ -62,6 +62,7 @@ How the messages are shaped:
 **Invitations**
 - [`INVITATION_INVALID` — `invitations.preview: this code names no pending invitation`](#invitation_invalid--invitationspreview-this-code-names-no-pending-invitation)
 - [`INVITATION_INVALID` — `invitations.issue: email must be an address with one "@"` (and the other fields)](#invitation_invalid--invitationsissue-email-must-be-an-address-with-one--and-the-other-fields)
+- [`TypeError` — `invitations.issue: the invitation store did not keep the invitation's type`](#typeerror--invitationsissue-the-invitation-store-did-not-keep-the-invitations-type)
 - [`PASSWORD_REQUIRED` — `invitations.accept: choose a password to accept this invitation`](#password_required--invitationsaccept-choose-a-password-to-accept-this-invitation)
 - [`PASSWORD_TOO_SHORT` on `invitations.accept`](#password_too_short-on-invitationsaccept)
 - [`INVITATION_PENDING` — `invitations.issue: another pending invitation holds this scope and address`](#invitation_pending--invitationsissue-another-pending-invitation-holds-this-scope-and-address)
@@ -749,11 +750,19 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 
 ### `INVITATION_INVALID` — `invitations.issue: email must be an address with one "@"` (and the other fields)
 
-`InvitationInvalidError`, 400, with `field`: `'email'`, `'name'`, `'role'`, `'scope'`, `'locale'`, `'ref'` or `'invitedBy'`.
+`InvitationInvalidError`, 400, with `field`: `'email'`, `'name'`, `'role'`, `'scope'`, `'locale'`, `'ref'`, `'type'` or `'invitedBy'`. For `'type'` the message is `invitations.issue: type must be one of "staff", "guardian"`: with several `invitations.type` listed, `issue` needs one of them.
 
 **When:** `invitations.issue` was given a field it cannot keep: an address without exactly one `@`, a blank or over-long `scope`, `name`, `role`, `locale` or `ref` (1 to 100 characters), or an `invitedBy` that is neither a user, a user id nor `null` (`null` is a system issue; leaving the key out is refused). Nothing was written.
 **Why:** the values come from a request and were not checked on the way in.
 **Fix:** answer 400 naming `field`, and validate the form before calling `issue`.
+
+### `TypeError` — `invitations.issue: the invitation store did not keep the invitation's type`
+
+A bare `TypeError`, thrown at call time. The full message ends `with several invitation types, the store must keep \`type\` — update the adapter`.
+
+**When:** `invitations.issue` on an instance whose `invitations.type` lists several user types.
+**Why:** the `InvitationStore` dropped `InvitationRecord.type` (or changed it) when it kept the invitation: `issue` reads the record back once and finds a different type. Left alone, every invitation would read as the first type listed. This is a defect of the adapter, not of the request.
+**Fix:** make `insertInvitation` store `type` as given, `null` included, and return it from `findInvitation` and `findInvitationByCodeHash`. Run `describeInvitationStores` from `@softistx/janus/conformance`: the case `invitations.insert.type` fails on such a store. `@softistx/janus-mongo` and `@softistx/janus-drizzle` keep it from the release that adds it (the Mongo sync and the Drizzle migration come first).
 
 ### `PASSWORD_REQUIRED` — `invitations.accept: choose a password to accept this invitation`
 
@@ -843,7 +852,9 @@ A retry after the first try failed on `setPassword` itself is different: the use
 | `janus: invitations.maxPending must be an integer from 1 to 10000` | Or leave it out for no limit. |
 | `janus: invitations.type must name the user type an invitation makes: this instance has several` | With `users`, name the type: `type: 'member'`. |
 | `janus: invitations.type: "<name>" is not a user type of this instance` | Name a type declared in `user`/`users`. |
-| `janus: invitations.type: "<name>" must sign in with a password whose login is its e-mail …` | The type needs `password: { login: 'email' }`: an invitee chooses a password for the address they were invited at. |
+| `janus: invitations.type: "<name>" must have no password, or sign in with a password whose login is its e-mail …` | The type needs `password: { login: 'email' }` (an invitee chooses a password for the address they were invited at), or no `password` at all. |
+| `janus: invitations.type must be a user type, or a non-empty list of distinct user types` | `type: 'staff'` or `type: ['staff', 'guardian']`, never `[]`. |
+| `janus: invitations.type: "<name>" is listed twice` | Each type once. |
 | `janus: invitations.store: the invitation store has no method <method> …` | Pass `createMemoryInvitations()` or an adapter's `InvitationStore`; it is not a slot of `store`. |
 
 ## Users, sessions and tokens

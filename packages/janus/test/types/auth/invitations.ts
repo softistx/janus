@@ -1,8 +1,8 @@
 /**
- * Invitations: a block on a user type that cannot accept one, an `accept`
+ * Invitations: a block on a user type that has no e-mail or a login that is not the e-mail, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
- * `count`. Cases 139–154 of the one hundred and fifty-four — see `fixtures.ts`. The shapes that must keep
+ * `count`. Cases 139–154 of the one hundred and sixty-three — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -16,12 +16,12 @@ const block = {
 	onAccepted: async () => {},
 };
 
-// ── 139. A user type with no password ───────────────────────────────────────
+// ── 139. A user type with no e-mail ─────────────────────────────────────────
 janus({
-	users: { guest: { schema: z.object({ email: z.email() }) } },
+	users: { guest: { schema: z.object({ name: z.string() }) } },
 	store,
 	hasher,
-	// @ts-expect-error the invitee chooses a password: the type has none
+	// @ts-expect-error the invitation is for an address: the type has no e-mail
 	invitations: { ...block, type: 'guest' },
 });
 

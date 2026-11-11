@@ -8,6 +8,7 @@ import { typeApi } from '../users/type-api';
 import { acceptInvitation } from './accept';
 import { changePending } from './change-pending';
 import { emitInvitation } from './events';
+import type { InvitedType } from './invited-type';
 import { issueInvitation } from './issue';
 import { readApi } from './read';
 import { resendInvitation } from './resend';
@@ -23,13 +24,17 @@ export function invitationsApi(
 		throw new TypeError('janus: invitationsApi needs janus({ invitations })');
 	}
 	const { clock } = context;
-	// The invited user type's flows, built when the first invitation is accepted.
-	let typed: AnyTypeApi | undefined;
-	const invited = () => {
-		const type = context.config.types.get(settings.type);
+	// Each invited user type's flows, built when one of its invitations is first read or accepted.
+	const typed = new Map<string, AnyTypeApi>();
+	const invited: InvitedType = (name) => {
+		const type = context.config.types.get(name);
 		if (type === undefined) throw new TypeError('janus: invitations.type');
-		typed ??= typeApi(context, type);
-		return { api: typed, type };
+		let api = typed.get(name);
+		if (api === undefined) {
+			api = typeApi(context, type);
+			typed.set(name, api);
+		}
+		return { api, type };
 	};
 
 	return {
@@ -60,14 +65,13 @@ export function invitationsApi(
 				now,
 				input.by,
 			);
-			return toInvitation(record);
+			return toInvitation(record, settings.types[0]);
 		},
 
 		async accept(input) {
-			const { api, type } = invited();
-			return acceptInvitation(context, settings, invitations, api, type, input);
+			return acceptInvitation(context, settings, invitations, invited, input);
 		},
 
-		...readApi(invitations, clock, () => invited().api),
+		...readApi(invitations, clock, settings, invited),
 	};
 }

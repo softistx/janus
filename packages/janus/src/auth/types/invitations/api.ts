@@ -1,88 +1,27 @@
 /**
- * Invitations as application code sees them, and the `invitations` surface
- * `janus({ invitations })` adds.
+ * The `invitations` surface `janus({ invitations })` adds.
  *
  * Part of what `janus()` hands back; `./index` gathers it.
  */
 
-import type { CursorPage } from '../../pagination/cursor-page';
-import type { InvitationRecord, InvitationStatus } from '../port/types';
-import type { SecondFactorRequired, SignedIn, SignInOptions } from './sign-in';
-import type { User, UserRef } from './user';
-
-/**
- * An invitation, as application code sees it: everything but the hash of its
- * code and its version. **The code is never here**: `issue` and `resend`
- * answer it once.
- *
- * A `pending` invitation whose `expiresAt` has passed is lapsed: it cannot be
- * previewed or accepted, and `resend` gives it a new code.
- */
-export type Invitation = Omit<
-	InvitationRecord,
-	'codeHash' | 'version' | 'ref' | 'revokedBy' | 'resentBy'
-> & {
-	/** The opaque reference `issue` was given (the application's own record), or `null`. */
-	readonly ref: string | null;
-	/** Who revoked it (the `by` of `revoke`), or `null` when not revoked or no one was named. */
-	readonly revokedBy: string | null;
-	/** Who sent it again last (the `by` of `resend`), or `null` when never resent or no one was named. */
-	readonly resentBy: string | null;
-};
-
-/**
- * What `preview` answers to whoever holds a code, who may be anybody:
- * the invitation's content, and nothing about who sent it or how it stands.
- */
-export type InvitationPreview = Pick<
+import type { CursorPage } from '../../../pagination/cursor-page';
+import type { InvitationStatus } from '../../port/types';
+import type { SignInOptions } from '../sign-in';
+import type { UserRef } from '../user';
+import type {
+	AcceptedInvitation,
 	Invitation,
-	'id' | 'scope' | 'email' | 'name' | 'role' | 'locale' | 'expiresAt'
-> & {
-	/**
-	 * Whether the page should ask for a password: `false` only for somebody who
-	 * already has an account with a proved e-mail and a password (they sign in
-	 * with it). `accept` refuses without one only for a new invitee or an e-mail
-	 * never proved; a proved account with no password may omit it (it is signed
-	 * in as `signIn`), and gets the one given if there is one.
-	 */
-	readonly needsPassword: boolean;
-};
-
-/** An invitation just issued or sent again, and the only time its code is available. */
-export interface IssuedInvitation {
-	readonly invitation: Invitation;
-	/**
-	 * 32 random bytes, base64url. **Put it in the invitation e-mail's link
-	 * and keep it nowhere**: only its hash is stored, so a lost code is a
-	 * `resend`.
-	 */
-	readonly code: string;
-}
+	InvitationPreview,
+	IssuedInvitation,
+} from './invitation';
+import type { IssueType } from './issue-type';
 
 /**
- * What `accept` answers: the invitation, now accepted, and how the invitee
- * stands — switch on `status`:
- *
- * - `signedIn` — a session was opened (a new user, or an account whose
- *   e-mail was never proved); put `token` in a cookie;
- * - `secondFactor` — a second factor is still to prove, as for any sign-in;
- * - `signIn` — the address already belongs to a proved user, who is **not**
- *   signed in: an invitation proves the inbox, not who holds the account.
- *   Send them to the sign-in page, where they use what they already have.
+ * The `invitations` of an instance configured with `janus({ invitations })`.
+ * `Type` is the user types `invitations.type` lists, which `issue({ type })`
+ * takes by name.
  */
-export type AcceptedInvitation =
-	| (SignedIn<User<string, Record<string, unknown>>> & {
-			readonly invitation: Invitation;
-	  })
-	| (SecondFactorRequired & { readonly invitation: Invitation })
-	| {
-			readonly status: 'signIn';
-			readonly user: User<string, Record<string, unknown>>;
-			readonly invitation: Invitation;
-	  };
-
-/** The `invitations` of an instance configured with `janus({ invitations })`. */
-export interface InvitationsApi {
+export interface InvitationsApi<Type extends string = string> {
 	readonly invitations: {
 		/**
 		 * Invites `email` into `scope` with `role`, and answers the code once.
@@ -97,28 +36,35 @@ export interface InvitationsApi {
 		 * is this address's own. **A refused issue that replaced a pending
 		 * invitation leaves the old one revoked** (a race over the limit; the
 		 * limit is otherwise checked before anything is written).
+		 *
+		 * **`type`** is the user type the invitee becomes, one of
+		 * `invitations.type`: checked at compile time (required with several
+		 * types, optional with one), fixed at issue (`resend` and `revoke` keep
+		 * it). A wrong one at run time is `INVITATION_INVALID` (`field: 'type'`).
 		 */
-		issue(input: {
-			readonly scope: string;
-			readonly email: string;
-			readonly name: string;
-			readonly role: string;
-			readonly locale?: string | null;
-			/**
-			 * Who invites: a user or a user id, or `null` when **the system**
-			 * does (a first administrator created from a script, with no user
-			 * yet to be the inviter). Required, so a forgotten inviter is a
-			 * type error and an `INVITATION_INVALID` (`field: 'invitedBy'`), never
-			 * a silent system issue. Stored and answered as `invitedBy: null`.
-			 */
-			readonly invitedBy: UserRef | null;
-			/**
-			 * An opaque reference to the application's own record the invitation
-			 * is for (1 to 100 characters), answered back on the invitation and
-			 * usable as a `list` and `count` filter. Janus never reads it.
-			 */
-			readonly ref?: string | null;
-		}): Promise<IssuedInvitation>;
+		issue(
+			input: {
+				readonly scope: string;
+				readonly email: string;
+				readonly name: string;
+				readonly role: string;
+				readonly locale?: string | null;
+				/**
+				 * Who invites: a user or a user id, or `null` when **the system**
+				 * does (a first administrator created from a script, with no user
+				 * yet to be the inviter). Required, so a forgotten inviter is a
+				 * type error and an `INVITATION_INVALID` (`field: 'invitedBy'`), never
+				 * a silent system issue. Stored and answered as `invitedBy: null`.
+				 */
+				readonly invitedBy: UserRef | null;
+				/**
+				 * An opaque reference to the application's own record the invitation
+				 * is for (1 to 100 characters), answered back on the invitation and
+				 * usable as a `list` and `count` filter. Janus never reads it.
+				 */
+				readonly ref?: string | null;
+			} & IssueType<Type>,
+		): Promise<IssuedInvitation>;
 
 		/**
 		 * A new code and a new lifetime for a pending invitation — lapsed or not;
@@ -217,6 +163,11 @@ export interface InvitationsApi {
 		 *   revoked**) and `password` is set;
 		 * - a user holds it with a proved e-mail: nothing of theirs changes, the
 		 *   `password` is ignored and nobody is signed in (`status: 'signIn'`).
+		 *
+		 * For a user type **with no password** the same three cases hold with
+		 * no password to set (and one given is ignored): the new or newly proved
+		 * user is signed in, a proved one gets `signIn` — they come back with
+		 * the link or code they already use.
 		 *
 		 * Before all of it, `invitations.beforeAccept` — when configured — may
 		 * refuse: `INVITATION_REFUSED` (403), with nothing written.

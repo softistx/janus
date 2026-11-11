@@ -194,6 +194,10 @@ Declared here so the review agent does not flag them on every pass.
   that is no valid `Date` is a `TypeError` at call time. The cut-off is
   the application's own value, read from its records, and a guess would end
   sessions it did not mean to; nothing is revoked.
+  A fourth: `invitations.issue` on an instance with several invitation types
+  reads the record back once and throws a `TypeError` when the store did not
+  keep its `type`. That is an adapter's defect found at call time, never a
+  value from a request, and its message carries no value.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own

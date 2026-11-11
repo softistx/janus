@@ -10,10 +10,16 @@ export interface InvitationsConfig {
 	/** `createMemoryInvitations()`, or an adapter's. */
 	readonly store: InvitationStore;
 	/**
-	 * The user type an accepted invitation makes or signs in. May be left out
-	 * for an instance with one user type; required with several.
+	 * The user type an accepted invitation makes or signs in, or a list of
+	 * them: each invitation is issued for one (`issue({ type })`) and accepted
+	 * as that one. May be left out for an instance with one user type; required
+	 * with several. **List the type invitations were issued for before this
+	 * option existed first**: a stored invitation with no type reads as the
+	 * first one listed. A type needs an e-mail, and either no password (the
+	 * invitee is signed in with the link or code they already use) or a
+	 * password whose login is that e-mail (the invitee chooses one).
 	 */
-	readonly type?: string;
+	readonly type?: string | readonly string[];
 	/** How long a code is good for, from issue or resend. `'7d'` when absent. */
 	readonly lifetime?: Duration;
 	/**

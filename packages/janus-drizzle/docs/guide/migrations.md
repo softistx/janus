@@ -519,37 +519,32 @@ for the column type of your tables). Until it is applied, every invitation call
 fails with `STORE_FAILED`, caused by `column "ref" does not exist`: apply it
 before deploying the new code.
 
-### To 0.19: who revoked and who resent an invitation
+### To 0.19: who acted on an invitation, and its user type
 
 **A migration is required if you use invitations**, because the adapter now
-reads and writes the columns. `invitations` gains two nullable columns,
-`revoked_by` and `resent_by`: who revoked an invitation and who resent it last
-(the `by` of `invitations.revoke` and `invitations.resend`). It is additive: no
-row is rewritten, and existing invitations read as `revokedBy` and `resentBy`
-`null`.
+reads and writes the columns. `invitations` gains three nullable columns:
+`revoked_by` and `resent_by` (who revoked an invitation and who resent it last,
+the `by` of `invitations.revoke` and `invitations.resend`) and `type` (the user
+type an invitation is for, which `invitations.issue({ type })` takes when
+`invitations.type` lists several), and `invited_by` drops its `NOT NULL`:
+`invitations.issue({ …, invitedBy: null })` (an invitation the system issued,
+with no user to be the inviter) writes a `null` there. It is additive: no row is
+rewritten, existing invitations read as `revokedBy`, `resentBy` and `type`
+`null` and keep their inviter, and a `type` of `null` reads as the first type
+listed.
 
 ```sql
 ALTER TABLE "invitations" ADD COLUMN "revoked_by" text COLLATE "C";
 ALTER TABLE "invitations" ADD COLUMN "resent_by" text COLLATE "C";
+ALTER TABLE "invitations" ADD COLUMN "type" text COLLATE "C";
+ALTER TABLE "invitations" ALTER COLUMN "invited_by" DROP NOT NULL;
 ```
 
 That is the shape drizzle-kit writes from the 0.18 tables (check its output
 for the column type of your tables). Until it is applied, every invitation call
-fails with `STORE_FAILED`, caused by `column "revoked_by" does not exist`: apply
-it before deploying the new code.
-
-It also drops the `NOT NULL` of `invited_by`: `invitations.issue({ …, invitedBy:
-null })` (an invitation the system issued, with no user to be the inviter) now
-writes a `null` there. No row is rewritten, and existing invitations keep their
-inviter.
-
-```sql
-ALTER TABLE "invitations" ALTER COLUMN "invited_by" DROP NOT NULL;
-```
-
-Until that statement is applied, issuing a system invitation fails with
-`STORE_FAILED`, caused by `null value in column "invited_by" … violates not-null
-constraint`; invitations with an inviter are unaffected.
+fails with `STORE_FAILED`, caused by `column "revoked_by" does not exist`, and
+an issue by the system by `null value in column "invited_by"`: apply it before
+deploying the new code.
 
 ## Collecting lapsed sessions and tokens
 

@@ -1,0 +1,14 @@
+/**
+ * Invitations: what application code reads (`invitation.ts`), the `invitations`
+ * surface (`api.ts`) and `issue`'s typed `type` (`issue-type.ts`).
+ *
+ * Gathered here from the files beside this one.
+ */
+
+export type { InvitationsApi } from './api';
+export type {
+	AcceptedInvitation,
+	Invitation,
+	InvitationPreview,
+	IssuedInvitation,
+} from './invitation';

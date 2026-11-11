@@ -525,7 +525,12 @@ then meaning smaller ids), and optionally only the records of one `role` or
 `ref`; `countScopeInvitations(scope, { status, role, ref })` is optional (the
 core pages through `listScopeInvitations` without it) and counts the matches;
 the record's `ref` is stored as given and indexed with the scope (an adapter
-that predates it reads `null`); `countPendingInvitations(scope, now)` counts the
+that predates it reads `null`); the record's `type`, the user type the
+invitation is for, is stored as given, `null` included, and **an adapter that
+drops it breaks an instance with several invitation types** (`issue` reads the
+record back once and throws a `TypeError` if `type` did not come back); a
+record with no `type` reads as the first type listed in `invitations.type`;
+`countPendingInvitations(scope, now)` counts the
 ones not lapsed; `updateInvitation(id, ifVersion, patch)` is the conditional
 write that makes a claim (of concurrent claims exactly one wins; the others get
 `StoreConflict('version')`, and a patch that would make a second one pending

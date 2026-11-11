@@ -52,6 +52,7 @@ describe('createMongoInvitations()', () => {
 			role: 'member',
 			locale: null,
 			ref: 'person-1',
+			type: 'guardian',
 			codeHash: 'h',
 			invitedBy: 'u1' as never,
 			status: 'pending' as const,
@@ -74,7 +75,7 @@ describe('createMongoInvitations()', () => {
 		await db.dropDatabase();
 	});
 
-	it('reads a document stored before the ref existed as ref null, and counts and lists it', async () => {
+	it('reads a document stored before the ref and the type existed as ref null and type null, and counts and lists it', async () => {
 		const db = server.client.db('janusInvitationsLegacy');
 		await syncMongoInvitations(db);
 		const at = new Date('2026-09-01T00:00:00.000Z');
@@ -98,6 +99,7 @@ describe('createMongoInvitations()', () => {
 		});
 		const store = createMongoInvitations(db);
 		expect((await store.findInvitation('old'))?.ref).toBeNull();
+		expect((await store.findInvitation('old'))?.type).toBeNull();
 		expect((await store.findInvitation('old'))?.revokedBy).toBeNull();
 		expect((await store.findInvitation('old'))?.resentBy).toBeNull();
 		expect(

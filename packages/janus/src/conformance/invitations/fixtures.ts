@@ -14,6 +14,7 @@ export function invitation(
 		role: 'member',
 		locale: null,
 		ref: null,
+		type: null,
 		codeHash: id.replaceAll('-', '').padEnd(64, 'a'),
 		invitedBy: mintId(),
 		status: 'pending',
