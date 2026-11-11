@@ -80,3 +80,31 @@ createOAuthEndpoints(oauth, {
 	// @ts-expect-error a caller is true, false or { resources }, not a string
 	introspection: { authorize: () => 'yes' },
 });
+
+// The default resource is a URL, not a flag.
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error defaultResource is a string
+	defaultResource: true,
+});
+
+// The token response hook answers extra fields (an object), or nothing.
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error a hook cannot answer a bare string
+	tokenResponse: () => 'id_token',
+});
+
+// A confidential client is made with a method the server offers.
+void oauth.createClient({
+	name: 'App',
+	redirectUris: ['https://client.example.test/callback'],
+	// @ts-expect-error private_key_jwt is not offered
+	tokenEndpointAuthMethod: 'private_key_jwt',
+});

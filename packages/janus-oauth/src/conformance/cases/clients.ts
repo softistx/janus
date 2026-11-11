@@ -1,5 +1,5 @@
 import { equal, ok } from '../assert';
-import { at, clientOf } from '../fixtures';
+import { at, clientOf, hashOf } from '../fixtures';
 import type { OAuthStoreCase } from '../types';
 
 const group = 'clients';
@@ -65,6 +65,38 @@ export const clientCases: readonly OAuthStoreCase[] = [
 			await store.upsertClient(clientOf({ id: 'b', name: 'B' }));
 			equal((await store.findClient('a'))?.name, 'A', 'client a');
 			equal((await store.findClient('b'))?.name, 'B', 'client b');
+		},
+	},
+	{
+		id: 'clients.confidentialRoundTrip',
+		group,
+		name: 'answers a confidential client as written, its secret hash and auth method included, and a public one without either',
+		async run({ store }) {
+			const confidential = clientOf({
+				id: 'confidential',
+				tokenEndpointAuthMethod: 'client_secret_basic',
+				secretHash: hashOf('a client secret'),
+			});
+			const open = clientOf({ id: 'open', tokenEndpointAuthMethod: 'none' });
+			const bare = clientOf({ id: 'bare' });
+			for (const client of [confidential, open, bare]) {
+				await store.upsertClient(client);
+			}
+			equal(
+				await store.findClient('confidential'),
+				confidential,
+				'findClient answers tokenEndpointAuthMethod and secretHash as written',
+			);
+			equal(
+				await store.findClient('open'),
+				open,
+				'findClient keeps tokenEndpointAuthMethod none',
+			);
+			equal(
+				await store.findClient('bare'),
+				bare,
+				'findClient adds neither key to a client written without them',
+			);
 		},
 	},
 ];

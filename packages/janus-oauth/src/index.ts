@@ -39,6 +39,7 @@
  *   consent and connected-applications screens.
  */
 
+export { basicCredentials } from './http/basic';
 export {
 	createOAuthEndpoints,
 	type OAuthEndpointPaths,
@@ -67,6 +68,7 @@ export {
 export {
 	assertSigningKeyStore,
 	createMemorySigningKeys,
+	DEFAULT_SIGNING_ALG,
 	type Jwks,
 	type NewSigningKey,
 	type PrivateJwk,
@@ -85,6 +87,10 @@ export {
 	type SigningKeyStoreMethod,
 } from './keys';
 export { isPublicAddress } from './registration/address';
+export type {
+	OAuthCreatedClient,
+	OAuthNewClient,
+} from './registration/create-client';
 export type {
 	OAuthDynamicRegistration,
 	OAuthRegisteredClient,
@@ -108,6 +114,11 @@ export type {
 	OAuthPrincipal,
 } from './server/authenticate';
 export type { AuthorizationView } from './server/authorize';
+export type {
+	AuthenticateClientOptions,
+	OAuthClientCredentials,
+	OAuthClientInfo,
+} from './server/client-auth';
 export {
 	type Consent,
 	createOAuthServer,
@@ -144,6 +155,11 @@ export type {
 } from './server/options';
 export type { OAuthParams } from './server/params';
 export { s256Challenge } from './server/pkce';
+export {
+	type OAuthTokenResponseContext,
+	type OAuthTokenResponseHook,
+	STANDARD_TOKEN_FIELDS,
+} from './server/token-response';
 export { createMemoryOAuthStore } from './store/memory';
 export {
 	assertOAuthStore,
@@ -153,6 +169,7 @@ export {
 export type {
 	OAuthAccessTokenRecord,
 	OAuthAuthorizationRequestRecord,
+	OAuthClientAuthMethod,
 	OAuthClientId,
 	OAuthClientRecord,
 	OAuthClientSource,
@@ -160,7 +177,9 @@ export type {
 	OAuthCodeRecord,
 	OAuthGrantId,
 	OAuthGrantRecord,
+	OAuthOpenIdFields,
 	OAuthRefreshTokenRecord,
+	OAuthRequestOpenId,
 	OAuthResourceRevocation,
 	OAuthResourceSelector,
 	OAuthRotation,

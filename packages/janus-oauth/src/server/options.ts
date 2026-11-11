@@ -4,7 +4,7 @@ import {
 	parseDuration,
 	systemClock,
 } from '@softistx/janus';
-import { assertSigningKeyStore, type SigningKeyStore } from '../keys/store';
+import type { SigningKeyStore } from '../keys/store';
 import {
 	assertDynamicRegistration,
 	type OAuthDynamicRegistration,
@@ -16,6 +16,10 @@ import {
 } from '../registration/metadata';
 import { assertOAuthStore } from '../store/methods';
 import type { OAuthStore } from '../store/types';
+import { type OAuthAccessTokens, resolveSigningKeys } from './signing-keys';
+import type { OAuthTokenResponseHook } from './token-response';
+
+export type { OAuthAccessTokens } from './signing-keys';
 
 /** The slice of an `@softistx/janus` instance the server reads: `janus()`'s result fits. */
 export interface OAuthAuth {
@@ -69,16 +73,6 @@ export interface OAuthRegistration {
 	readonly metadataDocuments?: boolean | OAuthMetadataDocumentOptions;
 }
 
-/**
- * The format of the access tokens. Opaque (a random string, looked up by its
- * hash) is the default. `{ format: 'jwt', keys }` issues RFC 9068 JWTs signed
- * with the `current` key of `keys`; run `rotateSigningKeys` first, and serve
- * the JWKS from `createOAuthEndpoints`. Refresh tokens stay opaque.
- */
-export type OAuthAccessTokens =
-	| { readonly format?: 'opaque'; readonly keys?: undefined }
-	| { readonly format: 'jwt'; readonly keys: SigningKeyStore };
-
 export interface OAuthServerOptions {
 	readonly auth: OAuthAuth;
 	readonly store: OAuthStore;
@@ -99,6 +93,20 @@ export interface OAuthServerOptions {
 	readonly registration?: OAuthRegistration;
 	/** The access token format: opaque (the default) or `{ format: 'jwt', keys }`. */
 	readonly accessTokens?: OAuthAccessTokens;
+	/**
+	 * The resource (a key of `resources`) a request without a `resource`
+	 * parameter (RFC 8707) is for, at `/authorize` and at the token endpoint.
+	 * Omitted: such a request is refused with `invalid_target`.
+	 */
+	readonly defaultResource?: string;
+	/**
+	 * Adds fields to the token endpoint's answer, given the issued tokens and
+	 * the record context (how `@softistx/janus-oidc` adds `id_token`). It cannot
+	 * set `access_token`, `token_type`, `expires_in`, `refresh_token` or
+	 * `scope`: returning one rejects with a `TypeError`. A hook that throws
+	 * rejects the request, and no token is stored.
+	 */
+	readonly tokenResponse?: OAuthTokenResponseHook;
 }
 
 /** What every flow reads: the options, validated once. */
@@ -118,6 +126,10 @@ export interface ServerContext {
 	readonly fetchMetadata: ClientMetadataFetcher | null;
 	/** The keys that sign JWT access tokens, or `null` when they are opaque. */
 	readonly signingKeys: SigningKeyStore | null;
+	/** The resource a request without one is for, or `null`: refused. */
+	readonly defaultResource: string | null;
+	/** The hook that adds fields to the token answer, or `null`. */
+	readonly tokenResponse: OAuthTokenResponseHook | null;
 	readonly clock: Clock;
 }
 
@@ -132,23 +144,6 @@ function absoluteUrl(value: string, where: string): URL {
 		throw new TypeError(`${where} must not carry a fragment`);
 	}
 	return url;
-}
-
-function resolveSigningKeys(
-	accessTokens: OAuthAccessTokens | undefined,
-): SigningKeyStore | null {
-	const format: unknown = accessTokens?.format ?? 'opaque';
-	if (format === 'opaque') return null;
-	if (format !== 'jwt' || accessTokens?.keys === undefined) {
-		throw new TypeError(
-			"createOAuthServer: accessTokens.format must be 'opaque' or 'jwt' (with keys)",
-		);
-	}
-	assertSigningKeyStore(
-		accessTokens.keys,
-		'createOAuthServer: accessTokens.keys',
-	);
-	return accessTokens.keys;
 }
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -175,6 +170,18 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		throw new TypeError(
 			'createOAuthServer: resources needs at least one resource',
 		);
+	}
+	const defaultResource = options.defaultResource ?? null;
+	if (defaultResource !== null && !resources.has(defaultResource)) {
+		throw new TypeError(
+			'createOAuthServer: defaultResource must be one of the resources',
+		);
+	}
+	if (
+		options.tokenResponse !== undefined &&
+		typeof options.tokenResponse !== 'function'
+	) {
+		throw new TypeError('createOAuthServer: tokenResponse must be a function');
 	}
 	const lifetimes = options.lifetimes ?? {};
 	const refreshMs = parseDuration(
@@ -214,6 +221,8 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 				? null
 				: createClientMetadataFetcher(documents === true ? {} : documents),
 		signingKeys,
+		defaultResource,
+		tokenResponse: options.tokenResponse ?? null,
 		clock: options.clock ?? systemClock,
 	};
 }

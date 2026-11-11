@@ -1,0 +1,61 @@
+/** The userinfo endpoint (OpenID Connect Core §5.3): a bearer token in, the released claims out. */
+
+import type { OAuthServer } from '@softistx/janus-oauth';
+import { releasedClaims } from '../claims/scopes';
+import type { OidcClaims, OidcSubject } from '../types';
+import { methodNotAllowed, privateJson } from './respond';
+
+export interface UserinfoContext {
+	readonly scopeClaims: Readonly<Record<string, readonly string[]>>;
+	readonly claims: (
+		user: OidcSubject,
+		scopes: readonly string[],
+	) => OidcClaims | Promise<OidcClaims>;
+}
+
+const challenge = (params = ''): Record<string, string> => ({
+	'www-authenticate': `Bearer realm="userinfo"${params}`,
+});
+
+/** RFC 6750 §3: no credentials gets a bare challenge, a refused token `invalid_token`. */
+function unauthorized(request: Request): Response {
+	const sent = /^bearer /i.test(request.headers.get('authorization') ?? '');
+	return sent
+		? privateJson(
+				{ error: 'invalid_token' },
+				401,
+				challenge(', error="invalid_token"'),
+			)
+		: privateJson({ error: 'invalid_request' }, 401, challenge());
+}
+
+/**
+ * `sub` and the claims the token's scopes release. A token for another
+ * resource, a lapsed or revoked one, or a deactivated user is a 401; a token
+ * without `openid` is a 403 `insufficient_scope`. A store or `claims` failure
+ * rejects: answer 503, never 401.
+ */
+export async function userinfo(
+	ctx: UserinfoContext,
+	oauth: OAuthServer,
+	resource: string,
+	request: Request,
+): Promise<Response> {
+	if (request.method !== 'GET' && request.method !== 'POST') {
+		return methodNotAllowed('GET, POST');
+	}
+	const principal = await oauth.authenticate(request, { resource });
+	if (principal === null) return unauthorized(request);
+	if (!principal.scopes.includes('openid')) {
+		return privateJson(
+			{ error: 'insufficient_scope' },
+			403,
+			challenge(', error="insufficient_scope", scope="openid"'),
+		);
+	}
+	const claims = await ctx.claims({ id: principal.userId }, principal.scopes);
+	return privateJson({
+		...releasedClaims(claims, principal.scopes, ctx.scopeClaims),
+		sub: principal.userId,
+	});
+}

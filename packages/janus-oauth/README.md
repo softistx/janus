@@ -57,7 +57,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `publicJwks()`, `publicMembers()` (the public members of a JWK, for adapters) and their types |
+| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `DEFAULT_SIGNING_ALG` (`'ES256'`, what it generates by default), `publicJwks()`, `publicMembers()` (the public members of a JWK, for adapters) and their types |
 | `@softistx/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer` and `OAuthViewer`. Needs the optional peers `@softistx/janus-graphql` and `graphql` |
 | `@softistx/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs, and the one a `SigningKeyStore` runs |
 
@@ -144,6 +144,46 @@ const counts = await store.revokeGrantsByResource(
 ```
 
 See [Refresh, revocation and grants](docs/guide/refresh-and-grants.md).
+
+### Client authentication and OpenID Connect hooks
+
+A confidential client (a back end) authenticates with `client_secret_basic`;
+its secret is shown once and stored as a hash. The endpoints read the Basic
+header; **`/introspect` answers only an authenticated confidential client**.
+
+```ts
+const { client, clientSecret } = await oauth.createClient({
+	name: 'Back office',
+	redirectUris: ['https://office.example.com/callback'],
+	tokenEndpointAuthMethod: 'client_secret_basic',
+}); // clientSecret: shown here once, null for a public client
+
+const gatewayClientId = client.id; // the one confidential client that may introspect
+
+createOAuthEndpoints(oauth, {
+	consentUrl: '/consent',
+	// `authorize` runs for any authenticated confidential client: name yours.
+	introspection: {
+		authorize: (_request, client) =>
+			client.id === gatewayClientId && { resources: [mcpUrl] },
+	},
+});
+```
+
+Carry `nonce`, `authTime`, `amr` and `acr` through the flow, and add fields to
+the token answer (what [`@softistx/janus-oidc`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md) uses for `id_token`; [getting started](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/docs/guide/getting-started.md)):
+
+```ts
+const oauth = createOAuthServer({
+	auth, store, issuer, resources,
+	defaultResource: 'https://api.example.com/mcp', // a request with no `resource` is for this one
+	tokenResponse: ({ tokens, client, user, nonce, authTime, amr, acr }) => ({ id_token: sign(/* … */) }),
+});
+await oauth.approve(current, pending.requestId, { amr: ['pwd', 'otp'], acr: 'mfa' });
+```
+
+Guides: [Client authentication](docs/guide/client-authentication.md),
+[OpenID Connect hooks](docs/guide/openid-hooks.md).
 
 ### Endpoints and MCP
 
@@ -289,9 +329,12 @@ const oauth = createOAuthServer({
 
 const endpoints = createOAuthEndpoints(oauth, {
 	consentUrl: '/consent',
-	// Opt-in RFC 7662 introspection; `authorize` is yours (no client authentication yet).
+	// Opt-in RFC 7662 introspection: the caller authenticates as a confidential client
+	// (`Authorization: Basic`), then `authorize(request, client)` is yours.
 	// `true` admits every resource (a trusted gateway); `{ resources }` only tokens of those.
-	introspection: { authorize: (request) => request.headers.get('x-rs-secret') === process.env.RS_SECRET && { resources: ['https://api.example.com/mcp'] } },
+	// Name the client: a bare `true`/object admits every confidential client.
+	// gatewayClientId: the id of the one confidential client that may introspect
+	introspection: { authorize: (_request, client) => client.id === gatewayClientId && { resources: ['https://api.example.com/mcp'] } },
 });
 // endpoints.jwks: GET /jwks.json, endpoints.introspect: POST /introspect;
 // the metadata announces jwks_uri and introspection_endpoint.
@@ -330,7 +373,7 @@ example to copy.
 
 | Export | What it is |
 | --- | --- |
-| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`. Also `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). A wiring mistake is a `TypeError` when it is called |
+| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`. Also `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
 | `OAuthError` | A refusal in RFC 6749 form: `code`, `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
 | `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
 | `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |
@@ -338,8 +381,11 @@ example to copy.
 | `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
-| `OAuthAccessTokens`, `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection`, `OAuthIntrospectOptions` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request)` answering `boolean \| { resources }`; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
+| `OAuthAccessTokens`, `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection`, `OAuthIntrospectOptions` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request, client)` answering `boolean \| { resources }` for an authenticated confidential client; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
+| `OAuthTokenResponseHook`, `OAuthTokenResponseContext`, `STANDARD_TOKEN_FIELDS` | The `tokenResponse` option: data in (tokens, client, user, scopes, grant, `nonce`, `authTime`, `amr`, `acr`), extra fields out; the five standard fields are refused |
+| `OAuthClientCredentials`, `OAuthClientInfo`, `OAuthNewClient`, `OAuthCreatedClient`, `basicCredentials()` | Client authentication: the decoded Basic credentials, a client without its `secretHash`, `createClient`'s input and answer, and the header reader |
+| `OAuthOpenIdFields`, `OAuthClientAuthMethod` | The optional record fields (`nonce`, `authTime`, `amr`, `acr`) and `'none' \| 'client_secret_basic'` |
 | `hashOAuthSecret()`, `mintOAuthSecret()`, `s256Challenge()` | The `sha256` hex a store holds, a new secret, and the PKCE challenge of a verifier |
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
 | `createOAuthIssuers({ resolve, build, endpoints?, cache?, clock? })` | Several issuers in one process: `{ handle(request), serverFor(request), evict(issuer) }` (`handle` only when `endpoints` is given) over a per-issuer LRU cache of built servers (`cache.max` default `100`, `cache.idle` default `'1h'`). `resolve` answers `{ issuer, version }` or `null` (404), `build` answers the `createOAuthServer` options and runs on a miss or a new `version`. [Guide](docs/guide/issuers.md) |
@@ -365,7 +411,13 @@ example to copy.
 - An offline check of the signature misses a revocation (a revoked grant, a deactivated user): call `oauth.authenticate()` or introspect when that matters.
 - Run `rotateSigningKeys()` before the first token, or issuing throws `no current signing key`.
 - Keep `retireAfter` at least `lifetimes.accessToken`: a token outlives a key that left the JWKS and then fails.
-- Introspection is off unless `introspection.authorize` is given; without a real check it is a token oracle. Answer `{ resources }` rather than `true` so a resource server learns nothing of other resources' tokens (RFC 7662 §4).
+- Introspection is off unless `introspection.authorize` is given, and answers only an authenticated confidential client (`client_secret_basic`): a hook that authenticated callers by the `Authorization` header must move to a confidential client per resource server. Answer `{ resources }` rather than `true` so a resource server learns nothing of other resources' tokens (RFC 7662 §4).
+
+**Client authentication and OpenID hooks** ([guide](docs/guide/client-authentication.md#traps)):
+
+- A confidential client's secret is shown once, by `createClient()` or registration; the store keeps `sha256(secret)`. A public client that sends a secret, a secret in the body (`client_secret_post`) or a Basic header that cannot be read is `invalid_client`, never ignored; a failed authentication does not spend a code.
+- `tokenResponse` cannot set `access_token`, `token_type`, `expires_in`, `refresh_token` or `scope` (a `TypeError`); it runs before the tokens are stored, so a failure stores none. The grant record does not carry `nonce`, `authTime`, `amr` or `acr`: the code and the tokens do, and a refresh keeps them.
+- A store written before these fields keeps working but drops them: `describeOAuthStores()` now checks the round trip, so a custom store must persist the optional keys to pass.
 
 **Several issuers** ([guide](docs/guide/issuers.md#traps)):
 
@@ -430,7 +482,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Twenty-seven plausible mistakes, twenty-seven refused at compile time.**
+**Thirty-one plausible mistakes, thirty-one refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
@@ -439,7 +491,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, and a `handle` on issuers built without `endpoints`.
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, and a `createClient` with `private_key_jwt`.
 
 ## Licence
 

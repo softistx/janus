@@ -66,6 +66,13 @@ const oauth = createOAuthServer({
 | `oauthRefreshTokens` | `sha256(token)` | at `absoluteExpiresAt`, the 90-day chain cap |
 | `oauthSigningKeys` | `[partition, kid]` as JSON | at `publishUntil`, so a retired key is dropped once published no longer; unique `current` and `next` per partition |
 
+The OpenID Connect fields are optional in every schema and **absent when not
+given**, never `null`: `nonce` on requests, codes and tokens; `authTime`, `amr`
+and `acr` on codes and tokens; `tokenEndpointAuthMethod` and `secretHash` (the
+`sha256` of a confidential client's secret) on clients. A document written
+before them reads back unchanged, and `syncMongoOAuth` updates the validators
+without touching a document.
+
 No secret is stored in the clear: tokens and codes only as hashes, the hash being
 the unique `_id`, and a signing key's private JWK only as AES-GCM ciphertext.
 **TTL indexes are storage hygiene, not the expiry**: MongoDB's monitor runs

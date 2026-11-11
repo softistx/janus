@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { clientId, issuer } from '../../test/flow';
+import { basic, clientId, issuer } from '../../test/flow';
 import { approvedCode, codeBody, form, get, wire } from './endpoints.fixtures';
 
 describe('token', () => {
@@ -143,11 +143,11 @@ describe('token', () => {
 		expect(new Set(env.errors).size).toBeGreaterThan(2);
 	});
 
-	it('refuses client authentication in the Authorization header: 401 with WWW-Authenticate', async () => {
+	it('refuses a secret from a public client, in the header: 401 with WWW-Authenticate', async () => {
 		const env = wire();
 		const code = await approvedCode(env);
 		const response = await env.endpoints.token(
-			form(codeBody(code), { authorization: `Basic ${btoa('client:secret')}` }),
+			form(codeBody(code), { authorization: basic(clientId, 'secret') }),
 		);
 		expect(response.status).toBe(401);
 		expect(response.headers.get('www-authenticate')).toStartWith('Basic');

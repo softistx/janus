@@ -136,7 +136,7 @@ describe('dynamic client registration', () => {
 				});
 			}
 			for (const extra of [
-				{ token_endpoint_auth_method: 'client_secret_basic' },
+				{ token_endpoint_auth_method: 'private_key_jwt' },
 				{ grant_types: ['password'] },
 				{ grant_types: 'authorization_code' },
 				{ response_types: ['token'] },

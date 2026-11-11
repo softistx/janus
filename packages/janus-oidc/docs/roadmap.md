@@ -1,0 +1,28 @@
+# Roadmap
+
+Where `@softistx/janus-oidc` is heading. A direction, not a commitment: there
+are no dates here, and the version something shipped in is the only number.
+
+## Now
+
+Nothing yet.
+
+## Next
+
+- **An end-to-end guide** — a walkthrough with a client library, from discovery to userinfo. [#502](https://github.com/softistx/nxgt-janus/issues/502)
+
+## Later
+
+Nothing yet.
+
+## Not planned
+
+- **Implicit and hybrid flows** (`id_token` or `token` response types). `janus-oauth` is the authorization-code flow with PKCE only.
+- **Request objects and the `claims` request parameter** (`request`, `request_uri`, `claims`). The discovery document says they are not supported.
+- **Pairwise subjects.** `sub` is the user id (`subject_types_supported: ['public']`).
+- **Dynamic client registration of OpenID metadata, logout and session management.** Out of scope for the first version.
+- **Error classes of its own.** A wiring mistake is a `TypeError`; a failure is the underlying error.
+
+## Shipped
+
+- **The provider package** (0.1.0, the first publish) — `createOidcProvider`: the ID Token (`nonce`, `at_hash`, `auth_time`, `amr`, `acr`), userinfo by scope, the discovery document, for one issuer or several. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#557](https://github.com/softistx/nxgt-janus/issues/557), [#558](https://github.com/softistx/nxgt-janus/issues/558)

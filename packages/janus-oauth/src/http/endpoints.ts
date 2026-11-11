@@ -3,6 +3,7 @@
  * handlers any framework can mount.
  */
 
+import type { OAuthClientInfo } from '../server/client-auth';
 import type { OAuthServer } from '../server/create';
 import type { OAuthError } from '../server/errors';
 import { endpointUrls, routesOf } from './endpoint-urls';
@@ -41,17 +42,20 @@ export interface OAuthIntrospectionCaller {
 /** Turns the introspection endpoint (RFC 7662) on. Off by default: it answers who holds which token. */
 export interface OAuthIntrospectionOptions {
 	/**
-	 * **Required.** Decides whether the caller may introspect: a confidential
-	 * client or a resource server you authenticate yourself (a shared secret, mTLS,
-	 * a bearer of your own). Receives a clone of the request, body unread. `false`
-	 * answers 401 `invalid_client`. `{ resources }` admits the caller for tokens
-	 * of those resources only (RFC 7662 §4: any other token is `active: false`);
-	 * `true` admits all of them, for a trusted gateway. Until client
-	 * authentication ships, there is no default: an introspection endpoint without
-	 * a check is a token oracle.
+	 * **Required.** Decides what the caller may introspect, **after** the
+	 * endpoint authenticated it as a confidential client (`client_secret_basic`,
+	 * in the Authorization header: no Basic header, a public client or a wrong
+	 * secret is a 401 `invalid_client` and `authorize` is not called). Receives
+	 * a clone of the request, body unread, and the authenticated client, so
+	 * you can map it to the resources it serves. `false` answers 401
+	 * `invalid_client`. `{ resources }` admits the caller for tokens of those
+	 * resources only (RFC 7662 §4: any other token is `active: false`); `true`
+	 * admits all of them, for a trusted gateway. There is no default: an
+	 * introspection endpoint that admits every client is a token oracle.
 	 */
 	readonly authorize: (
 		request: Request,
+		client: OAuthClientInfo,
 	) =>
 		| boolean
 		| OAuthIntrospectionCaller

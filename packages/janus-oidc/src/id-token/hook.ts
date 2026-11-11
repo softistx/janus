@@ -1,0 +1,74 @@
+/** The `tokenResponse` hook: one function, `id_token` for a grant that includes `openid`. */
+
+import type {
+	OAuthTokenResponseContext,
+	OAuthTokenResponseHook,
+	SigningKeyStore,
+} from '@softistx/janus-oauth';
+import { releasedClaims } from '../claims/scopes';
+import type { OidcClaims, OidcSubject } from '../types';
+import { atHash } from './at-hash';
+import { currentKey, signIdToken } from './sign';
+
+/** Data only: what the hook reads, validated once at wiring. */
+export interface IdTokenContext {
+	readonly issuer: string;
+	readonly keys: SigningKeyStore;
+	/** `null`: the access token's `expires_in`. */
+	readonly lifetimeMs: number | null;
+	readonly includeClaims: boolean;
+	readonly scopeClaims: Readonly<Record<string, readonly string[]>>;
+	readonly claims: (
+		user: OidcSubject,
+		scopes: readonly string[],
+	) => OidcClaims | Promise<OidcClaims>;
+}
+
+/** `auth_time`, `nonce`, `amr` and `acr` as the record carries them; a refresh states no nonce. */
+function authenticationClaims(
+	c: OAuthTokenResponseContext,
+): Record<string, unknown> {
+	return {
+		...(c.authTime === undefined
+			? {}
+			: { auth_time: Math.floor(c.authTime.getTime() / 1000) }),
+		...(c.nonce === undefined || c.grantType === 'refresh_token'
+			? {}
+			: { nonce: c.nonce }),
+		...(c.amr === undefined ? {} : { amr: [...c.amr] }),
+		...(c.acr === undefined ? {} : { acr: c.acr }),
+	};
+}
+
+export function idTokenHook(ctx: IdTokenContext): OAuthTokenResponseHook {
+	return async (c) => {
+		if (c.issuer !== ctx.issuer) {
+			throw new TypeError(
+				`createOidcProvider: the provider was wired for another issuer than the OAuth server's; the id_token would carry the wrong iss`,
+			);
+		}
+		if (!c.scopes.includes('openid')) return undefined;
+		const key = await currentKey(ctx.keys, c.issuedAt);
+		const scopeClaims = ctx.includeClaims
+			? releasedClaims(
+					await ctx.claims({ id: c.user.id }, c.scopes),
+					c.scopes,
+					ctx.scopeClaims,
+				)
+			: {};
+		const lifetimeMs = ctx.lifetimeMs ?? c.tokens.expiresIn * 1000;
+		const idToken = await signIdToken(key, {
+			iss: ctx.issuer,
+			sub: c.user.id,
+			aud: c.client.id,
+			iat: c.issuedAt,
+			exp: new Date(c.issuedAt.getTime() + lifetimeMs),
+			extra: {
+				...scopeClaims,
+				...authenticationClaims(c),
+				at_hash: await atHash(key.alg, c.tokens.accessToken),
+			},
+		});
+		return { id_token: idToken };
+	};
+}

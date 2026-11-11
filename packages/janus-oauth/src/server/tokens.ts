@@ -5,11 +5,14 @@ import type { Id } from '@softistx/janus';
 import { currentSigningKey, signAccessToken } from '../jwt/sign';
 import type { SigningKeyRecord } from '../keys/types';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
-import type { OAuthCodeRecord, OAuthTokenPair } from '../store/types';
-import type { OAuthTokenResponse } from './exchange';
+import type {
+	OAuthCodeRecord,
+	OAuthOpenIdFields,
+	OAuthTokenPair,
+} from '../store/types';
 import type { ServerContext } from './options';
 
-export interface TokenBasis {
+export interface TokenBasis extends OAuthOpenIdFields {
 	readonly grantId: string;
 	readonly userId: Id;
 	readonly clientId: string;
@@ -56,10 +59,21 @@ export function mintForCode(
 		clientId: stored.clientId,
 		resource: stored.resource,
 		scopes,
+		...openIdOf(stored),
 		now,
 		...(signingKey === undefined ? {} : { signingKey }),
 		absoluteExpiresAt: new Date(now.getTime() + ctx.refreshMaxMs),
 	});
+}
+
+/** The OpenID fields a record carries, only the ones it has. */
+export function openIdOf(record: OAuthOpenIdFields): OAuthOpenIdFields {
+	return {
+		...(record.nonce === undefined ? {} : { nonce: record.nonce }),
+		...(record.authTime === undefined ? {} : { authTime: record.authTime }),
+		...(record.amr === undefined ? {} : { amr: [...record.amr] }),
+		...(record.acr === undefined ? {} : { acr: record.acr }),
+	};
 }
 
 /** Mints an access and a refresh token and their hashed records; stores nothing. */
@@ -90,6 +104,7 @@ export async function buildTokens(
 					},
 				);
 	const shared = {
+		...openIdOf(basis),
 		grantId: basis.grantId,
 		userId: basis.userId,
 		clientId: basis.clientId,
@@ -118,20 +133,5 @@ export async function buildTokens(
 				rotatedAt: null,
 			},
 		},
-	};
-}
-
-/** The token endpoint's answer (RFC 6749 §5.1) for freshly minted tokens. */
-export function tokenResponse(
-	ctx: ServerContext,
-	tokens: MintedTokens,
-	scopes: readonly string[],
-): OAuthTokenResponse {
-	return {
-		access_token: tokens.accessToken,
-		token_type: 'Bearer',
-		expires_in: Math.floor(ctx.accessTokenMs / 1000),
-		refresh_token: tokens.refreshToken,
-		scope: scopes.join(' '),
 	};
 }
