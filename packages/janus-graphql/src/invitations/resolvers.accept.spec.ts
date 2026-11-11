@@ -31,6 +31,66 @@ describe('invitationResolvers: preview', () => {
 		expect(again.body.errors).toBeUndefined();
 	});
 
+	it('names the scope organization through describeScope, and null when it names none', async () => {
+		const calls: unknown[][] = [];
+		const h = setup({
+			resolvers: {
+				describeScope: (scope, ctx) => {
+					calls.push([scope, ctx.request instanceof Request]);
+					return scope === 'acme' ? { name: 'Acme School' } : null;
+				},
+			},
+		});
+		const { as } = await owner(h);
+		const { code } = await invited(h, WHO, as);
+		const query = `query($c: String!) { invitationPreview(code: $c) { scope organization } }`;
+		const done = await h.ask(query, { c: code });
+		expect(done.body.errors).toBeUndefined();
+		expect(done.body.data?.['invitationPreview']).toEqual({
+			scope: 'acme',
+			organization: 'Acme School',
+		});
+		expect(calls).toEqual([['acme', true]]);
+	});
+
+	it('answers organization null when describeScope answers null or is not given', async () => {
+		const query = `query($c: String!) { invitationPreview(code: $c) { organization } }`;
+		const none = setup({ resolvers: { describeScope: async () => null } });
+		const a = await owner(none);
+		const first = await invited(none, WHO, a.as);
+		expect(
+			(await none.ask(query, { c: first.code })).body.data?.[
+				'invitationPreview'
+			],
+		).toEqual({ organization: null });
+		const bare = setup();
+		const b = await owner(bare);
+		const second = await invited(bare, WHO, b.as);
+		expect(
+			(await bare.ask(query, { c: second.code })).body.data?.[
+				'invitationPreview'
+			],
+		).toEqual({ organization: null });
+	});
+
+	it('fails the preview when describeScope throws', async () => {
+		const h = setup({
+			resolvers: {
+				describeScope: () => {
+					throw new Error('directory down');
+				},
+			},
+		});
+		const { as } = await owner(h);
+		const { code } = await invited(h, WHO, as);
+		const done = await h.ask(
+			`query($c: String!) { invitationPreview(code: $c) { organization } }`,
+			{ c: code },
+		);
+		expect(done.body.errors?.length).toBeGreaterThan(0);
+		expect(done.body.data).toBeNull();
+	});
+
 	it('previews for a context with no request, and throws nothing', async () => {
 		const h = setup();
 		const { as } = await owner(h);

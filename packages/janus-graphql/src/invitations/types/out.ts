@@ -64,6 +64,8 @@ export interface PreviewOut {
 	readonly role: string;
 	readonly locale: string | null;
 	readonly type: string;
+	/** The scope's organization name, from `describeScope`. */
+	readonly organization: string | null;
 	readonly expiresAt: string;
 	readonly needsPassword: boolean;
 }

@@ -22,7 +22,8 @@ export function invitationPreview(deps: Deps): Queries['invitationPreview'] {
 			.then(undefined, rethrown);
 		// The code is a secret: no cache keeps its answer.
 		noStoreOf(ctx);
-		return previewOut(preview);
+		const organization = await deps.options.describeScope?.(preview.scope, ctx);
+		return previewOut(preview, organization?.name ?? null);
 	};
 }
 
