@@ -873,7 +873,7 @@ among the names missing. See
 `templates` written before 0.16, with a locale beyond `en` and `fr`: since
 0.16.0 there were seventeen templates, and with such a locale every one is
 yours. Add `invitation` — it is given `brand`, `inviter`, `organization`,
-`role` (`''` when the invitation has none), `link` and `expiresIn` — even if
+`role` (`''` when the invitation has none), `link`, `expiresIn` and the optional `invitee` — even if
 you never send it; in JavaScript the same `templates` is the `janusMail: the
 default templates are built in en and fr only` error, with `invitation` among
 the names missing. See

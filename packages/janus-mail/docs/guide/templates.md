@@ -228,7 +228,7 @@ The defaults are [`@softistx/mail-presets`](https://github.com/softistx/nxgt-mai
 | `invitation` | `invitation` | `Grace` invited you to join `Globex` | `Grace` vous invite à rejoindre `Globex` |
 
 Each has a header and a footer with the brand, a heading, a greeting by name
-(but `signInCode`, `magicLink` and `invitation`), a button with its link and the link again in text for a
+(but `signInCode` and `magicLink`; `invitation` only when `to.name` is given), a button with its link and the link again in text for a
 client that shows no button, and a text part. The notices other than `recoveryCodeUsed` add a warning:
 *if this was not you, secure your account now*. `passkeyAdded` and `socialLinked` show it as the security alert's one-line callout, a bold lead-in then the action — **Not you?** *Secure your account now.*, **Pas vous ?** in French — from `@softistx/mail-presets` 1.6.0's `presetLeadIns`; the build lists that catalogue, and a template falls back to the one sentence `presets.not-you` when it is not listed (`has('presets.not-you-lead')`). `stepUp` shows its code as
 the sign-in code does, names no action — *someone, we hope you, asked to do
