@@ -97,10 +97,8 @@ describe('createMongoInvitations()', () => {
 		};
 		const store = createMongoInvitations(db);
 		expect(await store.insertInvitation(record)).toBe(true);
-		const stored: { invitedBy?: unknown } | null = await db
-			.collection('invitations')
-			.findOne({});
-		expect(stored?.invitedBy).toBeNull();
+		const stored: unknown = await db.collection('invitations').findOne({});
+		expect(stored).toHaveProperty('invitedBy', null);
 		expect(await store.findInvitation('sys1')).toEqual(record);
 		expect(await store.findInvitationByCodeHash('hs')).toEqual(record);
 		const page = await store.listScopeInvitations('org', {
