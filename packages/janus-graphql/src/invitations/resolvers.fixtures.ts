@@ -181,7 +181,7 @@ export const ISSUE = `mutation($s: String!, $e: String!) { issueInvitation(scope
 export const RESEND = `mutation($s: String!, $i: ID!) { resendInvitation(scope: $s, id: $i) { code invitation { id status expiresAt resentBy } } }`;
 export const REVOKE = `mutation($s: String!, $i: ID!) { revokeInvitation(scope: $s, id: $i) { id status revokedAt revokedBy resentBy } }`;
 export const LIST = `query($s: String!, $st: String, $l: Int, $a: String) { invitations(scope: $s, status: $st, limit: $l, after: $a) { items { id email status } nextCursor } }`;
-export const PREVIEW = `query($c: String!) { invitationPreview(code: $c) { id scope email name role locale expiresAt needsPassword } }`;
+export const PREVIEW = `query($c: String!) { invitationPreview(code: $c) { id scope email name role locale type expiresAt needsPassword } }`;
 export const ACCEPT = `mutation($c: String!, $p: String) { acceptInvitation(code: $c, password: $p) {
 	__typename
 	... on InvitationSignedIn { token userId expiresAt newDevice invitationId scope role user { email } }

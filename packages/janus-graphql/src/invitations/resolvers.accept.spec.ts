@@ -24,6 +24,7 @@ describe('invitationResolvers: preview', () => {
 			scope: 'acme',
 			email: WHO,
 			role: 'member',
+			type: 'user',
 			needsPassword: true,
 		});
 		const again = await h.ask(PREVIEW, { c: code });

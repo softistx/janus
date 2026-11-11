@@ -169,7 +169,8 @@ again.
 ## What the invitee sees
 
 `invitationPreview(code)` answers the invitation's `id`, `scope`, `email`,
-`name`, `role`, `locale`, `expiresAt` and `needsPassword`, without spending the
+`name`, `role`, `locale`, `type` (the user type the invitation is for, so the
+page can adapt its wording or flow), `expiresAt` and `needsPassword`, without spending the
 code, and never who invited. Then `acceptInvitation(code, password)` answers a
 member of `InvitationAcceptResult`:
 
