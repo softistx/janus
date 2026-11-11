@@ -26,7 +26,8 @@ export interface SigningKeyRotation {
  * One rotation step, for an application's scheduled job to call (an hourly
  * tick is enough). It reads the store and then:
  *
- * 1. with no key at all, inserts a `current` one;
+ * 1. with no `current` key (a fresh store, or the current one retired):
+ *    promotes the oldest `next` key at once, else inserts a `current` one;
  * 2. promotes the `next` key once its `activateAt` has come;
  * 3. when the current key is `every - lead` old and no `next` exists,
  *    inserts a `next` key due at `now + lead`.
@@ -34,8 +35,8 @@ export interface SigningKeyRotation {
  * Retired keys leave the JWKS by themselves, at `now + retireAfter` after
  * their retirement. Time is passed in and the step is idempotent: run twice,
  * it does nothing the second time, and two instances running at once do no
- * harm (promotion is atomic; at worst an extra `next` is inserted and the
- * oldest is promoted).
+ * harm: the port keeps at most one `current` and one `next`, and promotion is
+ * atomic, so the instance that loses an insert or a promotion re-reads.
  */
 export async function rotateSigningKeys(
 	store: SigningKeyStore,
@@ -56,15 +57,23 @@ export async function rotateSigningKeys(
 	const promoted: string[] = [];
 	let keys = await store.findKeys(now);
 
-	if (keys.length === 0) {
-		const key = await generateSigningKey({
-			alg,
-			status: 'current',
-			now,
-			activateAt: now,
-		});
-		await store.insertKey(key);
-		return { inserted: [key.kid], promoted };
+	if (!keys.some((key) => key.status === 'current')) {
+		const oldest = keys.find((key) => key.status === 'next');
+		if (oldest !== undefined) {
+			const until = new Date(now.getTime() + retireMs);
+			if (await store.promote(oldest.kid, now, until)) {
+				promoted.push(oldest.kid);
+			}
+		} else {
+			const key = await generateSigningKey({
+				alg,
+				status: 'current',
+				now,
+				activateAt: now,
+			});
+			if (await store.insertKey(key)) return { inserted: [key.kid], promoted };
+		}
+		keys = await store.findKeys(now);
 	}
 
 	const due = keys.find(
@@ -89,8 +98,7 @@ export async function rotateSigningKeys(
 			now,
 			activateAt: new Date(now.getTime() + leadMs),
 		});
-		await store.insertKey(key);
-		inserted.push(key.kid);
+		if (await store.insertKey(key)) inserted.push(key.kid);
 	}
 	return { inserted, promoted };
 }

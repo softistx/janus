@@ -37,7 +37,12 @@ export function createMemorySigningKeys(): SigningKeyStore {
 				.map(copy);
 		},
 		async insertKey(key) {
-			if (!keys.has(key.kid)) keys.set(key.kid, copy(key));
+			const held = [...keys.values()].some(
+				(one) => one.kid === key.kid || one.status === key.status,
+			);
+			if (held) return false;
+			keys.set(key.kid, copy(key));
+			return true;
 		},
 		async promote(kid, at, publishUntil) {
 			const next = keys.get(kid);

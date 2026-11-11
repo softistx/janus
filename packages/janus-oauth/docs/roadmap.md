@@ -7,7 +7,6 @@ are no dates here, and the version something shipped in is the only number.
 
 - **JWT access tokens and signing keys** — RFC 9068 access tokens beside opaque ones, and a signing-key port with rotation and JWKS publication; a Mongo adapter encrypts keys at rest. The signing-key port, its memory reference, rotation and `publicJwks()` are in; JWT issuance and the `jwks` and introspection endpoints follow. [#504](https://github.com/softistx/nxgt-janus/issues/504)
 
-
 ## Next
 
 - **Device authorization grant** — RFC 8628 for clients with no browser of their own (CLIs, TVs): a `/device_authorization` endpoint and the `device_code` grant on the token endpoint, opt-in per client. Headless like the consent step: your application renders the verification page and calls lookup by user code, then approve or deny. The store methods are optional, so existing stores keep working; the memory and Mongo stores implement them. [#500](https://github.com/softistx/nxgt-janus/issues/500)

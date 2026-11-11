@@ -75,22 +75,24 @@ import { describeSigningKeyStores } from '@softistx/janus-oauth/conformance';
 
 describeSigningKeyStores({
 	name: 'my keys',
-	harness: { async open() { return { store: await openMyKeys(), faults } } },
+	harness: {
+		async open() {
+			return { store: await openMyKeys(), close: () => closeMyKeys() };
+		},
+	},
 	runner: { describe, it },
 });
 ```
 
 The rules: an absence is `[]` or `false` and a failure throws `StoreFailure`;
-`promote` retires the current key and promotes the next one **in one atomic
+`promote` retires every current key and promotes the next one **in one atomic
 step** (a transaction, or a conditional update), and of concurrent calls one
 answers `true`; `findKeys` answers retired keys only before their
-`publishUntil`. **The store holds the private JWK, so encrypt it at rest** (for
+`publishUntil`. **At most one `current` and at most one `next`**: `insertKey` answers `false`, writing nothing, when the `kid` or a key of the same status is held, and of concurrent inserts exactly one answers `true`; `promote` retires every `current` key. On MongoDB that is a partial unique index on `status` for the values `current` and `next`, and a transaction for `promote` that retires the current key(s) first. Give the harness `faults` too, so the outage cases run. **The store holds the private JWK, so encrypt it at rest** (for
 example AES-GCM with a key from your secret manager) and never log a record.
 
 ## Traps
 
+- Never log a `SigningKeyRecord` or a `findKeys` answer: only `publicJwks()` leaves the process.
 - `findKeys` and `publicJwks` take `now`: a store never reads a clock.
-- A store with two `current` keys (two instances inserting the first key at
-  once) is repaired by the next promotion, which retires them all; run the first
-  `rotateSigningKeys()` from one place at start-up.
 - `every` must be longer than `lead`, or the step throws a `TypeError`.

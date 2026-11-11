@@ -309,6 +309,14 @@ example to copy.
 
 **GitHub Packages installs the optional peers as required.** Its registry omits `peerDependenciesMeta`, so Bun installs `@softistx/janus-graphql` and `graphql` even when you do not use them. `bun install --omit=peer` skips them, but it also skips the required peers: add those back with `bun add @softistx/janus typescript`, plus `graphql @softistx/janus-graphql` only for the GraphQL resolvers.
 
+**Signing keys** ([guide](docs/guide/keys.md#traps)):
+
+- The store holds the private JWK: encrypt it at rest in an adapter.
+- Never log a `SigningKeyRecord` or a `findKeys` answer; only `publicJwks()` leaves the process.
+- `retireAfter` must be at least your longest access token lifetime, and `lead` at least the longest your JWKS is cached.
+- `every` must be longer than `lead`, or `rotateSigningKeys()` throws a `TypeError`.
+- `findKeys` and `publicJwks` take `now`: a store never reads a clock.
+
 **The memory store forgets on restart.** `createMemoryOAuthStore()` is for
 tests: every grant, refresh token and registered client is gone with the
 process, and every connected application is signed out. Use

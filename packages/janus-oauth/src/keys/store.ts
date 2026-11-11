@@ -11,14 +11,21 @@ export interface SigningKeyStore {
 	 * the `retired` ones whose `publishUntil` is after `now`. Oldest first.
 	 */
 	findKeys(now: Date): Promise<SigningKeyRecord[]>;
-	/** Stores a `current` or `next` key. Idempotent under retry: a `kid` already held is left as it is. */
-	insertKey(key: NewSigningKey): Promise<void>;
 	/**
-	 * Makes the `next` key `kid` current and retires the current one, **all or
-	 * nothing**: the retired key is published until `publishUntil`. Answers
-	 * `true` when it did, `false` when `kid` is not a `next` key (absent, or
-	 * already promoted), writing nothing. Of concurrent calls on one key,
-	 * exactly one answers `true`.
+	 * Stores a `current` or `next` key, keeping **at most one `current` and at
+	 * most one `next`**. Answers `true` when stored; `false`, writing nothing,
+	 * when the `kid` is already held (idempotent under retry) or a key with
+	 * the same status is. Of concurrent inserts of one status, exactly one
+	 * answers `true`.
+	 */
+	insertKey(key: NewSigningKey): Promise<boolean>;
+	/**
+	 * Makes the `next` key `kid` current and retires **every `current` key**,
+	 * **all or nothing**: each retired key is published until `publishUntil`.
+	 * With no current key it just promotes. Answers `true` when it did,
+	 * `false` when `kid` is not a `next` key (absent, or already promoted),
+	 * writing nothing. Of concurrent calls on one key, exactly one answers
+	 * `true`.
 	 */
 	promote(kid: string, at: Date, publishUntil: Date): Promise<boolean>;
 	/**

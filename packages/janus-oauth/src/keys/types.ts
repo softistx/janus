@@ -31,7 +31,7 @@ export interface SigningKeyRecord {
 	readonly publicJwk: PublicJwk;
 	readonly privateJwk: PrivateJwk;
 	readonly createdAt: Date;
-	/** When a `next` key is due to become current; for a key that already is or was current, when it became so. */
+	/** When a `next` key is due to become current. `promote` leaves it as is, and `activatedAt` records when the key did become current. */
 	readonly activateAt: Date;
 	/** When the key became current, or `null` while it is `next`. */
 	readonly activatedAt: Date | null;

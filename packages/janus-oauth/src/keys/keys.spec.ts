@@ -87,7 +87,62 @@ describe('rotateSigningKeys', () => {
 	});
 });
 
+describe('rotateSigningKeys without a current key', () => {
+	it('inserts a new current after the current one was retired', async () => {
+		const store = createMemorySigningKeys();
+		await rotateSigningKeys(store, { ...options, now: at(0) });
+		const [first] = await store.findKeys(at(0));
+		await store.retire(first?.kid as string, at(1_000), at(DAY));
+		await rotateSigningKeys(store, { ...options, now: at(2_000) });
+		const keys = await store.findKeys(at(3_000));
+		expect(keys.filter((k) => k.status === 'current')).toHaveLength(1);
+		expect(keys.find((k) => k.status === 'current')?.kid).not.toBe(first?.kid);
+	});
+
+	it('promotes the oldest next at once when the current key is gone', async () => {
+		const store = createMemorySigningKeys();
+		await rotateSigningKeys(store, { ...options, now: at(0) });
+		await rotateSigningKeys(store, { ...options, now: at(DAY - 3_600_000) });
+		const [first, second] = await store.findKeys(at(DAY - 3_600_000));
+		await store.retire(first?.kid as string, at(DAY - 1_000), at(2 * DAY));
+		const done = await rotateSigningKeys(store, {
+			...options,
+			now: at(DAY - 500),
+		});
+		expect(done.promoted).toEqual([second?.kid as string]);
+		const keys = await store.findKeys(at(DAY));
+		expect(keys.find((k) => k.status === 'current')?.kid).toBe(second?.kid);
+	});
+
+	it('survives two instances stepping at once', async () => {
+		const store = createMemorySigningKeys();
+		await Promise.all([
+			rotateSigningKeys(store, { ...options, now: at(0) }),
+			rotateSigningKeys(store, { ...options, now: at(0) }),
+		]);
+		expect((await store.findKeys(at(0))).map((k) => k.status)).toEqual([
+			'current',
+		]);
+	});
+});
+
 describe('publicJwks', () => {
+	it('drops a d that slipped into a record', async () => {
+		const store = createMemorySigningKeys();
+		await rotateSigningKeys(store, { ...options, now: at(0) });
+		const [key] = await store.findKeys(at(0));
+		const other = createMemorySigningKeys();
+		await other.insertKey({
+			...(key as NonNullable<typeof key>),
+			status: 'current',
+			retiredAt: null,
+			publishUntil: null,
+			publicJwk: { ...key?.publicJwk, d: 'secret' } as never,
+		});
+		const jwks = await publicJwks(other, at(0));
+		expect('d' in (jwks.keys[0] as object)).toBe(false);
+	});
+
 	it('publishes current and unexpired retired keys, public members only', async () => {
 		const store = createMemorySigningKeys();
 		await rotateSigningKeys(store, { ...options, now: at(0) });
