@@ -73,6 +73,7 @@ for what causes each.
 - [`TypeError: invitationResolvers(): … the code would reach nobody`](#typeerror-invitationresolvers--the-code-would-reach-nobody)
 - [`NOT_FOUND` on `issueInvitation` for an owner](#not_found-on-issueinvitation-for-an-owner)
 - [`INVITATION_INVALID` on `acceptInvitation` after the preview worked](#invitation_invalid-on-acceptinvitation-after-the-preview-worked)
+- [`BAD_USER_INPUT`, 400, on `invitations(after:)`](#bad_user_input-400-on-invitationsafter)
 - [`invitations.issue: type must be one of …`](#invitationsissue-type-must-be-one-of-)
 - [A response that answers the invitation code is cached](#a-response-that-answers-the-invitation-code-is-cached)
 - [`CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password](#credentials_invalid-with-retryafter-401-for-the-right-password)
@@ -893,7 +894,7 @@ graphql-ws operation, or a hand-built context).
 
 **When:** the `after` cursor came from a page of another scope, status, role, ref or order.
 **Why:** the cursor is bound to the list that issued it; it is refused rather than paging through the other list.
-**Fix:** pass `nextCursor` back with the same arguments, and drop `after` when an argument changes.
+**Fix:** pass `nextCursor` back with the same arguments, and drop `after` when an argument changes. A cursor from before the upgrade that bound cursors to their list is refused as `INVALID_CURSOR`; restart from the first page.
 
 ### `BAD_USER_INPUT`, 400, on `socialSignInComplete`
 
