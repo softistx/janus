@@ -147,6 +147,19 @@ await mail.invitation(/* … with again.code … */);
 const revoked = await auth.invitations.revoke({ id, scope }); // the invitation, now revoked
 ```
 
+Name who acts with `by`, the actor's user id, for an audit trail:
+
+```ts
+await auth.invitations.resend({ id, scope, by: admin.id }); // invitation.resentBy === admin.id
+const revoked = await auth.invitations.revoke({ id, scope, by: admin.id });
+revoked.revokedBy; // admin.id
+```
+
+`by` is optional (calls without it keep working) and Janus does not check it.
+`revokedBy` is `null` until a revoke names someone. `resentBy` is the **last**
+resender: a resend that names nobody sets it back to `null`. The matching
+events carry `by` when it was given.
+
 - Both take the `scope`: an id of another scope is `NOT_FOUND`, the same as an
   unknown or malformed one, so a request cannot tell which invitations exist
   elsewhere.

@@ -40,6 +40,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Who revoked, who resent** — next minor. `JanusInvitation` gains nullable `revokedBy` and `resentBy`, and `resendInvitation` and `revokeInvitation` pass the signed-in user as `by`. [#566](https://github.com/softistx/nxgt-janus/issues/566)
 - **Invitation read by id** — next patch. `resendInvitation` and `revokeInvitation` read the stored invitation with the core's `invitations.get({ id, scope })` instead of paging the scope's list. [#577](https://github.com/softistx/nxgt-janus/issues/577)
 - **Invitations** — next minor. The opt-in SDL `janusInvitationTypeDefs` and `invitationResolvers({ auth, authorize })`: list, issue, resend and revoke a scope's invitations, preview a code, and accept it — a new invitee is signed in. Who may invite is `authorize`; where the code goes is `sendInvitation` or `answerCode`. [#547](https://github.com/softistx/nxgt-janus/issues/547)
 - **Second factor (TOTP)** — next minor. The opt-in SDL `janusSecondFactorTypeDefs` and `secondFactorResolvers({ auth })`: the sign-in challenge, confirm and recover, enroll, activate, regenerate the recovery codes, disable, `Viewer.secondFactor`, and the step-up with `sessionConfirmedUntil`. The freshness window, a guard before each write and the step-up mail are options. [#517](https://github.com/softistx/nxgt-janus/issues/517)

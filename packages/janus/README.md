@@ -1320,7 +1320,10 @@ await auth.invitations.issue({ scope: 'school-1', email: 'root@example.com', nam
 // put `code` in the e-mail's link now (@softistx/janus-mail: mail.invitation); it is never readable again
 
 await auth.invitations.resend({ id: invitation.id, scope: 'school-1' }); // { invitation, code }: a new code
-await auth.invitations.revoke({ id: invitation.id, scope: 'school-1' }); // takes it back
+await auth.invitations.revoke({
+	id: invitation.id, scope: 'school-1',
+	by: current.user.id, // optional: who acted, kept as revokedBy / resentBy
+}); // takes it back
 const { items, nextCursor } = await auth.invitations.list('school-1', { status: 'pending' });
 // Filter on `role` and `ref`, newest first, and count (same filters, no paging):
 await auth.invitations.list('school-1', { ref: person.id, order: 'desc' });
@@ -2570,7 +2573,7 @@ subdomain) and `https`, except `http://localhost` for development.
 
 ## Type safety, counted
 
-**Two hundred and eighty-four plausible mistakes, two hundred and eighty-four refused at compile time — and
+**Two hundred and eighty-six plausible mistakes, two hundred and eighty-six refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2578,10 +2581,10 @@ mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and fifty-two, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and fifty-four, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, fourteen on invitations — a `beforeAccept` that answers an object, a user type with no password, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, and a `ref`, `order`, `status` or `role` of the wrong type — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, sixteen on invitations — a `beforeAccept` that answers an object, a user type with no password, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status` or `role` of the wrong type, and a `by` that is no string on `revoke` or `resend` — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

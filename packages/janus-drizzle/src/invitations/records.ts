@@ -33,6 +33,8 @@ export function toRecord(row: Row): InvitationRecord {
 		acceptedBy: row.acceptedBy as Id | null,
 		acceptedAt: row.acceptedAt,
 		revokedAt: row.revokedAt,
+		revokedBy: row.revokedBy,
+		resentBy: row.resentBy,
 	};
 }
 

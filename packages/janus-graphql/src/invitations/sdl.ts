@@ -44,6 +44,14 @@ type JanusInvitation {
 	acceptedBy: ID
 	acceptedAt: String
 	revokedAt: String
+	"""
+	The id of the user who revoked it, or null.
+	"""
+	revokedBy: ID
+	"""
+	The id of the user who last sent it again, or null.
+	"""
+	resentBy: ID
 }
 
 """

@@ -426,6 +426,8 @@ write landed, awaited, and a listener that throws fails nothing (a
 | `invitation.revoked` | `invitations.revoke`, and an `issue` that took the place of a pending invitation for the same address |
 | `invitation.accepted` | `invitations.accept`, once the invitee is a user and `onAccepted` returned. Not sent when the accept failed and the claim was released |
 
+`invitation.resent` and `invitation.revoked` also carry `by`, the actor's user id, when the call to `resend` or `revoke` named one (the key is absent otherwise).
+
 ```ts
 invitations: {
 	// …

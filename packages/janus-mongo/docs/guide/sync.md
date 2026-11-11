@@ -109,7 +109,7 @@ encoded: a document read in a shell reads like the record in the code.
 | `socialLinks` | one linked external account; `_id` is generated, beside `provider`, `accountId`, `userId`, `email` and `createdAt` | `providerAccount` on `{ provider, accountId }`, unique — an account is linked once, case-sensitively · `userId`, for listing and deleting a user's links |
 | `passkeys` | one registered passkey (WebAuthn credential); `_id` is generated, beside `credentialId`, `userId`, `publicKey` (stored verbatim), `counter`, `transports`, `aaguid`, `backupEligible`, `backedUp`, `name`, `createdAt` and `lastUsedAt` | `credentialIdUnique` on `{ credentialId }`, unique — a credential is registered once, case-sensitively · `userId`, for listing and deleting a user's passkeys |
 | `apiKeys` | one API key; `_id` is the key's id, beside `userId`, `name`, `secretHash` (the `sha256` of the secret, never the secret), `createdAt`, `expiresAt`, `lastUsedAt`, `revokedAt` | `userId` on `{ userId, _id }`, for listing a user's keys in creation order · `expiry`, a TTL index with a 30-day grace |
-| `invitations` | one invitation; `_id` is its id, beside `scope`, `email`, `name`, `role`, `locale`, `ref` (absent on older documents), `codeHash` (the `sha256` of the code, never the code), `invitedBy` (`null` when the system issued it), `status`, `version`, `createdAt`, `updatedAt`, `expiresAt`, `acceptedBy`, `acceptedAt`, `revokedAt` | `codeHashUnique` · `pendingUnique`, unique on `{ scope, email }` for `status: 'pending'` alone · `scopeStatus` on `{ scope, status, _id }` and `scope` on `{ scope, _id }` and `scopeRef` on `{ scope, ref, _id }`, for listing · `expiry`, a TTL index with a 30-day grace |
+| `invitations` | one invitation; `_id` is its id, beside `scope`, `email`, `name`, `role`, `locale`, `ref` (absent on older documents), `codeHash` (the `sha256` of the code, never the code), `invitedBy` (`null` when the system issued it), `status`, `version`, `createdAt`, `updatedAt`, `expiresAt`, `acceptedBy`, `acceptedAt`, `revokedAt`, `revokedBy` and `resentBy` (absent on older documents) | `codeHashUnique` · `pendingUnique`, unique on `{ scope, email }` for `status: 'pending'` alone · `scopeStatus` on `{ scope, status, _id }` and `scope` on `{ scope, _id }` and `scopeRef` on `{ scope, ref, _id }`, for listing · `expiry`, a TTL index with a 30-day grace |
 | `relations` | one tuple; `_id` **is** the tuple, `{ object: { type, id }, relation, subject: { type, id, relation? } }` | `objectRelation`, one hop forwards · `subjectObjects`, the reverse index `list()` walks |
 
 - **No secret is stored.** Sessions and tokens hold the `sha256` of the
@@ -149,7 +149,7 @@ token kind `changeEmail`, which the previous validator's `kind` enum refuses;
 from 0.9 to 0.10, `avatar` on a write that sets one, and from 0.14 to 0.15, the token kind
 `socialFlow` and the `socialLinks` collection with its unique index, and in the
 0.17 release the token kind `passkeyRegistration` and the `passkeys`
-collection with its unique `credentialIdUnique` index. Run the sync
+collection with its unique `credentialIdUnique` index, and from 0.21 `revokedBy` and `resentBy` on every invitation write. Run the sync
 with the new version **before** the code that writes them:
 
 ```ts
@@ -170,7 +170,7 @@ first write of a `changeEmail` token only; from 0.9 to 0.10, only a write
 that sets an avatar; from 0.14 to 0.15, the first write of a `socialFlow` token only,
 while a link written before the collection's index exists is not unique; in the
 0.17 release, the first write of a `passkeyRegistration` token only, while a
-passkey written before the collection's index exists is not unique. No document is
+passkey written before the collection's index exists is not unique; from 0.21, every invitation write that carries the two fields, the insert of `issue` included (it writes both as `null`). No document is
 rewritten either way.
 
 **A system invitation (`invitedBy: null`) needs the sync too.** The stored

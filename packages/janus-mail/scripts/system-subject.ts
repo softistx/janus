@@ -10,7 +10,7 @@
  * `src/optional-sections.ts` swaps it into the manifest of a send without an
  * inviter.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const LOCALES_DIR = fileURLToPath(new URL('../mail/locales/', import.meta.url));
@@ -65,4 +65,26 @@ export function systemSubjectsModule(
 		`export const SYSTEM_INVITATION_SUBJECT: Readonly<Record<string, string>> = ${JSON.stringify(subjects, null, '\t')};`,
 		'',
 	].join('\n');
+}
+
+const MODULE = fileURLToPath(
+	new URL('../src/generated/system-subjects.ts', import.meta.url),
+);
+
+/** Writes `src/generated/system-subjects.ts` for the locales of `manifest`, unless it already holds it: an unchanged build leaves the tree clean. */
+export function writeSystemSubjects(manifest: {
+	readonly locales: readonly string[];
+}): void {
+	const source = systemSubjectsModule(
+		Object.fromEntries(
+			manifest.locales.map((locale) => [locale, systemSubject(locale)]),
+		),
+	);
+	let current: string | null = null;
+	try {
+		current = readFileSync(MODULE, 'utf8');
+	} catch {
+		current = null;
+	}
+	if (current !== source) writeFileSync(MODULE, source);
 }

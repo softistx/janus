@@ -42,6 +42,7 @@ How PostgreSQL's errors become the port's:
 - [`STORE_FAILED` caused by `column "avatar_id" does not exist`](#store_failed-caused-by-column-avatar_id-does-not-exist)
 - [`STORE_FAILED` caused by `null value in column "invited_by"`](#store_failed-caused-by-null-value-in-column-invited_by--violates-not-null-constraint)
 - [`STORE_FAILED` caused by `column "ref" does not exist`](#store_failed-caused-by-column-ref-does-not-exist)
+- [`STORE_FAILED` caused by `column "revoked_by" does not exist`](#store_failed-caused-by-column-revoked_by-does-not-exist)
 - [`STORE_FAILED` caused by `relation "social_links" does not exist`](#store_failed-caused-by-relation-social_links-does-not-exist)
 - [`STORE_FAILED` caused by `relation "passkeys" does not exist`](#store_failed-caused-by-relation-passkeys-does-not-exist)
 - [`STORE_FAILED` caused by `relation "invitations" does not exist`](#store_failed-caused-by-relation-invitations-does-not-exist)
@@ -348,7 +349,7 @@ The code is `23502`.
 **Why:** `invitations.invited_by` is nullable since 0.19, and the migration that drops its `NOT NULL` was not generated, or not applied.
 
 **Fix:** generate and apply it before issuing system invitations; see
-[To 0.19](guide/migrations.md#to-019-no-inviter-on-an-invitation).
+[To 0.19](guide/migrations.md#to-019-who-revoked-and-who-resent-an-invitation).
 
 ```sql
 ALTER TABLE "invitations" ALTER COLUMN "invited_by" DROP NOT NULL;
@@ -369,6 +370,17 @@ The code is `42703`.
 bunx drizzle-kit generate --config drizzle.janus.config.ts
 bunx drizzle-kit migrate --config drizzle.janus.config.ts
 ```
+
+### `STORE_FAILED` caused by `column "revoked_by" does not exist`
+
+The code is `42703`.
+
+**When:** after upgrading to 0.19, on the first invitation call — `issue`, `list`, `count`, `get`, `preview`, `accept`, `revoke`, `resend`.
+
+**Why:** `invitations` gained the nullable `revoked_by` and `resent_by` columns, and the migration that adds them was not generated, or not applied.
+
+**Fix:** generate and apply it before the new version serves requests. It adds two nullable columns; see
+[To 0.19](guide/migrations.md#to-019-who-revoked-and-who-resent-an-invitation).
 
 ### `STORE_FAILED` caused by `new row for relation "tokens" violates check constraint "tokens_kind"`
 

@@ -68,6 +68,17 @@ export interface InvitationRecord {
 	readonly acceptedBy: Id | null;
 	readonly acceptedAt: Date | null;
 	readonly revokedAt: Date | null;
+	/**
+	 * **Optional, additive.** Who revoked it (the application's own user id,
+	 * opaque to the store), or `null`. Absent on a record stored before the
+	 * field existed, which reads as `null`.
+	 */
+	readonly revokedBy?: string | null;
+	/**
+	 * **Optional, additive.** Who sent it again last, or `null` when it was
+	 * never resent or the last resend named nobody. Absent reads as `null`.
+	 */
+	readonly resentBy?: string | null;
 }
 
 /**
@@ -89,6 +100,8 @@ export interface InvitationPatch {
 	readonly acceptedBy?: Id | null;
 	readonly acceptedAt?: Date | null;
 	readonly revokedAt?: Date | null;
+	readonly revokedBy?: string | null;
+	readonly resentBy?: string | null;
 }
 
 /** Which invitations of one scope a page lists, and how much of it to read. */

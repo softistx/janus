@@ -33,6 +33,10 @@ export const invitations = defineCollection({
 		acceptedBy: z.string().nullable(),
 		acceptedAt: at.nullable(),
 		revokedAt: at.nullable(),
+		/** Who revoked it; absent on a document stored before the field existed. */
+		revokedBy: z.string().nullable().optional(),
+		/** Who sent it again last; absent on a document stored before the field existed. */
+		resentBy: z.string().nullable().optional(),
 	}),
 	indexes: [
 		/** A code hash is unique across the store: it is how an invitation is found by its code. */

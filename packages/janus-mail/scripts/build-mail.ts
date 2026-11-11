@@ -39,7 +39,7 @@ import {
 	slotMissingProblem,
 } from './build-mail/sets';
 import { branchesOf, codesLeftMessage, codesLeftModule } from './codes-left';
-import { systemSubject, systemSubjectsModule } from './system-subject';
+import { writeSystemSubjects } from './system-subject';
 
 /** The e-mails the package promises, sorted as the manifest sorts them. */
 export const EXPECTED_EMAILS = [
@@ -87,10 +87,6 @@ const BRANDABLE_MODULE = fileURLToPath(
 const CODES_LEFT_MODULE = fileURLToPath(
 	new URL('../src/generated/codes-left.ts', import.meta.url),
 );
-const SYSTEM_SUBJECTS_MODULE = fileURLToPath(
-	new URL('../src/generated/system-subjects.ts', import.meta.url),
-);
-
 /**
  * Why the manifest's format is not one the package can ship, or `null` when
  * it is: it must be the format this `@softistx/mail-i18n` writes (`written`) —
@@ -244,14 +240,7 @@ async function main(): Promise<void> {
 			),
 		),
 	);
-	await writeIfChanged(
-		SYSTEM_SUBJECTS_MODULE,
-		systemSubjectsModule(
-			Object.fromEntries(
-				manifest.locales.map((locale) => [locale, systemSubject(locale)]),
-			),
-		),
-	);
+	writeSystemSubjects(manifest);
 
 	console.log(
 		`@softistx/janus-mail: ${EXPECTED_EMAILS.length} e-mails built in ${manifest.locales.join(', ')}`,

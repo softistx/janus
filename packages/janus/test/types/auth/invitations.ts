@@ -2,7 +2,7 @@
  * Invitations: a block on a user type that cannot accept one, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
- * `count`. Cases 139–152 of the one hundred and fifty-two — see `fixtures.ts`. The shapes that must keep
+ * `count`. Cases 139–154 of the one hundred and fifty-four — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -118,7 +118,15 @@ void invited.invitations.get({ id: 'i' });
 // @ts-expect-error an id is a string
 void invited.invitations.get({ id: 5, scope: 's' });
 
-// ── 152. An `issue` that leaves the inviter out ─────────────────────────────
+// ── 152. A `by` that is not a string, on `revoke` ───────────────────────────
+// @ts-expect-error the actor is a user id, a string
+void invited.invitations.revoke({ id: 'i', scope: 's', by: 5 });
+
+// ── 153. A `by` that is not a string, on `resend` ───────────────────────────
+// @ts-expect-error the actor is a user id, a string
+void invited.invitations.resend({ id: 'i', scope: 's', by: 5 });
+
+// ── 154. An `issue` that leaves the inviter out ─────────────────────────────
 // A system issue says `invitedBy: null`; a forgotten inviter is not one.
 // @ts-expect-error invitedBy is required: a user, a user id or null
 void invited.invitations.issue({
@@ -178,6 +186,9 @@ async function allowedInvitations() {
 		order: 'desc',
 	});
 	await several.invitations.get({ id: 'i', scope: 's' });
+	await several.invitations.revoke({ id: 'i', scope: 's', by: 'u' });
+	await several.invitations.resend({ id: 'i', scope: 's', by: 'u' });
+	await several.invitations.revoke({ id: 'i', scope: 's' });
 	await several.invitations.count('s', {
 		status: 'pending',
 		role: 'admin',

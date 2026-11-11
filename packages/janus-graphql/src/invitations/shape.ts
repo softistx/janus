@@ -30,6 +30,8 @@ export const invitationOut = (i: Invitation): InvitationOut => ({
 	acceptedBy: i.acceptedBy,
 	acceptedAt: iso(i.acceptedAt),
 	revokedAt: iso(i.revokedAt),
+	revokedBy: i.revokedBy,
+	resentBy: i.resentBy,
 });
 
 export const previewOut = (p: InvitationPreview): PreviewOut => ({

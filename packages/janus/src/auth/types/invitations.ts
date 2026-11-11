@@ -20,10 +20,14 @@ import type { User, UserRef } from './user';
  */
 export type Invitation = Omit<
 	InvitationRecord,
-	'codeHash' | 'version' | 'ref'
+	'codeHash' | 'version' | 'ref' | 'revokedBy' | 'resentBy'
 > & {
 	/** The opaque reference `issue` was given (the application's own record), or `null`. */
 	readonly ref: string | null;
+	/** Who revoked it (the `by` of `revoke`), or `null` when not revoked or no one was named. */
+	readonly revokedBy: string | null;
+	/** Who sent it again last (the `by` of `resend`), or `null` when never resent or no one was named. */
+	readonly resentBy: string | null;
 };
 
 /**
@@ -125,6 +129,12 @@ export interface InvitationsApi {
 		resend(input: {
 			readonly id: string;
 			readonly scope: string;
+			/**
+			 * The user id of whoever resends, kept as `resentBy` and carried by
+			 * the `invitation.resent` event. The last resend wins; one that names
+			 * nobody resets it to `null`.
+			 */
+			readonly by?: string;
 		}): Promise<IssuedInvitation>;
 
 		/**
@@ -135,6 +145,8 @@ export interface InvitationsApi {
 		revoke(input: {
 			readonly id: string;
 			readonly scope: string;
+			/** The user id of whoever revokes, kept as `revokedBy` and carried by the `invitation.revoked` event. */
+			readonly by?: string;
 		}): Promise<Invitation>;
 
 		/**

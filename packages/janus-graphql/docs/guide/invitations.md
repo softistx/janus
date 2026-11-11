@@ -61,6 +61,9 @@ ships as `graphql/janus-invitations.graphqls`. Timestamps are ISO-8601
 | `invitationPreview(code)` | Whoever holds the code | What the page the invitee lands on shows |
 | `acceptInvitation(code, password?)` | Whoever holds the code | Accepts; a new invitee is signed in |
 
+`resendInvitation` and `revokeInvitation` pass the request's user as `by`, so
+`JanusInvitation.resentBy` and `revokedBy` (nullable `ID`s) say who did it.
+
 ## Who may invite: `authorize`
 
 The core authorises nobody, so `authorize` is required and is the only guard:
