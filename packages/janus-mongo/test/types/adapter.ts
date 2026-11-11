@@ -95,3 +95,11 @@ createMongoInvitations(db, 'orgInvites');
 await syncMongoInvitations(db, { collections: 'orgInvites' });
 createMongoInvitations(db, { collection: 'orgInvites' });
 await syncMongoInvitations(db, { collection: 'orgInvites', dryRun: true });
+
+// @ts-expect-error 14. the grace as a bare number instead of the `expiry` object
+await syncMongoInvitations(db, { expiry: 7 });
+// @ts-expect-error 15. the grace in seconds under a wrong name: `graceDays` is the option
+await syncMongoInvitations(db, { expiry: { graceSeconds: 604800 } });
+await syncMongoInvitations(db, {
+	expiry: { graceDays: 7, keepAccepted: true },
+});

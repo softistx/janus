@@ -76,7 +76,7 @@ run.
 | `syncMongoApiKeys(db, options?)` | Creates the `apiKeys` collection and its indexes. A separate step, like `syncMongoRelations`: `syncMongoAdapter` does not run it. |
 | `apiKeys` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 | `createMongoInvitations(db, options?)` | The `InvitationStore` of `janus({ invitations })`, the opt-in invitations port of `@softistx/janus` ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. `options.collection` names the collection (default `'invitations'`), for an application that already has one of that name: pass the same name to `syncMongoInvitations`. A name that is not a non-empty string is a `TypeError`. |
-| `syncMongoInvitations(db, options?)` | Creates the invitations collection and its indexes. A separate step, like `syncMongoApiKeys`: `syncMongoAdapter` does not run it. Takes `collection` (default `'invitations'`) beside the sync options: **the same name as `createMongoInvitations`**, so the validator and the indexes land on the collection the store writes to. |
+| `syncMongoInvitations(db, options?)` | Creates the invitations collection and its indexes. A separate step, like `syncMongoApiKeys`: `syncMongoAdapter` does not run it. Takes `collection` (default `'invitations'`) beside the sync options: **the same name as `createMongoInvitations`**, so the validator and the indexes land on the collection the store writes to. `expiry` configures the `expiry` TTL index: `graceDays` (integer 0 or more, default 30) and `keepAccepted` (default `false`). A wrong shape is a `TypeError`, before any I/O. |
 | `invitations` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 
 ## What the database holds
@@ -130,6 +130,33 @@ not implemented (a TTL index drops old documents). **Run `syncMongoInvitations`
 (or `syncAll(db)`) before the first invitation**: the partial unique index is
 what keeps one pending invitation per scope and address when two are issued at
 once.
+
+By default the TTL index drops every invitation 30 days after `expiresAt`,
+accepted ones included. To keep accepted invitations as a history of who joined
+and when, and to shorten the grace for the others:
+
+```ts
+await syncMongoInvitations(db, { expiry: { graceDays: 7, keepAccepted: true } });
+```
+
+`keepAccepted` gives the index a partial filter listing every status but
+`accepted` (MongoDB's partial filters take no `$ne`). The list comes from the
+schema's statuses, so a status added later is dropped like the others, never
+kept by accident. Accepted invitations then stay for good: delete them yourself
+if you must.
+
+**Trap: changing `expiry` on a live collection.** MongoDB cannot alter a TTL
+index's partial filter in place, so the next `syncMongoInvitations` with a
+different `graceDays` or `keepAccepted` drops and recreates the `expiry` index:
+a short window without it, and a rebuild that scans the collection. Dropping
+the filter (back to `keepAccepted: false`) makes the monitor drop every
+accepted invitation already past its grace at once.
+
+**Trap: `syncAll(db)` undoes `expiry`.** It syncs the registered default
+definition (30 days, every status), so a deployment that sets `expiry` and also
+runs `syncAll` over that collection sees the index recreated back to the
+default, and loses the accepted invitations past their grace. Do not run
+`syncAll` over it, or run `syncMongoInvitations` last.
 
 To keep Janus's invitations apart from a collection of your own named
 `invitations`, name theirs, **the same in both calls**:
@@ -257,7 +284,7 @@ does not create it: run `syncMongoInvitations` for it.
 
 ## Type safety, counted
 
-Thirteen plausible mistakes are refused by the compiler, each with a
+Fifteen plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a database;
 - `@softistx/mongo`'s connection instead of its `db`, to `createMongoAdapter`;
@@ -271,7 +298,9 @@ Thirteen plausible mistakes are refused by the compiler, each with a
 - the whole adapter as `permissions()`'s `store`, instead of `mongo.relations`;
 - the identity stores as `permissions()`'s `store`;
 - the invitations collection's name instead of the options object;
-- the invitations option in the plural: `collections` for `collection`.
+- the invitations option in the plural: `collections` for `collection`;
+- the invitations grace as a bare number instead of the `expiry` object;
+- the invitations grace under a wrong name: `graceSeconds` for `graceDays`.
 
 ## Licence
 

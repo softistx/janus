@@ -7,6 +7,7 @@ import {
 } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { run } from '../translate';
+import { type InvitationsExpiry, withExpiry } from './expiry';
 import { invitationsNamed } from './named';
 import {
 	countPendingInvitations,
@@ -93,19 +94,37 @@ export function createMongoInvitations(
 /** `@softistx/mongo`'s sync options, and where the invitations live. */
 export interface SyncInvitationsOptions
 	extends SyncOptions,
-		InvitationsOptions {}
+		InvitationsOptions {
+	/**
+	 * The `expiry` TTL index: the grace before a lapsed invitation is dropped
+	 * (30 days by default) and whether accepted invitations are kept.
+	 */
+	expiry?: InvitationsExpiry;
+}
+
+export type { InvitationsExpiry };
 
 /**
  * Creates the invitations collection (`invitations`, or `options.collection`),
  * its validator and its indexes, and says what it changed. A deployment step,
  * and a separate one, because invitations are opt-in. Pass the same
  * `collection` as to `createMongoInvitations`.
+ *
+ * `expiry` configures the TTL index: `{ graceDays: 7 }` drops a lapsed
+ * invitation after a week, `{ keepAccepted: true }` never drops an accepted
+ * one. A changed `expiry` on a live collection is applied by the sync, which
+ * drops and recreates the index.
  */
 export function syncMongoInvitations(
 	db: Db,
 	options: SyncInvitationsOptions = {},
 ): Promise<SyncReport[]> {
-	const { collection, ...sync } = options;
-	const definition = invitationsNamed(collection, 'syncMongoInvitations');
+	const { collection, expiry, ...sync } = options;
+	const where = 'syncMongoInvitations';
+	const definition = withExpiry(
+		invitationsNamed(collection, where),
+		expiry,
+		where,
+	);
 	return syncCollections(db, [definition], sync);
 }

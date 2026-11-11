@@ -1,0 +1,87 @@
+import type { CollectionDefinition } from '@softistx/mongo';
+import { INVITATION_GRACE_SECONDS, type invitations } from '../collections';
+
+type InvitationsDefinition = CollectionDefinition<
+	typeof invitations.schema,
+	typeof invitations.stamps
+>;
+
+/** What `syncMongoInvitations` does with the `expiry` TTL index. */
+export interface InvitationsExpiry {
+	/**
+	 * Days a lapsed invitation stays in the database after `expiresAt` before
+	 * the TTL monitor drops it. An integer of 0 or more; defaults to 30. The
+	 * grace keeps an expired invitation listable, so an organization sees
+	 * "expired" rather than an invitation that vanished.
+	 */
+	graceDays?: number;
+	/**
+	 * Keep accepted invitations for good, as a history of who joined and when:
+	 * the TTL index then drops only the invitations that are not accepted.
+	 * Defaults to `false`: every invitation is dropped, whatever its status.
+	 */
+	keepAccepted?: boolean;
+}
+
+const SECONDS_PER_DAY = 24 * 60 * 60;
+
+/**
+ * Validates `expiry` and returns the definition with its `expiry` index
+ * adjusted. `undefined`, `{}` and the defaults give an identical definition.
+ * A TypeError is thrown before any I/O.
+ */
+export function withExpiry(
+	definition: InvitationsDefinition,
+	expiry: InvitationsExpiry | undefined,
+	where: string,
+): InvitationsDefinition {
+	if (expiry === undefined) return definition;
+	if (typeof expiry !== 'object' || expiry === null || Array.isArray(expiry)) {
+		throw new TypeError(
+			`${where}: expiry is an object, { graceDays?, keepAccepted? }`,
+		);
+	}
+	const { graceDays, keepAccepted } = expiry;
+	if (
+		graceDays !== undefined &&
+		(typeof graceDays !== 'number' ||
+			!Number.isSafeInteger(graceDays) ||
+			graceDays < 0)
+	) {
+		throw new TypeError(
+			`${where}: expiry.graceDays is an integer of 0 or more, the days an invitation stays after it lapsed`,
+		);
+	}
+	if (keepAccepted !== undefined && typeof keepAccepted !== 'boolean') {
+		throw new TypeError(
+			`${where}: expiry.keepAccepted is a boolean, whether accepted invitations are kept`,
+		);
+	}
+
+	const expireAfterSeconds =
+		graceDays === undefined
+			? INVITATION_GRACE_SECONDS
+			: graceDays * SECONDS_PER_DAY;
+	/**
+	 * MongoDB's partial filters take no `$ne` nor `$nin`, so the filter lists
+	 * the statuses to drop. It is derived from the schema's enum: a status added
+	 * later is dropped like the others, never kept forever by accident.
+	 */
+	const dropped = definition.schema.shape.status.options.filter(
+		(status) => status !== 'accepted',
+	);
+	return {
+		...definition,
+		indexes: (definition.indexes ?? []).map((index) =>
+			index.name === 'expiry'
+				? {
+						...index,
+						expireAfterSeconds,
+						...(keepAccepted === true
+							? { partialFilterExpression: { status: { $in: dropped } } }
+							: {}),
+					}
+				: index,
+		),
+	};
+}

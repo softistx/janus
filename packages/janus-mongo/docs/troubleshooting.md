@@ -34,6 +34,7 @@ How the driver's errors become the port's:
 - [`STORE_FAILED` — `relations.write: the store could not answer` on a standalone mongod](#store_failed--relationswrite-the-store-could-not-answer-on-a-standalone-mongod)
 - [`STORE_FAILED` with `Document failed validation` as its cause](#store_failed-with-document-failed-validation-as-its-cause)
 - [`createMongoInvitations: collection is a non-empty string`](#createmongoinvitations-collection-is-a-non-empty-string-the-name-of-the-invitations-collection)
+- [`syncMongoInvitations: expiry.graceDays is an integer of 0 or more`](#syncmonginvitations-expirygracedays-is-an-integer-of-0-or-more-the-days-an-invitation-stays-after-it-lapsed)
 
 **Runtime**
 - [`STORE_FAILED` — `<slot>.<operation>: the store could not answer`](#store_failed--slotoperation-the-store-could-not-answer)
@@ -150,6 +151,22 @@ const name = process.env.INVITATIONS_COLLECTION ?? 'orgInvitations';
 await syncMongoInvitations(db, { collection: name });
 const store = createMongoInvitations(db, { collection: name });
 ```
+
+### `syncMongoInvitations: expiry.graceDays is an integer of 0 or more, the days an invitation stays after it lapsed`
+
+Also `syncMongoInvitations: expiry is an object, { graceDays?, keepAccepted? }` and `syncMongoInvitations: expiry.keepAccepted is a boolean, whether accepted invitations are kept`.
+
+**When:** `syncMongoInvitations(db, { expiry })` at wiring time, before any I/O.
+**Why:** `expiry` was not an object, `graceDays` was negative, fractional, `NaN` or not a number (for example an unparsed environment variable string), or `keepAccepted` was not a boolean.
+**Fix:** pass numbers and booleans, parsed:
+
+```ts
+await syncMongoInvitations(db, {
+	expiry: { graceDays: Number(process.env.INVITATION_GRACE_DAYS ?? 30), keepAccepted: true },
+});
+```
+
+A valid change on a live collection makes the sync drop and recreate the `expiry` index (MongoDB cannot alter its partial filter in place): a short window without it. Reverting to `keepAccepted: false` purges the accepted invitations past their grace at once. `syncAll(db)` also resets `expiry` to the default: see the "`syncAll(db)` undoes `expiry`" trap in the README's Invitations section.
 
 ## Runtime
 
