@@ -1,5 +1,16 @@
 # @nxgt/janus-mongo
 
+## 0.22.0
+
+### Minor Changes
+
+- [#612](https://github.com/softistx/nxgt-janus/pull/612) [`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `syncMongoInvitations(db, { expiry })` takes `keepRevoked` (keeps revoked invitations) and `keepLapsed` (keeps lapsed pending ones) past the TTL, each independent of the other and of `keepAccepted`, so history imported with `importHistory` is not dropped 30 days after its `expiresAt`. With all three options the index drops nothing. **Run `syncMongoInvitations` with the new options**: the sync recreates the `expiry` index. Fixes [#599](https://github.com/softistx/nxgt-janus/issues/599).
+
+### Patch Changes
+
+- Updated dependencies [[`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc)]:
+  - @softistx/janus@0.50.0
+
 ## 0.21.2
 
 ### Patch Changes
