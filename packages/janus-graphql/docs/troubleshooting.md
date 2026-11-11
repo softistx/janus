@@ -889,6 +889,12 @@ graphql-ws operation, or a hand-built context).
 
 **Fix:** serve social fields over HTTP through Yoga, which puts `request` on the context.
 
+### `BAD_USER_INPUT`, 400, on `invitations(after:)`
+
+**When:** the `after` cursor came from a page of another scope, status, role, ref or order.
+**Why:** the cursor is bound to the list that issued it; it is refused rather than paging through the other list.
+**Fix:** pass `nextCursor` back with the same arguments, and drop `after` when an argument changes.
+
 ### `BAD_USER_INPUT`, 400, on `socialSignInComplete`
 
 **Why:** `callbackUrl` is not a URL. Pass the full callback URL the provider redirected to.

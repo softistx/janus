@@ -57,6 +57,11 @@ export type RecordCode =
 	 * Never a silent first page: a caller paging a list would loop for ever. */
 	| 'INVALID_CURSOR'
 	/**
+	 * A cursor a list issued, passed back with another filter or order than
+	 * the one it was issued for. Never a page of the other list.
+	 */
+	| 'CURSOR_FILTER_MISMATCH'
+	/**
 	 * The wired store does not implement the optional capability this call
 	 * needs. Names the method and the slot, so the sentence says which store to
 	 * change or which call to stop making.

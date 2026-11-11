@@ -28,6 +28,7 @@ export {
 	AvatarIdInvalidError,
 	CredentialError,
 	type CredentialRefusal,
+	CursorFilterMismatchError,
 	EmailUnverifiedError,
 	InvalidCursorError,
 	InvitationInvalidError,

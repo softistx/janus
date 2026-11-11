@@ -269,7 +269,7 @@ other scopes. A store outage throws; it is never `null`.
 newest first), as `Invitation`s (no code, no hash), of one `status`
 (`'pending' | 'accepted' | 'revoked'`), `role` and `ref`, or all. The filters
 combine (all must match). `limit` is 20 when absent, at most 100; `after` is the
-previous page's `nextCursor`, **in the same order**. A `pending` invitation whose
+previous page's `nextCursor`, **with the same scope, filters and order**: the cursor is bound to the list it was issued for, and replayed against another one it is refused with `CURSOR_FILTER_MISMATCH` (`CursorFilterMismatchError`, 400; `BAD_USER_INPUT` in `@softistx/janus-graphql`). A `pending` invitation whose
 `expiresAt` has passed is lapsed: it is still listed as `pending`, and `resend`
 revives it. A status, role, ref or order that is not valid is a `TypeError`,
 never an unfiltered answer.
