@@ -67,6 +67,56 @@ describe('invitations.resend', () => {
 		expect(after?.expiresAt).toEqual(before?.expiresAt);
 	});
 
+	it('puts resentBy back too when a revival is undone', async () => {
+		const real = createMemoryInvitations();
+		let competing: (() => Promise<void>) | null = null;
+		const store: InvitationStore = {
+			...real,
+			updateInvitation: async (id, version, patch) => {
+				const written = await real.updateInvitation(id, version, patch);
+				if (competing !== null && patch.codeHash !== undefined) {
+					const run = competing;
+					competing = null;
+					await run();
+				}
+				return written;
+			},
+		};
+		const { auth, clock } = setup({ store, maxPending: 1 });
+		const old = await auth.invitations.issue(invite('a@example.com'));
+		const first = mintId();
+		await auth.invitations.resend({
+			id: old.invitation.id,
+			scope: 'org-1',
+			by: first,
+		});
+		clock.advance(30 * DAY);
+		const before = await store.findInvitation(old.invitation.id);
+		competing = async () => {
+			await real.insertInvitation({
+				...(before as NonNullable<typeof before>),
+				id: mintId(clock.now().getTime()),
+				email: 'b@example.com',
+				codeHash: 'competing',
+				version: 0,
+				updatedAt: clock.now(),
+				expiresAt: new Date(clock.now().getTime() + 7 * DAY),
+			});
+		};
+
+		const error = await rejection(
+			auth.invitations.resend({
+				id: old.invitation.id,
+				scope: 'org-1',
+				by: mintId(),
+			}),
+		);
+
+		expect(error).toBeInstanceOf(InvitationLimitError);
+		const after = await store.findInvitation(old.invitation.id);
+		expect(after?.resentBy).toBe(first);
+	});
+
 	it('revives a lapsed invitation when the scope has room, and resends a live one at the limit', async () => {
 		const { auth, clock } = setup({ maxPending: 1 });
 		const lapsed = await auth.invitations.issue(invite('a@example.com'));
