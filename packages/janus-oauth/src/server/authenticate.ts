@@ -1,6 +1,6 @@
 /** Who a bearer token belongs to, for the API that accepts the tokens. */
 
-import { hashOAuthSecret } from '../secrets';
+import { resolveAccessToken } from './access';
 import type { ServerContext } from './options';
 
 /** What a valid token answers. */
@@ -29,8 +29,10 @@ const BEARER = /^Bearer ([A-Za-z0-9\-._~+/]+=*)$/i;
  * The principal of a request's `Authorization: Bearer` token, or `null` when
  * it carries none, or the token is unknown, lapsed, revoked, for another
  * resource, its user is gone or deactivated, or its grant is revoked or no
- * longer allows any of its scopes (the grant is looked up on each call). **A store outage rejects**: answer
- * 503, never 401.
+ * longer allows any of its scopes (the grant is looked up on each call). A
+ * JWT access token must also carry a signature of a key still published; its
+ * revocation is checked in the store all the same. **A store outage rejects**:
+ * answer 503, never 401.
  */
 export async function authenticate(
 	ctx: ServerContext,
@@ -44,26 +46,12 @@ export async function authenticate(
 	}
 	const match = BEARER.exec(authorizationOf(request) ?? '');
 	if (match?.[1] === undefined) return null;
-	const token = await ctx.store.findAccessToken(hashOAuthSecret(match[1]));
-	if (
-		token === null ||
-		token.revokedAt !== null ||
-		token.expiresAt <= ctx.clock.now() ||
-		token.resource !== options.resource
-	) {
-		return null;
-	}
-	const user = await ctx.auth.findUser(token.userId);
-	if (user === null || !user.active) return null;
-	// A later, narrower consent shrinks the grant: a token never carries more than it allows.
-	const grant = await ctx.store.findGrant(token.grantId);
-	if (grant === null || grant.revokedAt !== null) return null;
-	const scopes = token.scopes.filter((s) => grant.scopes.includes(s));
-	if (scopes.length === 0) return null;
+	const found = await resolveAccessToken(ctx, match[1]);
+	if (found === null || found.token.resource !== options.resource) return null;
 	return {
-		userId: token.userId,
-		clientId: token.clientId,
-		grantId: token.grantId,
-		scopes,
+		userId: found.token.userId,
+		clientId: found.token.clientId,
+		grantId: found.token.grantId,
+		scopes: found.scopes,
 	};
 }

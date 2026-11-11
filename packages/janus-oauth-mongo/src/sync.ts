@@ -7,7 +7,7 @@ import type { Db } from 'mongodb';
 import { oauthCollections } from './collections';
 
 /**
- * Creates the six collections, their validators and their indexes, and says
+ * Creates the seven collections, their validators and their indexes, and says
  * what it changed. Run it twice and the second run sends nothing.
  *
  * A deployment step, never a request-time one: it needs the `dbAdmin` role.

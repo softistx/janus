@@ -5,20 +5,18 @@
 
 import type { OAuthServer } from '../server/create';
 import type { OAuthError } from '../server/errors';
+import { endpointUrls, routesOf } from './endpoint-urls';
 import { authorizeHandler } from './handlers/authorize';
 import type { HandlerContext } from './handlers/context';
+import { introspectHandler } from './handlers/introspect';
+import { jwksHandler } from './handlers/jwks';
 import { metadataHandler } from './handlers/metadata';
 import { registerHandler } from './handlers/register';
 import { revokeHandler } from './handlers/revoke';
 import { tokenHandler } from './handlers/token';
 import { authorizationServerMetadata } from './metadata';
 import type { OAuthHandler } from './respond';
-import {
-	checkedIssuer,
-	endpointUrl,
-	wellKnownPath,
-	wellKnownUrl,
-} from './urls';
+import { checkedIssuer, wellKnownPath, wellKnownUrl } from './urls';
 
 export interface OAuthEndpointPaths {
 	/** Default: `<issuer>/authorize`. A path from the origin (`/oauth/authorize`) or an absolute URL. */
@@ -29,6 +27,35 @@ export interface OAuthEndpointPaths {
 	readonly register?: string;
 	/** Default: `<issuer>/revoke`. */
 	readonly revoke?: string;
+	/** Default: `<issuer>/jwks.json`. Only served when access tokens are JWTs. */
+	readonly jwks?: string;
+	/** Default: `<issuer>/introspect`. Only served when `introspection` is given. */
+	readonly introspect?: string;
+}
+
+/** An authenticated resource server: it may introspect the tokens of these resources only. */
+export interface OAuthIntrospectionCaller {
+	readonly resources: readonly string[];
+}
+
+/** Turns the introspection endpoint (RFC 7662) on. Off by default: it answers who holds which token. */
+export interface OAuthIntrospectionOptions {
+	/**
+	 * **Required.** Decides whether the caller may introspect: a confidential
+	 * client or a resource server you authenticate yourself (a shared secret, mTLS,
+	 * a bearer of your own). Receives a clone of the request, body unread. `false`
+	 * answers 401 `invalid_client`. `{ resources }` admits the caller for tokens
+	 * of those resources only (RFC 7662 §4: any other token is `active: false`);
+	 * `true` admits all of them, for a trusted gateway. Until client
+	 * authentication ships, there is no default: an introspection endpoint without
+	 * a check is a token oracle.
+	 */
+	readonly authorize: (
+		request: Request,
+	) =>
+		| boolean
+		| OAuthIntrospectionCaller
+		| Promise<boolean | OAuthIntrospectionCaller>;
 }
 
 export interface OAuthEndpointsOptions {
@@ -40,6 +67,8 @@ export interface OAuthEndpointsOptions {
 	 */
 	readonly consentUrl: string;
 	readonly endpoints?: OAuthEndpointPaths;
+	/** Serve `introspect`. Omitted: there is no such route. */
+	readonly introspection?: OAuthIntrospectionOptions;
 	/**
 	 * What `authorize` answers when it cannot redirect the error (unknown
 	 * client, unchecked redirect URI): your error page. Default: the error as
@@ -71,6 +100,10 @@ export interface OAuthEndpoints {
 	readonly register: OAuthHandler | undefined;
 	/** POST, form body: RFC 7009. */
 	readonly revoke: OAuthHandler;
+	/** GET, RFC 7517: the signing keys. Present only when access tokens are JWTs. */
+	readonly jwks: OAuthHandler | undefined;
+	/** POST, form body: RFC 7662. Present only when `introspection` is given. */
+	readonly introspect: OAuthHandler | undefined;
 	/** The absolute URL of each, as the metadata document announces it. */
 	readonly urls: {
 		readonly metadata: string;
@@ -78,6 +111,8 @@ export interface OAuthEndpoints {
 		readonly token: string;
 		readonly register: string | undefined;
 		readonly revoke: string;
+		readonly jwks: string | undefined;
+		readonly introspect: string | undefined;
 	};
 	/** Every handler with its method and pathname, to mount in a loop. */
 	readonly routes: readonly OAuthRoute[];
@@ -105,33 +140,24 @@ export function createOAuthEndpoints(
 			'createOAuthEndpoints: consentUrl must be a path or an absolute URL',
 		);
 	}
-	const paths = options.endpoints ?? {};
-	const where = (name: string) => `createOAuthEndpoints: endpoints.${name}`;
-	const authorizeUrl = endpointUrl(
-		paths.authorize,
-		'/authorize',
-		issuer,
-		where('authorize'),
-	);
-	const tokenUrl = endpointUrl(paths.token, '/token', issuer, where('token'));
-	const revokeUrl = endpointUrl(
-		paths.revoke,
-		'/revoke',
-		issuer,
-		where('revoke'),
-	);
-	const registerUrl =
-		oauth.registration.dynamic === 'off'
-			? undefined
-			: endpointUrl(paths.register, '/register', issuer, where('register'));
+	if (
+		options.introspection !== undefined &&
+		typeof options.introspection.authorize !== 'function'
+	) {
+		throw new TypeError(
+			'createOAuthEndpoints: introspection.authorize must be a function',
+		);
+	}
+	const found = endpointUrls(oauth, options, issuer);
 	const metadataPath = wellKnownPath('oauth-authorization-server', issuer);
-
 	const urls = {
 		metadata: wellKnownUrl('oauth-authorization-server', issuer),
-		authorize: authorizeUrl.href,
-		token: tokenUrl.href,
-		register: registerUrl?.href,
-		revoke: revokeUrl.href,
+		authorize: found.authorize.href,
+		token: found.token.href,
+		register: found.register?.href,
+		revoke: found.revoke.href,
+		jwks: found.jwks?.href,
+		introspect: found.introspect?.href,
 	};
 	const document = authorizationServerMetadata(oauth, urls);
 
@@ -144,21 +170,34 @@ export function createOAuthEndpoints(
 	const token = tokenHandler(context);
 	const revoke = revokeHandler(context);
 	const register =
-		registerUrl === undefined ? undefined : registerHandler(context);
+		found.register === undefined ? undefined : registerHandler(context);
 
-	const routes: OAuthRoute[] = [
-		{ method: 'GET', path: metadataPath, handler: metadata },
-		{ method: 'GET', path: authorizeUrl.pathname, handler: authorize },
-		{ method: 'POST', path: tokenUrl.pathname, handler: token },
-		{ method: 'POST', path: revokeUrl.pathname, handler: revoke },
-	];
-	if (register !== undefined && registerUrl !== undefined) {
-		routes.push({
-			method: 'POST',
-			path: registerUrl.pathname,
-			handler: register,
-		});
-	}
+	const jwks = oauth.jwks === undefined ? undefined : jwksHandler(oauth.jwks);
+	const introspect =
+		options.introspection === undefined
+			? undefined
+			: introspectHandler(context, options.introspection.authorize);
 
-	return { metadata, authorize, token, register, revoke, urls, routes };
+	const handlers = {
+		metadata,
+		authorize,
+		token,
+		register,
+		revoke,
+		jwks,
+		introspect,
+	};
+	const routes = routesOf(handlers, found, metadataPath);
+
+	return {
+		metadata,
+		authorize,
+		token,
+		register,
+		revoke,
+		jwks,
+		introspect,
+		urls,
+		routes,
+	};
 }

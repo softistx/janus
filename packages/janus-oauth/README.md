@@ -57,9 +57,9 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()` |
+| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `publicJwks()`, `publicMembers()` (the public members of a JWK, for adapters) and their types |
 | `@softistx/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer` and `OAuthViewer`. Needs the optional peers `@softistx/janus-graphql` and `graphql` |
-| `@softistx/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs |
+| `@softistx/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs, and the one a `SigningKeyStore` runs |
 
 ## Usage
 
@@ -229,6 +229,81 @@ stored as `sha256` hex hashes, never as the secret**; expiry and revocation are
 the caller's decision, so a read answers a record as it is; time is passed in.
 The [store guide](docs/guide/store.md) has the detail.
 
+### Signing keys
+
+`SigningKeyStore` holds the keys that will sign JWT access tokens: one
+`current` key signs, a `next` key is published ahead so that clients have
+cached it before it signs, and a `retired` key stays in the JWKS until the
+longest token it signed has expired. `rotateSigningKeys()` is the step your
+scheduled job calls; `publicJwks()` is what your `jwks_uri` serves.
+
+```ts
+import {
+	createMemorySigningKeys, // a database adapter's factory in production
+	publicJwks,
+	rotateSigningKeys,
+} from '@softistx/janus-oauth';
+
+const keys = createMemorySigningKeys();
+
+// Hourly, from a scheduler; safe to run twice and from several instances.
+await rotateSigningKeys(keys, {
+	now: new Date(),
+	lead: '1h', // a next key is published this long before it signs
+	retireAfter: '2h', // a retired key stays published this long
+	every: '90d', // a key signs this long (default '90d')
+	// alg: 'EdDSA', // ES256 is the default
+});
+
+// The body of GET /jwks.json
+const jwks = await publicJwks(keys, new Date());
+```
+
+The store holds the private JWK (`d`); encrypting it at rest is the adapter's
+job. Run `describeSigningKeyStores()` from `@softistx/janus-oauth/conformance`
+against an adapter, like `describeOAuthStores()`. [Signing keys guide](docs/guide/keys.md).
+
+### JWT access tokens
+
+Opaque tokens stay the default. Give `accessTokens` the key store and the
+access tokens become RFC 9068 JWTs (`typ: at+jwt`, signed with the `current`
+key, `kid` and `alg` in the header; claims `iss`, `sub`, `aud` = the resource,
+`client_id`, `scope`, `jti`, `exp`, `iat`). The refresh token stays opaque, and
+the store still holds the hash of the JWT, so the `OAuthStore` port is the same.
+
+```ts
+import {
+	createMemorySigningKeys,
+	createOAuthEndpoints,
+	createOAuthServer,
+	rotateSigningKeys,
+} from '@softistx/janus-oauth';
+
+const keys = createMemorySigningKeys(); // a database adapter's factory in production
+await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '2h' }); // first current key
+
+const oauth = createOAuthServer({
+	auth, store, issuer, resources,
+	accessTokens: { format: 'jwt', keys }, // `format: 'jwt'` without `keys` does not compile
+});
+
+const endpoints = createOAuthEndpoints(oauth, {
+	consentUrl: '/consent',
+	// Opt-in RFC 7662 introspection; `authorize` is yours (no client authentication yet).
+	// `true` admits every resource (a trusted gateway); `{ resources }` only tokens of those.
+	introspection: { authorize: (request) => request.headers.get('x-rs-secret') === process.env.RS_SECRET && { resources: ['https://api.example.com/mcp'] } },
+});
+// endpoints.jwks: GET /jwks.json, endpoints.introspect: POST /introspect;
+// the metadata announces jwks_uri and introspection_endpoint.
+
+// In the API: signature, key still published, then the store (revocation).
+const principal = await oauth.authenticate(request, { resource: 'https://api.example.com/mcp' });
+```
+
+A resource server may verify the signature offline against `jwks_uri`, but then
+it misses a revocation until the token expires: call `oauth.authenticate()` or
+introspect when revocation matters. [JWT access tokens guide](docs/guide/jwt.md).
+
 ### Testing a store
 
 ```ts
@@ -255,21 +330,41 @@ example to copy.
 
 | Export | What it is |
 | --- | --- |
-| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`. A wiring mistake is a `TypeError` when it is called |
+| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`. Also `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). A wiring mistake is a `TypeError` when it is called |
 | `OAuthError` | A refusal in RFC 6749 form: `code`, `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
-| `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`) and their `routes` |
+| `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
 | `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |
 | `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check |
+| `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
+| `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
+| `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
+| `OAuthAccessTokens`, `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection`, `OAuthIntrospectOptions` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request)` answering `boolean \| { resources }`; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
 | `hashOAuthSecret()`, `mintOAuthSecret()`, `s256Challenge()` | The `sha256` hex a store holds, a new secret, and the PKCE challenge of a verifier |
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
 | `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
 | `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin? })` |
-| `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS` |
+| `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`; for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
 
 **GitHub Packages installs the optional peers as required.** Its registry omits `peerDependenciesMeta`, so Bun installs `@softistx/janus-graphql` and `graphql` even when you do not use them. `bun install --omit=peer` skips them, but it also skips the required peers: add those back with `bun add @softistx/janus typescript`, plus `graphql @softistx/janus-graphql` only for the GraphQL resolvers.
+
+**Signing keys** ([guide](docs/guide/keys.md#traps)):
+
+- The store holds the private JWK: encrypt it at rest in an adapter.
+- Never log a `SigningKeyRecord` or a `findKeys` answer; only `publicJwks()` leaves the process.
+- `retireAfter` must be at least your longest access token lifetime, and `lead` at least the longest your JWKS is cached.
+- `every` must be longer than `lead`, or `rotateSigningKeys()` throws a `TypeError`.
+- Verification and `publicJwks()` read `findPublicKeys`, which holds no private JWK and decrypts nothing; only signing and rotation call `findKeys`.
+- `findKeys`, `findPublicKeys` and `publicJwks` take `now`: a store never reads a clock.
+
+**JWT access tokens** ([guide](docs/guide/jwt.md#traps)):
+
+- An offline check of the signature misses a revocation (a revoked grant, a deactivated user): call `oauth.authenticate()` or introspect when that matters.
+- Run `rotateSigningKeys()` before the first token, or issuing throws `no current signing key`.
+- Keep `retireAfter` at least `lifetimes.accessToken`: a token outlives a key that left the JWKS and then fails.
+- Introspection is off unless `introspection.authorize` is given; without a real check it is a token oracle. Answer `{ resources }` rather than `true` so a resource server learns nothing of other resources' tokens (RFC 7662 §4).
 
 **The memory store forgets on restart.** `createMemoryOAuthStore()` is for
 tests: every grant, refresh token and registered client is gone with the
@@ -315,14 +410,16 @@ replayable secret.
 ## Documentation
 
 - [Guides](docs/README.md) — the authorization flow, registration, refresh and grants, endpoints and MCP, GraphQL, the store, end to end
+- [Signing keys](docs/guide/keys.md) — rotation, the JWKS, writing an adapter
+- [JWT access tokens](docs/guide/jwt.md) — the option, the claims, the JWKS and introspection endpoints, verifying
 - [Troubleshooting](docs/troubleshooting.md) — by the message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 - Words: the words of [`@softistx/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md) keep their meaning; [docs](docs/README.md) lists the words this package adds. When a message surprises you, troubleshooting has an entry per message.
 
 ## Type safety, counted
 
-**Fourteen plausible mistakes, fourteen refused at compile time.**
-`test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
+**Twenty-two plausible mistakes, twenty-two refused at compile time.**
+`test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
 number or as `'5 minutes'`, resolvers with no `oauth`, a registration policy
@@ -330,7 +427,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, and an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling).
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, and an introspection `authorize` that answers a string.
 
 ## Licence
 

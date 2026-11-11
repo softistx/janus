@@ -18,7 +18,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
-- Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver)
+- Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver)
 - Consent: [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
@@ -263,6 +263,40 @@ const store = createMemoryOAuthStore(); // or the database adapter's factory, aw
 
 Update the adapter to the same version as this package.
 
+### `TypeError: rotateSigningKeys: every must be longer than lead`
+
+**When:** `rotateSigningKeys()` with an `every` that is not longer than `lead`. A bad duration (`lead: 'soon'`) is a `TypeError` naming the option.
+
+**Why:** a key is replaced `every` after it started signing, and its successor is published `lead` before that. With `every <= lead` the successor would be due before the current key had signed.
+
+**Fix:**
+
+```ts
+await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '2h', every: '90d' });
+```
+
+### `TypeError: signing key store: pass a SigningKeyStore` / `the store has no <method>() method`
+
+**When:** `assertSigningKeyStore(store)`, with a value that is not a signing-key store or an adapter missing `findKeys`, `findPublicKeys`, `insertKey`, `promote` or `retire`.
+
+**Why:** the port is checked at wiring time. `OAuthStore` and `SigningKeyStore` are two ports: the memory OAuth store does not hold keys.
+
+**Fix:**
+
+```ts
+import { createMemorySigningKeys } from '@softistx/janus-oauth';
+
+const keys = createMemorySigningKeys(); // or the database adapter's factory
+```
+
+### The JWKS shows no key, or a key you retired is gone
+
+**When:** `publicJwks()` answers `{ keys: [] }`, or a token signed by a retired key no longer verifies.
+
+**Why:** nothing has run `rotateSigningKeys()` yet (the first run inserts the first key), or a retired key passed its `publishUntil`, which is `retireAfter` after it was retired.
+
+**Fix:** run the rotation step once at start-up and then on a schedule, and set `retireAfter` to at least the longest access token lifetime.
+
 ### `TypeError: <what> is not a sha256 hex hash — a store holds hashes, never a code or a token (hashOAuthSecret)`
 
 **When:** calling a method of `createMemoryOAuthStore()` directly (a test or an adapter) with a plain code or token.
@@ -284,6 +318,66 @@ await store.consumeOAuthCode(hashOAuthSecret(code), new Date());
 **Why:** the resource must be a key of `resources`, written the same way (see the trailing slash above).
 
 **Fix:** pass the exact key.
+
+### `TypeError: createOAuthServer: accessTokens.format must be 'opaque' or 'jwt' (with keys)`
+
+**When:** `createOAuthServer({ accessTokens })` with a format that is not `'opaque'` or `'jwt'`, or `'jwt'` with no `keys`. TypeScript refuses both before it runs; plain JavaScript reaches this.
+
+**Why:** JWT access tokens are signed with the keys of a `SigningKeyStore`; there is nothing to sign with otherwise.
+
+**Fix:**
+
+```ts
+createOAuthServer({ auth, store, issuer, resources, accessTokens: { format: 'jwt', keys: createMemorySigningKeys() } });
+```
+
+### `TypeError: createOAuthServer: accessTokens.keys: the store has no <method>() method`
+
+**When:** `accessTokens.keys` is not a `SigningKeyStore` (the `OAuthStore` is a different port) or an adapter lacks `findKeys`, `findPublicKeys`, `insertKey`, `promote` or `retire`.
+
+**Why:** the port is checked at wiring time.
+
+**Fix:** pass `createMemorySigningKeys()` or the database adapter's factory.
+
+### `TypeError: createOAuthEndpoints: introspection.authorize must be a function`
+
+**When:** wiring, with `introspection` given and `authorize` anything but a function (`true`, a secret string).
+
+**Why:** `authorize` is how the endpoint knows who may ask which tokens are live; a missing check would leave the endpoint open or dead, so it is refused at wiring.
+
+**Fix:** pass a function from the request to `true`, `false` or `{ resources }`:
+
+```ts
+createOAuthEndpoints(oauth, {
+  consentUrl: '/consent',
+  introspection: { authorize: (request) => request.headers.get('authorization') === `Bearer ${secret}` },
+});
+```
+
+### `Error: createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens`
+
+**When:** the token endpoint (`exchange`, a code or refresh grant) with JWT access tokens on, before any key exists, or after the current key was retired and nothing replaced it.
+
+**Why:** a JWT is signed with the `current` key. This is a server fault, not a client's: it is thrown for your error handling (a 500), never answered as an OAuth error.
+
+**Fix:** run the rotation step at start-up and then on a schedule:
+
+```ts
+await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '2h' });
+```
+
+### A JWT access token is refused by `authenticate` although it was fine before
+
+**When:** `oauth.authenticate()` answers `null` for a JWT that carries a store record.
+
+**Why and fix, by cause:**
+
+- its key (`kid`) left the JWKS: `retireAfter` is shorter than the token's lifetime, or the key was retired by hand. Set `retireAfter` to at least `lifetimes.accessToken`; the client refreshes and gets a token signed by the new key.
+- `exp` passed: the token is spent. The client refreshes.
+- `iss` differs: the issuer given to `createOAuthServer` changed. Keep it stable; tokens of the old issuer must be reissued.
+- `typ` is not `at+jwt`, or the algorithm is not the key's: not a token this server signed. Nothing to fix; refuse it.
+
+A key record whose public JWK is corrupt does not give `null`: it throws, so fix the adapter's stored key.
 
 ---
 

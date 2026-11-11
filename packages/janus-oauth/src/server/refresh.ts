@@ -54,7 +54,7 @@ export async function exchangeRefreshToken(
 		accessScopes = asked.sort();
 	}
 
-	const tokens = buildTokens(ctx, {
+	const tokens = await buildTokens(ctx, {
 		grantId: current.grantId,
 		userId: current.userId,
 		clientId: current.clientId,

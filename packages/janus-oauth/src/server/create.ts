@@ -1,3 +1,5 @@
+import { publicJwks } from '../keys/jwks';
+import type { Jwks } from '../keys/types';
 import {
 	type OAuthRegisteredClient,
 	registerClient,
@@ -19,6 +21,11 @@ import {
 import { OAuthError } from './errors';
 import { exchangeCode, type OAuthTokenResponse } from './exchange';
 import { createGrants, type OAuthGrants } from './grants';
+import {
+	introspect,
+	type OAuthIntrospection,
+	type OAuthIntrospectOptions,
+} from './introspect';
 import { type OAuthServerOptions, resolveOptions } from './options';
 import { type OAuthParams, param } from './params';
 import { exchangeRefreshToken } from './refresh';
@@ -83,6 +90,22 @@ export interface OAuthServer {
 	 * answer is the RFC 7591 §3.2.1 body, to send with status 201.
 	 */
 	registerClient(body: unknown): Promise<OAuthRegisteredClient>;
+	/**
+	 * RFC 7662 introspection of an access token (opaque or JWT): its claims, or
+	 * `{ active: false }` for one that is unknown, lapsed or revoked. **It
+	 * authenticates nobody**: the caller must be checked first (the endpoint's
+	 * `introspection.authorize`). `options.resources` limits the answer to
+	 * tokens of those resources. Throws `OAuthError` without a `token`.
+	 */
+	introspect(
+		params: OAuthParams,
+		options?: OAuthIntrospectOptions,
+	): Promise<OAuthIntrospection>;
+	/**
+	 * The JWKS of the signing keys (current, next and not-yet-expired retired,
+	 * public members only); present only when access tokens are JWTs.
+	 */
+	readonly jwks: (() => Promise<Jwks>) | undefined;
 	/** What users allowed: list it, revoke one, revoke all. */
 	readonly grants: OAuthGrants;
 	/** Who a bearer token belongs to, for the API that is `options.resource`; `null` when it is no good. */
@@ -110,6 +133,7 @@ export interface OAuthServer {
  */
 export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 	const ctx = resolveOptions(options);
+	const signingKeys = ctx.signingKeys;
 	return {
 		issuer: ctx.issuer,
 		scopes: [
@@ -162,6 +186,12 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 				},
 				body,
 			),
+		introspect: (params, introspectOptions) =>
+			introspect(ctx, params, introspectOptions),
+		jwks:
+			signingKeys === null
+				? undefined
+				: () => publicJwks(signingKeys, ctx.clock.now()),
 		grants: createGrants(ctx),
 		authenticate: (httpRequest, authOptions) =>
 			authenticate(ctx, httpRequest, authOptions),

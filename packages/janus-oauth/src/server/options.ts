@@ -4,6 +4,7 @@ import {
 	parseDuration,
 	systemClock,
 } from '@softistx/janus';
+import { assertSigningKeyStore, type SigningKeyStore } from '../keys/store';
 import {
 	assertDynamicRegistration,
 	type OAuthDynamicRegistration,
@@ -68,6 +69,16 @@ export interface OAuthRegistration {
 	readonly metadataDocuments?: boolean | OAuthMetadataDocumentOptions;
 }
 
+/**
+ * The format of the access tokens. Opaque (a random string, looked up by its
+ * hash) is the default. `{ format: 'jwt', keys }` issues RFC 9068 JWTs signed
+ * with the `current` key of `keys`; run `rotateSigningKeys` first, and serve
+ * the JWKS from `createOAuthEndpoints`. Refresh tokens stay opaque.
+ */
+export type OAuthAccessTokens =
+	| { readonly format?: 'opaque'; readonly keys?: undefined }
+	| { readonly format: 'jwt'; readonly keys: SigningKeyStore };
+
 export interface OAuthServerOptions {
 	readonly auth: OAuthAuth;
 	readonly store: OAuthStore;
@@ -86,6 +97,8 @@ export interface OAuthServerOptions {
 	readonly freshWithin?: Duration;
 	/** Client registration: dynamic, metadata documents, both or neither (the default). */
 	readonly registration?: OAuthRegistration;
+	/** The access token format: opaque (the default) or `{ format: 'jwt', keys }`. */
+	readonly accessTokens?: OAuthAccessTokens;
 }
 
 /** What every flow reads: the options, validated once. */
@@ -103,6 +116,8 @@ export interface ServerContext {
 	readonly dynamicRegistration: OAuthDynamicRegistration;
 	/** `null` when metadata documents are off. */
 	readonly fetchMetadata: ClientMetadataFetcher | null;
+	/** The keys that sign JWT access tokens, or `null` when they are opaque. */
+	readonly signingKeys: SigningKeyStore | null;
 	readonly clock: Clock;
 }
 
@@ -117,6 +132,23 @@ function absoluteUrl(value: string, where: string): URL {
 		throw new TypeError(`${where} must not carry a fragment`);
 	}
 	return url;
+}
+
+function resolveSigningKeys(
+	accessTokens: OAuthAccessTokens | undefined,
+): SigningKeyStore | null {
+	const format: unknown = accessTokens?.format ?? 'opaque';
+	if (format === 'opaque') return null;
+	if (format !== 'jwt' || accessTokens?.keys === undefined) {
+		throw new TypeError(
+			"createOAuthServer: accessTokens.format must be 'opaque' or 'jwt' (with keys)",
+		);
+	}
+	assertSigningKeyStore(
+		accessTokens.keys,
+		'createOAuthServer: accessTokens.keys',
+	);
+	return accessTokens.keys;
 }
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -158,6 +190,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 			'createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken',
 		);
 	}
+	const signingKeys = resolveSigningKeys(options.accessTokens);
 	const dynamicRegistration = options.registration?.dynamic ?? 'off';
 	assertDynamicRegistration(dynamicRegistration);
 	const documents = options.registration?.metadataDocuments ?? false;
@@ -180,6 +213,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 			documents === false
 				? null
 				: createClientMetadataFetcher(documents === true ? {} : documents),
+		signingKeys,
 		clock: options.clock ?? systemClock,
 	};
 }

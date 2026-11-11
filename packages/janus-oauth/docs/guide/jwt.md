@@ -1,0 +1,120 @@
+# JWT access tokens
+
+By default an access token is opaque: a random string, stored hashed, looked up
+on every call. With `accessTokens: { format: 'jwt', keys }` it is an
+[RFC 9068](https://www.rfc-editor.org/rfc/rfc9068) JWT signed with the `current`
+key of a [`SigningKeyStore`](keys.md), with [`jose`](https://github.com/panva/jose).
+Refresh tokens stay opaque.
+
+```ts
+import {
+	createMemorySigningKeys,
+	createOAuthServer,
+	rotateSigningKeys,
+} from '@softistx/janus-oauth';
+
+const keys = createMemorySigningKeys(); // a database adapter in production
+await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '2h' });
+
+const oauth = createOAuthServer({
+	auth, store, issuer, resources,
+	accessTokens: { format: 'jwt', keys },
+});
+```
+
+`format: 'jwt'` without `keys`, or a format other than `'opaque'` and `'jwt'`,
+does not compile (a `TypeError` at wiring time in plain JavaScript). Without the
+option nothing changes. Switching on later is safe: opaque tokens already issued
+keep working until they expire, since a bearer without the JWT shape is looked
+up by its hash as before.
+
+## What is signed
+
+Header: `alg` (the key's, `ES256` or `EdDSA`), `typ: at+jwt`, `kid`.
+
+| Claim | Is |
+| --- | --- |
+| `iss` | The issuer, as given to `createOAuthServer` |
+| `sub` | The user's id |
+| `aud` | The resource the token is for (RFC 8707) |
+| `client_id` | The client |
+| `scope` | Space-separated, as in the token response |
+| `jti` | A fresh unique id |
+| `iat`, `exp` | Seconds; `exp` is `lifetimes.accessToken` after `iat` |
+
+The record in the store keeps the hash of the whole JWT, so the `OAuthStore`
+port is unchanged and revocation (`oauth.revoke()`, a revoked grant, a
+deactivated user) works as for an opaque token.
+
+## Verifying
+
+`oauth.authenticate(request, { resource })` is the check to use in your API. For
+a JWT it verifies the signature with the key named by `kid` among the keys
+published at that instant (a `current` or `retired` key; a retired key past its
+`publishUntil` fails), `typ`, `iss` and `exp`, then does what it does for an
+opaque token: the store (revoked or lapsed?), the user, the grant, the resource.
+A token signed by the previous key still verifies while that key is published.
+
+A resource server on another host may check the signature alone against
+`jwks_uri`. It then misses a revocation until `exp`; use introspection when that
+matters.
+
+## The endpoints
+
+`createOAuthEndpoints` adds, with JWT access tokens on:
+
+- `jwks`: `GET /jwks.json` (`endpoints: { jwks }` to move it), the public
+  members of the published keys, `Cache-Control: public, max-age=300`, any origin.
+  The metadata announces it as `jwks_uri`. Keep `lead` at least the cache time.
+
+### Introspection
+
+RFC 7662, `POST /introspect` with a form body `token` (and an ignored
+`token_type_hint`). It is **off unless you pass `introspection: { authorize }`**:
+an open introspection endpoint tells anyone which tokens are live and whose they
+are. Client authentication for it comes with confidential clients; until then
+`authorize(request)` is yours (a shared secret per resource server, mTLS...).
+It gets a clone of the request, body unread; `false` answers 401
+`invalid_client`. Answer `{ resources: [...] }` to admit the caller for the
+tokens of those resources only: any other token is `{ "active": false }`, so a
+resource server learns nothing about tokens that are not for it (RFC 7662 §4).
+`true` admits every resource: use it for a trusted gateway only.
+Anything else (`undefined`, `{}`, `null`) is a refusal.
+
+```ts
+const endpoints = createOAuthEndpoints(oauth, {
+	consentUrl: '/consent',
+	introspection: {
+		authorize: (request) =>
+			request.headers.get('x-rs-secret') === process.env.RS_SECRET && {
+				resources: ['https://api.example.com/mcp'],
+			},
+	},
+});
+```
+
+The `true` form, for a trusted gateway:
+
+```ts
+introspection: { authorize: (request) => isGateway(request) },
+```
+
+A live access token (JWT or opaque) answers `active: true` with `scope`,
+`client_id`, `token_type`, `exp`, `iat`, `sub`, `aud`, `iss` and, for a JWT,
+`jti`. Anything else (unknown, lapsed, revoked, malformed, a refresh token) is
+`{ "active": false }`. The metadata announces `introspection_endpoint`.
+
+Without HTTP, and the JWKS likewise (`undefined` with opaque tokens):
+
+```ts
+const r = await oauth.introspect({ token }, { resources: ['https://api.example.com/mcp'] });
+const jwks = await oauth.jwks?.();
+```
+
+## Traps
+
+- An offline signature check misses a revocation: call `oauth.authenticate()` or introspect.
+- Run `rotateSigningKeys()` before the first token: issuing without a `current` key throws (see [troubleshooting](../troubleshooting.md)).
+- `retireAfter` at least `lifetimes.accessToken`, or a token outlives its key and is refused.
+- Introspection without a real `authorize` is a token oracle; prefer `{ resources }` to `true`.
+- A JWT is readable by anyone who holds it: put nothing secret in claims (none are added beyond the table).

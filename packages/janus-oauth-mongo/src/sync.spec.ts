@@ -14,7 +14,7 @@ afterAll(async () => {
 }, 30_000);
 
 describe('syncMongoOAuth', () => {
-	it('creates the six collections and their indexes, and a second run sends nothing', async () => {
+	it('creates the seven collections and their indexes, and a second run sends nothing', async () => {
 		const db = server.client.db('oauthSync');
 		const first = await syncMongoOAuth(db);
 		expect(first.map((report) => report.name).sort()).toEqual([
@@ -24,6 +24,7 @@ describe('syncMongoOAuth', () => {
 			'oauthGrants',
 			'oauthRefreshTokens',
 			'oauthRequests',
+			'oauthSigningKeys',
 		]);
 
 		const again = await syncMongoOAuth(db, { dryRun: true });
@@ -49,5 +50,14 @@ describe('syncMongoOAuth', () => {
 		expect(
 			grants.find((one) => one.name === 'userClientResourceUnique'),
 		).toMatchObject({ unique: true });
+	}, 30_000);
+
+	it('puts a TTL on the signing keys publishUntil, to drop retired keys past publication', async () => {
+		const db = server.client.db('oauthSync');
+		await syncMongoOAuth(db);
+		const keys = await db.collection('oauthSigningKeys').indexes();
+		expect(keys.find((one) => one.name === 'publishUntilExpiry')).toMatchObject(
+			{ key: { publishUntil: 1 }, expireAfterSeconds: 0 },
+		);
 	}, 30_000);
 });

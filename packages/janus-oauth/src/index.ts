@@ -13,7 +13,7 @@
  *   tokens; `OAuthError`;
  *
  * - `createOAuthEndpoints()` — the fetch-style HTTP handlers (metadata,
- *   authorize, token, register, revoke) and `protectedResource()` for the
+ *   authorize, token, register, revoke, and `jwks` and `introspect` when on) and `protectedResource()` for the
  *   API: its RFC 9728 metadata and `WWW-Authenticate` challenges;
  *
  * - client registration: `registration` on the options turns on Client ID
@@ -28,6 +28,9 @@
  * - `createMemoryOAuthStore()` — its reference, in memory;
  * - `hashOAuthSecret()` and `mintOAuthSecret()` — the sha256 hex a store
  *   holds, and a new secret to hash;
+ * - signing keys — `SigningKeyStore`, `createMemorySigningKeys()`,
+ *   `rotateSigningKeys()` and `publicJwks()`, which `accessTokens: { format:
+ *   'jwt', keys }` signs RFC 9068 access tokens with; `docs/guide/keys.md`;
  * - `@softistx/janus-oauth/conformance` — the suite a store runs;
  * - `@softistx/janus-oauth/graphql` — type definitions and resolvers for the
  *   consent and connected-applications screens.
@@ -38,6 +41,8 @@ export {
 	type OAuthEndpointPaths,
 	type OAuthEndpoints,
 	type OAuthEndpointsOptions,
+	type OAuthIntrospectionCaller,
+	type OAuthIntrospectionOptions,
 	type OAuthRoute,
 } from './http/endpoints';
 export type { AuthorizationServerMetadata } from './http/metadata';
@@ -48,6 +53,26 @@ export {
 	protectedResource,
 } from './http/protected-resource';
 export type { OAuthHandler } from './http/respond';
+export {
+	assertSigningKeyStore,
+	createMemorySigningKeys,
+	type Jwks,
+	type NewSigningKey,
+	type PrivateJwk,
+	type PublicJwk,
+	type PublicSigningKey,
+	publicJwks,
+	publicMembers,
+	type RotateSigningKeysOptions,
+	rotateSigningKeys,
+	SIGNING_KEY_STORE_METHODS,
+	type SigningAlg,
+	type SigningKeyRecord,
+	type SigningKeyRotation,
+	type SigningKeyStatus,
+	type SigningKeyStore,
+	type SigningKeyStoreMethod,
+} from './keys';
 export { isPublicAddress } from './registration/address';
 export type {
 	OAuthDynamicRegistration,
@@ -95,6 +120,11 @@ export type {
 	OAuthGrantView,
 } from './server/grants';
 export type {
+	OAuthIntrospection,
+	OAuthIntrospectOptions,
+} from './server/introspect';
+export type {
+	OAuthAccessTokens,
 	OAuthAuth,
 	OAuthLifetimes,
 	OAuthRegistration,

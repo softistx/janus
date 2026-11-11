@@ -14,6 +14,10 @@
  * - `describeOAuthStores`, which describes them all under bun:test, vitest
  *   or jest.
  *
+ * The signing-key port has the same three layers: `signingKeyCases`,
+ * `signingKeyOutageCases`, `allSigningKeyStoreCases`, `runSigningKeyStoreCase`,
+ * `describeSigningKeyStores` and `referenceSigningKeyStoreHarness`.
+ *
  * It imports no test framework and no assertion library.
  */
 
@@ -25,6 +29,22 @@ export {
 	runOAuthStoreCase,
 	SKIP_REASONS,
 } from './describe';
+export {
+	allSigningKeyStoreCases,
+	describeSigningKeyStores,
+	runSigningKeyStoreCase,
+	signingKeyCases,
+	signingKeyOutageCases,
+} from './keys/describe';
+export { referenceSigningKeyStoreHarness } from './keys/reference';
+export type {
+	OpenedSigningKeyStore,
+	SigningKeyStoreCase,
+	SigningKeyStoreContext,
+	SigningKeyStoreFaults,
+	SigningKeyStoreHarness,
+	SigningKeyStoreMethod,
+} from './keys/types';
 export { referenceOAuthStoreHarness } from './reference';
 export type {
 	OAuthStoreCase,

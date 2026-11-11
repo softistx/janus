@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+Nothing in progress: the next planned work is below.
 
 ## Next
 
@@ -23,6 +23,8 @@ Nothing yet.
 - **Error classes of its own.** The store throws `@softistx/janus`'s `StoreFailure`.
 
 ## Shipped
+
+- **Encrypted signing-key store** (next minor) — `createMongoSigningKeys(db, { encryptionKey })`, the `SigningKeyStore` for JWT access tokens, with the private JWKs encrypted at rest (AES-256-GCM). [#504](https://github.com/softistx/nxgt-janus/issues/504)
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 

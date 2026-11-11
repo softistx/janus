@@ -1,0 +1,78 @@
+/** Token introspection (RFC 7662) of an access token. */
+
+import { resolveAccessToken } from './access';
+import { OAuthError } from './errors';
+import type { ServerContext } from './options';
+import { type OAuthParams, param } from './params';
+
+/** The introspection answer (RFC 7662 §2.2): `{ active: false }` and nothing else for a token that is no good. */
+export type OAuthIntrospection =
+	| { readonly active: false }
+	| {
+			readonly active: true;
+			/** Space-separated; what the grant still allows. */
+			readonly scope: string;
+			readonly client_id: string;
+			readonly token_type: 'Bearer';
+			/** Seconds since the epoch. */
+			readonly exp: number;
+			readonly iat: number;
+			/** The user. */
+			readonly sub: string;
+			/** The resource. */
+			readonly aud: string;
+			readonly iss: string;
+			/** Only for a JWT access token. */
+			readonly jti?: string;
+	  };
+
+export interface OAuthIntrospectOptions {
+	/** Answer `active: false` for a token whose resource is not listed. */
+	readonly resources?: readonly string[];
+}
+
+const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
+
+/**
+ * Whether `params.token` is a live access token, and what it states. Opaque
+ * and JWT access tokens alike; a refresh token, an unknown, lapsed or revoked
+ * token is `{ active: false }`. The caller must have been authenticated by
+ * the application first (the endpoint's `authorize` hook).
+ */
+export async function introspect(
+	ctx: ServerContext,
+	params: OAuthParams,
+	options: OAuthIntrospectOptions = {},
+): Promise<OAuthIntrospection> {
+	const secret = param(
+		params,
+		'token',
+		(d) => new OAuthError('invalid_request', d),
+	);
+	param(params, 'token_type_hint', (d) => new OAuthError('invalid_request', d));
+	if (secret === undefined) {
+		throw new OAuthError('invalid_request', 'token is required');
+	}
+	const found = await resolveAccessToken(ctx, secret);
+	if (found === null) return { active: false };
+	// RFC 7662 §4: a resource server learns nothing about tokens that are not for it.
+	if (
+		options.resources !== undefined &&
+		!options.resources.includes(found.token.resource)
+	) {
+		return { active: false };
+	}
+	const { token } = found;
+	return {
+		active: true,
+		scope: found.scopes.join(' '),
+		client_id: token.clientId,
+		token_type: 'Bearer',
+		exp: seconds(token.expiresAt),
+		iat: seconds(token.createdAt),
+		sub: token.userId,
+		aud: token.resource,
+		iss: ctx.issuer,
+		...(found.jti === null ? {} : { jti: found.jti }),
+	};
+}

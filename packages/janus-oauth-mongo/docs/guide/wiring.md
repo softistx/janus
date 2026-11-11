@@ -19,7 +19,8 @@ because the port asks for all or nothing. On a standalone `mongod` the first
 rotation rejects with a `StoreFailure`; every other method works there. A
 single-node replica set is enough for development.
 
-**Reads go to the primary.** The store opens its six collections with
+**Reads go to the primary.** The store opens its six OAuth collections, and the signing-key store its own,
+with
 `{ readPreference: 'primary' }` whatever the connection's default is: after it
 stores a token pair the server re-reads the grant, and a lagging secondary
 could answer the grant as standing when a revoke has just been acknowledged.
@@ -30,7 +31,7 @@ could answer the grant as standing when a revoke has just been acknowledged.
 function syncMongoOAuth(db: Db, options?: SyncOptions): Promise<SyncReport[]>;
 ```
 
-It creates the six collections, writes their `$jsonSchema` validators and
+It creates the seven collections, writes their `$jsonSchema` validators and
 creates or rebuilds their indexes, then answers one report per collection.
 **Run it twice and the second run sends nothing.** It is a deployment step,
 never a request-time one: it needs the `dbAdmin` role. `dryRun` reports
@@ -90,3 +91,13 @@ driver's error as `cause` and `operation` the method. Nothing answers `null`,
 `false`, `0` or `absent` for an error. A duplicate key on an index other than
 `_id` is reported as a failure too: it means an index this adapter never wrote
 on purpose.
+
+## Signing keys
+
+`createMongoSigningKeys(db, { encryptionKey, partition? })` is the
+`SigningKeyStore` for JWT access tokens. It reads from the primary too, and
+`promote` (which retires the current key and promotes the next, all or
+nothing) needs a replica set, like a refresh rotation. `partition` keeps
+several key sets in one collection; two partitions never see each other's
+keys. The master key, the encryption and what to do when the key is lost are in
+the [README](../../README.md#encrypted-signing-keys).
