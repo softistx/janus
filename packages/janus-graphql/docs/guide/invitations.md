@@ -223,7 +223,28 @@ invitationResolvers({
 | `PASSWORD_TOO_SHORT`, `USER_INVALID`, `USER_INACTIVE` | per `statusOf` | As for `signUp` |
 | `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope, or an unknown id on resend or revoke (before `authorize` runs) |
 | `UNAUTHENTICATED` | 401 | An owner field with no signed-in user |
-| `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, a `limit` that is not a positive integer, or an `after` cursor issued for another scope, status, role, ref, lapsed or order |
+| `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, a `limit` that is not a positive integer, an `after` cursor issued for another scope, status, role, ref, lapsed or order, or a string over its maximum (`extensions.field` names it; see below) |
+
+### Bounded arguments
+
+Every string argument has a maximum, checked before `authorize`, a hash or a
+store is asked, and refused as `BAD_USER_INPUT`, 400, with the argument in
+`extensions.field`:
+
+| Argument | Maximum |
+| --- | --- |
+| `password` (`acceptInvitation`) | 1024 characters |
+| `code` (`invitationPreview`, `acceptInvitation`) | 43, the length of a code |
+| `scope` | 512 |
+| `email` | 254, once trimmed |
+| `name` | 100, once trimmed |
+| `role`, `ref` | 100 |
+| `locale` | 35 |
+
+The core has no maximum on a password, only a minimum; 1024 is this layer's,
+so a holder of a valid code cannot make the server hash a request-sized
+secret. The other maxima are the core's own, held here so the refusal comes
+first. The refusal spends nothing: the code stays pending.
 
 ## Traps
 

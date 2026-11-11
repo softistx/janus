@@ -91,11 +91,59 @@ export function lapsedOf(lapsed: 'EXCLUDE' | 'ONLY' | null | undefined) {
 		: ({ lapsed: lapsed === 'ONLY' ? 'only' : 'exclude' } as const);
 }
 
-/** Not denial(): that one speaks of access, this is a bad argument. */
-function badInput(message: string): GraphQLError {
+/**
+ * Not denial(): that one speaks of access, this is a bad argument. `field`
+ * names it when it is one argument, as `INVITATION_INVALID` does.
+ */
+function badInput(message: string, field?: string): GraphQLError {
 	return new GraphQLError(message, {
-		extensions: { code: 'BAD_USER_INPUT', http: { status: 400 } },
+		extensions: {
+			code: 'BAD_USER_INPUT',
+			http: { status: 400 },
+			...(field === undefined ? {} : { field }),
+		},
 	});
+}
+
+/**
+ * The longest each string argument of the invitation fields may be. The core
+ * bounds `scope`, `role`, `name`, `email`, `locale` and `ref` as `issue`
+ * keeps them, and a code is 43 characters; these are the same numbers, held
+ * here so an oversized argument is refused before `authorize`, a hash or a
+ * store is asked. The core has no maximum on a password: 1024 is this
+ * layer's.
+ */
+export const INVITATION_LIMITS = {
+	code: 43,
+	password: 1024,
+	scope: 512,
+	role: 100,
+	name: 100,
+	email: 254,
+	locale: 35,
+	ref: 100,
+} as const;
+
+/** Arguments whose length the core measures once trimmed. */
+const TRIMMED: readonly string[] = ['name', 'email'];
+
+/**
+ * Refuses (`BAD_USER_INPUT`, 400, `field`) an argument longer than its
+ * maximum. Absent arguments pass, and the message never echoes the value.
+ */
+export function boundedArgs(
+	args: Partial<
+		Record<keyof typeof INVITATION_LIMITS, string | null | undefined>
+	>,
+): void {
+	for (const [field, value] of Object.entries(args)) {
+		if (typeof value !== 'string') continue;
+		const max = INVITATION_LIMITS[field as keyof typeof INVITATION_LIMITS];
+		const length = TRIMMED.includes(field) ? value.trim().length : value.length;
+		if (length > max) {
+			throw badInput(`${field} must be at most ${max} characters`, field);
+		}
+	}
 }
 
 const STATUSES: readonly string[] = ['pending', 'accepted', 'revoked'];

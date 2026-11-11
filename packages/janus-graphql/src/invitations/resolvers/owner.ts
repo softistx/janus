@@ -3,6 +3,7 @@
 import { rethrown } from '../../errors';
 import { noStoreOf } from '../../renewal';
 import {
+	boundedArgs,
 	invitationOut,
 	lapsedOf,
 	limitOf,
@@ -87,6 +88,14 @@ async function delivered(
 /** `Mutation.issueInvitation`: invites an address; the inviter is the request's user. */
 export function issueInvitation(deps: Deps): Mutations['issueInvitation'] {
 	return async (_, args, ctx) => {
+		boundedArgs({
+			scope: args.scope,
+			email: args.email,
+			name: args.name,
+			role: args.role,
+			locale: args.locale,
+			ref: args.ref,
+		});
 		const { type: _type, ...rest } = args;
 		const input = {
 			scope: args.scope,
