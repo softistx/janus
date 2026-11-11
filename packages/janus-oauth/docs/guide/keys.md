@@ -37,7 +37,7 @@ const done = await rotateSigningKeys(keys, {
 
 Call it from your scheduler, hourly is plenty. Each call reads the store and:
 
-1. with no key at all, inserts a `current` one;
+1. with no `current` key (a fresh store, or the current one retired): promotes the oldest `next` key at once, even before its `activateAt`, else inserts a `current` one;
 2. promotes the `next` key once its `activateAt` has come (the previous
    `current` becomes `retired`, published until `now + retireAfter`);
 3. when the `current` key has signed for `every - lead` and no `next` exists,
@@ -47,7 +47,7 @@ Time is passed in, and the step is idempotent. Several instances may run it:
 `promote` is atomic, so one wins. Set `retireAfter` to at least your longest
 access token lifetime, and `lead` to at least the longest a client or resource
 server caches your JWKS. `retire(kid, at, publishUntil)` is the emergency stop
-for one key; it is not part of the step.
+for one key; it is not part of the step. After it the next step replaces the key at once; clients that have not fetched the JWKS since the `next` key appeared fail to verify until they do.
 
 ## Serving the JWKS
 
@@ -88,7 +88,7 @@ The rules: an absence is `[]` or `false` and a failure throws `StoreFailure`;
 `promote` retires every current key and promotes the next one **in one atomic
 step** (a transaction, or a conditional update), and of concurrent calls one
 answers `true`; `findKeys` answers retired keys only before their
-`publishUntil`. **At most one `current` and at most one `next`**: `insertKey` answers `false`, writing nothing, when the `kid` or a key of the same status is held, and of concurrent inserts exactly one answers `true`; `promote` retires every `current` key. On MongoDB that is a partial unique index on `status` for the values `current` and `next`, and a transaction for `promote` that retires the current key(s) first. Give the harness `faults` too, so the outage cases run. **The store holds the private JWK, so encrypt it at rest** (for
+`publishUntil`. **At most one `current` and at most one `next`**: `insertKey` answers `false`, writing nothing, when the `kid` or a key of the same status is held, and of concurrent inserts exactly one answers `true`; `promote` retires every `current` key. On MongoDB that is a partial unique index on `(partition, status)`, or on `status` when there is no partition, for the values `current` and `next`, and a transaction for `promote` that retires the current key(s) first. Give the harness `faults` too, so the outage cases run. **The store holds the private JWK, so encrypt it at rest** (for
 example AES-GCM with a key from your secret manager) and never log a record.
 
 ## Traps
