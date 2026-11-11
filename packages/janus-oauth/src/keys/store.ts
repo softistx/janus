@@ -16,10 +16,12 @@ export interface SigningKeyStore {
 	 */
 	findKeys(now: Date): Promise<SigningKeyRecord[]>;
 	/**
-	 * The key whose status is `current` at `now`, **with its private JWK**, or
-	 * `null` when there is none. Signing reads it: one read, one decryption,
-	 * where `findKeys` would decrypt every published key. `now` is passed for
-	 * symmetry with the other reads; a `current` key is current whatever `now`.
+	 * The `current` key, with its private JWK, as `findKeys(now)` holds it, or
+	 * `null` when there is none. A store holds at most one (`insertKey`,
+	 * `promote`). Signing reads it: one read, one decryption, where `findKeys`
+	 * would decrypt every published key. `now` is passed for symmetry with the
+	 * other reads and selects nothing: a `current` key is published and signs
+	 * whatever `now`.
 	 */
 	findCurrentKey(now: Date): Promise<SigningKeyRecord | null>;
 	/**

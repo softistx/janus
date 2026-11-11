@@ -1,22 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import { StoreFailure } from '@softistx/janus';
 import {
 	createMemorySigningKeys,
 	type NewSigningKey,
 	rotateSigningKeys,
 } from '@softistx/janus-oauth';
-import type { Db } from 'mongodb';
-import { startMongo, type TestServer } from '../../test/server';
-import { syncMongoOAuth } from '../sync';
 import { createMongoSigningKeys } from './index';
-import type { SigningKeyDocument } from './records';
+import { masterKey, now, step, useSigningKeysDb } from './index.fixtures';
 
 const PRIVATE_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k'];
-const masterKey = () => crypto.getRandomValues(new Uint8Array(32));
-const now = new Date('2026-11-10T12:00:00Z');
-const step = { now, lead: '1h', retireAfter: '1h' } as const;
-
-const raw = () => db.collection<SigningKeyDocument>('oauthSigningKeys');
 
 /** A real generated `current` key, made by the core's own rotation step on a memory store. */
 async function freshKey(): Promise<NewSigningKey> {
@@ -27,28 +19,17 @@ async function freshKey(): Promise<NewSigningKey> {
 	return key as NewSigningKey;
 }
 
-let server: TestServer;
-let db: Db;
-
-beforeAll(async () => {
-	server = await startMongo();
-	db = server.client.db('oauthKeysSpec');
-	await syncMongoOAuth(db);
-}, 120_000);
-
-afterAll(async () => {
-	await server.stop();
-}, 30_000);
+const h = useSigningKeysDb('oauthKeysSpec');
 
 describe('createMongoSigningKeys', () => {
 	it('stores no private JWK member in the clear, and reads the key back', async () => {
 		const encryptionKey = masterKey();
-		const store = createMongoSigningKeys(db, {
+		const store = createMongoSigningKeys(h.db, {
 			encryptionKey,
 			partition: 'plain',
 		});
 		await rotateSigningKeys(store, step);
-		const docs = await raw().find({ partition: 'plain' }).toArray();
+		const docs = await h.raw().find({ partition: 'plain' }).toArray();
 		expect(docs).toHaveLength(1);
 		const text = JSON.stringify(docs);
 		for (const member of PRIVATE_MEMBERS) {
@@ -63,7 +44,7 @@ describe('createMongoSigningKeys', () => {
 	});
 
 	it('uses a fresh IV per record', async () => {
-		const store = createMongoSigningKeys(db, {
+		const store = createMongoSigningKeys(h.db, {
 			encryptionKey: masterKey(),
 			partition: 'iv',
 		});
@@ -73,18 +54,18 @@ describe('createMongoSigningKeys', () => {
 			now: new Date(now.getTime() + 90 * 86_400_000),
 			every: '90d',
 		});
-		const docs = await raw().find({ partition: 'iv' }).toArray();
+		const docs = await h.raw().find({ partition: 'iv' }).toArray();
 		expect(docs).toHaveLength(2);
 		expect(docs[0]?.sealed.iv).not.toBe(docs[1]?.sealed.iv);
 	});
 
 	it('fails with StoreFailure under a wrong master key, never an empty list', async () => {
-		const writer = createMongoSigningKeys(db, {
+		const writer = createMongoSigningKeys(h.db, {
 			encryptionKey: masterKey(),
 			partition: 'wrong',
 		});
 		await rotateSigningKeys(writer, step);
-		const reader = createMongoSigningKeys(db, {
+		const reader = createMongoSigningKeys(h.db, {
 			encryptionKey: masterKey(),
 			partition: 'wrong',
 		});
@@ -94,42 +75,13 @@ describe('createMongoSigningKeys', () => {
 		await expect(reader.findKeys(now)).rejects.toBeInstanceOf(StoreFailure);
 	});
 
-	it('decrypts only the current key: findCurrentKey ignores a corrupt next key that findKeys cannot read', async () => {
-		const store = createMongoSigningKeys(db, {
-			encryptionKey: masterKey(),
-			partition: 'one-decryption',
-		});
-		await rotateSigningKeys(store, step);
-		await rotateSigningKeys(store, {
-			...step,
-			now: new Date(now.getTime() + 90 * 86_400_000),
-			every: '90d',
-		});
-		const before = await store.findCurrentKey(now);
-		expect(before?.status).toBe('current');
-		await raw().updateOne(
-			{ partition: 'one-decryption', status: 'next' },
-			{ $set: { sealed: { iv: 'AAAAAAAAAAAAAAAA', data: 'AAAA' } } },
-		);
-		await expect(store.findKeys(now)).rejects.toBeInstanceOf(StoreFailure);
-		expect(await store.findCurrentKey(now)).toEqual(before);
-	});
-
-	it('answers null from findCurrentKey when the partition holds no current key', async () => {
-		const store = createMongoSigningKeys(db, {
-			encryptionKey: masterKey(),
-			partition: 'no-current',
-		});
-		expect(await store.findCurrentKey(now)).toBeNull();
-	});
-
 	it('answers findPublicKeys under a wrong master key: public fields only, nothing decrypted', async () => {
-		const writer = createMongoSigningKeys(db, {
+		const writer = createMongoSigningKeys(h.db, {
 			encryptionKey: masterKey(),
 			partition: 'public',
 		});
 		await rotateSigningKeys(writer, step);
-		const reader = createMongoSigningKeys(db, {
+		const reader = createMongoSigningKeys(h.db, {
 			encryptionKey: masterKey(),
 			partition: 'public',
 		});
@@ -143,10 +95,11 @@ describe('createMongoSigningKeys', () => {
 
 	it('keeps partitions apart', async () => {
 		const encryptionKey = masterKey();
-		const a = createMongoSigningKeys(db, { encryptionKey, partition: 'a' });
-		const b = createMongoSigningKeys(db, { encryptionKey, partition: 'b' });
+		const a = createMongoSigningKeys(h.db, { encryptionKey, partition: 'a' });
+		const b = createMongoSigningKeys(h.db, { encryptionKey, partition: 'b' });
 		await rotateSigningKeys(a, step);
 		expect(await b.findKeys(now)).toEqual([]);
+		expect(await b.findCurrentKey(now)).toBeNull();
 		await rotateSigningKeys(b, step);
 		expect((await a.findKeys(now))[0]?.kid).not.toBe(
 			(await b.findKeys(now))[0]?.kid,
@@ -155,9 +108,9 @@ describe('createMongoSigningKeys', () => {
 
 	it('rejects a ciphertext copied to another partition (bound as additional data)', async () => {
 		const encryptionKey = masterKey();
-		const a = createMongoSigningKeys(db, { encryptionKey, partition: 'src' });
+		const a = createMongoSigningKeys(h.db, { encryptionKey, partition: 'src' });
 		await rotateSigningKeys(a, step);
-		const coll = raw();
+		const coll = h.raw();
 		const doc = await coll.findOne({ partition: 'src' });
 		if (doc === null) throw new Error('no document');
 		await coll.insertOne({
@@ -165,20 +118,23 @@ describe('createMongoSigningKeys', () => {
 			_id: `moved/${doc.kid}`,
 			partition: 'moved',
 		} as never);
-		const moved = createMongoSigningKeys(db, {
+		const moved = createMongoSigningKeys(h.db, {
 			encryptionKey,
 			partition: 'moved',
 		});
 		await expect(moved.findKeys(now)).rejects.toBeInstanceOf(StoreFailure);
+		await expect(moved.findCurrentKey(now)).rejects.toBeInstanceOf(
+			StoreFailure,
+		);
 	});
 
 	it('keeps ids apart across partitions that share a slash', async () => {
 		const encryptionKey = masterKey();
-		const one = createMongoSigningKeys(db, {
+		const one = createMongoSigningKeys(h.db, {
 			encryptionKey,
 			partition: 'slash/b',
 		});
-		const two = createMongoSigningKeys(db, {
+		const two = createMongoSigningKeys(h.db, {
 			encryptionKey,
 			partition: 'slash',
 		});
@@ -188,7 +144,7 @@ describe('createMongoSigningKeys', () => {
 	});
 
 	it('promotes once under a double promote, and never holds two current keys', async () => {
-		const store = createMongoSigningKeys(db, {
+		const store = createMongoSigningKeys(h.db, {
 			encryptionKey: masterKey(),
 			partition: 'race1',
 		});
@@ -211,7 +167,7 @@ describe('createMongoSigningKeys', () => {
 	});
 
 	it('never holds two current keys when promote races retire', async () => {
-		const store = createMongoSigningKeys(db, {
+		const store = createMongoSigningKeys(h.db, {
 			encryptionKey: masterKey(),
 			partition: 'race2',
 		});
@@ -234,7 +190,7 @@ describe('createMongoSigningKeys', () => {
 	});
 
 	it('stores only the public members of a public JWK', async () => {
-		const store = createMongoSigningKeys(db, {
+		const store = createMongoSigningKeys(h.db, {
 			encryptionKey: masterKey(),
 			partition: 'leak',
 		});
@@ -243,7 +199,7 @@ describe('createMongoSigningKeys', () => {
 			...key,
 			publicJwk: { ...key.publicJwk, d: key.privateJwk.d } as never,
 		});
-		const [doc] = await raw().find({ partition: 'leak' }).toArray();
+		const [doc] = await h.raw().find({ partition: 'leak' }).toArray();
 		expect(doc?.publicJwk).not.toHaveProperty('d');
 		expect(JSON.stringify(doc)).not.toContain(key.privateJwk.d);
 	});
@@ -256,11 +212,11 @@ describe('createMongoSigningKeys', () => {
 			new Uint8Array(33),
 		]) {
 			expect(() =>
-				createMongoSigningKeys(db, { encryptionKey: bad as never }),
+				createMongoSigningKeys(h.db, { encryptionKey: bad as never }),
 			).toThrow(TypeError);
 		}
 		expect(() =>
-			createMongoSigningKeys(db, {
+			createMongoSigningKeys(h.db, {
 				encryptionKey: masterKey(),
 				partition: '',
 			}),

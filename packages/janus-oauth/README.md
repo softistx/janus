@@ -400,7 +400,7 @@ example to copy.
 **Signing keys** ([guide](docs/guide/keys.md#traps)):
 
 - The store holds the private JWK: encrypt it at rest in an adapter.
-- Never log a `SigningKeyRecord` or a `findKeys` answer; only `publicJwks()` leaves the process.
+- Never log a `SigningKeyRecord`, a `findKeys` or a `findCurrentKey` answer; only `publicJwks()` leaves the process.
 - `retireAfter` must be at least your longest access token lifetime, and `lead` at least the longest your JWKS is cached.
 - `every` must be longer than `lead`, or `rotateSigningKeys()` throws a `TypeError`.
 - Verification and `publicJwks()` read `findPublicKeys`, which holds no private JWK and decrypts nothing; signing calls `findCurrentKey`, which decrypts one key, and only rotation calls `findKeys`.

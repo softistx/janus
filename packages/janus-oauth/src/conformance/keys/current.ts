@@ -34,6 +34,7 @@ export const currentKeyCases: readonly SigningKeyStoreCase[] = [
 				expected,
 				'the same record, private JWK verbatim',
 			);
+			equal(await store.findCurrentKey(at(-HOUR)), expected, 'whatever now');
 		},
 	},
 	{

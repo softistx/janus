@@ -87,7 +87,7 @@ describeSigningKeyStores({
 });
 ```
 
-The rules: an absence is `[]` or `false` and a failure throws `StoreFailure`;
+The rules: an absence is `null`, `[]` or `false` and a failure throws `StoreFailure`;
 `promote` retires every current key and promotes the next one **in one atomic
 step** (a transaction, or a conditional update), and of concurrent calls one
 answers `true`; `findKeys` answers retired keys only before their
@@ -96,6 +96,6 @@ example AES-GCM with a key from your secret manager) and never log a record.
 
 ## Traps
 
-- Never log a `SigningKeyRecord` or a `findKeys` answer: only `publicJwks()` leaves the process.
+- Never log a `SigningKeyRecord`, a `findKeys` or a `findCurrentKey` answer: only `publicJwks()` leaves the process.
 - `findKeys`, `findCurrentKey`, `findPublicKeys` and `publicJwks` take `now`: a store never reads a clock.
 - `every` must be longer than `lead`, or the step throws a `TypeError`.

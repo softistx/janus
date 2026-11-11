@@ -17,6 +17,15 @@ import { issueJwt, jwtSetup } from './jwt.fixtures';
 
 describe('JWT access tokens: keys and defaults', () => {
 	describe('key rotation', () => {
+		it('signs with findCurrentKey alone: a findKeys that throws does not stop issuance', async () => {
+			const env = await jwtSetup();
+			env.keys.findKeys = async () => {
+				throw new Error('findKeys must not be called to sign');
+			};
+			const { tokens } = await issueJwt(env);
+			expect(tokens.access_token.split('.')).toHaveLength(3);
+		});
+
 		it('a token of the previous key verifies while that key is published, then not', async () => {
 			const env = await jwtSetup({ lifetimes: { accessToken: '3h' } });
 			const { tokens } = await issueJwt(env);

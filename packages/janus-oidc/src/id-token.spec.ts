@@ -57,6 +57,15 @@ describe('the ID Token of an authorization code flow', () => {
 		expect(claims?.exp).toBeGreaterThan(claims?.iat ?? Infinity);
 	});
 
+	test('signs with findCurrentKey alone: a findKeys that throws does not stop an ID Token', async () => {
+		const env = await setup();
+		env.keys.findKeys = async () => {
+			throw new Error('findKeys must not be called to sign');
+		};
+		const tokens = await tokensOf(env);
+		expect(tokens['id_token']?.split('.')).toHaveLength(3);
+	});
+
 	test('its signature verifies against the published JWKS, with the key id and algorithm', async () => {
 		const env = await setup();
 		const tokens = await tokensOf(env);

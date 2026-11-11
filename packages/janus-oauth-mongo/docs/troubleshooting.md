@@ -134,7 +134,7 @@ await syncMongoOAuth(db); // with a deployment user holding dbAdmin
 
 **When:** `findCurrentKey` (every JWT sign; it decrypts the current key only) or `findKeys` (`rotateSigningKeys`; the JWKS and token verification read `findPublicKeys`, which does not decrypt) throws `signingKeys.findCurrentKey: the store could not answer` (or `signingKeys.findKeys: …`), `error.cause` typically an `OperationError` (a corrupt payload can surface as a `SyntaxError`).
 
-**Why:** the stored private JWKs were encrypted under another `encryptionKey` (lost, rotated, or set wrong in this environment), or a document was copied to another `partition`.
+**Why:** the stored private JWKs were encrypted under another `encryptionKey` (lost, rotated, or set wrong in this environment), or a document was copied to another `partition`. A key that is not `current` never stops signing; only `rotateSigningKeys` reads it.
 
 **Fix:** restore the master key that sealed them. If it is lost, use a new `partition` (or delete the `oauthSigningKeys` documents) and run `rotateSigningKeys`; it creates new keys. Tokens signed by the old keys stop verifying.
 
