@@ -8,6 +8,7 @@ import { typeApi } from '../users/type-api';
 import { acceptInvitation } from './accept';
 import { changePending } from './change-pending';
 import { emitInvitation } from './events';
+import { importHistory } from './history';
 import type { InvitedType } from './invited-type';
 import { issueInvitation } from './issue';
 import { readApi } from './read';
@@ -66,6 +67,10 @@ export function invitationsApi(
 				input.by,
 			);
 			return toInvitation(record, settings.types[0]);
+		},
+
+		async importHistory(records, options) {
+			return importHistory(context, settings, invitations, records, options);
 		},
 
 		async accept(input) {

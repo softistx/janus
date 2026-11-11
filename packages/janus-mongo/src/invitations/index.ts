@@ -102,7 +102,8 @@ export interface SyncInvitationsOptions
 		InvitationsOptions {
 	/**
 	 * The `expiry` TTL index: the grace before a lapsed invitation is dropped
-	 * (30 days by default) and whether accepted invitations are kept.
+	 * (30 days by default) and whether accepted, revoked and lapsed pending
+	 * invitations are kept.
 	 */
 	expiry?: InvitationsExpiry;
 }
@@ -117,7 +118,7 @@ export type { InvitationsExpiry };
  *
  * `expiry` configures the TTL index: `{ graceDays: 7 }` drops a lapsed
  * invitation after a week, `{ keepAccepted: true }` never drops an accepted
- * one. A changed `expiry` on a live collection is applied by the sync, which
+ * one, `{ keepRevoked: true }` never drops a revoked one, `{ keepLapsed: true }` a lapsed pending one. A changed `expiry` on a live collection is applied by the sync, which
  * drops and recreates the index.
  */
 export function syncMongoInvitations(
