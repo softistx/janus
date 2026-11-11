@@ -45,6 +45,8 @@ export async function issueInvitation(
 	const type = issuedType(WHERE, settings, input?.type);
 
 	await checkRoom(context, settings, invitations, scope, email);
+	// The invitation this issue may replace: only the one pending before it began.
+	const preexisting = await findPending(invitations, scope, email);
 
 	const code = mintSecret();
 	const createdAt = clock.now();
@@ -69,7 +71,13 @@ export async function issueInvitation(
 		revokedAt: null,
 	};
 
-	await insertInPlaceOfPending(context, settings, invitations, record);
+	await insertInPlaceOfPending(
+		context,
+		settings,
+		invitations,
+		record,
+		preexisting?.id ?? null,
+	);
 	await checkTypeKept(settings, invitations, record);
 
 	// The count after the insert stays as the race guard: two issues racing at
@@ -132,18 +140,25 @@ async function checkRoom(
  * constraint of the store: when it refuses, the one that holds the place is
  * revoked — **lapsed or not**, it is still `pending` — and the insert is
  * tried again, a few times in case another issue wins the place meanwhile.
+ *
+ * **Only the invitation that was pending when this issue began is replaced**
+ * (`replaceable`). One that appeared since is a concurrent issue's winner:
+ * this issue loses to it with `INVITATION_PENDING` and leaves it pending, so
+ * racing issues for one address end with exactly one pending invitation.
  */
 async function insertInPlaceOfPending(
 	context: Context,
 	settings: Settings,
 	invitations: InvitationStore,
 	record: InvitationRecord,
+	replaceable: string | null,
 ): Promise<void> {
 	for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
 		if (await invitations.insertInvitation(record)) return;
 
 		const held = await findPending(invitations, record.scope, record.email);
 		if (held === null) continue;
+		if (held.id !== replaceable) break;
 		const revokedAt = context.clock.now();
 		const written = await writeUnderVersion(invitations, held, {
 			updatedAt: revokedAt,

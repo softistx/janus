@@ -518,7 +518,9 @@ A port of its own, not a slot of `JanusStores`: an adapter that does not
 implement it breaks nothing. It keeps **one pending invitation per scope and
 address**, as a constraint (a partial unique index), never a read then a write:
 `insertInvitation` answers `false` when another pending one holds the place
-(and is idempotent by id); `findInvitation` and `findInvitationByCodeHash`
+(atomically: of concurrent inserts for one scope and address exactly one answers
+`true`, held by the conformance case `invitations.insert.one-pending.concurrent`;
+and is idempotent by id); `findInvitation` and `findInvitationByCodeHash`
 answer a record verbatim, lapsed or not, or `null`; `listScopeInvitations`
 pages one scope in id order (newest first for `order: 'desc'`, with `after`
 then meaning smaller ids), and optionally only the records of one `role` or
