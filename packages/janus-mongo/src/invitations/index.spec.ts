@@ -141,3 +141,61 @@ describe('a named invitations collection', () => {
 		);
 	});
 });
+
+describe('syncMongoInvitations() expiry', () => {
+	const expiryOf = async (db: ReturnType<TestServer['client']['db']>) =>
+		(await db.collection('invitations').indexes()).find(
+			(index) => index.name === 'expiry',
+		);
+
+	it('applies a changed grace and keepAccepted on a re-sync', async () => {
+		const db = server.client.db('janusInvitationsExpiry');
+		await syncMongoInvitations(db);
+		const before = await expiryOf(db);
+		expect(before?.expireAfterSeconds).toBe(30 * 24 * 60 * 60);
+		expect(before?.partialFilterExpression).toBeUndefined();
+
+		await syncMongoInvitations(db, { expiry: { keepAccepted: true } });
+		const kept = await expiryOf(db);
+		expect(kept?.partialFilterExpression).toEqual({
+			status: { $in: ['pending', 'revoked'] },
+		});
+		expect(kept?.expireAfterSeconds).toBe(30 * 24 * 60 * 60);
+
+		await syncMongoInvitations(db, {
+			expiry: { graceDays: 7, keepAccepted: true },
+		});
+		expect((await expiryOf(db))?.expireAfterSeconds).toBe(604_800);
+
+		const unchanged = await syncMongoInvitations(db, {
+			expiry: { graceDays: 7, keepAccepted: true },
+		});
+		expect(unchanged.flatMap((report) => report.indexes.recreated)).toEqual([]);
+
+		await syncMongoInvitations(db, { expiry: { graceDays: 0 } });
+		const back = await expiryOf(db);
+		expect(back?.expireAfterSeconds).toBe(0);
+		expect(back?.partialFilterExpression).toBeUndefined();
+		await db.dropDatabase();
+	});
+
+	it('refuses a wrong expiry with a TypeError before any I/O', () => {
+		const db = server.client.db('janusInvitationsExpiryBad');
+		const refuse = (expiry: unknown, message: string) =>
+			expect(() =>
+				syncMongoInvitations(db, { expiry: expiry as never }),
+			).toThrow(new TypeError(`syncMongoInvitations: ${message}`));
+		refuse('7', 'expiry is an object, { graceDays?, keepAccepted? }');
+		refuse(null, 'expiry is an object, { graceDays?, keepAccepted? }');
+		for (const graceDays of [-1, 1.5, Number.NaN, '7']) {
+			refuse(
+				{ graceDays },
+				'expiry.graceDays is an integer of 0 or more, the days an invitation stays after it lapsed',
+			);
+		}
+		refuse(
+			{ keepAccepted: 'yes' },
+			'expiry.keepAccepted is a boolean, whether accepted invitations are kept',
+		);
+	});
+});
