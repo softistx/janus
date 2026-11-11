@@ -30,6 +30,24 @@ const withInvitations = janus({
 	},
 });
 
+const withSeveralTypes = janus({
+	users: {
+		a: { schema: user, password: { login: 'email' } },
+		b: { schema: user },
+	},
+	store: createMemoryStores(),
+	hasher: scryptHasher(),
+	invitations: {
+		store: createMemoryInvitations(),
+		type: ['a', 'b'],
+		create: (invitation) => ({
+			email: invitation.email,
+			name: invitation.name,
+		}),
+		onAccepted: () => {},
+	},
+});
+
 const withoutInvitations = janus({
 	user,
 	password: { login: 'email' },
@@ -131,6 +149,12 @@ export function allowed() {
 				input?.role === 'admin' ||
 				invitation?.invitedBy === 'x' ||
 				page?.limit === 5,
+			answerCode: true,
+		}),
+		// An instance whose invitations are for several user types.
+		invitationResolvers({
+			auth: withSeveralTypes,
+			authorize,
 			answerCode: true,
 		}),
 	];

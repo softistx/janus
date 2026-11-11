@@ -170,7 +170,7 @@ first write of a `changeEmail` token only; from 0.9 to 0.10, only a write
 that sets an avatar; from 0.14 to 0.15, the first write of a `socialFlow` token only,
 while a link written before the collection's index exists is not unique; in the
 0.17 release, the first write of a `passkeyRegistration` token only, while a
-passkey written before the collection's index exists is not unique; from 0.21, every invitation write that carries the two fields, the insert of `issue` included (it writes both as `null`). No document is
+passkey written before the collection's index exists is not unique; from 0.21, every invitation write that carries the three fields, the insert of `issue` included (it writes `revokedBy` and `resentBy` as `null` and `type` as given). No document is
 rewritten either way.
 
 **0.10 adds the `avatar` slot, which `avatar.set` and `avatar.remove`

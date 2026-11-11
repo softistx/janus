@@ -115,6 +115,23 @@ describe('invitations.issue: the user type', () => {
 
 		expect(error).toBeInstanceOf(TypeError);
 		expect((error as Error).message).toContain('did not keep');
+		expect((error as Error).message).not.toContain('guardian');
 		expect(ok.invitation.type).toBe('user');
+	});
+
+	it('throws the same TypeError, naming no type, when the store answers null for the record it just kept', async () => {
+		const forgetful: InvitationStore = {
+			...createMemoryInvitations(),
+			findInvitation: async () => null,
+		};
+		const { auth } = setupTypes({ store: forgetful });
+
+		const error = await rejection(
+			auth.invitations.issue({ ...invite('a@example.com'), type: 'staff' }),
+		);
+
+		expect(error).toBeInstanceOf(TypeError);
+		expect((error as Error).message).toContain('did not keep');
+		expect((error as Error).message).not.toContain('staff');
 	});
 });
