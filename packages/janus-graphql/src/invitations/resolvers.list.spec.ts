@@ -72,4 +72,26 @@ describe('invitationResolvers: invitations', () => {
 			'UNAUTHENTICATED',
 		);
 	});
+	it('answers invitedBy null for an invitation the system issued', async () => {
+		const h = setup();
+		const { as } = await owner(h);
+		await h.auth.invitations.issue({
+			scope: SCOPE,
+			email: 'admin@example.test',
+			name: 'Admin',
+			role: 'admin',
+			invitedBy: null,
+		});
+
+		const done = await h.ask(
+			'query($s: String!) { invitations(scope: $s) { items { email invitedBy } } }',
+			{ s: SCOPE },
+			as,
+		);
+
+		expect(done.body.errors).toBeUndefined();
+		expect(done.body.data?.['invitations'].items).toEqual([
+			{ email: 'admin@example.test', invitedBy: null },
+		]);
+	});
 });

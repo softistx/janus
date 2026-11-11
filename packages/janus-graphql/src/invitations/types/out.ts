@@ -16,7 +16,7 @@ export interface InvitationOut {
 	readonly role: string;
 	readonly locale: string | null;
 	readonly status: string;
-	readonly invitedBy: string;
+	readonly invitedBy: string | null;
 	readonly createdAt: string;
 	readonly updatedAt: string;
 	readonly expiresAt: string;
