@@ -89,6 +89,9 @@ authorize: (action, { user, scope, input, invitation }, ctx) => {
 },
 ```
 
+To type a standalone guard, use the exported `InvitationSubject` (the second
+argument) and `InvitationAction` (the first).
+
 For `resend` and `revoke`, an id that names no invitation in the scope is
 `NOT_FOUND` and `authorize` is not asked, the same answer a refusal gives, so
 existence is not revealed (an anonymous caller still gets `UNAUTHENTICATED`
@@ -144,7 +147,7 @@ never the id of an existing user. Every accept response is `no-store`.
 | `INVITATION_NOT_PENDING` | 409 | `resendInvitation` or `revokeInvitation` of an accepted or revoked invitation |
 | `PASSWORD_REQUIRED` | 400 | A new invitee (or an e-mail never proved) accepted without a password; nothing was written |
 | `PASSWORD_TOO_SHORT`, `USER_INVALID`, `USER_INACTIVE` | per `statusOf` | As for `signUp` |
-| `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope |
+| `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope, or an unknown id on resend or revoke (before `authorize` runs) |
 | `UNAUTHENTICATED` | 401 | An owner field with no signed-in user |
 | `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, or a `limit` that is not a positive integer |
 

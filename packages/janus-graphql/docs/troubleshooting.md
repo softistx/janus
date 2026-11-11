@@ -512,6 +512,8 @@ invitationResolvers({ auth, authorize, sendInvitation });
 authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization', id: scope }),
 ```
 
+`subject` also carries `input`, `invitation` and `page`: see the table in the [invitations guide](guide/invitations.md#who-may-invite-authorize).
+
 ### `TypeError: invitationResolvers(): … the code would reach nobody`
 
 **Why:** neither `sendInvitation` nor `answerCode: true` was given, so the code `issueInvitation` makes would be dropped at once and nobody could accept.
@@ -520,7 +522,7 @@ authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization'
 
 ### `NOT_FOUND` on `issueInvitation` for an owner
 
-**Why:** `authorize` answered `false` (or a scope other than the one it allows). A refusal is `NOT_FOUND`, as `@permission`'s default, so a scope's existence is not revealed. It is also the answer for an invitation id of another scope.
+**Why:** `authorize` answered `false` (or a scope other than the one it allows). A refusal is `NOT_FOUND`, as `@permission`'s default, so a scope's existence is not revealed. It is also the answer for an invitation id of another scope, and for an unknown invitation id on `resendInvitation` and `revokeInvitation`, which answers `NOT_FOUND` before `authorize` runs.
 
 **Fix:** log what `authorize` receives (`action`, `scope`, `user`, and `input`, `invitation` or `page`) and check the permission it reads; make sure the `scope` argument is the one your permission model names.
 

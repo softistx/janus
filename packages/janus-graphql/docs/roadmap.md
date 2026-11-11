@@ -9,7 +9,7 @@ Nothing yet.
 
 ## Next
 
-Nothing yet.
+- **Invitation read by id** — a core `invitations.get({ id, scope })` replaces the list paging of `resendInvitation` and `revokeInvitation` ([#577](https://github.com/softistx/nxgt-janus/issues/577)).
 
 ## Later
 
