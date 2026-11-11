@@ -826,7 +826,7 @@ to type.
   the session. A link lives `'15m'` (`tokens.magicLink`); there are no
   attempts, since there is nothing to guess. `TOKEN_STALE`, `USER_INACTIVE`,
   an active second factor and **an e-mail proved for the first time — the
-  password and the second factor dropped, every session signed out, every API key revoked** — are
+  password, the second factor and the avatar dropped, every session signed out, every API key revoked** — are
   handled as for a code.
 - **Not ended by a password write, nor limited by the sign-in throttle**:
   the password proves nothing a link does, and that throttle counts
@@ -854,7 +854,7 @@ A link sent to the **new** address moves the user there: nothing changes
 until it is followed, and following it proves the address.
 
 **Confirming moves the requester's whole account to the new address** — the
-password and the second factor go with it, so whoever holds the new inbox
+password, the avatar and the second factor go with it, so whoever holds the new inbox
 and follows the link signs in with them. The mail to the new address should
 say so, and say "ignore it if it was not you".
 
@@ -1169,7 +1169,8 @@ type with an e-mail; `signInProven` alone proves nothing.
 
 - **On an e-mail never proved, in one write**: marks it verified and drops
   the password and the second factor — active or waiting, with its recovery
-  codes. It revokes every session and every API key and spends the reset links and
+  codes — and the avatar (`user.avatarRemoved` carries its `formerAvatarId`,
+  so delete the image). It revokes every session and every API key and spends the reset links and
   second-factor challenges, before the write and after it, and sends
   `user.emailVerified`, then `user.passwordChanged` when a password was
   dropped and `user.secondFactorDisabled` when an active factor was.
@@ -1328,7 +1329,7 @@ it is good for `lifetime` (`'7d'`). One pending invitation per scope and
 address: issuing again revokes the old link. `accept` claims the invitation
 first (of two concurrent accepts one wins), then creates the user with the
 e-mail proved and the chosen password, or, for an e-mail never proved, proves it
-(which drops the old password, second factor and sessions), or, for a proved
+(which drops the old password, second factor, avatar and sessions), or, for a proved
 account, leaves it alone and answers `signIn`. `onAccepted` then adds the user
 to the scope; if it throws, the invitation is released and the retry answers
 `signIn`. Events (`invitation.issued`, `resent`, `revoked`, `accepted`) go to
@@ -2118,7 +2119,7 @@ checks no credential, so call it only right after your server verified
 its own proof of the inbox — an invitation token it mailed to that
 address — on the user that proof names, whose e-mail is the address the
 proof reached; never with an id a request supplied, or anybody can wipe
-anybody's password and second factor and sign them out.
+anybody's password, second factor and avatar and sign them out.
 
 **`findByEmail` and `findOrCreate` are account-existence oracles — never
 expose either to an anonymous client.** `findByEmail` answers whether
@@ -2151,7 +2152,7 @@ send a code.
 factor.** `signUp` does not wait for the address to be proved, so anyone can
 register somebody else's e-mail with a password of theirs, and enrol a second
 factor on their own phone. When `signInCode.confirm` or `magicLink.confirm`
-proves an e-mail never verified, it drops the password and the second factor
+proves an e-mail never verified, it drops the password, the avatar and the second factor
 — active or waiting, with its recovery codes — and signs out every session
 before opening its own — so a user who signed
 up, never verified, and then signs in by code has no password afterwards,

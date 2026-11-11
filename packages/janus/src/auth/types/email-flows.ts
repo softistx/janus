@@ -67,7 +67,7 @@ export interface SignInCodeApi<U, Answer = SignedIn<U>> {
 		/**
 		 * Checks the code against its challenge, marks the e-mail verified —
 		 * the code reached the inbox — and signs the user in. **An e-mail
-		 * proved for the first time drops the password and the second factor,
+		 * proved for the first time drops the password, the second factor and the avatar,
 		 * and signs out every session** before the new one opens, as for a
 		 * link. An e-mail already verified changes nothing.
 		 *
@@ -121,8 +121,8 @@ export interface VerifyEmailApi<U> {
 		 * do not own and choose its password; the real owner then follows the
 		 * link. For an e-mail never proved, the option applies what
 		 * `magicLink.confirm` does: one write marks it verified and drops the
-		 * password and the second factor (active or waiting, with its recovery
-		 * codes), every session is revoked and the reset links and
+		 * password, the avatar and the second factor (active or waiting, with its
+		 * recovery codes), every session is revoked and the reset links and
 		 * second-factor challenges are spent, before and after the write; it
 		 * sends `user.emailVerified`, then `user.passwordChanged` and
 		 * `user.secondFactorDisabled` when they apply. The owner then sets a
@@ -140,7 +140,7 @@ export interface VerifyEmailApi<U> {
 		 * person followed: exactly what `magicLink.confirm` and
 		 * `signInCode.confirm` do to an e-mail never proved, with no link and
 		 * no code. In one write it marks the e-mail verified and drops the
-		 * password and the second factor — active or waiting, with its
+		 * password, the avatar and the second factor — active or waiting, with its
 		 * recovery codes — and it revokes every session and spends the reset
 		 * links and second-factor challenges, before the write and after it.
 		 * Sends `user.emailVerified`, then `user.passwordChanged` when a
@@ -153,7 +153,7 @@ export interface VerifyEmailApi<U> {
 		 * **Privileged: janus checks no credential.** Call it only after your
 		 * server verified its own proof of the inbox, with the user from that
 		 * proof's record — never with an id a request supplied: whoever
-		 * chooses it drops anybody's password and second factor.
+		 * chooses it drops anybody's password, second factor and avatar.
 		 *
 		 * **Call it before `setPassword` and before `signInProven`**: it drops
 		 * the password and revokes every session, so a password set or a
@@ -182,7 +182,7 @@ export interface VerifyEmailApi<U> {
 
 /** Options of `verifyEmail.confirm`. */
 export interface VerifyEmailOptions {
-	/** Treat the link as the first proof of an address never proved: drop the password and second factor set before it. */
+	/** Treat the link as the first proof of an address never proved: drop the password, second factor and avatar set before it. */
 	readonly firstProof?: boolean;
 }
 
@@ -192,7 +192,7 @@ export interface FirstProof<U> {
 	readonly user: U;
 	/**
 	 * `true` when the e-mail had never been proved and this call proved it,
-	 * dropping the password and the second factor and revoking every
+	 * dropping the password, the second factor and the avatar and revoking every
 	 * session; `false` when it was already proved, and nothing changed.
 	 */
 	readonly proved: boolean;
