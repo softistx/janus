@@ -159,7 +159,7 @@ const { invitation, code } = await auth.invitations.issue({
   `sha256`, so a dump of it cannot be replayed. A lost code is a `resend`.
 - **One pending invitation per scope and address.** Issuing again for an
   address that has one **revokes the old one** (lapsed or not) and makes a new
-  one, with a new id and a new code: the old link stops working. Only the invitation pending when the issue began is replaced: of several concurrent issues for one address exactly one wins, and the others throw `INVITATION_PENDING` and leave the winner pending. A refused issue
+  one, with a new id and a new code: the old link stops working. Only the invitation pending when the issue began is replaced: of concurrent issues exactly one wins; the others throw `INVITATION_PENDING`. A refused issue
   that replaced one (a race over `maxPending`) leaves the old one revoked.
 - A scope, address, name, role, locale, `ref`, `type` or `invitedBy` (neither a user, a user id nor `null`) that cannot be kept is
   `INVITATION_INVALID` (400) with `field`, and nothing is written. The address is
@@ -272,7 +272,7 @@ combine (all must match). `limit` is 20 when absent, at most 100; `after` is the
 previous page's `nextCursor`, **with the same scope, filters and order**: the cursor is bound to the list it was issued for, and replayed against another one it is refused with `CURSOR_FILTER_MISMATCH` (`CursorFilterMismatchError`, 400; `BAD_USER_INPUT` in `@softistx/janus-graphql`). A `pending` invitation whose
 `expiresAt` has passed is lapsed: it is still listed as `pending`, and `resend`
 revives it. A status, role, ref or order that is not valid is a `TypeError`,
-never an unfiltered answer.
+never an unfiltered answer. A cursor that `list` handed out before the upgrade that bound cursors to their list is refused as `INVALID_CURSOR`; the client restarts from the first page.
 
 `count(scope, { status?, role?, ref? })` answers how many invitations match the
 same filters, with no page limit. `status: 'pending'` is the **stored** status:
@@ -368,7 +368,7 @@ are in the scope after they sign in as usual.
 | `INVITATION_LIMIT` | 409 | `issue`, or `resend` of a lapsed invitation, into a scope holding `maxPending` invitations (`maxActive`) |
 | `INVITATION_NOT_PENDING` | 409 | `resend`/`revoke` on an accepted or revoked invitation |
 | `INVITATION_REFUSED` | 403 | `accept` refused by `beforeAccept`; nothing was written and the invitation is still pending |
-| `INVITATION_PENDING` | 409 | A store refused a write that would make a second pending invitation for a scope and address; or a concurrent `issue` won the place first; `issue` retries first |
+| `INVITATION_PENDING` | 409 | A store refused a write that would make a second pending invitation for a scope and address; a concurrent `issue` won the place first; `issue` retries only while the place frees up or the invitation it replaces moved, and of concurrent issues exactly one wins and the others throw `INVITATION_PENDING` |
 | `PASSWORD_REQUIRED` | 400 | `accept` needs a password and got none |
 | `PASSWORD_TOO_SHORT`, `USER_INVALID` | 400 | `accept` makes a user: as `signUp` |
 | `NOT_FOUND` | 404 | `resend`/`revoke` on an id that is unknown, malformed or of another scope |

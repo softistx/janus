@@ -220,7 +220,7 @@ if (error instanceof JanusError) {
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
 | `INVITATION_REFUSED` | 403 — `invitations.beforeAccept` refused the acceptance before anything was written; the invitation stays pending |
-| `INVITATION_PENDING` | 409 — a store refused a write that would make a second pending invitation for a scope and address, or a concurrent `issue` won the place first; `issue` retries first |
+| `INVITATION_PENDING` | 409 — a store refused a write that would make a second pending invitation for a scope and address, a concurrent `issue` won the place first; `issue` retries only while the place frees up or the invitation it replaces moved, and of concurrent issues exactly one wins and the others throw `INVITATION_PENDING` |
 | `PASSWORD_REQUIRED` | 400 — `invitations.accept` needs a password (a new user, or an e-mail never proved) and got none; the invitation stays pending |
 | `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
 | `PASSKEY_TAKEN` | 409 — the credential is already registered |
@@ -234,7 +234,7 @@ if (error instanceof JanusError) {
 Each code has its class, all exported: `StoreFailure`, `StoreConflict` (`on:
 'login' | 'version'`), `NotFoundError`, `UserInvalidError`, `AvatarIdInvalidError`, `CredentialError`,
 `UserInactiveError`, `StepUpRequiredError`, `MailThrottledError`, `TokenError` (the `TOKEN_*` codes and `CODE_INVALID`),
-`SecondFactorError`, `InvalidCursorError`, `UnsupportedError`,
+`SecondFactorError`, `InvalidCursorError`, `CursorFilterMismatchError`, `UnsupportedError`,
 `PermissionDepthError`, `ApiKeyLimitError`, `ApiKeyInvalidError`, `PasskeyError` (`PASSKEY_INVALID`, `PASSKEY_TAKEN`), `PasskeyLimitError` (`PASSKEY_LIMIT`) and `SocialError` (the nine social codes). `StoreFailure` and `StoreConflict` are exported
 **because an adapter throws them**. An adapter defines no error class of its own, so `instanceof` holds
 across the two packages.
@@ -1350,7 +1350,7 @@ invitation issued for one (`issue({ type })`, answered as `invitation.type`;
 list first the type older invitations were issued for).
 The code is 32 random bytes shown once, only its sha256 is stored, and
 it is good for `lifetime` (`'7d'`). One pending invitation per scope and
-address: issuing again revokes the old link (concurrent issues for one address leave exactly one pending: the losers throw `INVITATION_PENDING` and leave the winner in place). `accept` claims the invitation
+address: issuing again revokes the old link (of concurrent issues exactly one wins; the others throw `INVITATION_PENDING`). `accept` claims the invitation
 first (of two concurrent accepts one wins), then creates the user with the
 e-mail proved and the chosen password, or, for an e-mail never proved, proves it
 (which drops the old password, second factor, avatar and sessions), or, for a proved
