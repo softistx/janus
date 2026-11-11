@@ -109,7 +109,7 @@ encoded: a document read in a shell reads like the record in the code.
 | `socialLinks` | one linked external account; `_id` is generated, beside `provider`, `accountId`, `userId`, `email` and `createdAt` | `providerAccount` on `{ provider, accountId }`, unique — an account is linked once, case-sensitively · `userId`, for listing and deleting a user's links |
 | `passkeys` | one registered passkey (WebAuthn credential); `_id` is generated, beside `credentialId`, `userId`, `publicKey` (stored verbatim), `counter`, `transports`, `aaguid`, `backupEligible`, `backedUp`, `name`, `createdAt` and `lastUsedAt` | `credentialIdUnique` on `{ credentialId }`, unique — a credential is registered once, case-sensitively · `userId`, for listing and deleting a user's passkeys |
 | `apiKeys` | one API key; `_id` is the key's id, beside `userId`, `name`, `secretHash` (the `sha256` of the secret, never the secret), `createdAt`, `expiresAt`, `lastUsedAt`, `revokedAt` | `userId` on `{ userId, _id }`, for listing a user's keys in creation order · `expiry`, a TTL index with a 30-day grace |
-| `invitations` | one invitation; `_id` is its id, beside `scope`, `email`, `name`, `role`, `locale`, `ref` (absent on older documents), `codeHash` (the `sha256` of the code, never the code), `invitedBy`, `status`, `version`, `createdAt`, `updatedAt`, `expiresAt`, `acceptedBy`, `acceptedAt`, `revokedAt`, `revokedBy`, `resentBy` and `type` (the user type the invitation is for; absent on older documents, which read as the first listed type) | `codeHashUnique` · `pendingUnique`, unique on `{ scope, email }` for `status: 'pending'` alone · `scopeStatus` on `{ scope, status, _id }` and `scope` on `{ scope, _id }` and `scopeRef` on `{ scope, ref, _id }`, for listing · `expiry`, a TTL index with a 30-day grace |
+| `invitations` | one invitation; `_id` is its id, beside `scope`, `email`, `name`, `role`, `locale`, `ref` (absent on older documents), `codeHash` (the `sha256` of the code, never the code), `invitedBy` (`null` when the system issued it), `status`, `version`, `createdAt`, `updatedAt`, `expiresAt`, `acceptedBy`, `acceptedAt`, `revokedAt`, `revokedBy`, `resentBy` and `type` (the user type the invitation is for; absent on older documents, which read as the first listed type) | `codeHashUnique` · `pendingUnique`, unique on `{ scope, email }` for `status: 'pending'` alone · `scopeStatus` on `{ scope, status, _id }` and `scope` on `{ scope, _id }` and `scopeRef` on `{ scope, ref, _id }`, for listing · `expiry`, a TTL index with a 30-day grace |
 | `relations` | one tuple; `_id` **is** the tuple, `{ object: { type, id }, relation, subject: { type, id, relation? } }` | `objectRelation`, one hop forwards · `subjectObjects`, the reverse index `list()` walks |
 
 - **No secret is stored.** Sessions and tokens hold the `sha256` of the
@@ -172,6 +172,12 @@ while a link written before the collection's index exists is not unique; in the
 0.17 release, the first write of a `passkeyRegistration` token only, while a
 passkey written before the collection's index exists is not unique; from 0.21, every invitation write that carries the three fields, the insert of `issue` included (it writes `revokedBy` and `resentBy` as `null` and `type` as given). No document is
 rewritten either way.
+
+**A system invitation (`invitedBy: null`) needs the sync too.** The stored
+validator the previous sync wrote types `invitedBy` as a string, so inserting
+an invitation issued with `invitedBy: null` fails with `STORE_FAILED`, caused by
+`Document failed validation`, until `syncMongoInvitations` (or `syncAll`) has
+run with the new version. Invitations with an inviter are unaffected.
 
 **0.10 adds the `avatar` slot, which `avatar.set` and `avatar.remove`
 write.** `@softistx/janus` stores and returns it. Run the sync before deploying a

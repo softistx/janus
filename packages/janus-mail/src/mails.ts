@@ -18,7 +18,7 @@ import {
 	resolveFiles,
 } from './optional-sections';
 
-/** The neutral renderers, by the values they leave out: at most four, one per combination. */
+/** The neutral renderers, by the values they leave out: one per combination of the five optional variables (at most thirty-two). */
 const renderers = new Map<string, MailRenderer<MailEmails>>();
 
 /** The colours kept at once: a colour is an application's choice, so a handful at most; the least recently used goes first. */

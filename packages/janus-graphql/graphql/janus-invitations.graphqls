@@ -20,9 +20,9 @@ type JanusInvitation {
 	"""
 	status: String!
 	"""
-	The id of the user who sent it.
+	The id of the user who sent it, or null when the system issued it.
 	"""
-	invitedBy: ID!
+	invitedBy: ID
 	"""
 	Timestamps, as ISO-8601 strings.
 	"""

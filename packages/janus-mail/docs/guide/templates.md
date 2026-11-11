@@ -81,7 +81,7 @@ e-mail.
 | `socialUnlinked` | `brand`, `name`, `provider`, `when`, `link` | `mail.socialUnlinked(to, { provider, when })` |
 | `passkeyAdded` | `brand`, `name`, `passkeyName`, `when`, `link` | `mail.passkeyAdded(to, { passkey: { name }, when })` |
 | `passkeyRemoved` | `brand`, `name`, `passkeyName`, `when`, `link` | `mail.passkeyRemoved(to, { passkey: { name }, when })` |
-| `invitation` | `brand`, `inviter`, `organization`, `role`, `link`, `expiresIn`, `invitee?` | `mail.invitation(to, { inviter, organization, role?, link, expiresAt })` |
+| `invitation` | `brand`, `inviter?`, `organization`, `role`, `link`, `expiresIn`, `invitee?` | `mail.invitation(to, { inviter?, organization, role?, link, expiresAt })` |
 
 Every one also gets `locale`, one of `locales`. Every value is a string:
 `brand` from the options, `name` from the recipient, `link` from `links` —
@@ -102,6 +102,12 @@ nothing without a role; your own template decides how to show it.
 `invitee` is `to.name` of an `invitation` send, and is left out of the
 variables when the send has none (or an empty one): the default e-mail then
 writes no greeting.
+
+`inviter` is left out of the variables when the send has none (or an empty
+one: an invitation the system issued). The default `invitation` e-mail then
+names no one, in its subject and its body; your own template decides what to
+write. A template of your own is never given the default e-mail's internal
+variable for that sentence.
 
 `recoveryCodesLeft` is a **sentence**, not the count: "You have 9 recovery
 codes left." The method writes it from the count with the preset's plural in
@@ -225,7 +231,7 @@ The defaults are [`@softistx/mail-presets`](https://github.com/softistx/nxgt-mai
 | `socialUnlinked` | `social-unlinked` | A `Google` account was unlinked from your account | Un compte `Google` a été dissocié de votre compte |
 | `passkeyAdded` | `passkey-added` | A passkey was added to your account | Une clé d’accès a été ajoutée à votre compte |
 | `passkeyRemoved` | `passkey-removed` | A passkey was removed from your account | Une clé d’accès a été supprimée de votre compte |
-| `invitation` | `invitation` | `Grace` invited you to join `Globex` | `Grace` vous invite à rejoindre `Globex` |
+| `invitation` | `invitation` | `Grace` invited you to join `Globex` (no inviter: You are invited to join `Globex`) | `Grace` vous invite à rejoindre `Globex` (sans invitant : Vous êtes invité à rejoindre `Globex`) |
 
 Each has a header and a footer with the brand, a heading, a greeting by name
 (but `signInCode` and `magicLink`; `invitation` only when `to.name` is given), a button with its link and the link again in text for a

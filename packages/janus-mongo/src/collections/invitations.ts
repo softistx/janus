@@ -25,7 +25,8 @@ export const invitations = defineCollection({
 		type: z.string().nullable().optional(),
 		/** `sha256` of the code, hex. The code itself is never stored. */
 		codeHash: z.string(),
-		invitedBy: z.string(),
+		/** The inviter, or `null` for an invitation the system issued. */
+		invitedBy: z.string().nullable(),
 		status: z.enum(['pending', 'accepted', 'revoked']),
 		version: z.number().int(),
 		createdAt: at,

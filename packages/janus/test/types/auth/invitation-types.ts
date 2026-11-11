@@ -1,8 +1,8 @@
 /**
  * Invitations for several user types: a list that names an unknown, unusable,
  * empty or repeated type, and the `type` of `issue` (not a string, none of the
- * listed names, missing with several). Cases 154–161 of the one hundred and
- * sixty-two — see `fixtures.ts`. The shape that must keep compiling is at the
+ * listed names, missing with several). Cases 155–162 of the one hundred and
+ * sixty-three — see `fixtures.ts`. The shape that must keep compiling is at the
  * end.
  */
 
@@ -24,7 +24,7 @@ const single = janus({
 	invitations: block,
 });
 
-// ── 154. A list with a type that is no user type of the instance ────────────
+// ── 155. A list with a type that is no user type of the instance ────────────
 janus({
 	users: {
 		patient: { schema: Patient, password: { login: 'email' } },
@@ -36,7 +36,7 @@ janus({
 	invitations: { ...block, type: ['patient', 'nurse'] },
 });
 
-// ── 155. A list holding a type whose password login is not its e-mail ───────
+// ── 156. A list holding a type whose password login is not its e-mail ───────
 janus({
 	users: {
 		patient: { schema: Patient, password: { login: 'email' } },
@@ -48,7 +48,7 @@ janus({
 	invitations: { ...block, type: ['patient', 'staff'] },
 });
 
-// ── 156. A list holding a type with no e-mail ───────────────────────────────
+// ── 157. A list holding a type with no e-mail ───────────────────────────────
 janus({
 	users: {
 		patient: { schema: Patient },
@@ -60,7 +60,7 @@ janus({
 	invitations: { ...block, type: ['patient', 'guest'] },
 });
 
-// ── 157. A `type` that is not a string on `issue` ───────────────────────────
+// ── 158. A `type` that is not a string on `issue` ───────────────────────────
 void single.invitations.issue({
 	scope: 's',
 	email: 'a@b.c',
@@ -71,7 +71,7 @@ void single.invitations.issue({
 	type: 5,
 });
 
-// ── 158. An `issue` for a user type the block does not list ─────────────────
+// ── 159. An `issue` for a user type the block does not list ─────────────────
 const listed = janus({
 	users: {
 		patient: { schema: Patient, password: { login: 'email' } },
@@ -91,7 +91,7 @@ void listed.invitations.issue({
 	type: 'nurse',
 });
 
-// ── 159. An `issue` with several types listed and no `type` ─────────────────
+// ── 160. An `issue` with several types listed and no `type` ─────────────────
 // @ts-expect-error which of the two types is the invitation for?
 void listed.invitations.issue({
 	scope: 's',
@@ -101,7 +101,7 @@ void listed.invitations.issue({
 	invitedBy: { id: 'u' } as never,
 });
 
-// ── 160. An empty list of types ─────────────────────────────────────────────
+// ── 161. An empty list of types ─────────────────────────────────────────────
 janus({
 	users: { patient: { schema: Patient, password: { login: 'email' } } },
 	store,
@@ -110,7 +110,7 @@ janus({
 	invitations: { ...block, type: [] },
 });
 
-// ── 161. A user type listed twice ───────────────────────────────────────────
+// ── 162. A user type listed twice ───────────────────────────────────────────
 janus({
 	users: { patient: { schema: Patient, password: { login: 'email' } } },
 	store,
