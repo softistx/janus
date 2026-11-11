@@ -79,6 +79,19 @@ describe('invitationResolvers: what authorize receives', () => {
 		expect(seen).toEqual([]);
 	});
 
+	it('an id of another scope is NOT_FOUND on resend and revoke', async () => {
+		const { h, seen } = recording();
+		const { as } = await owner(h);
+		const { id } = await invited(h, 'grace@example.test', as);
+		seen.length = 0;
+		for (const query of [RESEND, REVOKE]) {
+			const done = await h.ask(query, { s: 'elsewhere', i: id }, as);
+			expect(done.status).toBe(404);
+			expect(done.body.errors?.[0]?.extensions?.['code']).toBe('NOT_FOUND');
+		}
+		expect(seen).toEqual([]);
+	});
+
 	it('anonymously, a known and an unknown id both answer UNAUTHENTICATED', async () => {
 		const { h } = recording();
 		const { as } = await owner(h);

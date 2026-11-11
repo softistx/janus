@@ -55,7 +55,9 @@ type About = Pick<InvitationSubject, 'input' | 'invitation' | 'page'>;
 
 /**
  * The stored invitation `id` names in `scope`, found by paging the scope's
- * list (the core has no read by id). An id that names none is `NOT_FOUND`,
+ * list (the core has no read by id).
+ *
+ * Temporary, until nxgt-janus#577 (core `invitations.get({ id, scope })`). An id that names none is `NOT_FOUND`,
  * the answer `authorize` refusing would give, so existence is not revealed.
  */
 export async function stored(
@@ -78,7 +80,9 @@ export async function stored(
 /**
  * The inviter of an owner-side call: whatever `ctx.janus.user()` answers (an
  * API key's owner included), of `inviterType` when given, and let through by
- * `authorize`. A `false` is `NOT_FOUND`.
+ * `authorize`, which also gets `about`: what the call is about (an object, or a
+ * function that reads it once the user is known, so an unknown id answers as a
+ * refusal and never before the sign-in check). A `false` is `NOT_FOUND`.
  */
 export async function owner(
 	{ options }: Deps,
