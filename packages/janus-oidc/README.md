@@ -115,6 +115,7 @@ original `auth_time` and no `nonce`.
   signs an `iss` the discovery document does not state. `endpoints()` refuses a
   server whose issuer has no hook made here; with several issuers, make the hook
   inside `build`, per issuer.
+- **`tokenResponse({ keys })` and `accessTokens.keys` are the same store.** The ID Token is signed with the first and verified with the JWKS of the second; two stores give a token no published key verifies.
 - **JWT access tokens are required**: the ID Token is verified with the JWKS
   `janus-oauth` serves only when `accessTokens: { format: 'jwt', keys }` is on.
 - **The `openid` scope must be offered by a resource**, and so must `profile`,

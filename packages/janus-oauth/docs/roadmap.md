@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **OpenID Connect** — the hooks in this package (slice 1 of 3): the optional record fields `nonce`, `authTime`, `amr` and `acr`, the `tokenResponse` hook, `defaultResource`, and `client_secret_basic` client authentication with a confidential client required to introspect. Then the `@softistx/janus-oidc` companion (ID tokens, userinfo, discovery), so this package stays OAuth only. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#556](https://github.com/softistx/nxgt-janus/issues/556)
+- **OpenID Connect** — the hooks in this package (slice 1 of 3): the optional record fields `nonce`, `authTime`, `amr` and `acr`, the `tokenResponse` hook, `defaultResource`, and `client_secret_basic` client authentication with a confidential client required to introspect. Then the [`@softistx/janus-oidc`](../../janus-oidc/README.md) companion (private until its first publish, #558; [getting started](../../janus-oidc/docs/guide/getting-started.md)) (ID tokens, userinfo, discovery), so this package stays OAuth only. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#556](https://github.com/softistx/nxgt-janus/issues/556)
 
 ## Next
 

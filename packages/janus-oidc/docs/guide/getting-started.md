@@ -34,6 +34,7 @@ const oauth = createOAuthServer({
 });
 ```
 
+- `keys` is **one store**: the one given to `accessTokens.keys` and to `tokenResponse`. The ID Token is signed with it and verified with the JWKS the server publishes from it.
 - `tokenResponse` is the `janus-oauth` hook. It cannot override the standard
   token fields, and it adds nothing unless the granted scopes include `openid`.
 - `defaultResource` lets a client that sends no `resource` (most OpenID

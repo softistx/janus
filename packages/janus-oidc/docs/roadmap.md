@@ -5,11 +5,11 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **The provider package** — `createOidcProvider`: the ID Token (`nonce`, `at_hash`, `auth_time`, `amr`, `acr`), userinfo by scope, the discovery document, for one issuer or several. The package is private until the effort's last slice. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#557](https://github.com/softistx/nxgt-janus/issues/557)
+- **The provider package** — `createOidcProvider`: the ID Token (`nonce`, `at_hash`, `auth_time`, `amr`, `acr`), userinfo by scope, the discovery document, for one issuer or several. Private until its first publish, in #558, the last slice of #502. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#557](https://github.com/softistx/nxgt-janus/issues/557)
 
 ## Next
 
-- **First publish and an end-to-end guide** — publication to GitHub Packages, and a client-library walkthrough. [#558](https://github.com/softistx/nxgt-janus/issues/558)
+- **First publish and an end-to-end guide** — the first publish, in #558, the last slice of #502, and a client-library walkthrough. [#558](https://github.com/softistx/nxgt-janus/issues/558)
 
 ## Later
 

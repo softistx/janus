@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 import { createOAuthEndpoints, createOAuthServer } from '@softistx/janus-oauth';
+import { decodeProtectedHeader } from 'jose';
 import * as oauth4webapi from 'oauth4webapi';
-import { issuer, rawOptions, serverOptions, setup, tenant } from '../test/flow';
+import {
+	issuer,
+	rawOptions,
+	serverOptions,
+	setup,
+	tenant,
+	tokensOf,
+} from '../test/flow';
 import { createOidcProvider } from './create';
 
 const get = (url: string) => new Request(url);
@@ -117,5 +125,21 @@ describe('discovery', () => {
 			await env.provider.discovery(get(env.provider.urls.discovery))
 		).json()) as Record<string, unknown>;
 		expect(doc['userinfo_endpoint']).toBe(`${issuer}/oidc/me`);
+	});
+});
+
+describe('discovery and the ID Token', () => {
+	test('the document jwks_uri serves the kid of an issued id_token', async () => {
+		const env = await setup();
+		const tokens = await tokensOf(env);
+		const doc = (await (
+			await env.provider.discovery(get(env.provider.urls.discovery))
+		).json()) as Record<string, unknown>;
+		expect(doc['jwks_uri']).toBe(env.endpoints.urls.jwks ?? '');
+		const kid = decodeProtectedHeader(tokens['id_token'] ?? '').kid;
+		const served = (
+			await env.endpoints.jwks?.(get(String(doc['jwks_uri'])))
+		)?.json() as Promise<{ keys: { kid: string }[] }>;
+		expect((await served).keys.map((k) => k.kid)).toContain(kid ?? '');
 	});
 });

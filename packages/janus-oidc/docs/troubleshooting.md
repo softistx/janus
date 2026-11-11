@@ -11,7 +11,7 @@ class of its own.
 
 - [`createOidcProvider: claims must be a function`](#createoidcprovider-claims-must-be-a-function)
 - [`createOidcProvider: scopeClaims.<scope> must be a list of claim names`](#createoidcprovider-scopeclaimsscope-must-be-a-list-of-claim-names)
-- [`idToken.lifetime` is not a duration](#idtokenlifetime-is-not-a-duration)
+- [`idToken.lifetime: "…" is not a duration; write a number followed by ms, s, m, h or d`](#idtokenlifetime-soon-is-not-a-duration-write-a-number-followed-by-ms-s-m-h-or-d-)
 - [`createOidcProvider: paths.userinfo …`](#createoidcprovider-pathsuserinfo-)
 - [`createOidcProvider: keys: …`](#createoidcprovider-keys-)
 - [`createOidcProvider: no tokenResponse hook was made for the issuer …`](#createoidcprovider-no-tokenresponse-hook-was-made-for-the-issuer-)
@@ -32,9 +32,9 @@ class of its own.
 
 **When:** a scope in `scopeClaims` maps to a string, not an array. **Fix:** `{ roles: ['roles'] }`.
 
-### `idToken.lifetime` is not a duration
+### `idToken.lifetime: "soon" is not a duration; write a number followed by ms, s, m, h or d …`
 
-**When:** `idToken.lifetime` is not a duration `@softistx/janus` reads. **Fix:** `'10m'`, `'1h'`, or milliseconds as a number.
+**When:** `idToken.lifetime` is not a duration `@softistx/janus` reads (the message names your value). **Fix:** `'10m'`, `'1h'`, or milliseconds as a number.
 
 ### `createOidcProvider: paths.userinfo …`
 
@@ -48,7 +48,7 @@ class of its own.
 
 ### `createOidcProvider: no tokenResponse hook was made for the issuer …`
 
-**When:** `endpoints(oauth, …)` (at wiring) or a request through `issuers()` meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
+**When:** `endpoints(oauth, …)` (a `TypeError`, at wiring) or a request through `issuers()` (an `Error`, at request time) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
 
 **Fix:** build the server's options with `tokenResponse: oidc.tokenResponse({ issuer, keys })`, from the same provider, and the same `issuer` string. With several issuers, call it inside `build`.
 
