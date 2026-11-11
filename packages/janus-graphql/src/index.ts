@@ -9,9 +9,11 @@
  * - `applyJanusDirectives(schema, { auth })` — the schema transform alone;
  * - `requireUser(ctx, { type? })`, `requireFresh(ctx, maxAge)` and
  *   `can(ctx, permission, object)` — the calls a resolver makes itself;
- * - `janusMaskError({ report?, fallback? })` — Yoga's `maskError`: a
+ * - `janusMaskError({ report?, fallback?, mapCode? })` — Yoga's `maskError`: a
  *   `JanusError` as its code and status, `STORE_FAILED` as 503 and never as
- *   401 or 403, and every 5xx handed to `report`.
+ *   401 or 403, and every 5xx handed to `report`; `mapCode` answers your
+ *   own codes. `janusErrorOf(error)` finds the `JanusError` under a
+ *   resolver's error.
  * - `janusGraphQLError(error)` — a `JanusError` as the `GraphQLError` the
  *   client reads, and `denial(code, message?)` — a denial of your own.
  * - `janusConnection({ auth, access?, type?, clock?, upgrade? })` —
@@ -85,6 +87,7 @@ export {
 	type JanusMaskErrorOptions,
 	janusGraphQLError,
 	janusMaskError,
+	type MappedCode,
 	type MaskError,
 } from './errors';
 export { requireFresh } from './fresh';
@@ -108,6 +111,7 @@ export {
 	passkeyResolvers,
 } from './passkeys';
 export { useJanus } from './plugin';
+export { janusErrorOf } from './report';
 export { janusTypeDefs } from './sdl';
 export {
 	type ChallengeIn,

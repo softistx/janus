@@ -193,6 +193,54 @@ export interface JanusMaskErrorOptions {
 	readonly report?: (error: JanusError) => unknown;
 	/** Every error that is not a `JanusError`; default: Yoga's `maskError` behaviour, see `janusMaskError()`. */
 	readonly fallback?: MaskError;
+	/**
+	 * Answers a code of yours in place of one of the package's. Called with
+	 * the `extensions.code` of every `GraphQLError` the mask is about to
+	 * return — a directive's `UNAUTHENTICATED`, `FORBIDDEN`,
+	 * `STEP_UP_REQUIRED`, a resolver's `NOT_FOUND`, `SERVICE_UNAVAILABLE`… —
+	 * and that error. Return `undefined` to keep the answer as it is.
+	 * Otherwise the error is rebuilt with `code` (and `message`, and
+	 * `extensions.http.status`, when given), keeping its other extensions,
+	 * nodes, source, positions, path and `originalError`.
+	 */
+	readonly mapCode?: (
+		code: string,
+		error: GraphQLError,
+	) => MappedCode | undefined;
+}
+
+/** What `mapCode` answers: the code of your own, and optionally its message and HTTP status. */
+export interface MappedCode {
+	readonly code: string;
+	readonly message?: string;
+	readonly status?: number;
+}
+
+function remapped(
+	error: GraphQLError,
+	mapCode: NonNullable<JanusMaskErrorOptions['mapCode']>,
+): GraphQLError {
+	const code = error.extensions?.['code'];
+	const mapped = typeof code === 'string' ? mapCode(code, error) : undefined;
+	if (mapped === undefined) return error;
+	const extensions: Record<string, unknown> = {
+		...error.extensions,
+		code: mapped.code,
+	};
+	if (mapped.status !== undefined) {
+		extensions['http'] = {
+			...(error.extensions?.['http'] as object | undefined),
+			status: mapped.status,
+		};
+	}
+	return new GraphQLError(mapped.message ?? error.message, {
+		nodes: error.nodes,
+		source: error.source,
+		positions: error.positions,
+		path: error.path,
+		originalError: error.originalError ?? error,
+		extensions,
+	});
 }
 
 /**
@@ -221,9 +269,27 @@ export interface JanusMaskErrorOptions {
 export function janusMaskError(
 	options: JanusMaskErrorOptions | MaskError = {},
 ): MaskError {
-	const { report, fallback = maskedError } =
-		typeof options === 'function' ? { fallback: options } : options;
+	const {
+		report,
+		fallback = maskedError,
+		mapCode,
+	} = typeof options === 'function' ? { fallback: options } : options;
 	const reported = report === undefined ? undefined : reporting(report);
+	const mask = masking(fallback, reported);
+	return mapCode === undefined
+		? mask
+		: (error, message, isDev) => {
+				const masked = mask(error, message, isDev);
+				return masked instanceof GraphQLError
+					? remapped(masked, mapCode)
+					: masked;
+			};
+}
+
+function masking(
+	fallback: MaskError,
+	reported: ((error: unknown) => void) | undefined,
+): MaskError {
 	return (error, message, isDev) => {
 		reported?.(error);
 		const original = janusErrorIn(error);
