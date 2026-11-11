@@ -12,8 +12,11 @@
  * answers the built files as they would have been built without them.
  */
 
-/** The values a send may leave out: the brand's logo and its help link. */
-export const OPTIONAL_VARIABLES = ['logoUrl', 'supportUrl'] as const;
+/**
+ * The values a send may leave out: the brand's logo and its help link, and
+ * the invitee's name (`invitee`, the invitation's greeting alone).
+ */
+export const OPTIONAL_VARIABLES = ['logoUrl', 'supportUrl', 'invitee'] as const;
 
 /** The name of a value a send may leave out. */
 export type OptionalVariable = (typeof OPTIONAL_VARIABLES)[number];
