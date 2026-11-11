@@ -794,7 +794,7 @@ try {
 `StoreConflict` (`on: 'pending'`), 409.
 
 **When:** `invitations.issue` (or a call to the store) could not take the place of the pending invitation for this scope and address.
-**Why:** a scope and address hold one pending invitation, and the store enforces it. `issue` revokes the one in the way and tries again a few times; it surfaces only when other `issue`s for the same address keep winning the place meanwhile, or when a store is called directly with a write that would make a second one pending.
+**Why:** a scope and address hold one pending invitation, and the store enforces it. `issue` revokes the invitation that was pending when it began and tries again. It surfaces when another `issue` for the same address won the place meanwhile (the loser never revokes that winner, so exactly one invitation stays pending), or when a store is called directly with a write that would make a second one pending.
 **Fix:** answer 409 and let the inviter try again; the invitation that won the place stands. Do not call `issue` in a loop for one address.
 
 ### `INVITATION_LIMIT` — `invitations.issue: the scope already holds <n> pending invitations — revoke one first`

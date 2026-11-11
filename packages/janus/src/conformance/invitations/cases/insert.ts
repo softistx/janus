@@ -170,6 +170,34 @@ export const invitationInsertCases: readonly InvitationCase[] = [
 		},
 	},
 	{
+		id: 'invitations.insert.one-pending.concurrent',
+		group,
+		name: 'of 20 concurrent insertInvitation calls for one scope and address exactly one answers true and the others false, leaving one pending invitation',
+		async run({ store }) {
+			const records = Array.from({ length: 20 }, () =>
+				invitation({ email: 'race@example.com' }),
+			);
+
+			const results = await Promise.all(
+				records.map((record) => store.insertInvitation(record)),
+			);
+
+			equal(
+				results.filter((won) => won).length,
+				1,
+				'insertInvitation: exactly one concurrent insert for a held scope and address should win',
+			);
+			equal(
+				await store.countPendingInvitations(
+					records[0]?.scope ?? '',
+					new Date(0),
+				),
+				1,
+				'countPendingInvitations: one pending invitation should remain',
+			);
+		},
+	},
+	{
 		id: 'invitations.insert.after-final',
 		group,
 		name: 'a revoked or accepted invitation frees its scope and address for a new pending one',

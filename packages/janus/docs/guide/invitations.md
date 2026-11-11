@@ -159,7 +159,7 @@ const { invitation, code } = await auth.invitations.issue({
   `sha256`, so a dump of it cannot be replayed. A lost code is a `resend`.
 - **One pending invitation per scope and address.** Issuing again for an
   address that has one **revokes the old one** (lapsed or not) and makes a new
-  one, with a new id and a new code: the old link stops working. A refused issue
+  one, with a new id and a new code: the old link stops working. Only the invitation pending when the issue began is replaced: of several concurrent issues for one address exactly one wins, and the others throw `INVITATION_PENDING` and leave the winner pending. A refused issue
   that replaced one (a race over `maxPending`) leaves the old one revoked.
 - A scope, address, name, role, locale, `ref`, `type` or `invitedBy` (neither a user, a user id nor `null`) that cannot be kept is
   `INVITATION_INVALID` (400) with `field`, and nothing is written. The address is
@@ -368,7 +368,7 @@ are in the scope after they sign in as usual.
 | `INVITATION_LIMIT` | 409 | `issue`, or `resend` of a lapsed invitation, into a scope holding `maxPending` invitations (`maxActive`) |
 | `INVITATION_NOT_PENDING` | 409 | `resend`/`revoke` on an accepted or revoked invitation |
 | `INVITATION_REFUSED` | 403 | `accept` refused by `beforeAccept`; nothing was written and the invitation is still pending |
-| `INVITATION_PENDING` | 409 | A store refused a write that would make a second pending invitation for a scope and address; `issue` retries first |
+| `INVITATION_PENDING` | 409 | A store refused a write that would make a second pending invitation for a scope and address; or a concurrent `issue` won the place first; `issue` retries first |
 | `PASSWORD_REQUIRED` | 400 | `accept` needs a password and got none |
 | `PASSWORD_TOO_SHORT`, `USER_INVALID` | 400 | `accept` makes a user: as `signUp` |
 | `NOT_FOUND` | 404 | `resend`/`revoke` on an id that is unknown, malformed or of another scope |

@@ -219,7 +219,7 @@ if (error instanceof JanusError) {
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
 | `INVITATION_REFUSED` | 403 — `invitations.beforeAccept` refused the acceptance before anything was written; the invitation stays pending |
-| `INVITATION_PENDING` | 409 — a store refused a write that would make a second pending invitation for a scope and address; `issue` retries first |
+| `INVITATION_PENDING` | 409 — a store refused a write that would make a second pending invitation for a scope and address, or a concurrent `issue` won the place first; `issue` retries first |
 | `PASSWORD_REQUIRED` | 400 — `invitations.accept` needs a password (a new user, or an e-mail never proved) and got none; the invitation stays pending |
 | `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
 | `PASSKEY_TAKEN` | 409 — the credential is already registered |
@@ -1349,7 +1349,7 @@ invitation issued for one (`issue({ type })`, answered as `invitation.type`;
 list first the type older invitations were issued for).
 The code is 32 random bytes shown once, only its sha256 is stored, and
 it is good for `lifetime` (`'7d'`). One pending invitation per scope and
-address: issuing again revokes the old link. `accept` claims the invitation
+address: issuing again revokes the old link (concurrent issues for one address leave exactly one pending: the losers throw `INVITATION_PENDING` and leave the winner in place). `accept` claims the invitation
 first (of two concurrent accepts one wins), then creates the user with the
 e-mail proved and the chosen password, or, for an e-mail never proved, proves it
 (which drops the old password, second factor, avatar and sessions), or, for a proved
