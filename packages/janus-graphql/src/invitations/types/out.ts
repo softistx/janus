@@ -63,6 +63,7 @@ export interface PreviewOut {
 	readonly name: string;
 	readonly role: string;
 	readonly locale: string | null;
+	readonly type: string;
 	readonly expiresAt: string;
 	readonly needsPassword: boolean;
 }

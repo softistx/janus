@@ -43,6 +43,7 @@ export const previewOut = (p: InvitationPreview): PreviewOut => ({
 	name: p.name,
 	role: p.role,
 	locale: p.locale,
+	type: p.type,
 	expiresAt: p.expiresAt.toISOString(),
 	needsPassword: p.needsPassword,
 });

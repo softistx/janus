@@ -99,6 +99,11 @@ type JanusInvitationPreview {
 	name: String!
 	role: String!
 	locale: String
+	"""
+	The user type the invitation is for, so the page can adapt its wording or
+	flow to it.
+	"""
+	type: String!
 	expiresAt: String!
 	"""
 	Whether the page should ask for a password: false for a user type with no
