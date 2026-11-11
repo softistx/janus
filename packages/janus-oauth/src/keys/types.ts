@@ -41,6 +41,9 @@ export interface SigningKeyRecord {
 	readonly publishUntil: Date | null;
 }
 
+/** A signing key without its private JWK: what `findPublicKeys` answers. */
+export type PublicSigningKey = Omit<SigningKeyRecord, 'privateJwk'>;
+
 /** A key as a caller inserts it: `next` or `current`, never retired. */
 export type NewSigningKey = SigningKeyRecord & {
 	readonly status: 'current' | 'next';

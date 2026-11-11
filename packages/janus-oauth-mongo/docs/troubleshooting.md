@@ -111,7 +111,7 @@ await syncMongoOAuth(db); // with a deployment user holding dbAdmin
 
 ### `STORE_FAILED` on `findKeys`: the signing keys do not decrypt
 
-**When:** `findKeys` (so every JWT sign, the JWKS and `rotateSigningKeys`) throws `oauthStore.findKeys: the store could not answer`, `error.cause` typically an `OperationError` (a corrupt payload can surface as a `SyntaxError`).
+**When:** `findKeys` (so every JWT sign and `rotateSigningKeys`; the JWKS and token verification read `findPublicKeys`, which does not decrypt) throws `oauthStore.findKeys: the store could not answer`, `error.cause` typically an `OperationError` (a corrupt payload can surface as a `SyntaxError`).
 
 **Why:** the stored private JWKs were encrypted under another `encryptionKey` (lost, rotated, or set wrong in this environment), or a document was copied to another `partition`.
 

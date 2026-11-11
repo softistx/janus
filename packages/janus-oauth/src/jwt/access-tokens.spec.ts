@@ -182,7 +182,7 @@ describe('JWT access tokens (RFC 9068)', () => {
 			const { tokens } = await issueJwt(env);
 			const failing = {
 				...env.keys,
-				findKeys: () => Promise.reject(new Error('down')),
+				findPublicKeys: () => Promise.reject(new Error('down')),
 			};
 			const broken = createOAuthServer({
 				auth: env.auth,

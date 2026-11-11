@@ -117,7 +117,7 @@ describe('verifying a JWT access token that has a live record', () => {
 		const { grantId } = await issueJwt(env);
 		const key = await currentKey(env);
 		const token = await forged(env, grantId);
-		env.keys.findKeys = async () => [{ ...key, alg: 'HS256' } as never];
+		env.keys.findPublicKeys = async () => [{ ...key, alg: 'HS256' } as never];
 		await expect(check(env, token)).rejects.toBeInstanceOf(TypeError);
 	});
 
@@ -145,8 +145,8 @@ describe('verifying a JWT access token that has a live record', () => {
 		const { tokens } = await issueJwt(env);
 		const broken = {
 			...env.keys,
-			findKeys: async (now: Date) =>
-				(await env.keys.findKeys(now)).map((k) => ({
+			findPublicKeys: async (now: Date) =>
+				(await env.keys.findPublicKeys(now)).map((k) => ({
 					...k,
 					publicJwk: { ...k.publicJwk, x: '!!not-base64url!!' },
 				})),

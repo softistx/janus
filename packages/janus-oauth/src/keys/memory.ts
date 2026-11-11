@@ -1,5 +1,5 @@
 import type { SigningKeyStore } from './store';
-import type { SigningKeyRecord } from './types';
+import type { PublicSigningKey, SigningKeyRecord } from './types';
 
 function copy(key: SigningKeyRecord): SigningKeyRecord {
 	const date = (value: Date | null) =>
@@ -16,6 +16,27 @@ function copy(key: SigningKeyRecord): SigningKeyRecord {
 	};
 }
 
+/** The keys published at `now`, oldest first. */
+function published(
+	keys: ReadonlyMap<string, SigningKeyRecord>,
+	now: Date,
+): SigningKeyRecord[] {
+	return [...keys.values()]
+		.filter(
+			(key) =>
+				key.status !== 'retired' ||
+				(key.publishUntil !== null &&
+					key.publishUntil.getTime() > now.getTime()),
+		)
+		.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+}
+
+/** A copy without the private JWK. */
+function publicCopy(key: SigningKeyRecord): PublicSigningKey {
+	const { privateJwk: _private, ...rest } = copy(key);
+	return rest;
+}
+
 /**
  * The reference signing-key store, in memory. Each method does all its work
  * before its first `await`, so it is atomic on one event loop: two promotions
@@ -26,15 +47,10 @@ export function createMemorySigningKeys(): SigningKeyStore {
 	const keys = new Map<string, SigningKeyRecord>();
 	return {
 		async findKeys(now) {
-			return [...keys.values()]
-				.filter(
-					(key) =>
-						key.status !== 'retired' ||
-						(key.publishUntil !== null &&
-							key.publishUntil.getTime() > now.getTime()),
-				)
-				.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-				.map(copy);
+			return published(keys, now).map(copy);
+		},
+		async findPublicKeys(now) {
+			return published(keys, now).map(publicCopy);
 		},
 		async insertKey(key) {
 			const held = [...keys.values()].some(

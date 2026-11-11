@@ -1,6 +1,7 @@
 import type {
 	NewSigningKey,
 	PublicJwk,
+	PublicSigningKey,
 	SigningKeyRecord,
 } from '@softistx/janus-oauth';
 import type { DocumentOf } from '@softistx/mongo';
@@ -52,6 +53,23 @@ export async function toSigningKeyDocument(
 		activatedAt: dateOrNull(key.activatedAt),
 		retiredAt: null,
 		publishUntil: null,
+	};
+}
+
+/** The port's public record: the sealed private JWK is not opened, so a lost master key does not stop it. */
+export function toPublicSigningKey(
+	doc: Omit<SigningKeyDocument, 'sealed'>,
+): PublicSigningKey {
+	return {
+		kid: doc.kid,
+		alg: doc.alg,
+		status: doc.status,
+		publicJwk: publicMembers(doc.publicJwk),
+		createdAt: date(doc.createdAt),
+		activateAt: date(doc.activateAt),
+		activatedAt: dateOrNull(doc.activatedAt),
+		retiredAt: dateOrNull(doc.retiredAt),
+		publishUntil: dateOrNull(doc.publishUntil),
 	};
 }
 

@@ -33,7 +33,7 @@ export async function verifyAccessToken(
 		return null;
 	}
 	if (kid === undefined) return null;
-	const key = (await keys.findKeys(now)).find(
+	const key = (await keys.findPublicKeys(now)).find(
 		(k) => k.kid === kid && k.status !== 'next',
 	);
 	if (key === undefined) return null;

@@ -22,6 +22,6 @@ export async function publicJwks(
 	store: SigningKeyStore,
 	now: Date,
 ): Promise<Jwks> {
-	const keys = await store.findKeys(now);
+	const keys = await store.findPublicKeys(now);
 	return { keys: keys.map((key) => publicMembers(key.publicJwk)) };
 }

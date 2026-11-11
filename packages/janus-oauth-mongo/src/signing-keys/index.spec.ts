@@ -91,6 +91,24 @@ describe('createMongoSigningKeys', () => {
 		await expect(reader.findKeys(now)).rejects.toBeInstanceOf(StoreFailure);
 	});
 
+	it('answers findPublicKeys under a wrong master key: public fields only, nothing decrypted', async () => {
+		const writer = createMongoSigningKeys(db, {
+			encryptionKey: masterKey(),
+			partition: 'public',
+		});
+		await rotateSigningKeys(writer, step);
+		const reader = createMongoSigningKeys(db, {
+			encryptionKey: masterKey(),
+			partition: 'public',
+		});
+		const keys = await reader.findPublicKeys(now);
+		expect(keys.length).toBeGreaterThan(0);
+		expect(JSON.stringify(keys)).not.toContain('"d":');
+		expect(keys.map((key) => key.kid)).toEqual(
+			(await writer.findKeys(now)).map((key) => key.kid),
+		);
+	});
+
 	it('keeps partitions apart', async () => {
 		const encryptionKey = masterKey();
 		const a = createMongoSigningKeys(db, { encryptionKey, partition: 'a' });

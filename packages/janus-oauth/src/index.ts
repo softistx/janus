@@ -60,6 +60,7 @@ export {
 	type NewSigningKey,
 	type PrivateJwk,
 	type PublicJwk,
+	type PublicSigningKey,
 	publicJwks,
 	type RotateSigningKeysOptions,
 	rotateSigningKeys,

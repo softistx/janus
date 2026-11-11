@@ -17,6 +17,7 @@ export type {
 	NewSigningKey,
 	PrivateJwk,
 	PublicJwk,
+	PublicSigningKey,
 	SigningAlg,
 	SigningKeyRecord,
 	SigningKeyStatus,

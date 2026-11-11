@@ -219,6 +219,17 @@ export const oauthSigningKeys = defineCollection({
 			unique: true,
 			partialFilterExpression: { slot: { $type: 'string' } },
 		},
+		/**
+		 * Drops a retired key once its `publishUntil` has passed. Storage
+		 * hygiene, not the expiry: `findKeys` and `findPublicKeys` compare
+		 * `publishUntil` on every read. `current` and `next` keys hold `null`
+		 * there, which a TTL index never expires.
+		 */
+		{
+			key: { publishUntil: 1 },
+			name: 'publishUntilExpiry',
+			expireAfterSeconds: 0,
+		},
 	],
 });
 

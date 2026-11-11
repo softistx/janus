@@ -1,4 +1,8 @@
-import type { NewSigningKey, SigningKeyRecord } from './types';
+import type {
+	NewSigningKey,
+	PublicSigningKey,
+	SigningKeyRecord,
+} from './types';
 
 /**
  * The port that holds signing keys. **An absence is `null`, `false` or `[]`;
@@ -11,6 +15,13 @@ export interface SigningKeyStore {
 	 * the `retired` ones whose `publishUntil` is after `now`. Oldest first.
 	 */
 	findKeys(now: Date): Promise<SigningKeyRecord[]>;
+	/**
+	 * The keys to publish at `now`, as `findKeys` selects them and in its
+	 * order, **without the private JWK**: an adapter reads the public fields
+	 * only and never decrypts, so it answers even when the master key is lost.
+	 * JWT verification and the JWKS endpoint use it, never `findKeys`.
+	 */
+	findPublicKeys(now: Date): Promise<PublicSigningKey[]>;
 	/**
 	 * Stores a `current` or `next` key, keeping **at most one `current` and at
 	 * most one `next`**. Answers `true` when stored; `false`, writing nothing,
@@ -38,6 +49,7 @@ export interface SigningKeyStore {
 /** Every method of the port, as a record the compiler checks against `SigningKeyStore`. */
 const METHODS = {
 	findKeys: true,
+	findPublicKeys: true,
 	insertKey: true,
 	promote: true,
 	retire: true,

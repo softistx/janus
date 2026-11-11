@@ -64,7 +64,7 @@ const oauth = createOAuthServer({
 | `oauthGrants` | grant id | never; unique on `(userId, clientId, resource)` |
 | `oauthAccessTokens` | `sha256(token)` | at `expiresAt` |
 | `oauthRefreshTokens` | `sha256(token)` | at `absoluteExpiresAt`, the 90-day chain cap |
-| `oauthSigningKeys` | `[partition, kid]` as JSON | never; unique `current` and `next` per partition |
+| `oauthSigningKeys` | `[partition, kid]` as JSON | at `publishUntil`, so a retired key is dropped once published no longer; unique `current` and `next` per partition |
 
 No secret is stored in the clear: tokens and codes only as hashes, the hash being
 the unique `_id`, and a signing key's private JWK only as AES-GCM ciphertext.
@@ -140,7 +140,9 @@ not a 32-byte `Uint8Array`.
 ## Traps
 
 **Losing the master key.** Encrypted keys become unreadable and every
-`findKeys` throws `StoreFailure`: the server can neither sign nor publish them.
+`findKeys` throws `StoreFailure`: the server can no longer sign. `findPublicKeys`
+reads the public fields only and never decrypts, so verifying tokens and serving
+the JWKS keep working while you recover.
 Keep the master key in a secret manager, never in the repository, and back it up
 apart from the database. To recover, point a new store at an empty `partition`
 (or drop the documents) and let `rotateSigningKeys` create new keys; tokens signed

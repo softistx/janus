@@ -1,12 +1,13 @@
 import type { SigningKeyStore } from '@softistx/janus-oauth';
 import { getCollection } from '@softistx/mongo';
-import type { Collection, Db } from 'mongodb';
+import type { Collection, Db, Document } from 'mongodb';
 import { oauthSigningKeys } from '../collections';
 import { inTransaction } from '../transaction';
 import { duplicateOf, run } from '../translate';
 import {
 	documentId,
 	type SigningKeyDocument,
+	toPublicSigningKey,
 	toSigningKey,
 	toSigningKeyDocument,
 } from './records';
@@ -61,20 +62,33 @@ export function createMongoSigningKeys(
 		{ readPreference: 'primary' },
 	) as Collection<SigningKeyDocument>;
 
+	const published = (now: Date, projection?: Document) =>
+		keys
+			.find(
+				{
+					partition,
+					$or: [
+						{ status: { $in: ['current', 'next'] } },
+						{ status: 'retired', publishUntil: { $gt: now } },
+					],
+				},
+				projection === undefined ? {} : { projection },
+			)
+			.sort({ createdAt: 1, kid: 1 })
+			.toArray();
+
 	return {
 		findKeys: (now) =>
 			run('findKeys', async () => {
-				const docs = await keys
-					.find({
-						partition,
-						$or: [
-							{ status: { $in: ['current', 'next'] } },
-							{ status: 'retired', publishUntil: { $gt: now } },
-						],
-					})
-					.sort({ createdAt: 1, kid: 1 })
-					.toArray();
+				const docs = await published(now);
 				return Promise.all(docs.map((doc) => toSigningKey(doc, sealer)));
+			}),
+
+		// Never reads `sealed`, so nothing is decrypted.
+		findPublicKeys: (now) =>
+			run('findPublicKeys', async () => {
+				const docs = await published(now, { sealed: 0 });
+				return docs.map((doc) => toPublicSigningKey(doc));
 			}),
 
 		insertKey: (key) =>

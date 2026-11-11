@@ -51,4 +51,13 @@ describe('syncMongoOAuth', () => {
 			grants.find((one) => one.name === 'userClientResourceUnique'),
 		).toMatchObject({ unique: true });
 	}, 30_000);
+
+	it('puts a TTL on the signing keys publishUntil, to drop retired keys past publication', async () => {
+		const db = server.client.db('oauthSync');
+		await syncMongoOAuth(db);
+		const keys = await db.collection('oauthSigningKeys').indexes();
+		expect(keys.find((one) => one.name === 'publishUntilExpiry')).toMatchObject(
+			{ key: { publishUntil: 1 }, expireAfterSeconds: 0 },
+		);
+	}, 30_000);
 });

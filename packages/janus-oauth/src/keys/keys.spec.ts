@@ -168,7 +168,12 @@ describe('publicJwks', () => {
 describe('assertSigningKeyStore', () => {
 	it('names the first missing method', () => {
 		expect(() =>
-			assertSigningKeyStore({ findKeys() {}, insertKey() {}, retire() {} }),
+			assertSigningKeyStore({
+				findKeys() {},
+				findPublicKeys() {},
+				insertKey() {},
+				retire() {},
+			}),
 		).toThrow('no promote() method');
 		expect(() => assertSigningKeyStore(null)).toThrow('pass a SigningKeyStore');
 		assertSigningKeyStore(createMemorySigningKeys());

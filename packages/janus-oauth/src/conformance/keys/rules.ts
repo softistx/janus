@@ -1,4 +1,5 @@
-import { equal } from '../assert';
+import type { SigningKeyRecord } from '../../keys';
+import { equal, ok } from '../assert';
 import { at } from '../fixtures';
 import { keyOf, statusOf } from './fixtures';
 import type { SigningKeyStoreCase } from './types';
@@ -99,6 +100,38 @@ export const ruleCases: readonly SigningKeyStoreCase[] = [
 				['old', 'young'],
 				'findKeys order',
 			);
+		},
+	},
+	{
+		id: 'keys.publicKeys',
+		group,
+		name: 'findPublicKeys answers the same keys as findKeys in the same order, with no private JWK',
+		async run({ store }) {
+			await store.insertKey(
+				keyOf('gone', 'current', { createdAt: at(-9_000) }),
+			);
+			await store.retire('gone', at(1_000), at(HOUR));
+			await store.insertKey(keyOf('cur', 'current', { createdAt: at(-5_000) }));
+			await store.insertKey(keyOf('nxt', 'next', { createdAt: at(-1_000) }));
+			for (const now of [at(HOUR - 1), at(HOUR)]) {
+				const full = await store.findKeys(now);
+				const published = await store.findPublicKeys(now);
+				equal(
+					published.map((key) => key.kid),
+					full.map((key) => key.kid),
+					'the same keys, the same order',
+				);
+				for (const [index, key] of published.entries()) {
+					const { privateJwk: _private, ...expected } = full[
+						index
+					] as SigningKeyRecord;
+					equal(key, expected, 'every field but the private JWK, as written');
+					ok(
+						!('privateJwk' in key) && !JSON.stringify(key).includes('"d":'),
+						'findPublicKeys: no private material in a key',
+					);
+				}
+			}
 		},
 	},
 ];
