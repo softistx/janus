@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.22.0
+
+### Minor Changes
+
+- [#629](https://github.com/softistx/nxgt-janus/pull/629) [`1bc6492`](https://github.com/softistx/nxgt-janus/commit/1bc6492179176ffe131d6b39ea8d4163070ae402) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `janusMaskError({ mapCode })` puts an application's own code (and optionally message and HTTP status) on any `GraphQLError` the mask returns, keeping nodes, path and `originalError`; and `janusErrorOf(error)` is exported: the `JanusError` under a resolver's error, or `undefined`. Fixes [#628](https://github.com/softistx/nxgt-janus/issues/628)
+
 ## 0.21.1
 
 ### Patch Changes
