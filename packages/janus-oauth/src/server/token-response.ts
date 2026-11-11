@@ -84,6 +84,16 @@ function extrasOf(returned: unknown): Readonly<Record<string, unknown>> {
 	return returned as Readonly<Record<string, unknown>>;
 }
 
+/** A copy, so a hook cannot mutate the record a store holds. */
+const copyOfGrant = (grant: OAuthGrantRecord): OAuthGrantRecord => ({
+	...grant,
+	scopes: [...grant.scopes],
+	createdAt: new Date(grant.createdAt.getTime()),
+	updatedAt: new Date(grant.updatedAt.getTime()),
+	revokedAt:
+		grant.revokedAt === null ? null : new Date(grant.revokedAt.getTime()),
+});
+
 /** The token endpoint's answer (RFC 6749 §5.1) for freshly minted tokens, with the hook's extra fields. */
 export async function tokenResponse(
 	ctx: ServerContext,
@@ -120,7 +130,7 @@ export async function tokenResponse(
 			user: { id: input.userId },
 			scopes: [...scopes],
 			resource: input.resource,
-			grant,
+			grant: copyOfGrant(grant),
 			issuedAt: input.now,
 			...(input.nonce === undefined ? {} : { nonce: input.nonce }),
 			...(input.authTime === undefined ? {} : { authTime: input.authTime }),

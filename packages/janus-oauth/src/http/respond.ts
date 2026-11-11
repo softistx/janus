@@ -67,8 +67,9 @@ const GRANT_DESCRIPTION =
 
 /**
  * The RFC 6749 §5.2 answer to an `OAuthError`: 400, or 401 with
- * `WWW-Authenticate` for an `invalid_client` of a request that sent client
- * authentication in its `Authorization` header. The description of an
+ * `WWW-Authenticate: Basic` for every `invalid_client` of the token,
+ * revocation and introspection endpoints (RFC 6749 §5.2), whether or not the
+ * request sent an `Authorization` header (`clientAuthSent`). The description of an
  * `invalid_grant` is uniform: its causes (unknown token, other client, spent
  * token, revoked grant) are for your logs (`onError`), not for the caller.
  */

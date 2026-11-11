@@ -191,6 +191,8 @@ client_secret_basic`). On `/introspect`: `client authentication is required: sen
 the client_id and client_secret of a confidential client…` without a header, and
 `…only a confidential client (client_secret_basic) may do this` for a public one.
 
+**Also:** an introspection hook that read `Authorization` as a bearer token now fails before it runs: `/introspect` requires a confidential client's Basic credentials first.
+
 **Why:** the description is the same for a wrong secret and an unknown client, so
 the answer does not say which client ids exist. A code is not spent by a failed
 authentication.

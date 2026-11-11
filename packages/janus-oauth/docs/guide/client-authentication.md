@@ -121,6 +121,7 @@ The metadata announces `introspection_endpoint_auth_methods_supported:
 - A client's secret has no expiry. Rotate by creating a client and revoking the old one's grants.
 - A deleted client (`store.deleteClient()`) is treated as unknown: with no credentials
   the token endpoint refuses its leftover codes and tokens with `invalid_grant`.
+- An existing `/introspect` caller that is not a confidential client now gets 401 `invalid_client`, before your `authorize` hook runs.
 - Behind a proxy, keep the `Authorization` header: some strip it on a route it does not know.
 
 See [Troubleshooting](../troubleshooting.md#client-authentication) for each

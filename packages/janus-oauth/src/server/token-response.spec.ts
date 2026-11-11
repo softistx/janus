@@ -167,6 +167,23 @@ describe('tokenResponse hook', () => {
 		}
 	});
 
+	it('gives the hook a copy of the grant, never the store record', async () => {
+		const { oauth, store, code, user } = await approved({
+			tokenResponse: ({ grant }) => {
+				(grant.scopes as string[]).push('forged');
+				(grant as { resource: string }).resource = 'forged';
+				grant.createdAt.setTime(0);
+				return undefined;
+			},
+		});
+		const stored = await store.findUserGrant(user.id, clientId, resource);
+		if (stored === null) throw new Error('no grant');
+		store.findGrant = async () => stored;
+		const before = JSON.stringify(stored);
+		await oauth.exchange(tokenRequest(code));
+		expect(JSON.stringify(stored)).toBe(before);
+	});
+
 	it('must be a function, checked at wiring', () => {
 		expect(() => setup({ tokenResponse: 'id_token' as never })).toThrow(
 			new TypeError('createOAuthServer: tokenResponse must be a function'),
