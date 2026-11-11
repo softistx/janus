@@ -47,7 +47,7 @@ whatever your proxy sets that you trust.
 
 | Method | Does |
 | --- | --- |
-| `handle(request)` | Resolves the issuer, then routes the request to that issuer's `createOAuthEndpoints()` routes by method and path. `404` when `resolve` answered `null` or no route matches. Needs the `endpoints` option (a `consentUrl` at least, or a function of the resolved issuer), else a `TypeError` |
+| `handle(request)` | Resolves the issuer, then routes the request to that issuer's `createOAuthEndpoints()` routes by method and path. `404` when `resolve` answered `null` or no route matches. Present only when the `endpoints` option is given (`consentUrl` at least, or a function of the resolved issuer): the type has no `handle` otherwise |
 | `serverFor(request)` | The request's `OAuthServer`, or `null`. Use it where you call the server yourself: the consent screen, `authenticate` in the API |
 | `evict(issuer)` | Drops one issuer's server so the next request builds it again. An unknown issuer does nothing |
 
@@ -67,17 +67,13 @@ const consent = await oauth.consent(request, requestId);
   `fixedClock()` in a spec) to move time.
 - **Concurrent misses share one build.** Ten requests for a new issuer call
   `build` once, and all ten wait for it.
-- **Failures are not cached.** A `build` that threw is asked again by the next
-  request.
+- **A failed build is not kept.** A `build` that threw is asked again by the next
+  request. A build that fails late never removes a newer entry for the same issuer.
 - The cache is in this process. With several processes each builds its own, and a
   new `version` reaches each one on its next request.
+- While a new version rolls out across processes, `resolve` may alternate between `v1` and `v2`, and each flip rebuilds. An older version arriving after a newer one replaces it: make `resolve` answer one version at a time.
 - A rebuilt server replaces the old one; a request that already holds the old
   one finishes with it.
-
-Client ID Metadata Document fetches share one fetcher (and so one document
-cache) across the issuers whose `registration.metadataDocuments` is `true` or the
-same options object. A `createClientMetadataFetcher()` you build yourself is
-accepted there too.
 
 ## Isolation
 
@@ -91,7 +87,7 @@ and a client of A are refused on B.
 
 ## GraphQL
 
-The consent screen's resolvers take a function that picks the server of each
+The consent screen's resolvers (see also [GraphQL](graphql.md)) take a function that picks the server of each
 request:
 
 ```ts
@@ -117,4 +113,5 @@ and a rejection rejects the field. Passing a plain server still works.
   your proxy sets, and refuse hosts it does not know (answer `null`).
 - Share a `store` between issuers only on purpose: a code minted for A is
   redeemable on B if both read the same one.
-- `handle` without `endpoints` throws a `TypeError`; `serverFor` does not need it.
+- Each issuer needs a store object of its own: `build` answering a store that already serves another issuer is a `TypeError`.
+- Without `endpoints` there is no `handle`; `serverFor` and `evict` are always there.

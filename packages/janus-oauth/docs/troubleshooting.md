@@ -236,9 +236,10 @@ const oauth = createOAuthServer({
 - `createOAuthIssuers: cache.max must be a positive integer`, and a `cache.idle` that is not a duration with its unit (`'1h'`, not `'1 hour'`): at wiring.
 - `createOAuthIssuers: resolve must answer null or { issuer, version } with two strings`: `resolve` answered something else (a record without `version`, say), on a request.
 - `createOAuthIssuers: build must answer options whose issuer is the resolved issuer`: `build` answered the options of another issuer than the one `resolve` named, on a request. Serving it would let one tenant's cache entry answer another's.
-- `createOAuthIssuers: handle needs the endpoints option (at least consentUrl)`: `handle()` was called and `endpoints` was not given. `serverFor()` does not need it.
+- `createOAuthIssuers: endpoints.consentUrl must be a path or an absolute URL`: at wiring, when `endpoints` is a plain object without one.
+- `createOAuthIssuers: build must answer a store of its own: this store already serves another issuer`: `build` answered a store object another issuer already uses, on a request. Codes and tokens of one would be valid on the other.
 
-**Why:** the first two groups are checked once, at wiring. The others are mistakes in your `resolve` or `build`, found when a request meets them; they reject that request and are not cached, so the next request runs `build` again. A `resolve` or `build` that throws rejects the request too: only a `null` from `resolve` is a 404.
+**Why:** the first two groups are checked once, at wiring. The others are mistakes in your `resolve` or `build`, found when a request meets them; they reject that request and the failed build is not kept, so the next request runs `build` again. Without `endpoints` there is no `handle` at all (the type refuses it). A `resolve` or `build` that throws rejects the request too: only a `null` from `resolve` is a 404.
 
 **Fix:**
 

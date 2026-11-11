@@ -342,7 +342,7 @@ example to copy.
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
 | `hashOAuthSecret()`, `mintOAuthSecret()`, `s256Challenge()` | The `sha256` hex a store holds, a new secret, and the PKCE challenge of a verifier |
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
-| `createOAuthIssuers({ resolve, build, endpoints?, cache?, clock? })` | Several issuers in one process: `{ handle(request), serverFor(request), evict(issuer) }` over a per-issuer LRU cache of built servers (`cache.max` default `100`, `cache.idle` default `'1h'`). `resolve` answers `{ issuer, version }` or `null` (404), `build` answers the `createOAuthServer` options and runs on a miss or a new `version`. [Guide](docs/guide/issuers.md) |
+| `createOAuthIssuers({ resolve, build, endpoints?, cache?, clock? })` | Several issuers in one process: `{ handle(request), serverFor(request), evict(issuer) }` (`handle` only when `endpoints` is given) over a per-issuer LRU cache of built servers (`cache.max` default `100`, `cache.idle` default `'1h'`). `resolve` answers `{ issuer, version }` or `null` (404), `build` answers the `createOAuthServer` options and runs on a miss or a new `version`. [Guide](docs/guide/issuers.md) |
 | `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
 | `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth: server \| (ctx) => server, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin? })` |
 | `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`; for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
@@ -371,7 +371,8 @@ example to copy.
 
 - `resolve` runs on every request and must be cheap: answer `{ issuer, version }` from data you cache, never options. `build` is the expensive part and runs once per issuer and `version`; change `version` whenever the issuer's configuration changes, or the old server keeps answering until it is evicted or idle.
 - The cache is in this process only. Behind several processes, each builds its own; a changed `version` reaches each on its next request.
-- `build` must answer the resolved `issuer`; any other is a `TypeError`. Give every issuer its own store (or a partition of one), or a code of one is a code of the other.
+- `build` must answer the resolved `issuer`; any other is a `TypeError`. Give every issuer its own store object (or a partition of one): a store already serving another issuer is a `TypeError`.
+- While a version rolls out across processes `resolve` may alternate `v1`/`v2` and each flip rebuilds; an older version arriving after a newer one replaces it.
 - Janus reads no forwarded header. `resolve` reads the `Host` you trust; a spoofed one picks another tenant's server.
 - A failure in `resolve` or `build` rejects (a 500 in your framework), never 404: only `null` from `resolve` is "no such issuer".
 - Idle eviction has no timer: an entry past its idle time is dropped at the next lookup.
@@ -429,7 +430,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Twenty-six plausible mistakes, twenty-six refused at compile time.**
+**Twenty-seven plausible mistakes, twenty-seven refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
@@ -438,7 +439,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, and an `evict` of a number.
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, and a `handle` on issuers built without `endpoints`.
 
 ## Licence
 

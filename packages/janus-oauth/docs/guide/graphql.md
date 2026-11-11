@@ -152,11 +152,21 @@ listing and the viewer's own `revokeConnectedApp` never ask. Off by default.
 oauthResolvers({ oauth, admin: canManage, adminFreshWithin: '5m' });
 ```
 
+## Several issuers
+
+`oauth` may be a function of the GraphQL context that picks the server of the
+request, for a process that serves several issuers
+([guide](issuers.md#graphql)):
+
+```ts
+oauthResolvers({ oauth: async (ctx) => (await issuers.serverFor(ctx.request)) ?? fail() });
+```
+
 ## Options
 
 | Option | Default | Does |
 | --- | --- | --- |
-| `oauth` | required | `createOAuthServer()`'s result |
+| `oauth` | required | `createOAuthServer()`'s result, or `(ctx) => server` (may be async) to pick it per request |
 | `freshWithin` | `'5m'` | How recently the session proved who it is, to approve |
 | `userType` | any | Only users of this type reach the fields; another is `FORBIDDEN` |
 | `scopeLabels` | none | A label per scope name |
