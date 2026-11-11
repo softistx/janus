@@ -29,6 +29,7 @@
 				"src/http/protected-resource.ts",
 				"src/http/*.spec.ts",
 				"src/http/*.fixtures.ts",
+				"src/issuers/*.spec.ts",
 				"src/registration/metadata/*.fixtures.ts"
 			],
 			"linter": {

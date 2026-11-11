@@ -18,6 +18,7 @@ export {
 	type OAuthGraphQLServer,
 	type OAuthResolvers,
 	type OAuthResolversOptions,
+	type OAuthServerOf,
 	type OAuthViewer,
 	oauthResolvers,
 } from './resolvers';

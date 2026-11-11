@@ -20,8 +20,17 @@ export {
 	oauthSigningKeys,
 } from './collections';
 export {
+	oauthPartitionedAccessTokens,
+	oauthPartitionedClients,
+	oauthPartitionedCodes,
+	oauthPartitionedCollections,
+	oauthPartitionedGrants,
+	oauthPartitionedRefreshTokens,
+	oauthPartitionedRequests,
+} from './partitioned';
+export {
 	createMongoSigningKeys,
 	type MongoSigningKeysOptions,
 } from './signing-keys';
-export { createMongoOAuth } from './store';
-export { syncMongoOAuth } from './sync';
+export { createMongoOAuth, type MongoOAuthOptions } from './store';
+export { syncMongoOAuth, syncMongoOAuthPartitioned } from './sync';

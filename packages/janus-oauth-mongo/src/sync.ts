@@ -5,6 +5,7 @@ import {
 } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { oauthCollections } from './collections';
+import { oauthPartitionedCollections } from './partitioned';
 
 /**
  * Creates the seven collections, their validators and their indexes, and says
@@ -19,4 +20,18 @@ export function syncMongoOAuth(
 	options?: SyncOptions,
 ): Promise<SyncReport[]> {
 	return syncCollections(db, oauthCollections, options);
+}
+
+/**
+ * `syncMongoOAuth` for the partitioned layout (`createMongoOAuth(db, { partition })`):
+ * the six partitioned collections and the signing keys, whose collection is
+ * partitioned already. It leaves the default collections alone, so both
+ * layouts can sit in one database while a deployment moves from one to the
+ * other (`docs/guide/partitions.md`).
+ */
+export function syncMongoOAuthPartitioned(
+	db: Db,
+	options?: SyncOptions,
+): Promise<SyncReport[]> {
+	return syncCollections(db, oauthPartitionedCollections, options);
 }

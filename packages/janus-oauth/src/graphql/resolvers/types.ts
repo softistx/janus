@@ -17,6 +17,11 @@ export type OAuthGraphQLServer = Pick<
 	'request' | 'approve' | 'deny' | 'grants'
 >;
 
+/** Picks the server a request is for; it may be async. A failure rejects the field. */
+export type OAuthServerOf<
+	Ctx extends OAuthGraphQLContext = OAuthGraphQLContext,
+> = (ctx: Ctx) => OAuthGraphQLServer | Promise<OAuthGraphQLServer>;
+
 /** Who is looking, as the hooks see them. */
 export interface OAuthViewer {
 	readonly id: string;
@@ -26,8 +31,14 @@ export interface OAuthViewer {
 export interface OAuthResolversOptions<
 	Ctx extends OAuthGraphQLContext = OAuthGraphQLContext,
 > {
-	/** What `createOAuthServer()` answered. */
-	readonly oauth: OAuthGraphQLServer;
+	/**
+	 * What `createOAuthServer()` answered, or a function of the request's
+	 * context that picks the server of the request: with several issuers in one
+	 * process, `(ctx) => issuers.serverFor(ctx.request)` (and throw or answer
+	 * `NOT_FOUND` yourself when it is `null`). Called once per field resolved,
+	 * after the viewer is known to be signed in.
+	 */
+	readonly oauth: OAuthGraphQLServer | OAuthServerOf<Ctx>;
 	/**
 	 * How recently the session must have proved who it is to approve a request:
 	 * a duration with its unit. Older is `STEP_UP_REQUIRED`, which the

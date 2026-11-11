@@ -21,6 +21,9 @@
  *   fetcher) and `registerClient()`, RFC 7591 restricted to the redirect URIs
  *   you list;
  *
+ * - `createOAuthIssuers()` — several issuers in one process, one cached server
+ *   per tenant (`docs/guide/issuers.md`);
+ *
  * - `OAuthStore` — the port a database implements: clients, pending
  *   authorization requests, authorization codes, grants, and access and
  *   refresh tokens, stored as hashes only; `assertOAuthStore()` checks one at
@@ -53,6 +56,14 @@ export {
 	protectedResource,
 } from './http/protected-resource';
 export type { OAuthHandler } from './http/respond';
+export {
+	createOAuthIssuers,
+	type OAuthIssuerKey,
+	type OAuthIssuers,
+	type OAuthIssuersCache,
+	type OAuthIssuersOptions,
+	type OAuthIssuersWithEndpoints,
+} from './issuers';
 export {
 	assertSigningKeyStore,
 	createMemorySigningKeys,

@@ -3,7 +3,6 @@ import { translated } from '../errors';
 import type { ResolverKit } from './shared';
 import type {
 	OAuthGraphQLContext,
-	OAuthGraphQLServer,
 	OAuthResolver,
 	OAuthResolversOptions,
 } from './types';
@@ -13,9 +12,8 @@ export function mutationResolvers<Ctx extends OAuthGraphQLContext>(
 	options: OAuthResolversOptions<Ctx>,
 	kit: ResolverKit<Ctx>,
 ): Record<string, OAuthResolver> {
-	const oauth: OAuthGraphQLServer = options.oauth;
 	const { freshWithin = '5m' } = options;
-	const { viewerOf, pending } = kit;
+	const { viewerOf, pending, serverOf } = kit;
 	return {
 		approveOAuthRequest: async (
 			_: unknown,
@@ -24,7 +22,8 @@ export function mutationResolvers<Ctx extends OAuthGraphQLContext>(
 		) => {
 			const user = await viewerOf(ctx);
 			const session = await requireFresh(ctx, freshWithin);
-			await pending(user, id, ctx);
+			const oauth = await serverOf(ctx);
+			await pending(oauth, user, id, ctx);
 			const approved = await translated(() =>
 				oauth.approve(
 					{ via: 'session', user, session },
@@ -35,7 +34,9 @@ export function mutationResolvers<Ctx extends OAuthGraphQLContext>(
 			return { redirectTo: approved.redirectTo, grantId: approved.grantId };
 		},
 		denyOAuthRequest: async (_: unknown, { id }: { id: string }, ctx: Ctx) => {
-			await pending(await viewerOf(ctx), id, ctx);
+			const viewer = await viewerOf(ctx);
+			const oauth = await serverOf(ctx);
+			await pending(oauth, viewer, id, ctx);
 			const denied = await translated(() => oauth.deny(id));
 			return { redirectTo: denied.redirectTo, grantId: null };
 		},
@@ -44,7 +45,8 @@ export function mutationResolvers<Ctx extends OAuthGraphQLContext>(
 			{ id }: { id: string },
 			ctx: Ctx,
 		) => {
-			if (!(await oauth.grants.revoke(await viewerOf(ctx), id))) {
+			const viewer = await viewerOf(ctx);
+			if (!(await (await serverOf(ctx)).grants.revoke(viewer, id))) {
 				throw denial('NOT_FOUND', 'The connected application was not found');
 			}
 			return true;

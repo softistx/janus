@@ -1,59 +1,10 @@
-import { afterAll, beforeAll, describe, it } from 'bun:test';
-import type { ConformanceRunner } from '@softistx/janus/conformance';
-import {
-	describeOAuthStores,
-	type OAuthStoreMethod,
-} from '@softistx/janus-oauth/conformance';
+import { afterAll, beforeAll } from 'bun:test';
+import { describeOAuthStores } from '@softistx/janus-oauth/conformance';
+import { COMMAND_OF, runner } from '../test/conformance';
 import { startMongo, type TestServer } from '../test/server';
 import { createMongoOAuth, syncMongoOAuth } from './index';
 
-/**
- * The shared suite against a real mongod, outages included.
- *
- * **The faults are the server's**, not a wrapper around the adapter: a
- * `failCommand` fail point makes mongod itself refuse the command the method
- * sends. Code 91, `ShutdownInProgress`, is a network-class error the driver
- * retries once and then surfaces, which is what a primary going away looks
- * like.
- */
-const COMMAND_OF: Record<OAuthStoreMethod, readonly string[]> = {
-	upsertClient: ['update'],
-	findClient: ['find'],
-	deleteClient: ['delete'],
-	insertAuthorizationRequest: ['insert'],
-	findAuthorizationRequest: ['find'],
-	consumeAuthorizationRequest: ['findAndModify'],
-	insertOAuthCode: ['insert'],
-	consumeOAuthCode: ['findAndModify'],
-	upsertGrant: ['findAndModify'],
-	findGrant: ['find'],
-	findUserGrant: ['find'],
-	listUserGrants: ['find'],
-	revokeGrant: ['update'],
-	revokeUserGrants: ['update'],
-	revokeGrantsByResource: ['update'],
-	deleteUserGrants: ['delete'],
-	insertAccessToken: ['insert'],
-	findAccessToken: ['find'],
-	revokeAccessToken: ['update'],
-	insertRefreshToken: ['insert'],
-	findRefreshToken: ['find'],
-	revokeRefreshToken: ['update'],
-	rotateRefreshToken: ['findAndModify'],
-};
-
-// Index creation, then dropDatabase, count against the case's own timeout.
-const CASE_TIMEOUT_MS = 30_000;
-
-const runner: ConformanceRunner = {
-	describe,
-	it: Object.assign(
-		(name: string, body: () => Promise<void>) =>
-			it(name, body, CASE_TIMEOUT_MS),
-		{ skip: it.skip },
-	),
-};
-
+/** The shared suite against a real mongod, outages included (the faults are the server's: `test/conformance.ts`). */
 let server: TestServer;
 let opened = 0;
 

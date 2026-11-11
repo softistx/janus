@@ -24,6 +24,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Partitions for several issuers** (next minor) — `createMongoOAuth(db, { partition })` keeps one store per issuer in one database, with partition-scoped keys and indexes in every collection; opt-in, and the default layout is unchanged. [#503](https://github.com/softistx/nxgt-janus/issues/503), [#555](https://github.com/softistx/nxgt-janus/issues/555)
 - **Encrypted signing-key store** (next minor) — `createMongoSigningKeys(db, { encryptionKey })`, the `SigningKeyStore` for JWT access tokens, with the private JWKs encrypted at rest (AES-256-GCM). [#504](https://github.com/softistx/nxgt-janus/issues/504)
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
