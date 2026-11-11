@@ -2,7 +2,8 @@
 
 import { randomUUID } from 'node:crypto';
 import type { Id } from '@softistx/janus';
-import { signAccessToken } from '../jwt/sign';
+import { currentSigningKey, signAccessToken } from '../jwt/sign';
+import type { SigningKeyRecord } from '../keys/types';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import type { OAuthTokenPair } from '../store/types';
 import type { OAuthTokenResponse } from './exchange';
@@ -18,6 +19,8 @@ export interface TokenBasis {
 	/** A narrower set for the access token only (RFC 6749 §6). */
 	readonly accessScopes?: readonly string[];
 	readonly now: Date;
+	/** The key to sign with (JWT format); resolved here when omitted. Resolve it before consuming anything. */
+	readonly signingKey?: SigningKeyRecord;
 	/** The cap of the refresh chain; the sliding expiry never passes it. */
 	readonly absoluteExpiresAt: Date;
 }
@@ -42,16 +45,20 @@ export async function buildTokens(
 	const accessToken =
 		ctx.signingKeys === null
 			? mintOAuthSecret()
-			: await signAccessToken(ctx.signingKeys, {
-					issuer: ctx.issuer,
-					subject: basis.userId,
-					audience: basis.resource,
-					clientId: basis.clientId,
-					scopes: accessScopes,
-					jti: randomUUID(),
-					issuedAt: basis.now,
-					expiresAt: accessExpiresAt,
-				});
+			: await signAccessToken(
+					basis.signingKey ??
+						(await currentSigningKey(ctx.signingKeys, basis.now)),
+					{
+						issuer: ctx.issuer,
+						subject: basis.userId,
+						audience: basis.resource,
+						clientId: basis.clientId,
+						scopes: accessScopes,
+						jti: randomUUID(),
+						issuedAt: basis.now,
+						expiresAt: accessExpiresAt,
+					},
+				);
 	const shared = {
 		grantId: basis.grantId,
 		userId: basis.userId,

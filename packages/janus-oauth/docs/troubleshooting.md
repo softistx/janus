@@ -351,13 +351,18 @@ createOAuthServer({ auth, store, issuer, resources, accessTokens: { format: 'jwt
 await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '2h' });
 ```
 
-### A JWT access token is refused by `authenticate` right after a rotation
+### A JWT access token is refused by `authenticate` although it was fine before
 
-**When:** `oauth.authenticate()` answers `null` for a JWT whose signature was fine yesterday.
+**When:** `oauth.authenticate()` answers `null` for a JWT that carries a store record.
 
-**Why:** its key (`kid`) left the JWKS: `retireAfter` is shorter than the token's lifetime, or the key was retired by hand. A token whose `kid` is not published, whose `typ` is not `at+jwt`, whose `iss` differs or that has expired is refused alike.
+**Why and fix, by cause:**
 
-**Fix:** set `retireAfter` to at least `lifetimes.accessToken`; the client refreshes and gets a token signed by the new key.
+- its key (`kid`) left the JWKS: `retireAfter` is shorter than the token's lifetime, or the key was retired by hand. Set `retireAfter` to at least `lifetimes.accessToken`; the client refreshes and gets a token signed by the new key.
+- `exp` passed: the token is spent. The client refreshes.
+- `iss` differs: the issuer given to `createOAuthServer` changed. Keep it stable; tokens of the old issuer must be reissued.
+- `typ` is not `at+jwt`, or the algorithm is not the key's: not a token this server signed. Nothing to fix; refuse it.
+
+A key record whose public JWK is corrupt does not give `null`: it throws, so fix the adapter's stored key.
 
 ---
 

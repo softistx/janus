@@ -12,6 +12,7 @@ import {
 } from '../../test/flow';
 import { generateSigningKey } from '../keys/generate';
 import { createMemorySigningKeys } from '../keys/memory';
+import { rotateSigningKeys } from '../keys/rotate';
 import { issueJwt, jwtSetup } from './jwt.fixtures';
 
 describe('JWT access tokens: keys and defaults', () => {
@@ -70,5 +71,25 @@ describe('JWT access tokens: keys and defaults', () => {
 			message:
 				'createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens',
 		});
+	});
+
+	it('does not burn the code when no key exists: it can be exchanged once a key does', async () => {
+		const keys = createMemorySigningKeys();
+		const env = setup({ accessTokens: { format: 'jwt', keys } });
+		await env.ready;
+		const user = await env.auth.create(ada);
+		const { requestId } = await env.oauth.authorize(query());
+		const { redirectTo } = await env.oauth.approve(user, requestId);
+		const params = tokenRequest(codeOf(redirectTo));
+		expect(await refused(env.oauth.exchangeCode(params))).toMatchObject({
+			message: expect.stringContaining('no current signing key'),
+		});
+		await rotateSigningKeys(keys, {
+			now: env.clock.now(),
+			lead: '1h',
+			retireAfter: '2h',
+		});
+		const tokens = await env.oauth.exchangeCode(params);
+		expect(tokens.access_token.split('.')).toHaveLength(3);
 	});
 });

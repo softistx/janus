@@ -1,5 +1,6 @@
 /** The token endpoint's `authorization_code` grant (RFC 6749 §4.1.3, RFC 7636, RFC 8707). */
 
+import { currentSigningKey } from '../jwt/sign';
 import { hashOAuthSecret } from '../secrets';
 import { OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
@@ -48,6 +49,11 @@ export async function exchangeCode(
 	}
 
 	const now = ctx.clock.now();
+	// Before the code is consumed: a missing key must not burn it.
+	const signingKey =
+		ctx.signingKeys === null
+			? undefined
+			: await currentSigningKey(ctx.signingKeys, now);
 	const consumption = await ctx.store.consumeOAuthCode(
 		hashOAuthSecret(code),
 		now,
@@ -83,6 +89,7 @@ export async function exchangeCode(
 		resource: stored.resource,
 		scopes,
 		now,
+		...(signingKey === undefined ? {} : { signingKey }),
 		absoluteExpiresAt: new Date(now.getTime() + ctx.refreshMaxMs),
 	});
 	await ctx.store.insertAccessToken(tokens.pair.accessToken);

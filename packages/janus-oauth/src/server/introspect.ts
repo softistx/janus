@@ -26,6 +26,11 @@ export type OAuthIntrospection =
 			readonly jti?: string;
 	  };
 
+export interface OAuthIntrospectOptions {
+	/** Answer `active: false` for a token whose resource is not listed. */
+	readonly resources?: readonly string[];
+}
+
 const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
 
 /**
@@ -37,6 +42,7 @@ const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
 export async function introspect(
 	ctx: ServerContext,
 	params: OAuthParams,
+	options: OAuthIntrospectOptions = {},
 ): Promise<OAuthIntrospection> {
 	const secret = param(
 		params,
@@ -49,6 +55,13 @@ export async function introspect(
 	}
 	const found = await resolveAccessToken(ctx, secret);
 	if (found === null) return { active: false };
+	// RFC 7662 §4: a resource server learns nothing about tokens that are not for it.
+	if (
+		options.resources !== undefined &&
+		!options.resources.includes(found.token.resource)
+	) {
+		return { active: false };
+	}
 	const { token } = found;
 	return {
 		active: true,

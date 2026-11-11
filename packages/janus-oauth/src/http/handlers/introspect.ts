@@ -1,5 +1,6 @@
 import { OAuthError } from '../../server/errors';
 import { readForm } from '../body';
+import type { OAuthIntrospectionOptions } from '../endpoints';
 import {
 	errorResponse,
 	json,
@@ -15,11 +16,12 @@ import { guarded, type HandlerContext } from './context';
  */
 export function introspectHandler(
 	context: HandlerContext,
-	authorize: (request: Request) => boolean | Promise<boolean>,
+	authorize: OAuthIntrospectionOptions['authorize'],
 ): OAuthHandler {
 	return async (request) => {
 		if (request.method !== 'POST') return methodNotAllowed('POST');
-		if (!(await authorize(request.clone()))) {
+		const caller = await authorize(request.clone());
+		if (caller === false) {
 			const error = new OAuthError(
 				'invalid_client',
 				'the caller is not allowed to introspect tokens',
@@ -28,7 +30,12 @@ export function introspectHandler(
 			return errorResponse(error, { clientAuthSent: true });
 		}
 		return guarded(context, request, async () =>
-			json(await context.oauth.introspect(await readForm(request))),
+			json(
+				await context.oauth.introspect(
+					await readForm(request),
+					caller === true ? {} : { resources: caller.resources },
+				),
+			),
 		);
 	};
 }

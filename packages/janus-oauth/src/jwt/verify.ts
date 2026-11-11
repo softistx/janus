@@ -37,18 +37,19 @@ export async function verifyAccessToken(
 		(k) => k.kid === kid && k.status !== 'next',
 	);
 	if (key === undefined) return null;
+	if (key.alg !== 'ES256' && key.alg !== 'EdDSA') {
+		throw new TypeError('signing key store: a key has an unsupported alg');
+	}
+	// A corrupt record throws here: it is a fault to fix, not a token to refuse.
+	const publicKey = await importJWK({ ...key.publicJwk }, key.alg);
 	try {
-		const { payload } = await jwtVerify(
-			token,
-			await importJWK({ ...key.publicJwk }, key.alg),
-			{
-				issuer,
-				algorithms: [key.alg],
-				typ: ACCESS_TOKEN_TYP,
-				currentDate: now,
-				requiredClaims: ['sub', 'aud', 'client_id', 'jti', 'exp', 'iat'],
-			},
-		);
+		const { payload } = await jwtVerify(token, publicKey, {
+			issuer,
+			algorithms: [key.alg],
+			typ: ACCESS_TOKEN_TYP,
+			currentDate: now,
+			requiredClaims: ['sub', 'aud', 'client_id', 'jti', 'exp', 'iat'],
+		});
 		return typeof payload.jti === 'string' ? { jti: payload.jti } : null;
 	} catch (error) {
 		if (error instanceof errors.JOSEError) return null;

@@ -41,6 +41,7 @@ export {
 	type OAuthEndpointPaths,
 	type OAuthEndpoints,
 	type OAuthEndpointsOptions,
+	type OAuthIntrospectionCaller,
 	type OAuthIntrospectionOptions,
 	type OAuthRoute,
 } from './http/endpoints';
@@ -116,7 +117,10 @@ export type {
 	OAuthGrants,
 	OAuthGrantView,
 } from './server/grants';
-export type { OAuthIntrospection } from './server/introspect';
+export type {
+	OAuthIntrospection,
+	OAuthIntrospectOptions,
+} from './server/introspect';
 export type {
 	OAuthAccessTokens,
 	OAuthAuth,

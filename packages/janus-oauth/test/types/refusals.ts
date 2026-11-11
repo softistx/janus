@@ -10,6 +10,7 @@ import { oauthResolvers } from '../../src/graphql/index';
 import {
 	createMemoryOAuthStore,
 	createMemorySigningKeys,
+	createOAuthEndpoints,
 	createOAuthServer,
 	type OAuthAuthorizationRequestRecord,
 	type OAuthClientRecord,
@@ -223,4 +224,25 @@ createOAuthServer({
 	resources,
 	// @ts-expect-error 'paseto' is not an access token format
 	accessTokens: { format: 'paseto', keys },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error opaque tokens take no keys
+	accessTokens: { format: 'opaque', keys },
+});
+
+// Introspection admits a caller for every resource (true) or for a list of them.
+createOAuthEndpoints(oauth, {
+	consentUrl: '/consent',
+	introspection: {
+		authorize: () => ({ resources: ['https://api.example.test/mcp'] }),
+	},
+});
+createOAuthEndpoints(oauth, {
+	consentUrl: '/consent',
+	// @ts-expect-error a caller is true, false or { resources }, not a string
+	introspection: { authorize: () => 'yes' },
 });

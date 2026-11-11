@@ -290,7 +290,8 @@ const oauth = createOAuthServer({
 const endpoints = createOAuthEndpoints(oauth, {
 	consentUrl: '/consent',
 	// Opt-in RFC 7662 introspection; `authorize` is yours (no client authentication yet).
-	introspection: { authorize: (request) => request.headers.get('x-rs-secret') === process.env.RS_SECRET },
+	// `true` admits every resource (a trusted gateway); `{ resources }` only tokens of those.
+	introspection: { authorize: (request) => request.headers.get('x-rs-secret') === process.env.RS_SECRET && { resources: ['https://api.example.com/mcp'] } },
 });
 // endpoints.jwks: GET /jwks.json, endpoints.introspect: POST /introspect;
 // the metadata announces jwks_uri and introspection_endpoint.
@@ -337,6 +338,7 @@ example to copy.
 | `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
+| `OAuthAccessTokens`, `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request)` answering `boolean \| { resources }`; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
 | `hashOAuthSecret()`, `mintOAuthSecret()`, `s256Challenge()` | The `sha256` hex a store holds, a new secret, and the PKCE challenge of a verifier |
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
@@ -361,7 +363,7 @@ example to copy.
 - An offline check of the signature misses a revocation (a revoked grant, a deactivated user): call `oauth.authenticate()` or introspect when that matters.
 - Run `rotateSigningKeys()` before the first token, or issuing throws `no current signing key`.
 - Keep `retireAfter` at least `lifetimes.accessToken`: a token outlives a key that left the JWKS and then fails.
-- Introspection is off unless `introspection.authorize` is given; without a real check it is a token oracle.
+- Introspection is off unless `introspection.authorize` is given; without a real check it is a token oracle. Answer `{ resources }` rather than `true` so a resource server learns nothing of other resources' tokens (RFC 7662 §4).
 
 **The memory store forgets on restart.** `createMemoryOAuthStore()` is for
 tests: every grant, refresh token and registered client is gone with the
@@ -415,7 +417,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Nineteen plausible mistakes, nineteen refused at compile time.**
+**Twenty-one plausible mistakes, twenty-one refused at compile time.**
 `test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
@@ -424,7 +426,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, and an access token format that is neither `'opaque'` nor `'jwt'`.
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, and an introspection `authorize` that answers a string.
 
 ## Licence
 

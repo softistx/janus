@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { decodeJwt } from 'jose';
-import { clientId, issuer, resource } from '../../test/flow';
+import { bearer, clientId, issuer, resource } from '../../test/flow';
 import { issueJwt, jwtSetup } from '../jwt/jwt.fixtures';
 import { createOAuthEndpoints } from './endpoints';
 import { approvedCode, codeBody, form, get, wire } from './endpoints.fixtures';
 
-async function wireJwt(allow = true) {
+async function wireJwt(allow: boolean | { resources: string[] } = true) {
 	const env = await jwtSetup();
 	const calls: string[] = [];
 	const endpoints = createOAuthEndpoints(env.oauth, {
@@ -152,6 +152,40 @@ describe('introspection endpoint (RFC 7662)', () => {
 		const body = (await response?.json()) as Record<string, unknown>;
 		expect(body['active']).toBe(true);
 		expect('jti' in body).toBe(false);
+	});
+});
+
+describe('introspection per audience (RFC 7662 §4)', () => {
+	it('answers claims for a token of a listed resource', async () => {
+		const env = await wireJwt({ resources: [resource] });
+		const { tokens } = await issueJwt(env);
+		const body = (await (
+			await env.endpoints.introspect?.(introspectRequest(tokens.access_token))
+		)?.json()) as Record<string, unknown>;
+		expect(body['active']).toBe(true);
+	});
+
+	it('answers active:false for a live token of an unlisted resource', async () => {
+		const env = await wireJwt({
+			resources: ['https://api.example.test/other'],
+		});
+		const { tokens } = await issueJwt(env);
+		const response = await env.endpoints.introspect?.(
+			introspectRequest(tokens.access_token),
+		);
+		expect(await response?.json()).toEqual({ active: false });
+		expect(
+			await env.oauth.authenticate(bearer(tokens.access_token), { resource }),
+		).not.toBeNull();
+	});
+
+	it('true admits every resource', async () => {
+		const env = await wireJwt(true);
+		const { tokens } = await issueJwt(env);
+		const body = (await (
+			await env.endpoints.introspect?.(introspectRequest(tokens.access_token))
+		)?.json()) as Record<string, unknown>;
+		expect(body['active']).toBe(true);
 	});
 });
 

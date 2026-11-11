@@ -2,6 +2,7 @@
 
 import { importJWK, SignJWT } from 'jose';
 import type { SigningKeyStore } from '../keys/store';
+import type { SigningKeyRecord } from '../keys/types';
 
 /** The `typ` header of an access token JWT (RFC 9068 §2.1). */
 export const ACCESS_TOKEN_TYP = 'at+jwt';
@@ -19,23 +20,30 @@ export interface AccessTokenClaims {
 }
 
 /**
- * The compact JWT, signed with the `current` key at `claims.issuedAt`. Only the
- * private JWK of that key is read; no key record reaches an error. Throws a
- * plain `Error` when the store holds no current key (a failure to fix, never a
- * client's mistake).
+ * The `current` signing key at `now`. Throws a plain `Error` when the store
+ * holds none (a failure to fix, never a client's mistake).
  */
-export async function signAccessToken(
+export async function currentSigningKey(
 	keys: SigningKeyStore,
-	claims: AccessTokenClaims,
-): Promise<string> {
-	const key = (await keys.findKeys(claims.issuedAt)).find(
-		(k) => k.status === 'current',
-	);
+	now: Date,
+): Promise<SigningKeyRecord> {
+	const key = (await keys.findKeys(now)).find((k) => k.status === 'current');
 	if (key === undefined) {
 		throw new Error(
 			'createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens',
 		);
 	}
+	return key;
+}
+
+/**
+ * The compact JWT, signed with `key`. Only its private JWK is read; no key
+ * record reaches an error.
+ */
+export async function signAccessToken(
+	key: SigningKeyRecord,
+	claims: AccessTokenClaims,
+): Promise<string> {
 	const secret = await importJWK({ ...key.privateJwk }, key.alg);
 	return new SignJWT({
 		client_id: claims.clientId,
