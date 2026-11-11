@@ -55,7 +55,7 @@ describe('invitations.beforeAccept', () => {
 		expect(accepted).toBe(1);
 	});
 
-	it('lets the acceptance go on unchanged when it returns nothing', async () => {
+	it('lets the acceptance go on unchanged when it returns true', async () => {
 		const order: string[] = [];
 		const { auth } = setup({
 			beforeAccept: async () => {
