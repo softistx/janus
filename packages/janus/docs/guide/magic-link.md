@@ -307,7 +307,7 @@ The proof can land on an account its owner did not create. `signUp` does
 not wait for the e-mail to be proved, so anyone can register
 `ada@example.com` with a password of theirs — and enrol a second factor on
 their own phone. When Ada later signs in by link, `confirm` proves an e-mail
-never verified, and **drops the password and the second factor, signs out
+never verified, and **drops the password, the second factor and the avatar, signs out
 every session and revokes every API key** before it opens hers — as a
 [password reset](email-flows.md) does. The same holds for a
 [code](sign-in-code.md), and for
@@ -317,7 +317,8 @@ which applies this proof when the proof is your own — an invitation.
 - In the write that proves the e-mail, the password is removed
   (`hasPassword` turns `false`), and so is the second factor, active or
   still waiting for its first code, with its recovery codes
-  (`hasSecondFactor` turns `false`): Ada's sign-in asks for no factor she
+  (`hasSecondFactor` turns `false`), and so is the avatar (`avatar` turns
+  `null`, `user.avatarRemoved` carries the former id to delete): Ada's sign-in asks for no factor she
   never set. Every session of the user is revoked, and
   the reset links and second-factor challenges still waiting are spent,
   before that write and again after it: an outage before it leaves the

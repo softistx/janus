@@ -195,7 +195,7 @@ holds the address:
 | Who holds the address | What `accept` does | Answer |
 | --- | --- | --- |
 | Nobody | Creates the user `create` describes, with the e-mail proved and `password` set | `signedIn` (or `secondFactor`) |
-| A user whose e-mail was never proved | Runs `verifyEmail.proveFirst` — **their old password and second factor are dropped, every session revoked** — then sets `password` | `signedIn` (or `secondFactor`) |
+| A user whose e-mail was never proved | Runs `verifyEmail.proveFirst` — **their old password, second factor and avatar are dropped, every session revoked** — then sets `password` | `signedIn` (or `secondFactor`) |
 | A user whose e-mail is proved, with a password | Leaves them as they are; `password` is ignored | `signIn`, nobody signed in |
 | A user whose e-mail is proved, with no password | Sets `password` when one is given (what a retry after a failed `setPassword` finds) | `signedIn` (or `secondFactor`); without a `password`, `signIn` |
 
@@ -264,8 +264,8 @@ and scope and who sent it — **never the address or the code**. See
 - **A proved e-mail is never taken over.** Whoever follows a link to an address
   that already has a proved account is told to sign in; their password is not
   changed.
-- **Only a never-proved account is replaced**, and its password, second factor
-  and sessions with it: somebody who signed up with an address they did not own
+- **Only a never-proved account is replaced**, and its password, second factor,
+  avatar and sessions with it: somebody who signed up with an address they did not own
   loses it to its owner.
 
 ## See also

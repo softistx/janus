@@ -826,7 +826,7 @@ to type.
   the session. A link lives `'15m'` (`tokens.magicLink`); there are no
   attempts, since there is nothing to guess. `TOKEN_STALE`, `USER_INACTIVE`,
   an active second factor and **an e-mail proved for the first time — the
-  password and the second factor dropped, every session signed out, every API key revoked** — are
+  password, the second factor and the avatar dropped, every session signed out, every API key revoked** — are
   handled as for a code.
 - **Not ended by a password write, nor limited by the sign-in throttle**:
   the password proves nothing a link does, and that throttle counts
@@ -1169,7 +1169,8 @@ type with an e-mail; `signInProven` alone proves nothing.
 
 - **On an e-mail never proved, in one write**: marks it verified and drops
   the password and the second factor — active or waiting, with its recovery
-  codes. It revokes every session and every API key and spends the reset links and
+  codes — and the avatar (`user.avatarRemoved` carries its `formerAvatarId`,
+  so delete the image). It revokes every session and every API key and spends the reset links and
   second-factor challenges, before the write and after it, and sends
   `user.emailVerified`, then `user.passwordChanged` when a password was
   dropped and `user.secondFactorDisabled` when an active factor was.
@@ -2151,7 +2152,7 @@ send a code.
 factor.** `signUp` does not wait for the address to be proved, so anyone can
 register somebody else's e-mail with a password of theirs, and enrol a second
 factor on their own phone. When `signInCode.confirm` or `magicLink.confirm`
-proves an e-mail never verified, it drops the password and the second factor
+proves an e-mail never verified, it drops the password, the avatar and the second factor
 — active or waiting, with its recovery codes — and signs out every session
 before opening its own — so a user who signed
 up, never verified, and then signs in by code has no password afterwards,
