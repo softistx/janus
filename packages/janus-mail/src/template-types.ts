@@ -186,8 +186,9 @@ interface TemplateVariables {
 	 * `inviter` and `organization` are the names to show; `role` the role as
 	 * the sender wrote it ("Editor"), or `''` when the invitation has none.
 	 * `link` is the page that accepts the invitation, built by the
-	 * application, and `expiresIn` how long it stays valid. No `name`: the
-	 * invitee may have no account yet.
+	 * application, and `expiresIn` how long it stays valid. `invitee` is the
+	 * recipient's name when the send had one (`to.name`), left out otherwise:
+	 * the default e-mail greets them by it.
 	 */
 	readonly invitation: {
 		readonly brand: string;
@@ -196,6 +197,7 @@ interface TemplateVariables {
 		readonly role: string;
 		readonly link: string;
 		readonly expiresIn: string;
+		readonly invitee?: string;
 	};
 }
 

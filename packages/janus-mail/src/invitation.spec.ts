@@ -65,6 +65,49 @@ describe('janusMail().invitation', () => {
 		expect(empty?.text).toBe(en?.text);
 	});
 
+	test('with to.name it opens with a greeting, in both parts and both languages', async () => {
+		const options = baseOptions();
+		const mail = janusMail(options);
+		await mail.invitation({ ...invitee, name: 'Ada' }, invitation);
+		await mail.invitation(
+			{ ...invitee, name: 'Ada', locale: 'fr' },
+			invitation,
+		);
+
+		const [en, fr] = options.mailer.sent;
+		for (const part of [en?.html, en?.text])
+			expect(part).toContain('Hello Ada,');
+		for (const part of [fr?.html, fr?.text])
+			expect(part).toContain('Bonjour Ada,');
+	});
+
+	test('without a name, or with an empty one, the mail is as it was', async () => {
+		const options = baseOptions();
+		const mail = janusMail(options);
+		await mail.invitation(invitee, invitation);
+		await mail.invitation({ ...invitee, name: '' }, invitation);
+		await mail.invitation({ ...invitee, locale: 'fr' }, invitation);
+
+		const [en, empty, fr] = options.mailer.sent;
+		for (const sent of [en, empty, fr]) {
+			expect(sent?.html).not.toMatch(/Hello|Bonjour|nx:|\{\{/);
+			expect(sent?.text).not.toMatch(/Hello|Bonjour|\{\{/);
+		}
+		expect(empty?.text).toBe(en?.text);
+		expect(empty?.html).toBe(en?.html);
+	});
+
+	test('escapes the name in the HTML', async () => {
+		const options = baseOptions();
+		await janusMail(options).invitation(
+			{ ...invitee, name: '<b>Ada</b>' },
+			invitation,
+		);
+		const html = options.mailer.sent[0]?.html ?? '';
+		expect(html).not.toContain('<b>Ada</b>');
+		expect(html).toContain('&lt;b&gt;Ada&lt;/b&gt;');
+	});
+
 	test('the send passes its own expiry text', async () => {
 		const options = baseOptions();
 		await janusMail(options).invitation(invitee, invitation, {
@@ -95,6 +138,7 @@ describe('janusMail().invitation', () => {
 		) => Promise<unknown>;
 		const cases: [unknown[], string][] = [
 			[[{}, invitation], 'email must be a string'],
+			[[{ ...invitee, name: 3 }, invitation], 'name must be a string'],
 			[[invitee, { ...invitation, inviter: 1 }], 'inviter must be a string'],
 			[
 				[invitee, { ...invitation, organization: undefined }],

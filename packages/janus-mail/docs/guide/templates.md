@@ -81,7 +81,7 @@ e-mail.
 | `socialUnlinked` | `brand`, `name`, `provider`, `when`, `link` | `mail.socialUnlinked(to, { provider, when })` |
 | `passkeyAdded` | `brand`, `name`, `passkeyName`, `when`, `link` | `mail.passkeyAdded(to, { passkey: { name }, when })` |
 | `passkeyRemoved` | `brand`, `name`, `passkeyName`, `when`, `link` | `mail.passkeyRemoved(to, { passkey: { name }, when })` |
-| `invitation` | `brand`, `inviter`, `organization`, `role`, `link`, `expiresIn` | `mail.invitation(to, { inviter, organization, role?, link, expiresAt })` |
+| `invitation` | `brand`, `inviter`, `organization`, `role`, `link`, `expiresIn`, `invitee?` | `mail.invitation(to, { inviter, organization, role?, link, expiresAt })` |
 
 Every one also gets `locale`, one of `locales`. Every value is a string:
 `brand` from the options, `name` from the recipient, `link` from `links` —
@@ -98,6 +98,10 @@ the send's own `expiresIn` ([Sending](sending.md#the-expiry)).
 none. The default `invitation` e-mail takes it as a suffix that already
 reads right in the sentence — " as Editor", " en tant que Editor" — and
 nothing without a role; your own template decides how to show it.
+
+`invitee` is `to.name` of an `invitation` send, and is left out of the
+variables when the send has none (or an empty one): the default e-mail then
+writes no greeting.
 
 `recoveryCodesLeft` is a **sentence**, not the count: "You have 9 recovery
 codes left." The method writes it from the count with the preset's plural in

@@ -114,7 +114,7 @@ class. To retry a `MailFailure` or trace each send, wrap the mailer you pass:
 | `socialUnlinked(to, { provider, when })` | A notice: a social account was unlinked, `when` — on `user.socialUnlinked` — with `links.secureAccount()` | `to.email` |
 | `passkeyAdded(to, { passkey, when })` | A notice: a passkey was added — `passkey.name`, the name the user gave it, never its credential id — `when`, on `user.passkeyAdded`, with `links.secureAccount()` | `to.email` |
 | `passkeyRemoved(to, { passkey, when })` | A notice: a passkey was removed, `when` — on `user.passkeyRemoved` — with `links.secureAccount()` | `to.email` |
-| `invitation(to, { inviter, organization, role?, link, expiresAt })` | An invitation to join an organisation — who invited, to what, optionally as which `role`, a button to your own accept `link`, and when it expires; greets nobody by name | `to.email` |
+| `invitation(to, { inviter, organization, role?, link, expiresAt })` | An invitation to join an organisation — who invited, to what, optionally as which `role`, a button to your own accept `link`, and when it expires; opens with « Hello {name}, » (« Bonjour {name}, » in `fr`) when `to.name` is given, with no greeting otherwise | `to.email`, `to.name?` |
 | `signUpAttempted(to, { device?, time? }?)` | To the owner of an address someone tried to sign up with, which already has an account — with `links.getStarted()`; "Unknown" for a device or time you do not give | `to.email` |
 
 The six e-mails of a link or a code say how long it lasts — "This link
