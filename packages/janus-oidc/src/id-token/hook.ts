@@ -44,7 +44,7 @@ export function idTokenHook(ctx: IdTokenContext): OAuthTokenResponseHook {
 	return async (c) => {
 		if (c.issuer !== ctx.issuer) {
 			throw new TypeError(
-				`createOidcProvider: the provider was wired for the issuer "${ctx.issuer}", but the OAuth server's issuer is "${c.issuer}"; the id_token would carry the wrong iss`,
+				`createOidcProvider: the provider was wired for another issuer than the OAuth server's; the id_token would carry the wrong iss`,
 			);
 		}
 		if (!c.scopes.includes('openid')) return undefined;

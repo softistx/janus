@@ -14,7 +14,7 @@ class of its own.
 - [`idToken.lifetime: "…" is not a duration; write a number followed by ms, s, m, h or d`](#idtokenlifetime-soon-is-not-a-duration-write-a-number-followed-by-ms-s-m-h-or-d-)
 - [`createOidcProvider: paths.userinfo …`](#createoidcprovider-pathsuserinfo-)
 - [`createOidcProvider: keys: …`](#createoidcprovider-keys-)
-- [`createOidcProvider: no tokenResponse hook was made for the issuer …`](#createoidcprovider-no-tokenresponse-hook-was-made-for-the-issuer-)
+- [`createOidcProvider: no tokenResponse hook was made for this server's issuer`](#createoidcprovider-no-tokenresponse-hook-was-made-for-this-servers-issuer)
 - [`createOidcProvider: the server has no JWKS`](#createoidcprovider-the-server-has-no-jwks)
 - [`createOidcProvider: no resource of the server offers the 'openid' scope`](#createoidcprovider-no-resource-of-the-server-offers-the-openid-scope)
 - [`createOidcProvider: no current signing key`](#createoidcprovider-no-current-signing-key)
@@ -46,7 +46,7 @@ class of its own.
 
 **When:** `tokenResponse({ issuer, keys })` was given something that is not a `SigningKeyStore` (`pass a SigningKeyStore`, `the store has no <method>() method`). **Fix:** pass the store you give `accessTokens.keys`, not its JWKS.
 
-### `createOidcProvider: no tokenResponse hook was made for the issuer …`
+### `createOidcProvider: no tokenResponse hook was made for this server's issuer`
 
 **When:** `endpoints(oauth, …)` (a `TypeError`, at wiring) or a request through `issuers()` (an `Error`, at request time) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
 

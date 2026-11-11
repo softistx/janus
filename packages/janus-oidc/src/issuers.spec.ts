@@ -168,7 +168,9 @@ describe('several issuers', () => {
 		const other = createOidcProvider(rawOptions());
 		await expect(
 			other.issuers(issuers, { resource }).handle(at('a', '/userinfo')),
-		).rejects.toThrow('no tokenResponse hook was made for the issuer');
+		).rejects.toThrow(
+			"no tokenResponse hook was made for this server's issuer",
+		);
 	});
 });
 
@@ -201,7 +203,7 @@ describe('issuer mix-up', () => {
 			);
 		expect(failure).toBeInstanceOf(TypeError);
 		expect((failure as TypeError).message).toContain(
-			'https://other.example.test',
+			"wired for another issuer than the OAuth server's",
 		);
 	});
 });
