@@ -87,6 +87,7 @@ describe('wiring errors are a TypeError', () => {
 			keys: createMemorySigningKeys(),
 		});
 		const context = {
+			issuer: 'https://id.example.test',
 			scopes: ['openid'],
 			issuedAt: new Date(),
 			user: { id: 'u' },

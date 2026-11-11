@@ -1,10 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { createOAuthEndpoints, createOAuthServer } from '@softistx/janus-oauth';
+import {
+	createMemorySigningKeys,
+	createOAuthEndpoints,
+	createOAuthServer,
+} from '@softistx/janus-oauth';
 import { decodeProtectedHeader } from 'jose';
 import * as oauth4webapi from 'oauth4webapi';
 import {
 	issuer,
 	rawOptions,
+	resource,
 	serverOptions,
 	setup,
 	tenant,
@@ -141,5 +146,18 @@ describe('discovery and the ID Token', () => {
 			await env.endpoints.jwks?.(get(String(doc['jwks_uri'])))
 		)?.json() as Promise<{ keys: { kid: string }[] }>;
 		expect((await served).keys.map((k) => k.kid)).toContain(kid ?? '');
+	});
+});
+
+describe('discovery before any signing key exists', () => {
+	test('announces ES256, the algorithm the first rotation generates', async () => {
+		const oidc = createOidcProvider(rawOptions());
+		const t = { ...(await tenant()), keys: createMemorySigningKeys() };
+		const oauth = createOAuthServer(serverOptions(t, oidc));
+		const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
+		const provider = oidc.endpoints(oauth, endpoints, { resource });
+		const response = await provider.discovery(get(provider.urls.discovery));
+		const doc = (await response.json()) as Record<string, unknown>;
+		expect(doc['id_token_signing_alg_values_supported']).toEqual(['ES256']);
 	});
 });
