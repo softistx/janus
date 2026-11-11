@@ -371,7 +371,7 @@ What this commits us to in the code:
 
 ## Layout
 
-Sixteen packages under `packages/`, fifteen publishable and one private (`@softistx/janus-oidc`, below): the core `@softistx/janus`, and
+Sixteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
 the adapters and integrations that peer it. The core has several entry
 points, below.
 

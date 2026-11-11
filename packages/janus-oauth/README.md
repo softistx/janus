@@ -158,9 +158,15 @@ const { client, clientSecret } = await oauth.createClient({
 	tokenEndpointAuthMethod: 'client_secret_basic',
 }); // clientSecret: shown here once, null for a public client
 
+const gatewayClientId = client.id; // the one confidential client that may introspect
+
 createOAuthEndpoints(oauth, {
 	consentUrl: '/consent',
-	introspection: { authorize: (_request, client) => ({ resources: [mcpUrl] }) },
+	// `authorize` runs for any authenticated confidential client: name yours.
+	introspection: {
+		authorize: (_request, client) =>
+			client.id === gatewayClientId && { resources: [mcpUrl] },
+	},
 });
 ```
 
@@ -323,9 +329,11 @@ const oauth = createOAuthServer({
 
 const endpoints = createOAuthEndpoints(oauth, {
 	consentUrl: '/consent',
-	// Opt-in RFC 7662 introspection; `authorize` is yours (no client authentication yet).
+	// Opt-in RFC 7662 introspection: the caller authenticates as a confidential client
+	// (`Authorization: Basic`), then `authorize(request, client)` is yours.
 	// `true` admits every resource (a trusted gateway); `{ resources }` only tokens of those.
-	introspection: { authorize: (request) => request.headers.get('x-rs-secret') === process.env.RS_SECRET && { resources: ['https://api.example.com/mcp'] } },
+	// Name the client: a bare `true`/object admits every confidential client.
+	introspection: { authorize: (_request, client) => client.id === gatewayClientId && { resources: ['https://api.example.com/mcp'] } },
 });
 // endpoints.jwks: GET /jwks.json, endpoints.introspect: POST /introspect;
 // the metadata announces jwks_uri and introspection_endpoint.
