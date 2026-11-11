@@ -1,7 +1,7 @@
 /**
  * Invitations: a block on a user type that cannot accept one, and an `accept`
- * that is called on an instance without the block. Cases 139–143 of the
- * one hundred and forty-three — see `fixtures.ts`. The shapes that must keep
+ * that is called on an instance without the block. Cases 139–144 of the
+ * one hundred and forty-four — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -61,6 +61,19 @@ janus({
 	invitations: { ...block, type: 'nurse' },
 });
 
+// ── 144. A `beforeAccept` that answers something else than a boolean ───────
+janus({
+	user: z.object({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store,
+	hasher,
+	invitations: {
+		...block,
+		// @ts-expect-error a refusal is `false`, not an object
+		beforeAccept: async () => ({ refuse: true }),
+	},
+});
+
 /** What must keep compiling: no refusal lives below. */
 async function allowedInvitations() {
 	const single = janus({
@@ -87,6 +100,16 @@ async function allowedInvitations() {
 		invitations: { ...block, type: 'patient' },
 	});
 	await several.invitations.accept({ code: 'x', device: null });
+	janus({
+		user: z.object({ email: z.email(), name: z.string() }),
+		password: { login: 'email' },
+		store,
+		hasher,
+		invitations: {
+			...block,
+			beforeAccept: async ({ user }) => user === null || user.type === 'user',
+		},
+	});
 	void clinic;
 }
 void allowedInvitations;

@@ -44,6 +44,11 @@ describe('janus({ invitations }): wiring', () => {
 			{ ...valid, onAccepted: 'yes' },
 			'janus: invitations.onAccepted',
 		],
+		[
+			'beforeAccept',
+			{ ...valid, beforeAccept: 'yes' },
+			'janus: invitations.beforeAccept must be a function',
+		],
 		['events', { ...valid, events: 'yes' }, 'janus: invitations.events'],
 		['lifetime', { ...valid, lifetime: 'soon' }, 'janus: invitations.lifetime'],
 		[

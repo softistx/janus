@@ -71,6 +71,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'CREDENTIALS_INVALID':
 		case 'CODE_INVALID':
 			return 401;
+		case 'INVITATION_REFUSED':
 		case 'USER_INACTIVE':
 		case 'EMAIL_UNVERIFIED':
 		case 'STEP_UP_REQUIRED':
