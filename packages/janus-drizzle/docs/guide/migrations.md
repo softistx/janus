@@ -519,6 +519,25 @@ for the column type of your tables). Until it is applied, every invitation call
 fails with `STORE_FAILED`, caused by `column "ref" does not exist`: apply it
 before deploying the new code.
 
+### To 0.19: who revoked and who resent an invitation
+
+**A migration is required if you use invitations**, because the adapter now
+reads and writes the columns. `invitations` gains two nullable columns,
+`revoked_by` and `resent_by`: who revoked an invitation and who resent it last
+(the `by` of `invitations.revoke` and `invitations.resend`). It is additive: no
+row is rewritten, and existing invitations read as `revokedBy` and `resentBy`
+`null`.
+
+```sql
+ALTER TABLE "invitations" ADD COLUMN "revoked_by" text COLLATE "C";
+ALTER TABLE "invitations" ADD COLUMN "resent_by" text COLLATE "C";
+```
+
+That is the shape drizzle-kit writes from the 0.18 tables (check its output
+for the column type of your tables). Until it is applied, every invitation call
+fails with `STORE_FAILED`, caused by `column "revoked_by" does not exist`: apply
+it before deploying the new code.
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays

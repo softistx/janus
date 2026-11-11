@@ -2,7 +2,7 @@
  * Invitations: a block on a user type that cannot accept one, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
- * `count`. Cases 139–151 of the one hundred and fifty-one — see `fixtures.ts`. The shapes that must keep
+ * `count`. Cases 139–153 of the one hundred and fifty-three — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -118,6 +118,14 @@ void invited.invitations.get({ id: 'i' });
 // @ts-expect-error an id is a string
 void invited.invitations.get({ id: 5, scope: 's' });
 
+// ── 152. A `by` that is not a string, on `revoke` ───────────────────────────
+// @ts-expect-error the actor is a user id, a string
+void invited.invitations.revoke({ id: 'i', scope: 's', by: 5 });
+
+// ── 153. A `by` that is not a string, on `resend` ───────────────────────────
+// @ts-expect-error the actor is a user id, a string
+void invited.invitations.resend({ id: 'i', scope: 's', by: 5 });
+
 /** What must keep compiling: no refusal lives below. */
 async function allowedInvitations() {
 	const single = janus({
@@ -161,6 +169,9 @@ async function allowedInvitations() {
 		order: 'desc',
 	});
 	await several.invitations.get({ id: 'i', scope: 's' });
+	await several.invitations.revoke({ id: 'i', scope: 's', by: 'u' });
+	await several.invitations.resend({ id: 'i', scope: 's', by: 'u' });
+	await several.invitations.revoke({ id: 'i', scope: 's' });
 	await several.invitations.count('s', {
 		status: 'pending',
 		role: 'admin',

@@ -75,7 +75,7 @@ run.
 | `createMongoApiKeys(db)` | The `ApiKeyStore` of `@softistx/janus`' opt-in API key port. Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
 | `syncMongoApiKeys(db, options?)` | Creates the `apiKeys` collection and its indexes. A separate step, like `syncMongoRelations`: `syncMongoAdapter` does not run it. |
 | `apiKeys` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
-| `createMongoInvitations(db, options?)` | The `InvitationStore` of `janus({ invitations })` (with `ref`, the `role`/`ref` filters, newest-first paging and `countScopeInvitations`), the opt-in invitations port of `@softistx/janus` ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. `options.collection` names the collection (default `'invitations'`), for an application that already has one of that name: pass the same name to `syncMongoInvitations`. A name that is not a non-empty string is a `TypeError`. |
+| `createMongoInvitations(db, options?)` | The `InvitationStore` of `janus({ invitations })` (with `ref`, `revokedBy` and `resentBy`, the `role`/`ref` filters, newest-first paging and `countScopeInvitations`), the opt-in invitations port of `@softistx/janus` ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. `options.collection` names the collection (default `'invitations'`), for an application that already has one of that name: pass the same name to `syncMongoInvitations`. A name that is not a non-empty string is a `TypeError`. |
 | `syncMongoInvitations(db, options?)` | Creates the invitations collection and its indexes. A separate step, like `syncMongoApiKeys`: `syncMongoAdapter` does not run it. Takes `collection` (default `'invitations'`) beside the sync options: **the same name as `createMongoInvitations`**, so the validator and the indexes land on the collection the store writes to. `expiry` configures the `expiry` TTL index: `graceDays` (integer 0 or more, default 30) and `keepAccepted` (default `false`). A wrong shape is a `TypeError`, before any I/O. |
 | `invitations` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 
@@ -235,6 +235,12 @@ does not create it: run `syncMongoInvitations` for it.
   an avatar fails, with `STORE_FAILED`, caused by `Document failed validation`.
   Sign-up and every other write pass, and no document is rewritten.
   [The sync guide](docs/guide/sync.md) has the detail.
+- **Upgrading to 0.21: run the sync before deploying.** From 0.21,
+  invitations carry `revokedBy` and `resentBy`; the validator the previous
+  sync wrote refuses them. Run `syncMongoInvitations(db)` (or `syncAll(db)`)
+  before deploying: until then, invitation writes fail with `STORE_FAILED`,
+  caused by `Document failed validation`. No document is rewritten (older
+  ones read both as `null`).
 - **Upgrading to 0.15: run the sync before deploying.** The token kind
   `socialFlow` — `@softistx/janus` 0.38's state of a social sign-in in progress
   — is new, and the `socialLinks` collection with its unique `providerAccount`

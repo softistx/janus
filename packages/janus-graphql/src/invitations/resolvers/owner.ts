@@ -71,11 +71,11 @@ export function issueInvitation(deps: Deps): Mutations['issueInvitation'] {
 /** `Mutation.resendInvitation`: a new code and lifetime for a pending invitation. */
 export function resendInvitation(deps: Deps): Mutations['resendInvitation'] {
 	return async (_, { scope, id }, ctx) => {
-		await owner(deps, 'resend', scope, ctx, async () => ({
+		const user = await owner(deps, 'resend', scope, ctx, async () => ({
 			invitation: await stored(deps, scope, id),
 		}));
 		const done = await deps.invitations
-			.resend({ id, scope })
+			.resend({ id, scope, by: user.id })
 			.then(undefined, rethrown);
 		return delivered(deps, 'resend', done, ctx);
 	};
@@ -84,11 +84,11 @@ export function resendInvitation(deps: Deps): Mutations['resendInvitation'] {
 /** `Mutation.revokeInvitation`: takes a pending invitation back. */
 export function revokeInvitation(deps: Deps): Mutations['revokeInvitation'] {
 	return async (_, { scope, id }, ctx) => {
-		await owner(deps, 'revoke', scope, ctx, async () => ({
+		const user = await owner(deps, 'revoke', scope, ctx, async () => ({
 			invitation: await stored(deps, scope, id),
 		}));
 		const revoked = await deps.invitations
-			.revoke({ id, scope })
+			.revoke({ id, scope, by: user.id })
 			.then(undefined, rethrown);
 		return invitationOut(revoked);
 	};

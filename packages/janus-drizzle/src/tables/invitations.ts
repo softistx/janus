@@ -48,6 +48,10 @@ export function invitationsTable(table: TableFactory) {
 			acceptedBy: key('accepted_by'),
 			acceptedAt: at('accepted_at'),
 			revokedAt: at('revoked_at'),
+			/** Who revoked it; nullable, so adding it needs no backfill. */
+			revokedBy: key('revoked_by'),
+			/** Who sent it again last; nullable, so adding it needs no backfill. */
+			resentBy: key('resent_by'),
 		},
 		(t) => [
 			primaryKey({ name: INVITATIONS_PKEY, columns: [t.id] }),
