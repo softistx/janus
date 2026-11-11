@@ -7,6 +7,7 @@ import type {
 import { toGrant, toGrantDocument } from '../records';
 import { duplicateOf, onKey, run, unexpectedDuplicate } from '../translate';
 import type { StoreContext } from './context';
+import { decode, encode, keyOf, where } from './scope';
 
 type GrantMethods = Pick<
 	OAuthStore,
@@ -24,27 +25,29 @@ type Ctx = StoreContext;
 
 /** Stamps `at` on every still-open token matching `filter`. */
 async function closeTokens(
-	{ collections }: Ctx,
+	{ collections, partition }: Ctx,
 	filter: { grantId: string } | { userId: string },
 	at: Date,
 ): Promise<void> {
 	const stamp = { $set: { revokedAt: new Date(at.getTime()) } };
-	await collections.access.updateMany({ ...filter, revokedAt: null }, stamp);
-	await collections.refresh.updateMany({ ...filter, revokedAt: null }, stamp);
+	const open = { ...where(partition), ...filter, revokedAt: null };
+	await collections.access.updateMany(open, stamp);
+	await collections.refresh.updateMany(open, stamp);
 }
 
 function upsertGrant(
-	{ collections }: Ctx,
+	{ collections, partition }: Ctx,
 	grant: OAuthGrantRecord,
 ): Promise<OAuthGrantRecord> {
 	const { grants } = collections;
 	return run('upsertGrant', async () => {
 		const key = {
+			...where(partition),
 			userId: grant.userId,
 			clientId: grant.clientId,
 			resource: grant.resource,
 		};
-		const document = toGrantDocument(grant);
+		const document = encode(partition, toGrantDocument(grant));
 		// Two concurrent upserts on a new key can both try to insert; the
 		// unique index refuses the second, which then finds the first.
 		for (let attempt = 0; ; attempt += 1) {
@@ -67,7 +70,7 @@ function upsertGrant(
 				if (stored === null) {
 					throw new Error('the upsert answered no document');
 				}
-				return toGrant(stored);
+				return toGrant(decode(partition, stored));
 			} catch (error) {
 				const duplicate = await duplicateOf(Promise.reject(error));
 				if (duplicate === null) throw error;
@@ -83,9 +86,10 @@ function revokeGrant(ctx: Ctx, id: string, at: Date): Promise<boolean> {
 	return run('revokeGrant', async () => {
 		// A pipeline, so a grant already revoked keeps its first
 		// `revokedAt` and still counts as matched.
-		const result = await ctx.collections.grants.updateOne({ _id: id }, [
-			{ $set: { revokedAt: { $ifNull: ['$revokedAt', at] } } },
-		]);
+		const result = await ctx.collections.grants.updateOne(
+			{ _id: keyOf(ctx.partition, id) },
+			[{ $set: { revokedAt: { $ifNull: ['$revokedAt', at] } } }],
+		);
 		if (result.matchedCount !== 1) return false;
 
 		// Always, even when the grant was revoked before: a token stored
@@ -98,7 +102,7 @@ function revokeGrant(ctx: Ctx, id: string, at: Date): Promise<boolean> {
 function revokeUserGrants(ctx: Ctx, userId: string, at: Date): Promise<number> {
 	return run('revokeUserGrants', async () => {
 		const result = await ctx.collections.grants.updateMany(
-			{ userId, revokedAt: null },
+			{ ...where(ctx.partition), userId, revokedAt: null },
 			{ $set: { revokedAt: new Date(at.getTime()) } },
 		);
 		await closeTokens(ctx, { userId }, at);
@@ -107,7 +111,7 @@ function revokeUserGrants(ctx: Ctx, userId: string, at: Date): Promise<number> {
 }
 
 function revokeGrantsByResource(
-	{ collections }: Ctx,
+	{ collections, partition }: Ctx,
 	selector: OAuthResourceSelector,
 	at: Date,
 	dryRun: boolean,
@@ -129,7 +133,7 @@ function revokeGrantsByResource(
 			selector.equals !== undefined
 				? selector.equals
 				: { $ne: selector.differs };
-		const open = { resource, revokedAt: null };
+		const open = { ...where(partition), resource, revokedAt: null };
 		if (dryRun) {
 			return {
 				grants: await grants.countDocuments(open),
@@ -151,17 +155,18 @@ function revokeGrantsByResource(
 }
 
 function deleteUserGrants(
-	{ collections }: Ctx,
+	{ collections, partition }: Ctx,
 	userId: string,
 ): Promise<number> {
 	const { grants, access, refresh, codes } = collections;
 	return run('deleteUserGrants', async () => {
 		// Grants last: the count is theirs, and a retry after a failure
 		// half-way still finds them.
-		await access.deleteMany({ userId });
-		await refresh.deleteMany({ userId });
-		await codes.deleteMany({ userId });
-		const result = await grants.deleteMany({ userId });
+		const mine = { ...where(partition), userId };
+		await access.deleteMany(mine);
+		await refresh.deleteMany(mine);
+		await codes.deleteMany(mine);
+		const result = await grants.deleteMany(mine);
 		return result.deletedCount;
 	});
 }
@@ -169,22 +174,31 @@ function deleteUserGrants(
 /** The grants, and the sweeps of a grant's or a user's tokens that go with revoking or deleting them. */
 export function grantStore(ctx: StoreContext): GrantMethods {
 	const { grants } = ctx.collections;
+	const { partition } = ctx;
 	return {
 		upsertGrant: (grant) => upsertGrant(ctx, grant),
 		findGrant: (id) =>
 			run('findGrant', async () => {
-				const found = await grants.findOne({ _id: id });
-				return found === null ? null : toGrant(found);
+				const found = await grants.findOne({ _id: keyOf(partition, id) });
+				return found === null ? null : toGrant(decode(partition, found));
 			}),
 		findUserGrant: (userId, clientId, resource) =>
 			run('findUserGrant', async () => {
-				const found = await grants.findOne({ userId, clientId, resource });
-				return found === null ? null : toGrant(found);
+				const found = await grants.findOne({
+					...where(partition),
+					userId,
+					clientId,
+					resource,
+				});
+				return found === null ? null : toGrant(decode(partition, found));
 			}),
 		listUserGrants: (userId) =>
 			run('listUserGrants', async () => {
-				const found = await grants.find({ userId }).sort({ _id: 1 }).toArray();
-				return found.map(toGrant);
+				const found = await grants
+					.find({ ...where(partition), userId })
+					.sort({ _id: 1 })
+					.toArray();
+				return found.map((document) => toGrant(decode(partition, document)));
 			}),
 		revokeGrant: (id, at) => revokeGrant(ctx, id, at),
 		revokeUserGrants: (userId, at) => revokeUserGrants(ctx, userId, at),

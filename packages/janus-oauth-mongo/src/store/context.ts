@@ -7,6 +7,7 @@ import type {
 	RefreshDocument,
 	RequestDocument,
 } from '../records';
+import type { Partition } from './scope';
 
 /** The six collections, each opened on the primary. Data only: no behaviour. */
 export interface OAuthCollections {
@@ -21,4 +22,6 @@ export interface OAuthCollections {
 /** What every store module takes. */
 export interface StoreContext {
 	readonly collections: OAuthCollections;
+	/** `null` for the default layout; a name for `createMongoOAuth(db, { partition })`. */
+	readonly partition: Partition;
 }
