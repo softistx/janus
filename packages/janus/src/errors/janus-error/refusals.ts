@@ -141,6 +141,12 @@ export class InvitationInvalidError extends JanusError {
 	override readonly code = 'INVITATION_INVALID' as const;
 }
 
+/** `invitations.beforeAccept` refused the acceptance: nothing was written, the invitation is still pending. */
+export class InvitationRefusedError extends JanusError {
+	override name = 'InvitationRefusedError';
+	override readonly code = 'INVITATION_REFUSED' as const;
+}
+
 /** The scope already holds `maxPending` pending invitations; none was made. */
 export class InvitationLimitError extends JanusError {
 	override name = 'InvitationLimitError';

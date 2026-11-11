@@ -218,6 +218,7 @@ if (error instanceof JanusError) {
 | `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
+| `INVITATION_REFUSED` | 403 — `invitations.beforeAccept` refused the acceptance before anything was written; the invitation stays pending |
 | `INVITATION_PENDING` | 409 — a store refused a write that would make a second pending invitation for a scope and address; `issue` retries first |
 | `PASSWORD_REQUIRED` | 400 — `invitations.accept` needs a password (a new user, or an e-mail never proved) and got none; the invitation stays pending |
 | `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
@@ -1296,6 +1297,10 @@ const auth = janus({
 	invitations: {
 		store: createMemoryInvitations(), // or createMongoInvitations(db), createDrizzleInvitations(db, { tables })
 		create: (invitation) => ({ email: invitation.email, name: invitation.name }),
+		// Runs before anything is written; `{ refuse: true }` leaves the invitation pending (INVITATION_REFUSED).
+		beforeAccept: async ({ invitation, user }) => {
+			if (!(await directory.stillExists(invitation.email))) return { refuse: true };
+		},
 		onAccepted: async ({ invitation, user }) => {
 			await memberships.add({ scope: invitation.scope, userId: user.id, role: invitation.role });
 		},

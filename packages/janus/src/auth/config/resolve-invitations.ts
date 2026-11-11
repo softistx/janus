@@ -25,6 +25,14 @@ export function resolveInvitations(
 			`${at}.onAccepted must be a function: where the application adds the new user to the scope`,
 		);
 	}
+	if (
+		config.beforeAccept !== undefined &&
+		typeof config.beforeAccept !== 'function'
+	) {
+		throw new TypeError(
+			`${at}.beforeAccept must be a function that may refuse an acceptance`,
+		);
+	}
 	if (config.events !== undefined && typeof config.events !== 'function') {
 		throw new TypeError(
 			`${at}.events must be a function that takes an invitation event`,
@@ -55,6 +63,7 @@ export function resolveInvitations(
 		lifetimeMs: parseDuration(config.lifetime ?? '7d', `${at}.lifetime`),
 		maxPending: maxPending ?? null,
 		create: config.create,
+		beforeAccept: config.beforeAccept ?? null,
 		onAccepted: config.onAccepted,
 		events: config.events ?? null,
 	};

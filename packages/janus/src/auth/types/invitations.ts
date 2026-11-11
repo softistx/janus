@@ -156,6 +156,9 @@ export interface InvitationsApi {
 		 * - a user holds it with a proved e-mail: nothing of theirs changes, the
 		 *   `password` is ignored and nobody is signed in (`status: 'signIn'`).
 		 *
+		 * Before all of it, `invitations.beforeAccept` — when configured — may
+		 * refuse: `INVITATION_REFUSED` (403), with nothing written.
+		 *
 		 * Then `onAccepted` is called, and a new or newly proved user is signed
 		 * in as `signInProven` does — `device` as for any sign-in — a session, or
 		 * a second-factor challenge. **If anything fails before `onAccepted`

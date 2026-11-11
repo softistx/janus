@@ -93,6 +93,9 @@ export interface ResolvedConfig {
 		/** `null` for no limit. */
 		readonly maxPending: number | null;
 		readonly create: InvitationsConfig['create'];
+		readonly beforeAccept: NonNullable<
+			InvitationsConfig['beforeAccept']
+		> | null;
 		readonly onAccepted: InvitationsConfig['onAccepted'];
 		readonly events: InvitationEventListener | null;
 	} | null;

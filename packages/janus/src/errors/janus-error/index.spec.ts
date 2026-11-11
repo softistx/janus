@@ -120,6 +120,7 @@ describe('the codes a caller switches on', () => {
 				case 'SECOND_FACTOR_ACTIVE':
 				case 'API_KEY_LIMIT':
 					return 409;
+				case 'INVITATION_REFUSED':
 				case 'USER_INACTIVE':
 				case 'EMAIL_UNVERIFIED':
 				case 'STEP_UP_REQUIRED':

@@ -33,6 +33,7 @@ export {
 	InvitationInvalidError,
 	InvitationLimitError,
 	InvitationNotPendingError,
+	InvitationRefusedError,
 	type Issue,
 	JanusError,
 	type JanusErrorCode,
