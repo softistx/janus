@@ -100,6 +100,8 @@ await syncMongoInvitations(db, { collection: 'orgInvites', dryRun: true });
 await syncMongoInvitations(db, { expiry: 7 });
 // @ts-expect-error 15. the grace in seconds under a wrong name: `graceDays` is the option
 await syncMongoInvitations(db, { expiry: { graceSeconds: 604800 } });
+// @ts-expect-error 16. a `keepLapsed` that is a string: it is a boolean
+await syncMongoInvitations(db, { expiry: { keepLapsed: 'yes' } });
 await syncMongoInvitations(db, {
 	expiry: { graceDays: 7, keepAccepted: true },
 });

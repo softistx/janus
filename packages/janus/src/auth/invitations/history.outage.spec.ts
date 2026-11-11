@@ -8,7 +8,7 @@ import { setup } from './invitations.fixtures';
 
 const page = { status: null, first: 50, after: null } as const;
 
-/** A store whose `method` answers like the memory store until `failOn` calls, then `replace`. */
+/** A store that throws a StoreFailure on call `nth` of `method`, and answers like the memory store otherwise. */
 function failing(
 	method:
 		| 'findInvitationByCodeHash'
