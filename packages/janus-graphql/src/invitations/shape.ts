@@ -22,6 +22,8 @@ export const invitationOut = (i: Invitation): InvitationOut => ({
 	name: i.name,
 	role: i.role,
 	locale: i.locale,
+	ref: i.ref,
+	type: i.type,
 	status: i.status,
 	invitedBy: i.invitedBy,
 	createdAt: i.createdAt.toISOString(),
@@ -45,13 +47,35 @@ export const previewOut = (p: InvitationPreview): PreviewOut => ({
 	needsPassword: p.needsPassword,
 });
 
-export const pageOut = (page: {
-	readonly items: readonly Invitation[];
-	readonly nextCursor: string | null;
-}): PageOut => ({
+export const pageOut = (
+	page: {
+		readonly items: readonly Invitation[];
+		readonly nextCursor: string | null;
+	},
+	counted: PageOut['counted'],
+): PageOut => ({
 	items: page.items.map(invitationOut),
 	nextCursor: page.nextCursor,
+	counted,
 });
+
+/** The `role` and `ref` filters: each only when given (an empty string is a value). */
+export function textFiltersOf(
+	role: string | null | undefined,
+	ref: string | null | undefined,
+) {
+	return {
+		...(role == null ? {} : { role }),
+		...(ref == null ? {} : { ref }),
+	};
+}
+
+/** The `order` argument as the core's: `OLDEST` (the default) is `asc`. */
+export function orderOf(order: 'OLDEST' | 'NEWEST' | null | undefined) {
+	return order == null
+		? {}
+		: ({ order: order === 'NEWEST' ? 'desc' : 'asc' } as const);
+}
 
 /** Not denial(): that one speaks of access, this is a bad argument. */
 function badInput(message: string): GraphQLError {

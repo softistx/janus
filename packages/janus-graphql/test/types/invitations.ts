@@ -125,6 +125,15 @@ export function invitations() {
 			subject.input?.role === 1,
 		answerCode: true,
 	});
+
+	// 67. The list order is the core's: `'asc'` or `'desc'`, not the SDL's enum.
+	invitationResolvers({
+		auth: withInvitations,
+		authorize: (_action, subject) =>
+			// @ts-expect-error — `page.order` is `'asc' | 'desc'`, not `'NEWEST'`.
+			subject.page?.order === 'NEWEST',
+		answerCode: true,
+	});
 }
 
 // ── And the shapes that MUST keep compiling ─────────────────────────────────

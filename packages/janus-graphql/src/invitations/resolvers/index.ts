@@ -1,6 +1,6 @@
 /**
  * The resolvers of the invitation SDL: two `Query` fields, four `Mutation`
- * fields and the accept union's `__resolveType`. A new invitee's sign-in sets
+ * fields, the page's lazy `totalCount` and the accept union's `__resolveType`. A new invitee's sign-in sets
  * the session cookie (and the device cookie) through `useJanus()`'s
  * `onResponse`, as a renewed session is.
  */
@@ -19,6 +19,7 @@ import {
 	issueInvitation,
 	resendInvitation,
 	revokeInvitation,
+	totalCount,
 } from './owner';
 
 /**
@@ -66,6 +67,8 @@ export function invitationResolvers<
 			revokeInvitation: revokeInvitation(deps),
 			acceptInvitation: acceptInvitation(deps),
 		},
+		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
+		JanusInvitationPage: { totalCount: totalCount(deps) },
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		InvitationAcceptResult: {
 			__resolveType: (result) =>

@@ -14,6 +14,16 @@ type JanusInvitation {
 	role: String!
 	locale: String
 	"""
+	The application's opaque reference the invitation was issued with (its own
+	record), or null.
+	"""
+	ref: String
+	"""
+	The user type the invitee becomes, or null when the instance configures
+	none.
+	"""
+	type: String
+	"""
 	`pending`, `accepted` or `revoked`. A `pending` invitation past
 	`expiresAt` is lapsed: it cannot be previewed or accepted, and
 	`resendInvitation` gives it a new code.
@@ -61,6 +71,20 @@ One page of a scope's invitations. `nextCursor` is null on the last page.
 type JanusInvitationPage {
 	items: [JanusInvitation!]!
 	nextCursor: String
+	"""
+	How many invitations of the scope match the filters (`status`, `role`,
+	`ref`), whatever the paging. Counted only when selected. A `pending`
+	invitation past `expiresAt` still counts, as it is still listed.
+	"""
+	totalCount: Int!
+}
+
+"""
+The order of a scope's invitations: by creation.
+"""
+enum JanusInvitationOrder {
+	OLDEST
+	NEWEST
 }
 
 """
@@ -149,14 +173,19 @@ union InvitationAcceptResult =
 
 extend type Query {
 	"""
-	One scope's invitations, oldest first. `status` is `pending`, `accepted`
-	or `revoked` (BAD_USER_INPUT otherwise); `limit` is a positive integer,
-	20 by default and at most 100. NOT_FOUND when the application's
-	`authorize` refuses the scope.
+	One scope's invitations, `OLDEST` first unless `order` says `NEWEST`.
+	`status` is `pending`, `accepted` or `revoked` (BAD_USER_INPUT
+	otherwise); `role` and `ref` keep the invitations with exactly that role
+	or reference; `limit` is a positive integer, 20 by default and at most
+	100; `after` is the previous page's `nextCursor`, in the same order.
+	NOT_FOUND when the application's `authorize` refuses the scope.
 	"""
 	invitations(
 		scope: String!
 		status: String
+		role: String
+		ref: String
+		order: JanusInvitationOrder
 		limit: Int
 		after: String
 	): JanusInvitationPage! @authenticated
@@ -175,7 +204,11 @@ extend type Mutation {
 	user. Issuing again for an address that has a pending invitation revokes
 	it and makes a new one. INVITATION_INVALID (`field`) for an input that
 	cannot be kept, INVITATION_LIMIT (`maxActive`) when the scope is full,
-	NOT_FOUND when `authorize` refuses.
+	NOT_FOUND when `authorize` refuses. `ref` is an opaque reference to your
+	own record (1 to 100 characters), answered back and usable as a filter of
+	`invitations`. `type` is the user type the invitee becomes: required when
+	the instance configures several user types, INVITATION_INVALID
+	(`field: 'type'`) when absent then, or when it names none of them.
 	"""
 	issueInvitation(
 		scope: String!
@@ -183,6 +216,8 @@ extend type Mutation {
 		name: String!
 		role: String!
 		locale: String
+		ref: String
+		type: String
 	): JanusIssuedInvitation! @authenticated
 	"""
 	A new code and lifetime for a pending invitation, lapsed or not; the old

@@ -9,7 +9,7 @@ Nothing yet.
 
 ## Next
 
-- **Invitation types** — a `type` argument on the SDL's issue, for configurations with several invitation types (#572).
+Nothing yet.
 
 ## Later
 
@@ -40,6 +40,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Invitation ref, type, order and count** — next minor. `JanusInvitation` answers `ref` and `type`, `issueInvitation` takes both, `invitations` filters by `role` and `ref` and orders with `JanusInvitationOrder`, and `JanusInvitationPage.totalCount` counts the matches when selected. [#572](https://github.com/softistx/nxgt-janus/issues/572)
 - **Who revoked, who resent** — next minor. `JanusInvitation` gains nullable `revokedBy` and `resentBy`, and `resendInvitation` and `revokeInvitation` pass the signed-in user as `by`. [#566](https://github.com/softistx/nxgt-janus/issues/566)
 - **Invitation read by id** — next patch. `resendInvitation` and `revokeInvitation` read the stored invitation with the core's `invitations.get({ id, scope })` instead of paging the scope's list. [#577](https://github.com/softistx/nxgt-janus/issues/577)
 - **Invitations** — next minor. The opt-in SDL `janusInvitationTypeDefs` and `invitationResolvers({ auth, authorize })`: list, issue, resend and revoke a scope's invitations, preview a code, and accept it — a new invitee is signed in. Who may invite is `authorize`; where the code goes is `sendInvitation` or `answerCode`. [#547](https://github.com/softistx/nxgt-janus/issues/547)

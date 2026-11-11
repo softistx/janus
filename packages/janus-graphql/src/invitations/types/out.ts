@@ -1,5 +1,6 @@
 /** The resolver map these resolvers return, and the plain objects the schema's fields read. */
 
+import type { InvitationStatus } from '@softistx/janus';
 import type { AnyUser, Context } from './index';
 
 type Resolver<Args, Out> = (
@@ -15,6 +16,8 @@ export interface InvitationOut {
 	readonly name: string;
 	readonly role: string;
 	readonly locale: string | null;
+	readonly ref: string | null;
+	readonly type: string | null;
 	readonly status: string;
 	readonly invitedBy: string | null;
 	readonly createdAt: string;
@@ -33,9 +36,24 @@ export interface IssuedOut {
 	readonly code: string | null;
 }
 
+/** The filters `invitations` and `totalCount` share: only those given. */
+export interface InvitationFilter {
+	readonly status?: InvitationStatus;
+	readonly role?: string;
+	readonly ref?: string;
+}
+
 export interface PageOut {
 	readonly items: readonly InvitationOut[];
 	readonly nextCursor: string | null;
+	/**
+	 * Not in the SDL: the scope and filters `totalCount` counts with, set by
+	 * `invitations` once `authorize` let the scope through.
+	 */
+	readonly counted: {
+		readonly scope: string;
+		readonly filter: InvitationFilter;
+	};
 }
 
 export interface PreviewOut {
@@ -87,6 +105,9 @@ export interface InvitationResolvers {
 			{
 				readonly scope: string;
 				readonly status?: string | null;
+				readonly role?: string | null;
+				readonly ref?: string | null;
+				readonly order?: 'OLDEST' | 'NEWEST' | null;
 				readonly limit?: number | null;
 				readonly after?: string | null;
 			},
@@ -103,6 +124,8 @@ export interface InvitationResolvers {
 				readonly name: string;
 				readonly role: string;
 				readonly locale?: string | null;
+				readonly ref?: string | null;
+				readonly type?: string | null;
 			},
 			IssuedOut
 		>;
@@ -118,6 +141,10 @@ export interface InvitationResolvers {
 			{ readonly code: string; readonly password?: string | null },
 			AcceptedOut
 		>;
+	};
+	// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
+	readonly JanusInvitationPage: {
+		readonly totalCount: (page: PageOut) => Promise<number>;
 	};
 	// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 	readonly InvitationAcceptResult: {

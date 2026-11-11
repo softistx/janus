@@ -23,12 +23,19 @@ export interface InvitationSubject {
 		readonly name: string;
 		readonly role: string;
 		readonly locale?: string | null;
+		/** The opaque reference asked for, absent when not given. */
+		readonly ref?: string | null;
+		/** The user type asked for, absent when not given. */
+		readonly type?: string | null;
 	};
 	/** `resend` and `revoke`: the stored invitation, read before authorizing. */
 	readonly invitation?: Invitation;
-	/** `list`: the arguments the query gave (`status`, `limit`, `after`), only those present. */
+	/** `list`: the arguments the query gave (`status`, `role`, `ref`, `order`, `limit`, `after`), only those present. */
 	readonly page?: {
 		readonly status?: InvitationStatus;
+		readonly role?: string;
+		readonly ref?: string;
+		readonly order?: 'asc' | 'desc';
 		readonly limit?: number;
 		readonly after?: string;
 	};
