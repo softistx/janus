@@ -42,6 +42,7 @@ function partitioned(
 	return defineCollection({
 		name,
 		schema: definition.schema.extend({ partition: z.string() }),
+		// The cast: `defineCollection` types index keys on this schema's literal shape, which a derived definition cannot name; the keys are the base ones plus `partition`.
 		indexes: definition.indexes.map(partitionIndex) as never,
 	});
 }

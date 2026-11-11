@@ -63,6 +63,13 @@ store.collections;
 // @ts-expect-error a URI is not a Db
 createMongoOAuth('mongodb://localhost:27017');
 
+// A partition is a name.
+createMongoOAuth(db, { partition: 'issuer-a' });
+// @ts-expect-error a partition is a string, not a number
+createMongoOAuth(db, { partition: 1 });
+// @ts-expect-error a partition is a string, not null: omit it for the default layout
+createMongoOAuth(db, { partition: null });
+
 // The signing keys need the master key, as bytes.
 // @ts-expect-error createMongoSigningKeys takes { encryptionKey }
 createMongoSigningKeys(db);

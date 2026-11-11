@@ -90,7 +90,7 @@ Details, the sync options and failures are in the [documentation](docs/README.md
 
 | Export | What it is |
 | --- | --- |
-| `createMongoOAuth(db, { partition? })` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer`. With `partition`, the store of one issuer among several in the database: partition-scoped keys and indexes, in the `oauthPartitioned*` collections ([guide](docs/guide/partitions.md)) |
+| `createMongoOAuth(db, { partition? })` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer`. With `partition`, the store of one issuer among several in the database: partition-scoped keys and indexes, in six `oauthPartitioned*` collections, plus `oauthSigningKeys` ([guide](docs/guide/partitions.md)) |
 | `createMongoSigningKeys(db, { encryptionKey, partition? })` | The `SigningKeyStore` for JWT access tokens: private JWKs encrypted with AES-256-GCM, collection `oauthSigningKeys`. `encryptionKey` is 32 bytes (a `Uint8Array`); `partition` keeps several key sets apart (default `default`) |
 | `syncMongoOAuthPartitioned(db, options?)`, `oauthPartitionedCollections` | The deployment step and the definitions of the partitioned layout: six `oauthPartitioned*` collections and the signing keys. Needed only with `partition` |
 | `syncMongoOAuth(db, options?)` | The deployment step: the seven collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
@@ -190,12 +190,12 @@ token.
 
 ## Type safety, counted
 
-**Seven plausible mistakes, seven refused at compile time.**
+**Nine plausible mistakes, nine refused at compile time.**
 `test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createMongoOAuth(db)` as the `store` of
 `createOAuthServer`, `syncMongoOAuth(db)`): a `MongoClient` where a `Db` is
 wanted, for the store and for the sync, no database at all, reading collections
-off the store, a connection URI instead of a `Db`, `createMongoSigningKeys` with no options, and an `encryptionKey` given as a string.
+off the store, a connection URI instead of a `Db`, `createMongoSigningKeys` with no options, an `encryptionKey` given as a string, and a `partition` that is a number or `null`.
 
 ## Licence
 

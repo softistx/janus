@@ -132,7 +132,7 @@ describe('partitioned storage', () => {
 
 	it('refuses a partition that is not a non-empty string', () => {
 		const db = server.client.db('oauthPartitionsWiring');
-		for (const partition of ['', 1]) {
+		for (const partition of ['', 1, null, undefined]) {
 			expect(() => createMongoOAuth(db, { partition } as never)).toThrow(
 				'createMongoOAuth: partition must be a non-empty string',
 			);

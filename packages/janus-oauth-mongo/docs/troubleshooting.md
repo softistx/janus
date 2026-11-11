@@ -84,7 +84,7 @@ const store = createMongoOAuth(client.db('app')); // a Db from a connected clien
 
 ### `createMongoOAuth: partition must be a non-empty string`
 
-**When:** `createMongoOAuth(db, { partition })` with `partition` an empty string, a number or `null`.
+**When:** `createMongoOAuth(db, { partition })` with a `partition` key that is not a non-empty string: an empty string, a number, `null` or `undefined`. Leaving the key out is the default layout; a present key must be a name.
 
 **Why:** the partition is the first part of every key and of every index of the partitioned layout; an empty or non-string one would put two issuers in the same keyspace. It is refused at wiring, before any collection is touched. Leave `partition` out to keep the default layout.
 

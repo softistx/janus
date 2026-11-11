@@ -73,9 +73,11 @@ export function createMongoOAuth(
 	if (typeof options !== 'object' || options === null) {
 		throw new TypeError('createMongoOAuth: options must be an object');
 	}
-	const partition = options.partition ?? null;
+	// Omitting the key keeps the default layout; a key that is present must be a name.
+	const partition: string | null =
+		'partition' in options ? (options.partition as string) : null;
 	if (
-		partition !== null &&
+		'partition' in options &&
 		(typeof partition !== 'string' || partition === '')
 	) {
 		throw new TypeError(
