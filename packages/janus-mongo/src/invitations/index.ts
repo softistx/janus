@@ -10,6 +10,7 @@ import { invitations } from '../collections';
 import { run } from '../translate';
 import {
 	countPendingInvitations,
+	countScopeInvitations,
 	findInvitation,
 	findInvitationByCodeHash,
 	listScopeInvitations,
@@ -54,6 +55,10 @@ export function createMongoInvitations(db: Db): InvitationStore {
 		listScopeInvitations: (scope, query) =>
 			run$('listScopeInvitations', () =>
 				listScopeInvitations(context, scope, query),
+			),
+		countScopeInvitations: (scope, filter) =>
+			run$('countScopeInvitations', () =>
+				countScopeInvitations(context, scope, filter),
 			),
 		countPendingInvitations: (scope, now) =>
 			run$('countPendingInvitations', () =>

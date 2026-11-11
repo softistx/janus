@@ -4,6 +4,7 @@ import { type DrizzleAdapterOptions, defineJanusTables } from '../tables';
 import { run } from '../translate';
 import {
 	countPendingInvitations,
+	countScopeInvitations,
 	findInvitation,
 	findInvitationByCodeHash,
 	listScopeInvitations,
@@ -53,6 +54,10 @@ export function createDrizzleInvitations(
 		listScopeInvitations: (scope, query) =>
 			run$('listScopeInvitations', () =>
 				listScopeInvitations(context, scope, query),
+			),
+		countScopeInvitations: (scope, filter) =>
+			run$('countScopeInvitations', () =>
+				countScopeInvitations(context, scope, filter),
 			),
 		countPendingInvitations: (scope, now) =>
 			run$('countPendingInvitations', () =>

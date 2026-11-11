@@ -1305,12 +1305,16 @@ const auth = janus({
 // The inviter's session; whether they may invite into this scope is yours to check.
 const { invitation, code } = await auth.invitations.issue({
 	scope: 'school-1', email: 'ada@example.com', name: 'Ada', role: 'teacher', invitedBy: current.user,
+	ref: person.id, // optional: an opaque reference to your own record (1 to 100 characters)
 });
 // put `code` in the e-mail's link now (@softistx/janus-mail: mail.invitation); it is never readable again
 
 await auth.invitations.resend({ id: invitation.id, scope: 'school-1' }); // { invitation, code }: a new code
 await auth.invitations.revoke({ id: invitation.id, scope: 'school-1' }); // takes it back
 const { items, nextCursor } = await auth.invitations.list('school-1', { status: 'pending' });
+// Filter on `role` and `ref`, newest first, and count (same filters, no paging):
+await auth.invitations.list('school-1', { ref: person.id, order: 'desc' });
+const pending = await auth.invitations.count('school-1', { status: 'pending' });
 
 // The invitee's page: preview on GET (spends nothing), accept on POST.
 const shown = await auth.invitations.preview(code); // { id, scope, email, name, role, locale, expiresAt, needsPassword }

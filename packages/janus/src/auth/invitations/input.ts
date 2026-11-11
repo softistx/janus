@@ -12,13 +12,14 @@ const ROLE_MAX = 100;
 const NAME_MAX = 100;
 const EMAIL_MAX = 254;
 const LOCALE_MAX = 35;
+const REF_MAX = 100;
 /** 32 bytes, base64url. */
 const CODE = /^[A-Za-z0-9_-]{43}$/;
 
 /** A string of 1 to `max` characters once trimmed that every store can keep. */
 function text(
 	where: string,
-	field: 'name' | 'role' | 'scope' | 'email' | 'locale',
+	field: 'name' | 'role' | 'scope' | 'email' | 'locale' | 'ref',
 	value: unknown,
 	max: number,
 	trim: boolean,
@@ -54,6 +55,12 @@ export function roleOf(where: string, value: unknown): string {
 export function localeOf(where: string, value: unknown): string | null {
 	if (value === undefined || value === null) return null;
 	return text(where, 'locale', value, LOCALE_MAX, false);
+}
+
+/** The application's opaque reference, kept as given, or `null`. */
+export function refOf(where: string, value: unknown): string | null {
+	if (value === undefined || value === null) return null;
+	return text(where, 'ref', value, REF_MAX, false);
 }
 
 /** The address, normalised the way every e-mail is, with the shape of one. */

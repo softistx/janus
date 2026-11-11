@@ -1,5 +1,10 @@
 import { StoreConflict } from '../../../errors/janus-error';
-import type { InvitationId, InvitationRecord, InvitationStore } from '../types';
+import type {
+	InvitationFilter,
+	InvitationId,
+	InvitationRecord,
+	InvitationStore,
+} from '../types';
 import { copy } from './copy';
 
 /**
@@ -21,6 +26,8 @@ export function createMemoryInvitations(): InvitationStore {
 			findInvitationByCodeHash(byId, codeHash),
 		listScopeInvitations: async (scope, query) =>
 			listScopeInvitations(byId, scope, query),
+		countScopeInvitations: async (scope, filter) =>
+			countScopeInvitations(byId, scope, filter),
 		countPendingInvitations: async (scope, now) =>
 			countPendingInvitations(byId, scope, now),
 		updateInvitation: async (id, ifVersion, patch) =>
@@ -86,18 +93,19 @@ function listScopeInvitations(
 		status,
 		first,
 		after,
+		role = null,
+		ref = null,
+		order = 'asc',
 	}: Parameters<InvitationStore['listScopeInvitations']>[1],
 ): { items: InvitationRecord[]; nextCursor: string | null } {
+	const desc = order === 'desc';
 	// A Map keeps insertion order, not id order.
 	const ids = [...byId.values()]
-		.filter(
-			(invitation) =>
-				invitation.scope === scope &&
-				(status === null || invitation.status === status),
-		)
+		.filter((invitation) => matches(invitation, scope, { status, role, ref }))
 		.map((invitation) => invitation.id)
-		.filter((id) => after === null || id > after)
+		.filter((id) => after === null || (desc ? id < after : id > after))
 		.sort();
+	if (desc) ids.reverse();
 	const pageIds = ids.slice(0, first);
 	const last = pageIds.at(-1);
 
@@ -105,6 +113,31 @@ function listScopeInvitations(
 		items: pageIds.map((id) => copy(byId.get(id) as InvitationRecord)),
 		nextCursor: ids.length > first && last !== undefined ? last : null,
 	};
+}
+
+function matches(
+	invitation: InvitationRecord,
+	scope: string,
+	filter: InvitationFilter,
+): boolean {
+	return (
+		invitation.scope === scope &&
+		(filter.status === null || invitation.status === filter.status) &&
+		(filter.role === null || invitation.role === filter.role) &&
+		(filter.ref === null || (invitation.ref ?? null) === filter.ref)
+	);
+}
+
+function countScopeInvitations(
+	byId: Invitations,
+	scope: string,
+	filter: InvitationFilter,
+): number {
+	let count = 0;
+	for (const stored of byId.values()) {
+		if (matches(stored, scope, filter)) count += 1;
+	}
+	return count;
 }
 
 function countPendingInvitations(

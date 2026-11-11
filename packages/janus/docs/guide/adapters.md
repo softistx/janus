@@ -520,7 +520,12 @@ address**, as a constraint (a partial unique index), never a read then a write:
 `insertInvitation` answers `false` when another pending one holds the place
 (and is idempotent by id); `findInvitation` and `findInvitationByCodeHash`
 answer a record verbatim, lapsed or not, or `null`; `listScopeInvitations`
-pages one scope in id order; `countPendingInvitations(scope, now)` counts the
+pages one scope in id order (newest first for `order: 'desc'`, with `after`
+then meaning smaller ids), and optionally only the records of one `role` or
+`ref`; `countScopeInvitations(scope, { status, role, ref })` is optional (the
+core pages through `listScopeInvitations` without it) and counts the matches;
+the record's `ref` is stored as given and indexed with the scope (an adapter
+that predates it reads `null`); `countPendingInvitations(scope, now)` counts the
 ones not lapsed; `updateInvitation(id, ifVersion, patch)` is the conditional
 write that makes a claim (of concurrent claims exactly one wins; the others get
 `StoreConflict('version')`, and a patch that would make a second one pending

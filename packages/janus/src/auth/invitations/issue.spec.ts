@@ -25,6 +25,7 @@ describe('invitations.issue', () => {
 			name: 'Grace',
 			role: 'member',
 			locale: 'fr',
+			ref: null,
 			invitedBy: inviter,
 			status: 'pending',
 			createdAt: clock.now(),

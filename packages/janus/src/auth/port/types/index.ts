@@ -72,6 +72,7 @@ export type {
 } from './api-keys';
 export type { PasswordRecord, SecondFactorRecord } from './credentials';
 export type {
+	InvitationFilter,
 	InvitationId,
 	InvitationPageRequest,
 	InvitationPatch,

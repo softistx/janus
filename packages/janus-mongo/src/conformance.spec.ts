@@ -202,6 +202,7 @@ const INVITATION_COMMAND_OF: Record<string, readonly string[]> = {
 	findInvitationByCodeHash: ['find'],
 	listScopeInvitations: ['find'],
 	countPendingInvitations: ['aggregate', 'count'],
+	countScopeInvitations: ['aggregate', 'count'],
 	insertInvitation: ['insert'],
 	updateInvitation: ['findAndModify'],
 	deleteScopeInvitations: ['delete'],
