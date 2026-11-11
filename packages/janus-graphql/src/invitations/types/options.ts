@@ -30,11 +30,12 @@ export interface InvitationSubject {
 	};
 	/** `resend` and `revoke`: the stored invitation, read before authorizing. */
 	readonly invitation?: Invitation;
-	/** `list`: the arguments the query gave (`status`, `role`, `ref`, `order`, `limit`, `after`), only those present. */
+	/** `list`: the arguments the query gave (`status`, `role`, `ref`, `lapsed`, `order`, `limit`, `after`), only those present. */
 	readonly page?: {
 		readonly status?: InvitationStatus;
 		readonly role?: string;
 		readonly ref?: string;
+		readonly lapsed?: 'exclude' | 'only';
 		readonly order?: 'asc' | 'desc';
 		readonly limit?: number;
 		readonly after?: string;

@@ -31,7 +31,10 @@ const STATUSES: readonly InvitationStatus[] = [
 /** The filters of `list` and `count`, validated: a wrong one is a `TypeError`, never an unfiltered answer. */
 function filterOf(
 	where: string,
-	input: { status?: unknown; role?: unknown; ref?: unknown } | undefined,
+	input:
+		| { status?: unknown; role?: unknown; ref?: unknown; lapsed?: unknown }
+		| undefined,
+	now: Date,
 ): InvitationFilter {
 	const status = input?.status ?? null;
 	if (status !== null && !STATUSES.includes(status as InvitationStatus)) {
@@ -47,16 +50,23 @@ function filterOf(
 	if (ref !== null && (typeof ref !== 'string' || ref === '')) {
 		throw new TypeError(`${where}: ref must be a non-empty string, or absent`);
 	}
+	const mode = input?.lapsed ?? null;
+	if (mode !== null && mode !== 'exclude' && mode !== 'only') {
+		throw new TypeError(
+			`${where}: lapsed must be "exclude" or "only", or absent`,
+		);
+	}
 	return {
 		status: status as InvitationStatus | null,
 		role: role as string | null,
 		ref: ref as string | null,
+		lapsed: mode === null ? null : { mode, now },
 	};
 }
 
 /**
  * The cursor a list hands out: the store's own last id, behind a fingerprint
- * of the list it came from (scope, status, role, ref, order). The store never
+ * of the list it came from (scope, status, role, ref, lapsed, order). The store never
  * sees the fingerprint, so every store gets the binding.
  */
 function fingerprint(
@@ -69,6 +79,7 @@ function fingerprint(
 		filter.status,
 		filter.role,
 		filter.ref,
+		filter.lapsed?.mode ?? null,
 		order,
 	]);
 	return createHash('sha256').update(key).digest('hex').slice(0, 16);
@@ -89,7 +100,7 @@ function openCursor(where: string, cursor: unknown, print: string): string {
 	}
 	if (issuedFor !== print) {
 		throw new CursorFilterMismatchError(
-			`${where}: this cursor was issued for another scope, status, role, ref or order than the one given`,
+			`${where}: this cursor was issued for another scope, status, role, ref, lapsed or order than the one given`,
 		);
 	}
 	return id;
@@ -124,7 +135,7 @@ export function readApi(
 ): Pick<Api, 'get' | 'list' | 'count' | 'preview'> {
 	return {
 		async count(scope, filter) {
-			const checked = filterOf('invitations.count', filter);
+			const checked = filterOf('invitations.count', filter, clock.now());
 			if (typeof scope !== 'string' || scope === '') return 0;
 			return invitations.countScopeInvitations === undefined
 				? countByPaging(invitations, scope, checked)
@@ -152,7 +163,7 @@ export function readApi(
 				);
 			}
 			const rawAfter = page?.after ?? null;
-			const filter = filterOf(where, page);
+			const filter = filterOf(where, page, clock.now());
 			const first = pageLimit(page?.limit, where);
 			// A scope the application could not have used holds nothing.
 			if (typeof scope !== 'string' || scope === '') {

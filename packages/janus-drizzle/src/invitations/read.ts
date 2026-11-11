@@ -3,10 +3,37 @@ import type {
 	InvitationRecord,
 	InvitationStore,
 } from '@softistx/janus';
-import { and, asc, count, desc, eq, gt, lt } from 'drizzle-orm';
+import {
+	and,
+	asc,
+	count,
+	desc,
+	eq,
+	gt,
+	lt,
+	lte,
+	ne,
+	or,
+	type SQL,
+} from 'drizzle-orm';
 import { type InvitationsContext, rowById, toRecord } from './records';
 
 type ListQuery = Parameters<InvitationStore['listScopeInvitations']>[1];
+
+/**
+ * The lapsed filter as a condition: lapsed is `pending` with `expiresAt` at or
+ * before `now`, so `'exclude'` is the negation, which keeps every other record.
+ */
+function lapsedClause(
+	table: InvitationsContext['table'],
+	lapsed: InvitationFilter['lapsed'],
+): SQL | undefined {
+	if (lapsed === null || lapsed === undefined) return undefined;
+	if (lapsed.mode === 'only') {
+		return and(eq(table.status, 'pending'), lte(table.expiresAt, lapsed.now));
+	}
+	return or(ne(table.status, 'pending'), gt(table.expiresAt, lapsed.now));
+}
 
 export async function findInvitation(
 	context: InvitationsContext,
@@ -30,7 +57,7 @@ export async function findInvitationByCodeHash(
 export async function listScopeInvitations(
 	{ db, table }: InvitationsContext,
 	scope: string,
-	{ status, first, after, role, ref, order }: ListQuery,
+	{ status, first, after, role, ref, order, lapsed }: ListQuery,
 ): Promise<{ items: InvitationRecord[]; nextCursor: string | null }> {
 	const newestFirst = order === 'desc';
 	// One more than the page, to know whether another follows.
@@ -43,6 +70,7 @@ export async function listScopeInvitations(
 				status === null ? undefined : eq(table.status, status),
 				role == null ? undefined : eq(table.role, role),
 				ref == null ? undefined : eq(table.ref, ref),
+				lapsedClause(table, lapsed),
 				after === null
 					? undefined
 					: newestFirst
@@ -63,7 +91,7 @@ export async function listScopeInvitations(
 export async function countScopeInvitations(
 	{ db, table }: InvitationsContext,
 	scope: string,
-	{ status, role, ref }: InvitationFilter,
+	{ status, role, ref, lapsed }: InvitationFilter,
 ): Promise<number> {
 	const [row] = await db
 		.select({ n: count() })
@@ -74,6 +102,7 @@ export async function countScopeInvitations(
 				status === null ? undefined : eq(table.status, status),
 				role === null ? undefined : eq(table.role, role),
 				ref === null ? undefined : eq(table.ref, ref),
+				lapsedClause(table, lapsed),
 			),
 		);
 	return row?.n ?? 0;

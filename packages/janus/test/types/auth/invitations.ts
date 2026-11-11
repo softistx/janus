@@ -1,8 +1,8 @@
 /**
  * Invitations: a block on a user type that has no e-mail or a login that is not the e-mail, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
- * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
- * `count`. Cases 139–154 of the one hundred and sixty-three — see `fixtures.ts`. The shapes that must keep
+ * an object, and the `ref`, `order`, `status`, `role` and `lapsed` of `issue`, `list` and
+ * `count`. Cases 139–154 and 164 of the one hundred and sixty-four — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -110,6 +110,10 @@ void invited.invitations.count('s', { status: 'x' });
 // @ts-expect-error a role is a string
 void invited.invitations.count('s', { role: 1 });
 
+// ── 164. A `lapsed` filter that is neither `exclude` nor `only` ─────────────
+// @ts-expect-error "all" is not a lapsed filter
+void invited.invitations.list('s', { lapsed: 'all' });
+
 // ── 150. A `get` without its scope ──────────────────────────────────────────
 // @ts-expect-error a scope is required
 void invited.invitations.get({ id: 'i' });
@@ -193,6 +197,7 @@ async function allowedInvitations() {
 		status: 'pending',
 		role: 'admin',
 		ref: 'r',
+		lapsed: 'exclude',
 	});
 }
 void allowedInvitations;

@@ -98,7 +98,10 @@ export interface InvitationsApi<Type extends string = string> {
 		/**
 		 * One scope's invitations, oldest first (`order: 'desc'` for newest
 		 * first), of one status, role and ref, or all. `page.status` is a
-		 * status; `limit` is 20 when absent, at most 100. `after` is the
+		 * status; `lapsed: 'exclude'` leaves lapsed invitations out (pending,
+		 * `expiresAt` at or before now) and keeps every other record,
+		 * `'only'` keeps only the lapsed ones, absent keeps all (the cursor is
+		 * bound to it); `limit` is 20 when absent, at most 100. `after` is the
 		 * `nextCursor` of the previous page, in the same order.
 		 */
 		list(
@@ -107,6 +110,7 @@ export interface InvitationsApi<Type extends string = string> {
 				readonly status?: InvitationStatus;
 				readonly role?: string;
 				readonly ref?: string;
+				readonly lapsed?: 'exclude' | 'only';
 				readonly order?: 'asc' | 'desc';
 				readonly limit?: number;
 				readonly after?: string | null;
@@ -128,7 +132,8 @@ export interface InvitationsApi<Type extends string = string> {
 		/**
 		 * How many invitations of a scope match, with the filters of `list`
 		 * and none of its paging. `status: 'pending'` is the stored status:
-		 * a lapsed invitation still counts, as it is still listed.
+		 * a lapsed invitation still counts unless `lapsed` is `'exclude'`
+		 * (or `'only'` counts nothing else), as in `list`.
 		 */
 		count(
 			scope: string,
@@ -136,6 +141,7 @@ export interface InvitationsApi<Type extends string = string> {
 				readonly status?: InvitationStatus;
 				readonly role?: string;
 				readonly ref?: string;
+				readonly lapsed?: 'exclude' | 'only';
 			},
 		): Promise<number>;
 

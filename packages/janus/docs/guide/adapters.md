@@ -524,7 +524,7 @@ and is idempotent by id); `findInvitation` and `findInvitationByCodeHash`
 answer a record verbatim, lapsed or not, or `null`; `listScopeInvitations`
 pages one scope in id order (newest first for `order: 'desc'`, with `after`
 then meaning smaller ids), and optionally only the records of one `role` or
-`ref`; `countScopeInvitations(scope, { status, role, ref })` is optional (the
+`ref`; `countScopeInvitations(scope, { status, role, ref, lapsed })` is optional (the
 core pages through `listScopeInvitations` without it) and counts the matches;
 the record's `ref` is stored as given and indexed with the scope (an adapter
 that predates it reads `null`); the record's `type`, the user type the
@@ -549,6 +549,14 @@ A custom `InvitationStore` must honour `role`, `ref` and `order` in
 an adapter that ignores a filter lists or counts invitations the caller did not
 ask for. The conformance cases `invitations.list-filters` and
 `invitations.count` check it.
+
+It must also honour the `lapsed` field of the page request and of the filter, an
+`InvitationLapsedFilter` (`{ mode: 'exclude' | 'only', now }`) or `null`/absent
+for none, in both: lapsed means stored `pending` with
+`expiresAt <= now`, so `'exclude'` drops those and keeps every other record,
+and `'only'` keeps only those. A store that ignores it lists and counts
+lapsed invitations the caller asked to leave out. The conformance cases
+`invitations.list.lapsed` and `invitations.count.lapsed` check it.
 
 ## The six rules
 

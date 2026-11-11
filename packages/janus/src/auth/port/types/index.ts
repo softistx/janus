@@ -74,6 +74,7 @@ export type { PasswordRecord, SecondFactorRecord } from './credentials';
 export type {
 	InvitationFilter,
 	InvitationId,
+	InvitationLapsedFilter,
 	InvitationPageRequest,
 	InvitationPatch,
 	InvitationRecord,

@@ -138,7 +138,9 @@ conditional `update … where id = $1 and version = $2`, so of concurrent claims
 exactly one wins. `deleteExpiredInvitations` is implemented (PostgreSQL has no
 TTL): schedule it if you want lapsed rows gone, as the core already refuses a
 lapsed code on every read. A failure is a `StoreFailure` with
-`slot: 'invitations'`.
+`slot: 'invitations'`. The store honours the `lapsed` filter of `list` and
+`count` (`status = 'pending' and expires_at <= now`, negated for `'exclude'`);
+no schema change.
 
 ## What the database holds
 
