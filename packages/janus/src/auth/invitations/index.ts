@@ -1,5 +1,5 @@
 /**
- * Invitations: the flows `auth.invitations` answers (`flows.ts`, `issue.ts`),
+ * Invitations: the flows `auth.invitations` answers (`flows.ts`, `issue.ts`, `history.ts`),
  * what they accept (`input.ts`), the events (`events.ts`) and the conversion
  * to what the application sees (`to-invitation.ts`).
  *

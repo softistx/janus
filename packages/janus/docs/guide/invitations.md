@@ -245,6 +245,38 @@ events carry `by` when it was given.
   resend of one that has not lapsed takes none. `revoke` takes a pending one back, lapsed or not.
 - On an accepted or revoked invitation both are `INVITATION_NOT_PENDING` (409).
 
+## Importing history
+
+```ts
+const report = await auth.invitations.importHistory(
+	[
+		{ key: 'inv-42', scope: 'school-1', email: 'ada@example.com', name: 'Ada', role: 'teacher',
+		  status: 'accepted', createdAt, acceptedAt, acceptedBy: ada.id },
+		{ key: 'inv-43', scope: 'school-1', email: 'bob@example.com', name: 'Bob', role: 'teacher',
+		  status: 'revoked', createdAt, revokedAt },
+	],
+	{ dryRun: true }, // look first; nothing is written
+);
+// { dryRun: true, inserted: 2, present: 0, refused: 0, items: [{ key, id, outcome }, …] }
+```
+
+For an application that moves from another system: copies its accepted,
+revoked and lapsed pending invitations in as history, **with no event, no mail
+and no code**. An imported record cannot be previewed or accepted (its code
+hash matches nothing); `list`, `get` and `count` see it.
+
+- It is **idempotent by (`scope`, `key`)**: the id is derived from them, so a
+  record already imported is reported `present` and left alone. **Concurrent
+  runs of the same records may both report `inserted`**; one write wins.
+- A bad record is reported `refused` with a `reason` (`invalid` and its
+  `field`, `unknown-type`, `live-pending`, `pending-held`, `duplicate-key`, `key-taken`) and
+  the others go on. A live pending record is refused: issue it.
+- At most 1000 records per call; a wrong call shape is a `TypeError`.
+- `acceptedBy`, `revokedBy` and `invitedBy` are Janus user ids.
+- A store that expires invitations (a Mongo TTL index, `deleteExpiredInvitations`)
+  drops imported history too: see [Migrating invitations](migrating-invitations.md)
+  for the field mapping, the dry run and what keeps it.
+
 ## Listing
 
 ```ts
@@ -426,5 +458,6 @@ and scope and who sent it — **never the address or the code**. See
 
 - [Sessions](sessions.md) — what `signedIn` carries and the cookie
 - [E-mail flows](email-flows.md) — `proveFirst`, which `accept` runs for an unproved address
+- [Migrating invitations](migrating-invitations.md) — the field mapping, the dry run and retention of an import
 - [Adapters](adapters.md) — the `InvitationStore` port and `describeInvitationStores`
 - [Errors](errors.md) and [events](events.md#invitation-events)

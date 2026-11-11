@@ -490,6 +490,10 @@ creates the table with three guarantees held by the database:
 
 Indexes on `(scope, id)` and on `expires_at` serve the scope listing and
 `deleteExpiredInvitations`, which PostgreSQL needs since it has no TTL.
+**`deleteExpiredInvitations(before)` deletes every status** whose `expires_at` is at or
+before `before`, accepted and revoked included. A table holding history imported
+with `auth.invitations.importHistory` has rows long past their `expires_at`: do
+not schedule it there, or pass a `before` earlier than the oldest of them.
 
 - **Pass `invitations` in `{ tables }` to `createDrizzleInvitations`.** It
   requires it, and only it (`DrizzleAdapterOptions<'invitations'>`): pass the

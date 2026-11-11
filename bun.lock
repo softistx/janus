@@ -15,7 +15,7 @@
     },
     "packages/janus": {
       "name": "@softistx/janus",
-      "version": "0.48.1",
+      "version": "0.50.0",
       "devDependencies": {
         "@types/bun": "^1.4.4",
         "typescript-6": "npm:typescript@~6.0.3",
@@ -27,7 +27,7 @@
     },
     "packages/janus-drizzle": {
       "name": "@softistx/janus-drizzle",
-      "version": "0.19.1",
+      "version": "0.19.3",
       "devDependencies": {
         "@electric-sql/pglite": "0.5.8",
         "@softistx/drizzle": "0.8.0",
@@ -49,7 +49,7 @@
     },
     "packages/janus-graphql": {
       "name": "@softistx/janus-graphql",
-      "version": "0.19.1",
+      "version": "0.20.1",
       "devDependencies": {
         "@envelop/core": "^5.6.1",
         "@graphql-tools/utils": "^12.0.1",
@@ -76,7 +76,7 @@
     },
     "packages/janus-hono": {
       "name": "@softistx/janus-hono",
-      "version": "0.11.7",
+      "version": "0.11.9",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
@@ -91,7 +91,7 @@
     },
     "packages/janus-kit": {
       "name": "@softistx/janus-kit",
-      "version": "0.5.6",
+      "version": "0.5.8",
       "dependencies": {
         "@softistx/janus-redis": "workspace:^",
       },
@@ -137,7 +137,7 @@
     },
     "packages/janus-mail": {
       "name": "@softistx/janus-mail",
-      "version": "0.25.1",
+      "version": "0.25.3",
       "devDependencies": {
         "@formatjs/icu-messageformat-parser": "3.5.20",
         "@maizzle/framework": "6.1.7",
@@ -161,7 +161,7 @@
     },
     "packages/janus-mongo": {
       "name": "@softistx/janus-mongo",
-      "version": "0.21.1",
+      "version": "0.22.0",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/mongo": "^0.28.0",
@@ -180,7 +180,7 @@
     },
     "packages/janus-oauth": {
       "name": "@softistx/janus-oauth",
-      "version": "0.4.9",
+      "version": "0.4.11",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-graphql": "workspace:^",
@@ -202,7 +202,7 @@
     },
     "packages/janus-oauth-mongo": {
       "name": "@softistx/janus-oauth-mongo",
-      "version": "0.4.6",
+      "version": "0.4.8",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-oauth": "workspace:^",
@@ -223,7 +223,7 @@
     },
     "packages/janus-passkeys": {
       "name": "@softistx/janus-passkeys",
-      "version": "0.1.7",
+      "version": "0.1.9",
       "dependencies": {
         "@simplewebauthn/server": "^14.0.3",
       },
@@ -238,7 +238,7 @@
     },
     "packages/janus-redis": {
       "name": "@softistx/janus-redis",
-      "version": "0.7.10",
+      "version": "0.7.12",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/redis": "0.18.1",
@@ -254,7 +254,7 @@
     },
     "packages/janus-social": {
       "name": "@softistx/janus-social",
-      "version": "0.1.10",
+      "version": "0.1.12",
       "dependencies": {
         "oauth4webapi": "^3.8.8",
       },
@@ -270,7 +270,7 @@
     },
     "packages/janus-telemetry": {
       "name": "@softistx/janus-telemetry",
-      "version": "0.17.10",
+      "version": "0.17.12",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/telemetry": "0.3.0",
@@ -285,7 +285,7 @@
     },
     "packages/janus-webhooks": {
       "name": "@softistx/janus-webhooks",
-      "version": "0.11.6",
+      "version": "0.11.8",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
@@ -298,7 +298,7 @@
     },
     "packages/janus-webhooks-redis": {
       "name": "@softistx/janus-webhooks-redis",
-      "version": "0.10.6",
+      "version": "0.10.8",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-webhooks": "workspace:^",

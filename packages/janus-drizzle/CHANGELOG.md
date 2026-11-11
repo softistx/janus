@@ -1,5 +1,21 @@
 # @nxgt/janus-drizzle
 
+## 0.19.3
+
+### Patch Changes
+
+- [#612](https://github.com/softistx/nxgt-janus/pull/612) [`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Document that `deleteExpiredInvitations` deletes every status, so a table holding invitation history imported with `importHistory` must not have it scheduled unscoped. See [#599](https://github.com/softistx/nxgt-janus/issues/599).
+- Updated dependencies [[`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc)]:
+  - @softistx/janus@0.50.0
+
+## 0.19.2
+
+### Patch Changes
+
+- [#611](https://github.com/softistx/nxgt-janus/pull/611) [`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The invitation store honours the `lapsed` filter of `list` and `count`, with no schema change. Fixes [#598](https://github.com/softistx/nxgt-janus/issues/598)
+- Updated dependencies [[`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268)]:
+  - @softistx/janus@0.49.0
+
 ## 0.19.1
 
 ### Patch Changes

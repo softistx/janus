@@ -32,6 +32,11 @@ export type {
 } from './inference';
 export type {
 	AcceptedInvitation,
+	HistoryRecord,
+	HistoryRefusal,
+	ImportHistoryItem,
+	ImportHistoryOptions,
+	ImportHistoryReport,
 	Invitation,
 	InvitationPreview,
 	InvitationsApi,

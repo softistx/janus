@@ -206,7 +206,39 @@ port allows. `deleteExpiredApiKeys` is not implemented either.
 **The `invitations` TTL index has the same grace**: 30 days after `expiresAt`.
 The core refuses a lapsed code on every read; the grace keeps an expired
 invitation listable as expired, and `resend` can still revive it.
-`deleteExpiredInvitations` is not implemented.
+`deleteExpiredInvitations` is not implemented. To keep records past the grace,
+see [Keeping history](#keeping-history).
+
+## Keeping history
+
+By default the `invitations` TTL index drops every invitation 30 days after
+`expiresAt`, whatever its status. To keep a history, which an import with
+`auth.invitations.importHistory` needs (its records are long past their
+`expiresAt`), give `syncMongoInvitations` an `expiry`:
+
+```ts
+await syncMongoInvitations(db, {
+	expiry: { graceDays: 30, keepAccepted: true, keepRevoked: true, keepLapsed: true },
+});
+```
+
+- `keepAccepted` keeps accepted invitations.
+- `keepRevoked` keeps revoked invitations.
+- `keepLapsed` keeps lapsed pending ones (status `pending`). The index sees
+  only the stored status, so it cannot tell an imported lapsed record from a
+  native one: both stay, listed as pending, and an `issue` to their address
+  still revokes them.
+- The three are independent. With all three, the index's partial filter lists
+  no status and drops nothing. Otherwise it lists the statuses left, derived
+  from the schema. Changing any of them makes the sync drop and recreate the
+  `expiry` index.
+
+**Upgrading to 0.22: run `syncMongoInvitations` with the new option.** A changed
+`expiry` makes the sync drop and recreate the `expiry` index (MongoDB cannot
+alter a partial filter in place): a short window without it and a scan of the
+collection. Run it **before** importing, since a record already past its grace
+is dropped by the next TTL pass (every sixty seconds). `syncAll(db)` recreates
+the default index and undoes the option.
 
 MongoDB's TTL monitor runs every sixty seconds, so a lapsed session can stay
 readable for up to a minute. The core compares `expiresAt` on every read, and
