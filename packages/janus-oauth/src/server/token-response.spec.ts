@@ -3,6 +3,7 @@ import {
 	ada,
 	clientId,
 	codeOf,
+	issuer,
 	query,
 	refused,
 	resource,
@@ -182,6 +183,18 @@ describe('tokenResponse hook', () => {
 		const before = JSON.stringify(stored);
 		await oauth.exchange(tokenRequest(code));
 		expect(JSON.stringify(stored)).toBe(before);
+	});
+
+	it('is given the server issuer', async () => {
+		const seen: string[] = [];
+		const { oauth, code } = await approved({
+			tokenResponse: (context) => {
+				seen.push(context.issuer);
+				return undefined;
+			},
+		});
+		await oauth.exchange(tokenRequest(code));
+		expect(seen).toEqual([issuer]);
 	});
 
 	it('must be a function, checked at wiring', () => {

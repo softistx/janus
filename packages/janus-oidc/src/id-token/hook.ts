@@ -42,6 +42,11 @@ function authenticationClaims(
 
 export function idTokenHook(ctx: IdTokenContext): OAuthTokenResponseHook {
 	return async (c) => {
+		if (c.issuer !== ctx.issuer) {
+			throw new TypeError(
+				`createOidcProvider: the provider was wired for another issuer than the OAuth server's; the id_token would carry the wrong iss`,
+			);
+		}
 		if (!c.scopes.includes('openid')) return undefined;
 		const key = await currentKey(ctx.keys, c.issuedAt);
 		const scopeClaims = ctx.includeClaims
@@ -52,7 +57,7 @@ export function idTokenHook(ctx: IdTokenContext): OAuthTokenResponseHook {
 				)
 			: {};
 		const lifetimeMs = ctx.lifetimeMs ?? c.tokens.expiresIn * 1000;
-		const id_token = await signIdToken(key, {
+		const idToken = await signIdToken(key, {
 			iss: ctx.issuer,
 			sub: c.user.id,
 			aud: c.client.id,
@@ -64,6 +69,6 @@ export function idTokenHook(ctx: IdTokenContext): OAuthTokenResponseHook {
 				at_hash: await atHash(key.alg, c.tokens.accessToken),
 			},
 		});
-		return { id_token };
+		return { id_token: idToken };
 	};
 }

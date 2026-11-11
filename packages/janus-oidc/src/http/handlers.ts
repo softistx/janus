@@ -27,7 +27,7 @@ async function serverOf(
 	const oauth = await source.serverFor(request);
 	if (oauth !== null && !ctx.hooked.has(oauth.issuer)) {
 		throw new Error(
-			`createOidcProvider: no tokenResponse hook was made for the issuer ${oauth.issuer}: pass provider.tokenResponse({ issuer, keys }) to its createOAuthServer`,
+			`createOidcProvider: no tokenResponse hook was made for this server's issuer: pass provider.tokenResponse({ issuer, keys }) to its createOAuthServer`,
 		);
 	}
 	return oauth;

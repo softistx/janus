@@ -17,11 +17,11 @@ Each entry is headed by the text you see. Protocol refusals are an
 
 - Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
-- Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-)
+- Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-), [`the caller is not allowed to introspect tokens`](#invalid_client-the-caller-is-not-allowed-to-introspect-tokens)
 - Hooks: [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
-- Consent: [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
+- Consent: [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
 
@@ -243,13 +243,23 @@ proxy does not rewrite or strip the header.
 **When:** `oauth.createClient()` with a name that is empty or has control or
 bidirectional characters, no redirect URI, a redirect URI the rules refuse
 (`http:` outside localhost, a fragment, …), or a `tokenEndpointAuthMethod` other
-than `none` or `client_secret_basic`.
+than `none` or `client_secret_basic`. The messages: `createClient: name is
+required`, `createClient: redirectUris needs at least one URI` and
+`createClient: tokenEndpointAuthMethod must be none or client_secret_basic`.
 
 **Why:** the input comes from your code, so it is a `TypeError`; the same
 problems from a registration request are `invalid_client_metadata` /
 `invalid_redirect_uri`.
 
 **Fix:** pass a short plain-text `name` and `https:` (or loopback) `redirectUris`.
+
+### `invalid_client`: `the caller is not allowed to introspect tokens`
+
+**When:** `/introspect` with valid confidential-client credentials, but `introspection.authorize(request, client)` answered `false`.
+
+**Why:** authenticating is not being admitted: `authorize` decides which confidential client may introspect, and which resources.
+
+**Fix:** admit your gateway by id: `authorize: (_request, client) => client.id === gatewayClientId && { resources: [mcpUrl] }`.
 
 ### `TypeError: the tokenResponse hook returned "…", a standard token field it may not set`
 
@@ -505,6 +515,14 @@ A key record whose public JWK is corrupt does not give `null`: it throws, so fix
 ---
 
 ## Consent
+
+### `TypeError: approve: amr must be an array of strings`
+
+**When:** `oauth.approve(who, id, { amr })` with `amr` a string, an array holding a non-string, or an object.
+
+**Why:** `amr` (RFC 8176) lands in the ID Token; it is checked before the authorization request is consumed, so the request stays usable.
+
+**Fix:** pass `amr: ['pwd', 'otp']`.
 
 ### `TypeError: approve: freshWithin is set, so pass the Authenticated`
 

@@ -72,7 +72,7 @@ function endpointsOf(
 	}
 	if (!ctx.hooked.has(oauth.issuer)) {
 		throw new TypeError(
-			`createOidcProvider: no tokenResponse hook was made for the issuer ${oauth.issuer}`,
+			`createOidcProvider: no tokenResponse hook was made for this server's issuer: pass provider.tokenResponse({ issuer, keys }) to its createOAuthServer`,
 		);
 	}
 	const source = singleSource(oauth, oauthEndpoints, resource);

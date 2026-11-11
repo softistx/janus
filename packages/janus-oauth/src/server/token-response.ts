@@ -5,6 +5,7 @@
 
 import type { OAuthGrantRecord, OAuthOpenIdFields } from '../store/types';
 import { clientInfo, type OAuthClientInfo } from './client-auth';
+import { resolveClient } from './clients';
 import { OAuthError } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
@@ -35,6 +36,8 @@ export interface OAuthTokenResponseContext extends OAuthOpenIdFields {
 		readonly scope: string;
 	};
 	readonly client: OAuthClientInfo;
+	/** The server's issuer: what an `id_token` hook checks its provider against. */
+	readonly issuer: string;
 	readonly user: { readonly id: string };
 	/** The scopes of the access token. */
 	readonly scopes: readonly string[];
@@ -111,7 +114,7 @@ export async function tokenResponse(
 	if (ctx.tokenResponse === null) return standard;
 
 	const [client, grant] = await Promise.all([
-		ctx.store.findClient(input.clientId),
+		resolveClient(ctx, input.clientId),
 		ctx.store.findGrant(input.grantId),
 	]);
 	if (client === null || grant === null) {
@@ -127,6 +130,7 @@ export async function tokenResponse(
 				scope: standard.scope,
 			},
 			client: clientInfo(client),
+			issuer: ctx.issuer,
 			user: { id: input.userId },
 			scopes: [...scopes],
 			resource: input.resource,

@@ -2,6 +2,7 @@ export { generateSigningKey } from './generate';
 export { publicJwks, publicMembers } from './jwks';
 export { createMemorySigningKeys } from './memory';
 export {
+	DEFAULT_SIGNING_ALG,
 	type RotateSigningKeysOptions,
 	rotateSigningKeys,
 	type SigningKeyRotation,

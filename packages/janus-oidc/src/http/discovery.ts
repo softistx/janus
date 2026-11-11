@@ -1,6 +1,6 @@
 /** The discovery document (OpenID Connect Discovery §3): the OAuth metadata plus what OpenID Connect adds. */
 
-import type { OAuthServer } from '@softistx/janus-oauth';
+import { DEFAULT_SIGNING_ALG, type OAuthServer } from '@softistx/janus-oauth';
 import { releasableClaims } from '../claims/scopes';
 import { publicJson } from './respond';
 
@@ -42,7 +42,11 @@ export async function discoveryDocument(
 			"createOidcProvider: no resource of the server offers the 'openid' scope",
 		);
 	}
-	const algs = [...new Set((await oauth.jwks()).keys.map((key) => key.alg))];
+	const published = [
+		...new Set((await oauth.jwks()).keys.map((key) => key.alg)),
+	];
+	// No key published yet: the algorithm the first rotation generates by default.
+	const algs = published.length === 0 ? [DEFAULT_SIGNING_ALG] : published;
 	return publicJson({
 		...metadata,
 		issuer: oauth.issuer,

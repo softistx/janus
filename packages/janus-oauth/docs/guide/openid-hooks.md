@@ -1,7 +1,7 @@
 # OpenID Connect hooks
 
 `@softistx/janus-oauth` stays OAuth. These hooks are what a companion that
-issues ID Tokens [`@softistx/janus-oidc`](../../janus-oidc/README.md) ([getting started](../../janus-oidc/docs/guide/getting-started.md)) needs from it, and they are usable on
+issues ID Tokens [`@softistx/janus-oidc`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md) ([getting started](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/docs/guide/getting-started.md)) needs from it, and they are usable on
 their own.
 
 ## `nonce`, `authTime`, `amr`, `acr`
@@ -13,7 +13,7 @@ decision to every record the flow writes:
 | --- | --- | --- |
 | `nonce` | The `nonce` parameter of `/authorize` (at most 1 KiB; repeated is `invalid_request`) | The request, the code, the access and refresh tokens |
 | `authTime` | `approve(who, id, { authTime })`; default: `session.authenticatedAt` when you pass the `Authenticated` that `consent()` answered | The code, the tokens |
-| `amr` | `approve(…, { amr: ['pwd', 'otp'] })` (RFC 8176) | The code, the tokens |
+| `amr` | `approve(…, { amr: ['pwd', 'otp'] })` (RFC 8176); anything but an array of strings is a `TypeError`, before the request is consumed | The code, the tokens |
 | `acr` | `approve(…, { acr: 'urn:example:mfa' })` | The code, the tokens |
 
 A refresh keeps what the refresh token carries, so the new tokens state the
@@ -48,7 +48,8 @@ const oauth = createOAuthServer({
 
 The hook is given data (`OAuthTokenResponseContext`): `grantType`, `tokens`
 (`accessToken`, `refreshToken`, `expiresIn`, `scope`), `client` (without its
-secret hash), `user`, `scopes`, `resource`, `grant`, `issuedAt`, and the
+secret hash), `issuer` (the server's own: an ID Token hook compares it with the
+issuer it signs for), `user`, `scopes`, `resource`, `grant`, `issuedAt`, and the
 `nonce`, `authTime`, `amr`, `acr` the record carries. It returns an object of
 extra fields, or nothing.
 
@@ -62,7 +63,12 @@ extra fields, or nothing.
   code of an `authorization_code` exchange is spent already. A `TypeError` or
   your error reaches your framework like a store failure, not an
   `invalid_grant`.
-- A client or grant deleted in between is `invalid_grant`.
+- A grant deleted in between, or a client that resolves to nothing, is
+  `invalid_grant`. The client is read as the other endpoints read it: a
+  metadata-document client whose stored record lapsed is fetched again, so a
+  refresh keeps working after the record's lifetime. A document that cannot be
+  fetched or is not valid is `invalid_client`; for `authorization_code` the code
+  is already spent at that point.
 - Keep it fast: it is in the path of every token request.
 
 ## `defaultResource`

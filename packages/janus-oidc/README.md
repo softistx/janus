@@ -115,6 +115,10 @@ original `auth_time` and no `nonce`.
   signs an `iss` the discovery document does not state. `endpoints()` refuses a
   server whose issuer has no hook made here; with several issuers, make the hook
   inside `build`, per issuer.
+- **The hook checks the issuer at issuing time.** The server hands the hook its
+  own `issuer`; when it differs from the one given to `tokenResponse({ issuer })`
+  the exchange rejects with a `TypeError` (a wiring mistake: the `id_token`
+  would carry the wrong `iss`) and no token is stored.
 - **`tokenResponse({ keys })` and `accessTokens.keys` are the same store.** The ID Token is signed with the first and verified with the JWKS of the second; two stores give a token no published key verifies.
 - **JWT access tokens are required**: the ID Token is verified with the JWKS
   `janus-oauth` serves only when `accessTokens: { format: 'jwt', keys }` is on.
@@ -123,6 +127,15 @@ original `auth_time` and no `nonce`.
 - **`claims` may return everything; the scopes release.** A claim no granted
   scope names is dropped, and `sub`, `iss`, `aud`, `exp`, `iat`, `nonce`,
   `at_hash`, `auth_time`, `amr`, `acr` can never be set from it.
+- **`max_age` and `prompt` are not enforced.** The package neither forces a
+  re-authentication nor answers `login_required` / `consent_required`: the
+  consent screen you write must handle them (ask again when the session is
+  older than `max_age`) and pass the result to `approve`. `auth_time` is in the
+  ID Token only when `approve` receives it (the `Authenticated` from `consent()`
+  carries it, or pass `authTime`).
+- **Discovery before the first key** announces `ES256` in
+  `id_token_signing_alg_values_supported`, the algorithm `rotateSigningKeys`
+  generates by default; once keys are published it lists theirs.
 - **Userinfo accepts tokens of one resource.** Make the userinfo URL a resource
   of the server (or the API's own) and pass it as `resource`: a token for another
   resource is a 401.

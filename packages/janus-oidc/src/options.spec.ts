@@ -66,7 +66,7 @@ describe('wiring errors are a TypeError', () => {
 			consentUrl: '/consent',
 		});
 		expect(() => oidc.endpoints(unhooked, endpoints, { resource })).toThrow(
-			'no tokenResponse hook was made for the issuer',
+			"no tokenResponse hook was made for this server's issuer",
 		);
 
 		const { accessTokens: _tokens, ...opaque } = serverOptions(t, oidc);
@@ -87,6 +87,7 @@ describe('wiring errors are a TypeError', () => {
 			keys: createMemorySigningKeys(),
 		});
 		const context = {
+			issuer: 'https://id.example.test',
 			scopes: ['openid'],
 			issuedAt: new Date(),
 			user: { id: 'u' },

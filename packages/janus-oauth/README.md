@@ -57,7 +57,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `publicJwks()`, `publicMembers()` (the public members of a JWK, for adapters) and their types |
+| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `DEFAULT_SIGNING_ALG` (`'ES256'`, what it generates by default), `publicJwks()`, `publicMembers()` (the public members of a JWK, for adapters) and their types |
 | `@softistx/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer` and `OAuthViewer`. Needs the optional peers `@softistx/janus-graphql` and `graphql` |
 | `@softistx/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs, and the one a `SigningKeyStore` runs |
 
@@ -158,14 +158,20 @@ const { client, clientSecret } = await oauth.createClient({
 	tokenEndpointAuthMethod: 'client_secret_basic',
 }); // clientSecret: shown here once, null for a public client
 
+const gatewayClientId = client.id; // the one confidential client that may introspect
+
 createOAuthEndpoints(oauth, {
 	consentUrl: '/consent',
-	introspection: { authorize: (_request, client) => ({ resources: [mcpUrl] }) },
+	// `authorize` runs for any authenticated confidential client: name yours.
+	introspection: {
+		authorize: (_request, client) =>
+			client.id === gatewayClientId && { resources: [mcpUrl] },
+	},
 });
 ```
 
 Carry `nonce`, `authTime`, `amr` and `acr` through the flow, and add fields to
-the token answer (what [`@softistx/janus-oidc`](../janus-oidc/README.md) uses for `id_token`; [getting started](../janus-oidc/docs/guide/getting-started.md)):
+the token answer (what [`@softistx/janus-oidc`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md) uses for `id_token`; [getting started](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/docs/guide/getting-started.md)):
 
 ```ts
 const oauth = createOAuthServer({
@@ -323,9 +329,12 @@ const oauth = createOAuthServer({
 
 const endpoints = createOAuthEndpoints(oauth, {
 	consentUrl: '/consent',
-	// Opt-in RFC 7662 introspection; `authorize` is yours (no client authentication yet).
+	// Opt-in RFC 7662 introspection: the caller authenticates as a confidential client
+	// (`Authorization: Basic`), then `authorize(request, client)` is yours.
 	// `true` admits every resource (a trusted gateway); `{ resources }` only tokens of those.
-	introspection: { authorize: (request) => request.headers.get('x-rs-secret') === process.env.RS_SECRET && { resources: ['https://api.example.com/mcp'] } },
+	// Name the client: a bare `true`/object admits every confidential client.
+	// gatewayClientId: the id of the one confidential client that may introspect
+	introspection: { authorize: (_request, client) => client.id === gatewayClientId && { resources: ['https://api.example.com/mcp'] } },
 });
 // endpoints.jwks: GET /jwks.json, endpoints.introspect: POST /introspect;
 // the metadata announces jwks_uri and introspection_endpoint.
@@ -364,7 +373,7 @@ example to copy.
 
 | Export | What it is |
 | --- | --- |
-| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`. Also `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument A wiring mistake is a `TypeError` when it is called |
+| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`. Also `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
 | `OAuthError` | A refusal in RFC 6749 form: `code`, `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
 | `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
 | `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |

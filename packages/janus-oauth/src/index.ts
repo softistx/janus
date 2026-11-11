@@ -68,6 +68,7 @@ export {
 export {
 	assertSigningKeyStore,
 	createMemorySigningKeys,
+	DEFAULT_SIGNING_ALG,
 	type Jwks,
 	type NewSigningKey,
 	type PrivateJwk,

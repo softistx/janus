@@ -107,6 +107,16 @@ describe('userinfo', () => {
 	});
 });
 
+describe('userinfo over POST', () => {
+	test('answers the same claims as GET (OpenID Connect Core §5.3.1)', async () => {
+		const { env, token } = await signedIn();
+		const get = await env.provider.userinfo(bearer(token));
+		const post = await env.provider.userinfo(bearer(token, 'POST'));
+		expect(post.status).toBe(200);
+		expect(await post.json()).toEqual(await get.json());
+	});
+});
+
 describe('userinfo errors (RFC 6750)', () => {
 	test('no credentials: 401 with a bare challenge', async () => {
 		const { env } = await signedIn();
