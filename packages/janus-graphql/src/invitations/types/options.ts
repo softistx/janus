@@ -1,6 +1,6 @@
 /** What `invitationResolvers()` takes. */
 
-import type { Invitation } from '@softistx/janus';
+import type { Invitation, InvitationStatus } from '@softistx/janus';
 import type { DeviceCookieOptions } from '../../device';
 import type { AnyUser, InvitationAuth } from './surface';
 
@@ -11,6 +11,28 @@ export interface Context {
 
 /** The owner-side operations `authorize` is asked about. */
 export type InvitationAction = 'issue' | 'resend' | 'revoke' | 'list';
+
+/** What `authorize` is asked about, beside the user and the scope. */
+export interface InvitationSubject {
+	readonly user: AnyUser;
+	readonly scope: string;
+	/** `issue`: what the mutation asked for (`locale` is absent when not given). */
+	readonly input?: {
+		readonly scope: string;
+		readonly email: string;
+		readonly name: string;
+		readonly role: string;
+		readonly locale?: string | null;
+	};
+	/** `resend` and `revoke`: the stored invitation, read before authorizing. */
+	readonly invitation?: Invitation;
+	/** `list`: the arguments the query gave (`status`, `limit`, `after`), only those present. */
+	readonly page?: {
+		readonly status?: InvitationStatus;
+		readonly limit?: number;
+		readonly after?: string;
+	};
+}
 
 export interface InvitationResolversOptions<
 	A extends InvitationAuth = InvitationAuth,
@@ -23,10 +45,13 @@ export interface InvitationResolversOptions<
 	 * the core authorises nobody. `false` answers `NOT_FOUND`, as `@permission`
 	 * does by default, so a scope's existence is not revealed; a thrown
 	 * `GraphQLError` is answered as it is (`requireFresh(ctx, '10m')`).
+	 * `subject` also says what the call is about: `input` for `issue`,
+	 * `invitation` for `resend` and `revoke` (an id that names no invitation in
+	 * the scope is `NOT_FOUND` before `authorize` is asked), `page` for `list`.
 	 */
 	readonly authorize: (
 		action: InvitationAction,
-		subject: { readonly user: AnyUser; readonly scope: string },
+		subject: InvitationSubject,
 		ctx: Context,
 	) => boolean | Promise<boolean>;
 	/**

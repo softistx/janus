@@ -72,7 +72,28 @@ authorize: async (action, { user, scope }, ctx) => {
 },
 ```
 
-`action` is `'issue' | 'resend' | 'revoke' | 'list'`. `false` answers
+`action` is `'issue' | 'resend' | 'revoke' | 'list'`. The subject also says what
+the call is about, so a guard can look at it:
+
+| `action` | Extra field | Holds |
+| --- | --- | --- |
+| `issue` | `input` | `{ scope, email, name, role, locale? }` as asked |
+| `resend`, `revoke` | `invitation` | The stored `Invitation`, read before `authorize` runs |
+| `list` | `page` | The `status`, `limit` and `after` the query gave (only those present) |
+
+```ts
+authorize: (action, { user, scope, input, invitation }, ctx) => {
+	if (action === 'issue' && input?.role === 'admin') return isAdmin(ctx, user, scope);
+	if (action === 'revoke') return invitation?.invitedBy.id === user.id || isAdmin(ctx, user, scope);
+	return isMember(ctx, user, scope);
+},
+```
+
+For `resend` and `revoke`, an id that names no invitation in the scope is
+`NOT_FOUND` and `authorize` is not asked, the same answer a refusal gives, so
+existence is not revealed (an anonymous caller still gets `UNAUTHENTICATED`
+either way). The invitation is found by paging the scope's list, as the core
+has no read by id. `false` answers
 `NOT_FOUND`, as the core does for another scope's id and `@permission` by
 default: a scope's existence is not revealed. The inviter is whatever
 `ctx.janus.user()` answers, an API key's owner included under

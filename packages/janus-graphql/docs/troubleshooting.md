@@ -522,7 +522,7 @@ authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization'
 
 **Why:** `authorize` answered `false` (or a scope other than the one it allows). A refusal is `NOT_FOUND`, as `@permission`'s default, so a scope's existence is not revealed. It is also the answer for an invitation id of another scope.
 
-**Fix:** log what `authorize` receives (`action`, `scope`, `user`) and check the permission it reads; make sure the `scope` argument is the one your permission model names.
+**Fix:** log what `authorize` receives (`action`, `scope`, `user`, and `input`, `invitation` or `page`) and check the permission it reads; make sure the `scope` argument is the one your permission model names.
 
 ### `INVITATION_INVALID` on `acceptInvitation` after the preview worked
 
