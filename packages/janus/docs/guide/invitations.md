@@ -85,7 +85,7 @@ const { invitation, code } = await auth.invitations.issue({
   address that has one **revokes the old one** (lapsed or not) and makes a new
   one, with a new id and a new code: the old link stops working. A refused issue
   that replaced one (a race over `maxPending`) leaves the old one revoked.
-- A scope, address, name, role, locale, `ref` or `invitedBy` that cannot be kept is
+- A scope, address, name, role, locale, `ref` or `invitedBy` (neither a user, a user id nor `null`) that cannot be kept is
   `INVITATION_INVALID` (400) with `field`, and nothing is written. The address is
   normalised as a login is.
 - At `maxPending` pending invitations that have not lapsed, in the scope and
@@ -95,6 +95,13 @@ const { invitation, code } = await auth.invitations.issue({
   as `invitation.ref` (`null` when none) and kept by `resend` and `revoke`. It
   is fixed at issue: to change it, issue again. Janus never reads it; it is
   indexed with the scope so `list` and `count` can filter on it.
+- **A system issue has no inviter.** A first administrator created from a
+  script or a migration has no user to be the inviter: pass `invitedBy: null`.
+  The invitation is stored and answered with `invitedBy: null`, and so are its
+  events. The key stays required, so leaving `invitedBy` out (a forgotten
+  inviter) is a type error and `INVITATION_INVALID`, never a silent system
+  issue. Send its e-mail without an `inviter` (`mail.invitation` has copy for
+  it).
 - **Who may invite is yours.** `issue` does not know your roles: check before
   calling.
 
@@ -276,7 +283,10 @@ and scope and who sent it — **never the address or the code**. See
 
 - **The code is in the link, nowhere else.** Do not log it, store it, or put it
   in an analytics URL. It is the only credential the invitee has.
-- **Authorise the inviter yourself.** `issue` trusts `invitedBy`.
+- **Authorise the inviter yourself.** `issue` trusts `invitedBy`, and
+  `invitedBy: null` too: only code you trust should issue as the system.
+- **`invitedBy` is `null` for a system issue.** Code that reads
+  `invitation.invitedBy` (a list, an event listener) must handle it.
 - **No throttle on `preview` and `accept`.** Rate-limit both.
 - **A GET on the accept page spends nothing.** Preview on GET, accept on POST.
 - **Handle `signIn`.** It is the answer for a proved user, and for a retry after

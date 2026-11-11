@@ -62,5 +62,40 @@ describe('invitations.issue', () => {
 
 			expect(invitation.invitedBy).toBe(inviter);
 		});
+		it('accepts null as the inviter: the system issued it', async () => {
+			const { auth, store, events } = setup();
+
+			const { invitation, code } = await auth.invitations.issue({
+				...invite('a@example.com'),
+				invitedBy: null,
+			});
+
+			expect(invitation.invitedBy).toBeNull();
+			expect((await store.findInvitation(invitation.id))?.invitedBy).toBeNull();
+			expect(events.map((event) => event.invitedBy)).toEqual([null]);
+			const listed = await auth.invitations.list(invitation.scope);
+			expect(listed.items.map((item) => item.invitedBy)).toEqual([null]);
+
+			const accepted = await auth.invitations.accept({
+				code,
+				password: 'a password of my own',
+			});
+			if (accepted.status !== 'signedIn') throw new Error('expected a session');
+			expect(accepted.invitation.invitedBy).toBeNull();
+			expect(events.at(-1)?.invitedBy).toBeNull();
+		});
+
+		it('still refuses an omitted inviter: a system issue says null', async () => {
+			const { auth } = setup();
+			const { invitedBy: _omitted, ...withoutInviter } =
+				invite('a@example.com');
+
+			const error = await rejection(
+				auth.invitations.issue(withoutInviter as never),
+			);
+
+			expect(error).toBeInstanceOf(InvitationInvalidError);
+			expect((error as InvitationInvalidError).field).toBe('invitedBy');
+		});
 	});
 });

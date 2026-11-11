@@ -100,7 +100,14 @@ export interface InvitationsApi {
 			readonly name: string;
 			readonly role: string;
 			readonly locale?: string | null;
-			readonly invitedBy: UserRef;
+			/**
+			 * Who invites: a user or a user id, or `null` when **the system**
+			 * does (a first administrator created from a script, with no user
+			 * yet to be the inviter). Required, so a forgotten inviter is a
+			 * type error and an `INVITATION_INVALID` (`field: 'invitedBy'`), never
+			 * a silent system issue. Stored and answered as `invitedBy: null`.
+			 */
+			readonly invitedBy: UserRef | null;
 			/**
 			 * An opaque reference to the application's own record the invitation
 			 * is for (1 to 100 characters), answered back on the invitation and

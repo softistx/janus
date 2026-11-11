@@ -76,8 +76,13 @@ export function emailOf(where: string, value: unknown): string {
 	return email;
 }
 
-/** The id of the inviter, from a user or an id. */
-export function inviterOf(where: string, value: UserRef): string {
+/**
+ * The id of the inviter, from a user or an id, or `null` for the system
+ * (`invitedBy: null`). `undefined` is not `null`: a forgotten inviter is
+ * refused rather than read as a system issue.
+ */
+export function inviterOf(where: string, value: UserRef | null): string | null {
+	if (value === null) return null;
 	const id = refId(value);
 	if (!isId(id)) {
 		throw new InvitationInvalidError(

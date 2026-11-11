@@ -436,7 +436,7 @@ invitations: {
 },
 ```
 
-An event carries the invitation's id and scope and who sent it (`invitedBy`),
+An event carries the invitation's id and scope and who sent it (`invitedBy`, `null` for an invitation the system issued),
 **never the address, the name or the code**: read the rest from where it is
 kept. See [Invitations](invitations.md).
 
