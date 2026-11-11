@@ -10,6 +10,7 @@ import { oauthResolvers } from '../../src/graphql/index';
 import {
 	createMemoryOAuthStore,
 	createMemorySigningKeys,
+	createOAuthEndpoints,
 	createOAuthServer,
 	type OAuthAuthorizationRequestRecord,
 	type OAuthClientRecord,
@@ -192,3 +193,56 @@ const privateJwk: PrivateJwk = {
 // @ts-expect-error a PrivateJwk carries d, so it is refused where a PublicJwk is expected
 const published: PublicJwk = privateJwk;
 void published;
+
+// JWT access tokens: the format needs the keys that sign them, and is one of two.
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	accessTokens: { format: 'jwt', keys },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	accessTokens: { format: 'opaque' },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error format 'jwt' needs the keys that sign the tokens
+	accessTokens: { format: 'jwt' },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error 'paseto' is not an access token format
+	accessTokens: { format: 'paseto', keys },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error opaque tokens take no keys
+	accessTokens: { format: 'opaque', keys },
+});
+
+// Introspection admits a caller for every resource (true) or for a list of them.
+createOAuthEndpoints(oauth, {
+	consentUrl: '/consent',
+	introspection: {
+		authorize: () => ({ resources: ['https://api.example.test/mcp'] }),
+	},
+});
+createOAuthEndpoints(oauth, {
+	consentUrl: '/consent',
+	// @ts-expect-error a caller is true, false or { resources }, not a string
+	introspection: { authorize: () => 'yes' },
+});

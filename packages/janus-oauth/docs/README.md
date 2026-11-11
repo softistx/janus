@@ -13,6 +13,7 @@ these pages give the detail.
 | [GraphQL](guide/graphql.md) | You add the consent screen's and the connected-applications screen's API to a GraphQL server: the schema, `oauthResolvers()`, step-up, who may decide a request, and the admin variant |
 | [The store](guide/store.md) | You use `createMemoryOAuthStore()` or write an adapter for a database: the records, the rules, the atomic operations, a test |
 | [Signing keys](guide/keys.md) | You rotate the keys that will sign JWT access tokens, serve their JWKS, or write a `SigningKeyStore` adapter |
+| [JWT access tokens](guide/jwt.md) | You issue RFC 9068 access tokens: the option, the claims, serving the JWKS, introspection, verifying in the API and what an offline check misses |
 | [Troubleshooting](troubleshooting.md) | You paste an error message into a search box: `invalid_target`, an issuer mismatch, a refused client metadata document, a wiring `TypeError` |
 | [Roadmap](roadmap.md) | You want to know what is coming and what shipped |
 
@@ -26,6 +27,7 @@ these pages give the detail.
 | **authorization request** | A validated request waiting for the user's decision on a consent screen | "session", "flow" |
 | **code** | The single-use value a client trades for tokens | "ticket" |
 | **client metadata document** | The JSON document at a `client_id` that is an `https:` URL, naming the client and its redirect URIs | "client manifest" |
+| **JWT access token** | An access token that is an RFC 9068 JWT signed with the current signing key; the store still holds its hash | "bearer JWT" |
 | **signing key** | A key pair that signs tokens, `current`, `next` or `retired`: a `SigningKeyRecord`, known by its `kid` | "certificate" |
 | **grant** | What one user allowed one client on one resource: an `OAuthGrantRecord`. Revoking it revokes its tokens | "consent", "authorization" |
 | **rotation** | Exchanging a refresh token for a new pair; the old token is then spent | "refresh" |

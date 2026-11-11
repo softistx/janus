@@ -8,6 +8,8 @@ export interface AuthorizationServerMetadata {
 	readonly token_endpoint: string;
 	readonly registration_endpoint?: string;
 	readonly revocation_endpoint: string;
+	readonly jwks_uri?: string;
+	readonly introspection_endpoint?: string;
 	readonly scopes_supported: readonly string[];
 	readonly response_types_supported: readonly ['code'];
 	readonly response_modes_supported: readonly ['query'];
@@ -27,6 +29,8 @@ export function authorizationServerMetadata(
 		readonly token: string;
 		readonly register: string | undefined;
 		readonly revoke: string;
+		readonly jwks?: string | undefined;
+		readonly introspect?: string | undefined;
 	},
 ): AuthorizationServerMetadata {
 	return {
@@ -37,6 +41,10 @@ export function authorizationServerMetadata(
 			? {}
 			: { registration_endpoint: urls.register }),
 		revocation_endpoint: urls.revoke,
+		...(urls.jwks === undefined ? {} : { jwks_uri: urls.jwks }),
+		...(urls.introspect === undefined
+			? {}
+			: { introspection_endpoint: urls.introspect }),
 		scopes_supported: oauth.scopes,
 		response_types_supported: ['code'],
 		response_modes_supported: ['query'],

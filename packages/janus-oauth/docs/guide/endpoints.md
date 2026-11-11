@@ -22,11 +22,13 @@ for (const { method, path, handler } of endpoints.routes)
 | `token` | `POST /token`, form body | `authorization_code` and `refresh_token` grants through `oauth.exchange()` |
 | `register` | `POST /register`, JSON body | RFC 7591 through `oauth.registerClient()`; only when dynamic registration is on |
 | `revoke` | `POST /revoke`, form body | RFC 7009 through `oauth.revoke()` |
+| `jwks` | `GET /jwks.json` | The signing keys' JWKS; only with `accessTokens: { format: 'jwt' }`. [JWT access tokens](jwt.md) |
+| `introspect` | `POST /introspect`, form body | RFC 7662 through `oauth.introspect()`; only with `introspection: { authorize }` |
 
 Options: `consentUrl` (a path or an absolute URL, required; `//…` is refused), `endpoints`
-(`authorize`, `token`, `register`, `revoke`: a path from the origin, or an
+(`authorize`, `token`, `register`, `revoke`, `jwks`, `introspect`: a path from the origin, or an
 absolute `https:` URL; the default is the name above under the issuer's path),
-`errorPage` and `onError`. `endpoints.urls` holds the absolute URL of each, as
+`introspection`, `errorPage` and `onError`. `endpoints.urls` holds the absolute URL of each, as
 the metadata announces it, and `endpoints.routes` the method and pathname to
 route. Wrong options are a `TypeError` at wiring time.
 
@@ -42,7 +44,7 @@ The document announces `S256` only, `token_endpoint_auth_methods_supported:
 ["none"]` (public clients), both grants, `scopes_supported` (`oauth.scopes`: every scope any
 resource offers; `oauth.issuer` is the issuer), `authorization_response_iss_parameter_supported`,
 `registration_endpoint` when dynamic registration is on and
-`client_id_metadata_document_supported` when metadata documents are. It is
+`client_id_metadata_document_supported` when metadata documents are, `jwks_uri` with JWT access tokens and `introspection_endpoint` when introspection is on. It is
 public: `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`.
 
 ### authorize
@@ -150,5 +152,6 @@ the `resource` it learned.
 | `invalid_client` 401 with `WWW-Authenticate: Basic` on `/token` | The client sends `client_secret_basic` | Register it as a public client (`token_endpoint_auth_method: "none"`) and send `client_id` in the body |
 | `invalid_request`: "the body must be application/x-www-form-urlencoded" | A JSON body sent to `/token` or `/revoke` | Send a form body |
 | `invalid_request`: "client_id is required" on `/revoke` | The client omitted it | Send `client_id` with the `token` |
+| `invalid_client` 401 on `/introspect` | `introspection.authorize` answered `false` | Authenticate your resource server in that hook; see [JWT access tokens](jwt.md#introspection) |
 | `invalid_grant` and you cannot tell why | The body is uniform on purpose | Read it in `onError` |
 | A native client's redirect is refused | Its URI is not a loopback IP literal, or the path differs | Register `http://127.0.0.1/callback`; see [Loopback redirect URIs](authorization.md#loopback-redirect-uris) |
