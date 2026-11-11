@@ -4,7 +4,7 @@ import { rethrown } from '../../errors';
 import { noStoreOf } from '../../renewal';
 import { invitationOut, limitOf, pageOut, statusOf } from '../shape';
 import type { Context, InvitationResolvers, IssuedOut } from '../types';
-import { type Deps, owner } from './deps';
+import { type Deps, owner, stored } from './deps';
 
 type Queries = InvitationResolvers['Query'];
 type Mutations = InvitationResolvers['Mutation'];
@@ -12,13 +12,14 @@ type Mutations = InvitationResolvers['Mutation'];
 /** `Query.invitations`: one scope's invitations, oldest first. */
 export function invitations(deps: Deps): Queries['invitations'] {
 	return async (_, { scope, status, limit, after }, ctx) => {
-		await owner(deps, 'list', scope, ctx);
+		const asked = {
+			...statusOf(status),
+			...limitOf(limit),
+			...(after == null ? {} : { after }),
+		};
+		await owner(deps, 'list', scope, ctx, { page: asked });
 		const page = await deps.invitations
-			.list(scope, {
-				...statusOf(status),
-				...limitOf(limit),
-				...(after == null ? {} : { after }),
-			})
+			.list(scope, asked)
 			.then(undefined, rethrown);
 		return pageOut(page);
 	};
@@ -52,7 +53,14 @@ async function delivered(
 /** `Mutation.issueInvitation`: invites an address; the inviter is the request's user. */
 export function issueInvitation(deps: Deps): Mutations['issueInvitation'] {
 	return async (_, args, ctx) => {
-		const user = await owner(deps, 'issue', args.scope, ctx);
+		const input = {
+			scope: args.scope,
+			email: args.email,
+			name: args.name,
+			role: args.role,
+			...(args.locale === undefined ? {} : { locale: args.locale }),
+		};
+		const user = await owner(deps, 'issue', args.scope, ctx, { input });
 		const done = await deps.invitations
 			.issue({ ...args, invitedBy: user })
 			.then(undefined, rethrown);
@@ -63,7 +71,9 @@ export function issueInvitation(deps: Deps): Mutations['issueInvitation'] {
 /** `Mutation.resendInvitation`: a new code and lifetime for a pending invitation. */
 export function resendInvitation(deps: Deps): Mutations['resendInvitation'] {
 	return async (_, { scope, id }, ctx) => {
-		await owner(deps, 'resend', scope, ctx);
+		await owner(deps, 'resend', scope, ctx, async () => ({
+			invitation: await stored(deps, scope, id),
+		}));
 		const done = await deps.invitations
 			.resend({ id, scope })
 			.then(undefined, rethrown);
@@ -74,7 +84,9 @@ export function resendInvitation(deps: Deps): Mutations['resendInvitation'] {
 /** `Mutation.revokeInvitation`: takes a pending invitation back. */
 export function revokeInvitation(deps: Deps): Mutations['revokeInvitation'] {
 	return async (_, { scope, id }, ctx) => {
-		await owner(deps, 'revoke', scope, ctx);
+		await owner(deps, 'revoke', scope, ctx, async () => ({
+			invitation: await stored(deps, scope, id),
+		}));
 		const revoked = await deps.invitations
 			.revoke({ id, scope })
 			.then(undefined, rethrown);

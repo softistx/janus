@@ -94,6 +94,7 @@ export {
 	type InvitationAuth,
 	type InvitationResolvers,
 	type InvitationResolversOptions,
+	type InvitationSubject,
 	invitationResolvers,
 	janusInvitationTypeDefs,
 } from './invitations';

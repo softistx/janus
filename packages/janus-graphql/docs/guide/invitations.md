@@ -72,7 +72,32 @@ authorize: async (action, { user, scope }, ctx) => {
 },
 ```
 
-`action` is `'issue' | 'resend' | 'revoke' | 'list'`. `false` answers
+`action` is `'issue' | 'resend' | 'revoke' | 'list'`. The subject also says what
+the call is about, so a guard can look at it:
+
+| `action` | Extra field | Holds |
+| --- | --- | --- |
+| `issue` | `input` | `{ scope, email, name, role, locale? }` as asked |
+| `resend`, `revoke` | `invitation` | The stored `Invitation`, read before `authorize` runs |
+| `list` | `page` | The `status`, `limit` and `after` the query gave (only those present); a malformed `status` or `limit` is `BAD_USER_INPUT` before `authorize` is asked |
+
+```ts
+authorize: (action, { user, scope, input, invitation }, ctx) => {
+	if (action === 'issue' && input?.role === 'admin') return isAdmin(ctx, user, scope);
+	if (action === 'revoke') return invitation?.invitedBy === user.id || isAdmin(ctx, user, scope);
+	return isMember(ctx, user, scope);
+},
+```
+
+To type a standalone guard, use the exported `InvitationSubject` (the second
+argument) and `InvitationAction` (the first).
+
+For `resend` and `revoke`, an id that names no invitation in the scope is
+`NOT_FOUND` and `authorize` is not asked, the same answer a refusal gives, so
+existence is not revealed (an anonymous caller still gets `UNAUTHENTICATED`
+either way). The invitation is found by paging the scope's list, as the core
+has no read by id yet (a `get` is filed as
+[#577](https://github.com/softistx/nxgt-janus/issues/577)). `false` answers
 `NOT_FOUND`, as the core does for another scope's id and `@permission` by
 default: a scope's existence is not revealed. The inviter is whatever
 `ctx.janus.user()` answers, an API key's owner included under
@@ -123,7 +148,7 @@ never the id of an existing user. Every accept response is `no-store`.
 | `INVITATION_REFUSED` | 403 | `acceptInvitation` refused by the `beforeAccept` hook of `invitations`; nothing was written, the invitation is still pending (`Forbidden`) |
 | `PASSWORD_REQUIRED` | 400 | A new invitee (or an e-mail never proved) accepted without a password; nothing was written |
 | `PASSWORD_TOO_SHORT`, `USER_INVALID`, `USER_INACTIVE` | per `statusOf` | As for `signUp` |
-| `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope |
+| `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope, or an unknown id on resend or revoke (before `authorize` runs) |
 | `UNAUTHENTICATED` | 401 | An owner field with no signed-in user |
 | `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, or a `limit` that is not a positive integer |
 

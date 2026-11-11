@@ -14,4 +14,5 @@ export type {
 	InvitationAuth,
 	InvitationResolvers,
 	InvitationResolversOptions,
+	InvitationSubject,
 } from './types';
