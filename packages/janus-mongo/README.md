@@ -129,7 +129,9 @@ is a `StoreFailure` with `slot: 'invitations'`. `deleteExpiredInvitations` is
 not implemented (a TTL index drops old documents). **Run `syncMongoInvitations`
 (or `syncAll(db)`) before the first invitation**: the partial unique index is
 what keeps one pending invitation per scope and address when two are issued at
-once.
+once. The store honours the `lapsed` filter of `list` and `count` (a `$nor`
+on `status: 'pending'` and `expiresAt <= now`, served by the `scopeStatus`
+index; no new index).
 
 By default the TTL index drops every invitation 30 days after `expiresAt`,
 accepted ones included. To keep accepted invitations as a history of who joined

@@ -41,6 +41,7 @@ export interface InvitationFilter {
 	readonly status?: InvitationStatus;
 	readonly role?: string;
 	readonly ref?: string;
+	readonly lapsed?: 'exclude' | 'only';
 }
 
 export interface PageOut {
@@ -111,6 +112,7 @@ export interface InvitationResolvers {
 				readonly role?: string | null;
 				readonly ref?: string | null;
 				readonly order?: 'OLDEST' | 'NEWEST' | null;
+				readonly lapsed?: 'EXCLUDE' | 'ONLY' | null;
 				readonly limit?: number | null;
 				readonly after?: string | null;
 			},

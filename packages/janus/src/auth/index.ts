@@ -79,6 +79,7 @@ export type {
 	AvatarRecord,
 	InvitationFilter,
 	InvitationId,
+	InvitationLapsedFilter,
 	InvitationPageRequest,
 	InvitationPatch,
 	InvitationRecord,

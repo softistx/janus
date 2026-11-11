@@ -288,9 +288,23 @@ const mine = await auth.invitations.list(scope, { ref: person.id, order: 'desc',
 const pending = await auth.invitations.count(scope, { status: 'pending' });
 const teachers = await auth.invitations.count(scope, { role: 'teacher', ref: person.id });
 
+// Lapsed invitations (pending, `expiresAt` at or before now) out of an admin screen, with a matching total.
+const live = await auth.invitations.list(scope, { lapsed: 'exclude' });
+const liveTotal = await auth.invitations.count(scope, { lapsed: 'exclude' });
+const lapsed = await auth.invitations.list(scope, { lapsed: 'only' });
+
 // One invitation by id, e.g. to authorize a resend or a revoke.
 const one = await auth.invitations.get({ id, scope }); // Invitation | null
 ```
+
+`lapsed` is `'exclude'` or `'only'` (another value is a `TypeError`); absent
+keeps every invitation, lapsed ones included. A lapsed invitation is one
+stored `pending` whose `expiresAt` is at or before the core clock's now, the
+instant of expiry included. `'exclude'` leaves those out and keeps every other
+record, of any status; `'only'` keeps only those. With `status` it intersects,
+so `status: 'accepted'` with `lapsed: 'only'` is empty: an accepted invitation
+is never lapsed. A cursor is bound to `lapsed` too: reusing it with another
+value is a `CursorFilterMismatchError`.
 
 `get` costs one store read, whatever the scope holds, and answers the same
 `Invitation` as `list` (with `ref`). It is `null` for an id that is unknown,
@@ -303,10 +317,10 @@ newest first), as `Invitation`s (no code, no hash), of one `status`
 combine (all must match). `limit` is 20 when absent, at most 100; `after` is the
 previous page's `nextCursor`, **with the same scope, filters and order**: the cursor is bound to the list it was issued for, and replayed against another one it is refused with `CURSOR_FILTER_MISMATCH` (`CursorFilterMismatchError`, 400; `BAD_USER_INPUT` in `@softistx/janus-graphql`). A `pending` invitation whose
 `expiresAt` has passed is lapsed: it is still listed as `pending`, and `resend`
-revives it. A status, role, ref or order that is not valid is a `TypeError`,
+revives it. A status, role, ref, lapsed or order that is not valid is a `TypeError`,
 never an unfiltered answer. A cursor that `list` handed out before the upgrade that bound cursors to their list is refused as `INVALID_CURSOR`; the client restarts from the first page.
 
-`count(scope, { status?, role?, ref? })` answers how many invitations match the
+`count(scope, { status?, role?, ref?, lapsed? })` answers how many invitations match the
 same filters, with no page limit. `status: 'pending'` is the **stored** status:
 a lapsed invitation counts, as it is listed. A scope without invitations is `0`.
 

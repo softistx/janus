@@ -103,7 +103,7 @@ How the messages are shaped:
 - [`TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`](#token_unknown-token_spent-token_expired)
 - [`TOKEN_STALE` — `<call>: the token was sent to an e-mail the user no longer has`](#token_stale--call-the-token-was-sent-to-an-e-mail-the-user-no-longer-has)
 - [`INVALID_CURSOR` — `<call>: this cursor was not minted by this store …`](#invalid_cursor--call-this-cursor-was-not-minted-by-this-store-or-was-minted-for-another-ordering-n-characters)
-- [`CURSOR_FILTER_MISMATCH` — `<call>: this cursor was issued for another scope, status, role, ref or order …`](#cursor_filter_mismatch--call-this-cursor-was-issued-for-another-scope-status-role-ref-or-order-than-the-one-given)
+- [`CURSOR_FILTER_MISMATCH` — `<call>: this cursor was issued for another scope, status, role, ref, lapsed or order …`](#cursor_filter_mismatch--call-this-cursor-was-issued-for-another-scope-status-role-ref-lapsed-or-order-than-the-one-given)
 - [`<call>: limit must be an integer of at least 1, or absent`](#call-limit-must-be-an-integer-of-at-least-1-or-absent)
 - [`UNSUPPORTED` — `collectExpired: store.sessions does not implement deleteExpiredSessions, nor store.tokens deleteExpiredTokens …`](#unsupported--collectexpired-storesessions-does-not-implement-deleteexpiredsessions-nor-storetokens-deleteexpiredtokens--their-stores-expire-records-on-their-own-or-implement-the-methods)
 - [`<call>: the <type> type does not sign in with a password …`](#call-the-type-type-does-not-sign-in-with-a-password--add-password--login--to-it)
@@ -1404,7 +1404,7 @@ janus({ ..., tokens: { magicLink: '30m' } });
 ### `INVALID_CURSOR` — `<call>: this cursor was not minted by this store, or was minted for another ordering (<n> characters)`
 
 **When:** `list({ after })`.
-**Why:** `after` is not a `nextCursor` this store answered — edited, truncated, or from another store. (A cursor that `invitations.list` issued, replayed with other filters, is [`CURSOR_FILTER_MISMATCH`](#cursor_filter_mismatch--call-this-cursor-was-issued-for-another-scope-status-role-ref-or-order-than-the-one-given).) It is never read as "first page", which would make a paging loop run forever. A cursor that `invitations.list` handed out before the upgrade that bound cursors to their list is refused as `INVALID_CURSOR`; the client restarts from the first page.
+**Why:** `after` is not a `nextCursor` this store answered — edited, truncated, or from another store. (A cursor that `invitations.list` issued, replayed with other filters, is [`CURSOR_FILTER_MISMATCH`](#cursor_filter_mismatch--call-this-cursor-was-issued-for-another-scope-status-role-ref-lapsed-or-order-than-the-one-given).) It is never read as "first page", which would make a paging loop run forever. A cursor that `invitations.list` handed out before the upgrade that bound cursors to their list is refused as `INVALID_CURSOR`; the client restarts from the first page.
 **Fix:** pass `nextCursor` back as it came; `null` means the last page:
 
 ```ts
@@ -1415,10 +1415,10 @@ do {
 } while (after);
 ```
 
-### `CURSOR_FILTER_MISMATCH` — `<call>: this cursor was issued for another scope, status, role, ref or order than the one given`
+### `CURSOR_FILTER_MISMATCH` — `<call>: this cursor was issued for another scope, status, role, ref, lapsed or order than the one given`
 
 **When:** `invitations.list(scope, { after })`.
-**Why:** a `nextCursor` is bound to the list that issued it. It was passed back with a different scope, `status`, `role`, `ref` or `order`; it is refused rather than paging through the other list from that position. (`@softistx/janus-graphql` answers it `BAD_USER_INPUT`.)
+**Why:** a `nextCursor` is bound to the list that issued it. It was passed back with a different scope, `status`, `role`, `ref`, `lapsed` or `order`; it is refused rather than paging through the other list from that position. (`@softistx/janus-graphql` answers it `BAD_USER_INPUT`.)
 **Fix:** page with the same filters from the first page to the last, and start again from `after: null` when a filter changes:
 
 ```ts

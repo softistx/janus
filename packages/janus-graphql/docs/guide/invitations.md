@@ -54,7 +54,7 @@ ships as `graphql/janus-invitations.graphqls`. Timestamps are ISO-8601
 
 | Field | Who | What |
 | --- | --- | --- |
-| `invitations(scope, status?, role?, ref?, order?, limit?, after?)` | A signed-in user `authorize` lets list | A page of the scope's invitations, `OLDEST` first unless `order: NEWEST`, with `totalCount` |
+| `invitations(scope, status?, role?, ref?, lapsed?, order?, limit?, after?)` | A signed-in user `authorize` lets list | A page of the scope's invitations, `OLDEST` first unless `order: NEWEST`, with `totalCount` |
 | `issueInvitation(scope, email, name, role, locale?, ref?, type?)` | A signed-in user `authorize` lets issue | Invites an address; the inviter is the request's user |
 | `resendInvitation(scope, id)` | as above | A new code and lifetime; the old code stops working |
 | `revokeInvitation(scope, id)` | as above | Takes a pending invitation back |
@@ -70,7 +70,11 @@ answered on `JanusInvitation.type`, a `String!`: an invitation stored before
 types existed reads as the first type.
 
 `status`, `role` and `ref` filter `invitations` by equality (an empty `role` or
-`ref` is `BAD_USER_INPUT`, before `authorize` is asked). `order` is `OLDEST`
+`ref` is `BAD_USER_INPUT`, before `authorize` is asked). `lapsed` is
+`EXCLUDE` (leave out the invitations that are pending and past `expiresAt`,
+keeping every other one) or `ONLY` (keep just those); `totalCount` follows it.
+`lapsed` needs `@softistx/janus` 0.49 or later, the release that added it to the core.
+`order` is `OLDEST`
 (the default) or `NEWEST`, and `after` is the cursor of the previous page, with
 the same scope, filters and order: a cursor replayed against another list is
 `BAD_USER_INPUT` (`CURSOR_FILTER_MISMATCH` in the core).
@@ -121,7 +125,7 @@ the call is about, so a guard can look at it:
 | --- | --- | --- |
 | `issue` | `input` | `{ scope, email, name, role, locale?, ref?, type? }` as asked |
 | `resend`, `revoke` | `invitation` | The stored `Invitation`, read before `authorize` runs |
-| `list` | `page` | The `status`, `role`, `ref`, `order` (`'asc'` or `'desc'`), `limit` and `after` the query gave (only those present); a malformed `status` or `limit` is `BAD_USER_INPUT` before `authorize` is asked |
+| `list` | `page` | The `status`, `role`, `ref`, `lapsed` (`'exclude'` or `'only'`), `order` (`'asc'` or `'desc'`), `limit` and `after` the query gave (only those present); a malformed `status` or `limit` is `BAD_USER_INPUT` before `authorize` is asked |
 
 ```ts
 authorize: (action, { user, scope, input, invitation }, ctx) => {
@@ -219,7 +223,7 @@ invitationResolvers({
 | `PASSWORD_TOO_SHORT`, `USER_INVALID`, `USER_INACTIVE` | per `statusOf` | As for `signUp` |
 | `NOT_FOUND` | 404 | `authorize` answered `false`, or an id of another scope, or an unknown id on resend or revoke (before `authorize` runs) |
 | `UNAUTHENTICATED` | 401 | An owner field with no signed-in user |
-| `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, a `limit` that is not a positive integer, or an `after` cursor issued for another scope, status, role, ref or order |
+| `BAD_USER_INPUT` | 400 | A `status` that is not one of the three, a `limit` that is not a positive integer, or an `after` cursor issued for another scope, status, role, ref, lapsed or order |
 
 ## Traps
 

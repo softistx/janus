@@ -892,7 +892,7 @@ graphql-ws operation, or a hand-built context).
 
 ### `BAD_USER_INPUT`, 400, on `invitations(after:)`
 
-**When:** the `after` cursor came from a page of another scope, status, role, ref or order.
+**When:** the `after` cursor came from a page of another scope, status, role, ref, lapsed or order.
 **Why:** the cursor is bound to the list that issued it; it is refused rather than paging through the other list.
 **Fix:** pass `nextCursor` back with the same arguments, and drop `after` when an argument changes. A cursor from before the upgrade that bound cursors to their list is refused as `INVALID_CURSOR`; restart from the first page.
 

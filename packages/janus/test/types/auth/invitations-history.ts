@@ -1,8 +1,8 @@
 /**
  * Importing invitation history: a record whose status lacks its date, an
  * unknown status, a `dryRun` that is no boolean, a record with no `key` and a
- * `type` that is none of the listed. Cases 164–169 of the one hundred and
- * sixty-nine — see `fixtures.ts`. The shapes that must keep compiling are at
+ * `type` that is none of the listed, and a `createdAt` that is a string. Cases 165–171 of the one hundred and
+ * seventy-one — see `fixtures.ts`. The shapes that must keep compiling are at
  * the end.
  */
 
@@ -44,29 +44,29 @@ const common = {
 	createdAt: at,
 } as const;
 
-// ── 164. An accepted record without `acceptedAt` ────────────────────────────
+// ── 165. An accepted record without `acceptedAt` ────────────────────────────
 void single.invitations.importHistory([
 	// @ts-expect-error an accepted record says when it was accepted
 	{ ...common, status: 'accepted' },
 ]);
 
-// ── 165. A revoked record without `revokedAt` ───────────────────────────────
+// ── 166. A revoked record without `revokedAt` ───────────────────────────────
 void single.invitations.importHistory([
 	// @ts-expect-error a revoked record says when it was revoked
 	{ ...common, status: 'revoked' },
 ]);
 
-// ── 166. A status that is none of the three ─────────────────────────────────
+// ── 167. A status that is none of the three ─────────────────────────────────
 void single.invitations.importHistory([
 	// @ts-expect-error "expired" is not a status of the history
 	{ ...common, status: 'expired' },
 ]);
 
-// ── 167. A `dryRun` that is no boolean ──────────────────────────────────────
+// ── 168. A `dryRun` that is no boolean ──────────────────────────────────────
 // @ts-expect-error dryRun is true or false
 void single.invitations.importHistory([], { dryRun: 'yes' });
 
-// ── 168. A record without its `key` ─────────────────────────────────────────
+// ── 169. A record without its `key` ─────────────────────────────────────────
 void single.invitations.importHistory([
 	// @ts-expect-error the key is what makes a re-run find the record again
 	{
@@ -79,10 +79,16 @@ void single.invitations.importHistory([
 	},
 ]);
 
-// ── 169. A `type` that is none of the listed ────────────────────────────────
+// ── 170. A `type` that is none of the listed ────────────────────────────────
 void listed.invitations.importHistory([
 	// @ts-expect-error "nurse" is none of the listed types
 	{ ...common, status: 'revoked', revokedAt: at, type: 'nurse' },
+]);
+
+// ── 171. A `createdAt` that is a string ─────────────────────────────────────
+void single.invitations.importHistory([
+	// @ts-expect-error createdAt is a Date, not an ISO string
+	{ ...common, createdAt: '2026-01-01', status: 'revoked', revokedAt: at },
 ]);
 
 /** What must keep compiling: no refusal lives below. */

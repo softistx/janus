@@ -91,6 +91,16 @@ The order of a scope's invitations: by creation.
 enum JanusInvitationOrder {
 	OLDEST
 	NEWEST
+}
+
+"""
+Whether lapsed invitations (pending, past their expiry) are left out of a
+list: \`EXCLUDE\` drops them and keeps every other invitation, \`ONLY\` keeps
+only them.
+"""
+enum JanusInvitationLapsed {
+	EXCLUDE
+	ONLY
 }`;
 
 export const ownerOperations: string = `extend type Query {
@@ -98,7 +108,9 @@ export const ownerOperations: string = `extend type Query {
 	One scope's invitations, \`OLDEST\` first unless \`order\` says \`NEWEST\`.
 	\`status\` is \`pending\`, \`accepted\` or \`revoked\` (BAD_USER_INPUT
 	otherwise); \`role\` and \`ref\` keep the invitations with exactly that role
-	or reference; \`limit\` is a positive integer, 20 by default and at most
+	or reference; \`lapsed\` is \`EXCLUDE\` to leave out the lapsed (pending,
+	past \`expiresAt\`) or \`ONLY\` to keep just them, and \`totalCount\` follows
+	it; \`limit\` is a positive integer, 20 by default and at most
 	100; \`after\` is the previous page's \`nextCursor\`, in the same order. An
 	empty \`role\` or \`ref\` is BAD_USER_INPUT.
 	NOT_FOUND when the application's \`authorize\` refuses the scope.
@@ -108,6 +120,7 @@ export const ownerOperations: string = `extend type Query {
 		status: String
 		role: String
 		ref: String
+		lapsed: JanusInvitationLapsed
 		order: JanusInvitationOrder
 		limit: Int
 		after: String

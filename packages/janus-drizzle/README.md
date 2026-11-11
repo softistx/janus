@@ -141,7 +141,9 @@ lapsed code on every read. **It deletes every status**, accepted and revoked inc
 it on a table that holds history imported with `auth.invitations.importHistory`
 (its records are long past `expiresAt`), or pass a `before` earlier than the
 oldest of them. See [Migrating invitations](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/migrating-invitations.md#what-keeps-the-history). A failure is a `StoreFailure` with
-`slot: 'invitations'`.
+`slot: 'invitations'`. The store honours the `lapsed` filter of `list` and
+`count` (`status = 'pending' and expires_at <= now`, negated for `'exclude'`);
+no schema change.
 
 ## What the database holds
 
