@@ -8,8 +8,8 @@
  * would otherwise surface as a conformance failure at best, and at worst as
  * an outage reported as "no such account".
  *
- * **Forty-five plausible mistakes, forty-five refused**, numbered 1–39 across the
- * folder (and 1–6 in `passkey-verifier.ts`, which numbers its own), one file per behaviour: `stores.ts` (the stores and their answers),
+ * **Forty-five plausible mistakes, forty-five refused**, numbered across the
+ * folder, one file per behaviour: `stores.ts` (the stores and their answers),
  * `calls.ts` (what a call must say), `patches.ts`, `records.ts` and `social-links.ts` — each
  * beside the shapes that must keep compiling. Add a case whenever the port
  * gains something it should refuse; never delete one to make a change pass.

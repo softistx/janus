@@ -1,7 +1,7 @@
 /**
  * The stores and what their methods answer: a missing method, an absence as
  * undefined, answers too poor to act on, the wrong store in a slot. Cases
- * 1–5, 16, 24, 25 and 26 of the thirty-nine — see `fixtures.ts`.
+ * 1–5, 16, 24, 25 and 26 of the forty-five — see `fixtures.ts`.
  */
 
 import { createMemoryStores } from '../../../src/auth/port/memory';

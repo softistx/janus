@@ -102,6 +102,19 @@ export function measuredCount(source: string): number {
 		.filter((line) => /^\s*\/\/\s*@ts-expect-error\b/.test(line)).length;
 }
 
+/** The totals "Cases … of the <words>" headers state: the number in words after "of the". */
+export function headerTotals(source: string): number[] {
+	const plain = source.replace(/\n\s*\*/g, ' ');
+	const found: number[] = [];
+	for (const match of plain.matchAll(
+		/\bCases? [^.]*? of the\s+((?:[A-Za-z]+[ -])*[A-Za-z]+?)(?= —|\.|,)/g,
+	)) {
+		const total = numberFromWords(match[1] as string);
+		if (total !== null) found.push(total);
+	}
+	return found;
+}
+
 /** The text of a README's "Type safety, counted" section. */
 export function countedSection(readme: string): string | null {
 	const start = readme.search(/^## Type safety, counted\s*$/m);
@@ -112,6 +125,8 @@ export function countedSection(readme: string): string | null {
 }
 
 export interface Folder {
+	/** Totals that the "Cases … of the <words>" headers of the folder's files state. */
+	readonly headers?: readonly number[];
 	/** `packages/janus/test/types` or `packages/janus/test/types/port`. */
 	readonly path: string;
 	readonly measured: number;
@@ -129,11 +144,23 @@ export function refusals(
 			(path) =>
 				`${path}: has test/types but no "Type safety, counted" count in its README`,
 		),
-		...folders.flatMap(({ path, measured, stated }) =>
-			stated === null || stated === measured
-				? []
-				: [`${path}: states ${stated}, measures ${measured} @ts-expect-error`],
-		),
+		...folders.flatMap(({ path, measured, stated, headers = [] }) => [
+			...(stated === null
+				? path.endsWith('/types')
+					? []
+					: [`${path}/fixtures.ts states no count`]
+				: stated === measured
+					? []
+					: [
+							`${path}: states ${stated}, measures ${measured} @ts-expect-error`,
+						]),
+			...headers
+				.filter((total) => total !== measured)
+				.map(
+					(total) =>
+						`${path}: a "Cases … of the" header states ${total}, the folder measures ${measured}`,
+				),
+		]),
 	];
 }
 
@@ -176,10 +203,12 @@ export async function read(
 		for (const entry of entries.filter((one) => one.isDirectory())) {
 			const fixtures = Bun.file(join(types, entry.name, 'fixtures.ts'));
 			if (!(await fixtures.exists())) continue;
+			const sub = join(types, entry.name);
 			folders.push({
 				path: `${shown}/${entry.name}`,
-				measured: await total(join(types, entry.name)),
+				measured: await total(sub),
 				stated: statedCount(await fixtures.text()),
+				headers: (await sourcesUnder(sub)).flatMap(headerTotals),
 			});
 		}
 	}

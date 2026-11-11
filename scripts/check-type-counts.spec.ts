@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
 	countedSection,
+	headerTotals,
 	measuredCount,
 	numberFromWords,
 	read,
@@ -64,6 +65,19 @@ describe('measuredCount', () => {
 	});
 });
 
+describe('headerTotals', () => {
+	test('reads the total a Cases header states, across wrapped lines', () => {
+		expect(
+			headerTotals(
+				'/**\n * A thing. Cases 8–11, 14 and 21 of the\n * forty-five — see `fixtures.ts`.\n */',
+			),
+		).toEqual([45]);
+		expect(
+			headerTotals('/** Cases 1–8: a model. See `fixtures.ts`. */'),
+		).toEqual([]);
+	});
+});
+
 describe('countedSection', () => {
 	test('cuts the section at the next heading', () => {
 		const readme =
@@ -79,9 +93,25 @@ describe('refusals', () => {
 			refusals([
 				{ path: 'a', measured: 172, stated: 171 },
 				{ path: 'b', measured: 3, stated: 3 },
-				{ path: 'c', measured: 3, stated: null },
+				{ path: 'c/types', measured: 3, stated: null },
 			]),
 		).toEqual(['a: states 171, measures 172 @ts-expect-error']);
+	});
+
+	test('refuses a sub-folder whose fixtures.ts states no count', () => {
+		expect(
+			refusals([
+				{ path: 'packages/p/test/types/sub', measured: 2, stated: null },
+			]),
+		).toEqual(['packages/p/test/types/sub/fixtures.ts states no count']);
+	});
+
+	test('refuses a Cases header that states another total', () => {
+		expect(
+			refusals([{ path: 'f', measured: 45, stated: 45, headers: [45, 30] }]),
+		).toEqual([
+			'f: a "Cases … of the" header states 30, the folder measures 45',
+		]);
 	});
 
 	test('names a package whose README states no count', () => {
@@ -120,7 +150,12 @@ describe('read', () => {
 		expect(missing).toEqual([]);
 		expect(folders).toEqual([
 			{ path: 'packages/p/test/types', measured: 3, stated: 3 },
-			{ path: 'packages/p/test/types/sub', measured: 2, stated: 2 },
+			{
+				path: 'packages/p/test/types/sub',
+				measured: 2,
+				stated: 2,
+				headers: [],
+			},
 		]);
 		expect(refusals(folders, missing)).toEqual([]);
 	});
