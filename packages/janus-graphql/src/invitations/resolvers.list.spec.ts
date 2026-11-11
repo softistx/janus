@@ -70,17 +70,32 @@ describe('invitationResolvers: invitations', () => {
 		expect(replay.body.errors?.[0]?.extensions?.['code']).toBe(
 			'BAD_USER_INPUT',
 		);
+		expect(replay.body.errors?.[0]?.extensions?.['field']).toBe('after');
+	});
+
+	it('names the after argument on a cursor this package did not mint', async () => {
+		const h = setup();
+		const { as } = await owner(h);
+		const done = await h.ask(LIST, { s: SCOPE, a: 'not-a-cursor' }, as);
+		expect(done.body.errors?.[0]?.extensions?.['code']).toBe('INVALID_CURSOR');
+		expect(done.body.errors?.[0]?.extensions?.['field']).toBe('after');
 	});
 
 	it('refuses a bad status or limit with BAD_USER_INPUT 400', async () => {
 		const h = setup();
 		const { as } = await owner(h);
-		for (const variables of [{ st: 'lapsed' }, { l: 0 }, { l: -3 }]) {
+		const cases = [
+			[{ st: 'lapsed' }, 'status'],
+			[{ l: 0 }, 'limit'],
+			[{ l: -3 }, 'limit'],
+		] as const;
+		for (const [variables, field] of cases) {
 			const done = await h.ask(LIST, { s: SCOPE, ...variables }, as);
 			expect(done.status).toBe(400);
 			expect(done.body.errors?.[0]?.extensions?.['code']).toBe(
 				'BAD_USER_INPUT',
 			);
+			expect(done.body.errors?.[0]?.extensions?.['field']).toBe(field);
 		}
 	});
 

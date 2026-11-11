@@ -93,12 +93,17 @@ describe('invitationResolvers: order, role and ref filters', () => {
 	it('refuses an empty role or ref with BAD_USER_INPUT 400, before authorize', async () => {
 		const { h, subjects } = recording();
 		const { as } = await owner(h);
-		for (const variables of [{ r: '' }, { f: '' }]) {
+		const cases = [
+			[{ r: '' }, 'role'],
+			[{ f: '' }, 'ref'],
+		] as const;
+		for (const [variables, field] of cases) {
 			const done = await h.ask(LIST_BY, { s: SCOPE, ...variables }, as);
 			expect(done.status).toBe(400);
 			expect(done.body.errors?.[0]?.extensions?.['code']).toBe(
 				'BAD_USER_INPUT',
 			);
+			expect(done.body.errors?.[0]?.extensions?.['field']).toBe(field);
 		}
 		expect(subjects).toHaveLength(0);
 	});
