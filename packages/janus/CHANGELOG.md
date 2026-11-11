@@ -1,5 +1,15 @@
 # @nxgt/janus
 
+## 0.48.0
+
+### Minor Changes
+
+- [#605](https://github.com/softistx/nxgt-janus/pull/605) [`9570691`](https://github.com/softistx/nxgt-janus/commit/9570691233cf68b3fb986ae52692b7473f5a4ad7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitations.list`: `nextCursor` now carries a fingerprint of the list it was issued for (scope, status, role, ref and order). Passed back with another filter or order, it is refused with the new `CursorFilterMismatchError` (`CURSOR_FILTER_MISMATCH`, 400) instead of paging through the other list; a cursor that is not one `list` issued stays `INVALID_CURSOR`. The binding is in the core, so every store has it, and stores still receive and return plain ids. `janus-graphql` answers the new error as `BAD_USER_INPUT`; `janus-hono` and `janus-telemetry` know the code. Cursors are opaque: one held from before this release is `INVALID_CURSOR`, so a client restarts its paging after the upgrade.
+
+### Patch Changes
+
+- [#604](https://github.com/softistx/nxgt-janus/pull/604) [`55f2f3f`](https://github.com/softistx/nxgt-janus/commit/55f2f3f2a589cf11b25d6af7275e8cee231ea481) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitations.issue`: concurrent issues for one address no longer revoke each other's invitation. An issue replaces only the invitation that was pending when it began; when a concurrent issue wins the place first, the loser throws `INVITATION_PENDING` and leaves the winner pending, so exactly one invitation stays pending. The store conformance suite gains `invitations.insert.one-pending.concurrent`, which holds that a store's `insertInvitation` is atomic for one scope and address (no schema or validator change).
+
 ## 0.47.0
 
 ### Minor Changes
