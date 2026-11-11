@@ -41,6 +41,7 @@ function outage(
 
 export const signingKeyOutageCases: readonly SigningKeyStoreCase[] = [
 	outage('findKeys', (s) => s.findKeys(at(0))),
+	outage('findCurrentKey', (s) => s.findCurrentKey(at(0))),
 	outage('findPublicKeys', (s) => s.findPublicKeys(at(0))),
 	outage('insertKey', (s) => s.insertKey(keyOf('other', 'next'))),
 	outage('promote', (s) => s.promote('nxt', at(0), at(3_600_000))),

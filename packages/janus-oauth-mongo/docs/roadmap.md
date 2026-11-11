@@ -24,6 +24,7 @@ Nothing yet.
 
 ## Shipped
 
+- **One decryption per signed token** (next minor) — `createMongoSigningKeys` implements `findCurrentKey`: one indexed `findOne` on the `current` key, decrypting that record only, where signing used to decrypt every published key. Needs `@softistx/janus-oauth` with the same change. [#631](https://github.com/softistx/nxgt-janus/issues/631)
 - **OpenID Connect fields** (next minor) — the collections persist the optional `nonce`, `authTime`, `amr` and `acr` of requests, codes and tokens, and a client's `tokenEndpointAuthMethod` and `secretHash`, for `@softistx/janus-oauth`'s OpenID Connect hooks. Optional in every schema: existing documents read back unchanged. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#556](https://github.com/softistx/nxgt-janus/issues/556)
 - **Partitions for several issuers** (next minor) — `createMongoOAuth(db, { partition })` keeps one store per issuer in one database, with partition-scoped keys and indexes in every collection; opt-in, and the default layout is unchanged. [#503](https://github.com/softistx/nxgt-janus/issues/503), [#555](https://github.com/softistx/nxgt-janus/issues/555)
 - **Encrypted signing-key store** (next minor) — `createMongoSigningKeys(db, { encryptionKey })`, the `SigningKeyStore` for JWT access tokens, with the private JWKs encrypted at rest (AES-256-GCM). [#504](https://github.com/softistx/nxgt-janus/issues/504)

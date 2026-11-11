@@ -147,8 +147,8 @@ not a 32-byte `Uint8Array`.
 
 ## Traps
 
-**Losing the master key.** Encrypted keys become unreadable and every
-`findKeys` throws `StoreFailure`: the server can no longer sign. `findPublicKeys`
+**Losing the master key.** Encrypted keys become unreadable and
+`findCurrentKey` (signing) and `findKeys` (rotation) throw `StoreFailure`: the server can no longer sign. `findPublicKeys`
 reads the public fields only and never decrypts, so verifying tokens and serving
 the JWKS keep working while you recover.
 Keep the master key in a secret manager, never in the repository, and back it up

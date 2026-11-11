@@ -4,7 +4,10 @@ import { run } from '../translate';
 import type { SigningKeysContext } from './context';
 import { toPublicSigningKey, toSigningKey } from './records';
 
-type ReadMethods = Pick<SigningKeyStore, 'findKeys' | 'findPublicKeys'>;
+type ReadMethods = Pick<
+	SigningKeyStore,
+	'findKeys' | 'findCurrentKey' | 'findPublicKeys'
+>;
 type Ctx = SigningKeysContext;
 
 /** The keys published at `now`, oldest first; `projection` leaves fields unread. */
@@ -32,6 +35,19 @@ export function readSigningKeys(ctx: Ctx): ReadMethods {
 				async () => {
 					const docs = await published(ctx, now);
 					return Promise.all(docs.map((doc) => toSigningKey(doc, ctx.sealer)));
+				},
+				'signingKeys',
+			),
+		// One read, one decryption: the other keys' `sealed` is never touched.
+		findCurrentKey: () =>
+			run(
+				'findCurrentKey',
+				async () => {
+					const doc = await ctx.keys.findOne({
+						partition: ctx.partition,
+						status: 'current',
+					});
+					return doc === null ? null : toSigningKey(doc, ctx.sealer);
 				},
 				'signingKeys',
 			),

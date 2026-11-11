@@ -170,6 +170,7 @@ describe('assertSigningKeyStore', () => {
 		expect(() =>
 			assertSigningKeyStore({
 				findKeys() {},
+				findCurrentKey() {},
 				findPublicKeys() {},
 				insertKey() {},
 				retire() {},

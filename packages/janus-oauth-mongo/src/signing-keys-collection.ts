@@ -39,7 +39,7 @@ export const oauthSigningKeys = defineCollection({
 		publishUntil: at.nullable(),
 	}),
 	indexes: [
-		/** `findKeys` reads a partition's standing keys. */
+		/** `findKeys` reads a partition's standing keys; `findCurrentKey` one of them by status. */
 		{ key: { partition: 1, status: 1 }, name: 'partitionStatus' },
 		/** At most one `current` and one `next` key per partition: what makes `insertKey` atomic. */
 		{

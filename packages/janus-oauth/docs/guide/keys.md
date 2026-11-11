@@ -69,7 +69,7 @@ published, whatever a record holds.
 
 ## Writing an adapter
 
-Implement `findKeys(now)`, `findPublicKeys(now)` (the same keys, no private JWK, nothing decrypted), `insertKey`, `promote` and `retire` (see the
+Implement `findKeys(now)`, `findCurrentKey(now)` (the `current` key alone, private JWK decrypted, `null` when none: signing reads it so one token costs one decryption), `findPublicKeys(now)` (the same keys, no private JWK, nothing decrypted), `insertKey`, `promote` and `retire` (see the
 docblocks on `SigningKeyStore`) and run the suite:
 
 ```ts
@@ -97,5 +97,5 @@ example AES-GCM with a key from your secret manager) and never log a record.
 ## Traps
 
 - Never log a `SigningKeyRecord` or a `findKeys` answer: only `publicJwks()` leaves the process.
-- `findKeys`, `findPublicKeys` and `publicJwks` take `now`: a store never reads a clock.
+- `findKeys`, `findCurrentKey`, `findPublicKeys` and `publicJwks` take `now`: a store never reads a clock.
 - `every` must be longer than `lead`, or the step throws a `TypeError`.

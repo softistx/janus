@@ -27,8 +27,8 @@ export async function currentSigningKey(
 	keys: SigningKeyStore,
 	now: Date,
 ): Promise<SigningKeyRecord> {
-	const key = (await keys.findKeys(now)).find((k) => k.status === 'current');
-	if (key === undefined) {
+	const key = await keys.findCurrentKey(now);
+	if (key === null) {
 		throw new Error(
 			'createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens',
 		);

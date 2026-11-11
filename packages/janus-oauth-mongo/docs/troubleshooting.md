@@ -17,7 +17,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`createMongoOAuth: partition must be a non-empty string`](#createmongooauth-partition-must-be-a-non-empty-string) and [`a stored _id does not belong to this partition`](#store_failed-a-stored-_id-does-not-belong-to-this-partition)
 - [`STORE_FAILED` after repeated `TransientTransactionError`](#store_failed-after-repeated-transienttransactionerror)
 - [`not authorized on <db> to execute command` from `syncMongoOAuth`](#not-authorized-on-db-to-execute-command-from-syncmongooauth)
-- [`STORE_FAILED` on `findKeys`: the signing keys do not decrypt](#store_failed-on-findkeys-the-signing-keys-do-not-decrypt)
+- [`STORE_FAILED` on `findKeys` or `findCurrentKey`: the signing keys do not decrypt](#store_failed-on-findkeys-or-findcurrentkey-the-signing-keys-do-not-decrypt)
 - [`createMongoSigningKeys: encryptionKey must be …`](#createmongosigningkeys-encryptionkey-must-be-)
 - [A lapsed code or token is still found](#a-lapsed-code-or-token-is-still-found)
 
@@ -130,9 +130,9 @@ await syncMongoOAuth(db); // with a deployment user holding dbAdmin
 
 **Fix:** none needed. The server compares `expiresAt`; do not read the collections directly to decide validity.
 
-### `STORE_FAILED` on `findKeys`: the signing keys do not decrypt
+### `STORE_FAILED` on `findKeys` or `findCurrentKey`: the signing keys do not decrypt
 
-**When:** `findKeys` (so every JWT sign and `rotateSigningKeys`; the JWKS and token verification read `findPublicKeys`, which does not decrypt) throws `oauthStore.findKeys: the store could not answer`, `error.cause` typically an `OperationError` (a corrupt payload can surface as a `SyntaxError`).
+**When:** `findCurrentKey` (every JWT sign; it decrypts the current key only) or `findKeys` (`rotateSigningKeys`; the JWKS and token verification read `findPublicKeys`, which does not decrypt) throws `signingKeys.findCurrentKey: the store could not answer` (or `signingKeys.findKeys: …`), `error.cause` typically an `OperationError` (a corrupt payload can surface as a `SyntaxError`).
 
 **Why:** the stored private JWKs were encrypted under another `encryptionKey` (lost, rotated, or set wrong in this environment), or a document was copied to another `partition`.
 

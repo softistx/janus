@@ -49,6 +49,12 @@ export function createMemorySigningKeys(): SigningKeyStore {
 		async findKeys(now) {
 			return published(keys, now).map(copy);
 		},
+		async findCurrentKey() {
+			const current = [...keys.values()].find(
+				(key) => key.status === 'current',
+			);
+			return current === undefined ? null : copy(current);
+		},
 		async findPublicKeys(now) {
 			return published(keys, now).map(publicCopy);
 		},
