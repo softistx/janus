@@ -749,9 +749,9 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 
 ### `INVITATION_INVALID` — `invitations.issue: email must be an address with one "@"` (and the other fields)
 
-`InvitationInvalidError`, 400, with `field`: `'email'`, `'name'`, `'role'`, `'scope'`, `'locale'` or `'invitedBy'`.
+`InvitationInvalidError`, 400, with `field`: `'email'`, `'name'`, `'role'`, `'scope'`, `'locale'`, `'ref'` or `'invitedBy'`.
 
-**When:** `invitations.issue` was given a field it cannot keep: an address without exactly one `@`, a blank or over-long `scope`, `name`, `role` or `locale`, or an `invitedBy` that is neither a user nor a user id. Nothing was written.
+**When:** `invitations.issue` was given a field it cannot keep: an address without exactly one `@`, a blank or over-long `scope`, `name`, `role`, `locale` or `ref` (1 to 100 characters), or an `invitedBy` that is neither a user nor a user id. Nothing was written.
 **Why:** the values come from a request and were not checked on the way in.
 **Fix:** answer 400 naming `field`, and validate the form before calling `issue`.
 

@@ -1,4 +1,8 @@
-import type { InvitationRecord, InvitationStore } from '@softistx/janus';
+import type {
+	InvitationFilter,
+	InvitationRecord,
+	InvitationStore,
+} from '@softistx/janus';
 import { type InvitationsContext, toRecord } from './records';
 
 type ListQuery = Parameters<InvitationStore['listScopeInvitations']>[1];
@@ -22,16 +26,21 @@ export async function findInvitationByCodeHash(
 export async function listScopeInvitations(
 	{ collection }: InvitationsContext,
 	scope: string,
-	{ status, first, after }: ListQuery,
+	{ status, first, after, role, ref, order }: ListQuery,
 ): Promise<{ items: InvitationRecord[]; nextCursor: string | null }> {
+	const desc = order === 'desc';
 	// One more than the page, to know whether another follows.
 	const found = await collection.raw
 		.find({
 			scope,
 			...(status === null ? {} : { status }),
-			...(after === null ? {} : { _id: { $gt: after } }),
+			...(role == null ? {} : { role }),
+			...(ref == null ? {} : { ref }),
+			...(after === null
+				? {}
+				: { _id: desc ? { $lt: after } : { $gt: after } }),
 		})
-		.sort({ _id: 1 })
+		.sort({ _id: desc ? -1 : 1 })
 		.limit(first + 1)
 		.toArray();
 	const items = found.slice(0, first).map(toRecord);
@@ -41,6 +50,19 @@ export async function listScopeInvitations(
 		items,
 		nextCursor: found.length > first && last !== undefined ? last.id : null,
 	};
+}
+
+export function countScopeInvitations(
+	{ collection }: InvitationsContext,
+	scope: string,
+	{ status, role, ref }: InvitationFilter,
+): Promise<number> {
+	return collection.raw.countDocuments({
+		scope,
+		...(status === null ? {} : { status }),
+		...(role === null ? {} : { role }),
+		...(ref === null ? {} : { ref }),
+	});
 }
 
 export function countPendingInvitations(

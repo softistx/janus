@@ -1,7 +1,8 @@
 /**
- * Invitations: a block on a user type that cannot accept one, and an `accept`
- * that is called on an instance without the block. Cases 139–144 of the
- * one hundred and forty-four — see `fixtures.ts`. The shapes that must keep
+ * Invitations: a block on a user type that cannot accept one, an `accept`
+ * that is called on an instance without the block, a `beforeAccept` that answers
+ * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
+ * `count`. Cases 139–149 of the one hundred and forty-nine — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -74,6 +75,41 @@ janus({
 	},
 });
 
+const invited = janus({
+	user: z.object({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store,
+	hasher,
+	invitations: block,
+});
+
+// ── 145. A `ref` that is not a string ──────────────────────────────────────
+void invited.invitations.issue({
+	scope: 's',
+	email: 'a@b.c',
+	name: 'A',
+	role: 'r',
+	invitedBy: { id: 'u' } as never,
+	// @ts-expect-error a ref is a string
+	ref: 5,
+});
+
+// ── 146. A `ref` filter that is not a string ────────────────────────────────
+// @ts-expect-error a ref is a string
+void invited.invitations.list('s', { ref: 5 });
+
+// ── 147. An `order` that is neither `asc` nor `desc` ────────────────────────
+// @ts-expect-error "up" is not an order
+void invited.invitations.list('s', { order: 'up' });
+
+// ── 148. A `status` that is none of the statuses ────────────────────────────
+// @ts-expect-error "x" is not a status
+void invited.invitations.count('s', { status: 'x' });
+
+// ── 149. A `role` that is not a string ──────────────────────────────────────
+// @ts-expect-error a role is a string
+void invited.invitations.count('s', { role: 1 });
+
 /** What must keep compiling: no refusal lives below. */
 async function allowedInvitations() {
 	const single = janus({
@@ -111,5 +147,15 @@ async function allowedInvitations() {
 		},
 	});
 	void clinic;
+	await several.invitations.list('s', {
+		ref: 'r',
+		role: 'admin',
+		order: 'desc',
+	});
+	await several.invitations.count('s', {
+		status: 'pending',
+		role: 'admin',
+		ref: 'r',
+	});
 }
 void allowedInvitations;

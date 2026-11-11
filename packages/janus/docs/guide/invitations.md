@@ -73,6 +73,7 @@ const { invitation, code } = await auth.invitations.issue({
 	name: 'Ada Lovelace',
 	role: 'teacher',
 	locale: 'fr-CA', // optional
+	ref: person.id, // optional: your own record's id, opaque to Janus
 	invitedBy: current.user,
 });
 // code: 43 base64url characters — put it in the e-mail's link now. Only its sha256 is stored.
@@ -84,11 +85,16 @@ const { invitation, code } = await auth.invitations.issue({
   address that has one **revokes the old one** (lapsed or not) and makes a new
   one, with a new id and a new code: the old link stops working. A refused issue
   that replaced one (a race over `maxPending`) leaves the old one revoked.
-- A scope, address, name, role, locale or `invitedBy` that cannot be kept is
+- A scope, address, name, role, locale, `ref` or `invitedBy` that cannot be kept is
   `INVITATION_INVALID` (400) with `field`, and nothing is written. The address is
   normalised as a login is.
 - At `maxPending` pending invitations that have not lapsed, in the scope and
   none this address's own: `INVITATION_LIMIT` (409, `maxActive`).
+- **`ref` ties the invitation to your own record** (a person row the inviter
+  already made): any string of 1 to 100 characters, kept as given, answered back
+  as `invitation.ref` (`null` when none) and kept by `resend` and `revoke`. It
+  is fixed at issue: to change it, issue again. Janus never reads it; it is
+  indexed with the scope so `list` and `count` can filter on it.
 - **Who may invite is yours.** `issue` does not know your roles: check before
   calling.
 
@@ -140,13 +146,25 @@ const revoked = await auth.invitations.revoke({ id, scope }); // the invitation,
 ```ts
 const page = await auth.invitations.list(scope, { status: 'pending', limit: 20 });
 const next = await auth.invitations.list(scope, { status: 'pending', limit: 20, after: page.nextCursor });
+
+// The invitation of one of your records, newest first, and how many are pending.
+const mine = await auth.invitations.list(scope, { ref: person.id, order: 'desc', limit: 1 });
+const pending = await auth.invitations.count(scope, { status: 'pending' });
+const teachers = await auth.invitations.count(scope, { role: 'teacher', ref: person.id });
 ```
 
-`list` answers one scope's invitations, **oldest first**, as `Invitation`s (no
-code, no hash), of one `status` (`'pending' | 'accepted' | 'revoked'`) or all.
-`limit` is 20 when absent, at most 100; `after` is the previous page's
-`nextCursor`. A `pending` invitation whose `expiresAt` has passed is lapsed: it
-is still listed as `pending`, and `resend` revives it.
+`list` answers one scope's invitations, **oldest first** (`order: 'desc'` for
+newest first), as `Invitation`s (no code, no hash), of one `status`
+(`'pending' | 'accepted' | 'revoked'`), `role` and `ref`, or all. The filters
+combine (all must match). `limit` is 20 when absent, at most 100; `after` is the
+previous page's `nextCursor`, **in the same order**. A `pending` invitation whose
+`expiresAt` has passed is lapsed: it is still listed as `pending`, and `resend`
+revives it. A status, role, ref or order that is not valid is a `TypeError`,
+never an unfiltered answer.
+
+`count(scope, { status?, role?, ref? })` answers how many invitations match the
+same filters, with no page limit. `status: 'pending'` is the **stored** status:
+a lapsed invitation counts, as it is listed. A scope without invitations is `0`.
 
 ## Previewing
 

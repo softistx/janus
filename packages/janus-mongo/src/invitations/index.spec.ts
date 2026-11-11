@@ -30,6 +30,7 @@ describe('syncMongoInvitations()', () => {
 		expect(byName.pendingUnique?.partialFilterExpression).toEqual({
 			status: 'pending',
 		});
+		expect(byName.scopeRef?.key).toEqual({ scope: 1, ref: 1, _id: 1 });
 		expect(byName.expiry?.expireAfterSeconds).toBe(30 * 24 * 60 * 60);
 
 		const second = await syncMongoInvitations(db);
@@ -50,6 +51,7 @@ describe('createMongoInvitations()', () => {
 			name: 'A',
 			role: 'member',
 			locale: null,
+			ref: 'person-1',
 			codeHash: 'h',
 			invitedBy: 'u1' as never,
 			status: 'pending' as const,
@@ -67,6 +69,47 @@ describe('createMongoInvitations()', () => {
 		const { id, ...rest } = record;
 		expect(stored).toEqual({ _id: id, ...rest });
 		expect(await store.findInvitation('i1')).toEqual(record);
+		await db.dropDatabase();
+	});
+
+	it('reads a document stored before the ref existed as ref null, and counts and lists it', async () => {
+		const db = server.client.db('janusInvitationsLegacy');
+		await syncMongoInvitations(db);
+		const at = new Date('2026-09-01T00:00:00.000Z');
+		await db.collection('invitations').insertOne({
+			_id: 'old' as never,
+			scope: 'org',
+			email: 'a@example.com',
+			name: 'A',
+			role: 'member',
+			locale: null,
+			codeHash: 'h',
+			invitedBy: 'u1',
+			status: 'pending',
+			version: 0,
+			createdAt: at,
+			updatedAt: at,
+			expiresAt: at,
+			acceptedBy: null,
+			acceptedAt: null,
+			revokedAt: null,
+		});
+		const store = createMongoInvitations(db);
+		expect((await store.findInvitation('old'))?.ref).toBeNull();
+		expect(
+			await store.countScopeInvitations?.('org', {
+				status: null,
+				role: null,
+				ref: null,
+			}),
+		).toBe(1);
+		expect(
+			await store.countScopeInvitations?.('org', {
+				status: null,
+				role: null,
+				ref: 'x',
+			}),
+		).toBe(0);
 		await db.dropDatabase();
 	});
 });

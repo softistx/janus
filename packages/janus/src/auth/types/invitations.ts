@@ -18,7 +18,13 @@ import type { User, UserRef } from './user';
  * A `pending` invitation whose `expiresAt` has passed is lapsed: it cannot be
  * previewed or accepted, and `resend` gives it a new code.
  */
-export type Invitation = Omit<InvitationRecord, 'codeHash' | 'version'>;
+export type Invitation = Omit<
+	InvitationRecord,
+	'codeHash' | 'version' | 'ref'
+> & {
+	/** The opaque reference `issue` was given (the application's own record), or `null`. */
+	readonly ref: string | null;
+};
 
 /**
  * What `preview` answers to whoever holds a code, who may be anybody:
@@ -95,6 +101,12 @@ export interface InvitationsApi {
 			readonly role: string;
 			readonly locale?: string | null;
 			readonly invitedBy: UserRef;
+			/**
+			 * An opaque reference to the application's own record the invitation
+			 * is for (1 to 100 characters), answered back on the invitation and
+			 * usable as a `list` and `count` filter. Janus never reads it.
+			 */
+			readonly ref?: string | null;
 		}): Promise<IssuedInvitation>;
 
 		/**
@@ -119,17 +131,36 @@ export interface InvitationsApi {
 		}): Promise<Invitation>;
 
 		/**
-		 * One scope's invitations, oldest first, of one status or all.
-		 * `page.status` is a status; `limit` is 20 when absent, at most 100.
+		 * One scope's invitations, oldest first (`order: 'desc'` for newest
+		 * first), of one status, role and ref, or all. `page.status` is a
+		 * status; `limit` is 20 when absent, at most 100. `after` is the
+		 * `nextCursor` of the previous page, in the same order.
 		 */
 		list(
 			scope: string,
 			page?: {
 				readonly status?: InvitationStatus;
+				readonly role?: string;
+				readonly ref?: string;
+				readonly order?: 'asc' | 'desc';
 				readonly limit?: number;
 				readonly after?: string | null;
 			},
 		): Promise<CursorPage<Invitation>>;
+
+		/**
+		 * How many invitations of a scope match, with the filters of `list`
+		 * and none of its paging. `status: 'pending'` is the stored status:
+		 * a lapsed invitation still counts, as it is still listed.
+		 */
+		count(
+			scope: string,
+			filter?: {
+				readonly status?: InvitationStatus;
+				readonly role?: string;
+				readonly ref?: string;
+			},
+		): Promise<number>;
 
 		/**
 		 * The invitation a code names, narrowed to an {@link InvitationPreview}

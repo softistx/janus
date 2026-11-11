@@ -77,6 +77,7 @@ export type {
 	ApiKeyRecord,
 	ApiKeyStore,
 	AvatarRecord,
+	InvitationFilter,
 	InvitationId,
 	InvitationPageRequest,
 	InvitationPatch,

@@ -2,9 +2,17 @@
 
 import { InvitationInvalidError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
-import { invalidCursor, pageLimit } from '../../pagination/cursor-page';
+import {
+	invalidCursor,
+	MAX_PAGE_SIZE,
+	pageLimit,
+} from '../../pagination/cursor-page';
 import type { Clock } from '../../time/clock';
-import type { InvitationStatus, InvitationStore } from '../port/types';
+import type {
+	InvitationFilter,
+	InvitationStatus,
+	InvitationStore,
+} from '../port/types';
 import { hashSecret } from '../secrets';
 import type { InvitationsApi } from '../types';
 import type { AnyTypeApi } from '../users/any-type-api';
@@ -19,24 +27,80 @@ const STATUSES: readonly InvitationStatus[] = [
 	'revoked',
 ];
 
+/** The filters of `list` and `count`, validated: a wrong one is a `TypeError`, never an unfiltered answer. */
+function filterOf(
+	where: string,
+	input: { status?: unknown; role?: unknown; ref?: unknown } | undefined,
+): InvitationFilter {
+	const status = input?.status ?? null;
+	if (status !== null && !STATUSES.includes(status as InvitationStatus)) {
+		throw new TypeError(
+			`${where}: status must be "pending", "accepted" or "revoked", or absent`,
+		);
+	}
+	const role = input?.role ?? null;
+	if (role !== null && (typeof role !== 'string' || role === '')) {
+		throw new TypeError(`${where}: role must be a non-empty string, or absent`);
+	}
+	const ref = input?.ref ?? null;
+	if (ref !== null && (typeof ref !== 'string' || ref === '')) {
+		throw new TypeError(`${where}: ref must be a non-empty string, or absent`);
+	}
+	return {
+		status: status as InvitationStatus | null,
+		role: role as string | null,
+		ref: ref as string | null,
+	};
+}
+
+/** Counts by paging, for a store without `countScopeInvitations`. */
+async function countByPaging(
+	invitations: InvitationStore,
+	scope: string,
+	filter: InvitationFilter,
+): Promise<number> {
+	let total = 0;
+	let after: string | null = null;
+	do {
+		const found: Awaited<ReturnType<InvitationStore['listScopeInvitations']>> =
+			await invitations.listScopeInvitations(scope, {
+				...filter,
+				first: MAX_PAGE_SIZE,
+				after,
+			});
+		total += found.items.length;
+		after = found.nextCursor;
+	} while (after !== null);
+	return total;
+}
+
 export function readApi(
 	invitations: InvitationStore,
 	clock: Clock,
 	invited: () => AnyTypeApi,
-): Pick<Api, 'list' | 'preview'> {
+): Pick<Api, 'list' | 'count' | 'preview'> {
 	return {
+		async count(scope, filter) {
+			const checked = filterOf('invitations.count', filter);
+			if (typeof scope !== 'string' || scope === '') return 0;
+			return invitations.countScopeInvitations === undefined
+				? countByPaging(invitations, scope, checked)
+				: invitations.countScopeInvitations(scope, checked);
+		},
+
 		async list(scope, page) {
 			const where = 'invitations.list';
+			const order = page?.order ?? 'asc';
+			if (order !== 'asc' && order !== 'desc') {
+				throw new TypeError(
+					`${where}: order must be "asc" or "desc", or absent`,
+				);
+			}
 			const after = page?.after ?? null;
 			if (after !== null && (typeof after !== 'string' || !isId(after))) {
 				throw invalidCursor(where, String(after));
 			}
-			const status = page?.status ?? null;
-			if (status !== null && !STATUSES.includes(status)) {
-				throw new TypeError(
-					`${where}: status must be "pending", "accepted" or "revoked", or absent`,
-				);
-			}
+			const filter = filterOf(where, page);
 			const first = pageLimit(page?.limit, where);
 			// A scope the application could not have used holds nothing.
 			if (typeof scope !== 'string' || scope === '') {
@@ -44,9 +108,10 @@ export function readApi(
 			}
 
 			const found = await invitations.listScopeInvitations(scope, {
-				status,
+				...filter,
 				first,
 				after,
+				order,
 			});
 			return {
 				items: found.items.map(toInvitation),

@@ -41,7 +41,7 @@ Nothing yet.
 
 Each entry names the version it came in; `CHANGELOG.md` holds the rest.
 
-- **Invitation store** — 0.18.0. `createMongoInvitations` and the `invitations` collection (unique `codeHash`, one pending invitation per scope and address, a TTL 30 days after `expiresAt`), so invitations work on MongoDB. Opt-in: run `syncMongoInvitations(db)` before deploying.
+- **Invitation store** — 0.18.0. `createMongoInvitations` and the `invitations` collection (unique `codeHash`, one pending invitation per scope and address, a TTL 30 days after `expiresAt`), so invitations work on MongoDB. Opt-in: run `syncMongoInvitations(db)` before deploying. From 0.19, the invitation's `ref` and a `scopeRef` index; run it again before deploying.
 - **Passkey store** — 0.17.0. The `passkeys` collection (unique `credentialId` index) and the `passkeyRegistration` token kind, wired by `createMongoStores`, so passkeys work on MongoDB. Run `syncMongoAdapter(db)` before deploying.
 - **Social login** — 0.15.0. The `socialLinks` collection (unique `{ provider, accountId }` index) and the `socialFlow` token kind, wired by `createMongoStores`, so sign-in with Google, GitHub and Microsoft works on MongoDB. Run `syncMongoAdapter(db)` before deploying. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly

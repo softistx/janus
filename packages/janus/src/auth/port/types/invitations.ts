@@ -39,6 +39,14 @@ export interface InvitationRecord {
 	/** The language of the invitation e-mail, or `null` for the instance's default. */
 	readonly locale: string | null;
 	/**
+	 * An opaque reference to the application's own record (a person row, say),
+	 * 1 to 100 characters, or `null`. **Fixed at insertion**: not patchable,
+	 * kept by `resend` and `revoke`. Absent on a record stored before the field
+	 * existed, which reads as `null`. An adapter indexes it with the scope
+	 * ({@link InvitationPageRequest.ref}).
+	 */
+	readonly ref?: string | null;
+	/**
 	 * `sha256` of the code, hex. **Unique across the store**: the code is 32
 	 * random bytes, so a collision is not a case to handle, and an adapter
 	 * indexes the hash uniquely, which is also what makes
@@ -94,6 +102,32 @@ export interface InvitationPageRequest {
 	 * name a stored invitation: the page is every id strictly greater than it.
 	 */
 	readonly after: InvitationId | null;
+	/**
+	 * **Optional, additive.** Only the invitations whose `role` is this one;
+	 * absent or `null` for every role.
+	 */
+	readonly role?: string | null;
+	/**
+	 * **Optional, additive.** Only the invitations whose `ref` is this one;
+	 * absent or `null` for every ref.
+	 */
+	readonly ref?: string | null;
+	/**
+	 * **Optional, additive.** `'desc'` pages newest first: ids from the
+	 * greatest down, and `after` is then every id strictly **smaller** than it.
+	 * Absent is `'asc'`.
+	 */
+	readonly order?: 'asc' | 'desc';
+}
+
+/** What {@link InvitationStore.countScopeInvitations} counts: the filters of a page, without paging. */
+export interface InvitationFilter {
+	/** `null` for every status. */
+	readonly status: InvitationStatus | null;
+	/** `null` for every role. */
+	readonly role: string | null;
+	/** `null` for every ref. */
+	readonly ref: string | null;
 }
 
 /**
@@ -124,13 +158,25 @@ export interface InvitationStore {
 
 	/**
 	 * One scope's invitations, optionally of one status, in id order (creation
-	 * order). `nextCursor` is the last id of the page, or `null` on the last
-	 * page. A scope without invitations has an empty page, never `null`.
+	 * order, or newest first when `page.order` is `'desc'`), optionally of one
+	 * role or ref. `nextCursor` is the last id of the page, or `null` on the
+	 * last page. A scope without invitations has an empty page, never `null`.
 	 */
 	listScopeInvitations(
 		scope: string,
 		page: InvitationPageRequest,
 	): Promise<CursorPage<InvitationRecord>>;
+
+	/**
+	 * **Optional capability.** How many invitations of this scope match the
+	 * filter, whatever the page: `pending` means the stored status, lapsed or
+	 * not, as in a listing. `0` is an answer. A store without it is counted by
+	 * paging through {@link InvitationStore.listScopeInvitations}.
+	 */
+	countScopeInvitations?(
+		scope: string,
+		filter: InvitationFilter,
+	): Promise<number>;
 
 	/**
 	 * How many invitations of this scope are `pending` and not lapsed

@@ -104,6 +104,7 @@ export interface JanusErrorOptions {
 		| 'role'
 		| 'locale'
 		| 'invitedBy'
+		| 'ref'
 		| 'code';
 	/**
 	 * What is left of a challenge's attempts after a code that did not match

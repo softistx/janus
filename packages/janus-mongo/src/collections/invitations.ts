@@ -19,6 +19,8 @@ export const invitations = defineCollection({
 		name: z.string(),
 		role: z.string(),
 		locale: z.string().nullable(),
+		/** The application's opaque reference; absent on a document stored before the field existed. */
+		ref: z.string().nullable().optional(),
 		/** `sha256` of the code, hex. The code itself is never stored. */
 		codeHash: z.string(),
 		invitedBy: z.string(),
@@ -53,6 +55,8 @@ export const invitations = defineCollection({
 		 * `scopeStatus`'s, serves `deleteScopeInvitations`.
 		 */
 		{ key: { scope: 1, _id: 1 }, name: 'scope' },
+		/** `listScopeInvitations` and `countScopeInvitations` of one ref, in `_id` order (either way). */
+		{ key: { scope: 1, ref: 1, _id: 1 }, name: 'scopeRef' },
 		/**
 		 * Storage hygiene, **not** the expiry: dropped `INVITATION_GRACE_SECONDS`
 		 * after `expiresAt`. The core compares `expiresAt` on every read.

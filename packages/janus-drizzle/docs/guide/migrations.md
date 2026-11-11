@@ -501,6 +501,24 @@ Indexes on `(scope, id)` and on `expires_at` serve the scope listing and
   exist`. An instance that does not wire it is unaffected, so the two run side
   by side.
 
+### To 0.18: a `ref` on invitations
+
+**A migration is required if you use invitations**, because the adapter now
+reads and writes the column. `invitations` gains a nullable `ref` (the opaque
+reference to your own record that `invitations.issue` takes) and an index on
+`(scope, ref, id)`. It is additive: no row is rewritten, and existing
+invitations read as `ref: null`.
+
+```sql
+ALTER TABLE "invitations" ADD COLUMN "ref" text COLLATE "C";
+CREATE INDEX "invitations_scope_ref_id" ON "invitations" ("scope", "ref", "id");
+```
+
+That is the shape drizzle-kit writes from the 0.17 tables (check its output
+for the column type of your tables). Until it is applied, every invitation call
+fails with `STORE_FAILED`, caused by `column "ref" does not exist`: apply it
+before deploying the new code.
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays

@@ -37,6 +37,7 @@ describe('invitations.list', () => {
 			'invitedBy',
 			'locale',
 			'name',
+			'ref',
 			'revokedAt',
 			'role',
 			'scope',

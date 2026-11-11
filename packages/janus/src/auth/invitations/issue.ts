@@ -8,7 +8,15 @@ import type { InvitationRecord, InvitationStore } from '../port/types';
 import { hashSecret, mintSecret } from '../secrets';
 import type { InvitationsApi, IssuedInvitation } from '../types';
 import { emitInvitation } from './events';
-import { emailOf, inviterOf, localeOf, nameOf, roleOf, scopeOf } from './input';
+import {
+	emailOf,
+	inviterOf,
+	localeOf,
+	nameOf,
+	refOf,
+	roleOf,
+	scopeOf,
+} from './input';
 import { limitReached } from './limit';
 import { toInvitation } from './to-invitation';
 import { writeUnderVersion } from './write';
@@ -32,6 +40,7 @@ export async function issueInvitation(
 	const role = roleOf(WHERE, input?.role);
 	const locale = localeOf(WHERE, input?.locale);
 	const invitedBy = inviterOf(WHERE, input?.invitedBy);
+	const ref = refOf(WHERE, input?.ref);
 
 	await checkRoom(context, settings, invitations, scope, email);
 
@@ -44,6 +53,7 @@ export async function issueInvitation(
 		name,
 		role,
 		locale,
+		ref,
 		codeHash: hashSecret(code),
 		invitedBy,
 		status: 'pending',

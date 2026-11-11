@@ -34,6 +34,8 @@ export function invitationsTable(table: TableFactory) {
 			name: text('name').notNull(),
 			role: text('role').notNull(),
 			locale: text('locale'),
+			/** The application's opaque reference; nullable, so adding it needs no backfill. */
+			ref: key('ref'),
 			codeHash: key('code_hash').notNull(),
 			invitedBy: key('invited_by').notNull(),
 			status: text('status', {
@@ -60,6 +62,8 @@ export function invitationsTable(table: TableFactory) {
 				.where(sql`${t.status} = 'pending'`),
 			/** `listScopeInvitations`: a scope's page in id order. */
 			index('invitations_scope_id').on(t.scope, t.id),
+			/** `listScopeInvitations` and `countScopeInvitations` of one ref. */
+			index('invitations_scope_ref_id').on(t.scope, t.ref, t.id),
 			/** `deleteExpiredInvitations`: PostgreSQL has no TTL. */
 			index('invitations_expires_at').on(t.expiresAt),
 		],

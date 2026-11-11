@@ -11,6 +11,7 @@ import { type InvitationsExpiry, withExpiry } from './expiry';
 import { invitationsNamed } from './named';
 import {
 	countPendingInvitations,
+	countScopeInvitations,
 	findInvitation,
 	findInvitationByCodeHash,
 	listScopeInvitations,
@@ -75,6 +76,10 @@ export function createMongoInvitations(
 		listScopeInvitations: (scope, query) =>
 			run$('listScopeInvitations', () =>
 				listScopeInvitations(context, scope, query),
+			),
+		countScopeInvitations: (scope, filter) =>
+			run$('countScopeInvitations', () =>
+				countScopeInvitations(context, scope, filter),
 			),
 		countPendingInvitations: (scope, now) =>
 			run$('countPendingInvitations', () =>
