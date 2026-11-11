@@ -152,6 +152,12 @@ a short window without it, and a rebuild that scans the collection. Dropping
 the filter (back to `keepAccepted: false`) makes the monitor drop every
 accepted invitation already past its grace at once.
 
+**Trap: `syncAll(db)` undoes `expiry`.** It syncs the registered default
+definition (30 days, every status), so a deployment that sets `expiry` and also
+runs `syncAll` over that collection sees the index recreated back to the
+default, and loses the accepted invitations past their grace. Do not run
+`syncAll` over it, or run `syncMongoInvitations` last.
+
 To keep Janus's invitations apart from a collection of your own named
 `invitations`, name theirs, **the same in both calls**:
 

@@ -27,7 +27,7 @@ const SECONDS_PER_DAY = 24 * 60 * 60;
 
 /**
  * Validates `expiry` and returns the definition with its `expiry` index
- * adjusted. `undefined`, `{}` and the defaults return the definition itself.
+ * adjusted. `undefined`, `{}` and the defaults give an identical definition.
  * A TypeError is thrown before any I/O.
  */
 export function withExpiry(

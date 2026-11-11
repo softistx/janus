@@ -166,7 +166,7 @@ await syncMongoInvitations(db, {
 });
 ```
 
-A valid change on a live collection makes the sync drop and recreate the `expiry` index (MongoDB cannot alter its partial filter in place): a short window without it.
+A valid change on a live collection makes the sync drop and recreate the `expiry` index (MongoDB cannot alter its partial filter in place): a short window without it. Reverting to `keepAccepted: false` purges the accepted invitations past their grace at once. `syncAll(db)` also resets `expiry` to the default: see the "`syncAll(db)` undoes `expiry`" trap in the README's Invitations section.
 
 ## Runtime
 
