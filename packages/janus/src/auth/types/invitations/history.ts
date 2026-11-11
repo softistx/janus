@@ -76,7 +76,8 @@ export type HistoryRefusal =
 	| 'unknown-type'
 	| 'live-pending'
 	| 'pending-held'
-	| 'duplicate-key';
+	| 'duplicate-key'
+	| 'key-taken';
 
 /**
  * What became of one record. `inserted` is "would be inserted" in a dry run;

@@ -269,7 +269,7 @@ hash matches nothing); `list`, `get` and `count` see it.
   record already imported is reported `present` and left alone. **Concurrent
   runs of the same records may both report `inserted`**; one write wins.
 - A bad record is reported `refused` with a `reason` (`invalid` and its
-  `field`, `unknown-type`, `live-pending`, `pending-held`, `duplicate-key`) and
+  `field`, `unknown-type`, `live-pending`, `pending-held`, `duplicate-key`, `key-taken`) and
   the others go on. A live pending record is refused: issue it.
 - At most 1000 records per call; a wrong call shape is a `TypeError`.
 - `acceptedBy`, `revokedBy` and `invitedBy` are Janus user ids.

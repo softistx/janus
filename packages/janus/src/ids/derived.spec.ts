@@ -39,6 +39,20 @@ describe('derivedId', () => {
 	});
 });
 
+describe('derivedId: a time no id can carry', () => {
+	it.each([-1, 2 ** 48, Number.NaN, 1.5, Number.POSITIVE_INFINITY])(
+		'throws a TypeError for %p',
+		(at) => {
+			expect(() => derivedId(at, seedOf('k'))).toThrow(TypeError);
+		},
+	);
+
+	it('takes the edges 0 and 2**48 - 1', () => {
+		expect(isId(derivedId(0, seedOf('k')))).toBe(true);
+		expect(isId(derivedId(2 ** 48 - 1, seedOf('k')))).toBe(true);
+	});
+});
+
 describe('seedOf', () => {
 	it('tells ("ab", "c") from ("a", "bc")', () => {
 		expect(seedOf('ab', 'c')).not.toBe(seedOf('a', 'bc'));

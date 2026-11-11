@@ -27,11 +27,18 @@ export function seedOf(...parts: readonly string[]): string {
  * of `seed`, a hex string of at least 19 digits (as {@link seedOf} gives), in
  * the place of the sequence and the random tail.
  *
+ * Throws a `TypeError` for a time outside 0 to 2**48 - 1 (a UUIDv7 holds 48 bits).
+ *
  * Two records of one millisecond order by their seed: a total order, stable
  * from one run to the next, not the order they were created in.
  */
 export function derivedId(at: number, seed: string): Id {
-	const time = Math.trunc(at).toString(16).padStart(12, '0').slice(-12);
+	if (!Number.isSafeInteger(at) || at < 0 || at >= 2 ** 48) {
+		throw new TypeError(
+			'derivedId: at is a millisecond time of 0 to 2**48 - 1',
+		);
+	}
+	const time = at.toString(16).padStart(12, '0');
 	// 12 bits for the sequence's place, then 62 for the tail, the variant on top.
 	const sequence = seed.slice(0, 3);
 	const variant = (0x8 | (Number.parseInt(seed.charAt(3), 16) & 0x3)).toString(

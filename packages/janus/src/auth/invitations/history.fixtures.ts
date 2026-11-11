@@ -1,7 +1,8 @@
 /** What the history import's specs share: a record of each status, as the old system would have kept it. Specs only. */
 
 import { mintId } from '../../ids/id';
-import { DAY } from './invitations.fixtures';
+
+export const DAY = 86_400_000;
 
 /** The `fixedClock` of `setup()`: 2026-11-08. */
 export const NOW = Date.UTC(2026, 10, 8);

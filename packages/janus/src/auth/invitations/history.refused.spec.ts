@@ -23,6 +23,8 @@ describe('invitations.importHistory: a record that is refused', () => {
 		['status', { status: undefined }, 'status'],
 		['createdAt', { createdAt: '2026-01-01' }, 'createdAt'],
 		['createdAt', { createdAt: new Date('x') }, 'createdAt'],
+		['createdAt', { createdAt: new Date(-1) }, 'createdAt'],
+		['createdAt', { createdAt: new Date(2 ** 48) }, 'createdAt'],
 		['expiresAt', { expiresAt: 5 }, 'expiresAt'],
 		['updatedAt', { updatedAt: 'x' }, 'updatedAt'],
 		['acceptedAt', { acceptedAt: undefined }, 'acceptedAt'],

@@ -83,8 +83,16 @@ export async function importHistory(
 		}
 		keys.add(keyed);
 
-		if ((await invitations.findInvitation(record.id)) !== null) {
-			items.push({ key, id: record.id, outcome: 'present' });
+		// The code hash derives from the scope and key alone, so it finds the record
+		// whatever its `createdAt` was: the same id is `present`, another is a key
+		// imported under a different `createdAt`.
+		const known = await invitations.findInvitationByCodeHash(record.codeHash);
+		if (known !== null) {
+			items.push(
+				known.id === record.id
+					? { key, id: record.id, outcome: 'present' }
+					: refused(key, known.id, 'key-taken'),
+			);
 			continue;
 		}
 		if (record.status === 'pending') {

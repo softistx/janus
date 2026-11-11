@@ -93,7 +93,8 @@ status. Two runs at the same time may both report `inserted` for a record; one
 write wins and the other finds it taken.
 
 Two records with one scope and key in one call: the second is refused
-(`duplicate-key`).
+(`duplicate-key`). The same scope and key already imported with another
+`createdAt` is refused as `key-taken`; its `id` is the one in the store.
 
 ## What keeps the history
 
@@ -101,8 +102,9 @@ Imported records are old, so their `expiresAt` is long past. A store that
 deletes expired invitations deletes them too.
 
 - **MongoDB** (`@softistx/janus-mongo`): the `invitations` TTL index drops
-  every invitation 30 days after `expiresAt`, so by default **imported history
-  is gone a month after the import**. Keep it with the sync, then run it:
+  every invitation 30 days after `expiresAt`. Imported records are older than
+  that, so **the next TTL pass, within a minute, drops them**. **Run the sync
+  first**, before the import, so that no pass sees the records:
 
   ```ts
   await syncMongoInvitations(db, { expiry: { keepAccepted: true, keepRevoked: true } });
@@ -110,8 +112,7 @@ deletes expired invitations deletes them too.
 
   `keepAccepted` keeps accepted records, `keepRevoked` keeps revoked ones **and
   lapsed pending ones**. The index sees only the stored status, so a native
-  pending invitation that lapsed is kept too. Run the sync **before** the import
-  so no TTL pass sees the records first. See
+  pending invitation that lapsed is kept too. See
   [the sync page](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mongo/docs/guide/sync.md#keeping-history).
 - **Drizzle** (`@softistx/janus-drizzle`): nothing expires on its own, but
   `deleteExpiredInvitations(before)` deletes **every status** whose `expiresAt`
@@ -131,7 +132,9 @@ deletes expired invitations deletes them too.
 - **`present` is not "unchanged".** A record already imported is left as it
   was, even when the old row differs now.
 - **The key is the identity.** Changing how you build `key` imports every
-  record a second time under new ids.
+  record a second time under new ids. And a record imported once with another
+  `createdAt` (the id carries it) is refused as `key-taken`, never imported
+  twice: keep `createdAt` stable, or change the key.
 
 ## See also
 

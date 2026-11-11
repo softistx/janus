@@ -3,7 +3,6 @@
 import { derivedId, seedOf } from '../../ids/derived';
 import { isId } from '../../ids/id';
 import type { Context } from '../context';
-import { refId } from '../context';
 import type { InvitationRecord } from '../port/types';
 import type { HistoryRefusal } from '../types';
 import {
@@ -45,11 +44,22 @@ function dateOf(value: unknown): Date | null {
 	return value instanceof Date && !Number.isNaN(value.getTime()) ? value : null;
 }
 
+/** A `createdAt` the id can carry: a Date of 0 to 2**48 - 1 milliseconds. */
+function createdAtOf(value: unknown): Date | null {
+	const date = dateOf(value);
+	if (date === null) return null;
+	const time = date.getTime();
+	return Number.isSafeInteger(time) && time >= 0 && time < 2 ** 48
+		? date
+		: null;
+}
+
 /** A janus user id (given as a user or an id), `null` when absent, `undefined` when it is neither. */
 function userIdOf(value: unknown): string | null | undefined {
 	if (value === undefined || value === null) return null;
-	const id = refId(value as never);
-	return isId(id) ? id : undefined;
+	const id: unknown =
+		typeof value === 'object' ? (value as { id?: unknown }).id : value;
+	return typeof id === 'string' && isId(id) ? id : undefined;
 }
 
 /** The optional text `field` holds: `null` when absent, `undefined` when it is not valid. */
@@ -139,7 +149,7 @@ export function checkHistoryRecord(
 	if (status !== 'accepted' && status !== 'revoked' && status !== 'pending') {
 		return invalid(key, 'status');
 	}
-	const createdAt = dateOf(raw['createdAt']);
+	const createdAt = createdAtOf(raw['createdAt']);
 	if (createdAt === null) return invalid(key, 'createdAt');
 	const expiresAt =
 		raw['expiresAt'] === undefined

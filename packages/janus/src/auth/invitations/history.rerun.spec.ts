@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { accepted, lapsed, revoked } from './history.fixtures';
+import { accepted, DAY, lapsed, revoked, WHEN } from './history.fixtures';
 import { setup } from './invitations.fixtures';
 
 const page = { status: null, first: 50, after: null } as const;
@@ -91,5 +91,27 @@ describe('invitations.importHistory', () => {
 
 			expect(report).toMatchObject({ dryRun: true, present: 1, inserted: 0 });
 		});
+	});
+
+	it('refuses the same scope and key under another createdAt as key-taken, with the stored id, and throws nothing', async () => {
+		const { auth, store } = setup();
+		const first = await auth.invitations.importHistory([
+			accepted('kt') as never,
+		]);
+
+		const shifted = await auth.invitations.importHistory([
+			accepted('kt', { createdAt: new Date(WHEN.getTime() + DAY) }) as never,
+		]);
+
+		expect(shifted).toMatchObject({ inserted: 0, present: 0, refused: 1 });
+		expect(shifted.items[0]).toMatchObject({
+			outcome: 'refused',
+			reason: 'key-taken',
+			key: 'kt',
+			id: first.items[0]?.id,
+		});
+		expect(
+			(await store.listScopeInvitations('org-1', page)).items,
+		).toHaveLength(1);
 	});
 });
