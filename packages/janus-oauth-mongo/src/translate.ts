@@ -14,17 +14,18 @@ import { JanusError, StoreFailure } from '@softistx/janus';
  * `false`, `0` or `absent` for an error, which is the port's first rule.
  */
 
-/** Runs one port method, and makes every rejection one the port allows. */
+/** Runs one port method, and makes every rejection one the port allows. `prefix` names the port in the message. */
 export async function run<T>(
 	operation: string,
 	body: () => Promise<T>,
+	prefix = 'oauthStore',
 ): Promise<T> {
 	try {
 		return await body();
 	} catch (error) {
 		if (error instanceof JanusError) throw error;
 		throw new StoreFailure(
-			`oauthStore.${operation}: the store could not answer`,
+			`${prefix}.${operation}: the store could not answer`,
 			{ operation, cause: error },
 		);
 	}

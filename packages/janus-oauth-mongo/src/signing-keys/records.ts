@@ -1,8 +1,8 @@
-import type {
-	NewSigningKey,
-	PublicJwk,
-	PublicSigningKey,
-	SigningKeyRecord,
+import {
+	type NewSigningKey,
+	type PublicSigningKey,
+	publicMembers,
+	type SigningKeyRecord,
 } from '@softistx/janus-oauth';
 import type { DocumentOf } from '@softistx/mongo';
 import type { oauthSigningKeys } from '../collections';
@@ -13,21 +13,6 @@ export type SigningKeyDocument = DocumentOf<typeof oauthSigningKeys>;
 const date = (value: Date): Date => new Date(value.getTime());
 const dateOrNull = (value: Date | null): Date | null =>
 	value === null ? null : date(value);
-
-/** Only the public members, one by one: a `d` that rode in on a public JWK is never stored. */
-function publicMembers(
-	jwk: Omit<PublicJwk, 'y' | 'd'> & { readonly y?: string | undefined },
-): PublicJwk {
-	return {
-		kty: jwk.kty,
-		crv: jwk.crv,
-		x: jwk.x,
-		...(jwk.y === undefined ? {} : { y: jwk.y }),
-		kid: jwk.kid,
-		alg: jwk.alg,
-		use: jwk.use,
-	};
-}
 
 export const documentId = (partition: string, kid: string): string =>
 	JSON.stringify([partition, kid]);

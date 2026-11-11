@@ -57,7 +57,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `publicJwks()` and their types |
+| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `publicJwks()`, `publicMembers()` (the public members of a JWK, for adapters) and their types |
 | `@softistx/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer` and `OAuthViewer`. Needs the optional peers `@softistx/janus-graphql` and `graphql` |
 | `@softistx/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs, and the one a `SigningKeyStore` runs |
 
@@ -418,8 +418,8 @@ replayable secret.
 
 ## Type safety, counted
 
-**Twenty-one plausible mistakes, twenty-one refused at compile time.**
-`test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
+**Twenty-two plausible mistakes, twenty-two refused at compile time.**
+`test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
 number or as `'5 minutes'`, resolvers with no `oauth`, a registration policy
@@ -427,7 +427,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, and an introspection `authorize` that answers a string.
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, and an introspection `authorize` that answers a string.
 
 ## Licence
 

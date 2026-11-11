@@ -88,6 +88,9 @@ describe('createMongoSigningKeys', () => {
 			encryptionKey: masterKey(),
 			partition: 'wrong',
 		});
+		await expect(reader.findKeys(now)).rejects.toThrow(
+			'signingKeys.findKeys: the store could not answer',
+		);
 		await expect(reader.findKeys(now)).rejects.toBeInstanceOf(StoreFailure);
 	});
 

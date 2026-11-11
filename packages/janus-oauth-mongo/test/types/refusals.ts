@@ -11,6 +11,7 @@ import { z } from 'zod';
 import {
 	CODE_GRACE_SECONDS,
 	createMongoOAuth,
+	createMongoSigningKeys,
 	oauthCollections,
 	syncMongoOAuth,
 } from '../../src/index';
@@ -61,3 +62,10 @@ store.collections;
 // A connection URI where a Db is wanted.
 // @ts-expect-error a URI is not a Db
 createMongoOAuth('mongodb://localhost:27017');
+
+// The signing keys need the master key, as bytes.
+// @ts-expect-error createMongoSigningKeys takes { encryptionKey }
+createMongoSigningKeys(db);
+
+// @ts-expect-error encryptionKey is 32 bytes, not a string
+createMongoSigningKeys(db, { encryptionKey: 'a passphrase' });

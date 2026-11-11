@@ -179,12 +179,12 @@ token.
 
 ## Type safety, counted
 
-**Five plausible mistakes, five refused at compile time.**
+**Seven plausible mistakes, seven refused at compile time.**
 `test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createMongoOAuth(db)` as the `store` of
 `createOAuthServer`, `syncMongoOAuth(db)`): a `MongoClient` where a `Db` is
 wanted, for the store and for the sync, no database at all, reading collections
-off the store, and a connection URI instead of a `Db`.
+off the store, a connection URI instead of a `Db`, `createMongoSigningKeys` with no options, and an `encryptionKey` given as a string.
 
 ## Licence
 

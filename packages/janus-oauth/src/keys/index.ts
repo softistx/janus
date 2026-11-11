@@ -1,5 +1,5 @@
 export { generateSigningKey } from './generate';
-export { publicJwks } from './jwks';
+export { publicJwks, publicMembers } from './jwks';
 export { createMemorySigningKeys } from './memory';
 export {
 	type RotateSigningKeysOptions,

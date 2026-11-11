@@ -62,6 +62,7 @@ export {
 	type PublicJwk,
 	type PublicSigningKey,
 	publicJwks,
+	publicMembers,
 	type RotateSigningKeysOptions,
 	rotateSigningKeys,
 	SIGNING_KEY_STORE_METHODS,

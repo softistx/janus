@@ -1,8 +1,14 @@
 import type { SigningKeyStore } from './store';
 import type { Jwks, PublicJwk } from './types';
 
-/** The public members of a JWK and nothing else: a `d` that slipped into a record is dropped here. */
-function publicMembers(jwk: PublicJwk): PublicJwk {
+/**
+ * The public members of a JWK and nothing else: a `d` that slipped into a
+ * record is dropped here. Adapters use it too, so one list of members decides
+ * what is public.
+ */
+export function publicMembers(
+	jwk: Omit<PublicJwk, 'y'> & { readonly y?: string | undefined },
+): PublicJwk {
 	return {
 		kty: jwk.kty,
 		crv: jwk.crv,
