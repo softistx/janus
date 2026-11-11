@@ -16,6 +16,15 @@ export interface SigningKeyStore {
 	 */
 	findKeys(now: Date): Promise<SigningKeyRecord[]>;
 	/**
+	 * The `current` key, with its private JWK, as `findKeys(now)` holds it, or
+	 * `null` when there is none. A store holds at most one (`insertKey`,
+	 * `promote`). Signing reads it: one read, one decryption, where `findKeys`
+	 * would decrypt every published key. `now` is passed for symmetry with the
+	 * other reads and selects nothing: a `current` key is published and signs
+	 * whatever `now`.
+	 */
+	findCurrentKey(now: Date): Promise<SigningKeyRecord | null>;
+	/**
 	 * The keys to publish at `now`, as `findKeys` selects them and in its
 	 * order, **without the private JWK**: an adapter reads the public fields
 	 * only and never decrypts, so it answers even when the master key is lost.
@@ -49,6 +58,7 @@ export interface SigningKeyStore {
 /** Every method of the port, as a record the compiler checks against `SigningKeyStore`. */
 const METHODS = {
 	findKeys: true,
+	findCurrentKey: true,
 	findPublicKeys: true,
 	insertKey: true,
 	promote: true,

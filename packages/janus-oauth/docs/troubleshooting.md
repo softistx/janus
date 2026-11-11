@@ -410,7 +410,7 @@ await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '2h', 
 
 ### `TypeError: signing key store: pass a SigningKeyStore` / `the store has no <method>() method`
 
-**When:** `assertSigningKeyStore(store)`, with a value that is not a signing-key store or an adapter missing `findKeys`, `findPublicKeys`, `insertKey`, `promote` or `retire`.
+**When:** `assertSigningKeyStore(store)`, with a value that is not a signing-key store or an adapter missing `findKeys`, `findCurrentKey`, `findPublicKeys`, `insertKey`, `promote` or `retire`.
 
 **Why:** the port is checked at wiring time. `OAuthStore` and `SigningKeyStore` are two ports: the memory OAuth store does not hold keys.
 
@@ -466,7 +466,7 @@ createOAuthServer({ auth, store, issuer, resources, accessTokens: { format: 'jwt
 
 ### `TypeError: createOAuthServer: accessTokens.keys: the store has no <method>() method`
 
-**When:** `accessTokens.keys` is not a `SigningKeyStore` (the `OAuthStore` is a different port) or an adapter lacks `findKeys`, `findPublicKeys`, `insertKey`, `promote` or `retire`.
+**When:** `accessTokens.keys` is not a `SigningKeyStore` (the `OAuthStore` is a different port) or an adapter lacks `findKeys`, `findCurrentKey`, `findPublicKeys`, `insertKey`, `promote` or `retire`.
 
 **Why:** the port is checked at wiring time.
 

@@ -45,7 +45,7 @@ class of its own.
 
 ### `createOidcProvider: keys: …`
 
-**When:** `tokenResponse({ issuer, keys })` was given something that is not a `SigningKeyStore` (`pass a SigningKeyStore`, `the store has no <method>() method`). **Fix:** pass the store you give `accessTokens.keys`, not its JWKS.
+**When:** `tokenResponse({ issuer, keys })` was given something that is not a `SigningKeyStore` (`pass a SigningKeyStore`, `the store has no <method>() method`). **Fix:** pass the store you give `accessTokens.keys`, not its JWKS. A custom store must implement `findCurrentKey(now)`; see `@softistx/janus-oauth`'s keys guide.
 
 ### `createOidcProvider: no tokenResponse hook was made for this server's issuer`
 

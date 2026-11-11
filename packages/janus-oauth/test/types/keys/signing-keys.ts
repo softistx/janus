@@ -34,6 +34,7 @@ rotateSigningKeys(keys, {
 // @ts-expect-error a store missing promote is not a SigningKeyStore
 const noPromote: SigningKeyStore = {
 	findKeys: keys.findKeys,
+	findCurrentKey: keys.findCurrentKey,
 	findPublicKeys: keys.findPublicKeys,
 	insertKey: keys.insertKey,
 	retire: keys.retire,

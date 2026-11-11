@@ -69,7 +69,7 @@ published, whatever a record holds.
 
 ## Writing an adapter
 
-Implement `findKeys(now)`, `findPublicKeys(now)` (the same keys, no private JWK, nothing decrypted), `insertKey`, `promote` and `retire` (see the
+Implement `findKeys(now)`, `findCurrentKey(now)` (the `current` key alone, private JWK decrypted, `null` when none: signing reads it so one token costs one decryption), `findPublicKeys(now)` (the same keys, no private JWK, nothing decrypted), `insertKey`, `promote` and `retire` (see the
 docblocks on `SigningKeyStore`) and run the suite:
 
 ```ts
@@ -87,7 +87,7 @@ describeSigningKeyStores({
 });
 ```
 
-The rules: an absence is `[]` or `false` and a failure throws `StoreFailure`;
+The rules: an absence is `null`, `[]` or `false` and a failure throws `StoreFailure`;
 `promote` retires every current key and promotes the next one **in one atomic
 step** (a transaction, or a conditional update), and of concurrent calls one
 answers `true`; `findKeys` answers retired keys only before their
@@ -96,6 +96,6 @@ example AES-GCM with a key from your secret manager) and never log a record.
 
 ## Traps
 
-- Never log a `SigningKeyRecord` or a `findKeys` answer: only `publicJwks()` leaves the process.
-- `findKeys`, `findPublicKeys` and `publicJwks` take `now`: a store never reads a clock.
+- Never log a `SigningKeyRecord`, a `findKeys` or a `findCurrentKey` answer: only `publicJwks()` leaves the process.
+- `findKeys`, `findCurrentKey`, `findPublicKeys` and `publicJwks` take `now`: a store never reads a clock.
 - `every` must be longer than `lead`, or the step throws a `TypeError`.

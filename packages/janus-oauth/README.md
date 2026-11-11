@@ -378,7 +378,7 @@ example to copy.
 | `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
 | `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |
 | `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check |
-| `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
+| `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findCurrentKey(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
 | `OAuthAccessTokens`, `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection`, `OAuthIntrospectOptions` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request, client)` answering `boolean \| { resources }` for an authenticated confidential client; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
@@ -400,11 +400,12 @@ example to copy.
 **Signing keys** ([guide](docs/guide/keys.md#traps)):
 
 - The store holds the private JWK: encrypt it at rest in an adapter.
-- Never log a `SigningKeyRecord` or a `findKeys` answer; only `publicJwks()` leaves the process.
+- Never log a `SigningKeyRecord`, a `findKeys` or a `findCurrentKey` answer; only `publicJwks()` leaves the process.
 - `retireAfter` must be at least your longest access token lifetime, and `lead` at least the longest your JWKS is cached.
 - `every` must be longer than `lead`, or `rotateSigningKeys()` throws a `TypeError`.
-- Verification and `publicJwks()` read `findPublicKeys`, which holds no private JWK and decrypts nothing; only signing and rotation call `findKeys`.
-- `findKeys`, `findPublicKeys` and `publicJwks` take `now`: a store never reads a clock.
+- Verification and `publicJwks()` read `findPublicKeys`, which holds no private JWK and decrypts nothing; signing calls `findCurrentKey`, which decrypts one key, and only rotation calls `findKeys`.
+- `findKeys`, `findCurrentKey`, `findPublicKeys` and `publicJwks` take `now`: a store never reads a clock.
+- A custom `SigningKeyStore` must implement `findCurrentKey(now)` (the `current` key with its private JWK, `null` when none); `assertSigningKeyStore` names it when missing.
 
 **JWT access tokens** ([guide](docs/guide/jwt.md#traps)):
 

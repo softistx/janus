@@ -11,6 +11,7 @@ import { createMongoSigningKeys } from './index';
 /** The shared signing-key suite against a real mongod, outages included (code 91, as `../conformance.spec.ts`). */
 const COMMAND_OF: Record<SigningKeyStoreMethod, readonly string[]> = {
 	findKeys: ['find'],
+	findCurrentKey: ['find'],
 	findPublicKeys: ['find'],
 	insertKey: ['insert'],
 	promote: ['find'],
