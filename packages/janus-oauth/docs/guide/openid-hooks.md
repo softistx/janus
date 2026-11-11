@@ -1,7 +1,7 @@
 # OpenID Connect hooks
 
 `@softistx/janus-oauth` stays OAuth. These hooks are what a companion that
-issues ID Tokens (`@softistx/janus-oidc`) needs from it, and they are usable on
+issues ID Tokens [`@softistx/janus-oidc`](../../janus-oidc/README.md) (private until its first publish, #558; [getting started](../../janus-oidc/docs/guide/getting-started.md)) needs from it, and they are usable on
 their own.
 
 ## `nonce`, `authTime`, `amr`, `acr`

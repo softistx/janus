@@ -180,7 +180,7 @@
     },
     "packages/janus-oauth": {
       "name": "@softistx/janus-oauth",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "dependencies": {
         "jose": "^6.2.17",
       },
@@ -205,7 +205,7 @@
     },
     "packages/janus-oauth-mongo": {
       "name": "@softistx/janus-oauth-mongo",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-oauth": "workspace:^",
@@ -222,6 +222,25 @@
         "mongodb": ">=7.0.0 <8",
         "typescript": "^6.0.3 || ^7.0.0",
         "zod": ">=4.6.5 <5",
+      },
+    },
+    "packages/janus-oidc": {
+      "name": "@softistx/janus-oidc",
+      "version": "0.0.0",
+      "dependencies": {
+        "jose": "^6.2.17",
+      },
+      "devDependencies": {
+        "@softistx/janus": "workspace:^",
+        "@softistx/janus-oauth": "workspace:^",
+        "@types/bun": "^1.4.4",
+        "oauth4webapi": "^3.8.8",
+        "zod": "^4.6.5",
+      },
+      "peerDependencies": {
+        "@softistx/janus": "workspace:^",
+        "@softistx/janus-oauth": "workspace:^",
+        "typescript": "^6.0.3 || ^7.0.0",
       },
     },
     "packages/janus-passkeys": {
@@ -849,6 +868,8 @@
     "@softistx/janus-oauth": ["@softistx/janus-oauth@workspace:packages/janus-oauth"],
 
     "@softistx/janus-oauth-mongo": ["@softistx/janus-oauth-mongo@workspace:packages/janus-oauth-mongo"],
+
+    "@softistx/janus-oidc": ["@softistx/janus-oidc@workspace:packages/janus-oidc"],
 
     "@softistx/janus-passkeys": ["@softistx/janus-passkeys@workspace:packages/janus-passkeys"],
 

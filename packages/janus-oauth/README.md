@@ -165,7 +165,7 @@ createOAuthEndpoints(oauth, {
 ```
 
 Carry `nonce`, `authTime`, `amr` and `acr` through the flow, and add fields to
-the token answer (what `@softistx/janus-oidc` uses for `id_token`):
+the token answer (what [`@softistx/janus-oidc`](../janus-oidc/README.md) uses for `id_token`; private until its first publish, #558, [getting started](../janus-oidc/docs/guide/getting-started.md)):
 
 ```ts
 const oauth = createOAuthServer({

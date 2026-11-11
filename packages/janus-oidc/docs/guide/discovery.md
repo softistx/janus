@@ -1,0 +1,50 @@
+# Discovery
+
+`openid.discovery` answers `GET /.well-known/openid-configuration` (for an
+issuer with a path, `/.well-known/openid-configuration/<path>`, Discovery §4.1;
+anything else is a 404, a method other than GET a 405). It is public, cacheable
+for five minutes and readable from any origin.
+
+## What is in it
+
+`janus-oauth`'s RFC 8414 metadata for the same issuer (its endpoints,
+`code_challenge_methods_supported`, `token_endpoint_auth_methods_supported`,
+`authorization_response_iss_parameter_supported`, …) with these members added
+or stated:
+
+| Member | Value |
+| --- | --- |
+| `issuer` | The server's issuer, the one every `iss` carries |
+| `userinfo_endpoint` | `<issuer>/userinfo`, or `paths.userinfo` |
+| `jwks_uri` | From `janus-oauth` |
+| `id_token_signing_alg_values_supported` | The algorithms of the published keys (`['ES256']`, `['EdDSA']`, or both during a switch) |
+| `subject_types_supported` | `['public']` |
+| `response_types_supported` | `['code']` |
+| `scopes_supported` | The scopes of the server's resources |
+| `claims_supported` | The ID Token claims, plus every claim a scope can release (your `scopeClaims` included) |
+| `claim_types_supported` | `['normal']` |
+| `claims_parameter_supported`, `request_parameter_supported`, `request_uri_parameter_supported` | `false` |
+
+## Urls
+
+`openid.urls.discovery` and `openid.urls.userinfo` are the absolute URLs. The
+document is built on each request from the server's metadata, so it follows a
+key rotation (the algorithms) without a restart.
+
+## It needs a JWKS and the `openid` scope
+
+A server with opaque access tokens has no JWKS, and a server none of whose
+resources offers `openid` cannot issue an ID Token. `endpoints()` refuses the
+first at wiring time (`TypeError`); both are an `Error` at request time for
+`issuers()`, whose servers are built on demand.
+See [troubleshooting](../troubleshooting.md).
+
+## Reading it with oauth4webapi
+
+```ts
+const response = await fetch(`${issuer}/.well-known/openid-configuration`);
+const as = await oauth.processDiscoveryResponse(new URL(issuer), response);
+```
+
+`processDiscoveryResponse` checks that the document's `issuer` is the one you
+asked for: the same rule `iss` follows.

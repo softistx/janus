@@ -1,0 +1,159 @@
+# @softistx/janus-oidc
+
+An OpenID Connect provider on top of
+[`@softistx/janus-oauth`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-oauth):
+the **ID Token** your authorization server adds to the token endpoint's answer, the
+**userinfo** endpoint and the **discovery** document, for one issuer or for
+several. Your OAuth server stays the one that signs in users, asks consent and
+issues tokens; this package only adds what OpenID Connect asks on top.
+
+The ID Token is signed with the same signing keys as the JWT access tokens, so
+the JWKS `janus-oauth` already serves verifies both. Specs validate the token
+with [`oauth4webapi`](https://github.com/panva/oauth4webapi) over a full
+authorization-code flow with PKCE and a nonce.
+
+## Install
+
+The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
+(`GITHUB_TOKEN` is a `read:packages` token, see
+[Installing from GitHub Packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages)):
+
+```toml
+[install.scopes]
+"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+```
+
+```sh
+bun add @softistx/janus-oidc @softistx/janus-oauth @softistx/janus
+bun add -d typescript        # 6 or 7
+```
+
+Both peers are required: `@softistx/janus-oauth`, whose server, endpoints and
+signing keys it extends, and `@softistx/janus` (durations). `jose` is a
+dependency, not a peer: no type of it crosses the surface.
+
+## Usage
+
+The hook has to exist when the OAuth server is built, so the provider is made
+first and attached afterwards:
+
+```ts
+import { createOAuthEndpoints, createOAuthServer } from '@softistx/janus-oauth';
+import { createOidcProvider } from '@softistx/janus-oidc';
+
+const issuer = 'https://id.example.com';
+const resource = 'https://id.example.com/userinfo';
+
+const oidc = createOidcProvider({
+	// every claim you know; the scopes decide which are released
+	claims: async ({ id }) => {
+		const user = await directory.find(id);
+		return { name: user.name, email: user.email, email_verified: user.verified };
+	},
+});
+
+const oauth = createOAuthServer({
+	auth, // your janus() instance
+	store,
+	issuer,
+	resources: { [resource]: { scopes: ['openid', 'profile', 'email'] } },
+	defaultResource: resource,
+	accessTokens: { format: 'jwt', keys }, // the signing keys, rotated with rotateSigningKeys
+	tokenResponse: oidc.tokenResponse({ issuer, keys }), // adds id_token
+});
+
+const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
+const openid = oidc.endpoints(oauth, endpoints, { resource });
+
+for (const { method, path, handler } of [...endpoints.routes, ...openid.routes]) {
+	app.on(method, path, (c) => handler(c.req.raw));
+}
+```
+
+A client that asks for the `openid` scope now gets an `id_token` beside its
+access token, reads `/userinfo` with that access token, and discovers
+everything at `/.well-known/openid-configuration`.
+
+## API
+
+| Export | What it is |
+| --- | --- |
+| `createOidcProvider(options)` | Makes the provider. Synchronous, no I/O; wrong options are a `TypeError`. |
+| `provider.tokenResponse({ issuer, keys })` | The `tokenResponse` hook for `createOAuthServer`: adds `id_token` when the granted scopes include `openid`. One per issuer. |
+| `provider.endpoints(oauth, endpoints, { resource })` | `{ discovery, userinfo, urls, routes }` for one server. |
+| `provider.issuers(issuers, { resource })` | `{ handle(request) }` for `createOAuthIssuers`: the response of the discovery or userinfo route, or `null` for any other request. |
+
+Options of `createOidcProvider`:
+
+| Option | Default | |
+| --- | --- | --- |
+| `claims(user, scopes)` | required | `user` is `{ id }`. Sync or async; returns the standard claims (typed) and any claim of your own. |
+| `scopeClaims` | none | Claims your own scopes release: `{ roles: ['roles'] }`. |
+| `idToken.lifetime` | the access token's | A duration: `'10m'`. |
+| `idToken.includeClaims` | `false` | Put the released claims in the ID Token too (Core §5.4); by default they are at userinfo. |
+| `paths.userinfo` | `<issuer>/userinfo` | A path from the origin or an absolute URL. |
+
+Types: `OidcClaims`, `OidcStandardClaims`, `OidcAddress`, `OidcSubject`,
+`OidcProviderOptions`, `OidcProvider`, `OidcEndpoints`, `OidcIssuers`,
+`OidcTokenSource`, `OidcEndpointOptions`, `OidcIssuersOptions`.
+
+## What is in the ID Token
+
+`iss`, `sub` (the user id), `aud` (the `client_id`), `exp`, `iat`; `auth_time`
+(from the authentication you pass to `approve`), `nonce` (when the request had
+one), `at_hash` (left half of the access token's hash: SHA-256 for ES256,
+SHA-512 for EdDSA), and `amr` / `acr` when `approve` was given them. The header
+carries the key's `alg` and `kid`. A refresh answers a new ID Token with the
+original `auth_time` and no `nonce`.
+
+## Traps
+
+- **The hook goes into `createOAuthServer`, the handlers come after it.**
+  `createOidcProvider` cannot take the server, because the server needs its
+  hook; `provider.endpoints(oauth, …)` attaches afterwards.
+- **`issuer` and `keys` of the hook are the server's own.** Another issuer
+  signs an `iss` the discovery document does not state. `endpoints()` refuses a
+  server whose issuer has no hook made here; with several issuers, make the hook
+  inside `build`, per issuer.
+- **`tokenResponse({ keys })` and `accessTokens.keys` are the same store.** The ID Token is signed with the first and verified with the JWKS of the second; two stores give a token no published key verifies.
+- **JWT access tokens are required**: the ID Token is verified with the JWKS
+  `janus-oauth` serves only when `accessTokens: { format: 'jwt', keys }` is on.
+- **The `openid` scope must be offered by a resource**, and so must `profile`,
+  `email`, … when you want them: `authorize` refuses a scope no resource offers.
+- **`claims` may return everything; the scopes release.** A claim no granted
+  scope names is dropped, and `sub`, `iss`, `aud`, `exp`, `iat`, `nonce`,
+  `at_hash`, `auth_time`, `amr`, `acr` can never be set from it.
+- **Userinfo accepts tokens of one resource.** Make the userinfo URL a resource
+  of the server (or the API's own) and pass it as `resource`: a token for another
+  resource is a 401.
+- **A failure rejects.** A `claims` or store failure is thrown for your
+  framework's error handling (answer 503), never turned into a 401.
+- **Private for now**: the first publish is a later slice of #502.
+
+## Documentation
+
+- [Getting started](docs/guide/getting-started.md) — the wiring, step by step
+- [Claims and scopes](docs/guide/claims.md) — what each scope releases
+- [Discovery](docs/guide/discovery.md) — the document and what `oauth4webapi` reads from it
+- [Several issuers](docs/guide/issuers.md) — one provider, an isolated issuer per tenant
+- [Troubleshooting](docs/troubleshooting.md) — every error message and its fix
+- [Roadmap](docs/roadmap.md) — what is next, and what is not planned
+
+## Type safety, counted
+
+**Twenty-two plausible mistakes, twenty-two refused at compile time.**
+`test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
+wiring that must keep compiling (claims sync or async with custom claims, the
+hook in `createOAuthServer`, `endpoints()` and `issuers()`): no `claims`,
+`claims` as an object, a standard claim of the wrong type (`email_verified`,
+`updated_at`, `address`), a `sub` in the claims, a `claims` that expects a user
+record, `scopeClaims` as a string, a non-boolean `includeClaims`, a bad
+`lifetime`, a numeric `paths.userinfo`, the hook without its issuer or keys or
+with a JWKS for keys, `endpoints()` without a resource or with the endpoints'
+options, `issuers()` with a single server, without `endpoints` or a resource,
+or with a per-issuer resource that is not a function of the issuer string,
+reassigning the URLs, and treating `handle` as always answering.
+
+## Licence
+
+MIT
