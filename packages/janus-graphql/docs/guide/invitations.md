@@ -98,9 +98,8 @@ argument) and `InvitationAction` (the first).
 For `resend` and `revoke`, an id that names no invitation in the scope is
 `NOT_FOUND` and `authorize` is not asked, the same answer a refusal gives, so
 existence is not revealed (an anonymous caller still gets `UNAUTHENTICATED`
-either way). The invitation is found by paging the scope's list, as the core
-has no read by id yet (a `get` is filed as
-[#577](https://github.com/softistx/nxgt-janus/issues/577)). `false` answers
+either way). The invitation is read with the core's `invitations.get({ id, scope })`;
+a `null` answer (unknown, malformed or other-scope id) is `NOT_FOUND`. `false` answers
 `NOT_FOUND`, as the core does for another scope's id and `@permission` by
 default: a scope's existence is not revealed. The inviter is whatever
 `ctx.janus.user()` answers, an API key's owner included under
