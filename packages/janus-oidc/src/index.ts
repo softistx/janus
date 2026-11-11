@@ -10,9 +10,9 @@
  * Guides: `docs/guide/getting-started.md`.
  */
 
+export type { OidcAddress, OidcStandardClaims } from './claims/types';
 export { createOidcProvider } from './create';
 export type {
-	OidcAddress,
 	OidcClaims,
 	OidcEndpointOptions,
 	OidcEndpoints,
@@ -20,7 +20,6 @@ export type {
 	OidcIssuersOptions,
 	OidcProvider,
 	OidcProviderOptions,
-	OidcStandardClaims,
 	OidcSubject,
 	OidcTokenSource,
 } from './types';

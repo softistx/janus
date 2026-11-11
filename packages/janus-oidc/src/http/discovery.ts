@@ -42,7 +42,11 @@ export async function discoveryDocument(
 			"createOidcProvider: no resource of the server offers the 'openid' scope",
 		);
 	}
-	const algs = [...new Set((await oauth.jwks()).keys.map((key) => key.alg))];
+	const published = [
+		...new Set((await oauth.jwks()).keys.map((key) => key.alg)),
+	];
+	// No key published yet: the algorithm the first rotation generates by default.
+	const algs = published.length === 0 ? ['ES256'] : published;
 	return publicJson({
 		...metadata,
 		issuer: oauth.issuer,

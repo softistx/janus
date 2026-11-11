@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
 	createOAuthIssuers,
+	createOAuthServer,
 	type OAuthServerOptions,
 } from '@softistx/janus-oauth';
 import { jwtVerify } from 'jose';
@@ -168,5 +169,39 @@ describe('several issuers', () => {
 		await expect(
 			other.issuers(issuers, { resource }).handle(at('a', '/userinfo')),
 		).rejects.toThrow('no tokenResponse hook was made for the issuer');
+	});
+});
+
+describe('issuer mix-up', () => {
+	test('a provider wired for another issuer than its server refuses to sign', async () => {
+		const oidc = createOidcProvider(rawOptions());
+		const t = await tenant();
+		const oauth = createOAuthServer(
+			serverOptions(t, oidc, {
+				tokenResponse: oidc.tokenResponse({
+					issuer: 'https://other.example.test',
+					keys: t.keys,
+				}),
+			}),
+		);
+		const user = await t.auth.create(ada);
+		const { requestId } = await oauth.authorize(query());
+		const { redirectTo } = await oauth.approve(user, requestId);
+		const failure = await oauth
+			.exchange({
+				grant_type: 'authorization_code',
+				code: codeOf(redirectTo),
+				redirect_uri: 'https://client.example.test/callback',
+				client_id: clientId,
+				code_verifier: 'v'.repeat(64),
+			})
+			.then(
+				() => null,
+				(error: unknown) => error,
+			);
+		expect(failure).toBeInstanceOf(TypeError);
+		expect((failure as TypeError).message).toContain(
+			'https://other.example.test',
+		);
 	});
 });
