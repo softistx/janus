@@ -1,5 +1,23 @@
 # @nxgt/janus-graphql
 
+## 0.20.1
+
+### Patch Changes
+
+- Updated dependencies [[`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc)]:
+  - @softistx/janus@0.50.0
+
+## 0.20.0
+
+### Minor Changes
+
+- [#611](https://github.com/softistx/nxgt-janus/pull/611) [`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitations(…, lapsed: JanusInvitationLapsed)` (`EXCLUDE` or `ONLY`) leaves lapsed pending invitations out or keeps only them; `totalCount` follows the same filter and `authorize`'s `page` carries `lapsed`. Needs `@softistx/janus` with the `lapsed` filter. Fixes [#598](https://github.com/softistx/nxgt-janus/issues/598)
+
+### Patch Changes
+
+- Updated dependencies [[`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268)]:
+  - @softistx/janus@0.49.0
+
 ## 0.19.1
 
 ### Patch Changes

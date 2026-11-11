@@ -43,10 +43,12 @@ export interface InvitationRecord {
 	 */
 	readonly type?: string | null;
 	/**
-	 * `sha256` of the code, hex. **Unique across the store**: the code is 32
-	 * random bytes, so a collision is not a case to handle, and an adapter
-	 * indexes the hash uniquely, which is also what makes
-	 * {@link InvitationStore.findInvitationByCodeHash} answer one record.
+	 * What finds the invitation by its code. For an issued invitation, `sha256`
+	 * of the code, hex. For one imported with `importHistory`, `import:` and 64
+	 * hex digits, which no code hashes to. **Kept verbatim, whatever it holds,
+	 * and unique across the store**: an adapter indexes it uniquely, which is
+	 * what makes {@link InvitationStore.findInvitationByCodeHash} answer one
+	 * record, and what lets `importHistory` find a record it imported before.
 	 */
 	readonly codeHash: string;
 	/** Who sent it, or `null` when the system did (`issue({ invitedBy: null })`). */

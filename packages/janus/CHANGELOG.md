@@ -1,5 +1,17 @@
 # @nxgt/janus
 
+## 0.50.0
+
+### Minor Changes
+
+- [#612](https://github.com/softistx/nxgt-janus/pull/612) [`4d06e5e`](https://github.com/softistx/nxgt-janus/commit/4d06e5e12ec15bc59d7e99b4020593f88dd27ffc) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Import an older system's invitation history with `auth.invitations.importHistory(records, { dryRun })`: accepted, revoked and lapsed pending invitations are copied in as history, with no event, mail or code. Idempotent by `(scope, key)` (the id is derived from them), reported per record (`inserted`, `present`, `refused` with a `reason`), at most 1000 records per call. The invitation store conformance suite gains a case for a `codeHash` that is not hex. See [Migrating invitations](docs/guide/migrating-invitations.md). Fixes [#599](https://github.com/softistx/nxgt-janus/issues/599).
+
+## 0.49.0
+
+### Minor Changes
+
+- [#611](https://github.com/softistx/nxgt-janus/pull/611) [`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitations.list` and `invitations.count` take `lapsed: 'exclude' | 'only'`: `'exclude'` leaves lapsed invitations (stored `pending`, `expiresAt` at or before now) out and keeps every other record, `'only'` keeps only them, absent changes nothing, and with `status` it intersects. The list cursor is bound to it. The `InvitationStore` port gains `lapsed: { mode, now } | null` on `InvitationPageRequest` and `InvitationFilter` (`InvitationLapsedFilter`): a custom `InvitationStore` must honour `filter.lapsed` in `listScopeInvitations` and `countScopeInvitations`, which the new conformance cases check; the memory store does. Fixes [#598](https://github.com/softistx/nxgt-janus/issues/598)
+
 ## 0.48.1
 
 ### Patch Changes

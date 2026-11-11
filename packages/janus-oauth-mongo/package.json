@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-oauth-mongo",
-	"version": "0.4.6",
+	"version": "0.4.8",
 	"description": "The MongoDB store for @softistx/janus-oauth: clients, authorization requests, codes, grants and hashed tokens, with single-document atomic spends and TTL indexes",
 	"license": "MIT",
 	"type": "module",

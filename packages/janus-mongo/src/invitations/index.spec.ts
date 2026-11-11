@@ -230,18 +230,18 @@ describe('syncMongoInvitations() expiry', () => {
 
 	it('refuses a wrong expiry with a TypeError before any I/O', () => {
 		const db = server.client.db('janusInvitationsExpiryBad');
+		const shape =
+			'expiry is an object, { graceDays?, keepAccepted?, keepRevoked?, keepLapsed? }';
+		const grace =
+			'expiry.graceDays is an integer of 0 or more, the days an invitation stays after it lapsed';
 		const refuse = (expiry: unknown, message: string) =>
 			expect(() =>
 				syncMongoInvitations(db, { expiry: expiry as never }),
 			).toThrow(new TypeError(`syncMongoInvitations: ${message}`));
-		refuse('7', 'expiry is an object, { graceDays?, keepAccepted? }');
-		refuse(null, 'expiry is an object, { graceDays?, keepAccepted? }');
-		for (const graceDays of [-1, 1.5, Number.NaN, '7']) {
-			refuse(
-				{ graceDays },
-				'expiry.graceDays is an integer of 0 or more, the days an invitation stays after it lapsed',
-			);
-		}
+		refuse('7', shape);
+		refuse(null, shape);
+		for (const graceDays of [-1, 1.5, Number.NaN, '7'])
+			refuse({ graceDays }, grace);
 		refuse(
 			{ keepAccepted: 'yes' },
 			'expiry.keepAccepted is a boolean, whether accepted invitations are kept',
