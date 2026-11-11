@@ -91,6 +91,21 @@ export interface InvitationResolversOptions<
 	 * attributes. Needs `janus({ devices })`.
 	 */
 	readonly device?: DeviceCookieOptions | true;
+	/**
+	 * Names the organization (school, clinic, workspace) a scope stands for,
+	 * so the accept page can say which one the invitee joins:
+	 * `JanusInvitationPreview.organization` answers its `name`, or `null` when
+	 * it answers `null` or is not given. Called by `invitationPreview` with the
+	 * invitation's scope, for whoever holds the code, so answer a display name
+	 * only. Your data stays yours: nothing is stored.
+	 */
+	readonly describeScope?: (
+		scope: string,
+		ctx: Context,
+	) =>
+		| { readonly name: string }
+		| null
+		| Promise<{ readonly name: string } | null>;
 	/** Only a user of this type may issue, resend, revoke and list. */
 	readonly inviterType?: T;
 }

@@ -170,8 +170,8 @@ again.
 
 `invitationPreview(code)` answers the invitation's `id`, `scope`, `email`,
 `name`, `role`, `locale`, `type` (the user type the invitation is for, so the
-page can adapt its wording or flow), `expiresAt` and `needsPassword`, without spending the
-code, and never who invited. Then `acceptInvitation(code, password)` answers a
+page can adapt its wording or flow), `organization`, `expiresAt` and
+`needsPassword`, without spending the code, and never who invited. Then `acceptInvitation(code, password)` answers a
 member of `InvitationAcceptResult`:
 
 | Member | When | Cookie |
@@ -183,6 +183,27 @@ member of `InvitationAcceptResult`:
 An anonymous caller learns the invitation's id, scope and role and, for
 `InvitationSignIn`, the address the code was sent to; never who invited and
 never the id of an existing user. Every accept response is `no-store`.
+
+### Naming the organization
+
+The preview knows the scope as a string. To say "Join Acme School" on the
+accept page, give `describeScope(scope, ctx)`: it answers `{ name }`, or `null`
+for a scope it does not know, and `organization` carries the name (`null`
+otherwise, or when the option is not given). Nothing is stored: the name stays
+in your data.
+
+```ts
+invitationResolvers({
+  auth,
+  authorize,
+  sendInvitation,
+  describeScope: async (scope) => {
+    const school = await schools.findOne({ slug: scope });
+    return school === null ? null : { name: school.name };
+  },
+});
+// query { invitationPreview(code: "…") { scope organization } }
+```
 
 ## Errors
 
@@ -202,6 +223,9 @@ never the id of an existing user. Every accept response is `no-store`.
 
 - **Throttle `invitationPreview` and `acceptInvitation`.** The library does not:
   a rate limit by IP in front of GraphQL, on these two operations.
+- **`describeScope` runs for whoever holds a code**, with no session: answer a
+  display name only, never data the invitee should not see. A code that names
+  no invitation fails before it is called.
 - **Send the code by POST.** In the variables, never in a GET's URL: proxies
   and access logs keep URLs. In the e-mail's link, prefer the fragment
   (`/join#<code>`), which the browser does not send.

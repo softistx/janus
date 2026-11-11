@@ -36,7 +36,10 @@ export const invitationOut = (i: Invitation): InvitationOut => ({
 	resentBy: i.resentBy,
 });
 
-export const previewOut = (p: InvitationPreview): PreviewOut => ({
+export const previewOut = (
+	p: InvitationPreview,
+	organization: string | null = null,
+): PreviewOut => ({
 	id: p.id,
 	scope: p.scope,
 	email: p.email,
@@ -44,6 +47,7 @@ export const previewOut = (p: InvitationPreview): PreviewOut => ({
 	role: p.role,
 	locale: p.locale,
 	type: p.type,
+	organization,
 	expiresAt: p.expiresAt.toISOString(),
 	needsPassword: p.needsPassword,
 });
