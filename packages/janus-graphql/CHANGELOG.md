@@ -1,5 +1,15 @@
 # @nxgt/janus-graphql
 
+## 0.15.1
+
+### Patch Changes
+
+- [#582](https://github.com/softistx/nxgt-janus/pull/582) [`61fea02`](https://github.com/softistx/nxgt-janus/commit/61fea02ea3be04ac9c163ff5d11a27b1f95fb629) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `invitations.beforeAccept`: a hook that runs when a code names a pending invitation, before anything is written, and can refuse by returning `false`. `accept` then throws `INVITATION_REFUSED` (403, `InvitationRefusedError`) and the invitation stays pending.
+  
+  An exhaustive switch over `JanusErrorCode` must handle the new `INVITATION_REFUSED` code (`@softistx/janus-telemetry` counts it as a refusal; `@softistx/janus-graphql` documents it on `acceptInvitation`).
+- Updated dependencies [[`61fea02`](https://github.com/softistx/nxgt-janus/commit/61fea02ea3be04ac9c163ff5d11a27b1f95fb629), [`97b157d`](https://github.com/softistx/nxgt-janus/commit/97b157d6f6971da03bfb65c4b80bc9668f7eec51)]:
+  - @softistx/janus@0.45.0
+
 ## 0.15.0
 
 ### Minor Changes
