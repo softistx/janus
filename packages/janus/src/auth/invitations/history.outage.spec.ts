@@ -18,7 +18,9 @@ function failing(
 	nth: number,
 	store: InvitationStore = createMemoryInvitations(),
 ): InvitationStore {
-	const original = store[method]?.bind(store) as (...args: never[]) => unknown;
+	const target = store[method];
+	if (target === undefined) throw new Error(`the store has no ${method}`);
+	const original = target.bind(store) as (...args: never[]) => unknown;
 	let calls = 0;
 	(store as unknown as Record<string, unknown>)[method] = (
 		...args: never[]

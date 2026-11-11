@@ -22,9 +22,12 @@ export const invitationFindPendingCases: readonly InvitationCase[] = [
 			for (const record of [standing, lapsed, revoked, accepted]) {
 				await store.insertInvitation(record);
 			}
-			await store.insertInvitation(
-				invitation({ scope: `other-${mintId()}`, email: standing.email }),
-			);
+			const otherScope = `other-${mintId()}`;
+			const elsewhere = invitation({
+				scope: otherScope,
+				email: standing.email,
+			});
+			await store.insertInvitation(elsewhere);
 			await store.updateInvitation(revoked.id, 0, {
 				updatedAt: t,
 				status: 'revoked',
@@ -54,6 +57,15 @@ export const invitationFindPendingCases: readonly InvitationCase[] = [
 			isNull(
 				await store.findPendingInvitation(scope, accepted.email),
 				'findPendingInvitation: an accepted invitation is not pending',
+			);
+			equal(
+				await store.findPendingInvitation(otherScope, standing.email),
+				elsewhere,
+				'findPendingInvitation: another scope answers its own record',
+			);
+			isNull(
+				await store.findPendingInvitation(scope, standing.email.toUpperCase()),
+				'findPendingInvitation: the address is compared exactly, as stored',
 			);
 			isNull(
 				await store.findPendingInvitation(`none-${mintId()}`, standing.email),
