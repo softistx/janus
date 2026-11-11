@@ -149,6 +149,18 @@ export interface InvitationsApi {
 		): Promise<CursorPage<Invitation>>;
 
 		/**
+		 * The invitation `id` names in `scope`, or `null` when there is none
+		 * there: an unknown or malformed id, or an id of another scope (a
+		 * request-supplied id must not tell what exists elsewhere). One store
+		 * read, whatever the scope holds. A store outage throws, it is never
+		 * `null`. Lapsed pending invitations answer `pending`, as `list` does.
+		 */
+		get(input: {
+			readonly id: string;
+			readonly scope: string;
+		}): Promise<Invitation | null>;
+
+		/**
 		 * How many invitations of a scope match, with the filters of `list`
 		 * and none of its paging. `status: 'pending'` is the stored status:
 		 * a lapsed invitation still counts, as it is still listed.
