@@ -2,7 +2,8 @@
  * `invitation`: an invitation to join an organisation, to the address the
  * application invited — who invited them, to which organisation, with which
  * role if any, and a link to the page that accepts it, valid until
- * `expiresAt`.
+ * `expiresAt`. Without an `inviter` (the system sent it) the e-mail names no
+ * one: "You are invited to join Globex".
  *
  * Apart from the other e-mails because nothing in `@softistx/janus` issues
  * it: the application runs the invitation and hands over every field,
@@ -41,6 +42,22 @@ function nameOf(to: unknown): string | undefined {
 	return name === '' ? undefined : name;
 }
 
+/**
+ * `invitation.inviter`: a string, or `undefined` when absent or empty — an
+ * invitation the system sent has no one to name.
+ */
+function inviterOf(invitation: unknown): string | undefined {
+	const inviter =
+		typeof invitation === 'object' && invitation !== null
+			? (invitation as { inviter?: unknown }).inviter
+			: undefined;
+	if (inviter === undefined) return undefined;
+	if (typeof inviter !== 'string') {
+		throw new TypeError(`janusMail.${METHOD}: inviter must be a string`);
+	}
+	return inviter === '' ? undefined : inviter;
+}
+
 /** The invitation's e-mail, over the resolved options. */
 export function invitationMail(
 	options: ResolvedOptions,
@@ -49,13 +66,13 @@ export function invitationMail(
 		async invitation(to, invitation, sendOptions) {
 			const locale = localeFor(options, to);
 			const invitee = nameOf(to);
+			const inviter = inviterOf(invitation);
 			return send(
 				options,
 				METHOD,
 				field(METHOD, to, 'email'),
 				{
 					brand: options.brand,
-					inviter: field(METHOD, invitation, 'inviter'),
 					organization: field(METHOD, invitation, 'organization'),
 					role: roleOf(invitation),
 					// The renderer checks the scheme.
@@ -67,6 +84,7 @@ export function invitationMail(
 						sendOptions,
 						options.clock,
 					),
+					...(inviter === undefined ? {} : { inviter }),
 					...(invitee === undefined ? {} : { invitee }),
 					locale,
 				},

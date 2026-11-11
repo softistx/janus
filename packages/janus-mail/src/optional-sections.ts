@@ -13,10 +13,33 @@
  */
 
 /**
- * The values a send may leave out: the brand's logo and its help link, and
- * the invitee's name (`invitee`, the invitation's greeting alone).
+ * The values a send may leave out: the brand's logo and its help link, the
+ * invitee's name (`invitee`, the invitation's greeting), and the invitation's
+ * inviter. An invitation sent without an inviter (a system invitation) reads
+ * `systemOrganization` instead: the organization's name under the name of the
+ * sentence that has no inviter in it, so each of the two sentences is one
+ * optional section and the text part drops the other's line. A send gives
+ * exactly one of `inviter` and `systemOrganization`.
  */
-export const OPTIONAL_VARIABLES = ['logoUrl', 'supportUrl', 'invitee'] as const;
+export const OPTIONAL_VARIABLES = [
+	'logoUrl',
+	'supportUrl',
+	'invitee',
+	'inviter',
+	'systemOrganization',
+] as const;
+
+/**
+ * The subject of the invitation without an inviter, by locale, with the
+ * manifest's placeholders: `mail/locales/<locale>.json`'s
+ * `invitation.subject-system`, which a spec holds equal. The build cannot
+ * make it optional (a subject is one string per locale), so the manifest of a
+ * send without an inviter swaps it in.
+ */
+export const SYSTEM_INVITATION_SUBJECT: Readonly<Record<string, string>> = {
+	en: 'You are invited to join {{ organization }}',
+	fr: 'Vous êtes invité à rejoindre {{ organization }}',
+};
 
 /** The name of a value a send may leave out. */
 export type OptionalVariable = (typeof OPTIONAL_VARIABLES)[number];
@@ -85,6 +108,7 @@ export function resolveText(
 interface ManifestEmail {
 	variables?: readonly string[];
 	urlVariables?: readonly string[];
+	subject?: Record<string, string>;
 	[key: string]: unknown;
 }
 
@@ -98,7 +122,13 @@ export function resolveManifest(
 	};
 	const without = (names: readonly string[] | undefined) =>
 		names?.filter((name) => !(absent as readonly string[]).includes(name));
-	for (const email of Object.values(parsed.emails)) {
+	for (const [name, email] of Object.entries(parsed.emails)) {
+		if (name === 'invitation' && email.subject && absent.includes('inviter')) {
+			for (const locale of Object.keys(email.subject)) {
+				const system = SYSTEM_INVITATION_SUBJECT[locale];
+				if (system !== undefined) email.subject[locale] = system;
+			}
+		}
 		if (email.variables) email.variables = without(email.variables) ?? [];
 		if (email.urlVariables)
 			email.urlVariables = without(email.urlVariables) ?? [];

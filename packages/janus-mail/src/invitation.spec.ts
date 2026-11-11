@@ -131,6 +131,78 @@ describe('janusMail().invitation', () => {
 		expect(html).toContain('&lt;i&gt;Owner&lt;/i&gt;');
 	});
 
+	describe('without an inviter (a system invitation)', () => {
+		const { inviter: _inviter, ...system } = invitation;
+
+		test('in English: no one is named, in the subject, the HTML and the text', async () => {
+			const options = baseOptions();
+			await janusMail(options).invitation(invitee, {
+				...system,
+				role: 'Editor',
+			});
+
+			const [sent] = options.mailer.sent;
+			expect(sent?.subject).toBe('You are invited to join Globex');
+			for (const part of [sent?.html, sent?.text]) {
+				expect(part).toContain(
+					'You are invited to join Globex as Editor on Acme.',
+				);
+				expect(part).not.toContain('invited you');
+				expect(part).not.toContain('Grace');
+				expect(part).toContain(link);
+			}
+			expect(sent?.html).not.toMatch(/nx:|\{\{/);
+			expect(sent?.text).not.toMatch(/\{\{/);
+		});
+
+		test('in French', async () => {
+			const options = baseOptions();
+			await janusMail(options).invitation(
+				{ ...invitee, locale: 'fr' },
+				{ ...system, role: 'Éditrice' },
+			);
+
+			const [sent] = options.mailer.sent;
+			expect(sent?.subject).toBe('Vous êtes invité à rejoindre Globex');
+			for (const part of [sent?.html, sent?.text]) {
+				expect(part).toContain(
+					'Vous êtes invité à rejoindre Globex en tant que Éditrice sur Acme.',
+				);
+				expect(part).not.toContain('vous invite');
+			}
+			expect(sent?.html).not.toMatch(/nx:|\{\{/);
+			expect(sent?.text).not.toMatch(/\{\{/);
+		});
+
+		test('an absent, undefined or empty inviter is the same mail, and one is still a mail with a greeting', async () => {
+			const options = baseOptions();
+			const mail = janusMail(options);
+			await mail.invitation(invitee, system);
+			await mail.invitation(invitee, {
+				...system,
+				inviter: undefined,
+			} as never);
+			await mail.invitation(invitee, { ...system, inviter: '' });
+			await mail.invitation({ ...invitee, name: 'Ada' }, system);
+			await mail.invitation(invitee, invitation);
+
+			const [absent, undef, empty, named, withInviter] = options.mailer.sent;
+			expect(undef?.html).toBe(absent?.html);
+			expect(empty?.text).toBe(absent?.text);
+			for (const part of [named?.html, named?.text]) {
+				expect(part).toContain('Hello Ada,');
+				expect(part).toContain('You are invited to join Globex on Acme.');
+			}
+			// With an inviter nothing of the system wording is left.
+			expect(withInviter?.subject).toBe(
+				'Grace Hopper invited you to join Globex',
+			);
+			for (const part of [withInviter?.html, withInviter?.text]) {
+				expect(part).not.toContain('You are invited');
+			}
+		});
+	});
+
 	test('a wrong argument rejects with a TypeError naming the method and sends nothing', async () => {
 		const options = baseOptions();
 		const call = janusMail(options).invitation as unknown as (

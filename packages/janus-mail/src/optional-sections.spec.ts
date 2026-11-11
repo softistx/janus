@@ -149,3 +149,45 @@ describe('resolveFiles', () => {
 		}
 	});
 });
+
+describe('the invitation without an inviter', () => {
+	const manifestOf = (absent: Parameters<typeof resolveManifest>[1]) =>
+		JSON.parse(
+			resolveManifest(INLINE_MAILS['mail-manifest.json'] as string, absent),
+		).emails.invitation;
+
+	test('SYSTEM_INVITATION_SUBJECT is the subject-system message of each locale built', async () => {
+		const { SYSTEM_INVITATION_SUBJECT } = await import('./optional-sections');
+		for (const locale of Object.keys(SYSTEM_INVITATION_SUBJECT)) {
+			const catalogue = (await Bun.file(
+				new URL(`../mail/locales/${locale}.json`, import.meta.url),
+			).json()) as { invitation: Record<string, string> };
+			expect(SYSTEM_INVITATION_SUBJECT[locale]).toBe(
+				catalogue.invitation['subject-system']?.replaceAll(
+					/\{(\w+)\}/g,
+					'{{ $1 }}',
+				),
+			);
+		}
+		expect(Object.keys(SYSTEM_INVITATION_SUBJECT).sort()).toEqual(['en', 'fr']);
+	});
+
+	test('swaps the subject and drops the inviter from the variables when it is absent', () => {
+		const email = manifestOf(['inviter']);
+		expect(email.subject.en).toBe('You are invited to join {{ organization }}');
+		expect(email.subject.fr).toBe(
+			'Vous êtes invité à rejoindre {{ organization }}',
+		);
+		expect(email.variables).not.toContain('inviter');
+		expect(email.variables).toContain('systemOrganization');
+	});
+
+	test('keeps the subject and the inviter when it is given, and drops the other sentence', () => {
+		const email = manifestOf(['systemOrganization']);
+		expect(email.subject.en).toBe(
+			'{{ inviter }} invited you to join {{ organization }}',
+		);
+		expect(email.variables).toContain('inviter');
+		expect(email.variables).not.toContain('systemOrganization');
+	});
+});

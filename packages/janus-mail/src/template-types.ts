@@ -183,7 +183,8 @@ interface TemplateVariables {
 		readonly link: string;
 	};
 	/**
-	 * `inviter` and `organization` are the names to show; `role` the role as
+	 * `inviter` and `organization` are the names to show (`inviter` is left
+	 * out of an invitation the system sent, which names no one); `role` the role as
 	 * the sender wrote it ("Editor"), or `''` when the invitation has none.
 	 * `link` is the page that accepts the invitation, built by the
 	 * application, and `expiresIn` how long it stays valid. `invitee` is the
@@ -192,7 +193,7 @@ interface TemplateVariables {
 	 */
 	readonly invitation: {
 		readonly brand: string;
-		readonly inviter: string;
+		readonly inviter?: string;
 		readonly organization: string;
 		readonly role: string;
 		readonly link: string;
