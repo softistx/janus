@@ -1,5 +1,15 @@
 # @nxgt/janus-oauth
 
+## 0.5.0
+
+### Minor Changes
+
+- [#569](https://github.com/softistx/nxgt-janus/pull/569) [`0f7d6c7`](https://github.com/softistx/nxgt-janus/commit/0f7d6c7b7b4a4d835f2ea9d7021934496c4c2cb3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - JWT access tokens (RFC 9068): `accessTokens: { format: 'jwt', keys }` on `createOAuthServer` signs access tokens with the current key of a `SigningKeyStore` (`typ: at+jwt`, `kid`, claims `iss`, `sub`, `aud`, `client_id`, `scope`, `jti`, `exp`, `iat`); opaque stays the default. The record keeps the hash of the JWT, so `OAuthStore` is unchanged, and `authenticate` verifies the signature (the key published at that instant) and still checks the store, so revocation holds. `createOAuthEndpoints` adds `jwks` (with JWT tokens) and `introspect` (RFC 7662, off unless `introspection: { authorize }` is given), and the metadata adds `jwks_uri` and `introspection_endpoint`. `OAuthServer` gains `introspect(params)` and `jwks`. Refs [#553](https://github.com/softistx/nxgt-janus/issues/553).
+  
+  `introspection.authorize` may answer `{ resources }` to admit a caller for the tokens of those resources only (RFC 7662 §4); `oauth.introspect(params, { resources? })` is the same without HTTP.
+
+- [#559](https://github.com/softistx/nxgt-janus/pull/559) [`b5bf158`](https://github.com/softistx/nxgt-janus/commit/b5bf1587a94155f8eb8f46a57a2b09187c30d999) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Signing keys for JWT access tokens: the `SigningKeyStore` port (`findKeys(now)`, `findPublicKeys(now)` (the same keys without the private JWK, nothing decrypted: what verification and the JWKS read), `insertKey`, atomic `promote`, `retire`; keys are `current`, `next` or `retired`, an absence is `null` / `[]` / `false`, a failure throws `StoreFailure`), `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` (a pure step for a scheduled job; ES256 by default, `'EdDSA'` opt-in; keys generated with `jose`, now a dependency) `publicMembers(jwk)` (the public members of a JWK, for adapters) and `publicJwks(store, now)` (current, next and not-yet-expired retired keys, public members only). The conformance subpath adds `describeSigningKeyStores()` and `referenceSigningKeyStoreHarness()`. Refs [#552](https://github.com/softistx/nxgt-janus/issues/552).
+
 ## 0.4.14
 
 ### Patch Changes
