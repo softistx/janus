@@ -80,7 +80,7 @@ const { invitation, code } = await auth.invitations.issue({
   address that has one **revokes the old one** (lapsed or not) and makes a new
   one, with a new id and a new code: the old link stops working. A refused issue
   that replaced one (a race over `maxPending`) leaves the old one revoked.
-- A scope, address, name, role, locale or `invitedBy` that cannot be kept is
+- A scope, address, name, role, locale, `ref` or `invitedBy` that cannot be kept is
   `INVITATION_INVALID` (400) with `field`, and nothing is written. The address is
   normalised as a login is.
 - At `maxPending` pending invitations that have not lapsed, in the scope and
