@@ -235,6 +235,12 @@ does not create it: run `syncMongoInvitations` for it.
   an avatar fails, with `STORE_FAILED`, caused by `Document failed validation`.
   Sign-up and every other write pass, and no document is rewritten.
   [The sync guide](docs/guide/sync.md) has the detail.
+- **Upgrading to 0.21: run the sync before deploying.** From 0.21,
+  invitations carry `revokedBy` and `resentBy`; the validator the previous
+  sync wrote refuses them. Run `syncMongoInvitations(db)` (or `syncAll(db)`)
+  before deploying: until then, invitation writes fail with `STORE_FAILED`,
+  caused by `Document failed validation`. No document is rewritten (older
+  ones read both as `null`).
 - **Upgrading to 0.15: run the sync before deploying.** The token kind
   `socialFlow` — `@softistx/janus` 0.38's state of a social sign-in in progress
   — is new, and the `socialLinks` collection with its unique `providerAccount`

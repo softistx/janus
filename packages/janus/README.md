@@ -1316,7 +1316,10 @@ const { invitation, code } = await auth.invitations.issue({
 // put `code` in the e-mail's link now (@softistx/janus-mail: mail.invitation); it is never readable again
 
 await auth.invitations.resend({ id: invitation.id, scope: 'school-1' }); // { invitation, code }: a new code
-await auth.invitations.revoke({ id: invitation.id, scope: 'school-1' }); // takes it back
+await auth.invitations.revoke({
+	id: invitation.id, scope: 'school-1',
+	by: current.user.id, // optional: who acted, kept as revokedBy / resentBy
+}); // takes it back
 const { items, nextCursor } = await auth.invitations.list('school-1', { status: 'pending' });
 // Filter on `role` and `ref`, newest first, and count (same filters, no paging):
 await auth.invitations.list('school-1', { ref: person.id, order: 'desc' });
