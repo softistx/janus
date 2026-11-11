@@ -1,5 +1,12 @@
 # @nxgt/janus-oauth
 
+## 0.4.3
+
+### Patch Changes
+
+- Updated dependencies [[`a5a4799`](https://github.com/softistx/nxgt-janus/commit/a5a4799091c2709533e62bde78b60fd2337434aa)]:
+  - @softistx/janus-graphql@0.15.0
+
 ## 0.4.2
 
 ### Patch Changes
