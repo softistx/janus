@@ -78,7 +78,7 @@ would not.
 | `requireUser(ctx)`, `can(ctx, …)` | `SERVICE_UNAVAILABLE`, 503 — with or without `janusMaskError()` |
 | `ctx.janus.user()` read in a resolver, any `auth.*` or `access.*` call | `SERVICE_UNAVAILABLE`, 503 with `janusMaskError()`; Yoga's masked 500 without it |
 
-## `janusMaskError({ report?, fallback? })`
+## `janusMaskError({ report?, fallback?, mapCode? })`
 
 Yoga masks every error that is not a `GraphQLError` into `Unexpected error.`
 with a 500. That is right for a bug and wrong for a `JanusError`: a wrong
@@ -108,6 +108,46 @@ in development (`isDev`). Passing Yoga's `maskError` is no longer needed; any
 other function passed as `{ fallback }`, or alone, `janusMaskError(fn)`,
 replaces the default. The signature is envelop's too, so the same function fits
 `useMaskedErrors({ maskError })`.
+
+## Your own codes: `mapCode`
+
+An API with its own error codes maps the package's onto them in one place.
+`mapCode(code, error)` is called with the `extensions.code` of every
+`GraphQLError` the mask returns (`UNAUTHENTICATED`, `FORBIDDEN`,
+`STEP_UP_REQUIRED`, `SERVICE_UNAVAILABLE`, `NOT_FOUND`…) and answers
+`{ code, message?, status? }`, or `undefined` to keep the error as it is. The
+error is rebuilt with that code (and message, and `extensions.http.status`),
+keeping its other extensions, nodes, path and `originalError`.
+
+```ts
+const codes: Record<string, { code: string; status: number }> = {
+	UNAUTHENTICATED: { code: 'auth.errors.unauthenticated', status: 401 },
+	FORBIDDEN: { code: 'auth.errors.forbidden', status: 403 },
+	SERVICE_UNAVAILABLE: { code: 'auth.errors.unavailable', status: 503 },
+};
+
+createYoga({
+	schema,
+	maskedErrors: { maskError: janusMaskError({ mapCode: (code) => codes[code] }) },
+});
+```
+
+## The `JanusError` under a resolver's error: `janusErrorOf`
+
+The package's resolvers throw a `GraphQLError` whose `originalError` chain
+holds the `JanusError`. `janusErrorOf(error)` returns it (or `undefined`), so
+a wrapper can map a refusal per operation:
+
+```ts
+import { janusErrorOf } from '@softistx/janus-graphql';
+
+try {
+	return await call();
+} catch (raised) {
+	if (janusErrorOf(raised)?.code === 'INVITATION_NOT_PENDING') throw notPending();
+	throw raised;
+}
+```
 
 ## Every outage in your logs: `report`
 

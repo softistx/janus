@@ -9,6 +9,7 @@
 
 import { JanusError, type JanusErrorStatus, statusOf } from '@softistx/janus';
 import { GraphQLError } from 'graphql';
+import { type MappedCode, remapped } from './map-code';
 import { maskedError } from './mask-error';
 import { janusErrorIn, reporting } from './report';
 
@@ -193,6 +194,20 @@ export interface JanusMaskErrorOptions {
 	readonly report?: (error: JanusError) => unknown;
 	/** Every error that is not a `JanusError`; default: Yoga's `maskError` behaviour, see `janusMaskError()`. */
 	readonly fallback?: MaskError;
+	/**
+	 * Answers a code of yours in place of one of the package's. Called with
+	 * the `extensions.code` of every `GraphQLError` the mask is about to
+	 * return — a directive's `UNAUTHENTICATED`, `FORBIDDEN`,
+	 * `STEP_UP_REQUIRED`, a resolver's `NOT_FOUND`, `SERVICE_UNAVAILABLE`… —
+	 * and that error. Return `undefined` to keep the answer as it is.
+	 * Otherwise the error is rebuilt with `code` (and `message`, and
+	 * `extensions.http.status`, when given), keeping its other extensions,
+	 * nodes, source, positions, path and `originalError`.
+	 */
+	readonly mapCode?: (
+		code: string,
+		error: GraphQLError,
+	) => MappedCode | undefined;
 }
 
 /**
@@ -221,9 +236,27 @@ export interface JanusMaskErrorOptions {
 export function janusMaskError(
 	options: JanusMaskErrorOptions | MaskError = {},
 ): MaskError {
-	const { report, fallback = maskedError } =
-		typeof options === 'function' ? { fallback: options } : options;
+	const {
+		report,
+		fallback = maskedError,
+		mapCode,
+	} = typeof options === 'function' ? { fallback: options } : options;
 	const reported = report === undefined ? undefined : reporting(report);
+	const mask = masking(fallback, reported);
+	return mapCode === undefined
+		? mask
+		: (error, message, isDev) => {
+				const masked = mask(error, message, isDev);
+				return masked instanceof GraphQLError
+					? remapped(masked, mapCode)
+					: masked;
+			};
+}
+
+function masking(
+	fallback: MaskError,
+	reported: ((error: unknown) => void) | undefined,
+): MaskError {
 	return (error, message, isDev) => {
 		reported?.(error);
 		const original = janusErrorIn(error);
