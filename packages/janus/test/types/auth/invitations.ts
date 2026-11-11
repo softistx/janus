@@ -2,7 +2,7 @@
  * Invitations: a block on a user type that cannot accept one, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
- * `count`. Cases 139–149 of the one hundred and forty-nine — see `fixtures.ts`. The shapes that must keep
+ * `count`. Cases 139–151 of the one hundred and fifty-one — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -109,6 +109,14 @@ void invited.invitations.count('s', { status: 'x' });
 // ── 149. A `role` that is not a string ──────────────────────────────────────
 // @ts-expect-error a role is a string
 void invited.invitations.count('s', { role: 1 });
+
+// ── 150. A `get` without its scope ──────────────────────────────────────────
+// @ts-expect-error a scope is required
+void invited.invitations.get({ id: 'i' });
+
+// ── 151. A `get` with a numeric id ──────────────────────────────────────────
+// @ts-expect-error an id is a string
+void invited.invitations.get({ id: 5, scope: 's' });
 
 /** What must keep compiling: no refusal lives below. */
 async function allowedInvitations() {
