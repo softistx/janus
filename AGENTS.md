@@ -385,7 +385,7 @@ and `ClientMetadataError` (why a client metadata document was not used). Neither
 extends `JanusError`: a protocol answer is not a flow refusal, and rule 1 of
 *The highest packaging risk* bars an adapter or integration from defining a class,
 not an add-on with a protocol of its own. `janus-oauth-mongo` throws the core's
-`StoreFailure` and defines none. Its JOSE library, `jose`, is a `dependency` and not a peer: no type or class of it crosses the package's surface, and a consumer has no reason to pick its version (like `oauth4webapi` in `janus-social`, below).
+`StoreFailure` and defines none. `@softistx/janus-oauth`'s JOSE library, `jose`, is a `dependency` and not a peer: no type or class of it crosses the package's surface, and a consumer has no reason to pick its version (like `oauth4webapi` in `janus-social`, below).
 
 Another is `@softistx/janus-social`, the providers behind social sign-in
 (`google`, `github`, `microsoft`, `oidcProvider`, `oauth2Provider`). It peers

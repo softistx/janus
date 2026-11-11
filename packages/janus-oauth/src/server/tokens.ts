@@ -5,7 +5,7 @@ import type { Id } from '@softistx/janus';
 import { currentSigningKey, signAccessToken } from '../jwt/sign';
 import type { SigningKeyRecord } from '../keys/types';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
-import type { OAuthTokenPair } from '../store/types';
+import type { OAuthCodeRecord, OAuthTokenPair } from '../store/types';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 
@@ -30,6 +30,36 @@ export interface MintedTokens {
 	readonly refreshToken: string;
 	/** The records, hashed, for the store. */
 	readonly pair: OAuthTokenPair;
+}
+
+/** The current signing key when access tokens are JWTs, else `undefined`; resolve it before consuming anything. */
+export async function signingKeyFor(
+	ctx: ServerContext,
+	now: Date,
+): Promise<SigningKeyRecord | undefined> {
+	return ctx.signingKeys === null
+		? undefined
+		: await currentSigningKey(ctx.signingKeys, now);
+}
+
+/** The token pair for a consumed authorization code, with the refresh chain capped from `now`. */
+export function mintForCode(
+	ctx: ServerContext,
+	stored: OAuthCodeRecord,
+	scopes: readonly string[],
+	signingKey: SigningKeyRecord | undefined,
+	now: Date,
+): Promise<MintedTokens> {
+	return buildTokens(ctx, {
+		grantId: stored.grantId,
+		userId: stored.userId,
+		clientId: stored.clientId,
+		resource: stored.resource,
+		scopes,
+		now,
+		...(signingKey === undefined ? {} : { signingKey }),
+		absoluteExpiresAt: new Date(now.getTime() + ctx.refreshMaxMs),
+	});
 }
 
 /** Mints an access and a refresh token and their hashed records; stores nothing. */

@@ -1,13 +1,12 @@
 /** The token endpoint's `authorization_code` grant (RFC 6749 §4.1.3, RFC 7636, RFC 8707). */
 
-import { currentSigningKey } from '../jwt/sign';
 import { hashOAuthSecret } from '../secrets';
 import { OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { verifyPkce } from './pkce';
 import { standingScopes } from './standing';
-import { buildTokens, tokenResponse } from './tokens';
+import { mintForCode, signingKeyFor, tokenResponse } from './tokens';
 
 /** The token endpoint's answer (RFC 6749 §5.1). */
 export interface OAuthTokenResponse {
@@ -50,10 +49,7 @@ export async function exchangeCode(
 
 	const now = ctx.clock.now();
 	// Before the code is consumed: a missing key must not burn it.
-	const signingKey =
-		ctx.signingKeys === null
-			? undefined
-			: await currentSigningKey(ctx.signingKeys, now);
+	const signingKey = await signingKeyFor(ctx, now);
 	const consumption = await ctx.store.consumeOAuthCode(
 		hashOAuthSecret(code),
 		now,
@@ -82,16 +78,7 @@ export async function exchangeCode(
 	}
 	const scopes = await standingScopes(ctx, stored, 'code');
 
-	const tokens = await buildTokens(ctx, {
-		grantId: stored.grantId,
-		userId: stored.userId,
-		clientId: stored.clientId,
-		resource: stored.resource,
-		scopes,
-		now,
-		...(signingKey === undefined ? {} : { signingKey }),
-		absoluteExpiresAt: new Date(now.getTime() + ctx.refreshMaxMs),
-	});
+	const tokens = await mintForCode(ctx, stored, scopes, signingKey, now);
 	await ctx.store.insertAccessToken(tokens.pair.accessToken);
 	await ctx.store.insertRefreshToken(tokens.pair.refreshToken);
 	// A revoke may have run between the grant check and the inserts, missing the pair just stored.

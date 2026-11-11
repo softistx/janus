@@ -140,6 +140,14 @@ export function createOAuthEndpoints(
 			'createOAuthEndpoints: consentUrl must be a path or an absolute URL',
 		);
 	}
+	if (
+		options.introspection !== undefined &&
+		typeof options.introspection.authorize !== 'function'
+	) {
+		throw new TypeError(
+			'createOAuthEndpoints: introspection.authorize must be a function',
+		);
+	}
 	const found = endpointUrls(oauth, options, issuer);
 	const metadataPath = wellKnownPath('oauth-authorization-server', issuer);
 	const urls = {

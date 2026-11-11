@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **JWT access tokens and signing keys** — RFC 9068 access tokens beside opaque ones, and a signing-key port with rotation and JWKS publication; a Mongo adapter encrypts keys at rest. The signing-key port, its memory reference, rotation and `publicJwks()`, JWT issuance (`accessTokens: { format: 'jwt', keys }`) and the `jwks` and `introspect` endpoints are in; the encrypted Mongo adapter, `createMongoSigningKeys` in `@softistx/janus-oauth-mongo`, is in. [#504](https://github.com/softistx/nxgt-janus/issues/504)
+Nothing in progress: the next planned work is below.
 
 ## Next
 
@@ -29,6 +29,8 @@ are no dates here, and the version something shipped in is the only number.
 - **A consent screen** — your application renders it; the package is headless.
 
 ## Shipped
+
+- **JWT access tokens and signing keys** (next minor) — RFC 9068 access tokens beside opaque ones, and a signing-key port with rotation and JWKS publication; a Mongo adapter encrypts keys at rest. The signing-key port, its memory reference, rotation and `publicJwks()`, JWT issuance (`accessTokens: { format: 'jwt', keys }`) and the `jwks` and `introspect` endpoints are in; the encrypted Mongo adapter, `createMongoSigningKeys` in `@softistx/janus-oauth-mongo`, is in. [#504](https://github.com/softistx/nxgt-janus/issues/504)
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 

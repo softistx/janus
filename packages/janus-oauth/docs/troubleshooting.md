@@ -339,6 +339,21 @@ createOAuthServer({ auth, store, issuer, resources, accessTokens: { format: 'jwt
 
 **Fix:** pass `createMemorySigningKeys()` or the database adapter's factory.
 
+### `TypeError: createOAuthEndpoints: introspection.authorize must be a function`
+
+**When:** wiring, with `introspection` given and `authorize` anything but a function (`true`, a secret string).
+
+**Why:** `authorize` is how the endpoint knows who may ask which tokens are live; a missing check would leave the endpoint open or dead, so it is refused at wiring.
+
+**Fix:** pass a function from the request to `true`, `false` or `{ resources }`:
+
+```ts
+createOAuthEndpoints(oauth, {
+  consentUrl: '/consent',
+  introspection: { authorize: (request) => request.headers.get('authorization') === `Bearer ${secret}` },
+});
+```
+
 ### `Error: createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens`
 
 **When:** the token endpoint (`exchange`, a code or refresh grant) with JWT access tokens on, before any key exists, or after the current key was retired and nothing replaced it.
