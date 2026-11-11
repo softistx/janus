@@ -537,6 +537,12 @@ with `slot: 'invitations'`. `assertInvitationStore(store, where)` checks the sha
 `referenceInvitationHarness()` as the example. The flows that use
 it are in the [invitations guide](invitations.md).
 
+A custom `InvitationStore` must honour `role`, `ref` and `order` in
+`listScopeInvitations` and in `countScopeInvitations` (when it implements it):
+an adapter that ignores a filter lists or counts invitations the caller did not
+ask for. The conformance cases `invitations.list-filters` and
+`invitations.count` check it.
+
 ## The six rules
 
 Written on the port's types, and checked by the suites:

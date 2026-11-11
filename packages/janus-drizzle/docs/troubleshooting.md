@@ -40,6 +40,7 @@ How PostgreSQL's errors become the port's:
 - [`STORE_FAILED` caused by `column "second_factor_method" does not exist`](#store_failed-caused-by-column-second_factor_method-does-not-exist)
 - [`STORE_FAILED` caused by `column "second_factor_recovery_codes" does not exist`](#store_failed-caused-by-column-second_factor_recovery_codes-does-not-exist)
 - [`STORE_FAILED` caused by `column "avatar_id" does not exist`](#store_failed-caused-by-column-avatar_id-does-not-exist)
+- [`STORE_FAILED` caused by `column "ref" does not exist`](#store_failed-caused-by-column-ref-does-not-exist)
 - [`STORE_FAILED` caused by `relation "social_links" does not exist`](#store_failed-caused-by-relation-social_links-does-not-exist)
 - [`STORE_FAILED` caused by `relation "passkeys" does not exist`](#store_failed-caused-by-relation-passkeys-does-not-exist)
 - [`STORE_FAILED` caused by `relation "invitations" does not exist`](#store_failed-caused-by-relation-invitations-does-not-exist)
@@ -331,6 +332,22 @@ The code is `42P01`.
 **Why:** the migration that creates `invitations` was not generated, or not applied. Most often the schema file does not export `invitations` yet.
 
 **Fix:** export `invitations` from the schema file, then generate and apply the migration; see [To 0.17](guide/migrations.md#to-017-invitations).
+
+```sh
+bunx drizzle-kit generate --config drizzle.janus.config.ts
+bunx drizzle-kit migrate --config drizzle.janus.config.ts
+```
+
+### `STORE_FAILED` caused by `column "ref" does not exist`
+
+The code is `42703`.
+
+**When:** after upgrading to 0.18, on the first invitation call — `issue`, `list`, `count`, `preview`, `accept`.
+
+**Why:** `invitations` gained the nullable `ref` column and the `invitations_scope_ref_id` index, and the migration that adds them was not generated, or not applied.
+
+**Fix:** generate and apply it before the new version serves requests. It adds one nullable column and one index; see
+[To 0.18](guide/migrations.md#to-018-a-ref-on-invitations).
 
 ```sh
 bunx drizzle-kit generate --config drizzle.janus.config.ts
