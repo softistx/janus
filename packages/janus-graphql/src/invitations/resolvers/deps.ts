@@ -1,6 +1,7 @@
 /** What every field's resolver reads, resolved once by `invitationResolvers()`. */
 
 import type { Invitation } from '@softistx/janus';
+import { GraphQLError } from 'graphql';
 import type { DeviceCookieOptions } from '../../device';
 import { denial, rethrown } from '../../errors';
 import { requireUser } from '../../helpers';
@@ -75,7 +76,8 @@ export async function stored(
  *
  * When that function answers `null` (the id names no invitation), `authorize`
  * is still asked, with no `invitation`, and neither its answer nor an error it
- * throws matters: the call is `NOT_FOUND`. A known and an unknown id so take
+ * throws matters, except a `GraphQLError` (a step-up), which is thrown as for a
+ * known id: the call is otherwise `NOT_FOUND`. A known and an unknown id so take
  * the same path and answer the same, whoever the caller is.
  */
 export async function owner(
@@ -94,7 +96,9 @@ export async function owner(
 	if (known === null) {
 		try {
 			await options.authorize(action, { user, scope }, ctx);
-		} catch {
+		} catch (error) {
+			// A `GraphQLError` (a step-up) is answered as for a known id.
+			if (error instanceof GraphQLError) throw error;
 			// A callback that reads `subject.invitation` may throw here; the
 			// answer is `NOT_FOUND` either way.
 		}

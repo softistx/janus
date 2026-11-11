@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { GraphQLError } from 'graphql';
 import {
 	ISSUE,
 	invited,
@@ -114,6 +115,35 @@ describe('invitationResolvers: what authorize receives', () => {
 			expect(a.status).toBe(b.status);
 			expect(a.body).toEqual(b.body);
 			expect(a.body.errors?.[0]?.extensions?.['code']).toBe('NOT_FOUND');
+		}
+	});
+
+	it('a GraphQLError from authorize is answered alike for a known and an unknown id', async () => {
+		let stepUp = false;
+		const h = setup({
+			resolvers: {
+				authorize: () => {
+					if (stepUp) {
+						throw new GraphQLError('step up', {
+							extensions: { code: 'STEP_UP_REQUIRED' },
+						});
+					}
+					return true;
+				},
+			},
+		});
+		const { as } = await owner(h);
+		const { id } = await invited(h, 'heidi@example.test', as);
+		stepUp = true;
+		for (const query of [RESEND, REVOKE]) {
+			const a = await h.ask(query, { s: SCOPE, i: id }, as);
+			const b = await h.ask(
+				query,
+				{ s: SCOPE, i: '01900000-0000-7000-8000-000000000000' },
+				as,
+			);
+			expect(a.body).toEqual(b.body);
+			expect(a.body.errors?.[0]?.extensions?.['code']).toBe('STEP_UP_REQUIRED');
 		}
 	});
 

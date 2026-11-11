@@ -145,9 +145,11 @@ argument) and `InvitationAction` (the first).
 For `resend` and `revoke`, an id that names no invitation in the scope is
 `NOT_FOUND`, the same answer a refusal gives, so existence is not revealed.
 `authorize` is still asked, on the scope and without an `invitation`, so both
-cases take the same path; its answer, and any error it throws, are ignored (a
-callback that reads `subject.invitation` need not guard against this) (an anonymous caller still gets `UNAUTHENTICATED`
-either way). The invitation is read with the core's `invitations.get({ id, scope })`;
+cases take the same path. Its answer is ignored, and so is any error it throws
+except a `GraphQLError` (a step-up from `requireFresh`, say), which is answered
+as it is, as for a known id. A callback that reads `subject.invitation` need not
+guard against this. An anonymous caller still gets `UNAUTHENTICATED` either
+way. The invitation is read with the core's `invitations.get({ id, scope })`;
 a `null` answer (unknown, malformed or other-scope id) is `NOT_FOUND`. `false` answers
 `NOT_FOUND`, as the core does for another scope's id and `@permission` by
 default: a scope's existence is not revealed. The inviter is whatever

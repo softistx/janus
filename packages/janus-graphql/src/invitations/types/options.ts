@@ -55,8 +55,10 @@ export interface InvitationResolversOptions<
 	 * `GraphQLError` is answered as it is (`requireFresh(ctx, '10m')`).
 	 * `subject` also says what the call is about: `input` for `issue`,
 	 * `invitation` for `resend` and `revoke` (an id that names no invitation in
-	 * the scope is `NOT_FOUND` before `authorize` is asked), `page` for `list` (a malformed `status` or `limit` is
-	 * `BAD_USER_INPUT` before `authorize` is asked).
+	 * the scope is `NOT_FOUND` whatever `authorize` answers: it is still asked,
+	 * without `invitation`, and only a thrown `GraphQLError` gets through),
+	 * `page` for `list` (a malformed `status` or `limit` is `BAD_USER_INPUT`
+	 * before `authorize` is asked).
 	 */
 	readonly authorize: (
 		action: InvitationAction,
