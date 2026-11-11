@@ -1,0 +1,67 @@
+/** The two handlers over a `ServerSource`; each is one function. */
+
+import type { OAuthHandler } from '@softistx/janus-oauth';
+import type { OidcClaims, OidcSubject } from '../types';
+import { discoveryDocument } from './discovery';
+import { methodNotAllowed, notFound } from './respond';
+import type { ServerSource } from './source';
+import { discoveryPath, userinfoUrl } from './urls';
+import { userinfo } from './userinfo';
+
+export interface HandlerContext {
+	readonly scopeClaims: Readonly<Record<string, readonly string[]>>;
+	readonly claims: (
+		user: OidcSubject,
+		scopes: readonly string[],
+	) => OidcClaims | Promise<OidcClaims>;
+	readonly userinfoPath: string | undefined;
+	/** The issuers a `tokenResponse` hook was made for: a server of another one signs no ID Token. */
+	readonly hooked: ReadonlySet<string>;
+}
+
+async function serverOf(
+	ctx: HandlerContext,
+	source: ServerSource,
+	request: Request,
+) {
+	const oauth = await source.serverFor(request);
+	if (oauth !== null && !ctx.hooked.has(oauth.issuer)) {
+		throw new Error(
+			`createOidcProvider: no tokenResponse hook was made for the issuer ${oauth.issuer}: pass provider.tokenResponse({ issuer, keys }) to its createOAuthServer`,
+		);
+	}
+	return oauth;
+}
+
+export function discoveryHandler(
+	ctx: HandlerContext,
+	source: ServerSource,
+): OAuthHandler {
+	return async (request) => {
+		if (request.method !== 'GET') return methodNotAllowed('GET');
+		const oauth = await serverOf(ctx, source, request);
+		if (
+			oauth === null ||
+			new URL(request.url).pathname !== discoveryPath(oauth.issuer)
+		) {
+			return notFound();
+		}
+		return discoveryDocument(
+			ctx,
+			oauth,
+			await source.metadata(request, oauth),
+			userinfoUrl(oauth.issuer, ctx.userinfoPath).href,
+		);
+	};
+}
+
+export function userinfoHandler(
+	ctx: HandlerContext,
+	source: ServerSource,
+): OAuthHandler {
+	return async (request) => {
+		const oauth = await serverOf(ctx, source, request);
+		if (oauth === null) return notFound();
+		return userinfo(ctx, oauth, source.resource(oauth), request);
+	};
+}
