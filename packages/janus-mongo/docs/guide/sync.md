@@ -218,17 +218,20 @@ By default the `invitations` TTL index drops every invitation 30 days after
 
 ```ts
 await syncMongoInvitations(db, {
-	expiry: { graceDays: 30, keepAccepted: true, keepRevoked: true },
+	expiry: { graceDays: 30, keepAccepted: true, keepRevoked: true, keepLapsed: true },
 });
 ```
 
 - `keepAccepted` keeps accepted invitations.
-- `keepRevoked` keeps revoked invitations **and lapsed pending ones**. The
-  index sees only the stored status, so it cannot tell an imported lapsed
-  record from a native one: both stay, listed as pending, and an `issue` to
-  their address still revokes them.
-- With both, the index's partial filter lists no status and drops nothing.
-  With one, it lists the statuses left, derived from the schema.
+- `keepRevoked` keeps revoked invitations.
+- `keepLapsed` keeps lapsed pending ones (status `pending`). The index sees
+  only the stored status, so it cannot tell an imported lapsed record from a
+  native one: both stay, listed as pending, and an `issue` to their address
+  still revokes them.
+- The three are independent. With all three, the index's partial filter lists
+  no status and drops nothing. Otherwise it lists the statuses left, derived
+  from the schema. Changing any of them makes the sync drop and recreate the
+  `expiry` index.
 
 **Upgrading to 0.22: run `syncMongoInvitations` with the new option.** A changed
 `expiry` makes the sync drop and recreate the `expiry` index (MongoDB cannot

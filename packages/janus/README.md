@@ -1378,7 +1378,7 @@ address already hold a pending invitation (`pending-held`). **An imported
 record has no usable code**: it is listed and counted, never previewed or
 accepted. Concurrent runs may both report `inserted`. With
 `@softistx/janus-mongo`, keep the history past its TTL with the sync's
-`keepRevoked` (and `keepAccepted`); `deleteExpiredInvitations` of
+`keepAccepted`, `keepRevoked` and `keepLapsed`; `deleteExpiredInvitations` of
 `@softistx/janus-drizzle` deletes every status, so do not call it unscoped.
 [Migrating invitations](docs/guide/migrating-invitations.md) walks through it.
 

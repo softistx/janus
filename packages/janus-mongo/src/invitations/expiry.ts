@@ -22,15 +22,18 @@ export interface InvitationsExpiry {
 	 */
 	keepAccepted?: boolean;
 	/**
-	 * Keep revoked invitations **and lapsed pending ones** for good, so that
-	 * history imported with `auth.invitations.importHistory` (revoked, and
-	 * pending whose `expiresAt` is long past) outlives the grace. The TTL
-	 * index sees only the stored status, so a native pending invitation that
-	 * lapsed is kept too: it stays listed and `issue` to its address still
-	 * revokes it. Combined with `keepAccepted` the index drops nothing.
-	 * Defaults to `false`.
+	 * Keep revoked invitations for good, so that revoked history imported with
+	 * `auth.invitations.importHistory` outlives the grace. Defaults to `false`.
 	 */
 	keepRevoked?: boolean;
+	/**
+	 * Keep lapsed pending invitations for good: those whose status is still
+	 * `pending` after `expiresAt`, as an import of an older system's lapsed
+	 * invitations leaves them. The TTL index sees only the stored status, so a
+	 * native pending invitation that lapsed is kept too: it stays listed and
+	 * `issue` to its address still revokes it. Defaults to `false`.
+	 */
+	keepLapsed?: boolean;
 }
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
@@ -48,10 +51,10 @@ export function withExpiry(
 	if (expiry === undefined) return definition;
 	if (typeof expiry !== 'object' || expiry === null || Array.isArray(expiry)) {
 		throw new TypeError(
-			`${where}: expiry is an object, { graceDays?, keepAccepted?, keepRevoked? }`,
+			`${where}: expiry is an object, { graceDays?, keepAccepted?, keepRevoked?, keepLapsed? }`,
 		);
 	}
-	const { graceDays, keepAccepted, keepRevoked } = expiry;
+	const { graceDays, keepAccepted, keepRevoked, keepLapsed } = expiry;
 	if (
 		graceDays !== undefined &&
 		(typeof graceDays !== 'number' ||
@@ -69,7 +72,12 @@ export function withExpiry(
 	}
 	if (keepRevoked !== undefined && typeof keepRevoked !== 'boolean') {
 		throw new TypeError(
-			`${where}: expiry.keepRevoked is a boolean, whether revoked and lapsed pending invitations are kept`,
+			`${where}: expiry.keepRevoked is a boolean, whether revoked invitations are kept`,
+		);
+	}
+	if (keepLapsed !== undefined && typeof keepLapsed !== 'boolean') {
+		throw new TypeError(
+			`${where}: expiry.keepLapsed is a boolean, whether lapsed pending invitations are kept`,
 		);
 	}
 
@@ -84,7 +92,8 @@ export function withExpiry(
 	 */
 	const kept = new Set<string>([
 		...(keepAccepted === true ? ['accepted'] : []),
-		...(keepRevoked === true ? ['revoked', 'pending'] : []),
+		...(keepRevoked === true ? ['revoked'] : []),
+		...(keepLapsed === true ? ['pending'] : []),
 	]);
 	const dropped = definition.schema.shape.status.options.filter(
 		(status) => !kept.has(status),

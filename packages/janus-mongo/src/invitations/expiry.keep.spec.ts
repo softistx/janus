@@ -20,33 +20,25 @@ describe('syncMongoInvitations() expiry: what is kept', () => {
 			(index) => index.name === 'expiry',
 		);
 
-	it('keepRevoked keeps revoked and lapsed pending invitations, and drops the accepted', async () => {
-		const db = server.client.db('janusInvitationsKeepRevoked');
+	it.each([
+		[{ keepRevoked: true }, ['accepted', 'pending']],
+		[{ keepLapsed: true }, ['accepted', 'revoked']],
+		[{ keepRevoked: true, keepLapsed: true }, ['accepted']],
+		[{ keepAccepted: true, keepLapsed: true }, ['revoked']],
+		[{ keepAccepted: true, keepRevoked: true }, ['pending']],
+		[{ keepAccepted: true, keepRevoked: true, keepLapsed: true }, []],
+	])('%o drops %o and keeps the rest', async (expiry, dropped) => {
+		const db = server.client.db('janusInvitationsKeep');
 		await syncMongoInvitations(db);
 
-		await syncMongoInvitations(db, { expiry: { keepRevoked: true } });
+		await syncMongoInvitations(db, { expiry });
 		const kept = await expiryOf(db);
 
-		expect(kept?.partialFilterExpression).toEqual({
-			status: { $in: ['accepted'] },
-		});
+		expect(
+			[...(kept?.partialFilterExpression?.['status'].$in ?? [])].sort(),
+		).toEqual([...dropped].sort());
 		expect(kept?.expireAfterSeconds).toBe(GRACE);
-		await db.dropDatabase();
-	});
-
-	it('both options together drop nothing: the filter lists no status', async () => {
-		const db = server.client.db('janusInvitationsKeepAll');
-		await syncMongoInvitations(db);
-
-		await syncMongoInvitations(db, {
-			expiry: { keepAccepted: true, keepRevoked: true },
-		});
-		const kept = await expiryOf(db);
-
-		expect(kept?.partialFilterExpression).toEqual({ status: { $in: [] } });
-		const unchanged = await syncMongoInvitations(db, {
-			expiry: { keepAccepted: true, keepRevoked: true },
-		});
+		const unchanged = await syncMongoInvitations(db, { expiry });
 		expect(unchanged.flatMap((report) => report.indexes.recreated)).toEqual([]);
 		await db.dropDatabase();
 	});
@@ -55,21 +47,29 @@ describe('syncMongoInvitations() expiry: what is kept', () => {
 		const db = server.client.db('janusInvitationsKeepOff');
 		await syncMongoInvitations(db, { expiry: { keepRevoked: true } });
 
-		await syncMongoInvitations(db, { expiry: { keepRevoked: false } });
+		await syncMongoInvitations(db, {
+			expiry: { keepRevoked: false, keepLapsed: false },
+		});
 
 		expect((await expiryOf(db))?.partialFilterExpression).toBeUndefined();
 		await db.dropDatabase();
 	});
 
-	it('refuses a keepRevoked that is no boolean with a TypeError before any I/O', () => {
-		const db = server.client.db('janusInvitationsKeepBad');
+	it.each([
+		['keepRevoked', 'whether revoked invitations are kept'],
+		['keepLapsed', 'whether lapsed pending invitations are kept'],
+	])(
+		'refuses a %s that is no boolean with a TypeError before any I/O',
+		(name, what) => {
+			const db = server.client.db('janusInvitationsKeepBad');
 
-		expect(() =>
-			syncMongoInvitations(db, { expiry: { keepRevoked: 'yes' as never } }),
-		).toThrow(
-			new TypeError(
-				'syncMongoInvitations: expiry.keepRevoked is a boolean, whether revoked and lapsed pending invitations are kept',
-			),
-		);
-	});
+			expect(() =>
+				syncMongoInvitations(db, { expiry: { [name]: 'yes' } as never }),
+			).toThrow(
+				new TypeError(
+					`syncMongoInvitations: expiry.${name} is a boolean, ${what}`,
+				),
+			);
+		},
+	);
 });

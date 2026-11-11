@@ -107,11 +107,11 @@ deletes expired invitations deletes them too.
   first**, before the import, so that no pass sees the records:
 
   ```ts
-  await syncMongoInvitations(db, { expiry: { keepAccepted: true, keepRevoked: true } });
+  await syncMongoInvitations(db, { expiry: { keepAccepted: true, keepRevoked: true, keepLapsed: true } });
   ```
 
-  `keepAccepted` keeps accepted records, `keepRevoked` keeps revoked ones **and
-  lapsed pending ones**. The index sees only the stored status, so a native
+  `keepAccepted` keeps accepted records, `keepRevoked` revoked ones and
+  `keepLapsed` lapsed pending ones; an import sets all three. The index sees only the stored status, so a native
   pending invitation that lapsed is kept too. See
   [the sync page](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mongo/docs/guide/sync.md#keeping-history).
 - **Drizzle** (`@softistx/janus-drizzle`): nothing expires on its own, but

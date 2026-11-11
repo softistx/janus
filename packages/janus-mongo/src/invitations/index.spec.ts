@@ -236,11 +236,11 @@ describe('syncMongoInvitations() expiry', () => {
 			).toThrow(new TypeError(`syncMongoInvitations: ${message}`));
 		refuse(
 			'7',
-			'expiry is an object, { graceDays?, keepAccepted?, keepRevoked? }',
+			'expiry is an object, { graceDays?, keepAccepted?, keepRevoked?, keepLapsed? }',
 		);
 		refuse(
 			null,
-			'expiry is an object, { graceDays?, keepAccepted?, keepRevoked? }',
+			'expiry is an object, { graceDays?, keepAccepted?, keepRevoked?, keepLapsed? }',
 		);
 		for (const graceDays of [-1, 1.5, Number.NaN, '7']) {
 			refuse(
