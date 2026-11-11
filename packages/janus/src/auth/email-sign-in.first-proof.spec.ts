@@ -40,6 +40,18 @@ for (const [name, signInByEmail] of Object.entries(flows)) {
 			);
 		});
 
+		it('clears the avatar of the account somebody else registered', async () => {
+			const { auth } = setup();
+			const squatter = await auth.signUp({ ...ada, password });
+			await auth.avatar.set(squatter.user, { id: 'squatter-picture' });
+
+			const signedIn = await signInByEmail(auth);
+			if (signedIn.status !== 'signedIn') throw new Error('expected a session');
+
+			expect(signedIn.user.avatar).toBeNull();
+			expect((await auth.get(signedIn.user.id)).avatar).toBeNull();
+		});
+
 		it('sends user.emailVerified, then user.passwordChanged', async () => {
 			const { auth, received } = setup();
 			await auth.signUp({ ...ada, password });

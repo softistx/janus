@@ -8,9 +8,9 @@
  * holder signing in by e-mail later would verify the address and leave that
  * password, that factor and their sessions working: locked out by a factor
  * they never set, or signed in beside someone who still holds the account.
- * So the write that proves the address also drops the password and the
- * second factor with its recovery codes and the avatar, and every session is revoked before
- * the new one opens: the same ending as `resetPassword.confirm`, which
+ * So the write that proves the address also drops the password, the avatar
+ * and the second factor with its recovery codes, and every session is
+ * revoked before the new one opens: the same ending as `resetPassword.confirm`, which
  * proves the address too, plus the factor it keeps.
  */
 
@@ -26,8 +26,8 @@ import { isActive } from './second-factor/factor';
 /**
  * Proves `user`'s e-mail, never proved before, under the version read — an
  * address changed since is not the one proved: a `VERSION_CONFLICT` then.
- * Drops the password and the second factor — active or waiting, and its
- * recovery codes with it — in the same write, and revokes every session and
+ * Drops the password, the avatar and the second factor — active or waiting,
+ * and its recovery codes with it — in the same write, and revokes every session and
  * spends what the password opened — reset links and second-factor
  * challenges — **both before the write and after it**.
  *

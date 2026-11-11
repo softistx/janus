@@ -329,7 +329,7 @@ which applies this proof when the proof is your own — an invitation.
 - **An e-mail already verified changes nothing**: the password, the second
   factor and the sessions stay, and nothing is written or sent.
 - An e-mail changed by `update` is unverified again: its first proof drops
-  the password and the second factor too.
+  the password, the second factor and the avatar too.
 - **A user who enrolled a factor before proving their own e-mail loses it
   the same way**: the library cannot tell them from a squatter. Send
   `verifyEmail` before offering `secondFactor.enroll`, and no owner's

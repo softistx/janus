@@ -854,7 +854,7 @@ A link sent to the **new** address moves the user there: nothing changes
 until it is followed, and following it proves the address.
 
 **Confirming moves the requester's whole account to the new address** — the
-password and the second factor go with it, so whoever holds the new inbox
+password, the avatar and the second factor go with it, so whoever holds the new inbox
 and follows the link signs in with them. The mail to the new address should
 say so, and say "ignore it if it was not you".
 
@@ -1329,7 +1329,7 @@ it is good for `lifetime` (`'7d'`). One pending invitation per scope and
 address: issuing again revokes the old link. `accept` claims the invitation
 first (of two concurrent accepts one wins), then creates the user with the
 e-mail proved and the chosen password, or, for an e-mail never proved, proves it
-(which drops the old password, second factor and sessions), or, for a proved
+(which drops the old password, second factor, avatar and sessions), or, for a proved
 account, leaves it alone and answers `signIn`. `onAccepted` then adds the user
 to the scope; if it throws, the invitation is released and the retry answers
 `signIn`. Events (`invitation.issued`, `resent`, `revoked`, `accepted`) go to
@@ -2119,7 +2119,7 @@ checks no credential, so call it only right after your server verified
 its own proof of the inbox — an invitation token it mailed to that
 address — on the user that proof names, whose e-mail is the address the
 proof reached; never with an id a request supplied, or anybody can wipe
-anybody's password and second factor and sign them out.
+anybody's password, second factor and avatar and sign them out.
 
 **`findByEmail` and `findOrCreate` are account-existence oracles — never
 expose either to an anonymous client.** `findByEmail` answers whether
