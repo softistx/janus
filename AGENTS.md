@@ -371,7 +371,7 @@ What this commits us to in the code:
 
 ## Layout
 
-Fifteen packages under `packages/`, all publishable: the core `@softistx/janus`, and
+Sixteen packages under `packages/`, fifteen publishable and one private (`@softistx/janus-oidc`, below): the core `@softistx/janus`, and
 the adapters and integrations that peer it. The core has several entry
 points, below.
 
@@ -404,6 +404,8 @@ either): the README's *Traps* says so. A published entry point is a **public pro
 `exports` only once it exports something a consumer should call.
 
 The fifteenth is `@softistx/janus-passkeys` (published like the others, from its first release `0.1.0`): the WebAuthn verifier, implementing the core's `PasskeyVerifier`. Like `janus-social` it holds its protocol library, `@simplewebauthn/server`, as a `dependency`, and defines no error class: a response that does not verify is a `PasskeyRefusal` answer, never a throw. Its specs run a software authenticator on WebCrypto (`test/authenticator.ts`), no browser.
+
+The sixteenth is `@softistx/janus-oidc`, **private until #502's last slice** (`"private": true`, no changeset: `bun run changeset:private` refuses one). It is the OpenID Connect provider on `@softistx/janus-oauth`, which it peers with `@softistx/janus`; `jose` is a `dependency`, as in `janus-oauth`. It defines no error class (a wiring mistake is a `TypeError`, a failure the underlying error). Its specs validate the ID Token with `oauth4webapi`, a devDependency. A fourth family of `snake_case` wire names (the OpenID claims and metadata members) is covered by an override in `packages/janus-oidc/biome.json`, limited to the files that build or read them and their specs.
 
 | Entry point | State |
 | --- | --- |
