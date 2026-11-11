@@ -19,10 +19,10 @@ type JanusInvitation {
 	"""
 	ref: String
 	"""
-	The user type the invitee becomes, or null when the instance configures
-	none.
+	The user type the invitation is for, one of the configured types; an
+	invitation stored before types existed reads as the first one.
 	"""
-	type: String
+	type: String!
 	"""
 	`pending`, `accepted` or `revoked`. A `pending` invitation past
 	`expiresAt` is lapsed: it cannot be previewed or accepted, and
@@ -207,7 +207,8 @@ extend type Mutation {
 	NOT_FOUND when `authorize` refuses. `ref` is an opaque reference to your
 	own record (1 to 100 characters), answered back and usable as a filter of
 	`invitations`. `type` is the user type the invitee becomes: required when
-	the instance configures several user types, INVITATION_INVALID
+	the instance configures several user types (null or absent means the
+	instance's single type), INVITATION_INVALID
 	(`field: 'type'`) when absent then, or when it names none of them.
 	"""
 	issueInvitation(

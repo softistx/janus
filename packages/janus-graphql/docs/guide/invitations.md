@@ -65,7 +65,7 @@ ships as `graphql/janus-invitations.graphqls`. Timestamps are ISO-8601
 at issue, answered on `JanusInvitation.ref` (null when absent) and usable as a
 filter. `type` is the user type the invitee becomes: required when the instance
 lists several user types (`INVITATION_INVALID`, `field: 'type'`, when absent or
-unlisted), answered on `JanusInvitation.type`. `status`, `role` and `ref` filter
+unlisted), answered on `JanusInvitation.type` (a `String!`; an invitation stored before types existed reads as the first type). Null or absent means the instance's single type. `status`, `role` and `ref` filter
 `invitations` by equality; `order` is `OLDEST` (the default) or `NEWEST`, and
 `after` is the cursor of the previous page in the same order.
 

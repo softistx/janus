@@ -111,6 +111,7 @@ describe('invitationResolvers: ref and type', () => {
 		const listed = await h.ask(REF_TYPE, { s: SCOPE }, as);
 		expect(listed.body.data?.['invitations'].items[0]).toMatchObject({
 			ref: null,
+			type: 'user',
 		});
 	});
 
