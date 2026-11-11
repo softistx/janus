@@ -202,7 +202,8 @@ extend type Query {
 	past `expiresAt`) or `ONLY` to keep just them, and `totalCount` follows
 	it; `limit` is a positive integer, 20 by default and at most
 	100; `after` is the previous page's `nextCursor`, in the same order. An
-	empty `role` or `ref` is BAD_USER_INPUT.
+	empty `role` or `ref` is BAD_USER_INPUT. Each BAD_USER_INPUT (and
+	INVALID_CURSOR) names the argument in `extensions.field`.
 	NOT_FOUND when the application's `authorize` refuses the scope.
 	"""
 	invitations(

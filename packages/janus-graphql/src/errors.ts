@@ -142,6 +142,9 @@ function actionable(error: JanusError): Record<string, unknown> {
 		case 'INVITATION_INVALID':
 		case 'PASSKEY_INVALID':
 			return error.field === undefined ? {} : { field: error.field };
+		case 'INVALID_CURSOR':
+		case 'CURSOR_FILTER_MISMATCH':
+			return { field: error.field ?? 'after' };
 		default:
 			return {};
 	}

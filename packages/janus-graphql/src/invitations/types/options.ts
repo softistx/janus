@@ -57,8 +57,8 @@ export interface InvitationResolversOptions<
 	 * `invitation` for `resend` and `revoke` (an id that names no invitation in
 	 * the scope is `NOT_FOUND` whatever `authorize` answers: it is still asked,
 	 * without `invitation`, and only a thrown `GraphQLError` gets through),
-	 * `page` for `list` (a malformed `status` or `limit` is `BAD_USER_INPUT`
-	 * before `authorize` is asked).
+	 * `page` for `list` (a malformed `status` or `limit` is `BAD_USER_INPUT`,
+	 * with the argument in `extensions.field`, before `authorize` is asked).
 	 */
 	readonly authorize: (
 		action: InvitationAction,
