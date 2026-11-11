@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.8.0
+
+### Minor Changes
+
+- [#646](https://github.com/softistx/nxgt-janus/pull/646) [`da9d12e`](https://github.com/softistx/nxgt-janus/commit/da9d12e1703f2c3db5a2d6b1f3723875772acc13) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `findCurrentKey(now)` to the `SigningKeyStore` port: the `current` key alone, private JWK decrypted, `null` when none. JWT access tokens are signed with it, so a token costs one decryption instead of one per published key. The memory store implements it and the conformance suite checks it. **Breaking for third-party `SigningKeyStore` adapters: add `findCurrentKey`** (`assertSigningKeyStore` names it when missing). Adapters that implement `SigningKeyStore` fail `assertSigningKeyStore` until they add `findCurrentKey(now): Promise<SigningKeyRecord | null>`. Refs [#631](https://github.com/softistx/nxgt-janus/issues/631).
+
 ## 0.7.0
 
 ### Minor Changes

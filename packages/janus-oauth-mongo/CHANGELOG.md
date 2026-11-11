@@ -1,5 +1,16 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.8.0
+
+### Minor Changes
+
+- [#646](https://github.com/softistx/nxgt-janus/pull/646) [`da9d12e`](https://github.com/softistx/nxgt-janus/commit/da9d12e1703f2c3db5a2d6b1f3723875772acc13) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createMongoSigningKeys` implements `findCurrentKey(now)`: one `findOne` on the `current` key (the `partition, status` index), decrypting that record only, so a corrupt or foreign-sealed `next` or `retired` key no longer stops signing. Needs the `@softistx/janus-oauth` release with `findCurrentKey`. Refs [#631](https://github.com/softistx/nxgt-janus/issues/631).
+
+### Patch Changes
+
+- Updated dependencies [[`da9d12e`](https://github.com/softistx/nxgt-janus/commit/da9d12e1703f2c3db5a2d6b1f3723875772acc13)]:
+  - @softistx/janus-oauth@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
