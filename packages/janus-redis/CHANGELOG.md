@@ -1,5 +1,12 @@
 # @nxgt/janus-redis
 
+## 0.7.11
+
+### Patch Changes
+
+- Updated dependencies [[`5f9a34e`](https://github.com/softistx/nxgt-janus/commit/5f9a34e158696a4012272823bb5b981ee26fd268)]:
+  - @softistx/janus@0.49.0
+
 ## 0.7.10
 
 ### Patch Changes
