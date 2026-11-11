@@ -9,6 +9,9 @@ export async function findPending(
 	scope: string,
 	email: string,
 ): Promise<InvitationRecord | null> {
+	if (invitations.findPendingInvitation !== undefined) {
+		return invitations.findPendingInvitation(scope, email);
+	}
 	let after: string | null = null;
 	do {
 		const page = await invitations.listScopeInvitations(scope, {

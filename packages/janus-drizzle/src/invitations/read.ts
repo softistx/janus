@@ -54,6 +54,26 @@ export async function findInvitationByCodeHash(
 	return row === undefined ? null : toRecord(row);
 }
 
+/** Served by the partial unique index `invitations_pending`. */
+export async function findPendingInvitation(
+	{ db, table }: InvitationsContext,
+	scope: string,
+	email: string,
+): Promise<InvitationRecord | null> {
+	const [row] = await db
+		.select()
+		.from(table)
+		.where(
+			and(
+				eq(table.scope, scope),
+				eq(table.email, email),
+				eq(table.status, 'pending'),
+			),
+		)
+		.limit(1);
+	return row === undefined ? null : toRecord(row);
+}
+
 export async function listScopeInvitations(
 	{ db, table }: InvitationsContext,
 	scope: string,

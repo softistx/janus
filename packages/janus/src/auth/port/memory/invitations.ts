@@ -6,6 +6,7 @@ import type {
 	InvitationStore,
 } from '../types';
 import { copy } from './copy';
+import { findPendingInvitation, holdsPending } from './invitations-pending';
 
 /**
  * The invitation store in memory: the reference implementation of
@@ -26,6 +27,8 @@ export function createMemoryInvitations(): InvitationStore {
 			findInvitationByCodeHash(byId, codeHash),
 		listScopeInvitations: async (scope, query) =>
 			listScopeInvitations(byId, scope, query),
+		findPendingInvitation: async (scope, email) =>
+			findPendingInvitation(byId, scope, email),
 		countScopeInvitations: async (scope, filter) =>
 			countScopeInvitations(byId, scope, filter),
 		countPendingInvitations: async (scope, now) =>
@@ -43,20 +46,6 @@ export function createMemoryInvitations(): InvitationStore {
 }
 
 type Invitations = Map<InvitationId, InvitationRecord>;
-
-function holdsPending(byId: Invitations, record: InvitationRecord): boolean {
-	for (const other of byId.values()) {
-		if (
-			other.id !== record.id &&
-			other.status === 'pending' &&
-			other.scope === record.scope &&
-			other.email === record.email
-		) {
-			return true;
-		}
-	}
-	return false;
-}
 
 function insertInvitation(
 	byId: Invitations,

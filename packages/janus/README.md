@@ -1960,7 +1960,9 @@ The invitation store, `InvitationStore`, is a separate, optional port in the
 same way. Its suite is `describeInvitationStores({ name, harness })`
 (`referenceInvitationHarness()` is the example; `assertInvitationStore` and
 `createMemoryInvitations()` are its guard and reference store). The flows that
-use it are in the [invitations guide](./docs/guide/invitations.md).
+use it are in the [invitations guide](./docs/guide/invitations.md). A store may
+implement the optional `findPendingInvitation(scope, email)`; without it the
+core pages through the scope's pending invitations.
 
 ### Passkeys as a second factor
 

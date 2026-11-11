@@ -57,6 +57,19 @@ export interface InvitationStore {
 	): Promise<number>;
 
 	/**
+	 * **Optional, additive.** The `pending` invitation this address holds in
+	 * this scope, verbatim, lapsed or not, or `null`: at most one exists (one
+	 * pending invitation per scope and address). The address is compared as
+	 * stored, exactly. A store without it is searched by paging through
+	 * {@link InvitationStore.listScopeInvitations} with `status: 'pending'`,
+	 * which reads every pending invitation of the scope.
+	 */
+	findPendingInvitation?(
+		scope: string,
+		email: string,
+	): Promise<InvitationRecord | null>;
+
+	/**
 	 * How many invitations of this scope are `pending` and not lapsed
 	 * (`expiresAt` strictly after `now`). `0` is an answer.
 	 */

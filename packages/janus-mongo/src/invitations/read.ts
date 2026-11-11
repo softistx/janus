@@ -44,6 +44,20 @@ export async function findInvitationByCodeHash(
 	return found === null ? null : toRecord(found);
 }
 
+/** Served by the `pendingUnique` index: its filter is `status: 'pending'`. */
+export async function findPendingInvitation(
+	{ collection }: InvitationsContext,
+	scope: string,
+	email: string,
+): Promise<InvitationRecord | null> {
+	const found = await collection.raw.findOne({
+		scope,
+		email,
+		status: 'pending',
+	});
+	return found === null ? null : toRecord(found);
+}
+
 export async function listScopeInvitations(
 	{ collection }: InvitationsContext,
 	scope: string,
