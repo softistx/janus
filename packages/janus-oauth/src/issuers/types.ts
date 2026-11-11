@@ -36,9 +36,9 @@ export interface OAuthIssuersOptions<T extends OAuthIssuerKey> {
 		resolved: T,
 	) => Promise<OAuthServerOptions> | OAuthServerOptions;
 	/**
-	 * The HTTP endpoints' options, for `handle`: `consentUrl` is required by
-	 * `createOAuthEndpoints`. Without it `handle` throws a `TypeError`;
-	 * `serverFor` does not need it.
+	 * The HTTP endpoints' options (`consentUrl` is required by
+	 * `createOAuthEndpoints`), or a function of the resolved issuer. Given, the
+	 * result has `handle`; omitted, it has `serverFor` and `evict` only.
 	 */
 	readonly endpoints?:
 		| OAuthEndpointsOptions
@@ -47,6 +47,12 @@ export interface OAuthIssuersOptions<T extends OAuthIssuerKey> {
 	/** Default: the system clock. A spec injects `fixedClock()` to move the idle time. */
 	readonly clock?: Clock;
 }
+
+/** The options with `endpoints` given, which is what adds `handle`. */
+export type OAuthIssuersWithEndpoints<T extends OAuthIssuerKey> =
+	OAuthIssuersOptions<T> & {
+		readonly endpoints: NonNullable<OAuthIssuersOptions<T>['endpoints']>;
+	};
 
 export interface OAuthIssuers {
 	/** Resolves the request's issuer and routes it to that issuer's endpoints: 404 for no issuer or no such route. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { refused } from '../../test/flow';
+import { createMemoryOAuthStore } from '../store/memory';
 import { at, hosts, tenantOf, wire } from './issuers.fixtures';
 
 describe('createOAuthIssuers: cache', () => {
@@ -146,12 +147,74 @@ describe('createOAuthIssuers: failures reject, never null', () => {
 		});
 	});
 
-	it('handle without endpoints is a TypeError, serverFor still works', async () => {
+	it('has no handle without endpoints, and serverFor still works', async () => {
 		const env = wire({ endpoints: undefined as never });
 		expect(await env.issuers.serverFor(at(hosts.a))).not.toBeNull();
-		expect(await refused(env.issuers.handle(at(hosts.a)))).toBeInstanceOf(
-			TypeError,
+		expect('handle' in env.issuers).toBe(false);
+	});
+
+	it('refuses a store that already serves another issuer', async () => {
+		const shared = wire();
+		const store = createMemoryOAuthStore();
+		const reusing = wire({
+			build: async (tenant) => ({
+				...(await shared.build(tenant)),
+				store,
+			}),
+		});
+		expect(await reusing.issuers.serverFor(at(hosts.a))).not.toBeNull();
+		expect(await refused(reusing.issuers.serverFor(at(hosts.b)))).toMatchObject(
+			{
+				message: expect.stringContaining('store of its own'),
+			},
 		);
+		// the same issuer rebuilt at a new version may keep its store
+		reusing.tenants.set(hosts.a, tenantOf('a', '2'));
+		expect(await reusing.issuers.serverFor(at(hosts.a))).not.toBeNull();
+	});
+
+	it('a build that fails late does not drop the newer entry', async () => {
+		let release: (() => void) | undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const env = wire();
+		const slow = wire({
+			build: async (tenant) => {
+				if (tenant.version === '1') {
+					await gate;
+					throw new Error('late failure');
+				}
+				return env.build(tenant);
+			},
+		});
+		const first = slow.issuers.serverFor(at(hosts.a));
+		const settled = first.then(
+			() => 'resolved',
+			() => 'rejected',
+		);
+		slow.issuers.evict('https://a.example.test');
+		slow.tenants.set(hosts.a, tenantOf('a', '2'));
+		const second = await slow.issuers.serverFor(at(hosts.a));
+		release?.();
+		expect(await settled).toBe('rejected');
+		// v2 is still cached: asking again builds nothing more
+		expect(await slow.issuers.serverFor(at(hosts.a))).toBe(second);
+	});
+
+	it('an older version arriving after a newer one replaces it', async () => {
+		const env = wire();
+		env.tenants.set(hosts.a, tenantOf('a', '2'));
+		await env.issuers.serverFor(at(hosts.a));
+		env.tenants.set(hosts.a, tenantOf('a', '1'));
+		await env.issuers.serverFor(at(hosts.a));
+		env.tenants.set(hosts.a, tenantOf('a', '2'));
+		await env.issuers.serverFor(at(hosts.a));
+		expect(env.built).toEqual([
+			'https://a.example.test@2',
+			'https://a.example.test@1',
+			'https://a.example.test@2',
+		]);
 	});
 
 	it('refuses wrong options at wiring time', () => {

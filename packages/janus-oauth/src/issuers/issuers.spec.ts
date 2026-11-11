@@ -33,6 +33,17 @@ describe('createOAuthIssuers: isolation', () => {
 			server.authenticate(bearer(token.access_token), { resource });
 		expect(await principal(a)).not.toBeNull();
 		expect(await principal(b)).toBeNull();
+		// nor is A's refresh token B's
+		expect(
+			await refused(
+				b.exchange({
+					grant_type: 'refresh_token',
+					refresh_token: token.refresh_token,
+					client_id: 'client-1',
+					resource,
+				}),
+			),
+		).toMatchObject({ code: 'invalid_grant' });
 
 		// a client known to A only is unknown to B
 		await env.stores.get('https://a.example.test')?.upsertClient({

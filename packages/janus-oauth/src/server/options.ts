@@ -64,13 +64,9 @@ export interface OAuthRegistration {
 	/**
 	 * Client ID Metadata Documents: a `client_id` that is an https URL is
 	 * fetched on `authorize`, once per cache lifetime. `true` for the defaults,
-	 * or the fetcher's options (host allow-list, transport, caps), or a
-	 * `createClientMetadataFetcher()` you built and share between servers.
+	 * or the fetcher's options (host allow-list, transport, caps).
 	 */
-	readonly metadataDocuments?:
-		| boolean
-		| OAuthMetadataDocumentOptions
-		| ClientMetadataFetcher;
+	readonly metadataDocuments?: boolean | OAuthMetadataDocumentOptions;
 }
 
 /**
@@ -216,9 +212,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		fetchMetadata:
 			documents === false
 				? null
-				: typeof documents === 'function'
-					? documents
-					: createClientMetadataFetcher(documents === true ? {} : documents),
+				: createClientMetadataFetcher(documents === true ? {} : documents),
 		signingKeys,
 		clock: options.clock ?? systemClock,
 	};

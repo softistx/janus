@@ -62,6 +62,7 @@ export {
 	type OAuthIssuers,
 	type OAuthIssuersCache,
 	type OAuthIssuersOptions,
+	type OAuthIssuersWithEndpoints,
 } from './issuers';
 export {
 	assertSigningKeyStore,

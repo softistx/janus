@@ -1,6 +1,6 @@
 import { createOAuthEndpoints, type OAuthEndpoints } from '../http/endpoints';
 import { createOAuthServer, type OAuthServer } from '../server/create';
-import type { OAuthServerOptions } from '../server/options';
+import type { OAuthStore } from '../store/types';
 import type { OAuthIssuerKey, OAuthIssuersOptions } from './types';
 
 /** One issuer's built server, and its endpoints once `handle` first needs them. */
@@ -27,11 +27,18 @@ export function checkedKey<T extends OAuthIssuerKey>(resolved: T): T {
 /** Builds the server of one resolved issuer, refusing options that name another issuer. */
 export async function buildIssuer<T extends OAuthIssuerKey>(
 	options: OAuthIssuersOptions<T>,
-	withSharedFetcher: (options: OAuthServerOptions) => OAuthServerOptions,
+	claims: WeakMap<OAuthStore, string>,
 	resolved: T,
 ): Promise<BuiltIssuer> {
 	const built = await options.build(resolved);
-	const server = createOAuthServer(withSharedFetcher(built));
+	const owner = claims.get(built.store);
+	if (owner !== undefined && owner !== resolved.issuer) {
+		throw new TypeError(
+			'createOAuthIssuers: build must answer a store of its own: this store already serves another issuer',
+		);
+	}
+	const server = createOAuthServer(built);
+	claims.set(built.store, resolved.issuer);
 	if (server.issuer !== resolved.issuer) {
 		throw new TypeError(
 			'createOAuthIssuers: build must answer options whose issuer is the resolved issuer',
@@ -47,9 +54,7 @@ export async function buildIssuer<T extends OAuthIssuerKey>(
 					? options.endpoints(resolved)
 					: options.endpoints;
 			if (config === undefined) {
-				throw new TypeError(
-					'createOAuthIssuers: handle needs the endpoints option (at least consentUrl)',
-				);
+				throw new Error('createOAuthIssuers: handle is on without endpoints');
 			}
 			endpoints = createOAuthEndpoints(server, config);
 			return endpoints;

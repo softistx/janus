@@ -58,3 +58,11 @@ createOAuthIssuers<Tenant>({
 // Evicting takes the issuer identifier.
 // @ts-expect-error evict takes an issuer string
 issuers.evict(1);
+
+// Without endpoints there is no handle.
+const bare = createOAuthIssuers<Tenant>({
+	resolve: byHost,
+	build: () => ({ auth, store, issuer, resources }),
+});
+// @ts-expect-error handle exists only when endpoints is given
+bare.handle(new Request(issuer));

@@ -4,4 +4,5 @@ export type {
 	OAuthIssuers,
 	OAuthIssuersCache,
 	OAuthIssuersOptions,
+	OAuthIssuersWithEndpoints,
 } from './types';
