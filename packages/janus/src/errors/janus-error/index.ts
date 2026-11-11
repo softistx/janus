@@ -22,6 +22,7 @@ export {
 	ApiKeyLimitError,
 	AvatarIdInvalidError,
 	CredentialError,
+	CursorFilterMismatchError,
 	EmailUnverifiedError,
 	InvalidCursorError,
 	InvitationInvalidError,

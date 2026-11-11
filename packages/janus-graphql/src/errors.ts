@@ -47,8 +47,7 @@ function denialOf(code: DenialCode): readonly [number, string] {
  */
 export function janusGraphQLError(error: JanusError): GraphQLError {
 	const status = statusOf(error.code);
-	const code =
-		error.code === 'STORE_FAILED' ? 'SERVICE_UNAVAILABLE' : error.code;
+	const code = codeOf(error);
 	return new GraphQLError(messageOf(status), {
 		originalError: error,
 		extensions: {
@@ -58,6 +57,18 @@ export function janusGraphQLError(error: JanusError): GraphQLError {
 			...flowOf(error),
 		},
 	});
+}
+
+/** The client's code: `STORE_FAILED` is an outage, a cursor replayed against another list is the client's bad input. */
+function codeOf(error: JanusError): string {
+	switch (error.code) {
+		case 'STORE_FAILED':
+			return 'SERVICE_UNAVAILABLE';
+		case 'CURSOR_FILTER_MISMATCH':
+			return 'BAD_USER_INPUT';
+		default:
+			return error.code;
+	}
 }
 
 /**

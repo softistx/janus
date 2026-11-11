@@ -50,6 +50,28 @@ describe('invitationResolvers: invitations', () => {
 		expect(second.body.data?.['invitations'].nextCursor).toBeNull();
 	});
 
+	it('refuses a cursor replayed against another filter with BAD_USER_INPUT 400', async () => {
+		const h = setup();
+		const { as } = await owner(h);
+		for (const email of ['a@example.test', 'b@example.test']) {
+			h.clock.advance(1000);
+			await invited(h, email, as);
+		}
+		const first = await h.ask(LIST, { s: SCOPE, st: 'pending', l: 1 }, as);
+		const cursor = first.body.data?.['invitations'].nextCursor;
+		expect(cursor).not.toBeNull();
+
+		const replay = await h.ask(
+			LIST,
+			{ s: SCOPE, st: 'revoked', l: 1, a: cursor },
+			as,
+		);
+		expect(replay.status).toBe(400);
+		expect(replay.body.errors?.[0]?.extensions?.['code']).toBe(
+			'BAD_USER_INPUT',
+		);
+	});
+
 	it('refuses a bad status or limit with BAD_USER_INPUT 400', async () => {
 		const h = setup();
 		const { as } = await owner(h);

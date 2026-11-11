@@ -1,5 +1,7 @@
 /** `invitations.get`, `list`, `count` and `preview`: reads that write nothing. */
 
+import { createHash } from 'node:crypto';
+import { CursorFilterMismatchError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
 import {
 	invalidCursor,
@@ -50,6 +52,47 @@ function filterOf(
 		role: role as string | null,
 		ref: ref as string | null,
 	};
+}
+
+/**
+ * The cursor a list hands out: the store's own last id, behind a fingerprint
+ * of the list it came from (scope, status, role, ref, order). The store never
+ * sees the fingerprint, so every store gets the binding.
+ */
+function fingerprint(
+	scope: string,
+	filter: InvitationFilter,
+	order: 'asc' | 'desc',
+): string {
+	const key = JSON.stringify([
+		scope,
+		filter.status,
+		filter.role,
+		filter.ref,
+		order,
+	]);
+	return createHash('sha256').update(key).digest('hex').slice(0, 16);
+}
+
+/** The store's id out of a cursor issued for `print`; refused when it was issued for another list. */
+function openCursor(where: string, cursor: unknown, print: string): string {
+	if (typeof cursor !== 'string') throw invalidCursor(where, String(cursor));
+	const [issuedFor, id, ...rest] = cursor.split('.');
+	if (
+		rest.length > 0 ||
+		issuedFor === undefined ||
+		id === undefined ||
+		!/^[0-9a-f]{16}$/.test(issuedFor) ||
+		!isId(id)
+	) {
+		throw invalidCursor(where, cursor);
+	}
+	if (issuedFor !== print) {
+		throw new CursorFilterMismatchError(
+			`${where}: this cursor was issued for another scope, status, role, ref or order than the one given`,
+		);
+	}
+	return id;
 }
 
 /** Counts by paging, for a store without `countScopeInvitations`. */
@@ -108,16 +151,16 @@ export function readApi(
 					`${where}: order must be "asc" or "desc", or absent`,
 				);
 			}
-			const after = page?.after ?? null;
-			if (after !== null && (typeof after !== 'string' || !isId(after))) {
-				throw invalidCursor(where, String(after));
-			}
+			const rawAfter = page?.after ?? null;
 			const filter = filterOf(where, page);
 			const first = pageLimit(page?.limit, where);
 			// A scope the application could not have used holds nothing.
 			if (typeof scope !== 'string' || scope === '') {
 				return { items: [], nextCursor: null };
 			}
+			const print = fingerprint(scope, filter, order);
+			const after =
+				rawAfter === null ? null : openCursor(where, rawAfter, print);
 
 			const found = await invitations.listScopeInvitations(scope, {
 				...filter,
@@ -129,7 +172,8 @@ export function readApi(
 				items: found.items.map((record) =>
 					toInvitation(record, settings.types[0]),
 				),
-				nextCursor: found.nextCursor,
+				nextCursor:
+					found.nextCursor === null ? null : `${print}.${found.nextCursor}`,
 			};
 		},
 
