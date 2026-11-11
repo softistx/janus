@@ -1,6 +1,5 @@
-/** `invitations.list` and `invitations.preview`: reads that write nothing. */
+/** `invitations.get`, `list`, `count` and `preview`: reads that write nothing. */
 
-import { InvitationInvalidError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
 import {
 	invalidCursor,
@@ -14,11 +13,10 @@ import type {
 	InvitationStatus,
 	InvitationStore,
 } from '../port/types';
-import { hashSecret } from '../secrets';
 import type { InvitationsApi } from '../types';
-import { isCode } from './input';
-import { configuredType, type InvitedType } from './invited-type';
-import { toInvitation, toPreview } from './to-invitation';
+import type { InvitedType } from './invited-type';
+import { previewInvitation } from './preview';
+import { toInvitation } from './to-invitation';
 
 type Api = InvitationsApi['invitations'];
 
@@ -136,31 +134,7 @@ export function readApi(
 		},
 
 		async preview(code) {
-			const invalid = () =>
-				new InvitationInvalidError(
-					'invitations.preview: this code names no pending invitation',
-					{ field: 'code' },
-				);
-			if (!isCode(code)) throw invalid();
-
-			const record = await invitations.findInvitationByCodeHash(
-				hashSecret(code),
-			);
-			// A type no longer configured is as unknown as a spent code.
-			const name = record === null ? null : configuredType(settings, record);
-			if (
-				record === null ||
-				name === null ||
-				record.status !== 'pending' ||
-				record.expiresAt.getTime() <= clock.now().getTime()
-			) {
-				throw invalid();
-			}
-			const { api, type } = invited(name);
-			if (type.password === null) return toPreview(record, name, false);
-			const user = await api.findByEmail(record.email);
-			const signsIn = user?.emailVerified === true && user.hasPassword;
-			return toPreview(record, name, !signsIn);
+			return previewInvitation(invitations, clock, settings, invited, code);
 		},
 	};
 }

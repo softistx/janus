@@ -2,7 +2,7 @@
  * Invitations: a block on a user type that has no e-mail or a login that is not the e-mail, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
- * `count`, a list of user types (unknown, empty, repeated, unusable) and a `type` on `issue` (wrong, unlisted, missing). Cases 139–161 of the one hundred and sixty-one — see `fixtures.ts`. The shapes that must keep
+ * `count`. Cases 139–153 of the one hundred and sixty-two — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -126,101 +126,6 @@ void invited.invitations.revoke({ id: 'i', scope: 's', by: 5 });
 // @ts-expect-error the actor is a user id, a string
 void invited.invitations.resend({ id: 'i', scope: 's', by: 5 });
 
-// ── 154. A list with a type that is no user type of the instance ────────────
-janus({
-	users: {
-		patient: { schema: Patient, password: { login: 'email' } },
-		staff: { schema: Staff, password: { login: 'username' } },
-	},
-	store,
-	hasher,
-	// @ts-expect-error "nurse" is not one of the two user types
-	invitations: { ...block, type: ['patient', 'nurse'] },
-});
-
-// ── 155. A list holding a type whose password login is not its e-mail ───────
-janus({
-	users: {
-		patient: { schema: Patient, password: { login: 'email' } },
-		staff: { schema: Staff, password: { login: 'username' } },
-	},
-	store,
-	hasher,
-	// @ts-expect-error staff signs in with a username: the invitee cannot choose a password for an address
-	invitations: { ...block, type: ['patient', 'staff'] },
-});
-
-// ── 156. A list holding a type with no e-mail ───────────────────────────────
-janus({
-	users: {
-		patient: { schema: Patient },
-		guest: { schema: z.object({ name: z.string() }) },
-	},
-	store,
-	hasher,
-	// @ts-expect-error a passwordless type still needs an address to invite
-	invitations: { ...block, type: ['patient', 'guest'] },
-});
-
-// ── 157. A `type` that is not a string on `issue` ───────────────────────────
-void invited.invitations.issue({
-	scope: 's',
-	email: 'a@b.c',
-	name: 'A',
-	role: 'r',
-	invitedBy: { id: 'u' } as never,
-	// @ts-expect-error a type is a user type's name
-	type: 5,
-});
-
-// ── 158. An `issue` for a user type the block does not list ─────────────────
-const listed = janus({
-	users: {
-		patient: { schema: Patient, password: { login: 'email' } },
-		guest: { schema: z.object({ email: z.email() }) },
-	},
-	store,
-	hasher,
-	invitations: { ...block, type: ['patient', 'guest'] },
-});
-void listed.invitations.issue({
-	scope: 's',
-	email: 'a@b.c',
-	name: 'A',
-	role: 'r',
-	invitedBy: { id: 'u' } as never,
-	// @ts-expect-error "nurse" is none of the listed types
-	type: 'nurse',
-});
-
-// ── 159. An `issue` with several types listed and no `type` ─────────────────
-// @ts-expect-error which of the two types is the invitation for?
-void listed.invitations.issue({
-	scope: 's',
-	email: 'a@b.c',
-	name: 'A',
-	role: 'r',
-	invitedBy: { id: 'u' } as never,
-});
-
-// ── 160. An empty list of types ─────────────────────────────────────────────
-janus({
-	users: { patient: { schema: Patient, password: { login: 'email' } } },
-	store,
-	hasher,
-	// @ts-expect-error a list names at least one user type
-	invitations: { ...block, type: [] },
-});
-
-// ── 161. A user type listed twice ───────────────────────────────────────────
-janus({
-	users: { patient: { schema: Patient, password: { login: 'email' } } },
-	store,
-	hasher,
-	// @ts-expect-error "patient" is listed twice
-	invitations: { ...block, type: ['patient', 'patient'] },
-});
-
 /** What must keep compiling: no refusal lives below. */
 async function allowedInvitations() {
 	const single = janus({
@@ -247,23 +152,6 @@ async function allowedInvitations() {
 		invitations: { ...block, type: 'patient' },
 	});
 	await several.invitations.accept({ code: 'x', device: null });
-	const mixed = janus({
-		users: {
-			patient: { schema: Patient, password: { login: 'email' } },
-			guest: { schema: z.object({ email: z.email() }) },
-		},
-		store,
-		hasher,
-		invitations: { ...block, type: ['patient', 'guest'] },
-	});
-	await mixed.invitations.issue({
-		scope: 's',
-		email: 'a@b.c',
-		name: 'A',
-		role: 'r',
-		invitedBy: { id: 'u' } as never,
-		type: 'guest',
-	});
 	janus({
 		user: z.object({ email: z.email(), name: z.string() }),
 		password: { login: 'email' },
