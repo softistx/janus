@@ -10,8 +10,9 @@
  * `src/optional-sections.ts` swaps it into the manifest of a send without an
  * inviter.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { writeIfChanged } from './build-mail/write-if-changed';
 
 const LOCALES_DIR = fileURLToPath(new URL('../mail/locales/', import.meta.url));
 
@@ -80,11 +81,5 @@ export function writeSystemSubjects(manifest: {
 			manifest.locales.map((locale) => [locale, systemSubject(locale)]),
 		),
 	);
-	let current: string | null = null;
-	try {
-		current = readFileSync(MODULE, 'utf8');
-	} catch {
-		current = null;
-	}
-	if (current !== source) writeFileSync(MODULE, source);
+	writeIfChanged(MODULE, source);
 }
