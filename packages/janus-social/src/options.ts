@@ -82,3 +82,21 @@ export interface MicrosoftOptions extends ProviderCredentials {
 	 */
 	readonly tenant?: string;
 }
+
+/** A Clavix tenant, through OpenID Connect. */
+export interface ClavixOptions extends ProviderCredentials {
+	/** The tenant's issuer URL (`https`), whose `/.well-known/openid-configuration` is read on first use. */
+	readonly issuer: string;
+	/**
+	 * Authentication context class references to ask for (`acr_values`, space
+	 * joined). Non-empty. The sign-in is refused unless the ID token's `acr` is
+	 * one of them.
+	 */
+	readonly acrValues?: readonly string[];
+	/**
+	 * Seconds since the visitor last authenticated (`max_age`), a non-negative
+	 * integer. The sign-in is refused unless the ID token's `auth_time` is a
+	 * number no older than that.
+	 */
+	readonly maxAge?: number;
+}

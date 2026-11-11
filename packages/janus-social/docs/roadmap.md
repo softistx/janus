@@ -10,6 +10,7 @@ Nothing beyond the first release.
 ## Next
 
 - **GitHub Enterprise Server** — a base URL option on `github()`, for GitHub on your own domain.
+- **Step-up per request** — ask for `acr_values` or `max_age` on one sign-in rather than for the whole provider. [#643](https://github.com/softistx/nxgt-janus/issues/643)
 - **OIDC connections at runtime** — create and drop `oidcProvider` connections from stored configuration without a restart, with claim mapping and home-realm discovery by e-mail domain, for enterprise identity providers. [#509](https://github.com/softistx/nxgt-janus/issues/509)
 - **A userinfo fallback for `oidcProvider`** — read the account from the userinfo endpoint when the ID token carries no `email`, for providers that keep claims there.
 
@@ -26,3 +27,4 @@ Nothing beyond the first release.
 ## Shipped
 
 - **The first release, v0.1.0.** `google()`, `github()` and `microsoft()`; `oidcProvider()` for any OpenID Connect provider and `oauth2Provider()` for a plain OAuth 2.0 one; PKCE `S256`, `state` and `nonce`; Google `hostedDomain`; Microsoft tenants and the `xms_edov` e-mail rule; `PROVIDER_ERROR` with a `reason` for logs.
+- **`clavix()`.** A preset for a Clavix tenant, by its `issuer`, with an optional fixed step-up: `acrValues` and `maxAge` are sent as `acr_values` and `max_age`, and the sign-in is refused unless the ID token's `acr` and `auth_time` prove them.
