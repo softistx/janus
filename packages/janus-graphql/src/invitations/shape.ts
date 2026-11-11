@@ -110,7 +110,10 @@ function badInput(message: string, field?: string): GraphQLError {
  * bounds `scope`, `role`, `name`, `email`, `locale` and `ref` as `issue`
  * keeps them, and a code is 43 characters; these are the same numbers, held
  * here so an oversized argument is refused before `authorize`, a hash or a
- * store is asked. The core has no maximum on a password: 1024 is this
+ * store is asked. They mirror `SCOPE_MAX`, `ROLE_MAX`, `NAME_MAX`,
+ * `EMAIL_MAX`, `LOCALE_MAX` and `REF_MAX` of `@softistx/janus`
+ * (`auth/invitations/input.ts`); resolvers.limits.spec.ts fails on a drift
+ * downwards. The core has no maximum on a password: 1024 is this
  * layer's.
  */
 export const INVITATION_LIMITS = {

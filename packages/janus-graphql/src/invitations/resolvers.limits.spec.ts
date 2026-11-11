@@ -58,6 +58,17 @@ describe('invitationResolvers: bounded string arguments', () => {
 		refusedAs(await h.ask(ACCEPT, { c: long }), 'code');
 	});
 
+	it('takes a code of exactly 43 characters on preview and accept', async () => {
+		const h = setup();
+		const exact = 'x'.repeat(43);
+		for (const query of [PREVIEW, ACCEPT]) {
+			const done = await h.ask(query, { c: exact });
+			expect(done.body.errors?.[0]?.extensions?.['code']).toBe(
+				'INVITATION_INVALID',
+			);
+		}
+	});
+
 	it('still answers a wrong short code as the core does', async () => {
 		const h = setup();
 		const done = await h.ask(PREVIEW, { c: 'nope' });
@@ -66,33 +77,71 @@ describe('invitationResolvers: bounded string arguments', () => {
 		);
 	});
 
-	it.each([
-		['name', { n: 'x'.repeat(101) }],
-		['email', { e: `${'x'.repeat(250)}@example.test` }],
-		['role', { r: 'x'.repeat(101) }],
-		['scope', { s: 'x'.repeat(513) }],
-		['locale', { l: 'x'.repeat(36) }],
-		['ref', { f: 'x'.repeat(101) }],
-	])(
-		'refuses a %s over its maximum on issue, before authorize',
-		async (field, over) => {
+	// Issue arguments shared with the core: INVITATION_LIMITS must equal
+	// SCOPE_MAX, ROLE_MAX, NAME_MAX, EMAIL_MAX, LOCALE_MAX and REF_MAX of
+	// packages/janus/src/auth/invitations/input.ts. The at-max case goes through
+	// the real core (it must accept), so a core maximum that drops under ours
+	// fails here; the over-max case is this layer's refusal.
+	const atMax = (field: string, max: number): Record<string, string> => ({
+		...(field === 'email'
+			? {
+					e: `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(254 - 64 - 1 - 63 - 1 - 63 - 1)}`,
+				}
+			: { [Var[field] as string]: 'x'.repeat(max) }),
+	});
+	const Var: Record<string, string> = {
+		scope: 's',
+		name: 'n',
+		role: 'r',
+		locale: 'l',
+		ref: 'f',
+	};
+	const Fields: [string, number][] = [
+		['scope', 512],
+		['email', 254],
+		['name', 100],
+		['role', 100],
+		['ref', 100],
+		['locale', 35],
+	];
+	const base = { s: SCOPE, e: 'grace@example.test', n: 'Grace', r: 'member' };
+
+	it.each(Fields)(
+		'takes a %s of exactly %d characters on issue',
+		async (field, max) => {
+			const h = setup();
+			const { as } = await owner(h);
+			const args = { ...base, ...atMax(field, max) };
+			expect(
+				args[field === 'email' ? 'e' : (Var[field] as string)]?.length,
+			).toBe(max);
+			const done = await h.ask(ISSUE_WITH, args, as);
+			const code = done.body.errors?.[0]?.extensions?.['code'];
+			if (field === 'scope') {
+				// authorize refuses an unknown scope: the argument passed this layer.
+				expect(code).toBe('NOT_FOUND');
+				expect(h.asked.length).toBeGreaterThan(0);
+			} else {
+				expect(done.body.errors).toBeUndefined();
+			}
+		},
+	);
+
+	it.each(Fields)(
+		'refuses a %s over %d characters on issue, before authorize',
+		async (field, max) => {
 			const h = setup();
 			const { as } = await owner(h);
 			h.asked.length = 0;
-			const done = await h.ask(
-				ISSUE_WITH,
-				{
-					s: SCOPE,
-					e: 'grace@example.test',
-					n: 'Grace',
-					r: 'member',
-					...over,
-				},
-				as,
-			);
+			const sentBefore = h.sent.length;
+			const over =
+				field === 'email'
+					? { e: `${'x'.repeat(max - 11)}@example.test` }
+					: { [Var[field] as string]: 'x'.repeat(max + 1) };
+			const done = await h.ask(ISSUE_WITH, { ...base, ...over }, as);
 			refusedAs(done, field);
 			expect(h.asked).toHaveLength(0);
-			expect(h.sent).toHaveLength(0);
+			expect(h.sent).toHaveLength(sentBefore);
 		},
 	);
 
