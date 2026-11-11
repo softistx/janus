@@ -54,12 +54,50 @@ ships as `graphql/janus-invitations.graphqls`. Timestamps are ISO-8601
 
 | Field | Who | What |
 | --- | --- | --- |
-| `invitations(scope, status?, limit?, after?)` | A signed-in user `authorize` lets list | A page of the scope's invitations, oldest first |
-| `issueInvitation(scope, email, name, role, locale?)` | A signed-in user `authorize` lets issue | Invites an address; the inviter is the request's user |
+| `invitations(scope, status?, role?, ref?, order?, limit?, after?)` | A signed-in user `authorize` lets list | A page of the scope's invitations, `OLDEST` first unless `order: NEWEST`, with `totalCount` |
+| `issueInvitation(scope, email, name, role, locale?, ref?, type?)` | A signed-in user `authorize` lets issue | Invites an address; the inviter is the request's user |
 | `resendInvitation(scope, id)` | as above | A new code and lifetime; the old code stops working |
 | `revokeInvitation(scope, id)` | as above | Takes a pending invitation back |
 | `invitationPreview(code)` | Whoever holds the code | What the page the invitee lands on shows |
 | `acceptInvitation(code, password?)` | Whoever holds the code | Accepts; a new invitee is signed in |
+
+`ref` is an opaque reference to your own record (1 to 100 characters): given
+at issue, answered on `JanusInvitation.ref` (null when absent) and usable as a
+filter. `type` is the user type the invitee becomes. It is required when the
+instance lists several user types (`INVITATION_INVALID`, `field: 'type'`, when
+absent or unlisted); null or absent means the instance's single type. It is
+answered on `JanusInvitation.type`, a `String!`: an invitation stored before
+types existed reads as the first type.
+
+`status`, `role` and `ref` filter `invitations` by equality (an empty `role` or
+`ref` is `BAD_USER_INPUT`, before `authorize` is asked). `order` is `OLDEST`
+(the default) or `NEWEST`, and `after` is the cursor of the previous page in
+the same order.
+
+```graphql
+mutation {
+  issueInvitation(scope: "acme", email: "grace@example.test", name: "Grace",
+                  role: "member", ref: "crm-1", type: "staff") {
+    invitation { id ref type }
+  }
+}
+```
+
+`JanusInvitationPage.totalCount` is how many invitations of the scope match the
+filters, whatever the paging. It is counted only when the query selects it, only on a
+page `invitations` returned (a page of your own fails), and
+`authorize` is asked once, for `list`, as for the items. A pending invitation
+past `expiresAt` still counts, as it is still listed.
+
+```graphql
+query {
+  invitations(scope: "acme", role: "member", ref: "crm-1", order: NEWEST, limit: 20) {
+    items { id email ref type status }
+    nextCursor
+    totalCount
+  }
+}
+```
 
 `resendInvitation` and `revokeInvitation` pass the request's user as `by`, so
 `JanusInvitation.resentBy` and `revokedBy` (nullable `ID`s) say who did it.
@@ -80,9 +118,9 @@ the call is about, so a guard can look at it:
 
 | `action` | Extra field | Holds |
 | --- | --- | --- |
-| `issue` | `input` | `{ scope, email, name, role, locale? }` as asked |
+| `issue` | `input` | `{ scope, email, name, role, locale?, ref?, type? }` as asked |
 | `resend`, `revoke` | `invitation` | The stored `Invitation`, read before `authorize` runs |
-| `list` | `page` | The `status`, `limit` and `after` the query gave (only those present); a malformed `status` or `limit` is `BAD_USER_INPUT` before `authorize` is asked |
+| `list` | `page` | The `status`, `role`, `ref`, `order` (`'asc'` or `'desc'`), `limit` and `after` the query gave (only those present); a malformed `status` or `limit` is `BAD_USER_INPUT` before `authorize` is asked |
 
 ```ts
 authorize: (action, { user, scope, input, invitation }, ctx) => {

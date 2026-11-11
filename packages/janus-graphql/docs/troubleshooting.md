@@ -73,6 +73,7 @@ for what causes each.
 - [`TypeError: invitationResolvers(): … the code would reach nobody`](#typeerror-invitationresolvers--the-code-would-reach-nobody)
 - [`NOT_FOUND` on `issueInvitation` for an owner](#not_found-on-issueinvitation-for-an-owner)
 - [`INVITATION_INVALID` on `acceptInvitation` after the preview worked](#invitation_invalid-on-acceptinvitation-after-the-preview-worked)
+- [`invitations.issue: type must be one of …`](#invitationsissue-type-must-be-one-of-)
 - [A response that answers the invitation code is cached](#a-response-that-answers-the-invitation-code-is-cached)
 - [`CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password](#credentials_invalid-with-retryafter-401-for-the-right-password)
 - [`CODE_INVALID` with `retryAfter`, 401, `too many codes tried`](#code_invalid-with-retryafter-401-too-many-codes-tried)
@@ -531,6 +532,22 @@ authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization'
 **Why:** the code was spent or replaced in between: another accept won (of two concurrent accepts exactly one does), the owner called `resendInvitation` (the old code stops working) or `revokeInvitation`, or the invitation lapsed. The refusal tells none of these apart on purpose.
 
 **Fix:** ask the owner to `resendInvitation`. An accept that failed before `onAccepted` returned released the claim and can be retried with the same code.
+
+### `invitations.issue: type must be one of "staff", "guardian"`
+
+**When:** `issueInvitation` is refused with `INVITATION_INVALID` and `field: 'type'`.
+
+**Why:** the instance lists several invitation user types and `type` was absent, or it names a type that is not listed.
+
+**Fix:** pass one of the listed types, as in the message:
+
+```graphql
+mutation {
+  issueInvitation(scope: "acme", email: "a@example.test", name: "Ada", role: "member", type: "staff") {
+    invitation { id type }
+  }
+}
+```
 
 ### A response that answers the invitation code is cached
 

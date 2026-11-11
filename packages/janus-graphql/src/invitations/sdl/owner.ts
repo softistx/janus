@@ -1,16 +1,9 @@
 /**
- * The opt-in invitation SDL: put it beside your own type definitions when
- * people are invited into a scope (an organization, a team). It `extend`s your
- * `Query` and `Mutation`, and needs `janusTypeDefs` for its directives. The
- * same text ships as `graphql/janus-invitations.graphqls` — `sdl.spec.ts`
- * holds that the two are identical. Timestamps are ISO-8601 `String`s: no
- * scalar to collide with.
- *
- * ```ts
- * createSchema({ typeDefs: [janusTypeDefs, janusInvitationTypeDefs, typeDefs], resolvers });
- * ```
+ * The owner side of the invitation SDL: the invitation, its issued and page
+ * answers, the order, and the fields of `Query` and `Mutation`. Part of
+ * `janusInvitationTypeDefs`, whose text they are spliced into unchanged.
  */
-export const janusInvitationTypeDefs: string = `"""
+export const ownerTypes: string = `"""
 An invitation into a scope (an organization, a team), as its owners see it.
 The code is never here: \`issueInvitation\` and \`resendInvitation\` answer it
 once.
@@ -25,6 +18,16 @@ type JanusInvitation {
 	name: String!
 	role: String!
 	locale: String
+	"""
+	The application's opaque reference the invitation was issued with (its own
+	record), or null.
+	"""
+	ref: String
+	"""
+	The user type the invitation is for, one of the configured types; an
+	invitation stored before types existed reads as the first one.
+	"""
+	type: String!
 	"""
 	\`pending\`, \`accepted\` or \`revoked\`. A \`pending\` invitation past
 	\`expiresAt\` is lapsed: it cannot be previewed or accepted, and
@@ -73,102 +76,39 @@ One page of a scope's invitations. \`nextCursor\` is null on the last page.
 type JanusInvitationPage {
 	items: [JanusInvitation!]!
 	nextCursor: String
+	"""
+	How many invitations of the scope match the filters (\`status\`, \`role\`,
+	\`ref\`), whatever the paging. Counted only when selected, and answered only on a page
+	\`invitations\` returned (a page of your own has no count and fails). A \`pending\`
+	invitation past \`expiresAt\` still counts, as it is still listed.
+	"""
+	totalCount: Int!
 }
 
 """
-What a code names, for the page the invitee lands on: the content of the
-invitation, nothing about who sent it or how it stands.
+The order of a scope's invitations: by creation.
 """
-type JanusInvitationPreview {
-	id: ID!
-	scope: String!
-	email: String!
-	name: String!
-	role: String!
-	locale: String
-	expiresAt: String!
-	"""
-	Whether the page should ask for a password: false for a user type with no
-	password, or somebody who already has an account with a proved e-mail and a
-	password.
-	"""
-	needsPassword: Boolean!
-}
+enum JanusInvitationOrder {
+	OLDEST
+	NEWEST
+}`;
 
-"""
-The invitation was accepted and a session was opened: a new invitee, an
-account whose e-mail was never proved, or a proved account with no password
-yet, given one.
-"""
-type InvitationSignedIn {
+export const ownerOperations: string = `extend type Query {
 	"""
-	The session token, only with \`answerToken\`; otherwise the session
-	cookie is set and this is null.
-	"""
-	token: String
-	userId: ID!
-	"""
-	When the session ends, as an ISO-8601 string.
-	"""
-	expiresAt: String!
-	newDevice: Boolean!
-	invitationId: ID!
-	scope: String!
-	role: String!
-}
-
-"""
-The invitation was accepted and a second factor is still to prove: confirm
-it with the challenge. No session is open yet. The challenge is a secret:
-never in a URL or a log.
-"""
-type InvitationSecondFactor {
-	challenge: String!
-	"""
-	When the challenge lapses, as an ISO-8601 string.
-	"""
-	expiresAt: String!
-	"""
-	What can answer the challenge: \`totp\` always, and \`passkey\` when the
-	user holds one.
-	"""
-	methods: [String!]!
-	"""
-	The JSON text for \`navigator.credentials.get({ publicKey })\`, present
-	exactly when \`methods\` holds \`passkey\`.
-	"""
-	passkeyOptions: String
-	invitationId: ID!
-	scope: String!
-}
-
-"""
-The address belongs to a proved user who already has a password (the password
-given is ignored), or who has none and gave none. They are NOT signed in: an
-invitation proves the inbox, not who holds the account. Send them to the
-sign-in page.
-"""
-type InvitationSignIn {
-	invitationId: ID!
-	scope: String!
-	email: String!
-}
-
-union InvitationAcceptResult =
-	| InvitationSignedIn
-	| InvitationSecondFactor
-	| InvitationSignIn
-
-extend type Query {
-	"""
-	One scope's invitations, oldest first. \`status\` is \`pending\`, \`accepted\`
-	or \`revoked\` (BAD_USER_INPUT otherwise); \`limit\` is a positive integer,
-	20 by default and at most 100. NOT_FOUND when the application's
-	\`authorize\` refuses the scope.
+	One scope's invitations, \`OLDEST\` first unless \`order\` says \`NEWEST\`.
+	\`status\` is \`pending\`, \`accepted\` or \`revoked\` (BAD_USER_INPUT
+	otherwise); \`role\` and \`ref\` keep the invitations with exactly that role
+	or reference; \`limit\` is a positive integer, 20 by default and at most
+	100; \`after\` is the previous page's \`nextCursor\`, in the same order. An
+	empty \`role\` or \`ref\` is BAD_USER_INPUT.
+	NOT_FOUND when the application's \`authorize\` refuses the scope.
 	"""
 	invitations(
 		scope: String!
 		status: String
+		role: String
+		ref: String
+		order: JanusInvitationOrder
 		limit: Int
 		after: String
 	): JanusInvitationPage! @authenticated
@@ -187,7 +127,12 @@ extend type Mutation {
 	user. Issuing again for an address that has a pending invitation revokes
 	it and makes a new one. INVITATION_INVALID (\`field\`) for an input that
 	cannot be kept, INVITATION_LIMIT (\`maxActive\`) when the scope is full,
-	NOT_FOUND when \`authorize\` refuses.
+	NOT_FOUND when \`authorize\` refuses. \`ref\` is an opaque reference to your
+	own record (1 to 100 characters), answered back and usable as a filter of
+	\`invitations\`. \`type\` is the user type the invitee becomes: required when
+	the instance configures several user types (null or absent means the
+	instance's single type), INVITATION_INVALID
+	(\`field: 'type'\`) when absent then, or when it names none of them.
 	"""
 	issueInvitation(
 		scope: String!
@@ -195,6 +140,8 @@ extend type Mutation {
 		name: String!
 		role: String!
 		locale: String
+		ref: String
+		type: String
 	): JanusIssuedInvitation! @authenticated
 	"""
 	A new code and lifetime for a pending invitation, lapsed or not; the old
@@ -221,5 +168,4 @@ extend type Mutation {
 	Open to anybody and not throttled here.
 	"""
 	acceptInvitation(code: String!, password: String): InvitationAcceptResult!
-}
-`;
+}`;
