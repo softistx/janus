@@ -30,7 +30,10 @@ describe('invitationResolvers: bounded string arguments', () => {
 		const { as } = await owner(h);
 		const { code } = await invited(h, 'grace@example.test', as);
 
-		refusedAs(await h.ask(ACCEPT, { c: code, p: 'x'.repeat(1025) }), 'password');
+		refusedAs(
+			await h.ask(ACCEPT, { c: code, p: 'x'.repeat(1025) }),
+			'password',
+		);
 
 		// The code was not spent: the same code accepts with a sane password.
 		const ok = await h.ask(ACCEPT, { c: code, p: password });
@@ -70,25 +73,28 @@ describe('invitationResolvers: bounded string arguments', () => {
 		['scope', { s: 'x'.repeat(513) }],
 		['locale', { l: 'x'.repeat(36) }],
 		['ref', { f: 'x'.repeat(101) }],
-	])('refuses a %s over its maximum on issue, before authorize', async (field, over) => {
-		const h = setup();
-		const { as } = await owner(h);
-		h.asked.length = 0;
-		const done = await h.ask(
-			ISSUE_WITH,
-			{
-				s: SCOPE,
-				e: 'grace@example.test',
-				n: 'Grace',
-				r: 'member',
-				...over,
-			},
-			as,
-		);
-		refusedAs(done, field);
-		expect(h.asked).toHaveLength(0);
-		expect(h.sent).toHaveLength(0);
-	});
+	])(
+		'refuses a %s over its maximum on issue, before authorize',
+		async (field, over) => {
+			const h = setup();
+			const { as } = await owner(h);
+			h.asked.length = 0;
+			const done = await h.ask(
+				ISSUE_WITH,
+				{
+					s: SCOPE,
+					e: 'grace@example.test',
+					n: 'Grace',
+					r: 'member',
+					...over,
+				},
+				as,
+			);
+			refusedAs(done, field);
+			expect(h.asked).toHaveLength(0);
+			expect(h.sent).toHaveLength(0);
+		},
+	);
 
 	it('measures name and email once trimmed, as the core does', async () => {
 		const h = setup();
