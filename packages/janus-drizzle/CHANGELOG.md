@@ -1,5 +1,13 @@
 # @nxgt/janus-drizzle
 
+## 0.19.4
+
+### Patch Changes
+
+- [#626](https://github.com/softistx/nxgt-janus/pull/626) [`43e80ce`](https://github.com/softistx/nxgt-janus/commit/43e80cedb75be2b57ff2b0e22393bf762eeb09eb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createDrizzleInvitations` implements `findPendingInvitation`, one indexed read served by the existing partial unique index on `(scope, email)` where `status = 'pending'`: no migration. Fixes [#624](https://github.com/softistx/nxgt-janus/issues/624)
+- Updated dependencies [[`43e80ce`](https://github.com/softistx/nxgt-janus/commit/43e80cedb75be2b57ff2b0e22393bf762eeb09eb)]:
+  - @softistx/janus@0.51.0
+
 ## 0.19.3
 
 ### Patch Changes
