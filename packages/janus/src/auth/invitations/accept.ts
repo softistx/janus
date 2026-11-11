@@ -18,6 +18,7 @@ import {
 } from './claim';
 import { emitInvitation } from './events';
 import { isCode } from './input';
+import { configuredType, type InvitedType } from './invited-type';
 import { inviteeOf } from './invitee';
 import { toInvitation } from './to-invitation';
 
@@ -37,8 +38,7 @@ export async function acceptInvitation(
 	context: Context,
 	settings: Settings,
 	invitations: InvitationStore,
-	typed: AnyTypeApi,
-	type: ResolvedType,
+	invited: InvitedType,
 	input: AcceptInput,
 ): Promise<AcceptedInvitation> {
 	const { clock } = context;
@@ -49,6 +49,10 @@ export async function acceptInvitation(
 	deviceHint(context, options, WHERE);
 
 	const found = await invitations.findInvitationByCodeHash(hashSecret(code));
+	// A type no longer configured is as unknown as a spent code.
+	const name = found === null ? null : configuredType(settings, found);
+	if (name === null) throw invalidCode(WHERE);
+	const { api: typed, type } = invited(name);
 	// Before the claim: the hook may refuse while nothing has been written.
 	await beforeAccept(clock, settings, typed, found);
 	const claimed = await claim(invitations, clock, found, WHERE);
@@ -64,7 +68,7 @@ export async function acceptInvitation(
 			input.password,
 		),
 	);
-	const invitation = toInvitation(prepared.record);
+	const invitation = toInvitation(prepared.record, settings.types[0]);
 	await emitInvitation(
 		settings.events,
 		'invitation.accepted',
@@ -98,7 +102,7 @@ async function beforeAccept(
 	// Nothing tells a deactivated account from a spent code: the hook never sees one.
 	if (existing !== null && !existing.active) throw invalidCode(WHERE);
 	const proceed = await settings.beforeAccept({
-		invitation: toInvitation(pending),
+		invitation: toInvitation(pending, settings.types[0]),
 		user: existing === null ? null : { id: existing.id, type: existing.type },
 	});
 	if (!proceed) {
@@ -121,7 +125,7 @@ async function prepare(
 	const { user, proved } = await inviteeOf(
 		typed,
 		type,
-		toInvitation(claimed),
+		toInvitation(claimed, settings.types[0]),
 		settings.create,
 		password,
 		WHERE,
@@ -134,7 +138,7 @@ async function prepare(
 		WHERE,
 	);
 	await settings.onAccepted({
-		invitation: toInvitation(record),
+		invitation: toInvitation(record, settings.types[0]),
 		user: { id: user.id, type: user.type },
 	});
 	return { record, proved, user };

@@ -20,8 +20,15 @@ import type { User, UserRef } from './user';
  */
 export type Invitation = Omit<
 	InvitationRecord,
-	'codeHash' | 'version' | 'ref'
+	'codeHash' | 'version' | 'ref' | 'type'
 > & {
+	/**
+	 * The user type the invitation is for: one of `invitations.type`. An
+	 * invitation stored before the field existed reads as the first type
+	 * listed. It may name a type that is no longer configured (still listed,
+	 * no longer previewed or accepted).
+	 */
+	readonly type: string;
 	/** The opaque reference `issue` was given (the application's own record), or `null`. */
 	readonly ref: string | null;
 };
@@ -32,12 +39,12 @@ export type Invitation = Omit<
  */
 export type InvitationPreview = Pick<
 	Invitation,
-	'id' | 'scope' | 'email' | 'name' | 'role' | 'locale' | 'expiresAt'
+	'id' | 'scope' | 'email' | 'name' | 'role' | 'locale' | 'expiresAt' | 'type'
 > & {
 	/**
-	 * Whether the page should ask for a password: `false` only for somebody who
-	 * already has an account with a proved e-mail and a password (they sign in
-	 * with it). `accept` refuses without one only for a new invitee or an e-mail
+	 * Whether the page should ask for a password: `false` for a user type with
+	 * no password, and for somebody who already has an account with a proved
+	 * e-mail and a password (they sign in with it). `accept` refuses without one only for a new invitee or an e-mail
 	 * never proved; a proved account with no password may omit it (it is signed
 	 * in as `signIn`), and gets the one given if there is one.
 	 */
@@ -107,6 +114,14 @@ export interface InvitationsApi {
 			 * usable as a `list` and `count` filter. Janus never reads it.
 			 */
 			readonly ref?: string | null;
+			/**
+			 * The user type the invitee becomes, one of `invitations.type`.
+			 * **Optional only with one type configured**; with several, an
+			 * absent or unlisted type is `INVITATION_INVALID` (`field: 'type'`).
+			 * Fixed at issue: `resend` and `revoke` keep it, and one pending
+			 * invitation holds a scope and address whatever its type.
+			 */
+			readonly type?: string;
 		}): Promise<IssuedInvitation>;
 
 		/**
@@ -186,6 +201,11 @@ export interface InvitationsApi {
 		 *   revoked**) and `password` is set;
 		 * - a user holds it with a proved e-mail: nothing of theirs changes, the
 		 *   `password` is ignored and nobody is signed in (`status: 'signIn'`).
+		 *
+		 * For a user type **with no password** the same three cases hold with
+		 * no password to set (and one given is ignored): the new or newly proved
+		 * user is signed in, a proved one gets `signIn` — they come back with
+		 * the link or code they already use.
 		 *
 		 * Before all of it, `invitations.beforeAccept` — when configured — may
 		 * refuse: `INVITATION_REFUSED` (403), with nothing written.

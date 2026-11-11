@@ -67,5 +67,5 @@ export async function resendInvitation(
 		}
 	}
 	await emitInvitation(settings.events, 'invitation.resent', record, now);
-	return { invitation: toInvitation(record), code };
+	return { invitation: toInvitation(record, settings.types[0]), code };
 }

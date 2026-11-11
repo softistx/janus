@@ -1,7 +1,8 @@
-/** Resolves `invitations`: the user type, the lifetime and the limit, each refused at wiring when it cannot work. */
+/** Resolves `invitations`: the user types, the lifetime and the limit, each refused at wiring when it cannot work. */
 
 import { parseDuration } from '../../time/duration';
 import type { InvitationsConfig } from './invitations-config';
+import { resolveInvitationTypes } from './resolve-invitation-types';
 import type { ResolvedConfig, ResolvedType } from './resolved-config';
 
 export function resolveInvitations(
@@ -47,19 +48,10 @@ export function resolveInvitations(
 		throw new TypeError(`${at}.maxPending must be an integer from 1 to 10000`);
 	}
 
-	const type = typeOf(config.type, types, at);
-	const resolved = types.get(type);
-	if (
-		resolved?.password == null ||
-		resolved.password.login !== resolved.email
-	) {
-		throw new TypeError(
-			`${at}.type: "${type}" must sign in with a password whose login is its e-mail — an invitee chooses a password for the address they were invited at`,
-		);
-	}
+	const names = resolveInvitationTypes(config.type, types, at);
 
 	return {
-		type,
+		types: names,
 		lifetimeMs: parseDuration(config.lifetime ?? '7d', `${at}.lifetime`),
 		maxPending: maxPending ?? null,
 		create: config.create,
@@ -67,26 +59,4 @@ export function resolveInvitations(
 		onAccepted: config.onAccepted,
 		events: config.events ?? null,
 	};
-}
-
-function typeOf(
-	named: string | undefined,
-	types: ReadonlyMap<string, ResolvedType>,
-	at: string,
-): string {
-	if (named === undefined) {
-		const [only, ...others] = types.keys();
-		if (only === undefined || others.length > 0) {
-			throw new TypeError(
-				`${at}.type must name the user type an invitation makes: this instance has several`,
-			);
-		}
-		return only;
-	}
-	if (typeof named !== 'string' || !types.has(named)) {
-		throw new TypeError(
-			`${at}.type: "${String(named)}" is not a user type of this instance`,
-		);
-	}
-	return named;
 }

@@ -1312,6 +1312,7 @@ const auth = janus({
 const { invitation, code } = await auth.invitations.issue({
 	scope: 'school-1', email: 'ada@example.com', name: 'Ada', role: 'teacher', invitedBy: current.user,
 	ref: person.id, // optional: an opaque reference to your own record (1 to 100 characters)
+	// type: 'guardian', // required when `invitations.type` lists several user types
 });
 // put `code` in the e-mail's link now (@softistx/janus-mail: mail.invitation); it is never readable again
 
@@ -1323,7 +1324,7 @@ await auth.invitations.list('school-1', { ref: person.id, order: 'desc' });
 const pending = await auth.invitations.count('school-1', { status: 'pending' });
 
 // The invitee's page: preview on GET (spends nothing), accept on POST.
-const shown = await auth.invitations.preview(code); // { id, scope, email, name, role, locale, expiresAt, needsPassword }
+const shown = await auth.invitations.preview(code); // { id, scope, email, name, role, locale, type, expiresAt, needsPassword }
 const accepted = await auth.invitations.accept({ code, password });
 if (accepted.status === 'signedIn') accepted.token; // put it in the cookie
 else if (accepted.status === 'secondFactor') accepted.challenge; // a second factor to prove first, as for any sign-in
@@ -1332,8 +1333,11 @@ else if (accepted.status === 'signIn') redirect('/sign-in'); // the address alre
 
 Inviting somebody into a scope (an organization of yours) with a role of yours.
 **Opt-in**: without the `invitations` block there is no `auth.invitations`, in
-the type too, and the user type must sign in by password with its e-mail as the
-login. The code is 32 random bytes shown once, only its sha256 is stored, and
+the type too, and the user type must have an e-mail and either no password (the
+invitee is signed in with the link) or a password whose login is that e-mail.
+`type` can be a **list** of user types (`type: ['staff', 'guardian']`), each
+invitation issued for one (`issue({ type })`, answered as `invitation.type`;
+list first the type older invitations were issued for). The code is 32 random bytes shown once, only its sha256 is stored, and
 it is good for `lifetime` (`'7d'`). One pending invitation per scope and
 address: issuing again revokes the old link. `accept` claims the invitation
 first (of two concurrent accepts one wins), then creates the user with the
@@ -2572,7 +2576,7 @@ mistake beside the shapes that must keep compiling. One is a single file:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and forty-nine, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and fifty-three, on `janus()`, from the point of view of
 the application — twelve of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
 sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, eleven on invitations — a `beforeAccept` that answers an object, a user type with no password, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, and a `ref`, `order`, `status` or `role` of the wrong type — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the

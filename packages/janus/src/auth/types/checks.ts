@@ -168,24 +168,38 @@ type Refuse<Reason extends string> = {
 	readonly invitations: { readonly [M in Reason]: never };
 };
 
-/** A user type an invitation can make: it signs in with a password whose login is its e-mail. */
-type CheckInvited<Def, SchemaKey extends string> = [LoginOf<Def>] extends [
+/** Why a user type cannot accept an invitation, or `never`: it needs an e-mail, and a password only if its login is that e-mail. */
+type InvitedProblem<Def, SchemaKey extends string> = [LoginOf<Def>] extends [
 	never,
 ]
-	? Refuse<'invitations need a user type with a password: the invitee chooses one'>
+	? [EmailKeyOf<Def, SchemaKey>] extends [never]
+		? 'invitations need a user type with an e-mail: the invitation is for an address'
+		: never
 	: [LoginOf<Def>] extends [EmailKeyOf<Def, SchemaKey>]
-		? unknown
-		: Refuse<'invitations need a user type whose password login is its e-mail: password.login names another field'>;
+		? never
+		: 'invitations need a user type with no password, or whose password login is its e-mail: password.login names another field';
 
-/** The checks on `invitations`, when the configuration has the block: the user type it makes. */
+/** The names `invitations.type` lists: one string, or the members of a list. */
+type InvitedNames<T> = T extends string
+	? T
+	: T extends readonly (infer N extends string)[]
+		? N
+		: never;
+
+/** Why each listed name is refused, as a union of reasons: `never` when every one can accept. */
+type ListedProblems<Users, Names extends string> = Names extends keyof Users
+	? InvitedProblem<Users[Names], 'schema'>
+	: 'invitations.type: not a user type of this instance';
+
+/** The checks on `invitations`, when the configuration has the block: the user types it makes. */
 type CheckInvitations<C> = C extends { readonly invitations: infer I }
 	? C extends MultiTypeConfig
-		? [I] extends [{ readonly type: infer T extends string }]
-			? [T] extends [keyof C['users']]
-				? CheckInvited<C['users'][T], 'schema'>
-				: Refuse<'invitations.type: not a user type of this instance'>
+		? [I] extends [
+				{ readonly type: infer T extends string | readonly string[] },
+			]
+			? Refuse<ListedProblems<C['users'], InvitedNames<T>>>
 			: Refuse<'invitations.type must name the user type an invitation makes: this instance has several'>
-		: CheckInvited<C, 'user'>
+		: Refuse<InvitedProblem<C, 'user'>>
 	: unknown;
 
 /**

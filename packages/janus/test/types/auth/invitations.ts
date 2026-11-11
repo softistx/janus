@@ -2,7 +2,7 @@
  * Invitations: a block on a user type that cannot accept one, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status` and `role` of `issue`, `list` and
- * `count`. Cases 139–149 of the one hundred and forty-nine — see `fixtures.ts`. The shapes that must keep
+ * `count`, a list of user types and a `type` on `issue`. Cases 139–153 of the one hundred and fifty-three — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -16,12 +16,12 @@ const block = {
 	onAccepted: async () => {},
 };
 
-// ── 139. A user type with no password ───────────────────────────────────────
+// ── 139. A user type with no e-mail ─────────────────────────────────────────
 janus({
-	users: { guest: { schema: z.object({ email: z.email() }) } },
+	users: { guest: { schema: z.object({ name: z.string() }) } },
 	store,
 	hasher,
-	// @ts-expect-error the invitee chooses a password: the type has none
+	// @ts-expect-error the invitation is for an address: the type has no e-mail
 	invitations: { ...block, type: 'guest' },
 });
 
@@ -110,6 +110,53 @@ void invited.invitations.count('s', { status: 'x' });
 // @ts-expect-error a role is a string
 void invited.invitations.count('s', { role: 1 });
 
+// ── 150. A list with a type that is no user type of the instance ────────────
+janus({
+	users: {
+		patient: { schema: Patient, password: { login: 'email' } },
+		staff: { schema: Staff, password: { login: 'username' } },
+	},
+	store,
+	hasher,
+	// @ts-expect-error "nurse" is not one of the two user types
+	invitations: { ...block, type: ['patient', 'nurse'] },
+});
+
+// ── 151. A list holding a type whose password login is not its e-mail ───────
+janus({
+	users: {
+		patient: { schema: Patient, password: { login: 'email' } },
+		staff: { schema: Staff, password: { login: 'username' } },
+	},
+	store,
+	hasher,
+	// @ts-expect-error staff signs in with a username: the invitee cannot choose a password for an address
+	invitations: { ...block, type: ['patient', 'staff'] },
+});
+
+// ── 152. A list holding a type with no e-mail ───────────────────────────────
+janus({
+	users: {
+		patient: { schema: Patient },
+		guest: { schema: z.object({ name: z.string() }) },
+	},
+	store,
+	hasher,
+	// @ts-expect-error a passwordless type still needs an address to invite
+	invitations: { ...block, type: ['patient', 'guest'] },
+});
+
+// ── 153. A `type` that is not a string on `issue` ───────────────────────────
+void invited.invitations.issue({
+	scope: 's',
+	email: 'a@b.c',
+	name: 'A',
+	role: 'r',
+	invitedBy: { id: 'u' } as never,
+	// @ts-expect-error a type is a user type's name
+	type: 5,
+});
+
 /** What must keep compiling: no refusal lives below. */
 async function allowedInvitations() {
 	const single = janus({
@@ -136,6 +183,23 @@ async function allowedInvitations() {
 		invitations: { ...block, type: 'patient' },
 	});
 	await several.invitations.accept({ code: 'x', device: null });
+	const mixed = janus({
+		users: {
+			patient: { schema: Patient, password: { login: 'email' } },
+			guest: { schema: z.object({ email: z.email() }) },
+		},
+		store,
+		hasher,
+		invitations: { ...block, type: ['patient', 'guest'] },
+	});
+	await mixed.invitations.issue({
+		scope: 's',
+		email: 'a@b.c',
+		name: 'A',
+		role: 'r',
+		invitedBy: { id: 'u' } as never,
+		type: 'guest',
+	});
 	janus({
 		user: z.object({ email: z.email(), name: z.string() }),
 		password: { login: 'email' },

@@ -17,6 +17,7 @@ import {
 	roleOf,
 	scopeOf,
 } from './input';
+import { issuedType } from './invited-type';
 import { limitReached } from './limit';
 import { toInvitation } from './to-invitation';
 import { writeUnderVersion } from './write';
@@ -41,6 +42,7 @@ export async function issueInvitation(
 	const locale = localeOf(WHERE, input?.locale);
 	const invitedBy = inviterOf(WHERE, input?.invitedBy);
 	const ref = refOf(WHERE, input?.ref);
+	const type = issuedType(WHERE, settings, input?.type);
 
 	await checkRoom(context, settings, invitations, scope, email);
 
@@ -54,6 +56,7 @@ export async function issueInvitation(
 		role,
 		locale,
 		ref,
+		type,
 		codeHash: hashSecret(code),
 		invitedBy,
 		status: 'pending',
@@ -67,6 +70,7 @@ export async function issueInvitation(
 	};
 
 	await insertInPlaceOfPending(context, settings, invitations, record);
+	await checkTypeKept(settings, invitations, record);
 
 	// The count after the insert stays as the race guard: two issues racing at
 	// the limit both insert, both count the other, and both are refused.
@@ -82,7 +86,26 @@ export async function issueInvitation(
 	}
 
 	await emitInvitation(settings.events, 'invitation.issued', record, createdAt);
-	return { invitation: toInvitation(record), code };
+	return { invitation: toInvitation(record, type), code };
+}
+
+/**
+ * With several types, a store that drops `type` would turn every invitation
+ * into the first one listed: the record is read back once, and a store that
+ * did not keep it is a `TypeError` naming the fix.
+ */
+async function checkTypeKept(
+	settings: Settings,
+	invitations: InvitationStore,
+	record: InvitationRecord,
+): Promise<void> {
+	if (settings.types.length < 2) return;
+	const stored = await invitations.findInvitation(record.id);
+	if (stored !== null && stored.type !== record.type) {
+		throw new TypeError(
+			`${WHERE}: the invitation store did not keep the invitation's type (it read back ${JSON.stringify(stored.type ?? null)}, not "${record.type}"): with several invitation types, the store must keep \`type\` — update the adapter`,
+		);
+	}
 }
 
 /** Refuses a scope at its limit, unless this address's own pending invitation is about to make room. */

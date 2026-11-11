@@ -749,7 +749,7 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 
 ### `INVITATION_INVALID` — `invitations.issue: email must be an address with one "@"` (and the other fields)
 
-`InvitationInvalidError`, 400, with `field`: `'email'`, `'name'`, `'role'`, `'scope'`, `'locale'`, `'ref'` or `'invitedBy'`.
+`InvitationInvalidError`, 400, with `field`: `'email'`, `'name'`, `'role'`, `'scope'`, `'locale'`, `'ref'`, `'type'` or `'invitedBy'`. For `'type'` the message is `invitations.issue: type must be one of "staff", "guardian"`: with several `invitations.type` listed, `issue` needs one of them.
 
 **When:** `invitations.issue` was given a field it cannot keep: an address without exactly one `@`, a blank or over-long `scope`, `name`, `role`, `locale` or `ref` (1 to 100 characters), or an `invitedBy` that is neither a user nor a user id. Nothing was written.
 **Why:** the values come from a request and were not checked on the way in.
@@ -843,7 +843,9 @@ A retry after the first try failed on `setPassword` itself is different: the use
 | `janus: invitations.maxPending must be an integer from 1 to 10000` | Or leave it out for no limit. |
 | `janus: invitations.type must name the user type an invitation makes: this instance has several` | With `users`, name the type: `type: 'member'`. |
 | `janus: invitations.type: "<name>" is not a user type of this instance` | Name a type declared in `user`/`users`. |
-| `janus: invitations.type: "<name>" must sign in with a password whose login is its e-mail …` | The type needs `password: { login: 'email' }`: an invitee chooses a password for the address they were invited at. |
+| `janus: invitations.type: "<name>" must have no password, or sign in with a password whose login is its e-mail …` | The type needs `password: { login: 'email' }` (an invitee chooses a password for the address they were invited at), or no `password` at all. |
+| `janus: invitations.type must be a user type, or a non-empty list of distinct user types` | `type: 'staff'` or `type: ['staff', 'guardian']`, never `[]`. |
+| `janus: invitations.type: "<name>" is listed twice` | Each type once. |
 | `janus: invitations.store: the invitation store has no method <method> …` | Pass `createMemoryInvitations()` or an adapter's `InvitationStore`; it is not a slot of `store`. |
 
 ## Users, sessions and tokens

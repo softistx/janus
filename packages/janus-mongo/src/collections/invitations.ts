@@ -21,6 +21,8 @@ export const invitations = defineCollection({
 		locale: z.string().nullable(),
 		/** The application's opaque reference; absent on a document stored before the field existed. */
 		ref: z.string().nullable().optional(),
+		/** The user type the invitation is for; absent or `null` on a document stored before the field existed. */
+		type: z.string().nullable().optional(),
 		/** `sha256` of the code, hex. The code itself is never stored. */
 		codeHash: z.string(),
 		invitedBy: z.string(),

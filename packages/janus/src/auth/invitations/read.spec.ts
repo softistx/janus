@@ -42,6 +42,7 @@ describe('invitations.list', () => {
 			'role',
 			'scope',
 			'status',
+			'type',
 			'updatedAt',
 		]);
 	});
@@ -109,6 +110,7 @@ describe('invitations.preview', () => {
 			name: 'Grace',
 			role: 'member',
 			locale: null,
+			type: 'user',
 			expiresAt: invitation.expiresAt,
 			needsPassword: true,
 		});

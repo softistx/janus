@@ -47,6 +47,33 @@ export const invitationInsertCases: readonly InvitationCase[] = [
 		},
 	},
 	{
+		id: 'invitations.insert.type',
+		group,
+		name: 'insertInvitation keeps the user type as stored: a name stays that name and null stays null',
+		async run({ store }) {
+			const named = invitation({ type: 'guardian' });
+			const legacy = invitation({ type: null });
+			await store.insertInvitation(named);
+			await store.insertInvitation(legacy);
+
+			equal(
+				(await store.findInvitation(named.id))?.type,
+				'guardian',
+				'findInvitation: the type as written',
+			);
+			equal(
+				(await store.findInvitationByCodeHash(named.codeHash))?.type,
+				'guardian',
+				'findInvitationByCodeHash: the type as written',
+			);
+			equal(
+				(await store.findInvitation(legacy.id))?.type,
+				null,
+				'findInvitation: a null type is returned as null, not dropped or filled in',
+			);
+		},
+	},
+	{
 		id: 'invitations.insert.idempotent',
 		group,
 		name: 'insertInvitation is idempotent by id: a retry writes nothing, answers true and does not throw',

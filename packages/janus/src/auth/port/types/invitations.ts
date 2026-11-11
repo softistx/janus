@@ -47,6 +47,15 @@ export interface InvitationRecord {
 	 */
 	readonly ref?: string | null;
 	/**
+	 * The user type the invitation is for (a key of `invitations.type`), or
+	 * `null`. **Fixed at insertion**: not patchable, kept by `resend` and
+	 * `revoke`. **A store keeps it as given, `null` included**: the core reads a
+	 * record without one (stored before the field existed) as the first type
+	 * listed, and refuses to issue when several types are configured and the
+	 * store does not return what it was given.
+	 */
+	readonly type?: string | null;
+	/**
 	 * `sha256` of the code, hex. **Unique across the store**: the code is 32
 	 * random bytes, so a collision is not a case to handle, and an adapter
 	 * indexes the hash uniquely, which is also what makes

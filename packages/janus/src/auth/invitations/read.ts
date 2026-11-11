@@ -8,6 +8,7 @@ import {
 	pageLimit,
 } from '../../pagination/cursor-page';
 import type { Clock } from '../../time/clock';
+import type { Context } from '../context';
 import type {
 	InvitationFilter,
 	InvitationStatus,
@@ -15,8 +16,8 @@ import type {
 } from '../port/types';
 import { hashSecret } from '../secrets';
 import type { InvitationsApi } from '../types';
-import type { AnyTypeApi } from '../users/any-type-api';
 import { isCode } from './input';
+import { configuredType, type InvitedType } from './invited-type';
 import { toInvitation, toPreview } from './to-invitation';
 
 type Api = InvitationsApi['invitations'];
@@ -77,7 +78,8 @@ async function countByPaging(
 export function readApi(
 	invitations: InvitationStore,
 	clock: Clock,
-	invited: () => AnyTypeApi,
+	settings: NonNullable<Context['config']['invitations']>,
+	invited: InvitedType,
 ): Pick<Api, 'list' | 'count' | 'preview'> {
 	return {
 		async count(scope, filter) {
@@ -114,7 +116,9 @@ export function readApi(
 				order,
 			});
 			return {
-				items: found.items.map(toInvitation),
+				items: found.items.map((record) =>
+					toInvitation(record, settings.types[0]),
+				),
 				nextCursor: found.nextCursor,
 			};
 		},
@@ -130,16 +134,21 @@ export function readApi(
 			const record = await invitations.findInvitationByCodeHash(
 				hashSecret(code),
 			);
+			// A type no longer configured is as unknown as a spent code.
+			const name = record === null ? null : configuredType(settings, record);
 			if (
 				record === null ||
+				name === null ||
 				record.status !== 'pending' ||
 				record.expiresAt.getTime() <= clock.now().getTime()
 			) {
 				throw invalid();
 			}
-			const user = await invited().findByEmail(record.email);
+			const { api, type } = invited(name);
+			if (type.password === null) return toPreview(record, name, false);
+			const user = await api.findByEmail(record.email);
 			const signsIn = user?.emailVerified === true && user.hasPassword;
-			return toPreview(record, !signsIn);
+			return toPreview(record, name, !signsIn);
 		},
 	};
 }

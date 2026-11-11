@@ -519,6 +519,24 @@ for the column type of your tables). Until it is applied, every invitation call
 fails with `STORE_FAILED`, caused by `column "ref" does not exist`: apply it
 before deploying the new code.
 
+### To 0.19: a `type` on invitations
+
+**A migration is required if you use invitations**, because the adapter now
+reads and writes the column. `invitations` gains a nullable `type` (the user
+type an invitation is for, which `invitations.issue({ type })` takes when
+`invitations.type` lists several). It is additive: no row is rewritten, and
+existing invitations read as `type: null`, which the core reads as the first
+type listed.
+
+```sql
+ALTER TABLE "invitations" ADD COLUMN "type" text COLLATE "C";
+```
+
+That is the shape drizzle-kit writes from the 0.18 tables (check its output for
+the column type of your tables). Until it is applied, every invitation call
+fails with `STORE_FAILED`, caused by `column "type" does not exist`: apply it
+before deploying the new code.
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays
