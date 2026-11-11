@@ -19,6 +19,7 @@
 		"changeset:publish": "bun run build && bun run scripts/publish.ts",
 		"verify:artifacts": "bun run scripts/verify-artifacts.ts",
 		"changeset:private": "bun run scripts/check-changesets.ts",
+		"check:type-counts": "bun run scripts/check-type-counts.ts",
 		"changeset:status": "changeset status --since=origin/develop",
 		"nxgt:outdated": "bun run scripts/check-nxgt-versions.ts"
 	},

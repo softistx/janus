@@ -318,6 +318,16 @@ So, from the first commit: **write the list of plausible mistakes, one
 goes down is a visible regression, and a `@ts-expect-error` that stops being
 used fails the typecheck instead of passing unnoticed.
 
+**The count is checked, not trusted** (#623): `bun run check:type-counts`
+(`scripts/check-type-counts.ts`, run by CI beside `changeset:private`) counts
+the `// @ts-expect-error` directive lines under each `packages/*/test/types/`
+(a mention of the word in a doc comment is not one) and fails when the total
+differs from the number the package README's *Type safety, counted* section
+opens with ("Sixty-nine plausible mistakes…"), or when a `test/types/<folder>/`
+with a `fixtures.ts` states another ("**Forty-five plausible mistakes, …**").
+The README and `fixtures.ts` are the source of truth to edit: write the number
+in words, and keep each file's "Cases a–b of the <total>" header on it.
+
 `packages/janus/test/types/refusals.ts` is that list. It also holds the shapes
 that **must keep compiling**: a refusal that also refuses the correct call is
 not type safety, it is a bug.
