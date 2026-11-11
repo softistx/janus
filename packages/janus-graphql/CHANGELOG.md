@@ -1,5 +1,17 @@
 # @nxgt/janus-graphql
 
+## 0.21.0
+
+### Minor Changes
+
+- [#621](https://github.com/softistx/nxgt-janus/pull/621) [`5b5a6f5`](https://github.com/softistx/nxgt-janus/commit/5b5a6f54e256c582d30cd07b31f8c52a1bd340bd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The invitation fields bound their string arguments: `acceptInvitation`'s `password` at 1024 characters, `code` at 43 (accept and preview), and `scope`, `email`, `name`, `role`, `locale` and `ref` of `issueInvitation` at the core's maxima. A longer one is `BAD_USER_INPUT`, 400, with `extensions.field`, before `authorize`, a hash or a store is asked. Fixes [#615](https://github.com/softistx/nxgt-janus/issues/615)
+
+### Patch Changes
+
+- [#620](https://github.com/softistx/nxgt-janus/pull/620) [`13c2a27`](https://github.com/softistx/nxgt-janus/commit/13c2a277dbcbe5cad01897c6cb353f313f89ede8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `resendInvitation` and `revokeInvitation` take the same path for a known and an unknown id: `authorize` is asked for both (without `invitation` when the id names none; its answer and any error but a `GraphQLError`, such as a step-up, are ignored there) and an unknown id is `NOT_FOUND`, so a caller cannot tell by timing or by `authorize` side effects whether an id exists. Fixes [#614](https://github.com/softistx/nxgt-janus/issues/614)
+
+- [#619](https://github.com/softistx/nxgt-janus/pull/619) [`8373347`](https://github.com/softistx/nxgt-janus/commit/837334790e493ffae000ed5a2e920e2ac95bd605) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `invitations` list's `BAD_USER_INPUT` refusals carry `extensions.field` naming the argument (`status`, `role`, `ref`, `limit`), and so do `INVALID_CURSOR` and `CURSOR_FILTER_MISMATCH` (`after`). Fixes [#613](https://github.com/softistx/nxgt-janus/issues/613)
+
 ## 0.20.1
 
 ### Patch Changes
