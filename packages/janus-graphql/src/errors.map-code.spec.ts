@@ -14,7 +14,7 @@ describe('janusMaskError({ mapCode })', () => {
 	});
 
 	it('maps a denial, keeping nodes, path and originalError', () => {
-		const original = new Error('cause');
+		const original = new GraphQLError('cause');
 		const thrown = new GraphQLError('no', {
 			path: ['me'],
 			originalError: original,
