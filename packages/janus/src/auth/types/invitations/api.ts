@@ -9,6 +9,11 @@ import type { InvitationStatus } from '../../port/types';
 import type { SignInOptions } from '../sign-in';
 import type { UserRef } from '../user';
 import type {
+	HistoryRecord,
+	ImportHistoryOptions,
+	ImportHistoryReport,
+} from './history';
+import type {
 	AcceptedInvitation,
 	Invitation,
 	InvitationPreview,
@@ -154,6 +159,31 @@ export interface InvitationsApi<Type extends string = string> {
 		 * the library does not.
 		 */
 		preview(code: string): Promise<InvitationPreview>;
+
+		/**
+		 * Copies the invitations of the application's old system into the
+		 * store, as history: accepted, revoked, or pending and lapsed. **No
+		 * event, no mail, no code**: an imported record has no code that could
+		 * ever match (its hash is unusable), so it cannot be previewed or
+		 * accepted, and only `list`, `get` and `count` see it.
+		 *
+		 * **Idempotent by (`scope`, `key`)**: the id is derived from them, so a
+		 * record already imported is reported `present` and left alone, and a
+		 * re-run is safe. Run it with `{ dryRun: true }` first. **Concurrent runs
+		 * of the same records may both report `inserted`**: one write wins, and
+		 * the other finds it taken. A live pending record is refused
+		 * (`live-pending`: issue it), and so is a pending one whose scope and
+		 * address already hold a pending invitation (`pending-held`).
+		 *
+		 * A bad record is reported `refused`, never thrown, and the others go
+		 * on. A `TypeError` for a call that is not an array of at most 1000
+		 * records, bad options, or an instance with no `invitations`; a store
+		 * outage throws, with what was written before it kept.
+		 */
+		importHistory(
+			records: readonly HistoryRecord<Type>[],
+			options?: ImportHistoryOptions,
+		): Promise<ImportHistoryReport>;
 
 		/**
 		 * Accepts the invitation a code names, for the person who followed the

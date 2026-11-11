@@ -521,7 +521,7 @@ address**, as a constraint (a partial unique index), never a read then a write:
 (atomically: of concurrent inserts for one scope and address exactly one answers
 `true`, held by the conformance case `invitations.insert.one-pending.concurrent`;
 and is idempotent by id); `findInvitation` and `findInvitationByCodeHash`
-answer a record verbatim, lapsed or not, or `null`; `listScopeInvitations`
+answer a record verbatim, lapsed or not, or `null` (the `codeHash` is kept verbatim and unique: `sha256` hex for an issued invitation, `import:` and 64 hex digits for one imported with `importHistory`); `listScopeInvitations`
 pages one scope in id order (newest first for `order: 'desc'`, with `after`
 then meaning smaller ids), and optionally only the records of one `role` or
 `ref`; `countScopeInvitations(scope, { status, role, ref, lapsed })` is optional (the

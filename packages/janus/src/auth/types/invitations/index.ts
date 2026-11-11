@@ -7,6 +7,13 @@
 
 export type { InvitationsApi } from './api';
 export type {
+	HistoryRecord,
+	HistoryRefusal,
+	ImportHistoryItem,
+	ImportHistoryOptions,
+	ImportHistoryReport,
+} from './history';
+export type {
 	AcceptedInvitation,
 	Invitation,
 	InvitationPreview,

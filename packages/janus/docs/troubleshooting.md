@@ -67,6 +67,8 @@ How the messages are shaped:
 - [`PASSWORD_TOO_SHORT` on `invitations.accept`](#password_too_short-on-invitationsaccept)
 - [`INVITATION_PENDING` — `invitations.issue: another pending invitation holds this scope and address`](#invitation_pending--invitationsissue-another-pending-invitation-holds-this-scope-and-address)
 - [`INVITATION_LIMIT` — `invitations.issue: the scope already holds <n> pending invitations — revoke one first`](#invitation_limit--invitationsissue-the-scope-already-holds-n-pending-invitations--revoke-one-first)
+- [`TypeError` — `invitations.importHistory: records must be an array` (and the other call shapes)](#typeerror--invitationsimporthistory-records-must-be-an-array-and-the-other-call-shapes)
+- [`importHistory` refuses a record: `invalid`, `unknown-type`, `live-pending`, `pending-held`, `duplicate-key`, `key-taken`](#importhistory-refuses-a-record-invalid-unknown-type-live-pending-pending-held-duplicate-key-key-taken)
 - [`INVITATION_NOT_PENDING` — `invitations.resend: the invitation is accepted`](#invitation_not_pending--invitationsresend-the-invitation-is-accepted)
 - [`INVITATION_REFUSED` — `invitations.accept: the application refused this acceptance`](#invitation_refused--invitationsaccept-the-application-refused-this-acceptance)
 - [A retry after a failed `onAccepted` answers `signIn`](#a-retry-after-a-failed-onaccepted-answers-signin)
@@ -805,6 +807,34 @@ try {
 **When:** `invitations.issue`, or `resend` of a lapsed invitation, into a scope with `maxPending` invitations that are pending and not lapsed, none of them this address's own.
 **Why:** `maxPending` counts pending invitations that have not lapsed, per scope. Re-inviting an address that already has one never hits it: that replaces the old invitation.
 **Fix:** answer 409 with `maxActive`; revoke one (`revoke({ id, scope })`), wait for one to lapse, or raise `invitations.maxPending` (at most 10000).
+
+### `TypeError` — `invitations.importHistory: records must be an array` (and the other call shapes)
+
+Also `invitations.importHistory: at most 1000 records per call`, `invitations.importHistory: options must be an object` and `invitations.importHistory: options.dryRun must be a boolean`.
+
+**When:** `invitations.importHistory(records, options)`, before anything is read or written.
+**Why:** `records` was not an array (a single record, `null`), held more than 1000 records, or `options` was not `{ dryRun?: boolean }`.
+**Fix:** pass an array, cut a bigger import into calls of at most 1000, and pass a real boolean:
+
+```ts
+for (let from = 0; from < records.length; from += 1000) {
+	await auth.invitations.importHistory(records.slice(from, from + 1000), { dryRun: false });
+}
+```
+
+### `importHistory` refuses a record: `invalid`, `unknown-type`, `live-pending`, `pending-held`, `duplicate-key`, `key-taken`
+
+Not thrown: the report's item says `outcome: 'refused'` with a `reason`, and the other records go on.
+
+**When:** `invitations.importHistory`, for that record.
+**Why:** by `reason`:
+- `invalid`: a field is not valid; `field` names it (`key`, `scope`, `email`, `createdAt` outside the years 1970 to 10889, `acceptedAt`, `acceptedBy` that is no Janus user id, …). The value is never echoed.
+- `unknown-type`: `type` is not one of `invitations.type`.
+- `live-pending`: a `pending` record whose `expiresAt` is still ahead; the invitee may hold a working link. Issue it with `issue`.
+- `pending-held`: a `pending` record whose scope and address already hold a pending invitation.
+- `duplicate-key`: the scope and `key` appear twice in the call.
+- `key-taken`: the scope and `key` were imported before with another `createdAt`; `id` is the stored record's.
+**Fix:** correct the field in your data and run again (records already imported are `present`); for `key-taken`, give the same `createdAt` as the first import.
 
 ### `INVITATION_NOT_PENDING` — `invitations.resend: the invitation is accepted`
 
