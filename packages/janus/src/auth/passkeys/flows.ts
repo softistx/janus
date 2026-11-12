@@ -1,7 +1,7 @@
 import type { At } from '../at';
 import type { ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
-import type { PasskeysApi } from '../types';
+import type { PasskeyFirstFactorApi, PasskeysApi } from '../types';
 import { listPasskeys, removePasskey, renamePasskey } from './manage';
 import { registerPasskey } from './register';
 import { registrationOptions } from './registration-options';
@@ -19,7 +19,7 @@ export function passkeyFlows(
 	context: Context,
 	type: ResolvedType,
 	at: At,
-): PasskeysApi<AnyUser>['passkeys'] {
+): (PasskeysApi<AnyUser> & PasskeyFirstFactorApi<AnyUser>)['passkeys'] {
 	return {
 		registrationOptions: (user) =>
 			registrationOptions(

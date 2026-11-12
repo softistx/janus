@@ -2057,8 +2057,11 @@ const { user, session, token } = await auth.passkeys.signIn(challenge, response,
 
 A refused assertion is `CREDENTIALS_INVALID` with `reason: 'passkey'` (for
 your logs, never a body); a bad, spent or lapsed challenge is a `TOKEN_*` error; no TOTP is asked.
-`signInOptions` is anonymous and stores a token per call: rate-limit it. See
-the [guide](docs/guide/passkeys.md#passkey-as-the-first-factor).
+`signInOptions` is anonymous and stores a token per call: rate-limit it. A type
+with an e-mail registers such a passkey only once the e-mail is verified
+(`EMAIL_UNVERIFIED`), so an address squatter holds none; the assertion must
+carry its user handle; and the two flows are on the type only with a literal
+`firstFactor: true`. See the [guide](docs/guide/passkeys.md#passkey-as-the-first-factor).
 
 The types are `PasskeySignInApi` (the `secondFactor.confirmPasskey` addition),
 `StepUpPasskeyApi` (the `stepUp.request(…, { via: 'passkey' })` and
@@ -2666,7 +2669,7 @@ subdomain) and `https`, except `http://localhost` for development.
 
 ## Type safety, counted
 
-**Three hundred and seven plausible mistakes, three hundred and seven refused at compile time — and
+**Three hundred and eleven plausible mistakes, three hundred and eleven refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2674,7 +2677,7 @@ mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and seventy-one, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and seventy-five, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
 sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — and sixteen on passkeys) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the

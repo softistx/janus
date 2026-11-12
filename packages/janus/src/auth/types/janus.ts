@@ -31,7 +31,11 @@ import type { AnyTypeVerifyEmailApi } from './verify-email';
 type TwoFactorOf<C> = 'secondFactor' extends keyof C ? true : false;
 
 /** Whether a configuration may turn passkeys on, counted like {@link TwoFactorOf}. */
-type PasskeysOf<C> = 'passkeys' extends keyof C ? true : false;
+type PasskeysOf<C> = 'passkeys' extends keyof C
+	? C extends { readonly passkeys: { readonly firstFactor: true } }
+		? 'first'
+		: true
+	: false;
 
 /**
  * The users of the types that have an e-mail, which `verifyEmail.confirm` and

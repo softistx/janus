@@ -1,6 +1,10 @@
 /** `passkeys.registrationOptions`: a challenge, and the options the browser needs. */
 
-import { SecondFactorError, UserInactiveError } from '../../errors/janus-error';
+import {
+	EmailUnverifiedError,
+	SecondFactorError,
+	UserInactiveError,
+} from '../../errors/janus-error';
 import type { ResolvedType } from '../config';
 import { type Context, emailOf, getRecord, idOf } from '../context';
 import { issueOneTime } from '../one-time';
@@ -12,12 +16,17 @@ import { requirePasskeys } from './wiring';
 /**
  * Refuses a user who cannot hold a passkey: unknown, inactive, or — unless
  * `passkeys.firstFactor` is on — without an active TOTP: a passkey is then
- * only ever registered beside one.
+ * only ever registered beside one. With it, a type that has an e-mail needs
+ * that e-mail verified: a passkey that signs in alone must never belong to
+ * someone who squatted an address (a password reset or an e-mail proof of the
+ * real owner would not remove it otherwise).
  */
 export function assertCanHold(
 	record: {
 		readonly id: string;
 		readonly active: boolean;
+		readonly fields: Parameters<typeof emailOf>[1];
+		readonly emailVerifiedAt: Date | null;
 		readonly secondFactor: Parameters<typeof isActive>[0];
 	},
 	type: ResolvedType,
@@ -30,6 +39,16 @@ export function assertCanHold(
 		});
 	}
 	// With `passkeys.firstFactor` a passkey stands on its own.
+	if (
+		firstFactor &&
+		emailOf(type, record.fields) !== null &&
+		record.emailVerifiedAt === null
+	) {
+		throw new EmailUnverifiedError(
+			`${where}: the e-mail is not verified — a passkey that signs in alone is registered after it`,
+			{ userId: record.id, userType: type.name },
+		);
+	}
 	if (!firstFactor && !isActive(record.secondFactor)) {
 		throw new SecondFactorError(
 			'SECOND_FACTOR_NOT_ENROLLED',

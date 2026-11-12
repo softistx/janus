@@ -197,7 +197,19 @@ passkey signs the user in alone. What changes:
   through the verifier's optional `discoverable` input; `@softistx/janus-passkeys`
   supports it, a verifier written before it registers credentials that cannot sign in.
 - Disabling a TOTP keeps the passkeys (and the sweep on activation is skipped).
-  `proveFirstEmail` still removes all of them, so an e-mail squatter inherits none.
+  `proveFirstEmail` still removes all of them.
+- **A type with an e-mail registers a first-factor passkey only once the
+  e-mail is verified** (`EMAIL_UNVERIFIED` otherwise). A passkey that signs in
+  alone must never belong to somebody who squatted an address: a password reset
+  or an e-mail proof by the real owner would not remove it. A reset replaces the
+  password and revokes the sessions; it leaves the owner's own passkeys, so
+  remove them (`passkeys.remove`) when an account is recovered after a
+  compromise.
+- The assertion must carry the **user handle** (the discoverable credential's
+  `userHandle`); a missing or different one is refused.
+- `signInOptions` and `signIn` are on the type only when `firstFactor: true` is
+  written as a literal in the config; with a `boolean` variable they are absent
+  from the type and refuse at run time.
 
 ```ts
 // Anonymous: nothing says who the visitor is yet.

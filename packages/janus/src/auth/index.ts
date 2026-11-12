@@ -151,6 +151,7 @@ export type {
 	LoginOf,
 	MagicLinkApi,
 	Passkey,
+	PasskeyFirstFactorApi,
 	PasskeyRegistrationOptions,
 	PasskeySignInApi,
 	PasskeySignInChallenge,

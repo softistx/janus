@@ -2,8 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { ada, bearer, password } from '../../../test/auth';
 import {
 	answer,
-	assertion,
 	begin,
+	assertion as fakeAssertion,
 	setup,
 	signedInWithTotp,
 } from '../../../test/passkeys';
@@ -12,10 +12,27 @@ import type { UserEvent } from '../events';
 
 type Context = ReturnType<typeof setup>;
 
+/** The user handle of the last user a passkey was registered for: what the browser returns. */
+let handle = '';
+function rememberHandle(userId: string): void {
+	handle = Buffer.from(userId, 'utf8').toString('base64url');
+}
+
+/** An assertion as a browser gives it for a discoverable credential: with its user handle. */
+const assertion: typeof fakeAssertion = (options, id, extra) => ({
+	...fakeAssertion(options, id, extra),
+	response: { userHandle: handle },
+});
+
 /** Ada signed in with no TOTP, holding the fresh session a registration needs. */
-async function signedInWithoutTotp(context: Context) {
+async function signedInWithoutTotp(context: Context, verified = true) {
 	const { auth } = context;
-	await auth.signUp({ ...ada, password });
+	const created = await auth.signUp({ ...ada, password });
+	if (verified) {
+		await auth.verifyEmail.confirm(
+			(await auth.verifyEmail.send(created.user)).token,
+		);
+	}
 	const signed = await auth.signIn({ email: ada.email, password });
 	if (signed.status === 'secondFactor') throw new Error('unexpected challenge');
 	const current = await auth.authenticate(bearer(signed.token));
@@ -34,6 +51,7 @@ async function withFirstFactorPasskey(context: Context, id = 'cred-1') {
 		response: answer(challenge, id),
 		name: 'Laptop',
 	});
+	rememberHandle(base.user.id);
 	return { ...base, credentialId: id };
 }
 
@@ -102,7 +120,8 @@ describe('passkeys.signInOptions and passkeys.signIn', () => {
 
 	it('does not ask a TOTP code of a user who holds one', async () => {
 		const context = setup({ firstFactor: true });
-		const base = await signedInWithTotp(context);
+		const base = await signedInWithTotp(context, true);
+		rememberHandle(base.user.id);
 		const { challenge: registration } =
 			await context.auth.passkeys.registrationOptions(base.user);
 		await context.auth.passkeys.register(base.current, {
@@ -339,7 +358,8 @@ describe('disabling the TOTP with passkeys as a first factor', () => {
 				events.push(event);
 			},
 		});
-		const base = await signedInWithTotp(context);
+		const base = await signedInWithTotp(context, true);
+		rememberHandle(base.user.id);
 		const { challenge } = await context.auth.passkeys.registrationOptions(
 			base.user,
 		);
@@ -365,7 +385,8 @@ describe('disabling the TOTP with passkeys as a first factor', () => {
 
 	it('still deletes them by default', async () => {
 		const context = setup();
-		const base = await signedInWithTotp(context);
+		const base = await signedInWithTotp(context, true);
+		rememberHandle(base.user.id);
 		const { challenge } = await context.auth.passkeys.registrationOptions(
 			base.user,
 		);

@@ -2,7 +2,7 @@
  * Passkeys: the block without a TOTP or without a store slot, a relying party
  * the types can already see is wrong, no `auth.passkeys` without the block, a
  * key principal that is never fresh, and what a passkey never shows. Cases
- * 119–128 and 133–138 of the one hundred and seventy-one — see `fixtures.ts`. The shapes
+ * 119–128 and 133–138 of the one hundred and seventy-five — see `fixtures.ts`. The shapes
  * that must keep compiling are at the end.
  */
 
@@ -240,6 +240,42 @@ async function allowedPasskeys() {
 	const either = await withPasskeys.stepUp.request(id);
 	if (either.via === 'email') void either.code;
 	void [stepUpOptions, stepped.authenticatedAt];
+
+	// A passkey as a first factor: the two sign-in flows exist only with the literal.
+	const firstFactor = janus({
+		user: User,
+		password: { login: 'email' },
+		store,
+		hasher,
+		secondFactor,
+		passkeys: { ...relyingParty, firstFactor: true },
+	});
+	const started = await firstFactor.passkeys.signInOptions();
+	const opened = await firstFactor.passkeys.signIn(
+		started.challenge,
+		{ anything: true },
+		{ device: 'Laptop' },
+	);
+	void [started.options, started.expiresAt, opened.session];
+
+	janus({
+		user: User,
+		password: { login: 'email' },
+		store,
+		hasher,
+		secondFactor,
+		// @ts-expect-error firstFactor is true or false, not a word
+		passkeys: { ...relyingParty, firstFactor: 'yes' },
+	});
+
+	// @ts-expect-error the browser's answer is required: pass it after the challenge
+	await firstFactor.passkeys.signIn(started.challenge);
+
+	// @ts-expect-error the challenge is the string signInOptions answered
+	await firstFactor.passkeys.signIn(42, { anything: true });
+
+	// @ts-expect-error without firstFactor: true, the passwordless sign-in is not on the type
+	await withPasskeys.passkeys.signInOptions();
 
 	// Every optional field, and a userVerification of the three.
 	janus({

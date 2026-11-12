@@ -5,6 +5,7 @@
  * active TOTP, and the session they hold. No case lives here.
  */
 
+import type { AnyUser } from '../src/auth/context';
 import type { UserEventListener } from '../src/auth/events';
 import { janus } from '../src/auth/janus';
 import type {
@@ -14,6 +15,7 @@ import type {
 import { createMemoryStores } from '../src/auth/port/memory';
 import type { JanusStores } from '../src/auth/port/types';
 import { codeAt, fromBase32, stepAt } from '../src/auth/totp';
+import type { PasskeyFirstFactorApi } from '../src/auth/types';
 import { fixedClock } from '../src/time/clock';
 import { ada, bearer, hasher, password, person } from './auth';
 import { key } from './second-factor';
@@ -177,13 +179,30 @@ export function setup(
 	});
 	const codeOf = (secret: string) =>
 		codeAt(fromBase32(secret), stepAt(clock.now()));
-	return { auth, store, clock, calls, verifier, codeOf };
+	// `firstFactor` is a run-time boolean here, so the type cannot see the two
+	// first-factor flows; the specs that turn it on call them.
+	return {
+		auth: auth as typeof auth & PasskeyFirstFactorApi<AnyUser>,
+		store,
+		clock,
+		calls,
+		verifier,
+		codeOf,
+	};
 }
 
 /** Ada, signed in, then given an active TOTP: the session she holds is the one before it. */
-export async function signedInWithTotp(context: ReturnType<typeof setup>) {
+export async function signedInWithTotp(
+	context: ReturnType<typeof setup>,
+	verifiedEmail = false,
+) {
 	const { auth, codeOf } = context;
-	await auth.signUp({ ...ada, password });
+	const created = await auth.signUp({ ...ada, password });
+	if (verifiedEmail) {
+		await auth.verifyEmail.confirm(
+			(await auth.verifyEmail.send(created.user)).token,
+		);
+	}
 	const signed = await auth.signIn({ email: ada.email, password });
 	if (signed.status === 'secondFactor') throw new Error('no TOTP yet');
 	const { secret } = await auth.secondFactor.enroll(signed.user);

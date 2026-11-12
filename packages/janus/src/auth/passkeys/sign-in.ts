@@ -65,8 +65,9 @@ export async function signInWithPasskey(
 	if (record === null) throw refuse();
 	// A discoverable credential carries the user handle it was made for.
 	const handle = userHandleOf(given.response);
+	// With nobody named before the ceremony, WebAuthn requires the handle.
 	if (
-		handle !== null &&
+		handle === null ||
 		handle !== Buffer.from(record.id, 'utf8').toString('base64url')
 	) {
 		throw refuse();

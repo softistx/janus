@@ -5,6 +5,7 @@ import type {
 	FindByEmailApi,
 	FindOrCreateApi,
 	MagicLinkApi,
+	PasskeyFirstFactorApi,
 	PasskeySignInApi,
 	PasskeysApi,
 	PasswordApi,
@@ -31,6 +32,7 @@ export type AnyTypeApi = UserTypeApi<AnyUser, Input> &
 	SecondFactorApi<AnyUser> &
 	PasskeysApi<AnyUser> &
 	PasskeySignInApi<AnyUser> &
+	PasskeyFirstFactorApi<AnyUser> &
 	ProvenSignInApi<AnyUser, SignInResult<AnyUser>> &
 	SignInCodeApi<AnyUser, SignInResult<AnyUser>> &
 	MagicLinkApi<AnyUser, SignInResult<AnyUser>> &

@@ -121,9 +121,19 @@ export interface PasskeysApi<U> {
 		 * not there. Emits `user.passkeyRemoved` when it did.
 		 */
 		remove(current: Authenticated<U>, credentialId: string): Promise<boolean>;
+	};
+}
+
+/**
+ * What a user type answers besides, once `janus()` is given `passkeys` with
+ * `firstFactor: true` (a literal `true`): the passwordless sign-in. Without
+ * the literal the two flows are absent from the type; at run time they refuse
+ * with a `TypeError` naming `passkeys.firstFactor`.
+ */
+export interface PasskeyFirstFactorApi<U> {
+	readonly passkeys: {
 		/**
-		 * **Needs `passkeys.firstFactor: true`** (a `TypeError` naming it
-		 * otherwise). Starts a passwordless sign-in: makes a challenge, stores
+		 * Starts a passwordless sign-in: makes a challenge, stores
 		 * its hash for `tokens.passkeyRegistration`, and answers the options for
 		 * `navigator.credentials.get`, with no credential named. Anyone may call
 		 * it: **rate-limit it** where requests enter, as each call stores one
@@ -131,7 +141,7 @@ export interface PasskeysApi<U> {
 		 */
 		signInOptions(): Promise<PasskeySignInChallenge>;
 		/**
-		 * **Needs `passkeys.firstFactor: true`.** Finishes a passwordless
+		 * Finishes a passwordless
 		 * sign-in: spends `challenge`, finds the passkey `response` — what
 		 * `navigator.credentials.get` produced, as received — names, has the
 		 * verifier check it **with user verification required**, and opens a

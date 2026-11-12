@@ -67,13 +67,15 @@ describe('a first proof by e-mail, and a squatter’s passkeys', () => {
 		);
 	});
 
-	it('removes first-factor passkeys too: the squatter’s passkey signs in as the owner otherwise', async () => {
+	it('lets a squatter register no first-factor passkey at all: the address is unproved', async () => {
 		const context = setup({ firstFactor: true });
-		const { user } = await withPasskey(context);
+		await context.auth.signUp({ ...ada, password });
+		const signed = await context.auth.signIn({ email: ada.email, password });
+		if (signed.status === 'secondFactor') throw new Error('no TOTP yet');
 
-		expect((await confirmCode(context.auth)).status).toBe('signedIn');
-
-		expect(await context.auth.passkeys.list(user)).toEqual([]);
+		await expect(
+			context.auth.passkeys.registrationOptions(signed.user),
+		).rejects.toMatchObject({ code: 'EMAIL_UNVERIFIED' });
 	});
 
 	it('sweeps them all the same when listing them fails once', async () => {

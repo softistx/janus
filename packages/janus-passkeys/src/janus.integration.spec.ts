@@ -197,7 +197,10 @@ function firstFactorInstance() {
 async function registeredWithoutTotp() {
 	const context = firstFactorInstance();
 	const { auth } = context;
-	await auth.signUp({ name: 'Ada', ...credentials });
+	const created = await auth.signUp({ name: 'Ada', ...credentials });
+	await auth.verifyEmail.confirm(
+		(await auth.verifyEmail.send(created.user)).token,
+	);
 	const first = await auth.signIn(credentials);
 	if (first.status !== 'signedIn') throw new Error('expected a session');
 	const current = await auth.authenticate(bearer(first.token));
@@ -209,7 +212,8 @@ async function registeredWithoutTotp() {
 		response: await authenticator.register({ challenge: options.challenge }),
 		name: 'Laptop',
 	});
-	return { ...context, authenticator, user: first.user, options };
+	const handle = Buffer.from(first.user.id).toString('base64url');
+	return { ...context, authenticator, user: first.user, options, handle };
 }
 
 describe('janus() over the real passkey verifier: a passkey as a first factor', () => {
@@ -249,7 +253,7 @@ describe('janus() over the real passkey verifier: a passkey as a first factor', 
 	});
 
 	test('refuses a response made for another rpId or another origin', async () => {
-		const { auth, authenticator } = await registeredWithoutTotp();
+		const { auth, authenticator, handle } = await registeredWithoutTotp();
 		for (const wrong of [
 			{ rpId: 'evil.example' },
 			{ origin: 'https://evil.example.com' },
@@ -261,6 +265,7 @@ describe('janus() over the real passkey verifier: a passkey as a first factor', 
 					await authenticator.assert({
 						challenge: challengeOf(options),
 						counter: 1,
+						userHandle: handle,
 						...wrong,
 					}),
 				)
@@ -273,7 +278,7 @@ describe('janus() over the real passkey verifier: a passkey as a first factor', 
 	});
 
 	test('refuses a credential the store does not hold, and an authenticator that did not verify the user', async () => {
-		const { auth, authenticator } = await registeredWithoutTotp();
+		const { auth, authenticator, handle } = await registeredWithoutTotp();
 		const stranger = await softwareAuthenticator();
 		for (const [who, extra] of [
 			[stranger, {}],
@@ -286,6 +291,7 @@ describe('janus() over the real passkey verifier: a passkey as a first factor', 
 					await who.assert({
 						challenge: challengeOf(options),
 						counter: 1,
+						userHandle: handle,
 						...extra,
 					}),
 				)
