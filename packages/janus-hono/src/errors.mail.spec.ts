@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { MailThrottledError, TokenError } from '@softistx/janus';
+import {
+	MagicLinkDisabledError,
+	MailThrottledError,
+	TokenError,
+} from '@softistx/janus';
 import { Hono } from 'hono';
 import { bodyOf, janusErrors, statusOf } from './errors';
 
@@ -64,5 +68,22 @@ describe('janusErrors(), an app code past the user’s window', () => {
 		expect(
 			bodyOf(new TokenError('CODE_INVALID', 'x', { attemptsLeft: 0 })),
 		).toEqual({ code: 'CODE_INVALID', attemptsLeft: 0 });
+	});
+});
+
+describe('janusErrors(), magic-link sign-in switched off', () => {
+	it('answers 404 with the code', async () => {
+		const app = new Hono().post('/sign-in/link', () => {
+			throw new MagicLinkDisabledError(
+				'magicLink.request: magic-link sign-in is disabled',
+			);
+		});
+		app.onError(janusErrors());
+
+		const response = await app.request('/sign-in/link', { method: 'POST' });
+
+		expect(response.status).toBe(404);
+		expect(await response.json()).toEqual({ code: 'MAGIC_LINK_DISABLED' });
+		expect(statusOf('MAGIC_LINK_DISABLED')).toBe(404);
 	});
 });

@@ -247,3 +247,36 @@ describe('refuses the first fault of several, in a fixed order', () => {
 		);
 	});
 });
+
+describe('magicLink', () => {
+	const base = { user: person, password: { login: 'email' }, hasher };
+
+	it('refuses a value that is not an object, rather than leaving the flow on', () => {
+		for (const magicLink of [false, true, 'off', 0, null]) {
+			const call = wire({ ...base, magicLink });
+			expect(call).toThrow(TypeError);
+			expect(call).toThrow('janus: magicLink must be an object — { enabled }');
+		}
+	});
+
+	it('refuses an enabled that is not a boolean', () => {
+		for (const enabled of ['false', 0, null]) {
+			const call = wire({ ...base, magicLink: { enabled } });
+			expect(call).toThrow(TypeError);
+			expect(call).toThrow('janus: magicLink.enabled must be a boolean');
+		}
+	});
+
+	it('resolves on by default, and off for enabled: false', () => {
+		const resolve = (magicLink?: unknown) =>
+			resolveConfig(
+				{ store, ...base, magicLink } as unknown as JanusConfig,
+				'janus',
+			).magicLinkEnabled;
+
+		expect(resolve()).toBe(true);
+		expect(resolve({})).toBe(true);
+		expect(resolve({ enabled: true })).toBe(true);
+		expect(resolve({ enabled: false })).toBe(false);
+	});
+});

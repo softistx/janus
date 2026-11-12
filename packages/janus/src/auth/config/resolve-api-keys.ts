@@ -1,7 +1,7 @@
 /** Resolves `apiKeys`: the token prefix, the lifetimes and the limits, each refused at wiring when it cannot work. */
 
 import { type Duration, parseDuration } from '../../time/duration';
-import type { ApiKeysConfig } from './janus-config';
+import type { ApiKeysConfig } from './api-keys-config';
 import type { ResolvedConfig, ResolvedType } from './resolved-config';
 
 const PREFIX = /^[a-z][a-z0-9]{0,15}_$/;

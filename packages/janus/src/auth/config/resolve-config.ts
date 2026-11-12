@@ -15,6 +15,7 @@ import { resolveApiKeys } from './resolve-api-keys';
 import { resolveCookie } from './resolve-cookie';
 import { resolveDevices } from './resolve-devices';
 import { resolveInvitations } from './resolve-invitations';
+import { resolveMagicLink } from './resolve-magic-link';
 import { resolvePasskeys } from './resolve-passkeys';
 import { resolveSecondFactor } from './resolve-second-factor';
 import { resolveMailThrottle, resolveSignInThrottle } from './resolve-throttle';
@@ -49,6 +50,7 @@ export function resolveConfig(
 		cookie: resolveCookie(config.cookie ?? {}, where),
 		signInThrottle: resolveSignInThrottle(config.signIn, where),
 		mailThrottle: resolveMailThrottle(config.mail, where),
+		magicLinkEnabled: resolveMagicLink(config.magicLink, where),
 		secondFactor: resolveSecondFactor(config.secondFactor, where),
 		passkeys: resolvePasskeys(
 			config.passkeys,

@@ -175,6 +175,12 @@ export class PasswordRequiredError extends JanusError {
 	override readonly code = 'PASSWORD_REQUIRED' as const;
 }
 
+/** A magic-link call while `magicLink.enabled` is `false` (`MAGIC_LINK_DISABLED`, 404). */
+export class MagicLinkDisabledError extends JanusError {
+	override name = 'MagicLinkDisabledError';
+	override readonly code = 'MAGIC_LINK_DISABLED' as const;
+}
+
 /** A social flow that is expired, mismatched, refused, or that the provider failed. */
 export class SocialError extends JanusError {
 	override name = 'SocialError';
