@@ -87,8 +87,6 @@ export class OAuthError extends Error {
  * `instanceof NoSigningKeyError`.
  */
 export class NoSigningKeyError extends OAuthError {
-	override readonly name = 'NoSigningKeyError';
-
 	constructor(message: string, options: OAuthErrorOptions = {}) {
 		super('temporarily_unavailable', message, options);
 	}
