@@ -2011,7 +2011,7 @@ const auth = janus({
 	passkeys: {
 		rpId: 'example.com',                       // a host: no scheme, port or path
 		rpName: 'Clinic',                          // what the browser shows
-		origins: ['https://app.example.com'],      // https (http://localhost or http://127.0.0.1 in dev), on rpId
+		origins: ['https://app.example.com'],      // https (http://localhost, http://*.localhost or http://127.0.0.1 in dev), on rpId
 		verifier: simpleWebAuthnVerifier(),
 		// userVerification: 'preferred' | 'required' | 'discouraged'   ('preferred')
 		// freshWithin: '10m'                      how recent the session must be to register or remove
@@ -2655,7 +2655,7 @@ challenge.
 **`rpId` and `origins` are a promise to the browser.** A credential made for
 `example.com` is useless from another domain, and changing `rpId` later strands
 every registered passkey. Each origin must be on `rpId` (the same host or a
-subdomain) and `https`, except `http://localhost` and `http://127.0.0.1` (any port) for development.
+subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (such as `http://tenant.app.localhost`) and `http://127.0.0.1` (any port) for development.
 
 ## Documentation
 

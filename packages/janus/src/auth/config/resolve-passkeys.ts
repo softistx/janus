@@ -103,13 +103,16 @@ function resolveOrigins(
 				`${at}.origins: ${JSON.stringify(origin)} is not an origin — write scheme, host and port only, with no trailing slash or path`,
 			);
 		}
-		// Browsers treat both loopback hosts as secure contexts, on any port.
+		// Browsers treat 127.0.0.1, localhost and every *.localhost host as
+		// secure contexts, on any port.
 		const local =
 			url.protocol === 'http:' &&
-			(url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+			(url.hostname === 'localhost' ||
+				url.hostname.endsWith('.localhost') ||
+				url.hostname === '127.0.0.1');
 		if (url.protocol !== 'https:' && !local) {
 			throw new TypeError(
-				`${at}.origins: "${url.origin}" must be https — browsers only offer passkeys on a secure origin (http://localhost and http://127.0.0.1 are the exceptions)`,
+				`${at}.origins: "${url.origin}" must be https — browsers only offer passkeys on a secure origin (http://localhost, http://*.localhost and http://127.0.0.1 are the exceptions)`,
 			);
 		}
 		if (url.hostname !== rpId && !url.hostname.endsWith(`.${rpId}`)) {

@@ -14,7 +14,7 @@ The browser signed another challenge than the one the core stored: an expired or
 
 ## `{ ok: false, reason: 'origin' }`
 
-`rp.origins` lists exact origins. Add `http://localhost:3000` (the port included) for development, never in production. The core also accepts `http://127.0.0.1:<port>` (any other `http` host is refused), but browsers refuse an IP address as `rpId`, so prefer `localhost`.
+`rp.origins` lists exact origins. Add `http://localhost:3000` (the port included) for development, never in production. The core also accepts `http://<name>.localhost:<port>` (such as `http://tenant.app.localhost:3000`, with that host as `rpId`, for a multi-tenant dev setup) and `http://127.0.0.1:<port>` (any other `http` host is refused), but browsers refuse an IP address as `rpId`, so prefer `localhost`.
 
 ```ts
 origins: ['https://app.example.com', 'http://localhost:3000'],
