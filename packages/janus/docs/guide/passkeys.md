@@ -205,6 +205,8 @@ passkey signs the user in alone. What changes:
   password and revokes the sessions; it leaves the owner's own passkeys, so
   remove them (`passkeys.remove`) when an account is recovered after a
   compromise.
+- Turning `firstFactor` on later makes the passkeys registered beside a TOTP
+  first factors too; an unverified address still loses them at its first proof.
 - The assertion must carry the **user handle** (the discoverable credential's
   `userHandle`); a missing or different one is refused.
 - `signInOptions` and `signIn` are on the type only when `firstFactor: true` is

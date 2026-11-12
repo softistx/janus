@@ -313,6 +313,7 @@ describe('janus() over the real passkey verifier: a passkey as a first factor', 
 			.registrationOptions(first.user)
 			.catch((error: unknown) => error);
 		expect(refusal).toMatchObject({ code: 'SECOND_FACTOR_NOT_ENROLLED' });
+		// @ts-expect-error not on the type without firstFactor: true
 		await expect(auth.passkeys.signInOptions()).rejects.toBeInstanceOf(
 			TypeError,
 		);
