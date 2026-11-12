@@ -72,7 +72,7 @@ class of its own.
 
 ### `createOidcProvider: no current signing key`
 
-**When:** a token response includes `openid` but the signing-key store has no `current` key. A plain `Error`: the server's fault, not the client's. **Fix:** run `rotateSigningKeys` at startup and from a schedule.
+**When:** a token response includes `openid` but the signing-key store has no `current` key. The error is a `NoSigningKeyError` from `@softistx/janus-oauth`, an `OAuthError` of code `temporarily_unavailable` and `status` 503: the token endpoint answers `503 { "error": "temporarily_unavailable" }`, the code is not spent and the client can retry. The server's fault, not the client's. **Fix:** run `rotateSigningKeys` at startup and from a schedule.
 
 ### `createOidcProvider: the OAuth metadata endpoint answered <status>`
 

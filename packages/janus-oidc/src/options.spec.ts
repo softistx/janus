@@ -3,6 +3,7 @@ import {
 	createMemorySigningKeys,
 	createOAuthEndpoints,
 	createOAuthServer,
+	NoSigningKeyError,
 } from '@softistx/janus-oauth';
 import { rawOptions, resource, serverOptions, tenant } from '../test/flow';
 import { createOidcProvider } from './create';
@@ -95,8 +96,14 @@ describe('wiring errors are a TypeError', () => {
 			tokens: { accessToken: 't', expiresIn: 60 },
 			grantType: 'authorization_code',
 		};
-		await expect(hook(context as never)).rejects.toThrow(
-			'no current signing key',
+		const error = await (async () => hook(context as never))().catch(
+			(e: unknown) => e,
 		);
+		expect(error).toBeInstanceOf(NoSigningKeyError);
+		expect(error).toMatchObject({
+			code: 'temporarily_unavailable',
+			status: 503,
+			message: expect.stringContaining('no current signing key'),
+		});
 	});
 });

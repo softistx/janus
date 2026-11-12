@@ -139,6 +139,9 @@ original `auth_time` and no `nonce`.
 - **Userinfo accepts tokens of one resource.** Make the userinfo URL a resource
   of the server (or the API's own) and pass it as `resource`: a token for another
   resource is a 401.
+- **No `current` signing key is a 503.** The ID Token hook throws
+  `NoSigningKeyError` (from `@softistx/janus-oauth`, code
+  `temporarily_unavailable`), which the token endpoint answers `503`.
 - **A failure rejects.** A `claims` or store failure is thrown for your
   framework's error handling (answer 503), never turned into a 401.
 
