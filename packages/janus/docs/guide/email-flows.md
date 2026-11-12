@@ -141,7 +141,8 @@ A confirm that verifies the e-mail sends a [`user.emailVerified`
 event](events.md); one for an e-mail already verified sends nothing.
 
 Changing the e-mail with `update` sets `emailVerified` back to `false` — and
-the next sign-in by code or link then [drops the password and the second
+is refused (`EMAIL_CHANGE_NEEDS_PROOF`) for a user who holds a second factor or a
+passkey: use `changeEmail`. The next sign-in by code or link then [drops the password and the second
 factor, and signs out every session](magic-link.md#an-account-someone-else-registered).
 
 **With several user types**, a type's own `confirm` answers `TOKEN_UNKNOWN`

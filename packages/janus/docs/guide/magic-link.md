@@ -329,11 +329,15 @@ which applies this proof when the proof is your own — an invitation.
 - **An e-mail already verified changes nothing**: the password, the second
   factor and the sessions stay, and nothing is written or sent.
 - An e-mail changed by `update` is unverified again: its first proof drops
-  the password, the second factor and the avatar too.
+  the password, the second factor and the avatar too. `update` refuses to move
+  the e-mail of a user who holds a second factor or a passkey
+  (`EMAIL_CHANGE_NEEDS_PROOF`): use `changeEmail`, which proves the new
+  address and keeps both.
 - **`secondFactor.enroll` and the passkey registration refuse a user whose
   e-mail is never verified** (`EMAIL_UNVERIFIED`), so a real member's factor is
-  never dropped by a sign-in: send `verifyEmail` before offering them. Only a
-  factor stored before that rule is still dropped.
+  never dropped by a sign-in: send `verifyEmail` before offering them. `update`
+  cannot move the e-mail of a factor holder (`EMAIL_CHANGE_NEEDS_PROOF`; use
+  `changeEmail`). Only a factor stored before these rules is still dropped.
 
 A user who signed up with a password and signs in by link before verifying
 has **no password afterwards**: `signIn` answers `CREDENTIALS_INVALID` with

@@ -396,6 +396,9 @@ guide](docs/guide/routes.md#passkeys).
 
 ## Traps
 
+- **`update` of a factor holder's e-mail answers `409 {"code":"EMAIL_CHANGE_NEEDS_PROOF"}`.**
+  `janusErrors()` maps the core's refusal by its status; move such an e-mail
+  with `changeEmail`, which proves the new address.
 - **`magicLink: { enabled: false }` answers `404 {"code":"MAGIC_LINK_DISABLED"}`.**
   `janusErrors()` maps the core's refusal by its status; this package mounts no
   magic-link route, so a route of yours that calls `auth.magicLink.*` is refused

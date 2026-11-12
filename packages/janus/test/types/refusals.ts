@@ -14,7 +14,7 @@
  * > this was last measured on `@softistx/mongo`, seven of twelve plausible mistakes
  * > still compiled.
  *
- * **Fifteen plausible mistakes, fifteen refused** — and one measured gap, kept
+ * **Sixteen plausible mistakes, sixteen refused** — and one measured gap, kept
  * here on purpose: see `spacedUnit`. Add a case whenever a public shape gains
  * something it should refuse; never delete one to make a change pass. A count
  * that goes down is a regression, and a gap that is written down is worth more
@@ -25,6 +25,7 @@ import {
 	CredentialError,
 	type CursorPage,
 	type Duration,
+	EmailChangeNeedsProofError,
 	isSubjectSet,
 	type JanusErrorCode,
 	type JanusErrorStatus,
@@ -159,6 +160,14 @@ const wrongUnit: Duration = '720hours';
 // @ts-expect-error 'STORE_FAILURE' is not a JanusErrorCode
 const wrongStatus: JanusErrorStatus = statusOf('STORE_FAILURE');
 
+// ── 16. The code of the e-mail-move refusal taken for another ───────────────
+// `update` refuses with `EMAIL_CHANGE_NEEDS_PROOF`, not `EMAIL_UNVERIFIED`: a
+// handler that switched on the second would never see the first, and the
+// literal type is what tells them apart.
+// @ts-expect-error an update refusal is not EMAIL_UNVERIFIED
+const wrongMoveCode: 'EMAIL_UNVERIFIED' = new EmailChangeNeedsProofError('x')
+	.code;
+
 /**
  * A measured GAP, recorded rather than claimed.
  *
@@ -217,6 +226,7 @@ export const checked = {
 		wrongSubject,
 		missingCursor,
 		wrongUnit,
+		wrongMoveCode,
 	],
 	allowed: [
 		goodCode,

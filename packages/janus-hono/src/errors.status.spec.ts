@@ -18,6 +18,7 @@ describe('statusOf()', () => {
 			'STORE_FAILED',
 			'NOT_FOUND',
 			'LOGIN_TAKEN',
+			'EMAIL_CHANGE_NEEDS_PROOF',
 			'VERSION_CONFLICT',
 			'USER_INVALID',
 			'AVATAR_ID_INVALID',

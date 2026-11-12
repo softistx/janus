@@ -1,12 +1,13 @@
 /** The last steps of `passkeys.register`: the insert, and the two checks a race can break. */
 
 import {
+	EmailUnverifiedError,
 	PasskeyError,
 	PasskeyLimitError,
 	SecondFactorError,
 } from '../../errors/janus-error';
 import type { ResolvedType } from '../config';
-import { type Context, getRecord } from '../context';
+import { type Context, emailOf, getRecord } from '../context';
 import type { PasskeyRecord, UserRecord } from '../port/types';
 import { isActive } from '../second-factor/factor';
 import type { PasskeyRegistration } from './verifier';
@@ -31,6 +32,8 @@ export function limitReached(
  * - the TOTP was disabled meanwhile — its disable may have listed the
  *   passkeys before this one was inserted, and a passkey never stands without
  *   an active TOTP (`SECOND_FACTOR_NOT_ENROLLED`);
+ * - the e-mail stopped being proved meanwhile (`EMAIL_UNVERIFIED`): the first
+ *   proof would drop the passkey, so none is kept beside an unproved address;
  * - a parallel registration took the user past `maxPerUser` — the count is
  *   read again after the insert, and **both** racers may then withdraw
  *   (`PASSKEY_LIMIT`): fail closed, the user registers again.
@@ -84,6 +87,14 @@ export async function commitPasskey(
 		throw new SecondFactorError(
 			'SECOND_FACTOR_NOT_ENROLLED',
 			`${where}: the TOTP was disabled while the passkey was registered — nothing was kept`,
+			refusal,
+		);
+	}
+
+	if (emailOf(type, after.fields) !== null && after.emailVerifiedAt === null) {
+		await store.deletePasskey(user.id, held.credentialId);
+		throw new EmailUnverifiedError(
+			`${where}: the e-mail stopped being verified while the passkey was registered — nothing was kept`,
 			refusal,
 		);
 	}

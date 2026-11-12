@@ -106,7 +106,9 @@ is `STEP_UP_REQUIRED`, and the usual [step-up](step-up.md) fixes it. Then, in th
    another, is `PASSKEY_TAKEN`; nothing is written over it;
 7. the TOTP is checked again: if a `secondFactor.disable` landed meanwhile,
    the passkey just inserted is deleted and the call is
-   `SECOND_FACTOR_NOT_ENROLLED`, with no event. The count is read again too:
+   `SECOND_FACTOR_NOT_ENROLLED`, with no event. If an `update` moved the
+   e-mail meanwhile, the passkey is deleted and the call is `EMAIL_UNVERIFIED`,
+   with no event. The count is read again too:
    two registrations racing at `maxPerUser - 1` can both see the user over the
    cap, and then **both** withdraw with `PASSKEY_LIMIT` (fail closed; the
    user registers again);
@@ -200,6 +202,10 @@ passkey signs the user in alone. What changes:
   **discoverable** credential (`residentKey` and `userVerification` required)
   through the verifier's optional `discoverable` input; `@softistx/janus-passkeys`
   supports it, a verifier written before it registers credentials that cannot sign in.
+- `update` refuses to move the e-mail of a user who holds a passkey
+  (`EMAIL_CHANGE_NEEDS_PROOF`, nothing written): the new address would be
+  unproved and its first proof would remove every passkey. Use `changeEmail`,
+  which proves the new address.
 - Disabling a TOTP keeps the passkeys (and the sweep on activation is skipped).
   `proveFirstEmail` still removes all of them.
 - **A type with an e-mail registers a passkey only once the e-mail is

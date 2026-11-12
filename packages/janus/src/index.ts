@@ -29,6 +29,7 @@ export {
 	CredentialError,
 	type CredentialRefusal,
 	CursorFilterMismatchError,
+	EmailChangeNeedsProofError,
 	EmailUnverifiedError,
 	InvalidCursorError,
 	InvitationInvalidError,

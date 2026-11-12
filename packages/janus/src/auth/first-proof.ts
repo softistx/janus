@@ -6,7 +6,10 @@
  * Anybody can sign up with somebody else's e-mail and a password of their
  * own. Enrolling a factor or a passkey is refused until the e-mail is proved,
  * so a factor only stands here on data stored before that rule, or enrolled
- * through a store write. Without this, the real
+ * through a store write; `update` refuses to move the e-mail of a user who
+ * holds a factor or a passkey (`EMAIL_CHANGE_NEEDS_PROOF`), so a factor enrolled
+ * while the e-mail was proved is not left beside a new, unproved address —
+ * `changeEmail` proves it. Without this, the real
  * holder signing in by e-mail later would verify the address and leave that
  * password, that factor and their sessions working: locked out by a factor
  * they never set, or signed in beside someone who still holds the account.

@@ -3,11 +3,15 @@ import { type Context, emailOf, writeUser } from '../context';
 import { emit } from '../events';
 import type { UserRecord } from '../port/types';
 import type { UserRef, WriteOptions } from '../types';
+import { assertCanMoveEmail } from './email-move-guard';
 import { emailChanged, fieldsPatch } from './fields-patch';
 import type { Input } from './flow-types';
 
 /**
- * `update`: the patch written over the stored fields, then — when it changed
+ * `update`: the patch written over the stored fields — refused with
+ * `EMAIL_CHANGE_NEEDS_PROOF` when it would move the e-mail of a user who holds
+ * a second factor or a passkey, since `changeEmail` proves the new address —
+ * then — when it changed
  * the e-mail — `user.emailChanged`, carrying the address the write replaced,
  * which nothing keeps once it landed, and the user's pending `changeEmail`
  * links spent.
@@ -30,9 +34,23 @@ export async function update(
 		type,
 		options,
 		where,
-		(record) => {
+		async (record) => {
 			seen.replaced = record;
-			return fieldsPatch(type, record, patch, where);
+			const patched = await fieldsPatch(type, record, patch, where);
+			// Refused before any write: a new address is unproved, and its
+			// first proof drops the factor and the passkeys.
+			// Clearing the e-mail leaves nothing unproved to prove.
+			const next = emailOf(type, patched.fields);
+			if (next !== null && emailChanged(type, record.fields, patched.fields)) {
+				await assertCanMoveEmail(
+					context,
+					type,
+					record,
+					emailOf(type, record.fields) !== null,
+					where,
+				);
+			}
+			return patched;
 		},
 	);
 	const { replaced } = seen;

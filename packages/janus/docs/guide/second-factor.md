@@ -648,8 +648,12 @@ tells the inbox's owner. An e-mail already verified keeps the factor, and
 refuse a user whose e-mail is never verified** with `EMAIL_UNVERIFIED` (403),
 so a factor a real member set up never vanishes on their first sign-in by
 code or link: send `verifyEmail` before offering `enroll`. A type with no
-e-mail has nothing to prove and is not asked. The removal above stays for a
-factor stored before this rule.
+e-mail has nothing to prove and is not asked. **`update` refuses to move the
+e-mail of a user who holds a factor** (active or waiting) or a passkey, with
+`EMAIL_CHANGE_NEEDS_PROOF` and nothing written: the new address would be
+unproved and its first proof would drop the factor. Use `changeEmail`, which
+proves the new address and keeps it. The removal above stays for a factor
+stored before these rules.
 
 ### Asking before `enroll` and `disable` is your policy
 
