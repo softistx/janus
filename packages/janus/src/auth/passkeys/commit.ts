@@ -54,7 +54,7 @@ export async function commitPasskey(
 	},
 	where: string,
 ) {
-	const { settings, store } = requirePasskeys(context, where);
+	const { store } = requirePasskeys(context, where);
 	const { user, verified, name, now } = input;
 	const refusal = { userId: user.id, userType: type.name };
 	const record: PasskeyRecord = {
