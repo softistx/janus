@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.25.0
+
+### Minor Changes
+
+- [#685](https://github.com/softistx/nxgt-janus/pull/685) [`b51f34b`](https://github.com/softistx/nxgt-janus/commit/b51f34b893492da08700e941bd51334fff27cd45) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `passkeyResolvers({ firstFactor: true })` now types `Query.passkeySignInOptions` and `Mutation.passkeySignIn` as defined, so they are callable without a guard ([#682](https://github.com/softistx/nxgt-janus/issues/682)). `PasskeyResolvers` takes the `firstFactor` flag as a type parameter, `PasskeyResolvers<F extends boolean = boolean>`; the default keeps the two fields optional, so existing uses of the bare type compile as before. Without `firstFactor: true` the fields stay optional.
+
 ## 0.24.2
 
 ### Patch Changes
