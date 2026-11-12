@@ -1,5 +1,11 @@
 # @softistx/janus-oidc
 
+## 0.3.6
+
+### Patch Changes
+
+- [#691](https://github.com/softistx/nxgt-janus/pull/691) [`870e1dc`](https://github.com/softistx/nxgt-janus/commit/870e1dca75685fd6833c721fc439dcc72256b652) Thanks [@SteveGT96](https://github.com/SteveGT96)! - An ID Token requested from a key store with no `current` signing key now throws `NoSigningKeyError` from `@softistx/janus-oauth` (an `OAuthError` of code `temporarily_unavailable`, `status` 503) instead of a bare `Error`, so the token endpoint answers `503` rather than 500. The message is unchanged. Needs `@softistx/janus-oauth` 0.9.0, which exports the error; the peer range follows the workspace version at release. Fixes [#689](https://github.com/softistx/nxgt-janus/issues/689).
+
 ## 0.3.5
 
 ### Patch Changes
