@@ -206,7 +206,9 @@ passkey signs the user in alone. What changes:
   remove them (`passkeys.remove`) when an account is recovered after a
   compromise.
 - Turning `firstFactor` on later makes the passkeys registered beside a TOTP
-  first factors too; an unverified address still loses them at its first proof.
+  first factors too, but only those the authenticator made discoverable (they
+  were registered with `residentKey: 'preferred'`); the others must be
+  registered again. An unverified address still loses them at its first proof.
 - The assertion must carry the **user handle** (the discoverable credential's
   `userHandle`); a missing or different one is refused.
 - `signInOptions` and `signIn` are on the type only when `firstFactor: true` is
