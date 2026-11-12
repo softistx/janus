@@ -27,6 +27,7 @@ below are defined once, in [Words](guide/vocabulary.md#words).
 | [Social sign-in](guide/social.md) | Users sign in, sign up or link accounts through an external provider (Google, GitHub, …): the flow and its cookie, every case `social.complete` decides, linking and unlinking behind a fresh session, `returnTo`, writing your own `SocialProvider`, and a test with a fake one |
 | [Account avatars](guide/avatars.md) | Accounts have an avatar: the upload and remove routes, the proxy route that streams it behind your session, who may see its image (`viewAvatar` through an organization's members), and what fails in what order |
 | [Password hashing](guide/passwords.md) | You are choosing a hasher, raising its cost, moving to argon2id, or importing hashes from another system — or how `signIn` and `changePassword` throttle password guessing per login, and what you still limit per client |
+| [Several issuers](guide/issuers.md) | One process serves several tenants, each with its own `janus()` instance: `createJanusIssuers` resolves the request's issuer, builds its instance once, rebuilds it on a new version, keeps a bounded cache, and `evict` |
 
 ### Permissions — `@softistx/janus/permissions`
 

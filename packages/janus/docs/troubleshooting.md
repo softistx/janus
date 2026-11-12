@@ -27,6 +27,7 @@ How the messages are shaped:
 - [`error instanceof StoreFailure` is `false` for an outage](#error-instanceof-storefailure-is-false-for-an-outage)
 
 **Configuring `janus()`**
+- [`createJanusIssuers: …` wiring messages](#createjanusissuers--wiring-messages)
 - [`janus: pass either user … or users …, and exactly one of them`](#janus-pass-either-user-one-user-type-or-users-several-user-types-and-exactly-one-of-them)
 - [`janus: user must be a Standard Schema …`](#janus-user-must-be-a-standard-schema--a-zod-4-valibot-or-arktype-schema)
 - [`janus: a user type signs in with a password and no hasher is wired …`](#janus-a-user-type-signs-in-with-a-password-and-no-hasher-is-wired--pass-hasher-scrypthasher-or-bunhasher-on-bun-there-is-no-silent-fallback)
@@ -321,6 +322,23 @@ bun pm ls --all | grep @softistx/janus
 Every entry here is a `TypeError` thrown by `janus(...)` itself, before any
 request. With several user types, the option is prefixed by the type:
 `janus: users.staff: password.login …`.
+
+### `createJanusIssuers: …` wiring messages
+
+`createJanusIssuers: resolve must be a function`, `createJanusIssuers: build must be a function`, `createJanusIssuers: cache.max must be a positive integer`, and `createJanusIssuers: resolve must answer null or { issuer, version } with two strings`. All are a `TypeError`. A bad `cache.idle` fails with `cache.idle: …`, the duration message.
+
+**When:** the options are wrong at wiring time, or `resolve` answered something other than `null` or an object with a non-empty string `issuer` and a string `version` (a numeric `updatedAt` is the usual one).
+
+**Fix:** answer the two strings.
+
+```ts
+resolve: async (request) => {
+	const tenant = await tenants.byHost(new URL(request.url).host);
+	return tenant === null ? null : { issuer: tenant.id, version: String(tenant.updatedAt) };
+},
+```
+
+An instance that keeps answering with an old configuration is a `version` that did not change: bump it whenever the tenant changes, or call `issuers.evict(issuer)`. See [Several issuers](guide/issuers.md).
 
 ### `janus: pass either user (one user type) or users (several user types), and exactly one of them`
 
