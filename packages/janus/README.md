@@ -1996,8 +1996,8 @@ instead of it**: only a user whose TOTP is active may register one — unless
 you opt in to `firstFactor: true` (below). The core
 makes the challenge and keeps the rules; a `PasskeyVerifier` — `simpleWebAuthnVerifier()`
 from `@softistx/janus-passkeys`, or your own — does the WebAuthn. Needs
-`secondFactor` and a store with the `passkeys` slot; a type refuses the
-configuration without either. A user who holds one can answer a sign-in's
+a store with the `passkeys` slot, and `secondFactor` unless `firstFactor: true`;
+a type refuses the configuration without them. A user who holds one can answer a sign-in's
 second factor with it (`secondFactor.confirmPasskey`) and confirm a step-up
 with it (`stepUp.request(user, { via: 'passkey' })`)
 ([guide](docs/guide/passkeys.md)).
@@ -2011,7 +2011,7 @@ const auth = janus({
 	passkeys: {
 		rpId: 'example.com',                       // a host: no scheme, port or path
 		rpName: 'Clinic',                          // what the browser shows
-		origins: ['https://app.example.com'],      // https (or http://localhost), on rpId
+		origins: ['https://app.example.com'],      // https (http://localhost or http://127.0.0.1 in dev), on rpId
 		verifier: simpleWebAuthnVerifier(),
 		// userVerification: 'preferred' | 'required' | 'discouraged'   ('preferred')
 		// freshWithin: '10m'                      how recent the session must be to register or remove

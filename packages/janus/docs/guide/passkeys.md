@@ -3,7 +3,7 @@
 A passkey is a WebAuthn credential kept by the user's device, password manager
 or security key. In Janus it is a **second factor beside TOTP, never instead
 of it**: a user may register a passkey only while their TOTP is active.
-Optionally (`firstFactor: true`) it is the **first factor** too, for a
+Optionally (`firstFactor: true`, which needs no `secondFactor` at all) it is the **first factor** too, for a
 passwordless sign-in: see [below](#passkey-as-the-first-factor). Registering and managing passkeys, then answering a sign-in's second factor
 and a step-up with one, are on this page.
 
@@ -26,7 +26,7 @@ const auth = janus({
 	password: { login: 'email' },
 	store,                                  // needs the passkeys slot: createMemoryStores(), or an adapter's
 	hasher,
-	secondFactor: { issuer: 'Clinic', keys },
+	secondFactor: { issuer: 'Clinic', keys },  // optional with firstFactor: true
 	passkeys: {
 		rpId: 'example.com',
 		rpName: 'Clinic',
@@ -196,7 +196,6 @@ passkey signs the user in alone. What changes:
   its recovery codes, so an application with passkeys only configures neither:
   `janus({ …, passkeys: { …, firstFactor: true } })`. The `auth.passkeys` API
   is then on the type as well. Add `secondFactor` later to offer a TOTP too.
-
 - `registrationOptions` and `register` no longer need an active TOTP, and ask a
   **discoverable** credential (`residentKey` and `userVerification` required)
   through the verifier's optional `discoverable` input; `@softistx/janus-passkeys`

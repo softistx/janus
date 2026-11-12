@@ -88,7 +88,8 @@ interface SharedConfig {
 	/**
 	 * Passkeys (WebAuthn) as a second factor, beside TOTP: **a passkey is only
 	 * ever registered by a user whose TOTP is active**, so this needs
-	 * `secondFactor` and a `store.passkeys` slot. Absent, no `passkeys` flows
+	 * `secondFactor` (unless `passkeys.firstFactor` is `true`, which seals
+	 * nothing and needs none) and a `store.passkeys` slot. Absent, no `passkeys` flows
 	 * exist.
 	 */
 	readonly passkeys?: PasskeysConfig;
