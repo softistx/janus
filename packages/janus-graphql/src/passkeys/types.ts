@@ -5,6 +5,10 @@
 
 import type { Passkey, Session, SignedIn } from '@softistx/janus';
 import type { DeviceCookieOptions } from '../device';
+import type {
+	PasskeyAuthSource,
+	PasskeyFirstFactorSurface,
+} from './first-factor.types';
 
 /** The user as these resolvers read one. */
 export type AnyUser = { readonly type: string; readonly id: string };
@@ -81,9 +85,32 @@ export type PasskeySurface<T extends string> = [T] extends [never]
 export interface PasskeyResolversOptions<
 	A extends PasskeyAuth = PasskeyAuth,
 	T extends string = string,
+	F extends boolean = false,
+	Ctx = Context,
 > {
-	/** What `janus()` answered; its instance needs `passkeys` (and a `secondFactor`). */
-	readonly auth: A & PasskeySurface<T>;
+	/**
+	 * What `janus()` answered; its instance needs `passkeys` (and a
+	 * `secondFactor`, and `passkeys.firstFactor: true` with `firstFactor`). Or
+	 * a function of the GraphQL context answering the instance that serves the
+	 * request — `(ctx) => instances.get(ctx.host)` — to serve several tenants
+	 * from one schema. It runs on every field, awaited when it returns a
+	 * promise; `null` for none is `UNAUTHENTICATED`, 401. An instance that
+	 * lacks the surface is then a `TypeError` on that request, not at wiring.
+	 * Give `useJanus()` the same function.
+	 */
+	readonly auth: PasskeyAuthSource<
+		A &
+			PasskeySurface<T> &
+			(F extends true ? PasskeyFirstFactorSurface<T> : unknown),
+		Ctx
+	>;
+	/**
+	 * Add the passwordless sign-in fields, `passkeySignInOptions` and
+	 * `passkeySignIn` (SDL: `janusPasskeySignInTypeDefs`). Needs
+	 * `janus({ passkeys: { firstFactor: true } })`. Off by default: the
+	 * resolver map holds the six fields of `janusPasskeyTypeDefs` only.
+	 */
+	readonly firstFactor?: F;
 	/**
 	 * The user type that registers, lists and signs in with passkeys. Needed
 	 * when several user types are configured (`auth.<type>.passkeys` is then
@@ -127,6 +154,12 @@ export interface PasskeyResolvers {
 			args: unknown,
 			ctx: Context,
 		) => Promise<RegistrationOut>;
+		/** Only with `firstFactor: true`. */
+		readonly passkeySignInOptions?: (
+			parent: unknown,
+			args: unknown,
+			ctx: Context,
+		) => Promise<SignInChallengeOut>;
 	};
 	// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 	readonly Mutation: {
@@ -154,6 +187,12 @@ export interface PasskeyResolvers {
 			args: { readonly challenge: string; readonly assertion: string },
 			ctx: Context,
 		) => Promise<SignedInOut>;
+		/** Only with `firstFactor: true`. */
+		readonly passkeySignIn?: (
+			parent: unknown,
+			args: { readonly challenge: string; readonly assertion: string },
+			ctx: Context,
+		) => Promise<SignedInOut>;
 	};
 }
 
@@ -174,6 +213,9 @@ export interface RegistrationOut {
 	readonly challenge: string;
 	readonly expiresAt: string;
 }
+
+/** `JanusPasskeySignInChallenge`: the options for `navigator.credentials.get`. */
+export type SignInChallengeOut = RegistrationOut;
 
 export interface SignedInOut {
 	/** For a `user` field of your own on `PasskeySignedIn`. */

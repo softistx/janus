@@ -31,6 +31,21 @@ const withPasskeys = janus({
 	},
 });
 
+const withFirstFactor = janus({
+	user: z.strictObject({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store: createMemoryStores(),
+	hasher: scryptHasher(),
+	secondFactor: { issuer: 'Clinic', keys },
+	passkeys: {
+		rpId: 'example.test',
+		rpName: 'Clinic',
+		origins: ['https://app.example.test'],
+		verifier,
+		firstFactor: true,
+	},
+});
+
 const withoutPasskeys = janus({
 	user: z.strictObject({ email: z.email(), name: z.string() }),
 	password: { login: 'email' },
@@ -81,6 +96,14 @@ export function passkeys() {
 	// 50. A user type the instance does not know.
 	// @ts-expect-error — `auth.nurse` is absent: name a configured user type.
 	passkeyResolvers({ auth: several, type: 'nurse' });
+
+	// 51. `firstFactor` on an instance whose `passkeys` has no `firstFactor: true`.
+	// @ts-expect-error — `passkeys.signInOptions` and `passkeys.signIn` are absent from its type.
+	passkeyResolvers({ auth: withPasskeys, firstFactor: true });
+
+	// 52. A function of the context that answers something else than an instance.
+	// @ts-expect-error — `auth` as a function answers the instance (or null), not a string.
+	passkeyResolvers({ auth: (ctx: { host: string }) => ctx.host });
 }
 
 // ── And the shapes that MUST keep compiling ─────────────────────────────────
@@ -92,5 +115,15 @@ export function allowed() {
 		passkeyResolvers({ auth: withPasskeys, answerToken: true, device: true }),
 		passkeyResolvers({ auth: withPasskeys, device: { sameSite: 'Strict' } }),
 		passkeyResolvers({ auth: several, type: 'staff' }),
+		passkeyResolvers({ auth: withFirstFactor, firstFactor: true }),
+		passkeyResolvers({
+			auth: (ctx: { host: string }) => (ctx.host === '' ? withPasskeys : null),
+		}),
+		passkeyResolvers({
+			auth: async (ctx: { host: string }) =>
+				ctx.host === '' ? withFirstFactor : undefined,
+			firstFactor: true,
+			answerToken: true,
+		}),
 	];
 }

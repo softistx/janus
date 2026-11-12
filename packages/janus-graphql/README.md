@@ -110,7 +110,8 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `janusSocialTypeDefs` | Opt-in SDL (`graphql/janus-social.graphqls`): `socialSignInStart`, `socialSignInComplete`, `linkSocial`, `unlinkSocial` and `socialLinks`, with `SocialFlowStart`, `JanusSocialLink` and the result union `SocialSignInResult`. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
 | `socialResolvers({ auth, type?, answerToken? })` | The resolvers of that SDL (`Query`, `Mutation`, `SocialSignInResult`; merge them with yours). `socialSignInStart` answers `{ url, flow, expiresAt }` (as `linkSocial` does, both with `Cache-Control: no-store`) and sets no cookie: the BFF keeps `flow` and hands it to `socialSignInComplete(callbackUrl, flow)`, which sets the session cookie through `useJanus()`'s `onResponse`, or, with `answerToken: true`, sets no cookie and answers the session token in `SocialSignedIn.token` (with `Cache-Control: no-store`) for a BFF that forwards it as `Authorization: Bearer`. A refusal carries `returnTo` and `flowSpent` in `extensions`; `PROVIDER_ERROR` is 502 |
 | `janusPasskeyTypeDefs` | Opt-in SDL (`graphql/janus-passkeys.graphqls`): `passkeys` and `passkeyRegistrationOptions` on `Query`; `registerPasskey`, `renamePasskey`, `removePasskey` and `confirmSecondFactorPasskey` on `Mutation`, with `JanusPasskey`, `JanusPasskeyRegistration` and `PasskeySignedIn`. WebAuthn options, responses and assertions are JSON `String`s. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
-| `passkeyResolvers({ auth, type?, answerToken?, device? })` | The resolvers of that SDL (`Query`, `Mutation`; merge them with yours). Throws a `TypeError` at wiring when `janus()` has no `passkeys`. `confirmSecondFactorPasskey` redeems a sign-in's challenge and sets the session cookie, or, with `answerToken: true`, answers `token` instead (with `Cache-Control: no-store`); `device: true` (or the device cookie's options) tracks the device and needs `janus({ devices })`. `registerPasskey` and `removePasskey` rely on the core's freshness (`STEP_UP_REQUIRED`). `SocialSecondFactor` carries `methods` and `passkeyOptions` for the page |
+| `janusPasskeySignInTypeDefs` | Opt-in SDL (`graphql/janus-passkey-sign-in.graphqls`) for `janus({ passkeys: { firstFactor: true } })`: `passkeySignInOptions` on `Query` (type `JanusPasskeySignInChallenge`) and `passkeySignIn` on `Mutation`, which answers `PasskeySignedIn`. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` and `janusPasskeyTypeDefs` |
+| `passkeyResolvers({ auth, type?, firstFactor?, answerToken?, device? })` | The resolvers of that SDL (`Query`, `Mutation`; merge them with yours). `auth` is the instance or a function of the context answering it (`null` is `UNAUTHENTICATED`; a missing surface is then a `TypeError` on the request). `firstFactor: true` adds `passkeySignInOptions` and `passkeySignIn`, with the cookie, `answerToken` and `device` of `confirmSecondFactorPasskey`. Throws a `TypeError` at wiring when `janus()` has no `passkeys`. `confirmSecondFactorPasskey` redeems a sign-in's challenge and sets the session cookie, or, with `answerToken: true`, answers `token` instead (with `Cache-Control: no-store`); `device: true` (or the device cookie's options) tracks the device and needs `janus({ devices })`. `registerPasskey` and `removePasskey` rely on the core's freshness (`STEP_UP_REQUIRED`). `SocialSecondFactor` carries `methods` and `passkeyOptions` for the page |
 | `janusSecondFactorTypeDefs` | Opt-in SDL (`graphql/janus-second-factor.graphqls`): `secondFactor` and `sessionConfirmedUntil` on `Query`; `confirmSecondFactor`, `recoverSecondFactor`, `enrollSecondFactor`, `activateSecondFactor`, `regenerateRecoveryCodes`, `disableSecondFactor`, `requestStepUp` and `confirmStepUp` on `Mutation`, with `JanusSecondFactorStatus`, `JanusSecondFactorEnrolment`, `JanusRecoveryCodes`, `JanusSecondFactorChallenge`, `SecondFactorSignedIn`, `JanusStepUpChallenge` and `JanusStepUpConfirmed`. Timestamps are ISO-8601 `String`s. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
 | `secondFactorResolvers({ auth, type?, answerToken?, device?, freshWithin?, guard?, sendStepUpCode? })` | The resolvers of that SDL (`Query`, `Mutation`; merge them with yours). Throws a `TypeError` at wiring when `auth` (or `auth[type]`) has no `secondFactor` surface. `confirmSecondFactor` and `recoverSecondFactor` redeem a sign-in's challenge and set the session cookie, or, with `answerToken: true`, answer `token` (with `Cache-Control: no-store`); `device` as for passkeys. Your policy is an option: `freshWithin` (`'10m'`) makes the four writes refuse a stale session (`STEP_UP_REQUIRED`) and `sessionConfirmedUntil` answer its end; `guard(action, user, ctx)` runs before each write and throws to refuse; `sendStepUpCode(issued, ctx)` sends the e-mailed code of a step-up for a user with no factor |
 | `secondFactorViewerFields(options)` | The two fields — `secondFactor { enabled recoveryCodesLeft }` and `sessionConfirmedUntil` — for your own `Viewer` type: `resolvers: { Viewer: secondFactorViewerFields({ auth }) }` |
@@ -124,7 +125,7 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `AuthSource<A, Ctx?>`, `AuthContext` | The type of `auth` in `useJanus()` and `janusConnection()` (an instance, or a function of the request's context answering one) and the context `useJanus()`'s function receives: `{ request?: Request }` plus the rest of Yoga's context |
 | `JanusContext<typeof auth, typeof access?, Type?, ApiKey?>` | What `useJanus()` adds to the context, for your resolvers' `ctx` |
 | `deviceOf(request, options?)` and `sendDevice(request, deviceToken, options?)` | The device cookie of a sign-in mutation ([guide](docs/guide/context.md#a-sign-in-mutation-and-the-device-cookie)), as in `@softistx/janus-hono`: `deviceOf(ctx.request)` is the token the `janus-device` cookie holds, or `null` (an empty value counts as none) — what `signIn` takes as `device`; `sendDevice(ctx.request, result.deviceToken)` sets it on the response through `useJanus()`, in any resolver, beside a renewed session cookie. `DEVICE_COOKIE` is the default name; `DeviceCookieOptions` (`name?`, `domain?`, `path?`, `sameSite?`, `secure?`, `maxAge?`) are the strict defaults — `Path=/`, `SameSite=Lax`, `Secure`, `HttpOnly`, four hundred days — and the same object goes to both. Throws a `RangeError` for a `maxAge` outside 0 to 34560000 and a `TypeError` for a name, `__Host-`/`__Secure-` prefix or attribute a browser would refuse ([troubleshooting](docs/troubleshooting.md#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)). |
-| `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions`, `PasskeyAuth`, `PasskeySurface`, `PasskeyResolvers`, `PasskeyResolversOptions`, `PasskeyTypeApi`, `SecondFactorAuth`, `SecondFactorSurface`, `SecondFactorResolvers`, `SecondFactorResolversOptions`, `SecondFactorViewerFields`, `SecondFactorTypeApi`, `InvitationAuth`, `InvitationResolvers`, `InvitationResolversOptions`, `InvitationAction`, `SecondFactorAction`, `ChallengeIn`, `ChallengeOut`, `DeviceCookieOptions` | The types of the arguments and answers above |
+| `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions`, `PasskeyAuth`, `PasskeyAuthSource`, `PasskeyFirstFactorSurface`, `PasskeyFirstFactorTypeApi`, `PasskeySurface`, `PasskeyResolvers`, `PasskeyResolversOptions`, `PasskeyTypeApi`, `SecondFactorAuth`, `SecondFactorSurface`, `SecondFactorResolvers`, `SecondFactorResolversOptions`, `SecondFactorViewerFields`, `SecondFactorTypeApi`, `InvitationAuth`, `InvitationResolvers`, `InvitationResolversOptions`, `InvitationAction`, `SecondFactorAction`, `ChallengeIn`, `ChallengeOut`, `DeviceCookieOptions` | The types of the arguments and answers above |
 
 ## Directives
 
@@ -282,6 +283,29 @@ createSchema({
 ```
 
 The browser's JSON travels as strings. Detail: [the passkeys guide](docs/guide/passkeys.md).
+
+### Passkey as the first factor
+
+With `janus({ passkeys: { firstFactor: true } })` a visitor signs in with a passkey alone. Add `janusPasskeySignInTypeDefs` (beside `janusPasskeyTypeDefs`) and `firstFactor: true`:
+
+```ts
+createSchema({
+	typeDefs: [janusTypeDefs, janusPasskeyTypeDefs, janusPasskeySignInTypeDefs, typeDefs],
+	resolvers: { ...passkeyResolvers({ auth, firstFactor: true }), PasskeySignedIn: { user: (signedIn: { user: unknown }) => signedIn.user } },
+});
+// { passkeySignInOptions { options challenge expiresAt } }
+// mutation { passkeySignIn(challenge: "…", assertion: "<JSON>") { userId expiresAt newDevice } }
+```
+
+### One auth instance per request
+
+`auth` may be a function of the GraphQL context, as it is for `useJanus()`, to serve several tenants from one schema. Give both the same function:
+
+```ts
+const authFor = (ctx: { host: string }) => instances.get(ctx.host); // null: UNAUTHENTICATED
+passkeyResolvers({ auth: authFor, firstFactor: true });
+useJanus({ auth: authFor, types: ['user'] });
+```
 
 ## Second factor (TOTP)
 
@@ -554,6 +578,11 @@ createYoga({
   signed in yet. Its protection is the challenge and its five attempts, shared
   with the TOTP code. `SecondFactorRequired.passkeyOptions` names the user's
   credential ids: answer it only to a visitor who proved the first factor.
+- **`passkeySignInOptions` and `passkeySignIn` have no `@authenticated`**:
+  they open the session. `passkeySignInOptions` is a query that writes (one
+  short-lived token per call, `Cache-Control: no-store`): **rate-limit it**
+  where requests enter. `passkeySignIn` allows one attempt per challenge; a
+  refusal is `CREDENTIALS_INVALID`, 401, and the visitor asks for new options.
 - **`confirmSecondFactor` and `recoverSecondFactor` have no `@authenticated`**:
   the visitor has not signed in yet. Their protection is the challenge and
   its five attempts. Answer a `JanusSecondFactorChallenge` only to a visitor
@@ -599,7 +628,7 @@ createYoga({
 
 ## Type safety, counted
 
-Sixty-nine plausible mistakes are refused by the compiler, each with a
+Seventy-one plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `context.ts`: reading the user or the session where either may be
@@ -635,7 +664,7 @@ Sixty-nine plausible mistakes are refused by the compiler, each with a
 - four in `avatar.ts`: `avatarResolvers()` given no `url`, a `url` answering a
   number or a promise, and `toJanusAvatar()` given an object with no `avatar`;
 - two in `social.ts`: `socialResolvers()` given an instance whose user types configure no `social`, and given no `auth`;
-- five in `passkeys.ts`: `passkeyResolvers()` given an instance whose `janus()` has no `passkeys`, given no `auth`, given a `device` of the wrong shape, given an instance with several user types and no `type`, and given a `type` the instance does not know. The `type` of a single-type instance only limits the fields, so it is allowed.
+- seven in `passkeys.ts`: `firstFactor: true` on an instance whose `passkeys` has no `firstFactor: true`, an `auth` function that answers something else than an instance, `passkeyResolvers()` given an instance whose `janus()` has no `passkeys`, given no `auth`, given a `device` of the wrong shape, given an instance with several user types and no `type`, and given a `type` the instance does not know. The `type` of a single-type instance only limits the fields, so it is allowed.
 - seven in `second-factor.ts`: `secondFactorResolvers()` given an instance whose `janus()` has no `secondFactor`, a `freshWithin` as a bare number or as prose, an instance with several user types and no `type`, a `type` the instance does not know, a `device` of the wrong shape, and `secondFactorViewerFields()` given an instance with no `secondFactor`.
 - ten in `invitations.ts`: `invitationResolvers()` given an instance whose `janus()` has no `invitations`, given no `auth`, given no `authorize`, given a `device` of the wrong shape, an `authorize` that answers for an action that does not exist, an `inviterType` the instance has no user of, and `authorize`'s `subject` read without its optional checks (`invitation.invitedBy`), with `page.limit` as a string, with `input.role` compared as a number, and with `page.order` compared to the SDL's `'NEWEST'`.
 

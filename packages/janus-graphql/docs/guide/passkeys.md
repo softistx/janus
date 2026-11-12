@@ -113,6 +113,60 @@ mutation($c: String!, $a: String!) {
 Several user types: pass `type` (`passkeyResolvers({ auth, type: 'staff' })`),
 which reads `auth.staff.passkeys` and limits every field to that type's users.
 
+## Passkey as the first factor
+
+With `janus({ passkeys: { firstFactor: true } })` (and a `secondFactor`, which `passkeys` needs), a user registers a passkey without a TOTP and signs in with it alone: no password, no code. The core's rules are in [its passkeys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md). Here it is the schema:
+
+```ts
+createSchema({
+	typeDefs: [janusTypeDefs, janusPasskeyTypeDefs, janusPasskeySignInTypeDefs, typeDefs],
+	resolvers: {
+		...passkeyResolvers({ auth, firstFactor: true }),
+		PasskeySignedIn: { user: (signedIn) => signedIn.user },
+	},
+});
+```
+
+`janusPasskeySignInTypeDefs` (also `graphql/janus-passkey-sign-in.graphqls`) goes beside `janusPasskeyTypeDefs`, whose `PasskeySignedIn` it answers. `passkeyResolvers({ firstFactor: true })` throws a `TypeError` at wiring when `auth` has no `passkeys`; an instance whose `passkeys` has no `firstFactor: true` is refused by the core on the call (a `TypeError` naming `passkeys.firstFactor`).
+
+| Field | Guard | Answers |
+| --- | --- | --- |
+| `passkeySignInOptions` (on `Query`) | none | `JanusPasskeySignInChallenge!`: `options` (JSON text for `navigator.credentials.get`, no credential named), `challenge`, `expiresAt`. It stores a token, though it is a query; its response carries `Cache-Control: no-store`. **Rate-limit it** where requests enter |
+| `passkeySignIn(challenge: String!, assertion: String!)` | none | `PasskeySignedIn!`: `token`, `userId`, `expiresAt`, `newDevice` |
+
+```ts
+const { options, challenge } = (await gql(`{ passkeySignInOptions { options challenge } }`)).passkeySignInOptions;
+const assertion = await navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(options)) });
+await gql(
+	`mutation($c: String!, $a: String!) { passkeySignIn(challenge: $c, assertion: $a) { userId expiresAt } }`,
+	{ c: challenge, a: JSON.stringify(assertion.toJSON()) },
+);
+```
+
+The session cookie, `answerToken` and `device` work as for `confirmSecondFactorPasskey` above. One attempt per challenge: an assertion the core refuses is `CREDENTIALS_INVALID`, 401, and a missing, spent or lapsed challenge is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or `TOKEN_EXPIRED`; ask for new options each time. A user whose account is inactive is `USER_INACTIVE`, and `EMAIL_UNVERIFIED` follows `password.requireVerifiedEmail`.
+
+## One auth instance per request
+
+`auth` may be a function of the GraphQL context, as `useJanus({ auth })` allows, for a server that builds one `janus()` instance per tenant:
+
+```ts
+const authFor = (ctx: { host: string }) => instances.get(ctx.host);
+
+createYoga({
+	schema: createSchema({
+		typeDefs,
+		resolvers: passkeyResolvers({ auth: authFor, firstFactor: true }),
+	}),
+	plugins: [useJanus({ auth: authFor, types: ['user'] })],
+	context: ({ request }) => ({ host: new URL(request.url).host }),
+});
+```
+
+- The function runs on every passkey field, may return a promise, and its answer is bound once per instance. `null` or `undefined` (no tenant for this host) is `UNAUTHENTICATED`, 401.
+- An instance is checked when it is chosen: one with no `passkeys` (or no `firstFactor` with that option) is a `TypeError` on that request, not at wiring.
+- Give `useJanus()` the same function, so `@authenticated`, `ctx.janus` and the field resolvers agree on the instance. Registration challenges and sign-in challenges live in the chosen instance's store.
+- `type`, `answerToken` and `device` apply to every instance the function answers.
+
 ## Step-up with a passkey
 
 `@softistx/janus-graphql` declares no step-up mutations: [yours](step-up.md)
@@ -144,6 +198,7 @@ Every refusal of the core goes through `janusMaskError()`:
 | `STEP_UP_REQUIRED` | 403 | `registerPasskey` or `removePasskey` on a stale session |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | 4xx | the registration or sign-in challenge |
 | `CODE_INVALID` | 401 | a sign-in assertion that does not verify (`attemptsLeft`) |
+| `CREDENTIALS_INVALID` | 401 | a first-factor assertion the core refuses |
 | `BAD_USER_INPUT` | 400 | `response` or `assertion` is not JSON |
 
 The verifier's `reason` never reaches the client.

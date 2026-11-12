@@ -4,22 +4,20 @@
  * cookie through `useJanus()`'s `onResponse`, as a renewed session is.
  */
 
-import { type DeviceCookieOptions, deviceOf } from '../device';
+import { deviceOf } from '../device';
 import { denial, rethrown } from '../errors';
-import { requireUser } from '../helpers';
 import { noStoreOf } from '../renewal';
-import { apiOf, type SurfaceSpec } from '../surface/api';
 import { requestOf } from '../surface/request';
 import { signedInAnswer } from '../surface/signed-in';
+import { type Bound, binder, type Deps } from './deps';
+import type { PasskeyAuthSource } from './first-factor.types';
 import { jsonOf, passkeyOut } from './shape';
+import { passkeySignIn, passkeySignInOptions } from './sign-in.resolvers';
 import type {
-	AnyUser,
 	Context,
-	Current,
 	PasskeyAuth,
 	PasskeyResolvers,
 	PasskeyResolversOptions,
-	PasskeyTypeApi,
 } from './types';
 
 /**
@@ -40,34 +38,42 @@ import type {
 export function passkeyResolvers<
 	A extends PasskeyAuth,
 	const T extends string = never,
->(options: PasskeyResolversOptions<A, T>): PasskeyResolvers {
-	const { answerToken = false } = options;
-	const auth: PasskeyAuth = options.auth;
+	const F extends boolean = false,
+	Ctx = Context,
+>(options: PasskeyResolversOptions<A, T, F, Ctx>): PasskeyResolvers {
+	const { answerToken = false, firstFactor = false } = options;
+	const source = options.auth as PasskeyAuthSource<PasskeyAuth, Context>;
 	const type: string | undefined = options.type;
 	const device = options.device === true ? {} : options.device;
-	const api = apiOf<PasskeyTypeApi>(auth, type, SURFACE);
-	const only = type === undefined ? {} : { type };
+	const bind = binder(type, firstFactor === true);
+	// An instance is bound once, at wiring; a function is asked on every field.
+	const fixed = typeof source === 'function' ? undefined : bind(source);
+	const chosenBefore = new WeakMap<object, Bound>();
 	const deps: Deps = {
-		auth,
-		api,
 		answerToken,
 		device,
-		session: (ctx) =>
-			auth
-				.authenticate(requestOf(ctx, 'passkeyResolvers'), only)
-				.then(undefined, rethrown),
-		// `ctx.janus` is what `useJanus()` puts on every context.
-		userOf: (ctx) =>
-			requireUser<AnyUser>(
-				ctx as { readonly janus: { user(): Promise<AnyUser | null> } },
-				type === undefined ? {} : { type },
-			),
+		bound: async (ctx) => {
+			if (fixed !== undefined) return fixed;
+			const chosen = await (source as (ctx: Context) => unknown)(ctx);
+			if (chosen === null || chosen === undefined) {
+				throw denial('UNAUTHENTICATED');
+			}
+			const instance = chosen as PasskeyAuth;
+			const known = chosenBefore.get(instance);
+			if (known !== undefined) return known;
+			const made = bind(instance);
+			chosenBefore.set(instance, made);
+			return made;
+		},
 	};
 	return {
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		Query: {
 			passkeys: passkeys(deps),
 			passkeyRegistrationOptions: passkeyRegistrationOptions(deps),
+			...(firstFactor === true
+				? { passkeySignInOptions: passkeySignInOptions(deps) }
+				: {}),
 		},
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		Mutation: {
@@ -75,39 +81,18 @@ export function passkeyResolvers<
 			renamePasskey: renamePasskey(deps),
 			removePasskey: removePasskey(deps),
 			confirmSecondFactorPasskey: confirmSecondFactorPasskey(deps),
+			...(firstFactor === true ? { passkeySignIn: passkeySignIn(deps) } : {}),
 		},
 	};
-}
-
-const SURFACE: SurfaceSpec<PasskeyTypeApi> = {
-	name: 'passkeyResolvers',
-	key: 'passkeys',
-	complete: (holder) =>
-		holder?.passkeys !== undefined &&
-		holder.secondFactor?.confirmPasskey !== undefined,
-	missing:
-		'auth has no passkeys — give janus() `passkeys` and a `secondFactor`; with several user types, name the one with `type`',
-	missingOf: (type) =>
-		`auth.${type} has no passkeys — give janus() \`passkeys\` and a \`secondFactor\`, and name a user type that exists`,
-};
-
-/** What every field's resolver reads, resolved once by `passkeyResolvers()`. */
-interface Deps {
-	readonly auth: PasskeyAuth;
-	readonly api: PasskeyTypeApi;
-	readonly answerToken: boolean;
-	/** The device cookie's attributes, or `undefined` when devices are not tracked. */
-	readonly device: DeviceCookieOptions | undefined;
-	session(ctx: Context): Promise<Current | null>;
-	userOf(ctx: Context): Promise<AnyUser>;
 }
 
 type Queries = PasskeyResolvers['Query'];
 type Mutations = PasskeyResolvers['Mutation'];
 
 /** `Query.passkeys`: the signed-in user's passkeys, oldest first. */
-function passkeys({ api, userOf }: Deps): Queries['passkeys'] {
+function passkeys({ bound }: Deps): Queries['passkeys'] {
 	return async (_, __, ctx) => {
+		const { api, userOf } = await bound(ctx);
 		const user = await userOf(ctx);
 		const held = await api.passkeys.list(user).then(undefined, rethrown);
 		return held.map(passkeyOut);
@@ -116,10 +101,10 @@ function passkeys({ api, userOf }: Deps): Queries['passkeys'] {
 
 /** `Query.passkeyRegistrationOptions`: a challenge, and the options the browser needs. */
 function passkeyRegistrationOptions({
-	api,
-	userOf,
+	bound,
 }: Deps): Queries['passkeyRegistrationOptions'] {
 	return async (_, __, ctx) => {
+		const { api, userOf } = await bound(ctx);
 		const user = await userOf(ctx);
 		const made = await api.passkeys
 			.registrationOptions(user)
@@ -135,8 +120,9 @@ function passkeyRegistrationOptions({
 }
 
 /** `Mutation.registerPasskey`: finishes a registration; the core asks for a fresh session. */
-function registerPasskey({ api, session }: Deps): Mutations['registerPasskey'] {
+function registerPasskey({ bound }: Deps): Mutations['registerPasskey'] {
 	return async (_, { challenge, response, name }, ctx) => {
+		const { api, session } = await bound(ctx);
 		const current = await session(ctx);
 		if (current === null) throw denial('UNAUTHENTICATED');
 		const parsed = jsonOf(response, 'response');
@@ -149,8 +135,9 @@ function registerPasskey({ api, session }: Deps): Mutations['registerPasskey'] {
 }
 
 /** `Mutation.renamePasskey`: true when one of the user's passkeys was renamed. */
-function renamePasskey({ api, userOf }: Deps): Mutations['renamePasskey'] {
+function renamePasskey({ bound }: Deps): Mutations['renamePasskey'] {
 	return async (_, { credentialId, name }, ctx) => {
+		const { api, userOf } = await bound(ctx);
 		const user = await userOf(ctx);
 		return api.passkeys
 			.rename(user, credentialId, name)
@@ -159,8 +146,9 @@ function renamePasskey({ api, userOf }: Deps): Mutations['renamePasskey'] {
 }
 
 /** `Mutation.removePasskey`: true when this call removed one; the core asks for a fresh session. */
-function removePasskey({ api, session }: Deps): Mutations['removePasskey'] {
+function removePasskey({ bound }: Deps): Mutations['removePasskey'] {
 	return async (_, { credentialId }, ctx) => {
+		const { api, session } = await bound(ctx);
 		const current = await session(ctx);
 		if (current === null) throw denial('UNAUTHENTICATED');
 		return api.passkeys.remove(current, credentialId).then(undefined, rethrown);
@@ -173,12 +161,12 @@ function removePasskey({ api, session }: Deps): Mutations['removePasskey'] {
  * with `answerToken`; with `device`, tracks the device and sets its cookie.
  */
 function confirmSecondFactorPasskey({
-	auth,
-	api,
+	bound,
 	answerToken,
 	device,
 }: Deps): Mutations['confirmSecondFactorPasskey'] {
 	return async (_, { challenge, assertion }, ctx) => {
+		const { auth, api } = await bound(ctx);
 		const request = requestOf(ctx, 'passkeyResolvers');
 		const parsed = jsonOf(assertion, 'assertion');
 		const done = await api.secondFactor
