@@ -127,7 +127,7 @@ createSchema({
 });
 ```
 
-`janusPasskeySignInTypeDefs` (also `graphql/janus-passkey-sign-in.graphqls`) goes beside `janusPasskeyTypeDefs`, whose `PasskeySignedIn` it answers. `passkeyResolvers({ firstFactor: true })` throws a `TypeError` at wiring when `auth` has no `passkeys`. It needs no `secondFactor` on the instance (only `confirmSecondFactorPasskey` does, and it fails on the call without one); an instance whose `passkeys` has no `firstFactor: true` is refused by the core on the call (a `TypeError` naming `passkeys.firstFactor`).
+`janusPasskeySignInTypeDefs` (also `graphql/janus-passkey-sign-in.graphqls`) goes beside `janusPasskeyTypeDefs`, whose `PasskeySignedIn` it answers. `passkeyResolvers({ firstFactor: true })` throws a `TypeError` at wiring when `auth` has no `passkeys`. With `firstFactor: true` the returned map types `Query.passkeySignInOptions` and `Mutation.passkeySignIn` as defined, so they are callable without a guard; without it they stay optional (`PasskeyResolvers<F>`, `F` defaulting to `boolean`). It needs no `secondFactor` on the instance (only `confirmSecondFactorPasskey` does, and it fails on the call without one); an instance whose `passkeys` has no `firstFactor: true` is refused by the core on the call (a `TypeError` naming `passkeys.firstFactor`).
 
 | Field | Guard | Answers |
 | --- | --- | --- |

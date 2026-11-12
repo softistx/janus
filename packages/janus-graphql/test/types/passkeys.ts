@@ -11,7 +11,7 @@ import {
 	scryptHasher,
 } from '@softistx/janus';
 import { z } from 'zod';
-import { passkeyResolvers } from '../../src/index';
+import { type PasskeyResolvers, passkeyResolvers } from '../../src/index';
 
 declare const verifier: PasskeyVerifier;
 
@@ -141,4 +141,35 @@ export function allowed() {
 			answerToken: true,
 		}),
 	];
+}
+
+// ── `firstFactor: true` narrows the sign-in fields to defined (#682) ────────
+
+declare const parent: unknown;
+declare const ctx: { readonly request?: Request };
+
+export function resolvedWithFirstFactor() {
+	const on = passkeyResolvers({ auth: withFirstFactor, firstFactor: true });
+	// Defined: callable with no guard.
+	const options = on.Query.passkeySignInOptions(parent, {}, ctx);
+	const signedIn = on.Mutation.passkeySignIn(
+		parent,
+		{ challenge: 'c', assertion: 'a' },
+		ctx,
+	);
+	return [options, signedIn];
+}
+
+export function stillOptionalWithout() {
+	const off = passkeyResolvers({ auth: withPasskeys });
+	// @ts-expect-error — without `firstFactor: true` the field may be absent.
+	off.Query.passkeySignInOptions(parent, {}, ctx);
+	// @ts-expect-error — without `firstFactor: true` the field may be absent.
+	off.Mutation.passkeySignIn(parent, { challenge: 'c', assertion: 'a' }, ctx);
+	// The map stays assignable to the wide `PasskeyResolvers`.
+	const wide: PasskeyResolvers = passkeyResolvers({
+		auth: withFirstFactor,
+		firstFactor: true,
+	});
+	return wide;
 }

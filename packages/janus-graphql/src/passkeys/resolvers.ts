@@ -40,7 +40,7 @@ export function passkeyResolvers<
 	const T extends string = never,
 	const F extends boolean = false,
 	Ctx = Context,
->(options: PasskeyResolversOptions<A, T, F, Ctx>): PasskeyResolvers {
+>(options: PasskeyResolversOptions<A, T, F, Ctx>): PasskeyResolvers<F> {
 	const { answerToken = false, firstFactor = false } = options;
 	const source = options.auth as PasskeyAuthSource<PasskeyAuth, Context>;
 	const type: string | undefined = options.type;
@@ -66,7 +66,7 @@ export function passkeyResolvers<
 			return made;
 		},
 	};
-	return {
+	const map: PasskeyResolvers = {
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		Query: {
 			passkeys: passkeys(deps),
@@ -84,6 +84,9 @@ export function passkeyResolvers<
 			...(firstFactor === true ? { passkeySignIn: passkeySignIn(deps) } : {}),
 		},
 	};
+	// The two sign-in fields are spread exactly when `firstFactor === true`,
+	// which is what `F` carries; the compiler cannot relate the two.
+	return map as PasskeyResolvers<F>;
 }
 
 type Queries = PasskeyResolvers['Query'];
