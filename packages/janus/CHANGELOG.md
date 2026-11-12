@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.55.0
+
+### Minor Changes
+
+- [#677](https://github.com/softistx/nxgt-janus/pull/677) [`6d88c18`](https://github.com/softistx/nxgt-janus/commit/6d88c18990daf2763cd7bfa48a39c8f7ba25f063) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `http` passkey origins on `*.localhost` subdomains in development: `passkeys.origins` now allows `http://<name>.localhost` on any port (for example `http://tenant.app.localhost:3000`, with that host or a parent as `rpId`) beside `http://localhost` and `http://127.0.0.1`. Browsers treat every `*.localhost` host as a secure context, so a multi-tenant development setup keeps passkeys on. Any other `http` host is still refused, and an origin must still be on `rpId`.
+
 ## 0.54.0
 
 ### Minor Changes

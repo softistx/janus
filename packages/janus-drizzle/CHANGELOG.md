@@ -1,5 +1,12 @@
 # @nxgt/janus-drizzle
 
+## 0.19.8
+
+### Patch Changes
+
+- Updated dependencies [[`6d88c18`](https://github.com/softistx/nxgt-janus/commit/6d88c18990daf2763cd7bfa48a39c8f7ba25f063)]:
+  - @softistx/janus@0.55.0
+
 ## 0.19.7
 
 ### Patch Changes
