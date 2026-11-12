@@ -78,7 +78,11 @@ export function janusConnection<
 		// The one cast at the boundary: the context is built loose, typed here.
 		context: (ctx) =>
 			({
-				janus: createJanusContext(acceptedOf(ctx), { ...wiring, context: ctx }),
+				janus: createJanusContext(acceptedOf(ctx), {
+					...wiring,
+					context: ctx,
+					what: 'connection',
+				}),
 			}) as unknown as JanusContext<A, P, T>,
 	};
 }

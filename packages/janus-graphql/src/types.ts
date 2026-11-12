@@ -60,7 +60,8 @@ export type JanusOptions<A, P, T extends string, K extends boolean = false> = {
 	/**
 	 * The user types the schema's directives may name, when `auth` is a
 	 * function (there is no instance to read `types` from at start-up). Left
-	 * out, a `type:` of a directive is not checked against any.
+	 * out, a `type:` of a directive is not checked against any. Ignored
+	 * with an instance, whose own `types` are used.
 	 */
 	readonly types?: readonly UserOfAuth<A>['type'][];
 	/**

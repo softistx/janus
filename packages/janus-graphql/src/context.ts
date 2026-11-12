@@ -74,6 +74,8 @@ export interface ContextOptions {
 	readonly auth: AuthOrResolver;
 	/** What an `auth` function is called with: the context the request's `ctx` is built from. */
 	readonly context?: unknown;
+	/** What the resolver's error names: a `request` (HTTP) or a `connection` (graphql-ws). */
+	readonly what?: 'request' | 'connection';
 	readonly access?: { readonly can: unknown } | undefined;
 	readonly type?: string | undefined;
 	readonly clock?: Clock | undefined;
@@ -105,6 +107,7 @@ export function createJanusContext(
 		apiKey,
 		caller = 'useJanus()',
 		context,
+		what = 'request',
 	} = options;
 	let answer: Promise<Principal<AnyUser> | null>;
 	let asked = false;
@@ -118,7 +121,7 @@ export function createJanusContext(
 								`${caller}: the GraphQL context has no request to authenticate — build the context from an HTTP request, or accept a graphql-ws connection with janusConnection().onConnect`,
 							),
 						)
-					: instanceOf(auth, context, caller, janus).then((instance) =>
+					: instanceOf(auth, context, caller, janus, what).then((instance) =>
 							instance.authenticate(request, {
 								...(type === undefined ? {} : { type }),
 								...(apiKey === true ? { apiKey: true } : {}),
@@ -165,7 +168,7 @@ export async function resolveAuth(
 	auth: AuthOrResolver,
 	context: unknown,
 	caller: string,
-	what = 'request',
+	what: 'request' | 'connection' = 'request',
 ): Promise<LooseAuth> {
 	if (typeof auth !== 'function') return auth;
 	const instance = await (auth as (ctx: unknown) => unknown)(context);
@@ -194,13 +197,9 @@ async function instanceOf(
 	context: unknown,
 	caller: string,
 	janus: object,
+	what: 'request' | 'connection',
 ): Promise<LooseAuth> {
-	const instance = await resolveAuth(
-		auth,
-		context,
-		caller,
-		caller.startsWith('janusConnection') ? 'connection' : 'request',
-	);
+	const instance = await resolveAuth(auth, context, caller, what);
 	cookies.set(janus, (instance as { readonly cookie?: SessionCookie }).cookie);
 	return instance;
 }
