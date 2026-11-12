@@ -45,6 +45,12 @@ import type { Auth, JanusContext, JanusOptions, UserOfAuth } from './types';
  * (`onResponse`), so a browser keeps the new expiry. Not to a bearer token or
  * `X-Session-Token`, and never when nothing authenticated.
  *
+ * `auth` may also be a function of the request's context — `(ctx) =>
+ * instance`, `ctx.request` over HTTP — answering the `janus()` instance that
+ * serves it, so one server serves several issuers. It runs once per context,
+ * the first time `user()` or `session()` asks; `types` then names the user
+ * types the directives may use, which no instance can tell at start-up.
+ *
  * An operation over graphql-ws has no request: its `ctx.janus`
  * authenticates the credential its connection presented, once
  * `janusConnection().onConnect` accepted it — and has no response to carry a
@@ -64,6 +70,8 @@ export function useJanus<
 	}) => Promise<void>;
 } {
 	const { auth, access, type, clock, apiKey, loaders, conditions } = options;
+	const types =
+		typeof auth === 'function' ? (options.types ?? null) : auth.types;
 	checkWiring('useJanus()', { auth, access, clock });
 	const applied = new WeakSet<GraphQLSchema>();
 
@@ -72,6 +80,7 @@ export function useJanus<
 			const { request } = context as { readonly request?: RequestLike };
 			const janus = createJanusContext(request ?? acceptedOf(context), {
 				auth,
+				context,
 				access: access as { readonly can: unknown } | undefined,
 				type,
 				clock,
@@ -87,7 +96,7 @@ export function useJanus<
 		onSchemaChange: ({ schema, replaceSchema }) => {
 			if (applied.has(schema)) return;
 			const next = applyJanusDirectives(schema, {
-				auth,
+				auth: { types },
 				...(type === undefined ? {} : { type }),
 				access: access as { readonly model: unknown } | undefined,
 				loaders,
@@ -97,6 +106,10 @@ export function useJanus<
 			replaceSchema(next);
 		},
 		// Yoga's own hook, which envelop ignores: the HTTP response, once made.
-		onResponse: (payload) => resendRenewed(payload, auth.cookie),
+		onResponse: (payload) =>
+			resendRenewed(
+				payload,
+				typeof auth === 'function' ? undefined : auth.cookie,
+			),
 	};
 }

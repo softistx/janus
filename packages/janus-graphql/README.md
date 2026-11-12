@@ -89,7 +89,7 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 
 | Export | What it is |
 | --- | --- |
-| `useJanus({ auth, access?, type?, clock?, apiKey?, loaders?, conditions? })` | The envelop plugin. Adds `ctx.janus` to every request's context, and applies the directives to every schema the server is given, once. `type` treats a user of any other type as anonymous. `clock` is what `@fresh` and `requireFresh()` read — the one given to `janus()`, when it is not the system's. `loaders` and `conditions` are what `@permission` needs beside `access`. `apiKey: true` also accepts an API key: `ctx.janus` gains `principal()` and `apiKey()`, `session()` is `null` for a key, `@fresh` refuses one (`STEP_UP_REQUIRED`); off, a key is anonymous. Under Yoga, a session `authenticate` renewed is sent again as `Set-Cookie` on the response, to a request that presented it as the cookie |
+| `useJanus({ auth, types?, access?, type?, clock?, apiKey?, loaders?, conditions? })` | The envelop plugin. `auth` is what `janus()` answered, or a function `(ctx) => instance` that picks the instance per request ([several issuers](#one-server-several-issuers)); `types` names the user types the directives may use when it is a function. Adds `ctx.janus` to every request's context, and applies the directives to every schema the server is given, once. `type` treats a user of any other type as anonymous. `clock` is what `@fresh` and `requireFresh()` read — the one given to `janus()`, when it is not the system's. `loaders` and `conditions` are what `@permission` needs beside `access`. `apiKey: true` also accepts an API key: `ctx.janus` gains `principal()` and `apiKey()`, `session()` is `null` for a key, `@fresh` refuses one (`STEP_UP_REQUIRED`); off, a key is anonymous. Under Yoga, a session `authenticate` renewed is sent again as `Set-Cookie` on the response, to a request that presented it as the cookie |
 | `ctx.janus.user()`, `ctx.janus.session()` | Who the request belongs to, and the session it presented — `null` for an anonymous request. `auth.authenticate(request)` runs the first time either is asked, once per request, and never when neither is |
 | `ctx.janus.principal()`, `ctx.janus.apiKey()` | With `useJanus({ apiKey: true })` only: the session or API key principal (narrow on `via`), and the key. See [the context guide](docs/guide/context.md) |
 | `ctx.janus.access` | The `permissions()` instance given to `useJanus()`. Absent from the type — and from the context — without one |
@@ -103,7 +103,7 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `requireUser(ctx, { type? })` | The signed-in user, narrowed to `type` — one or a non-empty list — or a denial: `UNAUTHENTICATED`, `FORBIDDEN` |
 | `requireFresh(ctx, maxAge)` | The request's session, once it proved who it is less than `maxAge` ago — a duration with its unit, `'10m'`, never a bare number — or a denial: `UNAUTHENTICATED`, `STEP_UP_REQUIRED` |
 | `can(ctx, permission, object, options?)` | `access.can` for the request's user, typed as `access.can` is. Anonymous answers `false`. Shares the request's checks with `@permission`: one question, one check per request |
-| `janusConnection({ auth, access?, type?, clock?, upgrade? })` | Subscriptions over graphql-ws: `onConnect` for its `useServer()`, which accepts a connection whose `connectionParams.authorization` — else whose upgrade request's headers or cookie — authenticates, as a user of `type` when given, and refuses any other `4403`; an outage rejects, closed `4500`. Each operation's `ctx.janus` then authenticates from that credential, so the directives hold unchanged. `context` builds `{ janus }` for a server without Yoga; `upgrade` reads the upgrade request where the transport's `extra` does not carry it — Bun |
+| `janusConnection({ auth, access?, type?, clock?, upgrade? })` | Subscriptions over graphql-ws (`auth` may be a function of the connection's context, as in `useJanus()`): `onConnect` for its `useServer()`, which accepts a connection whose `connectionParams.authorization` — else whose upgrade request's headers or cookie — authenticates, as a user of `type` when given, and refuses any other `4403`; an outage rejects, closed `4500`. Each operation's `ctx.janus` then authenticates from that credential, so the directives hold unchanged. `context` builds `{ janus }` for a server without Yoga; `upgrade` reads the upgrade request where the transport's `extra` does not carry it — Bun |
 | `janusAvatarTypeDefs` | Opt-in SDL: `type JanusAvatar { id: ID!, updatedAt: String!, url(size: Int!): String! }` — `updatedAt` an ISO-8601 string, so no scalar is needed. The same text as `graphql/janus-avatar.graphqls`. Put `avatar: JanusAvatar` on your own types |
 | `toJanusAvatar(user)` | The parent of an `avatar: JanusAvatar` field: `null` when `user.avatar` is `null`, else the user's id, the avatar's id and its date. Checks nothing about who asks |
 | `avatarResolvers({ url })` | The resolvers of `JanusAvatar`: `updatedAt` as an ISO-8601 string, and `url(size:)` from your `url(avatar, size)`, where `avatar` is the `AvatarParent` (`userId`, `id`, `updatedAt`). A `size` below 1 is `BAD_USER_INPUT`, 400, before `url` is called |
@@ -121,6 +121,7 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `janusErrorOf(error)` | The `JanusError` behind a resolver's error (itself, or under a chain of `GraphQLError`s' `originalError`), or `undefined`: map a refusal (`INVITATION_NOT_PENDING`, `NOT_FOUND`…) per operation |
 | `janusGraphQLError(error)` | A `JanusError` as the `GraphQLError` the client reads: its code, its status, and only what the client can act on |
 | `denial(code, message?)` | A denial of your own: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404. For a stale session, call `requireFresh()`, whose `STEP_UP_REQUIRED` is `@softistx/janus`'s |
+| `AuthSource<A, Ctx?>`, `AuthContext` | The type of `auth` in `useJanus()` and `janusConnection()` (an instance, or a function of the request's context answering one) and the context `useJanus()`'s function receives: `{ request?: Request }` plus the rest of Yoga's context |
 | `JanusContext<typeof auth, typeof access?, Type?, ApiKey?>` | What `useJanus()` adds to the context, for your resolvers' `ctx` |
 | `deviceOf(request, options?)` and `sendDevice(request, deviceToken, options?)` | The device cookie of a sign-in mutation ([guide](docs/guide/context.md#a-sign-in-mutation-and-the-device-cookie)), as in `@softistx/janus-hono`: `deviceOf(ctx.request)` is the token the `janus-device` cookie holds, or `null` (an empty value counts as none) — what `signIn` takes as `device`; `sendDevice(ctx.request, result.deviceToken)` sets it on the response through `useJanus()`, in any resolver, beside a renewed session cookie. `DEVICE_COOKIE` is the default name; `DeviceCookieOptions` (`name?`, `domain?`, `path?`, `sameSite?`, `secure?`, `maxAge?`) are the strict defaults — `Path=/`, `SameSite=Lax`, `Secure`, `HttpOnly`, four hundred days — and the same object goes to both. Throws a `RangeError` for a `maxAge` outside 0 to 34560000 and a `TypeError` for a name, `__Host-`/`__Secure-` prefix or attribute a browser would refuse ([troubleshooting](docs/troubleshooting.md#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)). |
 | `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialResolvers`, `SocialResolversOptions`, `PasskeyAuth`, `PasskeySurface`, `PasskeyResolvers`, `PasskeyResolversOptions`, `PasskeyTypeApi`, `SecondFactorAuth`, `SecondFactorSurface`, `SecondFactorResolvers`, `SecondFactorResolversOptions`, `SecondFactorViewerFields`, `SecondFactorTypeApi`, `InvitationAuth`, `InvitationResolvers`, `InvitationResolversOptions`, `InvitationAction`, `SecondFactorAction`, `ChallengeIn`, `ChallengeOut`, `DeviceCookieOptions` | The types of the arguments and answers above |
@@ -213,6 +214,33 @@ createSchema({
 `url(size:)` is the path of **your own route**, which checks the session and
 the access rule before it streams the image; janus keeps only the avatar's id.
 Detail: [the avatars guide](docs/guide/avatars.md).
+
+## One server, several issuers
+
+`auth` may be a function of the request's context instead of one instance,
+so a single Yoga server serves several `janus()` instances — each with its
+own stores, cookie and user types — and picks the one per request:
+
+```ts
+const issuers = { 'a.example': authA, 'b.example': authB };
+
+useJanus({
+	// ctx.request over HTTP; null (or a throw) refuses the request
+	auth: (ctx) => issuers[new URL(ctx.request?.url ?? 'http://x').host],
+	types: ['patient', 'staff'], // the user types the directives may name
+});
+
+janusConnection({
+	// graphql-ws: the connection's ctx — read the upgrade request in ctx.extra.request
+	auth: (ctx) => issuers[hostOf(ctx)], // hostOf: your own reading of the upgrade request, ctx.extra.request on ws
+});
+```
+
+The function may be async. It runs once per request, the first time
+`ctx.janus.user()` or `session()` asks, so a query that reads neither never
+calls it. A session of one issuer is not seen through another: each
+instance authenticates against its own store. A plain instance works as
+before. The details are in [the context guide](docs/guide/context.md#several-issuers-one-server).
 
 ## Social sign-in
 
@@ -401,6 +429,11 @@ createYoga({
   masked 500.** A guarded field and `requireUser()` answer an outage 503 on
   their own; `ctx.janus.user()` read directly, or `auth.signIn` in a mutation,
   does not. Wire `maskedErrors: { maskError: janusMaskError() }`.
+- **An `auth` function answering `null` is a `TypeError`, not anonymous.**
+  Return an instance, or throw the error you want the client to read; a
+  request no issuer owns should not fall back to a default by accident. The
+  opt-in resolvers (`socialResolvers`, `passkeyResolvers`, …) and `access`
+  still take one fixed instance.
 - **`ctx.janus.user()` is `null` where no directive guards the field.** Read
   it only where anonymous is a valid answer, or call `requireUser(ctx)`.
 - **A type's `@authenticated` guards its fields, not the field that returns
@@ -566,7 +599,7 @@ createYoga({
 
 ## Type safety, counted
 
-Sixty-seven plausible mistakes are refused by the compiler, each with a
+Sixty-nine plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `context.ts`: reading the user or the session where either may be
@@ -580,8 +613,9 @@ Sixty-seven plausible mistakes are refused by the compiler, each with a
   permission the object's type does not declare, an object type the model
   does not, an object without a field a `fromField` reads, a condition reached
   with no `ctx`, a `ctx` of the wrong shape, and a context with no `access`;
-- seven in `plugin.ts`: `useJanus()` given a user type the instance does not
-  know, something that is not what `janus()` answered, the `permissions()`
+- nine in `plugin.ts`: `useJanus()` given a user type the instance does not
+  know, something that is not what `janus()` answered (or a function), a
+  `types` entry the function's instance does not know, the `permissions()`
   instance as `auth`, `applyJanusDirectives()` without `auth` or narrowed
   to a user type the instance does not know, and `janusMaskError()` given a
   misspelled `report` or one reading what a `JanusError` does not carry;

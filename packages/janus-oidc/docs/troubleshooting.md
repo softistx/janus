@@ -9,6 +9,7 @@ class of its own.
 
 ## Index
 
+- [`claims` finds the wrong user, or none, with several issuers](#claims-finds-the-wrong-user-or-none-with-several-issuers)
 - [`createOidcProvider: claims must be a function`](#createoidcprovider-claims-must-be-a-function)
 - [`createOidcProvider: scopeClaims.<scope> must be a list of claim names`](#createoidcprovider-scopeclaimsscope-must-be-a-list-of-claim-names)
 - [`idToken.lifetime: "…" is not a duration; write a number followed by ms, s, m, h or d`](#idtokenlifetime-soon-is-not-a-duration-write-a-number-followed-by-ms-s-m-h-or-d-)
@@ -92,3 +93,12 @@ For a 401 with a valid token, check that the token's resource is the `resource` 
 
 - `iss` is the `issuer` passed to `tokenResponse`; the discovery document's `issuer` is the server's. They must be the same string, trailing slash included.
 - The signature verifies with the JWKS at `jwks_uri` (the `kid` in the header). A client with a stale JWKS fails after a rotation: it should refetch on an unknown `kid`; keep `lead` at least as long as its cache.
+
+### `claims` finds the wrong user, or none, with several issuers
+
+**When:** users live in one pool per issuer (`issuers()`) and `claims` looks the
+id up in a single one. **Why:** the same id or e-mail can exist in two
+partitions, and `claims` cannot tell which tenant the request is for from the
+user alone. **Fix:** read the third argument,
+`claims: async ({ id }, scopes, { issuer }) => …`, and look the user up within
+that issuer.

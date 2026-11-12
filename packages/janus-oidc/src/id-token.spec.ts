@@ -165,6 +165,19 @@ describe('claims in the ID Token', () => {
 		expect(payload).not.toHaveProperty('name');
 	});
 
+	test('includeClaims gives claims the issuer of the server', async () => {
+		const seen: string[] = [];
+		const env = await setup({
+			idToken: { includeClaims: true },
+			claims: (_user, _scopes, { issuer: from }) => {
+				seen.push(from);
+				return {};
+			},
+		});
+		await tokensOf(env);
+		expect(seen).toEqual([issuer]);
+	});
+
 	test('includeClaims puts the released claims in, and never overrides a standard field', async () => {
 		const env = await setup({
 			idToken: { includeClaims: true },

@@ -5,7 +5,7 @@
  */
 
 import type { Session } from '@softistx/janus';
-import { answerOf } from './context';
+import { answerOf, cookieOfContext } from './context';
 
 /** The part of `auth.cookie` a renewal needs. */
 export interface SessionCookie {
@@ -80,15 +80,17 @@ export function track(request: object, janus: object): void {
  */
 export async function resendRenewed(
 	{ request, response }: ResponsePayload,
-	cookie: SessionCookie | undefined,
+	fixed: SessionCookie | undefined,
 ): Promise<void> {
 	if (uncached.has(request)) response.headers.set('Cache-Control', 'no-store');
 	for (const setCookie of pending.get(request) ?? []) {
 		response.headers.append('Set-Cookie', setCookie);
 	}
 	const known = contexts.get(request);
-	if (cookie === undefined || known === undefined) return;
+	if (known === undefined) return;
 	for (const janus of known) {
+		const cookie = fixed ?? cookieOfContext(janus);
+		if (cookie === undefined) continue;
 		const current = await answerOf(janus)?.then(
 			(answer) => answer,
 			() => null,

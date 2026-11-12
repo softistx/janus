@@ -246,6 +246,14 @@ that is what expires it; the TTL index only keeps storage tidy. It is also why
 `deleteExpiredSessions` and `deleteExpiredTokens` are not implemented, and
 `auth.collectExpired()` answers `UNSUPPORTED` with this adapter.
 
+## Partitioned layout
+
+`syncMongoStoresPartitioned(db)` and `syncMongoInvitationsPartitioned(db)` create
+the `partitioned*` collections for `createMongoStores(db, { partition })` and
+`createMongoInvitations(db, { partition })`, with `partition` leading every
+non-TTL index. `syncAll(db)` does not create them. Idempotent like the others.
+See the [partitions guide](partitions.md).
+
 ## See also
 
 - [Wiring the stores](wiring.md) — `createMongoStores`, `createMongoRelations`, and what a failure looks like

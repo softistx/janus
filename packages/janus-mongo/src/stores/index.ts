@@ -5,7 +5,8 @@ import {
 	syncCollections,
 } from '@softistx/mongo';
 import type { Db } from 'mongodb';
-import { janusCollections } from '../collections';
+import { janusCollections, janusPartitionedCollections } from '../collections';
+import { type PartitionOption, partitionOf } from '../partition';
 import { passkeyStore } from './passkeys';
 import { sessionStore } from './sessions';
 import { socialLinkStore } from './social-links';
@@ -13,6 +14,9 @@ import { tokenStore } from './tokens';
 import { userStore } from './users';
 
 /**
+ * `{ partition }` keeps several pools in one database (see
+ * `MongoStoresOptions`); without it the storage is what it always was.
+ *
  * The stores `janus()` takes — three, and the optional `socialLinks` and `passkeys` — over
  * one MongoDB database.
  *
@@ -37,15 +41,28 @@ import { userStore } from './users';
  * `auth.collectExpired()` answers `UNSUPPORTED` — which is what the port asks
  * of a store with its own expiry.
  */
-export function createMongoStores(db: Db): JanusStores {
+export function createMongoStores(
+	db: Db,
+	options: MongoStoresOptions = {},
+): JanusStores {
+	const partition = partitionOf(options, 'createMongoStores');
 	return {
-		users: userStore(db),
-		sessions: sessionStore(db),
-		tokens: tokenStore(db),
-		socialLinks: socialLinkStore(db),
-		passkeys: passkeyStore(db),
+		users: userStore(db, partition),
+		sessions: sessionStore(db, partition),
+		tokens: tokenStore(db, partition),
+		socialLinks: socialLinkStore(db, partition),
+		passkeys: passkeyStore(db, partition),
 	};
 }
+
+/**
+ * `createMongoStores(db, { partition })`: one user pool among several in a
+ * database (one per issuer, say). Two partitions never see each other's
+ * records, and a login or a credential id is unique inside its partition.
+ * Opt-in and a different layout (`partitioned*` collections): run
+ * `syncMongoStoresPartitioned(db)`. See `docs/guide/partitions.md`.
+ */
+export type MongoStoresOptions = PartitionOption;
 
 /**
  * Creates the five collections, their validators and their indexes, and says
@@ -60,4 +77,17 @@ export function syncMongoStores(
 	options?: SyncOptions,
 ): Promise<SyncReport[]> {
 	return syncCollections(db, janusCollections, options);
+}
+
+/**
+ * `syncMongoStores` for the partitioned layout (`createMongoStores(db, { partition })`):
+ * the five `partitioned*` collections, with every index leading with
+ * `partition`. It leaves the default collections alone, so both layouts can
+ * sit in one database. A deployment step, never a request-time one.
+ */
+export function syncMongoStoresPartitioned(
+	db: Db,
+	options?: SyncOptions,
+): Promise<SyncReport[]> {
+	return syncCollections(db, janusPartitionedCollections, options);
 }

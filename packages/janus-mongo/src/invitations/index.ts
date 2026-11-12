@@ -6,6 +6,7 @@ import {
 	syncCollections,
 } from '@softistx/mongo';
 import type { Db } from 'mongodb';
+import { type PartitionOption, partitionOf } from '../partition';
 import { run } from '../translate';
 import { type InvitationsExpiry, withExpiry } from './expiry';
 import { invitationsNamed } from './named';
@@ -30,11 +31,21 @@ import {
  */
 export interface InvitationsOptions {
 	/**
-	 * The name of the invitations collection. Defaults to `'invitations'`; set
-	 * it when the application already has a collection of that name.
+	 * The name of the invitations collection. Defaults to `'invitations'`
+	 * (`'partitionedInvitations'` with a `partition`); set it when the
+	 * application already has a collection of that name.
 	 */
 	collection?: string;
 }
+
+/**
+ * `createMongoInvitations`' options: where the invitations live, and the
+ * partition they belong to (`partition` is for the store only; its sync is
+ * `syncMongoInvitationsPartitioned`).
+ */
+export interface MongoInvitationsOptions
+	extends InvitationsOptions,
+		PartitionOption {}
 
 /**
  * The `InvitationStore` of `@softistx/janus`' opt-in invitations port, over
@@ -50,18 +61,24 @@ export interface InvitationsOptions {
  * on one version exactly one matches. The rule "one pending invitation per
  * scope and address" is a partial unique index, not a read before a write.
  *
+ * `{ partition }` keeps several scopes' pools in one database: the same store
+ * over `partitionedInvitations`, where every key and index is scoped by the
+ * partition (run `syncMongoInvitationsPartitioned(db)`).
+ *
  * `deleteExpiredInvitations` is not implemented: a TTL index drops lapsed
  * invitations (after a grace).
  */
 export function createMongoInvitations(
 	db: Db,
-	options: InvitationsOptions = {},
+	options: MongoInvitationsOptions = {},
 ): InvitationStore {
+	const partition = partitionOf(options, 'createMongoInvitations');
 	const definition = invitationsNamed(
 		options.collection,
 		'createMongoInvitations',
+		partition !== null,
 	);
-	const context = { collection: getCollection(db, definition) };
+	const context = { collection: getCollection(db, definition), partition };
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('invitations', operation, body);
 
@@ -134,6 +151,27 @@ export function syncMongoInvitations(
 	const where = 'syncMongoInvitations';
 	const definition = withExpiry(
 		invitationsNamed(collection, where),
+		expiry,
+		where,
+	);
+	return syncCollections(db, [definition], sync);
+}
+
+/**
+ * `syncMongoInvitations` for the partitioned layout
+ * (`createMongoInvitations(db, { partition })`): the `partitionedInvitations`
+ * collection (or `options.collection`), every index leading with `partition`.
+ * It leaves the default collection alone. Same `expiry` and `collection`
+ * options; pass the same `collection` as to the store.
+ */
+export function syncMongoInvitationsPartitioned(
+	db: Db,
+	options: SyncInvitationsOptions = {},
+): Promise<SyncReport[]> {
+	const { collection, expiry, ...sync } = options;
+	const where = 'syncMongoInvitationsPartitioned';
+	const definition = withExpiry(
+		invitationsNamed(collection, where, true),
 		expiry,
 		where,
 	);
