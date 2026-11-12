@@ -69,10 +69,10 @@ describe('verifyEmail.confirm bound to a user', () => {
 		const unknown = await rejection(
 			auth.admin.verifyEmail.confirm('no-such-token'),
 		);
-		expect(error).toMatchObject({
-			message: (unknown as Error).message,
-			details: (unknown as { details: unknown }).details,
-		});
+		const same = (e: unknown) =>
+			e as { message: string; details?: unknown; code: string };
+		expect(same(error).message).toBe(same(unknown).message);
+		expect(same(error).details).toEqual(same(unknown).details);
 		expect((await auth.admin.get(ada.id)).emailVerified).toBe(false);
 		expect((await auth.admin.get(squatter.id)).emailVerified).toBe(false);
 		expect(received.length).toBe(eventsBefore);
