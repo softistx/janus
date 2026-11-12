@@ -227,7 +227,8 @@ How the messages are shaped:
 
 **Conformance (adapter authors)**
 - [`describeJanusStores: no test runner on globalThis …`](#describejanusstores-no-test-runner-on-globalthis--pass-runner--describe-it--under-bun-test-import-them-from-buntest)
-- [`tokens.consumeBound` fails](#tokensconsumebound-fails--consumetoken-bound-to-another-user-or-janus_token_store_ignores_user_id)
+- [`[JANUS_TOKEN_STORE_IGNORES_USER_ID] Warning`](#janus_token_store_ignores_user_id-warning-tokensconsumetoken-answered-a-token-of-another-user-although-a-userid-was-given-the-store-ignores-its-fourth-argument-the-call-was-refused-but-the-token-was-spent-put-userid-in-the-consumetoken-condition-and-run-describejanusstores-tokensconsumebound)
+- [`tokens.consumeBound` fails](#tokensconsumebound-fails--consumetoken-bound-to-another-user-consumetoken-bound-to-an-empty-id-or-consumetoken-bound-to-the-tokens-own-user)
 - [`JANUS_CONFORMANCE_SKIPPED` — `faults not provided: the outage invariant is not proven for this adapter`](#janus_conformance_skipped--faults-not-provided-the-outage-invariant-is-not-proven-for-this-adapter)
 - [`the error is named <Class> but is not @softistx/janus's <Class>: two copies of @softistx/janus are installed …`](#the-error-is-named-class-but-is-not-nxgtjanuss-class-two-copies-of-nxgtjanus-are-installed-the-adapter-must-list-it-as-a-peer-dependency-never-a-dependency)
 - [`expected <Class>, got <value>`](#expected-class-got-value)
@@ -1382,7 +1383,7 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 `TokenError`: `<call>: no such token`, `<call>: the token was already used`, `<call>: the token has expired`.
 
 **When:** `verifyEmail.confirm`, `resetPassword.confirm`, `changeEmail.confirm`.
-**Why:** a token is spent by its first use, and an expired one is spent too. `TOKEN_UNKNOWN` also covers a token whose user was deleted, and a link confirmed through another user type's `verifyEmail`, `resetPassword` or `changeEmail` `confirm` (which spends it, so the right type then answers `TOKEN_SPENT`) or passed to another flow. `verifyEmail.confirm(token, { user })` also answers `TOKEN_UNKNOWN` for a link issued to a different user than `user`, and **does not spend it**: the right user can still confirm it. The defaults are 24 h for `verifyEmail`, 1 h for `resetPassword` and for `changeEmail`. A change link is also spent by a newer `changeEmail.send` for the same user (only the last one works), and by an `update` that changes the user's e-mail.
+**Why:** a token is spent by its first use, and an expired one is spent too. `TOKEN_UNKNOWN` also covers a token whose user was deleted, and a link confirmed through another user type's `verifyEmail`, `resetPassword` or `changeEmail` `confirm` (which spends it, so the right type then answers `TOKEN_SPENT`) or passed to another flow. `verifyEmail.confirm(token, { user })` also answers `TOKEN_UNKNOWN` for a link issued to a different user than `user`, and **does not spend it**: the right user can still confirm it. A `user` key that is present but `undefined` or `null` is refused the same way (nothing is confirmed unbound); it has no message of its own. The defaults are 24 h for `verifyEmail`, 1 h for `resetPassword` and for `changeEmail`. A change link is also spent by a newer `changeEmail.send` for the same user (only the last one works), and by an `update` that changes the user's e-mail.
 A reset link answers `resetPassword.confirm: the token was already used` in
 two more cases: a newer `resetPassword.request` for the same user spent it —
 only the last link sent works, so a visitor who asked twice and clicked the
@@ -2952,16 +2953,24 @@ import { describeJanusStores } from '@softistx/janus/conformance';
 describeJanusStores({ name: 'my adapter', runner: { describe, it }, harness });
 ```
 
-### `tokens.consumeBound` fails — `consumeToken bound to another user` or `JANUS_TOKEN_STORE_IGNORES_USER_ID`
+### `[JANUS_TOKEN_STORE_IGNORES_USER_ID] Warning: tokens.consumeToken answered a token of another user although a userId was given: the store ignores its fourth argument. The call was refused, but the token was spent. Put userId in the consumeToken condition and run describeJanusStores (tokens.consumeBound).`
 
-**When:** running `describeJanusStores` on a custom store, or `verifyEmail.confirm(token, { user })` on a store written before `userId` existed (the warning is emitted once per store).
-**Why:** `consumeToken(tokenHash, kind, at, userId?)` ignores its fourth argument, so it spends and answers another user's token. janus refuses that answer as `TOKEN_UNKNOWN`, but the token is already spent, so its owner cannot use the link.
-**Fix:** put `userId` in the `consumeToken` condition, beside the hash and the kind, in the same conditional write (never a read followed by a write), and answer `null` when it does not match. An empty id matches no token.
+A process warning, once per store, and `TOKEN_UNKNOWN` for the call.
+
+**When:** `verifyEmail.confirm(token, { user })` on a custom `TokenStore` written before `consumeToken` took `userId`.
+**Why:** the store ignores the fourth argument, so it spent and answered another user's token. The core refuses that answer, but the token is already spent and its owner's link is lost.
+**Fix:** put `userId` in the `consumeToken` condition, beside the hash and the kind, in the same conditional write (never a read followed by a write), and answer `null` when it does not match.
 
 ```ts
 // MongoDB: one findOneAndUpdate
 { _id: tokenHash, kind, ...(userId === undefined ? {} : { userId }) }
 ```
+
+### `tokens.consumeBound` fails — `consumeToken bound to another user`, `consumeToken bound to an empty id` or `consumeToken bound to the token's own user`
+
+**When:** running `describeJanusStores` on a custom store.
+**Why:** `consumeBound` binds the spend three times. Another user's id must answer `null` (first message). An empty id `''` must answer `null` too, not mean "any user" (second). Then the token's own user must still find it unspent (third: the earlier calls spent it).
+**Fix:** as above. Compare `userId` whenever it is not `undefined`, `''` included, in the write itself.
 
 ### `JANUS_CONFORMANCE_SKIPPED` — `faults not provided: the outage invariant is not proven for this adapter`
 

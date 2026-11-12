@@ -171,4 +171,14 @@ describe('verifyEmail.confirm bound to a user', () => {
 				.emailVerified,
 		).toBe(true);
 	});
+
+	it('still confirms unbound with a literal {}', async () => {
+		const { auth } = setup();
+		const { user } = await auth.admin.signUp(ADA);
+		const sent = await auth.admin.verifyEmail.send(user);
+
+		expect(
+			(await auth.admin.verifyEmail.confirm(sent.token, {})).emailVerified,
+		).toBe(true);
+	});
 });

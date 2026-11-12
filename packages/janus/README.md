@@ -2152,6 +2152,9 @@ and every verification mail says to ignore it if the visitor did not ask for
 it. Keep the password: `firstProof: true` would drop every honest signer's
 password too, so it fits only an application whose users set the password
 after proving the address (or that signs in by link or code).
+`signUp.prepare` exists only on a type
+whose login is its e-mail field: with a username as the login, a taken
+username would reveal an account and mail a stranger.
 
 The third habit is to **confirm only behind a session, always passing
 `session.user`**: `verifyEmail.confirm(token, { user: session.user })`
@@ -2164,9 +2167,6 @@ A `user` key that holds nothing (`{ user: session?.user }` with no session)
 binds to nobody and is refused, never confirmed unbound. **An anonymous
 confirmation stays open to whoever holds the link**: its defences are
 `firstProof: true` and the reset link above.
-`signUp.prepare` exists only on a type
-whose login is its e-mail field: with a username as the login, a taken
-username would reveal an account and mail a stranger.
 
 **Upgrading: `avatar` is reserved, and a stored `fields.avatar` stops being read.**
 A schema field or a user type called `avatar` is refused, and the

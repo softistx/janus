@@ -122,7 +122,7 @@ function boundId(options: VerifyEmailOptions | undefined): Id | undefined {
 	// binds to nobody: it never falls back to an unbound confirmation.
 	if (options === undefined || !('user' in options)) return undefined;
 	const { user } = options;
-	return refId(user) as Id;
+	return refId(user);
 }
 
 type IssuedVerify = IssuedToken & { readonly user: AnyUser };

@@ -152,7 +152,7 @@ export interface VerifyEmailOptions {
 	 * root, one that resolves to another user) is `TOKEN_UNKNOWN`, as an
 	 * unknown token is; **it is not spent and nothing is written**, so its
 	 * rightful owner can still use it. The check is part of the store's spend,
-	 * not a read before it. Left out, any holder of the link confirms.
+	 * not a read before it. Left out, any holder of the link confirms. A `user` key that is present but holds `undefined` or `null` (`{ user: session?.user }` with no session) is refused as `TOKEN_UNKNOWN` and **never confirms unbound**.
 	 */
 	readonly user?: UserRef;
 }
