@@ -317,7 +317,7 @@ Passkeys live in an optional fifth store slot, `passkeys`. Bring one:
 | You use | The slot comes from |
 | --- | --- |
 | `createMemoryStores()` | Already there, for specs and local runs |
-| `@softistx/janus-mongo` | `createMongoStores(db)`; run `syncMongoAdapter(db)` first so the `passkeys` collection and its unique `credentialId` index exist |
+| `@softistx/janus-mongo` | `createMongoStores(db)` (typed with `passkeys` present, so it needs no cast); run `syncMongoAdapter(db)` first so the `passkeys` collection and its unique `credentialId` index exist |
 | `@softistx/janus-drizzle` | Add `passkeys` to `defineJanusTables()` and migrate ([to 0.16](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-016-passkeys-and-the-passkeyregistration-kind)) |
 | `@softistx/janus-kit` | Wires whichever adapter you chose; it refuses to start on MongoDB until the collection exists |
 
