@@ -630,7 +630,8 @@ When [`signInCode.confirm`](sign-in-code.md) or
 proves an e-mail **never verified**, the write that proves it also removes
 the factor, active or enrolled, with its recovery codes — and drops the
 password, and signs out every session. Whoever registered the address never
-proved they held its inbox, so a factor they enrolled is not theirs to keep:
+proved they held its inbox, so a factor stored before `enroll` required a
+proved e-mail is not theirs to keep:
 the inbox's owner signs in with no challenge.
 
 ```ts

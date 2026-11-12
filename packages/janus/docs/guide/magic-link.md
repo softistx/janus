@@ -330,10 +330,10 @@ which applies this proof when the proof is your own — an invitation.
   factor and the sessions stay, and nothing is written or sent.
 - An e-mail changed by `update` is unverified again: its first proof drops
   the password, the second factor and the avatar too.
-- **A user who enrolled a factor before proving their own e-mail loses it
-  the same way**: the library cannot tell them from a squatter. Send
-  `verifyEmail` before offering `secondFactor.enroll`, and no owner's
-  factor is ever dropped by a sign-in.
+- **`secondFactor.enroll` and the passkey registration refuse a user whose
+  e-mail is never verified** (`EMAIL_UNVERIFIED`), so a real member's factor is
+  never dropped by a sign-in: send `verifyEmail` before offering them. Only a
+  factor stored before that rule is still dropped.
 
 A user who signed up with a password and signs in by link before verifying
 has **no password afterwards**: `signIn` answers `CREDENTIALS_INVALID` with

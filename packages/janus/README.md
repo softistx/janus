@@ -206,7 +206,7 @@ if (error instanceof JanusError) {
 | `CODE_INVALID` | 401 — a one-time code that does not match: a second factor's, or one sent by e-mail; `attemptsLeft` from either `confirm` belongs in the body, and `retryAfter` when `reason` is `'throttled'` (the user's app-code window is spent: wait, a new challenge does not help) |
 | `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` | 409 — the factor is not in the state the call needs |
 | `USER_INACTIVE` | 403 |
-| `EMAIL_UNVERIFIED` | 403 — the right password on an address never verified, on a type with `password.requireVerifiedEmail`; no session was opened. Only told to somebody who knows the password. Also a social sign-up whose provider does not vouch for the e-mail: nobody is created |
+| `EMAIL_UNVERIFIED` | 403 — the right password on an address never verified, on a type with `password.requireVerifiedEmail`; no session was opened. Also `secondFactor.enroll` / `activate` and `passkeys.registrationOptions` / `register` for a user of a type that holds an e-mail never verified: nothing is written. Only told to somebody who knows the password. Also a social sign-up whose provider does not vouch for the e-mail: nobody is created |
 | `MAIL_THROTTLED` | 429 — too many e-mails asked for one address or one user in the window; `retryAfter` belongs in the body and a `Retry-After` header. Tell the visitor to use the last e-mail they received (it still works) or to wait. Safe to show: it reveals nothing about accounts |
 | `STEP_UP_REQUIRED` | 403 — the session proved who it is too long ago for this action: ask for a step-up, then send the request again. With `reason: 'apiKey'` the caller is an API key, which is never fresh: a step-up does not help |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_STALE` | 400 |
@@ -2066,8 +2066,8 @@ const { user, session, token } = await auth.passkeys.signIn(challenge, response,
 A refused assertion is `CREDENTIALS_INVALID` with `reason: 'passkey'` (for
 your logs, never a body); a bad, spent or lapsed challenge is a `TOKEN_*` error; no TOTP is asked.
 `signInOptions` is anonymous and stores a token per call: rate-limit it. A type
-with an e-mail registers such a passkey only once the e-mail is verified
-(`EMAIL_UNVERIFIED`), so an address squatter holds none; the assertion must
+with an e-mail registers a passkey, beside a TOTP or as a first factor, only once
+the e-mail is verified (`EMAIL_UNVERIFIED`), so an address squatter holds none; the assertion must
 carry its user handle; and the two flows are on the type only with a literal
 `firstFactor: true`, which also types the whole `auth.passkeys` surface for a
 type with no password login. See the [guide](docs/guide/passkeys.md#passkey-as-the-first-factor).
@@ -2278,8 +2278,7 @@ send a code.
 
 **The first sign-in by link or code drops the password and the second
 factor.** `signUp` does not wait for the address to be proved, so anyone can
-register somebody else's e-mail with a password of theirs, and enrol a second
-factor on their own phone. When `signInCode.confirm` or `magicLink.confirm`
+register somebody else's e-mail with a password of theirs. When `signInCode.confirm` or `magicLink.confirm`
 proves an e-mail never verified, it drops the password, the avatar and the second factor
 — active or waiting, with its recovery codes — and signs out every session
 before opening its own — so a user who signed
@@ -2287,10 +2286,11 @@ up, never verified, and then signs in by code has no password afterwards,
 and `signIn` answers `CREDENTIALS_INVALID` (`reason: 'noPassword'`). Offer
 `setPassword` after such a sign-in, or send `verifyEmail` at sign-up. An
 e-mail changed by `update` is unverified again, and its first proof by link
-or code drops both too. **So does a user who enrolled a factor before
-proving their own e-mail**: they sign in with no challenge, and enrol again
-— offer `secondFactor.enroll` after such a sign-in, or send `verifyEmail`
-before letting anyone enrol. An e-mail already verified keeps both — and
+or code drops both too. **A factor cannot be enrolled before that
+proof any more**: `secondFactor.enroll`, `secondFactor.activate` and the passkey
+registration refuse a user whose e-mail is never verified with
+`EMAIL_UNVERIFIED`, so send `verifyEmail` before offering them (a type with no
+e-mail is not asked). Only a factor stored earlier is still dropped. An e-mail already verified keeps both — and
 `changeEmail.confirm` verifies the new address itself, so the first proof
 afterwards drops nothing.
 

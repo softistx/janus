@@ -1369,7 +1369,7 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 
 ### `EMAIL_UNVERIFIED` — `<call>: the e-mail is not verified`
 
-**When:** `signIn`, with the **right** password, on a user type configured with `password: { requireVerifiedEmail: true }`, for a user whose address was never verified.
+**When:** `signIn`, with the **right** password, on a user type configured with `password: { requireVerifiedEmail: true }`, for a user whose address was never verified; or `secondFactor.enroll`, `secondFactor.activate`, `passkeys.registrationOptions` or `passkeys.register` for such a user (see the last *Also* lines).
 **Why:** the option refuses a session until `verifyEmail.confirm` (or a sign-in code or link, or `verifyEmail.proveFirst`) proved the address. It is checked after the password, so only somebody who knows it learns the address is unverified; a wrong password is still `CREDENTIALS_INVALID`. No session was opened.
 **Also:** `social.complete` creating a user from a provider that does not vouch for its e-mail — see [below](#email_unverified--socialcomplete-the-provider-does-not-vouch-for-an-e-mail-so-no-account-is-created).
 **Also:** `passkeys.registrationOptions` and `passkeys.register`, for a user of a type that holds an e-mail that was never verified: the first proof of the address removes every passkey, so one is registered after it. Verify it first (`verifyEmail.confirm`).
