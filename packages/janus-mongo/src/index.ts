@@ -18,6 +18,13 @@ export {
 	INVITATION_GRACE_SECONDS,
 	invitations,
 	janusCollections,
+	janusPartitionedCollections,
+	partitionedInvitations,
+	partitionedPasskeys,
+	partitionedSessions,
+	partitionedSocialLinks,
+	partitionedTokens,
+	partitionedUsers,
 	passkeys,
 	sessions,
 	socialLinks,
@@ -27,12 +34,20 @@ export {
 export {
 	createMongoInvitations,
 	type InvitationsOptions,
+	type MongoInvitationsOptions,
 	type SyncInvitationsOptions,
 	syncMongoInvitations,
+	syncMongoInvitationsPartitioned,
 } from './invitations';
+export type { PartitionOption } from './partition';
 export {
 	createMongoRelations,
 	relations,
 	syncMongoRelations,
 } from './relations';
-export { createMongoStores, syncMongoStores } from './stores';
+export {
+	createMongoStores,
+	type MongoStoresOptions,
+	syncMongoStores,
+	syncMongoStoresPartitioned,
+} from './stores';

@@ -1,5 +1,5 @@
 import type { CollectionDefinition } from '@softistx/mongo';
-import { invitations } from '../collections';
+import { invitations, partitionedInvitations } from '../collections';
 
 /** The collection the invitations live in unless the application names another. */
 export const DEFAULT_INVITATIONS_COLLECTION = invitations.name;
@@ -16,14 +16,16 @@ export const DEFAULT_INVITATIONS_COLLECTION = invitations.name;
 export function invitationsNamed(
 	collection: string | undefined,
 	where: string,
+	partitioned = false,
 ): CollectionDefinition<typeof invitations.schema, typeof invitations.stamps> {
-	if (collection === undefined || collection === invitations.name) {
-		return invitations;
-	}
+	const base = partitioned
+		? (partitionedInvitations as unknown as typeof invitations)
+		: invitations;
+	if (collection === undefined || collection === base.name) return base;
 	if (typeof collection !== 'string' || collection.length === 0) {
 		throw new TypeError(
 			`${where}: collection is a non-empty string, the name of the invitations collection`,
 		);
 	}
-	return { ...invitations, name: collection };
+	return { ...base, name: collection };
 }

@@ -11,9 +11,17 @@ import {
 } from '@softistx/janus/conformance';
 import { startMongo, type TestServer } from '../test/server';
 import { createMongoApiKeys, syncMongoApiKeys } from './api-keys';
-import { createMongoInvitations, syncMongoInvitations } from './invitations';
+import {
+	createMongoInvitations,
+	syncMongoInvitations,
+	syncMongoInvitationsPartitioned,
+} from './invitations';
 import { createMongoRelations, syncMongoRelations } from './relations';
-import { createMongoStores, syncMongoStores } from './stores';
+import {
+	createMongoStores,
+	syncMongoStores,
+	syncMongoStoresPartitioned,
+} from './stores';
 
 /**
  * The whole suite against a real mongod, outages included.
@@ -82,37 +90,49 @@ afterAll(async () => {
 	await server.stop();
 }, 120_000);
 
-describeJanusStores({
-	name: '@softistx/janus-mongo',
-	runner,
-	harness: {
-		async open() {
-			// A database per case: nothing one case writes is seen by the next.
-			opened += 1;
-			const db = server.client.db(`janusCase${opened}`);
-			await syncMongoStores(db);
+/** The unpartitioned layout, then the partitioned one: the same suite must pass on both. */
+const LAYOUTS = [
+	{ label: '', partition: undefined },
+	{ label: ' (partition)', partition: 'tenant-a' },
+] as const;
 
-			const faults: StoreFaults = {
-				async fail(_slot, method) {
-					const commands = COMMAND_OF[method];
-					if (commands === undefined) {
-						throw new TypeError(`no command is failed for ${method}`);
-					}
-					await server.failAlways(commands, 91);
-				},
-			};
+for (const { label, partition } of LAYOUTS) {
+	const scoped = partition === undefined ? {} : { partition };
 
-			return {
-				stores: createMongoStores(db),
-				faults,
-				close: async () => {
-					await server.clearFailures();
-					await db.dropDatabase();
-				},
-			};
+	describeJanusStores({
+		name: `@softistx/janus-mongo${label}`,
+		runner,
+		harness: {
+			async open() {
+				// A database per case: nothing one case writes is seen by the next.
+				opened += 1;
+				const db = server.client.db(`janusCase${opened}`);
+				await (partition === undefined
+					? syncMongoStores(db)
+					: syncMongoStoresPartitioned(db));
+
+				const faults: StoreFaults = {
+					async fail(_slot, method) {
+						const commands = COMMAND_OF[method];
+						if (commands === undefined) {
+							throw new TypeError(`no command is failed for ${method}`);
+						}
+						await server.failAlways(commands, 91);
+					},
+				};
+
+				return {
+					stores: createMongoStores(db, scoped),
+					faults,
+					close: async () => {
+						await server.clearFailures();
+						await db.dropDatabase();
+					},
+				};
+			},
 		},
-	},
-});
+	});
+}
 
 /** The commands each relation store method sends, failed by the same fail point. */
 const RELATION_COMMAND_OF: Record<string, readonly string[]> = {
@@ -209,31 +229,37 @@ const INVITATION_COMMAND_OF: Record<string, readonly string[]> = {
 	deleteScopeInvitations: ['delete'],
 };
 
-describeInvitationStores({
-	name: '@softistx/janus-mongo',
-	runner,
-	harness: {
-		async open() {
-			opened += 1;
-			const db = server.client.db(`janusInvitations${opened}`);
-			await syncMongoInvitations(db);
+for (const { label, partition } of LAYOUTS) {
+	const scoped = partition === undefined ? {} : { partition };
 
-			return {
-				store: createMongoInvitations(db),
-				faults: {
-					async fail(method) {
-						const commands = INVITATION_COMMAND_OF[method];
-						if (commands === undefined) {
-							throw new TypeError(`no command is failed for ${method}`);
-						}
-						await server.failAlways(commands, 91);
+	describeInvitationStores({
+		name: `@softistx/janus-mongo${label}`,
+		runner,
+		harness: {
+			async open() {
+				opened += 1;
+				const db = server.client.db(`janusInvitations${opened}`);
+				await (partition === undefined
+					? syncMongoInvitations(db)
+					: syncMongoInvitationsPartitioned(db));
+
+				return {
+					store: createMongoInvitations(db, scoped),
+					faults: {
+						async fail(method) {
+							const commands = INVITATION_COMMAND_OF[method];
+							if (commands === undefined) {
+								throw new TypeError(`no command is failed for ${method}`);
+							}
+							await server.failAlways(commands, 91);
+						},
 					},
-				},
-				close: async () => {
-					await server.clearFailures();
-					await db.dropDatabase();
-				},
-			};
+					close: async () => {
+						await server.clearFailures();
+						await db.dropDatabase();
+					},
+				};
+			},
 		},
-	},
-});
+	});
+}

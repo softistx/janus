@@ -67,6 +67,8 @@ run.
 | `MongoAdapter` | The type of what `createMongoAdapter` answers. |
 | `createMongoStores(db)` | The `{ users, sessions, tokens, socialLinks, passkeys }` that `janus()` takes as `store` (`socialLinks` and `passkeys` are optional slots, for social sign-in and passkeys; they stay empty unless you configure them). Connects to nothing. Implements the optional `users.findUsers`, so `auth.<type>.findMany(ids)` is one `$in` query. |
 | `syncMongoStores(db, options?)` | Creates the five collections, their validators and indexes, and answers what it changed. Needs `dbAdmin`; run it when you deploy, never per request. |
+| `createMongoStores(db, { partition })` | One user pool among several in a database: users, sessions, tokens, social links and passkeys of a partition live in `partitioned*` collections whose keys and indexes (login, credential id, token hash) are scoped by it, so the same e-mail is two users in two partitions. A `partition` that is not a non-empty string is a `TypeError`. Without it the default collections are used, unchanged ([guide](docs/guide/partitions.md)). |
+| `syncMongoStoresPartitioned(db, options?)` | `syncMongoStores` for the partitioned layout: the five `partitioned*` collections, every non-TTL index leading with `partition`. Not created by `syncAll(db)`: run it as a deployment step. |
 | `users`, `sessions`, `tokens`, `socialLinks`, `passkeys` | The `@softistx/mongo` definitions. Defining them registers them, so `syncAll(db)` syncs them with your own collections. |
 | `janusCollections` | The five definitions, in sync order. |
 | `createMongoRelations(db)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` as `relations`. Connects to nothing. |
@@ -78,6 +80,8 @@ run.
 | `createMongoInvitations(db, options?)` | The `InvitationStore` of `janus({ invitations })` (with `ref`, `type`, `revokedBy` and `resentBy`, the `role`/`ref` filters, newest-first paging, `countScopeInvitations`, `findPendingInvitation` (served by the existing `pendingUnique` index, no re-sync needed) and a `null` `invitedBy` for an invitation the system issued: re-run `syncMongoInvitations` before deploying), the opt-in invitations port of `@softistx/janus` ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. **The collection's validator is strict: run `syncMongoInvitations(db)` (or `syncAll(db)`) before deploying 0.21** (it knows `type`, `revokedBy`, `resentBy` and a `null` `invitedBy`; see the upgrade note below). `options.collection` names the collection (default `'invitations'`), for an application that already has one of that name: pass the same name to `syncMongoInvitations`. A name that is not a non-empty string is a `TypeError`. |
 | `syncMongoInvitations(db, options?)` | Creates the invitations collection and its indexes. A separate step, like `syncMongoApiKeys`: `syncMongoAdapter` does not run it. Takes `collection` (default `'invitations'`) beside the sync options: **the same name as `createMongoInvitations`**, so the validator and the indexes land on the collection the store writes to. `expiry` configures the `expiry` TTL index: `graceDays` (integer 0 or more, default 30), `keepAccepted`, `keepRevoked` and `keepLapsed` (each default `false`, independent). A wrong shape is a `TypeError`, before any I/O. |
 | `invitations` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
+| `partitionedUsers`, `partitionedSessions`, `partitionedTokens`, `partitionedSocialLinks`, `partitionedPasskeys`, `partitionedInvitations`, `janusPartitionedCollections` | The partitioned definitions (and the five identity ones in sync order). Not registered with `@softistx/mongo`, so `syncAll(db)` does not create them. Types: `MongoStoresOptions`, `MongoInvitationsOptions`, `PartitionOption`. |
+| `createMongoInvitations(db, { partition })`, `syncMongoInvitationsPartitioned(db, options?)` | The invitations of one partition, in `partitionedInvitations` (or `options.collection`) with `codeHash` and the pending-address indexes unique per partition. Same `expiry` options as `syncMongoInvitations` ([guide](docs/guide/partitions.md)). |
 
 ## What the database holds
 
@@ -297,7 +301,7 @@ does not create it: run `syncMongoInvitations` for it.
 
 ## Documentation
 
-- [Guides](docs/README.md) — wiring the stores, syncing the collections
+- [Guides](docs/README.md) — wiring the stores, syncing the collections, partitioning the pools
 - [Troubleshooting](docs/troubleshooting.md) — by the error message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 

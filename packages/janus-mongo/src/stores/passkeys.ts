@@ -6,7 +6,8 @@ import {
 	type TypedCollection,
 } from '@softistx/mongo';
 import type { Db } from 'mongodb';
-import { passkeys } from '../collections';
+import { partitionedPasskeys, passkeys } from '../collections';
+import { type Partition, where } from '../partition';
 import { run, settle } from '../translate';
 
 type PasskeyDocument = DocumentOf<typeof passkeys>;
@@ -33,9 +34,13 @@ function toRecord(document: PasskeyDocument): PasskeyRecord {
 /** The document that holds `credentialId`, or `null`. */
 async function held(
 	collection: Passkeys,
+	partition: Partition,
 	credentialId: string,
 ): Promise<PasskeyRecord | null> {
-	const found = await collection.raw.findOne({ credentialId });
+	const found = await collection.raw.findOne({
+		credentialId,
+		...where(partition),
+	});
 	return found === null ? null : toRecord(found as PasskeyDocument);
 }
 
@@ -45,12 +50,13 @@ async function held(
  */
 async function insertIfAbsent(
 	collection: Passkeys,
+	partition: Partition,
 	record: PasskeyRecord,
 ): Promise<PasskeyRecord> {
-	// The filter pins the credential, so the upsert's insert carries it too.
+	// The filter pins the partition and the credential, so the upsert's insert carries both.
 	await settle(
 		collection.raw.updateOne(
-			{ credentialId: record.credentialId },
+			{ credentialId: record.credentialId, ...where(partition) },
 			{
 				$setOnInsert: {
 					userId: record.userId,
@@ -69,7 +75,7 @@ async function insertIfAbsent(
 		),
 	);
 
-	const stored = await held(collection, record.credentialId);
+	const stored = await held(collection, partition, record.credentialId);
 	if (stored !== null) return stored;
 	// The write landed or lost a race to a row, so the row is there.
 	throw new StoreFailure(
@@ -92,21 +98,33 @@ async function insertIfAbsent(
  * so concurrent uses that read the same counter cannot both match. The
  * `credentialId` is compared byte for byte: no collation.
  */
-export function passkeyStore(db: Db): PasskeyStore {
-	const collection = getCollection(db, passkeys);
+export function passkeyStore(
+	db: Db,
+	partition: Partition = null,
+): PasskeyStore {
+	const collection = getCollection(
+		db,
+		partition === null
+			? passkeys
+			: (partitionedPasskeys as unknown as typeof passkeys),
+	);
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('passkeys', operation, body);
 
 	return {
 		insertPasskey: (record) =>
-			run$('insertPasskey', () => insertIfAbsent(collection, record)),
+			run$('insertPasskey', () =>
+				insertIfAbsent(collection, partition, record),
+			),
 
 		findPasskey: (credentialId) =>
-			run$('findPasskey', () => held(collection, credentialId)),
+			run$('findPasskey', () => held(collection, partition, credentialId)),
 
 		listUserPasskeys: (userId) =>
 			run$('listUserPasskeys', async () => {
-				const found = await collection.raw.find({ userId }).toArray();
+				const found = await collection.raw
+					.find({ userId, ...where(partition) })
+					.toArray();
 				return found.map((document) => toRecord(document as PasskeyDocument));
 			}),
 
@@ -115,7 +133,7 @@ export function passkeyStore(db: Db): PasskeyStore {
 				// The owner and the counter are in the filter: of two uses that read
 				// the same counter, exactly one matches.
 				const written = await collection.raw.findOneAndUpdate(
-					{ credentialId, userId, counter: ifCounter },
+					{ credentialId, userId, ...where(partition), counter: ifCounter },
 					{
 						$set: {
 							counter: use.counter,
@@ -131,7 +149,7 @@ export function passkeyStore(db: Db): PasskeyStore {
 		renamePasskey: (userId, credentialId, name) =>
 			run$('renamePasskey', async () => {
 				const result = await collection.raw.updateOne(
-					{ credentialId, userId },
+					{ credentialId, userId, ...where(partition) },
 					{ $set: { name } },
 				);
 				return result.matchedCount === 1;
@@ -140,13 +158,20 @@ export function passkeyStore(db: Db): PasskeyStore {
 		deletePasskey: (userId, credentialId) =>
 			run$('deletePasskey', async () => {
 				// One conditional delete: the owner is in the filter.
-				const result = await collection.raw.deleteOne({ credentialId, userId });
+				const result = await collection.raw.deleteOne({
+					credentialId,
+					userId,
+					...where(partition),
+				});
 				return result.deletedCount === 1;
 			}),
 
 		deleteUserPasskeys: (userId) =>
 			run$('deleteUserPasskeys', async () => {
-				const result = await collection.raw.deleteMany({ userId });
+				const result = await collection.raw.deleteMany({
+					userId,
+					...where(partition),
+				});
 				return result.deletedCount;
 			}),
 	};
