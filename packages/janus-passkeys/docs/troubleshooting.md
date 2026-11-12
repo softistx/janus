@@ -2,7 +2,7 @@
 
 By the `reason` of a refusal, then by the errors that are thrown.
 
-A passkey registered with `discoverable` unset (a verifier or version before 0.1.11) cannot sign in with `passkeys.firstFactor`: register it again.
+A passkey registered with `discoverable` unset (a verifier or version before 0.1.12) cannot sign in with `passkeys.firstFactor`: register it again.
 
 ## `{ ok: false, reason: 'malformed' }`
 
