@@ -106,7 +106,11 @@ export const codeOf = (h: Instance, secret: string) =>
 
 /** Ada, signed up and signed in: her cookie, with no second factor yet. */
 export async function ada(h: Instance) {
-	await h.auth.signUp({ email, name: 'Ada', password });
+	const created = await h.auth.signUp({ email, name: 'Ada', password });
+	// A second factor needs a proved e-mail.
+	await h.auth.verifyEmail.confirm(
+		(await h.auth.verifyEmail.send(created.user)).token,
+	);
 	const first = await h.auth.signIn({ email, password });
 	if (first.status !== 'signedIn') throw new Error('expected a session');
 	return {

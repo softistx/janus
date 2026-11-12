@@ -172,6 +172,10 @@ export async function adaWithTotp(h: Harness) {
 	await h.auth.signUp({ email, name: 'Ada', password });
 	const first = await h.auth.signIn({ email, password });
 	if (first.status !== 'signedIn') throw new Error('expected a session');
+	// A second factor needs a proved e-mail.
+	await h.auth.verifyEmail.confirm(
+		(await h.auth.verifyEmail.send(first.user)).token,
+	);
 	const { secret } = await h.auth.secondFactor.enroll(first.user);
 	await h.auth.secondFactor.activate(
 		first.user,

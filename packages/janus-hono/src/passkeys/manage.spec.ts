@@ -109,11 +109,14 @@ describe('passkeyRoutes(): registering and managing', () => {
 
 	it('refuses a user without an active second factor: 409 SECOND_FACTOR_NOT_ENROLLED', async () => {
 		const { auth, routes } = setup();
-		await auth.signUp({
+		const created = await auth.signUp({
 			email: 'grace@example.test',
 			name: 'Grace',
 			password: 'correct horse',
 		});
+		await auth.verifyEmail.confirm(
+			(await auth.verifyEmail.send(created.user)).token,
+		);
 		const signed = await auth.signIn({
 			email: 'grace@example.test',
 			password: 'correct horse',

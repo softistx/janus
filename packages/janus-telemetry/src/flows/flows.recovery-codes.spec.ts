@@ -10,6 +10,8 @@ describe('instrumentJanus()', () => {
 		const { logs, all } = await collect(async () => {
 			const { user } = await auth.signUp({ email, password });
 			id = user.id;
+			// A second factor needs a proved e-mail.
+			await auth.verifyEmail.confirm((await auth.verifyEmail.send(user)).token);
 			const { secret } = await auth.secondFactor.enroll(user);
 			const first = totp(secret, Date.now());
 			const { recoveryCodes } = await auth.secondFactor.activate(user, first);

@@ -92,7 +92,10 @@ describe('passkeyResolvers: managing', () => {
 
 	it('refuses options for a user without an active TOTP', async () => {
 		const h = setup();
-		await h.auth.signUp({ email, name: 'Ada', password });
+		const created = await h.auth.signUp({ email, name: 'Ada', password });
+		await h.auth.verifyEmail.confirm(
+			(await h.auth.verifyEmail.send(created.user)).token,
+		);
 		const first = await h.auth.signIn({ email, password });
 		if (first.status !== 'signedIn') throw new Error('expected a session');
 		const { status, body } = await h.ask(OPTIONS, {
