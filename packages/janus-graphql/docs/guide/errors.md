@@ -106,8 +106,9 @@ failure with no `data`, such as a context factory that throws, is still HTTP
 500), `extensions.http` is carried over, and the original error is shown only
 in development (`isDev`). Passing Yoga's `maskError` is no longer needed; any
 other function passed as `{ fallback }`, or alone, `janusMaskError(fn)`,
-replaces the default. The signature is envelop's too, so the same function fits
-`useMaskedErrors({ maskError })`.
+replaces the default. The result (typed `JanusMaskError`) fits Yoga's
+`maskError` and `useMaskedErrors({ maskError })` of envelop 5 (`isDev` third)
+and of envelop 6 (`context` third).
 
 ## Your own codes: `mapCode`
 
