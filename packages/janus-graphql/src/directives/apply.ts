@@ -16,8 +16,12 @@ type Entries = {
 
 /** What `applyJanusDirectives()` takes. */
 export interface JanusDirectivesOptions<T extends string = string> {
-	/** What `janus()` answered: its `types` are the names `type:` may take. */
-	readonly auth: { readonly types: readonly T[] };
+	/**
+	 * What `janus()` answered: its `types` are the names `type:` may take.
+	 * `types: null` (a server whose instance is chosen per request) checks
+	 * none.
+	 */
+	readonly auth: { readonly types: readonly T[] | null };
 	/** `useJanus({ type })`'s: the one user type the schema's users can have. */
 	readonly type?: NoInfer<T>;
 	/** What `permissions()` answered: its model is what `@permission` may name. Required once a schema uses it. */
@@ -83,7 +87,7 @@ export function applyJanusDirectives<const T extends string>(
 /** The user types a directive may name — `type` alone when it is given, and one of `auth.types`. */
 function knownOf({ auth, type }: JanusDirectivesOptions): Known {
 	if (type === undefined) return { types: auth.types };
-	if (!auth.types.includes(type)) {
+	if (auth.types !== null && !auth.types.includes(type)) {
 		throw new TypeError(
 			`${PREFIX}: type '${type}' is not a user type of auth — it knows ${list(auth.types)}`,
 		);

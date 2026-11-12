@@ -100,3 +100,25 @@ janusMaskError({ reprot: (error: unknown) => console.error(error) });
 // 37. A report that reads what a JanusError does not carry.
 // @ts-expect-error — the report is given a JanusError, which has no `status`.
 janusMaskError({ report: (error) => error.status });
+
+// `auth` as a function of the request's context: the instance it answers
+// types `ctx.janus`, as a plain instance does.
+declare const byHost: Record<string, typeof auth>;
+const several = useJanus({
+	auth: (ctx) => byHost[new URL(ctx.request?.url ?? 'http://x').host],
+	types: ['patient', 'staff'],
+});
+void several;
+export const perRequest = createYoga({
+	schema: createSchema({ typeDefs: [janusTypeDefs, 'type Query { a: Int }'] }),
+	plugins: [
+		useJanus({
+			auth: async () => auth,
+			type: 'staff',
+			// @ts-expect-error: 'ghost' is not a user type of the instance the function answers
+			types: ['ghost'],
+		}),
+	],
+});
+// @ts-expect-error: a string is neither an instance nor a function
+useJanus({ auth: 'nope' });

@@ -34,6 +34,8 @@ for what causes each.
 - [`Argument "@fresh(maxAge:)" of type "Int!" is required`, or `Argument "maxAge" has invalid value …`](#argument-freshmaxage-of-type-int-is-required-or-argument-maxage-has-invalid-value-)
 - [`TypeError: applyJanusDirectives(): type '…' is not a user type of auth`](#typeerror-applyjanusdirectives-type--is-not-a-user-type-of-auth)
 - [`TypeError: useJanus(): auth is not what janus() answered`](#typeerror-usejanus-auth-is-not-what-janus-answered)
+- [`TypeError: useJanus(): the auth resolver answered no janus() instance for this request`](#typeerror-usejanus-the-auth-resolver-answered-no-janus-instance-for-this-request)
+- [`TypeError: useJanus(): the auth resolver answered something that is not what janus() answered`](#typeerror-usejanus-the-auth-resolver-answered-something-that-is-not-what-janus-answered)
 - [`TypeError: useJanus(): access is not what permissions() answered`](#typeerror-usejanus-access-is-not-what-permissions-answered)
 - [`TypeError: useJanus(): clock is not a Clock`](#typeerror-usejanus-clock-is-not-a-clock)
 - [`TypeError: janusConnection(): auth is not what janus() answered`, `access …`, `clock …`](#typeerror-janusconnection-auth-is-not-what-janus-answered-access--clock-)
@@ -309,7 +311,37 @@ lists the ones it does: `— it knows 'patient', 'staff'`.
 **Why:** `auth` has no `authenticate` — the `permissions()` instance passed in
 its place, or the module that exports `auth` not loaded yet.
 
-**Fix:** `useJanus({ auth, access })`, with `auth` what `janus()` answered.
+**Fix:** `useJanus({ auth, access })`, with `auth` what `janus()` answered —
+or a function answering it per request.
+
+### `TypeError: useJanus(): the auth resolver answered no janus() instance for this request`
+
+**Why:** `auth` is a function (one server, several issuers) and it answered
+`null` or `undefined` for this request — a host or header no issuer owns. The
+same text reads `janusConnection(): … for this connection` over graphql-ws,
+where the socket closes `4500`. It is raised when `ctx.janus.user()` or
+`session()` is first asked, not at start-up.
+
+**Fix:** answer the instance for every request you serve, or throw the error
+you want the client to read:
+
+```ts
+useJanus({
+	auth: (ctx) => {
+		const instance = issuers[new URL(ctx.request?.url ?? 'http://x').host];
+		if (instance === undefined) throw denial('FORBIDDEN', 'unknown issuer');
+		return instance;
+	},
+});
+```
+
+### `TypeError: useJanus(): the auth resolver answered something that is not what janus() answered`
+
+**Why:** the function returned a value without `authenticate` — the
+`permissions()` instance, a plain object, or a lookup that found the wrong
+entry.
+
+**Fix:** return what `janus()` answered for that issuer.
 
 ### `TypeError: useJanus(): access is not what permissions() answered`
 

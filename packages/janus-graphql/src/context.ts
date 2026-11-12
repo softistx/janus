@@ -11,6 +11,7 @@ import {
 	systemClock,
 } from '@softistx/janus';
 import { memoized } from './memo';
+import type { SessionCookie } from './renewal';
 import type { JanusOnContext } from './types';
 
 /** One check, as `access.can` answers it — loose: the typing is the caller's. */
@@ -54,9 +55,25 @@ const answers = new WeakMap<
 	() => Promise<Principal<AnyUser> | null> | undefined
 >();
 
+/** `auth` as the options give it: an instance, or a function answering one. */
+type AuthOrResolver =
+	| LooseAuth
+	| ((
+			ctx: never,
+	  ) => LooseAuth | null | undefined | Promise<LooseAuth | null | undefined>);
+
+/**
+ * The session cookie of the instance each context authenticated with — set
+ * once a resolver has answered, so a renewed session is sent again with the
+ * cookie of the instance that renewed it.
+ */
+const cookies = new WeakMap<object, SessionCookie | undefined>();
+
 /** What `createJanusContext` reads from `useJanus()`'s options. */
 export interface ContextOptions {
-	readonly auth: LooseAuth;
+	readonly auth: AuthOrResolver;
+	/** What an `auth` function is called with: the context the request's `ctx` is built from. */
+	readonly context?: unknown;
 	readonly access?: { readonly can: unknown } | undefined;
 	readonly type?: string | undefined;
 	readonly clock?: Clock | undefined;
@@ -80,7 +97,15 @@ export function createJanusContext(
 	request: RequestLike | undefined,
 	options: ContextOptions,
 ): Built {
-	const { auth, access, type, clock, apiKey, caller = 'useJanus()' } = options;
+	const {
+		auth,
+		access,
+		type,
+		clock,
+		apiKey,
+		caller = 'useJanus()',
+		context,
+	} = options;
 	let answer: Promise<Principal<AnyUser> | null>;
 	let asked = false;
 	const authenticated = () => {
@@ -93,15 +118,17 @@ export function createJanusContext(
 								`${caller}: the GraphQL context has no request to authenticate — build the context from an HTTP request, or accept a graphql-ws connection with janusConnection().onConnect`,
 							),
 						)
-					: auth.authenticate(request, {
-							...(type === undefined ? {} : { type }),
-							...(apiKey === true ? { apiKey: true } : {}),
-						});
+					: instanceOf(auth, context, caller, janus).then((instance) =>
+							instance.authenticate(request, {
+								...(type === undefined ? {} : { type }),
+								...(apiKey === true ? { apiKey: true } : {}),
+							}),
+						);
 		}
 		return answer;
 	};
 
-	const janus = Object.freeze({
+	const janus: object = Object.freeze({
 		user: () => authenticated().then((current) => current?.user ?? null),
 		session: () => authenticated().then((current) => current?.session ?? null),
 		// Only when `apiKey: true`: a context without it keeps its three keys.
@@ -125,7 +152,62 @@ export function createJanusContext(
 	}
 	if (clock !== undefined) clocks.set(janus, clock);
 	answers.set(janus, () => (asked ? answer : undefined));
-	return janus as Built;
+	return janus as unknown as Built;
+}
+
+/**
+ * The instance that serves a request: `auth` itself, or what the function
+ * given as `auth` answers for `context`. A function that answers none, or
+ * something that is not what `janus()` answered, is a `TypeError`; one that
+ * throws or rejects is its own error, unchanged.
+ */
+export async function resolveAuth(
+	auth: AuthOrResolver,
+	context: unknown,
+	caller: string,
+	what = 'request',
+): Promise<LooseAuth> {
+	if (typeof auth !== 'function') return auth;
+	const instance = await (auth as (ctx: unknown) => unknown)(context);
+	if (instance === null || instance === undefined) {
+		throw new TypeError(
+			`${caller}: the auth resolver answered no janus() instance for this ${what} — return what janus() answered, or ${
+				what === 'request'
+					? 'throw to refuse the request'
+					: 'throw to refuse it'
+			}`,
+		);
+	}
+	if (
+		typeof (instance as { readonly authenticate?: unknown }).authenticate !==
+		'function'
+	) {
+		throw new TypeError(
+			`${caller}: the auth resolver answered something that is not what janus() answered`,
+		);
+	}
+	return instance as LooseAuth;
+}
+
+async function instanceOf(
+	auth: AuthOrResolver,
+	context: unknown,
+	caller: string,
+	janus: object,
+): Promise<LooseAuth> {
+	const instance = await resolveAuth(
+		auth,
+		context,
+		caller,
+		caller.startsWith('janusConnection') ? 'connection' : 'request',
+	);
+	cookies.set(janus, (instance as { readonly cookie?: SessionCookie }).cookie);
+	return instance;
+}
+
+/** The session cookie of the instance `janus` authenticated with, once it did. */
+export function cookieOfContext(janus: object): SessionCookie | undefined {
+	return cookies.get(janus);
 }
 
 /**

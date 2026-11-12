@@ -37,7 +37,8 @@ export interface Requirement {
 
 /** The user types a schema may name: `auth.types`, or the one `useJanus({ type })` keeps. */
 export interface Known {
-	readonly types: readonly string[];
+	/** `null`: none is known, and no `type:` is checked. */
+	readonly types: readonly string[] | null;
 }
 
 /**
@@ -77,7 +78,7 @@ function typesOf(
 			);
 		}
 		for (const name of named) {
-			if (!known.types.includes(name)) {
+			if (known.types !== null && !known.types.includes(name)) {
 				throw new TypeError(
 					`${PREFIX}: @authenticated on ${on(where, field)} names the user type '${name}', which is not one of ${list(known.types)}`,
 				);
