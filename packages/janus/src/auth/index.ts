@@ -41,6 +41,13 @@ export type {
 	InvitationEventListener,
 	InvitationEventType,
 } from './invitations/events';
+export {
+	createJanusIssuers,
+	type JanusIssuerKey,
+	type JanusIssuers,
+	type JanusIssuersCache,
+	type JanusIssuersOptions,
+} from './issuers';
 export { janus } from './janus';
 export {
 	type ParseSealingKeysOptions,

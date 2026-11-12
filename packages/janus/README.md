@@ -664,6 +664,29 @@ implements `reauthenticateSession`, and `janus()` refuses each at wiring —
 A store that lists the token kinds — a `CHECK`, a validator's enum — adds
 `stepUp`.
 
+### Several issuers — `createJanusIssuers`
+
+One process, several tenants: a bounded in-process cache of `janus()` instances,
+one per issuer, chosen per request. It builds each instance once (concurrent
+first requests share the build), rebuilds it when `resolve` answers a new
+`version`, and drops the least recently used past `cache.max`.
+
+```ts
+import { createJanusIssuers, janus } from '@softistx/janus';
+
+const issuers = createJanusIssuers({
+	resolve: (request) => tenants.byHost(new URL(request.url).host), // { issuer, version } | null
+	build: (tenant) => janus({ user, store: stores.for(tenant.issuer), hasher }),
+	cache: { max: 100, idle: '1h' }, // the defaults
+});
+
+const auth = await issuers.forRequest(request); // the built instance, typed; null: no such issuer
+issuers.evict('acme'); // the next request builds it again
+```
+
+A failing `resolve` or `build` rejects and is never read as `null`. See
+[Several issuers](docs/guide/issuers.md).
+
 ### Second factor — `secondFactor`
 
 ```ts
@@ -2612,6 +2635,7 @@ subdomain) and `https`, except `http://localhost` for development.
 - [Guides](docs/README.md) — one page per area, every option with an example
 - [Account avatars](docs/guide/avatars.md) — the upload, remove and proxy routes, who may see an image, and the failure order
 - [Devices](docs/guide/devices.md) — a sign-in from a new device: the token, the cookie, the notice
+- [Several issuers](docs/guide/issuers.md) — one `janus()` instance per tenant in one process: `createJanusIssuers`, the resolve and build, version rebuilds, the bounded cache
 - [Invitations](docs/guide/invitations.md) — inviting into an organization: issue, resend, revoke, list, preview and accept, the e-mail link, the errors and the traps
 - [Migrating invitations](docs/guide/migrating-invitations.md) — importing an older system's invitation history: the field mapping, dry run, re-running and what keeps it
 - [Passkeys](docs/guide/passkeys.md) — registering, listing, renaming and removing a second-factor passkey: the configuration, the two-step registration, freshness, the errors and a test with a fake verifier
