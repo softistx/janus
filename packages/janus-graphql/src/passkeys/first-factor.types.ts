@@ -1,7 +1,7 @@
 /** The types of the first-factor passkey sign-in and of `auth` chosen per request. */
 
 import type { SignedIn } from '@softistx/janus';
-import type { AnyUser, Context } from './types';
+import type { AnyUser, Context, PasskeyTypeApi } from './types';
 
 /**
  * What a user type answers once `janus()` is given `passkeys` with
@@ -37,3 +37,13 @@ export type PasskeyFirstFactorSurface<T extends string> = [T] extends [never]
 export type PasskeyAuthSource<A, Ctx = Context> =
 	| A
 	| ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);
+
+/** What the management fields need when `firstFactor` is on: `passkeys` alone, a `secondFactor` being optional then. */
+export interface PasskeyManageTypeApi {
+	readonly passkeys: PasskeyTypeApi['passkeys'];
+}
+
+/** {@link PasskeyManageTypeApi} as {@link PasskeySurface} places it. */
+export type PasskeyManageSurface<T extends string> = [T] extends [never]
+	? PasskeyManageTypeApi
+	: PasskeyManageTypeApi | { readonly [K in T]: PasskeyManageTypeApi };

@@ -14,6 +14,17 @@ import type {
 	PasskeyTypeApi,
 } from './types';
 
+/** With `firstFactor` an instance needs no `secondFactor`: the management fields only need `passkeys`. */
+const MANAGE: SurfaceSpec<PasskeyTypeApi> = {
+	name: 'passkeyResolvers',
+	key: 'passkeys',
+	complete: (holder) => holder?.passkeys !== undefined,
+	missing:
+		'auth has no passkeys — give janus() `passkeys`; with several user types, name the one with `type`',
+	missingOf: (type) =>
+		`auth.${type} has no passkeys — give janus() \`passkeys\`, and name a user type that exists`,
+};
+
 const SURFACE: SurfaceSpec<PasskeyTypeApi> = {
 	name: 'passkeyResolvers',
 	key: 'passkeys',
@@ -55,7 +66,7 @@ export function binder(
 	const only = type === undefined ? {} : { type };
 	return (auth) => ({
 		auth,
-		api: apiOf<PasskeyTypeApi>(auth, type, SURFACE),
+		api: apiOf<PasskeyTypeApi>(auth, type, firstFactor ? MANAGE : SURFACE),
 		first: firstFactor
 			? apiOf<PasskeyFirstFactorTypeApi>(auth, type, FIRST_FACTOR)
 			: undefined,

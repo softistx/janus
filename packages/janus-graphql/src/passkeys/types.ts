@@ -8,6 +8,7 @@ import type { DeviceCookieOptions } from '../device';
 import type {
 	PasskeyAuthSource,
 	PasskeyFirstFactorSurface,
+	PasskeyManageSurface,
 } from './first-factor.types';
 
 /** The user as these resolvers read one. */
@@ -100,8 +101,9 @@ export interface PasskeyResolversOptions<
 	 */
 	readonly auth: PasskeyAuthSource<
 		A &
-			PasskeySurface<T> &
-			(F extends true ? PasskeyFirstFactorSurface<T> : unknown),
+			(F extends true
+				? PasskeyManageSurface<T> & PasskeyFirstFactorSurface<T>
+				: PasskeySurface<T>),
 		Ctx
 	>;
 	/**

@@ -23,6 +23,14 @@ export const SIGN_IN = `mutation($c: String!, $a: String!) { passkeySignIn(chall
 
 /** An instance for `email`, with a first-factor passkey configuration. */
 export function instanceOf(clock = fixedClock(Date.UTC(2026, 10, 6))) {
+	return instanceWith(clock, true);
+}
+
+/** The same, with or without a `secondFactor`. */
+export function instanceWith(
+	clock: ReturnType<typeof fixedClock>,
+	withSecondFactor: boolean,
+) {
 	return janus({
 		user: z.strictObject({ email: z.email(), name: z.string() }),
 		password: { login: 'email' },
@@ -32,10 +40,14 @@ export function instanceOf(clock = fixedClock(Date.UTC(2026, 10, 6))) {
 		devices: {
 			keys: [{ id: 'd1', key: Buffer.alloc(32, 2).toString('base64') }],
 		},
-		secondFactor: {
-			issuer: 'Clinic',
-			keys: [{ id: 'k1', key: Buffer.alloc(32, 1).toString('base64') }],
-		},
+		...(withSecondFactor
+			? {
+					secondFactor: {
+						issuer: 'Clinic',
+						keys: [{ id: 'k1', key: Buffer.alloc(32, 1).toString('base64') }],
+					},
+				}
+			: {}),
 		passkeys: {
 			rpId: 'example.test',
 			rpName: 'Clinic',

@@ -286,7 +286,7 @@ The browser's JSON travels as strings. Detail: [the passkeys guide](docs/guide/p
 
 ### Passkey as the first factor
 
-With `janus({ passkeys: { firstFactor: true } })` a visitor signs in with a passkey alone. Add `janusPasskeySignInTypeDefs` (beside `janusPasskeyTypeDefs`) and `firstFactor: true`:
+With `janus({ passkeys: { firstFactor: true } })` a visitor signs in with a passkey alone; the instance needs no `secondFactor`. Add `janusPasskeySignInTypeDefs` (beside `janusPasskeyTypeDefs`) and `firstFactor: true`:
 
 ```ts
 createSchema({

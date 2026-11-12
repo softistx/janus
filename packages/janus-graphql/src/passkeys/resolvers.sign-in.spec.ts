@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'bun:test';
+import { fixedClock } from '@softistx/janus';
 import { passkeyResolvers } from './index';
 import { adaWithTotp, LIST, setup } from './resolvers.fixtures';
 import {
 	adaWithPasskey,
 	assertionFor,
 	instanceOf,
+	instanceWith,
 	SIGN_IN,
 	SIGN_IN_OPTIONS,
 	yogaOf,
@@ -124,6 +126,25 @@ describe('passkeyResolvers({ firstFactor: true }): signing in', () => {
 			},
 		);
 		expect(ok.body.errors).toBeUndefined();
+	});
+
+	it('signs in on an instance with no secondFactor', async () => {
+		const auth = instanceWith(fixedClock(Date.UTC(2026, 10, 6)), false);
+		const { user } = await adaWithPasskey(auth as never);
+		const ask = yogaOf({ auth, firstFactor: true }, auth);
+		const { got } = await begin(ask);
+		const done = await ask(
+			SIGN_IN,
+			{},
+			{
+				c: got.challenge,
+				a: assertionFor(got.challenge, 'cred-1', user.id),
+			},
+		);
+		expect(done.body.errors).toBeUndefined();
+		expect(done.body.data?.['passkeySignIn']).toMatchObject({
+			userId: user.id,
+		});
 	});
 
 	it('is absent without firstFactor', () => {

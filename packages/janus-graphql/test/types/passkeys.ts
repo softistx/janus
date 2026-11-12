@@ -46,6 +46,20 @@ const withFirstFactor = janus({
 	},
 });
 
+const firstFactorOnly = janus({
+	user: z.strictObject({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store: createMemoryStores(),
+	hasher: scryptHasher(),
+	passkeys: {
+		rpId: 'example.test',
+		rpName: 'Clinic',
+		origins: ['https://app.example.test'],
+		verifier,
+		firstFactor: true,
+	},
+});
+
 const withoutPasskeys = janus({
 	user: z.strictObject({ email: z.email(), name: z.string() }),
 	password: { login: 'email' },
@@ -116,6 +130,7 @@ export function allowed() {
 		passkeyResolvers({ auth: withPasskeys, device: { sameSite: 'Strict' } }),
 		passkeyResolvers({ auth: several, type: 'staff' }),
 		passkeyResolvers({ auth: withFirstFactor, firstFactor: true }),
+		passkeyResolvers({ auth: firstFactorOnly, firstFactor: true }),
 		passkeyResolvers({
 			auth: (ctx: { host: string }) => (ctx.host === '' ? withPasskeys : null),
 		}),

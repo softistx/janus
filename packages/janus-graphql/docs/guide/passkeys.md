@@ -115,7 +115,7 @@ which reads `auth.staff.passkeys` and limits every field to that type's users.
 
 ## Passkey as the first factor
 
-With `janus({ passkeys: { firstFactor: true } })` (and a `secondFactor`, which `passkeys` needs), a user registers a passkey without a TOTP and signs in with it alone: no password, no code. The core's rules are in [its passkeys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md). Here it is the schema:
+With `janus({ passkeys: { firstFactor: true } })` (a `secondFactor` is optional then), a user registers a passkey without a TOTP and signs in with it alone: no password, no code. The core's rules are in [its passkeys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md). Here it is the schema:
 
 ```ts
 createSchema({
@@ -127,7 +127,7 @@ createSchema({
 });
 ```
 
-`janusPasskeySignInTypeDefs` (also `graphql/janus-passkey-sign-in.graphqls`) goes beside `janusPasskeyTypeDefs`, whose `PasskeySignedIn` it answers. `passkeyResolvers({ firstFactor: true })` throws a `TypeError` at wiring when `auth` has no `passkeys`; an instance whose `passkeys` has no `firstFactor: true` is refused by the core on the call (a `TypeError` naming `passkeys.firstFactor`).
+`janusPasskeySignInTypeDefs` (also `graphql/janus-passkey-sign-in.graphqls`) goes beside `janusPasskeyTypeDefs`, whose `PasskeySignedIn` it answers. `passkeyResolvers({ firstFactor: true })` throws a `TypeError` at wiring when `auth` has no `passkeys`. It needs no `secondFactor` on the instance (only `confirmSecondFactorPasskey` does, and it fails on the call without one); an instance whose `passkeys` has no `firstFactor: true` is refused by the core on the call (a `TypeError` naming `passkeys.firstFactor`).
 
 | Field | Guard | Answers |
 | --- | --- | --- |
