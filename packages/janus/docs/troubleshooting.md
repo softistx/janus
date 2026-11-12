@@ -1409,7 +1409,7 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 `EmailUnverifiedError`, status 403, carrying `userId` and `userType`.
 
 **When:** `passkeys.register`, when the user's e-mail, or the date it was verified, is no longer what the call checked at its start, though it is proved: it was moved and proved again between the check and the insert (an `update` then a first proof of the new address).
-**Why:** that first proof wiped the user's factors and passkeys before this passkey existed, so it would have survived for whoever held the session before. The passkey just inserted was deleted, and no `user.passkeyAdded` was sent. It fails closed: a legitimate `changeEmail.confirm` landing in the same instant is withdrawn the same way.
+**Why:** that first proof wiped the user's factors and passkeys before this passkey existed, so it would have survived for whoever held the session before. The passkey just inserted was deleted, and no `user.passkeyAdded` was sent. It fails closed: a legitimate `changeEmail.confirm`, or a `verifyEmail` re-proof of the same address, landing in the same instant is withdrawn the same way.
 **Fix:** answer 403 and ask for new options, then register the passkey again.
 
 ### `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`

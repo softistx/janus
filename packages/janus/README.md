@@ -2556,7 +2556,7 @@ just before the write, so a passkey registered in that instant can still
 slip through; `passkeys.register` re-reads the user after its insert and
 withdraws when the e-mail is unproved, or is not the address (or the
 verification date) it checked, so none survives. That fails closed: a
-`changeEmail.confirm` landing in that instant withdraws a legitimate passkey
+`changeEmail.confirm` (or a `verifyEmail` re-proof of the same address) landing in that instant withdraws a legitimate passkey
 (`EMAIL_UNVERIFIED`) and the user registers again.
 
 **`findMany` answers fewer users than ids, never `null` in their place.** An

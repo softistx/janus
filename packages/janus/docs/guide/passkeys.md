@@ -109,10 +109,12 @@ is `STEP_UP_REQUIRED`, and the usual [step-up](step-up.md) fixes it. Then, in th
    `SECOND_FACTOR_NOT_ENROLLED`, with no event. If an `update` moved the
    e-mail meanwhile, the passkey is deleted and the call is `EMAIL_UNVERIFIED`,
    with no event. So is a passkey whose user's e-mail or verification date is
-   no longer what step 4 saw (the e-mail was moved and proved again between
-   the check and the insert, so the first proof's wipe ran before the
-   insert): fail closed — a `changeEmail.confirm` landing in that instant
-   withdraws a legitimate passkey too, and the user registers again. The count is read again too:
+   no longer what the call checked at its start (the e-mail was moved and
+   proved again between the check and the insert, so the first proof's wipe
+   ran before the insert). That fails closed: a `changeEmail.confirm`, or a
+   `verifyEmail` re-proof of the same address, landing in that instant
+   withdraws a legitimate passkey too, and the user registers again. The
+   count is read again too:
    two registrations racing at `maxPerUser - 1` can both see the user over the
    cap, and then **both** withdraw with `PASSKEY_LIMIT` (fail closed; the
    user registers again);

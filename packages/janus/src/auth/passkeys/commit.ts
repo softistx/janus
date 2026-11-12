@@ -86,9 +86,26 @@ export async function commitPasskey(
 		);
 	}
 
+	await assertStillHeld(context, type, user, held.credentialId, where);
+	return held;
+}
+
+/**
+ * The checks after the insert, in order; each failure deletes the passkey just
+ * inserted and throws, so nothing is kept.
+ */
+async function assertStillHeld(
+	context: Context,
+	type: ResolvedType,
+	user: UserRecord,
+	credentialId: string,
+	where: string,
+): Promise<void> {
+	const { settings, store } = requirePasskeys(context, where);
+	const refusal = { userId: user.id, userType: type.name };
 	const after = await getRecord(context, user.id, type.name, where);
 	if (!settings.firstFactor && !isActive(after.secondFactor)) {
-		await store.deletePasskey(user.id, held.credentialId);
+		await store.deletePasskey(user.id, credentialId);
 		throw new SecondFactorError(
 			'SECOND_FACTOR_NOT_ENROLLED',
 			`${where}: the TOTP was disabled while the passkey was registered — nothing was kept`,
@@ -97,7 +114,7 @@ export async function commitPasskey(
 	}
 
 	if (emailOf(type, after.fields) !== null && after.emailVerifiedAt === null) {
-		await store.deletePasskey(user.id, held.credentialId);
+		await store.deletePasskey(user.id, credentialId);
 		throw new EmailUnverifiedError(
 			`${where}: the e-mail stopped being verified while the passkey was registered — nothing was kept`,
 			refusal,
@@ -111,7 +128,7 @@ export async function commitPasskey(
 		emailOf(type, after.fields) !== emailOf(type, user.fields) ||
 		after.emailVerifiedAt?.getTime() !== user.emailVerifiedAt?.getTime()
 	) {
-		await store.deletePasskey(user.id, held.credentialId);
+		await store.deletePasskey(user.id, credentialId);
 		throw new EmailUnverifiedError(
 			`${where}: the e-mail changed or was proved again while the passkey was registered — nothing was kept`,
 			refusal,
@@ -119,8 +136,7 @@ export async function commitPasskey(
 	}
 
 	if ((await store.listUserPasskeys(user.id)).length > settings.maxPerUser) {
-		await store.deletePasskey(user.id, held.credentialId);
+		await store.deletePasskey(user.id, credentialId);
 		throw limitReached(settings.maxPerUser, user.id, where);
 	}
-	return held;
 }

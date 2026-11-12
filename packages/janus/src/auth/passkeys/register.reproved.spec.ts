@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { begin, setup, signedInWithTotp } from '../../../test/passkeys';
 import { rejection } from '../../../test/rejection';
+import type { UserEvent } from '../events';
 import { createMemoryStores } from '../port/memory';
 import type { JanusStores } from '../port/types';
 
@@ -26,7 +27,11 @@ describe('passkeys.register, when the e-mail is moved and proved again before th
 				},
 			},
 		};
-		const context = setup({ store });
+		const received: UserEvent[] = [];
+		const context = setup({
+			store,
+			events: (event) => void received.push(event),
+		});
 		const { user, current } = await signedInWithTotp(context);
 		const { challenge, response } = await begin(context, user);
 		moveAndProve = async () => {
@@ -54,5 +59,8 @@ describe('passkeys.register, when the e-mail is moved and proved again before th
 
 		expect(refused).toMatchObject({ code: 'EMAIL_UNVERIFIED' });
 		expect(await store.passkeys?.listUserPasskeys(user.id)).toEqual([]);
+		expect(received.map((event) => event.type)).not.toContain(
+			'user.passkeyAdded',
+		);
 	});
 });
