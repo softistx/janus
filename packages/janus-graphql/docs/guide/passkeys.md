@@ -194,6 +194,7 @@ Every refusal of the core goes through `janusMaskError()`:
 | `PASSKEY_INVALID` | 400 | the response does not verify, or the name is not 1 to 100 characters (`extensions.field: 'name'`). The challenge of a failed verification stays spent |
 | `PASSKEY_TAKEN` | 409 | the credential is already registered |
 | `PASSKEY_LIMIT` | 409 | the user holds the maximum (`extensions.maxActive`) |
+| `EMAIL_UNVERIFIED` | 403 | registration options or `registerPasskey` while the account's e-mail is not proved |
 | `SECOND_FACTOR_NOT_ENROLLED` | 409 | options asked for a user whose TOTP is not active |
 | `STEP_UP_REQUIRED` | 403 | `registerPasskey` or `removePasskey` on a stale session |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | 4xx | the registration or sign-in challenge |

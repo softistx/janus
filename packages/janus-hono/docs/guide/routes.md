@@ -369,6 +369,7 @@ app.delete('/account/second-factor', session(auth, { required: true }), fresh('5
 | Thrown | Answered |
 | --- | --- |
 | `SECOND_FACTOR_ACTIVE` | 409 `{ code }` — `enroll` or `activate` on a factor already active |
+| `EMAIL_UNVERIFIED` | 403 `{ code }` — `enroll` or `activate` while the account's e-mail is not proved |
 | `SECOND_FACTOR_NOT_ENROLLED` | 409 `{ code }` — `activate` before `enroll`, or `regenerateRecoveryCodes` without an active factor |
 | `CODE_INVALID` | 401 `{ code }` from `activate`, which counts no attempts; 401 `{ code, attemptsLeft, retryAfter? }` from `regenerateRecoveryCodes` (and `stepUp.confirm` with an app's code), `retryAfter` once the user's window is spent |
 
@@ -1101,6 +1102,7 @@ request presents, like `stepUp.confirm`.
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | 400 `{ code }` — a missing, spent or lapsed challenge |
 | `PASSKEY_INVALID` | 400 `{ code }`, plus `field: 'name'` for a bad name (nothing is spent); a response that did not verify spends its challenge, `reason` stays in your logs |
 | `PASSKEY_TAKEN`, `PASSKEY_LIMIT` | 409 `{ code }`; `maxActive` is the cap |
+| `EMAIL_UNVERIFIED` | 403 `{ code }` — options or register while the account's e-mail is not proved |
 | `SECOND_FACTOR_NOT_ENROLLED` | 409 `{ code }` — no active TOTP, or no passkey for a step-up |
 | `STEP_UP_REQUIRED` | 403 `{ code }` — register or remove with a session older than `passkeys.freshWithin`: step up, then retry |
 

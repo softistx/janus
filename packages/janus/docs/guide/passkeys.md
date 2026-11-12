@@ -252,6 +252,7 @@ the first try: a failed attempt needs a new `signInOptions`.
 | `CredentialError` `CREDENTIALS_INVALID`, `reason: 'passkey'` | The assertion was refused: unknown credential, malformed response, a user handle that does not match, or a verification failure (origin, `rpId`, challenge, user not verified). One answer, so the response tells nothing |
 | `TokenError` `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | The challenge is missing, unknown, spent, lapsed, or a registration's |
 | `UserError` `USER_INACTIVE`, `EMAIL_UNVERIFIED` | The user is inactive, or has an unverified e-mail when `requireVerifiedEmail` is set; checked only once the assertion verified |
+| `UserError` `EMAIL_UNVERIFIED` | `registrationOptions` or `register` while the account's e-mail is not proved, whatever `requireVerifiedEmail` says: verify the e-mail first |
 | `TypeError` naming `passkeys.firstFactor` | Called with `firstFactor` off; nothing is spent |
 
 A counter regression is refused the same way and emits
