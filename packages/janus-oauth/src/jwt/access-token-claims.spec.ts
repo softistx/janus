@@ -76,6 +76,38 @@ describe('accessTokens.claims hook', () => {
 		});
 	}
 
+	it('stores no token when the hook is refused, and keeps the refresh token on refresh', async () => {
+		let fail = false;
+		const env = await jwtSetup({}, 'ES256', () =>
+			fail ? { sub: 'forged' } : { roles },
+		);
+		const { tokens } = await issueJwt(env);
+		fail = true;
+		env.clock.advance(1000);
+		const refresh = {
+			grant_type: 'refresh_token',
+			refresh_token: tokens.refresh_token,
+			client_id: clientId,
+			resource,
+		};
+		await expect(env.oauth.exchange(refresh)).rejects.toThrow(TypeError);
+		fail = false;
+		const next = await env.oauth.exchange(refresh);
+		expect(decodeJwt(next.access_token)['roles']).toEqual(roles);
+	});
+
+	it('drops a reserved claim that is only inherited, never reaching the payload', async () => {
+		const env = await jwtSetup({}, 'ES256', () =>
+			Object.create(
+				{ sub: 'inherited' },
+				{ roles: { value: roles, enumerable: true } },
+			),
+		);
+		const payload = decodeJwt((await issueJwt(env)).tokens.access_token);
+		expect(payload.sub).toBe(env.user.id);
+		expect(payload['roles']).toEqual(roles);
+	});
+
 	it('refuses a reserved claim from a parsed JSON object', async () => {
 		const env = await jwtSetup({}, 'ES256', () =>
 			JSON.parse('{"sub":"someone-else"}'),

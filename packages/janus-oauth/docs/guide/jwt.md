@@ -74,6 +74,7 @@ const oauth = createOAuthServer({
   (`RESERVED_ACCESS_TOKEN_CLAIMS`) throws a `TypeError` and no token is stored,
   so a bug cannot silently forge an identity or a scope. The same goes for a
   hook that throws or returns a non-object.
+- Any other name is yours, including `azp`, `cnf`, `act`, `sid` and `acr`; the server sets none of them today, so keep to names that no standard gives a meaning you do not intend.
 - `claims` needs `format: 'jwt'`; with opaque tokens there is nothing to carry
   it, and wiring it is a `TypeError`.
 - **Introspection does not return them**: the store keeps only the hash of the

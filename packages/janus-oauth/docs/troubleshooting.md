@@ -271,7 +271,8 @@ nothing`); or `claims` is wired without `format: 'jwt'` or is not a function.
 
 **Why:** those claims are the server's; a hook that could set them could forge
 the user, the audience or the scope of a signed token. The request is rejected
-before any token is stored.
+before any token is stored (a refresh token is not rotated; a hook that throws
+reaches you with its own error).
 
 **Fix:** return only your own claims (`roles`, `tenant`, …) and wire `claims`
 beside `format: 'jwt'` and `keys`.
