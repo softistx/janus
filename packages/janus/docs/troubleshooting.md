@@ -2646,7 +2646,7 @@ passkeys: { /* … */ firstFactor: true },
 
 A `TypeError` at wiring, and for the first two a compile error on the `passkeys` key.
 
-**When:** `passkeys` without `secondFactor`; with a store that has no `passkeys` slot (`janus() is given passkeys and store.passkeys is missing`); an `rpId` that is not a lowercase host; no `origins`, or one that is not an `https` origin (or `http://localhost`) on `rpId`; a `verifier` missing a method; a `userVerification` outside the three; a `freshWithin` that is not a duration; a `maxPerUser` that is not a positive integer.
+**When:** `passkeys` without `secondFactor` and without `firstFactor: true` (first-factor passkeys seal nothing and need no sealing key); with a store that has no `passkeys` slot (`janus() is given passkeys and store.passkeys is missing`); an `rpId` that is not a lowercase host; no `origins`, or one that is not an `https` origin (or `http://localhost` / `http://127.0.0.1`, any port) on `rpId`; a `verifier` missing a method; a `userVerification` outside the three; a `freshWithin` that is not a duration; a `maxPerUser` that is not a positive integer.
 **Why:** each would make registration fail for every user, or accept a response from the wrong place.
 **Fix:** read the message, which names the key:
 
@@ -2658,6 +2658,11 @@ passkeys: {
 	verifier: simpleWebAuthnVerifier(),
 },
 ```
+
+Passkeys alone need no `secondFactor`: pass `firstFactor: true`. In local
+development, `rpId: 'localhost'` with `origins: ['http://localhost:5173']` is
+accepted, and so is `http://127.0.0.1` on any port; any other `http` host is
+refused. Browsers refuse an IP address as `rpId`, so prefer `localhost`.
 
 An adapter's stores need their passkeys table or collection — [writing an adapter](guide/adapters.md).
 

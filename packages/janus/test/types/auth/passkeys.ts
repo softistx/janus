@@ -199,6 +199,16 @@ async function passkeyMistakes() {
 		passkeys: { ...relyingParty, firstFactor: true },
 	});
 
+	// First-factor passkeys alone: no secondFactor, and no sealing key.
+	const passkeysOnly = janus({
+		user: User,
+		password: { login: 'email' },
+		store,
+		hasher,
+		passkeys: { ...relyingParty, firstFactor: true },
+	});
+	await passkeysOnly.passkeys.signInOptions();
+
 	// ── 173. A first-factor sign-in with no assertion ─────────────────────
 	// @ts-expect-error the browser's answer is required: pass it after the challenge
 	await firstFactor.passkeys.signIn('challenge');

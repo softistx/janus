@@ -6,7 +6,8 @@
  * Derived from the sealing keys when `secondFactor` is configured; without
  * them it is a fixed one, and the hash only keeps the login or the address
  * out of plain sight — safe because a `secondFactor` token is redeemed only
- * by the second factor's flows, which do not exist without the keys.
+ * by the second factor's flows, which do not exist without the keys (a
+ * first-factor passkey sign-in does not use this hash for a secret).
  */
 
 import type { Context } from './context';

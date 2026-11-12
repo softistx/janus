@@ -132,6 +132,8 @@ export function setup(
 		/** `passkeys.firstFactor`: a passkey signs in alone. */
 		firstFactor?: boolean;
 		userVerification?: 'required' | 'preferred' | 'discouraged';
+		/** `false` leaves `secondFactor` out: passkeys alone, nothing sealed. */
+		totp?: boolean;
 		/** The sealing keys, the first one seals: another list rotates them. */
 		keys?: readonly { id: string; key: string }[];
 		/** Another instance over this one's store, clock and verifier. */
@@ -153,10 +155,14 @@ export function setup(
 		store,
 		hasher,
 		clock,
-		secondFactor: {
-			issuer: 'Clinic',
-			keys: keys as [(typeof keys)[number], ...(typeof keys)[number][]],
-		},
+		...(options.totp === false
+			? {}
+			: {
+					secondFactor: {
+						issuer: 'Clinic',
+						keys: keys as [(typeof keys)[number], ...(typeof keys)[number][]],
+					},
+				}),
 		passkeys: {
 			rpId: 'example.test',
 			rpName: 'Clinic',
