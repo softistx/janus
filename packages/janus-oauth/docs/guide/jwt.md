@@ -114,7 +114,7 @@ const jwks = await oauth.jwks?.();
 ## Traps
 
 - An offline signature check misses a revocation: call `oauth.authenticate()` or introspect.
-- Run `rotateSigningKeys()` before the first token: issuing without a `current` key throws (see [troubleshooting](../troubleshooting.md)).
+- Run `rotateSigningKeys()` before the first token: issuing without a `current` key throws a `NoSigningKeyError`, answered 503 `temporarily_unavailable` (see [troubleshooting](../troubleshooting.md)).
 - `retireAfter` at least `lifetimes.accessToken`, or a token outlives its key and is refused.
 - Introspection needs a confidential client; an `authorize` that admits every one of them is still a token oracle: prefer `{ resources }` to `true`.
 - A JWT is readable by anyone who holds it: put nothing secret in claims (none are added beyond the table).

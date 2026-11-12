@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, codeOf, query } from '../../test/flow';
+import { ada, clientId, codeOf, query, resource } from '../../test/flow';
 import { createMemorySigningKeys } from '../keys/memory';
 import { rotateSigningKeys } from '../keys/rotate';
 import { NoSigningKeyError, OAuthError } from '../server/errors';
@@ -55,5 +55,37 @@ describe('token endpoint without a current signing key', () => {
 			code: 'temporarily_unavailable',
 			status: 503,
 		});
+	});
+
+	it('does not burn the refresh token: it rotates once a key exists again', async () => {
+		const keys = createMemorySigningKeys();
+		const env = wire({ accessTokens: { format: 'jwt', keys } });
+		const now = env.clock.now();
+		await rotateSigningKeys(keys, { now, lead: '1h', retireAfter: '2h' });
+		const code = await approvedCodeOf(env);
+		const first = await env.oauth.exchange(codeBody(code));
+		// Retire every key: the store has no current key any more.
+		const current = await keys.findCurrentKey(now);
+		if (current === null) throw new Error('no key to retire');
+		await keys.retire(current.kid, now, new Date(now.getTime() + 3_600_000));
+		const later = now;
+		const refresh = (token: string) =>
+			env.endpoints.token(
+				form({
+					grant_type: 'refresh_token',
+					refresh_token: token,
+					client_id: clientId,
+					resource,
+				}),
+			);
+		if (await keys.findCurrentKey(later)) throw new Error('key still current');
+		expect((await refresh(first.refresh_token)).status).toBe(503);
+
+		await rotateSigningKeys(keys, {
+			now: later,
+			lead: '1h',
+			retireAfter: '2h',
+		});
+		expect((await refresh(first.refresh_token)).status).toBe(200);
 	});
 });

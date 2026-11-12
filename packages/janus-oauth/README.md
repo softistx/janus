@@ -411,7 +411,7 @@ example to copy.
 **JWT access tokens** ([guide](docs/guide/jwt.md#traps)):
 
 - An offline check of the signature misses a revocation (a revoked grant, a deactivated user): call `oauth.authenticate()` or introspect when that matters.
-- Run `rotateSigningKeys()` before the first token, or issuing throws `no current signing key`.
+- Run `rotateSigningKeys()` before the first token, or the token endpoint answers 503 `temporarily_unavailable` (`NoSigningKeyError`, [troubleshooting](docs/troubleshooting.md#temporarily_unavailable-createoauthserver-no-current-signing-key-run-rotatesigningkeys-before-issuing-jwt-access-tokens)).
 - Keep `retireAfter` at least `lifetimes.accessToken`: a token outlives a key that left the JWKS and then fails.
 - Introspection is off unless `introspection.authorize` is given, and answers only an authenticated confidential client (`client_secret_basic`): a hook that authenticated callers by the `Authorization` header must move to a confidential client per resource server. Answer `{ resources }` rather than `true` so a resource server learns nothing of other resources' tokens (RFC 7662 §4).
 
