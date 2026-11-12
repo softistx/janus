@@ -18,7 +18,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-), [`the caller is not allowed to introspect tokens`](#invalid_client-the-caller-is-not-allowed-to-introspect-tokens)
-- Hooks: [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
+- Hooks: [`accessTokens.claims …`](#typeerror-createoauthserver-accesstokensclaims-), [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
 - Operation: [`temporarily_unavailable: no current signing key`](#temporarily_unavailable-createoauthserver-no-current-signing-key-run-rotatesigningkeys-before-issuing-jwt-access-tokens)
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
@@ -261,6 +261,20 @@ problems from a registration request are `invalid_client_metadata` /
 **Why:** authenticating is not being admitted: `authorize` decides which confidential client may introspect, and which resources.
 
 **Fix:** admit your gateway by id: `authorize: (_request, client) => client.id === gatewayClientId && { resources: [mcpUrl] }`.
+
+### `TypeError: createOAuthServer: accessTokens.claims …`
+
+**When:** the `accessTokens.claims` hook returns `iss`, `sub`, `aud`, `exp`,
+`iat`, `nbf`, `jti`, `client_id` or `scope` (`cannot set the reserved claim
+'sub'`), or something that is not an object (`must return an object or
+nothing`); or `claims` is wired without `format: 'jwt'` or is not a function.
+
+**Why:** those claims are the server's; a hook that could set them could forge
+the user, the audience or the scope of a signed token. The request is rejected
+before any token is stored.
+
+**Fix:** return only your own claims (`roles`, `tenant`, …) and wire `claims`
+beside `format: 'jwt'` and `keys`.
 
 ### `TypeError: the tokenResponse hook returned "…", a standard token field it may not set`
 

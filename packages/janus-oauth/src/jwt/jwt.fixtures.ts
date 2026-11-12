@@ -4,14 +4,20 @@ import { ada, codeOf, query, setup, tokenRequest } from '../../test/flow';
 import { createMemorySigningKeys } from '../keys/memory';
 import { rotateSigningKeys } from '../keys/rotate';
 import type { SigningAlg } from '../keys/types';
+import type { AccessTokenClaimsHook } from './sign';
 
 export async function jwtSetup(
 	overrides: Parameters<typeof setup>[0] = {},
 	alg: SigningAlg = 'ES256',
+	claims?: AccessTokenClaimsHook,
 ) {
 	const keys = createMemorySigningKeys();
 	const env = setup({
-		accessTokens: { format: 'jwt', keys },
+		accessTokens: {
+			format: 'jwt',
+			keys,
+			...(claims === undefined ? {} : { claims }),
+		},
 		...overrides,
 	});
 	await rotateSigningKeys(keys, {

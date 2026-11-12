@@ -4,6 +4,7 @@ import {
 	parseDuration,
 	systemClock,
 } from '@softistx/janus';
+import type { AccessTokenClaimsHook } from '../jwt/sign';
 import type { SigningKeyStore } from '../keys/store';
 import {
 	assertDynamicRegistration,
@@ -16,7 +17,11 @@ import {
 } from '../registration/metadata';
 import { assertOAuthStore } from '../store/methods';
 import type { OAuthStore } from '../store/types';
-import { type OAuthAccessTokens, resolveSigningKeys } from './signing-keys';
+import {
+	type OAuthAccessTokens,
+	resolveAccessTokenClaims,
+	resolveSigningKeys,
+} from './signing-keys';
 import type { OAuthTokenResponseHook } from './token-response';
 
 export type { OAuthAccessTokens } from './signing-keys';
@@ -126,6 +131,8 @@ export interface ServerContext {
 	readonly fetchMetadata: ClientMetadataFetcher | null;
 	/** The keys that sign JWT access tokens, or `null` when they are opaque. */
 	readonly signingKeys: SigningKeyStore | null;
+	/** The hook that adds claims to JWT access tokens, or `null`. */
+	readonly accessTokenClaims: AccessTokenClaimsHook | null;
 	/** The resource a request without one is for, or `null`: refused. */
 	readonly defaultResource: string | null;
 	/** The hook that adds fields to the token answer, or `null`. */
@@ -221,6 +228,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 				? null
 				: createClientMetadataFetcher(documents === true ? {} : documents),
 		signingKeys,
+		accessTokenClaims: resolveAccessTokenClaims(options.accessTokens),
 		defaultResource,
 		tokenResponse: options.tokenResponse ?? null,
 		clock: options.clock ?? systemClock,
