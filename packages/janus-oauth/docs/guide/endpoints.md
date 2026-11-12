@@ -66,7 +66,7 @@ parameter is `invalid_request`; the query string is ignored. Success is JSON
 with `Cache-Control: no-store` and `Pragma: no-cache` (§5.1); revoke answers
 200 with no body, also for an unknown token or another client's.
 
-Errors are `{ "error", "error_description" }` with status 400. An `invalid_client`
+Errors are `{ "error", "error_description" }` with status 400, or 503 for `temporarily_unavailable` (no current signing key, [JWT access tokens](jwt.md)). An `invalid_client`
 from `/token`, `/revoke` or `/introspect` is always status 401 with
 `WWW-Authenticate: Basic realm="oauth"` (§5.2), whether or not the request
 sent an `Authorization` header; an unknown client in the body of a token

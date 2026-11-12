@@ -131,6 +131,7 @@ export type {
 	Redirection,
 } from './server/decide';
 export {
+	NoSigningKeyError,
 	OAuthError,
 	type OAuthErrorCode,
 	type OAuthErrorOptions,

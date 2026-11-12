@@ -4,7 +4,7 @@ Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
 [the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
 
 Each entry is headed by the text you see. Protocol refusals are an
-`OAuthError` with an RFC `code` (`error`) and a `description`
+`OAuthError` (a server fault such as a missing signing key is one too, with status 503) with an RFC `code` (`error`) and a `description`
 (`error_description`); a refused client metadata document is a
 `ClientMetadataError` whose `reason` is for your logs. Wiring mistakes are
 `TypeError`s thrown when you call `createOAuthServer()` or
@@ -20,6 +20,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-), [`the caller is not allowed to introspect tokens`](#invalid_client-the-caller-is-not-allowed-to-introspect-tokens)
 - Hooks: [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
+- Operation: [`temporarily_unavailable: no current signing key`](#temporarily_unavailable-createoauthserver-no-current-signing-key-run-rotatesigningkeys-before-issuing-jwt-access-tokens)
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
 - Consent: [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
@@ -487,13 +488,13 @@ createOAuthEndpoints(oauth, {
 });
 ```
 
-### `Error: createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens`
+### `temporarily_unavailable`: `createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens`
 
 **When:** the token endpoint (`exchange`, a code or refresh grant) with JWT access tokens on, before any key exists, or after the current key was retired and nothing replaced it.
 
-**Why:** a JWT is signed with the `current` key. This is a server fault, not a client's: it is thrown for your error handling (a 500), never answered as an OAuth error.
+**Why:** a JWT is signed with the `current` key. The error is a `NoSigningKeyError`, an `OAuthError` of code `temporarily_unavailable` and `status` 503: `createOAuthEndpoints()` answers `503 { "error": "temporarily_unavailable" }`, and a code that was presented is not spent, so the client can retry.
 
-**Fix:** run the rotation step at start-up and then on a schedule:
+**Fix:** run the rotation step at start-up and then on a schedule. A host that builds the server by hand can test `error instanceof NoSigningKeyError` instead of wrapping the key store:
 
 ```ts
 await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '2h' });

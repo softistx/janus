@@ -3,6 +3,7 @@
 import { importJWK, SignJWT } from 'jose';
 import type { SigningKeyStore } from '../keys/store';
 import type { SigningKeyRecord } from '../keys/types';
+import { NoSigningKeyError } from '../server/errors';
 
 /** The `typ` header of an access token JWT (RFC 9068 §2.1). */
 export const ACCESS_TOKEN_TYP = 'at+jwt';
@@ -20,8 +21,9 @@ export interface AccessTokenClaims {
 }
 
 /**
- * The `current` signing key at `now`. Throws a plain `Error` when the store
- * holds none (a failure to fix, never a client's mistake).
+ * The `current` signing key at `now`. Throws a `NoSigningKeyError` (an
+ * `OAuthError` `temporarily_unavailable`, answered 503) when the store holds
+ * none: a failure to fix, never a client's mistake.
  */
 export async function currentSigningKey(
 	keys: SigningKeyStore,
@@ -29,7 +31,7 @@ export async function currentSigningKey(
 ): Promise<SigningKeyRecord> {
 	const key = await keys.findCurrentKey(now);
 	if (key === null) {
-		throw new Error(
+		throw new NoSigningKeyError(
 			'createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens',
 		);
 	}

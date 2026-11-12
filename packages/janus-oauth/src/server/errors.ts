@@ -15,7 +15,8 @@ export type OAuthErrorCode =
 	| 'unsupported_response_type'
 	| 'invalid_redirect_uri'
 	| 'invalid_client_metadata'
-	| 'access_denied';
+	| 'access_denied'
+	| 'temporarily_unavailable';
 
 export interface OAuthErrorOptions {
 	/**
@@ -46,8 +47,11 @@ export interface OAuthErrorOptions {
 export class OAuthError extends Error {
 	override readonly name = 'OAuthError';
 	readonly code: OAuthErrorCode;
-	/** The HTTP status a token endpoint answers: 400, or 401 for `invalid_client`. */
-	readonly status: 400 | 401;
+	/**
+	 * The HTTP status a token endpoint answers: 400, 401 for `invalid_client`,
+	 * or 503 for `temporarily_unavailable`.
+	 */
+	readonly status: 400 | 401 | 503;
 	readonly redirectTo: string | undefined;
 
 	constructor(
@@ -60,12 +64,30 @@ export class OAuthError extends Error {
 			options.cause === undefined ? undefined : { cause: options.cause },
 		);
 		this.code = code;
-		this.status = code === 'invalid_client' ? 401 : 400;
+		this.status =
+			code === 'invalid_client'
+				? 401
+				: code === 'temporarily_unavailable'
+					? 503
+					: 400;
 		this.redirectTo = options.redirectTo;
 	}
 
 	/** The JSON body of a token endpoint's error answer (RFC 6749 §5.2). */
 	toJSON(): { error: OAuthErrorCode; error_description: string } {
 		return { error: this.code, error_description: this.message };
+	}
+}
+
+/**
+ * The key store holds no `current` signing key, so a JWT access token cannot
+ * be signed: an `OAuthError` of code `temporarily_unavailable` (RFC 6749
+ * §4.1.2.1), answered `503` by the token endpoint. The grant is not spent, so
+ * the client may retry once `rotateSigningKeys` has run. Test it with
+ * `instanceof NoSigningKeyError`.
+ */
+export class NoSigningKeyError extends OAuthError {
+	constructor(message: string, options: OAuthErrorOptions = {}) {
+		super('temporarily_unavailable', message, options);
 	}
 }

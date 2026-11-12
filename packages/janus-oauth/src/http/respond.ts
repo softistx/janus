@@ -66,7 +66,7 @@ const GRANT_DESCRIPTION =
 	'the authorization grant is invalid, expired or revoked';
 
 /**
- * The RFC 6749 §5.2 answer to an `OAuthError`: 400, or 401 with
+ * The RFC 6749 §5.2 answer to an `OAuthError`: 400, 503 for `temporarily_unavailable`, or 401 with
  * `WWW-Authenticate: Basic` for every `invalid_client` of the token,
  * revocation and introspection endpoints (RFC 6749 §5.2), whether or not the
  * request sent an `Authorization` header (`clientAuthSent`). The description of an
@@ -85,7 +85,7 @@ export function errorResponse(
 	if (error.code === 'invalid_client' && options.clientAuthSent === true) {
 		return json(body, 401, { 'www-authenticate': 'Basic realm="oauth"' });
 	}
-	return json(body, 400);
+	return json(body, error.status === 503 ? 503 : 400);
 }
 
 export function isOAuthError(error: unknown): error is OAuthError {
