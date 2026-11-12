@@ -39,8 +39,16 @@ export async function update(
 			const patched = await fieldsPatch(type, record, patch, where);
 			// Refused before any write: a new address is unproved, and its
 			// first proof drops the factor and the passkeys.
-			if (emailChanged(type, record.fields, patched.fields)) {
-				await assertCanMoveEmail(context, type, record, where);
+			// Clearing the e-mail leaves nothing unproved to prove.
+			const next = emailOf(type, patched.fields);
+			if (next !== null && emailChanged(type, record.fields, patched.fields)) {
+				await assertCanMoveEmail(
+					context,
+					type,
+					record,
+					emailOf(type, record.fields) !== null,
+					where,
+				);
 			}
 			return patched;
 		},

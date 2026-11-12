@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, password, signUpProved } from '../../../test/auth';
+import { z } from 'zod';
+import { ada, hasher, password, signUpProved } from '../../../test/auth';
 import {
 	answer,
 	signedInWithTotp,
 	setup as withPasskeys,
 } from '../../../test/passkeys';
 import { rejection } from '../../../test/rejection';
-import { setup as withFactor } from '../../../test/second-factor';
+import { key, setup as withFactor } from '../../../test/second-factor';
+import { fixedClock } from '../../time/clock';
+import { janus } from '../janus';
+import { createMemoryStores } from '../port/memory';
 
 const moved = 'countess@example.test';
 
@@ -111,5 +115,61 @@ describe('update, the e-mail of a user who holds a factor or a passkey', () => {
 		expect(updated.email).toBe(moved);
 		const stored = await context.store.users.findUser(user.id);
 		expect(stored?.emailVerifiedAt).toBeNull();
+	});
+});
+
+describe('update, on a type whose e-mail is optional', () => {
+	const optional = () => {
+		const store = createMemoryStores();
+		const auth = janus({
+			user: z.strictObject({
+				username: z.string(),
+				email: z.email().optional(),
+			}),
+			password: { login: 'username', normalize: 'none' },
+			store,
+			hasher,
+			clock: fixedClock(Date.UTC(2026, 8, 26)),
+			secondFactor: { issuer: 'Clinic', keys: [{ id: 'k1', key: key(1) }] },
+		});
+		return { auth, store };
+	};
+	/** A user with a waiting factor; their e-mail, when given, is written by the store. */
+	const holder = async (email?: string) => {
+		const context = optional();
+		const { user } = await context.auth.signUp({ username: 'ada', password });
+		await context.auth.secondFactor.enroll(user);
+		if (email !== undefined) {
+			const record = await context.store.users.findUser(user.id);
+			if (record === null) throw new Error('expected the user');
+			await context.store.users.updateUser(
+				record.id,
+				{ fields: { ...record.fields, email }, updatedAt: record.updatedAt },
+				record.version,
+			);
+		}
+		return { ...context, user };
+	};
+
+	it('lets a factor holder clear the e-mail', async () => {
+		const { auth, store, user } = await holder('ada@example.test');
+
+		const cleared = await auth.update(user, { email: undefined });
+
+		expect(cleared.email).toBeUndefined();
+		expect((await store.users.findUser(user.id))?.secondFactor).not.toBeNull();
+	});
+
+	it('refuses to set one, without pointing to changeEmail, and writes nothing', async () => {
+		const { auth, store, user } = await holder();
+		const before = await store.users.findUser(user.id);
+
+		const refused = await rejection(
+			auth.update(user, { email: 'ada@example.test' }),
+		);
+
+		expect(refused).toMatchObject({ code: 'EMAIL_CHANGE_NEEDS_PROOF' });
+		expect((refused as Error).message).not.toContain('changeEmail');
+		expect(await store.users.findUser(user.id)).toEqual(before);
 	});
 });

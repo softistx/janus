@@ -88,7 +88,7 @@ How the messages are shaped:
 - [`NOT_FOUND` — `<call>: no <type> has this id`](#not_found--call-no-type-has-this-id)
 - [`AVATAR_ID_INVALID` — `<call>: the avatar id must be a non-empty string of at most 512 characters that every store can keep`](#avatar_id_invalid--call-the-avatar-id-must-be-a-non-empty-string-of-at-most-512-characters-that-every-store-can-keep)
 - [`LOGIN_TAKEN` — `<call>: the login is taken by another <type>`](#login_taken--call-the-login-is-taken-by-another-type)
-- [`EMAIL_CHANGE_NEEDS_PROOF` — `update: the user holds a second factor — moving the e-mail with update would leave the new address unproved and the first proof would drop it; use changeEmail, which proves the new address`](#email_change_needs_proof--update-the-user-holds-a-second-factor--moving-the-e-mail-with-update-would-leave-the-new-address-unproved-and-the-first-proof-would-drop-it-use-changeemail-which-proves-the-new-address)
+- [`EMAIL_CHANGE_NEEDS_PROOF` — `<call>: the user holds a <second factor|passkey> — moving the e-mail with update would leave the new address unproved and the first proof would drop it; use changeEmail, which proves the new address`](#email_change_needs_proof--call-the-user-holds-a-second-factorpasskey--moving-the-e-mail-with-update-would-leave-the-new-address-unproved-and-the-first-proof-would-drop-it-use-changeemail-which-proves-the-new-address)
 - [`VERSION_CONFLICT` — `<call>: expected version <n>, found <m>`](#version_conflict--call-expected-version-n-found-m)
 - [`USER_INVALID` — `<call>: the fields do not match the <type> schema …`](#user_invalid--call-the-fields-do-not-match-the-type-schema-n-issues-at-paths)
 - [`PASSWORD_TOO_SHORT` — `<call>: the password is shorter than the policy's <n> characters`](#password_too_short--call-the-password-is-shorter-than-the-policys-n-characters)
@@ -105,6 +105,7 @@ How the messages are shaped:
 - [`scryptHasher: the stored hash has the $scrypt$ prefix and not its format`](#scrypthasher-the-stored-hash-has-the-scrypt-prefix-and-not-its-format)
 - [`USER_INACTIVE` — `<call>: the user is inactive`](#user_inactive--call-the-user-is-inactive)
 - [`EMAIL_UNVERIFIED` — `<call>: the e-mail is not verified`](#email_unverified--call-the-e-mail-is-not-verified)
+- [`EMAIL_UNVERIFIED` — `<call>: the e-mail stopped being verified while the passkey was registered — nothing was kept`](#email_unverified--call-the-e-mail-stopped-being-verified-while-the-passkey-was-registered--nothing-was-kept)
 - [`TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`](#token_unknown-token_spent-token_expired)
 - [`TOKEN_STALE` — `<call>: the token was sent to an e-mail the user no longer has`](#token_stale--call-the-token-was-sent-to-an-e-mail-the-user-no-longer-has)
 - [`INVALID_CURSOR` — `<call>: this cursor was not minted by this store …`](#invalid_cursor--call-this-cursor-was-not-minted-by-this-store-or-was-minted-for-another-ordering-n-characters)
@@ -1037,11 +1038,11 @@ await auth.avatar.set(userId, { id }); // auth.<type>.avatar.set with several ty
 **On `changeEmail.confirm`** the address was free when `changeEmail.send` asked — `send` never checks — and somebody took it before the link was used. The link is already spent and nothing was written: the user keeps their e-mail.
 **Fix:** answer 409. On `changeEmail.confirm`, tell the user the address is taken and ask for another with a new `changeEmail.send`. If two concurrent sign-ups with one login both succeed, the unique index is missing — with `@softistx/janus-mongo`, run `syncMongoStores(db)`.
 
-### `EMAIL_CHANGE_NEEDS_PROOF` — `update: the user holds a second factor — moving the e-mail with update would leave the new address unproved and the first proof would drop it; use changeEmail, which proves the new address`
+### `EMAIL_CHANGE_NEEDS_PROOF` — `<call>: the user holds a <second factor|passkey> — moving the e-mail with update would leave the new address unproved and the first proof would drop it; use changeEmail, which proves the new address`
 
-`EmailChangeNeedsProofError`, status 409, carrying `userId` and `userType`. The message says `passkey` instead of `second factor` for a user who holds a passkey and no factor.
+`EmailChangeNeedsProofError`, status 409, carrying `userId` and `userType`. The message says `passkey` instead of `second factor` for a user who holds a passkey and no factor. A user with **no e-mail yet** gets `<call>: the user holds a <second factor|passkey> and has no e-mail — setting one with update would leave it unproved and the first proof would drop it; remove the second factor and the passkeys first`.
 
-**When:** `update` (of a type, or of the root of several types) with a patch that moves the e-mail of a user who holds a second factor, active or waiting, or at least one passkey. A change of case only, another field, or a user who holds neither, is not refused.
+**When:** `update` with a patch that moves the e-mail of a user who holds a second factor, active or waiting, or at least one passkey. A change of case only, another field, clearing the e-mail, or a user who holds neither, is not refused. For a user with no e-mail yet there is nothing to move with `changeEmail`: remove the factor (`secondFactor.disable`) and the passkeys (`passkeys.remove`), then set the e-mail and prove it.
 **Why:** a new e-mail is unproved, and the first proof of an e-mail by code or link drops the password, the second factor and the passkeys. `update` would have left a factor set up while the old address was proved beside an address nobody proved, to be wiped at the next sign-in by e-mail. Nothing was written.
 **Fix:** answer 409 and move the address with `changeEmail`, which sends a link to the new address and keeps the factor once it is confirmed:
 
@@ -1393,6 +1394,14 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 **Also:** `secondFactor.enroll` and `secondFactor.activate`, for a user of a type that holds an e-mail that was never verified: the first proof of the address removes the factor, so one is enrolled after it. Verify it first (`verifyEmail.confirm`), then enroll.
 **Also:** `apiKeys.create` for a user whose address was never verified, whatever the type's options, when the type holds an e-mail: nothing is written. A type that signs in by username holds none, so it is not asked. A key outlives the session that made it, and there is no option to allow it. Verify the address first.
 **Fix:** answer 403 and offer a resend: `const pending = await auth.verifyEmail.prepare(email)` in the request, `pending.send()` off it. A new sign-up goes through `signUp.prepare`, which opens no session.
+
+### `EMAIL_UNVERIFIED` — `<call>: the e-mail stopped being verified while the passkey was registered — nothing was kept`
+
+`EmailUnverifiedError`, status 403, carrying `userId` and `userType`.
+
+**When:** `passkeys.register`, when the user's e-mail stopped being verified between the checks at the start of the call and the insert of the passkey (an `update` that moved the e-mail, or a store write).
+**Why:** the first proof of an unproved address removes every passkey, so none is kept beside one. The passkey just inserted was deleted, and no `user.passkeyAdded` was sent.
+**Fix:** answer 403, verify the new address (`changeEmail`, or `verifyEmail.confirm`), then register the passkey again with new options.
 
 ### `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`
 

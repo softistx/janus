@@ -389,13 +389,16 @@ Send `result.challenge` and `result.passkeyOptions` to the page, which calls
 `navigator.credentials.get({ publicKey: passkeyOptions })` and posts the
 result to `/sign-in`. `CODE_INVALID` is 401 with `attemptsLeft`;
 `PASSKEY_INVALID` 400 (`field: 'name'` for a bad name), `PASSKEY_TAKEN` and
-`PASSKEY_LIMIT` (`maxActive`) 409, `SECOND_FACTOR_NOT_ENROLLED` 409, `EMAIL_CHANGE_NEEDS_PROOF` 409 (`update` of a factor holder's e-mail),
+`PASSKEY_LIMIT` (`maxActive`) 409, `SECOND_FACTOR_NOT_ENROLLED` 409,
 `STEP_UP_REQUIRED` 403. Pass `device` when `janus({ devices })` is wired, and
 `onSignedIn` to answer a bearer client the token. See [the routes
 guide](docs/guide/routes.md#passkeys).
 
 ## Traps
 
+- **`update` of a factor holder's e-mail answers `409 {"code":"EMAIL_CHANGE_NEEDS_PROOF"}`.**
+  `janusErrors()` maps the core's refusal by its status; move such an e-mail
+  with `changeEmail`, which proves the new address.
 - **`magicLink: { enabled: false }` answers `404 {"code":"MAGIC_LINK_DISABLED"}`.**
   `janusErrors()` maps the core's refusal by its status; this package mounts no
   magic-link route, so a route of yours that calls `auth.magicLink.*` is refused

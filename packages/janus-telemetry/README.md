@@ -76,7 +76,7 @@ every CI run.
 
 **A refusal is an answer, not a failure.** A wrong password, a taken login, a
 spent token, a denial: the span is `ok`, and a refusal carries
-`janus.refusal`, its code (`MAGIC_LINK_DISABLED`, a sign-in link switched off, is a refusal too). A failure — `STORE_FAILED`, `UNSUPPORTED`,
+`janus.refusal`, its code (`MAGIC_LINK_DISABLED`, a sign-in link switched off, and `EMAIL_CHANGE_NEEDS_PROOF`, an `update` of a factor holder's e-mail, are refusals too). A failure — `STORE_FAILED`, `UNSUPPORTED`,
 `PERMISSION_DEPTH`, `HASH_UNSUPPORTED`, or anything that is not a `JanusError`
 — fails the span, with `janus.error.code`, and `janus.store.slot` and
 `janus.store.operation` naming the store that could not answer.
