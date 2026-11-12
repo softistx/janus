@@ -13,13 +13,10 @@ export type { AvatarApi } from './avatar';
 export type { AnyTypeChangeEmailApi, ChangeEmailApi } from './change-email';
 export type { Checked } from './checks';
 export type {
-	FirstProof,
 	IssuedCode,
 	IssuedToken,
 	ResetPasswordApi,
 	SignInCodeApi,
-	VerifyEmailApi,
-	VerifyEmailOptions,
 } from './email-flows';
 export type { FindByEmailApi } from './find-by-email';
 export type { FindOrCreateApi } from './find-or-create';
@@ -106,4 +103,9 @@ export type {
 	WriteOptions,
 } from './user';
 export type { UserTypeApi } from './user-type';
-export type { AnyTypeVerifyEmailApi } from './verify-email';
+export type {
+	AnyTypeVerifyEmailApi,
+	FirstProof,
+	VerifyEmailApi,
+	VerifyEmailOptions,
+} from './verify-email';

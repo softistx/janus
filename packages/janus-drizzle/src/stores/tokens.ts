@@ -17,8 +17,10 @@ export function tokenStore(db: PgDatabase, tables: IdentityTables): TokenStore {
 				await db.insert(tables.tokens).values(record).onConflictDoNothing();
 			}),
 
-		consumeToken: (tokenHash, kind, at) =>
-			run$('consumeToken', () => consumeToken(db, tables, tokenHash, kind, at)),
+		consumeToken: (tokenHash, kind, at, userId) =>
+			run$('consumeToken', () =>
+				consumeToken(db, tables, tokenHash, kind, at, userId),
+			),
 
 		countAttempt: (tokenHash, kind) =>
 			run$('countAttempt', () => countAttempt(db, tables, tokenHash, kind)),
@@ -73,6 +75,7 @@ async function consumeToken(
 	tokenHash: string,
 	kind: TokenKind,
 	at: Date,
+	userId: Id | undefined,
 ): Promise<TokenRecord | null> {
 	// **One conditional write**, answering the row as it was before
 	// it. `for update` makes a concurrent call wait for this one and
@@ -86,6 +89,8 @@ async function consumeToken(
 				and(
 					eq(tables.tokens.tokenHash, tokenHash),
 					eq(tables.tokens.kind, kind),
+					// A token of another user matches nothing: not spent.
+					userId === undefined ? undefined : eq(tables.tokens.userId, userId),
 				),
 			)
 			.for('update'),

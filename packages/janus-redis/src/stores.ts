@@ -216,11 +216,17 @@ function tokenStore(evaluate: Evaluate, prefix: string): TokenStore {
 				ignore,
 			),
 
-		consumeToken: (tokenHash, kind, at) =>
+		consumeToken: (tokenHash, kind, at, userId) =>
 			run(
 				'consumeToken',
 				CONSUME_TOKEN,
-				[tokenHash, kind, stamp(at)],
+				[
+					tokenHash,
+					kind,
+					stamp(at),
+					userId === undefined ? '0' : '1',
+					userId ?? '',
+				],
 				(reply, call) => toToken(reply, tokenHash, kind, call),
 			),
 

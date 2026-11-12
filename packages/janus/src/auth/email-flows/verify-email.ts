@@ -4,6 +4,7 @@
  * (`prove-first.ts`).
  */
 
+import type { Id } from '../../ids/id';
 import type { At } from '../at';
 import type { ResolvedType } from '../config';
 import {
@@ -11,6 +12,7 @@ import {
 	type Context,
 	getRecord,
 	idOf,
+	refId,
 	toUser,
 	writeUser,
 } from '../context';
@@ -65,6 +67,8 @@ export function verifyEmailFlows(
  * answers. With `options.firstProof`, an address never proved is proved as
  * `magicLink.confirm` does (`../first-proof`): the password and the second
  * factor set before the proof are dropped and every session is revoked.
+ * With `options.user`, only that user's token confirms: another's is
+ * `TOKEN_UNKNOWN`, not spent, and nothing is written.
  */
 export async function confirmVerify(
 	context: Context,
@@ -73,12 +77,14 @@ export async function confirmVerify(
 	where: string,
 	options?: VerifyEmailOptions,
 ): Promise<AnyUser> {
+	const bound = boundId(options);
 	const { token, user, type } = await redeemEmailToken(
 		context,
 		asked,
 		'verifyEmail',
 		secret,
 		where,
+		bound,
 	);
 	if (options?.firstProof === true && user.emailVerifiedAt === null) {
 		// The token was checked against this very record; the proof is
@@ -104,6 +110,19 @@ export async function confirmVerify(
 		await emit(context, 'user.emailVerified', written, written.updatedAt);
 	}
 	return toUser(written);
+}
+
+/**
+ * The id `options.user` binds the confirmation to, `undefined` when it is
+ * absent. A reference naming no user binds to an id no token has, so the
+ * store answers it unknown; the store is not asked to read it as "any".
+ */
+function boundId(options: VerifyEmailOptions | undefined): Id | undefined {
+	// A `user` key present but empty (`{ user: session?.user }` with no session)
+	// binds to nobody: it never falls back to an unbound confirmation.
+	if (options === undefined || !('user' in options)) return undefined;
+	const { user } = options;
+	return refId(user);
 }
 
 type IssuedVerify = IssuedToken & { readonly user: AnyUser };

@@ -194,7 +194,7 @@ interface SessionStore {
 
 interface TokenStore {
 	insertToken(record: TokenRecord): Promise<void>;
-	consumeToken(tokenHash: string, kind: TokenKind, at: Date): Promise<TokenRecord | null>;
+	consumeToken(tokenHash: string, kind: TokenKind, at: Date, userId?: Id): Promise<TokenRecord | null>; // userId: only that user's token matches
 	countAttempt(tokenHash: string, kind: TokenKind): Promise<TokenRecord | null>;
 	spendUserTokens(userId: Id, kind: TokenKind, at: Date, except?: string): Promise<number>; // the unspent ones, but except
 	deleteUserTokens(userId: Id): Promise<number>;
@@ -209,11 +209,24 @@ the user once `signOutEverywhere` passes a cut-off. Honour
 stands), run `describeJanusStores` (`sessions.revokeUserIssuedBefore`), and
 upgrade the adapters together with the core.
 
+**Upgrading a store, again.** `userId` is a fourth, optional argument of
+`consumeToken`. A store still on the three-argument signature compiles, and
+spends a token whichever user a `verifyEmail.confirm(token, { user })` names.
+Honour it: put `userId` in the condition beside the hash and the kind, run
+`describeJanusStores` (`tokens.consumeBound`), and upgrade the adapters
+together with the core. The core refuses what such a store answers
+(`TOKEN_UNKNOWN`) and emits the `JANUS_TOKEN_STORE_IGNORES_USER_ID` warning
+once, but the store has already spent the token.
+
 `consumeToken` is the most important method on the port: it spends the token
 and answers it **as it was before the call**, in **one conditional write**.
 Twenty concurrent calls must produce exactly one answer with `spentAt: null`;
 in MongoDB that is one `findOneAndUpdate` returning the document before the
 update. A read followed by a write lets two requests redeem one reset token.
+
+When `userId` is given it is part of that same write: a token of another user,
+or `userId` being `''`, answers `null` and is **not spent**. A check made after
+the spend would burn the rightful owner's link.
 
 A token is its hash, never its secret, and what it is for:
 

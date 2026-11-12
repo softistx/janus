@@ -1,10 +1,6 @@
 import type { AvatarApi } from './avatar';
 import type { ChangeEmailApi } from './change-email';
-import type {
-	ResetPasswordApi,
-	SignInCodeApi,
-	VerifyEmailApi,
-} from './email-flows';
+import type { ResetPasswordApi, SignInCodeApi } from './email-flows';
 import type { FindByEmailApi } from './find-by-email';
 import type { FindOrCreateApi } from './find-or-create';
 import type { EmailOf, FieldsInput, LoginOf, UserOfType } from './inference';
@@ -25,6 +21,7 @@ import type {
 	StepUpPasskeyApi,
 } from './step-up';
 import type { UserTypeApi } from './user-type';
+import type { VerifyEmailApi } from './verify-email';
 
 /**
  * What a sign-in other than the password's answers — a code, a link, or

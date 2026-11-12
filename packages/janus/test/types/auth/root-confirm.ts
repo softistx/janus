@@ -1,7 +1,7 @@
 /**
  * Confirming a verification or a reset link at the root of several types: the
  * root exists only where a type can answer it, `confirm` takes what it says,
- * and answers the types that can. Cases 95–102 and 129–132 of the one hundred and seventy-nine —
+ * and answers the types that can. Cases 95–102, 129–132 and 180–183 of the one hundred and eighty-three —
  * see `fixtures.ts`.
  */
 
@@ -33,6 +33,26 @@ async function verifyEmail() {
 
 	// @ts-expect-error firstProof is a boolean
 	await clinic.verifyEmail.confirm('token', { firstProof: 'yes' });
+
+	// The binding compiles with a user, an id, and beside firstProof.
+	const bound = await clinic.verifyEmail.confirm('token');
+	await clinic.verifyEmail.confirm('token', { user: bound });
+	await clinic.verifyEmail.confirm('token', { user: bound.id });
+	await one.verifyEmail.confirm('token', { user: bound.id });
+	await clinic.verifyEmail.confirm('token', { user: bound, firstProof: true });
+	await one.verifyEmail.confirm('token', { user: bound.id, firstProof: true });
+
+	// @ts-expect-error user is a reference (a user or an id), not a number
+	await clinic.verifyEmail.confirm('token', { user: 42 });
+
+	// @ts-expect-error user is never optional-by-undefined: no session, no binding to skip
+	await clinic.verifyEmail.confirm('token', { user: undefined });
+
+	// @ts-expect-error user is a reference (a user or an id), not a number, on a type
+	await one.verifyEmail.confirm('token', { user: 42 });
+
+	// @ts-expect-error user is never optional-by-undefined, on a type
+	await one.verifyEmail.confirm('token', { user: undefined });
 
 	// @ts-expect-error the options are an object, not a flag
 	await one.verifyEmail.confirm('token', true);

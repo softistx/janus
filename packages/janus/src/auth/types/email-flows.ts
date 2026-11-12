@@ -7,7 +7,6 @@
 
 import type { PreparedCode, PreparedRequest } from './prepared';
 import type { SignedIn, SignInOptions, SignInResult } from './sign-in';
-import type { UserRef } from './user';
 
 /** A one-time token, given to the application once, to send by e-mail. */
 export interface IssuedToken {
@@ -83,119 +82,6 @@ export interface SignInCodeApi<U, Answer = SignedIn<U>> {
 			options?: SignInOptions,
 		): Promise<Answer>;
 	};
-}
-
-/** What a user type with an e-mail answers besides. */
-export interface VerifyEmailApi<U> {
-	readonly verifyEmail: {
-		/**
-		 * Issues a token for the user's current e-mail. Sending it is yours.
-		 * **Throttled per user**: past five in 10 minutes
-		 * (`janus({ mail: { throttle } })`), `MAIL_THROTTLED` with
-		 * `retryAfter`, and no token.
-		 */
-		send(user: UserRef): Promise<IssuedToken>;
-		/**
-		 * An anonymous resend of the verification, in two steps: counts the
-		 * address — **per address**, `MAIL_THROTTLED` with `retryAfter` past
-		 * the limit — and looks nobody up. `send()` on the answer, run off the
-		 * request, issues a token for the active user of this type who holds
-		 * the address and has not verified it, and answers `null` for anybody
-		 * else (nobody, an inactive user, an address already verified), so the
-		 * visitor's answer is the same whichever it was. Sending it is yours.
-		 */
-		prepare(
-			email: string,
-		): Promise<PreparedRequest<IssuedToken & { readonly user: U }>>;
-		/**
-		 * Redeems a token and marks the e-mail verified. A token sent to an
-		 * e-mail the user has since changed is `TOKEN_STALE`.
-		 *
-		 * **With several user types**, a token issued to a user of another type
-		 * is `TOKEN_UNKNOWN` here, and it is spent. A page that does not know
-		 * the type — an anonymous confirmation page — calls the root's
-		 * `janus.verifyEmail.confirm` instead.
-		 *
-		 * **`{ firstProof: true }` makes the link a first proof of the
-		 * address.** With open sign-up, somebody can register an address they
-		 * do not own and choose its password; the real owner then follows the
-		 * link. For an e-mail never proved, the option applies what
-		 * `magicLink.confirm` does: one write marks it verified and drops the
-		 * password, the avatar and the second factor (active or waiting, with its
-		 * recovery codes), every session is revoked and the reset links and
-		 * second-factor challenges are spent, before and after the write; it
-		 * sends `user.emailVerified`, then `user.passwordChanged` and
-		 * `user.secondFactorDisabled` when they apply. The owner then sets a
-		 * new password through `resetPassword`. An e-mail already proved is
-		 * confirmed as without the option, and nothing is dropped. Without the
-		 * option, the password and factor are kept, as before. A write landing
-		 * between the read and the proof is a `VERSION_CONFLICT` with nothing
-		 * proved and the link spent (no retry, unlike `proveFirst`: ask for a new
-		 * link).
-		 */
-		confirm(token: string, options?: VerifyEmailOptions): Promise<U>;
-		/**
-		 * Applies the first proof of the user's e-mail **the application made
-		 * itself** — an invitation token it issued to the address and the
-		 * person followed: exactly what `magicLink.confirm` and
-		 * `signInCode.confirm` do to an e-mail never proved, with no link and
-		 * no code. In one write it marks the e-mail verified and drops the
-		 * password, the avatar and the second factor — active or waiting, with its
-		 * recovery codes — and it revokes every session and spends the reset
-		 * links and second-factor challenges, before the write and after it.
-		 * Sends `user.emailVerified`, then `user.passwordChanged` when a
-		 * password was dropped and `user.secondFactorDisabled` when an active
-		 * factor was. Answers `{ user, proved: true }`.
-		 *
-		 * An e-mail already proved changes nothing and sends nothing:
-		 * `{ user, proved: false }`.
-		 *
-		 * **Privileged: janus checks no credential.** Call it only after your
-		 * server verified its own proof of the inbox, with the user from that
-		 * proof's record — never with an id a request supplied: whoever
-		 * chooses it drops anybody's password, second factor and avatar.
-		 *
-		 * **Call it before `setPassword` and before `signInProven`**: it drops
-		 * the password and revokes every session, so a password set or a
-		 * session opened before it is gone after it.
-		 *
-		 * Counts nothing in the mail or the sign-in throttle, sends no e-mail
-		 * and issues no token. An inactive user is `USER_INACTIVE`; a
-		 * malformed id, an unknown one or one of another type is `NOT_FOUND`;
-		 * a user written between the read and the proof is read again and the
-		 * proof retried **once**: `proved: false` when that write proved the
-		 * e-mail, `VERSION_CONFLICT` with nothing proved when it changed the
-		 * address (the proof you hold is for the address you read) or when
-		 * the retry conflicts too, `USER_INACTIVE` when it deactivated the
-		 * user. Running the proof twice is harmless.
-		 *
-		 * **The address you hold is checked.** Given a `User` — an object
-		 * carrying the type's e-mail field — it compares that address,
-		 * normalised as e-mails are, with the one it reads, on the first read
-		 * and on the retry read: a different one is `VERSION_CONFLICT` and
-		 * nothing is proved. Given a bare id, or an object without the e-mail
-		 * field, it proves the current address.
-		 */
-		proveFirst(user: UserRef): Promise<FirstProof<U>>;
-	};
-}
-
-/** Options of `verifyEmail.confirm`. */
-export interface VerifyEmailOptions {
-	/** Treat the link as the first proof of an address never proved: drop the password, second factor and avatar set before it. */
-	readonly firstProof?: boolean;
-}
-
-/** What `verifyEmail.proveFirst` answers: the user, and whether this call proved the e-mail. */
-export interface FirstProof<U> {
-	/** The user after the call: `emailVerified` is `true` either way. */
-	readonly user: U;
-	/**
-	 * `true` when the e-mail had never been proved and this call proved it,
-	 * dropping the password, the second factor and the avatar and revoking every
-	 * session; `false` when it was already proved, and nothing changed.
-	 */
-	readonly proved: boolean;
 }
 
 /** What a user type with an e-mail and a password answers besides. */

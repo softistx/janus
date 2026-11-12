@@ -24,13 +24,16 @@ return 1
 `;
 
 /**
- * `ARGV`: prefix, tokenHash, kind, at. **Spends the token and answers it as
- * it was before**: `[field, value, …]`, or `nil` for no token of this kind.
+ * `ARGV`: prefix, tokenHash, kind, at, bound (`'1'` when `userId` is given,
+ * else `'0'`), userId. **Spends the
+ * token and answers it as it was before**: `[field, value, …]`, or `nil` for
+ * no token of this kind, or of another user than `userId`, which is not spent.
  * A first `spentAt` is kept, so exactly one call ever reads it empty.
  */
 export const CONSUME_TOKEN = `
 local key = ARGV[1] .. 'token:' .. ARGV[2]
 if redis.call('HGET', key, 'kind') ~= ARGV[3] then return false end
+if ARGV[5] == '1' and redis.call('HGET', key, 'userId') ~= ARGV[6] then return false end
 local before = redis.call('HGETALL', key)
 if redis.call('HGET', key, 'spentAt') == '' then
 	redis.call('HSET', key, 'spentAt', ARGV[4])
