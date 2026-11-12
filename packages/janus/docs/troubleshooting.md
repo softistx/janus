@@ -499,7 +499,7 @@ Also `janus: "<name>" cannot name a user type — janus() answers a method of th
 
 ### `janus: session.lifespan: "<value>" is not a duration; write a number followed by ms, s, m, h or d — for example "15m" or "720h"`
 
-The same for `session.renewAfter`, `tokens.verifyEmail`, `tokens.resetPassword`, `tokens.signInCode`, `tokens.magicLink`, `tokens.stepUp`, `tokens.changeEmail`, `secondFactor.challenge` and `signIn.throttle.window` — and, at call time rather than in `janus()`, `assertFresh: maxAge: "<value>" is not a duration; …`, from a `maxAge` written wrong. Also `<option>: a duration must be above zero` and `<option>: a duration in milliseconds must be a finite number above zero`.
+The same for `session.renewAfter`, `session.absolute`, `tokens.verifyEmail`, `tokens.resetPassword`, `tokens.signInCode`, `tokens.magicLink`, `tokens.stepUp`, `tokens.changeEmail`, `secondFactor.challenge` and `signIn.throttle.window` — and, at call time rather than in `janus()`, `assertFresh: maxAge: "<value>" is not a duration; …`, from a `maxAge` written wrong. Also `<option>: a duration must be above zero` and `<option>: a duration in milliseconds must be a finite number above zero`.
 
 **When:** `janus({...})`.
 **Why:** a duration is a number of milliseconds, or a number followed by one unit. `'30 m'` compiles — TypeScript's `${number}` accepts the space — and is refused here.
@@ -907,6 +907,12 @@ A retry after the first try failed on `setPassword` itself is different: the use
 | `janus: invitations.store: the invitation store has no method <method> …` | Pass `createMemoryInvitations()` or an adapter's `InvitationStore`; it is not a slot of `store`. |
 
 ## Users, sessions and tokens
+
+### A signed-in user is sent to sign in again although the session was used a minute ago
+
+**When:** `session.absolute` is set, and the sign-in is older than the cap.
+**Why:** the cap counts from when the session was opened and no use extends it; `authenticate` answers `null` and `stepUp.confirm` rejects with `TOKEN_UNKNOWN`. It also applies to sessions opened before the option was added.
+**Fix:** this is the cap working. Send the user to sign in; raise `session.absolute`, or remove it for a sliding-only session.
 
 ### `STORE_FAILED` — `<slot>.<method>: the store could not answer`
 

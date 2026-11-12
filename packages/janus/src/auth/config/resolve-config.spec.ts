@@ -28,6 +28,7 @@ describe('the defaults', () => {
 		expect(user?.lifespanMs).toBe(7 * 86_400_000);
 		expect(user?.renewAfterMs).toBe(86_400_000);
 		expect(user?.absoluteMs).toBeNull();
+		expect(user?.absoluteMs).toBeNull();
 		expect(resolved.tokenTtlMs).toEqual({
 			verifyEmail: 86_400_000,
 			resetPassword: 3_600_000,

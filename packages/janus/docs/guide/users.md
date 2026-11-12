@@ -87,6 +87,7 @@ that cuts an emoji in half, say.
 | `email` | a field name | `'email'` | The field `verifyEmail`, `resetPassword`, `signInCode` and `magicLink` send to. Without one, those flows are absent from the type |
 | `session.lifespan` | `Duration` | `'7d'` | How long a session lives |
 | `session.renewAfter` | `Duration \| false` | `'1d'` | When `authenticate` slides the session. `false` for a fixed lifespan |
+| `session.absolute` | `Duration` | none | An absolute cap on a session's life from its sign-in, whatever its use. See [sessions](sessions.md) |
 | `schemaVersion` | string | `'1'` | Recorded on every user written. Bump it when the schema tightens |
 | `store` | `JanusStores` | — | Required. `createMemoryStores()` or an adapter's |
 | `relations` | `RelationStore` | — | The permission store. Wired here, deleting a user deletes every tuple naming them |

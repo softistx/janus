@@ -136,4 +136,16 @@ describe('session.absolute', () => {
 			}),
 		).toThrow('session.absolute');
 	});
+
+	it('refuses a cap of zero', () => {
+		expect(() =>
+			janus({
+				user: person,
+				password: { login: 'email' },
+				session: { absolute: 0 },
+				store: createMemoryStores(),
+				hasher,
+			}),
+		).toThrow('session.absolute');
+	});
 });
