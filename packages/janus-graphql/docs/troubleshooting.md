@@ -50,6 +50,7 @@ for what causes each.
 
 **In a response**
 - [`UNAUTHENTICATED` for a signed-in user](#unauthenticated-for-a-signed-in-user)
+- [`MAGIC_LINK_DISABLED`, 404, `Not found`](#magic_link_disabled-404-not-found)
 - [`MAIL_THROTTLED`, 429, `Too many requests, retry later`](#mail_throttled-429-too-many-requests-retry-later)
 - [`BAD_USER_INPUT`, 400, `size must be a positive integer`](#bad_user_input-400-size-must-be-a-positive-integer)
 - [A completed social sign-in sets no session cookie](#a-completed-social-sign-in-sets-no-session-cookie)
@@ -492,6 +493,14 @@ was revoked; or `useJanus({ type })` treats this user's type as anonymous.
 
 **Fix:** send `Authorization: Bearer <token>`, `X-Session-Token`, or the
 session cookie; check `useJanus()`'s `type`.
+
+### `MAGIC_LINK_DISABLED`, 404, `Not found`
+
+**When:** a resolver of yours calls `auth.magicLink.request`, `prepare` or
+`confirm` on an instance built with `janus({ magicLink: { enabled: false } })`.
+**Why:** the core refuses before any store access; `janusMaskError()` answers
+the code with the status of `statusOf`. **Fix:** enable it, or drop the field
+and hide the button with `auth.magicLink.enabled`.
 
 ### `MAIL_THROTTLED`, 429, `Too many requests, retry later`
 

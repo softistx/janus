@@ -16,6 +16,7 @@ export type {
 	CookieConfig,
 	DevicesConfig,
 	JanusConfig,
+	MagicLinkConfig,
 	MailConfig,
 	MailThrottleConfig,
 	MultiTypeConfig,

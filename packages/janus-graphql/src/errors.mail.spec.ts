@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { MailThrottledError } from '@softistx/janus';
+import { MagicLinkDisabledError, MailThrottledError } from '@softistx/janus';
 import { server, setup } from '../test/harness';
 import { janusGraphQLError } from './errors';
 
@@ -49,6 +49,22 @@ describe('a request past its e-mails', () => {
 		expect(body.errors?.[0]?.extensions).toEqual({
 			code: 'MAIL_THROTTLED',
 			retryAfter: 840,
+		});
+	});
+});
+
+describe('magic-link sign-in switched off', () => {
+	it('is MAGIC_LINK_DISABLED 404', () => {
+		const error = janusGraphQLError(
+			new MagicLinkDisabledError(
+				'magicLink.confirm: magic-link sign-in is disabled',
+			),
+		);
+
+		expect(error.message).toBe('Not found');
+		expect(error.extensions).toMatchObject({
+			code: 'MAGIC_LINK_DISABLED',
+			http: { status: 404 },
 		});
 	});
 });

@@ -93,6 +93,7 @@ How the messages are shaped:
 - [`PASSWORD_TOO_SHORT` — `<call>: the password is shorter than the policy's <n> characters`](#password_too_short--call-the-password-is-shorter-than-the-policys-n-characters)
 - [`CREDENTIALS_INVALID` — `<call>: the login and the password do not match`](#credentials_invalid--call-the-login-and-the-password-do-not-match)
 - [`CREDENTIALS_INVALID` — `<call>: too many passwords tried at this login …`](#credentials_invalid--call-too-many-passwords-tried-at-this-login--wait-for-the-next-window)
+- [`MAGIC_LINK_DISABLED` — `<call>: magic-link sign-in is disabled`](#magic_link_disabled--call-magic-link-sign-in-is-disabled)
 - [`MAIL_THROTTLED` — `<call>: too many e-mails asked for this address …`, or `… for this user …`](#mail_throttled--call-too-many-e-mails-asked-for-this-address--the-last-one-sent-still-works-use-it-or-wait-for-the-next-window)
 - [Accepting an invitation answers `MAIL_THROTTLED`](#accepting-an-invitation-answers-mail_throttled)
 - [The password chosen when accepting an invitation answers `CREDENTIALS_INVALID` (`noPassword`)](#the-password-chosen-when-accepting-an-invitation-answers-credentials_invalid-nopassword)
@@ -1164,6 +1165,24 @@ if (error instanceof JanusError && error.retryAfter !== undefined) {
 }
 
 janus({ ..., signIn: { throttle: { attempts: 20, window: '15m' } } });
+```
+
+### `MAGIC_LINK_DISABLED` — `<call>: magic-link sign-in is disabled`
+
+`MagicLinkDisabledError`, status 404.
+
+**When:** `magicLink.request`, `prepare` or `confirm` on an instance built with
+`janus({ magicLink: { enabled: false } })`.
+**Why:** the switch is off. The call refuses before any store access: no
+address is counted, no token issued or spent, no e-mail to send. A link
+e-mailed earlier is not spent either; it works again if the switch goes back on.
+**Fix:** turn it on (`magicLink: { enabled: true }`, or leave the option out),
+or stop offering the flow: read `auth.magicLink.enabled` to hide the button,
+and answer the code with a 404.
+
+```ts
+const auth = janus({ /* … */ magicLink: { enabled: process.env.MAGIC_LINK === '1' } });
+if (auth.magicLink.enabled) showMagicLinkButton();
 ```
 
 ### `MAIL_THROTTLED` — `<call>: too many e-mails asked for this address — the last one sent still works; use it, or wait for the next window`

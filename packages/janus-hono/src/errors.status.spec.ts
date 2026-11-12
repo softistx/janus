@@ -46,6 +46,7 @@ describe('statusOf()', () => {
 			'INVITATION_PENDING',
 			'INVITATION_REFUSED',
 			'PASSWORD_REQUIRED',
+			'MAGIC_LINK_DISABLED',
 		];
 		expect(codes.filter((code) => statusOf(code) === 503)).toEqual([
 			'STORE_FAILED',

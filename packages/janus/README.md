@@ -227,6 +227,7 @@ if (error instanceof JanusError) {
 | `PASSKEY_LIMIT` | 409 — the user holds `passkeys.maxPerUser` passkeys; `maxActive` carries the cap |
 | `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow; a flow of the other kind than the `purpose` (`'signIn'` or `'link'`) passed to `social.complete`; a `returnTo` that leaves the site. Start again |
 | `PROVIDER_ERROR` | 502 — the social provider failed, refused or was unreachable; `reason` (`denied`, `refused`, `unreachable`) is for your logs, never a body |
+| `MAGIC_LINK_DISABLED` | 404 — `magicLink.request`, `prepare` or `confirm` with `magicLink: { enabled: false }`; refused before any store access |
 | `SOCIAL_PROVIDER_UNKNOWN` | 404 — a provider the user type does not configure; `provider` |
 | `SIGN_UP_DISABLED` | 403 — nobody holds the social account's e-mail and the type has no `social.signUp` |
 | `EMAIL_NOT_VERIFIED_FOR_LINK`, `SOCIAL_ACCOUNT_TAKEN`, `LAST_SIGN_IN_METHOD` | 409 — an e-mail match that either side does not vouch for; an account linked to another user; an unlink that would leave no way in. `provider` |
@@ -860,6 +861,11 @@ to type.
   passwords. The mail throttle counts `request` per address, five per
   10 minutes (`MAIL_THROTTLED`); the last link sent still works. Limit it per
   client yourself.
+- **`magicLink: { enabled: false }`** in `janus()` switches it off (`true`
+  when absent, so nothing changes). `request`, `prepare` and `confirm` then
+  throw `MAGIC_LINK_DISABLED` (404) before any store access: no throttle
+  count, no token issued or spent, nothing to send. `auth.magicLink.enabled`
+  is the state, to hide the button without a second flag.
 
 [The sign-in link guide](docs/guide/magic-link.md) has the page that
 confirms from a `POST` so mail scanners spend nothing, every error, routes
@@ -2091,6 +2097,13 @@ stale session `STEP_UP_REQUIRED`; the challenge `TOKEN_UNKNOWN`, `TOKEN_SPENT`
 or `TOKEN_EXPIRED`.
 
 ## Traps
+
+**`magicLink.enabled` only guards the core calls.** With `magicLink: { enabled:
+false }` the three calls refuse with `MAGIC_LINK_DISABLED`, but a link already
+e-mailed before the switch is dead too (`confirm` refuses before it reads
+the token, so it is not spent). Your own page must still read
+`auth.magicLink.enabled` to hide the button; the adapters mount no magic-link
+route and map the error to 404 by the code's status.
 
 **Invitation types: list the former type first, and never reorder while legacy
 invitations are pending.** An invitation stored without a `type` reads as the

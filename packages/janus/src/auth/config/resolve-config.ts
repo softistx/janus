@@ -49,6 +49,7 @@ export function resolveConfig(
 		cookie: resolveCookie(config.cookie ?? {}, where),
 		signInThrottle: resolveSignInThrottle(config.signIn, where),
 		mailThrottle: resolveMailThrottle(config.mail, where),
+		magicLinkEnabled: config.magicLink?.enabled ?? true,
 		secondFactor: resolveSecondFactor(config.secondFactor, where),
 		passkeys: resolvePasskeys(
 			config.passkeys,

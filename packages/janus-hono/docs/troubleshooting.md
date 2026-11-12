@@ -42,6 +42,7 @@ for what causes each.
 - [`400 {"code":"HASH_UNSUPPORTED"}` on sign-in](#400-codehash_unsupported-on-sign-in)
 - [`401 {"code":"CODE_INVALID","attemptsLeft":<n>}` on the code form](#401-codecode_invalidattemptsleftn-on-the-code-form) — a second factor's, or the code sent by e-mail
 - [`401 {"code":"CREDENTIALS_INVALID","retryAfter":<n>}` with the right password](#401-codecredentials_invalidretryaftern-with-the-right-password)
+- [`404 {"code":"MAGIC_LINK_DISABLED"}` on a magic-link route](#404-codemagic_link_disabled-on-a-magic-link-route)
 - [`429 {"code":"MAIL_THROTTLED","retryAfter":<n>}` on a request for an e-mail](#429-codemail_throttledretryaftern-on-a-request-for-an-e-mail)
 - [`403 Forbidden` on `POST /sign-in/link`](#403-forbidden-on-post-sign-inlink) — Hono's `csrf()`, not `janusErrors()`
 - [`409 {"code":"SECOND_FACTOR_ACTIVE"}` or `409 {"code":"SECOND_FACTOR_NOT_ENROLLED"}`](#409-codesecond_factor_active-or-409-codesecond_factor_not_enrolled)
@@ -543,6 +544,14 @@ if (response.status === 401) {
 To change the limit, `janus({ signIn: { throttle: { attempts, window } } })`;
 in a test, advance the clock past `retryAfter`, or wire
 `signIn: { throttle: false }`.
+
+### `404 {"code":"MAGIC_LINK_DISABLED"}` on a magic-link route
+
+**When:** your route calls `auth.magicLink.request`, `prepare` or `confirm` and
+the instance was built with `janus({ magicLink: { enabled: false } })`.
+**Why:** the core refuses before any store access, and `janusErrors()` answers
+the code's status, 404. **Fix:** enable it, or do not offer the route and hide
+the button with `auth.magicLink.enabled`.
 
 ### `429 {"code":"MAIL_THROTTLED","retryAfter":<n>}` on a request for an e-mail
 

@@ -81,6 +81,13 @@ interface SharedConfig {
 	 */
 	readonly mail?: MailConfig;
 	/**
+	 * Signing in with an e-mailed link. **On by default**; `{ enabled: false }`
+	 * switches it off: `magicLink.request`, `prepare` and `confirm` refuse with
+	 * `MAGIC_LINK_DISABLED` before any store access, and no e-mail is
+	 * issued. `auth.magicLink.enabled` tells a UI whether to show the button.
+	 */
+	readonly magicLink?: MagicLinkConfig;
+	/**
 	 * A TOTP second factor, for every user type with a password. Absent, no
 	 * `secondFactor` flows exist and `signIn` answers a session directly.
 	 */
@@ -141,6 +148,12 @@ export interface SignInThrottleConfig {
 	readonly attempts?: number;
 	/** How long one window lasts. `'15m'` when absent. */
 	readonly window?: Duration;
+}
+
+/** Whether signing in with an e-mailed link is offered. */
+export interface MagicLinkConfig {
+	/** `true` when absent. */
+	readonly enabled?: boolean;
 }
 
 /** What the requests that hand out something to e-mail do with a loop. */

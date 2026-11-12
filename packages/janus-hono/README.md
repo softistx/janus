@@ -396,6 +396,10 @@ guide](docs/guide/routes.md#passkeys).
 
 ## Traps
 
+- **`magicLink: { enabled: false }` answers `404 {"code":"MAGIC_LINK_DISABLED"}`.**
+  `janusErrors()` maps the core's refusal by its status; this package mounts no
+  magic-link route, so a route of yours that calls `auth.magicLink.*` is refused
+  by the core alone. Read `auth.magicLink.enabled` to hide the button.
 - **A social refusal is a redirect, not a JSON body.** Read `?socialError=<code>` on
   the landing page; the callback never answers `error.message` or `cause`.
 - **With a second factor, `sendSession(c, auth, await auth.signIn(…))` does

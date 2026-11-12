@@ -1,3 +1,4 @@
+import { MagicLinkDisabledError } from '../errors/janus-error';
 import type { At } from './at';
 import type { ResolvedType } from './config';
 import { type AnyUser, type Context, toUser } from './context';
@@ -45,23 +46,38 @@ export function magicLinkFlows(
 	at: At,
 	finish: Finish,
 ): MagicLinkApi<AnyUser, SignInResult<AnyUser>>['magicLink'] {
+	const enabled = context.config.magicLinkEnabled;
 	return {
+		enabled,
+
 		async request(email) {
 			const where = at('magicLink.request');
+			refuseWhenDisabled(enabled, where);
 			return (await prepareLink(context, type, String(email), where)).send();
 		},
 
 		async prepare(email) {
 			const where = at('magicLink.prepare');
+			refuseWhenDisabled(enabled, where);
 			return prepareLink(context, type, String(email), where);
 		},
 
 		async confirm(token, options) {
 			const where = at('magicLink.confirm');
+			refuseWhenDisabled(enabled, where);
 			const device = deviceHint(context, options, where);
 			return confirmLink(context, type, finish, String(token), where, device);
 		},
 	};
+}
+
+/** Before any store access, mail or token: the switch is off. */
+function refuseWhenDisabled(enabled: boolean, where: string): void {
+	if (!enabled) {
+		throw new MagicLinkDisabledError(
+			`${where}: magic-link sign-in is disabled`,
+		);
+	}
 }
 
 /**
