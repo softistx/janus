@@ -198,7 +198,6 @@ passkey signs the user in alone. What changes:
   supports it, a verifier written before it registers credentials that cannot sign in.
 - Disabling a TOTP keeps the passkeys (and the sweep on activation is skipped).
   `proveFirstEmail` still removes all of them, so an e-mail squatter inherits none.
-- Credential ids are scoped per store.
 
 ```ts
 // Anonymous: nothing says who the visitor is yet.
@@ -215,7 +214,7 @@ interface PasskeySignInChallenge {
 	expiresAt: Date;
 }
 signInOptions(): Promise<PasskeySignInChallenge>;
-signIn(challenge: unknown, response: unknown, options?: SignInOptions): Promise<SignedIn<User>>;
+signIn(challenge: string, response: unknown, options?: SignInOptions): Promise<SignedIn<User>>;
 ```
 
 `signIn` answers like a password sign-in (`session.authenticatedAt` is now, the
@@ -225,7 +224,9 @@ the first try: a failed attempt needs a new `signInOptions`.
 
 | Throws | When |
 | --- | --- |
-| `CredentialError` `CREDENTIALS_INVALID`, `reason: 'passkey'` | Anything a visitor can cause: unknown credential, wrong `rpId` or origin, a user handle that does not match, an unknown or spent challenge, an inactive user (checked only after the assertion verified). One answer, so the response tells nothing |
+| `CredentialError` `CREDENTIALS_INVALID`, `reason: 'passkey'` | The assertion was refused: unknown credential, malformed response, a user handle that does not match, or a verification failure (origin, `rpId`, challenge, user not verified). One answer, so the response tells nothing |
+| `TokenError` `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | The challenge is missing, unknown, spent, lapsed, or a registration's |
+| `UserError` `USER_INACTIVE`, `EMAIL_UNVERIFIED` | The user is inactive, or has an unverified e-mail when `requireVerifiedEmail` is set; checked only once the assertion verified |
 | `TypeError` naming `passkeys.firstFactor` | Called with `firstFactor` off; nothing is spent |
 
 A counter regression is refused the same way and emits
@@ -234,7 +235,7 @@ A counter regression is refused the same way and emits
 A Hono route:
 
 ```ts
-import { CredentialError } from '@softistx/janus';
+import { CredentialError, TokenError } from '@softistx/janus';
 
 app.get('/passkey/sign-in', async (c) => c.json(await auth.passkeys.signInOptions()));
 app.post('/passkey/sign-in', async (c) => {
@@ -243,7 +244,7 @@ app.post('/passkey/sign-in', async (c) => {
 		const { token } = await auth.passkeys.signIn(challenge, response);
 		return c.json({ token });
 	} catch (error) {
-		if (error instanceof CredentialError) return c.json({ error: 'invalid' }, 401);
+		if (error instanceof CredentialError || error instanceof TokenError) return c.json({ error: 'invalid' }, 401);
 		throw error;
 	}
 });

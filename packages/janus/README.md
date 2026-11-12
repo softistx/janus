@@ -2055,8 +2055,8 @@ const { options, challenge, expiresAt } = await auth.passkeys.signInOptions();
 const { user, session, token } = await auth.passkeys.signIn(challenge, response, { device });
 ```
 
-Every refusal the visitor can cause is `CREDENTIALS_INVALID` with
-`reason: 'passkey'` (for your logs, never a body); no TOTP is asked.
+A refused assertion is `CREDENTIALS_INVALID` with `reason: 'passkey'` (for
+your logs, never a body); a bad, spent or lapsed challenge is a `TOKEN_*` error; no TOTP is asked.
 `signInOptions` is anonymous and stores a token per call: rate-limit it. See
 the [guide](docs/guide/passkeys.md#passkey-as-the-first-factor).
 

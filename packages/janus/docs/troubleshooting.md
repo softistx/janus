@@ -2627,9 +2627,9 @@ if (result.status === 'secondFactor' && result.methods.includes('passkey')) {
 
 `CredentialError`, 401, from `passkeys.signIn`. The other is a `TypeError` from `passkeys.signInOptions` or `passkeys.signIn` naming `passkeys.firstFactor`.
 
-**When:** the passkey was not accepted: unknown credential (including one made on another store), wrong `rpId` or origin, a user handle that does not match, an unknown or already spent challenge, an inactive user, or a counter regression (which also emits `user.passkeyCloneSuspected`). The `TypeError` is a call made with `firstFactor` off.
+**When:** the assertion was refused: unknown credential (including one made on another store), malformed response, a user handle that does not match, wrong `rpId` or origin, or a counter regression (which also emits `user.passkeyCloneSuspected`). A missing, unknown, spent or lapsed challenge is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or `TOKEN_EXPIRED` instead; an inactive user or unverified e-mail is `USER_INACTIVE` or `EMAIL_UNVERIFIED`, only once the assertion verified. The `TypeError` is a call made with `firstFactor` off.
 **Why:** one answer for every cause, so the response does not tell an attacker which part failed; the challenge is spent by the first try.
-**Fix:** answer 401 and ask for new `signInOptions`. For the `TypeError`, turn it on:
+**Fix:** answer 401 (for the `TOKEN_*` errors too) and ask for new `signInOptions`. For the `TypeError`, turn it on:
 
 ```ts
 passkeys: { /* … */ firstFactor: true },
