@@ -2044,8 +2044,8 @@ const session = await auth.stepUp.confirmPasskey(request, issued.challenge, asse
 ```
 
 **Passkey as the first factor (passwordless sign-in).** With
-`passkeys: { …, firstFactor: true }` (default `false`; `secondFactor` must still
-be configured) a user needs no TOTP to register a passkey, which is then asked
+`passkeys: { …, firstFactor: true }` (default `false`; `secondFactor` is optional
+with it, needed only for a TOTP) a user needs no TOTP to register a passkey, which is then asked
 discoverable with user verification required, and signs in with it alone:
 
 ```ts

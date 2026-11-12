@@ -139,14 +139,16 @@ type SchemaOf<Def, SchemaKey extends string> = Def extends {
 	? S
 	: never;
 
-/** `passkeys` needs `secondFactor` (a passkey is only registered beside an active TOTP). */
+/** `passkeys` needs `secondFactor` (a passkey is only registered beside an active TOTP), unless `firstFactor: true`. */
 type CheckPasskeysSecondFactor<C> = 'secondFactor' extends keyof C
 	? unknown
-	: {
-			readonly passkeys: {
-				readonly [M in 'passkeys needs secondFactor: a passkey is only registered beside an active TOTP']: never;
+	: C extends { readonly passkeys: { readonly firstFactor: true } }
+		? unknown
+		: {
+				readonly passkeys: {
+					readonly [M in 'passkeys needs secondFactor: a passkey is only registered beside an active TOTP']: never;
+				};
 			};
-		};
 
 /** `passkeys` needs a store with a `passkeys` slot: the type of `store` must name it. */
 type CheckPasskeysSlot<C> = C extends { readonly store: infer S }

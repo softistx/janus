@@ -118,6 +118,20 @@ describe('passkeys.signInOptions and passkeys.signIn', () => {
 		});
 	});
 
+	it('registers and signs in with a passkey when janus() has no secondFactor at all', async () => {
+		const context = setup({ firstFactor: true, totp: false });
+		const { user } = await withFirstFactorPasskey(context);
+
+		const { options, challenge } = await context.auth.passkeys.signInOptions();
+		const signed = await context.auth.passkeys.signIn(
+			challenge,
+			assertion(options, 'cred-1'),
+		);
+
+		expect(signed.status).toBe('signedIn');
+		expect(signed.user.id).toBe(user.id);
+	});
+
 	it('does not ask a TOTP code of a user who holds one', async () => {
 		const context = setup({ firstFactor: true });
 		const base = await signedInWithTotp(context, true);

@@ -25,9 +25,10 @@ export function resolvePasskeys(
 	if (typeof config !== 'object' || config === null) {
 		throw new TypeError(`${at} must be an object`);
 	}
-	if (!secondFactorOn) {
+	// A first-factor passkey seals nothing: the sealing keys are the TOTP's.
+	if (!secondFactorOn && config.firstFactor !== true) {
 		throw new TypeError(
-			`${at} needs secondFactor: a passkey is only registered beside an active TOTP — pass secondFactor: { issuer, keys }`,
+			`${at} needs secondFactor: a passkey is only registered beside an active TOTP — pass secondFactor: { issuer, keys }, or firstFactor: true to use passkeys alone`,
 		);
 	}
 	if (typeof config.rpId !== 'string' || !RP_ID.test(config.rpId)) {
@@ -102,10 +103,13 @@ function resolveOrigins(
 				`${at}.origins: ${JSON.stringify(origin)} is not an origin — write scheme, host and port only, with no trailing slash or path`,
 			);
 		}
-		const local = url.protocol === 'http:' && url.hostname === 'localhost';
+		// Browsers treat both loopback hosts as secure contexts, on any port.
+		const local =
+			url.protocol === 'http:' &&
+			(url.hostname === 'localhost' || url.hostname === '127.0.0.1');
 		if (url.protocol !== 'https:' && !local) {
 			throw new TypeError(
-				`${at}.origins: "${url.origin}" must be https — browsers only offer passkeys on a secure origin (http://localhost is the one exception)`,
+				`${at}.origins: "${url.origin}" must be https — browsers only offer passkeys on a secure origin (http://localhost and http://127.0.0.1 are the exceptions)`,
 			);
 		}
 		if (url.hostname !== rpId && !url.hostname.endsWith(`.${rpId}`)) {

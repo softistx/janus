@@ -40,17 +40,17 @@ const auth = janus({
 | --- | --- | --- |
 | `rpId` | required | The domain credentials are scoped to: a lowercase host (`example.com`), no scheme, port or path. Changing it strands every registered passkey |
 | `rpName` | required | The name the browser shows when it asks |
-| `origins` | required, at least one | The origins a response may come from. Each is `https` (or `http://localhost`) and on `rpId`: the same host or a subdomain |
+| `origins` | required, at least one | The origins a response may come from. Each is `https` (or `http://localhost` / `http://127.0.0.1`, on any port, for development; no other `http` host) and on `rpId`: the same host or a subdomain |
 | `verifier` | required | A `PasskeyVerifier` |
 | `userVerification` | `'preferred'` | `'required'` asks the authenticator to verify the user (PIN, biometrics) and the core refuses any response, at registration, sign-in or step-up, whose verifier reports `userVerified: false`; at sign-in and step-up the refusal counts as a wrong code (a spent attempt); `'discouraged'` does not |
 | `freshWithin` | `'10m'` | How recently the session must have proved who it is to `register` or `remove` |
-| `firstFactor` | `false` | `true` makes a passkey a first factor: [sign in with one alone](#passkey-as-the-first-factor). `secondFactor` must still be configured |
+| `firstFactor` | `false` | `true` makes a passkey a first factor: [sign in with one alone](#passkey-as-the-first-factor). `secondFactor` is then optional: configure it only for a TOTP |
 | `maxPerUser` | `10` | The passkeys one user may hold: a positive integer. `register` refuses the next with `PASSKEY_LIMIT` (409, `maxActive` carries the cap) |
 
 `tokens: { passkeyRegistration }` is how long a registration's challenge waits
 (`'5m'` by default).
 
-**The types refuse the configuration** without `secondFactor` and over a store
+**The types refuse the configuration** without `secondFactor` (unless `firstFactor: true`) and over a store
 whose type has no `passkeys` slot, on the `passkeys` key. A store typed as
 `JanusStores`, where the slot is optional, passes the types and is refused at
 wiring with a `TypeError` naming the slot; so is every option the types cannot
@@ -189,8 +189,13 @@ const signedIn = await auth.secondFactor.confirmPasskey(challenge, assertion, { 
 
 ## Passkey as the first factor
 
-With `passkeys: { ..., firstFactor: true }` (`secondFactor` still configured) a
+With `passkeys: { ..., firstFactor: true }` a
 passkey signs the user in alone. What changes:
+
+- `secondFactor` becomes optional. Its sealing keys seal the TOTP secret and
+  its recovery codes, so an application with passkeys only configures neither:
+  `janus({ …, passkeys: { …, firstFactor: true } })`. The `auth.passkeys` API
+  is then on the type as well. Add `secondFactor` later to offer a TOTP too.
 
 - `registrationOptions` and `register` no longer need an active TOTP, and ask a
   **discoverable** credential (`residentKey` and `userVerification` required)

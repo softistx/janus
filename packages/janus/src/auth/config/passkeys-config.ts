@@ -11,7 +11,7 @@ export interface PasskeysConfig {
 	readonly rpName: string;
 	/**
 	 * The origins a response may come from: `['https://app.example.com']`.
-	 * Each is an `https` origin (`http://localhost` too, for development) whose
+	 * Each is an `https` origin (`http://localhost` and `http://127.0.0.1`, on any port, too, for development) whose
 	 * host is `rpId` or one of its subdomains.
 	 */
 	readonly origins: readonly [string, ...string[]];
@@ -33,6 +33,8 @@ export interface PasskeysConfig {
 	 * and `passkeys.signIn` open a session with it alone — no password, no
 	 * code — and disabling the TOTP no longer deletes the passkeys. `false`
 	 * when absent: a passkey stays a second factor beside an active TOTP.
+	 * With `true`, `secondFactor` (and its sealing keys) is optional: it is
+	 * needed only for a TOTP.
 	 */
 	readonly firstFactor?: boolean;
 }

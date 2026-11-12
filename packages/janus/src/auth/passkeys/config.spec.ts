@@ -49,6 +49,16 @@ describe('janus({ passkeys })', () => {
 		);
 	});
 
+	it('wires first-factor passkeys without a secondFactor: nothing is sealed', () => {
+		expect(wire({ ...good, firstFactor: true }, { totp: false })).not.toThrow();
+	});
+
+	it('still refuses passkeys without a secondFactor when firstFactor is off', () => {
+		expect(wire({ ...good, firstFactor: false }, { totp: false })).toThrow(
+			'janus: passkeys needs secondFactor',
+		);
+	});
+
 	it('refuses a store without the passkeys slot, naming it', () => {
 		const { passkeys: _slot, ...bare } = createMemoryStores();
 
@@ -118,6 +128,26 @@ describe('janus({ passkeys })', () => {
 		],
 	])('refuses %s', (_name, config, message) => {
 		expect(wire(config)).toThrow(message);
+	});
+
+	it('accepts http://127.0.0.1 on any port, and no other http host', () => {
+		expect(
+			wire({
+				...good,
+				rpId: '127.0.0.1',
+				origins: ['http://127.0.0.1:3000', 'http://127.0.0.1'],
+			}),
+		).not.toThrow();
+		expect(
+			wire({
+				...good,
+				rpId: 'example.test',
+				origins: ['http://app.example.test'],
+			}),
+		).toThrow('must be https');
+		expect(
+			wire({ ...good, rpId: '10.0.0.1', origins: ['http://10.0.0.1:3000'] }),
+		).toThrow('must be https');
 	});
 
 	it('accepts http://localhost, a subdomain origin and the three userVerification values', () => {
