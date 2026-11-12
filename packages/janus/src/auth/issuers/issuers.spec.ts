@@ -136,6 +136,44 @@ describe('createJanusIssuers', () => {
 		await expect(issuers.forRequest(down)).rejects.toThrow('directory down');
 	});
 
+	it('a build that fails late does not drop the newer entry', async () => {
+		let version = '1';
+		const fails: Array<(error: Error) => void> = [];
+		let calls = 0;
+		const issuers = createJanusIssuers({
+			resolve: () => ({ issuer: 'a', version }),
+			build: () => {
+				calls += 1;
+				if (calls > 1) return Promise.resolve({ n: calls });
+				return new Promise<{ n: number }>((_, reject) => {
+					fails.push(reject);
+				});
+			},
+		});
+		const slow = issuers.forRequest(at('a.test'));
+		const settled = slow.catch((error: unknown) => error);
+		version = '2';
+		const newer = await issuers.forRequest(at('a.test'));
+		fails[0]?.(new Error('late'));
+		expect(await settled).toBeInstanceOf(Error);
+		expect(await issuers.forRequest(at('a.test'))).toBe(newer);
+		expect(calls).toBe(2);
+	});
+
+	it('an older version arriving after a newer one replaces it', async () => {
+		let version = '2';
+		let calls = 0;
+		const issuers = createJanusIssuers({
+			resolve: () => ({ issuer: 'a', version }),
+			build: () => ({ n: ++calls }),
+		});
+		await issuers.forRequest(at('a.test'));
+		version = '1';
+		expect(await issuers.forRequest(at('a.test'))).toEqual({ n: 2 });
+		version = '2';
+		expect(await issuers.forRequest(at('a.test'))).toEqual({ n: 3 });
+	});
+
 	it('refuses wrong options and a malformed key', async () => {
 		const ok = { resolve: () => null, build: () => 1 };
 		// @ts-expect-error resolve is required

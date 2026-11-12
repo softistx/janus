@@ -325,7 +325,7 @@ request. With several user types, the option is prefixed by the type:
 
 ### `createJanusIssuers: …` wiring messages
 
-`createJanusIssuers: resolve must be a function`, `createJanusIssuers: build must be a function`, `createJanusIssuers: cache.max must be a positive integer`, and `createJanusIssuers: resolve must answer null or { issuer, version } with two strings`. All are a `TypeError`.
+`createJanusIssuers: resolve must be a function`, `createJanusIssuers: build must be a function`, `createJanusIssuers: cache.max must be a positive integer`, and `createJanusIssuers: resolve must answer null or { issuer, version } with two strings`. All are a `TypeError`. A bad `cache.idle` fails with `cache.idle: …`, the duration message.
 
 **When:** the options are wrong at wiring time, or `resolve` answered something other than `null` or an object with a non-empty string `issuer` and a string `version` (a numeric `updatedAt` is the usual one).
 

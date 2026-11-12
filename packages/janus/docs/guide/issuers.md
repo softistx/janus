@@ -19,7 +19,7 @@ const issuers = createJanusIssuers({
 		janus({
 			user: z.object({ email: z.email() }),
 			password: { login: 'email' },
-			store: createMongoStores(db, { partition: tenant.issuer }),
+			store: createMongoStores(db, { partition: tenant.issuer }), // your own store factory
 			hasher: scryptHasher(),
 			cookie: { name: `session_${tenant.issuer}` },
 		}),
@@ -42,7 +42,7 @@ types of your configuration.
 
 `{ issuer, version }`, plus whatever else `build` needs (a tenant id, its
 settings). Both are strings, and the same shape `createOAuthIssuers()` of
-`@softistx/janus-oauth` takes, so one lookup can feed both.
+`@softistx/janus-oauth` takes ([issuers](../../../janus-oauth/docs/guide/issuers.md)), so one lookup can feed both.
 
 - `issuer` is the cache key.
 - `version` is any string that changes whenever the issuer's configuration
@@ -75,6 +75,7 @@ your proxy sets that you trust, and answers `null` for hosts it does not know.
   request.
 - The cache is in this process. With several processes each builds its own, and
   a new `version` reaches each one on its next request.
+- While a new version rolls out across processes, `resolve` may alternate between `v1` and `v2`, and each flip rebuilds: an older version arriving after a newer one replaces it. Make `resolve` answer one version at a time.
 - A rebuilt instance replaces the old one; a request that already holds the old
   one finishes with it.
 - Wrong options (`resolve` or `build` not a function, `cache.max` not a positive

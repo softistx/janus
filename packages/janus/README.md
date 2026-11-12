@@ -2645,12 +2645,12 @@ subdomain) and `https`, except `http://localhost` for development.
 
 ## Type safety, counted
 
-**Three hundred and three plausible mistakes, three hundred and three refused at compile time — and
+**Three hundred and seven plausible mistakes, three hundred and seven refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
-mistake beside the shapes that must keep compiling. One is a single file:
-`test/types/refusals.ts` (fifteen, on the shared vocabulary). The other four
+mistake beside the shapes that must keep compiling. Two are single files:
+`test/types/refusals.ts` (fifteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and seventy-one, on `janus()`, from the point of view of
