@@ -2,7 +2,8 @@ import type { Id, SocialLinkRecord, SocialLinkStore } from '@softistx/janus';
 import { StoreFailure } from '@softistx/janus';
 import { type DocumentOf, getCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
-import { socialLinks } from '../collections';
+import { partitionedSocialLinks, socialLinks } from '../collections';
+import { type Partition, where } from '../partition';
 import { run, settle } from '../translate';
 
 type SocialLinkDocument = DocumentOf<typeof socialLinks>;
@@ -28,13 +29,25 @@ function toRecord(document: SocialLinkDocument): SocialLinkRecord {
  * refused by the unique index (`E11000`); it then reads the winner, which is
  * what the port asks it to answer. A read follows, never precedes, the write.
  */
-export function socialLinkStore(db: Db): SocialLinkStore {
-	const collection = getCollection(db, socialLinks);
+export function socialLinkStore(
+	db: Db,
+	partition: Partition = null,
+): SocialLinkStore {
+	const collection = getCollection(
+		db,
+		partition === null
+			? socialLinks
+			: (partitionedSocialLinks as unknown as typeof socialLinks),
+	);
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('socialLinks', operation, body);
 
 	const held = async (provider: string, accountId: string) => {
-		const found = await collection.raw.findOne({ provider, accountId });
+		const found = await collection.raw.findOne({
+			provider,
+			accountId,
+			...where(partition),
+		});
 		return found === null ? null : toRecord(found as SocialLinkDocument);
 	};
 
@@ -44,7 +57,11 @@ export function socialLinkStore(db: Db): SocialLinkStore {
 				// The filter pins the pair, so the upsert's insert carries it too.
 				await settle(
 					collection.raw.updateOne(
-						{ provider: record.provider, accountId: record.accountId },
+						{
+							provider: record.provider,
+							accountId: record.accountId,
+							...where(partition),
+						},
 						{
 							$setOnInsert: {
 								userId: record.userId,
@@ -71,7 +88,9 @@ export function socialLinkStore(db: Db): SocialLinkStore {
 
 		listUserSocialLinks: (userId) =>
 			run$('listUserSocialLinks', async () => {
-				const found = await collection.raw.find({ userId }).toArray();
+				const found = await collection.raw
+					.find({ userId, ...where(partition) })
+					.toArray();
 				return found.map((document) =>
 					toRecord(document as SocialLinkDocument),
 				);
@@ -84,13 +103,17 @@ export function socialLinkStore(db: Db): SocialLinkStore {
 					provider,
 					accountId,
 					userId,
+					...where(partition),
 				});
 				return result.deletedCount === 1;
 			}),
 
 		deleteUserSocialLinks: (userId) =>
 			run$('deleteUserSocialLinks', async () => {
-				const result = await collection.raw.deleteMany({ userId });
+				const result = await collection.raw.deleteMany({
+					userId,
+					...where(partition),
+				});
 				return result.deletedCount;
 			}),
 	};

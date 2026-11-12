@@ -3,6 +3,7 @@ import {
 	type InvitationRecord,
 	StoreConflict,
 } from '@softistx/janus';
+import { keyOf, where } from '../partition';
 import { settle, unexpectedDuplicate } from '../translate';
 import {
 	definedOnly,
@@ -13,14 +14,17 @@ import {
 } from './records';
 
 export async function insertInvitation(
-	{ collection }: InvitationsContext,
+	{ collection, partition }: InvitationsContext,
 	record: InvitationRecord,
 ): Promise<boolean> {
-	const outcome = await settle(collection.raw.insertOne(toDocument(record)));
+	const outcome = await settle(
+		collection.raw.insertOne(toDocument(record, partition)),
+	);
 	if (!('duplicate' in outcome)) return true;
 
 	// Idempotent under retry: an invitation with this id is already there.
-	if ((await collection.findById(record.id)) !== undefined) return true;
+	if ((await collection.findById(keyOf(partition, record.id))) !== undefined)
+		return true;
 	if (onPendingIndex(outcome.duplicate.keyPattern)) return false;
 	throw unexpectedDuplicate(
 		'invitations',
@@ -30,14 +34,14 @@ export async function insertInvitation(
 }
 
 export async function updateInvitation(
-	{ collection }: InvitationsContext,
+	{ collection, partition }: InvitationsContext,
 	id: string,
 	ifVersion: number,
 	patch: InvitationPatch,
 ): Promise<InvitationRecord | null> {
 	const outcome = await settle(
 		collection.raw.findOneAndUpdate(
-			{ _id: id, version: ifVersion },
+			{ _id: keyOf(partition, id), version: ifVersion },
 			{ $set: definedOnly(patch), $inc: { version: 1 } },
 			{ returnDocument: 'after' },
 		),
@@ -56,10 +60,10 @@ export async function updateInvitation(
 			{ operation: 'updateInvitation', cause: outcome.duplicate },
 		);
 	}
-	if (outcome.written !== null) return toRecord(outcome.written);
+	if (outcome.written !== null) return toRecord(outcome.written, partition);
 
 	// No match: the id is absent, or the version moved.
-	const current = await collection.findById(id);
+	const current = await collection.findById(keyOf(partition, id));
 	if (current === undefined) return null;
 	throw new StoreConflict(
 		'version',
@@ -73,9 +77,12 @@ export async function updateInvitation(
 }
 
 export async function deleteScopeInvitations(
-	{ collection }: InvitationsContext,
+	{ collection, partition }: InvitationsContext,
 	scope: string,
 ): Promise<number> {
-	const result = await collection.raw.deleteMany({ scope });
+	const result = await collection.raw.deleteMany({
+		scope,
+		...where(partition),
+	});
 	return result.deletedCount;
 }

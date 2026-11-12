@@ -35,6 +35,9 @@ How the driver's errors become the port's:
 - [`STORE_FAILED` with `Document failed validation` as its cause](#store_failed-with-document-failed-validation-as-its-cause)
 - [`createMongoInvitations: collection is a non-empty string`](#createmongoinvitations-collection-is-a-non-empty-string-the-name-of-the-invitations-collection)
 - [`syncMongoInvitations: expiry.graceDays is an integer of 0 or more`](#syncmonginvitations-expirygracedays-is-an-integer-of-0-or-more-the-days-an-invitation-stays-after-it-lapsed)
+- [`createMongoStores: partition must be a non-empty string`](#createmongostores-partition-must-be-a-non-empty-string)
+- [A partitioned store deployed without `syncMongoStoresPartitioned`: the same e-mail twice in one partition](#a-partitioned-store-deployed-without-syncmongostorespartitioned-the-same-e-mail-twice-in-one-partition)
+- [Users exist in `users` but a partitioned store finds none](#users-exist-in-users-but-a-partitioned-store-finds-none)
 
 **Runtime**
 - [`STORE_FAILED` — `<slot>.<operation>: the store could not answer`](#store_failed--slotoperation-the-store-could-not-answer)
@@ -167,6 +170,28 @@ await syncMongoInvitations(db, {
 ```
 
 A valid change on a live collection makes the sync drop and recreate the `expiry` index (MongoDB cannot alter its partial filter in place): a short window without it. Reverting to `keepAccepted: false` purges the accepted invitations past their grace at once. `syncAll(db)` also resets `expiry` to the default: see the "`syncAll(db)` undoes `expiry`" trap in the README's Invitations section.
+
+### `createMongoStores: partition must be a non-empty string`
+
+**When:** `createMongoStores(db, { partition })` or `createMongoInvitations(db, { partition })` with `''`, a number, `null` or `undefined`.
+**Why:** the key is present, so the partitioned layout is asked for, but a partition is a name. An `undefined` from an unset variable is the usual cause, and silently falling back to the shared pool would mix issuers.
+**Fix:** pass the issuer's name, or leave `partition` out for the default layout:
+
+```ts
+createMongoStores(db, issuer ? { partition: issuer } : {});
+```
+
+### A partitioned store deployed without `syncMongoStoresPartitioned`: the same e-mail twice in one partition
+
+**When:** two sign-ups with one e-mail in one partition both succeed, or listing is slow.
+**Why:** the `partitioned*` collections and their `{ partition, type, logins }` unique index are created by `syncMongoStoresPartitioned(db)`, which `syncAll(db)` and `syncMongoStores(db)` do not run (those create the default collections).
+**Fix:** run it as a deployment step, with `dbAdmin`: `await syncMongoStoresPartitioned(db)`, and `syncMongoInvitationsPartitioned(db)` for invitations.
+
+### Users exist in `users` but a partitioned store finds none
+
+**When:** after adding `{ partition }`, every sign-in answers "no such user".
+**Why:** the partitioned stores read `partitionedUsers`, not `users`; existing documents are not migrated.
+**Fix:** copy them in a one-off script through the partitioned store (`users.insertUser(record)` for each), or keep the unpartitioned store for the existing pool. See the [partitions guide](guide/partitions.md).
 
 ## Runtime
 

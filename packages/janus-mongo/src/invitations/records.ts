@@ -1,16 +1,22 @@
 import type { Id, InvitationPatch, InvitationRecord } from '@softistx/janus';
 import type { DocumentOf, TypedCollection } from '@softistx/mongo';
 import type { invitations } from '../collections';
+import { decode, encode, type Partition } from '../partition';
 
 export type InvitationDocument = DocumentOf<typeof invitations>;
 
 /** What every method needs: the typed `invitations` collection. */
 export interface InvitationsContext {
 	readonly collection: TypedCollection<typeof invitations>;
+	/** `null` for the default layout; a name for `createMongoInvitations(db, { partition })`. */
+	readonly partition: Partition;
 }
 
-export function toDocument(record: InvitationRecord): InvitationDocument {
-	return {
+export function toDocument(
+	record: InvitationRecord,
+	partition: Partition = null,
+): InvitationDocument {
+	return encode(partition, {
 		_id: record.id,
 		scope: record.scope,
 		email: record.email,
@@ -31,12 +37,16 @@ export function toDocument(record: InvitationRecord): InvitationDocument {
 		revokedAt: record.revokedAt,
 		revokedBy: record.revokedBy ?? null,
 		resentBy: record.resentBy ?? null,
-	};
+	});
 }
 
 // Rebuilt field by field, never spread: a spread would hand the core `_id`
 // and the `id` getter `@softistx/mongo` adds.
-export function toRecord(document: InvitationDocument): InvitationRecord {
+export function toRecord(
+	stored: InvitationDocument,
+	partition: Partition = null,
+): InvitationRecord {
+	const document = decode(partition, stored);
 	return {
 		id: document._id,
 		scope: document.scope,

@@ -1,14 +1,25 @@
 import type { SessionStore } from '@softistx/janus';
 import { getCollection, type TypedCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
-import { sessions } from '../collections';
+import { partitionedSessions, sessions } from '../collections';
+import { decode, encode, keyOf, type Partition, where } from '../partition';
 import { run, settle, unexpectedDuplicate } from '../translate';
 import { toSession, toSessionDocument } from './records';
 
 type Sessions = TypedCollection<typeof sessions>;
 
-export function sessionStore(db: Db): SessionStore {
-	const collection = getCollection(db, sessions);
+export function sessionStore(
+	db: Db,
+	partition: Partition = null,
+): SessionStore {
+	const collection = getCollection(
+		db,
+		partition === null
+			? sessions
+			: (partitionedSessions as unknown as typeof sessions),
+	);
+	const out = (document: Parameters<typeof toSession>[0]) =>
+		toSession(decode(partition, document));
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('sessions', operation, body);
 
@@ -16,12 +27,17 @@ export function sessionStore(db: Db): SessionStore {
 		insertSession: (record) =>
 			run$('insertSession', async () => {
 				const outcome = await settle(
-					collection.raw.insertOne(toSessionDocument(record)),
+					collection.raw.insertOne(
+						encode(partition, toSessionDocument(record)),
+					),
 				);
 				if (!('duplicate' in outcome)) return;
 
 				// Idempotent under retry: a session with this id is already there.
-				if ((await collection.findById(record.id)) !== undefined) return;
+				if (
+					(await collection.findById(keyOf(partition, record.id))) !== undefined
+				)
+					return;
 				throw unexpectedDuplicate(
 					'sessions',
 					'insertSession',
@@ -31,8 +47,11 @@ export function sessionStore(db: Db): SessionStore {
 
 		findSessionByTokenHash: (tokenHash) =>
 			run$('findSessionByTokenHash', async () => {
-				const found = await collection.findFirst({ tokenHash });
-				return found === undefined ? null : toSession(found);
+				const found = await collection.findFirst({
+					tokenHash,
+					...where(partition),
+				});
+				return found === undefined ? null : out(found);
 			}),
 
 		extendSession: (id, expiresAt) =>
@@ -40,11 +59,11 @@ export function sessionStore(db: Db): SessionStore {
 				// `revokedAt: null` in the filter: an extension racing a revocation
 				// matches nothing, and never brings the session back.
 				const written = await collection.raw.findOneAndUpdate(
-					{ _id: id, revokedAt: null },
+					{ _id: keyOf(partition, id), revokedAt: null },
 					{ $set: { expiresAt } },
 					{ returnDocument: 'after' },
 				);
-				return written === null ? null : toSession(written);
+				return written === null ? null : out(written);
 			}),
 
 		reauthenticateSession: (id, at) =>
@@ -52,24 +71,34 @@ export function sessionStore(db: Db): SessionStore {
 				// The same filter as an extension's: a confirmation racing a
 				// revocation matches nothing.
 				const written = await collection.raw.findOneAndUpdate(
-					{ _id: id, revokedAt: null },
+					{ _id: keyOf(partition, id), revokedAt: null },
 					{ $set: { authenticatedAt: at } },
 					{ returnDocument: 'after' },
 				);
-				return written === null ? null : toSession(written);
+				return written === null ? null : out(written);
 			}),
 
 		revokeSession: (id, at) =>
-			run$('revokeSession', () => revokeSession(collection, id, at)),
+			run$('revokeSession', () => revokeSession(collection, partition, id, at)),
 
 		revokeUserSessions: (userId, at, except, issuedBefore) =>
 			run$('revokeUserSessions', () =>
-				revokeUserSessions(collection, userId, at, except, issuedBefore),
+				revokeUserSessions(
+					collection,
+					partition,
+					userId,
+					at,
+					except,
+					issuedBefore,
+				),
 			),
 
 		deleteUserSessions: (userId) =>
 			run$('deleteUserSessions', async () => {
-				const result = await collection.raw.deleteMany({ userId });
+				const result = await collection.raw.deleteMany({
+					userId,
+					...where(partition),
+				});
 				return result.deletedCount;
 			}),
 	};
@@ -77,12 +106,13 @@ export function sessionStore(db: Db): SessionStore {
 
 async function revokeSession(
 	collection: Sessions,
+	partition: Partition,
 	id: string,
 	at: Date,
 ): Promise<boolean> {
 	// A pipeline, so a session already revoked keeps its first
 	// `revokedAt` and still counts as matched.
-	const result = await collection.raw.updateOne({ _id: id }, [
+	const result = await collection.raw.updateOne({ _id: keyOf(partition, id) }, [
 		{ $set: { revokedAt: { $ifNull: ['$revokedAt', at] } } },
 	]);
 	return result.matchedCount === 1;
@@ -90,6 +120,7 @@ async function revokeSession(
 
 async function revokeUserSessions(
 	collection: Sessions,
+	partition: Partition,
 	userId: string,
 	at: Date,
 	except: string | undefined,
@@ -98,8 +129,11 @@ async function revokeUserSessions(
 	const result = await collection.raw.updateMany(
 		{
 			userId,
+			...where(partition),
 			revokedAt: null,
-			...(except === undefined ? {} : { _id: { $ne: except } }),
+			...(except === undefined
+				? {}
+				: { _id: { $ne: keyOf(partition, except) } }),
 			...(issuedBefore === undefined
 				? {}
 				: { createdAt: { $lt: issuedBefore } }),

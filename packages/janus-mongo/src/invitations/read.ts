@@ -4,6 +4,7 @@ import type {
 	InvitationStore,
 } from '@softistx/janus';
 import type { Filter } from 'mongodb';
+import { keyOf, where } from '../partition';
 import {
 	type InvitationDocument,
 	type InvitationsContext,
@@ -29,37 +30,38 @@ function lapsedClause(
 }
 
 export async function findInvitation(
-	{ collection }: InvitationsContext,
+	{ collection, partition }: InvitationsContext,
 	id: string,
 ): Promise<InvitationRecord | null> {
-	const found = await collection.findById(id);
-	return found === undefined ? null : toRecord(found);
+	const found = await collection.findById(keyOf(partition, id));
+	return found === undefined ? null : toRecord(found, partition);
 }
 
 export async function findInvitationByCodeHash(
-	{ collection }: InvitationsContext,
+	{ collection, partition }: InvitationsContext,
 	codeHash: string,
 ): Promise<InvitationRecord | null> {
-	const found = await collection.raw.findOne({ codeHash });
-	return found === null ? null : toRecord(found);
+	const found = await collection.raw.findOne({ codeHash, ...where(partition) });
+	return found === null ? null : toRecord(found, partition);
 }
 
 /** Served by the `pendingUnique` index: its filter is `status: 'pending'`. */
 export async function findPendingInvitation(
-	{ collection }: InvitationsContext,
+	{ collection, partition }: InvitationsContext,
 	scope: string,
 	email: string,
 ): Promise<InvitationRecord | null> {
 	const found = await collection.raw.findOne({
+		...where(partition),
 		scope,
 		email,
 		status: 'pending',
 	});
-	return found === null ? null : toRecord(found);
+	return found === null ? null : toRecord(found, partition);
 }
 
 export async function listScopeInvitations(
-	{ collection }: InvitationsContext,
+	{ collection, partition }: InvitationsContext,
 	scope: string,
 	{ status, first, after, role, ref, order, lapsed }: ListQuery,
 ): Promise<{ items: InvitationRecord[]; nextCursor: string | null }> {
@@ -67,6 +69,7 @@ export async function listScopeInvitations(
 	// One more than the page, to know whether another follows.
 	const found = await collection.raw
 		.find({
+			...where(partition),
 			scope,
 			...(status === null ? {} : { status }),
 			...(role == null ? {} : { role }),
@@ -74,12 +77,18 @@ export async function listScopeInvitations(
 			...lapsedClause(lapsed),
 			...(after === null
 				? {}
-				: { _id: desc ? { $lt: after } : { $gt: after } }),
+				: {
+						_id: desc
+							? { $lt: keyOf(partition, after) }
+							: { $gt: keyOf(partition, after) },
+					}),
 		})
 		.sort({ _id: desc ? -1 : 1 })
 		.limit(first + 1)
 		.toArray();
-	const items = found.slice(0, first).map(toRecord);
+	const items = found
+		.slice(0, first)
+		.map((document) => toRecord(document, partition));
 	const last = items.at(-1);
 
 	return {
@@ -89,11 +98,12 @@ export async function listScopeInvitations(
 }
 
 export function countScopeInvitations(
-	{ collection }: InvitationsContext,
+	{ collection, partition }: InvitationsContext,
 	scope: string,
 	{ status, role, ref, lapsed }: InvitationFilter,
 ): Promise<number> {
 	return collection.raw.countDocuments({
+		...where(partition),
 		scope,
 		...(status === null ? {} : { status }),
 		...(role === null ? {} : { role }),
@@ -103,11 +113,12 @@ export function countScopeInvitations(
 }
 
 export function countPendingInvitations(
-	{ collection }: InvitationsContext,
+	{ collection, partition }: InvitationsContext,
 	scope: string,
 	now: Date,
 ): Promise<number> {
 	return collection.raw.countDocuments({
+		...where(partition),
 		scope,
 		status: 'pending',
 		expiresAt: { $gt: now },

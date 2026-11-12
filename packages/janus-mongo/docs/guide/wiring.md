@@ -93,6 +93,13 @@ It connects to nothing. `touchApiKey` is one conditional `updateOne`, so a busy
 key costs one write per throttle window and, of concurrent calls, exactly one
 answers `true`. A failure is a `StoreFailure` with `slot: 'apiKeys'`.
 
+### Partitioned stores
+
+`createMongoStores(db, { partition })` and `createMongoInvitations(db, { partition })`
+scope every read and write, key and index by the partition, for a server that
+hosts several issuers in one database. Deploy with
+`syncMongoStoresPartitioned(db)`. See the [partitions guide](partitions.md).
+
 ## `createMongoInvitations(db)`
 
 ```ts
