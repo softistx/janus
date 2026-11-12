@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+	EmailChangeNeedsProofError,
 	MagicLinkDisabledError,
 	MailThrottledError,
 	TokenError,
@@ -85,5 +86,24 @@ describe('janusErrors(), magic-link sign-in switched off', () => {
 		expect(response.status).toBe(404);
 		expect(await response.json()).toEqual({ code: 'MAGIC_LINK_DISABLED' });
 		expect(statusOf('MAGIC_LINK_DISABLED')).toBe(404);
+	});
+});
+
+describe('an update refused for a factor holder', () => {
+	it('answers 409 with the code', async () => {
+		const app = new Hono().patch('/users/1', () => {
+			throw new EmailChangeNeedsProofError('update: the user holds a passkey', {
+				userId: 'u1',
+				userType: 'patient',
+			});
+		});
+		app.onError(janusErrors());
+
+		const response = await app.request('/users/1', { method: 'PATCH' });
+
+		expect(response.status).toBe(409);
+		expect(await response.json()).toEqual({
+			code: 'EMAIL_CHANGE_NEEDS_PROOF',
+		});
 	});
 });

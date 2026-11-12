@@ -39,6 +39,7 @@ Yoga reads `extensions.http.status` to answer the HTTP response, and strips
 | `BAD_USER_INPUT` | 400 | `Invalid request` | `invitations(after:)` with a cursor issued for another scope, status, role, ref, lapsed or order: the core's `CURSOR_FILTER_MISMATCH`, remapped |
 | `SECOND_FACTOR_ACTIVE` | 409 | `Conflict` | `enrollSecondFactor` over an active factor — see [the second factor](second-factor.md#errors) |
 | `SECOND_FACTOR_NOT_ENROLLED` | 409 | `Conflict` | `activateSecondFactor` before an enrolment, `disableSecondFactor` or a recovery-code write without an active factor — see [the second factor](second-factor.md#errors) |
+| `EMAIL_UNVERIFIED` | 403 | `Forbidden` | `enrollSecondFactor`, `activateSecondFactor`, passkey registration (options or register) or a sign-in with `password.requireVerifiedEmail` while the account's e-mail is not proved — see [the second factor](second-factor.md#errors) |
 | `INVITATION_INVALID` | 400 | `Invalid request` | An invitation input that cannot be kept (`field`), or a code that names no pending invitation — see [invitations](invitations.md#errors) |
 | `INVITATION_LIMIT` | 409 | `Conflict` | `issueInvitation` into a scope that holds `maxPending` (`maxActive`) |
 | `INVITATION_NOT_PENDING` | 409 | `Conflict` | `resendInvitation` or `revokeInvitation` of an accepted or revoked invitation |

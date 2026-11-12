@@ -23,6 +23,7 @@ export {
 	AvatarIdInvalidError,
 	CredentialError,
 	CursorFilterMismatchError,
+	EmailChangeNeedsProofError,
 	EmailUnverifiedError,
 	InvalidCursorError,
 	InvitationInvalidError,

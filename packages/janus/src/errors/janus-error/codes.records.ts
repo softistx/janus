@@ -31,6 +31,14 @@ export type RecordCode =
 	 */
 	| 'LOGIN_TAKEN'
 	/**
+	 * `update` would move the e-mail of a user who holds a second factor
+	 * (active or waiting) or a passkey: the new address is unproved, and its
+	 * first proof would drop them. **Nothing was written.** Use `changeEmail`,
+	 * which proves the new address and keeps the factor. Carries `userId` and
+	 * `userType`.
+	 */
+	| 'EMAIL_CHANGE_NEEDS_PROOF'
+	/**
 	 * The record changed since it was read: the version it was expected to
 	 * hold is no longer the version it holds, and **nothing was written**.
 	 * Read it again and retry. Carries `expectedVersion` and `actualVersion`.

@@ -199,6 +199,7 @@ if (error instanceof JanusError) {
 | `STORE_FAILED` | **503.** Never a negative answer |
 | `NOT_FOUND` | 404 |
 | `LOGIN_TAKEN`, `VERSION_CONFLICT` | 409 |
+| `EMAIL_CHANGE_NEEDS_PROOF` | 409 — `update` would move the e-mail of a user who holds a second factor (active or waiting) or a passkey: nothing is written. Use `changeEmail`, which proves the new address and keeps them. `userId`, `userType` |
 | `USER_INVALID` | 400, field by field from `issues` |
 | `AVATAR_ID_INVALID` | 400 — the id given to `avatar.set` is not a non-empty string of at most 512 characters that every store can keep |
 | `PASSWORD_TOO_SHORT`, `HASH_UNSUPPORTED` | 400 |
@@ -206,7 +207,7 @@ if (error instanceof JanusError) {
 | `CODE_INVALID` | 401 — a one-time code that does not match: a second factor's, or one sent by e-mail; `attemptsLeft` from either `confirm` belongs in the body, and `retryAfter` when `reason` is `'throttled'` (the user's app-code window is spent: wait, a new challenge does not help) |
 | `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` | 409 — the factor is not in the state the call needs |
 | `USER_INACTIVE` | 403 |
-| `EMAIL_UNVERIFIED` | 403 — the right password on an address never verified, on a type with `password.requireVerifiedEmail`; no session was opened. Also `secondFactor.enroll` / `activate` and `passkeys.registrationOptions` / `register` for a user of a type that holds an e-mail never verified: nothing is written. Only told to somebody who knows the password. Also a social sign-up whose provider does not vouch for the e-mail: nobody is created |
+| `EMAIL_UNVERIFIED` | 403 — the right password on an address never verified, on a type with `password.requireVerifiedEmail`; no session was opened. Also `secondFactor.enroll` / `activate` and `passkeys.registrationOptions` / `register` for a user of a type that holds an e-mail never verified: nothing is written. The password case is told only to somebody who knows the password. Also a social sign-up whose provider does not vouch for the e-mail: nobody is created |
 | `MAIL_THROTTLED` | 429 — too many e-mails asked for one address or one user in the window; `retryAfter` belongs in the body and a `Retry-After` header. Tell the visitor to use the last e-mail they received (it still works) or to wait. Safe to show: it reveals nothing about accounts |
 | `STEP_UP_REQUIRED` | 403 — the session proved who it is too long ago for this action: ask for a step-up, then send the request again. With `reason: 'apiKey'` the caller is an API key, which is never fresh: a step-up does not help |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_STALE` | 400 |
@@ -234,7 +235,7 @@ if (error instanceof JanusError) {
 
 Each code has its class, all exported: `StoreFailure`, `StoreConflict` (`on:
 'login' | 'version'`), `NotFoundError`, `UserInvalidError`, `AvatarIdInvalidError`, `CredentialError`,
-`UserInactiveError`, `StepUpRequiredError`, `MailThrottledError`, `MagicLinkDisabledError` (`MAGIC_LINK_DISABLED`), `TokenError` (the `TOKEN_*` codes and `CODE_INVALID`),
+`UserInactiveError`, `EmailChangeNeedsProofError` (`EMAIL_CHANGE_NEEDS_PROOF`), `StepUpRequiredError`, `MailThrottledError`, `MagicLinkDisabledError` (`MAGIC_LINK_DISABLED`), `TokenError` (the `TOKEN_*` codes and `CODE_INVALID`),
 `SecondFactorError`, `InvalidCursorError`, `CursorFilterMismatchError`, `UnsupportedError`,
 `PermissionDepthError`, `ApiKeyLimitError`, `ApiKeyInvalidError`, `PasskeyError` (`PASSKEY_INVALID`, `PASSKEY_TAKEN`), `PasskeyLimitError` (`PASSKEY_LIMIT`) and `SocialError` (the nine social codes). `StoreFailure` and `StoreConflict` are exported
 **because an adapter throws them**. An adapter defines no error class of its own, so `instanceof` holds
@@ -425,7 +426,8 @@ else reaches the store and is asynchronous.
   `findByEmail`, no `verifyEmail`, no `resetPassword`, no `signInCode` and
   no `magicLink` and no `changeEmail` — they are absent from its type, not
   failing at run time. Changing the e-mail with `update` sets `emailVerified`
-  back to `false`; to move a user to an address they have proved, use
+  back to `false` — and refuses with `EMAIL_CHANGE_NEEDS_PROOF` for a user who
+  holds a second factor or a passkey; to move a user to an address they have proved, use
   [`changeEmail`](#changing-an-e-mail--changeemail).
 - **Per type**: `create`, `find` (or `null`), `findMany`, `get` (or
   `NOT_FOUND`), `list`, `update(user, patch)` — merged over the stored fields,
@@ -2315,7 +2317,10 @@ or code drops both too. **A factor cannot be enrolled before that
 proof any more**: `secondFactor.enroll`, `secondFactor.activate` and the passkey
 registration refuse a user whose e-mail is never verified with
 `EMAIL_UNVERIFIED`, so send `verifyEmail` before offering them (a type with no
-e-mail is not asked). Only a factor stored earlier is still dropped. An e-mail already verified keeps both — and
+e-mail is not asked). **`update` cannot move the e-mail of a user who holds a
+factor or a passkey** (`EMAIL_CHANGE_NEEDS_PROOF`, nothing written): use
+`changeEmail`, which proves the new address. Only a factor stored before these
+rules is still dropped. An e-mail already verified keeps both — and
 `changeEmail.confirm` verifies the new address itself, so the first proof
 afterwards drops nothing.
 
@@ -2543,7 +2548,13 @@ storage tidy; it is not the expiry mechanism.
 **`update` merges, then validates the whole.** The patch is spread over the
 stored fields and the result is checked against the schema, so a patch can
 never leave a user that the schema would refuse. Pass `ifVersion` to make the
-write conditional on what you read.
+write conditional on what you read. A patch that moves the e-mail of a user
+holding a second factor (active or waiting) or a passkey is refused with
+`EMAIL_CHANGE_NEEDS_PROOF` before any write: the new address is unproved, and
+its first proof would drop them. Use `changeEmail`. The passkeys are listed
+just before the write, so a passkey registered in that instant can still
+slip through; `passkeys.register` re-reads the e-mail after its insert and
+withdraws, so the window is that gap alone.
 
 **`findMany` answers fewer users than ids, never `null` in their place.** An
 unknown, malformed or other type's id is left out and a repeated one answered
@@ -2710,12 +2721,12 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and nineteen plausible mistakes, three hundred and nineteen refused at compile time — and
+**Three hundred and twenty plausible mistakes, three hundred and twenty refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. Two are single files:
-`test/types/refusals.ts` (fifteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
+`test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and eighty-three, on `janus()`, from the point of view of

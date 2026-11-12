@@ -38,6 +38,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'MAGIC_LINK_DISABLED':
 			return 404;
 		case 'LOGIN_TAKEN':
+		case 'EMAIL_CHANGE_NEEDS_PROOF':
 		case 'VERSION_CONFLICT':
 		case 'INVITATION_PENDING':
 		case 'INVITATION_LIMIT':

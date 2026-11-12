@@ -17,6 +17,7 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 			return 'failure';
 		case 'NOT_FOUND':
 		case 'LOGIN_TAKEN':
+		case 'EMAIL_CHANGE_NEEDS_PROOF':
 		case 'VERSION_CONFLICT':
 		case 'INVITATION_PENDING':
 		case 'USER_INVALID':

@@ -186,7 +186,7 @@ In the one-type form these are on `auth` itself; with several types, on
 | `findMany(ids)` | the users, in the order of `ids`, each once; an id `find` answers `null` for is left out — see [below](#several-users-at-once--findmany) | |
 | `get(id)` | the user | `NOT_FOUND` |
 | `list({ after?, limit? })` | `CursorPage<User>`, in creation order | `INVALID_CURSOR` |
-| `update(user, patch, { ifVersion? })` | the user as written; sends `user.emailChanged` when the e-mail changed; to move a user to a proved address, use [`changeEmail`](email-flows.md#changeemail) | `USER_INVALID`, `LOGIN_TAKEN`, `VERSION_CONFLICT`, `NOT_FOUND` |
+| `update(user, patch, { ifVersion? })` | the user as written; sends `user.emailChanged` when the e-mail changed; to move a user to a proved address, use [`changeEmail`](email-flows.md#changeemail) | `USER_INVALID`, `LOGIN_TAKEN`, `EMAIL_CHANGE_NEEDS_PROOF`, `VERSION_CONFLICT`, `NOT_FOUND` |
 | `setActive(user, active, { ifVersion? })` | the user as written | `VERSION_CONFLICT`, `NOT_FOUND` |
 | `avatar.set(user, { id }, { ifVersion? })` | the user as written, with `avatar: { id, updatedAt }`; the id the user already has writes and sends nothing; else sends `user.avatarChanged` with `formerAvatarId`. Janus keeps the id, never the image: store the bytes first, under a fresh id (`crypto.randomUUID()`) — see [the README](../../README.md#avatars--avatar) | `AVATAR_ID_INVALID` (not a non-empty string of at most 512 characters that every store can keep, before anything is read), `VERSION_CONFLICT`, `NOT_FOUND` |
 | `avatar.remove(user, { ifVersion? })` | the user as written, with `avatar: null`; a user with none writes and sends nothing; else sends `user.avatarRemoved` with `formerAvatarId` | `VERSION_CONFLICT`, `NOT_FOUND` |
@@ -249,6 +249,14 @@ event](events.md#telling-the-user-their-password-or-e-mail-changed) carrying
 `formerEmail`, the address before — so the notice goes to the inbox the
 account just left. A change of case only (`Ada@…` for `ada@…`) is no change,
 and sends nothing.
+
+A patch that moves the e-mail of a user who holds a second factor (active or
+waiting) or a passkey is refused with `EMAIL_CHANGE_NEEDS_PROOF` and nothing is
+written: the new address would be unproved, and its first proof would drop the
+factor and the passkeys. Move it with
+[`changeEmail`](email-flows.md#changeemail), which proves the new address and
+keeps them. A patch that keeps the e-mail, or a user with neither, is
+unchanged.
 
 ### `ifVersion`
 

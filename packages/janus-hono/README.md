@@ -389,7 +389,7 @@ Send `result.challenge` and `result.passkeyOptions` to the page, which calls
 `navigator.credentials.get({ publicKey: passkeyOptions })` and posts the
 result to `/sign-in`. `CODE_INVALID` is 401 with `attemptsLeft`;
 `PASSKEY_INVALID` 400 (`field: 'name'` for a bad name), `PASSKEY_TAKEN` and
-`PASSKEY_LIMIT` (`maxActive`) 409, `SECOND_FACTOR_NOT_ENROLLED` 409,
+`PASSKEY_LIMIT` (`maxActive`) 409, `SECOND_FACTOR_NOT_ENROLLED` 409, `EMAIL_CHANGE_NEEDS_PROOF` 409 (`update` of a factor holder's e-mail),
 `STEP_UP_REQUIRED` 403. Pass `device` when `janus({ devices })` is wired, and
 `onSignedIn` to answer a bearer client the token. See [the routes
 guide](docs/guide/routes.md#passkeys).

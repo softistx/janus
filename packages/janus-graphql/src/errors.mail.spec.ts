@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { MagicLinkDisabledError, MailThrottledError } from '@softistx/janus';
+import {
+	EmailChangeNeedsProofError,
+	MagicLinkDisabledError,
+	MailThrottledError,
+} from '@softistx/janus';
 import { server, setup } from '../test/harness';
 import { janusGraphQLError } from './errors';
 
@@ -65,6 +69,23 @@ describe('magic-link sign-in switched off', () => {
 		expect(error.extensions).toMatchObject({
 			code: 'MAGIC_LINK_DISABLED',
 			http: { status: 404 },
+		});
+	});
+});
+
+describe('an update refused for a factor holder', () => {
+	it('is EMAIL_CHANGE_NEEDS_PROOF 409', () => {
+		const error = janusGraphQLError(
+			new EmailChangeNeedsProofError('update: the user holds a passkey', {
+				userId: 'u1',
+				userType: 'patient',
+			}),
+		);
+
+		expect(error.message).toBe('Conflict');
+		expect(error.extensions).toMatchObject({
+			code: 'EMAIL_CHANGE_NEEDS_PROOF',
+			http: { status: 409 },
 		});
 	});
 });

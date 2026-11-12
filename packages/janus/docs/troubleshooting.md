@@ -88,6 +88,7 @@ How the messages are shaped:
 - [`NOT_FOUND` — `<call>: no <type> has this id`](#not_found--call-no-type-has-this-id)
 - [`AVATAR_ID_INVALID` — `<call>: the avatar id must be a non-empty string of at most 512 characters that every store can keep`](#avatar_id_invalid--call-the-avatar-id-must-be-a-non-empty-string-of-at-most-512-characters-that-every-store-can-keep)
 - [`LOGIN_TAKEN` — `<call>: the login is taken by another <type>`](#login_taken--call-the-login-is-taken-by-another-type)
+- [`EMAIL_CHANGE_NEEDS_PROOF` — `update: the user holds a second factor — moving the e-mail with update would leave the new address unproved and the first proof would drop it; use changeEmail, which proves the new address`](#email_change_needs_proof--update-the-user-holds-a-second-factor--moving-the-e-mail-with-update-would-leave-the-new-address-unproved-and-the-first-proof-would-drop-it-use-changeemail-which-proves-the-new-address)
 - [`VERSION_CONFLICT` — `<call>: expected version <n>, found <m>`](#version_conflict--call-expected-version-n-found-m)
 - [`USER_INVALID` — `<call>: the fields do not match the <type> schema …`](#user_invalid--call-the-fields-do-not-match-the-type-schema-n-issues-at-paths)
 - [`PASSWORD_TOO_SHORT` — `<call>: the password is shorter than the policy's <n> characters`](#password_too_short--call-the-password-is-shorter-than-the-policys-n-characters)
@@ -1035,6 +1036,20 @@ await auth.avatar.set(userId, { id }); // auth.<type>.avatar.set with several ty
 **Why:** the store's unique constraint refused the write. A login is unique per user type: one e-mail may hold a patient user and a staff user.
 **On `changeEmail.confirm`** the address was free when `changeEmail.send` asked — `send` never checks — and somebody took it before the link was used. The link is already spent and nothing was written: the user keeps their e-mail.
 **Fix:** answer 409. On `changeEmail.confirm`, tell the user the address is taken and ask for another with a new `changeEmail.send`. If two concurrent sign-ups with one login both succeed, the unique index is missing — with `@softistx/janus-mongo`, run `syncMongoStores(db)`.
+
+### `EMAIL_CHANGE_NEEDS_PROOF` — `update: the user holds a second factor — moving the e-mail with update would leave the new address unproved and the first proof would drop it; use changeEmail, which proves the new address`
+
+`EmailChangeNeedsProofError`, status 409, carrying `userId` and `userType`. The message says `passkey` instead of `second factor` for a user who holds a passkey and no factor.
+
+**When:** `update` (of a type, or of the root of several types) with a patch that moves the e-mail of a user who holds a second factor, active or waiting, or at least one passkey. A change of case only, another field, or a user who holds neither, is not refused.
+**Why:** a new e-mail is unproved, and the first proof of an e-mail by code or link drops the password, the second factor and the passkeys. `update` would have left a factor set up while the old address was proved beside an address nobody proved, to be wiped at the next sign-in by e-mail. Nothing was written.
+**Fix:** answer 409 and move the address with `changeEmail`, which sends a link to the new address and keeps the factor once it is confirmed:
+
+```ts
+const { token } = await auth.changeEmail.send(user, 'new@example.test');
+// e-mail the token to the new address, then, from the page it opens:
+await auth.changeEmail.confirm(token);
+```
 
 ### `VERSION_CONFLICT` — `<call>: expected version <n>, found <m>`
 

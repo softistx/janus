@@ -44,6 +44,12 @@ export class EmailUnverifiedError extends JanusError {
 	override readonly code = 'EMAIL_UNVERIFIED' as const;
 }
 
+/** `update` would move the e-mail of a user who holds a second factor or a passkey (`EMAIL_CHANGE_NEEDS_PROOF`, 409). */
+export class EmailChangeNeedsProofError extends JanusError {
+	override name = 'EmailChangeNeedsProofError';
+	override readonly code = 'EMAIL_CHANGE_NEEDS_PROOF' as const;
+}
+
 /**
  * A one-time token that is unknown, already spent, lapsed, or sent to an
  * e-mail the user no longer has — or a one-time code that does not match.
