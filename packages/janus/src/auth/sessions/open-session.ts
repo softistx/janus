@@ -40,7 +40,11 @@ export async function openSession(
 		tokenHash: hashSecret(token),
 		userId: user.id,
 		authenticatedAt: now,
-		expiresAt: new Date(now.getTime() + type.lifespanMs),
+		// A cap shorter than the lifespan ends the session at the cap.
+		expiresAt: new Date(
+			now.getTime() +
+				Math.min(type.lifespanMs, type.absoluteMs ?? type.lifespanMs),
+		),
 		revokedAt: null,
 		createdAt: now,
 	};

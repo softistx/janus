@@ -105,6 +105,7 @@ export async function guarded(request: Request): Promise<Response> {
 | --- | --- | --- | --- |
 | `session.lifespan` | `Duration` | `'7d'` | How long a session lives from when it was opened or last renewed |
 | `session.renewAfter` | `Duration \| false` | `'1d'` | Once this much has passed, `authenticate` moves `expiresAt` to a whole `lifespan` from now and answers `renewed: true`. `false`: a fixed lifespan |
+| `session.absolute` | `Duration` | none | An absolute cap counted from when the session was opened: past it the session is anonymous however recently it was used, and no renewal goes beyond it. Must be above zero |
 
 A sliding session is written **at most once per `renewAfter`**, not on every
 request. When `renewed` is `true`, send the cookie again — its `Expires` moved.
@@ -112,6 +113,35 @@ With several user types, each type has its own `session`.
 
 Expiry is decided by the core on every read, not by the store: a store may
 still hold a lapsed session, and `authenticate` answers it as anonymous.
+
+### An absolute cap
+
+A sliding session lives as long as it is used. To end every session a fixed time
+after its sign-in whatever the activity, set `session.absolute`:
+
+```ts
+import { janus } from '@softistx/janus';
+
+const auth = janus({
+	user,
+	password: { login: 'email' },
+	store,
+	// 14 days sliding, and never more than 30 days after sign-in.
+	session: { lifespan: '14d', renewAfter: '1d', absolute: '30d' },
+});
+```
+
+- A session older than `absolute` since its `createdAt` is refused by
+  `authenticate` (anonymous), by `stepUp.confirm` and by API-key creation, even
+  if it was used a minute ago and its `expiresAt` is still ahead. The user signs in again.
+- A renewal never moves `expiresAt` past `createdAt + absolute`; the last one
+  clamps to the cap, and a session already at its cap is not written again
+  (`renewed: false`).
+- A new session whose `lifespan` is longer than the cap ends at the cap.
+- The cap is read on every request, so adding it applies to sessions already
+  open. It is per user type, like the rest of `session`.
+- Without the option nothing changes. The stores are not involved: the cap is
+  decided by the core, from the `createdAt` every session record already holds.
 
 **Renewal is not freshness.** `session.authenticatedAt` is when the session
 last proved who it is — at the sign-in, or since by a

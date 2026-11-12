@@ -491,6 +491,8 @@ else reaches the store and is asynchronous.
 - **Sessions** last `'7d'` and slide: `authenticate` renews one once `renewAfter`
   (`'1d'`) has passed, writing at most once per period, and says so with
   `renewed`. The token is handed back once; the store only holds its `sha256`.
+  `session: { absolute: '30d' }` adds a cap from sign-in that no use extends
+  ([sessions](docs/guide/sessions.md#an-absolute-cap)).
 
 **Hashers.** `scryptHasher()` runs on Node and on Bun, with no dependency and
 OWASP's parameters (N = 2^17, r = 8, p = 1). `bunHasher()` is argon2id through

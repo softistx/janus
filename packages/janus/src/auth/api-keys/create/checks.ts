@@ -15,6 +15,7 @@ import { type Context, emailOf } from '../../context';
 import type { ApiKeyStore } from '../../port/types';
 import { hashSecret } from '../../secrets';
 import { assertFresh } from '../../sessions/fresh';
+import { pastAbsolute } from '../../sessions/standing';
 import type { Principal } from '../../types';
 import { countStanding } from '../count';
 
@@ -161,7 +162,12 @@ export async function checkAfterInsert(
 	if (
 		session === null ||
 		session.revokedAt !== null ||
-		session.expiresAt.getTime() <= clock.now().getTime()
+		session.expiresAt.getTime() <= clock.now().getTime() ||
+		pastAbsolute(
+			context.config.types.get(user.type),
+			session,
+			clock.now().getTime(),
+		)
 	) {
 		throw new StepUpRequiredError(
 			`${WHERE}: the session ended while the key was made — sign in again`,

@@ -45,6 +45,10 @@ export function resolveType(
 			renewAfter === false
 				? null
 				: parseDuration(renewAfter, `${at}: session.renewAfter`),
+		absoluteMs:
+			type.session?.absolute === undefined
+				? null
+				: parseDuration(type.session.absolute, `${at}: session.absolute`),
 		social: resolveSocial(
 			type.social,
 			{ login: password?.login ?? null, email },
