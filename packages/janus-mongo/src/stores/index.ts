@@ -1,4 +1,4 @@
-import type { JanusStores } from '@softistx/janus';
+import type { JanusStores, PasskeyStore } from '@softistx/janus';
 import {
 	type SyncOptions,
 	type SyncReport,
@@ -17,8 +17,8 @@ import { userStore } from './users';
  * `{ partition }` keeps several pools in one database (see
  * `MongoStoresOptions`); without it the storage is what it always was.
  *
- * The stores `janus()` takes — three, and the optional `socialLinks` and `passkeys` — over
- * one MongoDB database.
+ * The stores `janus()` takes — `users`, `sessions`, `tokens`, the optional `socialLinks`, and
+ * `passkeys`, always present and typed so — over one MongoDB database.
  *
  * ```ts
  * const db = (await connectMongo(process.env.MONGO_URI)).db;
@@ -44,7 +44,7 @@ import { userStore } from './users';
 export function createMongoStores(
 	db: Db,
 	options: MongoStoresOptions = {},
-): JanusStores {
+): JanusStores & { readonly passkeys: PasskeyStore } {
 	const partition = partitionOf(options, 'createMongoStores');
 	return {
 		users: userStore(db, partition),
