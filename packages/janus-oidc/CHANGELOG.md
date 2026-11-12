@@ -1,5 +1,17 @@
 # @softistx/janus-oidc
 
+## 0.3.0
+
+### Minor Changes
+
+- [#655](https://github.com/softistx/nxgt-janus/pull/655) [`3731db5`](https://github.com/softistx/nxgt-janus/commit/3731db5948ee6880ec24992a40c07214801df669) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `claims` receives the issuer as a third argument, `claims(user, scopes, { issuer })`, on both userinfo and the ID Token, so a provider over several issuers (`issuers()`) can look the user up within that issuer's partition. New type `OidcClaimsContext`. A callback taking fewer arguments keeps working.
+
+### Patch Changes
+
+- Updated dependencies [[`855ea05`](https://github.com/softistx/nxgt-janus/commit/855ea05e434c2361b21b986c88ab779e6375832d)]:
+  - @softistx/janus@0.52.0
+  - @softistx/janus-oauth@0.8.1
+
 ## 0.2.0
 
 ### Minor Changes

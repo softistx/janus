@@ -1,5 +1,16 @@
 # @nxgt/janus-mongo
 
+## 0.23.0
+
+### Minor Changes
+
+- [#657](https://github.com/softistx/nxgt-janus/pull/657) [`51e05e5`](https://github.com/softistx/nxgt-janus/commit/51e05e53789f67ad0b1cccd565e2056134585a78) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Partitioned user stores: `createMongoStores(db, { partition })` and `createMongoInvitations(db, { partition })` keep several pools (one per issuer, say) in one database. Users, sessions, tokens, social links, passkeys and invitations live in `partitioned*` collections where every document carries its `partition` and every index leads with it, so the same e-mail is two users in two partitions and a credential id of one is not found from the other. Deploy with `syncMongoStoresPartitioned(db)` and `syncMongoInvitationsPartitioned(db)`. Without `partition` nothing changes: the default collections, keys and indexes are untouched.
+
+### Patch Changes
+
+- Updated dependencies [[`855ea05`](https://github.com/softistx/nxgt-janus/commit/855ea05e434c2361b21b986c88ab779e6375832d)]:
+  - @softistx/janus@0.52.0
+
 ## 0.22.1
 
 ### Patch Changes

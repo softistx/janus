@@ -1,5 +1,16 @@
 # @nxgt/janus-graphql
 
+## 0.23.0
+
+### Minor Changes
+
+- [#656](https://github.com/softistx/nxgt-janus/pull/656) [`69c71e7`](https://github.com/softistx/nxgt-janus/commit/69c71e78936ce30a99cd5a940957046107366d3b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `useJanus({ auth })` and `janusConnection({ auth })` accept a function of the request's context, `(ctx) => instance`, besides a `janus()` instance, so one GraphQL server serves several issuers and picks the instance per request (`ctx.request` over HTTP; the connection's `extra` and `connectionParams` over graphql-ws). It may be async, runs once per context when `user()` or `session()` first asks, and answers a `TypeError` when it returns nothing. `useJanus({ types })` names the user types the directives may use when there is no instance at start-up. A renewed session cookie is sent with the cookie of the instance that renewed it. A plain instance works as before. New types `AuthSource` and `AuthContext`.
+
+### Patch Changes
+
+- Updated dependencies [[`855ea05`](https://github.com/softistx/nxgt-janus/commit/855ea05e434c2361b21b986c88ab779e6375832d)]:
+  - @softistx/janus@0.52.0
+
 ## 0.22.0
 
 ### Minor Changes

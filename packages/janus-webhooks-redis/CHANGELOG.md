@@ -1,5 +1,13 @@
 # @nxgt/janus-webhooks-redis
 
+## 0.10.10
+
+### Patch Changes
+
+- Updated dependencies [[`855ea05`](https://github.com/softistx/nxgt-janus/commit/855ea05e434c2361b21b986c88ab779e6375832d)]:
+  - @softistx/janus@0.52.0
+  - @softistx/janus-webhooks@0.11.10
+
 ## 0.10.9
 
 ### Patch Changes
