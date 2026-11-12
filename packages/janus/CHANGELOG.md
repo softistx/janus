@@ -1,5 +1,13 @@
 # @nxgt/janus
 
+## 0.58.1
+
+### Patch Changes
+
+- [#703](https://github.com/softistx/nxgt-janus/pull/703) [`b4f2897`](https://github.com/softistx/nxgt-janus/commit/b4f2897487eb30bdec71a1939d291a2ed8198dd7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `passkeys.register` withdraws its passkey (`EMAIL_UNVERIFIED`) when, after the insert, the user's e-mail or its verification date is no longer what the call checked: an e-mail moved and proved again between the check and the insert no longer leaves a passkey registered before that proof. Fails closed.
+
+- [#702](https://github.com/softistx/nxgt-janus/pull/702) [`a58fba5`](https://github.com/softistx/nxgt-janus/commit/a58fba55c8185465b93f2b5a47c378a982eda715) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The roadmap lists 0.57.0 and 0.58.0 under Shipped.
+
 ## 0.58.0
 
 ### Minor Changes
