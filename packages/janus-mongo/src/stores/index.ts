@@ -1,4 +1,4 @@
-import type { JanusStores } from '@softistx/janus';
+import type { JanusStores, PasskeyStore } from '@softistx/janus';
 import {
 	type SyncOptions,
 	type SyncReport,
@@ -44,7 +44,7 @@ import { userStore } from './users';
 export function createMongoStores(
 	db: Db,
 	options: MongoStoresOptions = {},
-): JanusStores {
+): JanusStores & { readonly passkeys: PasskeyStore } {
 	const partition = partitionOf(options, 'createMongoStores');
 	return {
 		users: userStore(db, partition),

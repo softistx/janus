@@ -68,11 +68,15 @@ export type TypeApi<
 					(Passkeys extends true | 'first'
 						? PasskeysApi<UserOfType<Name, Def>> &
 								PasskeySignInApi<UserOfType<Name, Def>>
-						: unknown) &
-					(Passkeys extends 'first'
-						? PasskeyFirstFactorApi<UserOfType<Name, Def>>
 						: unknown)
 			: PasswordApi<UserOfType<Name, Def>, FieldsInput<Def>, LoginOf<Def>>) &
+	// First-factor passkeys need no password and no second factor: the
+	// register/list/remove surface and the passwordless sign-in are there
+	// whatever the type's login, and with or without a `secondFactor`.
+	(Passkeys extends 'first'
+		? PasskeysApi<UserOfType<Name, Def>> &
+				PasskeyFirstFactorApi<UserOfType<Name, Def>>
+		: unknown) &
 	([LoginOf<Def>] extends [never]
 		? unknown
 		: [EmailOf<Def>] extends [never]
