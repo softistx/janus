@@ -2,7 +2,7 @@
 
 import type { OAuthServer } from '@softistx/janus-oauth';
 import { releasedClaims } from '../claims/scopes';
-import type { OidcClaims, OidcSubject } from '../types';
+import type { OidcClaims, OidcClaimsContext, OidcSubject } from '../types';
 import { methodNotAllowed, privateJson } from './respond';
 
 export interface UserinfoContext {
@@ -10,6 +10,7 @@ export interface UserinfoContext {
 	readonly claims: (
 		user: OidcSubject,
 		scopes: readonly string[],
+		context: OidcClaimsContext,
 	) => OidcClaims | Promise<OidcClaims>;
 }
 
@@ -53,7 +54,9 @@ export async function userinfo(
 			challenge(', error="insufficient_scope", scope="openid"'),
 		);
 	}
-	const claims = await ctx.claims({ id: principal.userId }, principal.scopes);
+	const claims = await ctx.claims({ id: principal.userId }, principal.scopes, {
+		issuer: oauth.issuer,
+	});
 	return privateJson({
 		...releasedClaims(claims, principal.scopes, ctx.scopeClaims),
 		sub: principal.userId,

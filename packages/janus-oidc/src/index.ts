@@ -14,6 +14,7 @@ export type { OidcAddress, OidcStandardClaims } from './claims/types';
 export { createOidcProvider } from './create';
 export type {
 	OidcClaims,
+	OidcClaimsContext,
 	OidcEndpointOptions,
 	OidcEndpoints,
 	OidcIssuers,

@@ -43,9 +43,9 @@ app.all('*', async (c) => (await openid.handle(c.req.raw)) ?? issuers.handle(c.r
 
 - The hook closes over the tenant's `keys` and `issuer`: an ID Token of tenant
   A verifies only with A's JWKS and states A's `iss`.
-- The tenant's `claims` are the same function for all of them: look the user up
-  with the issuer in mind (a `Request`-scoped store, or ids that are unique
-  across tenants).
+- The `claims` function is the same for all tenants, and it is given the issuer
+  as its third argument: `claims(user, scopes, { issuer })`. Look the user up
+  within that issuer's partition, on userinfo and in the ID Token alike.
 - `resource` is a string shared by every issuer, or a function of the issuer.
 - A server built by `build` **without** a hook made by this provider is a
   configuration error, thrown on the first OpenID request to that issuer.

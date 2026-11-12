@@ -46,6 +46,10 @@ const oidc = createOidcProvider({
 	paths: { userinfo: '/me' },
 });
 createOidcProvider({ claims: () => ({}) });
+// The third argument names the issuer; a callback may use it or ignore it.
+createOidcProvider({
+	claims: (_user, _scopes, { issuer: from }) => ({ iss_seen: from }),
+});
 const oauth = createOAuthServer({
 	auth,
 	store: createMemoryOAuthStore(),

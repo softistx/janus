@@ -22,16 +22,28 @@ export interface OidcSubject {
 	readonly id: string;
 }
 
+/**
+ * Where the request came from: the issuer whose server authenticated the
+ * token (userinfo) or signed the ID Token. With `issuers()` it is the issuer
+ * `resolve` answered, so a partitioned user pool is looked up within it.
+ */
+export interface OidcClaimsContext {
+	/** The issuer identifier, exactly the one the server was given. */
+	readonly issuer: string;
+}
+
 export interface OidcProviderOptions {
 	/**
 	 * The user's claims, given every claim you know: the provider keeps only
 	 * those the granted `scopes` release (OpenID Connect Core §5.4). Called for
 	 * each userinfo request, and for each ID Token when
-	 * `idToken.includeClaims` is on. A failure rejects.
+	 * `idToken.includeClaims` is on. A failure rejects. The third argument
+	 * names the issuer the request went through; a callback may ignore it.
 	 */
 	readonly claims: (
 		user: OidcSubject,
 		scopes: readonly string[],
+		context: OidcClaimsContext,
 	) => OidcClaims | Promise<OidcClaims>;
 	/**
 	 * Claims your own scopes release, by scope: `{ roles: ['roles'] }`. Added to
