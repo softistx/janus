@@ -17,8 +17,6 @@ describe('passkeys in the instance type', () => {
 		const auth = janus({
 			user: z.object({ email: z.email() }),
 			store: createMemoryStores(),
-			// The configuration still demands a second-factor block.
-			secondFactor: { issuer: 'Clinic', keys: [{ id: 'k', key: key(1) }] },
 			passkeys: { ...passkeys, firstFactor: true },
 		});
 		// These lines fail to typecheck when the surface is hidden.
