@@ -7,7 +7,7 @@
 
 import type { Context } from '../context';
 import { emit } from '../events';
-import type { UserRecord } from '../port/types';
+import type { PasskeyRecord, UserRecord } from '../port/types';
 import { requireSettings } from '../second-factor/factor';
 import { type AssertionPurpose, assertionChallenge } from './challenge';
 import { requirePasskeys } from './wiring';
@@ -21,7 +21,7 @@ export function regressed(stored: number, received: number): boolean {
 }
 
 /** The credential id a browser's JSON names, or `null` when it names none. */
-function credentialIdOf(assertion: unknown): string | null {
+export function credentialIdOf(assertion: unknown): string | null {
 	const id = (assertion as { id?: unknown } | null | undefined)?.id;
 	return typeof id === 'string' && id !== '' ? id : null;
 }
@@ -46,7 +46,7 @@ export async function acceptAssertion(
 	},
 	where: string,
 ): Promise<boolean> {
-	const { settings, store } = requirePasskeys(context, where);
+	const { store } = requirePasskeys(context, where);
 	const sealer = requireSettings(
 		context,
 		where,
@@ -57,14 +57,60 @@ export async function acceptAssertion(
 	const held = await store.findPasskey(id);
 	if (held === null || held.userId !== user.id) return false;
 
+	return checkAssertion(
+		context,
+		user,
+		held,
+		{
+			assertion: given.assertion,
+			expectedChallenge: assertionChallenge(
+				sealer,
+				given.purpose,
+				given.secret,
+			),
+			requireUserVerified: false,
+		},
+		where,
+	);
+}
+
+/**
+ * The checks every passkey use shares once the stored credential is known:
+ * the verifier accepts `assertion` for `expectedChallenge`, user verification
+ * holds where it is required, the counter did not go backwards, and the use
+ * is recorded — conditionally on the counter read. `false` for everything a
+ * visitor can cause; a clone suspicion also emits
+ * `user.passkeyCloneSuspected`, the passkey staying active.
+ *
+ * `requireUserVerified` asks the authenticator's user verification whatever
+ * `passkeys.userVerification` says: a passkey that is the only factor must
+ * have verified the user.
+ */
+export async function checkAssertion(
+	context: Context,
+	user: UserRecord,
+	held: PasskeyRecord,
+	given: {
+		readonly assertion: unknown;
+		readonly expectedChallenge: string;
+		readonly requireUserVerified: boolean;
+		/** Called after the assertion verified and before its use is recorded. */
+		readonly beforeRecord?: () => Promise<void>;
+	},
+	where: string,
+): Promise<boolean> {
+	const { settings, store } = requirePasskeys(context, where);
 	const suspected = () =>
 		emit(context, 'user.passkeyCloneSuspected', user, context.clock.now(), {
 			passkey: { credentialId: held.credentialId, name: held.name },
 		});
+	const rp = given.requireUserVerified
+		? { ...settings.rp, userVerification: 'required' as const }
+		: settings.rp;
 	const verified = await settings.verifier.verifyAuthentication({
-		rp: settings.rp,
+		rp,
 		response: given.assertion,
-		expectedChallenge: assertionChallenge(sealer, given.purpose, given.secret),
+		expectedChallenge: given.expectedChallenge,
 		credential: held,
 	});
 	if (!verified.ok) {
@@ -73,7 +119,7 @@ export async function acceptAssertion(
 	}
 	if (verified.credentialId !== held.credentialId) return false;
 	// The verifier is the application's to replace: `required` is held here too.
-	if (settings.rp.userVerification === 'required' && !verified.userVerified) {
+	if (rp.userVerification === 'required' && !verified.userVerified) {
 		return false;
 	}
 	// The verifier is the application's to replace: the rule is held here too.
@@ -81,6 +127,7 @@ export async function acceptAssertion(
 		await suspected();
 		return false;
 	}
+	await given.beforeRecord?.();
 
 	const recorded = await store.recordPasskeyUse(
 		user.id,

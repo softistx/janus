@@ -202,7 +202,7 @@ if (error instanceof JanusError) {
 | `USER_INVALID` | 400, field by field from `issues` |
 | `AVATAR_ID_INVALID` | 400 — the id given to `avatar.set` is not a non-empty string of at most 512 characters that every store can keep |
 | `PASSWORD_TOO_SHORT`, `HASH_UNSUPPORTED` | 400 |
-| `CREDENTIALS_INVALID` | 401 — one code for an unknown login, no password, a wrong one and a login throttled for too many; `retryAfter`, when set, belongs in the body and a `Retry-After` header |
+| `CREDENTIALS_INVALID` | 401 — one code for an unknown login, no password, a wrong one, a login throttled for too many, and a passkey sign-in that was not accepted (`reason: 'passkey'`, for your logs); `retryAfter`, when set, belongs in the body and a `Retry-After` header |
 | `CODE_INVALID` | 401 — a one-time code that does not match: a second factor's, or one sent by e-mail; `attemptsLeft` from either `confirm` belongs in the body, and `retryAfter` when `reason` is `'throttled'` (the user's app-code window is spent: wait, a new challenge does not help) |
 | `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` | 409 — the factor is not in the state the call needs |
 | `USER_INACTIVE` | 403 |
@@ -549,7 +549,7 @@ uses cannot both pass), the passkey is another user's, or there is none.
 `renamePasskey` and `deletePasskey` are conditional on the owner and answer
 `true` or `false`. Deleting a user deletes their passkeys
 (`deleteUserPasskeys`). `createMemoryStores()` provides the slot; the flows that
-use it are [`auth.passkeys`](#passkeys-as-a-second-factor).
+use it are [`auth.passkeys`](#passkeys-as-a-second-factor-or-the-first).
 
 **The `PasskeyVerifier` port.** The core does no WebAuthn: it makes and stores
 the challenge, and calls a `PasskeyVerifier` for the rest —
@@ -1987,10 +1987,11 @@ use it are in the [invitations guide](./docs/guide/invitations.md). A store may
 implement the optional `findPendingInvitation(scope, email)`; without it the
 core pages through the scope's pending invitations.
 
-### Passkeys as a second factor
+### Passkeys as a second factor, or the first
 
 A passkey (a WebAuthn credential) is a second factor **beside TOTP, never
-instead of it**: only a user whose TOTP is active may register one. The core
+instead of it**: only a user whose TOTP is active may register one — unless
+you opt in to `firstFactor: true` (below). The core
 makes the challenge and keeps the rules; a `PasskeyVerifier` — `simpleWebAuthnVerifier()`
 from `@softistx/janus-passkeys`, or your own — does the WebAuthn. Needs
 `secondFactor` and a store with the `passkeys` slot; a type refuses the
@@ -2013,6 +2014,7 @@ const auth = janus({
 		// userVerification: 'preferred' | 'required' | 'discouraged'   ('preferred')
 		// freshWithin: '10m'                      how recent the session must be to register or remove
 		// maxPerUser: 10                          passkeys one user may hold
+		// firstFactor: false                      true: a passkey alone signs in, see below
 	},
 	// tokens: { passkeyRegistration: '5m' }       how long the challenge waits
 	events,                                        // user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected
@@ -2039,6 +2041,25 @@ const issued = await auth.stepUp.request(user, { via: 'passkey' }); // { via: 'p
 const session = await auth.stepUp.confirmPasskey(request, issued.challenge, assertion); // stamps the session
 ```
 
+**Passkey as the first factor (passwordless sign-in).** With
+`passkeys: { …, firstFactor: true }` (default `false`; `secondFactor` must still
+be configured) a user needs no TOTP to register a passkey, which is then asked
+discoverable with user verification required, and signs in with it alone:
+
+```ts
+// 1. Anonymous: nothing says who the visitor is.
+const { options, challenge, expiresAt } = await auth.passkeys.signInOptions();
+// options -> navigator.credentials.get({ publicKey }); keep `challenge` with the visitor.
+
+// 2. What the browser answered; the same result as a password sign-in.
+const { user, session, token } = await auth.passkeys.signIn(challenge, response, { device });
+```
+
+Every refusal the visitor can cause is `CREDENTIALS_INVALID` with
+`reason: 'passkey'` (for your logs, never a body); no TOTP is asked.
+`signInOptions` is anonymous and stores a token per call: rate-limit it. See
+the [guide](docs/guide/passkeys.md#passkey-as-the-first-factor).
+
 The types are `PasskeySignInApi` (the `secondFactor.confirmPasskey` addition),
 `StepUpPasskeyApi` (the `stepUp.request(…, { via: 'passkey' })` and
 `stepUp.confirmPasskey` addition), `StepUpByPasskey` (what that request
@@ -2059,7 +2080,7 @@ passkey's `counter`, `backedUp` and `lastUsedAt` are updated.
 `PASSKEY_INVALID` (400) is a response that does not verify (`reason` says why:
 `challenge`, `origin`, `rpId`, `signature`, …) or a name that is not 1 to 100
 characters (`field: 'name'`); `PASSKEY_TAKEN` (409) a credential already
-registered; `PASSKEY_LIMIT` (409) a user at `maxPerUser`. A user without an active TOTP gets `SECOND_FACTOR_NOT_ENROLLED`; a
+registered; `PASSKEY_LIMIT` (409) a user at `maxPerUser`. A user without an active TOTP gets `SECOND_FACTOR_NOT_ENROLLED` (unless `firstFactor` is on); a
 stale session `STEP_UP_REQUIRED`; the challenge `TOKEN_UNKNOWN`, `TOKEN_SPENT`
 or `TOKEN_EXPIRED`.
 

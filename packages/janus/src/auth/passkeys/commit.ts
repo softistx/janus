@@ -79,7 +79,7 @@ export async function commitPasskey(
 	}
 
 	const after = await getRecord(context, user.id, type.name, where);
-	if (!isActive(after.secondFactor)) {
+	if (!settings.firstFactor && !isActive(after.secondFactor)) {
 		await store.deletePasskey(user.id, held.credentialId);
 		throw new SecondFactorError(
 			'SECOND_FACTOR_NOT_ENROLLED',

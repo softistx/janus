@@ -67,6 +67,15 @@ describe('a first proof by e-mail, and a squatter’s passkeys', () => {
 		);
 	});
 
+	it('removes first-factor passkeys too: the squatter’s passkey signs in as the owner otherwise', async () => {
+		const context = setup({ firstFactor: true });
+		const { user } = await withPasskey(context);
+
+		expect((await confirmCode(context.auth)).status).toBe('signedIn');
+
+		expect(await context.auth.passkeys.list(user)).toEqual([]);
+	});
+
 	it('sweeps them all the same when listing them fails once', async () => {
 		const store = flaky(1);
 		const context = setup({ store });

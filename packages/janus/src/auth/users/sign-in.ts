@@ -101,9 +101,10 @@ export async function signIn(
  * What is refused only once the password matched, so only somebody who
  * knows it is told: an inactive account (`USER_INACTIVE`) and, with
  * `password.requireVerifiedEmail`, an address never verified
- * (`EMAIL_UNVERIFIED`). Either way no session opens.
+ * (`EMAIL_UNVERIFIED`). Either way no session opens. A passkey sign-in
+ * (`passkeys.signIn`) refuses the same two once its assertion verified.
  */
-function refuseAfterPassword(
+export function refuseAfterPassword(
 	type: ResolvedType,
 	record: UserRecord,
 	where: string,

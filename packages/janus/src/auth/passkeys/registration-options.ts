@@ -10,8 +10,9 @@ import type { PasskeyRegistrationOptions, UserRef } from '../types';
 import { requirePasskeys } from './wiring';
 
 /**
- * Refuses a user who cannot hold a passkey: unknown, inactive, or without an
- * active TOTP — a passkey is only ever registered beside one.
+ * Refuses a user who cannot hold a passkey: unknown, inactive, or — unless
+ * `passkeys.firstFactor` is on — without an active TOTP: a passkey is then
+ * only ever registered beside one.
  */
 export function assertCanHold(
 	record: {
@@ -21,13 +22,15 @@ export function assertCanHold(
 	},
 	type: ResolvedType,
 	where: string,
+	firstFactor: boolean,
 ): void {
 	if (!record.active) {
 		throw new UserInactiveError(`${where}: the user is inactive`, {
 			userId: record.id,
 		});
 	}
-	if (!isActive(record.secondFactor)) {
+	// With `passkeys.firstFactor` a passkey stands on its own.
+	if (!firstFactor && !isActive(record.secondFactor)) {
 		throw new SecondFactorError(
 			'SECOND_FACTOR_NOT_ENROLLED',
 			`${where}: the user has no active TOTP — a passkey is only registered beside one`,
@@ -44,7 +47,7 @@ export async function registrationOptions(
 ): Promise<PasskeyRegistrationOptions> {
 	const { settings, store } = requirePasskeys(context, where);
 	const record = await getRecord(context, idOf(user), type.name, where);
-	assertCanHold(record, type, where);
+	assertCanHold(record, type, where, settings.firstFactor);
 
 	const existing = await store.listUserPasskeys(record.id);
 	const name = emailOf(type, record.fields) ?? record.id;
@@ -76,6 +79,7 @@ export async function registrationOptions(
 			credentialId: passkey.credentialId,
 			transports: passkey.transports,
 		})),
+		...(settings.firstFactor ? { discoverable: true } : {}),
 	});
 	return { options, challenge: secret, expiresAt };
 }

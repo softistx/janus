@@ -169,3 +169,146 @@ describe('janus() over the real passkey verifier', () => {
 		);
 	});
 });
+
+/** The same instance with passkeys as a first factor, and Ada with no TOTP. */
+function firstFactorInstance() {
+	const clock = fixedClock(Date.UTC(2026, 8, 26));
+	const auth = janus({
+		user,
+		password: { login: 'email' },
+		store: createMemoryStores(),
+		hasher: scryptHasher({ cost: 10 }),
+		clock,
+		secondFactor: {
+			issuer: 'Clinic',
+			keys: [{ id: 'k1', key: Buffer.alloc(32, 1).toString('base64') }],
+		},
+		passkeys: {
+			rpId: RP_ID,
+			rpName: 'Clinic',
+			origins: [ORIGIN],
+			verifier: simpleWebAuthnVerifier(),
+			firstFactor: true,
+		},
+	});
+	return { auth, clock };
+}
+
+async function registeredWithoutTotp() {
+	const context = firstFactorInstance();
+	const { auth } = context;
+	await auth.signUp({ name: 'Ada', ...credentials });
+	const first = await auth.signIn(credentials);
+	if (first.status !== 'signedIn') throw new Error('expected a session');
+	const current = await auth.authenticate(bearer(first.token));
+	if (current === null) throw new Error('expected a session');
+	const authenticator = await softwareAuthenticator();
+	const options = await auth.passkeys.registrationOptions(first.user);
+	await auth.passkeys.register(current, {
+		challenge: options.challenge,
+		response: await authenticator.register({ challenge: options.challenge }),
+		name: 'Laptop',
+	});
+	return { ...context, authenticator, user: first.user, options };
+}
+
+describe('janus() over the real passkey verifier: a passkey as a first factor', () => {
+	test('asks for a discoverable credential and a verified user at registration', async () => {
+		const { options } = await registeredWithoutTotp();
+		expect(options.options).toMatchObject({
+			authenticatorSelection: {
+				residentKey: 'required',
+				userVerification: 'required',
+			},
+		});
+	});
+
+	test('registers with no TOTP and signs in with the passkey alone', async () => {
+		const {
+			auth,
+			authenticator,
+			user: ada,
+			clock,
+		} = await registeredWithoutTotp();
+		clock.advance(60_000);
+
+		const { options, challenge } = await auth.passkeys.signInOptions();
+		expect(options).toMatchObject({ userVerification: 'required' });
+		const signed = await auth.passkeys.signIn(
+			challenge,
+			await authenticator.assert({
+				challenge: challengeOf(options),
+				counter: 1,
+				userHandle: Buffer.from(ada.id).toString('base64url'),
+			}),
+		);
+
+		expect(signed.user.id).toBe(ada.id);
+		expect(signed.session.authenticatedAt).toEqual(clock.now());
+		expect(await auth.authenticate(bearer(signed.token))).not.toBeNull();
+	});
+
+	test('refuses a response made for another rpId or another origin', async () => {
+		const { auth, authenticator } = await registeredWithoutTotp();
+		for (const wrong of [
+			{ rpId: 'evil.example' },
+			{ origin: 'https://evil.example.com' },
+		]) {
+			const { options, challenge } = await auth.passkeys.signInOptions();
+			const refusal = await auth.passkeys
+				.signIn(
+					challenge,
+					await authenticator.assert({
+						challenge: challengeOf(options),
+						counter: 1,
+						...wrong,
+					}),
+				)
+				.catch((error: unknown) => error);
+			expect(refusal).toMatchObject({
+				code: 'CREDENTIALS_INVALID',
+				reason: 'passkey',
+			});
+		}
+	});
+
+	test('refuses a credential the store does not hold, and an authenticator that did not verify the user', async () => {
+		const { auth, authenticator } = await registeredWithoutTotp();
+		const stranger = await softwareAuthenticator();
+		for (const [who, extra] of [
+			[stranger, {}],
+			[authenticator, { userVerified: false }],
+		] as const) {
+			const { options, challenge } = await auth.passkeys.signInOptions();
+			const refusal = await auth.passkeys
+				.signIn(
+					challenge,
+					await who.assert({
+						challenge: challengeOf(options),
+						counter: 1,
+						...extra,
+					}),
+				)
+				.catch((error: unknown) => error);
+			expect(refusal).toMatchObject({
+				code: 'CREDENTIALS_INVALID',
+				reason: 'passkey',
+			});
+		}
+	});
+
+	test('a second-factor-only instance registers nothing without a TOTP and signs nobody in', async () => {
+		const { auth } = instance();
+		await auth.signUp({ name: 'Ada', ...credentials });
+		const first = await auth.signIn(credentials);
+		if (first.status !== 'signedIn') throw new Error('expected a session');
+
+		const refusal = await auth.passkeys
+			.registrationOptions(first.user)
+			.catch((error: unknown) => error);
+		expect(refusal).toMatchObject({ code: 'SECOND_FACTOR_NOT_ENROLLED' });
+		await expect(auth.passkeys.signInOptions()).rejects.toBeInstanceOf(
+			TypeError,
+		);
+	});
+});

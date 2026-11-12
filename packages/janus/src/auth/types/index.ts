@@ -48,6 +48,7 @@ export type {
 	Passkey,
 	PasskeyRegistrationOptions,
 	PasskeySignInApi,
+	PasskeySignInChallenge,
 	PasskeysApi,
 } from './passkeys';
 export type { PasswordApi, SignUpPrepareApi } from './password';

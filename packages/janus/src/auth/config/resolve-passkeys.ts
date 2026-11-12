@@ -58,6 +58,12 @@ export function resolvePasskeys(
 			`${at}.userVerification must be "required", "preferred" or "discouraged"`,
 		);
 	}
+	if (
+		config.firstFactor !== undefined &&
+		typeof config.firstFactor !== 'boolean'
+	) {
+		throw new TypeError(`${at}.firstFactor must be true or false`);
+	}
 	const maxPerUser = config.maxPerUser ?? 10;
 	if (!Number.isInteger(maxPerUser) || maxPerUser < 1) {
 		throw new TypeError(`${at}.maxPerUser must be a positive integer`);
@@ -71,6 +77,7 @@ export function resolvePasskeys(
 		},
 		verifier: config.verifier,
 		maxPerUser,
+		firstFactor: config.firstFactor ?? false,
 		freshWithinMs: parseDuration(
 			config.freshWithin ?? '10m',
 			`${at}.freshWithin`,

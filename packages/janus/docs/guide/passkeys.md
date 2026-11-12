@@ -1,9 +1,10 @@
-# Passkeys as a second factor
+# Passkeys: second factor, or first
 
 A passkey is a WebAuthn credential kept by the user's device, password manager
 or security key. In Janus it is a **second factor beside TOTP, never instead
 of it**: a user may register a passkey only while their TOTP is active.
-Registering and managing passkeys, then answering a sign-in's second factor
+Optionally (`firstFactor: true`) it is the **first factor** too, for a
+passwordless sign-in: see [below](#passkey-as-the-first-factor). Registering and managing passkeys, then answering a sign-in's second factor
 and a step-up with one, are on this page.
 
 Install the verifier beside the core: `bun add @softistx/janus-passkeys`, with the
@@ -43,6 +44,7 @@ const auth = janus({
 | `verifier` | required | A `PasskeyVerifier` |
 | `userVerification` | `'preferred'` | `'required'` asks the authenticator to verify the user (PIN, biometrics) and the core refuses any response, at registration, sign-in or step-up, whose verifier reports `userVerified: false`; at sign-in and step-up the refusal counts as a wrong code (a spent attempt); `'discouraged'` does not |
 | `freshWithin` | `'10m'` | How recently the session must have proved who it is to `register` or `remove` |
+| `firstFactor` | `false` | `true` makes a passkey a first factor: [sign in with one alone](#passkey-as-the-first-factor). `secondFactor` must still be configured |
 | `maxPerUser` | `10` | The passkeys one user may hold: a positive integer. `register` refuses the next with `PASSKEY_LIMIT` (409, `maxActive` carries the cap) |
 
 `tokens: { passkeyRegistration }` is how long a registration's challenge waits
@@ -77,7 +79,7 @@ const passkey = await auth.passkeys.register(current, {
 ```
 
 `registrationOptions` refuses a user whose TOTP is not active with
-`SECOND_FACTOR_NOT_ENROLLED`, and an inactive one with `USER_INACTIVE`. It
+`SECOND_FACTOR_NOT_ENROLLED` (only with `firstFactor` off), and an inactive one with `USER_INACTIVE`. It
 makes a challenge (32 random bytes, base64url), stores only its hash for
 `tokens.passkeyRegistration`, and asks the verifier for the options with the
 user's existing credentials excluded, so one authenticator is not registered
@@ -185,6 +187,70 @@ const signedIn = await auth.secondFactor.confirmPasskey(challenge, assertion, { 
   written, conditionally on the counter read: of two assertions on one counter,
   only one passes.
 
+## Passkey as the first factor
+
+With `passkeys: { ..., firstFactor: true }` (`secondFactor` still configured) a
+passkey signs the user in alone. What changes:
+
+- `registrationOptions` and `register` no longer need an active TOTP, and ask a
+  **discoverable** credential (`residentKey` and `userVerification` required)
+  through the verifier's optional `discoverable` input; `@softistx/janus-passkeys`
+  supports it, a verifier written before it registers credentials that cannot sign in.
+- Disabling a TOTP keeps the passkeys (and the sweep on activation is skipped).
+  `proveFirstEmail` still removes all of them, so an e-mail squatter inherits none.
+- Credential ids are scoped per store.
+
+```ts
+// Anonymous: nothing says who the visitor is yet.
+const { options, challenge, expiresAt } = await auth.passkeys.signInOptions();
+// options -> navigator.credentials.get({ publicKey }); keep `challenge` with the visitor.
+
+const { user, session, token } = await auth.passkeys.signIn(challenge, response, { device });
+```
+
+```ts
+interface PasskeySignInChallenge {
+	options: Record<string, unknown>; // for navigator.credentials.get
+	challenge: string;                // base64url, single use
+	expiresAt: Date;
+}
+signInOptions(): Promise<PasskeySignInChallenge>;
+signIn(challenge: unknown, response: unknown, options?: SignInOptions): Promise<SignedIn<User>>;
+```
+
+`signIn` answers like a password sign-in (`session.authenticatedAt` is now, the
+new-device report runs) and asks no TOTP code. It requires user verification.
+The challenge reuses the `tokens.passkeyRegistration` lifetime and is spent on
+the first try: a failed attempt needs a new `signInOptions`.
+
+| Throws | When |
+| --- | --- |
+| `CredentialError` `CREDENTIALS_INVALID`, `reason: 'passkey'` | Anything a visitor can cause: unknown credential, wrong `rpId` or origin, a user handle that does not match, an unknown or spent challenge, an inactive user (checked only after the assertion verified). One answer, so the response tells nothing |
+| `TypeError` naming `passkeys.firstFactor` | Called with `firstFactor` off; nothing is spent |
+
+A counter regression is refused the same way and emits
+`user.passkeyCloneSuspected`.
+
+A Hono route:
+
+```ts
+import { CredentialError } from '@softistx/janus';
+
+app.get('/passkey/sign-in', async (c) => c.json(await auth.passkeys.signInOptions()));
+app.post('/passkey/sign-in', async (c) => {
+	const { challenge, response } = await c.req.json();
+	try {
+		const { token } = await auth.passkeys.signIn(challenge, response);
+		return c.json({ token });
+	} catch (error) {
+		if (error instanceof CredentialError) return c.json({ error: 'invalid' }, 401);
+		throw error;
+	}
+});
+```
+
+`signInOptions` is anonymous and stores a token per call: rate-limit it where requests enter.
+
 ## Counter policy
 
 A stored or received counter of `0` is always accepted. Otherwise a counter that
@@ -281,7 +347,8 @@ if (result.status === 'secondFactor' && result.passkeyOptions) {
 
 ## Traps
 
-- **Disabling TOTP removes every passkey.** Warn the user before they do.
+- **Disabling TOTP removes every passkey, unless `firstFactor` is on** (then they stay: they still sign the user in). A first proof of an e-mail (`proveFirstEmail`) removes all of them either way. Warn the user before they do.
+- **Credential ids are scoped per store**: each `janus()` instance or partition has its own, so a passkey of one is unknown to another.
 - **One attempt per registration challenge.** A response that does not verify spends it. A sign-in or
   step-up challenge takes five, shared with the app's codes.
 - **A counter regression refuses, it does not disable.** Handle `user.passkeyCloneSuspected`.

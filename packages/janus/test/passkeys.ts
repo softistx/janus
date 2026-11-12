@@ -127,6 +127,8 @@ export function setup(
 		events?: UserEventListener;
 		freshWithin?: '10m' | '1h';
 		maxPerUser?: number;
+		/** `passkeys.firstFactor`: a passkey signs in alone. */
+		firstFactor?: boolean;
 		userVerification?: 'required' | 'preferred' | 'discouraged';
 		/** The sealing keys, the first one seals: another list rotates them. */
 		keys?: readonly { id: string; key: string }[];
@@ -161,6 +163,9 @@ export function setup(
 			...(options.userVerification === undefined
 				? {}
 				: { userVerification: options.userVerification }),
+			...(options.firstFactor === undefined
+				? {}
+				: { firstFactor: options.firstFactor }),
 			...(options.maxPerUser === undefined
 				? {}
 				: { maxPerUser: options.maxPerUser }),

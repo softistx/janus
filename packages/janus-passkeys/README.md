@@ -52,9 +52,9 @@ option: the relying party travels with each call. The four calls:
 
 | Call | Answers |
 | --- | --- |
-| `registrationOptions({ rp, user, challenge, exclude })` | The JSON for `navigator.credentials.create`, with attestation `none` |
+| `registrationOptions({ rp, user, challenge, exclude, discoverable? })` | The JSON for `navigator.credentials.create`, with attestation `none`. `discoverable: true` (the core sets it when `passkeys.firstFactor` is on) asks a resident key and a verified user, so the passkey can sign in alone |
 | `verifyRegistration({ rp, response, expectedChallenge })` | `PasskeyRegistration` (`credentialId`, COSE `publicKey`, `counter`, `transports`, `aaguid`, `backupEligible`, `backedUp`) or `PasskeyRefusal` |
-| `authenticationOptions({ rp, challenge, allow })` | The JSON for `navigator.credentials.get` |
+| `authenticationOptions({ rp, challenge, allow })` | The JSON for `navigator.credentials.get`; an empty `allow` is a passwordless sign-in |
 | `verifyAuthentication({ rp, response, expectedChallenge, credential })` | `PasskeyAssertion` (`counter` to store, `backedUp`, `userVerified`) or `PasskeyRefusal` |
 
 A `PasskeyRefusal` is `{ ok: false, reason }`, `reason` one of `malformed`,

@@ -27,6 +27,8 @@ export interface Ceremony {
 	readonly backupEligible?: boolean;
 	readonly backedUp?: boolean;
 	readonly counter?: number;
+	/** The user handle a discoverable assertion carries, base64url; none by default. */
+	readonly userHandle?: string;
 	/** The attestation format; `none` by default. */
 	readonly attestation?: string;
 }
@@ -174,6 +176,9 @@ async function assertion(
 		clientDataJSON: b64(data),
 		authenticatorData: b64(authData),
 		signature: b64(toDer(signature)),
+		...(ceremony.userHandle === undefined
+			? {}
+			: { userHandle: ceremony.userHandle }),
 	});
 }
 

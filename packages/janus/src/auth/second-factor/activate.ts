@@ -37,9 +37,13 @@ export async function activateFactor(
 	// event, and only for a factor that is waiting: no legitimate passkey can
 	// exist before a TOTP is active (a registration needs an active factor), so
 	// whatever a failed removal (a first proof, a disable) left is not the
-	// owner's. An active factor, or a user of another type, is refused by the
+	// owner's (not with `passkeys.firstFactor`, where a passkey needs no
+	// TOTP). An active factor, or a user of another type, is refused by the
 	// write below and loses nothing.
-	if (context.config.passkeys !== null) {
+	if (
+		context.config.passkeys !== null &&
+		!context.config.passkeys.firstFactor
+	) {
 		const current = await getRecord(context, idOf(user), type.name, where);
 		const waiting =
 			current.secondFactor !== null && !isActive(current.secondFactor);

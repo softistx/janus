@@ -196,6 +196,7 @@ How the messages are shaped:
 - [`SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP …`](#second_factor_not_enrolled--passkeysregistrationoptions-the-user-has-no-active-totp--a-passkey-is-only-registered-beside-one)
 - [`CODE_INVALID` — `secondFactor.confirmPasskey` / `stepUp.confirmPasskey` refused an assertion](#code_invalid--secondfactorconfirmpasskey--stepupconfirmpasskey-refused-an-assertion)
 - [`SECOND_FACTOR_NOT_ENROLLED` — `stepUp.request: the user holds no passkey …`](#second_factor_not_enrolled--stepuprequest-the-user-holds-no-passkey-)
+- [`CREDENTIALS_INVALID` with `reason: 'passkey'`, and `passkeys.signIn` / `signInOptions` needs `passkeys.firstFactor`](#credentials_invalid-with-reason-passkey-and-the-typeerror-naming-passkeysfirstfactor)
 - [`janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …](#janus-passkeys-needs-secondfactor--storepasskeys-is-missing-passkeysrpid--origins--verifier-)
 
 **User events**
@@ -2592,6 +2593,8 @@ passkeys: { /* … */ maxPerUser: 20 },
 
 ### `SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP — a passkey is only registered beside one`
 
+Only with `passkeys.firstFactor` off: with it on, a passkey needs no TOTP.
+
 `SecondFactorError`, 409, carrying `userId` and `userType`. Also from `passkeys.register` when the TOTP was disabled between the two calls, or while the passkey was being stored: the passkey is deleted then, with no event.
 
 **When:** a user without an **active** TOTP — none, or one enrolled but never activated — asks to register a passkey.
@@ -2619,6 +2622,18 @@ if (result.status === 'secondFactor' && result.methods.includes('passkey')) {
 **When:** `stepUp.request(user, { via: 'passkey' })` for a user with no passkey (or without an active TOTP).
 **Why:** nothing could answer the challenge, and a code is not silently sent instead.
 **Fix:** for the "no longer has a second factor" form, request a new step-up (or sign in again) with what the user has now. Otherwise offer `stepUp.request(user)` (the app's code) to a user with no passkey, or send them to register one. Read `result.methods` / `passkeys.list(user)` to decide which to offer.
+
+### `CREDENTIALS_INVALID` with `reason: 'passkey'`, and the `TypeError` naming `passkeys.firstFactor`
+
+`CredentialError`, 401, from `passkeys.signIn`. The other is a `TypeError` from `passkeys.signInOptions` or `passkeys.signIn` naming `passkeys.firstFactor`.
+
+**When:** the passkey was not accepted: unknown credential (including one made on another store), wrong `rpId` or origin, a user handle that does not match, an unknown or already spent challenge, an inactive user, or a counter regression (which also emits `user.passkeyCloneSuspected`). The `TypeError` is a call made with `firstFactor` off.
+**Why:** one answer for every cause, so the response does not tell an attacker which part failed; the challenge is spent by the first try.
+**Fix:** answer 401 and ask for new `signInOptions`. For the `TypeError`, turn it on:
+
+```ts
+passkeys: { /* … */ firstFactor: true },
+```
 
 ### `janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …
 

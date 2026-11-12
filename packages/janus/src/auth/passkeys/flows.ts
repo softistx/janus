@@ -5,10 +5,13 @@ import type { PasskeysApi } from '../types';
 import { listPasskeys, removePasskey, renamePasskey } from './manage';
 import { registerPasskey } from './register';
 import { registrationOptions } from './registration-options';
+import { signInWithPasskey } from './sign-in';
+import { signInOptions } from './sign-in-options';
 
 /**
  * The passkeys of one user type: the flows its API answers. Each step is a
- * module of its own — `./registration-options`, `./register`, `./manage`.
+ * module of its own — `./registration-options`, `./register`, `./manage`, and for a first
+ * factor `./sign-in-options` and `./sign-in`.
  * Built for every type; each call refuses with a `TypeError` when `janus()`
  * was given no `passkeys`.
  */
@@ -44,6 +47,14 @@ export function passkeyFlows(
 				current,
 				credentialId,
 				at('passkeys.remove'),
+			),
+		signInOptions: () => signInOptions(context, at('passkeys.signInOptions')),
+		signIn: (challenge, response, options) =>
+			signInWithPasskey(
+				context,
+				type,
+				{ challenge, response, options },
+				at('passkeys.signIn'),
 			),
 	};
 }
