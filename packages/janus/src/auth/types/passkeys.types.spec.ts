@@ -32,4 +32,17 @@ describe('passkeys in the instance type', () => {
 		];
 		expect(flows).toHaveLength(6);
 	});
+
+	it('has no auth.passkeys on a passwordless type without firstFactor', () => {
+		const auth = janus({
+			user: z.object({ email: z.email() }),
+			store: createMemoryStores(),
+			secondFactor: { issuer: 'Clinic', keys: [{ id: 'k', key: key(1) }] },
+			passkeys,
+		});
+		// The property exists at run time; only the type hides it.
+		// @ts-expect-error a passkey beside a TOTP needs a password login to be typed
+		const hidden = auth.passkeys;
+		expect(hidden).toBeDefined();
+	});
 });
