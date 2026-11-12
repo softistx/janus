@@ -28,7 +28,9 @@ export interface AnyTypeVerifyEmailApi<U> {
 		 * was sent to is `TOKEN_STALE`. A user written in between is
 		 * `VERSION_CONFLICT`.
 		 *
-		 * `options.firstProof` works as on each type's `confirm`.
+		 * `options.firstProof` works as on each type's `confirm`. `options.user`
+		 * binds the link to that user, whatever the type: a token issued to
+		 * another user is `TOKEN_UNKNOWN`, not spent, and nothing is written.
 		 *
 		 * `send` and `proveFirst` stay on each type:
 		 * `janus.admin.verifyEmail.send(...)`.

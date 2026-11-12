@@ -4,6 +4,7 @@
  * (`prove-first.ts`).
  */
 
+import type { Id } from '../../ids/id';
 import type { At } from '../at';
 import type { ResolvedType } from '../config';
 import {
@@ -11,6 +12,7 @@ import {
 	type Context,
 	getRecord,
 	idOf,
+	refId,
 	toUser,
 	writeUser,
 } from '../context';
@@ -18,7 +20,7 @@ import { signInHolder } from '../email-sign-in';
 import { emit } from '../events';
 import { proveFirstEmail } from '../first-proof';
 import { countMailByAddress, countMailByUser } from '../mail-requests';
-import { refuseStale } from '../one-time';
+import { refuseStale, unknownOneTime } from '../one-time';
 import { sendOnce } from '../prepared';
 import type {
 	IssuedToken,
@@ -65,6 +67,8 @@ export function verifyEmailFlows(
  * answers. With `options.firstProof`, an address never proved is proved as
  * `magicLink.confirm` does (`../first-proof`): the password and the second
  * factor set before the proof are dropped and every session is revoked.
+ * With `options.user`, only that user's token confirms: another's is
+ * `TOKEN_UNKNOWN`, not spent, and nothing is written.
  */
 export async function confirmVerify(
 	context: Context,
@@ -73,12 +77,16 @@ export async function confirmVerify(
 	where: string,
 	options?: VerifyEmailOptions,
 ): Promise<AnyUser> {
+	const bound = options?.user === undefined ? undefined : refId(options.user);
+	// A reference naming no user matches no token, and the store is not asked.
+	if (bound === '') throw unknownOneTime(where, 'token');
 	const { token, user, type } = await redeemEmailToken(
 		context,
 		asked,
 		'verifyEmail',
 		secret,
 		where,
+		bound as Id | undefined,
 	);
 	if (options?.firstProof === true && user.emailVerifiedAt === null) {
 		// The token was checked against this very record; the proof is

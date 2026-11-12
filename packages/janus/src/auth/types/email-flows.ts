@@ -116,6 +116,12 @@ export interface VerifyEmailApi<U> {
 		 * the type — an anonymous confirmation page — calls the root's
 		 * `janus.verifyEmail.confirm` instead.
 		 *
+		 * **`{ user }` binds the link to the signed-in user.** Without it, anyone
+		 * holding the link confirms: somebody who signs up with another person's
+		 * address and asks for a link has the real owner verify the squatter's
+		 * account. With the user the page knows, a link issued to somebody else is
+		 * `TOKEN_UNKNOWN`, **not spent**, and nothing is written.
+		 *
 		 * **`{ firstProof: true }` makes the link a first proof of the
 		 * address.** With open sign-up, somebody can register an address they
 		 * do not own and choose its password; the real owner then follows the
@@ -184,6 +190,15 @@ export interface VerifyEmailApi<U> {
 export interface VerifyEmailOptions {
 	/** Treat the link as the first proof of an address never proved: drop the password, second factor and avatar set before it. */
 	readonly firstProof?: boolean;
+	/**
+	 * Binds the confirmation to one user: the signed-in user, in the same
+	 * shape `send(user)` takes. A token issued to another user (or, at the
+	 * root, one that resolves to another user) is `TOKEN_UNKNOWN`, as an
+	 * unknown token is; **it is not spent and nothing is written**, so its
+	 * rightful owner can still use it. The check is part of the store's spend,
+	 * not a read before it. Left out, any holder of the link confirms.
+	 */
+	readonly user?: UserRef;
 }
 
 /** What `verifyEmail.proveFirst` answers: the user, and whether this call proved the e-mail. */

@@ -98,6 +98,10 @@ export interface TokenStore {
 	 * - `spentAt` set means it was already spent, and nothing was written.
 	 * - `null` means no token of this `kind` has this hash — including one the
 	 *   store has already dropped. A token of the other kind is not touched.
+	 * - **`userId`, when given, is part of the match**: a token issued to
+	 *   another user is answered `null` and **not spent**, in the same
+	 *   conditional write, so a race cannot spend a token the caller does not
+	 *   own. Left out, any user's token matches.
 	 *
 	 * **One conditional write, never a read followed by a write.** A reset token
 	 * two concurrent requests both redeem is an account takeover: twenty
@@ -112,6 +116,7 @@ export interface TokenStore {
 		tokenHash: string,
 		kind: TokenKind,
 		at: Date,
+		userId?: Id,
 	): Promise<TokenRecord | null>;
 
 	/**

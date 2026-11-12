@@ -11,11 +11,12 @@ export function memoryTokenStore(): TokenStore {
 			byTokenHash.set(record.tokenHash, copy(record));
 		},
 
-		async consumeToken(tokenHash, kind, at) {
+		async consumeToken(tokenHash, kind, at, userId) {
 			// No `await` between this read and the write below: on one event loop
 			// that is what makes the pair a single conditional write.
 			const stored = byTokenHash.get(tokenHash);
 			if (stored === undefined || stored.kind !== kind) return null;
+			if (userId !== undefined && stored.userId !== userId) return null;
 
 			const before = copy(stored);
 			if (stored.spentAt === null) {

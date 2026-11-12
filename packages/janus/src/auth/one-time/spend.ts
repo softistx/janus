@@ -3,6 +3,7 @@
  * last attempt failed.
  */
 
+import type { Id } from '../../ids/id';
 import type { Context } from '../context';
 import type { TokenKind, TokenRecord } from '../port/types';
 import { hashSecret } from '../secrets';
@@ -12,6 +13,9 @@ import { type OneTimeNoun, refuseUnusable } from './refusals';
  * Spends a token, and refuses it when this call did not: the store answers it
  * **as it was before**, so exactly one call ever reads `spentAt: null`. A
  * lapsed token is spent all the same, so it cannot be retried.
+ *
+ * With `userId`, the token must be that user's: another's is refused as
+ * unknown and is not spent, the store checking it in the same write.
  */
 export async function spendOneTime(
 	context: Context,
@@ -19,12 +23,14 @@ export async function spendOneTime(
 	kind: TokenKind,
 	where: string,
 	noun: OneTimeNoun,
+	userId?: Id,
 ): Promise<TokenRecord> {
 	const now = context.clock.now();
 	const token = await context.store.tokens.consumeToken(
 		hashSecret(secret),
 		kind,
 		now,
+		userId,
 	);
 	refuseUnusable(token, now, where, noun);
 	return token;

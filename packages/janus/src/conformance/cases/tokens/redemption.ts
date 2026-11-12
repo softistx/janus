@@ -1,3 +1,4 @@
+import { mintId } from '../../../ids/id';
 import { equal, isNull } from '../../assert';
 import { at, tokenRecord } from '../../fixtures';
 import type { ConformanceCase } from '../../types';
@@ -94,6 +95,35 @@ export const tokenRedemptionCases: readonly ConformanceCase[] = [
 					at('2026-02-01T00:00:00.000Z'),
 				),
 				'consumeToken for an unknown hash',
+			);
+		},
+	},
+	{
+		id: 'tokens.consume-bound',
+		group,
+		name: 'given a userId, answers null and does not spend a token of another user',
+		async run({ stores }) {
+			const record = tokenRecord({ kind: 'verifyEmail' });
+			await stores.tokens.insertToken(record);
+
+			isNull(
+				await stores.tokens.consumeToken(
+					record.tokenHash,
+					'verifyEmail',
+					at('2026-02-01T00:00:00.000Z'),
+					mintId(),
+				),
+				'consumeToken bound to another user',
+			);
+			equal(
+				await stores.tokens.consumeToken(
+					record.tokenHash,
+					'verifyEmail',
+					at('2026-02-02T00:00:00.000Z'),
+					record.userId,
+				),
+				record,
+				'consumeToken bound to the token’s own user should answer it unspent: the other user’s call spent nothing',
 			);
 		},
 	},

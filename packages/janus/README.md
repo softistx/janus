@@ -356,6 +356,7 @@ await auth.authenticate(request);                  // { user, session, token, re
 await auth.signOut(request);
 await auth.verifyEmail.send(user);                 // { token, email, expiresAt } — sending it is yours
 await auth.verifyEmail.confirm(token);             // several types: also at the root, see Confirming a link at the root
+await auth.verifyEmail.confirm(token, { user: session.user }); // bound: a link issued to somebody else is TOKEN_UNKNOWN, not spent
 await auth.verifyEmail.confirm(token, { firstProof: true }); // the link is a first proof: drops a squatter's password and factor
 await auth.verifyEmail.proveFirst(user);           // privileged: FirstProof — { user, proved }; drops a squatter's password and factor
 // { token, email, expiresAt } — email is the NEW address; gate it behind a fresh sign-in
@@ -944,6 +945,18 @@ there. Without janus-mail, send it with your own mailer.
 route for each step, with the notice to the former address.
 
 ### Confirming a link at the root of several types
+
+**Trap — pass the signed-in user.** `verifyEmail.confirm(token)` verifies
+whoever the token was issued to, for any holder of the link. A squatter who
+signs up with somebody else's address and asks for a link gets the real owner
+to verify the squatter's account (the squatter keeps the password). When the
+confirmation page knows the signed-in user, pass it: `confirm(token, { user })`
+(a `User` or an id, as `send` takes) answers `TOKEN_UNKNOWN` for a link
+issued to another user, **without spending it and writing nothing**, so the
+owner's own link still works. The check is part of the store's spend, so a
+race cannot spend a mismatched token. It works on each type and at the root.
+A custom `TokenStore` takes the optional fourth `userId` of `consumeToken`
+(see the port's contract).
 
 A type's own `confirm` — `auth.admin.verifyEmail.confirm`,
 `auth.admin.resetPassword.confirm`, `auth.admin.changeEmail.confirm` — answers

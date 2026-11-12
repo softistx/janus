@@ -5,6 +5,7 @@
  */
 
 import { NotFoundError } from '../../errors/janus-error';
+import type { Id } from '../../ids/id';
 import type { ResolvedType } from '../config';
 import { type Context, emailOf } from '../context';
 import {
@@ -25,6 +26,9 @@ import { ownerOf } from './owner-of';
  * With `type` null the user's own type answers — whichever it is, provided it
  * has an e-mail: a page that does not know the type confirms the link, and
  * `type` in the answer is the one the user has.
+ *
+ * With `userId`, a token issued to another user is `TOKEN_UNKNOWN` and is not
+ * spent (the store checks it in the spend itself).
  */
 export async function redeemEmailToken(
 	context: Context,
@@ -32,8 +36,16 @@ export async function redeemEmailToken(
 	kind: TokenKind,
 	secret: string,
 	where: string,
+	userId?: Id,
 ): Promise<{ token: TokenRecord; user: UserRecord; type: ResolvedType }> {
-	const token = await spendOneTime(context, secret, kind, where, 'token');
+	const token = await spendOneTime(
+		context,
+		secret,
+		kind,
+		where,
+		'token',
+		userId,
+	);
 	const { user, type: owner } = await ownerOf(context, type, token, where);
 	// A type with no e-mail field has no such flow: its users are as good as
 	// unknown here, as through their own type.

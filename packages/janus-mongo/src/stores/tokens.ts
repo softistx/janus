@@ -1,4 +1,4 @@
-import type { TokenKind, TokenRecord, TokenStore } from '@softistx/janus';
+import type { Id, TokenKind, TokenRecord, TokenStore } from '@softistx/janus';
 import { getCollection, type TypedCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { partitionedTokens, tokens } from '../collections';
@@ -27,9 +27,9 @@ export function tokenStore(db: Db, partition: Partition = null): TokenStore {
 				);
 			}),
 
-		consumeToken: (tokenHash, kind, at) =>
+		consumeToken: (tokenHash, kind, at, userId) =>
 			run$('consumeToken', () =>
-				consumeToken(collection, partition, tokenHash, kind, at),
+				consumeToken(collection, partition, tokenHash, kind, at, userId),
 			),
 
 		countAttempt: (tokenHash, kind) =>
@@ -74,12 +74,17 @@ async function consumeToken(
 	tokenHash: string,
 	kind: TokenKind,
 	at: Date,
+	userId: Id | undefined,
 ): Promise<TokenRecord | null> {
 	// **One conditional write**, answering the document as it was
 	// before it. The pipeline keeps a first `spentAt`, so exactly one
 	// caller ever reads `spentAt: null`.
 	const before = await collection.raw.findOneAndUpdate(
-		{ _id: keyOf(partition, tokenHash), kind },
+		{
+			_id: keyOf(partition, tokenHash),
+			kind,
+			...(userId === undefined ? {} : { userId }),
+		},
 		[{ $set: { spentAt: { $ifNull: ['$spentAt', at] } } }],
 		{ returnDocument: 'before' },
 	);
