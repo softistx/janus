@@ -112,6 +112,8 @@ export {
 	type PasskeyAuthSource,
 	type PasskeyFirstFactorSurface,
 	type PasskeyFirstFactorTypeApi,
+	type PasskeyManageSurface,
+	type PasskeyManageTypeApi,
 	type PasskeyResolvers,
 	type PasskeyResolversOptions,
 	type PasskeySurface,

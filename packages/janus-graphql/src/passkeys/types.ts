@@ -91,7 +91,8 @@ export interface PasskeyResolversOptions<
 > {
 	/**
 	 * What `janus()` answered; its instance needs `passkeys` (and a
-	 * `secondFactor`, and `passkeys.firstFactor: true` with `firstFactor`). Or
+	 * `secondFactor` for `confirmSecondFactorPasskey`; with `firstFactor: true`
+	 * it is optional, and `passkeys.firstFactor: true` is required). Or
 	 * a function of the GraphQL context answering the instance that serves the
 	 * request — `(ctx) => instances.get(ctx.host)` — to serve several tenants
 	 * from one schema. It runs on every field, awaited when it returns a

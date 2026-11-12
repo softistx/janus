@@ -147,6 +147,17 @@ describe('passkeyResolvers({ firstFactor: true }): signing in', () => {
 		});
 	});
 
+	it('refuses confirmSecondFactorPasskey on an instance with no secondFactor', async () => {
+		const auth = instanceWith(fixedClock(Date.UTC(2026, 10, 6)), false);
+		const ask = yogaOf({ auth, firstFactor: true }, auth);
+		const done = await ask(
+			'mutation($c: String!, $a: String!) { confirmSecondFactorPasskey(challenge: $c, assertion: $a) { userId } }',
+			{},
+			{ c: 'x', a: '{}' },
+		);
+		expect(done.body.errors).toBeDefined();
+	});
+
 	it('is absent without firstFactor', () => {
 		const auth = instanceOf();
 		expect(passkeyResolvers({ auth }).Query).not.toHaveProperty(

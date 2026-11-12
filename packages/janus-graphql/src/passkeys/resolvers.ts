@@ -169,6 +169,12 @@ function confirmSecondFactorPasskey({
 		const { auth, api } = await bound(ctx);
 		const request = requestOf(ctx, 'passkeyResolvers');
 		const parsed = jsonOf(assertion, 'assertion');
+		// `firstFactor: true` does not need a `secondFactor`; this field does.
+		if (api.secondFactor?.confirmPasskey === undefined) {
+			throw new TypeError(
+				'passkeyResolvers: confirmSecondFactorPasskey needs janus() `secondFactor`.',
+			);
+		}
 		const done = await api.secondFactor
 			.confirmPasskey(
 				challenge,

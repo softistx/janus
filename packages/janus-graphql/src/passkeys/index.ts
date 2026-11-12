@@ -11,6 +11,8 @@ export type {
 	PasskeyAuthSource,
 	PasskeyFirstFactorSurface,
 	PasskeyFirstFactorTypeApi,
+	PasskeyManageSurface,
+	PasskeyManageTypeApi,
 } from './first-factor.types';
 export { passkeyResolvers } from './resolvers';
 export { janusPasskeyTypeDefs } from './sdl';
