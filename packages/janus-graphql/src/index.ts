@@ -88,6 +88,7 @@ export {
 export {
 	type DenialCode,
 	denial,
+	type JanusMaskError,
 	type JanusMaskErrorOptions,
 	janusGraphQLError,
 	janusMaskError,
