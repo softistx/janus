@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { bearer, password } from '../../../test/auth';
+import { bearer, password, signUpProved } from '../../../test/auth';
 import { answer, begin, setup, signedInWithTotp } from '../../../test/passkeys';
 import { rejection } from '../../../test/rejection';
 import { PasskeyError } from '../../errors/janus-error';
@@ -111,7 +111,7 @@ describe('passkeys.register', () => {
 		const { user } = await signedInWithTotp(context);
 		const { challenge, response } = await begin(context, user);
 		const { auth } = context;
-		const { user: bob } = await auth.signUp({
+		const { user: bob } = await signUpProved(auth, {
 			email: 'bob@example.test',
 			name: 'Bob',
 			password,

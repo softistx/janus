@@ -4,7 +4,12 @@ import { emit } from '../events';
 import { codeInvalid } from '../one-time';
 import { sweepWaitingFactorPasskeys } from '../passkeys/remove-all';
 import type { RecoveryCodesIssued, UserRef, WriteOptions } from '../types';
-import { acceptCode, isActive, requireSettings } from './factor';
+import {
+	acceptCode,
+	assertEmailProved,
+	isActive,
+	requireSettings,
+} from './factor';
 import { hashRecoveryCode, mintRecoveryCodes } from './recovery-codes';
 import { refusal } from './refusal';
 
@@ -36,6 +41,7 @@ export async function activateFactor(
 		options,
 		where,
 		(record, now) => {
+			assertEmailProved(type, record, where, 'a second factor is activated');
 			const factor = record.secondFactor;
 			if (factor === null) {
 				throw refusal(

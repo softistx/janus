@@ -1,5 +1,6 @@
-import type { ResolvedConfig } from '../config';
-import type { Context } from '../context';
+import { EmailUnverifiedError } from '../../errors/janus-error';
+import type { ResolvedConfig, ResolvedType } from '../config';
+import { type Context, emailOf } from '../context';
 import type { SecondFactorRecord, UserRecord } from '../port/types';
 import { seal, unseal } from '../sealing';
 import { fromBase32, matchStep } from '../totp';
@@ -20,6 +21,28 @@ type ActiveFactor = SecondFactorRecord & { readonly confirmedAt: Date };
 export const isActive = (
 	factor: SecondFactorRecord | null,
 ): factor is ActiveFactor => factor !== null && factor.confirmedAt !== null;
+
+/**
+ * Refuses a factor on an account whose e-mail is not proved: the first proof
+ * (`proveFirstEmail`) drops whatever factor stands, so one enrolled before it
+ * would vanish unannounced. A type without an e-mail has nothing to prove.
+ */
+export function assertEmailProved(
+	type: ResolvedType,
+	record: UserRecord,
+	where: string,
+	what: string,
+): void {
+	if (
+		emailOf(type, record.fields) !== null &&
+		record.emailVerifiedAt === null
+	) {
+		throw new EmailUnverifiedError(
+			`${where}: the e-mail is not verified — ${what} after it is proved`,
+			{ userId: record.id, userType: type.name },
+		);
+	}
+}
 
 /** The configuration, or a wiring refusal: no keys, no second factor. */
 export function requireSettings(

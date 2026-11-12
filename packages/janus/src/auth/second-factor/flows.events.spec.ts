@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { ada, password } from '../../../test/auth';
+import { ada, password, signUpProved } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { challenged, enrolled, setup } from '../../../test/second-factor';
 import type { UserEvent } from '../events';
@@ -17,10 +17,10 @@ describe('secondFactor.activate', () => {
 	it('reports the factor enabled once it is active, named by id alone', async () => {
 		const context = listening();
 		const { auth, clock, codeOf, received, types } = context;
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 		const { secret } = await auth.secondFactor.enroll(user);
 		// Enrolled, the factor waits for its first code: nothing is asked yet.
-		expect(types()).toEqual(['user.created']);
+		expect(types()).toEqual(['user.created', 'user.emailVerified']);
 
 		await auth.secondFactor.activate(user, codeOf(secret));
 
@@ -36,19 +36,19 @@ describe('secondFactor.activate', () => {
 
 	it('reports nothing for a code refused', async () => {
 		const { auth, types } = listening();
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 		await auth.secondFactor.enroll(user);
 
 		const refused = await rejection(auth.secondFactor.activate(user, '000000'));
 
 		expect(refused).toMatchObject({ code: 'CODE_INVALID' });
-		expect(types()).toEqual(['user.created']);
+		expect(types()).toEqual(['user.created', 'user.emailVerified']);
 	});
 
 	it('reports nothing for an activate refused: not enrolled, or already active', async () => {
 		const context = listening();
 		const { auth, codeOf, types } = context;
-		const { user: bob } = await auth.signUp({
+		const { user: bob } = await signUpProved(auth, {
 			...ada,
 			email: 'bob@example.test',
 			password,
@@ -80,6 +80,7 @@ describe('secondFactor.disable', () => {
 
 		expect(types()).toEqual([
 			'user.created',
+			'user.emailVerified',
 			'user.secondFactorEnabled',
 			'user.secondFactorDisabled',
 		]);
@@ -93,7 +94,7 @@ describe('secondFactor.disable', () => {
 		const context = listening();
 		const { auth, types } = context;
 		const { user } = await enrolled(context);
-		const { user: bob } = await auth.signUp({
+		const { user: bob } = await signUpProved(auth, {
 			...ada,
 			email: 'bob@example.test',
 			password,
@@ -103,21 +104,22 @@ describe('secondFactor.disable', () => {
 		await auth.secondFactor.disable(user);
 		await auth.secondFactor.disable(user);
 
-		expect(types().filter((type) => type !== 'user.created')).toEqual([
-			'user.secondFactorEnabled',
-			'user.secondFactorDisabled',
-		]);
+		expect(
+			types().filter(
+				(type) => type !== 'user.created' && type !== 'user.emailVerified',
+			),
+		).toEqual(['user.secondFactorEnabled', 'user.secondFactorDisabled']);
 	});
 
 	it('reports nothing for a factor still waiting for its first code', async () => {
 		const { auth, types } = listening();
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 		await auth.secondFactor.enroll(user);
 
 		const disabled = await auth.secondFactor.disable(user);
 
 		expect(disabled.hasSecondFactor).toBe(false);
-		expect(types()).toEqual(['user.created']);
+		expect(types()).toEqual(['user.created', 'user.emailVerified']);
 	});
 
 	it('reports nothing for a write refused under a stale version', async () => {

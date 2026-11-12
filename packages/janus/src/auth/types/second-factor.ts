@@ -47,7 +47,9 @@ export interface SecondFactorApi<U> {
 		/**
 		 * Mints a TOTP secret, seals it onto the user, and answers it with the
 		 * URI to show as a QR code. The factor waits for `activate`; a factor
-		 * already waiting is replaced. `SECOND_FACTOR_ACTIVE` when one is active.
+		 * already waiting is replaced. `SECOND_FACTOR_ACTIVE` when one is active;
+		 * `EMAIL_UNVERIFIED` when the type holds an e-mail never verified (the
+		 * first proof would remove the factor); `activate` refuses the same.
 		 */
 		enroll(
 			user: UserRef,

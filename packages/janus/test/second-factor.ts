@@ -11,7 +11,7 @@ import { createMemoryStores } from '../src/auth/port/memory';
 import type { JanusStores } from '../src/auth/port/types';
 import { codeAt, fromBase32, stepAt } from '../src/auth/totp';
 import { fixedClock } from '../src/time/clock';
-import { ada, hasher, password, person } from './auth';
+import { ada, hasher, password, person, signUpProved, unprove } from './auth';
 
 export const key = (fill: number) => Buffer.alloc(32, fill).toString('base64');
 
@@ -56,9 +56,12 @@ export function setup(
  * A user whose second factor is active, the secret their app holds, and the
  * recovery codes the activation answered.
  */
-export async function enrolled(context: ReturnType<typeof setup>) {
+export async function enrolled(
+	context: ReturnType<typeof setup>,
+	options: { readonly unproved?: boolean } = {},
+) {
 	const { auth, clock, codeOf } = context;
-	const { user } = await auth.signUp({ ...ada, password });
+	const { user } = await signUpProved(auth, { ...ada, password });
 	const { secret } = await auth.secondFactor.enroll(user);
 	const { recoveryCodes } = await auth.secondFactor.activate(
 		user,
@@ -66,6 +69,8 @@ export async function enrolled(context: ReturnType<typeof setup>) {
 	);
 	// The activation used this step's code: the next one is a new step.
 	clock.advance(30_000);
+	// A factor on an account whose e-mail is not proved: only legacy data now.
+	if (options.unproved === true) await unprove(context.store, user.id);
 	return { user, secret, recoveryCodes };
 }
 

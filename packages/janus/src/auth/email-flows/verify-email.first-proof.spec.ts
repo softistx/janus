@@ -43,7 +43,7 @@ describe('verifyEmail.confirm with { firstProof: true }, on an e-mail never prov
 		const context = setup({ events: (event) => void received.push(event) });
 		const types = () => received.map((event) => event.type);
 		const { auth } = context;
-		const { user } = await enrolled(context);
+		const { user } = await enrolled(context, { unproved: true });
 		const link = await auth.verifyEmail.send(user);
 		received.length = 0;
 

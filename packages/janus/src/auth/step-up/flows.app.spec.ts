@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, bearer, password } from '../../../test/auth';
+import { ada, bearer, password, signUpProved } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { enrolled, setup } from '../../../test/second-factor';
 import { APP_CODE_WINDOW_MS } from '../second-factor/app-code-attempts';
@@ -134,7 +134,7 @@ describe('stepUp with an active second factor', () => {
 	it('refuses an e-mailed code once the factor became active since it was sent', async () => {
 		const context = setup();
 		const { auth, codeOf } = context;
-		await auth.signUp({ ...ada, password });
+		await signUpProved(auth, { ...ada, password });
 		const signed = await auth.signIn({ email: ada.email, password });
 		if (signed.status !== 'signedIn') throw new Error('expected a session');
 		const issued = await auth.stepUp.request(signed.user);

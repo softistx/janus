@@ -4,7 +4,9 @@
  * the account before that proof is not the inbox holder's to keep.
  *
  * Anybody can sign up with somebody else's e-mail and a password of their
- * own — and enrol a second factor on their own phone. Without this, the real
+ * own. Enrolling a factor or a passkey is refused until the e-mail is proved,
+ * so a factor only stands here on data stored before that rule, or enrolled
+ * through a store write. Without this, the real
  * holder signing in by e-mail later would verify the address and leave that
  * password, that factor and their sessions working: locked out by a factor
  * they never set, or signed in beside someone who still holds the account.

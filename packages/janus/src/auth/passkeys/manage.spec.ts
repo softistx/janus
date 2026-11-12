@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { bearer, password } from '../../../test/auth';
+import { bearer, password, signUpProved } from '../../../test/auth';
 import { answer, setup, signedInWithTotp } from '../../../test/passkeys';
 import { rejection } from '../../../test/rejection';
 
@@ -39,7 +39,7 @@ describe('passkeys.list', () => {
 		const context = setup();
 		const session = await signedInWithTotp(context);
 		await registered(context, session, 'cred-1', 'Laptop');
-		const { user: bob } = await context.auth.signUp({
+		const { user: bob } = await signUpProved(context.auth, {
 			email: 'bob@example.test',
 			name: 'Bob',
 			password,
@@ -79,7 +79,7 @@ describe('passkeys.rename', () => {
 		const context = setup();
 		const session = await signedInWithTotp(context);
 		await registered(context, session, 'cred-1', 'Laptop');
-		const { user: bob } = await context.auth.signUp({
+		const { user: bob } = await signUpProved(context.auth, {
 			email: 'bob@example.test',
 			name: 'Bob',
 			password,
@@ -128,7 +128,7 @@ describe('passkeys.remove', () => {
 		const context = setup();
 		const session = await signedInWithTotp(context);
 		await registered(context, session, 'cred-1', 'Laptop');
-		const { user: bob } = await context.auth.signUp({
+		const { user: bob } = await signUpProved(context.auth, {
 			email: 'bob@example.test',
 			name: 'Bob',
 			password,

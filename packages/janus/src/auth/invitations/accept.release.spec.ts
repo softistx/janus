@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { password } from '../../../test/auth';
+import { password, signUpProved, unprove } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { StoreFailure } from '../../errors/janus-error';
 import { createMemoryInvitations, createMemoryStores } from '../port/memory';
@@ -221,8 +221,9 @@ describe('invitations.accept: the second factor', () => {
 
 describe('invitations.accept: an unproved user with a second factor', () => {
 	it('drops the factor with the e-mail proof and signs in with a session', async () => {
-		const { auth, clock } = setup({ secondFactor: true });
-		const { user } = await auth.signUp({
+		const stores = createMemoryStores();
+		const { auth, clock } = setup({ secondFactor: true, stores });
+		const { user } = await signUpProved(auth, {
 			email: 'grace@example.com',
 			name: 'Grace H',
 			password,
@@ -232,6 +233,8 @@ describe('invitations.accept: an unproved user with a second factor', () => {
 			user,
 			codeAt(fromBase32(secret), stepAt(clock.now())),
 		);
+		// A factor stored before enrolling needed a proved e-mail.
+		await unprove(stores, user.id);
 		const issued = await auth.invitations.issue(invite('grace@example.com'));
 
 		const result = await auth.invitations.accept({

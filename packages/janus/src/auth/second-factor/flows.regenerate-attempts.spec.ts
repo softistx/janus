@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, password } from '../../../test/auth';
+import { ada, password, signUpProved } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { challenged, enrolled, setup } from '../../../test/second-factor';
 import { APP_CODE_WINDOW_MS } from './app-code-attempts';
@@ -99,7 +99,7 @@ describe('secondFactor.regenerateRecoveryCodes, attempts', () => {
 		const { secret, user } = await enrolled(context);
 		await guess(context, user, secret, 5);
 
-		const { user: other } = await auth.signUp({
+		const { user: other } = await signUpProved(auth, {
 			...ada,
 			email: 'grace@example.test',
 			password,

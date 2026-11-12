@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { password } from '../../../test/auth';
+import { password, signUpProved } from '../../../test/auth';
 import { answer, setup, signedInWithTotp } from '../../../test/passkeys';
 import { rejection } from '../../../test/rejection';
 import type { UserEvent } from '../events';
@@ -102,7 +102,7 @@ describe('disabling the TOTP', () => {
 		const received: UserEvent[] = [];
 		const context = setup({ events: (event) => void received.push(event) });
 		const session = await signedInWithTotp(context);
-		const { user: bob } = await context.auth.signUp({
+		const { user: bob } = await signUpProved(context.auth, {
 			email: 'bob@example.test',
 			name: 'Bob',
 			password,

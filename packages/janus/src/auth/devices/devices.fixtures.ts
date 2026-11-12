@@ -68,6 +68,8 @@ export async function withFactor(
 ) {
 	const { auth, clock } = context;
 	const { user, deviceToken } = await signedUp(auth, options);
+	// A factor needs a proved e-mail.
+	await auth.verifyEmail.confirm((await auth.verifyEmail.send(user)).token);
 	const { secret } = await auth.secondFactor.enroll(user);
 	const now = () => codeAt(fromBase32(secret), stepAt(clock.now()));
 	const { recoveryCodes } = await auth.secondFactor.activate(user, now());

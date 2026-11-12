@@ -38,14 +38,14 @@ export function assertCanHold(
 			userId: record.id,
 		});
 	}
-	// With `passkeys.firstFactor` a passkey stands on its own.
+	// The first proof of the e-mail drops every passkey with the factor, and
+	// a passkey that signs in alone must never belong to a squatter.
 	if (
-		firstFactor &&
 		emailOf(type, record.fields) !== null &&
 		record.emailVerifiedAt === null
 	) {
 		throw new EmailUnverifiedError(
-			`${where}: the e-mail is not verified — a passkey that signs in alone is registered after it`,
+			`${where}: the e-mail is not verified — a passkey is registered after it is proved`,
 			{ userId: record.id, userType: type.name },
 		);
 	}

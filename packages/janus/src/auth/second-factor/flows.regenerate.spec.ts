@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, password } from '../../../test/auth';
+import { ada, password, signUpProved } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { challenged, enrolled, setup } from '../../../test/second-factor';
 
@@ -50,7 +50,7 @@ describe('secondFactor.regenerateRecoveryCodes', () => {
 	it('refuses a user with no active factor: none, or one still waiting', async () => {
 		const context = setup();
 		const { auth, codeOf } = context;
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 
 		expect(
 			await rejection(

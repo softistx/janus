@@ -202,8 +202,10 @@ passkey signs the user in alone. What changes:
   supports it, a verifier written before it registers credentials that cannot sign in.
 - Disabling a TOTP keeps the passkeys (and the sweep on activation is skipped).
   `proveFirstEmail` still removes all of them.
-- **A type with an e-mail registers a first-factor passkey only once the
-  e-mail is verified** (`EMAIL_UNVERIFIED` otherwise). A passkey that signs in
+- **A type with an e-mail registers a passkey only once the e-mail is
+  verified** (`EMAIL_UNVERIFIED` otherwise), beside a TOTP or as a first
+  factor. The first proof of the e-mail removes every passkey, so one
+  registered before it would vanish unannounced; and a passkey that signs in
   alone must never belong to somebody who squatted an address: a password reset
   or an e-mail proof by the real owner would not remove it. A reset replaces the
   password and revokes the sessions; it leaves the owner's own passkeys, so

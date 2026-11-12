@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, password } from '../../../test/auth';
+import { ada, password, signUpProved } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { challenged, enrolled, setup } from '../../../test/second-factor';
 import type { UserEvent } from '../events';
@@ -47,7 +47,7 @@ describe('secondFactor.recoveryCodesLeft', () => {
 	it('answers null without an active factor: none, waiting, or disabled', async () => {
 		const context = setup();
 		const { auth } = context;
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 
 		expect(await auth.secondFactor.recoveryCodesLeft(user)).toBeNull();
 		await auth.secondFactor.enroll(user);
