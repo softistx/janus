@@ -1,16 +1,20 @@
 /** Signing an ID Token with the server's current signing key. */
 
-import type { SigningKeyRecord, SigningKeyStore } from '@softistx/janus-oauth';
+import {
+	NoSigningKeyError,
+	type SigningKeyRecord,
+	type SigningKeyStore,
+} from '@softistx/janus-oauth';
 import { importJWK, SignJWT } from 'jose';
 
-/** The `current` key at `now`. A plain `Error` when there is none: a failure to fix, never a client's mistake. */
+/** The `current` key at `now`. A `NoSigningKeyError` (an `OAuthError` `temporarily_unavailable`, answered 503) when there is none: a failure to fix, never a client's mistake. */
 export async function currentKey(
 	keys: SigningKeyStore,
 	now: Date,
 ): Promise<SigningKeyRecord> {
 	const key = await keys.findCurrentKey(now);
 	if (key === null) {
-		throw new Error(
+		throw new NoSigningKeyError(
 			'createOidcProvider: no current signing key: run rotateSigningKeys before issuing ID Tokens',
 		);
 	}
