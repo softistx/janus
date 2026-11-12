@@ -165,4 +165,16 @@ describe('janusMaskError()', () => {
 		expect(status).toBe(404);
 		expect(body.errors?.[0]?.extensions).toEqual({ code: 'NOT_FOUND' });
 	});
+
+	it('reads a context in third place (envelop 6) as no isDev, and an isDev (Yoga, envelop 5) as it is', () => {
+		const mask = janusMaskError();
+		const boom = new Error('secret');
+		const withContext = mask(boom, 'Unexpected error.', { request: 1 });
+		expect(withContext.message).toBe('Unexpected error.');
+		expect(
+			(withContext as GraphQLError).extensions['originalError'],
+		).toBeUndefined();
+		const dev = mask(boom, 'Unexpected error.', true);
+		expect((dev as GraphQLError).extensions['originalError']).toBeDefined();
+	});
 });
