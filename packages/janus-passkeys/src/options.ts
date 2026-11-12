@@ -29,6 +29,7 @@ export const registrationOptions: Options = async ({
 	user,
 	challenge,
 	exclude,
+	discoverable,
 }) =>
 	({
 		...(await generateRegistrationOptions({
@@ -41,8 +42,11 @@ export const registrationOptions: Options = async ({
 			attestationType: 'none',
 			excludeCredentials: descriptors(exclude),
 			authenticatorSelection: {
-				residentKey: 'preferred',
-				userVerification: rp.userVerification,
+				// A passkey that signs in alone is found by the browser, not named:
+				// it must be discoverable, and the user verified.
+				residentKey: discoverable === true ? 'required' : 'preferred',
+				userVerification:
+					discoverable === true ? 'required' : rp.userVerification,
 			},
 		})),
 	}) as Readonly<Record<string, unknown>>;

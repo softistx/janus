@@ -9,7 +9,11 @@ import type { FindByEmailApi } from './find-by-email';
 import type { FindOrCreateApi } from './find-or-create';
 import type { EmailOf, FieldsInput, LoginOf, UserOfType } from './inference';
 import type { MagicLinkApi } from './magic-link';
-import type { PasskeySignInApi, PasskeysApi } from './passkeys';
+import type {
+	PasskeyFirstFactorApi,
+	PasskeySignInApi,
+	PasskeysApi,
+} from './passkeys';
 import type { PasswordApi, SignUpPrepareApi } from './password';
 import type { ProvenSignInApi } from './proven-sign-in';
 import type { SecondFactorApi } from './second-factor';
@@ -41,13 +45,13 @@ export type SignInAnswer<
 /**
  * The whole surface of one user type, with only the flows its configuration
  * allows. `TwoFactor` is whether `janus()` was given a `secondFactor`, and
- * `Passkeys` whether it was given `passkeys`.
+ * `Passkeys` whether it was given `passkeys` (`'first'` with `firstFactor: true`).
  */
 export type TypeApi<
 	Name extends string,
 	Def,
 	TwoFactor extends boolean = false,
-	Passkeys extends boolean = false,
+	Passkeys extends boolean | 'first' = false,
 > = UserTypeApi<UserOfType<Name, Def>, FieldsInput<Def>> &
 	AvatarApi<UserOfType<Name, Def>> &
 	ProvenSignInApi<UserOfType<Name, Def>, SignInAnswer<Name, Def, TwoFactor>> &
@@ -61,9 +65,12 @@ export type TypeApi<
 					SignInResult<UserOfType<Name, Def>>
 				> &
 					SecondFactorApi<UserOfType<Name, Def>> &
-					(Passkeys extends true
+					(Passkeys extends true | 'first'
 						? PasskeysApi<UserOfType<Name, Def>> &
 								PasskeySignInApi<UserOfType<Name, Def>>
+						: unknown) &
+					(Passkeys extends 'first'
+						? PasskeyFirstFactorApi<UserOfType<Name, Def>>
 						: unknown)
 			: PasswordApi<UserOfType<Name, Def>, FieldsInput<Def>, LoginOf<Def>>) &
 	([LoginOf<Def>] extends [never]
@@ -105,7 +112,7 @@ export type TypeApi<
 				([LoginOf<Def>] extends [never]
 					? unknown
 					: TwoFactor extends true
-						? Passkeys extends true
+						? Passkeys extends true | 'first'
 							? StepUpPasskeyApi<UserOfType<Name, Def>>
 							: unknown
 						: unknown)) &

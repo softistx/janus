@@ -27,4 +27,12 @@ export interface PasskeysConfig {
 	readonly freshWithin?: Duration;
 	/** The passkeys one user may hold, a positive integer. `10` when absent. */
 	readonly maxPerUser?: number;
+	/**
+	 * `true` makes a passkey a **first factor**: a signed-in user with no TOTP
+	 * may register one (as a discoverable credential), `passkeys.signInOptions`
+	 * and `passkeys.signIn` open a session with it alone — no password, no
+	 * code — and disabling the TOTP no longer deletes the passkeys. `false`
+	 * when absent: a passkey stays a second factor beside an active TOTP.
+	 */
+	readonly firstFactor?: boolean;
 }

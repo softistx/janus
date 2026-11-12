@@ -38,3 +38,23 @@ export function requirePasskeys(
 	}
 	return { settings, store };
 }
+
+/**
+ * What the passwordless flows work with, or a wiring refusal when
+ * `passkeys.firstFactor` was not turned on.
+ */
+export function requireFirstFactor(
+	context: Context,
+	where: string,
+): {
+	readonly settings: NonNullable<ResolvedConfig['passkeys']>;
+	readonly store: PasskeyStore;
+} {
+	const wired = requirePasskeys(context, where);
+	if (!wired.settings.firstFactor) {
+		throw new TypeError(
+			`${where}: passkeys.firstFactor is not on — a passkey is a second factor only; pass passkeys: { …, firstFactor: true } to sign in with one alone`,
+		);
+	}
+	return wired;
+}

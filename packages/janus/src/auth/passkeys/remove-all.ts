@@ -1,7 +1,10 @@
 /** What disabling the TOTP does to the passkeys: a passkey only stands beside an active TOTP. */
 
-import type { Context } from '../context';
+import type { ResolvedType } from '../config';
+import { type Context, getRecord, idOf } from '../context';
 import { emit } from '../events';
+import { isActive } from '../second-factor/factor';
+import type { UserRef } from '../types';
 
 /**
  * Deletes every passkey of a user whose TOTP was just removed, and emits one
@@ -30,4 +33,28 @@ export async function removeAllPasskeys(
 	// It sends no event (nothing names those passkeys); a registration that
 	// lands after the TOTP went deletes its own passkey as it re-checks.
 	await store.deleteUserPasskeys(user.id);
+}
+
+/**
+ * Before a waiting factor is activated, deletes the passkeys a failed removal
+ * (a first proof, a disable) left behind. Before the write, so an outage here
+ * loses no recovery codes and sends no event, and only for a factor that is
+ * waiting: no legitimate passkey can exist before a TOTP is active (a
+ * registration needs an active factor), so whatever is there is not the
+ * owner's. Not with `passkeys.firstFactor`, where a passkey needs no TOTP. An
+ * active factor, or a user of another type, is refused by the write that
+ * follows and loses nothing.
+ */
+export async function sweepWaitingFactorPasskeys(
+	context: Context,
+	type: ResolvedType,
+	user: UserRef,
+	where: string,
+): Promise<void> {
+	const settings = context.config.passkeys;
+	if (settings === null || settings.firstFactor) return;
+	const current = await getRecord(context, idOf(user), type.name, where);
+	const waiting =
+		current.secondFactor !== null && !isActive(current.secondFactor);
+	if (waiting) await context.store.passkeys?.deleteUserPasskeys(current.id);
 }

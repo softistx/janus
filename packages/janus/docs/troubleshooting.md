@@ -196,6 +196,7 @@ How the messages are shaped:
 - [`SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP …`](#second_factor_not_enrolled--passkeysregistrationoptions-the-user-has-no-active-totp--a-passkey-is-only-registered-beside-one)
 - [`CODE_INVALID` — `secondFactor.confirmPasskey` / `stepUp.confirmPasskey` refused an assertion](#code_invalid--secondfactorconfirmpasskey--stepupconfirmpasskey-refused-an-assertion)
 - [`SECOND_FACTOR_NOT_ENROLLED` — `stepUp.request: the user holds no passkey …`](#second_factor_not_enrolled--stepuprequest-the-user-holds-no-passkey-)
+- [`CREDENTIALS_INVALID` with `reason: 'passkey'`, and `passkeys.signIn` / `signInOptions` needs `passkeys.firstFactor`](#credentials_invalid-with-reason-passkey-and-the-typeerror-naming-passkeysfirstfactor)
 - [`janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …](#janus-passkeys-needs-secondfactor--storepasskeys-is-missing-passkeysrpid--origins--verifier-)
 
 **User events**
@@ -1352,6 +1353,7 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 **When:** `signIn`, with the **right** password, on a user type configured with `password: { requireVerifiedEmail: true }`, for a user whose address was never verified.
 **Why:** the option refuses a session until `verifyEmail.confirm` (or a sign-in code or link, or `verifyEmail.proveFirst`) proved the address. It is checked after the password, so only somebody who knows it learns the address is unverified; a wrong password is still `CREDENTIALS_INVALID`. No session was opened.
 **Also:** `social.complete` creating a user from a provider that does not vouch for its e-mail — see [below](#email_unverified--socialcomplete-the-provider-does-not-vouch-for-an-e-mail-so-no-account-is-created).
+**Also:** `passkeys.registrationOptions` and `passkeys.register` with `passkeys.firstFactor` on, for a user of a type that holds an e-mail that was never verified: a passkey that signs in alone is registered after the address is proved. Verify it first (`verifyEmail.confirm`).
 **Also:** `apiKeys.create` for a user whose address was never verified, whatever the type's options, when the type holds an e-mail: nothing is written. A type that signs in by username holds none, so it is not asked. A key outlives the session that made it, and there is no option to allow it. Verify the address first.
 **Fix:** answer 403 and offer a resend: `const pending = await auth.verifyEmail.prepare(email)` in the request, `pending.send()` off it. A new sign-up goes through `signUp.prepare`, which opens no session.
 
@@ -2598,6 +2600,8 @@ passkeys: { /* … */ maxPerUser: 20 },
 
 ### `SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP — a passkey is only registered beside one`
 
+Only with `passkeys.firstFactor` off: with it on, a passkey needs no TOTP.
+
 `SecondFactorError`, 409, carrying `userId` and `userType`. Also from `passkeys.register` when the TOTP was disabled between the two calls, or while the passkey was being stored: the passkey is deleted then, with no event.
 
 **When:** a user without an **active** TOTP — none, or one enrolled but never activated — asks to register a passkey.
@@ -2625,6 +2629,18 @@ if (result.status === 'secondFactor' && result.methods.includes('passkey')) {
 **When:** `stepUp.request(user, { via: 'passkey' })` for a user with no passkey (or without an active TOTP).
 **Why:** nothing could answer the challenge, and a code is not silently sent instead.
 **Fix:** for the "no longer has a second factor" form, request a new step-up (or sign in again) with what the user has now. Otherwise offer `stepUp.request(user)` (the app's code) to a user with no passkey, or send them to register one. Read `result.methods` / `passkeys.list(user)` to decide which to offer.
+
+### `CREDENTIALS_INVALID` with `reason: 'passkey'`, and the `TypeError` naming `passkeys.firstFactor`
+
+`CredentialError`, 401, from `passkeys.signIn`. The other is a `TypeError` from `passkeys.signInOptions` or `passkeys.signIn` naming `passkeys.firstFactor`.
+
+**When:** the assertion was refused: unknown credential (including one made on another store), malformed response, a user handle that does not match, wrong `rpId` or origin, or a counter regression (which also emits `user.passkeyCloneSuspected`). A missing, unknown, spent or lapsed challenge is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or `TOKEN_EXPIRED` instead; an inactive user or unverified e-mail is `USER_INACTIVE` or `EMAIL_UNVERIFIED`, only once the assertion verified. The `TypeError` is a call made with `firstFactor` off.
+**Why:** one answer for every cause, so the response does not tell an attacker which part failed; the challenge is spent by the first try.
+**Fix:** answer 401 (for the `TOKEN_*` errors too) and ask for new `signInOptions`. For the `TypeError`, turn it on:
+
+```ts
+passkeys: { /* … */ firstFactor: true },
+```
 
 ### `janus: passkeys needs secondFactor …`, `store.passkeys is missing`, `passkeys.rpId` / `origins` / `verifier` …
 

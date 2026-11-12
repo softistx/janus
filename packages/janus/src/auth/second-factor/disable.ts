@@ -39,6 +39,9 @@ export async function disableFactor(
 	}
 	// Whether or not a factor was active: a retry after an outage here still
 	// finds the passkeys a first call did not get to.
-	await removeAllPasskeys(context, written, written.updatedAt);
+	// With `passkeys.firstFactor` a passkey signs in on its own: it stays.
+	if (context.config.passkeys?.firstFactor !== true) {
+		await removeAllPasskeys(context, written, written.updatedAt);
+	}
 	return toUser(written);
 }

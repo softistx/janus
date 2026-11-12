@@ -103,6 +103,11 @@ describe('janus({ passkeys })', () => {
 			{ ...good, userVerification: 'always' },
 			'userVerification',
 		],
+		[
+			'a firstFactor that is a string',
+			{ ...good, firstFactor: 'yes' },
+			'firstFactor',
+		],
 		['a zero cap', { ...good, maxPerUser: 0 }, 'maxPerUser'],
 		['a fractional cap', { ...good, maxPerUser: 1.5 }, 'maxPerUser'],
 		['a cap that is a string', { ...good, maxPerUser: '10' }, 'maxPerUser'],

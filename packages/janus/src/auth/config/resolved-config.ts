@@ -75,6 +75,8 @@ export interface ResolvedConfig {
 		readonly verifier: PasskeyVerifier;
 		readonly freshWithinMs: number;
 		readonly maxPerUser: number;
+		/** Whether a passkey is also a first factor (`passkeys.firstFactor`). */
+		readonly firstFactor: boolean;
 	} | null;
 	/** `null` without `devices`: no sign-in may be given a device. */
 	readonly devices: { readonly sealer: Sealer } | null;

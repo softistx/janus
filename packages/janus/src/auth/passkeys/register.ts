@@ -52,7 +52,7 @@ export async function registerPasskey(
 	if (token.userId !== userId) throw unknownOneTime(where, 'challenge');
 
 	const user = await getRecord(context, userId, type.name, where);
-	assertCanHold(user, type, where);
+	assertCanHold(user, type, where, settings.firstFactor);
 
 	const verified = await settings.verifier.verifyRegistration({
 		rp: settings.rp,

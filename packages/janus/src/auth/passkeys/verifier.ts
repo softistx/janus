@@ -96,6 +96,15 @@ export interface PasskeyVerifier {
 		/** Made and stored by the core, base64url. */
 		readonly challenge: string;
 		readonly exclude: readonly PasskeyDescriptor[];
+		/**
+		 * `true` when the credential may be the user's only factor (`passkeys.
+		 * firstFactor`): it must be **discoverable**, so a sign-in names no user
+		 * first, and the authenticator is asked to verify the user. Absent when
+		 * the passkey stands beside a TOTP. A verifier written before this field
+		 * ignores it and registers non-discoverable credentials, which cannot
+		 * sign in.
+		 */
+		readonly discoverable?: boolean;
 	}): Promise<Readonly<Record<string, unknown>>>;
 
 	/** Verifies what `navigator.credentials.create` answered. */
@@ -106,7 +115,11 @@ export interface PasskeyVerifier {
 		readonly expectedChallenge: string;
 	}): Promise<PasskeyRegistration | PasskeyRefusal>;
 
-	/** The JSON `navigator.credentials.get` needs, for the given challenge. */
+	/**
+	 * The JSON `navigator.credentials.get` needs, for the given challenge.
+	 * An empty `allow` is a passwordless sign-in: the browser offers whichever
+	 * discoverable credential it holds for the relying party.
+	 */
 	authenticationOptions(input: {
 		readonly rp: PasskeyRelyingParty;
 		readonly challenge: string;

@@ -50,11 +50,29 @@ export interface PasskeyRegistrationOptions {
 	readonly expiresAt: Date;
 }
 
+/** What `passkeys.signInOptions` answers. */
+export interface PasskeySignInChallenge {
+	/**
+	 * The JSON for `navigator.credentials.get({ publicKey })`, with no
+	 * credential named: the browser offers the discoverable passkeys it holds
+	 * for the relying party. The challenge inside is `challenge`.
+	 */
+	readonly options: Readonly<Record<string, unknown>>;
+	/**
+	 * The challenge, base64url: **keep it with the visitor** (page state, a
+	 * short-lived cookie) and give it back to `passkeys.signIn` with the
+	 * browser's answer. One challenge is one attempt.
+	 */
+	readonly challenge: string;
+	readonly expiresAt: Date;
+}
+
 /**
  * What a user type answers besides, once `janus()` is given `passkeys`.
  *
- * **A passkey is a second factor beside TOTP, never instead of it**: nothing
- * is registered for a user whose TOTP is not active.
+ * **A passkey is a second factor beside TOTP, never instead of it**, unless
+ * `passkeys.firstFactor` is on: nothing is registered for a user whose TOTP
+ * is not active, and `signInOptions` and `signIn` refuse with a `TypeError`.
  */
 export interface PasskeysApi<U> {
 	readonly passkeys: {
@@ -103,6 +121,48 @@ export interface PasskeysApi<U> {
 		 * not there. Emits `user.passkeyRemoved` when it did.
 		 */
 		remove(current: Authenticated<U>, credentialId: string): Promise<boolean>;
+	};
+}
+
+/**
+ * What a user type answers besides, once `janus()` is given `passkeys` with
+ * `firstFactor: true` (a literal `true`): the passwordless sign-in. Without
+ * the literal the two flows are absent from the type; at run time they refuse
+ * with a `TypeError` naming `passkeys.firstFactor`.
+ */
+export interface PasskeyFirstFactorApi<U> {
+	readonly passkeys: {
+		/**
+		 * Starts a passwordless sign-in: makes a challenge, stores
+		 * its hash for `tokens.passkeyRegistration`, and answers the options for
+		 * `navigator.credentials.get`, with no credential named. Anyone may call
+		 * it: **rate-limit it** where requests enter, as each call stores one
+		 * short-lived token.
+		 */
+		signInOptions(): Promise<PasskeySignInChallenge>;
+		/**
+		 * Finishes a passwordless
+		 * sign-in: spends `challenge`, finds the passkey `response` — what
+		 * `navigator.credentials.get` produced, as received — names, has the
+		 * verifier check it **with user verification required**, and opens a
+		 * session whose `authenticatedAt` is now. No password and no TOTP code
+		 * is asked, whatever the user holds: the passkey, verified on the device,
+		 * is the whole proof. A device is given as for `signIn`.
+		 *
+		 * One attempt per challenge. Everything the visitor can cause — a
+		 * credential that is unknown, of another user type or in another store,
+		 * a response that does not verify or did not verify the user, a counter
+		 * that went backwards (which also emits `user.passkeyCloneSuspected`) —
+		 * is `CREDENTIALS_INVALID` with `reason: 'passkey'`. An unknown, spent
+		 * or lapsed challenge is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or
+		 * `TOKEN_EXPIRED`. Once the assertion verified: `USER_INACTIVE`, and
+		 * `EMAIL_UNVERIFIED` with `password.requireVerifiedEmail`.
+		 */
+		signIn(
+			challenge: string,
+			response: unknown,
+			options?: SignInOptions,
+		): Promise<SignedIn<U>>;
 	};
 }
 

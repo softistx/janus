@@ -18,6 +18,7 @@ export type CredentialRefusal =
 	| 'unknownLogin'
 	| 'noPassword'
 	| 'wrongPassword'
+	| 'passkey'
 	| 'throttled';
 
 /**

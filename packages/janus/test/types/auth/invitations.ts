@@ -2,7 +2,7 @@
  * Invitations: a block on a user type that has no e-mail or a login that is not the e-mail, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status`, `role` and `lapsed` of `issue`, `list` and
- * `count`. Cases 139–154 and 164 of the one hundred and seventy-one — see `fixtures.ts`. The shapes that must keep
+ * `count`. Cases 139–154 and 164 of the one hundred and seventy-five — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 

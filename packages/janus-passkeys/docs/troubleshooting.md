@@ -2,6 +2,8 @@
 
 By the `reason` of a refusal, then by the errors that are thrown.
 
+A passkey registered with `discoverable` unset (a verifier or version before 0.1.12) cannot sign in with `passkeys.firstFactor`: register it again.
+
 ## `{ ok: false, reason: 'malformed' }`
 
 The response is not what `toJSON()` of a credential makes, or is the wrong ceremony: a registration sent to sign-in, a `webauthn.create` where `webauthn.get` was expected, an absent user presence, truncated authenticator data, or a credential id other than the stored one. Check what your client sends: the object as `JSON.stringify(credential)` makes it.

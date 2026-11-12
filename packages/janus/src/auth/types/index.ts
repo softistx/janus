@@ -46,8 +46,10 @@ export type { Janus } from './janus';
 export type { MagicLinkApi } from './magic-link';
 export type {
 	Passkey,
+	PasskeyFirstFactorApi,
 	PasskeyRegistrationOptions,
 	PasskeySignInApi,
+	PasskeySignInChallenge,
 	PasskeysApi,
 } from './passkeys';
 export type { PasswordApi, SignUpPrepareApi } from './password';
