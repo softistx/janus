@@ -143,8 +143,27 @@ export interface Context {
 	readonly request?: Request;
 }
 
-/** The resolver map, keyed as `createSchema` expects. */
-export interface PasskeyResolvers {
+/** `Query.passkeySignInOptions`, present with `firstFactor: true`. */
+export type PasskeySignInOptionsResolver = (
+	parent: unknown,
+	args: unknown,
+	ctx: Context,
+) => Promise<SignInChallengeOut>;
+
+/** `Mutation.passkeySignIn`, present with `firstFactor: true`. */
+export type PasskeySignInResolver = (
+	parent: unknown,
+	args: { readonly challenge: string; readonly assertion: string },
+	ctx: Context,
+) => Promise<SignedInOut>;
+
+/**
+ * The resolver map, keyed as `createSchema` expects. `F` is the `firstFactor`
+ * option `passkeyResolvers()` was given: with `true`, `passkeySignInOptions`
+ * and `passkeySignIn` are defined; with the default (`boolean`) they may be
+ * absent.
+ */
+export interface PasskeyResolvers<F extends boolean = boolean> {
 	// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 	readonly Query: {
 		readonly passkeys: (
@@ -157,13 +176,9 @@ export interface PasskeyResolvers {
 			args: unknown,
 			ctx: Context,
 		) => Promise<RegistrationOut>;
-		/** Only with `firstFactor: true`. */
-		readonly passkeySignInOptions?: (
-			parent: unknown,
-			args: unknown,
-			ctx: Context,
-		) => Promise<SignInChallengeOut>;
-	};
+	} & ([F] extends [true]
+		? { readonly passkeySignInOptions: PasskeySignInOptionsResolver }
+		: { readonly passkeySignInOptions?: PasskeySignInOptionsResolver });
 	// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 	readonly Mutation: {
 		readonly registerPasskey: (
@@ -190,13 +205,9 @@ export interface PasskeyResolvers {
 			args: { readonly challenge: string; readonly assertion: string },
 			ctx: Context,
 		) => Promise<SignedInOut>;
-		/** Only with `firstFactor: true`. */
-		readonly passkeySignIn?: (
-			parent: unknown,
-			args: { readonly challenge: string; readonly assertion: string },
-			ctx: Context,
-		) => Promise<SignedInOut>;
-	};
+	} & ([F] extends [true]
+		? { readonly passkeySignIn: PasskeySignInResolver }
+		: { readonly passkeySignIn?: PasskeySignInResolver });
 }
 
 export interface PasskeyOut {

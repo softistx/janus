@@ -628,7 +628,7 @@ createYoga({
 
 ## Type safety, counted
 
-Seventy-one plausible mistakes are refused by the compiler, each with a
+Seventy-three plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `context.ts`: reading the user or the session where either may be
@@ -664,7 +664,7 @@ Seventy-one plausible mistakes are refused by the compiler, each with a
 - four in `avatar.ts`: `avatarResolvers()` given no `url`, a `url` answering a
   number or a promise, and `toJanusAvatar()` given an object with no `avatar`;
 - two in `social.ts`: `socialResolvers()` given an instance whose user types configure no `social`, and given no `auth`;
-- seven in `passkeys.ts`: `firstFactor: true` on an instance whose `passkeys` has no `firstFactor: true`, an `auth` function that answers something else than an instance, `passkeyResolvers()` given an instance whose `janus()` has no `passkeys`, given no `auth`, given a `device` of the wrong shape, given an instance with several user types and no `type`, and given a `type` the instance does not know. The `type` of a single-type instance only limits the fields, so it is allowed.
+- nine in `passkeys.ts`: the sign-in fields read without a guard where `firstFactor: true` was not given (twice), `firstFactor: true` on an instance whose `passkeys` has no `firstFactor: true`, an `auth` function that answers something else than an instance, `passkeyResolvers()` given an instance whose `janus()` has no `passkeys`, given no `auth`, given a `device` of the wrong shape, given an instance with several user types and no `type`, and given a `type` the instance does not know. The `type` of a single-type instance only limits the fields, so it is allowed.
 - seven in `second-factor.ts`: `secondFactorResolvers()` given an instance whose `janus()` has no `secondFactor`, a `freshWithin` as a bare number or as prose, an instance with several user types and no `type`, a `type` the instance does not know, a `device` of the wrong shape, and `secondFactorViewerFields()` given an instance with no `secondFactor`.
 - ten in `invitations.ts`: `invitationResolvers()` given an instance whose `janus()` has no `invitations`, given no `auth`, given no `authorize`, given a `device` of the wrong shape, an `authorize` that answers for an action that does not exist, an `inviterType` the instance has no user of, and `authorize`'s `subject` read without its optional checks (`invitation.invitedBy`), with `page.limit` as a string, with `input.role` compared as a number, and with `page.order` compared to the SDL's `'NEWEST'`.
 
