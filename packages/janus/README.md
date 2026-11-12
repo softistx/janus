@@ -2654,7 +2654,7 @@ challenge.
 **`rpId` and `origins` are a promise to the browser.** A credential made for
 `example.com` is useless from another domain, and changing `rpId` later strands
 every registered passkey. Each origin must be on `rpId` (the same host or a
-subdomain) and `https`, except `http://localhost` for development.
+subdomain) and `https`, except `http://localhost` and `http://127.0.0.1` (any port) for development.
 
 ## Documentation
 
