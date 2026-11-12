@@ -40,6 +40,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Passkey as the first factor, per-request auth** — next minor. The opt-in SDL `janusPasskeySignInTypeDefs` and `passkeyResolvers({ auth, firstFactor: true })` sign a visitor in with a passkey alone (`passkeySignInOptions`, `passkeySignIn`); `passkeyResolvers({ auth })` accepts a function of the context answering the instance that serves the request. [#667](https://github.com/softistx/nxgt-janus/issues/667)
 - **One server, several issuers** — next minor. `useJanus({ auth })` and `janusConnection({ auth })` accept a function of the request's context answering the `janus()` instance that serves it, beside a fixed instance; `useJanus({ types })` names the user types the directives may use meanwhile. [#651](https://github.com/softistx/nxgt-janus/issues/651)
 - **Invitation ref, type, order and count** — next minor. `JanusInvitation` answers `ref` and `type`, `issueInvitation` takes both, `invitations` filters by `role` and `ref` and orders with `JanusInvitationOrder`, and `JanusInvitationPage.totalCount` counts the matches when selected. [#572](https://github.com/softistx/nxgt-janus/issues/572)
 - **Who revoked, who resent** — next minor. `JanusInvitation` gains nullable `revokedBy` and `resentBy`, and `resendInvitation` and `revokeInvitation` pass the signed-in user as `by`. [#566](https://github.com/softistx/nxgt-janus/issues/566)
