@@ -40,7 +40,7 @@ const auth = janus({
 | --- | --- | --- |
 | `rpId` | required | The domain credentials are scoped to: a lowercase host (`example.com`), no scheme, port or path. Changing it strands every registered passkey |
 | `rpName` | required | The name the browser shows when it asks |
-| `origins` | required, at least one | The origins a response may come from. Each is `https` (or `http://localhost` / `http://127.0.0.1`, on any port, for development; no other `http` host) and on `rpId`: the same host or a subdomain |
+| `origins` | required, at least one | The origins a response may come from. Each is `https` (or `http://localhost`, `http://<name>.localhost` such as `http://tenant.app.localhost`, or `http://127.0.0.1`, on any port, for development; no other `http` host) and on `rpId`: the same host or a subdomain |
 | `verifier` | required | A `PasskeyVerifier` |
 | `userVerification` | `'preferred'` | `'required'` asks the authenticator to verify the user (PIN, biometrics) and the core refuses any response, at registration, sign-in or step-up, whose verifier reports `userVerified: false`; at sign-in and step-up the refusal counts as a wrong code (a spent attempt); `'discouraged'` does not |
 | `freshWithin` | `'10m'` | How recently the session must have proved who it is to `register` or `remove` |

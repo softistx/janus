@@ -11,7 +11,7 @@ export interface PasskeysConfig {
 	readonly rpName: string;
 	/**
 	 * The origins a response may come from: `['https://app.example.com']`.
-	 * Each is an `https` origin (`http://localhost` and `http://127.0.0.1`, on any port, too, for development) whose
+	 * Each is an `https` origin (`http://localhost`, `http://<name>.localhost` and `http://127.0.0.1`, on any port, too, for development) whose
 	 * host is `rpId` or one of its subdomains.
 	 */
 	readonly origins: readonly [string, ...string[]];

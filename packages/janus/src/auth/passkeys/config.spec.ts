@@ -150,6 +150,52 @@ describe('janus({ passkeys })', () => {
 		).toThrow('must be https');
 	});
 
+	it('accepts http on localhost and on any *.localhost subdomain, on any port', () => {
+		expect(
+			wire({
+				...good,
+				rpId: 'tenant.shop.localhost',
+				origins: ['http://tenant.shop.localhost:3000'],
+			}),
+		).not.toThrow();
+		expect(
+			wire({
+				...good,
+				rpId: 'shop.localhost',
+				origins: ['http://shop.localhost', 'http://a.b.shop.localhost:8080'],
+			}),
+		).not.toThrow();
+		expect(
+			wire({
+				...good,
+				rpId: 'localhost',
+				origins: ['http://tenant.shop.localhost:3000'],
+			}),
+		).not.toThrow();
+	});
+
+	it('still requires the rpId to be a registrable suffix of a *.localhost origin host', () => {
+		expect(
+			wire({
+				...good,
+				rpId: 'other.localhost',
+				origins: ['http://tenant.shop.localhost:3000'],
+			}),
+		).toThrow('is not on rpId');
+	});
+
+	it('refuses http on look-alike hosts of localhost', () => {
+		for (const host of [
+			'notlocalhost',
+			'localhost.example.test',
+			'example.test',
+		]) {
+			expect(
+				wire({ ...good, rpId: host, origins: [`http://${host}:3000`] }),
+			).toThrow('must be https');
+		}
+	});
+
 	it('accepts http://localhost, a subdomain origin and the three userVerification values', () => {
 		for (const userVerification of ['required', 'preferred', 'discouraged']) {
 			expect(
