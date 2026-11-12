@@ -74,6 +74,8 @@ describe('instrumentJanus()', () => {
 			const byLink = opened(await auth.magicLink.confirm(link.token, fresh));
 			tokens.push(byCode.deviceToken as string, byLink.deviceToken as string);
 
+			// A second factor needs a proved e-mail.
+			await auth.verifyEmail.confirm((await auth.verifyEmail.send(user)).token);
 			const { secret } = await auth.secondFactor.enroll(user);
 			const { recoveryCodes } = await auth.secondFactor.activate(
 				user,

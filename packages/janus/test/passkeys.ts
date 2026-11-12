@@ -17,7 +17,15 @@ import type { JanusStores } from '../src/auth/port/types';
 import { codeAt, fromBase32, stepAt } from '../src/auth/totp';
 import type { PasskeyFirstFactorApi } from '../src/auth/types';
 import { fixedClock } from '../src/time/clock';
-import { ada, bearer, hasher, password, person } from './auth';
+import {
+	ada,
+	bearer,
+	hasher,
+	password,
+	person,
+	signUpProved,
+	unprove,
+} from './auth';
 import { key } from './second-factor';
 
 /** What the fake browser answers: the credential it made, or a reason to refuse. */
@@ -198,17 +206,10 @@ export function setup(
 }
 
 /** Ada, signed in, then given an active TOTP: the session she holds is the one before it. */
-export async function signedInWithTotp(
-	context: ReturnType<typeof setup>,
-	verifiedEmail = false,
-) {
+export async function signedInWithTotp(context: ReturnType<typeof setup>) {
 	const { auth, codeOf } = context;
-	const created = await auth.signUp({ ...ada, password });
-	if (verifiedEmail) {
-		await auth.verifyEmail.confirm(
-			(await auth.verifyEmail.send(created.user)).token,
-		);
-	}
+	// A second factor needs a proved e-mail.
+	await signUpProved(auth, { ...ada, password });
 	const signed = await auth.signIn({ email: ada.email, password });
 	if (signed.status === 'secondFactor') throw new Error('no TOTP yet');
 	const { secret } = await auth.secondFactor.enroll(signed.user);
@@ -221,7 +222,7 @@ export async function signedInWithTotp(
 /** Ada, signed in, with no TOTP: a user a passkey must be refused for. */
 export async function signedInWithoutTotp(context: ReturnType<typeof setup>) {
 	const { auth } = context;
-	await auth.signUp({ ...ada, password });
+	await signUpProved(auth, { ...ada, password });
 	const signed = await auth.signIn({ email: ada.email, password });
 	if (signed.status === 'secondFactor') throw new Error('unexpected challenge');
 	return { user: signed.user };
@@ -252,6 +253,7 @@ export async function begin(
 export async function withPasskey(
 	context: ReturnType<typeof setup>,
 	credentialId = 'cred-1',
+	options: { readonly unproved?: boolean } = {},
 ) {
 	const base = await signedInWithTotp(context);
 	const { auth } = context;
@@ -261,6 +263,8 @@ export async function withPasskey(
 		response: answer(challenge, credentialId),
 		name: 'Laptop',
 	});
+	// A passkey on an account whose e-mail is not proved: only legacy data now.
+	if (options.unproved === true) await unprove(context.store, base.user.id);
 	return { ...base, credentialId };
 }
 

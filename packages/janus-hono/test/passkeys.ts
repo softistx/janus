@@ -172,6 +172,10 @@ export async function withTotp({ auth, clock }: Context) {
 	await auth.signUp({ ...ada, password });
 	const signed = await auth.signIn({ email: ada.email, password });
 	if (signed.status === 'secondFactor') throw new Error('no TOTP yet');
+	// A second factor needs a proved e-mail.
+	await auth.verifyEmail.confirm(
+		(await auth.verifyEmail.send(signed.user)).token,
+	);
 	const { secret } = await auth.secondFactor.enroll(signed.user);
 	await auth.secondFactor.activate(
 		signed.user,

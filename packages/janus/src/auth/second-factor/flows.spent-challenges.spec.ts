@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, hasher, password, person } from '../../../test/auth';
+import {
+	ada,
+	hasher,
+	password,
+	person,
+	signUpProved,
+} from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { challenged, enrolled, key, setup } from '../../../test/second-factor';
 import { fixedClock } from '../../time/clock';
@@ -45,7 +51,7 @@ describe('the challenge, raced and crossed', () => {
 			clock,
 			secondFactor: { issuer: 'Clinic', keys: [{ id: 'k1', key: key(1) }] },
 		});
-		const { user } = await auth.patient.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth.patient, { ...ada, password });
 		const { secret } = await auth.patient.secondFactor.enroll(user);
 		const codeNow = () => codeAt(fromBase32(secret), stepAt(clock.now()));
 		await auth.patient.secondFactor.activate(user, codeNow());
@@ -79,7 +85,7 @@ describe('what spends a challenge before its code', () => {
 			clock,
 			secondFactor: { issuer: 'Clinic', keys: [{ id: 'k1', key: key(1) }] },
 		});
-		const { user } = await auth.patient.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth.patient, { ...ada, password });
 		const { secret } = await auth.patient.secondFactor.enroll(user);
 		const codeNow = () => codeAt(fromBase32(secret), stepAt(clock.now()));
 		await auth.patient.secondFactor.activate(user, codeNow());

@@ -73,6 +73,8 @@ export interface PasskeySignInChallenge {
  * **A passkey is a second factor beside TOTP, never instead of it**, unless
  * `passkeys.firstFactor` is on: nothing is registered for a user whose TOTP
  * is not active, and `signInOptions` and `signIn` refuse with a `TypeError`.
+ * A type that holds an e-mail registers a passkey only once it is verified
+ * (`EMAIL_UNVERIFIED`): the first proof removes every passkey.
  */
 export interface PasskeysApi<U> {
 	readonly passkeys: {

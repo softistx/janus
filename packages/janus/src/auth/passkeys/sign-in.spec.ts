@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, bearer, password } from '../../../test/auth';
+import { ada, bearer, password, signUpProved } from '../../../test/auth';
 import {
 	answer,
 	begin,
@@ -27,7 +27,7 @@ const assertion: typeof fakeAssertion = (options, id, extra) => ({
 /** Ada signed in with no TOTP, holding the fresh session a registration needs. */
 async function signedInWithoutTotp(context: Context, verified = true) {
 	const { auth } = context;
-	const created = await auth.signUp({ ...ada, password });
+	const created = await signUpProved(auth, { ...ada, password });
 	if (verified) {
 		await auth.verifyEmail.confirm(
 			(await auth.verifyEmail.send(created.user)).token,
@@ -134,7 +134,7 @@ describe('passkeys.signInOptions and passkeys.signIn', () => {
 
 	it('does not ask a TOTP code of a user who holds one', async () => {
 		const context = setup({ firstFactor: true });
-		const base = await signedInWithTotp(context, true);
+		const base = await signedInWithTotp(context);
 		rememberHandle(base.user.id);
 		const { challenge: registration } =
 			await context.auth.passkeys.registrationOptions(base.user);
@@ -372,7 +372,7 @@ describe('disabling the TOTP with passkeys as a first factor', () => {
 				events.push(event);
 			},
 		});
-		const base = await signedInWithTotp(context, true);
+		const base = await signedInWithTotp(context);
 		rememberHandle(base.user.id);
 		const { challenge } = await context.auth.passkeys.registrationOptions(
 			base.user,
@@ -399,7 +399,7 @@ describe('disabling the TOTP with passkeys as a first factor', () => {
 
 	it('still deletes them by default', async () => {
 		const context = setup();
-		const base = await signedInWithTotp(context, true);
+		const base = await signedInWithTotp(context);
 		rememberHandle(base.user.id);
 		const { challenge } = await context.auth.passkeys.registrationOptions(
 			base.user,

@@ -52,6 +52,8 @@ describe('instrumentJanus()', () => {
 	it('writes the second factor asked for, when the proof opens no session', async () => {
 		const auth = twoFactor();
 		const { user } = await auth.signUp({ email, password });
+		// A second factor needs a proved e-mail.
+		await auth.verifyEmail.confirm((await auth.verifyEmail.send(user)).token);
 		const { secret } = await auth.secondFactor.enroll(user);
 		await auth.secondFactor.activate(user, totp(secret, Date.now()));
 

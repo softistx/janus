@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, bearer, password } from '../../test/auth';
+import { ada, bearer, password, signUpProved, unprove } from '../../test/auth';
 import { rejection } from '../../test/rejection';
 import { challenged, enrolled, setup } from '../../test/second-factor';
 import type { UserEvent } from './events';
@@ -34,7 +34,7 @@ for (const [name, signInByEmail] of Object.entries(flows)) {
 			const { context } = listening();
 			const { auth } = context;
 			// Somebody signs up with Ada's e-mail, and a factor on their phone.
-			const { user } = await enrolled(context);
+			const { user } = await enrolled(context, { unproved: true });
 			const waiting = await challenged(auth);
 
 			const signedIn = await signInByEmail(context);
@@ -55,7 +55,7 @@ for (const [name, signInByEmail] of Object.entries(flows)) {
 
 		it('sends user.secondFactorDisabled after the other two', async () => {
 			const { context, received, types } = listening();
-			await enrolled(context);
+			await enrolled(context, { unproved: true });
 			received.length = 0;
 
 			await signInByEmail(context);
@@ -70,8 +70,10 @@ for (const [name, signInByEmail] of Object.entries(flows)) {
 		it('removes a factor still waiting for its first code, and reports none', async () => {
 			const { context, received, types } = listening();
 			const { auth, store } = context;
-			const { user } = await auth.signUp({ ...ada, password });
+			const { user } = await signUpProved(auth, { ...ada, password });
 			await auth.secondFactor.enroll(user);
+			// A factor stored before enrolling needed a proved e-mail.
+			await unprove(store, user.id);
 			received.length = 0;
 
 			await signInByEmail(context);
@@ -85,7 +87,7 @@ for (const [name, signInByEmail] of Object.entries(flows)) {
 		it('keeps the factor, asks for it, and reports nothing', async () => {
 			const { context, received } = listening();
 			const { auth } = context;
-			const { user } = await enrolled(context);
+			const { user } = await enrolled(context, { unproved: true });
 			await auth.verifyEmail.confirm((await auth.verifyEmail.send(user)).token);
 			received.length = 0;
 

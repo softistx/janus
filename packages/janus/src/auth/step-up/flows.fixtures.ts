@@ -3,7 +3,13 @@
  * and a request that presents it. Specs only — no case lives here.
  */
 
-import { ada, bearer, password, type setup } from '../../../test/auth';
+import {
+	ada,
+	bearer,
+	password,
+	type setup,
+	signUpProved,
+} from '../../../test/auth';
 import {
 	assertion,
 	secondFactorChallenge,
@@ -14,7 +20,7 @@ import {
 /** Ada, signed up and signed in: the session a step-up confirms. */
 export async function signedIn(context: ReturnType<typeof setup>) {
 	const { auth } = context;
-	await auth.signUp({ ...ada, password });
+	await signUpProved(auth, { ...ada, password });
 	const signed = await auth.signIn({ email: ada.email, password });
 	return {
 		user: signed.user,

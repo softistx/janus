@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, password } from '../../../test/auth';
+import { ada, password, signUpProved } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { enrolled, setup } from '../../../test/second-factor';
 
 describe('secondFactor.enroll and activate', () => {
 	it('answers the secret and its URI, and stores the secret sealed', async () => {
 		const { auth, store } = setup();
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 
 		const { secret, uri } = await auth.secondFactor.enroll(user);
 
@@ -26,7 +26,7 @@ describe('secondFactor.enroll and activate', () => {
 
 	it('asks for nothing until a first code activated the factor', async () => {
 		const { auth, codeOf } = setup();
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 		const { secret } = await auth.secondFactor.enroll(user);
 
 		const before = await auth.signIn({ email: ada.email, password });
@@ -42,7 +42,7 @@ describe('secondFactor.enroll and activate', () => {
 
 	it('refuses a wrong first code, and keeps the factor waiting', async () => {
 		const { auth, codeOf } = setup();
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 		const { secret } = await auth.secondFactor.enroll(user);
 		const wrong = codeOf(secret) === '000000' ? '111111' : '000000';
 
@@ -58,7 +58,7 @@ describe('secondFactor.enroll and activate', () => {
 	it('says which state a factor is in when it cannot change', async () => {
 		const context = setup();
 		const { auth } = context;
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 
 		expect(
 			await rejection(auth.secondFactor.activate(user, '123456')),
@@ -80,7 +80,7 @@ describe('secondFactor.enroll and activate', () => {
 
 	it('replaces a factor still waiting: the last QR code shown is the one that works', async () => {
 		const { auth, codeOf } = setup();
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 		const first = await auth.secondFactor.enroll(user);
 		const second = await auth.secondFactor.enroll(user);
 

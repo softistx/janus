@@ -1369,10 +1369,11 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 
 ### `EMAIL_UNVERIFIED` — `<call>: the e-mail is not verified`
 
-**When:** `signIn`, with the **right** password, on a user type configured with `password: { requireVerifiedEmail: true }`, for a user whose address was never verified.
+**When:** `signIn`, with the **right** password, on a user type configured with `password: { requireVerifiedEmail: true }`, for a user whose address was never verified; or `secondFactor.enroll`, `secondFactor.activate`, `passkeys.registrationOptions` or `passkeys.register` for such a user (see the last *Also* lines).
 **Why:** the option refuses a session until `verifyEmail.confirm` (or a sign-in code or link, or `verifyEmail.proveFirst`) proved the address. It is checked after the password, so only somebody who knows it learns the address is unverified; a wrong password is still `CREDENTIALS_INVALID`. No session was opened.
 **Also:** `social.complete` creating a user from a provider that does not vouch for its e-mail — see [below](#email_unverified--socialcomplete-the-provider-does-not-vouch-for-an-e-mail-so-no-account-is-created).
-**Also:** `passkeys.registrationOptions` and `passkeys.register` with `passkeys.firstFactor` on, for a user of a type that holds an e-mail that was never verified: a passkey that signs in alone is registered after the address is proved. Verify it first (`verifyEmail.confirm`).
+**Also:** `passkeys.registrationOptions` and `passkeys.register`, for a user of a type that holds an e-mail that was never verified: the first proof of the address removes every passkey, so one is registered after it. Verify it first (`verifyEmail.confirm`).
+**Also:** `secondFactor.enroll` and `secondFactor.activate`, for a user of a type that holds an e-mail that was never verified: the first proof of the address removes the factor, so one is enrolled after it. Verify it first (`verifyEmail.confirm`), then enroll.
 **Also:** `apiKeys.create` for a user whose address was never verified, whatever the type's options, when the type holds an e-mail: nothing is written. A type that signs in by username holds none, so it is not asked. A key outlives the session that made it, and there is no option to allow it. Verify the address first.
 **Fix:** answer 403 and offer a resend: `const pending = await auth.verifyEmail.prepare(email)` in the request, `pending.send()` off it. A new sign-up goes through `signUp.prepare`, which opens no session.
 

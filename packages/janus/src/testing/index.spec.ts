@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { z } from 'zod';
+import { signUpProved } from '../../test/auth';
 import { toBase32 } from '../auth/totp';
 import { createMemoryStores, fixedClock, janus, scryptHasher } from '../index';
 import { totpCode } from './index';
@@ -54,7 +55,7 @@ describe('totpCode', () => {
 			},
 		});
 		const credentials = { email: 'ada@example.com', password: 'correct horse' };
-		const { user } = await auth.signUp(credentials);
+		const { user } = await signUpProved(auth, credentials);
 		const { secret } = await auth.secondFactor.enroll(user);
 		await auth.secondFactor.activate(user, totpCode(secret, clock.now()));
 		clock.advance(30_000); // activation spent this step's code

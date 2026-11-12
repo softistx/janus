@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { z } from 'zod';
-import { hasher, password } from '../../../test/auth';
+import { hasher, password, signUpProved } from '../../../test/auth';
 import { fakeVerifier, setup, withPasskey } from '../../../test/passkeys';
 import { key } from '../../../test/second-factor';
 import { fixedClock } from '../../time/clock';
@@ -48,7 +48,7 @@ describe('activating a second factor, and the passkeys it sweeps', () => {
 				verifier: fakeVerifier().verifier,
 			},
 		});
-		const { user } = await auth.patient.signUp({
+		const { user } = await signUpProved(auth.patient, {
 			email: 'ada@example.test',
 			password,
 		});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, password } from '../../../test/auth';
+import { ada, password, signUpProved } from '../../../test/auth';
 import {
 	answer,
 	assertion,
@@ -24,7 +24,7 @@ describe('passkeys as a first factor: what guards it', () => {
 
 	it('refuses an assertion that carries no user handle', async () => {
 		const context = setup({ firstFactor: true });
-		const base = await signedInWithTotp(context, true);
+		const base = await signedInWithTotp(context);
 		await begin(context, base.user);
 		const { challenge } = await context.auth.passkeys.registrationOptions(
 			base.user,
@@ -52,7 +52,7 @@ describe('passkeys as a first factor: what guards it', () => {
 	it('keeps a first-factor passkey when a TOTP is enrolled and activated after it', async () => {
 		const context = setup({ firstFactor: true });
 		const { auth, codeOf } = context;
-		const created = await auth.signUp({ ...ada, password });
+		const created = await signUpProved(auth, { ...ada, password });
 		await auth.verifyEmail.confirm(
 			(await auth.verifyEmail.send(created.user)).token,
 		);

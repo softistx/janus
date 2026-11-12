@@ -79,6 +79,8 @@ async function wired(mailLinks: JanusMailLinks = links) {
 		locale: 'fr',
 		password,
 	});
+	// A second factor needs a proved e-mail.
+	await auth.verifyEmail.confirm((await auth.verifyEmail.send(user)).token);
 	const { secret } = await auth.secondFactor.enroll(user);
 	const { recoveryCodes } = await auth.secondFactor.activate(
 		user,

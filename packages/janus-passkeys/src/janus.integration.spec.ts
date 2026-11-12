@@ -65,6 +65,10 @@ async function registered() {
 	await auth.signUp({ name: 'Ada', ...credentials });
 	const first = await auth.signIn(credentials);
 	if (first.status === 'secondFactor') throw new Error('no TOTP yet');
+	// A second factor needs a proved e-mail.
+	await auth.verifyEmail.confirm(
+		(await auth.verifyEmail.send(first.user)).token,
+	);
 	const { secret } = await auth.secondFactor.enroll(first.user);
 	await auth.secondFactor.activate(first.user, totpCode(secret, clock.now()));
 	const current = await auth.authenticate(bearer(first.token));
@@ -331,7 +335,10 @@ describe('janus() over the real passkey verifier: a passkey as a first factor', 
 
 	test('a second-factor-only instance registers nothing without a TOTP and signs nobody in', async () => {
 		const { auth } = instance();
-		await auth.signUp({ name: 'Ada', ...credentials });
+		const created = await auth.signUp({ name: 'Ada', ...credentials });
+		await auth.verifyEmail.confirm(
+			(await auth.verifyEmail.send(created.user)).token,
+		);
 		const first = await auth.signIn(credentials);
 		if (first.status !== 'signedIn') throw new Error('expected a session');
 

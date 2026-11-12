@@ -199,6 +199,7 @@ A refusal of the core is rethrown as its `GraphQLError`, which
 | `CODE_INVALID` | a wrong or reused code; `attemptsLeft`, and `reason: 'throttled'` with `retryAfter` once the window is spent |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | an unknown, spent or lapsed challenge: sign in or step up again |
 | `SECOND_FACTOR_ACTIVE` | `enrollSecondFactor` over an active factor |
+| `EMAIL_UNVERIFIED` | `enrollSecondFactor` or `activateSecondFactor` while the account's e-mail is not proved |
 | `SECOND_FACTOR_NOT_ENROLLED` | `activateSecondFactor` before an enrolment; a write that needs an active factor without one |
 | `STEP_UP_REQUIRED` | a stale session, with `freshWithin` |
 | `UNAUTHENTICATED` | no session, on a signed-in operation |

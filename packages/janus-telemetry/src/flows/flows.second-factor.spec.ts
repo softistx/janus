@@ -26,6 +26,8 @@ describe('instrumentJanus()', () => {
 			id = user.id;
 			// Proved first: a first proof by code would remove the factor.
 			await auth.verifyEmail.confirm((await auth.verifyEmail.send(user)).token);
+			// A second factor needs a proved e-mail.
+			await auth.verifyEmail.confirm((await auth.verifyEmail.send(user)).token);
 			const { secret, uri } = await auth.secondFactor.enroll(user);
 			const first = totp(secret, Date.now());
 			await auth.secondFactor.activate(user, first);

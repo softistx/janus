@@ -202,8 +202,10 @@ passkey signs the user in alone. What changes:
   supports it, a verifier written before it registers credentials that cannot sign in.
 - Disabling a TOTP keeps the passkeys (and the sweep on activation is skipped).
   `proveFirstEmail` still removes all of them.
-- **A type with an e-mail registers a first-factor passkey only once the
-  e-mail is verified** (`EMAIL_UNVERIFIED` otherwise). A passkey that signs in
+- **A type with an e-mail registers a passkey only once the e-mail is
+  verified** (`EMAIL_UNVERIFIED` otherwise), beside a TOTP or as a first
+  factor. The first proof of the e-mail removes every passkey, so one
+  registered before it would vanish unannounced; and a passkey that signs in
   alone must never belong to somebody who squatted an address: a password reset
   or an e-mail proof by the real owner would not remove it. A reset replaces the
   password and revokes the sessions; it leaves the owner's own passkeys, so
@@ -212,7 +214,7 @@ passkey signs the user in alone. What changes:
 - Turning `firstFactor` on later makes the passkeys registered beside a TOTP
   first factors too, but only those the authenticator made discoverable (they
   were registered with `residentKey: 'preferred'`); the others must be
-  registered again. An unverified address still loses them at its first proof.
+  registered again. An unverified address still loses passkeys stored before registration required a verified e-mail, at its first proof.
 - The assertion must carry the **user handle** (the discoverable credential's
   `userHandle`); a missing or different one is refused.
 - `signInOptions` and `signIn` are on the type only when `firstFactor: true` is
@@ -250,6 +252,7 @@ the first try: a failed attempt needs a new `signInOptions`.
 | `CredentialError` `CREDENTIALS_INVALID`, `reason: 'passkey'` | The assertion was refused: unknown credential, malformed response, a user handle that does not match, or a verification failure (origin, `rpId`, challenge, user not verified). One answer, so the response tells nothing |
 | `TokenError` `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | The challenge is missing, unknown, spent, lapsed, or a registration's |
 | `UserError` `USER_INACTIVE`, `EMAIL_UNVERIFIED` | The user is inactive, or has an unverified e-mail when `requireVerifiedEmail` is set; checked only once the assertion verified |
+| `UserError` `EMAIL_UNVERIFIED` | `registrationOptions` or `register` while the account's e-mail is not proved, whatever `requireVerifiedEmail` says: verify the e-mail first |
 | `TypeError` naming `passkeys.firstFactor` | Called with `firstFactor` off; nothing is spent |
 
 A counter regression is refused the same way and emits

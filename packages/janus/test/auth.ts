@@ -87,3 +87,45 @@ export function clinic(
 /** A request carrying a session token, as a bearer. */
 export const bearer = (token: string) =>
 	new Headers({ authorization: `Bearer ${token}` });
+
+/**
+ * `signUp`, then the e-mail proved: a second factor or a passkey is only
+ * accepted on an account whose e-mail is proved. The user answered is the one
+ * `signUp` made, as it stood before the proof.
+ */
+export async function signUpProved<
+	Auth extends {
+		signUp(input: never): Promise<{ user: unknown }>;
+		verifyEmail: {
+			send(user: never): Promise<{ token: string }>;
+			confirm(token: string): Promise<unknown>;
+		};
+	},
+>(
+	auth: Auth,
+	...args: Parameters<Auth['signUp']>
+): Promise<Awaited<ReturnType<Auth['signUp']>>> {
+	const created = (await (auth.signUp as (...a: unknown[]) => Promise<unknown>)(
+		...args,
+	)) as Awaited<ReturnType<Auth['signUp']>>;
+	await auth.verifyEmail.confirm(
+		(await auth.verifyEmail.send((created as { user: never }).user)).token,
+	);
+	return created;
+}
+
+/**
+ * Puts an account back to "e-mail never proved", the state a second factor
+ * stored before enrollment needed a proved e-mail is still in: what a first
+ * proof is specified against. A factor cannot be enrolled in that state any
+ * more, so a spec of the first proof enrolls first and calls this after.
+ */
+export async function unprove(store: JanusStores, id: string): Promise<void> {
+	const record = await store.users.findUser(id as never);
+	if (record === null) throw new Error(`unprove: no user ${id}`);
+	await store.users.updateUser(
+		record.id,
+		{ emailVerifiedAt: null, updatedAt: record.updatedAt },
+		record.version,
+	);
+}

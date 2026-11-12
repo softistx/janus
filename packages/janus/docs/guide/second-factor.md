@@ -194,6 +194,7 @@ accepts.
 | `enroll(user)` on a user with no factor | `{ secret, uri }`; the factor is enrolled | |
 | `enroll(user)` on an enrolled factor | a new secret: **it replaces the waiting one**, and the last QR code shown is the one that works | |
 | `enroll(user)` on an active factor | | `SECOND_FACTOR_ACTIVE` — `disable` it first: enrolling again must not quietly switch it off |
+| `enroll(user)` or `activate` on a user whose e-mail was never verified (a type that holds an e-mail) | | `EMAIL_UNVERIFIED` — [verify the e-mail first](#a-first-sign-in-by-e-mail-removes-it-too) |
 
 `enroll` takes `{ ifVersion }` like every write.
 
@@ -629,7 +630,8 @@ When [`signInCode.confirm`](sign-in-code.md) or
 proves an e-mail **never verified**, the write that proves it also removes
 the factor, active or enrolled, with its recovery codes — and drops the
 password, and signs out every session. Whoever registered the address never
-proved they held its inbox, so a factor they enrolled is not theirs to keep:
+proved they held its inbox, so a factor stored before `enroll` required a
+proved e-mail is not theirs to keep:
 the inbox's owner signs in with no challenge.
 
 ```ts
@@ -642,10 +644,12 @@ if (signedIn.status === 'signedIn' && !signedIn.user.hasSecondFactor) {
 `user.secondFactorDisabled` is sent when the factor removed was active, after
 `user.emailVerified` and any `user.passwordChanged`, so the listener above
 tells the inbox's owner. An e-mail already verified keeps the factor, and
-`confirm` answers a challenge as `signIn` does. **Send `verifyEmail` before
-offering `enroll`**: a user who enrolls before proving their own e-mail loses
-the factor on their first sign-in by code or link, since the library cannot
-tell them from someone who registered their address.
+`confirm` answers a challenge as `signIn` does. **`enroll` and `activate`
+refuse a user whose e-mail is never verified** with `EMAIL_UNVERIFIED` (403),
+so a factor a real member set up never vanishes on their first sign-in by
+code or link: send `verifyEmail` before offering `enroll`. A type with no
+e-mail has nothing to prove and is not asked. The removal above stays for a
+factor stored before this rule.
 
 ### Asking before `enroll` and `disable` is your policy
 

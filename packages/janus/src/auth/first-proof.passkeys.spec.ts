@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, password } from '../../test/auth';
+import { ada, password, signUpProved } from '../../test/auth';
 import {
 	setup,
 	signedInWithoutTotp,
@@ -56,7 +56,7 @@ describe('a first proof by e-mail, and a squatter’s passkeys', () => {
 	it('removes them, and says so', async () => {
 		const received: UserEvent[] = [];
 		const context = setup({ events: (event) => void received.push(event) });
-		const { user } = await withPasskey(context);
+		const { user } = await withPasskey(context, 'cred-1', { unproved: true });
 		received.length = 0;
 
 		expect((await confirmCode(context.auth)).status).toBe('signedIn');
@@ -81,7 +81,7 @@ describe('a first proof by e-mail, and a squatter’s passkeys', () => {
 	it('sweeps them all the same when listing them fails once', async () => {
 		const store = flaky(1);
 		const context = setup({ store });
-		const { user } = await withPasskey(context);
+		const { user } = await withPasskey(context, 'cred-1', { unproved: true });
 		store.arm();
 
 		await expect(confirmCode(context.auth)).rejects.toMatchObject({
@@ -94,7 +94,7 @@ describe('a first proof by e-mail, and a squatter’s passkeys', () => {
 	it('leaves none behind when the removal after the write fails: the next TOTP activation sweeps them', async () => {
 		const store = flaky(2);
 		const context = setup({ store });
-		const { user } = await withPasskey(context);
+		const { user } = await withPasskey(context, 'cred-1', { unproved: true });
 		store.arm();
 
 		await expect(confirmCode(context.auth)).rejects.toMatchObject({
@@ -139,7 +139,7 @@ describe('a first proof by e-mail, and a squatter’s passkeys', () => {
 
 	it('is not touched without passkeys on the account', async () => {
 		const context = setup();
-		await context.auth.signUp({ ...ada, password });
+		await signUpProved(context.auth, { ...ada, password });
 		expect((await confirmCode(context.auth)).status).toBe('signedIn');
 		void signedInWithTotp;
 	});

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, bearer, password } from '../../../test/auth';
+import {
+	ada,
+	bearer,
+	password,
+	signUpProved,
+	unprove,
+} from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { challenged, enrolled, setup } from '../../../test/second-factor';
 import type { UserEvent } from '../events';
@@ -17,7 +23,7 @@ describe('verifyEmail.proveFirst, on an e-mail never proved, and a second factor
 		const { context } = listening();
 		const { auth } = context;
 		// Somebody signs up with Ada's e-mail, and a factor on their phone.
-		const { user } = await enrolled(context);
+		const { user } = await enrolled(context, { unproved: true });
 		const waiting = await challenged(auth);
 
 		const first = await auth.verifyEmail.proveFirst(user);
@@ -37,7 +43,7 @@ describe('verifyEmail.proveFirst, on an e-mail never proved, and a second factor
 
 	it('sends user.secondFactorDisabled after the other two', async () => {
 		const { context, received, types } = listening();
-		const { user } = await enrolled(context);
+		const { user } = await enrolled(context, { unproved: true });
 		received.length = 0;
 
 		await context.auth.verifyEmail.proveFirst(user);
@@ -52,8 +58,10 @@ describe('verifyEmail.proveFirst, on an e-mail never proved, and a second factor
 	it('removes a factor still waiting for its first code, and reports none', async () => {
 		const { context, received, types } = listening();
 		const { auth, store } = context;
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 		await auth.secondFactor.enroll(user);
+		// A factor stored before enrolling needed a proved e-mail.
+		await unprove(store, user.id);
 		received.length = 0;
 
 		await auth.verifyEmail.proveFirst(user);
@@ -67,7 +75,7 @@ describe('verifyEmail.proveFirst, on an e-mail already proved, and a second fact
 	it('keeps the factor and reports nothing', async () => {
 		const { context, received } = listening();
 		const { auth } = context;
-		const { user } = await enrolled(context);
+		const { user } = await enrolled(context, { unproved: true });
 		await auth.verifyEmail.confirm((await auth.verifyEmail.send(user)).token);
 		received.length = 0;
 

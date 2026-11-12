@@ -89,7 +89,7 @@ describe('a first proof by e-mail, and an outage', () => {
 			store,
 			events: (event) => void received.push(event.type),
 		});
-		const { user } = await enrolled(context);
+		const { user } = await enrolled(context, { unproved: true });
 		received.length = 0;
 		store.arm();
 

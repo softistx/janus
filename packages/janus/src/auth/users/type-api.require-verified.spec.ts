@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { z } from 'zod';
-import { ada, hasher, password, person } from '../../../test/auth';
+import {
+	ada,
+	hasher,
+	password,
+	person,
+	signUpProved,
+	unprove,
+} from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { fixedClock } from '../../time/clock';
 import { janus } from '../janus';
@@ -130,10 +137,11 @@ describe('password.requireVerifiedEmail, with the other refusals', () => {
 
 	it('refuses an unverified user with an active second factor before the challenge', async () => {
 		const clock = fixedClock(Date.UTC(2026, 8, 26));
+		const store = createMemoryStores();
 		const auth = janus({
 			user: person,
 			password: { login: 'email', requireVerifiedEmail: true },
-			store: createMemoryStores(),
+			store,
 			hasher,
 			clock,
 			secondFactor: {
@@ -141,12 +149,14 @@ describe('password.requireVerifiedEmail, with the other refusals', () => {
 				keys: [{ id: 'k1', key: Buffer.alloc(32, 1).toString('base64') }],
 			},
 		});
-		const { user } = await auth.signUp({ ...ada, password });
+		const { user } = await signUpProved(auth, { ...ada, password });
 		const { secret } = await auth.secondFactor.enroll(user);
 		await auth.secondFactor.activate(
 			user,
 			codeAt(fromBase32(secret), stepAt(clock.now())),
 		);
+		// A factor stored before enrolling needed a proved e-mail.
+		await unprove(store, user.id);
 		clock.advance(30_000);
 
 		const error = await rejection(auth.signIn({ email: ada.email, password }));
