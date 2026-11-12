@@ -123,6 +123,60 @@ type StaffContext = YogaInitialContext & JanusContext<typeof auth, typeof access
 Without `access`, write `JanusContext<typeof auth>`: `ctx.janus.access` is
 then absent from the type, as it is from the context.
 
+## Several issuers, one server
+
+`useJanus({ auth })` and `janusConnection({ auth })` take, besides a
+`janus()` instance, a function of the request's context answering the
+instance that serves it. The context is the one the request's `ctx` is built
+from: `ctx.request` over HTTP; over graphql-ws, `ctx.extra` (with the upgrade
+request in `ctx.extra.request` on `ws`) and `ctx.connectionParams`.
+
+```ts
+import { createYoga } from 'graphql-yoga';
+import { useJanus } from '@softistx/janus-graphql';
+
+const issuers = { 'a.example': authA, 'b.example': authB };
+
+const yoga = createYoga({
+	schema,
+	plugins: [
+		useJanus({
+			auth: (ctx) => issuers[new URL(ctx.request?.url ?? 'http://x').host],
+			types: ['patient', 'staff'],
+			access,
+		}),
+	],
+});
+```
+
+- **Lazy and once.** The function runs the first time `user()` or
+  `session()` is asked, once per context (one per operation of a batch), and
+  its instance is the one that authenticates. A request that asks neither
+  never calls it.
+- **Isolated.** Each instance has its own store: a session token issued by A
+  is unknown to B, so through B the request is anonymous (`@authenticated`
+  answers `UNAUTHENTICATED`).
+- **`types`.** Directives are checked when the schema is built, before any
+  request, so there is no instance to read `auth.types` from. `types` names
+  the user types `@authenticated(type: [...])` may use and is checked like
+  `auth.types`; left out, no `type:` is checked, and a name no instance knows
+  simply admits nobody. It is read only when `auth` is a function.
+- **Renewal.** A renewed session cookie is sent again with the cookie
+  definition of the instance that renewed it.
+- **One answer or an error.** Answering `null`/`undefined` is a `TypeError`
+  (`the auth resolver answered no janus() instance for this request`), and
+  so is something that is not what `janus()` answered. A function that
+  throws or rejects keeps its own error: throw a `GraphQLError` or a
+  `JanusError` to refuse a request with the status you want.
+- **Over graphql-ws,** `janusConnection({ auth })` calls the function in
+  `onConnect` (a `null` answer rejects: the socket closes `4500`) and
+  `context()` again for each operation; both get the same connection, so
+  they must pick the same instance. `useJanus()`'s function also runs for
+  those operations, with the context Yoga built from the connection.
+- **Still fixed.** `access` (and its `loaders` and `conditions`) and the
+  opt-in resolvers (`socialResolvers`, `passkeyResolvers`, …) take one
+  instance: a permissions model per issuer is not served by this option.
+
 ## API keys: `useJanus({ apiKey: true })`
 
 Opt-in, and off by default. A key is read from `Authorization: Bearer` only, never from the cookie or `X-Session-Token`. With `janus({ apiKeys })` wired on `auth`, pass

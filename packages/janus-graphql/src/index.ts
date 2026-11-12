@@ -1,7 +1,7 @@
 /**
  * `@softistx/janus-graphql` — `@softistx/janus` in a GraphQL server.
  *
- * - `useJanus({ auth, access?, type?, clock?, loaders?, conditions? })` —
+ * - `useJanus({ auth, types?, access?, type?, clock?, loaders?, conditions? })` —
  *   the envelop plugin: `ctx.janus` on every request, and the directives —
  *   `@authenticated`, `@fresh`, `@permission` — applied to the schema;
  * - `janusTypeDefs` — the directives' SDL, also shipped as
@@ -137,6 +137,8 @@ export {
 } from './social';
 export type {
 	Auth,
+	AuthContext,
+	AuthSource,
 	JanusContext,
 	JanusOnContext,
 	JanusOptions,

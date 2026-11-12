@@ -11,12 +11,13 @@ export interface Wiring {
 }
 
 /**
- * Refuses an `auth` that is not what `janus()` answered, an `access` that
+ * Refuses an `auth` that is neither what `janus()` answered nor a function, an `access` that
  * is not what `permissions()` answered, and a `clock` that is not a
  * `Clock` — each a `TypeError` naming `caller`.
  */
 export function checkWiring(caller: string, { auth, access, clock }: Wiring) {
 	if (
+		typeof auth !== 'function' &&
 		typeof (auth as { readonly authenticate?: unknown } | null)
 			?.authenticate !== 'function'
 	) {

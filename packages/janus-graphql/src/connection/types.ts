@@ -5,7 +5,7 @@
  */
 
 import type { Clock, RequestLike } from '@softistx/janus';
-import type { JanusContext, UserOfAuth } from '../types';
+import type { AuthSource, JanusContext, UserOfAuth } from '../types';
 
 /**
  * The part of graphql-ws's `Context` read here: the `connectionParams` the
@@ -19,8 +19,12 @@ export interface ConnectionContext {
 
 /** What `janusConnection()` takes. */
 export interface JanusConnectionOptions<A, P, T extends string> {
-	/** What `janus()` answered. */
-	readonly auth: A;
+	/**
+	 * What `janus()` answered — or a function of the connection's context
+	 * (`extra`, `connectionParams`) answering the instance that serves it.
+	 * Called for `onConnect` and again for each operation's `context`.
+	 */
+	readonly auth: AuthSource<A, ConnectionContext>;
 	/**
 	 * What `permissions()` answered: `ctx.janus.access` in the context
 	 * `context()` builds. `useJanus()`'s own when Yoga builds it.

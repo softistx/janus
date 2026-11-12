@@ -2,7 +2,7 @@
  * `janusConnection()`: authenticated subscriptions over graphql-ws.
  */
 
-import { createJanusContext } from '../context';
+import { createJanusContext, resolveAuth } from '../context';
 import { checkWiring } from '../options';
 import type { Auth, JanusContext, UserOfAuth } from '../types';
 import { accept, acceptedOf, credentialOf } from './credential';
@@ -61,7 +61,13 @@ export function janusConnection<
 			if (credential === null) return false;
 			// An outage rejects here, and graphql-ws closes the socket 4500:
 			// never `false`, which a client reads as a refusal.
-			const current = await auth.authenticate(
+			const instance = await resolveAuth(
+				auth,
+				ctx,
+				'janusConnection()',
+				'connection',
+			);
+			const current = await instance.authenticate(
 				credential,
 				type === undefined ? undefined : { type },
 			);
@@ -72,7 +78,11 @@ export function janusConnection<
 		// The one cast at the boundary: the context is built loose, typed here.
 		context: (ctx) =>
 			({
-				janus: createJanusContext(acceptedOf(ctx), wiring),
+				janus: createJanusContext(acceptedOf(ctx), {
+					...wiring,
+					context: ctx,
+					what: 'connection',
+				}),
 			}) as unknown as JanusContext<A, P, T>,
 	};
 }

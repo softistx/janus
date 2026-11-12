@@ -27,13 +27,43 @@ export type Auth<U extends { readonly type: string }> = Pick<
 export type UserOfAuth<A> = A extends Auth<infer U> ? U : never;
 
 /**
+ * What a resolver given as `useJanus({ auth })` is called with: the context
+ * the request's `ctx` is built from — `request` over HTTP, `extra` and
+ * `connectionParams` over graphql-ws.
+ */
+export type AuthContext = { readonly request?: Request } & Readonly<
+	Record<string, unknown>
+>;
+
+/**
+ * `auth` as `useJanus()` and `janusConnection()` take it: what `janus()`
+ * answered, or a function of the request's context (`Ctx`) answering the
+ * instance that serves it — `null` for none. Called once per context, the
+ * first time `user()` or `session()` asks.
+ */
+export type AuthSource<A, Ctx = AuthContext> =
+	| A
+	| ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);
+
+/**
  * What `useJanus()` takes. `loaders` and `conditions` are what `@permission`
  * needs beside `access`, typed from its model — see `Loaders` and
  * `Conditions`.
  */
 export type JanusOptions<A, P, T extends string, K extends boolean = false> = {
-	/** What `janus()` answered. */
-	readonly auth: A;
+	/**
+	 * What `janus()` answered — or a function of the request's context
+	 * answering the instance that serves it, to serve several issuers from one
+	 * server. See {@link AuthSource}.
+	 */
+	readonly auth: AuthSource<A>;
+	/**
+	 * The user types the schema's directives may name, when `auth` is a
+	 * function (there is no instance to read `types` from at start-up). Left
+	 * out, a `type:` of a directive is not checked against any. Ignored
+	 * with an instance, whose own `types` are used.
+	 */
+	readonly types?: readonly UserOfAuth<A>['type'][];
 	/**
 	 * What `permissions()` answered: `ctx.janus.access`, what `can()` and
 	 * `@permission` ask. Absent, the context has no `access`, and `can()` does
