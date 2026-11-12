@@ -1,5 +1,12 @@
 # @softistx/janus-social
 
+## 0.2.7
+
+### Patch Changes
+
+- Updated dependencies [[`3cc1970`](https://github.com/softistx/nxgt-janus/commit/3cc1970c3c02644557b4c905e324d644aa0df61c)]:
+  - @softistx/janus@0.58.0
+
 ## 0.2.6
 
 ### Patch Changes
