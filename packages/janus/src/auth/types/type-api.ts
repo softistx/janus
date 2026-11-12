@@ -120,4 +120,14 @@ export type TypeApi<
 		? unknown
 		: [EmailOf<Def>] extends [never]
 			? unknown
-			: ResetPasswordApi<UserOfType<Name, Def>>);
+			: ResetPasswordApi<UserOfType<Name, Def>>) &
+	// First-factor passkeys stand without a TOTP: nothing is sealed.
+	([LoginOf<Def>] extends [never]
+		? unknown
+		: TwoFactor extends true
+			? unknown
+			: Passkeys extends 'first'
+				? PasskeysApi<UserOfType<Name, Def>> &
+						PasskeySignInApi<UserOfType<Name, Def>> &
+						PasskeyFirstFactorApi<UserOfType<Name, Def>>
+				: unknown);
