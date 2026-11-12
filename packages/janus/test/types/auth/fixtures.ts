@@ -7,13 +7,13 @@
  * at run time: a user who can never sign in, a field read off the wrong kind
  * of user, a password hash handed to a request handler.
  *
- * **One hundred and seventy-five plausible mistakes, one hundred and seventy-five refused**, numbered across the
+ * **One hundred and seventy-nine plausible mistakes, one hundred and seventy-nine refused**, numbered across the
  * folder, one file per behaviour: `wiring.ts`, `sign-up-and-in.ts`,
  * `users.ts`, `second-factor.ts`, `sign-in-codes.ts`, `events.ts`,
  * `step-up.ts`, `sign-in-throttle.ts`, `magic-links.ts`, `devices.ts`,
  * `mail-throttle.ts`, `prepared.ts`, `proven-sign-in.ts`,
  * `find-by-email.ts`, `prove-first.ts`, `change-email.ts`,
- * `root-confirm.ts`, `find-or-create.ts`, `avatar.ts`, `verified-sign-up.ts`, `sign-out.ts`, `api-keys.ts`, `invitations.ts`, `invitation-types.ts` and `invitations-history.ts`,
+ * `root-confirm.ts`, `find-or-create.ts`, `avatar.ts`, `verified-sign-up.ts`, `sign-out.ts`, `api-keys.ts`, `invitations.ts`, `invitation-types.ts`, `invitations-history.ts` and `magic-link-switch.ts`,
  * with the shapes that must keep compiling in `allowed.ts` and
  * `allowed-sign-in.ts` — the event
  * listener's, the step-up's, the throttles' and the devices' beside their

@@ -9,14 +9,13 @@
  * Gathered here from the files beside this one.
  */
 
+export type { ApiKeysConfig } from './api-keys-config';
 export type { PasswordHasher } from './hasher';
 export type { InvitationsConfig } from './invitations-config';
 export type {
-	ApiKeysConfig,
 	CookieConfig,
 	DevicesConfig,
 	JanusConfig,
-	MagicLinkConfig,
 	MailConfig,
 	MailThrottleConfig,
 	MultiTypeConfig,
@@ -25,6 +24,7 @@ export type {
 	SignInThrottleConfig,
 	SingleTypeConfig,
 } from './janus-config';
+export type { MagicLinkConfig } from './magic-link-config';
 export { type Normalize, normalizeEmail } from './normalize';
 export type { PasskeysConfig } from './passkeys-config';
 export type { PasswordConfig } from './password-config';

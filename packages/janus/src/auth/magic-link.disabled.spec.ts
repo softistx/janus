@@ -28,6 +28,7 @@ function counting(): { stores: JanusStores; calls: () => number } {
 			...stores,
 			users: wrap(stores.users),
 			tokens: wrap(stores.tokens),
+			sessions: wrap(stores.sessions),
 		},
 		calls: () => calls,
 	};

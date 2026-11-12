@@ -1988,7 +1988,8 @@ janus({
 
 `magicLink.confirm`'s messages start with `magicLink.confirm` — prefixed by
 the type with several user types: `patient.magicLink.confirm: …`.
-`magicLink.request` throws nothing but `STORE_FAILED` and
+`magicLink.request` throws nothing but `STORE_FAILED`,
+[`MAGIC_LINK_DISABLED`](#magic_link_disabled--call-magic-link-sign-in-is-disabled) (so do `prepare` and `confirm`, with the switch off) and
 [`MAIL_THROTTLED`](#mail_throttled--call-too-many-e-mails-asked-for-this-address--the-last-one-sent-still-works-use-it-or-wait-for-the-next-window):
 an e-mail it cannot sign in is `null`. `magicLink.confirm` rejects with
 [`TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`](#token_unknown-token_spent-token_expired),
