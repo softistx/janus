@@ -87,13 +87,13 @@ Options of `createOidcProvider`:
 
 | Option | Default | |
 | --- | --- | --- |
-| `claims(user, scopes)` | required | `user` is `{ id }`. Sync or async; returns the standard claims (typed) and any claim of your own. |
+| `claims(user, scopes, { issuer })` | required | `user` is `{ id }`; `issuer` is the issuer the request went through (with `issuers()`, the one `resolve` answered), to look the user up in that issuer's partition. A callback may take fewer arguments. Sync or async; returns the standard claims (typed) and any claim of your own. |
 | `scopeClaims` | none | Claims your own scopes release: `{ roles: ['roles'] }`. |
 | `idToken.lifetime` | the access token's | A duration: `'10m'`. |
 | `idToken.includeClaims` | `false` | Put the released claims in the ID Token too (Core §5.4); by default they are at userinfo. |
 | `paths.userinfo` | `<issuer>/userinfo` | A path from the origin or an absolute URL. |
 
-Types: `OidcClaims`, `OidcStandardClaims`, `OidcAddress`, `OidcSubject`,
+Types: `OidcClaims`, `OidcStandardClaims`, `OidcAddress`, `OidcSubject`, `OidcClaimsContext`,
 `OidcProviderOptions`, `OidcProvider`, `OidcEndpoints`, `OidcIssuers`,
 `OidcTokenSource`, `OidcEndpointOptions`, `OidcIssuersOptions`.
 
