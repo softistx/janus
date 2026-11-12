@@ -220,7 +220,13 @@ function tokenStore(evaluate: Evaluate, prefix: string): TokenStore {
 			run(
 				'consumeToken',
 				CONSUME_TOKEN,
-				[tokenHash, kind, stamp(at), userId ?? ''],
+				[
+					tokenHash,
+					kind,
+					stamp(at),
+					userId === undefined ? '0' : '1',
+					userId ?? '',
+				],
 				(reply, call) => toToken(reply, tokenHash, kind, call),
 			),
 

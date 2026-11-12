@@ -20,7 +20,7 @@ import { signInHolder } from '../email-sign-in';
 import { emit } from '../events';
 import { proveFirstEmail } from '../first-proof';
 import { countMailByAddress, countMailByUser } from '../mail-requests';
-import { refuseStale, unknownOneTime } from '../one-time';
+import { refuseStale } from '../one-time';
 import { sendOnce } from '../prepared';
 import type {
 	IssuedToken,
@@ -77,16 +77,14 @@ export async function confirmVerify(
 	where: string,
 	options?: VerifyEmailOptions,
 ): Promise<AnyUser> {
-	const bound = options?.user === undefined ? undefined : refId(options.user);
-	// A reference naming no user matches no token, and the store is not asked.
-	if (bound === '') throw unknownOneTime(where, 'token');
+	const bound = boundId(options);
 	const { token, user, type } = await redeemEmailToken(
 		context,
 		asked,
 		'verifyEmail',
 		secret,
 		where,
-		bound as Id | undefined,
+		bound,
 	);
 	if (options?.firstProof === true && user.emailVerifiedAt === null) {
 		// The token was checked against this very record; the proof is
@@ -112,6 +110,19 @@ export async function confirmVerify(
 		await emit(context, 'user.emailVerified', written, written.updatedAt);
 	}
 	return toUser(written);
+}
+
+/**
+ * The id `options.user` binds the confirmation to, `undefined` when it is
+ * absent. A reference naming no user binds to an id no token has, so the
+ * store answers it unknown; the store is not asked to read it as "any".
+ */
+function boundId(options: VerifyEmailOptions | undefined): Id | undefined {
+	// A `user` key present but empty (`{ user: session?.user }` with no session)
+	// binds to nobody: it never falls back to an unbound confirmation.
+	if (options === undefined || !('user' in options)) return undefined;
+	const { user } = options;
+	return refId(user) as Id;
 }
 
 type IssuedVerify = IssuedToken & { readonly user: AnyUser };

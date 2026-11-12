@@ -227,6 +227,7 @@ How the messages are shaped:
 
 **Conformance (adapter authors)**
 - [`describeJanusStores: no test runner on globalThis …`](#describejanusstores-no-test-runner-on-globalthis--pass-runner--describe-it--under-bun-test-import-them-from-buntest)
+- [`tokens.consumeBound` fails](#tokensconsumebound-fails--consumetoken-bound-to-another-user-or-janus_token_store_ignores_user_id)
 - [`JANUS_CONFORMANCE_SKIPPED` — `faults not provided: the outage invariant is not proven for this adapter`](#janus_conformance_skipped--faults-not-provided-the-outage-invariant-is-not-proven-for-this-adapter)
 - [`the error is named <Class> but is not @softistx/janus's <Class>: two copies of @softistx/janus are installed …`](#the-error-is-named-class-but-is-not-nxgtjanuss-class-two-copies-of-nxgtjanus-are-installed-the-adapter-must-list-it-as-a-peer-dependency-never-a-dependency)
 - [`expected <Class>, got <value>`](#expected-class-got-value)
@@ -2949,6 +2950,17 @@ import { describe, it } from 'bun:test';
 import { describeJanusStores } from '@softistx/janus/conformance';
 
 describeJanusStores({ name: 'my adapter', runner: { describe, it }, harness });
+```
+
+### `tokens.consumeBound` fails — `consumeToken bound to another user` or `JANUS_TOKEN_STORE_IGNORES_USER_ID`
+
+**When:** running `describeJanusStores` on a custom store, or `verifyEmail.confirm(token, { user })` on a store written before `userId` existed (the warning is emitted once per store).
+**Why:** `consumeToken(tokenHash, kind, at, userId?)` ignores its fourth argument, so it spends and answers another user's token. janus refuses that answer as `TOKEN_UNKNOWN`, but the token is already spent, so its owner cannot use the link.
+**Fix:** put `userId` in the `consumeToken` condition, beside the hash and the kind, in the same conditional write (never a read followed by a write), and answer `null` when it does not match. An empty id matches no token.
+
+```ts
+// MongoDB: one findOneAndUpdate
+{ _id: tokenHash, kind, ...(userId === undefined ? {} : { userId }) }
 ```
 
 ### `JANUS_CONFORMANCE_SKIPPED` — `faults not provided: the outage invariant is not proven for this adapter`

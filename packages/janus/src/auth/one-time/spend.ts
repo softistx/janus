@@ -7,7 +7,19 @@ import type { Id } from '../../ids/id';
 import type { Context } from '../context';
 import type { TokenKind, TokenRecord } from '../port/types';
 import { hashSecret } from '../secrets';
-import { type OneTimeNoun, refuseUnusable } from './refusals';
+import { type OneTimeNoun, refuseUnusable, unknownOneTime } from './refusals';
+
+const warned = new WeakSet<object>();
+
+/** Warns once per store that its `consumeToken` answered a token of another user. */
+function warnIgnoredUserId(tokens: object): void {
+	if (warned.has(tokens)) return;
+	warned.add(tokens);
+	process.emitWarning(
+		'tokens.consumeToken answered a token of another user although a userId was given: the store ignores its fourth argument. The call was refused, but the token was spent. Put userId in the consumeToken condition and run describeJanusStores (tokens.consumeBound).',
+		{ code: 'JANUS_TOKEN_STORE_IGNORES_USER_ID' },
+	);
+}
 
 /**
  * Spends a token, and refuses it when this call did not: the store answers it
@@ -32,6 +44,12 @@ export async function spendOneTime(
 		now,
 		userId,
 	);
+	// Fail closed: a store that ignored `userId` has answered another user's
+	// token. It is refused as unknown, and the store is reported once.
+	if (userId !== undefined && token !== null && token.userId !== userId) {
+		warnIgnoredUserId(context.store.tokens);
+		throw unknownOneTime(where, noun);
+	}
 	refuseUnusable(token, now, where, noun);
 	return token;
 }

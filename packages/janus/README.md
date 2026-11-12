@@ -356,7 +356,7 @@ await auth.authenticate(request);                  // { user, session, token, re
 await auth.signOut(request);
 await auth.verifyEmail.send(user);                 // { token, email, expiresAt } — sending it is yours
 await auth.verifyEmail.confirm(token);             // several types: also at the root, see Confirming a link at the root
-await auth.verifyEmail.confirm(token, { user: session.user }); // bound: a link issued to somebody else is TOKEN_UNKNOWN, not spent
+await auth.verifyEmail.confirm(token, { user: session.user }); // bound to the signed-in user (see Traps): another's link is TOKEN_UNKNOWN, not spent
 await auth.verifyEmail.confirm(token, { firstProof: true }); // the link is a first proof: drops a squatter's password and factor
 await auth.verifyEmail.proveFirst(user);           // privileged: FirstProof — { user, proved }; drops a squatter's password and factor
 // { token, email, expiresAt } — email is the NEW address; gate it behind a fresh sign-in
@@ -946,17 +946,7 @@ route for each step, with the notice to the former address.
 
 ### Confirming a link at the root of several types
 
-**Trap — pass the signed-in user.** `verifyEmail.confirm(token)` verifies
-whoever the token was issued to, for any holder of the link. A squatter who
-signs up with somebody else's address and asks for a link gets the real owner
-to verify the squatter's account (the squatter keeps the password). When the
-confirmation page knows the signed-in user, pass it: `confirm(token, { user })`
-(a `User` or an id, as `send` takes) answers `TOKEN_UNKNOWN` for a link
-issued to another user, **without spending it and writing nothing**, so the
-owner's own link still works. The check is part of the store's spend, so a
-race cannot spend a mismatched token. It works on each type and at the root.
-A custom `TokenStore` takes the optional fourth `userId` of `consumeToken`
-(see the port's contract).
+`confirm(token, { user })` binds a link to one user: see the trap under [Traps](#traps), *A sign-up with `signUp.prepare` can squat somebody's address*.
 
 A type's own `confirm` — `auth.admin.verifyEmail.confirm`,
 `auth.admin.resetPassword.confirm`, `auth.admin.changeEmail.confirm` — answers
@@ -2142,6 +2132,16 @@ of the user, the ones opened after the cut-off included. Honour
 `sessions.revokeUserIssuedBefore` case fails on it), and upgrade the adapters
 together with the core.
 
+**A custom `TokenStore` must honour `userId` in `consumeToken`.**
+`consumeToken(tokenHash, kind, at, userId?)` is one conditional write: with
+`userId`, a token of another user is answered `null` and left unspent. janus
+fails closed when a store answers another user's token (`TOKEN_UNKNOWN` and a
+`JANUS_TOKEN_STORE_IGNORES_USER_ID` warning, once per store), but that store
+has already spent the token, so the owner's link is lost. Put `userId` in the
+condition beside the hash and the kind, run `describeJanusStores` (the
+`tokens.consumeBound` case fails on it), and upgrade the adapters together
+with the core.
+
 **A sign-up with `signUp.prepare` can squat somebody's address.**
 Anybody can register an address they do not own and choose its password. If
 the real owner then confirms the verification mail that went to it, the
@@ -2152,6 +2152,18 @@ and every verification mail says to ignore it if the visitor did not ask for
 it. Keep the password: `firstProof: true` would drop every honest signer's
 password too, so it fits only an application whose users set the password
 after proving the address (or that signs in by link or code).
+
+The third habit is to **confirm only behind a session, always passing
+`session.user`**: `verifyEmail.confirm(token, { user: session.user })`
+(a `User` or an id, as `send` takes; on each type and at the root). A link
+issued to another user is `TOKEN_UNKNOWN` — the same error and message as an
+unknown token — **it is not spent and nothing is written**, so the real
+owner's own link, opened signed in as themselves, still works. The check is
+part of the store's atomic spend, so a race cannot spend a mismatched token.
+A `user` key that holds nothing (`{ user: session?.user }` with no session)
+binds to nobody and is refused, never confirmed unbound. **An anonymous
+confirmation stays open to whoever holds the link**: its defences are
+`firstProof: true` and the reset link above.
 `signUp.prepare` exists only on a type
 whose login is its e-mail field: with a username as the login, a taken
 username would reveal an account and mail a stranger.
@@ -2698,7 +2710,7 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and fifteen plausible mistakes, three hundred and fifteen refused at compile time — and
+**Three hundred and nineteen plausible mistakes, three hundred and nineteen refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2706,10 +2718,10 @@ mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (fifteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-five, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and seventy-nine, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and eighty-three, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, twelve on confirming a link at the root of several types, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

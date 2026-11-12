@@ -66,6 +66,13 @@ describe('verifyEmail.confirm bound to a user', () => {
 			auth.admin.verifyEmail.confirm(sent.token, { user: squatter }),
 		);
 		expect(error).toMatchObject({ code: 'TOKEN_UNKNOWN' });
+		const unknown = await rejection(
+			auth.admin.verifyEmail.confirm('no-such-token'),
+		);
+		expect(error).toMatchObject({
+			message: (unknown as Error).message,
+			details: (unknown as { details: unknown }).details,
+		});
 		expect((await auth.admin.get(ada.id)).emailVerified).toBe(false);
 		expect((await auth.admin.get(squatter.id)).emailVerified).toBe(false);
 		expect(received.length).toBe(eventsBefore);
@@ -82,9 +89,7 @@ describe('verifyEmail.confirm bound to a user', () => {
 		const sent = await auth.admin.verifyEmail.send(user);
 
 		const error = await rejection(
-			auth.admin.verifyEmail.confirm(sent.token, {
-				user: '' as unknown as string,
-			}),
+			auth.admin.verifyEmail.confirm(sent.token, { user: '' }),
 		);
 		expect(error).toMatchObject({ code: 'TOKEN_UNKNOWN' });
 		expect(
@@ -125,10 +130,45 @@ describe('verifyEmail.confirm bound to a user', () => {
 		);
 		expect(refused).toMatchObject({ code: 'TOKEN_UNKNOWN' });
 
+		expect(
+			(await auth.admin.signIn({ email: ADA.email, password: ADA.password }))
+				.status,
+		).toBe('signedIn');
+
 		const verified = await auth.admin.verifyEmail.confirm(sent.token, {
 			user,
 			firstProof: true,
 		});
 		expect(verified.emailVerified).toBe(true);
+	});
+
+	it('refuses a user that is not a usable reference, and spends nothing', async () => {
+		const { auth } = setup();
+		const { user } = await auth.admin.signUp(ADA);
+		const sent = await auth.admin.verifyEmail.send(user);
+
+		for (const bad of [
+			JSON.parse('null'),
+			JSON.parse('{"id":42}'),
+			JSON.parse('{"id":{"$ne":"x"}}'),
+			JSON.parse('7'),
+		]) {
+			const error = await rejection(
+				auth.admin.verifyEmail.confirm(sent.token, { user: bad }),
+			);
+			expect(error).toMatchObject({ code: 'TOKEN_UNKNOWN' });
+		}
+		// A `user` key that holds nothing never falls back to an unbound confirm.
+		const absent = await rejection(
+			auth.admin.verifyEmail.confirm(
+				sent.token,
+				Object.fromEntries([['user', undefined]]),
+			),
+		);
+		expect(absent).toMatchObject({ code: 'TOKEN_UNKNOWN' });
+		expect(
+			(await auth.admin.verifyEmail.confirm(sent.token, { user }))
+				.emailVerified,
+		).toBe(true);
 	});
 });
