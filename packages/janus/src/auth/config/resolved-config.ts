@@ -35,6 +35,8 @@ export interface ResolvedType {
 	readonly email: string;
 	readonly lifespanMs: number;
 	readonly renewAfterMs: number | null;
+	/** `null` without an absolute cap. */
+	readonly absoluteMs: number | null;
 	/** `null` without `social`. */
 	readonly social: ResolvedSocial | null;
 }

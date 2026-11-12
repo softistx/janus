@@ -44,6 +44,14 @@ export interface SessionConfig {
 	 * period. `'1d'` when absent; `false` for a fixed lifespan.
 	 */
 	readonly renewAfter?: Duration | false;
+	/**
+	 * An absolute cap on a session's life, counted from when it was opened:
+	 * past it the session is refused (anonymous) however recently it was used,
+	 * and no renewal extends it beyond. A session opened with a `lifespan`
+	 * longer than the cap ends at the cap. Absent, no cap: a sliding session
+	 * lives as long as it is used. Must be greater than zero.
+	 */
+	readonly absolute?: Duration;
 }
 
 /** One user type: its schema, and how it signs in. */

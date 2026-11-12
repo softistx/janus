@@ -10,7 +10,7 @@ import type { SessionRecord } from '../port/types';
 import type { Principal, RequestLike } from '../types';
 import { toSession } from './open-session';
 import { presentedCredential } from './presented-token';
-import { standingSession } from './standing';
+import { absoluteEnd, standingSession } from './standing';
 
 /** Answers the user and the session `request` presents, or `null` for anonymous. */
 export async function authenticate(
@@ -44,12 +44,11 @@ export async function authenticate(
 	// Lapsed, revoked, or gone: anonymous.
 	const presented = await standingSession(context, request);
 	if (presented === null) return null;
-	const { token, session } = presented;
+	const { token, session, user } = presented;
 	const now = clock.now().getTime();
 
 	// A user gone, inactive, or of another type than asked for is
 	// anonymous: the session stands, and proves nothing here.
-	const user = await store.users.findUser(session.userId);
 	if (
 		user === null ||
 		!user.active ||
@@ -69,9 +68,26 @@ export async function authenticate(
 		};
 	}
 
+	// Renewal never goes past the absolute cap: a session already at it has
+	// nothing to extend, and is not written again on every call.
+	const end = absoluteEnd(type, session);
+	const renewedTo = Math.min(
+		now + type.lifespanMs,
+		end ?? Number.POSITIVE_INFINITY,
+	);
+	if (renewedTo <= session.expiresAt.getTime()) {
+		return {
+			via: 'session',
+			user: toUser(user),
+			session: toSession(session),
+			token,
+			renewed: false,
+		};
+	}
+
 	const extended = await store.sessions.extendSession(
 		session.id,
-		new Date(now + type.lifespanMs),
+		new Date(renewedTo),
 	);
 	// Revoked between the read and the renewal: anonymous, and never
 	// brought back.
