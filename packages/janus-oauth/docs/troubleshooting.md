@@ -487,13 +487,13 @@ createOAuthEndpoints(oauth, {
 });
 ```
 
-### `Error: createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens`
+### `temporarily_unavailable`: `createOAuthServer: no current signing key: run rotateSigningKeys before issuing JWT access tokens`
 
 **When:** the token endpoint (`exchange`, a code or refresh grant) with JWT access tokens on, before any key exists, or after the current key was retired and nothing replaced it.
 
-**Why:** a JWT is signed with the `current` key. This is a server fault, not a client's: it is thrown for your error handling (a 500), never answered as an OAuth error.
+**Why:** a JWT is signed with the `current` key. The error is a `NoSigningKeyError`, an `OAuthError` of code `temporarily_unavailable` and `status` 503: `createOAuthEndpoints()` answers `503 { "error": "temporarily_unavailable" }`, and a code that was presented is not spent, so the client can retry.
 
-**Fix:** run the rotation step at start-up and then on a schedule:
+**Fix:** run the rotation step at start-up and then on a schedule. A host that builds the server by hand can test `error instanceof NoSigningKeyError` instead of wrapping the key store:
 
 ```ts
 await rotateSigningKeys(keys, { now: new Date(), lead: '1h', retireAfter: '2h' });

@@ -173,10 +173,30 @@ unknown, already decided or lapsed. `authenticate` throws a `TypeError` for a
 
 `OAuthError` carries the protocol's `code` (`invalid_request`, `invalid_client`,
 `invalid_grant`, `invalid_scope`, `invalid_target`, `unsupported_grant_type`,
-`unsupported_response_type`, `access_denied`, and for registration
-`invalid_redirect_uri` and `invalid_client_metadata`), a `message` for the
+`unsupported_response_type`, `access_denied`, `temporarily_unavailable`, and for
+registration `invalid_redirect_uri` and `invalid_client_metadata`), a `message` for the
 `error_description`, the HTTP `status`, `toJSON()` for a token endpoint's body,
 and `redirectTo` when the error goes back to the client.
+
+`temporarily_unavailable` (RFC 6749 §4.1.2.1) is thrown as a `NoSigningKeyError`
+when JWT access tokens are on and the key store holds no `current` signing key.
+It has `status` 503 and the token endpoint answers it as such; the grant is not
+spent, so the client retries once [`rotateSigningKeys`](keys.md) has run. A host
+that serves several tenants tests `error instanceof NoSigningKeyError` to tell a
+tenant whose keys are not rotated yet from any other failure.
+
+```ts
+import { NoSigningKeyError } from '@softistx/janus-oauth';
+
+try {
+  tokens = await oauth.exchangeCode(params);
+} catch (error) {
+  if (error instanceof NoSigningKeyError) {
+    // error.status === 503; the endpoints already answer it
+  }
+  throw error;
+}
+```
 
 ## Next
 
