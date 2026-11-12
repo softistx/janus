@@ -40,13 +40,13 @@ The authenticator reported a counter at or below the stored one (neither being `
 
 The response uses an attestation format or a public-key algorithm the library does not know, or one this runtime cannot verify. Passkeys here use attestation `none` and the library's default algorithms.
 
-## An error is thrown: `Something nobody listed`, or a `TypeError`
+## Valid sign-ins refused as `malformed`
 
-Nothing a browser sends reaches this: its fields are checked first and a bad one is a refusal. What is thrown is a bug, a stored key that is not a COSE key, or a library message `src/refusal.ts` does not list. It is rethrown on purpose, never guessed as a refusal. If the message is a new wording of a known check after an upgrade of `@simplewebauthn/server`, add it to `refusal.ts` and its sentinel in `refusal.messages.spec.ts` (the sentinels fail first).
+Every failure of the verification is a refusal, so a bug, a stored key that is not a COSE key, or a library message `src/refusal.ts` does not list shows up as `malformed`, not as an exception (an exception would tell a known credential from an unknown one). If good sign-ins are refused after an upgrade of `@simplewebauthn/server`, the message is probably a new wording of a known check: add it to `refusal.ts` and its sentinel in `refusal.messages.spec.ts` (the sentinels fail first).
 
 ## An error is thrown: `A stored or core-made value is not base64url`
 
-`credential.publicKey` (or a challenge, a user handle) is not base64url. It comes from your store or the core: look at what the store returns, byte for byte.
+`credential.publicKey` (or a challenge, a user handle) is not base64url. It comes from your store or the core: look at what the store returns, byte for byte. Verifying a sign-in turns it into a `malformed` refusal rather than this error.
 
 ## A registration in another attestation format throws
 
