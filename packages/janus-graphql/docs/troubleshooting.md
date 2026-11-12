@@ -67,6 +67,8 @@ for what causes each.
 - [`UNAUTHENTICATED` on a second-factor write with an API key](#unauthenticated-on-a-second-factor-write-with-an-api-key)
 - [`TypeError: passkeyResolvers(): auth has no passkeys — …`](#typeerror-passkeyresolvers-auth-has-no-passkeys--)
 - [`TypeError: passkeyResolvers(): the GraphQL context has no request`](#typeerror-passkeyresolvers-the-graphql-context-has-no-request)
+- [`CREDENTIALS_INVALID` or `TOKEN_*` on `passkeySignIn`](#credentials_invalid-or-token_-on-passkeysignin)
+- [`TypeError: … passkeys.firstFactor` on `passkeySignInOptions`](#typeerror--passkeysfirstfactor-on-passkeysigninoptions)
 - [`BAD_USER_INPUT`, 400, on a passkey field](#bad_user_input-400-on-a-passkey-field)
 - [`PASSKEY_INVALID`, `PASSKEY_TAKEN` or `STEP_UP_REQUIRED` on `registerPasskey`](#passkey_invalid-passkey_taken-or-step_up_required-on-registerpasskey)
 - [A passkey sign-in sets no session cookie](#a-passkey-sign-in-sets-no-session-cookie)
@@ -995,7 +997,7 @@ graphql-ws operation, or a hand-built context).
 user types, `type` is missing or names a type that does not exist: the
 surface is `auth.<type>.passkeys`.
 
-**Fix:** configure `janus({ secondFactor, passkeys })` and pass `passkeyResolvers({ auth, type })` with the user type's name.
+**Fix:** configure `janus({ secondFactor, passkeys })` and pass `passkeyResolvers({ auth, type })` with the user type's name. With `auth` a function of the context, the error comes on the request that chose that instance.
 
 ### `TypeError: passkeyResolvers(): the GraphQL context has no request`
 
@@ -1004,6 +1006,18 @@ request (a graphql-ws operation, or a hand-built context): the session and
 device cookies are HTTP.
 
 **Fix:** serve it over HTTP through Yoga, which puts `request` on the context.
+
+### `CREDENTIALS_INVALID` or `TOKEN_*` on `passkeySignIn`
+
+**Why:** `passkeySignIn` allows one attempt per challenge. `CREDENTIALS_INVALID`, 401, is an assertion the core refused (an unknown credential, a response that did not verify or did not verify the user, a counter that went backwards); `TOKEN_UNKNOWN`, `TOKEN_SPENT` or `TOKEN_EXPIRED` is a challenge that is unknown, already used or lapsed. With a per-request `auth` function, the challenge also belongs to the instance that made it: another tenant's is `TOKEN_UNKNOWN`.
+
+**Fix:** ask for new `passkeySignInOptions` after any refusal, from the same tenant, and run the ceremony again.
+
+### `TypeError: … passkeys.firstFactor` on `passkeySignInOptions`
+
+**Why:** `passkeyResolvers({ firstFactor: true })` is wired over an instance whose `janus({ passkeys })` has no `firstFactor: true`. TypeScript refuses it at compile time; a cast or a per-request `auth` function answering such an instance reaches the core, which refuses.
+
+**Fix:** give that instance `passkeys: { firstFactor: true }`, or leave `firstFactor` off.
 
 ### `BAD_USER_INPUT`, 400, on a passkey field
 

@@ -40,7 +40,11 @@
  * - `janusPasskeyTypeDefs` and `passkeyResolvers({ auth, type?, answerToken?, device? })`
  *   — the opt-in passkey fields: `passkeys`, `passkeyRegistrationOptions`,
  *   `registerPasskey`, `renamePasskey`, `removePasskey` and
- *   `confirmSecondFactorPasskey` (`graphql/janus-passkeys.graphqls`).
+ *   `confirmSecondFactorPasskey` (`graphql/janus-passkeys.graphqls`);
+ *   `janusPasskeySignInTypeDefs` and `passkeyResolvers({ auth, firstFactor: true })`
+ *   add `passkeySignInOptions` and `passkeySignIn`
+ *   (`graphql/janus-passkey-sign-in.graphqls`), and `auth` may be a function
+ *   of the context.
  *
  * - `janusInvitationTypeDefs` and `invitationResolvers({ auth, authorize, sendInvitation?,
  *   answerCode?, answerToken?, device?, inviterType? })` — the opt-in invitation fields:
@@ -102,8 +106,14 @@ export {
 } from './invitations';
 export type { MappedCode } from './map-code';
 export {
+	janusPasskeySignInTypeDefs,
 	janusPasskeyTypeDefs,
 	type PasskeyAuth,
+	type PasskeyAuthSource,
+	type PasskeyFirstFactorSurface,
+	type PasskeyFirstFactorTypeApi,
+	type PasskeyManageSurface,
+	type PasskeyManageTypeApi,
 	type PasskeyResolvers,
 	type PasskeyResolversOptions,
 	type PasskeySurface,
