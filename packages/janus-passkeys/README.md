@@ -62,6 +62,27 @@ A `PasskeyRefusal` is `{ ok: false, reason }`, `reason` one of `malformed`,
 `counterRegression`, `unsupported` ([what each means](docs/guide/refusals.md)).
 The package defines no error class.
 
+## Testing
+
+`@softistx/janus-passkeys/testing` is **for your tests**: a software authenticator
+(ES256 on WebCrypto, `none` attestation, the browser's JSON shape) whose responses
+the verifier accepts, no browser needed. It is the one this package's own specs run.
+
+```ts
+import { softwareAuthenticator, ORIGIN, RP_ID } from '@softistx/janus-passkeys/testing';
+
+declare const challenge: string;
+const device = await softwareAuthenticator();
+const registration = await device.register({ challenge });
+const assertion = await device.assert({ challenge, counter: 2, userVerified: true });
+// device.credentialId, device.publicKey: what the verifier stores
+```
+
+Each ceremony takes knobs for the refusal cases: `origin`, `rpId`, `type`,
+`userPresent`, `userVerified`, `backupEligible`, `backedUp`, `counter`, `userHandle`,
+`attestation`. `RP_ID` (`example.com`), `ORIGIN` (`https://app.example.com`) and
+`AAGUID` are its defaults. See [the testing guide](docs/guide/testing.md).
+
 ## Traps
 
 - **A bad response is a refusal, not an exception.** Every field the browser

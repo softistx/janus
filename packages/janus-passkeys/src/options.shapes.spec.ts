@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { RP_ID } from '../test/authenticator';
 import { challenge, rp, verifier } from '../test/fixtures';
+import { RP_ID } from './testing';
 
 describe('options', () => {
 	test('registration options carry the core challenge, the user, the exclusions and attestation none', async () => {

@@ -1,11 +1,11 @@
 import type { PasskeyRelyingParty } from '@softistx/janus';
-import { simpleWebAuthnVerifier } from '../src/verifier';
 import {
 	type Ceremony,
 	ORIGIN,
 	RP_ID,
 	softwareAuthenticator,
-} from './authenticator';
+} from '../src/testing';
+import { simpleWebAuthnVerifier } from '../src/verifier';
 
 export const verifier = simpleWebAuthnVerifier();
 

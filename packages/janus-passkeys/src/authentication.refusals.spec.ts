@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import type { PasskeyRefusalReason } from '@softistx/janus';
-import type { Ceremony } from '../test/authenticator';
 import {
 	challenge,
 	credentialOf,
@@ -9,6 +8,7 @@ import {
 	tamper,
 	verifier,
 } from '../test/fixtures';
+import type { Ceremony } from './testing';
 
 const refused: [string, Partial<Ceremony>, PasskeyRefusalReason][] = [
 	['challenge', { challenge: otherChallenge }, 'challenge'],
