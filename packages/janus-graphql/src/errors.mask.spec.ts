@@ -177,4 +177,30 @@ describe('janusMaskError()', () => {
 		const dev = mask(boom, 'Unexpected error.', true);
 		expect((dev as GraphQLError).extensions['originalError']).toBeDefined();
 	});
+
+	it('hands a custom fallback isDev third, or the context fourth, whichever envelop or Yoga sent', () => {
+		const calls: unknown[][] = [];
+		const mask = janusMaskError({
+			fallback: (...args) => {
+				calls.push(args.slice(2));
+				return new Error('fallback');
+			},
+		});
+		const context = { request: 1 };
+		mask(new Error('x'), 'm', context);
+		mask(new Error('x'), 'm', true, context);
+		expect(calls).toEqual([
+			[undefined, context],
+			[true, context],
+		]);
+	});
+
+	it('keeps mapCode working with a context in third place', () => {
+		const mask = janusMaskError({
+			mapCode: (code) =>
+				code === 'INTERNAL_SERVER_ERROR' ? { code: 'BOOM' } : undefined,
+		});
+		const masked = mask(new Error('x'), 'Unexpected error.', { request: 1 });
+		expect((masked as GraphQLError).extensions['code']).toBe('BOOM');
+	});
 });

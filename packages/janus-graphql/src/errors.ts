@@ -209,7 +209,10 @@ export interface JanusMaskErrorOptions {
 	 * `process.emitWarning`, and the 503 is sent all the same.
 	 */
 	readonly report?: (error: JanusError) => unknown;
-	/** Every error that is not a `JanusError`; default: Yoga's `maskError` behaviour, see `janusMaskError()`. */
+	/**
+	 * Every error that is not a `JanusError`; default: Yoga's `maskError` behaviour, see `janusMaskError()`.
+	 * It has Yoga's signature: `isDev` third, `context` fourth, also under envelop 6, which sends the context third.
+	 */
 	readonly fallback?: MaskError;
 	/**
 	 * Answers a code of yours in place of one of the package's. Called with
