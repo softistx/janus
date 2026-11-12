@@ -2063,7 +2063,8 @@ your logs, never a body); a bad, spent or lapsed challenge is a `TOKEN_*` error;
 with an e-mail registers such a passkey only once the e-mail is verified
 (`EMAIL_UNVERIFIED`), so an address squatter holds none; the assertion must
 carry its user handle; and the two flows are on the type only with a literal
-`firstFactor: true`. See the [guide](docs/guide/passkeys.md#passkey-as-the-first-factor).
+`firstFactor: true`, which also types the whole `auth.passkeys` surface for a
+type with no password login. See the [guide](docs/guide/passkeys.md#passkey-as-the-first-factor).
 
 The types are `PasskeySignInApi` (the `secondFactor.confirmPasskey` addition),
 `StepUpPasskeyApi` (the `stepUp.request(…, { via: 'passkey' })` and

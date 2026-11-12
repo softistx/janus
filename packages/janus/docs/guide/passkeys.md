@@ -218,6 +218,9 @@ passkey signs the user in alone. What changes:
 - `signInOptions` and `signIn` are on the type only when `firstFactor: true` is
   written as a literal in the config; with a `boolean` variable they are absent
   from the type and refuse at run time.
+- With a literal `firstFactor: true`, the whole `auth.passkeys` surface
+  (registration, list, rename, remove, sign-in) is typed whatever the type's
+  login, including a passwordless type with no password.
 
 ```ts
 // Anonymous: nothing says who the visitor is yet.
