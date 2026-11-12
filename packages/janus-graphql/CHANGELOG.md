@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.24.2
+
+### Patch Changes
+
+- [#680](https://github.com/softistx/nxgt-janus/pull/680) [`e0f7d74`](https://github.com/softistx/nxgt-janus/commit/e0f7d74a671a964fb921bd72c9a91f2c6d7e1633) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Widen the peer ranges to `@graphql-tools/utils` `>=10.0.0 <14` and `@envelop/core` `^5.0.0 || ^6.0.0`; the tests now run on utils 13 and envelop 6. `janusMaskError()` now fits envelop 6's `useMaskedErrors` (which passes the context where Yoga and envelop 5 pass `isDev`): a context in third place is no longer read as `isDev`. New type `JanusMaskError`.
+
 ## 0.24.1
 
 ### Patch Changes
