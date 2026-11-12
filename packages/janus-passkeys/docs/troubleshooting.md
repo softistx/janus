@@ -1,6 +1,6 @@
 # Troubleshooting
 
-By the `reason` of a refusal, then by the errors that are thrown.
+By the `reason` of a refusal, then by the few errors that can still be thrown (the options calls' base64url check, your stores).
 
 A passkey registered with `discoverable` unset (a verifier or version before 0.1.12) cannot sign in with `passkeys.firstFactor`: register it again.
 
@@ -46,8 +46,8 @@ Every failure of the verification is a refusal, so a bug, a stored key that is n
 
 ## An error is thrown: `A stored or core-made value is not base64url`
 
-`credential.publicKey` (or a challenge, a user handle) is not base64url. It comes from your store or the core: look at what the store returns, byte for byte. Verifying a sign-in turns it into a `malformed` refusal rather than this error.
+`credential.publicKey` (or a challenge, a user handle) is not base64url. It comes from your store or the core: look at what the store returns, byte for byte. Verifying a sign-in turns it into a `malformed` refusal; `registrationOptions` and `authenticationOptions` still throw it.
 
-## A registration in another attestation format throws
+## A registration in another attestation format is refused
 
-A format other than `none` that the library knows is verified by the library, which needs root certificates this package does not give it, and throws or refuses as it does. Ask for attestation `none` (the default of `registrationOptions`).
+A format other than `none` that the library knows is verified by the library, which needs root certificates this package does not give it, and refuses it (`unsupported` or `malformed`). Ask for attestation `none` (the default of `registrationOptions`).

@@ -9,8 +9,8 @@
  * `SimpleWebAuthnError` code such as `BAD_ARGUMENT`) still becomes a
  * `malformed` refusal: a known credential and an unknown one must fail the
  * same way, so nothing the library or a stored key throws may escape (only a
- * store failure, which never reaches this module, propagates). `refusal.messages.spec.ts` pins one code or message per entry,
- * so a library bump that rewords one fails loudly.
+ * store failure, which never reaches this module, propagates). `refusal.messages.spec.ts` pins one code or message per
+ * entry, so a library bump that rewords one fails loudly.
  */
 
 import { SimpleWebAuthnError } from '@simplewebauthn/server';
