@@ -5,6 +5,7 @@ keep several pools in one database, one per issuer or tenant. It is opt-in.
 Without `partition` the storage is exactly what it always was.
 
 ```ts
+import { janus } from '@softistx/janus';
 import {
 	createMongoInvitations,
 	createMongoStores,
@@ -18,7 +19,7 @@ await syncMongoInvitationsPartitioned(db); // only if you use invitations
 const a = createMongoStores(db, { partition: 'issuer-a' });
 const b = createMongoStores(db, { partition: 'issuer-b' });
 // ada@example.test can be a user in a and another, independent, user in b.
-const authA = janus({ users, store: a, hasher });
+const authA = janus({ user, password: { login: 'email' }, hasher, store: a });
 ```
 
 ## What is isolated
@@ -63,6 +64,19 @@ not touched and both layouts can sit in one database:
   `syncMongoStoresPartitioned(db)` (and `syncMongoInvitationsPartitioned(db)`,
   which takes the same `collection` and `expiry` options as
   `syncMongoInvitations`).
+
+## Exports
+
+`partitionedUsers`, `partitionedSessions`, `partitionedTokens`,
+`partitionedSocialLinks`, `partitionedPasskeys` and `partitionedInvitations` are
+the definitions (not registered with `syncAll`); `janusPartitionedCollections` is
+the five identity ones in sync order. The option types are `MongoStoresOptions`,
+`MongoInvitationsOptions` and `PartitionOption`.
+
+A list cursor is the stored key, so within a partition users and invitations
+page in the order of `JSON.stringify([partition, id])`; for ids made of
+characters below `"` (a space, `!`) that differs from raw-id order. Paging is
+still complete and stable.
 
 ## What a partition is not
 

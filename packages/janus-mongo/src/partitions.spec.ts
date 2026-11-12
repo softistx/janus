@@ -266,6 +266,98 @@ describe('createMongoStores(db, { partition })', () => {
 		expect(await a.passkeys?.deleteUserPasskeys(userId)).toBe(1);
 	});
 
+	it('refuses every write and read on another partition: sessions, tokens, passkeys, social links', async () => {
+		const db = await fresh();
+		const a = createMongoStores(db, { partition: 'a' });
+		const b = createMongoStores(db, { partition: 'b' });
+		const userId = mintId();
+		await a.sessions.insertSession({
+			id: 's1',
+			tokenHash: 'h',
+			userId,
+			authenticatedAt: at,
+			expiresAt: later,
+			revokedAt: null,
+			createdAt: at,
+		});
+		expect(await b.sessions.extendSession('s1', later)).toBeNull();
+		expect(await b.sessions.reauthenticateSession('s1', later)).toBeNull();
+		expect(await b.sessions.revokeSession('s1', later)).toBe(false);
+
+		await a.tokens.insertToken({
+			tokenHash: 't',
+			kind: 'resetPassword',
+			userId,
+			address: 'x',
+			codeHash: null,
+			attempts: 0,
+			expiresAt: later,
+			spentAt: null,
+			createdAt: at,
+		});
+		expect(await b.tokens.consumeToken('t', 'resetPassword', at)).toBeNull();
+		expect(await b.tokens.countAttempt('t', 'resetPassword')).toBeNull();
+
+		await a.passkeys?.insertPasskey(passkeyOf(userId));
+		expect(
+			await b.passkeys?.recordPasskeyUse(
+				userId,
+				'cred-1',
+				{ counter: 1, backedUp: false, lastUsedAt: at },
+				0,
+			),
+		).toBeNull();
+		expect(await b.passkeys?.renamePasskey(userId, 'cred-1', 'x')).toBe(false);
+		expect(await b.passkeys?.deletePasskey(userId, 'cred-1')).toBe(false);
+
+		await a.socialLinks?.insertSocialLink({
+			provider: 'g',
+			accountId: '1',
+			userId,
+			email: null,
+			createdAt: at,
+		});
+		expect(await b.socialLinks?.deleteSocialLink(userId, 'g', '1')).toBe(false);
+		expect(await a.socialLinks?.findSocialLink('g', '1')).not.toBeNull();
+	});
+
+	it('counts and pages invitations inside one partition', async () => {
+		const db = await fresh();
+		const a = createMongoInvitations(db, { partition: 'a' });
+		const b = createMongoInvitations(db, { partition: 'b' });
+		for (const n of [1, 2, 3]) {
+			await a.insertInvitation({
+				...invitationOf(`i${n}`, `c${n}`),
+				email: `${n}@x.test`,
+			});
+			await b.insertInvitation({
+				...invitationOf(`j${n}`, `d${n}`),
+				email: `${n}@x.test`,
+			});
+		}
+		expect(
+			await a.countScopeInvitations?.('org', {
+				status: null,
+				role: null,
+				ref: null,
+			}),
+		).toBe(3);
+		const page = await a.listScopeInvitations('org', {
+			status: null,
+			first: 2,
+			after: null,
+			order: 'desc',
+		});
+		expect(page.items.map((i) => i.id)).toEqual(['i3', 'i2']);
+		const next = await a.listScopeInvitations('org', {
+			status: null,
+			first: 2,
+			after: page.nextCursor,
+			order: 'desc',
+		});
+		expect(next.items.map((i) => i.id)).toEqual(['i1']);
+	});
+
 	it('scopes social links by partition', async () => {
 		const db = await fresh();
 		const a = createMongoStores(db, { partition: 'a' });

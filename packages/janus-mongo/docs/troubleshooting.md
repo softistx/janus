@@ -173,7 +173,7 @@ A valid change on a live collection makes the sync drop and recreate the `expiry
 
 ### `createMongoStores: partition must be a non-empty string`
 
-**When:** `createMongoStores(db, { partition })` or `createMongoInvitations(db, { partition })` with `''`, a number, `null` or `undefined`.
+**When:** `createMongoStores(db, { partition })` or `createMongoInvitations(db, { partition })` (`createMongoInvitations: partition must be a non-empty string`; `options must be an object` for a non-object) with `''`, a number, `null` or `undefined`.
 **Why:** the key is present, so the partitioned layout is asked for, but a partition is a name. An `undefined` from an unset variable is the usual cause, and silently falling back to the shared pool would mix issuers.
 **Fix:** pass the issuer's name, or leave `partition` out for the default layout:
 
