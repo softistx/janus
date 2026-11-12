@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-drizzle",
-	"version": "0.19.9",
+	"version": "0.20.0",
 	"description": "The PostgreSQL adapter for @softistx/janus on Drizzle and @softistx/drizzle: users, sessions, one-time tokens and permission tuples",
 	"license": "MIT",
 	"type": "module",

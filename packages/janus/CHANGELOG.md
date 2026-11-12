@@ -1,5 +1,13 @@
 # @nxgt/janus
 
+## 0.57.0
+
+### Minor Changes
+
+- [#696](https://github.com/softistx/nxgt-janus/pull/696) [`8422bd9`](https://github.com/softistx/nxgt-janus/commit/8422bd907dc35632bce7486dff8a204ba9296f05) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `secondFactor.enroll`, `secondFactor.activate`, `passkeys.registrationOptions` and `passkeys.register` now refuse a user whose e-mail was never verified, on a type that holds an e-mail, with `EMAIL_UNVERIFIED` (403, `EmailUnverifiedError`). Before, an account could enroll a factor or register a passkey and lose it unannounced at its first sign-in by code or link, since `proveFirstEmail` removes the factors and passkeys of an unproved account. **Behaviour change, on by default**: an app that offers enrollment before the e-mail is proved must send `verifyEmail` first (or refuse the screen while `user.emailVerified` is false); a passkey beside a TOTP, which was allowed on an unverified account, is refused too. A type with no e-mail is not asked, and the first-proof removal is unchanged for a factor stored earlier. Fixes [#693](https://github.com/softistx/nxgt-janus/issues/693).
+
+- [#695](https://github.com/softistx/nxgt-janus/pull/695) [`c9fb89d`](https://github.com/softistx/nxgt-janus/commit/c9fb89d84a185790f674acc676558d6d1aa2150a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `verifyEmail.confirm(token, { user })`, on each type and at the root, binds the confirmation to one user: a token issued to another user is `TOKEN_UNKNOWN`, is not spent and writes nothing. `TokenStore.consumeToken` takes an optional fourth `userId` that is part of the atomic spend; the memory, MongoDB, Drizzle and Redis stores and the conformance suite implement it.
+
 ## 0.56.0
 
 ### Minor Changes

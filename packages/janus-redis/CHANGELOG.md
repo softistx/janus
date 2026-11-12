@@ -1,5 +1,16 @@
 # @nxgt/janus-redis
 
+## 0.8.0
+
+### Minor Changes
+
+- [#695](https://github.com/softistx/nxgt-janus/pull/695) [`c9fb89d`](https://github.com/softistx/nxgt-janus/commit/c9fb89d84a185790f674acc676558d6d1aa2150a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `verifyEmail.confirm(token, { user })`, on each type and at the root, binds the confirmation to one user: a token issued to another user is `TOKEN_UNKNOWN`, is not spent and writes nothing. `TokenStore.consumeToken` takes an optional fourth `userId` that is part of the atomic spend; the memory, MongoDB, Drizzle and Redis stores and the conformance suite implement it.
+
+### Patch Changes
+
+- Updated dependencies [[`8422bd9`](https://github.com/softistx/nxgt-janus/commit/8422bd907dc35632bce7486dff8a204ba9296f05), [`c9fb89d`](https://github.com/softistx/nxgt-janus/commit/c9fb89d84a185790f674acc676558d6d1aa2150a)]:
+  - @softistx/janus@0.57.0
+
 ## 0.7.18
 
 ### Patch Changes
