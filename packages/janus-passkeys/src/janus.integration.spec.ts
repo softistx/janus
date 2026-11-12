@@ -303,6 +303,32 @@ describe('janus() over the real passkey verifier: a passkey as a first factor', 
 		}
 	});
 
+	test('a known and an unknown credential with a garbage response get the same refusal', async () => {
+		const { auth, authenticator, handle } = await registeredWithoutTotp();
+		const stranger = await softwareAuthenticator();
+		const garbage = (id: string) => ({
+			id,
+			rawId: id,
+			type: 'public-key',
+			response: {
+				clientDataJSON: Buffer.from('not json at all').toString('base64url'),
+				authenticatorData: Buffer.from('garbage').toString('base64url'),
+				signature: Buffer.from('garbage').toString('base64url'),
+				userHandle: handle,
+			},
+		});
+		for (const id of [authenticator.credentialId, stranger.credentialId]) {
+			const { challenge } = await auth.passkeys.signInOptions();
+			const refusal = await auth.passkeys
+				.signIn(challenge, garbage(id))
+				.catch((error: unknown) => error);
+			expect(refusal).toMatchObject({
+				code: 'CREDENTIALS_INVALID',
+				reason: 'passkey',
+			});
+		}
+	});
+
 	test('a second-factor-only instance registers nothing without a TOTP and signs nobody in', async () => {
 		const { auth } = instance();
 		await auth.signUp({ name: 'Ada', ...credentials });

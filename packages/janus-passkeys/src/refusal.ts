@@ -6,8 +6,10 @@
  * the one place that reads messages. **Both tables are allowlists**: a code or
  * a message listed here is about the response and becomes a refusal; anything
  * else (a `TypeError`, a `RangeError`, a message nobody listed, an unknown
- * `SimpleWebAuthnError` code such as `BAD_ARGUMENT`) is unexpected and is
- * thrown again. `refusal.messages.spec.ts` pins one code or message per entry,
+ * `SimpleWebAuthnError` code such as `BAD_ARGUMENT`) still becomes a
+ * `malformed` refusal: a known credential and an unknown one must fail the
+ * same way, so nothing the library or a stored key throws may escape (only a
+ * store failure, which never reaches this module, propagates). `refusal.messages.spec.ts` pins one code or message per entry,
  * so a library bump that rewords one fails loudly.
  */
 
@@ -42,17 +44,15 @@ export function refuse(reason: PasskeyRefusalReason): PasskeyRefusal {
 	return { ok: false, reason };
 }
 
-/** The refusal for an error the library threw about a response, or the error again. */
+/** The refusal for any error thrown while verifying a response; never throws. */
 export function refusalFor(error: unknown): PasskeyRefusal {
 	if (error instanceof SimpleWebAuthnError) {
-		const reason = BY_CODE.get(String(error.code));
-		if (reason !== undefined) return refuse(reason);
-		throw error;
+		return refuse(BY_CODE.get(String(error.code)) ?? 'malformed');
 	}
 	if (error instanceof Error) {
 		for (const [pattern, reason] of BY_MESSAGE) {
 			if (pattern.test(error.message)) return refuse(reason);
 		}
 	}
-	throw error;
+	return refuse('malformed');
 }

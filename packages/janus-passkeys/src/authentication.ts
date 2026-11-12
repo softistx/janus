@@ -34,20 +34,20 @@ export const verifyAuthentication: PasskeyVerifier['verifyAuthentication'] =
 		) {
 			return refuse('malformed');
 		}
-		const publicKey = fromBase64Url(credential.publicKey);
-		// An EC2 key's signature goes through an ASN.1 parser that throws on
-		// garbage: the browser's bytes are checked first.
-		const key = decodeCredentialPublicKey(publicKey);
-		if (
-			cose.isCOSEPublicKeyEC2(key) &&
-			!isDerEcdsaSignature(
-				fromBase64Url(response.response.signature),
-				COMPONENT_LENGTH[key.get(cose.COSEKEYS.crv) ?? 0] ?? 32,
-			)
-		) {
-			return refuse('signature');
-		}
 		try {
+			const publicKey = fromBase64Url(credential.publicKey);
+			// An EC2 key's signature goes through an ASN.1 parser that throws on
+			// garbage: the browser's bytes are checked first.
+			const key = decodeCredentialPublicKey(publicKey);
+			if (
+				cose.isCOSEPublicKeyEC2(key) &&
+				!isDerEcdsaSignature(
+					fromBase64Url(response.response.signature),
+					COMPONENT_LENGTH[key.get(cose.COSEKEYS.crv) ?? 0] ?? 32,
+				)
+			) {
+				return refuse('signature');
+			}
 			const result = await verifyAuthenticationResponse({
 				response,
 				expectedChallenge,
