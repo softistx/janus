@@ -93,7 +93,7 @@ Options of `createOidcProvider`:
 | `idToken.includeClaims` | `false` | Put the released claims in the ID Token too (Core §5.4); by default they are at userinfo. |
 | `paths.userinfo` | `<issuer>/userinfo` | A path from the origin or an absolute URL. |
 
-Types: `OidcClaims`, `OidcStandardClaims`, `OidcAddress`, `OidcSubject`,
+Types: `OidcClaims`, `OidcStandardClaims`, `OidcAddress`, `OidcSubject`, `OidcClaimsContext`,
 `OidcProviderOptions`, `OidcProvider`, `OidcEndpoints`, `OidcIssuers`,
 `OidcTokenSource`, `OidcEndpointOptions`, `OidcIssuersOptions`.
 
