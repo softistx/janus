@@ -15,7 +15,7 @@
     },
     "packages/janus": {
       "name": "@softistx/janus",
-      "version": "0.58.0",
+      "version": "0.58.1",
       "devDependencies": {
         "@types/bun": "^1.4.4",
         "typescript-6": "npm:typescript@~6.0.3",
