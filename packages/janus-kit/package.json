@@ -61,7 +61,7 @@
 	"devDependencies": {
 		"@electric-sql/pglite": "0.5.8",
 		"@softistx/drizzle": "0.8.0",
-		"@softistx/mongo": "^0.28.0",
+		"@softistx/mongo": "^0.29.0",
 		"@softistx/redis": "0.18.1",
 		"@softistx/telemetry": "0.3.0",
 		"@softistx/janus": "workspace:^",
