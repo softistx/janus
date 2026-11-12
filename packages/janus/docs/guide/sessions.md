@@ -105,7 +105,6 @@ export async function guarded(request: Request): Promise<Response> {
 | --- | --- | --- | --- |
 | `session.lifespan` | `Duration` | `'7d'` | How long a session lives from when it was opened or last renewed |
 | `session.renewAfter` | `Duration \| false` | `'1d'` | Once this much has passed, `authenticate` moves `expiresAt` to a whole `lifespan` from now and answers `renewed: true`. `false`: a fixed lifespan |
-
 | `session.absolute` | `Duration` | none | An absolute cap counted from when the session was opened: past it the session is anonymous however recently it was used, and no renewal goes beyond it. Must be above zero |
 
 A sliding session is written **at most once per `renewAfter`**, not on every
