@@ -106,6 +106,7 @@ How the messages are shaped:
 - [`USER_INACTIVE` — `<call>: the user is inactive`](#user_inactive--call-the-user-is-inactive)
 - [`EMAIL_UNVERIFIED` — `<call>: the e-mail is not verified`](#email_unverified--call-the-e-mail-is-not-verified)
 - [`EMAIL_UNVERIFIED` — `<call>: the e-mail stopped being verified while the passkey was registered — nothing was kept`](#email_unverified--call-the-e-mail-stopped-being-verified-while-the-passkey-was-registered--nothing-was-kept)
+- [`EMAIL_UNVERIFIED` — `<call>: the e-mail changed or was proved again while the passkey was registered — nothing was kept`](#email_unverified--call-the-e-mail-changed-or-was-proved-again-while-the-passkey-was-registered--nothing-was-kept)
 - [`TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`](#token_unknown-token_spent-token_expired)
 - [`TOKEN_STALE` — `<call>: the token was sent to an e-mail the user no longer has`](#token_stale--call-the-token-was-sent-to-an-e-mail-the-user-no-longer-has)
 - [`INVALID_CURSOR` — `<call>: this cursor was not minted by this store …`](#invalid_cursor--call-this-cursor-was-not-minted-by-this-store-or-was-minted-for-another-ordering-n-characters)
@@ -1402,6 +1403,14 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 **When:** `passkeys.register`, when the user's e-mail stopped being verified between the checks at the start of the call and the insert of the passkey (an `update` that moved the e-mail, or a store write).
 **Why:** the first proof of an unproved address removes every passkey, so none is kept beside one. The passkey just inserted was deleted, and no `user.passkeyAdded` was sent.
 **Fix:** answer 403, verify the new address (`changeEmail`, or `verifyEmail.confirm`), then register the passkey again with new options.
+
+### `EMAIL_UNVERIFIED` — `<call>: the e-mail changed or was proved again while the passkey was registered — nothing was kept`
+
+`EmailUnverifiedError`, status 403, carrying `userId` and `userType`.
+
+**When:** `passkeys.register`, when the user's e-mail, or the date it was verified, is no longer what the call checked at its start, though it is proved: it was moved and proved again between the check and the insert (an `update` then a first proof of the new address).
+**Why:** that first proof wiped the user's factors and passkeys before this passkey existed, so it would have survived for whoever held the session before. The passkey just inserted was deleted, and no `user.passkeyAdded` was sent. It fails closed: a legitimate `changeEmail.confirm` landing in the same instant is withdrawn the same way.
+**Fix:** answer 403 and ask for new options, then register the passkey again.
 
 ### `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`
 

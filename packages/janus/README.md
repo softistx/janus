@@ -2553,8 +2553,11 @@ holding a second factor (active or waiting) or a passkey is refused with
 `EMAIL_CHANGE_NEEDS_PROOF` before any write: the new address is unproved, and
 its first proof would drop them. Use `changeEmail`. The passkeys are listed
 just before the write, so a passkey registered in that instant can still
-slip through; `passkeys.register` re-reads the e-mail after its insert and
-withdraws, so the window is that gap alone.
+slip through; `passkeys.register` re-reads the user after its insert and
+withdraws when the e-mail is unproved, or is not the address (or the
+verification date) it checked, so none survives. That fails closed: a
+`changeEmail.confirm` landing in that instant withdraws a legitimate passkey
+(`EMAIL_UNVERIFIED`) and the user registers again.
 
 **`findMany` answers fewer users than ids, never `null` in their place.** An
 unknown, malformed or other type's id is left out and a repeated one answered
