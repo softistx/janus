@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-graphql",
-	"version": "0.23.1",
+	"version": "0.24.0",
 	"description": "GraphQL for @softistx/janus: an envelop plugin with the signed-in user on the context, fields guarded by @authenticated, @fresh and @permission, and every error with the status it deserves",
 	"license": "MIT",
 	"type": "module",

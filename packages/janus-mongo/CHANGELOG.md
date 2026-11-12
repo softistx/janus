@@ -1,5 +1,13 @@
 # @nxgt/janus-mongo
 
+## 0.23.2
+
+### Patch Changes
+
+- [#673](https://github.com/softistx/nxgt-janus/pull/673) [`ef5450e`](https://github.com/softistx/nxgt-janus/commit/ef5450eb52ffa159540379cdfb152ab3e775f57a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Type `createMongoStores(db)` with its `passkeys` slot present (`JanusStores & { readonly passkeys: PasskeyStore }`), as the runtime always fills it, so passing it to a configuration that needs a passkey store no longer requires an intersection cast.
+- Updated dependencies [[`d0f2604`](https://github.com/softistx/nxgt-janus/commit/d0f2604bb71e947bc0612d65a8ed78217c35b74a), [`ef5450e`](https://github.com/softistx/nxgt-janus/commit/ef5450eb52ffa159540379cdfb152ab3e775f57a)]:
+  - @softistx/janus@0.54.0
+
 ## 0.23.1
 
 ### Patch Changes

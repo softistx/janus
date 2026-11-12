@@ -1,5 +1,17 @@
 # @softistx/janus-passkeys
 
+## 0.3.0
+
+### Minor Changes
+
+- [#674](https://github.com/softistx/nxgt-janus/pull/674) [`8d7274b`](https://github.com/softistx/nxgt-janus/commit/8d7274bff53ccb27044f2f12659f90333c2c04c6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A software authenticator for your tests, at `@softistx/janus-passkeys/testing`: `softwareAuthenticator()` registers and signs with ES256 on WebCrypto, `none` attestation and the browser's JSON shape, with an option for each refusal case (origin, rp id, user verification, counter, ...). It is the one this package's own specs run, so consumers no longer copy a helper and a CBOR encoder.
+
+### Patch Changes
+
+- [#672](https://github.com/softistx/nxgt-janus/pull/672) [`e3f8b72`](https://github.com/softistx/nxgt-janus/commit/e3f8b72ae3ff62637025ac0eebdae04434b51429) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix an enumeration oracle in sign-in: every verification failure is now a passkey refusal. `refusalFor` no longer re-throws an unlisted `SimpleWebAuthnError` code, an unlisted message or a non-`Error` (they become `malformed`), and a stored public key that does not decode is refused instead of throwing, so a known credential and an unknown one fail the same way.
+- Updated dependencies [[`d0f2604`](https://github.com/softistx/nxgt-janus/commit/d0f2604bb71e947bc0612d65a8ed78217c35b74a), [`ef5450e`](https://github.com/softistx/nxgt-janus/commit/ef5450eb52ffa159540379cdfb152ab3e775f57a)]:
+  - @softistx/janus@0.54.0
+
 ## 0.2.0
 
 ### Minor Changes
