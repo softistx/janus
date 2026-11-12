@@ -1,5 +1,16 @@
 # @nxgt/janus-graphql
 
+## 0.24.0
+
+### Minor Changes
+
+- [#671](https://github.com/softistx/nxgt-janus/pull/671) [`7b49b40`](https://github.com/softistx/nxgt-janus/commit/7b49b40ac0342ea994def18796c5caad837e03c6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - First-factor passkey sign-in, and an auth instance chosen per request. The opt-in SDL `janusPasskeySignInTypeDefs` (also `graphql/janus-passkey-sign-in.graphqls`) adds `Query.passkeySignInOptions` and `Mutation.passkeySignIn`, and `passkeyResolvers({ auth, firstFactor: true })` resolves them over `auth.passkeys.signInOptions()` and `auth.passkeys.signIn()` (`janus({ passkeys: { firstFactor: true } })`): the session cookie, `answerToken`, `device` and the error mapping are those of `confirmSecondFactorPasskey`. `passkeyResolvers({ auth })` also takes a function of the GraphQL context answering the `janus()` instance that serves the request, as `useJanus({ auth })` does, so a multi-tenant server serves every passkey field from one schema; the fixed-instance form is unchanged. With `firstFactor: true` the instance needs no `secondFactor` (only `confirmSecondFactorPasskey` does, and then fails with a `TypeError`). New types `PasskeyAuthSource`, `PasskeyFirstFactorTypeApi`, `PasskeyFirstFactorSurface`, `PasskeyManageTypeApi` and `PasskeyManageSurface`.
+
+### Patch Changes
+
+- Updated dependencies [[`d0f2604`](https://github.com/softistx/nxgt-janus/commit/d0f2604bb71e947bc0612d65a8ed78217c35b74a), [`ef5450e`](https://github.com/softistx/nxgt-janus/commit/ef5450eb52ffa159540379cdfb152ab3e775f57a)]:
+  - @softistx/janus@0.54.0
+
 ## 0.23.1
 
 ### Patch Changes

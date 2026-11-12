@@ -1,5 +1,12 @@
 # @nxgt/janus-telemetry
 
+## 0.17.16
+
+### Patch Changes
+
+- Updated dependencies [[`d0f2604`](https://github.com/softistx/nxgt-janus/commit/d0f2604bb71e947bc0612d65a8ed78217c35b74a), [`ef5450e`](https://github.com/softistx/nxgt-janus/commit/ef5450eb52ffa159540379cdfb152ab3e775f57a)]:
+  - @softistx/janus@0.54.0
+
 ## 0.17.15
 
 ### Patch Changes

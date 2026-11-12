@@ -1,5 +1,15 @@
 # @nxgt/janus
 
+## 0.54.0
+
+### Minor Changes
+
+- [#670](https://github.com/softistx/nxgt-janus/pull/670) [`d0f2604`](https://github.com/softistx/nxgt-janus/commit/d0f2604bb71e947bc0612d65a8ed78217c35b74a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - First-factor passkeys no longer need `secondFactor`: with `passkeys: { firstFactor: true }` and no TOTP, `janus()` wires without a sealing key (nothing is sealed), and `auth.passkeys` is on the type. Passkey origins now also accept `http://127.0.0.1` on any port, beside `http://localhost`, for local development; any other `http` host is still refused.
+
+### Patch Changes
+
+- [#673](https://github.com/softistx/nxgt-janus/pull/673) [`ef5450e`](https://github.com/softistx/nxgt-janus/commit/ef5450eb52ffa159540379cdfb152ab3e775f57a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix the instance type hiding `passkeys` for a user type with no password login: with `passkeys: { firstFactor: true }`, `auth.passkeys` (`registrationOptions`, `register`, `list`, `rename`, `remove`, `signInOptions`, `signIn`) is now typed whatever the type's login, so a passwordless type no longer needs a cast. The `secondFactor` configuration requirement for passkeys is unchanged.
+
 ## 0.53.0
 
 ### Minor Changes
