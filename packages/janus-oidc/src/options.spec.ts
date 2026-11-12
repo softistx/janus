@@ -96,7 +96,9 @@ describe('wiring errors are a TypeError', () => {
 			tokens: { accessToken: 't', expiresIn: 60 },
 			grantType: 'authorization_code',
 		};
-		const error = await hook(context as never).catch((e: unknown) => e);
+		const error = await (async () => hook(context as never))().catch(
+			(e: unknown) => e,
+		);
 		expect(error).toBeInstanceOf(NoSigningKeyError);
 		expect(error).toMatchObject({
 			code: 'temporarily_unavailable',
