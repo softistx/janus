@@ -32,6 +32,7 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'TOKEN_STALE':
 		case 'CODE_INVALID':
 		case 'MAIL_THROTTLED':
+		case 'MAGIC_LINK_DISABLED':
 		case 'SECOND_FACTOR_NOT_ENROLLED':
 		case 'SECOND_FACTOR_ACTIVE':
 		case 'INVALID_CURSOR':

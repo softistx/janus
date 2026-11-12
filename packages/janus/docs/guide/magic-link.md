@@ -397,14 +397,36 @@ tracked.
 | `TOKEN_EXPIRED` | `expiresAt` has passed. The link is spent | ask for a new link |
 | `TOKEN_STALE` | the user changed their e-mail since the link was sent. Message: `magicLink.confirm: the token was sent to an e-mail the user no longer has`. The link is spent | ask for a new link, to the current address |
 | `USER_INACTIVE` | the user was deactivated since the link was sent. The link is spent | answer 403 |
+| `MAGIC_LINK_DISABLED` | `janus({ magicLink: { enabled: false } })`: refused before the token is read, so it is not spent. Message: `magicLink.confirm: magic-link sign-in is disabled`. `request` and `prepare` refuse alike | answer 404, and hide the button with `auth.magicLink.enabled` |
 | `VERSION_CONFLICT` | rare: another write to the user landed while `confirm` marked the e-mail verified. The link is spent | ask for a new link |
 
-Every refusal is a `TokenError` but `USER_INACTIVE`, a `UserInactiveError`;
+Every refusal is a `TokenError` but `USER_INACTIVE`, a `UserInactiveError`, and
+`MAGIC_LINK_DISABLED`, a `MagicLinkDisabledError`;
 with several user types the message starts with the type:
 `patient.magicLink.confirm: …`. Every call may also reject with
 `STORE_FAILED` — `request` as well as `confirm`: your 503, never "no such
 account" nor a 401. [Troubleshooting](../troubleshooting.md#sign-in-links)
 has each message with its cause.
+
+## Switching it off
+
+Behind an environment flag, the application passes the flag and reads the
+state back to hide the button; no second flag is needed:
+
+```ts
+const auth = janus({
+	// …
+	magicLink: { enabled: process.env.APP_MAGIC_LINK === 'true' },
+});
+
+// in the sign-in page's loader
+const showMagicLink = auth.magicLink.enabled;
+```
+
+Off, `request`, `prepare` and `confirm` throw `MAGIC_LINK_DISABLED` (a
+`MagicLinkDisabledError`, status 404) before any store access: nothing is
+counted, issued, spent or sent. A link mailed earlier is not spent, and works
+again if the switch goes back on within its fifteen minutes.
 
 ## What does not end a link
 
@@ -427,6 +449,7 @@ theirs.
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
+| `magicLink.enabled` (`MagicLinkConfig`) | `boolean` | `true` | `false` switches sign-in links off: `request`, `prepare` and `confirm` throw `MAGIC_LINK_DISABLED` before any store access. A value that is not `{ enabled: boolean }` is refused at wiring with a `TypeError` |
 | `tokens.magicLink` | `Duration` | `'15m'` | How long a link can be confirmed |
 | `email` | a field name | `'email'` | The field the link is sent to, and looked up by, per type |
 
@@ -515,6 +538,7 @@ it('signs in with the e-mailed link, once, and not after fifteen minutes', async
 ```ts
 interface MagicLinkApi<U, Answer = SignedIn<U>> {
 	readonly magicLink: {
+		readonly enabled: boolean;
 		request(email: string): Promise<(IssuedToken & { readonly user: U }) | null>;
 		prepare(email: string): Promise<PreparedRequest<IssuedToken & { readonly user: U }>>;
 		confirm(token: string, options?: SignInOptions): Promise<Answer>;

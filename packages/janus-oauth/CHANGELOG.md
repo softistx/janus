@@ -1,5 +1,24 @@
 # @nxgt/janus-oauth
 
+## 0.9.1
+
+### Patch Changes
+
+- Updated dependencies [[`75c2628`](https://github.com/softistx/nxgt-janus/commit/75c2628a9a00706f857c2b49ab8f22d9bbd24bcf)]:
+  - @softistx/janus@0.56.0
+  - @softistx/janus-graphql@0.25.1
+
+## 0.9.0
+
+### Minor Changes
+
+- [#687](https://github.com/softistx/nxgt-janus/pull/687) [`ec46d94`](https://github.com/softistx/nxgt-janus/commit/ec46d94e7ed28c7fb12c2dcdcb882d7efc5352b5) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A key store with no `current` signing key now makes the token endpoint answer `503 { "error": "temporarily_unavailable" }` instead of a 500. The failure is a new exported `NoSigningKeyError`, an `OAuthError` of code `temporarily_unavailable` (RFC 6749 §4.1.2.1) with `status` 503, so a multi-tenant host can test `error instanceof NoSigningKeyError` without wrapping the key store. The message is unchanged and the code is not spent. `OAuthErrorCode` gains `'temporarily_unavailable'` and `OAuthError.status` is now `400 | 401 | 503`. Fixes [#683](https://github.com/softistx/nxgt-janus/issues/683).
+
+### Patch Changes
+
+- Updated dependencies [[`b51f34b`](https://github.com/softistx/nxgt-janus/commit/b51f34b893492da08700e941bd51334fff27cd45)]:
+  - @softistx/janus-graphql@0.25.0
+
 ## 0.8.4
 
 ### Patch Changes

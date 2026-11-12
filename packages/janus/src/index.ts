@@ -40,6 +40,7 @@ export {
 	type JanusErrorCode,
 	type JanusErrorOptions,
 	type JanusErrorStatus,
+	MagicLinkDisabledError,
 	MailThrottledError,
 	NotFoundError,
 	PasskeyError,

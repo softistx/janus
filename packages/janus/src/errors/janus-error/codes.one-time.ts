@@ -40,6 +40,12 @@ export type OneTimeCode =
 	 * has an account.
 	 */
 	| 'MAIL_THROTTLED'
+	/**
+	 * `magicLink.request`, `prepare` or `confirm` while `janus({ magicLink: {
+	 * enabled: false } })` switches magic-link sign-in off. Refused before any
+	 * store access: nothing was issued, counted or sent, and no token spent.
+	 */
+	| 'MAGIC_LINK_DISABLED'
 	/** `activate` before `enroll`: the user has no second factor waiting. */
 	| 'SECOND_FACTOR_NOT_ENROLLED'
 	/**

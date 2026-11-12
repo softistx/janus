@@ -35,6 +35,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 			return 503;
 		case 'NOT_FOUND':
 		case 'SOCIAL_PROVIDER_UNKNOWN':
+		case 'MAGIC_LINK_DISABLED':
 			return 404;
 		case 'LOGIN_TAKEN':
 		case 'VERSION_CONFLICT':

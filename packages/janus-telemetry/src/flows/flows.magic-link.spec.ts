@@ -3,6 +3,12 @@ import { collect, rejection } from '../../test/collect';
 import { email, password, setup, totp, twoFactor } from './flows.fixtures';
 
 describe('instrumentJanus()', () => {
+	it('keeps magicLink.enabled readable on the instrumented api', () => {
+		const { auth } = setup();
+
+		expect(auth.patient.magicLink.enabled).toBe(true);
+	});
+
 	it('writes a sign-in link sent, confirmed and refused — never its token', async () => {
 		const { auth } = setup();
 		const { user } = await auth.patient.signUp({ email, password });

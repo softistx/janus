@@ -5,6 +5,7 @@ export type {
 	FieldsJson,
 	InvitationsConfig,
 	JanusConfig,
+	MagicLinkConfig,
 	MailConfig,
 	MailThrottleConfig,
 	MultiTypeConfig,

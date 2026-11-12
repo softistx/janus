@@ -29,6 +29,7 @@ export {
 	InvitationLimitError,
 	InvitationNotPendingError,
 	InvitationRefusedError,
+	MagicLinkDisabledError,
 	MailThrottledError,
 	PasskeyError,
 	PasskeyLimitError,

@@ -7,10 +7,12 @@ import type { RelationStore } from '../../permissions/port/types';
 import type { Clock } from '../../time/clock';
 import type { Duration } from '../../time/duration';
 import type { UserEventListener } from '../events';
-import type { ApiKeyStore, JanusStores } from '../port/types';
+import type { JanusStores } from '../port/types';
 import type { SealingKey } from '../sealing';
+import type { ApiKeysConfig } from './api-keys-config';
 import type { PasswordHasher } from './hasher';
 import type { InvitationsConfig } from './invitations-config';
+import type { MagicLinkConfig } from './magic-link-config';
 import type { PasskeysConfig } from './passkeys-config';
 import type { UserSchema, UserTypeConfig } from './user-type';
 
@@ -80,6 +82,13 @@ interface SharedConfig {
 	 * still works.
 	 */
 	readonly mail?: MailConfig;
+	/**
+	 * Signing in with an e-mailed link. **On by default**; `{ enabled: false }`
+	 * switches it off: `magicLink.request`, `prepare` and `confirm` refuse with
+	 * `MAGIC_LINK_DISABLED` before any store access, and no e-mail is
+	 * issued. `auth.magicLink.enabled` tells a UI whether to show the button.
+	 */
+	readonly magicLink?: MagicLinkConfig;
 	/**
 	 * A TOTP second factor, for every user type with a password. Absent, no
 	 * `secondFactor` flows exist and `signIn` answers a session directly.
@@ -194,37 +203,6 @@ export interface DevicesConfig {
 	 * devices**, and it forgets every device it signed.
 	 */
 	readonly keys: readonly [SealingKey, ...SealingKey[]];
-}
-
-/** What API keys need: their store, a token prefix, and the lifetimes a key may have. */
-export interface ApiKeysConfig {
-	/** `createMemoryApiKeys()`, or an adapter's. */
-	readonly store: ApiKeyStore;
-	/**
-	 * The start of every token, so a leaked key is recognisable: lowercase
-	 * letters and digits, starting with a letter, at most 16 characters, ending
-	 * in `_` — `'sl_'`.
-	 */
-	readonly prefix: string;
-	/**
-	 * The lifetimes a key may be created with — at least `'1d'` each. **There
-	 * is no default and no unlimited key**: the user picks one of these.
-	 */
-	readonly lifetimes: readonly [Duration, ...Duration[]];
-	/** The standing keys one user may hold, 1 to 100. `10` when absent. */
-	readonly maxActive?: number;
-	/** How recently the session must have proved who it is to create a key. `'10m'` when absent. */
-	readonly freshWithin?: Duration;
-	/** At most one write of `lastUsedAt` per key and per this span. `'1h'` when absent. */
-	readonly lastUsedEvery?: Duration;
-	/** The user types that may hold keys. Every type when absent. */
-	readonly types?: readonly string[];
-	/**
-	 * Whether `resetPassword.confirm` revokes every key of the user: whoever
-	 * had the password may have made keys. `true` when absent; `false` leaves
-	 * them. `changePassword` and `signOutEverywhere` never touch keys.
-	 */
-	readonly revokeOnPasswordReset?: boolean;
 }
 
 /** An application with one user type: `user` is its schema. */

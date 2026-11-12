@@ -19,6 +19,12 @@ import type { SignedIn, SignInOptions } from './sign-in';
 export interface MagicLinkApi<U, Answer = SignedIn<U>> {
 	readonly magicLink: {
 		/**
+		 * Whether magic-link sign-in is on (`janus({ magicLink: { enabled } })`,
+		 * `true` when absent). Read it to hide the button; when `false`,
+		 * `request`, `prepare` and `confirm` refuse with `MAGIC_LINK_DISABLED`.
+		 */
+		readonly enabled: boolean;
+		/**
 		 * Issues a link's token for the user of this type holding this e-mail,
 		 * or answers `null` when there is none, or they are inactive. **Never
 		 * tell the visitor which**: answer the same page either way, and in the

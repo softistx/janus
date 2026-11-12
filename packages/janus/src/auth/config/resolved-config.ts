@@ -64,6 +64,8 @@ export interface ResolvedConfig {
 		readonly attempts: number;
 		readonly windowMs: number;
 	} | null;
+	/** `false` when `magicLink.enabled` is `false`. */
+	readonly magicLinkEnabled: boolean;
 	readonly secondFactor: {
 		readonly issuer: string;
 		readonly sealer: Sealer;
