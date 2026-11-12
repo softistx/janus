@@ -599,7 +599,7 @@ createYoga({
 
 ## Type safety, counted
 
-Sixty-seven plausible mistakes are refused by the compiler, each with a
+Sixty-nine plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `context.ts`: reading the user or the session where either may be
@@ -613,8 +613,9 @@ Sixty-seven plausible mistakes are refused by the compiler, each with a
   permission the object's type does not declare, an object type the model
   does not, an object without a field a `fromField` reads, a condition reached
   with no `ctx`, a `ctx` of the wrong shape, and a context with no `access`;
-- seven in `plugin.ts`: `useJanus()` given a user type the instance does not
-  know, something that is not what `janus()` answered, the `permissions()`
+- nine in `plugin.ts`: `useJanus()` given a user type the instance does not
+  know, something that is not what `janus()` answered (or a function), a
+  `types` entry the function's instance does not know, the `permissions()`
   instance as `auth`, `applyJanusDirectives()` without `auth` or narrowed
   to a user type the instance does not know, and `janusMaskError()` given a
   misspelled `report` or one reading what a `JanusError` does not carry;
