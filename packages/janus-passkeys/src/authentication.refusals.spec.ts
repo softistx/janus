@@ -89,6 +89,41 @@ describe('verifyAuthentication refusals', () => {
 		).toEqual({ ok: false, reason: 'signature' });
 	});
 
+	test('a stored public key that does not decode is a refusal, never a throw', async () => {
+		const { authenticator, credential } = await credentialOf(0);
+		const response = await authenticator.assert({ challenge });
+		for (const publicKey of ['!!not base64url!!', 'AAAA', '']) {
+			const result = await verifier.verifyAuthentication({
+				rp,
+				response,
+				expectedChallenge: challenge,
+				credential: { ...credential, publicKey },
+			});
+			expect(result.ok).toBe(false);
+		}
+	});
+
+	test('a garbage response for a known credential is a refusal, never a throw', async () => {
+		const { credential } = await credentialOf(0);
+		const id = credential.credentialId;
+		const result = await verifier.verifyAuthentication({
+			rp,
+			response: {
+				id,
+				rawId: id,
+				type: 'public-key',
+				response: {
+					clientDataJSON: Buffer.from('nope').toString('base64url'),
+					authenticatorData: Buffer.from('nope').toString('base64url'),
+					signature: Buffer.from('nope').toString('base64url'),
+				},
+			},
+			expectedChallenge: challenge,
+			credential,
+		});
+		expect(result.ok).toBe(false);
+	});
+
 	test('a response for another credential id is malformed', async () => {
 		const { authenticator } = await credentialOf(0);
 		const other = await credentialOf(0);
@@ -205,33 +240,5 @@ describe('verifyAuthentication garbage', () => {
 				}),
 			).toEqual({ ok: false, reason });
 		}
-	});
-});
-
-describe('verifyAuthentication failures', () => {
-	test('a corrupt stored key throws: it is a failure, not a refusal', async () => {
-		const { authenticator, credential } = await credentialOf(0);
-		const response = await authenticator.assert({ challenge });
-		await expect(
-			verifier.verifyAuthentication({
-				rp,
-				response,
-				expectedChallenge: challenge,
-				credential: { ...credential, publicKey: 'not base64url!' },
-			}),
-		).rejects.toThrow(TypeError);
-	});
-
-	test('a stored key that is base64url but not a COSE key throws', async () => {
-		const { authenticator, credential } = await credentialOf(0);
-		const response = await authenticator.assert({ challenge });
-		await expect(
-			verifier.verifyAuthentication({
-				rp,
-				response,
-				expectedChallenge: challenge,
-				credential: { ...credential, publicKey: 'AAAA' },
-			}),
-		).rejects.toBeInstanceOf(Error);
 	});
 });

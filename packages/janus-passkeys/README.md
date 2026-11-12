@@ -66,9 +66,10 @@ The package defines no error class.
 
 - **A bad response is a refusal, not an exception.** Every field the browser
   controls is checked first (JSON shape, client data, attestation object,
-  authenticator data, signature), so garbage is `malformed` or `signature`. An
-  unexpected failure of the library, the runtime or your own data throws. Do not wrap the calls in a
-  `catch` that answers "refused".
+  authenticator data, signature), so garbage is `malformed` or `signature`.
+  Whatever else fails while verifying (a library error nobody listed, a stored
+  key that does not decode) is a refusal too, so a known credential and an
+  unknown one fail the same way. Only your stores' failures throw.
 - **The challenge is base64url, and the library's own string handling would
   double-encode it.** This verifier decodes it first, so the browser signs the
   exact string the core stored.
@@ -79,15 +80,14 @@ The package defines no error class.
   lowers the counter. An equal non-zero counter is refused too.
 - **Attestation is `none`.** The statement is not verified; the `aaguid` is
   data the authenticator claims, for display only. A format the library does
-  not know is `unsupported`; a known one it rejects is thrown as the library
-  does, since it never reached a verdict about the response.
+  not know is `unsupported`; a known one it rejects is a refusal.
 - **Reasons come from an allowlist of the library's messages.** It fails with
   plain `Error`s whose text is the only discriminator. A message not in
-  `src/refusal.ts` is rethrown, never guessed as a refusal; `refusal.messages.spec.ts`
-  pins them so a library bump fails loudly.
-- **A corrupt stored key throws.** `credential.publicKey` comes from your
-  store, not the browser: one that is not base64url (or not a COSE key) is a
-  failure to look at, not a refusal.
+  `src/refusal.ts` is `malformed`, never a throw; `refusal.messages.spec.ts`
+  pins the listed ones so a library bump that rewords one fails loudly.
+- **A corrupt stored key is a refusal.** `credential.publicKey` comes from your
+  store: one that is not base64url (or not a COSE key) is refused like any
+  other failure, so look for refusals no browser explains.
 - **`origins` is exact.** `https://app.example.com` does not admit
   `https://example.com`.
 

@@ -88,24 +88,23 @@ describe('refusalFor', () => {
 		expect(refusalFor(error)).toEqual({ ok: false, reason });
 	});
 
-	test('a misconfigured expected origin or RP ID (BAD_ARGUMENT) is thrown again', () => {
-		const error = new SimpleWebAuthnError({
-			message: 'x',
-			code: 'BAD_ARGUMENT' as never,
-		});
-		expect(() => refusalFor(error)).toThrow(error);
-	});
-
-	test('anything else is thrown again', () => {
-		const unknown = new Error('Something nobody listed');
-		expect(() => refusalFor(unknown)).toThrow(unknown);
-		const type = new TypeError('x.get is not a function');
-		expect(() => refusalFor(type)).toThrow(type);
-		const code = new SimpleWebAuthnError({
-			message: 'x',
-			code: 'CERTIFICATE_PATH_VERIFICATION_FAILED',
-		});
-		expect(() => refusalFor(code)).toThrow(code);
-		expect(() => refusalFor('text')).toThrow();
+	test('an unlisted code, message, type or non-Error is still a refusal, never a throw', () => {
+		const malformed = { ok: false, reason: 'malformed' } as const;
+		for (const code of [
+			'BAD_ARGUMENT',
+			'CERTIFICATE_PATH_VERIFICATION_FAILED',
+		]) {
+			const error = new SimpleWebAuthnError({
+				message: 'x',
+				code: code as never,
+			});
+			expect(refusalFor(error)).toEqual(malformed);
+		}
+		expect(refusalFor(new Error('Something nobody listed'))).toEqual(malformed);
+		expect(refusalFor(new TypeError('x.get is not a function'))).toEqual(
+			malformed,
+		);
+		expect(refusalFor('text')).toEqual(malformed);
+		expect(refusalFor(undefined)).toEqual(malformed);
 	});
 });
