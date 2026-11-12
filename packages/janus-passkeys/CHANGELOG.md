@@ -1,5 +1,16 @@
 # @softistx/janus-passkeys
 
+## 0.2.0
+
+### Minor Changes
+
+- [#662](https://github.com/softistx/nxgt-janus/pull/662) [`7332dcf`](https://github.com/softistx/nxgt-janus/commit/7332dcf89946f18a7ba6b8cdbfd6cb18d650b28b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Support the `discoverable` registration input of `@softistx/janus`: the options ask for a resident credential and a verified user, so a passkey can be the only factor. Requires the `@softistx/janus` release that adds `passkeys.firstFactor`.
+
+### Patch Changes
+
+- Updated dependencies [[`2e43c66`](https://github.com/softistx/nxgt-janus/commit/2e43c66891cbfe6564183c794ec205168e78281b), [`7332dcf`](https://github.com/softistx/nxgt-janus/commit/7332dcf89946f18a7ba6b8cdbfd6cb18d650b28b)]:
+  - @softistx/janus@0.53.0
+
 ## 0.1.11
 
 ### Patch Changes

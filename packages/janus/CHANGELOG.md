@@ -1,5 +1,13 @@
 # @nxgt/janus
 
+## 0.53.0
+
+### Minor Changes
+
+- [#663](https://github.com/softistx/nxgt-janus/pull/663) [`2e43c66`](https://github.com/softistx/nxgt-janus/commit/2e43c66891cbfe6564183c794ec205168e78281b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - An absolute session lifetime: `session: { absolute: '30d' }` on a user type refuses a session older than the cap since it was opened, however recently it was used, and no renewal extends it past the cap. A `lifespan` longer than the cap ends at the cap. Absent, nothing changes. It also applies to `stepUp.confirm`.
+
+- [#662](https://github.com/softistx/nxgt-janus/pull/662) [`7332dcf`](https://github.com/softistx/nxgt-janus/commit/7332dcf89946f18a7ba6b8cdbfd6cb18d650b28b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Passkey as a first factor (passwordless sign-in). With `passkeys: { firstFactor: true }`, a user registers a passkey without an active TOTP, `auth.passkeys.signInOptions()` and `auth.passkeys.signIn(challenge, response)` open a session with the passkey alone (user verification required, `authenticatedAt` set), and disabling TOTP keeps the passkeys. A refused assertion throws `CredentialError` with the new reason `'passkey'`; a missing, spent or lapsed challenge is a `TOKEN_*` error. The `PasskeyVerifier` port's `registrationOptions` input gains an optional `discoverable`. With a first factor, a type that has an e-mail registers a passkey only once the e-mail is verified (`EMAIL_UNVERIFIED`), and the assertion must carry the user handle. `signInOptions` and `signIn` are on the type only with `firstFactor: true` as a literal. Default behaviour is unchanged.
+
 ## 0.52.0
 
 ### Minor Changes

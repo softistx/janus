@@ -178,6 +178,38 @@ async function passkeyMistakes() {
 		challenge: 'c',
 		response: {},
 	});
+
+	// ── 172. A first factor that is neither true nor false ────────────────
+	janus({
+		user: User,
+		password: { login: 'email' },
+		store,
+		hasher,
+		secondFactor,
+		// @ts-expect-error firstFactor is true or false, not a word
+		passkeys: { ...relyingParty, firstFactor: 'yes' },
+	});
+
+	const firstFactor = janus({
+		user: User,
+		password: { login: 'email' },
+		store,
+		hasher,
+		secondFactor,
+		passkeys: { ...relyingParty, firstFactor: true },
+	});
+
+	// ── 173. A first-factor sign-in with no assertion ─────────────────────
+	// @ts-expect-error the browser's answer is required: pass it after the challenge
+	await firstFactor.passkeys.signIn('challenge');
+
+	// ── 174. A first-factor sign-in with a challenge that is not a string ─
+	// @ts-expect-error the challenge is the string signInOptions answered
+	await firstFactor.passkeys.signIn(42, { anything: true });
+
+	// ── 175. Passwordless options without firstFactor: true ───────────────
+	// @ts-expect-error without firstFactor: true, the passwordless sign-in is not on the type
+	await withPasskeys.passkeys.signInOptions();
 }
 
 /** What must keep compiling: no refusal lives below. */
@@ -257,25 +289,6 @@ async function allowedPasskeys() {
 		{ device: 'Laptop' },
 	);
 	void [started.options, started.expiresAt, opened.session];
-
-	janus({
-		user: User,
-		password: { login: 'email' },
-		store,
-		hasher,
-		secondFactor,
-		// @ts-expect-error firstFactor is true or false, not a word
-		passkeys: { ...relyingParty, firstFactor: 'yes' },
-	});
-
-	// @ts-expect-error the browser's answer is required: pass it after the challenge
-	await firstFactor.passkeys.signIn(started.challenge);
-
-	// @ts-expect-error the challenge is the string signInOptions answered
-	await firstFactor.passkeys.signIn(42, { anything: true });
-
-	// @ts-expect-error without firstFactor: true, the passwordless sign-in is not on the type
-	await withPasskeys.passkeys.signInOptions();
 
 	// Every optional field, and a userVerification of the three.
 	janus({
