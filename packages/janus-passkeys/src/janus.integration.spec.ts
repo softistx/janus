@@ -7,8 +7,8 @@ import {
 	TokenError,
 	type UserEvent,
 } from '@softistx/janus';
-import { ORIGIN, RP_ID, softwareAuthenticator } from '../test/authenticator';
 import { totpCode } from '../test/totp';
+import { ORIGIN, RP_ID, softwareAuthenticator } from './testing';
 import { simpleWebAuthnVerifier } from './verifier';
 
 /**

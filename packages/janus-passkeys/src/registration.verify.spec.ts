@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { PasskeyRegistration } from '@softistx/janus';
-import { AAGUID } from '../test/authenticator';
 import { registered } from '../test/fixtures';
+import { AAGUID } from './testing';
 
 describe('verifyRegistration', () => {
 	test('a registration round-trips into the fields of a PasskeyRecord', async () => {
