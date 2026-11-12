@@ -6,7 +6,7 @@ import type {
 	SigningKeyStore,
 } from '@softistx/janus-oauth';
 import { releasedClaims } from '../claims/scopes';
-import type { OidcClaims, OidcSubject } from '../types';
+import type { OidcClaims, OidcClaimsContext, OidcSubject } from '../types';
 import { atHash } from './at-hash';
 import { currentKey, signIdToken } from './sign';
 
@@ -21,6 +21,7 @@ export interface IdTokenContext {
 	readonly claims: (
 		user: OidcSubject,
 		scopes: readonly string[],
+		context: OidcClaimsContext,
 	) => OidcClaims | Promise<OidcClaims>;
 }
 
@@ -51,7 +52,9 @@ export function idTokenHook(ctx: IdTokenContext): OAuthTokenResponseHook {
 		const key = await currentKey(ctx.keys, c.issuedAt);
 		const scopeClaims = ctx.includeClaims
 			? releasedClaims(
-					await ctx.claims({ id: c.user.id }, c.scopes),
+					await ctx.claims({ id: c.user.id }, c.scopes, {
+						issuer: ctx.issuer,
+					}),
 					c.scopes,
 					ctx.scopeClaims,
 				)

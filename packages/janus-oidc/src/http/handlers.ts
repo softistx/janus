@@ -1,7 +1,7 @@
 /** The two handlers over a `ServerSource`; each is one function. */
 
 import type { OAuthHandler } from '@softistx/janus-oauth';
-import type { OidcClaims, OidcSubject } from '../types';
+import type { OidcClaims, OidcClaimsContext, OidcSubject } from '../types';
 import { discoveryDocument } from './discovery';
 import { methodNotAllowed, notFound } from './respond';
 import type { ServerSource } from './source';
@@ -13,6 +13,7 @@ export interface HandlerContext {
 	readonly claims: (
 		user: OidcSubject,
 		scopes: readonly string[],
+		context: OidcClaimsContext,
 	) => OidcClaims | Promise<OidcClaims>;
 	readonly userinfoPath: string | undefined;
 	/** The issuers a `tokenResponse` hook was made for: a server of another one signs no ID Token. */

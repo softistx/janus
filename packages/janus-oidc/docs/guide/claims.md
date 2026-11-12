@@ -1,7 +1,9 @@
 # Claims and scopes
 
-`claims(user, scopes)` is the one place your user data enters. It is given the
-user's id (`{ id }`) and the scopes the token carries, and may be async.
+`claims(user, scopes, { issuer })` is the one place your user data enters. It is
+given the user's id (`{ id }`), the scopes the token carries and the issuer the
+request went through, and may be async. A callback that takes only the first
+two arguments keeps working.
 
 ```ts
 createOidcProvider({
@@ -44,6 +46,25 @@ createOidcProvider({ claims, scopeClaims: { roles: ['roles'], 'read:orders': ['c
 
 A scope named in `scopeClaims` replaces the standard table for that scope. A
 scope still has to be offered by a resource of the server to be requested.
+
+## The issuer
+
+The third argument is `{ issuer }`: the issuer identifier of the server that
+authenticated the userinfo token, or that signs the ID Token. With one server it
+is always the same string; with `issuers()` (several tenants) it is the issuer
+`resolve` answered for the request, so users kept in one pool per issuer are
+looked up in the right one:
+
+```ts
+createOidcProvider({
+	claims: async ({ id }, _scopes, { issuer }) => {
+		const user = await directory.partition(issuer).find(id);
+		return { email: user.email };
+	},
+});
+```
+
+The same applies on both paths: userinfo and the ID Token (`includeClaims`).
 
 ## `sub` and the reserved claims
 

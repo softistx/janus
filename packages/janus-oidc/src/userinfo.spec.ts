@@ -12,6 +12,27 @@ async function signedIn(
 }
 
 describe('userinfo', () => {
+	test('claims receives the issuer as a third argument; a two-argument callback still works', async () => {
+		const seen: { id: string; scopes: readonly string[]; issuer: string }[] =
+			[];
+		const { token, env } = await signedIn({
+			claims: (user, scopes, context) => {
+				seen.push({ id: user.id, scopes, issuer: context.issuer });
+				return { email: 'a@b.test' };
+			},
+		});
+		await env.provider.userinfo(
+			new Request(env.provider.urls.userinfo, {
+				headers: { authorization: `Bearer ${token}` },
+			}),
+		);
+		expect(seen).toEqual([
+			{ id: env.user.id, scopes: ['email', 'openid', 'profile'], issuer },
+		]);
+		const legacy = await signedIn({ claims: (_user, _scopes) => ({}) });
+		expect(legacy.token).not.toBe('');
+	});
+
 	test('oauth4webapi reads it: sub and the claims profile and email release', async () => {
 		const { env, token } = await signedIn();
 		const as: oauth4webapi.AuthorizationServer = {
