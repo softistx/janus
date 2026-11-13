@@ -487,6 +487,38 @@ what is generated from the tree alone, one path excludes all of it from a
 review or a lint, and the file keeps the name its content deserves, so the
 import reads `./generated/mail` like any other module.
 
+**Two folders are not packages.** `.claude-plugin/marketplace.json` makes this
+repository a Claude Code marketplace, and `plugins/nxgt-janus/` is its one
+plugin, for the applications that use the packages (below). Its generator and
+spec are `scripts/plugin-index.ts` and `scripts/plugin-manifests.spec.ts`;
+`bun test ./scripts/` runs the spec.
+
+### The plugin for apps: changed in the same pull request
+
+`plugins/nxgt-janus` serves the applications that *use* the packages, not the
+work on this repository. It holds the skill `use-nxgt-janus` (the index: which
+package for which need, the peers, the contract, the traps), its generated
+`references/packages.md`, the agent `janus-integrator` (wires janus into an
+app) and the agent `janus-upgrade-assistant` (upgrades an app from the
+CHANGELOG). An app installs it with `/plugin marketplace add softistx/nxgt-janus`,
+then `/plugin install nxgt-janus@nxgt-janus`; the repository is private, so that
+needs GitHub access.
+
+**The rule: a change to a public API, an export, a peer, an error or a trap
+updates the plugin in the same pull request.**
+
+- The skill **points at the docs the packages ship**
+  (`node_modules/@softistx/<pkg>/README.md`, `docs/…`) and never copies them. A
+  change to a package or to a page of its `docs/` is followed by
+  `bun run plugins:index`, which regenerates `references/packages.md`;
+  `scripts/plugin-manifests.spec.ts` fails when it is stale.
+- A new package, subpath or peer is a row of the skill's table and peer list; a
+  new or changed trap is a line of its Traps section, linked to the README.
+- A breaking change is a step the `janus-upgrade-assistant` agent can find in the
+  package's CHANGELOG and troubleshooting page.
+- The plugin names no application and no `@nxgt/*` package, and bumps its
+  `version` in `plugin.json` when a skill or agent changes.
+
 ### Maizzle runs at our build, never at the consumer's
 
 `@softistx/janus-mail` ships e-mails built with Maizzle, and the consumer installs

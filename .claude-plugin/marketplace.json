@@ -1,0 +1,13 @@
+{
+	"name": "nxgt-janus",
+	"description": "A Claude Code plugin for the applications that use the janus packages (@softistx/janus and its siblings). Kept in the same repository as the packages, and updated in the same pull request as the API it describes.",
+	"owner": {
+		"name": "softistx"
+	},
+	"plugins": [
+		{
+			"name": "nxgt-janus",
+			"source": "./plugins/nxgt-janus"
+		}
+	]
+}
