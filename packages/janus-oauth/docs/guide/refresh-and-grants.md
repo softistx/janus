@@ -119,4 +119,42 @@ Guard these behind your own admin check: they take no user.
   Use it for "sign out of all connected applications", or after a password
   reset.
 
+### Bound grants
+
+A grant may be bound to the one object it acts in (a workspace, an
+organization). The application names it and checks that the user may use it;
+the server stores it on the grant and never enforces it.
+
+```ts
+const bound = { type: 'workspace', id: 'w-1' }; // type 1-64 characters, id 1-200, no NUL or lone surrogate
+
+await oauth.approve(consent.signedIn, requestId, { scopes: ['read'], bound });
+
+const who = await oauth.authenticate(request, { resource: mcp.resourceUrl });
+who?.bound; // { type: 'workspace', id: 'w-1' } | null
+who?.clientName; // string | null (one extra client read per call)
+
+await oauth.grants.list(user, { bound }); // only the user's grants bound to it
+await oauth.grants.revokeAllBound(user, bound); // the user leaves the object: how many grants
+const page = await oauth.grants.listBound(bound, { limit: 50 }); // the object owner's view
+// page.items: OAuthClientGrantView[] (any user, revoked ones too, oldest first); page.nextCursor
+```
+
+- `approve` throws a `TypeError` for a `bound` of the wrong shape (the request
+  stays pending) and for a store without the optional `listBoundGrants`, which
+  would drop it. `listBound` throws the same `TypeError` on such a store.
+- There is still one grant per user, client and resource. Approving again with
+  **another bound, or none, revokes the tokens the grant opened** before
+  re-opening it, as a narrower consent does; the same bound keeps them.
+- `OAuthGrantView.bound` and `OAuthClientGrantView.bound` are `null` for none.
+  A `bound` of the wrong shape given to `list`, `revokeAllBound` or `listBound`
+  matches nothing.
+
+```ts
+interface OAuthBound {
+	readonly type: string;
+	readonly id: string;
+}
+```
+
 Revoking a grant takes effect at once: the store revokes the grant's tokens, and `authenticate` reads the token record.

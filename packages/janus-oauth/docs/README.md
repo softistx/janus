@@ -5,9 +5,9 @@ these pages give the detail.
 
 | Page | Read it when |
 | --- | --- |
-| [An MCP server, end to end](guide/oauth.md) | You want the whole recipe in one page: store, server, endpoints, the MCP route, the consent GraphQL, and the traps |
+| [An MCP server, end to end](guide/oauth.md) | You want the whole recipe in one page: store, server, endpoints, the MCP route, the consent GraphQL, the traps, `bearerCaller` and `mcpClientDefaults` |
 | [Authorization](guide/authorization.md) | You wire `createOAuthServer()`: the options, the four steps, the errors, what is checked, and how the consent screen plugs in |
-| [Refresh, revocation and grants](guide/refresh-and-grants.md) | You serve the `refresh_token` grant, revoke tokens (RFC 7009), or build a "connected applications" screen |
+| [Refresh, revocation and grants](guide/refresh-and-grants.md) | You serve the `refresh_token` grant, revoke tokens (RFC 7009), build a "connected applications" screen, or bind a grant to one object (`bound`) |
 | [Client registration](guide/registration.md) | You decide how clients become known: by hand, by metadata document URL (what the fetch refuses, caching) or by dynamic registration restricted to redirect URIs |
 | [Endpoints and MCP](guide/endpoints.md) | You mount the fetch handlers (metadata, authorize, token, register, revoke), protect an MCP server with `protectedResource()`, or need the rate limits to put in front |
 | [Client authentication](guide/client-authentication.md) | A back end needs `client_secret_basic`, you create a confidential client, or you protect `/introspect` |

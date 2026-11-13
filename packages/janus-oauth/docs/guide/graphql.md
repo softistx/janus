@@ -119,6 +119,39 @@ mutation Revoke($id: ID!) { revokeConnectedApp(id: $id) }
 takes back the grant and every token it opened; a grant that is not the
 viewer's is `NOT_FOUND`, like an unknown one.
 
+## Binding a grant to an object
+
+Pass `bound` to let the consent screen bind the grant to the object the viewer
+picked, such as a workspace:
+
+```ts
+oauthResolvers({
+	oauth,
+	bound: {
+		allowed: (viewer, bound, ctx) => can(ctx, 'use', bound), // your membership check
+		required: true, // optional: every approval must name one
+	},
+});
+```
+
+```graphql
+mutation { approveOAuthRequest(id: "…", scopes: ["read"], bound: { type: "workspace", id: "w-1" }) { redirectTo } }
+query { connectedApps(bound: { type: "workspace", id: "w-1" }) { id bound { type id } } }
+```
+
+`OAuthBound { type, id }` is on `OAuthConnectedApp.bound` (`null` for none);
+`OAuthBoundInput` is the argument. Approving again with another object, or
+none, revokes the tokens the access opened. The server's store needs
+`listBoundGrants` ([store](store.md#bound-grants-optional-capability)). See
+[Refresh, revocation and grants](refresh-and-grants.md#bound-grants).
+
+```ts
+interface OAuthBoundOptions<Ctx> {
+	allowed(viewer: OAuthViewer, bound: OAuthBound, ctx: Ctx): boolean | Promise<boolean>;
+	required?: boolean; // default false
+}
+```
+
 ## Another account's grants
 
 For support or an administrator, pass `admin` and put `oauthAdminTypeDefs` in
@@ -172,6 +205,7 @@ oauthResolvers({ oauth: async (ctx) => (await issuers.serverFor(ctx.request)) ??
 | `scopeLabels` | none | A label per scope name |
 | `ownsRequest` | any signed-in viewer | Whether this viewer may see and decide this request |
 | `adminFreshWithin` | off | How recently the session proved who it is, to revoke another account's grant (needs `admin`) |
+| `bound` | off | Turns on `approveOAuthRequest(bound:)`: `allowed(viewer, bound, ctx)` says whether the viewer may bind access to that object; `required` makes every approval name one |
 | `admin` | off | Turns on the admin fields; answers whether the viewer may manage that account |
 
 ## Errors
@@ -180,6 +214,6 @@ oauthResolvers({ oauth: async (ctx) => (await issuers.serverFor(ctx.request)) ??
 | --- | --- | --- |
 | `UNAUTHENTICATED` | 401 | No signed-in user |
 | `STEP_UP_REQUIRED` | 403 | `approveOAuthRequest` with a session older than `freshWithin`, or `adminRevokeConnectedApp` with one older than `adminFreshWithin` |
-| `FORBIDDEN` | 403 | A user of another type than `userType`, or `admin` said no |
+| `FORBIDDEN` | 403 | A user of another type than `userType`, or `admin` or `bound.allowed` said no |
 | `NOT_FOUND` | 404 | An unknown, decided or lapsed request; a request `ownsRequest` refused; a grant that is not the account's |
-| `BAD_USER_INPUT` | 400 | A scope that was not asked for |
+| `BAD_USER_INPUT` | 400 | A scope that was not asked for; a `bound` when the server takes none, is malformed, or is missing while `bound.required` is set |

@@ -2,10 +2,13 @@
 
 import { oauthPageLimit } from '../store/page';
 import type {
+	OAuthBound,
 	OAuthClientRecord,
+	OAuthGrantRecord,
 	OAuthPage,
 	OAuthPageOptions,
 } from '../store/types';
+import { boundLister, boundOf, isOAuthBound, sameBound } from './bound';
 import type { ServerContext } from './options';
 
 /** A user, as far as the grants need: an `@softistx/janus` user fits. */
@@ -24,6 +27,14 @@ export interface OAuthGrantView {
 	readonly createdAt: Date;
 	/** When the scopes were last set by a consent. */
 	readonly updatedAt: Date;
+	/** The object the grant is bound to (`approve`'s `bound`); `null` for none. */
+	readonly bound: OAuthBound | null;
+}
+
+/** What `grants.list` keeps. */
+export interface OAuthGrantListOptions {
+	/** Only the grants bound to this object. An `object` that is no bound shape keeps none. */
+	readonly bound?: OAuthBound;
 }
 
 /** One grant of a client, standing or revoked, for an admin screen. */
@@ -35,8 +46,11 @@ export interface OAuthClientGrantView extends OAuthGrantView {
 
 /** The user's side of grants: what they allowed, and taking it back. */
 export interface OAuthGrants {
-	/** The user's standing grants (not the revoked), oldest first. */
-	list(user: OAuthGrantOwner): Promise<readonly OAuthGrantView[]>;
+	/** The user's standing grants (not the revoked), oldest first; with `bound`, only those bound to it. */
+	list(
+		user: OAuthGrantOwner,
+		options?: OAuthGrantListOptions,
+	): Promise<readonly OAuthGrantView[]>;
 	/**
 	 * Revokes one of the user's own grants and every token it opened.
 	 * `true` when the grant is the user's (also when already revoked), `false`
@@ -46,6 +60,22 @@ export interface OAuthGrants {
 	revoke(user: OAuthGrantOwner, grantId: string): Promise<boolean>;
 	/** Revokes all the user's standing grants and their tokens; answers how many. */
 	revokeAll(user: OAuthGrantOwner): Promise<number>;
+	/**
+	 * Revokes the user's standing grants bound to `bound`, and their tokens —
+	 * when the user leaves that object — and answers how many; the user's
+	 * other grants stand. An `object` that is no bound shape revokes none.
+	 */
+	revokeAllBound(user: OAuthGrantOwner, bound: OAuthBound): Promise<number>;
+	/**
+	 * **The object owner's side.** One page of the grants bound to `bound` —
+	 * whoever allowed them, standing and revoked — oldest first. An `object`
+	 * that is no bound shape has an empty page. A `TypeError` on a store
+	 * without the `bound` capability (`listBoundGrants`).
+	 */
+	listBound(
+		bound: OAuthBound,
+		options?: OAuthPageOptions,
+	): Promise<OAuthPage<OAuthClientGrantView>>;
 	/**
 	 * **Admin side.** One page of the registered clients, in id order. Throws a
 	 * `TypeError` when the store has no `listClients` (the capability is
@@ -73,18 +103,47 @@ function need<
 	return found.bind(ctx.store) as NonNullable<ServerContext['store'][K]>;
 }
 
+/** The client names of these grants, one read per client. */
+async function namesOf(
+	ctx: ServerContext,
+	grants: readonly OAuthGrantRecord[],
+): Promise<Map<string, string | null>> {
+	const names = new Map<string, string | null>();
+	for (const clientId of new Set(grants.map((g) => g.clientId))) {
+		names.set(clientId, (await ctx.store.findClient(clientId))?.name ?? null);
+	}
+	return names;
+}
+
+/** A grant as an admin or object owner sees it. */
+const clientGrantView = (
+	grant: OAuthGrantRecord,
+	clientName: string | null,
+): OAuthClientGrantView => ({
+	id: grant.id,
+	userId: grant.userId,
+	clientId: grant.clientId,
+	clientName,
+	resource: grant.resource,
+	scopes: [...grant.scopes],
+	createdAt: grant.createdAt,
+	updatedAt: grant.updatedAt,
+	bound: boundOf(grant),
+	revokedAt: grant.revokedAt,
+});
+
 export function createGrants(ctx: ServerContext): OAuthGrants {
 	return {
-		async list(user) {
+		async list(user, options) {
+			const wanted = options?.bound;
+			if (wanted !== undefined && !isOAuthBound(wanted)) return [];
 			const grants = await ctx.store.listUserGrants(user.id);
-			const standing = grants.filter((grant) => grant.revokedAt === null);
-			const names = new Map<string, string | null>();
-			for (const clientId of new Set(standing.map((g) => g.clientId))) {
-				names.set(
-					clientId,
-					(await ctx.store.findClient(clientId))?.name ?? null,
-				);
-			}
+			const standing = grants.filter(
+				(grant) =>
+					grant.revokedAt === null &&
+					(wanted === undefined || sameBound(grant.bound, wanted)),
+			);
+			const names = await namesOf(ctx, standing);
 			return standing.map((grant) => ({
 				id: grant.id,
 				clientId: grant.clientId,
@@ -93,6 +152,7 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 				scopes: [...grant.scopes],
 				createdAt: grant.createdAt,
 				updatedAt: grant.updatedAt,
+				bound: boundOf(grant),
 			}));
 		},
 		async revoke(user, grantId) {
@@ -102,6 +162,32 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 			return true;
 		},
 		revokeAll: (user) => ctx.store.revokeUserGrants(user.id, ctx.clock.now()),
+		async revokeAllBound(user, bound) {
+			if (!isOAuthBound(bound)) return 0;
+			const now = ctx.clock.now();
+			let revoked = 0;
+			for (const grant of await ctx.store.listUserGrants(user.id)) {
+				if (grant.revokedAt !== null || !sameBound(grant.bound, bound)) {
+					continue;
+				}
+				await ctx.store.revokeGrant(grant.id, now);
+				revoked += 1;
+			}
+			return revoked;
+		},
+		async listBound(bound, options) {
+			const list = boundLister(ctx, 'grants.listBound');
+			oauthPageLimit(options);
+			if (!isOAuthBound(bound)) return { items: [], nextCursor: null };
+			const page = await list({ type: bound.type, id: bound.id }, options);
+			const names = await namesOf(ctx, page.items);
+			return {
+				nextCursor: page.nextCursor,
+				items: page.items.map((grant) =>
+					clientGrantView(grant, names.get(grant.clientId) ?? null),
+				),
+			};
+		},
 		async listClients(options) {
 			oauthPageLimit(options);
 			return need(ctx, 'listClients')(options);
@@ -112,17 +198,7 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 			const name = (await ctx.store.findClient(clientId))?.name ?? null;
 			return {
 				nextCursor: page.nextCursor,
-				items: page.items.map((grant) => ({
-					id: grant.id,
-					userId: grant.userId,
-					clientId: grant.clientId,
-					clientName: name,
-					resource: grant.resource,
-					scopes: [...grant.scopes],
-					createdAt: grant.createdAt,
-					updatedAt: grant.updatedAt,
-					revokedAt: grant.revokedAt,
-				})),
+				items: page.items.map((grant) => clientGrantView(grant, name)),
 			};
 		},
 		revokeForClient: (clientId) =>

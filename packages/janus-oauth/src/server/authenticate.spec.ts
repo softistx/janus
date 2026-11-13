@@ -10,13 +10,14 @@ import {
 	tokenRequest,
 } from '../../test/flow';
 
-async function issued() {
+async function issued(bound?: { type: string; id: string }) {
 	const env = setup();
 	await env.ready;
 	const user = await env.auth.create(ada);
 	const { requestId } = await env.oauth.authorize(query());
 	const { redirectTo, grantId } = await env.oauth.approve(user, requestId, {
 		scopes: ['read'],
+		...(bound === undefined ? {} : { bound }),
 	});
 	const { access_token: token } = await env.oauth.exchangeCode(
 		tokenRequest(codeOf(redirectTo)),
@@ -30,9 +31,26 @@ describe('authenticate', () => {
 		expect(await oauth.authenticate(bearer(token), { resource })).toEqual({
 			userId: user.id,
 			clientId: 'client-1',
+			clientName: 'Example client',
 			grantId,
 			scopes: ['read'],
+			bound: null,
 		});
+	});
+
+	it("answers the grant's bound object", async () => {
+		const { oauth, token } = await issued({ type: 'workspace', id: 'w-1' });
+		expect(
+			(await oauth.authenticate(bearer(token), { resource }))?.bound,
+		).toEqual({ type: 'workspace', id: 'w-1' });
+	});
+
+	it('answers a null client name once the client is gone', async () => {
+		const { oauth, token, store } = await issued();
+		await store.deleteClient('client-1');
+		expect(
+			(await oauth.authenticate(bearer(token), { resource }))?.clientName,
+		).toBeNull();
 	});
 
 	it('takes Headers too', async () => {

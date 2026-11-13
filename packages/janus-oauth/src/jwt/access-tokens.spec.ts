@@ -87,8 +87,10 @@ describe('JWT access tokens (RFC 9068)', () => {
 			).toEqual({
 				userId: env.user.id,
 				clientId,
+				clientName: 'Example client',
 				grantId,
 				scopes: ['read'],
+				bound: null,
 			});
 		});
 

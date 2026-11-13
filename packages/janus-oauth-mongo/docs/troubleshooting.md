@@ -23,6 +23,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`not authorized on <db> to execute command` from `syncMongoOAuth`](#not-authorized-on-db-to-execute-command-from-syncmongooauth)
 - [`STORE_FAILED` on `findKeys` or `findCurrentKey`: the signing keys do not decrypt](#store_failed-on-findkeys-or-findcurrentkey-the-signing-keys-do-not-decrypt)
 - [`createMongoSigningKeys: encryptionKey must be …` and `resealMongoSigningKeys: encryptionKey must be …`](#createmongosigningkeys-encryptionkey-must-be--and-resealmongosigningkeys-encryptionkey-must-be-)
+- [`listBoundGrants` is slow, or the `bound` index is missing](#listboundgrants-is-slow-or-the-bound-index-is-missing)
 - [A lapsed code or token is still found](#a-lapsed-code-or-token-is-still-found)
 
 ---
@@ -179,6 +180,18 @@ await purgeMongoOAuthPartition(db, { partition: tenant.issuer });
 import { syncMongoOAuth } from '@softistx/janus-oauth-mongo';
 
 await syncMongoOAuth(db); // with a deployment user holding dbAdmin
+```
+
+### `listBoundGrants` is slow, or the `bound` index is missing
+
+**When:** after upgrading, `oauth.grants.listBound(bound)` takes long on a large `oauthGrants` collection, or `syncMongoOAuth` reports a created index named `bound`; or the first `approve(…, { bound })` fails with `STORE_FAILED` / `Document failed validation` (code 121).
+
+**Why:** the `bound` index (partial, on `bound.type`, `bound.id`, `_id`) is created by the sync, not by the store; until it runs, the listing scans the collection. The validator an earlier version wrote also has no `bound` field and refuses extra fields, so a bound grant fails validation (see [Document failed validation](#document-failed-validation-code-121)). Grants bound to none are not in the index.
+
+**Fix:**
+
+```ts
+await syncMongoOAuth(db); // or syncMongoOAuthPartitioned(db) with partitions
 ```
 
 ### A lapsed code or token is still found

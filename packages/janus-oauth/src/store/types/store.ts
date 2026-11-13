@@ -13,6 +13,7 @@
  */
 
 import type { Id } from '@softistx/janus';
+import type { OAuthBoundGrants } from './bound';
 import type { OAuthClientRecord } from './clients';
 import type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
 import type {
@@ -53,8 +54,10 @@ import type {
  * 4. **Bytes round-trip**: strings exactly as written, dates to the
  *    millisecond, lists in order.
  * 5. **Time is passed in.** A store never reads a clock of its own.
+ *
+ * The bound-grant capability (`listBoundGrants`) is declared in `./bound`.
  */
-export interface OAuthStore {
+export interface OAuthStore extends OAuthBoundGrants {
 	// ─── Clients ───────────────────────────────────────────────────────────
 
 	/** Stores a client, replacing the one with this id. */

@@ -22,6 +22,8 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
 - Operation: [`temporarily_unavailable: no current signing key`](#temporarily_unavailable-createoauthserver-no-current-signing-key-run-rotatesigningkeys-before-issuing-jwt-access-tokens)
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
+- Bound grants: [`approve: bound must be …`](#typeerror-approve-bound-must-be--type-id--a-type-of-1-to-64-characters-and-an-id-of-1-to-200), [`the store does not implement listBoundGrants`](#typeerror-approve-the-store-does-not-implement-listboundgrants-so-it-cannot-keep-a-grants-bound-object), [GraphQL `bound` errors](#bad_user_input-and-forbidden-from-approveoauthrequest-with-bound)
+- `bearerCaller`: [`Sessions are not accepted here`](#send-an-api-key-or-an-oauth-access-token-as-authorization-bearer-token-sessions-are-not-accepted-here), [`The token is unknown, expired, revoked or for another resource.`](#the-token-is-unknown-expired-revoked-or-for-another-resource), [`The sign-in store cannot answer.`](#the-sign-in-store-cannot-answer-retry-shortly)
 - Consent: [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
@@ -563,6 +565,65 @@ if (consent?.signedIn) {
 	await oauth.approve(consent.signedIn, requestId, { scopes });
 }
 ```
+
+### `TypeError: approve: bound must be { type, id }, a type of 1 to 64 characters and an id of 1 to 200`
+
+**When:** `oauth.approve(who, id, { bound })` with a `bound` that is not an object, or whose `type` is empty or longer than 64 characters, or whose `id` is empty or longer than 200, or either holds a NUL or a lone surrogate. `grants.list`, `revokeAllBound` and `listBound` do not throw for a bad shape: they match nothing.
+
+**Why:** a bound is stored on the grant by every store, so it has one shape. It is checked before the request is consumed, so the request stays pending.
+
+**Fix:** pass `bound: { type: 'workspace', id: workspace.id }`, or leave `bound` out for a grant bound to none.
+
+### `TypeError: approve: the store does not implement listBoundGrants, so it cannot keep a grant's bound object`
+
+**When:** `oauth.approve(who, id, { bound })` or `oauth.grants.listBound(bound)` on a store without the optional `listBoundGrants`; the text starts with `approve:` or `grants.listBound:`.
+
+**Why:** a store without the capability would drop the bound and leave a grant that looks unbound, so the server refuses instead.
+
+**Fix:** use a store that implements `listBoundGrants` (the memory store and `@softistx/janus-oauth-mongo` do; after upgrading the MongoDB store, run its sync before deploying, or its earlier validator refuses the `bound` field), or stop passing `bound`. Third-party adapters: see [the store guide](guide/store.md#bound-grants-optional-capability).
+
+### `BAD_USER_INPUT` and `FORBIDDEN` from `approveOAuthRequest` with `bound`
+
+**When:** the GraphQL mutation `approveOAuthRequest(id, bound: { type, id })`:
+
+| Message | Code | Why |
+| --- | --- | --- |
+| `This server does not bind access to an object` | `BAD_USER_INPUT` | `oauthResolvers` has no `bound` option |
+| `bound must be a type of 1 to 64 characters and an id of 1 to 200` | `BAD_USER_INPUT` | the shape is wrong |
+| `This consent must name the object it binds access to` | `BAD_USER_INPUT` | `bound.required` is set and the mutation sent none |
+| (`FORBIDDEN`, 403) | `FORBIDDEN` | `bound.allowed(viewer, bound, ctx)` answered `false` |
+
+**Why:** the server cannot know which objects a viewer may use; your `allowed` check decides, and the request stays pending on every refusal.
+
+**Fix:**
+
+```ts
+oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use', bound) } });
+```
+
+### `Send an API key or an OAuth access token as Authorization: Bearer <token>. Sessions are not accepted here.`
+
+**When:** a `bearerCaller` answers 401 `unauthenticated` with this message: the request had no `Authorization: Bearer` header, or its bearer was a janus session token.
+
+**Why:** an API that `bearerCaller` guards takes only API keys and OAuth access tokens; a browser session is for your own screens. The 401 carries the `WWW-Authenticate` challenge so an MCP client can start the OAuth flow.
+
+**Fix:** send an API key or an access token; serve session callers on another route.
+
+### `The token is unknown, expired, revoked or for another resource.`
+
+**When:** a `bearerCaller` answers 401 `invalid_token`: the bearer is neither a known API key nor an access token this server issued for `resource`.
+
+**Why:** the access token lapsed or was revoked (a rebind or unbind of its grant revokes it too), or it was issued for another resource URL than `protectedResource({ resource })`.
+
+**Fix:** the client refreshes or re-authorizes; check that `resources` of `createOAuthServer()` and the `protectedResource()` URL are the same string.
+
+### `The sign-in store cannot answer. Retry shortly.`
+
+**When:** a `bearerCaller` answers 503 `unavailable` with `retry-after: 5`.
+
+**Why:** the janus store or the OAuth store threw a `StoreFailure` (an outage). Any other error is rethrown, not answered.
+
+**Fix:** look at the store's health; the client retries.
 
 ### `STEP_UP_REQUIRED` on `approve`
 

@@ -1,14 +1,24 @@
 /** Who a bearer token belongs to, for the API that accepts the tokens. */
 
+import type { OAuthBound } from '../store/types';
 import { resolveAccessToken } from './access';
+import { boundOf } from './bound';
 import type { ServerContext } from './options';
 
 /** What a valid token answers. */
 export interface OAuthPrincipal {
 	readonly userId: string;
 	readonly clientId: string;
+	/** The client's name, read on each call; `null` when the client is no longer stored. */
+	readonly clientName: string | null;
 	readonly grantId: string;
 	readonly scopes: readonly string[];
+	/**
+	 * The object the user bound the grant to at consent (`approve`'s `bound`),
+	 * read from the grant on each call; `null` for a grant bound to none. The
+	 * server never enforces it: pin the request to it.
+	 */
+	readonly bound: OAuthBound | null;
 }
 
 export interface OAuthAuthenticateOptions {
@@ -48,10 +58,13 @@ export async function authenticate(
 	if (match?.[1] === undefined) return null;
 	const found = await resolveAccessToken(ctx, match[1]);
 	if (found === null || found.token.resource !== options.resource) return null;
+	const client = await ctx.store.findClient(found.token.clientId);
 	return {
 		userId: found.token.userId,
 		clientId: found.token.clientId,
+		clientName: client?.name ?? null,
 		grantId: found.token.grantId,
 		scopes: found.scopes,
+		bound: boundOf(found.grant),
 	};
 }

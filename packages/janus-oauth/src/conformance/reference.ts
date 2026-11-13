@@ -22,6 +22,7 @@ const OPTIONAL_METHODS: readonly OAuthOptionalStoreMethod[] = [
 	'listClients',
 	'listClientGrants',
 	'revokeClientGrants',
+	'listBoundGrants',
 ];
 
 export function referenceOAuthStoreHarness(): OAuthStoreHarness {

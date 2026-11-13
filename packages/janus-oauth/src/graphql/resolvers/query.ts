@@ -1,3 +1,4 @@
+import type { OAuthBound } from '../../store/types';
 import { clientOf, type ResolverKit } from './shared';
 import type { OAuthGraphQLContext, OAuthResolver } from './types';
 
@@ -20,9 +21,18 @@ export function queryResolvers<Ctx extends OAuthGraphQLContext>(
 				expiresAt: view.expiresAt.toISOString(),
 			};
 		},
-		connectedApps: async (_: unknown, __: unknown, ctx: Ctx) => {
+		connectedApps: async (
+			_: unknown,
+			{ bound }: { bound?: OAuthBound | null },
+			ctx: Ctx,
+		) => {
 			const viewer = await viewerOf(ctx);
-			return (await (await serverOf(ctx)).grants.list(viewer)).map(appOf);
+			const grants = (await serverOf(ctx)).grants;
+			const listed = await grants.list(
+				viewer,
+				bound === undefined || bound === null ? {} : { bound },
+			);
+			return listed.map(appOf);
 		},
 	};
 }

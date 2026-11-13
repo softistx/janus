@@ -37,6 +37,22 @@ describe('protectedResource', () => {
 		expect('scopes_supported' in body).toBe(false);
 	});
 
+	it('answers its scopes without repeats, and none when none were given', () => {
+		expect(
+			protectedResource({
+				resource: 'https://api.example.test/mcp',
+				issuer: 'https://id.example.test',
+				scopes: ['read', 'write', 'read'],
+			}).scopes,
+		).toEqual(['read', 'write']);
+		expect(
+			protectedResource({
+				resource: 'https://api.example.test',
+				issuer: 'https://id.example.test',
+			}).scopes,
+		).toEqual([]);
+	});
+
 	it('answers 404 elsewhere and 405 for other methods', async () => {
 		expect(
 			(

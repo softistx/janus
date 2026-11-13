@@ -1,13 +1,13 @@
-import {
-	type OAuthGrantRecord,
-	type OAuthResourceRevocation,
-	type OAuthResourceSelector,
-	type OAuthStore,
-	oauthPageLimit,
+import type {
+	OAuthGrantRecord,
+	OAuthResourceRevocation,
+	OAuthResourceSelector,
+	OAuthStore,
 } from '@softistx/janus-oauth';
 import { toGrant, toGrantDocument } from '../records';
 import { duplicateOf, onKey, run, unexpectedDuplicate } from '../translate';
 import type { StoreContext } from './context';
+import { grantReads } from './grant-reads';
 import { decode, encode, keyOf, where } from './scope';
 
 type GrantMethods = Required<
@@ -23,6 +23,7 @@ type GrantMethods = Required<
 		| 'deleteUserGrants'
 		| 'listClientGrants'
 		| 'revokeClientGrants'
+		| 'listBoundGrants'
 	>
 >;
 
@@ -64,11 +65,18 @@ function upsertGrant(
 							scopes: document.scopes,
 							updatedAt: document.updatedAt,
 							revokedAt: null,
+							...(document.bound === undefined
+								? {}
+								: { bound: document.bound }),
 						},
 						$setOnInsert: {
 							_id: document._id,
 							createdAt: document.createdAt,
 						},
+						// The new grant's bound object replaces the old one, or none.
+						...(document.bound === undefined
+							? { $unset: { bound: '' as const } }
+							: {}),
 					},
 					{ upsert: true, returnDocument: 'after' },
 				);
@@ -194,57 +202,9 @@ function deleteUserGrants(
 
 /** The grants, and the sweeps of a grant's or a user's tokens that go with revoking or deleting them. */
 export function grantStore(ctx: StoreContext): GrantMethods {
-	const { grants } = ctx.collections;
-	const { partition } = ctx;
 	return {
 		upsertGrant: (grant) => upsertGrant(ctx, grant),
-		findGrant: (id) =>
-			run('findGrant', async () => {
-				const found = await grants.findOne({ _id: keyOf(partition, id) });
-				return found === null ? null : toGrant(decode(partition, found));
-			}),
-		findUserGrant: (userId, clientId, resource) =>
-			run('findUserGrant', async () => {
-				const found = await grants.findOne({
-					...where(partition),
-					userId,
-					clientId,
-					resource,
-				});
-				return found === null ? null : toGrant(decode(partition, found));
-			}),
-		listUserGrants: (userId) =>
-			run('listUserGrants', async () => {
-				const found = await grants
-					.find({ ...where(partition), userId })
-					.sort({ _id: 1 })
-					.toArray();
-				return found.map((document) => toGrant(decode(partition, document)));
-			}),
-		listClientGrants: (clientId, options) =>
-			run('listClientGrants', async () => {
-				const limit = oauthPageLimit(options);
-				const cursor = options?.cursor;
-				const found = await grants
-					.find({
-						...where(partition),
-						clientId,
-						...(cursor === undefined
-							? {}
-							: { _id: { $gt: keyOf(partition, cursor) } }),
-					})
-					.sort({ _id: 1 })
-					.limit(limit + 1)
-					.toArray();
-				const page = found
-					.slice(0, limit)
-					.map((document) => toGrant(decode(partition, document)));
-				const last = page.at(-1);
-				return {
-					items: page,
-					nextCursor: found.length > limit && last ? last.id : null,
-				};
-			}),
+		...grantReads(ctx),
 		revokeClientGrants: (clientId, at) => revokeClientGrants(ctx, clientId, at),
 		revokeGrant: (id, at) => revokeGrant(ctx, id, at),
 		revokeUserGrants: (userId, at) => revokeUserGrants(ctx, userId, at),

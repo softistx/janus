@@ -138,6 +138,7 @@ app.all('/mcp', async (c) => {
 | `metadata(request)` | The RFC 9728 document (`resource`, `authorization_servers`, `scopes_supported`, `bearer_methods_supported: ["header"]`) at `/.well-known/oauth-protected-resource` + the resource's path; 404 elsewhere |
 | `challenge({ error?, description?, scopes? })` | 401 with `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`. Pass `error: 'invalid_token'` when a token was sent and is no good; `description` is reduced to printable ASCII |
 | `insufficientScope(scopes)` | 403 with `WWW-Authenticate: Bearer error="insufficient_scope", scope="…", resource_metadata="…"`, so the client can ask for more |
+| `scopes` | The scopes the resource understands, as given and without repeats (`[]` when none); `bearerCaller` gives them to an API key that names none |
 | `metadataUrl`, `resourceUrl`, `challengeHeader()` | The absolute metadata URL, the resource URL and the header value, for a framework that builds its own response |
 
 An MCP client reads `resource_metadata` from the first 401, fetches the

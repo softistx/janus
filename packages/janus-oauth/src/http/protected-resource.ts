@@ -33,6 +33,8 @@ export interface ProtectedResource {
 	readonly metadataUrl: string;
 	/** The resource's URL, as given. */
 	readonly resourceUrl: string;
+	/** The scopes the resource understands, as given, without repeats; `[]` when none were given. */
+	readonly scopes: readonly string[];
 	/** The metadata document, GET only, at the path the resource implies. */
 	readonly metadata: OAuthHandler;
 	/** The `WWW-Authenticate` header value of a 401. */
@@ -98,6 +100,7 @@ export function protectedResource(
 	return {
 		metadataUrl,
 		resourceUrl: options.resource,
+		scopes,
 		metadata: async (request) => {
 			if (request.method !== 'GET') return methodNotAllowed('GET');
 			if (new URL(request.url).pathname !== path) return notFound();

@@ -50,6 +50,10 @@ describe('syncMongoOAuth', () => {
 		expect(
 			grants.find((one) => one.name === 'userClientResourceUnique'),
 		).toMatchObject({ unique: true });
+		expect(grants.find((one) => one.name === 'bound')).toMatchObject({
+			key: { 'bound.type': 1, 'bound.id': 1, _id: 1 },
+			partialFilterExpression: { 'bound.type': { $exists: true } },
+		});
 		for (const name of [
 			'oauthGrants',
 			'oauthAccessTokens',

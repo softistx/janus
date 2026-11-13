@@ -4,6 +4,13 @@ import { denial } from '@softistx/janus-graphql';
 import { GraphQLError } from 'graphql';
 import { OAuthError } from '../server/errors';
 
+/** A `BAD_USER_INPUT` 400 with `message`, for an argument the client got wrong. */
+export function badInput(message: string): GraphQLError {
+	return new GraphQLError(message, {
+		extensions: { code: 'BAD_USER_INPUT', http: { status: 400 } },
+	});
+}
+
 /**
  * No `originalError`: Yoga's default masking hides any error whose
  * `originalError` is not a `GraphQLError`, and would answer
@@ -16,9 +23,7 @@ import { OAuthError } from '../server/errors';
 export function graphqlErrorOf(error: unknown): unknown {
 	if (!(error instanceof OAuthError)) return error;
 	if (error.code === 'invalid_scope') {
-		return new GraphQLError(error.message, {
-			extensions: { code: 'BAD_USER_INPUT', http: { status: 400 } },
-		});
+		return badInput(error.message);
 	}
 	return denial('NOT_FOUND', 'The authorization request was not found');
 }

@@ -1,0 +1,92 @@
+import {
+	type OAuthGrantRecord,
+	type OAuthPage,
+	type OAuthPageOptions,
+	type OAuthStore,
+	oauthPageLimit,
+} from '@softistx/janus-oauth';
+import { toGrant } from '../records';
+import { run } from '../translate';
+import type { StoreContext } from './context';
+import { decode, keyOf, where } from './scope';
+
+type GrantReads = Required<
+	Pick<
+		OAuthStore,
+		| 'findGrant'
+		| 'findUserGrant'
+		| 'listUserGrants'
+		| 'listClientGrants'
+		| 'listBoundGrants'
+	>
+>;
+
+/** One page of the grants matching `filter`, in `_id` order. */
+async function pageOf(
+	{ collections, partition }: StoreContext,
+	filter: Record<string, string>,
+	options: OAuthPageOptions | undefined,
+): Promise<OAuthPage<OAuthGrantRecord>> {
+	const limit = oauthPageLimit(options);
+	const cursor = options?.cursor;
+	const found = await collections.grants
+		.find({
+			...where(partition),
+			...filter,
+			...(cursor === undefined
+				? {}
+				: { _id: { $gt: keyOf(partition, cursor) } }),
+		})
+		.sort({ _id: 1 })
+		.limit(limit + 1)
+		.toArray();
+	const page = found
+		.slice(0, limit)
+		.map((document) => toGrant(decode(partition, document)));
+	const last = page.at(-1);
+	return {
+		items: page,
+		nextCursor: found.length > limit && last ? last.id : null,
+	};
+}
+
+/** The grant reads: one grant, a user's, and the pages of a client's or an object's. */
+export function grantReads(ctx: StoreContext): GrantReads {
+	const { grants } = ctx.collections;
+	const { partition } = ctx;
+	return {
+		findGrant: (id) =>
+			run('findGrant', async () => {
+				const found = await grants.findOne({ _id: keyOf(partition, id) });
+				return found === null ? null : toGrant(decode(partition, found));
+			}),
+		findUserGrant: (userId, clientId, resource) =>
+			run('findUserGrant', async () => {
+				const found = await grants.findOne({
+					...where(partition),
+					userId,
+					clientId,
+					resource,
+				});
+				return found === null ? null : toGrant(decode(partition, found));
+			}),
+		listUserGrants: (userId) =>
+			run('listUserGrants', async () => {
+				const found = await grants
+					.find({ ...where(partition), userId })
+					.sort({ _id: 1 })
+					.toArray();
+				return found.map((document) => toGrant(decode(partition, document)));
+			}),
+		listClientGrants: (clientId, options) =>
+			run('listClientGrants', () => pageOf(ctx, { clientId }, options)),
+		listBoundGrants: (bound, options) =>
+			run('listBoundGrants', () =>
+				pageOf(
+					ctx,
+					{ 'bound.type': bound.type, 'bound.id': bound.id },
+					options,
+				),
+			),
+	};
+}

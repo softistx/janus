@@ -4,8 +4,10 @@ import { assertFresh, mintId } from '@softistx/janus';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import type {
 	OAuthAuthorizationRequestRecord,
+	OAuthBound,
 	OAuthCodeRecord,
 } from '../store/types';
+import { boundLister, checkBound, sameBound } from './bound';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { redirectWith } from './params';
@@ -35,6 +37,20 @@ export interface ApproveOptions {
 	readonly amr?: readonly string[];
 	/** The Authentication Context Class Reference reached, e.g. a step-up level. */
 	readonly acr?: string;
+	/**
+	 * The one object the grant acts in — the workspace or account the user
+	 * picked at consent — stored on the grant and answered as
+	 * `principal.bound`. **The server never enforces it**: the application
+	 * checks the user may bind it before approving, and pins each request to
+	 * it. Absent, the grant is bound to none.
+	 *
+	 * A grant is still one per user x client x resource: approving with
+	 * another object (or none) than the grant's revokes the grant's tokens
+	 * first, as a narrower consent does. A `TypeError` for a bad shape, and on
+	 * a store without the `bound` capability (`listBoundGrants`), which would
+	 * drop it.
+	 */
+	readonly bound?: OAuthBound;
 }
 
 export interface Redirection {
@@ -93,12 +109,16 @@ function codeRecordOf(
 	};
 }
 
-/** A narrower consent must not leave broader tokens alive: sweep them, then re-open the grant. */
+/**
+ * A narrower consent, or one bound to another object, must not leave the
+ * earlier tokens alive: sweep them, then re-open the grant.
+ */
 async function reopenGrant(
 	ctx: ServerContext,
 	userId: string,
 	taken: OAuthAuthorizationRequestRecord,
 	scopes: readonly string[],
+	bound: OAuthBound | undefined,
 	now: Date,
 ) {
 	const existing = await ctx.store.findUserGrant(
@@ -106,7 +126,11 @@ async function reopenGrant(
 		taken.clientId,
 		taken.resource,
 	);
-	if (existing?.scopes.some((s) => !scopes.includes(s))) {
+	if (
+		existing !== null &&
+		(existing.scopes.some((s) => !scopes.includes(s)) ||
+			!sameBound(existing.bound, bound))
+	) {
 		await ctx.store.revokeGrant(existing.id, now);
 	}
 	return ctx.store.upsertGrant({
@@ -118,6 +142,7 @@ async function reopenGrant(
 		createdAt: now,
 		updatedAt: now,
 		revokedAt: null,
+		...(bound === undefined ? {} : { bound }),
 	});
 }
 
@@ -134,6 +159,8 @@ export async function approve(
 		);
 	const userId = 'via' in who ? who.user.id : who.id;
 	const amr = validAmr(options.amr); // before the request is consumed
+	const bound = checkBound(options.bound, 'approve');
+	if (bound !== undefined) boundLister(ctx, 'approve');
 	if (ctx.freshWithin !== undefined) {
 		if (!('via' in who)) {
 			throw new TypeError(
@@ -158,7 +185,7 @@ export async function approve(
 	const taken = await ctx.store.consumeAuthorizationRequest(id, now);
 	if (taken === null) throw gone();
 
-	const grant = await reopenGrant(ctx, userId, taken, scopes, now);
+	const grant = await reopenGrant(ctx, userId, taken, scopes, bound, now);
 	const code = mintOAuthSecret();
 	await ctx.store.insertOAuthCode(
 		codeRecordOf(ctx, {
