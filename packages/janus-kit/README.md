@@ -249,8 +249,8 @@ has each key in detail.
 
 ## Type safety, counted
 
-Sixteen plausible mistakes are refused by the compiler, each with a
-`@ts-expect-error` case: ten in `test/types/kit.ts`, over PostgreSQL,
+Twenty plausible mistakes are refused by the compiler, each with a
+`@ts-expect-error` case: twelve in `test/types/kit.ts`, over PostgreSQL,
 - `kit.access` on a kit configured without `access`;
 - a user type `auth` does not have;
 - a permission the model does not have;
@@ -261,14 +261,18 @@ Sixteen plausible mistakes are refused by the compiler, each with a
 - a configuration without `auth`;
 - `postgres` with neither `url` nor `db`;
 - `telemetry` as a string, as an environment variable reads;
+- `adapters.apiKeyStore` without `apiKeys: true`;
+- `adapters.apiKeyStore` with `apiKeys` only known to be a boolean;
 
-and six in `test/types/mongo.ts`, over MongoDB:
+and eight in `test/types/mongo.ts`, over MongoDB:
 - `kit.access` on a kit configured without `access`;
 - `ping()`'s `postgres` on a MongoDB kit, which answers `mongo`;
 - both `mongo.url` and `mongo.db`;
 - `mongo.clientOptions` beside a `Db` whose client is already open;
 - the `postgres` key given to the MongoDB kit;
-- `mongo` with neither `url` nor `db`.
+- `mongo` with neither `url` nor `db`;
+- `adapters.apiKeyStore` without `apiKeys: true`;
+- `adapters.apiKeyStore` with `apiKeys` only known to be a boolean.
 
 ## Licence
 

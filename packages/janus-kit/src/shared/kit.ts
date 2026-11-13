@@ -98,6 +98,7 @@ export async function assembleKit<
 			...(opened.apiKeyStore === undefined
 				? {}
 				: { apiKeyStore: opened.apiKeyStore }),
+			// The type follows `config.apiKeys`; `apiKeyStore` is built only when it is true.
 		} as Adapters<WithApiKeys>;
 
 		const instrument =
