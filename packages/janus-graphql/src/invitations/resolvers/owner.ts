@@ -1,12 +1,12 @@
 /** The owner-side fields: `invitations`, `issueInvitation`, `resendInvitation`, `revokeInvitation`. */
 
+import { limitOf } from '../../bad-input';
 import { rethrown } from '../../errors';
 import { noStoreOf } from '../../renewal';
 import {
 	boundedArgs,
 	invitationOut,
 	lapsedOf,
-	limitOf,
 	orderOf,
 	pageOut,
 	statusOf,

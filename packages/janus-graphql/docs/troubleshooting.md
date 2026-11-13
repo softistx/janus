@@ -83,6 +83,12 @@ for what causes each.
 - [`BAD_USER_INPUT`, 400, with a `field`, on an invitation argument](#bad_user_input-400-with-a-field-on-an-invitation-argument)
 - [`invitations.issue: type must be one of …`](#invitationsissue-type-must-be-one-of-)
 - [A response that answers the invitation code is cached](#a-response-that-answers-the-invitation-code-is-cached)
+- [`TypeError: apiKeysResolvers(): auth has no apiKeys — …`](#typeerror-apikeysresolvers-auth-has-no-apikeys--)
+- [`` TypeError: apiKeysResolvers(): `authorize` needs `create`, `list` and `revoke` … ``](#typeerror-apikeysresolvers-authorize-needs-create-list-and-revoke--)
+- [`TypeError: apiKeysResolvers(): lifetimes …`](#typeerror-apikeysresolvers-lifetimes-)
+- [`BAD_USER_INPUT`, 400, on `createApiKey(lifetimeDays:)`](#bad_user_input-400-on-createapikeylifetimedays)
+- [`NOT_FOUND` on an API key field with `boundTo`](#not_found-on-an-api-key-field-with-boundto)
+- [`STEP_UP_REQUIRED` on `createApiKey` from a request signed by a key](#step_up_required-on-createapikey-from-a-request-signed-by-a-key)
 - [`CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password](#credentials_invalid-with-retryafter-401-for-the-right-password)
 - [`CODE_INVALID` with `retryAfter`, 401, `too many codes tried`](#code_invalid-with-retryafter-401-too-many-codes-tried)
 - [`FORBIDDEN` where the user should be allowed](#forbidden-where-the-user-should-be-allowed)
@@ -602,6 +608,81 @@ mutation {
 **Why:** the header is sent through `useJanus()`'s `onResponse`, which only Yoga's HTTP response runs (not graphql-ws, nor an envelop server without `useJanus()`); `invitationPreview` called with a context that carries no request answers without it.
 
 **Fix:** serve these operations over HTTP through Yoga with `useJanus({ auth })`, or set `Cache-Control: no-store` yourself on every response that carries a code, a token or a challenge.
+
+### `TypeError: apiKeysResolvers(): auth has no apiKeys — …`
+
+**When:** `apiKeysResolvers()` is called, before the server starts.
+**Why:** `auth.apiKeys` is absent: `janus()` was not given `apiKeys`, or `auth` is not what `janus()` answered.
+
+**Fix:**
+
+```ts
+const auth = janus({ …, apiKeys: { store: createMemoryApiKeys(), prefix: 'sl_', lifetimes: ['30d', '90d', '365d'], maxActive: 3 } });
+apiKeysResolvers({ auth, lifetimes: { days: [30, 90, 365], default: 90 }, authorize });
+```
+
+### `` TypeError: apiKeysResolvers(): `authorize` needs `create`, `list` and `revoke` … ``
+
+**When:** `apiKeysResolvers()` is called, before the server starts.
+**Why:** the core authorises nobody, so `authorize` is required, with its three hooks; one is missing, or `authorize` is absent.
+
+**Fix:**
+
+```ts
+apiKeysResolvers({
+	auth,
+	lifetimes,
+	authorize: {
+		create: ({ bound }, ctx: Context) => bound !== null && can(ctx, 'member', bound),
+		list: ({ bound }, ctx: Context) => bound !== null && can(ctx, 'member', bound),
+		revoke: ({ own }) => own === true,
+	},
+});
+// Context: YogaInitialContext & JanusContext<typeof auth, typeof access>; the hooks are methods, so `ctx` takes it.
+```
+
+`bound` is the other wiring check: `` TypeError: apiKeysResolvers(): `bound` must be a function of the asked id and the context `` when it is given and is not a function. See the [API keys guide](guide/api-keys.md#who-may-do-what-authorize).
+
+### `TypeError: apiKeysResolvers(): lifetimes …`
+
+**When:** `apiKeysResolvers()` is called, before the server starts. The messages: `lifetimes must list at least one lifetime in days — for example { days: [30, 90, 365], default: 90 }`, `lifetimes.days must be positive whole numbers of days`, `lifetimes.default must be one of lifetimes.days`.
+**Why:** `lifetimes` is absent or `days` is empty, a day count is zero, negative or fractional, or the default is not one of the choices.
+
+**Fix:** list the choices in whole days, each also configured in `janus({ apiKeys: { lifetimes } })` (`30` is `'30d'`), and pick the default among them:
+
+```ts
+apiKeysResolvers({ auth, lifetimes: { days: [30, 90, 365], default: 90 }, authorize });
+```
+
+### `BAD_USER_INPUT`, 400, on `createApiKey(lifetimeDays:)`
+
+**When:** `createApiKey(name: "CI", lifetimeDays: 7)` answers `lifetimeDays must be one of 30, 90, 365`, with `extensions.field: "lifetimeDays"`.
+**Why:** `lifetimeDays` is checked against `lifetimes.days` before `authorize` or a store is asked; any other value is refused. The same code answers a `name` over 100 characters, more than 32 `scopes`, a scope over 100 characters, or a `boundTo` empty or over 200 (`extensions.field` names the argument).
+
+**Fix:** offer the client `apiKeyLifetimes { days default }` and send one of `days`, or omit `lifetimeDays` for the default:
+
+```graphql
+query { apiKeyLifetimes { days default } }
+mutation { createApiKey(name: "CI", lifetimeDays: 90) { secret } }
+```
+
+### `NOT_FOUND` on an API key field with `boundTo`
+
+**When:** `apiKeys`, `boundApiKeys`, `createApiKey` or `revokeApiKey` answers `NOT_FOUND`, 404, for a user who may do it.
+**Why:** `NOT_FOUND` has four causes, deliberately alike so an object's existence is not revealed: an `authorize` hook answered `false`; a `boundTo` was sent and `apiKeysResolvers()` has no `bound` hook; `bound(boundTo, ctx)` answered `null` for it; or `revokeApiKey` named an id that is neither the user's own key nor one bound to the call's object. `boundApiKeys` with no object is `NOT_FOUND` too.
+
+**Fix:** pass `bound` and make it answer `{ type, id }` for the ids you accept; log what `authorize` receives (`user`, `bound`, and `input`, `every` or `key`):
+
+```ts
+bound: (asked) => (asked === null ? null : { type: 'workspace', id: asked }),
+```
+
+### `STEP_UP_REQUIRED` on `createApiKey` from a request signed by a key
+
+**When:** `createApiKey` answers `STEP_UP_REQUIRED`, 403, to a request that carries `Authorization: Bearer <key>`, however fresh.
+**Why:** a key never creates a key. The core refuses a principal that is an API key, whatever its age; only a session that proved who it is within `apiKeys.freshWithin` may create one. (A stale session is the same code, and is cured by a step-up.)
+
+**Fix:** create keys from the browser session, not from a script that holds a key; for a stale session, confirm a step-up and send the request again (see [the step-up guide](guide/step-up.md)).
 
 ### `CREDENTIALS_INVALID` with `retryAfter`, 401, for the right password
 

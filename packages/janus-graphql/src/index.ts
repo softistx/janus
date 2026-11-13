@@ -51,6 +51,11 @@
  *   `invitations`, `issueInvitation`, `resendInvitation`, `revokeInvitation`,
  *   `invitationPreview` and `acceptInvitation` (`graphql/janus-invitations.graphqls`).
  *
+ * - `apiKeysTypeDefs` and `apiKeysResolvers({ auth, lifetimes, authorize: { create, list,
+ *   revoke }, bound? })` — the opt-in API key fields: `apiKeys`, `boundApiKeys`,
+ *   `apiKeyLifetimes`, `createApiKey` (the secret answered once) and `revokeApiKey`
+ *   (`graphql/janus-api-keys.graphqls`).
+ *
  * - `deviceOf(request, options?)`, `sendDevice(request, deviceToken, options?)`,
  *   `DEVICE_COOKIE` and `DeviceCookieOptions` — the device cookie a sign-in
  *   mutation reads and sets.
@@ -60,6 +65,19 @@
  * `BAD_USER_INPUT`), and what it lets through is `@softistx/janus`'s own.
  */
 
+export {
+	type ApiKeyCreateSubject,
+	type ApiKeyLifetimes,
+	type ApiKeyListSubject,
+	type ApiKeyRevokeSubject,
+	type ApiKeySubjectBase,
+	type ApiKeysAuth,
+	type ApiKeysAuthorize,
+	type ApiKeysResolvers,
+	type ApiKeysResolversOptions,
+	apiKeysResolvers,
+	apiKeysTypeDefs,
+} from './api-keys';
 export {
 	type AvatarOwner,
 	type AvatarParent,
