@@ -48,7 +48,7 @@ describe('createMongoSigningKeys with a keyring', () => {
 				encryptionKey: [newKey, oldKey],
 				partition: 'ring',
 			}),
-		).toEqual({ resealed: 1, current: 1 });
+		).toEqual({ resealed: 1, current: 1, skipped: 0 });
 	});
 
 	it('rejects with StoreFailure once the list no longer holds the old key', async () => {
@@ -89,13 +89,13 @@ describe('resealMongoSigningKeys', () => {
 				encryptionKey,
 				partition: 'reseal',
 			}),
-		).toEqual({ resealed: 1, current: 0 });
+		).toEqual({ resealed: 1, current: 0, skipped: 0 });
 		expect(
 			await resealMongoSigningKeys(h.db, {
 				encryptionKey,
 				partition: 'reseal',
 			}),
-		).toEqual({ resealed: 0, current: 1 });
+		).toEqual({ resealed: 0, current: 1, skipped: 0 });
 		const alone = createMongoSigningKeys(h.db, {
 			encryptionKey: newKey,
 			partition: 'reseal',
@@ -136,7 +136,7 @@ describe('resealMongoSigningKeys', () => {
 				encryptionKey: [newKey, oldKey],
 				partition: 'cas',
 			}),
-		).toEqual({ resealed: 0, current: 0 });
+		).toEqual({ resealed: 0, current: 0, skipped: 1 });
 		const after = await h.raw().findOne({ partition: 'cas' });
 		expect(after?.sealed.iv).toBe('AAAAAAAAAAAAAAAA');
 	});

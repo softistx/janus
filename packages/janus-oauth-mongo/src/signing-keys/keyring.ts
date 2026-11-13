@@ -40,7 +40,9 @@ export function parseKeyring(
 		);
 	}
 	const keys: Uint8Array[] = [];
-	encryptionKey.forEach((key: unknown, index) => {
+	// By index, not forEach: a hole in the list is visited and refused too.
+	for (let index = 0; index < encryptionKey.length; index++) {
+		const key: unknown = encryptionKey[index];
 		assertEncryptionKey(key, where, `encryptionKey[${index}]`);
 		const twin = keys.findIndex((seen) => sameBytes(seen, key));
 		if (twin !== -1) {
@@ -49,6 +51,6 @@ export function parseKeyring(
 			);
 		}
 		keys.push(key);
-	});
+	}
 	return keys;
 }

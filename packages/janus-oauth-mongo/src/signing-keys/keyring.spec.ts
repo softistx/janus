@@ -28,6 +28,16 @@ describe('parseKeyring', () => {
 		);
 	});
 
+	it('refuses a hole in the list, by index', () => {
+		expect(() => parseKeyring(new Array(1), 'w')).toThrow(
+			'w: encryptionKey[0] must be a Uint8Array of 32 bytes (got undefined)',
+		);
+		// biome-ignore lint/suspicious/noSparseArray: the hole is the case
+		expect(() => parseKeyring([, key()], 'w')).toThrow(
+			'w: encryptionKey[0] must be a Uint8Array of 32 bytes (got undefined)',
+		);
+	});
+
 	it('refuses a key twice, compared by bytes', () => {
 		const a = key();
 		expect(() => parseKeyring([a, key(), new Uint8Array(a)], 'w')).toThrow(
@@ -49,9 +59,53 @@ describe('createSealer over a keyring', () => {
 
 	it('throws when no key opens it', async () => {
 		const sealed = await createSealer([key()]).seal(jwk, 'p', 'k');
+		const error = await createSealer([key(), key()])
+			.open(sealed, 'p', 'k')
+			.catch((caught: unknown) => caught);
+		expect((error as Error).name).toBe('OperationError');
+	});
+
+	it('does not try the next key when the first opens a plaintext that is not JSON', async () => {
+		const [a, b] = [key(), key()];
+		const imported = await crypto.subtle.importKey('raw', a, 'AES-GCM', false, [
+			'encrypt',
+		]);
+		const iv = crypto.getRandomValues(new Uint8Array(12));
+		const data = await crypto.subtle.encrypt(
+			{
+				name: 'AES-GCM',
+				iv,
+				additionalData: new TextEncoder().encode(JSON.stringify(['p', 'k'])),
+			},
+			imported,
+			new TextEncoder().encode('not json'),
+		);
+		const sealed = {
+			iv: Buffer.from(iv).toString('base64url'),
+			data: Buffer.from(data).toString('base64url'),
+		};
 		await expect(
-			createSealer([key(), key()]).open(sealed, 'p', 'k'),
-		).rejects.toBeDefined();
+			createSealer([a, b]).open(sealed, 'p', 'k'),
+		).rejects.toBeInstanceOf(SyntaxError);
+	});
+
+	it('propagates an error that is not an authentication failure', async () => {
+		const sealer = createSealer([key(), key()]);
+		const sealed = await createSealer([key()]).seal(jwk, 'p', 'k');
+		const real = crypto.subtle.decrypt;
+		let calls = 0;
+		crypto.subtle.decrypt = (async () => {
+			calls++;
+			throw new TypeError('a runtime fault');
+		}) as never;
+		try {
+			await expect(sealer.open(sealed, 'p', 'k')).rejects.toThrow(
+				'a runtime fault',
+			);
+			expect(calls).toBe(1);
+		} finally {
+			crypto.subtle.decrypt = real;
+		}
 	});
 
 	it('copies the caller buffers', async () => {

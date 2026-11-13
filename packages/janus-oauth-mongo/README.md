@@ -99,7 +99,7 @@ Details, the sync options and failures are in the [documentation](docs/README.md
 | --- | --- |
 | `createMongoOAuth(db, { partition? })` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer`. With `partition`, the store of one issuer among several in the database: partition-scoped keys and indexes, in six `oauthPartitioned*` collections, plus `oauthSigningKeys` ([guide](docs/guide/partitions.md)) |
 | `createMongoSigningKeys(db, { encryptionKey, partition? })` | The `SigningKeyStore` for JWT access tokens: private JWKs encrypted with AES-256-GCM, collection `oauthSigningKeys`. `encryptionKey` is 32 bytes (a `Uint8Array`), or a non-empty list of them to rotate it (the first seals, any opens); `partition` keeps several key sets apart (default `default`) |
-| `resealMongoSigningKeys(db, { encryptionKey, partition? })` | Re-encrypts the partition's stored private keys under the first `encryptionKey` of the list, with a compare-and-set per record, and answers `{ resealed, current }`. Idempotent; a record no key opens rejects with `StoreFailure` ([rotating the master key](#rotating-the-master-key)) |
+| `resealMongoSigningKeys(db, { encryptionKey, partition? })` | Re-encrypts the partition's stored private keys under the first `encryptionKey` of the list, with a compare-and-set per record, and answers `{ resealed, current, skipped }`. Idempotent; a record no key opens rejects with `StoreFailure` ([rotating the master key](#rotating-the-master-key)) |
 | `purgeMongoOAuthPartition(db, { partition, signingKeys? })` | **Destructive, not undoable.** Deletes every document of one partition in the six `oauthPartitioned*` collections and the partition's signing keys, and answers `{ clients, requests, codes, grants, accessTokens, refreshTokens, signingKeys }`, the count deleted per collection. Idempotent (zeros the second time), never touches the default layout nor another partition, and throws a `TypeError` for a missing or empty `partition`. `signingKeys: false` keeps the keys; the partition named `default` must say which ([guide](docs/guide/partitions.md#purging-a-partition)). |
 | `syncMongoOAuthPartitioned(db, options?)`, `oauthPartitionedCollections` | The deployment step and the definitions of the partitioned layout: six `oauthPartitioned*` collections and the signing keys. Needed only with `partition` |
 | `syncMongoOAuth(db, options?)` | The deployment step: the seven collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
@@ -150,8 +150,11 @@ length, or holds the same key twice.
 
 ### Rotating the master key
 
-`encryptionKey` also takes a list: the first key seals every new record, and any
-key of the list opens a record. Rotating needs no downtime:
+`encryptionKey` also takes a list: the first key seals every new record and any
+key of the list opens one. Both keys are 32 random bytes from your secret
+manager, decoded as above. While instances roll out, they run different
+versions of the list, and an instance on `oldKey` alone cannot open a record
+another instance sealed under `newKey`. So the order matters:
 
 ```ts
 import {
@@ -159,22 +162,30 @@ import {
 	resealMongoSigningKeys,
 } from '@softistx/janus-oauth-mongo';
 
-// 1. Deploy with the new key first and the old one after it.
+const oldKey = Buffer.from(process.env.JWKS_MASTER_KEY ?? '', 'base64');
+const newKey = Buffer.from(process.env.JWKS_MASTER_KEY_NEXT ?? '', 'base64');
+const partition = 'default'; // the store's own, one run per partition
+
+// 1. Deploy [oldKey, newKey]: the old key still seals, the new one already opens.
+// 2. Once every instance runs it, deploy [newKey, oldKey]: the new key seals.
 const encryptionKey = [newKey, oldKey];
-const keys = createMongoSigningKeys(db, { encryptionKey });
+const keys = createMongoSigningKeys(db, { encryptionKey, partition });
 
-// 2. Re-seal what is stored under the old key (once, from a script or a job).
-const { resealed, current } = await resealMongoSigningKeys(db, { encryptionKey });
+// 3. Re-seal what is still under the old key, from a script or a job.
+const { resealed, skipped } = await resealMongoSigningKeys(db, {
+	encryptionKey,
+	partition,
+});
 
-// 3. Once `resealed` is 0 on every partition, deploy with `encryptionKey: newKey`.
+// 4. When a run answers resealed: 0 and skipped: 0, deploy `encryptionKey: newKey` alone.
 ```
 
 `resealMongoSigningKeys` reads every key of the partition, published or not,
-and rewrites only the ones sealed under a later key; a record changed by
-someone else meanwhile is left alone, so run it again if `resealed` looks low.
-It takes the same `partition` as the store (default `default`), so run it once
-per partition. Dropping `oldKey` before it has run makes the remaining records
-unreadable: `findKeys` throws `StoreFailure`.
+and rewrites only the ones sealed under a later key. A record changed by
+someone else meanwhile is left alone and counted in `skipped`: run again. A
+record no key opens stops the run (`StoreFailure`), the records before it stay
+resealed and the ones after it wait for the next run. Dropping `oldKey` before
+the last run leaves records unreadable: `findKeys` throws `StoreFailure`.
 
 ## Traps
 
@@ -231,12 +242,12 @@ token.
 
 ## Type safety, counted
 
-**Eleven plausible mistakes, eleven refused at compile time.**
+**Fifteen plausible mistakes, fifteen refused at compile time.**
 `test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createMongoOAuth(db)` as the `store` of
 `createOAuthServer`, `syncMongoOAuth(db)`): a `MongoClient` where a `Db` is
 wanted, for the store and for the sync, no database at all, reading collections
-off the store, a connection URI instead of a `Db`, `createMongoSigningKeys` with no options, an `encryptionKey` given as a string, and a `partition` that is a number or `null`, and a purge with no options or no `partition`.
+off the store, a connection URI instead of a `Db`, `createMongoSigningKeys` with no options, an `encryptionKey` given as a string, and a `partition` that is a number or `null`, a purge with no options or no `partition`, and the keyring: a list of strings for either function, and `resealMongoSigningKeys` with no options or a string.
 
 ## Licence
 

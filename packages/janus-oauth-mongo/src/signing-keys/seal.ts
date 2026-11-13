@@ -68,6 +68,9 @@ export function createSealer(keys: readonly Uint8Array[]): Sealer {
 				plain = await crypto.subtle.decrypt(params, cryptoKey, data);
 			} catch (error) {
 				// An authentication failure: this is not the key that sealed it.
+				// Anything else (a bad IV, a runtime fault) is not a reason to try on.
+				if (!(error instanceof DOMException && error.name === 'OperationError'))
+					throw error;
 				last = error;
 				continue;
 			}
