@@ -315,6 +315,9 @@ access tokens become RFC 9068 JWTs (`typ: at+jwt`, signed with the `current`
 key, `kid` and `alg` in the header; claims `iss`, `sub`, `aud` = the resource,
 `client_id`, `scope`, `jti`, `exp`, `iat`). The refresh token stays opaque, and
 the store still holds the hash of the JWT, so the `OAuthStore` port is the same.
+`accessTokens.claims` adds your own claims (a `roles` array, say); the reserved
+ones are refused, and introspection does not return them
+([guide](docs/guide/jwt.md#custom-claims)).
 
 ```ts
 import {
@@ -390,6 +393,7 @@ example to copy.
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
 | `OAuthAccessTokens`, `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection`, `OAuthIntrospectOptions` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request, client)` answering `boolean \| { resources }` for an authenticated confidential client; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
+| `AccessTokenClaimsHook`, `AccessTokenClaimsContext`, `RESERVED_ACCESS_TOKEN_CLAIMS` | The `accessTokens.claims` option: `{ subject, clientId, scopes, audience }` in, extra JWT claims out; the nine reserved claims are refused with a `TypeError` |
 | `OAuthTokenResponseHook`, `OAuthTokenResponseContext`, `STANDARD_TOKEN_FIELDS` | The `tokenResponse` option: data in (tokens, client, user, scopes, grant, `nonce`, `authTime`, `amr`, `acr`), extra fields out; the five standard fields are refused |
 | `OAuthClientCredentials`, `OAuthClientInfo`, `OAuthNewClient`, `OAuthCreatedClient`, `basicCredentials()` | Client authentication: the decoded Basic credentials, a client without its `secretHash`, `createClient`'s input and answer, and the header reader |
 | `OAuthOpenIdFields`, `OAuthClientAuthMethod` | The optional record fields (`nonce`, `authTime`, `amr`, `acr`) and `'none' \| 'client_secret_basic'` |
@@ -490,7 +494,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Thirty-one plausible mistakes, thirty-one refused at compile time.**
+**Thirty-two plausible mistakes, thirty-two refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare

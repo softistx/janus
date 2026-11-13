@@ -66,6 +66,11 @@ export {
 	type OAuthIssuersWithEndpoints,
 } from './issuers';
 export {
+	type AccessTokenClaimsContext,
+	type AccessTokenClaimsHook,
+	RESERVED_ACCESS_TOKEN_CLAIMS,
+} from './jwt/sign';
+export {
 	assertSigningKeyStore,
 	createMemorySigningKeys,
 	DEFAULT_SIGNING_ALG,

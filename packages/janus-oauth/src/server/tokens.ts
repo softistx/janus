@@ -2,7 +2,11 @@
 
 import { randomUUID } from 'node:crypto';
 import type { Id } from '@softistx/janus';
-import { currentSigningKey, signAccessToken } from '../jwt/sign';
+import {
+	currentSigningKey,
+	extraAccessTokenClaims,
+	signAccessToken,
+} from '../jwt/sign';
 import type { SigningKeyRecord } from '../keys/types';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import type {
@@ -102,6 +106,12 @@ export async function buildTokens(
 						issuedAt: basis.now,
 						expiresAt: accessExpiresAt,
 					},
+					await extraAccessTokenClaims(ctx.accessTokenClaims, {
+						subject: basis.userId,
+						clientId: basis.clientId,
+						scopes: accessScopes,
+						audience: basis.resource,
+					}),
 				);
 	const shared = {
 		...openIdOf(basis),

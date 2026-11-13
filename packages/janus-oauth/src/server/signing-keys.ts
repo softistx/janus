@@ -1,5 +1,6 @@
 /** The `accessTokens` option: opaque (the default) or JWT with signing keys. */
 
+import type { AccessTokenClaimsHook } from '../jwt/sign';
 import { assertSigningKeyStore, type SigningKeyStore } from '../keys/store';
 
 /**
@@ -9,8 +10,39 @@ import { assertSigningKeyStore, type SigningKeyStore } from '../keys/store';
  * the JWKS from `createOAuthEndpoints`. Refresh tokens stay opaque.
  */
 export type OAuthAccessTokens =
-	| { readonly format?: 'opaque'; readonly keys?: undefined }
-	| { readonly format: 'jwt'; readonly keys: SigningKeyStore };
+	| {
+			readonly format?: 'opaque';
+			readonly keys?: undefined;
+			readonly claims?: undefined;
+	  }
+	| {
+			readonly format: 'jwt';
+			readonly keys: SigningKeyStore;
+			/**
+			 * Adds claims (a `roles` array, say) to every JWT access token, at
+			 * signing time; see `AccessTokenClaimsHook`.
+			 */
+			readonly claims?: AccessTokenClaimsHook;
+	  };
+
+/** The hook that adds claims to JWT access tokens, or `null`. */
+export function resolveAccessTokenClaims(
+	accessTokens: OAuthAccessTokens | undefined,
+): AccessTokenClaimsHook | null {
+	const claims: unknown = accessTokens?.claims;
+	if (claims === undefined) return null;
+	if (typeof claims !== 'function') {
+		throw new TypeError(
+			'createOAuthServer: accessTokens.claims must be a function',
+		);
+	}
+	if (accessTokens?.format !== 'jwt') {
+		throw new TypeError(
+			"createOAuthServer: accessTokens.claims needs format 'jwt': an opaque token carries no claims",
+		);
+	}
+	return claims as AccessTokenClaimsHook;
+}
 
 export function resolveSigningKeys(
 	accessTokens: OAuthAccessTokens | undefined,

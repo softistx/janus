@@ -46,6 +46,41 @@ The record in the store keeps the hash of the whole JWT, so the `OAuthStore`
 port is unchanged and revocation (`oauth.revoke()`, a revoked grant, a
 deactivated user) works as for an opaque token.
 
+## Custom claims
+
+A resource server that reads roles from the token needs them in it. Give
+`accessTokens.claims` a function; what it returns is merged into the payload at
+signing time.
+
+```ts
+const oauth = createOAuthServer({
+	auth, store, issuer, resources,
+	accessTokens: {
+		format: 'jwt',
+		keys,
+		claims: async ({ subject, clientId, scopes, audience }) => ({
+			roles: await rolesOf(subject), // { roles: ['admin'] } in the JWT
+		}),
+	},
+});
+```
+
+- It is given data only: `subject` (the user's id), `clientId`, `scopes` (this
+  token's) and `audience` (the resource). It may return a promise, or nothing.
+- It runs on every code exchange and every refresh, so a refreshed token carries
+  the user's current roles; keep it fast, it sits on the token endpoint.
+- **Reserved claims are refused, not ignored**: returning `iss`, `sub`, `aud`,
+  `exp`, `iat`, `nbf`, `jti`, `client_id` or `scope`
+  (`RESERVED_ACCESS_TOKEN_CLAIMS`) throws a `TypeError` and no token is stored,
+  so a bug cannot silently forge an identity or a scope. The same goes for a
+  hook that throws or returns a non-object.
+- Any other name is yours, including `azp`, `cnf`, `act`, `sid` and `acr`; the server sets none of them today, so keep to names that no standard gives a meaning you do not intend.
+- `claims` needs `format: 'jwt'`; with opaque tokens there is nothing to carry
+  it, and wiring it is a `TypeError`.
+- **Introspection does not return them**: the store keeps only the hash of the
+  JWT, and the answer stays the fixed RFC 7662 fields. A resource server that
+  needs the claims reads the verified JWT.
+
 ## Verifying
 
 `oauth.authenticate(request, { resource })` is the check to use in your API. For
@@ -117,4 +152,4 @@ const jwks = await oauth.jwks?.();
 - Run `rotateSigningKeys()` before the first token: issuing without a `current` key throws a `NoSigningKeyError`, answered 503 `temporarily_unavailable` (see [troubleshooting](../troubleshooting.md)).
 - `retireAfter` at least `lifetimes.accessToken`, or a token outlives its key and is refused.
 - Introspection needs a confidential client; an `authorize` that admits every one of them is still a token oracle: prefer `{ resources }` to `true`.
-- A JWT is readable by anyone who holds it: put nothing secret in claims (none are added beyond the table).
+- A JWT is readable by anyone who holds it: put nothing secret in claims (none are added beyond the table and your `claims` hook).

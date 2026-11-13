@@ -45,3 +45,24 @@ createOAuthServer({
 	// @ts-expect-error opaque tokens take no keys
 	accessTokens: { format: 'opaque', keys },
 });
+
+// The claims hook: data in, extra claims out; only with the JWT format.
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	accessTokens: {
+		format: 'jwt',
+		keys,
+		claims: ({ subject, scopes }) => ({ roles: [subject, ...scopes] }),
+	},
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error claims need format 'jwt': an opaque token carries none
+	accessTokens: { format: 'opaque', claims: () => ({}) },
+});

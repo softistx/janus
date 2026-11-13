@@ -20,6 +20,67 @@ export interface AccessTokenClaims {
 	readonly expiresAt: Date;
 }
 
+/** The claims the server owns: a hook's claim of one of these names is refused. */
+export const RESERVED_ACCESS_TOKEN_CLAIMS = [
+	'iss',
+	'sub',
+	'aud',
+	'exp',
+	'iat',
+	'nbf',
+	'jti',
+	'client_id',
+	'scope',
+] as const;
+
+/** What the `accessTokens.claims` hook is given: data only. */
+export interface AccessTokenClaimsContext {
+	/** The user's id: the `sub` claim. */
+	readonly subject: string;
+	readonly clientId: string;
+	/** The scopes of this access token. */
+	readonly scopes: readonly string[];
+	/** The resource the token is for: the `aud` claim. */
+	readonly audience: string;
+}
+
+/**
+ * The extra claims for one access token, or nothing. A promise is awaited.
+ * Called on every issue and every refresh, so a claim is as fresh as the
+ * token. Returning a reserved claim (`RESERVED_ACCESS_TOKEN_CLAIMS`) rejects
+ * the request with a `TypeError` and no token is stored; a hook that throws
+ * does the same.
+ */
+export type AccessTokenClaimsHook = (
+	context: AccessTokenClaimsContext,
+) =>
+	| Readonly<Record<string, unknown>>
+	| undefined
+	| Promise<Readonly<Record<string, unknown>> | undefined>;
+
+/** The hook's claims, refused when they name a reserved claim or are not an object. */
+export async function extraAccessTokenClaims(
+	hook: AccessTokenClaimsHook | null,
+	context: AccessTokenClaimsContext,
+): Promise<Readonly<Record<string, unknown>>> {
+	if (hook === null) return {};
+	const extra = await hook(context);
+	if (extra === undefined) return {};
+	if (typeof extra !== 'object' || extra === null || Array.isArray(extra)) {
+		throw new TypeError(
+			'createOAuthServer: accessTokens.claims must return an object or nothing',
+		);
+	}
+	for (const name of RESERVED_ACCESS_TOKEN_CLAIMS) {
+		if (Object.hasOwn(extra, name)) {
+			throw new TypeError(
+				`createOAuthServer: accessTokens.claims cannot set the reserved claim '${name}'`,
+			);
+		}
+	}
+	return extra;
+}
+
 /**
  * The `current` signing key at `now`. Throws a `NoSigningKeyError` (an
  * `OAuthError` `temporarily_unavailable`, answered 503) when the store holds
@@ -45,9 +106,11 @@ export async function currentSigningKey(
 export async function signAccessToken(
 	key: SigningKeyRecord,
 	claims: AccessTokenClaims,
+	extra: Readonly<Record<string, unknown>> = {},
 ): Promise<string> {
 	const secret = await importJWK({ ...key.privateJwk }, key.alg);
 	return new SignJWT({
+		...extra,
 		client_id: claims.clientId,
 		scope: claims.scopes.join(' '),
 	})
