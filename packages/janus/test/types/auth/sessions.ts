@@ -11,9 +11,9 @@ export async function sessions() {
 	const user = await one.signIn({ email: 'a@b.test', password: 'secret123' });
 
 	// ── 184. A device label that is not a string ──────────────────────────
-	// @ts-expect-error deviceLabel is the user agent or a name, a string
 	await one.signIn(
 		{ email: 'a@b.test', password: 'secret123' },
+		// @ts-expect-error deviceLabel is the user agent or a name, a string
 		{ deviceLabel: 42 },
 	);
 
