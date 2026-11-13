@@ -5,15 +5,7 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **API keys** — personal keys acting as their user, accepted only where
-  `authenticate(request, { apiKey: true })` asks, shown once, stored as a hash,
-  with a required expiry from the allowed lifetimes, created behind a step-up,
-  at most `maxActive` per user. A new optional `ApiKeyStore` port: no adapter
-  breaks. The port, its in-memory store and its conformance suite are in, and so
-  are `apiKeys.create`, `list`, `revoke` and `revokeAll`, and so is accepting a
-  key with `authenticate(request, { apiKey: true })`. `@softistx/janus-mongo` has
-  the store, `@softistx/janus-hono` accepts keys on chosen routes and
-  `@softistx/janus-graphql` puts the key's principal in the context.
+Nothing yet.
 
 ## Next
 
