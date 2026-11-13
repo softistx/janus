@@ -142,6 +142,7 @@ export {
 export {
 	janusSocialTypeDefs,
 	type SocialAuth,
+	type SocialAuthSource,
 	type SocialResolvers,
 	type SocialResolversOptions,
 	socialResolvers,

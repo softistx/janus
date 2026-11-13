@@ -61,10 +61,24 @@ export interface SocialAuth {
 	};
 }
 
+/**
+ * `auth` as `socialResolvers()` takes it: the instance, or a function of the
+ * GraphQL context answering the instance that serves the request (`null` or
+ * `undefined` for none), as {@link PasskeyAuthSource} does.
+ */
+export type SocialAuthSource<A = SocialAuth, Ctx = Context> =
+	| A
+	| ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);
+
 /** What `socialResolvers()` takes. */
 export interface SocialResolversOptions {
-	/** What `janus()` answered; the `social` surface needs a user type with `social`. */
-	readonly auth: SocialAuth;
+	/**
+	 * What `janus()` answered (the `social` surface needs a user type with
+	 * `social`), or a function of the GraphQL context answering the instance
+	 * that serves the request. `null`, `undefined` or an instance with no
+	 * `social` is refused with `UNAUTHENTICATED`.
+	 */
+	readonly auth: SocialAuthSource;
 	/**
 	 * The user type that signs in, links and lists. Needed when several user
 	 * types configure `social`; it also limits `socialLinks`, `linkSocial` and
