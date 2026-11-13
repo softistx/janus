@@ -9,7 +9,7 @@ import type {
 	InvitationPreview,
 	InvitationStatus,
 } from '@softistx/janus';
-import { GraphQLError } from 'graphql';
+import { badInput } from '../bad-input';
 import type { InvitationOut, PageOut, PreviewOut } from './types';
 
 const iso = (date: Date | null): string | null =>
@@ -91,13 +91,6 @@ export function lapsedOf(lapsed: 'EXCLUDE' | 'ONLY' | null | undefined) {
 		: ({ lapsed: lapsed === 'ONLY' ? 'only' : 'exclude' } as const);
 }
 
-/** Not denial(): that one speaks of access, this is a bad argument, named by `extensions.field`. */
-function badInput(message: string, field: string): GraphQLError {
-	return new GraphQLError(message, {
-		extensions: { code: 'BAD_USER_INPUT', http: { status: 400 }, field },
-	});
-}
-
 /**
  * The longest each string argument of the invitation fields may be. The core
  * bounds `scope`, `role`, `name`, `email`, `locale` and `ref` as `issue`
@@ -151,13 +144,4 @@ export function statusOf(status: string | null | undefined) {
 		throw badInput('status must be pending, accepted or revoked', 'status');
 	}
 	return { status: status as InvitationStatus };
-}
-
-/** The `limit`: absent, or a positive integer (the core bounds it at 100). */
-export function limitOf(limit: number | null | undefined) {
-	if (limit == null) return {};
-	if (!Number.isSafeInteger(limit) || limit < 1) {
-		throw badInput('limit must be a positive integer', 'limit');
-	}
-	return { limit };
 }

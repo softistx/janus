@@ -118,6 +118,9 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `secondFactorChallengeOut(result, request?)` | The core's `status: 'secondFactor'` sign-in answer as a `JanusSecondFactorChallenge`, for your own sign-in resolver. Pass `ctx.request` and the response carries `Cache-Control: no-store`, as the challenge is single-use; without it, mark the response yourself |
 | `janusInvitationTypeDefs` | Opt-in SDL (`graphql/janus-invitations.graphqls`): `invitations` and `invitationPreview` on `Query`; `issueInvitation`, `resendInvitation`, `revokeInvitation` and `acceptInvitation` on `Mutation`, with `JanusInvitation`, `JanusIssuedInvitation`, `JanusInvitationPage`, `JanusInvitationPreview` and the result union `InvitationAcceptResult` (`InvitationSignedIn`, `InvitationSecondFactor`, `InvitationSignIn`). Timestamps are ISO-8601 `String`s; `invitedBy` is `null` for an invitation the system issued. `invitations(scope, status?, role?, ref?, order?, limit?, after?)` filters and orders (`JanusInvitationOrder`: `OLDEST`, the default, or `NEWEST`), `JanusInvitationPage.totalCount` counts the matches lazily, and `JanusInvitation` answers `ref` and `type`, as does `JanusInvitationPreview`, which also answers `organization`; `issueInvitation` takes `ref` and `type`. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
 | `invitationResolvers({ auth, authorize, sendInvitation?, answerCode?, answerToken?, device?, inviterType?, describeScope? })` | The resolvers of that SDL (`Query`, `Mutation`, `InvitationAcceptResult`; merge them with yours). Throws a `TypeError` at wiring when `janus()` has no `invitations`, `authorize` is missing, or neither `sendInvitation` nor `answerCode: true` says where the code goes. The four owner fields need a signed-in user (an API key's owner too, with `useJanus({ apiKey: true })`) and `authorize(action, { user, scope, input?, invitation?, page? }, ctx)` (`subject` is the exported `InvitationSubject`) — `'issue' \| 'resend' \| 'revoke' \| 'list'` — to answer `true`, else `NOT_FOUND`; `input` is the issue input (`issue`), `invitation` the stored invitation (`resend`, `revoke`: an id that names none in the scope is `NOT_FOUND` whatever `authorize` answers: it is asked without `invitation`; its answer and any error but a `GraphQLError` are ignored), `page` the list arguments (`list`: `status`, `role`, `ref`, `order` as `'asc' \| 'desc'`, `limit`, `after`). `issueInvitation` and `resendInvitation` hand the code to `sendInvitation({ action, invitation, code }, ctx)` and answer `code: null` (the code with `answerCode: true`), always `Cache-Control: no-store`. `describeScope(scope, ctx)` answers `{ name }` or `null` and fills the preview's `organization` (null when not given). `invitationPreview` and `acceptInvitation` are open to whoever holds the code: a new invitee, an account whose e-mail was never proved, or a proved account with no password yet (given one) gets the session cookie (or `token` with `answerToken: true`, the device cookie with `device`); a proved user who already has a password (the one given is ignored), or who has none and gave none, gets `InvitationSignIn` and no session |
+| `apiKeysTypeDefs` | Opt-in SDL (`graphql/janus-api-keys.graphqls`): `apiKeys`, `boundApiKeys` and `apiKeyLifetimes` on `Query`; `createApiKey` and `revokeApiKey` on `Mutation`, with `JanusApiKey` (`status`: `ACTIVE`, `REVOKED` or `EXPIRED`; `expiresAt`, `lastUsedAt`, `bound`), `JanusCreatedApiKey` (the `secret`, answered once, `no-store`), `JanusApiKeyPage` and `JanusApiKeyLifetimes`. It `extend`s `Query` and `Mutation` and needs `janusTypeDefs` |
+| `apiKeysResolvers({ auth, lifetimes, authorize: { create, list, revoke }, bound? })` | The resolvers of that SDL (`Query`, `Mutation`; merge them with yours). `lifetimes` is `{ days: [30, 90, 365], default: 90 }`, each one of the lifetimes `janus({ apiKeys })` configures. `authorize` is the only guard: each hook answers `true`, else `NOT_FOUND`; a thrown `GraphQLError` is answered as it is (`subject`: `ApiKeyCreateSubject`, `ApiKeyListSubject`, `ApiKeyRevokeSubject`, each with `user` and `bound`; an unknown key id on revoke is asked without `key`). `bound(boundTo, ctx)` names the object a key is bound to; without it, or answering `null` for an asked `boundTo`, that is `NOT_FOUND`. `createApiKey` is the core's: `STEP_UP_REQUIRED` for a stale session and always for a request signed by a key, and the e-mail must be verified. Arguments are bounded (`name` 100, 32 `scopes` of 100, `boundTo` 200): `BAD_USER_INPUT`, `extensions.field`. Throws a `TypeError` at wiring when `auth` has no `apiKeys`, `authorize` lacks a hook, `bound` is not a function, or `lifetimes` is empty or its default is not in `days`. Needs `@softistx/janus` with bound API keys (`apiKeys.listBound`) |
+| `ApiKeysResolversOptions`, `ApiKeysAuth`, `ApiKeysAuthorize`, `ApiKeyLifetimes`, `ApiKeySubjectBase`, `ApiKeyCreateSubject`, `ApiKeyListSubject`, `ApiKeyRevokeSubject`, `ApiKeysResolvers` | The types of the API key resolvers |
 | `janusMaskError({ report?, fallback?, mapCode? })` | Yoga's `maskedErrors.maskError`: a `JanusError` a resolver let through answered with its code and status; anything else to `fallback`, which defaults to what Yoga's own `maskError` does (a failure with no `data`, such as a context factory that throws, stays HTTP 500; `isDev` shows the original error), so passing Yoga's `maskError` is not needed. `report` is called once with every `JanusError` answered 5xx — a directive's and a helper's too — and cannot change the answer. `mapCode(code, error)` answers `{ code, message?, status? }` to put your own code on any `GraphQLError` the mask returns (`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`…), or `undefined` to keep it; nodes, path and `originalError` are kept. `janusMaskError(fallback)`, the fallback alone, still works. The result fits Yoga's `maskError`, envelop 5's `useMaskedErrors` (`isDev` third) and envelop 6's (`context` third): `JanusMaskError` |
 | `janusErrorOf(error)` | The `JanusError` behind a resolver's error (itself, or under a chain of `GraphQLError`s' `originalError`), or `undefined`: map a refusal (`INVITATION_NOT_PENDING`, `NOT_FOUND`…) per operation |
 | `janusGraphQLError(error)` | A `JanusError` as the `GraphQLError` the client reads: its code, its status, and only what the client can act on |
@@ -362,6 +365,39 @@ createSchema({
 
 A new invitee's `acceptInvitation` sets the session cookie; a proved user who already has a password (or has none and gave none) is answered `InvitationSignIn` and sent to the sign-in page. `extend type InvitationSignedIn { user: Viewer! }` plus an `InvitationSignedIn: { user }` resolver is optional. Detail: [the invitations guide](docs/guide/invitations.md).
 
+## API keys
+
+Opt-in, for personal API keys with `janus({ apiKeys })`, optionally bound to an object (a workspace). You say who may create, list and revoke:
+
+```ts
+import { apiKeysResolvers, apiKeysTypeDefs, janusTypeDefs, can } from '@softistx/janus-graphql';
+
+// Context: YogaInitialContext & JanusContext<typeof auth, typeof access>, as in the quick start.
+// The hooks are methods: type `ctx` as your context and `can(ctx, …)` reads it.
+
+createSchema({
+	typeDefs: [janusTypeDefs, apiKeysTypeDefs, typeDefs], // typeDefs declares Query and Mutation
+	resolvers: {
+		...apiKeysResolvers({
+			auth, // janus({ …, apiKeys: { store, prefix, lifetimes: ['30d', '90d', '365d'], maxActive } })
+			lifetimes: { days: [30, 90, 365], default: 90 },
+			bound: (asked) => (asked === null ? null : { type: 'workspace', id: asked }),
+			authorize: {
+				create: ({ bound }, ctx: Context) => bound !== null && can(ctx, 'member', bound),
+				list: ({ bound, every }, ctx: Context) => bound !== null && can(ctx, every ? 'owner' : 'member', bound),
+				revoke: ({ bound, own }, ctx: Context) => own === true || (bound !== null && can(ctx, 'owner', bound)),
+			},
+		}),
+	},
+});
+// mutation { createApiKey(name: "CI", lifetimeDays: 90, scopes: ["deploy:read"], boundTo: "acme") { secret apiKey { id prefix status expiresAt } } }
+// query { apiKeys(boundTo: "acme", limit: 20) { items { id name status lastUsedAt } nextCursor } }
+// query { boundApiKeys(boundTo: "acme") { items { id userId name status } nextCursor } }
+// mutation { revokeApiKey(id: "…", boundTo: "acme") { id status } }
+```
+
+The `secret` is answered once, `Cache-Control: no-store`. `createApiKey` asks for a session that proved who it is recently (`STEP_UP_REQUIRED`) and never works from a request signed by a key. Detail: [the API keys guide](docs/guide/api-keys.md).
+
 ## Subscriptions over graphql-ws
 
 Yoga's recommended graphql-ws setup, with `onConnect` added:
@@ -418,7 +454,7 @@ every one carries a `code` and the HTTP status Yoga answers with:
 | `STEP_UP_REQUIRED` | 403 | A session older than `@fresh(maxAge)` or `requireFresh()` allows: ask for a step-up, then send the request again |
 | `NOT_FOUND` | 404 | A `@permission` denied — its default — or a loader answered `null`; `denial('NOT_FOUND')` |
 | `SERVICE_UNAVAILABLE` | 503 | A store could not answer — `STORE_FAILED`. **Never a denial** |
-| `BAD_USER_INPUT` | 400 | `invitations(after:)` with a cursor issued for another list — the core's `CURSOR_FILTER_MISMATCH`, remapped; an invitation string argument over its maximum (`password` 1024, `code` 43, `email` 254, `name`, `role` and `ref` 100, …), with `extensions.field` |
+| `BAD_USER_INPUT` | 400 | an API key argument over its maximum, a `createApiKey(lifetimeDays:)` outside `lifetimes.days`, an `apiKeys` or `boundApiKeys` `limit` that is not a positive integer (`extensions.field`); `invitations(after:)` with a cursor issued for another list — the core's `CURSOR_FILTER_MISMATCH`, remapped; an invitation string argument over its maximum (`password` 1024, `code` 43, `email` 254, `name`, `role` and `ref` 100, …), with `extensions.field` |
 | any other `JanusErrorCode` | its [`statusOf`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md) | A `JanusError` a resolver let through: `CREDENTIALS_INVALID` 401, `MAIL_THROTTLED` 429, `LOGIN_TAKEN` 409, … |
 
 The status sits in `extensions.http.status`, which Yoga reads to answer the
@@ -543,6 +579,13 @@ createYoga({
 - **`totalCount` belongs to the page `invitations` returns.** It counts with
   the scope and filters that resolver carried, so a `JanusInvitationPage` of
   your own fails with `totalCount is answered only on pages \`invitations\` returns`.
+- **Bound API key lists and revokes read the whole history.** With `bound`,
+  `apiKeys` and `revokeApiKey` read the user's keys (and `revokeApiKey` those
+  bound to the object) from the start, revoked and expired ones included,
+  until the page fills or the key is found: fine for a few dozen keys a user.
+- **`lifetimes.days` must match `janus({ apiKeys: { lifetimes } })`.** A day
+  count offered here but not configured there is refused by the core on
+  create, `API_KEY_INVALID` with `extensions.field: "lifetimeDays"`.
 - **`InvitationSignIn` means not signed in.** An invitation proves an inbox,
   not who holds an existing account: the invitee is sent to the sign-in page.
   Nothing of that user (not their id) is answered to an anonymous caller.
@@ -626,13 +669,13 @@ createYoga({
 
 ## Documentation
 
-- [Guides](docs/README.md) — the directives, account avatars, social sign-in, passkeys, the TOTP second factor, invitations, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
+- [Guides](docs/README.md) — the directives, account avatars, social sign-in, passkeys, the TOTP second factor, invitations, API keys, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
 - [Troubleshooting](docs/troubleshooting.md) — by the message or status you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
 ## Type safety, counted
 
-Seventy-six plausible mistakes are refused by the compiler, each with a
+Eighty-five plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `context.ts`: reading the user or the session where either may be
@@ -671,6 +714,7 @@ Seventy-six plausible mistakes are refused by the compiler, each with a
 - nine in `passkeys.ts`: the sign-in fields read without a guard where `firstFactor: true` was not given (twice), `firstFactor: true` on an instance whose `passkeys` has no `firstFactor: true`, an `auth` function that answers something else than an instance, `passkeyResolvers()` given an instance whose `janus()` has no `passkeys`, given no `auth`, given a `device` of the wrong shape, given an instance with several user types and no `type`, and given a `type` the instance does not know. The `type` of a single-type instance only limits the fields, so it is allowed.
 - seven in `second-factor.ts`: `secondFactorResolvers()` given an instance whose `janus()` has no `secondFactor`, a `freshWithin` as a bare number or as prose, an instance with several user types and no `type`, a `type` the instance does not know, a `device` of the wrong shape, and `secondFactorViewerFields()` given an instance with no `secondFactor`.
 - ten in `invitations.ts`: `invitationResolvers()` given an instance whose `janus()` has no `invitations`, given no `auth`, given no `authorize`, given a `device` of the wrong shape, an `authorize` that answers for an action that does not exist, an `inviterType` the instance has no user of, and `authorize`'s `subject` read without its optional checks (`invitation.invitedBy`), with `page.limit` as a string, with `input.role` compared as a number, and with `page.order` compared to the SDL's `'NEWEST'`.
+- nine in `api-keys.ts`: `apiKeysResolvers()` given an instance whose `janus()` has no `apiKeys`, given no `auth`, given no `authorize`, given an `authorize` without `revoke`, given `lifetimes.days` empty, a hook that answers a string, a `bound` that answers an id instead of `{ type, id }`, and the `revoke` hook's `subject.key` read without its check, and the `list` hook's `page.limit` compared to a string.
 
 `plugin.ts` also holds this README's quick start, and `connection.ts` the
 graphql-ws wiring — Yoga's recipe, without Yoga, and Bun's `upgrade` —
