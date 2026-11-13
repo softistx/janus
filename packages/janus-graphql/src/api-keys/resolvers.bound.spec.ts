@@ -63,10 +63,12 @@ describe('the bound hook', () => {
 
 describe('past one page of the core', () => {
 	it('lists and revokes a bound key that comes after more than 100 others', async () => {
-		const h = setup({ maxActive: 200 });
+		const h = setup();
 		const ada = await signedUp(h, 'ada@example.test');
 		for (let i = 0; i < 105; i++) {
-			await created(h, ada.as, { n: `k${i}`, b: 'w2' });
+			// Revoked at once: a revoked key does not count towards maxActive.
+			const filler = await created(h, ada.as, { n: `k${i}`, b: 'w2' });
+			await h.auth.apiKeys.revoke(filler.id);
 		}
 		const last = await created(h, ada.as, { n: 'last', b: WORKSPACE });
 		const page = (await h.ask(MINE, { b: WORKSPACE }, ada.as)).body.data?.[

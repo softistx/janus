@@ -36,8 +36,6 @@ export interface SetupOptions {
 	readonly resolvers?: Partial<Omit<ApiKeysResolversOptions, 'auth'>>;
 	/** Let a request signed by a key in (`useJanus({ apiKey: true })`). */
 	readonly apiKey?: boolean;
-	/** How many keys a user may hold at once (`apiKeys.maxActive`); 3 by default. */
-	readonly maxActive?: number;
 }
 
 /** The key store, which throws `StoreFailure` on every call while `outage.keys` is set. */
@@ -74,7 +72,7 @@ export function setup(options: SetupOptions = {}) {
 			store: keyStore(outage),
 			prefix: 'sl_',
 			lifetimes: ['30d', '90d', '365d'],
-			maxActive: options.maxActive ?? 3,
+			maxActive: 3,
 		},
 	});
 	const record = (hook: Asked['hook']) => (subject: object) => {
