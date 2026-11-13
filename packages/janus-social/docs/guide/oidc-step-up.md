@@ -79,6 +79,10 @@ refused with `PROVIDER_ERROR` (`reason: 'refused'`) at "the ID token" when:
 
 The step-up is fixed for the provider. Asking for it on one sign-in only is not planned ([#643](https://github.com/softistx/nxgt-janus/issues/643)): build one provider per requirement (for example `strong` beside `provider`) and put each under its own key in `social.providers`.
 
+## Deprecated
+
+`clavix` and `ClavixOptions` are deprecated aliases of `oidcStepUp` and `OidcStepUpOptions`: the same function and type. Wiring errors now read `oidcStepUp: …`.
+
 ## Traps
 
 - The tenant must return `acr` and `auth_time` in the ID token. When it does

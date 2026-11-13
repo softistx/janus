@@ -2,7 +2,7 @@
 
 Social sign-in providers for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus),
 on [oauth4webapi](https://github.com/panva/oauth4webapi): presets for Google, GitHub,
-Microsoft and any OpenID Connect tenant with a step-up, and providers of your own for any OpenID Connect or OAuth 2.0
+Microsoft and OpenID Connect with a step-up, and providers of your own for any OpenID Connect or OAuth 2.0
 identity provider. `@softistx/janus` owns the flow (the secret, the cookie, the
 links, the sessions); this package only talks to the identity provider.
 
@@ -147,6 +147,10 @@ if (error instanceof SocialError && error.code === 'PROVIDER_ERROR') {
 
 Per-provider detail: [Google](docs/guide/google.md), [GitHub](docs/guide/github.md),
 [Microsoft](docs/guide/microsoft.md), [OIDC step-up](docs/guide/oidc-step-up.md), [your own provider](docs/guide/custom-providers.md).
+
+### Deprecated
+
+`clavix` and `ClavixOptions` are deprecated aliases of `oidcStepUp` and `OidcStepUpOptions`: the same function and type, kept so nothing breaks. Move to the new names. Wiring errors now read `oidcStepUp: …`, whatever name you call it by.
 
 ## Traps
 

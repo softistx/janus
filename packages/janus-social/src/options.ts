@@ -83,7 +83,7 @@ export interface MicrosoftOptions extends ProviderCredentials {
 	readonly tenant?: string;
 }
 
-/** An OpenID Connect tenant that enforces a step-up, through OpenID Connect. */
+/** An OpenID Connect tenant that can require a step-up (`acr`, `max_age`). */
 export interface OidcStepUpOptions extends ProviderCredentials {
 	/** The tenant's issuer URL (`https`), whose `/.well-known/openid-configuration` is read on first use. */
 	readonly issuer: string;
