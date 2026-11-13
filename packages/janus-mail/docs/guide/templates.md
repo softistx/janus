@@ -1,7 +1,7 @@
 # Templates
 
 This page is for changing what an e-mail says or looks like: what a template
-is given and answers, replacing some of the nineteen, using the defaults on their
+is given and answers, replacing some of the twenty, using the defaults on their
 own, and what the defaults say.
 
 ```ts
@@ -82,14 +82,15 @@ e-mail.
 | `passkeyAdded` | `brand`, `name`, `passkeyName`, `when`, `link` | `mail.passkeyAdded(to, { passkey: { name }, when })` |
 | `passkeyRemoved` | `brand`, `name`, `passkeyName`, `when`, `link` | `mail.passkeyRemoved(to, { passkey: { name }, when })` |
 | `invitation` | `brand`, `inviter?`, `organization`, `role`, `link`, `expiresIn`, `invitee?` | `mail.invitation(to, { inviter?, organization, role?, link, expiresAt })` |
+| `apiKeyExpiring` | `brand`, `name`, `keyName`, `place`, `expiresOn`, `link` | `mail.apiKeyExpiring(to, { key: { name, expiresAt }, place, link }, options?)` |
 
 Every one also gets `locale`, one of `locales`. Every value is a string:
 `brand` from the options, `name` from the recipient, `link` from `links` —
 `links.secureAccount()` for the notices other than `recoveryCodeUsed` and
 for `stepUp`, `links.recoveryCodes()` (else
 `links.secureAccount()`) for `recoveryCodeUsed`, `links.getStarted()` for
-`welcome` and `signUpAttempted`, and the `link` of the call for `invitation` — `code`, `newEmail`, `provider`, `when`, `device`, `time`, `inviter` and `organization` from the
-call, `location` from the call or, without one, "Unknown" in the
+`welcome` and `signUpAttempted`, and the `link` of the call for `invitation` and `apiKeyExpiring` — `code`, `newEmail`, `provider`, `when`, `device`, `time`, `inviter`, `organization`, `keyName` (`key.name`) and `place` from the
+call, `expiresOn` from `key.expiresAt` as a long date in the locale and the send's `timeZone` (UTC by default), or the send's own `expiresOn`, `location` from the call or, without one, "Unknown" in the
 send's locale — "Inconnu" in `fr`; for another locale, its
 language's text when it is `en` or `fr` (`fr-CA`), else `en`'s — and `expiresIn` derived from the flow's `expiresAt` in the locale, or
 the send's own `expiresIn` ([Sending](sending.md#the-expiry)).
@@ -156,12 +157,12 @@ methods live on its prototype and are refused — see
 [troubleshooting](../troubleshooting.md#janusmail-templatesname-is-not-an-own-enumerable-property--pass-a-plain-object-as--name-variables--rendered-).
 
 `templates` is `Partial` while `locales` stays within `en` and `fr`: give
-any of the nineteen, and the defaults render the rest. Once `locales` holds
-another locale, it takes **all nineteen** — `stepUp` included, since 0.8,
-`newSignIn`, since 0.9, `changeEmail`, since 0.10, `signUpAttempted`, since 0.11, and `socialLinked` and `socialUnlinked`, since 0.15, `invitation`, since 0.16, and `passkeyAdded` and `passkeyRemoved`, since 0.17 — see
+any of the twenty, and the defaults render the rest. Once `locales` holds
+another locale, it takes **all twenty** — `stepUp` included, since 0.8,
+`newSignIn`, since 0.9, `changeEmail`, since 0.10, `signUpAttempted`, since 0.11, and `socialLinked` and `socialUnlinked`, since 0.15, `invitation`, since 0.16, `passkeyAdded` and `passkeyRemoved`, since 0.17, and `apiKeyExpiring`, since 0.26 — see
 [Adding a locale](locales.md#adding-a-locale).
 
-`mail.templates` answers the nineteen in use — yours, and the defaults for the
+`mail.templates` answers the twenty in use — yours, and the defaults for the
 rest — frozen:
 
 ```ts
@@ -183,7 +184,7 @@ const { subject, html, text } = await defaults.resetPassword({
 });
 ```
 
-It answers the nineteen defaults, typed for `'en' | 'fr'`, without a mailer:
+It answers the twenty defaults, typed for `'en' | 'fr'`, without a mailer:
 to preview an e-mail, to wrap one — add a line to the default text, say — or
 to send one through something other than `janusMail()`. A default reused for
 a wider set of locales is a compile error: it could not render the one it
@@ -232,6 +233,7 @@ The defaults are [`@softistx/mail-presets`](https://github.com/softistx/nxgt-mai
 | `passkeyAdded` | `passkey-added` | A passkey was added to your account | Une clé d’accès a été ajoutée à votre compte |
 | `passkeyRemoved` | `passkey-removed` | A passkey was removed from your account | Une clé d’accès a été supprimée de votre compte |
 | `invitation` | `invitation` | `Grace` invited you to join `Globex` (no inviter: You are invited to join `Globex`) | `Grace` vous invite à rejoindre `Globex` (sans invitant : Vous êtes invité à rejoindre `Globex`) |
+| `apiKeyExpiring` | `api-key-expiring` | Your API key `CI deploy` expires on `October 4, 2026` | Votre clé d’API `CI deploy` expire le `4 octobre 2026` |
 
 Each has a header and a footer with the brand, a heading, a greeting by name
 (but `signInCode` and `magicLink`; `invitation` only when `to.name` is given), a button with its link and the link again in text for a

@@ -3,7 +3,7 @@ import { baseOptions } from '../test/setup';
 import { janusMail } from './janus-mail';
 import type { JanusMail } from './types';
 
-// The five e-mails of this package's own, in the modern design: a kind badge
+// The six e-mails of this package's own, in the modern design: a kind badge
 // above the title (a tick for success, a warning sign for security, an arrow
 // for action), a footer that says why the e-mail came, and a help line.
 
@@ -79,6 +79,26 @@ const cases = [
 			fr: 'Vous recevez cet e-mail car vous avez été invité à rejoindre Acme Corp sur Acme.',
 		},
 	},
+	{
+		name: 'apiKeyExpiring',
+		glyph: ACTION,
+		send: (m: JanusMail, locale: string) =>
+			m.apiKeyExpiring(
+				{ ...ada, locale },
+				{
+					key: {
+						name: 'CI deploy',
+						expiresAt: new Date('2026-10-04T11:00:00Z'),
+					},
+					place: 'Acme Corp',
+					link: 'https://acme.example/account?tab=api-keys',
+				},
+			),
+		reason: {
+			en: "You're receiving this because you created the API key CI deploy for Acme Corp on Acme.",
+			fr: 'Vous recevez cet e-mail car vous avez créé la clé d’API CI deploy pour Acme Corp sur Acme.',
+		},
+	},
 ] as const;
 
 describe.each(cases)('$name', ({ glyph, send, reason }) => {
@@ -112,7 +132,7 @@ describe('the five e-mails keep their variables', () => {
 	});
 });
 
-describe('the not-you sentence is said once in each of the five e-mails', () => {
+describe('the not-you sentence is said once in each notice', () => {
 	const sentence = {
 		en: [
 			'If this was not you, secure your account now',
@@ -127,7 +147,7 @@ describe('the not-you sentence is said once in each of the five e-mails', () => 
 
 	for (const { name, send } of cases) {
 		for (const locale of ['en', 'fr'] as const) {
-			if (name === 'invitation') continue;
+			if (name === 'invitation' || name === 'apiKeyExpiring') continue;
 			test(`${name} (${locale}): once in the text part`, async () => {
 				const options = baseOptions();
 				await send(janusMail(options), locale);

@@ -76,14 +76,15 @@ needs Node `^22.22.3`, `^24.15.0` or `>=26`, for Maizzle — see
 
 | Export | What it is |
 | --- | --- |
-| `janusMail(options)` | The e-mails, over your mailer: `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`, `passwordChanged`, `emailChanged`, `twoFactorEnabled`, `twoFactorDisabled`, `recoveryCodeUsed`, `newSignIn`, `welcome`, `signUpAttempted`, `socialLinked`, `socialUnlinked`, `passkeyAdded`, `passkeyRemoved`, `invitation`, and `templates`, `locales` and `fallbackLocale`. Options: `mailer`, `from`, `replyTo?`, `brand` (a name, or `{ name, color?, logoUrl?, supportUrl? }`), `links` (`verifyEmail`, `resetPassword`, `secureAccount`, `getStarted`, and `recoveryCodes?`, `magicLink?` and `changeEmail?`), `locales?`, `fallbackLocale?`, `templates?`, `clock?`. A wrong option is a bare `TypeError`, thrown here |
+| `janusMail(options)` | The e-mails, over your mailer: `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`, `passwordChanged`, `emailChanged`, `twoFactorEnabled`, `twoFactorDisabled`, `recoveryCodeUsed`, `newSignIn`, `welcome`, `signUpAttempted`, `socialLinked`, `socialUnlinked`, `passkeyAdded`, `passkeyRemoved`, `invitation`, `apiKeyExpiring`, and `templates`, `locales` and `fallbackLocale`. Options: `mailer`, `from`, `replyTo?`, `brand` (a name, or `{ name, color?, logoUrl?, supportUrl? }`), `links` (`verifyEmail`, `resetPassword`, `secureAccount`, `getStarted`, and `recoveryCodes?`, `magicLink?` and `changeEmail?`), `locales?`, `fallbackLocale?`, `templates?`, `clock?`. A wrong option is a bare `TypeError`, thrown here |
 | `securityNotices({ mail, user, when?, device?, providerLabel? })` | One `janus({ events })` listener that sends the security notices — password, e-mail, second factor, recovery code, new device, social account, passkey: it reads the recipient with `user(id)`, skips a first password, and writes in the account's language. See [Sending every security notice at once](#sending-every-security-notice-at-once) |
-| `janusTemplates()` | The nineteen default templates alone, each `(variables & { locale }) => Rendered` |
+| `janusTemplates()` | The twenty default templates alone, each `(variables & { locale }) => Rendered` |
 | `JanusMail<L>`, `JanusMailOptions<L>` | What `janusMail()` answers and takes, for the locales `L`. Beside the e-mails, `JanusMail` holds `templates`, `locales` and `fallbackLocale` (the configured one, else `en`, else the first of `locales`), read-only |
-| `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template (its variables, the locale and the send's optional `preheader`), the nineteen of them, and their names |
+| `JanusMailTemplate<V, L>`, `JanusMailTemplates<L>`, `JanusMailTemplateName` | One template (its variables, the locale and the send's optional `preheader`), the twenty of them, and their names |
 | `JanusMailBrand`, `JanusMailBrandAssets` | `brand` as an object, `{ name, color?, logoUrl?, supportUrl? }`, and the two optional links every template is given when they are set |
-| `JanusMailVariables` | What each template is given: `brand`, `logoUrl?` and `supportUrl?`, and `name`, `link`, `code`, `expiresIn`, `newEmail`, `when`, `recoveryCodesLeft`, `device`, `time`, `location` and `passkeyName`, or `inviter?`, `organization`, `role` and `invitee?`, as its e-mail needs |
+| `JanusMailVariables` | What each template is given: `brand`, `logoUrl?` and `supportUrl?`, and `name`, `link`, `code`, `expiresIn`, `newEmail`, `when`, `recoveryCodesLeft`, `device`, `time`, `location` and `passkeyName`, or `inviter?`, `organization`, `role` and `invitee?`, or `keyName`, `place` and `expiresOn`, as its e-mail needs |
 | `JanusMailSendOptions` | The third argument of `verifyEmail`, `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp` and `invitation`: `{ expiresIn?, preheader? }`, the expiry and the preheader as text, over the derived and the catalogue's |
+| `JanusMailApiKeyExpiringOptions` | The third argument of `apiKeyExpiring`: `{ expiresOn?, timeZone?, preheader? }` — the day as text, the IANA time zone the default day is written in (UTC), and the preheader |
 | `JanusMailLocale` | `'en' \| 'fr'`: the locales the defaults are built in |
 | `JanusMailLinks`, `Recipient` | The `links` option; who an e-mail is for — `{ name, locale? }` |
 
@@ -115,6 +116,7 @@ class. To retry a `MailFailure` or trace each send, wrap the mailer you pass:
 | `passkeyAdded(to, { passkey, when })` | A notice: a passkey was added — `passkey.name`, the name the user gave it, never its credential id — `when`, on `user.passkeyAdded`, with `links.secureAccount()` | `to.email` |
 | `passkeyRemoved(to, { passkey, when })` | A notice: a passkey was removed, `when` — on `user.passkeyRemoved` — with `links.secureAccount()` | `to.email` |
 | `invitation(to, { inviter?, organization, role?, link, expiresAt })` | An invitation to join an organisation — who invited (leave `inviter` out for an invitation the system issued, `invitedBy: null` in `@softistx/janus`: « You are invited to join {organization} » / « Vous êtes invité à rejoindre {organization} »), to what, optionally as which `role`, a button to your own accept `link`, and when it expires; opens with « Hello {name}, » (« Bonjour {name}, » in `fr`) when `to.name` is given, with no greeting otherwise | `to.email`, `to.name?` |
+| `apiKeyExpiring(to, { key, place, link }, options?)` | A warning: the API key `key.name`, bound to `place` (the display name of `key.bound`), lapses on `key.expiresAt` — a long date in the recipient's locale — with a button to your keys page, `link`. Pass the `ApiKey` that `auth.apiKeys.expiring` answered: its hint is never shown. A `TypeError` for a key already lapsed | `to.email` |
 | `signUpAttempted(to, { device?, time? }?)` | To the owner of an address someone tried to sign up with, which already has an account — with `links.getStarted()`; "Unknown" for a device or time you do not give | `to.email` |
 
 The six e-mails of a link or a code say how long it lasts — "This link
@@ -439,6 +441,42 @@ geo-IP of your own — and an e-mail without one says "Unknown" in its
 place: `Location Unknown`, `Lieu Inconnu` in French. The
 button links to `links.secureAccount()`.
 
+### Warning that an API key expires soon
+
+With `janus({ apiKeys })`, a daily job reads the keys that lapse within a
+week, claims each one — of two jobs running at once, one wins — and sends the
+warning. `place` is the display name of the object the key is bound to, which
+only your application knows:
+
+```ts
+let after: string | null = null;
+do {
+	const page = await auth.apiKeys.expiring({ within: '7d', after });
+	for (const key of page.items) {
+		if (!(await auth.apiKeys.markExpiryNotified(key.id))) continue; // another job sent it
+		const user = await auth.get(key.userId);
+		const place = key.bound ? await workspaceName(key.bound.id) : 'Acme'; // your own lookup of the bound object's display name
+		try {
+			await mail.apiKeyExpiring(
+				{ name: user.name, email: user.email, locale: user.locale },
+				{ key, place, link: 'https://acme.example/account/api-keys' },
+				{ timeZone: 'Europe/Paris' },
+			); // "Your API key CI deploy expires on October 4, 2026"
+		} catch (error) {
+			if (!(error instanceof TypeError)) throw error; // lapsed since the read: skip it, not the sweep
+		}
+	}
+	after = page.nextCursor;
+} while (after !== null);
+```
+
+The day is `key.expiresAt` as a long date in the recipient's locale —
+« 4 octobre 2026 » in French — in `timeZone`, UTC by default; pass
+`{ expiresOn: 'Sunday, October 4' }` to say it yourself. Only the key's
+`name` and `expiresAt` are read: its hint never reaches the e-mail. A key
+already lapsed is a `TypeError`, measured by `janusMail({ clock })`: the key
+was claimed first, so that one gets no warning, and the sweep goes on.
+
 ### Replacing a template
 
 Any template can be your own function — React Email, a string, another
@@ -560,9 +598,9 @@ and are refused with a `TypeError`; its fields (`signInCode = (variables) =>
 …`) pass.
 
 **A locale beyond `en` and `fr` needs every template.** The defaults are
-built in those two only, so `locales: ['en', 'fr', 'de']` without all nineteen
+built in those two only, so `locales: ['en', 'fr', 'de']` without all twenty
 templates — `recoveryCodeUsed` included, since 0.5, `magicLink`, since
-0.7, `stepUp`, since 0.8, `newSignIn`, since 0.9, `changeEmail`, since 0.10, `signUpAttempted`, since 0.11, `socialLinked` and `socialUnlinked`, since 0.15, `invitation`, since 0.16, and `passkeyAdded` and `passkeyRemoved`, since 0.17 — is a compile error, and a `TypeError` in JavaScript.
+0.7, `stepUp`, since 0.8, `newSignIn`, since 0.9, `changeEmail`, since 0.10, `signUpAttempted`, since 0.11, `socialLinked` and `socialUnlinked`, since 0.15, `invitation`, since 0.16, `passkeyAdded` and `passkeyRemoved`, since 0.17, and `apiKeyExpiring`, since 0.26 — is a compile error, and a `TypeError` in JavaScript.
 
 **Your colour, per application.** `brand: { name: 'Acme', color: '#0f766e' }`
 colours the action button and the links, each nudged to AA in light and dark
@@ -637,8 +675,8 @@ The symptoms and fixes are in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Sixty-nine plausible mistakes, sixty-nine refused at compile time.**
-Twelve files hold one `@ts-expect-error` per mistake, beside the calls that
+**Seventy-four plausible mistakes, seventy-four refused at compile time.**
+Thirteen files hold one `@ts-expect-error` per mistake, beside the calls that
 must keep compiling:
 [`test/types/send-refusals.ts`](test/types/send-refusals.ts) the eight of a
 send, 1 to 8;
@@ -657,7 +695,7 @@ the e-mail change notice sent on its event, 36 and 37;
 four of the sign-in link, 38 to 41;
 [`test/types/step-up-refusals.ts`](test/types/step-up-refusals.ts) the six
 of the step-up's code, 42 to 47, beside the names of the templates, held to
-the nineteen;
+the twenty;
 [`test/types/new-sign-in-refusals.ts`](test/types/new-sign-in-refusals.ts)
 the four of the new sign-in notice, 48 to 51;
 [`test/types/change-email-refusals.ts`](test/types/change-email-refusals.ts)
@@ -665,7 +703,10 @@ the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, bes
 [`test/types/security-notices-refusals.ts`](test/types/security-notices-refusals.ts)
 the seven of `securityNotices()`, 61 to 67:
 [`test/types/preheader-refusals.ts`](test/types/preheader-refusals.ts) the two
-of the per-send preheader, 68 and 69:
+of the per-send preheader, 68 and 69; and
+[`test/types/api-key-refusals.ts`](test/types/api-key-refusals.ts) the five
+of the API key expiry warning, 70 to 74, beside an `ApiKey` as
+`auth.apiKeys.expiring` lists it:
 
 1. A sign-in code given to `verifyEmail`: it has no token.
 2. A one-time token given to `signInCode`: it has no code.
@@ -738,7 +779,13 @@ of the per-send preheader, 68 and 69:
 68. `preheader` given as a number rather than the text to show.
 69. `preheader` given with the recipient rather than as the send's option.
 
-In JavaScript, 20 to 24, 27 to 29, 31 to 34, 36 to 59 and 68 are a `TypeError` at send
+70. `apiKeyExpiring` without the `place` the key is bound to.
+71. `key.expiresAt` as text: a key that went through JSON, not revived.
+72. `expiresIn` by habit from the other sends: this one says the day.
+73. `expiresOn` as the `Date` rather than the text to show.
+74. `apiKeyExpiring` to a recipient without an address.
+
+In JavaScript, 20 to 24, 27 to 29, 31 to 34, 36 to 59, 68, 70, 71, 73 and 74 are a `TypeError` at send
 time instead, naming the call or the field, 11, 12, 26, 30, 35 and 60 one from
 `janusMail()`, and 61 to 63 one from `securityNotices()`.
 

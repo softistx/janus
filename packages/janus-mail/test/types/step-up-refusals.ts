@@ -109,6 +109,7 @@ export const templateNames: Equal<
 	| 'passkeyAdded'
 	| 'passkeyRemoved'
 	| 'invitation'
+	| 'apiKeyExpiring'
 > = true;
 
 /** Its template takes the step-up's variables, and a template for it compiles. */

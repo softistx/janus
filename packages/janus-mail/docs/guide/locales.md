@@ -111,7 +111,7 @@ the text of a missing location is held in `en` and `fr` only, so pass
 where it matters.
 `recoveryCodeUsed` is the ninth template, since 0.5.0, `magicLink` the
 tenth, since 0.7.0, `stepUp` the eleventh, since 0.8.0, and `newSignIn` the
-twelfth, since 0.9.0, `changeEmail` the thirteenth, since 0.10.0, `signUpAttempted` the fourteenth, since 0.11.0, and `socialLinked` and `socialUnlinked` the fifteenth and sixteenth, since 0.15.0, `invitation` the seventeenth, since 0.16.0, and `passkeyAdded` and `passkeyRemoved` the eighteenth and nineteenth, since 0.17.0: a `templates`
+twelfth, since 0.9.0, `changeEmail` the thirteenth, since 0.10.0, `signUpAttempted` the fourteenth, since 0.11.0, and `socialLinked` and `socialUnlinked` the fifteenth and sixteenth, since 0.15.0, `invitation` the seventeenth, since 0.16.0, `passkeyAdded` and `passkeyRemoved` the eighteenth and nineteenth, since 0.17.0, and `apiKeyExpiring` the twentieth, since 0.26.0: a `templates`
 written for an earlier version no longer
 compiles with a locale beyond `en` and `fr` — add the one it lacks. A
 renderer over a Maizzle build of your own, with
@@ -139,4 +139,4 @@ Built-in locales for more languages are on the [roadmap](../roadmap.md).
 
 - `@softistx/mail`'s [locales guide](https://github.com/softistx/nxgt-mail/blob/develop/packages/mail/docs/guide/locales.md)
   — `pickLocale` and `parseAcceptLanguage` in full.
-- [Templates](templates.md) — writing the nineteen for a new locale.
+- [Templates](templates.md) — writing the twenty for a new locale.

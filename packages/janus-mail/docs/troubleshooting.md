@@ -41,7 +41,7 @@ How the messages are shaped:
 - [`janusMail: locales holds the same locale twice`](#janusmail-locales-holds-the-same-locale-twice)
 - [`janusMail: fallbackLocale must be one of locales`](#janusmail-fallbacklocale-must-be-one-of-locales)
 - [`janusMail: templates must be an object of functions, as { verifyEmail: (variables) => rendered }`](#janusmail-templates-must-be-an-object-of-functions-as--verifyemail-variables--rendered-)
-- [`janusMail: templates has no template <name> — name one of verifyEmail, resetPassword, signInCode, magicLink, stepUp, changeEmail, passwordChanged, emailChanged, twoFactorEnabled, twoFactorDisabled, recoveryCodeUsed, newSignIn, welcome, signUpAttempted, socialLinked, socialUnlinked, passkeyAdded, passkeyRemoved, invitation`](#janusmail-templates-has-no-template-name--name-one-of-verifyemail-resetpassword-signincode-magiclink-stepup-changeemail-passwordchanged-emailchanged-twofactorenabled-twofactordisabled-recoverycodeused-newsignin-welcome-signupattempted-sociallinked-socialunlinked-passkeyadded-passkeyremoved-invitation)
+- [`janusMail: templates has no template <name> — name one of verifyEmail, resetPassword, signInCode, magicLink, stepUp, changeEmail, passwordChanged, emailChanged, twoFactorEnabled, twoFactorDisabled, recoveryCodeUsed, newSignIn, welcome, signUpAttempted, socialLinked, socialUnlinked, passkeyAdded, passkeyRemoved, invitation, apiKeyExpiring`](#janusmail-templates-has-no-template-name--name-one-of-verifyemail-resetpassword-signincode-magiclink-stepup-changeemail-passwordchanged-emailchanged-twofactorenabled-twofactordisabled-recoverycodeused-newsignin-welcome-signupattempted-sociallinked-socialunlinked-passkeyadded-passkeyremoved-invitation-apikeyexpiring)
 - [`janusMail: templates.<name> must be a function`](#janusmail-templatesname-must-be-a-function)
 - [`janusMail: templates.<name> is not an own enumerable property — pass a plain object, as { <name>: (variables) => rendered }`](#janusmail-templatesname-is-not-an-own-enumerable-property--pass-a-plain-object-as--name-variables--rendered-)
 - [`janusMail: clock must be a Clock — an object with a now function`](#janusmail-clock-must-be-a-clock--an-object-with-a-now-function)
@@ -58,6 +58,8 @@ How the messages are shaped:
 - [`janusMail.recoveryCodeUsed: recoveryCodesLeft must be the sentence to show in a locale the default e-mails are not built in`](#janusmailrecoverycodeused-recoverycodesleft-must-be-the-sentence-to-show-in-a-locale-the-default-e-mails-are-not-built-in)
 - [`janusMail.<method>: clock.now() must answer a Date`](#janusmailmethod-clocknow-must-answer-a-date)
 - [`janusMail.<method>: expiresAt is past — the link or code would not work`](#janusmailmethod-expiresat-is-past--the-link-or-code-would-not-work)
+- [`janusMail.apiKeyExpiring: expiresAt is past — the key has already lapsed`](#janusmailapikeyexpiring-expiresat-is-past--the-key-has-already-lapsed)
+- [`janusMail.apiKeyExpiring: timeZone must be an IANA time zone`](#janusmailapikeyexpiring-timezone-must-be-an-iana-time-zone)
 - [`janusMail.<method>: preheader must be a non-empty string`](#janusmailmethod-preheader-must-be-a-non-empty-string)
 - [`This link expires in 1 hour.` — in the wrong language, or shorter than the `tokens` TTL](#this-link-expires-in-1-hour--in-the-wrong-language-or-shorter-than-the-tokens-ttl)
 - [`MAIL_REFUSED` — `render: <email>: link must be an http:, https: or mailto: URL`](#mail_refused--render-email-link-must-be-an-http-https-or-mailto-url)
@@ -81,6 +83,7 @@ How the messages are shaped:
 - [`TS2741: Property 'stepUp' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-stepup-is-missing-in-type----but-required-in-type-janusmailtemplates)
 - [`TS2741: Property 'socialLinked' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-sociallinked-is-missing-in-type----but-required-in-type-janusmailtemplates)
 - [`TS2741: Property 'passkeyAdded' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-passkeyadded-is-missing-in-type----but-required-in-type-janusmailtemplates)
+- [`TS2741: Property 'apiKeyExpiring' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-apikeyexpiring-is-missing-in-type----but-required-in-type-janusmailtemplates)
 - [`TS2741: Property 'invitation' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-invitation-is-missing-in-type----but-required-in-type-janusmailtemplates)
 - [`TS2741: Property 'newSignIn' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-newsignin-is-missing-in-type----but-required-in-type-janusmailtemplates)
 - [`TS2741: Property 'changeEmail' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`](#ts2741-property-changeemail-is-missing-in-type----but-required-in-type-janusmailtemplates)
@@ -266,9 +269,9 @@ A `fallbackLocale` the list does not hold — `'de'` with the default
 
 `templates` given as a list or a function. Key each template by its name.
 
-### `janusMail: templates has no template <name> — name one of verifyEmail, resetPassword, signInCode, magicLink, stepUp, changeEmail, passwordChanged, emailChanged, twoFactorEnabled, twoFactorDisabled, recoveryCodeUsed, newSignIn, welcome, signUpAttempted, socialLinked, socialUnlinked, passkeyAdded, passkeyRemoved, invitation`
+### `janusMail: templates has no template <name> — name one of verifyEmail, resetPassword, signInCode, magicLink, stepUp, changeEmail, passwordChanged, emailChanged, twoFactorEnabled, twoFactorDisabled, recoveryCodeUsed, newSignIn, welcome, signUpAttempted, socialLinked, socialUnlinked, passkeyAdded, passkeyRemoved, invitation, apiKeyExpiring`
 
-A key that is not one of the nineteen — `accountDeleted`, or the e-mail's file name
+A key that is not one of the twenty — `accountDeleted`, or the e-mail's file name
 `'verify-email'` rather than the template's, `verifyEmail`. Other e-mails are
 on the [roadmap](roadmap.md); send them with `@softistx/mail` directly meanwhile.
 
@@ -302,7 +305,7 @@ as it is: fields are own properties.
 ### `janusMail: the default templates are built in en and fr only — with another locale in locales, pass every template in templates; <names> missing`
 
 `locales` holds a locale beyond `en` and `fr`, and `templates` leaves some
-out: the defaults could not render them in that locale. Pass all nineteen — see
+out: the defaults could not render them in that locale. Pass all twenty — see
 [Adding a locale](guide/locales.md#adding-a-locale) — or drop the locale.
 The message lists the templates missing.
 
@@ -413,7 +416,8 @@ event. In TypeScript both mistakes do not compile.
 A `TypeError` from a call, naming the method and the field it could not read
 — `janusMail.resetPassword: token must be a string`,
 `janusMail.verifyEmail: name must be a string`,
-`janusMail.emailChanged: formerEmail must be a string`. The usual cause is
+`janusMail.emailChanged: formerEmail must be a string`,
+`janusMail.apiKeyExpiring: key.name must be a string`. The usual cause is
 passing what a flow answered without checking it for `null`:
 
 ```ts
@@ -476,7 +480,7 @@ formatted in the recipient's locale and time zone —
 
 A `TypeError` from `verifyEmail`, `resetPassword`, `signInCode`,
 `magicLink` or `stepUp`: the e-mail says how long its link or code lasts, from `issued.expiresAt`, and that is
-not a valid `Date`. The usual cause is a flow's answer that went through
+not a valid `Date`. From `apiKeyExpiring`, it is `key.expiresAt`, the day the key lapses. The usual cause is a flow's answer that went through
 JSON — a job queue, a cache — where a `Date` becomes a string. Nothing is
 sent. Revive it when the job runs, or say the expiry yourself:
 
@@ -516,7 +520,7 @@ await mail.recoveryCodeUsed(to, { when, recoveryCodesLeft: `Sie haben noch ${lef
 ### `janusMail.<method>: clock.now() must answer a Date`
 
 A `TypeError` from `verifyEmail`, `resetPassword`, `signInCode`,
-`magicLink` or `stepUp`: the `clock` given to `janusMail()` has a `now` that answered something else — a
+`magicLink`, `stepUp` or `apiKeyExpiring`: the `clock` given to `janusMail()` has a `now` that answered something else — a
 number from `Date.now()`, a string, an invalid `Date`. Nothing is sent.
 `clock` is `@softistx/janus`'s `Clock`: pass the one `janus({ clock })` was
 given, or `{ now: () => new Date() }`.
@@ -531,6 +535,35 @@ sent: an e-mail whose link fails helps nobody. Issue a new one
 (`auth.verifyEmail.send(user)`, `auth.signInCode.request(email)`) and send
 that; if a queue can hold a send that long, lengthen the `tokens` TTL in
 `janus({ tokens })`.
+
+### `janusMail.apiKeyExpiring: expiresAt is past — the key has already lapsed`
+
+A `TypeError`, before anything is sent: `key.expiresAt` is at or before the
+`clock` given to `janusMail()`. The warning would arrive after the key
+stopped working. Two causes:
+
+- **a sweep that ran late** — the key lapsed between
+  `auth.apiKeys.expiring` and the send;
+- **a different clock** — `janus({ clock: fixedClock(...) })` in tests,
+  without the same `clock` given to `janusMail()`.
+
+Skip that key, or share one clock:
+
+```ts
+const clock = fixedClock(new Date('2026-09-27T11:00:00Z'));
+const auth = janus({ …, clock });
+const mail = janusMail({ …, clock });
+```
+
+### `janusMail.apiKeyExpiring: timeZone must be an IANA time zone`
+
+A `TypeError`, before anything is sent: `options.timeZone` is a string
+`Intl.DateTimeFormat` does not know, such as `'CET+1'` or a typo. Pass an
+IANA name (`'Europe/Paris'`, `'America/Toronto'`), or leave it out for UTC:
+
+```ts
+await mail.apiKeyExpiring(to, expiring, { timeZone: user.timeZone ?? 'UTC' });
+```
 
 ### `janusMail.<method>: preheader must be a non-empty string`
 
@@ -650,7 +683,7 @@ see [Retrying and tracing the mailer](guide/sending.md#retrying-and-tracing-the-
 
 The default templates are read with `node:fs`, through
 `@softistx/mail/renderer`: Node, Bun or Deno only. On an edge runtime, pass all
-nineteen templates yourself.
+twenty templates yourself.
 
 ### An e-mail stays light in dark mode
 
@@ -785,7 +818,7 @@ whole.
 ### `TS2739: Type '{ … }' is missing the following properties from type 'JanusMailTemplates<…>'`
 
 `locales` holds a locale beyond `en` and `fr`, and `templates` does not give
-all nineteen. With five or more missing, the code is `TS2740` and the list ends
+all twenty. With five or more missing, the code is `TS2740` and the list ends
 `…, and <n> more.` — `…, and 11 more.` for a `templates` holding one
 template. See [Adding a locale](guide/locales.md#adding-a-locale).
 
@@ -860,12 +893,22 @@ among the names missing. See
 ### `TS2741: Property 'passkeyAdded' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`
 
 `templates` written for 0.16 or earlier, with a locale beyond `en` and `fr`: since
-0.17.0 there are nineteen templates, and with such a locale every one is
+0.17.0 there were nineteen templates, and with such a locale every one is
 yours. Add `passkeyAdded` and `passkeyRemoved` — each is given `brand`,
 `name`, `passkeyName`, `when` and `link` — even if you never send them; in
 JavaScript the same `templates` is the `janusMail: the default templates are
 built in en and fr only` error, with `passkeyAdded` and `passkeyRemoved`
 among the names missing. See
+[Templates](guide/templates.md#what-each-template-is-given).
+
+### `TS2741: Property 'apiKeyExpiring' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`
+
+`templates` written for 0.25 or earlier, with a locale beyond `en` and `fr`:
+since 0.26.0 there are twenty templates, and with such a locale every one is
+yours. Add `apiKeyExpiring` — it is given `brand`, `name`, `keyName`,
+`place`, `expiresOn` and `link` — even if you never send it; in JavaScript
+the same `templates` is the `janusMail: the default templates are built in
+en and fr only` error, with `apiKeyExpiring` among the names missing. See
 [Templates](guide/templates.md#what-each-template-is-given).
 
 ### `TS2741: Property 'invitation' is missing in type '{ … }' but required in type 'JanusMailTemplates<…>'.`

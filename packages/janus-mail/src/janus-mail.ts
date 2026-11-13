@@ -5,6 +5,7 @@
  * the mailer's `MailFailure` and `MailRefused` reach the caller untouched.
  */
 
+import { apiKeyExpiringMail } from './api-key-mail';
 import { expiringMails } from './expiring-mails';
 import { invitationMail } from './invitation-mail';
 import { newSignInMail } from './new-sign-in-mail';
@@ -55,6 +56,7 @@ export function janusMail<const L extends string = JanusMailLocale>(
 		...socialMails(resolved),
 		...passkeyMails(resolved),
 		...stepUpMail(resolved),
+		...apiKeyExpiringMail(resolved),
 		templates: resolved.templates,
 		locales: resolved.locales,
 		fallbackLocale: resolved.fallbackLocale,

@@ -29,7 +29,7 @@ describe('emailsProblem', () => {
 		expect(
 			emailsProblem(built([...EXPECTED_EMAILS, 'account-deleted'])),
 		).toStartWith(
-			'build-mail: the build holds account-deleted, confirm-action, confirm-new-email, email-changed, invitation, magic-link, new-sign-in, passkey-added, passkey-removed, password-changed, recovery-code-used, reset-password, sign-in-code, sign-up-attempted, social-linked, social-unlinked, two-factor-disabled, two-factor-enabled, verify-email, welcome, ',
+			'build-mail: the build holds account-deleted, api-key-expiring, confirm-action, confirm-new-email, email-changed, invitation, magic-link, new-sign-in, passkey-added, passkey-removed, password-changed, recovery-code-used, reset-password, sign-in-code, sign-up-attempted, social-linked, social-unlinked, two-factor-disabled, two-factor-enabled, verify-email, welcome, ',
 		);
 		expect(emailsProblem(built(EXPECTED_EMAILS.slice(1)))).not.toBeNull();
 		expect(emailsProblem(built([]))).toStartWith(

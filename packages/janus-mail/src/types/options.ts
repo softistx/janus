@@ -80,6 +80,24 @@ export interface JanusMailSendOptions {
 	readonly preheader?: string;
 }
 
+/** What one send of `apiKeyExpiring` may pass besides the key and the recipient. */
+export interface JanusMailApiKeyExpiringOptions {
+	/**
+	 * The day the key lapses, as the e-mail shows it — plain text, already in
+	 * the recipient's language: `'20 novembre 2026'`. Default: `key.expiresAt`
+	 * as a long date (`dateStyle: 'long'`) in the recipient's locale and
+	 * `timeZone`.
+	 */
+	readonly expiresOn?: string;
+	/**
+	 * The IANA time zone the default `expiresOn` is written in:
+	 * `'Europe/Paris'`. Default `'UTC'`. Ignored when `expiresOn` is passed.
+	 */
+	readonly timeZone?: string;
+	/** The preheader of this send, as `JanusMailSendOptions.preheader`. */
+	readonly preheader?: string;
+}
+
 /**
  * `janusMail()`'s options. `templates` replaces any of the defaults — and
  * **every** one once `locales` holds a locale the defaults are not built in:

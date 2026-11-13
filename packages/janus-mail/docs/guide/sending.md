@@ -431,6 +431,71 @@ button to `link`, and how long it lasts.
   escaped in the HTML, as `to.name` is.
 - A wrong argument rejects with a `TypeError` naming the method and the field.
 
+### `apiKeyExpiring(to, expiring, options?)`
+
+Warns the owner of an API key that it lapses soon. `@softistx/janus` lists the
+keys and records the notice (`auth.apiKeys.expiring({ within })` and
+`auth.apiKeys.markExpiryNotified(id)`, given `janus({ apiKeys })` on a store
+with the `expiryNotice` capability); this method sends the e-mail. Run it from
+a daily job:
+
+```ts
+let after: string | null = null;
+do {
+	const page = await auth.apiKeys.expiring({ within: '7d', after });
+	for (const key of page.items) {
+		// Claim first: of two jobs running at once, exactly one gets true.
+		if (!(await auth.apiKeys.markExpiryNotified(key.id))) continue;
+		const user = await auth.get(key.userId);
+		try {
+			await mail.apiKeyExpiring(
+				{ name: user.name, email: user.email, locale: user.locale },
+				{
+					key, // the ApiKey as listed: only name and expiresAt are read
+					place: key.bound ? await workspaceName(key.bound.id) : 'Acme', // your own lookup of the bound object's display name
+					link: 'https://acme.example/account/api-keys', // your keys page
+				},
+				{ timeZone: 'Europe/Paris' }, // optional, UTC by default
+			);
+		} catch (error) {
+			// A key that lapsed since the read: claimed, so it gets no warning; the sweep goes on.
+			if (!(error instanceof TypeError)) throw error;
+		}
+	}
+	after = page.nextCursor;
+} while (after !== null);
+```
+
+The e-mail greets `to.name` and says "Your API key CI deploy for Globex on
+Acme expires on October 4, 2026.", that the tools using it will lose access,
+and that a new key should replace it before then, with a **Manage my API
+keys** button to `link` (« Gérer mes clés d’API »). The subject names the key
+and the day: "Your API key CI deploy expires on October 4, 2026" (« Votre clé
+d’API CI deploy expire le 4 octobre 2026 »).
+
+- `key` is the `ApiKey` that `expiring` answered, or any `{ name, expiresAt }`.
+  Its `hint`, `id` and scopes are never read, so none reaches the e-mail.
+- `place` is the display name of what the key is bound to (`key.bound` is
+  `{ type, id }`, which only your application can name): a workspace, an
+  account. For an unbound key, pass your application's name.
+- `link` is your page that lists the keys, absolute (`http:`, `https:` or
+  `mailto:`, as every link); no `links` entry builds it, so it may point at
+  the place's own page.
+- The day is `key.expiresAt` written by `Intl.DateTimeFormat` with
+  `dateStyle: 'long'` in the recipient's locale and `options.timeZone` (an
+  IANA name, UTC by default): "October 4, 2026", « 4 octobre 2026 ».
+  `options.expiresOn` replaces it with your own text, and `timeZone` is then
+  only checked to be a string. `options.preheader` replaces the preheader, as
+  [below](#the-preheader).
+- A `key.expiresAt` that is not a valid `Date`, or already past by
+  `janusMail({ clock })`, is a `TypeError`, and nothing is sent: a lapsed key
+  can no longer be replaced in time. An unknown `timeZone` is a `TypeError`
+  too. Any other wrong argument rejects with a `TypeError` naming the method
+  and the field.
+- `markExpiryNotified` before the send means a send that fails is not
+  retried by the next day's job. To retry it, send first and mark after,
+  accepting that two concurrent jobs may both send.
+
 ### `welcome(to)`
 
 ```ts
@@ -678,9 +743,9 @@ a `TypeError`, and nothing reaches the mailer: revive the date with
 ## The preheader
 
 The line a mail client shows after the subject is the default e-mail's own,
-built from the catalogue. The seven methods that take `options` (`verifyEmail`,
+built from the catalogue. The eight methods that take `options` (`verifyEmail`,
 `resetPassword`, `signInCode`, `magicLink`, `changeEmail`, `stepUp`,
-`invitation`) accept `{ preheader }` to replace it for one send, in the HTML
+`invitation`, `apiKeyExpiring`) accept `{ preheader }` to replace it for one send, in the HTML
 (its hidden line) and in the text (its first paragraph). The presets apply it
 (`@softistx/mail` 1.5.0 or later is required):
 
@@ -715,6 +780,7 @@ await mail.invitation(to, invitation, { preheader: 'Your team is waiting for you
 | `socialLinked`, `socialUnlinked` | `to.email` | — |
 | `passkeyAdded`, `passkeyRemoved` | `to.email` | `added.passkey.name`, `added.when` |
 | `invitation` | `to.email` | `invitation.expiresAt` (a `Date`) |
+| `apiKeyExpiring` | `to.email` | `expiring.key.hint` — never shown |
 
 `issued.email` is the address the user's record holds, as they registered
 it; what the visitor typed may differ in case or spacing. The recipient is a
