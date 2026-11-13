@@ -38,6 +38,10 @@ export const SKIP_REASONS = {
 		'stores.socialLinks is not provided: the slot is optional, needed only for social sign-in',
 	passkeys:
 		'stores.passkeys is not provided: the slot is optional, needed only for passkeys',
+	apiKeysBound:
+		'the API key store does not implement the optional listBoundApiKeys and revokeBoundApiKeys: keys cannot be scoped or bound',
+	apiKeysExpiryNotice:
+		'the API key store does not implement the optional listExpiringApiKeys and markApiKeyExpiryNotified',
 } as const;
 
 /**

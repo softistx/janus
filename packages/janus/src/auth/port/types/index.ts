@@ -65,10 +65,15 @@
 import type { JsonObject } from './json';
 
 export type {
+	ApiKeyBound,
+	ApiKeyBoundMethods,
+	ApiKeyExpiringRequest,
+	ApiKeyExpiryNoticeMethods,
 	ApiKeyId,
 	ApiKeyPageRequest,
 	ApiKeyRecord,
 	ApiKeyStore,
+	ApiKeyStoreBase,
 } from './api-keys';
 export type { PasswordRecord, SecondFactorRecord } from './credentials';
 export type {

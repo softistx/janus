@@ -158,6 +158,85 @@ A key is **never fresh**. `assertFresh(principal, maxAge)` throws
 the key gets a 403 that a step-up cannot clear. Passing `apiKey: true` on an
 instance wired without `apiKeys` is a `TypeError`.
 
+## Scopes and a bound object
+
+A key can carry **scopes** (what it may do) and be **bound** to one object
+(what it acts for: a workspace, an account), both chosen at creation:
+
+```ts
+const { apiKey, token } = await auth.apiKeys.create(current, {
+	name: 'Assistant',
+	lifetime: '30d',
+	scopes: ['tools:read', 'tools:write'],
+	bound: { type: 'workspace', id: workspace.id },
+});
+
+const principal = await auth.authenticate(request, { apiKey: true });
+if (principal?.via === 'apiKey') {
+	principal.scopes; // ['tools:read', 'tools:write'], or null for an unscoped key
+	principal.bound; // { type: 'workspace', id: '…' }, or null
+}
+```
+
+- **Janus stores them and hands them back; it never enforces them.** Your
+  route checks that the scope it needs is in `principal.scopes` and that
+  `principal.bound` is the object the request touches. A key without
+  either answers `null` for both, and is stored exactly as before.
+- `scopes`: 1 to 32 OAuth scope tokens (printable ASCII without space, `"`
+  or `\`), each at most 100 characters; duplicates are dropped, the order
+  kept. `bound`: `{ type, id }`, `type` of 1 to 64 characters and `id` of 1 to
+  200, with no NUL character or lone surrogate; other properties are dropped.
+  Either wrong is `API_KEY_INVALID` (400) with `field: 'scopes'` or `'bound'`,
+  and nothing is written.
+- **The store must be able to keep them.** Passing `scopes` or `bound` to an
+  instance whose key store lacks the optional `bound` capability
+  (`listBoundApiKeys` and `revokeBoundApiKeys`) is a `TypeError`, before
+  anything is written: a store that silently dropped them would turn a
+  restricted key into a full one. `createMemoryApiKeys()` and
+  `createMongoApiKeys(db)` have it.
+
+```ts
+const page = await auth.apiKeys.listBound({ type: 'workspace', id }, { limit: 20 });
+const revoked = await auth.apiKeys.revokeAllBound(user, { type: 'workspace', id }); // → how many
+```
+
+- `listBound(object, page?)` answers every key bound to the object — any
+  user's, standing, revoked or lapsed — oldest first, with the usual `limit`
+  and `after` cursor. An object that is not `{ type, id }` has an empty page.
+- `revokeAllBound(user, object)` revokes that user's standing keys bound to the
+  object and answers how many: when a member leaves a workspace, say. The
+  user's other keys stand.
+- Both need the `bound` capability; without it they are a `TypeError`.
+
+## Expiry notices
+
+To warn a user before a key lapses, sweep the keys that expire soon and claim
+each one before sending:
+
+```ts
+let after: string | null = null;
+do {
+	const page = await auth.apiKeys.expiring({ within: '7d', limit: 100, after });
+	for (const key of page.items) {
+		// true for the one sweep that claimed it: send then.
+		if (await auth.apiKeys.markExpiryNotified(key.id)) await notify(key);
+	}
+	after = page.nextCursor;
+} while (after !== null);
+```
+
+- `expiring({ within, limit?, after? })` answers the standing keys (not
+  revoked, not lapsed) whose `expiresAt` falls within `within` from now and
+  that were not marked yet, oldest first. `within` is a duration (`'7d'`, or
+  milliseconds); a wrong one is a `TypeError`.
+- `markExpiryNotified(id)` records `expiryNotifiedAt` once. It answers `true`
+  for the call that wrote it and `false` when the key was already marked, so
+  of two sweeps running at once only one sends. An unknown or malformed id is
+  `NOT_FOUND`. `apiKey.expiryNotifiedAt` shows it in a list.
+- Both need the optional `expiryNotice` capability of the key store
+  (`listExpiringApiKeys` and `markApiKeyExpiryNotified`); without it they are a
+  `TypeError`.
+
 ## What else ends a key
 
 | Event | Keys |
@@ -172,8 +251,11 @@ There is no e-mail notice when a key is created.
 
 ## Types
 
-`ApiKey` (a key without its hash, with a `hint`), `CreatedApiKey`
-(`{ apiKey, token }`), `ApiKeysApi`, `ApiKeysConfig`, and for the principal of
-a request, `Principal<U> = Authenticated<U> | KeyAuthenticated<U>`, told apart
-by `via` (`'session'` or `'apiKey'`; a key's has `session: null`). `apiKeys`
+`ApiKey` (a key without its hash, with a `hint`, and `scopes`, `bound` and
+`expiryNotifiedAt`, each `null` when unset), `CreatedApiKey`
+(`{ apiKey, token }`), `CreateApiKeyInput`, `ApiKeyBound` (`{ type, id }`),
+`ApiKeyPage` (`{ limit?, after? }`; `expiring` takes `{ within } & ApiKeyPage`), `ApiKeysApi`, `ApiKeysConfig`, and for
+the principal of a request, `Principal<U> = Authenticated<U> | KeyAuthenticated<U>`,
+told apart by `via` (`'session'` or `'apiKey'`; a key's has `session: null`,
+and `scopes` and `bound`). `apiKeys`
 is a reserved name: a user type cannot be called that.

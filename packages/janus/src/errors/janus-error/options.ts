@@ -100,6 +100,8 @@ export interface JanusErrorOptions {
 	readonly field?:
 		| 'name'
 		| 'lifetime'
+		| 'scopes'
+		| 'bound'
 		| 'scope'
 		| 'email'
 		| 'role'

@@ -198,6 +198,13 @@ Declared here so the review agent does not flag them on every pass.
   reads the record back once and throws a `TypeError` when the store did not
   keep its `type`. That is an adapter's defect found at call time, never a
   value from a request, and its message carries no value.
+  A fifth: the API key calls that need an optional store capability
+  (`create` with `scopes` or `bound`, `listBound` and `revokeAllBound` need
+  `bound`; `expiring` and `markExpiryNotified` need `expiryNotice`) throw a
+  `TypeError` at call time when the adapter lacks it, before anything is
+  written, and `expiring({ within })` with a `within` that is no duration is
+  one too. The first is the wiring's defect, the second the application's
+  own value, never a value from a request, and neither message carries one.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own

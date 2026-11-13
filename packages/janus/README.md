@@ -216,7 +216,7 @@ if (error instanceof JanusError) {
 | `UNSUPPORTED` | 501 — a wiring mistake, and the message names the store to change |
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
-| `API_KEY_INVALID` | 400 — a key's name or lifetime is refused; `field` says which |
+| `API_KEY_INVALID` | 400 — a key's name, lifetime, scopes or bound object is refused; `field` says which |
 | `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
@@ -1345,6 +1345,22 @@ assertFresh(principal, '10m'); // a key always throws STEP_UP_REQUIRED, reason '
 
 A key is never fresh and renews nothing; `lastUsedAt` is written at most once
 per `lastUsedEvery`; an outage is `STORE_FAILED`.
+
+A key can carry `scopes` and be `bound` to one object; both come back on the
+principal, and your route enforces them. `listBound`, `revokeAllBound`,
+`expiring` and `markExpiryNotified` serve them and the expiry notices:
+
+```ts
+await auth.apiKeys.create(current, {
+	name: 'Assistant',
+	lifetime: '30d',
+	scopes: ['tools:read'],
+	bound: { type: 'workspace', id },
+});
+principal.scopes; // ['tools:read'] on a key principal, null on an unscoped key
+await auth.apiKeys.revokeAllBound(user, { type: 'workspace', id }); // → how many
+```
+
 [The API keys guide](docs/guide/api-keys.md) has every option and error.
 
 ### Invitations — `invitations`
@@ -2015,7 +2031,14 @@ The API key store, `ApiKeyStore`, is a **separate, optional port**: no adapter
 has to implement it, and `JanusStores` does not change. Its suite is
 `describeApiKeyStores({ name, harness })` (`referenceApiKeyHarness()` is the
 example; `assertApiKeyStore` and `createMemoryApiKeys()` are its guard and
-reference store). The flows that use it are in the [API keys guide](./docs/guide/api-keys.md).
+reference store). Two capabilities are optional, each a pair of methods:
+`bound` (`listBoundApiKeys`, `revokeBoundApiKeys`; a store with it also keeps
+`scopes` and `bound` on the record) and `expiryNotice` (`listExpiringApiKeys`,
+`markApiKeyExpiryNotified`), typed `ApiKeyBoundMethods` and
+`ApiKeyExpiryNoticeMethods` over `ApiKeyStoreBase`: an adapter with one writes
+`implements ApiKeyStore, ApiKeyBoundMethods`. Half a pair is refused; the suite skips the cases
+of a capability the store lacks, with its reason. The flows that use it are in
+the [API keys guide](./docs/guide/api-keys.md).
 
 The invitation store, `InvitationStore`, is a separate, optional port in the
 same way. Its suite is `describeInvitationStores({ name, harness })`
@@ -2127,6 +2150,13 @@ stale session `STEP_UP_REQUIRED`; the challenge `TOKEN_UNKNOWN`, `TOKEN_SPENT`
 or `TOKEN_EXPIRED`.
 
 ## Traps
+
+**Janus never enforces an API key's scopes or bound object.** `create` stores
+`scopes` and `bound` and `authenticate` answers them on the key principal
+(`principal.scopes`, `principal.bound`), but no call refuses a request for
+them: a key scoped to `tools:read` authenticates on every route like any
+other. Check them in your own handler, and treat `null` as you decide (a key
+created without scopes is not a key with every scope unless you say so).
 
 **`magicLink.enabled` only guards the core calls.** With `magicLink: { enabled:
 false }` the three calls refuse with `MAGIC_LINK_DISABLED`, and a link already
@@ -2749,18 +2779,18 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and twenty-two plausible mistakes, three hundred and twenty-two refused at compile time — and
+**Three hundred and thirty plausible mistakes, three hundred and thirty refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
-are folders with one file per behaviour: `test/types/port/` (forty-five, on
+are folders with one file per behaviour: `test/types/port/` (forty-eight, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and eighty-three, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and ninety, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, four on API keys, thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

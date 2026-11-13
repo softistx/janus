@@ -1,7 +1,8 @@
 /**
  * API keys: no `auth.apiKeys` without the block, a lifetime the block does not
- * list, and a hand-built `Authenticated` with no `via`. Cases 115–118 of the
- * one hundred and eighty-five — see `fixtures.ts`. The shapes that must keep
+ * list, and a hand-built `Authenticated` with no `via` (cases 115–118), and
+ * the scopes, bound object and expiry notices (cases 186–190) of the
+ * one hundred and ninety — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -51,6 +52,37 @@ async function apiKeyMistakes() {
 	// ── 118. The default overload never yields a key principal ────────────
 	// @ts-expect-error `via` is only 'session' without `apiKey: true`
 	void (current.via === 'apiKey');
+
+	// ── 186. A bound object given as its id alone ─────────────────────────
+	void withKeys.apiKeys.create(current, {
+		name: 'a',
+		lifetime: '30d',
+		// @ts-expect-error `bound` is `{ type, id }`
+		bound: 'w1',
+	});
+
+	// ── 187. Scopes given as one space-separated string ───────────────────
+	void withKeys.apiKeys.create(current, {
+		name: 'a',
+		lifetime: '30d',
+		// @ts-expect-error `scopes` is a list
+		scopes: 'a b',
+	});
+
+	// ── 188. listBound without the object's type ──────────────────────────
+	// @ts-expect-error `type` is missing
+	void withKeys.apiKeys.listBound({ id: 'w1' });
+
+	// ── 189. A notice window that is no duration ──────────────────────────
+	// @ts-expect-error `'7 days'` is not a duration; `'7d'` is
+	void withKeys.apiKeys.expiring({ within: '7 days' });
+
+	// ── 190. A key's bound object read without its null ───────────────────
+	const asked = await withKeys.authenticate(request, { apiKey: true });
+	if (asked?.via === 'apiKey') {
+		// @ts-expect-error `bound` is null on a key bound to none
+		void asked.bound.id;
+	}
 }
 
 /** What must keep compiling: no refusal lives below. */
@@ -82,6 +114,40 @@ async function allowedApiKeys() {
 		const session: Date = asked.session.expiresAt;
 		void session;
 	}
+
+	// Scopes and a bound object at creation, read back on the key principal.
+	const scoped = await withKeys.apiKeys.create(principal, {
+		name: 'assistant',
+		lifetime: '30d',
+		scopes: ['tools:read'],
+		bound: { type: 'workspace', id: 'w1' },
+	});
+	const scopes: readonly string[] | null = scoped.apiKey.scopes;
+	void scopes;
+	if (asked?.via === 'apiKey') {
+		const granted: readonly string[] | null = asked.scopes;
+		const workspace: string | undefined = asked.bound?.id;
+		void granted;
+		void workspace;
+	}
+	const page = await withKeys.apiKeys.listBound({
+		type: 'workspace',
+		id: 'w1',
+	});
+	const revoked: number = await withKeys.apiKeys.revokeAllBound(
+		principal.user,
+		{
+			type: 'workspace',
+			id: 'w1',
+		},
+	);
+	const due = await withKeys.apiKeys.expiring({ within: '7d', limit: 50 });
+	const claimed: boolean = await withKeys.apiKeys.markExpiryNotified(
+		due.items[0]?.id ?? '',
+	);
+	void page;
+	void revoked;
+	void claimed;
 }
 
 export { allowedApiKeys, apiKeyMistakes };

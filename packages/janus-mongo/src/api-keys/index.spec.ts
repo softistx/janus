@@ -15,7 +15,7 @@ afterAll(async () => {
 }, 120_000);
 
 describe('syncMongoApiKeys()', () => {
-	it('creates apiKeys with its three indexes, and a second run changes nothing', async () => {
+	it('creates apiKeys with its four indexes, and a second run changes nothing', async () => {
 		const db = server.client.db('janusApiKeysSync');
 		const first = await syncMongoApiKeys(db);
 		expect(first.map((report) => [report.name, report.created])).toEqual([
@@ -27,6 +27,14 @@ describe('syncMongoApiKeys()', () => {
 			indexes.map((index) => [index.name, index]),
 		);
 		expect(byName.userId?.key).toEqual({ userId: 1, _id: 1 });
+		expect(byName.bound?.key).toEqual({
+			'bound.type': 1,
+			'bound.id': 1,
+			_id: 1,
+		});
+		expect(byName.bound?.partialFilterExpression).toEqual({
+			'bound.type': { $exists: true },
+		});
 		expect(byName.expiry?.key).toEqual({ expiresAt: 1 });
 		expect(byName.expiry?.expireAfterSeconds).toBe(30 * 24 * 60 * 60);
 
@@ -95,6 +103,48 @@ describe('createMongoApiKeys()', () => {
 			revokedAt: null,
 		});
 		expect(apiKeys.name).toBe('apiKeys');
+		await db.dropDatabase();
+	});
+
+	it('stores scopes, bound and expiryNotifiedAt as fields of their own, and reads them back', async () => {
+		const db = server.client.db('janusApiKeysBound');
+		await syncMongoApiKeys(db);
+		const store = createMongoApiKeys(db);
+		const at = new Date('2026-09-01T00:00:00.000Z');
+		const bound = { type: 'workspace', id: 'w1' };
+		await store.insertApiKey({
+			id: 'k1',
+			userId: 'u1' as never,
+			name: 'agent',
+			secretHash: 'h',
+			createdAt: at,
+			expiresAt: new Date('2026-10-01T00:00:00.000Z'),
+			lastUsedAt: null,
+			revokedAt: null,
+			scopes: ['mcp:read'],
+			bound,
+		});
+
+		expect(await store.markApiKeyExpiryNotified?.('k1', at)).toBe(true);
+		expect(await store.markApiKeyExpiryNotified?.('k1', at)).toBe(false);
+		expect(
+			await db.collection<Document>('apiKeys').findOne({ _id: 'k1' } as never),
+		).toMatchObject({ scopes: ['mcp:read'], bound, expiryNotifiedAt: at });
+		expect(await store.findApiKey('k1')).toMatchObject({
+			scopes: ['mcp:read'],
+			bound,
+			expiryNotifiedAt: at,
+		});
+
+		// The bound list is served by its index, not a collection scan.
+		const plan = await db
+			.collection('apiKeys')
+			.find({ 'bound.type': 'workspace', 'bound.id': 'w1' })
+			.sort({ _id: 1 })
+			.explain();
+		expect(JSON.stringify(plan['queryPlanner'])).toContain(
+			'"indexName":"bound"',
+		);
 		await db.dropDatabase();
 	});
 });

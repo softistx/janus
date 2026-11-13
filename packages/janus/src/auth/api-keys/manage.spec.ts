@@ -24,13 +24,16 @@ describe('apiKeys.list', () => {
 		expect(second.items.map((key) => key.name)).toEqual(['c']);
 		expect(second.nextCursor).toBeNull();
 		expect(Object.keys(first.items[0] ?? {}).sort()).toEqual([
+			'bound',
 			'createdAt',
 			'expiresAt',
+			'expiryNotifiedAt',
 			'hint',
 			'id',
 			'lastUsedAt',
 			'name',
 			'revokedAt',
+			'scopes',
 			'userId',
 		]);
 	});

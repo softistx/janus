@@ -16,13 +16,17 @@ import type { ApiKeyStore } from '../../port/types';
 import { hashSecret } from '../../secrets';
 import { assertFresh } from '../../sessions/fresh';
 import { pastAbsolute } from '../../sessions/standing';
-import type { Principal } from '../../types';
+import type { CreateApiKeyInput, Principal } from '../../types';
 import { countStanding } from '../count';
+import { boundMethods, checkBound, checkScopes } from '../shape';
 
 const NAME_MAX = 100;
 export const WHERE = 'apiKeys.create';
 
 export type Settings = NonNullable<ResolvedConfig['apiKeys']>;
+
+/** What `create` takes, degenericised. */
+export type CreateInput = CreateApiKeyInput<string | number>;
 
 /**
  * Who asks and what for, before anything is written: a session fresh enough
@@ -35,11 +39,10 @@ export async function checkBeforeInsert(
 	settings: Settings,
 	keys: ApiKeyStore,
 	current: Principal<{ readonly id: string; readonly type: string }>,
-	input: { readonly name: string; readonly lifetime: string | number },
+	input: CreateInput,
 ) {
 	const { store, clock } = context;
 	const userId = refOf(current);
-
 	// A key never proves who anyone is, so it is never fresh.
 	if (current.via === 'apiKey') {
 		throw new StepUpRequiredError(
@@ -55,6 +58,11 @@ export async function checkBeforeInsert(
 
 	const name = checkName(input?.name);
 	const lifetimeMs = checkLifetime(settings, input?.lifetime);
+	const scopes = checkScopes(input?.scopes, WHERE);
+	const bound = checkBound(input?.bound, WHERE);
+	// A store that cannot keep a valid restriction is a wiring fault, found
+	// before anything is written; a malformed one was refused above, as 400.
+	if (scopes !== undefined || bound !== undefined) boundMethods(keys, WHERE);
 
 	// Read again: the object in hand may be older than the user's state.
 	const user = await store.users.findUser(userId);
@@ -88,7 +96,17 @@ export async function checkBeforeInsert(
 	) {
 		throw limitReached(settings, userId);
 	}
-	return { user, name, lifetimeMs };
+	return {
+		user,
+		name,
+		lifetimeMs,
+		// Absent rather than `null`: an unscoped, unbound key is stored exactly
+		// as before these fields existed.
+		extra: {
+			...(scopes === undefined ? {} : { scopes }),
+			...(bound === undefined ? {} : { bound }),
+		},
+	};
 }
 
 function limitReached(settings: Settings, userId: string): ApiKeyLimitError {

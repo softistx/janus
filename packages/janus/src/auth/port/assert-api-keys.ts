@@ -15,7 +15,17 @@ const REQUIRED = [
 export interface ApiKeyStoreCapabilities {
 	/** Whether `deleteExpiredApiKeys` is implemented. */
 	readonly collectExpired: boolean;
+	/** Whether `listBoundApiKeys` and `revokeBoundApiKeys` are: the store keeps `scopes` and `bound`. */
+	readonly bound: boolean;
+	/** Whether `listExpiringApiKeys` and `markApiKeyExpiryNotified` are. */
+	readonly expiryNotice: boolean;
 }
+
+/** The optional methods that come in pairs: one without the other is a store half written. */
+const PAIRS = {
+	bound: ['listBoundApiKeys', 'revokeBoundApiKeys'],
+	expiryNotice: ['listExpiringApiKeys', 'markApiKeyExpiryNotified'],
+} as const;
 
 /**
  * Checks that a store answers every method of the {@link ApiKeyStore} port,
@@ -42,11 +52,29 @@ export function assertApiKeyStore(
 		}
 	}
 
-	const found = methods['deleteExpiredApiKeys'];
-	if (found !== undefined && typeof found !== 'function') {
-		throw new TypeError(
-			`${where}: the API key store's deleteExpiredApiKeys must be a function or absent`,
-		);
-	}
-	return { collectExpired: found !== undefined };
+	const has = (method: string): boolean => {
+		const found = methods[method];
+		if (found !== undefined && typeof found !== 'function') {
+			throw new TypeError(
+				`${where}: the API key store's ${method} must be a function or absent`,
+			);
+		}
+		return found !== undefined;
+	};
+	const pair = (capability: keyof typeof PAIRS): boolean => {
+		const [first, second] = PAIRS[capability];
+		const present = [has(first), has(second)];
+		if (present[0] !== present[1]) {
+			throw new TypeError(
+				`${where}: the API key store has ${present[0] ? first : second} without ${present[0] ? second : first}: the ${capability} capability needs both`,
+			);
+		}
+		return present[0] === true;
+	};
+
+	return {
+		collectExpired: has('deleteExpiredApiKeys'),
+		bound: pair('bound'),
+		expiryNotice: pair('expiryNotice'),
+	};
 }

@@ -186,6 +186,10 @@ const API_KEY_COMMAND_OF: Record<string, readonly string[]> = {
 	revokeApiKey: ['update'],
 	revokeUserApiKeys: ['update'],
 	deleteUserApiKeys: ['delete'],
+	listBoundApiKeys: ['find'],
+	revokeBoundApiKeys: ['update'],
+	listExpiringApiKeys: ['find'],
+	markApiKeyExpiryNotified: ['update'],
 };
 
 describeApiKeyStores({

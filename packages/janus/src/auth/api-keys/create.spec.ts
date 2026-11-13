@@ -79,6 +79,8 @@ describe('apiKeys.create', () => {
 			session: null,
 			token: 'sl_x',
 			renewed: false as const,
+			scopes: null,
+			bound: null,
 		};
 
 		const refusal = await rejection(

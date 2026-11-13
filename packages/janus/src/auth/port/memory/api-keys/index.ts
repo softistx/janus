@@ -1,5 +1,13 @@
-import type { ApiKeyId, ApiKeyRecord, ApiKeyStore } from '../types';
-import { copy } from './copy';
+import type {
+	ApiKeyBoundMethods,
+	ApiKeyExpiryNoticeMethods,
+	ApiKeyId,
+	ApiKeyRecord,
+	ApiKeyStore,
+} from '../../types';
+import { copy } from '../copy';
+import { boundMethods, expiryNoticeMethods } from './capabilities';
+import { deleteWhere, pageWhere } from './pages';
 
 /**
  * The API key store in memory: the reference implementation of
@@ -8,9 +16,12 @@ import { copy } from './copy';
  *
  * Every method is `async` and every record is copied in and out, as the other
  * in-memory stores do. `touchApiKey` reads and writes with no `await` between
- * the two, so concurrent calls on a stale key see exactly one winner.
+ * the two, so concurrent calls on a stale key see exactly one winner. It has
+ * both optional capabilities, `bound` and `expiryNotice`.
  */
-export function createMemoryApiKeys(): ApiKeyStore {
+export function createMemoryApiKeys(): ApiKeyStore &
+	ApiKeyBoundMethods &
+	ApiKeyExpiryNoticeMethods {
 	const byId = new Map<ApiKeyId, ApiKeyRecord>();
 
 	return {
@@ -23,20 +34,8 @@ export function createMemoryApiKeys(): ApiKeyStore {
 			return stored === undefined ? null : copy(stored);
 		},
 
-		async listUserApiKeys(userId, { first, after }) {
-			// A Map keeps insertion order, not id order.
-			const ids = [...byId.values()]
-				.filter((key) => key.userId === userId)
-				.map((key) => key.id)
-				.filter((id) => after === null || id > after)
-				.sort();
-			const pageIds = ids.slice(0, first);
-			const last = pageIds.at(-1);
-
-			return {
-				items: pageIds.map((id) => copy(byId.get(id) as ApiKeyRecord)),
-				nextCursor: ids.length > first && last !== undefined ? last : null,
-			};
+		async listUserApiKeys(userId, page) {
+			return pageWhere(byId, page, (key) => key.userId === userId);
 		},
 
 		async touchApiKey(id, at, staleBefore) {
@@ -86,21 +85,7 @@ export function createMemoryApiKeys(): ApiKeyStore {
 				(stored) => stored.expiresAt.getTime() <= before.getTime(),
 			);
 		},
+		...boundMethods(byId),
+		...expiryNoticeMethods(byId),
 	};
-}
-
-function deleteWhere(
-	byId: Map<ApiKeyId, ApiKeyRecord>,
-	matches: (stored: ApiKeyRecord) => boolean,
-): number {
-	let deleted = 0;
-
-	for (const [id, stored] of byId) {
-		if (matches(stored)) {
-			byId.delete(id);
-			deleted += 1;
-		}
-	}
-
-	return deleted;
 }

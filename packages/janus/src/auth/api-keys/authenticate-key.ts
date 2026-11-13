@@ -76,13 +76,16 @@ export async function authenticateKey(
 	const touched =
 		stale && (await keys.touchApiKey(record.id, now, staleBefore));
 
+	const apiKey = toApiKey(
+		settings.prefix,
+		touched ? { ...record, lastUsedAt: now } : record,
+	);
 	return {
 		via: 'apiKey',
 		user: toUser(user),
-		apiKey: toApiKey(
-			settings.prefix,
-			touched ? { ...record, lastUsedAt: now } : record,
-		),
+		apiKey,
+		scopes: apiKey.scopes,
+		bound: apiKey.bound,
 		session: null,
 		token,
 		renewed: false,

@@ -1,6 +1,9 @@
-import type { ApiKeyRecord, ApiKeyStore, Id } from '@softistx/janus';
+import type {
+	ApiKeyBoundMethods,
+	ApiKeyExpiryNoticeMethods,
+	ApiKeyStore,
+} from '@softistx/janus';
 import {
-	type DocumentOf,
 	getCollection,
 	type SyncOptions,
 	type SyncReport,
@@ -9,58 +12,8 @@ import {
 import type { Db } from 'mongodb';
 import { apiKeys } from '../collections';
 import { run, settle, unexpectedDuplicate } from '../translate';
-
-type ApiKeyDocument = DocumentOf<typeof apiKeys>;
-
-function toDocument(record: ApiKeyRecord): ApiKeyDocument {
-	return {
-		_id: record.id,
-		userId: record.userId,
-		name: record.name,
-		secretHash: record.secretHash,
-		createdAt: record.createdAt,
-		expiresAt: record.expiresAt,
-		lastUsedAt: record.lastUsedAt,
-		revokedAt: record.revokedAt,
-	};
-}
-
-// Rebuilt field by field, never spread: a spread would hand the core `_id`
-// and the `id` getter `@softistx/mongo` adds.
-function toRecord(document: ApiKeyDocument): ApiKeyRecord {
-	return {
-		id: document._id,
-		userId: document.userId as Id,
-		name: document.name,
-		secretHash: document.secretHash,
-		createdAt: document.createdAt,
-		expiresAt: document.expiresAt,
-		lastUsedAt: document.lastUsedAt,
-		revokedAt: document.revokedAt,
-	};
-}
-
-/** One page of a user's keys in id order, whatever their state. */
-async function listPage(
-	db: Db,
-	userId: string,
-	first: number,
-	after: string | null,
-): Promise<{ items: ApiKeyRecord[]; nextCursor: Id | null }> {
-	// One more than the page, to know whether another follows.
-	const found = await getCollection(db, apiKeys).findMany({
-		filter: after === null ? { userId } : { userId, _id: { $gt: after } },
-		sort: { _id: 1 },
-		limit: first + 1,
-	});
-	const items = found.slice(0, first).map(toRecord);
-	const last = items.at(-1);
-
-	return {
-		items,
-		nextCursor: found.length > first && last !== undefined ? last.id : null,
-	};
-}
+import { boundMethods, expiryNoticeMethods } from './capabilities';
+import { listPage, toDocument, toRecord } from './records';
 
 /**
  * The `ApiKeyStore` of `@softistx/janus`' opt-in API key port, over one MongoDB
@@ -74,12 +27,19 @@ async function listPage(
  * Every conditional write is one driver call: `touchApiKey` is one
  * `updateOne` whose filter holds the staleness test, so of concurrent calls
  * on a stale key exactly one matches. `revokeApiKey` is a pipeline update,
- * keeping the first `revokedAt`.
+ * keeping the first `revokedAt`. `markApiKeyExpiryNotified` is one
+ * `updateOne` whose filter holds `expiryNotifiedAt: null`, so of concurrent
+ * calls exactly one writes.
+ *
+ * It has both optional capabilities, `bound` and `expiryNotice`: `scopes` and
+ * `bound` are stored as given, and absent on a key created without them.
  *
  * `deleteExpiredApiKeys` is not implemented: a TTL index drops lapsed keys
  * (after a grace), so `auth.collectExpired()` has nothing to do for them.
  */
-export function createMongoApiKeys(db: Db): ApiKeyStore {
+export function createMongoApiKeys(
+	db: Db,
+): ApiKeyStore & ApiKeyBoundMethods & ApiKeyExpiryNoticeMethods {
 	const collection = getCollection(db, apiKeys);
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('apiKeys', operation, body);
@@ -104,7 +64,7 @@ export function createMongoApiKeys(db: Db): ApiKeyStore {
 			}),
 
 		listUserApiKeys: (userId, { first, after }) =>
-			run$('listUserApiKeys', () => listPage(db, userId, first, after)),
+			run$('listUserApiKeys', () => listPage(db, { userId }, first, after)),
 
 		touchApiKey: (id, at, staleBefore) =>
 			run$('touchApiKey', async () => {
@@ -143,6 +103,8 @@ export function createMongoApiKeys(db: Db): ApiKeyStore {
 				const result = await collection.raw.deleteMany({ userId });
 				return result.deletedCount;
 			}),
+		...boundMethods(db, run$),
+		...expiryNoticeMethods(db, run$),
 	};
 }
 
