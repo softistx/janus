@@ -44,7 +44,7 @@ const skip = Object.fromEntries([
 	...userStoreCases.map((c) => [c.id, USERS_ARE_NOT_OURS]),
 	...outageCases
 		.filter((c) =>
-			/^outage\.(findUser|findUsers|findUserByLogin|listUsers|deleteUser)$/.test(
+			/^outage\.(findUser|findUsers|findUserByLogin|listUsers|countUsers|deleteUser)$/.test(
 				c.id,
 			),
 		)

@@ -54,11 +54,11 @@ export function memoryUserStore(): UserStore {
 			return stored === undefined ? null : copy(stored);
 		},
 
-		async listUsers({ type, after, limit }) {
+		async listUsers({ type, loginPrefix, after, limit }) {
 			// A Map keeps insertion order, not id order: a retried insert or an
 			// id minted on another machine can land out of sequence.
 			const ids = [...byId.values()]
-				.filter((user) => user.type === type)
+				.filter((user) => user.type === type && holdsPrefix(user, loginPrefix))
 				.map((user) => user.id)
 				.filter((id) => after === null || id > after)
 				.sort();
@@ -69,6 +69,14 @@ export function memoryUserStore(): UserStore {
 				items: pageIds.map((id) => copy(byId.get(id) as UserRecord)),
 				nextCursor: ids.length > limit && last !== undefined ? last : null,
 			};
+		},
+
+		async countUsers({ type, loginPrefix }) {
+			let count = 0;
+			for (const user of byId.values()) {
+				if (user.type === type && holdsPrefix(user, loginPrefix)) count += 1;
+			}
+			return count;
 		},
 
 		async updateUser(id, patch, ifVersion) {
@@ -84,4 +92,12 @@ export function memoryUserStore(): UserStore {
 			return true;
 		},
 	};
+}
+
+/** Whether the user holds a login starting with the prefix; every user does when there is none. */
+function holdsPrefix(user: UserRecord, prefix: string | undefined): boolean {
+	return (
+		prefix === undefined ||
+		user.logins.some((login) => login.startsWith(prefix))
+	);
 }

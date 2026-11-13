@@ -110,6 +110,7 @@ export type {
 	TokenKind,
 	TokenRecord,
 	TokenStore,
+	UserFilter,
 	UserPageRequest,
 	UserPatch,
 	UserRecord,

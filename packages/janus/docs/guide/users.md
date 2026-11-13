@@ -185,7 +185,8 @@ In the one-type form these are on `auth` itself; with several types, on
 | `find(id)` | the user, or `null` — for a malformed id, an unknown one, or one of another type | |
 | `findMany(ids)` | the users, in the order of `ids`, each once; an id `find` answers `null` for is left out — see [below](#several-users-at-once--findmany) | |
 | `get(id)` | the user | `NOT_FOUND` |
-| `list({ after?, limit? })` | `CursorPage<User>`, in creation order | `INVALID_CURSOR` |
+| `list({ after?, limit?, emailPrefix? })` | `CursorPage<User>`, in creation order; with `emailPrefix`, only the users whose e-mail starts with it — see [below](#searching-by-e-mail-prefix) | `INVALID_CURSOR` |
+| `count({ emailPrefix? })` | how many users the type has, or how many `list` would walk with the same `emailPrefix`, as a number | |
 | `update(user, patch, { ifVersion? })` | the user as written; sends `user.emailChanged` when the e-mail changed; to move a user to a proved address, use [`changeEmail`](email-flows.md#changeemail) | `USER_INVALID`, `LOGIN_TAKEN`, `EMAIL_CHANGE_NEEDS_PROOF`, `VERSION_CONFLICT`, `NOT_FOUND` |
 | `setActive(user, active, { ifVersion? })` | the user as written | `VERSION_CONFLICT`, `NOT_FOUND` |
 | `avatar.set(user, { id }, { ifVersion? })` | the user as written, with `avatar: { id, updatedAt }`; the id the user already has writes and sends nothing; else sends `user.avatarChanged` with `formerAvatarId`. Janus keeps the id, never the image: store the bytes first, under a fresh id (`crypto.randomUUID()`) — see [the README](../../README.md#avatars--avatar) | `AVATAR_ID_INVALID` (not a non-empty string of at most 512 characters that every store can keep, before anything is read), `VERSION_CONFLICT`, `NOT_FOUND` |
@@ -439,7 +440,36 @@ do {
 } while (cursor);
 ```
 
-`limit` defaults to 20 and is capped at 100. There is no `total`.
+`limit` defaults to 20 and is capped at 100. A page carries no `total`; ask
+[`count`](#searching-by-e-mail-prefix) for one where you show it.
+
+### Searching by e-mail prefix
+
+An admin list that searches as one types passes the start of an address.
+
+```ts
+const page = await auth.list({ emailPrefix: 'Ad', limit: 20 }); // ada@…, adam@…
+const total = await auth.count({ emailPrefix: 'Ad' });           // the pager's total
+```
+
+- **Case-insensitive.** The prefix is lowercased and trimmed like every e-mail
+  before a store sees it, so `'AD'`, `' ad '` and `'ad'` ask the same thing.
+- **A prefix, not a pattern.** `.`, `+`, `%`, `_` and `*` match themselves:
+  `emailPrefix: 'a.b+'` finds `a.b+tag@example.test` and nothing else.
+- **Index-backed in every official users store.** The stores compare the prefix
+  with the type's logins, which are already normalised: MongoDB reads the
+  `{ type, logins }` index as a range, PostgreSQL the `logins` primary key
+  `(type, login)` (`collate "C"`, so `like 'prefix%'` is a range scan).
+- Nothing, `''` or a blank string means no filter. A prefix no user can
+  hold (a NUL character, half a surrogate pair) lists nothing and counts `0`
+  without reaching the store. A prefix that is not a string throws a
+  `TypeError`.
+- The cursor is the last id, so a page after `after` keeps the same order
+  with or without a prefix. Pass the same `emailPrefix` on every page.
+- A type that signs in with a **username** stores that too as a login, so
+  the prefix matches a username as well as an e-mail.
+- `count` is a separate read, exact at the instant of the read; it can differ
+  by a user from a list read a moment before or after.
 
 ### Across types
 

@@ -89,6 +89,7 @@ export type { JanusStores, StoreCapabilities } from './stores';
 export type { TokenKind, TokenRecord, TokenStore } from './tokens';
 export type {
 	AvatarRecord,
+	UserFilter,
 	UserPageRequest,
 	UserPatch,
 	UserRecord,

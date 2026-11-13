@@ -12,6 +12,7 @@ import {
 } from '../context';
 import type { UserTypeApi } from '../types';
 import { deleteUser } from './delete';
+import { prefixFilter } from './email-prefix';
 import { findManyRecords } from './find-many';
 import type { Input } from './flow-types';
 import { insert } from './insert';
@@ -60,12 +61,26 @@ export function recordFlows(
 				throw invalidCursor(at('list'), after);
 			}
 
+			const filter = prefixFilter(page?.emailPrefix, at('list'));
+			if (filter.kind === 'none') return { items: [], nextCursor: null };
+
 			const answer = await store.users.listUsers({
 				type: type.name,
+				...(filter.kind === 'prefix' && { loginPrefix: filter.loginPrefix }),
 				after,
 				limit: pageLimit(page?.limit, at('list')),
 			});
 			return { items: answer.items.map(toUser), nextCursor: answer.nextCursor };
+		},
+
+		async count(filter) {
+			const prefix = prefixFilter(filter?.emailPrefix, at('count'));
+			if (prefix.kind === 'none') return 0;
+
+			return store.users.countUsers({
+				type: type.name,
+				...(prefix.kind === 'prefix' && { loginPrefix: prefix.loginPrefix }),
+			});
 		},
 
 		async update(user, patch, options) {

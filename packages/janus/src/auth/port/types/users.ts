@@ -115,10 +115,29 @@ export interface UserPatch {
 	readonly emailVerifiedAt?: Date | null;
 }
 
-/** Which users a page lists, where it starts, and how much of it to read. */
-export interface UserPageRequest {
+/** Which users a listing or a count covers. */
+export interface UserFilter {
 	/** Only users of this type. */
 	readonly type: string;
+	/**
+	 * Only users holding a login that **starts with** this prefix, compared
+	 * byte for byte.
+	 *
+	 * Already normalised by the core with the rule that normalised the logins
+	 * when they were written (an e-mail is lowercased and trimmed), so the
+	 * store compares bytes and folds no case itself. Never empty: the core
+	 * leaves the key out when there is no prefix. It is plain text, not a
+	 * pattern: `.`, `+`, `%`, `_` and `\` match themselves, and an adapter
+	 * escapes them for its database.
+	 *
+	 * A store answers it from an index (rule 4, "no scan"): the logins'
+	 * unique index in the adapters of this repository.
+	 */
+	readonly loginPrefix?: string;
+}
+
+/** Which users a page lists, where it starts, and how much of it to read. */
+export interface UserPageRequest extends UserFilter {
 	/**
 	 * The last id of the previous page, or `null` for the first.
 	 *
@@ -185,6 +204,14 @@ export interface UserStore {
 	 * the last page. An empty store answers an empty page, never `null`.
 	 */
 	listUsers(page: UserPageRequest): Promise<CursorPage<UserRecord>>;
+
+	/**
+	 * How many users the filter covers: the length of every page
+	 * {@link UserStore.listUsers} would walk with the same `type` and
+	 * `loginPrefix`, exactly, at the instant of the read. `0` for none, never
+	 * `null`.
+	 */
+	countUsers(filter: UserFilter): Promise<number>;
 
 	/**
 	 * Applies a patch, **only if the stored version is exactly `ifVersion`**,

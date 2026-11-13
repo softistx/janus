@@ -331,7 +331,10 @@ or milliseconds). `DEFAULT_PAGE_SIZE` (20), `MAX_PAGE_SIZE` (100), `pageLimit` a
 
 `CursorPage` has `items` and `nextCursor`, and **no `total`**: a count over a
 cursor-paged collection is a second query whose answer is stale by the time you
-read it. `nextCursor` is `string | null` with no `undefined`, so `while (cursor)`
+read it. Where you do show a total, ask for it apart: `auth.count()`, or
+`auth.count({ emailPrefix: 'ad' })` beside `auth.list({ emailPrefix: 'ad' })`
+(a case-insensitive, index-backed e-mail prefix; see
+[users](docs/guide/users.md#searching-by-e-mail-prefix)). `nextCursor` is `string | null` with no `undefined`, so `while (cursor)`
 is the loop.
 
 `fixedClock` is **shipped, not test-only** — testing session expiry needs it, and
@@ -1903,7 +1906,7 @@ describeJanusStores({
 });
 ```
 
-There are 96 cases. They cover:
+There are 99 cases. They cover:
 - round-trip, byte for byte — including every edge character the core lets
   through (control characters, U+FFFF, a surrogate pair);
 - uniqueness, as a constraint: of twenty concurrent inserts of one login,
@@ -1950,7 +1953,7 @@ There are 96 cases. They cover:
   `ifCounter` (of twenty concurrent uses, one passes), rename and delete are
   owner-only, and a user's passkeys go together and are counted;
 - a social flow's token, kept apart from a verification;
-- **outages**, one case for each of the twenty-eight methods whose honest answer can
+- **outages**, one case for each of the twenty-nine methods whose honest answer can
   be "nothing".
 
 **An optional method a store lacks skips its cases, with the reason** — a

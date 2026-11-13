@@ -8,6 +8,7 @@ import { refuseDuplicate, run, settle } from '../translate';
 import { toUser, toUserDocument, toUserSet } from './records';
 
 type Users = TypedCollection<typeof users>;
+type LoginsFilter = Pick<NonNullable<Parameters<Users['count']>[0]>, 'logins'>;
 
 export function userStore(db: Db, partition: Partition = null): UserStore {
 	// The partitioned definition is the default one plus `partition`: one document type serves both.
@@ -45,18 +46,18 @@ export function userStore(db: Db, partition: Partition = null): UserStore {
 				return found === undefined ? null : toUser(decode(partition, found));
 			}),
 
-		listUsers: ({ type, after, limit }) =>
+		listUsers: ({ type, loginPrefix, after, limit }) =>
 			run$('listUsers', async () => {
 				// One more than the page, to know whether another follows.
 				const found = await collection.findMany({
-					filter:
-						after === null
-							? { type, ...where(partition) }
-							: {
-									type,
-									...where(partition),
-									_id: { $gt: keyOf(partition, after) },
-								},
+					filter: {
+						type,
+						...where(partition),
+						...loginsStartingWith(loginPrefix),
+						...(after === null
+							? {}
+							: { _id: { $gt: keyOf(partition, after) } }),
+					},
 					sort: { _id: 1 },
 					limit: limit + 1,
 				});
@@ -71,6 +72,15 @@ export function userStore(db: Db, partition: Partition = null): UserStore {
 						found.length > limit && last !== undefined ? last.id : null,
 				};
 			}),
+
+		countUsers: ({ type, loginPrefix }) =>
+			run$('countUsers', () =>
+				collection.count({
+					type,
+					...where(partition),
+					...loginsStartingWith(loginPrefix),
+				}),
+			),
 
 		updateUser: (id, patch, ifVersion) =>
 			run$('updateUser', () =>
@@ -156,4 +166,25 @@ async function updateUser(
 			operation: 'updateUser',
 		},
 	);
+}
+
+/**
+ * The filter for logins starting with a prefix: an **anchored, case-sensitive**
+ * regular expression, which MongoDB answers from the `type, logins` index as a
+ * range scan of the prefix (an unanchored or case-insensitive one would read
+ * the whole index). Every regular-expression metacharacter of the prefix is
+ * escaped, so `.` and `+` match themselves.
+ */
+function loginsStartingWith(prefix: string | undefined): LoginsFilter {
+	return prefix === undefined
+		? {}
+		: {
+				// `$type` makes the partial `loginUnique` index eligible, which
+				// only serves queries that imply its filter.
+				logins: { $type: 'string', $regex: `^${escapeRegex(prefix)}` },
+			};
+}
+
+function escapeRegex(text: string): string {
+	return text.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 }

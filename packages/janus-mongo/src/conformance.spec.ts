@@ -39,6 +39,7 @@ const COMMAND_OF: Record<string, readonly string[]> = {
 	findUsers: ['find'],
 	findUserByLogin: ['find'],
 	listUsers: ['find'],
+	countUsers: ['count', 'aggregate'],
 	findSessionByTokenHash: ['find'],
 	extendSession: ['findAndModify'],
 	reauthenticateSession: ['findAndModify'],

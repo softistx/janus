@@ -140,6 +140,8 @@ describe('an outage is never a negative answer', () => {
 			['users', 'findUser', (auth) => auth.find(id)],
 			['users', 'findUser', (auth) => auth.findUser(id)],
 			['users', 'listUsers', (auth) => auth.list()],
+			['users', 'listUsers', (auth) => auth.list({ emailPrefix: 'a' })],
+			['users', 'countUsers', (auth) => auth.count()],
 			[
 				'users',
 				'findUserByLogin',

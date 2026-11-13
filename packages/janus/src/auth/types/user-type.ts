@@ -44,11 +44,32 @@ export interface UserTypeApi<U, In> {
 	/** The user of this type, or `NOT_FOUND`. */
 	get(id: string): Promise<U>;
 
-	/** One page of users of this type, in creation order. A cursor this package did not mint is `INVALID_CURSOR`. */
+	/**
+	 * One page of users of this type, in creation order. A cursor this package did not mint is `INVALID_CURSOR`.
+	 *
+	 * `emailPrefix` keeps the users holding a login that starts with it,
+	 * **case-insensitively** (it is normalised like every e-mail, lowercased and
+	 * trimmed, before the store sees it) and from an index in every official
+	 * store: `list({ emailPrefix: 'Ad' })` finds `ada@example.test`. The prefix
+	 * is plain text, never a pattern: `.` and `+` match themselves. Nothing, or
+	 * a prefix empty once trimmed, lists every user. A type that signs in
+	 * with a username matches on that username too, since both are logins.
+	 */
 	list(page?: {
 		readonly after?: string | null;
 		readonly limit?: number;
+		readonly emailPrefix?: string;
 	}): Promise<CursorPage<U>>;
+
+	/**
+	 * How many users of this type there are, exactly: every user, or those
+	 * the same `emailPrefix` as {@link list} keeps. A separate read, never part
+	 * of a page: a page carries no total, so an application pays for a count
+	 * only where it shows one.
+	 *
+	 * Rejects with `STORE_FAILED` only.
+	 */
+	count(filter?: { readonly emailPrefix?: string }): Promise<number>;
 
 	/**
 	 * Changes some fields and keeps the others: the patch is merged over the
