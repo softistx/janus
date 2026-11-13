@@ -121,6 +121,7 @@ export type {
 	UserRecord,
 	UserStore,
 } from './port/types';
+export { type PurposeSealer, sealerFor } from './sealer-for';
 export type { SealingKey } from './sealing';
 export { assertFresh } from './sessions/fresh';
 export { isReturnTo } from './social/return-to';

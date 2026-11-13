@@ -9,7 +9,8 @@ import { join } from 'node:path';
  * application's listener, never a store, and warns — and social/provider-call.ts, whose one catch wraps a
  * social provider's call, never a store, and throws — and
  * devices/cookie.ts, whose one catch wraps a percent-decoding, never a store —
- * and issuers/create.ts, whose one catch wraps the application's `build`,
+ * and sealer-for.ts, whose one catch wraps a decipher, never a store, and
+ * answers `null` — and issuers/create.ts, whose one catch wraps the application's `build`,
  * never a store, and only evicts the failed entry (the caller still gets the rejection).
  */
 const GUARD = join(import.meta.dir, '..', 'stores', 'guard.ts');
@@ -20,6 +21,7 @@ const INVITATION_EVENTS = join(import.meta.dir, 'invitations', 'events.ts');
 const PROVIDER = join(import.meta.dir, 'social', 'provider-call.ts');
 const DEVICE_COOKIE = join(import.meta.dir, 'devices', 'cookie.ts');
 const ISSUERS = join(import.meta.dir, 'issuers', 'create.ts');
+const SEALER_FOR = join(import.meta.dir, 'sealer-for.ts');
 const ALLOWED = new Set([
 	GUARD,
 	OUTAGE,
@@ -29,6 +31,7 @@ const ALLOWED = new Set([
 	PROVIDER,
 	DEVICE_COOKIE,
 	ISSUERS,
+	SEALER_FOR,
 ]);
 
 /** The body of every `catch` in a file, comments out, whitespace collapsed. */
