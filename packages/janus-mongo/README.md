@@ -308,7 +308,7 @@ does not create it: run `syncMongoInvitations` for it.
 
 ## Type safety, counted
 
-Sixteen plausible mistakes are refused by the compiler, each with a
+Eighteen plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a database;
 - `@softistx/mongo`'s connection instead of its `db`, to `createMongoAdapter`;
@@ -325,7 +325,9 @@ Sixteen plausible mistakes are refused by the compiler, each with a
 - the invitations option in the plural: `collections` for `collection`;
 - the invitations grace as a bare number instead of the `expiry` object;
 - the invitations grace under a wrong name: `graceSeconds` for `graceDays`;
-- a `keepLapsed` that is a string, not a boolean.
+- a `keepLapsed` that is a string, not a boolean;
+- a stores purge without its `partition`;
+- an invitations purge with a `collection` and no `partition`.
 
 ## Licence
 
