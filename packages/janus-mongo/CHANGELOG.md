@@ -1,5 +1,16 @@
 # @nxgt/janus-mongo
 
+## 0.27.0
+
+### Minor Changes
+
+- [#734](https://github.com/softistx/nxgt-janus/pull/734) [`7b318e2`](https://github.com/softistx/nxgt-janus/commit/7b318e2aa685e147cf2b03fc23b7a5e9ea0077f7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Scoped and bound API keys, and expiry notices. `apiKeys.create` takes optional `scopes` (1 to 32 OAuth scope tokens) and a `bound` object (`{ type, id }`), stored with the key and answered on the key principal (`principal.scopes`, `principal.bound`, `null` when unset) for the application to enforce. `apiKeys.listBound(object, page?)` and `apiKeys.revokeAllBound(user, object)` list and revoke the keys bound to one object; `apiKeys.expiring({ within })` and `apiKeys.markExpiryNotified(id)` let a sweep warn a user once before a key lapses. They rest on two optional `ApiKeyStore` capabilities, `bound` (`listBoundApiKeys`, `revokeBoundApiKeys`) and `expiryNotice` (`listExpiringApiKeys`, `markApiKeyExpiryNotified`), with their conformance cases, skipped for a store without them; using one on such a store is a `TypeError`. Keys created without scopes or bound are stored and answered as before; an `ApiKey` or `KeyAuthenticated` built by hand (a test double) adds `scopes` and `bound`, `null` when unset. `ApiKeyStore` now extends `ApiKeyStoreBase` with the two capabilities optional: an adapter that has one implements `ApiKeyStore, ApiKeyBoundMethods` to have the pair checked. `createMongoApiKeys` has both capabilities and a new partial `bound` index: run `syncMongoApiKeys(db)` before deploying, since the validator the previous sync wrote refuses the new fields (`STORE_FAILED`, `Document failed validation`) until it does.
+
+### Patch Changes
+
+- Updated dependencies [[`7b318e2`](https://github.com/softistx/nxgt-janus/commit/7b318e2aa685e147cf2b03fc23b7a5e9ea0077f7), [`6b0e8d1`](https://github.com/softistx/nxgt-janus/commit/6b0e8d1437134794e053b6297f68e344f8c85e62)]:
+  - @softistx/janus@0.60.0
+
 ## 0.26.0
 
 ### Minor Changes
