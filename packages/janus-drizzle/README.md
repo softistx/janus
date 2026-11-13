@@ -19,7 +19,7 @@ identities, `createDrizzleRelations` for permissions.
 import { defineJanusTables } from '@softistx/janus-drizzle';
 
 export const { users, logins, sessions, tokens, socialLinks, passkeys, relations } = defineJanusTables();
-// an application that uses invitations destructures `invitations` too; the others never export or migrate it
+// an application that uses invitations or API keys destructures `invitations` and `apiKeys` too; the others never export or migrate them
 ```
 
 ```ts
@@ -99,9 +99,10 @@ declarations import without extensions, so `nodenext` is not supported.
 | `createDrizzleStores(db, options?)` | The `{ users, sessions, tokens, socialLinks, passkeys }` that `janus()` takes as `store` (`socialLinks` and `passkeys`, the optional slots of social sign-in and passkeys, are wired only when `options.tables.socialLinks` / `options.tables.passkeys` is passed: no table, no migration for an application without them). Implements all three optional methods: `sessions.deleteExpiredSessions`, `tokens.deleteExpiredTokens` and `users.findUsers`, so `auth.<type>.findMany(ids)` is one `inArray` statement. |
 | `createDrizzleRelations(db, options?)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` takes as `relations`. |
 | `createDrizzleInvitations(db, { tables })` | The `InvitationStore` of `janus({ invitations })`, over the opt-in `invitations` table (unique `code_hash`; a partial unique index on `(scope, email)` where `status = 'pending'`: one pending invitation per scope and address). A nullable `ref` column with an `(scope, ref, id)` index holds the application's opaque reference: **a migration is needed since 0.18** ([To 0.18](docs/guide/migrations.md#to-018-a-ref-on-invitations)), and since 0.19 for the nullable `revoked_by`, `resent_by` (who revoked and who last resent the invitation) and `type` (the user type it is for) columns ( [To 0.19](docs/guide/migrations.md#to-019-who-acted-on-an-invitation-and-its-user-type)) and for `invited_by` becoming nullable (an invitation issued with `invitedBy: null`, same section). Implements `findPendingInvitation` (served by the partial unique index, no migration) and `deleteExpiredInvitations`. An application without invitations exports and migrates no `invitations` table. |
-| `defineJanusTables(options?)` | The eight tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations, invitations }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
+| `createDrizzleApiKeys(db, { tables })` | The `ApiKeyStore` of `janus({ apiKeys })`, over the opt-in `api_keys` table, with the `bound` and `expiryNotice` capabilities and `deleteExpiredApiKeys`. Every conditional write is one statement. See [API keys](#api-keys). |
+| `defineJanusTables(options?)` | The nine tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations, invitations, apiKeys }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
 | `JanusTablesOptions` | `{ schema? }`: a `pgSchema(…)` to put the tables in. Absent, they are in the connection's `search_path`, `public` by default. |
-| `DrizzleAdapterOptions` | `{ tables? }`: the tables the stores query. Absent, `defineJanusTables()`. Pass it whenever the tables are in a schema of their own. `socialLinks`, `passkeys` and `invitations` may be left out of it (`createDrizzleInvitations` alone requires `invitations`). |
+| `DrizzleAdapterOptions` | `{ tables? }`: the tables the stores query. Absent, `defineJanusTables()`. Pass it whenever the tables are in a schema of their own. `socialLinks`, `passkeys`, `invitations` and `apiKeys` may be left out of it (`createDrizzleInvitations` alone requires `invitations`, `createDrizzleApiKeys` alone `apiKeys`). |
 | `JanusTables` | The type of what `defineJanusTables` returns. |
 
 `db` is any Drizzle PostgreSQL instance: `node-postgres`, `postgres.js`,
@@ -145,6 +146,41 @@ oldest of them. See [Migrating invitations](https://github.com/softistx/nxgt-jan
 `count` (`status = 'pending' and expires_at <= now`, negated for `'exclude'`);
 no schema change.
 
+## API keys
+
+```ts
+// src/janus/schema.ts: destructure `apiKeys` too, and drizzle-kit migrates the table
+export const { users, logins, sessions, tokens, socialLinks, passkeys, relations, apiKeys } = defineJanusTables();
+```
+
+```ts
+import { createDrizzleAdapter, createDrizzleApiKeys } from '@softistx/janus-drizzle';
+import * as tables from './janus/schema';
+
+const postgres = createDrizzleAdapter(db, { tables });
+const auth = janus({
+	// …
+	...postgres,
+	apiKeys: { store: createDrizzleApiKeys(db, { tables }) },
+});
+```
+
+`createDrizzleApiKeys(db, { tables })` is the `ApiKeyStore` of the opt-in API
+key port of `@softistx/janus` (the flows are in the
+[API keys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md)).
+**Your migration creates the `api_keys` table**; an application without API keys
+exports and migrates none. Every conditional write is one statement:
+`touchApiKey` carries its staleness test in the `where`, so of concurrent calls
+on a stale key exactly one writes; `revokeApiKey` keeps the first `revoked_at`
+(`coalesce`); `markApiKeyExpiryNotified` writes only `where expiry_notified_at
+is null`. Both optional capabilities, `bound` and `expiryNotice`, are
+implemented: `scopes` and the bound object are stored as given (null columns
+read back as absent fields), and the partial index `api_keys_bound` serves an
+object's keys. `deleteExpiredApiKeys` is implemented (PostgreSQL has no TTL):
+schedule it through `auth.collectExpired()` if you want lapsed rows gone, as
+the core already refuses a lapsed key on every read; it deletes revoked keys
+too. A failure is a `StoreFailure` with `slot: 'apiKeys'`.
+
 ## What the database holds
 
 The port's records, one column per field. Nothing is encoded, so a row read in
@@ -162,6 +198,7 @@ tables.
 | `social_links` | primary key `(provider, account_id)`, both `collate "C"`: **an external account is linked once, and case counts** · `user_id`, for listing and deleting a user's links · no foreign key: the core deletes the links after the user |
 | `relations` | one row per tuple, unique `nulls not distinct` over all six columns, subject first: the index `findObjects` pages · `(object_type, object_id, relation)` for one hop forwards |
 | `invitations` (opt-in) | primary key `id` · `code_hash` unique: an invitation is found by the `sha256` of its code · `(scope, email)` unique where `status = 'pending'`: one pending invitation per scope and address · `(scope, id)` for listing · `expires_at`, for `deleteExpiredInvitations` · checks on `status` and `version` · identifiers `collate "C"`, so `Acme` and `acme` are two scopes |
+| `api_keys` (opt-in) | primary key `id` · `secret_hash`: `sha256` of the secret, never the secret · `(user_id, id)` for listing and the per-user revoke and delete · a partial `(bound_type, bound_id, id)` index where `bound_type is not null`, for `listBoundApiKeys` · `expires_at`, for `deleteExpiredApiKeys` and `listExpiringApiKeys` · `scopes` is a `text[]`, null for a key without · no foreign key: the core deletes the keys after the user |
 
 `logins` is also a `text[]` on `users`, which the store reads back in order.
 PostgreSQL has no unique index over the elements of an array, so the `logins`
@@ -292,8 +329,8 @@ Eight plausible mistakes are refused by the compiler, each with a
   exports;
 - `{ schema }` given to a factory, instead of the tables built in it;
 - the tables given bare, instead of as `{ tables }`;
-- a `tables` missing a required table (only `socialLinks`, `passkeys` and `invitations` may be left out);
-- `createDrizzleInvitations` given `tables` without `invitations`, since its own store requires it.
+- a `tables` missing a required table (only `socialLinks`, `passkeys`, `invitations` and `apiKeys` may be left out);
+- `createDrizzleInvitations` given `tables` without `invitations`, or `createDrizzleApiKeys` without `apiKeys`, since each store requires its table.
 
 ## Licence
 
