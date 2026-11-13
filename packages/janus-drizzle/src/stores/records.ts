@@ -126,6 +126,8 @@ export function toSession(row: SessionRow): SessionRecord {
 		expiresAt: row.expiresAt,
 		revokedAt: row.revokedAt,
 		createdAt: row.createdAt,
+		...(row.device === null ? {} : { device: row.device }),
+		...(row.lastUsedAt === null ? {} : { lastUsedAt: row.lastUsedAt }),
 	};
 }
 

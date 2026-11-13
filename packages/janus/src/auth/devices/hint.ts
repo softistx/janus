@@ -3,11 +3,35 @@ import type { SignInOptions } from '../types';
 import { knownDeviceToken, mintDeviceToken } from './token';
 
 /**
- * What a sign-in was told of the device: `undefined` when nothing — devices
- * are not tracked for that call — `null` for a device holding no token yet,
- * or the token it presented.
+ * What a sign-in was told of the device. `token`: `undefined` when nothing —
+ * devices are not tracked for that call — `null` for a device holding no
+ * token yet, or the token it presented. `label`: the `deviceLabel` the
+ * session records for a list of sessions, when given.
  */
-export type DeviceHint = string | null | undefined;
+export interface DeviceHint {
+	readonly token: string | null | undefined;
+	readonly label?: string | undefined;
+}
+
+/** The longest `deviceLabel` kept; a longer one is cut. */
+export const DEVICE_LABEL_MAX = 256;
+
+/**
+ * The `deviceLabel` a sign-in's options name, cut to {@link DEVICE_LABEL_MAX},
+ * or `undefined` for none or an empty one. A label of another type is a
+ * wiring mistake — a bare `TypeError`.
+ */
+export function deviceLabel(
+	options: SignInOptions | undefined,
+	where: string,
+): string | undefined {
+	const label = options?.deviceLabel;
+	if (label === undefined) return undefined;
+	if (typeof label !== 'string') {
+		throw new TypeError(`${where}: options.deviceLabel must be a string`);
+	}
+	return label === '' ? undefined : label.slice(0, DEVICE_LABEL_MAX);
+}
 
 /** What a session-opening answer says of the device. */
 export interface DeviceOutcome {
@@ -41,8 +65,9 @@ export function deviceHint(
 			`${where}: options must be { device }, or left out — the token goes under device`,
 		);
 	}
+	const label = deviceLabel(options, where);
 	const device = options?.device;
-	if (device === undefined) return undefined;
+	if (device === undefined) return { token: undefined, label };
 	if (device !== null && typeof device !== 'string') {
 		throw new TypeError(
 			`${where}: options.device must be the device token the client holds, or null when it holds none`,
@@ -53,7 +78,7 @@ export function deviceHint(
 			`${where}: a device was given, but janus() has no devices — pass devices: { keys }`,
 		);
 	}
-	return device;
+	return { token: device, label };
 }
 
 /**
@@ -68,10 +93,11 @@ export function deviceOutcome(
 	signUp: boolean,
 ): DeviceOutcome {
 	const sealer = context.config.devices?.sealer;
-	if (hint === undefined || sealer === undefined) return UNTRACKED;
+	const { token } = hint;
+	if (token === undefined || sealer === undefined) return UNTRACKED;
 
 	const known =
-		hint === null || signUp ? null : knownDeviceToken(sealer, userId, hint);
+		token === null || signUp ? null : knownDeviceToken(sealer, userId, token);
 	if (known !== null) return { newDevice: false, deviceToken: known };
 	return {
 		newDevice: !signUp,

@@ -47,6 +47,8 @@ export async function openSession(
 		),
 		revokedAt: null,
 		createdAt: now,
+		...(device.label === undefined ? {} : { device: device.label }),
+		lastUsedAt: now,
 	};
 
 	await context.store.sessions.insertSession(record);

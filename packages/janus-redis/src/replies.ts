@@ -40,7 +40,24 @@ export function toSession(reply: unknown, call: Call): SessionRecord | null {
 		expiresAt: read.date('expiresAt'),
 		revokedAt: read.dateOrNull('revokedAt'),
 		createdAt: read.date('createdAt'),
+		// Absent fields are not written, so a session from before them has none.
+		...(read.optional('device') === ''
+			? {}
+			: { device: read.optional('device') }),
+		...(read.optional('lastUsedAt') === ''
+			? {}
+			: { lastUsedAt: read.date('lastUsedAt') }),
 	};
+}
+
+/** Each element of a list reply as a session; anything else is a failure. */
+export function toSessions(reply: unknown, call: Call): SessionRecord[] {
+	if (!Array.isArray(reply)) throw unreadable(call, 'a list of sessions');
+	return reply.map((one) => {
+		const session = toSession(one, call);
+		if (session === null) throw unreadable(call, 'a session');
+		return session;
+	});
 }
 
 /** `[field, value, …]` as the token `tokenHash` names, or `null`. */

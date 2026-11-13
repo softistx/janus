@@ -82,6 +82,15 @@ the same URI with other options. If your application already connects to this
 Redis, pass the same options everywhere, or give Janus a URI of its own, for
 example another database number: `redis://localhost:6379/1`.
 
+## Listing a user's sessions
+
+`sessions.listUserSessions` (behind `auth.sessions.list` and `revoke`) reads
+the user's `user:<id>:sessions` set in one script and answers the sessions that
+are not revoked and expire after now. A session also keeps its optional
+`device` (the sign-in's `deviceLabel`) and `lastUsedAt` (moved by
+`extendSession`) in its hash; a session written before them has neither field
+and lists without. No migration.
+
 ## Expiry
 
 Every session and token key expires at its own `expiresAt`, set with

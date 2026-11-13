@@ -449,7 +449,7 @@ else reaches the store and is asynchronous.
   tokens that authenticate nobody. It is idempotent, and calling it again
   finishes the job. It answers `false` for an unknown id, or for one of another
   type, and leaves that user untouched.
-- **Shared**: `authenticate`, `signOut`, `signOutEverywhere(user, { except, issuedBefore })`
+- **Shared**: `authenticate`, `signOut`, `signOutEverywhere(user, { except, issuedBefore })`, `sessions.list(user)` and `sessions.revoke(user, sessionId)` ([guide](docs/guide/sessions.md#listing-and-revoking-one-users-sessions--authsessions)), with `{ deviceLabel }` on any sign-in
   (`issuedBefore` ends only the sessions created **strictly before** that
   `Date`: one opened at that very millisecond stands, and anything but a valid
   `Date` throws a `TypeError`),
@@ -2724,7 +2724,7 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and twenty plausible mistakes, three hundred and twenty refused at compile time — and
+**Three hundred and twenty-two plausible mistakes, three hundred and twenty-two refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
