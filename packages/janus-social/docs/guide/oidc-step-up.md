@@ -1,20 +1,20 @@
-# Clavix
+# OIDC with step-up
 
-This page is for signing in with a Clavix tenant: the wiring, what identity you
+This page is for signing in with an OpenID Connect tenant that enforces a step-up: the wiring, what identity you
 get, and how to require a level of assurance or a recent authentication.
 
 ```ts
-import { clavix } from '@softistx/janus-social';
+import { oidcStepUp } from '@softistx/janus-social';
 
-export const provider = clavix({
-	issuer: 'https://login.example.com', // yours: your Clavix tenant's issuer
-	clientId: process.env.CLAVIX_CLIENT_ID!, // yours: from the client you registered
-	clientSecret: process.env.CLAVIX_CLIENT_SECRET!, // yours
-	redirectUri: 'https://app.example.com/auth/clavix/callback', // yours: the route that calls social.complete
+export const provider = oidcStepUp({
+	issuer: 'https://login.example.com', // yours: your OpenID Connect tenant's issuer
+	clientId: process.env.OIDC_CLIENT_ID!, // yours: from the client you registered
+	clientSecret: process.env.OIDC_CLIENT_SECRET!, // yours
+	redirectUri: 'https://app.example.com/auth/oidc/callback', // yours: the route that calls social.complete
 });
 ```
 
-Put it under `social.providers` of your user type (`providers: { clavix: provider }`)
+Put it under `social.providers` of your user type (`providers: { oidcStepUp: provider }`)
 as in the [README](../../README.md). Register `redirectUri` with the tenant
 byte for byte (scheme, case, trailing slash).
 
@@ -32,7 +32,7 @@ byte for byte (scheme, case, trailing slash).
 | `timeout` | `number` | `10000` | Milliseconds each request may take |
 
 ```ts
-interface ClavixOptions extends ProviderCredentials {
+interface OidcStepUpOptions extends ProviderCredentials {
 	readonly issuer: string;
 	readonly acrValues?: readonly string[];
 	readonly maxAge?: number;
@@ -55,13 +55,13 @@ failure is not kept). The ID token's `iss`, `aud`, `exp` and `nonce` are checked
 ## Step-up
 
 ```ts
-import { clavix } from '@softistx/janus-social';
+import { oidcStepUp } from '@softistx/janus-social';
 
-export const strong = clavix({
+export const strong = oidcStepUp({
 	issuer: 'https://login.example.com', // yours
-	clientId: process.env.CLAVIX_CLIENT_ID!,
-	clientSecret: process.env.CLAVIX_CLIENT_SECRET!,
-	redirectUri: 'https://app.example.com/auth/clavix/callback',
+	clientId: process.env.OIDC_CLIENT_ID!,
+	clientSecret: process.env.OIDC_CLIENT_SECRET!,
+	redirectUri: 'https://app.example.com/auth/oidc/callback',
 	acrValues: ['urn:example:mfa'], // yours: the values your tenant defines
 	maxAge: 300, // the visitor authenticated within the last 5 minutes
 });
@@ -85,7 +85,7 @@ The step-up is fixed for the provider. Asking for it on one sign-in only is not 
   not, every sign-in is refused: drop the option, or configure the tenant.
 - An empty `acrValues`, or a `maxAge` that is negative or fractional, is a
   `TypeError` at wiring; so is an `issuer` that is not `https`.
-- A Clavix account is one link per instance, like any provider: see the
+- An account is one link per instance, like any provider: see the
   [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
 
 More in [troubleshooting](../troubleshooting.md).
