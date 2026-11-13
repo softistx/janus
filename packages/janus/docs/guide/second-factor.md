@@ -136,6 +136,7 @@ sealer.unseal('org-1', sealed); // 'sk_live_example'
 sealer.unseal('org-2', sealed); // null: the id is bound to the value
 ```
 
+- `sealWith` is the id of the key that seals new values (the first).
 - `seal(id, plaintext)` seals under the first key (AES-256-GCM); `id`, the
   record the value belongs to, is the additional data.
 - `unseal(id, sealed)` answers `null` on any failure (another id, a changed
@@ -143,8 +144,14 @@ sealer.unseal('org-2', sealed); // null: the id is bound to the value
 - Rotation is by key id: put the new key first and keep the old one until no
   value is sealed with it. `needsReseal(sealed)` is `true` for a value sealed
   under another key than the first; `unseal` then `seal` moves it.
-- Keep `purpose` stable: renamed, what was sealed no longer opens. An empty
-  purpose or a list `parseSealingKeys` refuses is a `TypeError`.
+- Keep `purpose` stable: renamed, what was sealed no longer opens. A key
+  dropped before its values were sealed again does the same, and `unseal`
+  then emits a `JANUS_SEALER_UNKNOWN_KEY` warning once per key id (the id
+  only, never a value).
+- `TypeError`s: an empty, longer than 256 characters or badly formed
+  `purpose` (a NUL or a lone surrogate), a list `parseSealingKeys` refuses,
+  and, from `seal`, arguments that are not two strings, an empty plaintext, or
+  a badly formed id or plaintext. `unseal` answers `null` for a badly formed id.
 
 ### What `janus()` refuses
 

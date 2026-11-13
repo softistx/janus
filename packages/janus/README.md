@@ -736,7 +736,7 @@ every user type with a password.
 
 Keeping the keys in one variable (`"id:key,id:key"`)? `parseSealingKeys(process.env.TOTP_KEYS ?? '', { refuse: ['dev'], where: 'TOTP_KEYS' })` (`where` names the variable in a refusal) returns the `keys`, first seals, every one opens, and refuses a malformed list or a named development key ([guide](docs/guide/second-factor.md#keeping-the-list-in-one-variable)).
 
-Sealing a secret of your own with the same keys? `sealerFor(keys, 'integration-keys')` returns `{ seal(id, plaintext), unseal(id, sealed) }` with a key derived for that purpose, so it never shares one with the second factor; `unseal` answers `null` on any failure ([guide](docs/guide/second-factor.md#sealing-your-own-secrets-sealerfor)).
+Sealing a secret of your own with the same keys? `sealerFor(keys, 'integration-keys')` returns `{ seal(id, plaintext), unseal(id, sealed), sealWith, needsReseal(sealed) }` with a key derived for that purpose, so it never shares one with the second factor; `unseal` answers `null` on any failure ([guide](docs/guide/second-factor.md#sealing-your-own-secrets-sealerfor)).
 
 - **`signIn` answers a union once `secondFactor` is configured**:
   `{ status: 'signedIn', user, session, token }`, or
@@ -2152,6 +2152,14 @@ stale session `STEP_UP_REQUIRED`; the challenge `TOKEN_UNKNOWN`, `TOKEN_SPENT`
 or `TOKEN_EXPIRED`.
 
 ## Traps
+
+**`sealerFor` answers a silent `null` when a value cannot open.** Renaming a
+`purpose`, or dropping a key before every value sealed with it was sealed
+again, makes `unseal` answer `null` for those values, as it does for any
+failure. The only trace is a `JANUS_SEALER_UNKNOWN_KEY` warning, once per
+unknown key id, naming the id and never a value. Keep a purpose for good, keep
+a key until `needsReseal` is `false` everywhere, and treat a `null` for a
+stored value as an incident, not as "no value".
 
 **Janus never enforces an API key's scopes or bound object.** `create` stores
 `scopes` and `bound` and `authenticate` answers them on the key principal

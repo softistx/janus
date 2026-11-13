@@ -100,7 +100,7 @@ describe('the scan: no catch around a store call, in auth, permissions or stores
 		).toEqual([]);
 	});
 
-	it("and of the two allowed, the guard's always rethrows and outage.ts's absorb one named conflict each", async () => {
+	it("and of the allowed, the guard's always rethrows and outage.ts's absorb one named conflict each", async () => {
 		// Every catch and two-argument then, bound or not: one each, no more —
 		// outage.ts has two, one per named conflict it absorbs.
 		for (const path of ALLOWED) {
@@ -142,6 +142,35 @@ describe('the scan: no catch around a store call, in auth, permissions or stores
 				.replace(/\s+/g, ' ')
 				.trim(),
 		).toBe('try { return await call();');
+
+		// sealerFor's unseal: the try holds the decipher alone and the catch
+		// answers `null`, nothing else; and the file reaches no store.
+		const sealerSource = await Bun.file(SEALER_FOR).text();
+		expect(
+			sealerSource
+				.slice(
+					sealerSource.indexOf('try {'),
+					sealerSource.indexOf('} catch {') +
+						'} catch { return null; }'.length +
+						8,
+				)
+				.replace(/\s+/g, ' ')
+				.trim()
+				.slice(
+					0,
+					"try { return unseal(sealer, sealed, id, 'sealerFor').plain; } catch { return null; }"
+						.length,
+				),
+		).toBe(
+			"try { return unseal(sealer, sealed, id, 'sealerFor').plain; } catch { return null; }",
+		);
+		const imports = [...sealerSource.matchAll(/from '([^']+)'/g)].map(
+			(m) => m[1] as string,
+		);
+		expect(
+			imports.filter((i) => /\/port\/|\/stores\/(?!storable)/.test(i)),
+		).toEqual([]);
+		expect(imports).toContain('../stores/storable');
 
 		// emit's: the try holds the listener alone — a store call moved
 		// inside it would be caught too — and the catch warns, and nothing

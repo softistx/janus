@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { derivedKey } from './derived-keys';
 import { sealerFor } from './sealer-for';
 import { resolveSealer, seal as sealSecondFactor, unseal } from './sealing';
 
@@ -73,5 +74,85 @@ describe('sealerFor', () => {
 		expect(() => sealerFor([{ id: 'k', key: 'short' }], 'p')).toThrow(
 			TypeError,
 		);
+	});
+
+	it('refuses an empty or non-string plaintext and id', () => {
+		const s = sealerFor(keys, 'p');
+		expect(() => s.seal('id', '')).toThrow(TypeError);
+		const call = s.seal as (id: unknown, plaintext: unknown) => string;
+		expect(() => call('id', 42)).toThrow(
+			'sealerFor: seal(id, plaintext) takes two strings',
+		);
+		expect(() => call(undefined, 'x')).toThrow(TypeError);
+		expect(() => call({ toString: () => 'leak' }, 'x')).toThrow(
+			'takes two strings',
+		);
+	});
+
+	it('refuses badly formed strings and answers null for such an id', () => {
+		const s = sealerFor(keys, 'p');
+		expect(() => s.seal('a\u0000b', 'x')).toThrow(TypeError);
+		expect(() => s.seal('id', 'x\ud800')).toThrow(TypeError);
+		expect(() => sealerFor(keys, 'a\u0000')).toThrow(TypeError);
+		expect(() => sealerFor(keys, '\ud800')).toThrow(TypeError);
+		const sealed = s.seal('id', 'x');
+		expect(s.unseal('id\u0000', sealed)).toBeNull();
+		expect(s.unseal('\ud800', sealed)).toBeNull();
+		expect(s.unseal(7 as unknown as string, sealed)).toBeNull();
+	});
+
+	it('takes a purpose of 256 characters and refuses a longer one', () => {
+		expect(() => sealerFor(keys, 'a'.repeat(256))).not.toThrow();
+		expect(() => sealerFor(keys, 'a'.repeat(257))).toThrow(TypeError);
+		expect(() => sealerFor(keys, 'é'.repeat(5000))).toThrow(TypeError);
+	});
+
+	it('derives under janus/sealer/v1/<purpose>', () => {
+		const s = sealerFor(keys, 'p');
+		const raw = resolveSealer(keys, 'test');
+		const derived = {
+			sealWith: 'k1',
+			keys: new Map([
+				['k1', derivedKey(raw, 'janus/sealer/v1/p', 'k1') as Buffer],
+			]),
+		};
+		expect(unseal(derived, s.seal('id', 'x'), 'id', 't').plain).toBe('x');
+		const old = {
+			sealWith: 'k1',
+			keys: new Map([['k1', derivedKey(raw, 'sealer:p', 'k1') as Buffer]]),
+		};
+		expect(() => unseal(old, s.seal('id', 'x'), 'id', 't')).toThrow(TypeError);
+	});
+
+	it('warns once per unknown key id, naming the id only', () => {
+		const sealed = sealerFor([{ id: 'gone', key: key(9) }], 'p').seal(
+			'id',
+			'top-secret-value',
+		);
+		const s = sealerFor(keys, 'p');
+		const warnings: { message: string; code: string | undefined }[] = [];
+		const original = process.emitWarning;
+		process.emitWarning = ((message: string, options?: { code?: string }) => {
+			warnings.push({ message, code: options?.code });
+		}) as typeof process.emitWarning;
+		try {
+			expect(s.unseal('id', sealed)).toBeNull();
+			expect(s.unseal('id', sealed)).toBeNull();
+			expect(s.unseal('id', 'v1.gone2.a.b')).toBeNull();
+			expect(s.unseal('id', 'v1.k1.a.b')).toBeNull();
+			expect(s.unseal('id', 'garbage')).toBeNull();
+		} finally {
+			process.emitWarning = original;
+		}
+		expect(warnings.map((w) => w.code)).toEqual([
+			'JANUS_SEALER_UNKNOWN_KEY',
+			'JANUS_SEALER_UNKNOWN_KEY',
+		]);
+		expect(warnings[0]?.message).toContain('"gone"');
+		expect(warnings[1]?.message).toContain('"gone2"');
+		for (const w of warnings) {
+			expect(w.message).not.toContain(sealed);
+			expect(w.message).not.toContain('top-secret-value');
+		}
 	});
 });
