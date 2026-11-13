@@ -459,7 +459,7 @@ do {
 			);
 		} catch (error) {
 			// A key that lapsed since the read: claimed, so it gets no warning; the sweep goes on.
-			if (!(error instanceof TypeError)) throw error;
+			if (!(error instanceof TypeError && error.message.endsWith('the key has already lapsed'))) throw error;
 		}
 	}
 	after = page.nextCursor;

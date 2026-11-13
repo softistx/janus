@@ -463,7 +463,8 @@ do {
 				{ timeZone: 'Europe/Paris' },
 			); // "Your API key CI deploy expires on October 4, 2026"
 		} catch (error) {
-			if (!(error instanceof TypeError)) throw error; // lapsed since the read: skip it, not the sweep
+			// Lapsed since the read: skip it, not the sweep.
+			if (!(error instanceof TypeError && error.message.endsWith('the key has already lapsed'))) throw error;
 		}
 	}
 	after = page.nextCursor;
@@ -699,9 +700,9 @@ the twenty;
 [`test/types/new-sign-in-refusals.ts`](test/types/new-sign-in-refusals.ts)
 the four of the new sign-in notice, 48 to 51;
 [`test/types/change-email-refusals.ts`](test/types/change-email-refusals.ts)
-the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, beside the others of `brand`); and
+the eight of the e-mail change link, 52 to 59 (60 sits in the options' file, beside the others of `brand`);
 [`test/types/security-notices-refusals.ts`](test/types/security-notices-refusals.ts)
-the seven of `securityNotices()`, 61 to 67:
+the seven of `securityNotices()`, 61 to 67;
 [`test/types/preheader-refusals.ts`](test/types/preheader-refusals.ts) the two
 of the per-send preheader, 68 and 69; and
 [`test/types/api-key-refusals.ts`](test/types/api-key-refusals.ts) the five
