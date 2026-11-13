@@ -16,6 +16,8 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`](#createmongooauth-pass-the-db-your-app-opened-with-softistxmongo-got-undefined)
 - [`createMongoOAuth: partition must be a non-empty string`](#createmongooauth-partition-must-be-a-non-empty-string) and [`a stored _id does not belong to this partition`](#store_failed-a-stored-_id-does-not-belong-to-this-partition)
 - [`purgeMongoOAuthPartition: partition must be a non-empty string`](#purgemongooauthpartition-partition-must-be-a-non-empty-string) and the `default` partition's signing keys
+- [`purgeMongoOAuthPartition: pass the Db your app opened with @softistx/mongo (got undefined)`](#purgemongooauthpartition-pass-the-db-your-app-opened-with-softistxmongo-got-undefined)
+- [`purgeMongoOAuthPartition: pass { partition }`](#purgemongooauthpartition-pass--partition-)
 - [`STORE_FAILED` after repeated `TransientTransactionError`](#store_failed-after-repeated-transienttransactionerror)
 - [`not authorized on <db> to execute command` from `syncMongoOAuth`](#not-authorized-on-db-to-execute-command-from-syncmongooauth)
 - [`STORE_FAILED` on `findKeys` or `findCurrentKey`: the signing keys do not decrypt](#store_failed-on-findkeys-or-findcurrentkey-the-signing-keys-do-not-decrypt)
@@ -114,6 +116,33 @@ const store = createMongoOAuth(db, { partition: tenant.issuer }); // a non-empty
 ```ts
 await purgeMongoOAuthPartition(db, { partition: tenant.issuer }); // a non-empty string
 await purgeMongoOAuthPartition(db, { partition: 'default', signingKeys: false }); // keep the shared keys
+```
+
+### `purgeMongoOAuthPartition: pass the Db your app opened with @softistx/mongo (got undefined)`
+
+**When:** `purgeMongoOAuthPartition(db, { partition })` with a first argument that is `undefined` or `null` (the message ends in `got null` for the latter): a `db` read before the client connected, or a JS caller.
+
+**Why:** the purge takes the `Db` your app opened, the one `createMongoOAuth` and `createMongoSigningKeys` were built on; without one there is nothing to delete from, and it is refused with a `TypeError` before any I/O.
+
+**Fix:**
+
+```ts
+import { purgeMongoOAuthPartition } from '@softistx/janus-oauth-mongo';
+
+const db = client.db('app'); // a Db from a connected client
+await purgeMongoOAuthPartition(db, { partition: tenant.issuer });
+```
+
+### `purgeMongoOAuthPartition: pass { partition }`
+
+**When:** the options are missing or not an object: `purgeMongoOAuthPartition(db)`, or the `Db` left out so the options land in its place, `purgeMongoOAuthPartition({ partition: 'issuer-a' })`.
+
+**Why:** the purge is destructive and cannot be undone, so it never falls back to a default: with no options there is no partition to empty, and there is no "purge everything".
+
+**Fix:** pass the `Db` first and name the partition:
+
+```ts
+await purgeMongoOAuthPartition(db, { partition: tenant.issuer });
 ```
 
 ### `STORE_FAILED` after repeated `TransientTransactionError`

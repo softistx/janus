@@ -37,6 +37,8 @@ How the driver's errors become the port's:
 - [`syncMongoInvitations: expiry.graceDays is an integer of 0 or more`](#syncmonginvitations-expirygracedays-is-an-integer-of-0-or-more-the-days-an-invitation-stays-after-it-lapsed)
 - [`createMongoStores: partition must be a non-empty string`](#createmongostores-partition-must-be-a-non-empty-string)
 - [`purgeMongoStoresPartition: partition must be a non-empty string`](#purgemongostorespartition-partition-must-be-a-non-empty-string)
+- [`purgeMongoStoresPartition: pass the Db your app opened with @softistx/mongo (got undefined)`](#purgemongostorespartition-pass-the-db-your-app-opened-with-softistxmongo-got-undefined)
+- [`purgeMongoStoresPartition: pass { partition }`](#purgemongostorespartition-pass--partition-)
 - [A partitioned store deployed without `syncMongoStoresPartitioned`: the same e-mail twice in one partition](#a-partitioned-store-deployed-without-syncmongostorespartitioned-the-same-e-mail-twice-in-one-partition)
 - [Users exist in `users` but a partitioned store finds none](#users-exist-in-users-but-a-partitioned-store-finds-none)
 
@@ -192,6 +194,32 @@ createMongoStores(db, issuer ? { partition: issuer } : {});
 
 ```ts
 await purgeMongoStoresPartition(db, { partition: tenant.issuer }); // a non-empty string
+```
+
+### `purgeMongoStoresPartition: pass the Db your app opened with @softistx/mongo (got undefined)`
+
+**When:** `purgeMongoStoresPartition(db, { partition })` or `purgeMongoInvitationsPartition(db, { partition })` with a first argument that is `undefined` or `null` (the message ends in `got null` for the latter, and names the function that threw): a `db` read before the client connected, or a JS caller.
+
+**Why:** a purge takes the `Db` your app opened, the one its stores were built on; without one there is nothing to delete from, and it is refused with a `TypeError` before any I/O.
+
+**Fix:**
+
+```ts
+const db = client.db('app'); // a Db from a connected client
+await purgeMongoStoresPartition(db, { partition: tenant.issuer });
+await purgeMongoInvitationsPartition(db, { partition: tenant.issuer });
+```
+
+### `purgeMongoStoresPartition: pass { partition }`
+
+**When:** the options are missing or not an object: `purgeMongoStoresPartition(db)`, or the `Db` left out so the options land in its place, `purgeMongoStoresPartition({ partition: 'issuer-a' })` (`purgeMongoInvitationsPartition: pass { partition }` for the invitations purge).
+
+**Why:** a purge is destructive and cannot be undone, so it never falls back to a default: with no options there is no partition to empty, and there is no "purge everything".
+
+**Fix:** pass the `Db` first and name the partition:
+
+```ts
+await purgeMongoStoresPartition(db, { partition: tenant.issuer });
 ```
 
 ### A partitioned store deployed without `syncMongoStoresPartitioned`: the same e-mail twice in one partition
