@@ -30,6 +30,8 @@ export interface PurposeSealer {
 
 /** The longest purpose: HKDF's info is limited, and a name never needs more. */
 const MAX_PURPOSE = 256;
+/** An id this long may be a key written first: never echoed (as in sealing.ts). */
+const KEY_LENGTH = 43;
 /** Unknown key ids warned about at most this many times per sealer. */
 const MAX_WARNED = 32;
 
@@ -57,8 +59,14 @@ function warnUnknownKey(
 		return;
 	}
 	warned.add(keyId);
+	// An id this long may be key material written in its place (key:id): it is
+	// named by its length, as sealing.ts does, and never echoed.
+	const named =
+		keyId.length >= KEY_LENGTH
+			? `a key id of ${keyId.length} characters`
+			: `the key "${keyId}"`;
 	process.emitWarning(
-		`janus: a value sealed with the key "${keyId}" was given to sealerFor, which no longer holds that key — keep a key until no value is sealed with it`,
+		`janus: a value sealed with ${named} was given to sealerFor, which no longer holds that key — keep a key until no value is sealed with it`,
 		{ code: 'JANUS_SEALER_UNKNOWN_KEY' },
 	);
 }

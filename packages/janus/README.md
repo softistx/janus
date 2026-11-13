@@ -2159,7 +2159,8 @@ again, makes `unseal` answer `null` for those values, as it does for any
 failure. The only trace is a `JANUS_SEALER_UNKNOWN_KEY` warning, once per
 unknown key id, naming the id and never a value. Keep a purpose for good, keep
 a key until `needsReseal` is `false` everywhere, and treat a `null` for a
-stored value as an incident, not as "no value".
+stored value as an incident, not as "no value". Build the sealer once, at
+start: the warning cap is per sealer.
 
 **Janus never enforces an API key's scopes or bound object.** `create` stores
 `scopes` and `bound` and `authenticate` answers them on the key principal

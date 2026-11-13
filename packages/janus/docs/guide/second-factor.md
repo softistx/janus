@@ -147,7 +147,8 @@ sealer.unseal('org-2', sealed); // null: the id is bound to the value
 - Keep `purpose` stable: renamed, what was sealed no longer opens. A key
   dropped before its values were sealed again does the same, and `unseal`
   then emits a `JANUS_SEALER_UNKNOWN_KEY` warning once per key id (the id
-  only, never a value).
+  only, never a value; an id of 43 characters or more is named by its
+  length). Build the sealer once, at start: the warning cap is per sealer.
 - `TypeError`s: an empty, longer than 256 characters or badly formed
   `purpose` (a NUL or a lone surrogate), a list `parseSealingKeys` refuses,
   and, from `seal`, arguments that are not two strings, an empty plaintext, or

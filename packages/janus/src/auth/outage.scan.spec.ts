@@ -168,7 +168,7 @@ describe('the scan: no catch around a store call, in auth, permissions or stores
 			(m) => m[1] as string,
 		);
 		expect(
-			imports.filter((i) => /\/port\/|\/stores\/(?!storable)/.test(i)),
+			imports.filter((i) => /\/port(\/|$)|\/stores\/(?!storable$)/.test(i)),
 		).toEqual([]);
 		expect(imports).toContain('../stores/storable');
 

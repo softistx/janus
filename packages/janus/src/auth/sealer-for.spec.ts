@@ -124,6 +124,25 @@ describe('sealerFor', () => {
 		expect(() => unseal(old, s.seal('id', 'x'), 'id', 't')).toThrow(TypeError);
 	});
 
+	it('never prints an id that may be key material', () => {
+		const material = Buffer.alloc(32, 7).toString('base64url');
+		expect(material).toHaveLength(43);
+		const s = sealerFor(keys, 'p');
+		const warnings: string[] = [];
+		const original = process.emitWarning;
+		process.emitWarning = ((message: string) => {
+			warnings.push(message);
+		}) as typeof process.emitWarning;
+		try {
+			expect(s.unseal('id', `v1.${material}.a.b`)).toBeNull();
+		} finally {
+			process.emitWarning = original;
+		}
+		expect(warnings).toHaveLength(1);
+		expect(warnings[0]).toContain('a key id of 43 characters');
+		expect(warnings[0]).not.toContain(material);
+	});
+
 	it('warns once per unknown key id, naming the id only', () => {
 		const sealed = sealerFor([{ id: 'gone', key: key(9) }], 'p').seal(
 			'id',
