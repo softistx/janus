@@ -76,7 +76,7 @@ first. **A reset does not also send `user.passwordChanged`**: a listener that
 cares about every new password handles both types, as the `switch` below
 does — one event per write, rather than two a listener would have to tell
 apart. Switch on `type`: the twenty are a closed set, and TypeScript refuses a
-sixteenth. A new type is a compile error in a `switch` that exhausts them — the
+twenty-first. A new type is a compile error in a `switch` that exhausts them — the
 two recovery-code types, added in 0.10, the two change types, added in
 0.14, `user.newDeviceSignedIn`, added in 0.17, the two avatar types, added in 0.29,
 and the two social types, added in 0.38, each broke such a `switch` until it handled them.

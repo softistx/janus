@@ -109,7 +109,7 @@ and how long it stays.
   0.8.0, in a 0.7.x process, and one of `user.passkeyAdded`,
   `user.passkeyRemoved` or `user.passkeyCloneSuspected`, written by 0.10.0, in
   a 0.9.x process, and one of `user.apiKeyCreated` or `user.apiKeyRevoked`,
-  written by 0.11.0, in a 0.10.x process — and that
+  written by 0.11.0, in a 0.10.x or earlier process — and that
   endpoint's claims fail
   there until every process is upgraded. Upgrade
   `@softistx/janus`, `@softistx/janus-webhooks` and `@softistx/janus-webhooks-redis`
