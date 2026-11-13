@@ -1,6 +1,6 @@
 /**
- * The plugin under plugins/: the marketplace lists each plugin folder, the
- * manifest is valid, every skill and agent file names itself and says when to
+ * The plugin under plugins/: each plugin folder has a valid manifest (no
+ * version: plugins follow commits), every skill and agent file names itself and says when to
  * use it, and the committed package index is what the generator answers now.
  */
 
@@ -43,27 +43,27 @@ const markdownUnder = (dir: string): string[] =>
 			)
 		: [];
 
-describe('the marketplace', () => {
-	test('lists every folder under plugins/, each with a manifest of the same name', () => {
-		const market = readJson('.claude-plugin/marketplace.json');
-		expect(market.name).toBe('nxgt-janus');
-		expect(market.plugins).toEqual(
-			PLUGINS.map((name) => ({ name, source: `./plugins/${name}` })),
-		);
+describe('the manifests', () => {
+	test('each plugin.json is named after its folder and has no version', () => {
 		for (const name of PLUGINS) {
-			expect(readJson(`plugins/${name}/.claude-plugin/plugin.json`).name).toBe(
-				name,
-			);
+			const manifest = readJson(`plugins/${name}/.claude-plugin/plugin.json`);
+			expect(manifest.name).toBe(name);
+			expect(manifest).not.toHaveProperty('version');
 		}
 	});
 
-	test('plugin.json has a version, a description and an author', () => {
+	test('plugin.json has a description and an author', () => {
 		for (const name of PLUGINS) {
 			const manifest = readJson(`plugins/${name}/.claude-plugin/plugin.json`);
-			expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
 			expect(manifest.description.length).toBeGreaterThan(40);
 			expect(manifest.author.name).toBe('softistx');
 		}
+	});
+
+	test('the repository is not a marketplace', () => {
+		expect(existsSync(join(ROOT, '.claude-plugin/marketplace.json'))).toBe(
+			false,
+		);
 	});
 });
 

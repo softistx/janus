@@ -225,7 +225,6 @@ Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub and
 - Peers: `@softistx/janus` `^`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-social/README.md` (sections API and Traps)
 - Shipped docs:
-  - `node_modules/@softistx/janus-social/docs/guide/clavix.md`: Clavix
   - `node_modules/@softistx/janus-social/docs/guide/custom-providers.md`: Your own provider
   - `node_modules/@softistx/janus-social/docs/guide/github.md`: GitHub
   - `node_modules/@softistx/janus-social/docs/guide/google.md`: Google

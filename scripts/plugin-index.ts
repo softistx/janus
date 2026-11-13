@@ -71,12 +71,17 @@ const peers = (manifest: Manifest): string => {
 	return entries.length > 0 ? entries.map(label).join(', ') : 'none';
 };
 
+/** Guides about a private tenant's preset: shipped in the package, never indexed. */
+const PRIVATE_GUIDES = new Set(['janus-social/guide/clavix.md']);
+
 const docsOf = (root: string, folder: string, name: string): string[] => {
 	const docs = join(root, 'packages', folder, 'docs');
-	return markdownFiles(docs).map((file) => {
-		const title = titleOf(join(docs, file));
-		return `  - \`node_modules/${name}/docs/${file}\`${title ? `: ${title}` : ''}`;
-	});
+	return markdownFiles(docs)
+		.filter((file) => !PRIVATE_GUIDES.has(`${folder}/${file}`))
+		.map((file) => {
+			const title = titleOf(join(docs, file));
+			return `  - \`node_modules/${name}/docs/${file}\`${title ? `: ${title}` : ''}`;
+		});
 };
 
 const entry = (root: string, folder: string): string => {
