@@ -234,6 +234,9 @@ The rest lists them, `"users", "logins", …`, or `"janus"."users", …` with
 - the tables are in a PostgreSQL schema, and `postgres.tables` was not given,
   so the kit looked in `public`.
 
+With `apiKeys: true`, `"api_keys"` is in the list too: apply the migration
+that holds it, or leave the option out.
+
 **Fix:** apply the migration to the database `postgres` names, or pass
 `postgres.tables`. [`@softistx/janus-drizzle`'s guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
 has both setups.
@@ -283,6 +286,8 @@ index. Anything else that differs is [only a warning](#connectkit-januss-collect
   `missing`;
 - it ran against another one — the URL has no path, and the driver used
   `test`;
+- `apiKeys: true` is set and `syncMongoApiKeys(db)` never ran: `apiKeys
+  (missing)`;
 - `@softistx/janus-mongo` was upgraded and added an index, or one was dropped by
   hand. A missing login index is the dangerous one: two users could share a
   login.
@@ -291,11 +296,12 @@ index. Anything else that differs is [only a warning](#connectkit-januss-collect
 name the database in the URL:
 
 ```ts
-import { syncMongoAdapter } from '@softistx/janus-mongo';
+import { syncMongoAdapter, syncMongoApiKeys } from '@softistx/janus-mongo';
 import { connectMongo } from '@softistx/mongo';
 
 await using mongo = await connectMongo(process.env.JANUS_MONGO_ADMIN_URL!); // mongodb://…/janus
 console.log(await syncMongoAdapter(mongo.db));
+console.log(await syncMongoApiKeys(mongo.db)); // only with `apiKeys: true`
 ```
 
 ### `connectKit: Janus's collections differ from this @softistx/janus-mongo's definitions: …`, a process warning

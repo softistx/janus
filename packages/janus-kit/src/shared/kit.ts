@@ -2,7 +2,13 @@ import type { JanusStores } from '@softistx/janus';
 import type { RelationStore } from '@softistx/janus/permissions';
 import { createRedisStores } from '@softistx/janus-redis';
 import type { RedisConnection } from '@softistx/redis';
-import type { Database, RedisConfig, SharedConfig } from './config';
+import type {
+	Adapters,
+	Database,
+	KitApiKeyStore,
+	RedisConfig,
+	SharedConfig,
+} from './config';
 import { type HealthOf, type Probe, type Probes, probe } from './health';
 
 /**
@@ -51,6 +57,8 @@ export interface Opened<Db, Key extends string> {
 	/** Its identity stores and relation store, built over `db`. */
 	readonly store: JanusStores;
 	readonly relations: RelationStore;
+	/** The API key store, built only when `apiKeys` is `true`. */
+	readonly apiKeyStore?: KitApiKeyStore;
 	readonly probe: Probe;
 }
 
@@ -65,8 +73,9 @@ export async function assembleKit<
 	P extends object,
 	Db,
 	Key extends string,
+	WithApiKeys extends boolean = false,
 >(
-	config: SharedConfig<A, P>,
+	config: SharedConfig<A, P, WithApiKeys>,
 	open: (closers: Closers) => Promise<Opened<Db, Key>>,
 ): Promise<KitOf<A, P, Db, Key>> {
 	const { closers, close, failStart } = lifecycle();
@@ -86,7 +95,10 @@ export async function assembleKit<
 							}),
 						},
 			relations: opened.relations,
-		};
+			...(opened.apiKeyStore === undefined
+				? {}
+				: { apiKeyStore: opened.apiKeyStore }),
+		} as Adapters<WithApiKeys>;
 
 		const instrument =
 			config.telemetry === true ? await loadTelemetry() : undefined;

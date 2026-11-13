@@ -1,4 +1,9 @@
-import { createMongoAdapter, syncMongoAdapter } from '@softistx/janus-mongo';
+import {
+	createMongoAdapter,
+	createMongoApiKeys,
+	syncMongoAdapter,
+	syncMongoApiKeys,
+} from '@softistx/janus-mongo';
 import { connectMongo, type SyncReport } from '@softistx/mongo';
 import { type Db, MongoRuntimeError } from 'mongodb';
 import type { HealthOf } from '../shared/health';
@@ -33,19 +38,23 @@ export type Kit<A extends object, P extends object> = KitOf<A, P, Db, 'mongo'>;
  * with a `TypeError` — after closing whatever it had opened. Collections that
  * only differ from these definitions start, with a process warning.
  */
-export async function connectKit<A extends object, P extends object = never>(
-	config: KitConfig<A, P>,
-): Promise<Kit<A, P>> {
+export async function connectKit<
+	A extends object,
+	P extends object = never,
+	const WithApiKeys extends boolean = false,
+>(config: KitConfig<A, P, WithApiKeys>): Promise<Kit<A, P>> {
 	checkConfig(config, 'connectKit');
 	return await assembleKit(config, async (closers) => {
 		const { db, opened } = await openMongo(config.mongo, closers);
-		await assertSynced(db, opened);
+		const withApiKeys = config.apiKeys === true;
+		await assertSynced(db, opened, withApiKeys);
 		const { store, relations } = createMongoAdapter(db);
 		return {
 			database: mongoDatabase,
 			db,
 			store,
 			relations,
+			...(withApiKeys ? { apiKeyStore: createMongoApiKeys(db) } : {}),
 			probe: (timeoutMs) => timed(() => db.command({ ping: 1 }), timeoutMs),
 		};
 	});
@@ -87,15 +96,18 @@ async function openMongo(
 }
 
 /**
- * The six collections, compared with `@softistx/janus-mongo`'s definitions and
+ * The six collections (seven with `apiKeys: true`), compared with `@softistx/janus-mongo`'s definitions and
  * nothing written. A missing collection is worse here than a missing table:
  * MongoDB creates it on the first write, **without the unique index on
  * logins**, and two users could then share one.
  */
-async function assertSynced(db: Db, opened: boolean) {
+async function assertSynced(db: Db, opened: boolean, withApiKeys: boolean) {
 	let reports: SyncReport[];
 	try {
-		reports = await syncMongoAdapter(db, { dryRun: true });
+		reports = [
+			...(await syncMongoAdapter(db, { dryRun: true })),
+			...(withApiKeys ? await syncMongoApiKeys(db, { dryRun: true }) : []),
+		];
 	} catch (cause) {
 		throw new Error(
 			opened

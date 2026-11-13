@@ -13,6 +13,7 @@
 export type {
 	AccessWiring,
 	Adapters,
+	KitApiKeyStore,
 	RedisConfig,
 } from '../shared/config';
 export type { PingResult } from '../shared/health';

@@ -36,8 +36,11 @@ export type PostgresConfig =
 	  };
 
 /** The kit's configuration over PostgreSQL: `postgres`, then the shared keys. */
-export interface KitConfig<A extends object, P extends object>
-	extends SharedConfig<A, P> {
+export interface KitConfig<
+	A extends object,
+	P extends object,
+	WithApiKeys extends boolean = false,
+> extends SharedConfig<A, P, WithApiKeys> {
 	readonly postgres: PostgresConfig;
 }
 
@@ -54,9 +57,11 @@ export interface KitConfig<A extends object, P extends object>
  * });
  * ```
  */
-export function defineConfig<A extends object, P extends object = never>(
-	config: KitConfig<A, P>,
-): KitConfig<A, P> {
+export function defineConfig<
+	A extends object,
+	P extends object = never,
+	const WithApiKeys extends boolean = false,
+>(config: KitConfig<A, P, WithApiKeys>): KitConfig<A, P, WithApiKeys> {
 	checkConfig(config, 'defineConfig');
 	return Object.freeze({ ...config });
 }
@@ -90,6 +95,15 @@ export function checkConfig(
 				`${where}: \`postgres.url\` is a postgres:// or postgresql:// URL${scheme === undefined ? '' : `, not ${scheme}://`}.`,
 			);
 		}
+	}
+	if (
+		config.apiKeys === true &&
+		postgres.tables !== undefined &&
+		(postgres.tables as { apiKeys?: unknown }).apiKeys === undefined
+	) {
+		throw new TypeError(
+			`${where}: \`apiKeys: true\` needs the \`apiKeys\` table in \`postgres.tables\` — export it from your schema file with defineJanusTables().`,
+		);
 	}
 	checkShared(config, where, postgresDatabase);
 }

@@ -1,6 +1,7 @@
 import type { PgDatabase } from '@softistx/drizzle/pg';
 import {
 	createDrizzleAdapter,
+	createDrizzleApiKeys,
 	defineJanusTables,
 	type JanusTables,
 } from '@softistx/janus-drizzle';
@@ -43,39 +44,57 @@ export type Kit<A extends object, P extends object> = KitOf<
  * answer, or one without the tables your migrations create, rejects with an
  * `Error` naming what to do, after closing whatever it had opened.
  */
-export async function connectKit<A extends object, P extends object = never>(
-	config: KitConfig<A, P>,
-): Promise<Kit<A, P>> {
+export async function connectKit<
+	A extends object,
+	P extends object = never,
+	const WithApiKeys extends boolean = false,
+>(config: KitConfig<A, P, WithApiKeys>): Promise<Kit<A, P>> {
 	checkConfig(config, 'connectKit');
 	return await assembleKit(config, async (closers) => {
 		const { db, opened } = openPostgres(config.postgres, closers);
 		// Without `tables`, the five tables every setup has: `social_links`
 		// and `passkeys` are checked and wired only when the application's
-		// tables define them; `invitations` and `apiKeys` are never checked (no
-		// invitation or API key store is wired).
+		// tables define them. `invitations` is never checked (no invitation
+		// store is wired); `api_keys` is checked and wired only with
+		// `apiKeys: true`.
 		const {
 			socialLinks: _,
 			passkeys: __,
 			invitations: ___,
-			apiKeys: _____,
+			apiKeys,
 			...core
 		} = defineJanusTables();
-		// The kit wires no invitation or API key store, so the opt-in `invitations`
-		// and `api_keys` tables are never required, even when the application's
-		// tables define them.
+		const withApiKeys = config.apiKeys === true;
 		const tables = config.postgres.tables ?? core;
 		const {
 			invitations: ____,
 			apiKeys: ______,
 			...checked
 		}: Partial<JanusTables> = tables;
-		await assertTables(db, checked, opened);
+		// With `apiKeys: true`, the table the application gave, else the default.
+		const apiKeysTable = withApiKeys
+			? ((tables as Partial<JanusTables>).apiKeys ?? apiKeys)
+			: undefined;
+		await assertTables(
+			db,
+			apiKeysTable === undefined
+				? checked
+				: { ...checked, apiKeys: apiKeysTable },
+			opened,
+		);
 		const { store, relations } = createDrizzleAdapter(db, { tables });
 		return {
 			database: postgresDatabase,
 			db,
 			store,
 			relations,
+			...(apiKeysTable === undefined
+				? {}
+				: {
+						apiKeyStore: createDrizzleApiKeys(db, {
+							tables: { apiKeys: apiKeysTable },
+						}),
+					}),
 			probe: (timeoutMs) => timed(() => db.execute(sql`select 1`), timeoutMs),
 		};
 	});
