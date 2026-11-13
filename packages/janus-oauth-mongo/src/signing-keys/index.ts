@@ -1,20 +1,14 @@
 import type { SigningKeyStore } from '@softistx/janus-oauth';
-import { getCollection } from '@softistx/mongo';
-import type { Collection, Db } from 'mongodb';
-import { oauthSigningKeys } from '../collections';
+import type { Db } from 'mongodb';
 import type { SigningKeysContext } from './context';
+import {
+	type MongoSigningKeysOptions,
+	parseSigningKeysArguments,
+} from './options';
 import { promoteSigningKey } from './promote';
 import { readSigningKeys } from './read';
-import type { SigningKeyDocument } from './records';
-import { assertEncryptionKey, createSealer } from './seal';
+import { createSealer } from './seal';
 import { writeSigningKeys } from './write';
-
-export interface MongoSigningKeysOptions {
-	/** The master key: 32 random bytes (AES-256-GCM), from your secret manager. Losing it makes every stored key unreadable. */
-	readonly encryptionKey: Uint8Array;
-	/** Keeps several key sets in one collection (one per issuer, say). Defaults to `default`; two partitions never see each other's keys. */
-	readonly partition?: string;
-}
 
 /**
  * The `SigningKeyStore` of `@softistx/janus-oauth` over one MongoDB database,
@@ -26,7 +20,8 @@ export interface MongoSigningKeysOptions {
  * const oauth = createOAuthServer({ auth, store, accessTokens: { format: 'jwt', keys }, ... });
  * ```
  *
- * A key sealed under another master key fails to decrypt: `findKeys` throws
+ * `encryptionKey` may be a list for rotating the master key: the first key
+ * seals, any opens. A key sealed under another master key fails to decrypt: `findKeys` throws
  * `StoreFailure`, never an empty list. `promote` runs in a transaction (a
  * replica set), like `rotateRefreshToken`.
  */
@@ -34,26 +29,12 @@ export function createMongoSigningKeys(
 	db: Db,
 	options: MongoSigningKeysOptions,
 ): SigningKeyStore {
-	if (db === undefined || db === null) {
-		throw new TypeError(
-			`createMongoSigningKeys: pass the Db your app opened with @softistx/mongo (got ${db})`,
-		);
-	}
-	if (typeof options !== 'object' || options === null) {
-		throw new TypeError('createMongoSigningKeys: pass { encryptionKey }');
-	}
-	assertEncryptionKey(options.encryptionKey);
-	const partition = options.partition ?? 'default';
-	if (typeof partition !== 'string' || partition === '') {
-		throw new TypeError(
-			'createMongoSigningKeys: partition must be a non-empty string',
-		);
-	}
-	const sealer = createSealer(options.encryptionKey);
-	const keys = db.collection(
-		getCollection(db, oauthSigningKeys).raw.collectionName,
-		{ readPreference: 'primary' },
-	) as Collection<SigningKeyDocument>;
+	const { keyring, partition, keys } = parseSigningKeysArguments(
+		db,
+		options,
+		'createMongoSigningKeys',
+	);
+	const sealer = createSealer(keyring);
 	const ctx: SigningKeysContext = { db, keys, partition, sealer };
 	return {
 		...readSigningKeys(ctx),
@@ -61,3 +42,9 @@ export function createMongoSigningKeys(
 		...promoteSigningKey(ctx),
 	};
 }
+
+export type { MongoSigningKeysOptions } from './options';
+export {
+	type MongoSigningKeysResealed,
+	resealMongoSigningKeys,
+} from './reseal';

@@ -102,4 +102,5 @@ on purpose.
 nothing) needs a replica set, like a refresh rotation. `partition` keeps
 several key sets in one collection; two partitions never see each other's
 keys. The master key, the encryption and what to do when the key is lost are in
-the [README](../../README.md#encrypted-signing-keys).
+the [README](../../README.md#encrypted-signing-keys); rotating the master key
+without losing the keys is [there too](../../README.md#rotating-the-master-key).

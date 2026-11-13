@@ -22,7 +22,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`STORE_FAILED` after repeated `TransientTransactionError`](#store_failed-after-repeated-transienttransactionerror)
 - [`not authorized on <db> to execute command` from `syncMongoOAuth`](#not-authorized-on-db-to-execute-command-from-syncmongooauth)
 - [`STORE_FAILED` on `findKeys` or `findCurrentKey`: the signing keys do not decrypt](#store_failed-on-findkeys-or-findcurrentkey-the-signing-keys-do-not-decrypt)
-- [`createMongoSigningKeys: encryptionKey must be …`](#createmongosigningkeys-encryptionkey-must-be-)
+- [`createMongoSigningKeys: encryptionKey must be …` and `resealMongoSigningKeys: encryptionKey must be …`](#createmongosigningkeys-encryptionkey-must-be--and-resealmongosigningkeys-encryptionkey-must-be-)
 - [A lapsed code or token is still found](#a-lapsed-code-or-token-is-still-found)
 
 ---
@@ -191,14 +191,14 @@ await syncMongoOAuth(db); // with a deployment user holding dbAdmin
 
 **When:** `findCurrentKey` (every JWT sign; it decrypts the current key only) or `findKeys` (`rotateSigningKeys`; the JWKS and token verification read `findPublicKeys`, which does not decrypt) throws `signingKeys.findCurrentKey: the store could not answer` (or `signingKeys.findKeys: …`), `error.cause` typically an `OperationError` (a corrupt payload can surface as a `SyntaxError`).
 
-**Why:** the stored private JWKs were encrypted under another `encryptionKey` (lost, rotated, or set wrong in this environment), or a document was copied to another `partition`. A key that is not `current` never stops signing; only `rotateSigningKeys` reads it.
+**Why:** the stored private JWKs were encrypted under another `encryptionKey` (lost, rotated without keeping the old key in the list, or set wrong in this environment), or a document was copied to another `partition`. A key that is not `current` never stops signing; only `rotateSigningKeys` reads it.
 
-**Fix:** restore the master key that sealed them. If it is lost, use a new `partition` (or delete the `oauthSigningKeys` documents) and run `rotateSigningKeys`; it creates new keys. Tokens signed by the old keys stop verifying.
+**Fix:** restore the master key that sealed them, or keep it in the list (`encryptionKey: [newKey, oldKey]`) and run `resealMongoSigningKeys`. If it is lost, use a new `partition` (or delete the `oauthSigningKeys` documents) and run `rotateSigningKeys`; it creates new keys. Tokens signed by the old keys stop verifying.
 
-### `createMongoSigningKeys: encryptionKey must be …`
+### `createMongoSigningKeys: encryptionKey must be …` and `resealMongoSigningKeys: encryptionKey must be …`
 
-**When:** wiring. The full texts are `encryptionKey must be a Uint8Array of 32 bytes (got <type>)` and `encryptionKey must be 32 bytes for AES-256-GCM (got <n>)`. `partition must be a non-empty string` is the same kind of wiring error, and `createMongoSigningKeys: pass the Db your app opened with @softistx/mongo` is the Db error of the entry above, which `createMongoSigningKeys` throws too.
+**When:** wiring (`resealMongoSigningKeys` throws the same, under its own name). The full texts are `encryptionKey must be a Uint8Array of 32 bytes (got <type>)` and `encryptionKey must be 32 bytes for AES-256-GCM (got <n>)`; in a list the key is named `encryptionKey[<i>]`. Two more are about a list: `encryptionKey must hold at least one key (got an empty list)` and `encryptionKey[<i>] is the same key as encryptionKey[<j>]`. A `StoreFailure` `signingKeys.reseal: the store could not answer` is the other side: a record no key of the list opens (see the entry above). `partition must be a non-empty string` is the same kind of wiring error, and `createMongoSigningKeys: pass the Db your app opened with @softistx/mongo` is the Db error of the entry above, which `createMongoSigningKeys` throws too.
 
 **Why:** AES-256-GCM takes exactly 32 bytes, as a `Uint8Array`; a string, or a base64 value not decoded, is refused.
 
-**Fix:** `Buffer.from(process.env.JWKS_MASTER_KEY ?? '', 'base64')` of 32 random bytes (`openssl rand -base64 32`).
+**Fix:** `Buffer.from(process.env.JWKS_MASTER_KEY ?? '', 'base64')` of 32 random bytes (`openssl rand -base64 32`). In a keyring, list each key once and put at least the new key in: `[newKey, oldKey]`.

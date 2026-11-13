@@ -14,6 +14,7 @@ import {
 	createMongoSigningKeys,
 	oauthCollections,
 	purgeMongoOAuthPartition,
+	resealMongoSigningKeys,
 	syncMongoOAuth,
 } from '../../src/index';
 
@@ -77,6 +78,20 @@ createMongoSigningKeys(db);
 
 // @ts-expect-error encryptionKey is 32 bytes, not a string
 createMongoSigningKeys(db, { encryptionKey: 'a passphrase' });
+
+// A keyring is a list of byte arrays, never of strings.
+// @ts-expect-error encryptionKey is 32 bytes, not a list of strings
+createMongoSigningKeys(db, { encryptionKey: ['a passphrase'] });
+
+// Re-sealing needs the keyring.
+// @ts-expect-error resealMongoSigningKeys takes { encryptionKey }
+void resealMongoSigningKeys(db);
+
+// @ts-expect-error encryptionKey is 32 bytes, not a string
+void resealMongoSigningKeys(db, { encryptionKey: 'a passphrase' });
+
+// @ts-expect-error encryptionKey is a list of bytes, not of strings
+void resealMongoSigningKeys(db, { encryptionKey: ['a passphrase'] });
 
 // A purge names its partition: there is no "purge everything".
 void purgeMongoOAuthPartition(db, { partition: 'issuer-a' });
