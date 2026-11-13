@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Listing clients and grants by client** — optional store methods `listClients`, `listClientGrants` and `revokeClientGrants`, a `grantTypes` field on a client, and `oauth.grants.listClients` / `listForClient` / `revokeForClient`, for an admin console. [#706](https://github.com/softistx/nxgt-janus/issues/706)
+Nothing yet.
 
 ## Next
 
@@ -28,7 +28,8 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Shipped
 
-- **Custom claims in JWT access tokens** — `accessTokens.claims` adds claims such as `roles` at signing time; reserved claims are refused. [#705](https://github.com/softistx/nxgt-janus/issues/705)
+- **Listing clients and grants by client** (0.10.0) — for an admin console: `oauth.grants.listClients`, `listForClient` and `revokeForClient`, backed by the optional store methods `listClients`, `listClientGrants` and `revokeClientGrants` (cursor pages of `{ items, nextCursor }`), and a `grantTypes` field on a client that dynamic registration and `createClient` record. Existing stores keep working; the memory and MongoDB stores implement them. [#706](https://github.com/softistx/nxgt-janus/issues/706)
+- **Custom claims in JWT access tokens** (0.10.0) — `accessTokens: { format: 'jwt', keys, claims }` adds claims such as `roles` to every access token at signing time, on issue and refresh, from `{ subject, clientId, scopes, audience }`; a reserved claim (`RESERVED_ACCESS_TOKEN_CLAIMS`) is refused with a `TypeError`. Introspection does not return them. [#705](https://github.com/softistx/nxgt-janus/issues/705)
 - **One decryption per signed token** (0.8.0) — `SigningKeyStore.findCurrentKey(now)` reads the `current` key alone, so JWT access tokens (and ID Tokens in `@softistx/janus-oidc`) no longer decrypt every published key. Breaking for third-party `SigningKeyStore` adapters: add `findCurrentKey`; the memory store and `createMongoSigningKeys` have it, and the conformance suite checks it. [#631](https://github.com/softistx/nxgt-janus/issues/631)
 - **OpenID Connect** (0.7.0) — the hooks in this package: the optional record fields `nonce`, `authTime`, `amr` and `acr`, the `tokenResponse` hook, `defaultResource`, and `client_secret_basic` client authentication with a confidential client required to introspect. The [`@softistx/janus-oidc`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md) companion, published beside it ([getting started](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/docs/guide/getting-started.md)) (ID tokens, userinfo, discovery), so this package stays OAuth only. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#556](https://github.com/softistx/nxgt-janus/issues/556)
 - **Several issuers in one process** (0.6.0) — `createOAuthIssuers()` resolves each request's issuer (from the host, say), builds its server once and keeps it in an in-process LRU cache with an idle limit; `oauthResolvers()` takes a function to pick the server per request. [#503](https://github.com/softistx/nxgt-janus/issues/503), [#555](https://github.com/softistx/nxgt-janus/issues/555)
