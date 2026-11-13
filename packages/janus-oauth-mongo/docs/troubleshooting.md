@@ -16,6 +16,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`](#createmongooauth-pass-the-db-your-app-opened-with-softistxmongo-got-undefined)
 - [`createMongoOAuth: partition must be a non-empty string`](#createmongooauth-partition-must-be-a-non-empty-string) and [`a stored _id does not belong to this partition`](#store_failed-a-stored-_id-does-not-belong-to-this-partition)
 - [`purgeMongoOAuthPartition: partition must be a non-empty string`](#purgemongooauthpartition-partition-must-be-a-non-empty-string) and the `default` partition's signing keys
+- [`purgeMongoOAuthPartition: signingKeys is a boolean`](#purgemongooauthpartition-signingkeys-is-a-boolean)
 - [`purgeMongoOAuthPartition: pass the Db your app opened with @softistx/mongo (got undefined)`](#purgemongooauthpartition-pass-the-db-your-app-opened-with-softistxmongo-got-undefined)
 - [`purgeMongoOAuthPartition: pass { partition }`](#purgemongooauthpartition-pass--partition-)
 - [`STORE_FAILED` after repeated `TransientTransactionError`](#store_failed-after-repeated-transienttransactionerror)
@@ -107,7 +108,7 @@ const store = createMongoOAuth(db, { partition: tenant.issuer }); // a non-empty
 
 ### `purgeMongoOAuthPartition: partition must be a non-empty string`
 
-**When:** `purgeMongoOAuthPartition(db, { partition })` with a `partition` that is missing, empty or not a string, or with `partition: 'default'` and no `signingKeys` choice (`purgeMongoOAuthPartition: the signing keys of the partition 'default' are also those of an unpartitioned deployment ...`).
+**When:** `purgeMongoOAuthPartition(db, { partition })` with a `partition` that is missing, empty or not a string, or with `partition: 'default'` and no `signingKeys` choice (`purgeMongoOAuthPartition: the signing keys of the partition 'default' are also those of an unpartitioned deployment ...`). The same text, with its own prefix, is thrown by `createMongoOAuth` and `createMongoSigningKeys` for an empty or non-string `partition` (see their entries above); `createMongoSigningKeys` reads `undefined` or `null` as `default`, so it throws only for a present value that is not a non-empty string.
 
 **Why:** the purge is destructive and cannot be undone, so it deletes nothing unless it knows exactly what to delete: there is no "purge everything". The name `default` is also where `createMongoSigningKeys(db)` keeps the keys of an unpartitioned deployment, so deleting them is said explicitly.
 
@@ -116,6 +117,19 @@ const store = createMongoOAuth(db, { partition: tenant.issuer }); // a non-empty
 ```ts
 await purgeMongoOAuthPartition(db, { partition: tenant.issuer }); // a non-empty string
 await purgeMongoOAuthPartition(db, { partition: 'default', signingKeys: false }); // keep the shared keys
+```
+
+### `purgeMongoOAuthPartition: signingKeys is a boolean`
+
+**When:** `purgeMongoOAuthPartition(db, { partition, signingKeys })` with a `signingKeys` that is present and not a boolean: a string such as `'false'`, a number, or `null`. Leaving the key out, or passing `undefined`, keeps the default (`true`, delete the keys).
+
+**Why:** `signingKeys` decides whether the partition's signing keys are destroyed, which cannot be undone. A value that is neither `true` nor `false` is refused before any I/O rather than read as one of them: `'false'` is truthy, so reading it would delete the keys the caller meant to keep.
+
+**Fix:**
+
+```ts
+await purgeMongoOAuthPartition(db, { partition: tenant.issuer }); // deletes the signing keys too
+await purgeMongoOAuthPartition(db, { partition: tenant.issuer, signingKeys: false }); // keeps them
 ```
 
 ### `purgeMongoOAuthPartition: pass the Db your app opened with @softistx/mongo (got undefined)`

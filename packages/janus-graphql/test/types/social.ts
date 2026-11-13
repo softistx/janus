@@ -38,6 +38,18 @@ export function social() {
 	// 45. No `auth` at all.
 	// @ts-expect-error — `auth` is required: the resolvers call `auth.social`.
 	socialResolvers({});
+
+	// 46. `auth` as a string: neither an instance nor a function of the context.
+	// @ts-expect-error — `auth` is the instance or a function answering it, not a string.
+	socialResolvers({ auth: 'janus' });
+
+	// 47. A function of the context answering an instance whose user types configure no `social`.
+	// @ts-expect-error — the function answers an instance with `social`, not one without.
+	socialResolvers({ auth: () => withoutSocial });
+
+	// 48. A function of the context answering something else than an instance.
+	// @ts-expect-error — the function answers the instance (or null), not a string.
+	socialResolvers({ auth: () => 'janus' });
 }
 
 // ── And the shapes that MUST keep compiling ─────────────────────────────────
@@ -46,5 +58,7 @@ export function allowed() {
 	return [
 		socialResolvers({ auth: withSocial }),
 		socialResolvers({ auth: withSocial, type: 'user' }),
+		socialResolvers({ auth: () => withSocial }),
+		socialResolvers({ auth: async () => null }),
 	];
 }
