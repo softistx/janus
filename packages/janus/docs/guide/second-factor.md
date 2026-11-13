@@ -118,6 +118,42 @@ id, a key that is not 32 bytes in base64 or base64url, and every id in
 that only opens. `parseSealingKeys` takes ids of up to 42 characters (`janus()` takes 64): a longer one is a `key:id` written the wrong way round, refused by position (`entry 2 has an id that looks like key material`), never echoed. `janus()` itself names such an entry by position too. A list it accepts is one `janus()` accepts, so a malformed variable
 stops the process at start instead of at the first enrolment.
 
+### Sealing your own secrets: `sealerFor`
+
+The same keys can seal a secret of your own at rest, such as an integration
+key stored per organisation. `sealerFor(keys, purpose)` returns a sealer whose
+keys are derived for `purpose`, so what it seals never opens under the second
+factor's keys or under another purpose:
+
+```ts
+import { parseSealingKeys, sealerFor } from '@softistx/janus';
+
+const keys = parseSealingKeys(process.env.TOTP_KEYS ?? '');
+const sealer = sealerFor(keys, 'integration-keys');
+
+const sealed = sealer.seal('org-1', 'sk_live_example'); // v1.<key id>.<iv>.<ciphertext and tag>
+sealer.unseal('org-1', sealed); // 'sk_live_example'
+sealer.unseal('org-2', sealed); // null: the id is bound to the value
+```
+
+- `sealWith` is the id of the key that seals new values (the first).
+- `seal(id, plaintext)` seals under the first key (AES-256-GCM); `id`, the
+  record the value belongs to, is the additional data.
+- `unseal(id, sealed)` answers `null` on any failure (another id, a changed
+  value, a key no longer held, text that is not a sealed value) and never throws.
+- Rotation is by key id: put the new key first and keep the old one until no
+  value is sealed with it. `needsReseal(sealed)` is `true` for a value sealed
+  under another key than the first; `unseal` then `seal` moves it.
+- Keep `purpose` stable: renamed, what was sealed no longer opens. A key
+  dropped before its values were sealed again does the same, and `unseal`
+  then emits a `JANUS_SEALER_UNKNOWN_KEY` warning once per key id (the id
+  only, never a value; an id of 43 characters or more is named by its
+  length). Build the sealer once, at start: the warning cap is per sealer.
+- `TypeError`s: an empty, longer than 256 characters or badly formed
+  `purpose` (a NUL or a lone surrogate), a list `parseSealingKeys` refuses,
+  and, from `seal`, arguments that are not two strings, an empty plaintext, or
+  a badly formed id or plaintext. `unseal` answers `null` for a badly formed id.
+
 ### What `janus()` refuses
 
 A configuration that cannot seal is refused when `janus()` is called, with a

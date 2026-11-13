@@ -1,0 +1,5 @@
+---
+"@softistx/janus": minor
+---
+
+`sealerFor(keys, purpose)` seals an application's own secrets at rest with the keys `janus()` and `parseSealingKeys` take. It returns `{ seal(id, plaintext), unseal(id, sealed), sealWith, needsReseal(sealed) }`: AES-256-GCM in the `v1.<key id>.<iv>.<ciphertext and tag>` form with the id as additional data, the first key seals and every key opens, so keys rotate by id. The key of each entry is derived for the purpose, so a value never opens under another purpose or under the second factor's keys. `unseal` answers `null` on any failure instead of throwing. An invalid key list, a purpose that is empty, over 256 characters or badly formed (a NUL or a lone surrogate), and a `seal` id or plaintext that is empty, not a string or badly formed are a `TypeError`; `unseal` answers `null` for such an id. `unseal` also emits a `JANUS_SEALER_UNKNOWN_KEY` process warning once per unknown key id (named by its length when it is 43 characters or more, never echoed), so a key dropped too early does not fail silently. New type `PurposeSealer`. Fixes #735.

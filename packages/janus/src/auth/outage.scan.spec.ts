@@ -9,7 +9,8 @@ import { join } from 'node:path';
  * application's listener, never a store, and warns — and social/provider-call.ts, whose one catch wraps a
  * social provider's call, never a store, and throws — and
  * devices/cookie.ts, whose one catch wraps a percent-decoding, never a store —
- * and issuers/create.ts, whose one catch wraps the application's `build`,
+ * and sealer-for.ts, whose one catch wraps a decipher, never a store, and
+ * answers `null` — and issuers/create.ts, whose one catch wraps the application's `build`,
  * never a store, and only evicts the failed entry (the caller still gets the rejection).
  */
 const GUARD = join(import.meta.dir, '..', 'stores', 'guard.ts');
@@ -20,6 +21,7 @@ const INVITATION_EVENTS = join(import.meta.dir, 'invitations', 'events.ts');
 const PROVIDER = join(import.meta.dir, 'social', 'provider-call.ts');
 const DEVICE_COOKIE = join(import.meta.dir, 'devices', 'cookie.ts');
 const ISSUERS = join(import.meta.dir, 'issuers', 'create.ts');
+const SEALER_FOR = join(import.meta.dir, 'sealer-for.ts');
 const ALLOWED = new Set([
 	GUARD,
 	OUTAGE,
@@ -29,6 +31,7 @@ const ALLOWED = new Set([
 	PROVIDER,
 	DEVICE_COOKIE,
 	ISSUERS,
+	SEALER_FOR,
 ]);
 
 /** The body of every `catch` in a file, comments out, whitespace collapsed. */
@@ -97,7 +100,7 @@ describe('the scan: no catch around a store call, in auth, permissions or stores
 		).toEqual([]);
 	});
 
-	it("and of the two allowed, the guard's always rethrows and outage.ts's absorb one named conflict each", async () => {
+	it("and of the allowed, the guard's always rethrows and outage.ts's absorb one named conflict each", async () => {
 		// Every catch and two-argument then, bound or not: one each, no more —
 		// outage.ts has two, one per named conflict it absorbs.
 		for (const path of ALLOWED) {
@@ -139,6 +142,35 @@ describe('the scan: no catch around a store call, in auth, permissions or stores
 				.replace(/\s+/g, ' ')
 				.trim(),
 		).toBe('try { return await call();');
+
+		// sealerFor's unseal: the try holds the decipher alone and the catch
+		// answers `null`, nothing else; and the file reaches no store.
+		const sealerSource = await Bun.file(SEALER_FOR).text();
+		expect(
+			sealerSource
+				.slice(
+					sealerSource.indexOf('try {'),
+					sealerSource.indexOf('} catch {') +
+						'} catch { return null; }'.length +
+						8,
+				)
+				.replace(/\s+/g, ' ')
+				.trim()
+				.slice(
+					0,
+					"try { return unseal(sealer, sealed, id, 'sealerFor').plain; } catch { return null; }"
+						.length,
+				),
+		).toBe(
+			"try { return unseal(sealer, sealed, id, 'sealerFor').plain; } catch { return null; }",
+		);
+		const imports = [...sealerSource.matchAll(/from '([^']+)'/g)].map(
+			(m) => m[1] as string,
+		);
+		expect(
+			imports.filter((i) => /\/port(\/|$)|\/stores\/(?!storable$)/.test(i)),
+		).toEqual([]);
+		expect(imports).toContain('../stores/storable');
 
 		// emit's: the try holds the listener alone — a store call moved
 		// inside it would be caught too — and the catch warns, and nothing
