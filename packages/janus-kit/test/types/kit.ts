@@ -9,7 +9,11 @@ import { janus, scryptHasher } from '@softistx/janus';
 import { defineModel, permissions } from '@softistx/janus/permissions';
 import type { RedisConnection } from '@softistx/redis';
 import { z } from 'zod';
-import { connectKit, defineConfig } from '../../src/drizzle/index';
+import {
+	connectKit,
+	defineConfig,
+	type KitApiKeyStore,
+} from '../../src/drizzle/index';
 
 declare const db: PgDatabase;
 declare const connection: RedisConnection;
@@ -92,3 +96,34 @@ defineConfig({ postgres: { db } });
 defineConfig({ postgres: {}, auth });
 // @ts-expect-error 10. telemetry as a string, as an environment variable reads
 defineConfig({ postgres: { db }, telemetry: 'true', auth });
+
+// Must keep compiling: with `apiKeys: true`, `auth` is given the store, and
+// an explicit `defineConfig<A, P>` still compiles.
+defineConfig({
+	postgres: { db },
+	apiKeys: true,
+	auth: (adapters) => {
+		const store: KitApiKeyStore = adapters.apiKeyStore;
+		void store;
+		return auth(adapters);
+	},
+});
+defineConfig<ReturnType<typeof auth>, never>({ postgres: { db }, auth });
+defineConfig({
+	postgres: { db },
+	auth: (adapters) => {
+		// @ts-expect-error 11. no `apiKeys: true`, no `apiKeyStore`
+		void adapters.apiKeyStore;
+		return auth(adapters);
+	},
+});
+declare const flag: boolean;
+defineConfig({
+	postgres: { db },
+	apiKeys: flag,
+	auth: (adapters) => {
+		// @ts-expect-error 12. `apiKeys` only known to be a boolean: not opted in
+		void adapters.apiKeyStore;
+		return auth(adapters);
+	},
+});

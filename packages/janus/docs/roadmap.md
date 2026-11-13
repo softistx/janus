@@ -10,7 +10,8 @@ dates here, and the version something shipped in is the only number.
   `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and
   the way a request was authenticated (session or key) and the key's id on
   `@softistx/janus-telemetry` spans. The events and the Drizzle table and store
-  (`createDrizzleApiKeys`) are in; the kit option and the telemetry flow follow.
+  (`createDrizzleApiKeys`) and the kit's `apiKeys: true` option are in; the telemetry
+  flow follows.
 
 ## Next
 

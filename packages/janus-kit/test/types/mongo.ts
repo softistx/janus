@@ -7,7 +7,11 @@
 import { janus, scryptHasher } from '@softistx/janus';
 import type { Db } from 'mongodb';
 import { z } from 'zod';
-import { connectKit, defineConfig } from '../../src/mongo/index';
+import {
+	connectKit,
+	defineConfig,
+	type KitApiKeyStore,
+} from '../../src/mongo/index';
 
 declare const db: Db;
 
@@ -43,3 +47,34 @@ defineConfig({
 defineConfig({ postgres: { url: 'postgres://localhost/janus' }, auth });
 // @ts-expect-error 6. neither a URL nor a Db
 defineConfig({ mongo: {}, auth });
+
+// Must keep compiling: with `apiKeys: true`, `auth` is given the store, and
+// an explicit `defineConfig<A, P>` still compiles.
+defineConfig({
+	mongo: { db },
+	apiKeys: true,
+	auth: (adapters) => {
+		const store: KitApiKeyStore = adapters.apiKeyStore;
+		void store;
+		return auth(adapters);
+	},
+});
+defineConfig<ReturnType<typeof auth>, never>({ mongo: { db }, auth });
+defineConfig({
+	mongo: { db },
+	auth: (adapters) => {
+		// @ts-expect-error 7. no `apiKeys: true`, no `apiKeyStore`
+		void adapters.apiKeyStore;
+		return auth(adapters);
+	},
+});
+declare const flag: boolean;
+defineConfig({
+	mongo: { db },
+	apiKeys: flag,
+	auth: (adapters) => {
+		// @ts-expect-error 8. `apiKeys` only known to be a boolean: not opted in
+		void adapters.apiKeyStore;
+		return auth(adapters);
+	},
+});

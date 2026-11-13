@@ -35,8 +35,11 @@ export type MongoConfig =
 	  };
 
 /** The kit's configuration over MongoDB: `mongo`, then the shared keys. */
-export interface KitConfig<A extends object, P extends object>
-	extends SharedConfig<A, P> {
+export interface KitConfig<
+	A extends object,
+	P extends object,
+	WithApiKeys extends boolean = false,
+> extends SharedConfig<A, P, WithApiKeys> {
 	readonly mongo: MongoConfig;
 }
 
@@ -52,9 +55,11 @@ export interface KitConfig<A extends object, P extends object>
  * });
  * ```
  */
-export function defineConfig<A extends object, P extends object = never>(
-	config: KitConfig<A, P>,
-): KitConfig<A, P> {
+export function defineConfig<
+	A extends object,
+	P extends object = never,
+	const WithApiKeys extends boolean = false,
+>(config: KitConfig<A, P, WithApiKeys>): KitConfig<A, P, WithApiKeys> {
 	checkConfig(config, 'defineConfig');
 	return Object.freeze({ ...config });
 }
