@@ -65,6 +65,8 @@
 import type { JsonObject } from './json';
 
 export type {
+	ApiKeyBound,
+	ApiKeyExpiringRequest,
 	ApiKeyId,
 	ApiKeyPageRequest,
 	ApiKeyRecord,

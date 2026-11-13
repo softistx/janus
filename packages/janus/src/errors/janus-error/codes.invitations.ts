@@ -7,10 +7,12 @@ export type KeyAndInvitationCode =
 	 */
 	| 'API_KEY_LIMIT'
 	/**
-	 * The name or the lifetime given to `apiKeys.create` is not acceptable: a
-	 * name that is empty or longer than 100 characters once trimmed, or a
-	 * lifetime `janus({ apiKeys: { lifetimes } })` does not list. Nothing was
-	 * written. Carries `field`, `'name'` or `'lifetime'`.
+	 * The name, lifetime, scopes or bound object given to `apiKeys.create` is
+	 * not acceptable: a name that is empty or longer than 100 characters once
+	 * trimmed, a lifetime `janus({ apiKeys: { lifetimes } })` does not list,
+	 * scopes that are not 1 to 32 scope tokens, or a bound object that is not
+	 * `{ type, id }`. Nothing was written. Carries `field`: `'name'`,
+	 * `'lifetime'`, `'scopes'` or `'bound'`.
 	 */
 	| 'API_KEY_INVALID'
 	/**

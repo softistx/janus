@@ -59,6 +59,10 @@ How the messages are shaped:
 - [`STEP_UP_REQUIRED` with `reason: 'apiKey'`](#step_up_required-with-reason-apikey)
 - [`TS2769: No overload matches this call` on `authenticate(request, { apiKey })`](#ts2769-no-overload-matches-this-call-on-authenticaterequest--apikey-)
 - [A valid API key answers `null` (anonymous)](#a-valid-api-key-answers-null-anonymous)
+- [`API_KEY_INVALID` with `field: 'scopes'` or `'bound'`](#api_key_invalid-with-field-scopes-or-bound)
+- [`TypeError: apiKeys.create: the API key store does not implement listBoundApiKeys and revokeBoundApiKeys`](#typeerror-apikeyscreate-the-api-key-store-does-not-implement-listboundapikeys-and-revokeboundapikeys)
+- [`TypeError: … does not implement listExpiringApiKeys and markApiKeyExpiryNotified`](#typeerror--does-not-implement-listexpiringapikeys-and-markapikeyexpirynotified)
+- [`assertApiKeyStore`: `has listBoundApiKeys without revokeBoundApiKeys: the bound capability needs both`](#assertapikeystore-has-listboundapikeys-without-revokeboundapikeys-the-bound-capability-needs-both)
 
 **Invitations**
 - [`INVITATION_INVALID` — `invitations.preview: this code names no pending invitation`](#invitation_invalid--invitationspreview-this-code-names-no-pending-invitation)
@@ -719,7 +723,7 @@ A runtime without `process.emitWarning` stays silent. Silence it with
 
 ### `API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`
 
-`ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'`.
+`ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'` (and `'scopes'` or `'bound'`, [below](#api_key_invalid-with-field-scopes-or-bound)).
 
 **When:** `apiKeys.create` with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
 **Fix:** answer 400 with `field`; offer the user the configured lifetimes only.
@@ -759,6 +763,35 @@ const { items } = await auth.apiKeys.list(user); // oldest first
 const stuck = items.findLast((key) => key.lastUsedAt === null && key.revokedAt === null);
 if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 ```
+
+### `API_KEY_INVALID` with `field: 'scopes'` or `'bound'`
+
+`apiKeys.create: scopes must be 1 to 32 distinct tokens of 1 to 100 printable characters, with no space, quote or backslash` / `apiKeys.create: bound must be { type, id }, a type of 1 to 64 characters and an id of 1 to 200`.
+
+**When:** `apiKeys.create` with `scopes` that is not an array of 1 to 32 scope tokens (an empty array included), or a `bound` that is not an object with string `type` and `id` of those lengths, or holds a NUL or a lone surrogate. Nothing is written.
+**Why:** both come from a request and are stored with the key, so they are checked like `name`.
+**Fix:** answer 400 with `field`. Leave `scopes` out for a key that may do everything its user may; do not send `[]`.
+
+### `TypeError: apiKeys.create: the API key store does not implement listBoundApiKeys and revokeBoundApiKeys`
+
+`…, so it cannot keep scopes or a bound object`; the same message prefixed `apiKeys.listBound` or `apiKeys.revokeAllBound`.
+
+**When:** `create` with `scopes` or `bound`, or `listBound` / `revokeAllBound`, on an instance whose key store lacks the optional `bound` capability.
+**Why:** a store without it would drop the fields, and a restricted key would come back as a full one. It is a wiring mistake, so a `TypeError` before anything is written.
+**Fix:** use a store that has it (`createMemoryApiKeys()`, `createMongoApiKeys(db)` of `@softistx/janus-mongo`), or add both methods to yours and run `describeApiKeyStores` on it.
+
+### `TypeError: … does not implement listExpiringApiKeys and markApiKeyExpiryNotified`
+
+**When:** `apiKeys.expiring` or `apiKeys.markExpiryNotified` on an instance whose key store lacks the optional `expiryNotice` capability. A `within` that is not a duration (`apiKeys.expiring: within: …`) is a `TypeError` too.
+**Fix:** use a store that has it, or add both methods; pass `within` as `'7d'` or a number of milliseconds above zero.
+
+### `assertApiKeyStore`: `has listBoundApiKeys without revokeBoundApiKeys: the bound capability needs both`
+
+The same for `expiryNotice` (`listExpiringApiKeys`, `markApiKeyExpiryNotified`), and `… must be a function or absent` for a method that is set to something else.
+
+**When:** `janus({ apiKeys: { store } })` or `assertApiKeyStore` on a store with half of an optional capability.
+**Why:** the core would use the half that is there and fail on the other at the first call.
+**Fix:** implement both methods of the pair, or neither.
 
 ### `authenticate: apiKey: true needs janus({ apiKeys }) — no API keys are configured`
 

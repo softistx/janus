@@ -145,7 +145,7 @@ export class ApiKeyLimitError extends JanusError {
 	override readonly code = 'API_KEY_LIMIT' as const;
 }
 
-/** The name or the lifetime given to `apiKeys.create` is not acceptable. */
+/** The name, lifetime, scopes or bound object given to `apiKeys.create` is not acceptable. */
 export class ApiKeyInvalidError extends JanusError {
 	override name = 'ApiKeyInvalidError';
 	override readonly code = 'API_KEY_INVALID' as const;

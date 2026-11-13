@@ -5,6 +5,7 @@
  * Part of what `janus()` hands back; `./index` gathers it.
  */
 
+import type { ApiKeyBound } from '../port/types/api-keys';
 import type { SessionRecord } from '../port/types/sessions';
 import type { ApiKey } from './api-keys';
 
@@ -35,6 +36,16 @@ export interface KeyAuthenticated<U> {
 	readonly user: U;
 	/** The key that authenticated the request. */
 	readonly apiKey: ApiKey;
+	/**
+	 * The key's scopes, as `apiKey.scopes`: `null` for an unscoped key. Janus
+	 * does not enforce them; the application does.
+	 */
+	readonly scopes: readonly string[] | null;
+	/**
+	 * The object the key is bound to, as `apiKey.bound`: `null` for an unbound
+	 * key. Janus does not enforce it; the application does.
+	 */
+	readonly bound: ApiKeyBound | null;
 	readonly session: null;
 	/** The token the request presented. */
 	readonly token: string;

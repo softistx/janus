@@ -29,6 +29,10 @@ describe('the API key suite itself', () => {
 			'outage.revokeUserApiKeys',
 			'outage.deleteUserApiKeys',
 			'outage.deleteExpiredApiKeys',
+			'outage.listBoundApiKeys',
+			'outage.revokeBoundApiKeys',
+			'outage.listExpiringApiKeys',
+			'outage.markApiKeyExpiryNotified',
 		]);
 	});
 
@@ -109,6 +113,71 @@ describe('the API key suite itself', () => {
 				open: async () => ({ store: createMemoryApiKeys() }),
 			}),
 		).toEqual({ skipped: expect.stringContaining('faults not provided') });
+	});
+
+	it('skips the bound and expiry cases, with the reason, for a store without them', async () => {
+		const {
+			listBoundApiKeys: _l,
+			revokeBoundApiKeys: _r,
+			listExpiringApiKeys: _e,
+			markApiKeyExpiryNotified: _m,
+			...required
+		} = createMemoryApiKeys();
+		const open = async () => ({ store: required });
+		const byId = (id: string) => {
+			const found = allApiKeyCases.find((c) => c.id === id);
+			if (found === undefined) throw new Error(`no ${id} case`);
+			return found;
+		};
+
+		expect(await runApiKeyCase(byId('apiKeys.bound.list'), { open })).toEqual({
+			skipped: expect.stringContaining('listBoundApiKeys'),
+		});
+		expect(await runApiKeyCase(byId('apiKeys.expiring'), { open })).toEqual({
+			skipped: expect.stringContaining('listExpiringApiKeys'),
+		});
+		expect(
+			await runApiKeyCase(byId('outage.revokeBoundApiKeys'), {
+				open: async () => ({
+					store: required,
+					faults: { async fail() {} },
+				}),
+			}),
+		).toEqual({ skipped: expect.stringContaining('revokeBoundApiKeys') });
+	});
+
+	it('fails a store that drops what binds a key', async () => {
+		const insert = allApiKeyCases.find((c) => c.id === 'apiKeys.bound.insert');
+		if (insert === undefined) throw new Error('no bound insert case');
+		const inner = createMemoryApiKeys();
+		const dropping = {
+			...inner,
+			insertApiKey: async (
+				record: Parameters<typeof inner.insertApiKey>[0],
+			) => {
+				const { scopes: _s, bound: _b, ...rest } = record;
+				await inner.insertApiKey(rest);
+			},
+		};
+
+		await expect(
+			runApiKeyCase(insert, { open: async () => ({ store: dropping }) }),
+		).rejects.toThrow('scopes and the bound object');
+	});
+
+	it('fails a store whose expiry notice lets two concurrent callers win', async () => {
+		const mark = allApiKeyCases.find(
+			(c) => c.id === 'apiKeys.expiryNotified.concurrent',
+		);
+		if (mark === undefined) throw new Error('no concurrent notice case');
+		const racy = {
+			...createMemoryApiKeys(),
+			markApiKeyExpiryNotified: async () => true,
+		};
+
+		await expect(
+			runApiKeyCase(mark, { open: async () => ({ store: racy }) }),
+		).rejects.toThrow('exactly one');
 	});
 
 	it('accepts a StoreFailure as the outage error', () => {

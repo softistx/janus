@@ -2,7 +2,12 @@ import { describeSuite, fromGlobals, SKIP_REASONS } from '../describe';
 import type { ConformanceRunner } from '../types';
 import { apiKeyStoreCases } from './cases';
 import { apiKeyOutageCases } from './cases/outage';
-import type { ApiKeyCase, ApiKeyHarness } from './types';
+import type {
+	ApiKeyCase,
+	ApiKeyHarness,
+	ApiKeyNeed,
+	OpenedApiKeys,
+} from './types';
 
 /** Every case, in the order they are described. */
 export const allApiKeyCases: readonly ApiKeyCase[] = [
@@ -18,9 +23,8 @@ export async function runApiKeyCase(
 	const opened = await harness.open();
 
 	try {
-		if (apiKeyCase.needs === 'faults' && opened.faults === undefined) {
-			return { skipped: SKIP_REASONS.faults };
-		}
+		const missing = missingNeed(apiKeyCase, opened);
+		if (missing !== null) return { skipped: SKIP_REASONS[missing] };
 		await apiKeyCase.run({
 			store: opened.store,
 			faults: opened.faults ?? null,
@@ -29,6 +33,30 @@ export async function runApiKeyCase(
 	} finally {
 		await opened.close?.();
 	}
+}
+
+/** The first thing the case needs that this store or harness lacks, or `null`. */
+function missingNeed(
+	apiKeyCase: ApiKeyCase,
+	opened: OpenedApiKeys,
+): 'faults' | 'apiKeysBound' | 'apiKeysExpiryNotice' | null {
+	const needs: readonly ApiKeyNeed[] =
+		apiKeyCase.needs === undefined
+			? []
+			: typeof apiKeyCase.needs === 'string'
+				? [apiKeyCase.needs]
+				: apiKeyCase.needs;
+	const { store } = opened;
+	for (const need of needs) {
+		if (need === 'faults' && opened.faults === undefined) return 'faults';
+		if (need === 'bound' && store.listBoundApiKeys === undefined) {
+			return 'apiKeysBound';
+		}
+		if (need === 'expiryNotice' && store.listExpiringApiKeys === undefined) {
+			return 'apiKeysExpiryNotice';
+		}
+	}
+	return null;
 }
 
 /** Describes the whole API key suite under the adapter's test runner. */

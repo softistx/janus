@@ -1,4 +1,4 @@
-/** The `auth.apiKeys` surface: create, list, revoke, revokeAll. */
+/** The `auth.apiKeys` surface: create, list, revoke, revokeAll, and the bound and expiry methods beside. */
 
 import { NotFoundError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
@@ -6,7 +6,9 @@ import { invalidCursor, pageLimit } from '../../pagination/cursor-page';
 import { type Context, refId } from '../context';
 import type { ApiKeyStore } from '../port/types';
 import type { ApiKeysApi } from '../types';
+import { boundApi } from './bound';
 import { createApiKey } from './create';
+import { expiryApi } from './expiry';
 import { toApiKey } from './to-api-key';
 
 /** `ApiKeysApi`, degenericised: `janus()` casts it to the typed form once. */
@@ -72,5 +74,8 @@ export function apiKeysApi(
 			if (!isId(owner)) return 0;
 			return keys.revokeUserApiKeys(owner, clock.now());
 		},
+
+		...boundApi(context, settings.prefix, keys),
+		...expiryApi(context, settings.prefix, keys),
 	};
 }

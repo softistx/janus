@@ -7,17 +7,22 @@ import { hashSecret, mintSecret } from '../../secrets';
 import type { CreatedApiKey, Principal } from '../../types';
 import { toApiKey } from '../to-api-key';
 import { apiKeyToken } from '../token';
-import { checkAfterInsert, checkBeforeInsert, type Settings } from './checks';
+import {
+	type CreateInput,
+	checkAfterInsert,
+	checkBeforeInsert,
+	type Settings,
+} from './checks';
 
 export async function createApiKey(
 	context: Context,
 	settings: Settings,
 	keys: ApiKeyStore,
 	current: Principal<{ readonly id: string; readonly type: string }>,
-	input: { readonly name: string; readonly lifetime: string | number },
+	input: CreateInput,
 ): Promise<CreatedApiKey> {
 	const { clock } = context;
-	const { user, name, lifetimeMs } = await checkBeforeInsert(
+	const { user, name, lifetimeMs, extra } = await checkBeforeInsert(
 		context,
 		settings,
 		keys,
@@ -37,6 +42,7 @@ export async function createApiKey(
 		expiresAt: new Date(createdAt.getTime() + lifetimeMs),
 		lastUsedAt: null,
 		revokedAt: null,
+		...extra,
 	};
 
 	// The count after the insert stays as the race guard — two creations

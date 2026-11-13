@@ -5,6 +5,9 @@ import { apiKey } from '../fixtures';
 import type { ApiKeyCase, ApiKeyMethod } from '../types';
 
 const seeded = apiKey({ id: '00000000-0000-7000-8000-000000000001' });
+const boundTo = { type: 'workspace', id: 'w1' } as const;
+/** The seed of a `bound` case: only a store with the capability is handed a bound key. */
+const seededBound = { ...seeded, bound: boundTo };
 const when = new Date('2026-09-01T00:00:00.000Z');
 
 /**
@@ -18,14 +21,16 @@ function outage(
 	method: ApiKeyMethod,
 	call: (store: ApiKeyStore) => Promise<unknown>,
 	after?: (store: ApiKeyStore) => Promise<void>,
+	capability?: 'bound' | 'expiryNotice',
 ): ApiKeyCase {
+	const seed = capability === 'bound' ? seededBound : seeded;
 	return {
 		id: `outage.${method}`,
 		group: 'outage',
 		name: `apiKeys.${method} rejects when the store cannot answer — never null, false, 0 or an empty page`,
-		needs: 'faults',
+		needs: capability === undefined ? 'faults' : ['faults', capability],
 		async run({ store, faults }) {
-			await store.insertApiKey(seeded);
+			await store.insertApiKey(seed);
 			await faults?.fail(method);
 
 			const error = await rejects(
@@ -108,4 +113,45 @@ export const apiKeyOutageCases: readonly ApiKeyCase[] = [
 			)(new Date('2100-01-01T00:00:00.000Z')),
 		),
 	),
+	outage(
+		'listBoundApiKeys',
+		(store) =>
+			present(store.listBoundApiKeys)(boundTo, { first: 10, after: null }),
+		undefined,
+		'bound',
+	),
+	outage(
+		'revokeBoundApiKeys',
+		(store) => present(store.revokeBoundApiKeys)(seeded.userId, boundTo, when),
+		unrevoked,
+		'bound',
+	),
+	outage(
+		'listExpiringApiKeys',
+		(store) =>
+			present(store.listExpiringApiKeys)({
+				now: when,
+				before: new Date('2100-01-01T00:00:00.000Z'),
+				first: 10,
+				after: null,
+			}),
+		undefined,
+		'expiryNotice',
+	),
+	outage(
+		'markApiKeyExpiryNotified',
+		(store) => present(store.markApiKeyExpiryNotified)(seeded.id, when),
+		async (store) =>
+			equal(
+				(await store.findApiKey(seeded.id))?.expiryNotifiedAt,
+				undefined,
+				'a rejected notice should have recorded nothing',
+			),
+		'expiryNotice',
+	),
 ];
+
+/** An optional method the case's `needs` proved present. */
+function present<F>(method: F | undefined): F {
+	return method as F;
+}

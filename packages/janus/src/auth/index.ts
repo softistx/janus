@@ -80,6 +80,8 @@ export {
 	createMemoryStores,
 } from './port/memory';
 export type {
+	ApiKeyBound,
+	ApiKeyExpiringRequest,
 	ApiKeyId,
 	ApiKeyPageRequest,
 	ApiKeyRecord,
@@ -126,11 +128,13 @@ export type {
 	AnyTypeResetPasswordApi,
 	AnyTypeVerifyEmailApi,
 	ApiKey,
+	ApiKeyPage,
 	ApiKeysApi,
 	Authenticated,
 	AvatarApi,
 	ChangeEmailApi,
 	Checked,
+	CreateApiKeyInput,
 	CreatedApiKey,
 	EmailOf,
 	FindByEmailApi,

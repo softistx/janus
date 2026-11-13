@@ -1345,6 +1345,22 @@ assertFresh(principal, '10m'); // a key always throws STEP_UP_REQUIRED, reason '
 
 A key is never fresh and renews nothing; `lastUsedAt` is written at most once
 per `lastUsedEvery`; an outage is `STORE_FAILED`.
+
+A key can carry `scopes` and be `bound` to one object; both come back on the
+principal, and your route enforces them. `listBound`, `revokeAllBound`,
+`expiring` and `markExpiryNotified` serve them and the expiry notices:
+
+```ts
+await auth.apiKeys.create(current, {
+	name: 'Assistant',
+	lifetime: '30d',
+	scopes: ['tools:read'],
+	bound: { type: 'workspace', id },
+});
+principal.scopes; // ['tools:read'] on a key principal, null on an unscoped key
+await auth.apiKeys.revokeAllBound(user, { type: 'workspace', id }); // → how many
+```
+
 [The API keys guide](docs/guide/api-keys.md) has every option and error.
 
 ### Invitations — `invitations`
@@ -2015,7 +2031,12 @@ The API key store, `ApiKeyStore`, is a **separate, optional port**: no adapter
 has to implement it, and `JanusStores` does not change. Its suite is
 `describeApiKeyStores({ name, harness })` (`referenceApiKeyHarness()` is the
 example; `assertApiKeyStore` and `createMemoryApiKeys()` are its guard and
-reference store). The flows that use it are in the [API keys guide](./docs/guide/api-keys.md).
+reference store). Two capabilities are optional, each a pair of methods:
+`bound` (`listBoundApiKeys`, `revokeBoundApiKeys`; a store with it also keeps
+`scopes` and `bound` on the record) and `expiryNotice` (`listExpiringApiKeys`,
+`markApiKeyExpiryNotified`). Half a pair is refused; the suite skips the cases
+of a capability the store lacks, with its reason. The flows that use it are in
+the [API keys guide](./docs/guide/api-keys.md).
 
 The invitation store, `InvitationStore`, is a separate, optional port in the
 same way. Its suite is `describeInvitationStores({ name, harness })`

@@ -38,6 +38,7 @@ export {
 	type ApiKeyFaults,
 	type ApiKeyHarness,
 	type ApiKeyMethod,
+	type ApiKeyNeed,
 	allApiKeyCases,
 	apiKeyOutageCases,
 	apiKeyStoreCases,

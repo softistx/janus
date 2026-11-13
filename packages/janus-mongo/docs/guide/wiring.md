@@ -93,6 +93,14 @@ It connects to nothing. `touchApiKey` is one conditional `updateOne`, so a busy
 key costs one write per throttle window and, of concurrent calls, exactly one
 answers `true`. A failure is a `StoreFailure` with `slot: 'apiKeys'`.
 
+It has both optional capabilities of the port, so `apiKeys.create` accepts
+`scopes` and `bound`, and `listBound`, `revokeAllBound`, `expiring` and
+`markExpiryNotified` work: `scopes`, `bound` and `expiryNotifiedAt` are fields
+of the document, absent when unset, so a key without them is stored as before.
+`markApiKeyExpiryNotified` is one `updateOne` on `expiryNotifiedAt` absent, so
+of concurrent sweeps exactly one claims a key. The `bound` index comes from
+`syncMongoApiKeys(db)`: run it again after upgrading.
+
 ### Partitioned stores
 
 `createMongoStores(db, { partition })` and `createMongoInvitations(db, { partition })`

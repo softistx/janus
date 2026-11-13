@@ -1,6 +1,13 @@
-import type { ApiKeyRecord, ApiKeyStore, Id } from '@softistx/janus';
+import type {
+	ApiKeyBound,
+	ApiKeyRecord,
+	ApiKeyStore,
+	CursorPage,
+	Id,
+} from '@softistx/janus';
 import {
 	type DocumentOf,
+	type FilterOf,
 	getCollection,
 	type SyncOptions,
 	type SyncReport,
@@ -22,6 +29,14 @@ function toDocument(record: ApiKeyRecord): ApiKeyDocument {
 		expiresAt: record.expiresAt,
 		lastUsedAt: record.lastUsedAt,
 		revokedAt: record.revokedAt,
+		// Absent when unset, so a key without them is stored as before.
+		...(record.scopes === undefined ? {} : { scopes: [...record.scopes] }),
+		...(record.bound === undefined
+			? {}
+			: { bound: { type: record.bound.type, id: record.bound.id } }),
+		...(record.expiryNotifiedAt === undefined
+			? {}
+			: { expiryNotifiedAt: record.expiryNotifiedAt }),
 	};
 }
 
@@ -37,19 +52,31 @@ function toRecord(document: ApiKeyDocument): ApiKeyRecord {
 		expiresAt: document.expiresAt,
 		lastUsedAt: document.lastUsedAt,
 		revokedAt: document.revokedAt,
+		...(document.scopes === undefined ? {} : { scopes: document.scopes }),
+		...(document.bound === undefined
+			? {}
+			: { bound: { type: document.bound.type, id: document.bound.id } }),
+		...(document.expiryNotifiedAt === undefined
+			? {}
+			: { expiryNotifiedAt: document.expiryNotifiedAt }),
 	};
 }
 
-/** One page of a user's keys in id order, whatever their state. */
+/** The filter of the keys bound to one object. */
+function boundTo(bound: ApiKeyBound) {
+	return { 'bound.type': bound.type, 'bound.id': bound.id };
+}
+
+/** One page of the keys that match `filter`, in id order, whatever their state. */
 async function listPage(
 	db: Db,
-	userId: string,
+	filter: FilterOf<typeof apiKeys>,
 	first: number,
 	after: string | null,
-): Promise<{ items: ApiKeyRecord[]; nextCursor: Id | null }> {
+): Promise<CursorPage<ApiKeyRecord>> {
 	// One more than the page, to know whether another follows.
 	const found = await getCollection(db, apiKeys).findMany({
-		filter: after === null ? { userId } : { userId, _id: { $gt: after } },
+		filter: after === null ? filter : { ...filter, _id: { $gt: after } },
 		sort: { _id: 1 },
 		limit: first + 1,
 	});
@@ -74,7 +101,12 @@ async function listPage(
  * Every conditional write is one driver call: `touchApiKey` is one
  * `updateOne` whose filter holds the staleness test, so of concurrent calls
  * on a stale key exactly one matches. `revokeApiKey` is a pipeline update,
- * keeping the first `revokedAt`.
+ * keeping the first `revokedAt`. `markApiKeyExpiryNotified` is one
+ * `updateOne` whose filter holds `expiryNotifiedAt: null`, so of concurrent
+ * calls exactly one writes.
+ *
+ * It has both optional capabilities, `bound` and `expiryNotice`: `scopes` and
+ * `bound` are stored as given, and absent on a key created without them.
  *
  * `deleteExpiredApiKeys` is not implemented: a TTL index drops lapsed keys
  * (after a grace), so `auth.collectExpired()` has nothing to do for them.
@@ -104,7 +136,7 @@ export function createMongoApiKeys(db: Db): ApiKeyStore {
 			}),
 
 		listUserApiKeys: (userId, { first, after }) =>
-			run$('listUserApiKeys', () => listPage(db, userId, first, after)),
+			run$('listUserApiKeys', () => listPage(db, { userId }, first, after)),
 
 		touchApiKey: (id, at, staleBefore) =>
 			run$('touchApiKey', async () => {
@@ -142,6 +174,44 @@ export function createMongoApiKeys(db: Db): ApiKeyStore {
 			run$('deleteUserApiKeys', async () => {
 				const result = await collection.raw.deleteMany({ userId });
 				return result.deletedCount;
+			}),
+
+		listBoundApiKeys: (bound, { first, after }) =>
+			run$('listBoundApiKeys', () =>
+				listPage(db, boundTo(bound), first, after),
+			),
+
+		revokeBoundApiKeys: (userId, bound, at) =>
+			run$('revokeBoundApiKeys', async () => {
+				const result = await collection.raw.updateMany(
+					{ ...boundTo(bound), userId, revokedAt: null },
+					{ $set: { revokedAt: at } },
+				);
+				return result.modifiedCount;
+			}),
+
+		listExpiringApiKeys: ({ now, before, first, after }) =>
+			run$('listExpiringApiKeys', () =>
+				listPage(
+					db,
+					{
+						revokedAt: null,
+						// Absent until notified; never stored as null.
+						expiryNotifiedAt: { $exists: false },
+						expiresAt: { $gt: now, $lte: before },
+					},
+					first,
+					after,
+				),
+			),
+
+		markApiKeyExpiryNotified: (id, at) =>
+			run$('markApiKeyExpiryNotified', async () => {
+				const result = await collection.raw.updateOne(
+					{ _id: id, expiryNotifiedAt: { $exists: false } },
+					{ $set: { expiryNotifiedAt: at } },
+				);
+				return result.matchedCount === 1;
 			}),
 	};
 }

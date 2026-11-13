@@ -15,6 +15,18 @@ import type { CursorPage } from '../../../pagination/cursor-page';
 export type ApiKeyId = string;
 
 /**
+ * The one object a key is bound to: a workspace, an account, a project… The
+ * core never reads what it names; the application decides what a key bound
+ * to it may reach.
+ */
+export interface ApiKeyBound {
+	/** What kind of object: `workspace`, `account`… 1 to 64 characters. */
+	readonly type: string;
+	/** Which one, as the application names it. 1 to 200 characters. */
+	readonly id: string;
+}
+
+/**
  * An API key, as a store holds it.
  *
  * **The secret is never stored.** The core mints 32 random bytes, hands the
@@ -35,6 +47,19 @@ export interface ApiKeyRecord {
 	readonly lastUsedAt: Date | null;
 	/** `null` while the key stands. */
 	readonly revokedAt: Date | null;
+	/**
+	 * What the key may do, as the application names it (`mcp:read`…); absent
+	 * for a key that may do whatever its user may. Only a store with the
+	 * `bound` capability is handed one.
+	 */
+	readonly scopes?: readonly string[];
+	/**
+	 * The object the key acts in, and only in; absent for a key that is bound
+	 * to nothing. Only a store with the `bound` capability is handed one.
+	 */
+	readonly bound?: ApiKeyBound;
+	/** When the expiry notice was recorded; absent until it is. */
+	readonly expiryNotifiedAt?: Date;
 }
 
 /** Which keys of one user a page lists, and how much of it to read. */
@@ -48,6 +73,14 @@ export interface ApiKeyPageRequest {
 	 * name a stored key: the page is every id strictly greater than it.
 	 */
 	readonly after: ApiKeyId | null;
+}
+
+/** Which keys the expiry sweep lists, and how much of it to read. */
+export interface ApiKeyExpiringRequest extends ApiKeyPageRequest {
+	/** Only keys whose `expiresAt` is strictly after it: a lapsed key is no notice's business. */
+	readonly now: Date;
+	/** Only keys whose `expiresAt` is at or before it. */
+	readonly before: Date;
 }
 
 /**
@@ -115,4 +148,47 @@ export interface ApiKeyStore {
 	 * TTL index — does not implement it.
 	 */
 	deleteExpiredApiKeys?(before: Date): Promise<number>;
+
+	/**
+	 * **Optional capability `bound`**, with `revokeBoundApiKeys`: a store that
+	 * has them also stores `scopes` and `bound` as given, and answers them
+	 * verbatim. A store without them is never handed either field.
+	 *
+	 * Every key bound to `bound` — same `type` and `id`, standing, revoked or
+	 * lapsed, whoever holds it — in id order, paged as `listUserApiKeys` is.
+	 */
+	listBoundApiKeys?(
+		bound: ApiKeyBound,
+		page: ApiKeyPageRequest,
+	): Promise<CursorPage<ApiKeyRecord>>;
+
+	/**
+	 * **Optional capability `bound`.** Revokes every standing key of one user
+	 * bound to `bound`, and answers how many this call revoked; `0` is an
+	 * answer. The user's other keys stand.
+	 */
+	revokeBoundApiKeys?(
+		userId: Id,
+		bound: ApiKeyBound,
+		at: Date,
+	): Promise<number>;
+
+	/**
+	 * **Optional capability `expiryNotice`**, with `markApiKeyExpiryNotified`.
+	 * The standing keys — not revoked — whose `expiresAt` is after `now` and at
+	 * or before `before`, and that have no `expiryNotifiedAt`, in id order,
+	 * paged as `listUserApiKeys` is.
+	 */
+	listExpiringApiKeys?(
+		request: ApiKeyExpiringRequest,
+	): Promise<CursorPage<ApiKeyRecord>>;
+
+	/**
+	 * **Optional capability `expiryNotice`.** Records `expiryNotifiedAt = at`
+	 * — **a conditional write**: only on a key that exists and has none yet.
+	 * `true` when this call wrote; `false` for no such key or one already
+	 * notified, which keeps its first instant. Of concurrent calls on one key,
+	 * exactly one answers `true`.
+	 */
+	markApiKeyExpiryNotified?(id: ApiKeyId, at: Date): Promise<boolean>;
 }

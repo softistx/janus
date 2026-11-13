@@ -23,14 +23,31 @@ export const apiKeys = defineCollection({
 		expiresAt: at,
 		lastUsedAt: at.nullable(),
 		revokedAt: at.nullable(),
+		/** What the key may do, as the application names it; absent on an unscoped key. */
+		scopes: z.array(z.string()).optional(),
+		/** The one object the key acts for; absent on a key bound to none. */
+		bound: z.object({ type: z.string(), id: z.string() }).optional(),
+		/** When the expiry notice was recorded; absent until it is. */
+		expiryNotifiedAt: at.optional(),
 	}),
 	indexes: [
 		/** `listUserApiKeys` reads one user's keys in `_id` order; its prefix serves the per-user revoke and delete. */
 		{ key: { userId: 1, _id: 1 }, name: 'userId' },
 		/**
+		 * `listBoundApiKeys` reads one object's keys in `_id` order; its prefix
+		 * serves `revokeBoundApiKeys`. Partial: a key bound to none is not in it,
+		 * so unbound keys cost the index nothing.
+		 */
+		{
+			key: { 'bound.type': 1, 'bound.id': 1, _id: 1 },
+			name: 'bound',
+			partialFilterExpression: { 'bound.type': { $exists: true } },
+		},
+		/**
 		 * Storage hygiene, **not** the expiry: dropped `API_KEY_GRACE_SECONDS`
 		 * after `expiresAt`, by a monitor that runs every sixty seconds. The
 		 * core compares `expiresAt` on every read, which is what expires a key.
+		 * Its range also serves `listExpiringApiKeys`, whose window is short.
 		 */
 		{
 			key: { expiresAt: 1 },

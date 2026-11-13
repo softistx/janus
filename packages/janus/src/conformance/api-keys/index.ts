@@ -25,5 +25,6 @@ export type {
 	ApiKeyFaults,
 	ApiKeyHarness,
 	ApiKeyMethod,
+	ApiKeyNeed,
 	OpenedApiKeys,
 } from './types';

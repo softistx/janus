@@ -1,4 +1,11 @@
-import type { ApiKeyId, ApiKeyRecord, ApiKeyStore } from '../types';
+import type { CursorPage } from '../../../pagination/cursor-page';
+import type {
+	ApiKeyBound,
+	ApiKeyId,
+	ApiKeyPageRequest,
+	ApiKeyRecord,
+	ApiKeyStore,
+} from '../types';
 import { copy } from './copy';
 
 /**
@@ -23,20 +30,8 @@ export function createMemoryApiKeys(): ApiKeyStore {
 			return stored === undefined ? null : copy(stored);
 		},
 
-		async listUserApiKeys(userId, { first, after }) {
-			// A Map keeps insertion order, not id order.
-			const ids = [...byId.values()]
-				.filter((key) => key.userId === userId)
-				.map((key) => key.id)
-				.filter((id) => after === null || id > after)
-				.sort();
-			const pageIds = ids.slice(0, first);
-			const last = pageIds.at(-1);
-
-			return {
-				items: pageIds.map((id) => copy(byId.get(id) as ApiKeyRecord)),
-				nextCursor: ids.length > first && last !== undefined ? last : null,
-			};
+		async listUserApiKeys(userId, page) {
+			return pageWhere(byId, page, (key) => key.userId === userId);
 		},
 
 		async touchApiKey(id, at, staleBefore) {
@@ -86,6 +81,78 @@ export function createMemoryApiKeys(): ApiKeyStore {
 				(stored) => stored.expiresAt.getTime() <= before.getTime(),
 			);
 		},
+
+		async listBoundApiKeys(bound, page) {
+			return pageWhere(byId, page, (key) => sameBound(key.bound, bound));
+		},
+
+		async revokeBoundApiKeys(userId, bound, at) {
+			let revoked = 0;
+
+			for (const [id, stored] of byId) {
+				if (
+					stored.userId === userId &&
+					stored.revokedAt === null &&
+					sameBound(stored.bound, bound)
+				) {
+					byId.set(id, { ...stored, revokedAt: new Date(at) });
+					revoked += 1;
+				}
+			}
+
+			return revoked;
+		},
+
+		async listExpiringApiKeys({ now, before, first, after }) {
+			return pageWhere(
+				byId,
+				{ first, after },
+				(key) =>
+					key.revokedAt === null &&
+					key.expiryNotifiedAt === undefined &&
+					key.expiresAt.getTime() > now.getTime() &&
+					key.expiresAt.getTime() <= before.getTime(),
+			);
+		},
+
+		async markApiKeyExpiryNotified(id, at) {
+			const stored = byId.get(id);
+			if (stored === undefined || stored.expiryNotifiedAt !== undefined) {
+				return false;
+			}
+
+			byId.set(id, { ...stored, expiryNotifiedAt: new Date(at) });
+			return true;
+		},
+	};
+}
+
+function sameBound(
+	stored: ApiKeyBound | undefined,
+	bound: ApiKeyBound,
+): boolean {
+	return (
+		stored !== undefined && stored.type === bound.type && stored.id === bound.id
+	);
+}
+
+/** One page of the keys that match, in id order — a Map keeps insertion order, not id order. */
+function pageWhere(
+	byId: Map<ApiKeyId, ApiKeyRecord>,
+	{ first, after }: ApiKeyPageRequest,
+	matches: (stored: ApiKeyRecord) => boolean,
+): CursorPage<ApiKeyRecord> {
+	const ids = [...byId.values()]
+		.filter(matches)
+		.map((key) => key.id)
+		.filter((id) => after === null || id > after)
+		.sort();
+	const pageIds = ids.slice(0, first);
+	const last = pageIds.at(-1);
+
+	return {
+		items: pageIds.map((id) => copy(byId.get(id) as ApiKeyRecord)),
+		nextCursor: ids.length > first && last !== undefined ? last : null,
 	};
 }
 

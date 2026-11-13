@@ -540,7 +540,15 @@ pages in id order (creation order); `touchApiKey(id, at, staleBefore)` is a cond
 that answers whether it wrote (one winner among concurrent calls, never on a
 revoked key); `revokeApiKey` keeps the first `revokedAt`;
 `revokeUserApiKeys` and `deleteUserApiKeys` answer counts; `deleteExpiredApiKeys`
-is optional. `assertApiKeyStore(store, where)` checks the shape and
+is optional. Two optional capabilities are pairs: `bound` —
+`listBoundApiKeys(bound, { first, after })` (any user's keys with that
+`{ type, id }`, in id order) and `revokeBoundApiKeys(userId, bound, at)` (a
+count), and a store with it keeps `scopes` and `bound` on the record verbatim,
+absent when unset — and `expiryNotice` — `listExpiringApiKeys({ now, before,
+first, after })` (not revoked, `now < expiresAt <= before`, no
+`expiryNotifiedAt`) and `markApiKeyExpiryNotified(id, at)`, a conditional
+write that answers `true` only for the call that set it, so of concurrent calls
+exactly one wins. Half a pair is refused. `assertApiKeyStore(store, where)` checks the shape and
 `createMemoryApiKeys()` is the reference store. Its suite is
 `describeApiKeyStores`, with `referenceApiKeyHarness()` as the example.
 
@@ -660,7 +668,7 @@ compile error naming the missing method.
 | --- | --- | --- |
 | `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 99: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — twenty-nine of them | `{ stores, faults?, close? }` |
 | `describeRelationStores({ name, harness, runner?, faults?, skip? })` | 16: the relation store, ids of edge characters, and one outage per method | `{ store, faults?, close? }` |
-| `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method | `{ store, faults?, close? }` |
+| `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method; the `bound` and `expiryNotice` cases are skipped, with their reason, for a store without that capability | `{ store, faults?, close? }` |
 | `describeInvitationStores({ name, harness, runner?, faults?, skip? })` | the optional `InvitationStore`: insert and the pending constraint, find by id and by code hash, list, count, the conditional update, delete, and one outage per method | `{ store, faults?, close? }` |
 
 `harness.open()` is called **once per case** and must answer fresh, empty

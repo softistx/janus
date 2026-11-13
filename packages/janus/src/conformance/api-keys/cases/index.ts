@@ -1,4 +1,6 @@
 import type { ApiKeyCase } from '../types';
+import { apiKeyBoundCases } from './bound';
+import { apiKeyExpiryCases } from './expiry';
 import { apiKeyInsertCases } from './insert';
 import { apiKeyRevokeCases } from './revoke';
 import { apiKeyTouchCases } from './touch';
@@ -8,4 +10,6 @@ export const apiKeyStoreCases: readonly ApiKeyCase[] = [
 	...apiKeyInsertCases,
 	...apiKeyTouchCases,
 	...apiKeyRevokeCases,
+	...apiKeyBoundCases,
+	...apiKeyExpiryCases,
 ];
