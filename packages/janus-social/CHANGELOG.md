@@ -1,5 +1,11 @@
 # @softistx/janus-social
 
+## 0.3.0
+
+### Minor Changes
+
+- [#747](https://github.com/softistx/nxgt-janus/pull/747) [`bb2df68`](https://github.com/softistx/nxgt-janus/commit/bb2df68c20e882eb6afdca23a18ce64d4334bbe1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The step-up OpenID Connect preset is renamed `oidcStepUp` (options `OidcStepUpOptions`, guide `docs/guide/oidc-step-up.md`). Its old name `clavix` and `ClavixOptions` stay as deprecated aliases of the same function and type; move to `oidcStepUp`. Behaviour is unchanged, except that wiring errors now read `oidcStepUp: ...`.
+
 ## 0.2.9
 
 ### Patch Changes
