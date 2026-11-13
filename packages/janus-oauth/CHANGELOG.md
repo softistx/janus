@@ -1,5 +1,13 @@
 # @nxgt/janus-oauth
 
+## 0.10.0
+
+### Minor Changes
+
+- [#708](https://github.com/softistx/nxgt-janus/pull/708) [`e1f3f59`](https://github.com/softistx/nxgt-janus/commit/e1f3f5946d984934d9ccab367aa78c0bef2fefeb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `accessTokens: { format: 'jwt', keys, claims }`: a hook that adds claims (a `roles` array, say) to every JWT access token at signing time, as `ClaimsFor` does for an ID token. It gets `{ subject, clientId, scopes, audience }`, may be async, and runs on every issue and refresh. A claim named `iss`, `sub`, `aud`, `exp`, `iat`, `nbf`, `jti`, `client_id` or `scope` (`RESERVED_ACCESS_TOKEN_CLAIMS`) is refused with a `TypeError` and no token is stored. Introspection does not return the extra claims. Exports `AccessTokenClaimsHook`, `AccessTokenClaimsContext` and `RESERVED_ACCESS_TOKEN_CLAIMS`. [#705](https://github.com/softistx/nxgt-janus/issues/705)
+
+- [#707](https://github.com/softistx/nxgt-janus/pull/707) [`3c3e486`](https://github.com/softistx/nxgt-janus/commit/3c3e4860973d4941acadd096f4eb60f4544811a2) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The OAuth store lists clients and a client's grants, and revokes by client, for an admin console ([#706](https://github.com/softistx/nxgt-janus/issues/706)). New optional `OAuthStore` methods `listClients({ cursor, limit })`, `listClientGrants(clientId, { cursor, limit })` (both answer `{ items, nextCursor }`) and `revokeClientGrants(clientId, at)`, implemented by the memory and MongoDB stores and tried by the conformance suite; an `OAuthClientRecord` carries an optional `grantTypes`, which dynamic registration and `createClient` record; and `oauth.grants` gains `listClients`, `listForClient` and `revokeForClient`. Existing stores keep working. The MongoDB store adds a `clientId` index on grants, access tokens and refresh tokens: run `syncMongoOAuth(db)`.
+
 ## 0.9.3
 
 ### Patch Changes

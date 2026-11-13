@@ -1,5 +1,16 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.9.0
+
+### Minor Changes
+
+- [#707](https://github.com/softistx/nxgt-janus/pull/707) [`3c3e486`](https://github.com/softistx/nxgt-janus/commit/3c3e4860973d4941acadd096f4eb60f4544811a2) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The OAuth store lists clients and a client's grants, and revokes by client, for an admin console ([#706](https://github.com/softistx/nxgt-janus/issues/706)). New optional `OAuthStore` methods `listClients({ cursor, limit })`, `listClientGrants(clientId, { cursor, limit })` (both answer `{ items, nextCursor }`) and `revokeClientGrants(clientId, at)`, implemented by the memory and MongoDB stores and tried by the conformance suite; an `OAuthClientRecord` carries an optional `grantTypes`, which dynamic registration and `createClient` record; and `oauth.grants` gains `listClients`, `listForClient` and `revokeForClient`. Existing stores keep working. The MongoDB store adds a `clientId` index on grants, access tokens and refresh tokens: run `syncMongoOAuth(db)`.
+
+### Patch Changes
+
+- Updated dependencies [[`e1f3f59`](https://github.com/softistx/nxgt-janus/commit/e1f3f5946d984934d9ccab367aa78c0bef2fefeb), [`3c3e486`](https://github.com/softistx/nxgt-janus/commit/3c3e4860973d4941acadd096f4eb60f4544811a2)]:
+  - @softistx/janus-oauth@0.10.0
+
 ## 0.8.8
 
 ### Patch Changes
