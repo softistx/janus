@@ -1,7 +1,7 @@
 import { type PgDatabase, withTransaction } from '@softistx/drizzle/pg';
 import type { UserPatch, UserRecord, UserStore } from '@softistx/janus';
 import { NotFoundError, StoreConflict } from '@softistx/janus';
-import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, sql } from 'drizzle-orm';
 import { run } from '../translate';
 import type { IdentityTables } from './identity-tables';
 import { claimLogins } from './logins';
@@ -40,16 +40,18 @@ export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 				return row === undefined ? null : toUser(row.user);
 			}),
 
-		listUsers: ({ type, after, limit }) =>
+		listUsers: ({ type, loginPrefix, after, limit }) =>
 			run$('listUsers', async () => {
 				// One more than the page, to know whether another follows.
 				const found = await db
 					.select()
 					.from(tables.users)
 					.where(
-						after === null
-							? eq(tables.users.type, type)
-							: and(eq(tables.users.type, type), gt(tables.users.id, after)),
+						and(
+							eq(tables.users.type, type),
+							after === null ? undefined : gt(tables.users.id, after),
+							holdsLoginStartingWith(tables, type, loginPrefix),
+						),
 					)
 					.orderBy(asc(tables.users.id))
 					.limit(limit + 1);
@@ -60,6 +62,20 @@ export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 					nextCursor:
 						found.length > limit && last !== undefined ? last.id : null,
 				};
+			}),
+
+		countUsers: ({ type, loginPrefix }) =>
+			run$('countUsers', async () => {
+				const [row] = await db
+					.select({ count: count() })
+					.from(tables.users)
+					.where(
+						and(
+							eq(tables.users.type, type),
+							holdsLoginStartingWith(tables, type, loginPrefix),
+						),
+					);
+				return row?.count ?? 0;
 			}),
 
 		updateUser: (id, patch, ifVersion) =>
@@ -167,4 +183,21 @@ async function updateUser(
 		await claimLogins(tx, tables, 'updateUser', row, patch.logins);
 	}
 	return toUser(row);
+}
+
+/**
+ * Keeps the users holding a login that starts with the prefix, or every user
+ * when there is none. The `logins` table's primary key, `(type, login)`, is
+ * `collate "C"`, so `like 'prefix%'` is a range scan of that index, compared
+ * byte for byte. The prefix is escaped (with `!`): `%`, `_` and `!` match
+ * themselves.
+ */
+function holdsLoginStartingWith(
+	tables: IdentityTables,
+	type: string,
+	prefix: string | undefined,
+) {
+	if (prefix === undefined) return undefined;
+	const pattern = `${prefix.replace(/[!%_]/g, '!$&')}%`;
+	return sql`exists (select 1 from ${tables.logins} where ${tables.logins.userId} = ${tables.users.id} and ${tables.logins.type} = ${type} and ${tables.logins.login} like ${pattern} escape '!')`;
 }

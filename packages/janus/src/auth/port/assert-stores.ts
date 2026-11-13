@@ -13,6 +13,7 @@ const REQUIRED = {
 		'findUser',
 		'findUserByLogin',
 		'listUsers',
+		'countUsers',
 		'updateUser',
 		'deleteUser',
 	],

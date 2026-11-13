@@ -25,7 +25,7 @@ const authA = janus({ user, password: { login: 'email' }, hasher, store: a });
 ## What is isolated
 
 Everything the stores read or write: users (`findUser`, `findUsers`,
-`findUserByLogin`, `listUsers`, `updateUser`, `deleteUser`), sessions, one-time
+`findUserByLogin`, `listUsers`, `countUsers`, `updateUser`, `deleteUser`), sessions, one-time
 tokens, social links, passkeys and invitations. A record of one partition does
 not exist from another: `findUser(idOfA)` from `b` answers `null`, a token
 hash spent in `a` is unspent in `b`, a credential id registered in `a` is not

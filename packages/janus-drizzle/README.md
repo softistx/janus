@@ -155,7 +155,7 @@ tables.
 | Table | Keys and indexes |
 | --- | --- |
 | `users` | `id` · `(id, type)` unique, for the logins' foreign key · `(type, id)` for listing · a check that a password has both its hash and its date, or neither · a check that a second factor (`second_factor_method`, `_secret`, `_confirmed_at`, `_last_step`, `_recovery_codes`) has its method and its secret, or none of the five · a check that the method is `totp` and the last step not negative |
-| `logins` | primary key `(type, login)`: **a login is unique per user type** · `(user_id, type)` references the user, `on delete cascade` |
+| `logins` | primary key `(type, login)`: **a login is unique per user type**, and the index an e-mail prefix (`list({ emailPrefix })`, `count`) is a `collate "C"` range scan of · `(user_id, type)` references the user, `on delete cascade` |
 | `sessions` | `id` · `token_hash` unique · `user_id` · `expires_at`, for `collectExpired()` |
 | `tokens` | `token_hash` · `user_id` · `expires_at`, for `collectExpired()` · a check on `kind` · `code_hash`, and `attempts`, `not null default 0`, checked `>= 0` |
 | `passkeys` | primary key `credential_id`, `collate "C"`: **a credential is registered once, and case counts** · `counter` is a `bigint` (an unsigned 32-bit counter) · `public_key` is stored verbatim · `user_id`, for listing and deleting a user's passkeys · no foreign key: the core deletes the passkeys after the user |

@@ -1,3 +1,4 @@
+import { mintId } from '../../../ids/id';
 import { equal, ok } from '../../assert';
 import { userRecord } from '../../fixtures';
 import type { ConformanceCase } from '../../types';
@@ -56,6 +57,147 @@ export const userListingCases: readonly ConformanceCase[] = [
 				between.items[0]?.id === expected[0],
 				'listUsers: a cursor naming no stored user should start after it, not fail',
 			);
+		},
+	},
+	{
+		id: 'users.loginPrefix',
+		group,
+		name: 'lists and counts only the users of the type holding a login that starts with the prefix, byte for byte, with no gap or repeat across pages',
+		async run({ stores }) {
+			const stamp = mintId();
+			const mine = `pfx-${stamp}`;
+			const named = (login: string, overrides = {}) =>
+				userRecord({ logins: [login], ...overrides });
+			const matching = [
+				named(`${mine}-a@example.test`),
+				named(`${mine}-b@example.test`),
+				named(`${mine}-c@example.test`),
+			];
+			const recordsOf = [
+				...matching,
+				// Same prefix, another type: never listed, never counted.
+				named(`${mine}-staff@example.test`, { type: 'staff' }),
+				// Another prefix.
+				named(`other-${stamp}@example.test`),
+				// Not at the start: a prefix is not a substring.
+				named(`x-${mine}@example.test`),
+				// Case is the core's to fold: the store compares bytes.
+				named(`${mine.toUpperCase()}-upper@example.test`),
+			];
+			// A second login of the user counts, as any of a user's logins does.
+			const twoLogins = named(`zz-${stamp}@example.test`);
+			const withOther = {
+				...twoLogins,
+				logins: [`zz-${stamp}@example.test`, `${mine}-second@example.test`],
+			};
+			for (const record of [...recordsOf, withOther]) {
+				await stores.users.insertUser(record);
+			}
+			const expected = [...matching, withOther].map((r) => r.id).sort();
+
+			const seen: string[] = [];
+			let after: string | null = null;
+			for (let page = 0; page < 10; page += 1) {
+				const answer = await stores.users.listUsers({
+					type: 'user',
+					loginPrefix: mine,
+					after,
+					limit: 2,
+				});
+				seen.push(...answer.items.map((item) => item.id));
+				after = answer.nextCursor;
+				if (after === null) break;
+			}
+			equal(
+				seen,
+				expected,
+				'listUsers: a loginPrefix should list the users of the type with a login starting with it, in id order across pages',
+			);
+			equal(
+				await stores.users.countUsers({ type: 'user', loginPrefix: mine }),
+				expected.length,
+				'countUsers: a loginPrefix should count what listUsers lists',
+			);
+			equal(
+				await stores.users.countUsers({
+					type: 'staff',
+					loginPrefix: mine,
+				}),
+				1,
+				'countUsers: the type is part of the filter',
+			);
+			equal(
+				await stores.users.countUsers({
+					type: 'user',
+					loginPrefix: `${mine}-zzz`,
+				}),
+				0,
+				'countUsers: no match should answer 0',
+			);
+			ok(
+				(await stores.users.countUsers({ type: 'user' })) >=
+					recordsOf.length - 1,
+				'countUsers: without a prefix, every user of the type is counted',
+			);
+		},
+	},
+	{
+		id: 'users.loginPrefix.literal',
+		group,
+		name: 'treats the prefix as text: ".", "+", "%", "_", "\\" and "*" match themselves and nothing else',
+		async run({ stores }) {
+			const stamp = mintId();
+			const base = `lit-${stamp}`;
+			const holders = {
+				dot: `${base}.a@example.test`,
+				plus: `${base}+a@example.test`,
+				percent: `${base}%a@example.test`,
+				underscore: `${base}_a@example.test`,
+				backslash: `${base}\\a@example.test`,
+				star: `${base}*a@example.test`,
+				bang: `${base}!a@example.test`,
+				paren: `${base}(a@example.test`,
+				// What a pattern reading these as wildcards would match too.
+				anyChar: `${base}Xa@example.test`,
+				dashed: `${base}-a@example.test`,
+			};
+			const byName = new Map<string, string>();
+			for (const [name, login] of Object.entries(holders)) {
+				const record = userRecord({ logins: [login] });
+				byName.set(name, record.id);
+				await stores.users.insertUser(record);
+			}
+
+			for (const [name, symbol] of [
+				['dot', '.'],
+				['plus', '+'],
+				['percent', '%'],
+				['underscore', '_'],
+				['backslash', '\\'],
+				['star', '*'],
+				['bang', '!'],
+				['paren', '('],
+			] as const) {
+				const answer = await stores.users.listUsers({
+					type: 'user',
+					loginPrefix: `${base}${symbol}`,
+					after: null,
+					limit: 10,
+				});
+				equal(
+					answer.items.map((item) => item.id),
+					[byName.get(name)],
+					`listUsers: the prefix "${symbol}" should match only its own login`,
+				);
+				equal(
+					await stores.users.countUsers({
+						type: 'user',
+						loginPrefix: `${base}${symbol}`,
+					}),
+					1,
+					`countUsers: the prefix "${symbol}" should count only its own login`,
+				);
+			}
 		},
 	},
 ];

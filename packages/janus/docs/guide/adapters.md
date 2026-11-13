@@ -60,6 +60,7 @@ interface UserStore {
 	findUsers?(ids: readonly Id[]): Promise<readonly UserRecord[]>; // optional: one query for many ids
 	findUserByLogin(type: string, login: string): Promise<UserRecord | null>;
 	listUsers(page: UserPageRequest): Promise<CursorPage<UserRecord>>;
+	countUsers(filter: UserFilter): Promise<number>;
 	updateUser(id: Id, patch: UserPatch, ifVersion: number): Promise<UserRecord>;
 	deleteUser(id: Id): Promise<boolean>;
 }
@@ -76,7 +77,17 @@ interface UserStore {
   absence on the port that throws, because an update always follows a read —
   and `StoreConflict('version', …)` when the version moved.
 - `listUsers` pages in ascending id order; `after` is the last id of the
-  previous page, already checked by the core.
+  previous page, already checked by the core. `UserPageRequest` extends
+  `UserFilter` (`{ type, loginPrefix? }`): with a `loginPrefix`, list only the
+  users holding **a login that starts with it**, byte for byte. The core has
+  normalised it already (an e-mail is lowercased and trimmed), so fold no case.
+  It is **text, not a pattern**: escape `.`, `+`, `%`, `_` and `\` for your
+  database, and answer it from the unique login index, never a scan —
+  MongoDB with an anchored `$regex` on `{ type, logins }`, PostgreSQL with
+  `like 'prefix%'` on a `collate "C"` `(type, login)` key. The conformance
+  suite lists with `.`, `+`, `%`, `_`, `\` and `*` in the prefix.
+- `countUsers` answers how many users `listUsers` would walk with the same
+  filter, exactly, `0` for none.
 
 #### `UserStore.findUsers` (optional)
 
@@ -647,7 +658,7 @@ compile error naming the missing method.
 
 | Suite | Cases | Harness opens |
 | --- | --- | --- |
-| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 96: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — twenty-eight of them | `{ stores, faults?, close? }` |
+| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 99: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — twenty-nine of them | `{ stores, faults?, close? }` |
 | `describeRelationStores({ name, harness, runner?, faults?, skip? })` | 16: the relation store, ids of edge characters, and one outage per method | `{ store, faults?, close? }` |
 | `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method | `{ store, faults?, close? }` |
 | `describeInvitationStores({ name, harness, runner?, faults?, skip? })` | the optional `InvitationStore`: insert and the pending constraint, find by id and by code hash, list, count, the conditional update, delete, and one outage per method | `{ store, faults?, close? }` |
