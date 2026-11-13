@@ -1,4 +1,4 @@
-/** The fixed step-up `clavix()` asks for and holds the ID token to. */
+/** The fixed step-up `oidcStepUp()` asks for and holds the ID token to. */
 
 import type { IDToken } from 'oauth4webapi';
 
