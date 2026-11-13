@@ -569,6 +569,34 @@ for the column types of your tables). Until it is applied, every session call
 fails with `STORE_FAILED`, caused by `column "device" does not exist`: apply it
 before deploying the new code.
 
+### To 0.22: API keys
+
+**A migration is required only when you turn API keys on.** One new table,
+`api_keys`, which holds the keys of `@softistx/janus`' opt-in API key port.
+It is additive: no row is rewritten. An application without API keys needs no
+migration: its schema file does not export `apiKeys`, so drizzle-kit creates
+nothing, and `createDrizzleStores` and `createDrizzleAdapter` wire nothing for
+it.
+
+Export `apiKeys` from your schema file
+(`export const { users, logins, sessions, tokens, socialLinks, passkeys,
+relations, apiKeys } = defineJanusTables();`), then let drizzle-kit generate the migration. The
+primary key `id` holds the uniqueness of a key's id; `secret_hash` is the
+`sha256` of the secret, so a dump cannot be replayed. Indexes serve the
+listings: `(user_id, id)` for one user's keys, a partial
+`(bound_type, bound_id, id)` for one object's, and `expires_at` for
+`deleteExpiredApiKeys` and the expiry sweep. `scopes`, `bound_type`,
+`bound_id` and `expiry_notified_at` are nullable.
+
+- **Pass `apiKeys` in `{ tables }` to `createDrizzleApiKeys`.** It requires it,
+  and only it (`DrizzleAdapterOptions<'apiKeys'>`): pass the whole
+  `defineJanusTables()` result, or `{ apiKeys }`.
+- **Apply the migration before deploying the code that wires
+  `createDrizzleApiKeys`**: until it is applied, every API key call fails with
+  `STORE_FAILED`, caused by `relation "api_keys" does not exist`.
+- `@softistx/janus-kit` never checks for `api_keys`: it wires no API key store
+  yet.
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays

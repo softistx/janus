@@ -51,18 +51,24 @@ export async function connectKit<A extends object, P extends object = never>(
 		const { db, opened } = openPostgres(config.postgres, closers);
 		// Without `tables`, the five tables every setup has: `social_links`
 		// and `passkeys` are checked and wired only when the application's
-		// tables define them; `invitations` is never checked (no invitation
-		// store is wired).
+		// tables define them; `invitations` and `apiKeys` are never checked (no
+		// invitation or API key store is wired).
 		const {
 			socialLinks: _,
 			passkeys: __,
 			invitations: ___,
+			apiKeys: _____,
 			...core
 		} = defineJanusTables();
-		// The kit wires no invitation store, so the opt-in `invitations` table
-		// is never required, even when the application's tables define it.
+		// The kit wires no invitation or API key store, so the opt-in `invitations`
+		// and `api_keys` tables are never required, even when the application's
+		// tables define them.
 		const tables = config.postgres.tables ?? core;
-		const { invitations: ____, ...checked }: Partial<JanusTables> = tables;
+		const {
+			invitations: ____,
+			apiKeys: ______,
+			...checked
+		}: Partial<JanusTables> = tables;
 		await assertTables(db, checked, opened);
 		const { store, relations } = createDrizzleAdapter(db, { tables });
 		return {

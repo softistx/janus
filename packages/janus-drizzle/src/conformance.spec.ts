@@ -1,12 +1,14 @@
 import { describe, it } from 'bun:test';
 import type { ConformanceRunner } from '@softistx/janus/conformance';
 import {
+	describeApiKeyStores,
 	describeInvitationStores,
 	describeJanusStores,
 	describeRelationStores,
 } from '@softistx/janus/conformance';
 import { pgSchema } from 'drizzle-orm/pg-core';
 import { openTestDb, type Table } from '../test/db';
+import { createDrizzleApiKeys } from './api-keys';
 import { createDrizzleInvitations } from './invitations';
 import { createDrizzleRelations } from './relations';
 import { createDrizzleStores } from './stores';
@@ -123,6 +125,31 @@ for (const { name, options } of LAYOUTS) {
 							method.startsWith('count')
 								? test.takeAway('invitations')
 								: test.refuseWrites('invitations'),
+					},
+					close: test.close,
+				};
+			},
+		},
+	});
+
+	describeApiKeyStores({
+		name,
+		runner,
+		harness: {
+			async open() {
+				const test = await openTestDb(options);
+				return {
+					store: createDrizzleApiKeys(test.db, {
+						tables: defineJanusTables(options),
+					}),
+					faults: {
+						// A write is checked by reading afterwards, so only writes fail.
+						fail: (method) =>
+							method.startsWith('find') ||
+							method.startsWith('list') ||
+							method.startsWith('count')
+								? test.takeAway('api_keys')
+								: test.refuseWrites('api_keys'),
 					},
 					close: test.close,
 				};
