@@ -159,6 +159,9 @@ export const toGrantDocument = (r: OAuthGrantRecord): GrantDocument => ({
 	createdAt: date(r.createdAt),
 	updatedAt: date(r.updatedAt),
 	revokedAt: dateOrNull(r.revokedAt),
+	...(r.bound === undefined
+		? {}
+		: { bound: { type: r.bound.type, id: r.bound.id } }),
 });
 
 export const toGrant = (d: GrantDocument): OAuthGrantRecord => ({
@@ -170,6 +173,9 @@ export const toGrant = (d: GrantDocument): OAuthGrantRecord => ({
 	createdAt: date(d.createdAt),
 	updatedAt: date(d.updatedAt),
 	revokedAt: dateOrNull(d.revokedAt),
+	...(d.bound === undefined
+		? {}
+		: { bound: { type: d.bound.type, id: d.bound.id } }),
 });
 
 export const toAccessDocument = (

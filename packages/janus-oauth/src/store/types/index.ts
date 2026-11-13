@@ -6,6 +6,7 @@ export type {
 } from './clients';
 export type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
 export type {
+	OAuthBound,
 	OAuthGrantRecord,
 	OAuthPage,
 	OAuthPageOptions,

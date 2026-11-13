@@ -96,6 +96,12 @@ sign-in: `signIn` already asks for it when the user has one.
 Approving records the grant: one per user, client and resource, whose scopes
 the latest consent sets.
 
+To bind the grant to one object (a workspace the user picked), pass `bound`:
+`oauth.approve(who, requestId, { scopes, bound: { type: 'workspace', id: 'w-1' } })`.
+Check that the user may use that object first: the server stores it and answers
+it as `principal.bound`, and never enforces it. See
+[Bound grants](refresh-and-grants.md#bound-grants).
+
 ### Protect the consent form
 
 `approve` trusts its caller: a request id is bound to no session. Your consent

@@ -92,6 +92,31 @@ new scopes. Refresh and `authenticate` also cap a token's scopes by the grant's.
 `deleteUserGrants` is what deleting a user calls: it removes the user's
 grants, tokens and codes.
 
+### Bound grants (optional capability)
+
+`OAuthGrantRecord.bound?` is the `{ type, id }` object a consent bound the grant
+to. A store that implements `listBoundGrants` says it keeps the field:
+
+```ts
+listBoundGrants?(
+	bound: OAuthBound,
+	options?: OAuthPageOptions,
+): Promise<OAuthPage<OAuthGrantRecord>>;
+```
+
+- `upsertGrant` stores `bound` from the new grant on a new one, sets it from the
+  new grant on an existing one, and removes it when the new grant has none.
+- Every read answers it verbatim.
+- `listBoundGrants` pages the grants with that `type` and `id`, standing and
+  revoked, whatever the user or client, in id (creation) order; an empty page
+  for an object without.
+
+A store without it is never handed a `bound`: `approve` throws a `TypeError`
+instead. The conformance cases are `grants.boundRoundTrip`,
+`grants.boundUpsert` and `grants.listByBound` (skipped without the
+capability), and the outage case for `listBoundGrants`. The memory and MongoDB
+stores implement it.
+
 ### Revoking by resource
 
 When the protected resource URL changes, `revokeGrantsByResource` closes

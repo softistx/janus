@@ -14,6 +14,7 @@ import type {
 } from './types';
 
 export type {
+	OAuthBoundOptions,
 	OAuthGraphQLContext,
 	OAuthGraphQLServer,
 	OAuthResolvers,

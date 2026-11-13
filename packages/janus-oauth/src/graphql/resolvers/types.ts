@@ -1,6 +1,7 @@
 import type { Duration, Principal, Session } from '@softistx/janus';
 import type { AuthorizationView } from '../../server/authorize';
 import type { OAuthServer } from '../../server/create';
+import type { OAuthBound } from '../../store/types';
 
 /** The part of the GraphQL context the resolvers read: what `useJanus()` puts there. */
 export interface OAuthGraphQLContext {
@@ -81,6 +82,30 @@ export interface OAuthResolversOptions<
 	 * never ask. Default: none.
 	 */
 	readonly adminFreshWithin?: Exclude<Duration, number>;
+	/**
+	 * Turns on `approveOAuthRequest(bound:)`: the object the consent binds the
+	 * grant to, such as the workspace the viewer picked. Without it, a `bound`
+	 * argument is `BAD_USER_INPUT`. The server's store needs the `bound`
+	 * capability (`listBoundGrants`).
+	 */
+	readonly bound?: OAuthBoundOptions<Ctx>;
+}
+
+/** `oauthResolvers({ bound })`: who may bind a grant to what. */
+export interface OAuthBoundOptions<
+	Ctx extends OAuthGraphQLContext = OAuthGraphQLContext,
+> {
+	/**
+	 * Whether this viewer may bind access to this object — a membership check
+	 * of yours, such as `can(ctx, 'use', bound)`. `false` is `FORBIDDEN`.
+	 */
+	readonly allowed: (
+		viewer: OAuthViewer,
+		bound: OAuthBound,
+		ctx: Ctx,
+	) => boolean | Promise<boolean>;
+	/** Every approval names an object: one without `bound` is `BAD_USER_INPUT`. Default `false`. */
+	readonly required?: boolean;
 }
 
 /** The resolver map of `oauthTypeDefs` (and of `oauthAdminTypeDefs` with `admin`). */

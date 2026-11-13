@@ -34,11 +34,23 @@
  * - signing keys — `SigningKeyStore`, `createMemorySigningKeys()`,
  *   `rotateSigningKeys()` and `publicJwks()`, which `accessTokens: { format:
  *   'jwt', keys }` signs RFC 9068 access tokens with; `docs/guide/keys.md`;
+ * - `bearerCaller()` — who an MCP endpoint's `Authorization: Bearer` is: an
+ *   API key or an access token, with its scopes and bound object, or the 401
+ *   or 503 to answer; `mcpClientDefaults` — the MCP clients' redirect URIs,
+ *   metadata-document hosts and lifetimes;
  * - `@softistx/janus-oauth/conformance` — the suite a store runs;
  * - `@softistx/janus-oauth/graphql` — type definitions and resolvers for the
  *   consent and connected-applications screens.
  */
 
+export {
+	type BearerAccounts,
+	type BearerApiKey,
+	type BearerCaller,
+	type BearerCallerOf,
+	type BearerCallerOptions,
+	bearerCaller,
+} from './bearer/caller';
 export { basicCredentials } from './http/basic';
 export {
 	createOAuthEndpoints,
@@ -91,6 +103,11 @@ export {
 	type SigningKeyStore,
 	type SigningKeyStoreMethod,
 } from './keys';
+export {
+	MCP_CLIENT_REDIRECT_URIS,
+	MCP_METADATA_DOCUMENT_HOSTS,
+	mcpClientDefaults,
+} from './mcp/defaults';
 export { isPublicAddress } from './registration/address';
 export type {
 	OAuthCreatedClient,
@@ -144,6 +161,7 @@ export {
 export type { OAuthTokenResponse } from './server/exchange';
 export type {
 	OAuthClientGrantView,
+	OAuthGrantListOptions,
 	OAuthGrantOwner,
 	OAuthGrants,
 	OAuthGrantView,
@@ -177,6 +195,7 @@ export { oauthPageLimit } from './store/page';
 export type {
 	OAuthAccessTokenRecord,
 	OAuthAuthorizationRequestRecord,
+	OAuthBound,
 	OAuthClientAuthMethod,
 	OAuthClientGrantType,
 	OAuthClientId,

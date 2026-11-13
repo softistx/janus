@@ -24,6 +24,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Bound grants** (next minor) — the store implements `listBoundGrants` for `@softistx/janus-oauth`'s `approve(…, { bound })`: an optional `bound` on grants and a partial `bound` index (partition-prefixed in the partitioned layout). Run `syncMongoOAuth(db)` before deploying.
 - **Rotating the signing-key master key** (next minor) — `createMongoSigningKeys` takes `encryptionKey` as a list (the first key seals, any opens), and `resealMongoSigningKeys(db, { encryptionKey, partition? })` re-encrypts the stored keys under the first one, so the old key can be dropped without losing the keys. [#654](https://github.com/softistx/nxgt-janus/issues/654)
 - **Purging a partition** (0.10.0) — `purgeMongoOAuthPartition(db, { partition, signingKeys? })` deletes every client, request, code, grant, token and signing key of one partition, for the day an issuer is deleted for good, and answers the count per collection. Destructive and not undoable, but idempotent; it refuses a missing or empty `partition` and never touches the default layout or another partition. For the `default` partition, say `signingKeys: true` or `false`, since its keys are also those of an unpartitioned deployment.
 - **Listing clients and grants by client** (0.9.0) — the store implements `listClients`, `listClientGrants` and `revokeClientGrants` for `@softistx/janus-oauth`'s admin methods, with a `clientId` index on grants, access tokens and refresh tokens: run `syncMongoOAuth(db)` before deploying. [#706](https://github.com/softistx/nxgt-janus/issues/706)

@@ -1,7 +1,7 @@
 /**
  * The OAuth screens' GraphQL, as SDL: put it beside your own type definitions.
  * The same text ships as `graphql/oauth.graphqls` and
- * `graphql/oauth-admin.graphqls` — `sdl.spec.ts` holds that they are
+ * `graphql/oauth-admin.graphqls` — `../sdl.spec.ts` holds that they are
  * identical.
  *
  * Both extend your `Query` and `Mutation`, so define them yourself. Dates are
@@ -85,6 +85,35 @@ type OAuthRequest {
 }
 
 """
+The one object a grant acts in, as the application names it: a workspace, an
+organization. The access token's caller is pinned to it.
+"""
+type OAuthBound {
+	"""
+	The object's kind, as the application names it, for example \`workspace\`.
+	"""
+	type: String!
+	"""
+	The object's id.
+	"""
+	id: ID!
+}
+
+"""
+An object to bind a grant to, or to list the connected applications of.
+"""
+input OAuthBoundInput {
+	"""
+	The object's kind, as the application names it, for example \`workspace\`: 1 to 64 characters.
+	"""
+	type: String!
+	"""
+	The object's id: 1 to 200 characters.
+	"""
+	id: ID!
+}
+
+"""
 An application the viewer allowed on a resource.
 """
 type OAuthConnectedApp {
@@ -112,6 +141,10 @@ type OAuthConnectedApp {
 	When the allowed scopes were last set by a consent, as an ISO-8601 string.
 	"""
 	updatedAt: String!
+	"""
+	The object the access is bound to, which the application acts in for this client; null for none.
+	"""
+	bound: OAuthBound
 }
 
 """
@@ -142,7 +175,12 @@ extend type Query {
 	"""
 	The applications the viewer allowed, oldest first.
 	"""
-	connectedApps: [OAuthConnectedApp!]!
+	connectedApps(
+		"""
+		Only the applications bound to this object. Omit or pass null for all of them.
+		"""
+		bound: OAuthBoundInput
+	): [OAuthConnectedApp!]!
 }
 
 extend type Mutation {
@@ -160,6 +198,10 @@ extend type Mutation {
 		The names of the scopes to allow, a subset of what the request asked for. Omit or pass null to allow all of them. BAD_USER_INPUT when one was not asked for.
 		"""
 		scopes: [String!]
+		"""
+		The one object the access acts in, for example the workspace the viewer picked on the consent screen. Omit or pass null for none. Approving again with another object, or none, revokes the tokens the access opened. BAD_USER_INPUT when the server takes no bound object, or when it needs one and none is given; FORBIDDEN when the viewer may not bind access to it.
+		"""
+		bound: OAuthBoundInput
 	): OAuthDecision!
 	"""
 	Refuses the request.
@@ -177,42 +219,6 @@ extend type Mutation {
 	revokeConnectedApp(
 		"""
 		The grant's id: the \`id\` of an \`OAuthConnectedApp\`.
-		"""
-		id: ID!
-	): Boolean!
-}
-`;
-
-/**
- * The administrator's side: another account's grants. Put it beside
- * `oauthTypeDefs` only when you pass `admin` to `oauthResolvers()`.
- */
-export const oauthAdminTypeDefs: string = `extend type Query {
-	"""
-	The applications an account allowed. FORBIDDEN unless the application's
-	admin check allows the viewer.
-	"""
-	adminConnectedApps(
-		"""
-		The id of the account whose grants are listed.
-		"""
-		userId: ID!
-	): [OAuthConnectedApp!]!
-}
-
-extend type Mutation {
-	"""
-	Takes back one of an account's grants and every token it opened.
-	FORBIDDEN unless the application's admin check allows the viewer;
-	NOT_FOUND when the grant is not that account's.
-	"""
-	adminRevokeConnectedApp(
-		"""
-		The id of the account that owns the grant.
-		"""
-		userId: ID!
-		"""
-		The grant's id: the \`id\` of one of that account's \`OAuthConnectedApp\`.
 		"""
 		id: ID!
 	): Boolean!

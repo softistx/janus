@@ -44,7 +44,7 @@ these collections, since importing the package registers them.
 | `oauthClients` | TTL on `expiresAt`, 24 h grace (`CLIENT_GRACE_SECONDS`) |
 | `oauthRequests` | TTL on `expiresAt` |
 | `oauthCodes` | `userId`; TTL on `expiresAt`, 24 h grace (`CODE_GRACE_SECONDS`) |
-| `oauthGrants` | unique `(userId, clientId, resource)` |
+| `oauthGrants` | unique `(userId, clientId, resource)`; partial `bound` on `(bound.type, bound.id, _id)` |
 | `oauthAccessTokens` | `grantId`, `userId`; TTL on `expiresAt` |
 | `oauthRefreshTokens` | `grantId`, `userId`; TTL on `absoluteExpiresAt` |
 
@@ -70,6 +70,8 @@ the same conditional write.
 - Grants never expire: they are what a user allowed.
 
 `deleteExpiredOAuthRecords` is not implemented; the TTL indexes replace it.
+
+`listBoundGrants` is implemented too, for bound grants: a partial index `bound` on `{ 'bound.type', 'bound.id', _id }` (grants with a `bound` only) serves it, so run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)` in the partitioned layout) on an existing database before deploying: the earlier validator refuses a grant with a `bound` (`Document failed validation`, code 121), and the sync replaces it and creates the index.
 
 `listClients`, `listClientGrants` and `revokeClientGrants` are implemented (`clientId` index on grants, access and refresh tokens): pages are read by `_id` order with a cursor, and a `clientId` index on grants and on both token collections serves them. Run `syncMongoOAuth(db)` to create those indexes on an existing database.
 

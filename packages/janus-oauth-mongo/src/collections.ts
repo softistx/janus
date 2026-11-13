@@ -130,6 +130,8 @@ export const oauthGrants = defineCollection({
 		createdAt: at,
 		updatedAt: at,
 		revokedAt: at.nullable(),
+		/** The one object the grant acts in; absent on a grant bound to none. */
+		bound: z.object({ type: z.string(), id: z.string() }).optional(),
 	}),
 	indexes: [
 		/**
@@ -145,6 +147,16 @@ export const oauthGrants = defineCollection({
 		},
 		/** `listClientGrants` and `revokeClientGrants` look a client's grants up. */
 		{ key: { clientId: 1 }, name: 'clientId' },
+		/**
+		 * `listBoundGrants` reads one object's grants in `_id` order. Partial: a
+		 * grant bound to none is not in it, so unbound grants cost the index
+		 * nothing.
+		 */
+		{
+			key: { 'bound.type': 1, 'bound.id': 1, _id: 1 },
+			name: 'bound',
+			partialFilterExpression: { 'bound.type': { $exists: true } },
+		},
 	],
 });
 

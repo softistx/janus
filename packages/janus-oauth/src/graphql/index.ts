@@ -7,13 +7,15 @@
  *   (also shipped as `graphql/oauth.graphqls`);
  * - `oauthAdminTypeDefs` — another account's grants, listed and revoked
  *   (`graphql/oauth-admin.graphqls`);
- * - `oauthResolvers({ oauth, … })` — their resolvers.
+ * - `oauthResolvers({ oauth, … })` — their resolvers; `bound` lets a
+ *   consent bind the grant to one object (`approveOAuthRequest(bound:)`).
  *
  * `@softistx/janus-graphql` and `graphql` are optional peers: install them to use
  * this subpath; the main entry needs neither.
  */
 
 export {
+	type OAuthBoundOptions,
 	type OAuthGraphQLContext,
 	type OAuthGraphQLServer,
 	type OAuthResolvers,

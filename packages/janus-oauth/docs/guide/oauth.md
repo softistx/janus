@@ -81,9 +81,57 @@ app.all('/mcp', async (c) => {
 	if (c.req.method === 'POST' && !who.scopes.includes('write')) {
 		return mcp.insufficientScope(['write']); // 403: the client asks for more
 	}
-	return handleMcp(c, who); // your MCP handler; who = { userId, clientId, grantId, scopes }
+	return handleMcp(c, who); // your MCP handler; who = { userId, clientId, clientName, grantId, scopes, bound }
 });
 ```
+
+### One route for API keys and OAuth tokens
+
+When the same endpoint also accepts API keys, `bearerCaller` does the
+credential resolution: an API key of `accounts` (a `janus()` instance with
+`apiKeys`), else an access token `oauth` issued for `resource`.
+
+```ts
+import { bearerCaller } from '@softistx/janus-oauth';
+
+const callerOf = bearerCaller({ accounts: auth, oauth, resource: mcp });
+
+app.all('/mcp', async (c) => {
+	const caller = await callerOf(c.req.raw);
+	if (caller instanceof Response) return caller; // the refusal to send as it is
+	if (c.req.method === 'POST' && !caller.scopes.includes('write')) {
+		return mcp.insufficientScope(['write']);
+	}
+	return handleMcp(c, caller); // { kind, id, name, userId, scopes, bound }
+});
+```
+
+`caller.id` is the key's id or the grant's, `caller.name` the key's name or the
+client's (its id when the client is gone), and an unscoped key holds
+`mcp.scopes`. `caller.bound` is the object the key or grant acts in, or `null`:
+pin the request to it, as the server does not. The refusals are JSON
+`{ error, message }` with `Cache-Control: no-store`:
+
+| Status | `error` | When |
+| --- | --- | --- |
+| 401 | `unauthenticated` | No bearer, or a session bearer; carries the `WWW-Authenticate` challenge |
+| 401 | `invalid_token` | A bearer that is no standing key and no good token for this resource; the challenge has `error="invalid_token"` |
+| 503 | `unavailable` | A store threw `StoreFailure`; `Retry-After: 5`. Any other error rejects |
+
+### Settings an MCP client expects
+
+```ts
+import { createOAuthServer, mcpClientDefaults } from '@softistx/janus-oauth';
+
+const oauth = createOAuthServer({ ...mcpClientDefaults, auth, store, issuer: ISSUER, resources: { [MCP]: { scopes: ['read', 'write'] } } });
+```
+
+`mcpClientDefaults` is a frozen `{ lifetimes, registration }`: the default
+lifetimes written out, dynamic registration limited to
+`MCP_CLIENT_REDIRECT_URIS` (the hosted callbacks of common MCP clients, and
+loopback `/callback` and `/oauth/callback` on any port), and metadata documents
+fetched only from `MCP_METADATA_DOCUMENT_HOSTS`. Spread your own `registration`
+after it to override.
 
 ## 5. The consent screen's GraphQL
 
@@ -111,7 +159,7 @@ const yoga = createYoga({
 The screen at `/consent` reads `request_id` from its URL, asks
 `oauthRequest(id)` for the client, the redirect host and the scopes, shows
 `client.id` and `redirectHost` (a client's name is whatever it claims), and
-calls `approveOAuthRequest(id, scopes)` or `denyOAuthRequest(id)`, then sends
+calls `approveOAuthRequest(id, scopes)` (with `bound`, see [GraphQL](graphql.md#binding-a-grant-to-an-object)) or `denyOAuthRequest(id)`, then sends
 the browser to `redirectTo`. A session older than `freshWithin` answers
 `STEP_UP_REQUIRED`: run your step-up, then call the mutation again. See
 [GraphQL](graphql.md).

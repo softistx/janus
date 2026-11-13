@@ -2,11 +2,13 @@
 
 import { looksLikeJwt, verifyAccessToken } from '../jwt/verify';
 import { hashOAuthSecret } from '../secrets';
-import type { OAuthAccessTokenRecord } from '../store/types';
+import type { OAuthAccessTokenRecord, OAuthGrantRecord } from '../store/types';
 import type { ServerContext } from './options';
 
 export interface ResolvedAccessToken {
 	readonly token: OAuthAccessTokenRecord;
+	/** The standing grant the token was opened under, as read on this call. */
+	readonly grant: OAuthGrantRecord;
 	/** The scopes the grant still allows. */
 	readonly scopes: readonly string[];
 	/** The `jti` of a JWT access token; `null` for an opaque one. */
@@ -47,5 +49,5 @@ export async function resolveAccessToken(
 	if (grant === null || grant.revokedAt !== null) return null;
 	const scopes = token.scopes.filter((s) => grant.scopes.includes(s));
 	if (scopes.length === 0) return null;
-	return { token, scopes, jti };
+	return { token, grant, scopes, jti };
 }

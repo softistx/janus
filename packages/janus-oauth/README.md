@@ -57,8 +57,8 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **the flow**: `createOAuthServer()`, `OAuthError`, `NoSigningKeyError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `DEFAULT_SIGNING_ALG` (`'ES256'`, what it generates by default), `publicJwks()`, `publicMembers()` (the public members of a JWK, for adapters) and their types |
-| `@softistx/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer` and `OAuthViewer`. Needs the optional peers `@softistx/janus-graphql` and `graphql` |
+| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **bearer callers**: `bearerCaller()` (`BearerCaller`, `BearerCallerOf`, `BearerCallerOptions`, `BearerAccounts`, `BearerApiKey`), `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS`; **the flow**: `createOAuthServer()`, `OAuthBound`, `OAuthGrantListOptions`, `OAuthError`, `NoSigningKeyError` and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `DEFAULT_SIGNING_ALG` (`'ES256'`, what it generates by default), `publicJwks()`, `publicMembers()` (the public members of a JWK, for adapters) and their types |
+| `@softistx/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer`, `OAuthBoundOptions` and `OAuthViewer`. Needs the optional peers `@softistx/janus-graphql` and `graphql` |
 | `@softistx/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs, and the one a `SigningKeyStore` runs |
 
 ## Usage
@@ -135,6 +135,11 @@ const grants = await oauth.grants.list(user); // { id, clientName, resource, sco
 await oauth.grants.revoke(user, grants[0].id); // only the user's own: true / false
 await oauth.grants.revokeAll(user); // how many
 
+// Grants bound to one object (a workspace, say): list them, or revoke them when the user leaves it.
+await oauth.grants.list(user, { bound: { type: 'workspace', id: 'w-1' } });
+await oauth.grants.revokeAllBound(user, { type: 'workspace', id: 'w-1' }); // how many
+await oauth.grants.listBound({ type: 'workspace', id: 'w-1' }); // the object owner's view: { items, nextCursor }
+
 // An admin console (a store with the optional listClients / listClientGrants / revokeClientGrants; listClients answers each record as stored, secretHash included, so do not serialise it as is): every client, one client's grants (any user), revoke by client.
 const clients = await oauth.grants.listClients({ limit: 50 }); // { items, nextCursor }
 await oauth.grants.listForClient(clientId); // { items, nextCursor }
@@ -149,6 +154,29 @@ const counts = await store.revokeGrantsByResource(
 ```
 
 See [Refresh, revocation and grants](docs/guide/refresh-and-grants.md).
+
+### Bound grants
+
+A grant can be bound to the one object it acts in, such as the workspace the
+user picked on the consent screen. The server stores it and answers it; it
+never enforces it.
+
+```ts
+await oauth.approve(consent.signedIn, requestId, {
+	scopes: ['read'],
+	bound: { type: 'workspace', id: 'w-1' }, // type 1-64 characters, id 1-200
+});
+
+const who = await oauth.authenticate(request, { resource: mcp.resourceUrl });
+who?.bound; // { type: 'workspace', id: 'w-1' } | null: pin the request to it
+who?.clientName; // string | null
+```
+
+It needs a store with the optional `listBoundGrants` (the memory and MongoDB
+stores have it); `approve` throws a `TypeError` for a bad shape or a store
+without it. Approving again with another object, or none, revokes the tokens
+the grant opened before re-opening it. See
+[Refresh, revocation and grants](docs/guide/refresh-and-grants.md#bound-grants).
 
 ### Client authentication and OpenID Connect hooks
 
@@ -206,6 +234,24 @@ app.get('/.well-known/oauth-protected-resource/mcp', (c) => mcp.metadata(c.req.r
 // no valid token: return mcp.challenge();  too few scopes: return mcp.insufficientScope(['write']);
 ```
 
+An API that takes both API keys and OAuth access tokens resolves the caller
+with `bearerCaller`, and `mcpClientDefaults` gives the authorization server the
+redirect URIs and metadata-document hosts of the common MCP clients:
+
+```ts
+import { bearerCaller, createOAuthServer, mcpClientDefaults } from '@softistx/janus-oauth';
+
+const oauth = createOAuthServer({ ...mcpClientDefaults, auth, store, issuer, resources: { [mcp.resourceUrl]: { scopes: mcp.scopes } } });
+const callerOf = bearerCaller({ accounts: auth, oauth, resource: mcp }); // auth = janus({ apiKeys })
+
+app.all('/mcp', async (c) => {
+	const caller = await callerOf(c.req.raw);
+	if (caller instanceof Response) return caller; // 401 with the challenge, or 503 on a store outage
+	// caller = { kind: 'api-key' | 'oauth', id, name, userId, scopes, bound }
+	return handleMcp(c, caller);
+});
+```
+
 Every handler is `(Request) => Promise<Response>`, with RFC 6749 error bodies,
 `Cache-Control: no-store` and `WWW-Authenticate` where due. `authorize` is also
 where a client's metadata document is fetched, and `register` is open to
@@ -251,7 +297,9 @@ agent; the screen must show `client.id` (and `host`) and `redirectHost`, as
 a client's name is whatever it claims. An older session is `STEP_UP_REQUIRED`:
 your step-up mutations answer it (with the authenticator app's code when the
 account has a second factor). Pass `admin` and add `oauthAdminTypeDefs` to
-list and revoke another account's grants. `@softistx/janus-graphql` and `graphql`
+list and revoke another account's grants. Pass `bound: { allowed(viewer, bound, ctx) }`
+to let `approveOAuthRequest(bound: { type, id })` bind the grant to an object
+(`connectedApps(bound:)` lists those bound to one). `@softistx/janus-graphql` and `graphql`
 are optional peers, needed only for this subpath. See
 [GraphQL](docs/guide/graphql.md).
 
@@ -385,8 +433,11 @@ example to copy.
 | `OAuthError` | A refusal in RFC 6749 form: `code`, `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
 | `NoSigningKeyError` | An `OAuthError` `temporarily_unavailable` (status 503): JWT access tokens are on and the key store holds no `current` key. The token endpoint answers 503; the code is not spent |
 | `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
-| `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |
-| `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check. `listClients`, `listClientGrants` and `revokeClientGrants` are optional; without them the admin calls of `oauth.grants` throw a `TypeError` |
+| `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens; `.scopes` is the deduplicated list it was given (`[]` when none) |
+| `bearerCaller({ accounts, oauth, resource })` | `(request) => Promise<BearerCaller \| Response>`: an API key of `accounts` or an OAuth access token for `resource`, as `{ kind, id, name, userId, scopes, bound }`, else the 401 / 503 to answer. Types `BearerCaller`, `BearerCallerOptions`, `BearerAccounts` |
+| `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS` | Frozen `lifetimes` and `registration` for an MCP-facing server, to spread into `createOAuthServer`; loopback redirects match any port |
+| `OAuthBound`, `OAuthGrantListOptions` | `{ type, id }`, the object a grant is bound to (`approve`'s `bound`, `principal.bound`, `grant.bound`), and `grants.list`'s `{ bound? }` filter |
+| `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check. `listClients`, `listClientGrants`, `revokeClientGrants` and `listBoundGrants` (bound grants) are optional; without them the admin calls of `oauth.grants` throw a `TypeError` |
 | `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token'`, the `grantTypes` of a client (absent means both) |
 | `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findCurrentKey(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
@@ -401,12 +452,17 @@ example to copy.
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
 | `createOAuthIssuers({ resolve, build, endpoints?, cache?, clock? })` | Several issuers in one process: `{ handle(request), serverFor(request), evict(issuer) }` (`handle` only when `endpoints` is given) over a per-issuer LRU cache of built servers (`cache.max` default `100`, `cache.idle` default `'1h'`). `resolve` answers `{ issuer, version }` or `null` (404), `build` answers the `createOAuthServer` options and runs on a miss or a new `version`. [Guide](docs/guide/issuers.md) |
 | `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
-| `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth: server \| (ctx) => server, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin? })` |
+| `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth: server \| (ctx) => server, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin?, bound? })` |
 | `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`; for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
 
 **GitHub Packages installs the optional peers as required.** Its registry omits `peerDependenciesMeta`, so Bun installs `@softistx/janus-graphql` and `graphql` even when you do not use them. `bun install --omit=peer` skips them, but it also skips the required peers: add those back with `bun add @softistx/janus typescript`, plus `graphql @softistx/janus-graphql` only for the GraphQL resolvers.
+
+**`bearerCaller` and `OAuthPrincipal`:**
+
+- `bearerCaller` asks `@softistx/janus` first (`authenticate(request, { apiKey: true })`), so it needs `janus({ apiKeys })`: without API keys configured that call throws a `TypeError`. A bearer that is not shaped like a key is looked up as a session before the OAuth token, so a session-store outage answers 503 for OAuth callers too.
+- `oauth.authenticate()` reads the client to fill `clientName`: one more store read per call, and a failing client read fails the authentication (`StoreFailure`, a 503 through `bearerCaller`).
 
 **Signing keys** ([guide](docs/guide/keys.md#traps)):
 
@@ -494,7 +550,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Thirty-two plausible mistakes, thirty-two refused at compile time.**
+**Forty plausible mistakes, forty refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
@@ -503,7 +559,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, and a `createClient` with `private_key_jwt`.
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, a `createClient` with `private_key_jwt`, a `bound` given as its id alone or without its `type`, a write to an `OAuthBound`'s field, a read of `principal.bound.id` without the `null` check, a `bearerCaller` result used as a caller before narrowing out the `Response`, a `bearerCaller` with no `resource`, and a `bound` resolver option whose `allowed` is a flag or missing.
 
 ## Licence
 

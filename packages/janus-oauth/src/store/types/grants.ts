@@ -2,6 +2,16 @@ import type { Id } from '@softistx/janus';
 import type { OAuthClientId, OAuthGrantId } from './ids';
 
 /**
+ * The one object a grant acts in — a workspace, an account — as the
+ * application names it: a `type` of 1 to 64 characters and an `id` of 1 to
+ * 200. The same shape as an `@softistx/janus` key's `bound`.
+ */
+export interface OAuthBound {
+	readonly type: string;
+	readonly id: string;
+}
+
+/**
  * What a user allowed: one client, for one protected resource, with a set of
  * scopes. **One per user x client x resource.**
  */
@@ -17,6 +27,12 @@ export interface OAuthGrantRecord {
 	readonly updatedAt: Date;
 	/** `null` while the grant stands. */
 	readonly revokedAt: Date | null;
+	/**
+	 * The object the user bound the grant to at consent; absent for a grant
+	 * bound to none. Only a store with the `bound` capability
+	 * (`listBoundGrants`) is handed one, and keeps it.
+	 */
+	readonly bound?: OAuthBound;
 }
 
 /** Where a paged listing starts and how many records it answers. */

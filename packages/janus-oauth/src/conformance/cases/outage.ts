@@ -102,6 +102,13 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 		(s) => s.revokeClientGrants?.(grant.clientId, at(0)) ?? Promise.resolve(),
 		true,
 	),
+	outage(
+		'listBoundGrants',
+		(s) =>
+			s.listBoundGrants?.({ type: 'workspace', id: 'w-1' }) ??
+			Promise.resolve(),
+		true,
+	),
 	outage('revokeGrant', (s) => s.revokeGrant(grant.id, at(0))),
 	outage('revokeUserGrants', (s) => s.revokeUserGrants(grant.userId, at(0))),
 	outage('revokeGrantsByResource', (s) =>

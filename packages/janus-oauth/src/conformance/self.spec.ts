@@ -42,6 +42,7 @@ describe('the store suite itself', () => {
 				'listClients',
 				'listClientGrants',
 				'revokeClientGrants',
+				'listBoundGrants',
 			]
 				.sort()
 				.map((method) => `outage.${method}`)

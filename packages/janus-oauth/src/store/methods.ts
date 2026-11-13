@@ -36,6 +36,7 @@ const METHODS = {
 		| 'listClients'
 		| 'listClientGrants'
 		| 'revokeClientGrants'
+		| 'listBoundGrants'
 	>,
 	true
 >;
@@ -43,11 +44,12 @@ const METHODS = {
 /** A required method of the store port, by name. */
 export type OAuthStoreMethod = keyof typeof METHODS;
 
-/** The optional listing methods of the port, by name. */
+/** The optional listing methods of the port, and the `bound` capability's, by name. */
 export type OAuthOptionalStoreMethod =
 	| 'listClients'
 	| 'listClientGrants'
-	| 'revokeClientGrants';
+	| 'revokeClientGrants'
+	| 'listBoundGrants';
 
 export const OAUTH_STORE_METHODS = Object.keys(
 	METHODS,

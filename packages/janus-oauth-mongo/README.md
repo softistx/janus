@@ -218,6 +218,8 @@ itself. A metadata client stays 24 hours past `expiresAt`, and a failed refetch 
 **Grants never expire.** They are what a user allowed, and only a revocation or
 `deleteUserGrants` removes one; there is no `deleteExpiredOAuthRecords`.
 
+**Bound grants** (`listBoundGrants`, for `@softistx/janus-oauth`'s `approve(…, { bound })`) are implemented: grants carry an optional `bound: { type, id }`, read through a new partial index `bound` on `{ 'bound.type', 'bound.id', _id }` (only grants with a bound are in it; partition-prefixed in the partitioned layout). **Run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) after upgrading** **before deploying**: the validator an earlier version wrote refuses a grant with a `bound` (`Document failed validation`, code 121, surfaced as `STORE_FAILED`), and the sync both replaces it and creates the index.
+
 **Listing by client** (`listClients`, `listClientGrants`, `revokeClientGrants`) is implemented, with a new `clientId` index on grants and tokens: run `syncMongoOAuth(db)` after upgrading.
 
 **Partitions are a different layout** ([guide](docs/guide/partitions.md#traps)):

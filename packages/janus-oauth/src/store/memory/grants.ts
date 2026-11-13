@@ -1,8 +1,13 @@
 import type { Id } from '@softistx/janus';
 import { oauthPageLimit, pageAfter } from '../page';
-import type { OAuthGrantRecord, OAuthStore } from '../types';
+import type {
+	OAuthGrantRecord,
+	OAuthPage,
+	OAuthPageOptions,
+	OAuthStore,
+} from '../types';
 import type { MemoryContext } from './context';
-import { copy, copyOrNull } from './records';
+import { copy } from './records';
 import { revokeByResource } from './revoke-by-resource';
 
 type GrantMethods = Required<
@@ -18,8 +23,20 @@ type GrantMethods = Required<
 		| 'deleteUserGrants'
 		| 'listClientGrants'
 		| 'revokeClientGrants'
+		| 'listBoundGrants'
 	>
 >;
+
+/** A grant copied in or out, its `bound` object with it. */
+function copyGrant(grant: OAuthGrantRecord): OAuthGrantRecord {
+	const { bound, ...rest } = grant;
+	return bound === undefined
+		? copy(rest)
+		: { ...copy(rest), bound: { type: bound.type, id: bound.id } };
+}
+
+const byId = (a: OAuthGrantRecord, b: OAuthGrantRecord) =>
+	a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
 /** The grant of one user, client and resource. */
 const grantOf = (
@@ -58,36 +75,63 @@ function revoke(
 	return true;
 }
 
+/** Stores a grant, or updates the one of the same user, client and resource. */
+function upsertGrant(state: MemoryContext, grant: OAuthGrantRecord) {
+	const held = grantOf(state, grant.userId, grant.clientId, grant.resource);
+	const fresh = copyGrant(grant);
+	let stored: OAuthGrantRecord = fresh;
+	if (held !== undefined) {
+		// The bound is set from `grant` as the scopes are: absent removes it.
+		const { bound: _dropped, ...kept } = held;
+		stored = {
+			...kept,
+			scopes: fresh.scopes,
+			updatedAt: fresh.updatedAt,
+			revokedAt: null,
+			...(fresh.bound === undefined ? {} : { bound: fresh.bound }),
+		};
+	}
+	state.grants.set(stored.id, stored);
+	return copyGrant(stored);
+}
+
+/** One page of the grants that `match`, in id order. */
+function pageOf(
+	{ grants }: MemoryContext,
+	match: (grant: OAuthGrantRecord) => boolean,
+	options: OAuthPageOptions | undefined,
+): OAuthPage<OAuthGrantRecord> {
+	const limit = oauthPageLimit(options);
+	const sorted = [...grants.values()].filter(match).sort(byId);
+	const page = pageAfter(sorted, (one) => one.id, limit, options?.cursor);
+	return { ...page, items: page.items.map(copyGrant) };
+}
+
 export function grantStore(state: MemoryContext): GrantMethods {
 	const { grants, access, refresh, codes } = state;
 
 	return {
-		async upsertGrant(grant) {
-			const held = grantOf(state, grant.userId, grant.clientId, grant.resource);
-			const stored: OAuthGrantRecord =
-				held === undefined
-					? copy(grant)
-					: {
-							...held,
-							scopes: [...grant.scopes],
-							updatedAt: new Date(grant.updatedAt.getTime()),
-							revokedAt: null,
-						};
-			grants.set(stored.id, stored);
-			return copy(stored);
-		},
+		upsertGrant: async (grant) => upsertGrant(state, grant),
 		async findGrant(id) {
-			return copyOrNull(grants.get(id));
+			const found = grants.get(id);
+			return found === undefined ? null : copyGrant(found);
 		},
 		async findUserGrant(userId, clientId, resource) {
-			return copyOrNull(grantOf(state, userId, clientId, resource));
+			const found = grantOf(state, userId, clientId, resource);
+			return found === undefined ? null : copyGrant(found);
 		},
 		async listUserGrants(userId) {
 			return [...grants.values()]
 				.filter((one) => one.userId === userId)
-				.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-				.map(copy);
+				.sort(byId)
+				.map(copyGrant);
 		},
+		listBoundGrants: async (bound, options) =>
+			pageOf(
+				state,
+				(one) => one.bound?.type === bound.type && one.bound.id === bound.id,
+				options,
+			),
 		async revokeGrant(id, at) {
 			return revoke(state, id, at);
 		},
@@ -100,14 +144,8 @@ export function grantStore(state: MemoryContext): GrantMethods {
 			}
 			return revoked;
 		},
-		async listClientGrants(clientId, options) {
-			const limit = oauthPageLimit(options);
-			const sorted = [...grants.values()]
-				.filter((one) => one.clientId === clientId)
-				.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-			const page = pageAfter(sorted, (one) => one.id, limit, options?.cursor);
-			return { ...page, items: page.items.map(copy) };
-		},
+		listClientGrants: async (clientId, options) =>
+			pageOf(state, (one) => one.clientId === clientId, options),
 		async revokeClientGrants(clientId, at) {
 			let revoked = 0;
 			for (const grant of [...grants.values()]) {
