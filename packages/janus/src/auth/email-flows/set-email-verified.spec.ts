@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, bearer, password } from '../../../test/auth';
+import { z } from 'zod';
+import { ada, bearer, hasher, password } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { mintId } from '../../ids/id';
+import { janus } from '../janus';
+import { createMemoryStores } from '../port/memory';
 import { listening, squatted } from './prove-first.fixtures';
 
 describe('setEmailVerified', () => {
@@ -50,9 +53,11 @@ describe('setEmailVerified', () => {
 		const { auth } = listening();
 		const { user } = await squatted(auth);
 
+		const before = await auth.get(user.id);
 		const same = await auth.setEmailVerified(user, false);
 
-		expect(same.id).toBe(user.id);
+		expect(same.version).toBe(before.version);
+		expect(same.updatedAt).toEqual(before.updatedAt);
 	});
 
 	it('refuses a stale ifVersion with VERSION_CONFLICT and an unknown id with NOT_FOUND', async () => {
@@ -73,5 +78,23 @@ describe('setEmailVerified', () => {
 		await auth.setActive(user, false);
 
 		expect((await auth.setEmailVerified(user, true)).emailVerified).toBe(true);
+	});
+
+	it('refuses to mark a user with no e-mail verified, but may clear the flag', async () => {
+		const auth = janus({
+			user: z.object({ username: z.string(), email: z.email().optional() }),
+			password: { login: 'username' },
+			store: createMemoryStores(),
+			hasher,
+		} as never) as unknown as {
+			create(input: unknown): Promise<{ id: string }>;
+			setEmailVerified(id: string, verified: boolean): Promise<unknown>;
+		};
+		const user = await auth.create({ username: 'ada', password });
+
+		expect(await rejection(auth.setEmailVerified(user.id, true))).toMatchObject(
+			{ code: 'NOT_FOUND' },
+		);
+		expect(await auth.setEmailVerified(user.id, false)).toBeTruthy();
 	});
 });
