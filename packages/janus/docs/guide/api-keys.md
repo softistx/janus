@@ -254,7 +254,7 @@ There is no e-mail notice when a key is created.
 `ApiKey` (a key without its hash, with a `hint`, and `scopes`, `bound` and
 `expiryNotifiedAt`, each `null` when unset), `CreatedApiKey`
 (`{ apiKey, token }`), `CreateApiKeyInput`, `ApiKeyBound` (`{ type, id }`),
-`ApiKeyPage` (`{ limit?, after? }`), `ApiKeysApi`, `ApiKeysConfig`, and for
+`ApiKeyPage` (`{ limit?, after? }`; `expiring` takes `{ within } & ApiKeyPage`), `ApiKeysApi`, `ApiKeysConfig`, and for
 the principal of a request, `Principal<U> = Authenticated<U> | KeyAuthenticated<U>`,
 told apart by `via` (`'session'` or `'apiKey'`; a key's has `session: null`,
 and `scopes` and `bound`). `apiKeys`

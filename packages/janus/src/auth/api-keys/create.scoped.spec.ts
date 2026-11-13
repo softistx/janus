@@ -39,9 +39,9 @@ describe('apiKeys.create with scopes and bound', () => {
 		});
 
 		const principal = await context.auth.authenticate(
-				{ authorization: `Bearer ${token}` },
-				{ apiKey: true },
-			);
+			{ authorization: `Bearer ${token}` },
+			{ apiKey: true },
+		);
 		expect(principal).toMatchObject({
 			via: 'apiKey',
 			scopes: ['mcp:read', 'mcp:write'],
@@ -158,6 +158,16 @@ describe('apiKeys.create with scopes and bound', () => {
 		expect(
 			(await keys.listUserApiKeys(user.id, { first: 10, after: null })).items,
 		).toEqual([]);
+		// A malformed one is still the request's fault, refused as on any store.
+		expect(
+			await rejection(
+				context.auth.apiKeys.create(current, {
+					name: 'CI',
+					lifetime,
+					scopes: null as unknown as string[],
+				}),
+			),
+		).toMatchObject({ code: 'API_KEY_INVALID', field: 'scopes' });
 		// Without either, such a store still makes keys.
 		await context.auth.apiKeys.create(current, { name: 'CI', lifetime });
 	});

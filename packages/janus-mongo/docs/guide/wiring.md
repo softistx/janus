@@ -86,7 +86,7 @@ import { createMongoAdapter, createMongoApiKeys, syncMongoApiKeys } from '@softi
 
 await syncMongoApiKeys(db); // a deployment step, before the code that uses keys
 const adapter = createMongoAdapter(db); // users, sessions, tokens, relations
-const apiKeys = createMongoApiKeys(db); // an ApiKeyStore, kept apart
+const apiKeys = createMongoApiKeys(db); // an ApiKeyStore with both capabilities, kept apart
 ```
 
 It connects to nothing. `touchApiKey` is one conditional `updateOne`, so a busy
@@ -99,7 +99,9 @@ It has both optional capabilities of the port, so `apiKeys.create` accepts
 of the document, absent when unset, so a key without them is stored as before.
 `markApiKeyExpiryNotified` is one `updateOne` on `expiryNotifiedAt` absent, so
 of concurrent sweeps exactly one claims a key. The `bound` index comes from
-`syncMongoApiKeys(db)`: run it again after upgrading.
+`syncMongoApiKeys(db)`, which also lets the strict validator accept the new
+fields: run it again **before deploying** 0.27, or scoped and bound keys and
+expiry notices fail with `STORE_FAILED`.
 
 ### Partitioned stores
 

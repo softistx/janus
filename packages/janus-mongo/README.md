@@ -251,6 +251,12 @@ does not create it: run `syncMongoInvitations` for it.
   an avatar fails, with `STORE_FAILED`, caused by `Document failed validation`.
   Sign-up and every other write pass, and no document is rewritten.
   [The sync guide](docs/guide/sync.md) has the detail.
+- **Upgrading to 0.27: run `syncMongoApiKeys(db)` before deploying.** API
+  keys may carry `scopes`, `bound` and `expiryNotifiedAt`; the validator the
+  previous sync wrote refuses them. Until it runs, `apiKeys.create` with
+  `scopes` or `bound` and `markExpiryNotified` fail with `STORE_FAILED`,
+  caused by `Document failed validation`; keys without them still work. The
+  sync also creates the partial `bound` index. No document is rewritten.
 - **Upgrading to 0.21: run the sync before deploying.** From 0.21,
   invitations carry `revokedBy`, `resentBy` and `type` (the user type an
   invitation is for), and `invitedBy` may be `null` (an invitation the system

@@ -43,11 +43,6 @@ export async function checkBeforeInsert(
 ) {
 	const { store, clock } = context;
 	const userId = refOf(current);
-	// A wiring fault, before anything a request could change.
-	if (input?.scopes !== undefined || input?.bound !== undefined) {
-		boundMethods(keys, WHERE);
-	}
-
 	// A key never proves who anyone is, so it is never fresh.
 	if (current.via === 'apiKey') {
 		throw new StepUpRequiredError(
@@ -65,6 +60,9 @@ export async function checkBeforeInsert(
 	const lifetimeMs = checkLifetime(settings, input?.lifetime);
 	const scopes = checkScopes(input?.scopes, WHERE);
 	const bound = checkBound(input?.bound, WHERE);
+	// A store that cannot keep a valid restriction is a wiring fault, found
+	// before anything is written; a malformed one was refused above, as 400.
+	if (scopes !== undefined || bound !== undefined) boundMethods(keys, WHERE);
 
 	// Read again: the object in hand may be older than the user's state.
 	const user = await store.users.findUser(userId);

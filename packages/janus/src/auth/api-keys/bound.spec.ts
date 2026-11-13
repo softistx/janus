@@ -88,17 +88,17 @@ describe('apiKeys.revokeAllBound', () => {
 		for (const { token } of bound) {
 			expect(
 				await auth.authenticate(
-				{ authorization: `Bearer ${token}` },
-				{ apiKey: true },
-			),
+					{ authorization: `Bearer ${token}` },
+					{ apiKey: true },
+				),
 			).toBeNull();
 		}
 		for (const { token } of [elsewhere, unbound]) {
 			expect(
 				await auth.authenticate(
-				{ authorization: `Bearer ${token}` },
-				{ apiKey: true },
-			),
+					{ authorization: `Bearer ${token}` },
+					{ apiKey: true },
+				),
 			).toMatchObject({ via: 'apiKey' });
 		}
 	});

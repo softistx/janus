@@ -81,11 +81,14 @@ export {
 } from './port/memory';
 export type {
 	ApiKeyBound,
+	ApiKeyBoundMethods,
 	ApiKeyExpiringRequest,
+	ApiKeyExpiryNoticeMethods,
 	ApiKeyId,
 	ApiKeyPageRequest,
 	ApiKeyRecord,
 	ApiKeyStore,
+	ApiKeyStoreBase,
 	AvatarRecord,
 	InvitationFilter,
 	InvitationId,

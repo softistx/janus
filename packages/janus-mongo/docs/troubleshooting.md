@@ -47,6 +47,7 @@ How the driver's errors become the port's:
 - [`LOGIN_TAKEN` — `<operation>: the login is taken by another <type>`](#login_taken--operation-the-login-is-taken-by-another-type)
 - [`STORE_FAILED` — `<slot>.<operation>: a duplicate key on <fields>, which this adapter never writes on purpose`](#store_failed--slotoperation-a-duplicate-key-on-fields-which-this-adapter-never-writes-on-purpose)
 - [`janus({ apiKeys })` deployed without `syncMongoApiKeys`: keys work, but are never purged and listing scans](#janus-apikeys-deployed-without-syncmongoapikeys-keys-work-but-are-never-purged-and-listing-scans)
+- [`STORE_FAILED` — `Document failed validation` on the first scoped or bound `apiKeys.create`, or `markExpiryNotified`](#store_failed--document-failed-validation-on-the-first-scoped-or-bound-apikeyscreate-or-markexpirynotified)
 - [`janus({ invitations })` deployed without `syncMongoInvitations`: two pending invitations for one address, and listing scans](#janus-invitations-deployed-without-syncmonginvitations-two-pending-invitations-for-one-address-and-listing-scans)
 - [`NOT_FOUND` / `VERSION_CONFLICT` — `updateUser: …`](#not_found--version_conflict--updateuser-)
 - [`UNSUPPORTED` — `collectExpired: store.sessions does not implement deleteExpiredSessions, nor store.tokens deleteExpiredTokens …`](#unsupported--collectexpired-storesessions-does-not-implement-deleteexpiredsessions-nor-storetokens-deleteexpiredtokens--)
@@ -138,7 +139,7 @@ idempotent, so retry it yourself.
 
 **When:** a write — `insertUser`, `updateUser`, `insertSession`, … — rejected by the collection's `$jsonSchema` validator (MongoDB error code 121).
 **Why:** the core validates every record before it reaches the store, so a validator refusing one means the collection and the adapter disagree: the collection's validator was set by another version of this adapter, or a collection of the same name (`users`, `sessions`, `tokens`, `socialLinks`, `passkeys`, `relations`, `apiKeys`) already belonged to your application, with its own validator. It is never the caller's fault, and never a 400.
-**Fix:** after upgrading this package, run `syncMongoStores(db)` again — upgrading to 0.3 is exactly this case: the validator the previous sync wrote refuses `secondFactor`, `codeHash` and `attempts` until it runs; so is upgrading to 0.5, whose `secondFactor.recoveryCodes` it refuses on every write of a second factor, upgrading to 0.6, whose token kind `stepUp` it refuses on every step-up request, upgrading to 0.7, whose token kind `magicLink` it refuses on every `magicLink.request`, upgrading to 0.9, whose token kind `changeEmail` it refuses on the first write of one, and upgrading to 0.10, whose `avatar` it refuses on a write that sets one (`avatar.set`, and `avatar.remove`, which writes `avatar: null`) and on no other, and upgrading to 0.15, whose token kind `socialFlow` it refuses on the first write of one, and upgrading to 0.17, whose token kind `passkeyRegistration` it refuses on the first write of one (see below), and upgrading to 0.21, whose `revokedBy`, `resentBy` and `type` it refuses on every invitation write (see below), and whose `invitedBy: null (an invitation the system issued, `invitations.issue({ …, invitedBy: null })`) it refuses on that insert alone, as `invitedBy` was a string, and upgrading to 0.19, whose `ref` the strict validator (`additionalProperties: false`) refuses on every invitation insert, `ref` or not, until `syncMongoInvitations(db)` (or `syncAll(db)`) runs again. See [sync before you deploy](guide/sync.md#upgrading-sync-before-you-deploy). If your application already has a `users` collection, the adapter is sharing its database: give it one of its own, `janus`:
+**Fix:** after upgrading this package, run `syncMongoStores(db)` again — upgrading to 0.3 is exactly this case: the validator the previous sync wrote refuses `secondFactor`, `codeHash` and `attempts` until it runs; so is upgrading to 0.5, whose `secondFactor.recoveryCodes` it refuses on every write of a second factor, upgrading to 0.6, whose token kind `stepUp` it refuses on every step-up request, upgrading to 0.7, whose token kind `magicLink` it refuses on every `magicLink.request`, upgrading to 0.9, whose token kind `changeEmail` it refuses on the first write of one, and upgrading to 0.10, whose `avatar` it refuses on a write that sets one (`avatar.set`, and `avatar.remove`, which writes `avatar: null`) and on no other, and upgrading to 0.15, whose token kind `socialFlow` it refuses on the first write of one, and upgrading to 0.17, whose token kind `passkeyRegistration` it refuses on the first write of one (see below), and upgrading to 0.21, whose `revokedBy`, `resentBy` and `type` it refuses on every invitation write (see below), and whose `invitedBy: null (an invitation the system issued, `invitations.issue({ …, invitedBy: null })`) it refuses on that insert alone, as `invitedBy` was a string, and upgrading to 0.19, whose `ref` the strict validator (`additionalProperties: false`) refuses on every invitation insert, `ref` or not, until `syncMongoInvitations(db)` (or `syncAll(db)`) runs again, and upgrading to 0.27, whose `scopes`, `bound` and `expiryNotifiedAt` the strict `apiKeys` validator refuses until `syncMongoApiKeys(db)` runs again (see below). See [sync before you deploy](guide/sync.md#upgrading-sync-before-you-deploy). If your application already has a `users` collection, the adapter is sharing its database: give it one of its own, `janus`:
 
 ```ts
 const auth = janus({ ..., store: createMongoStores(client.db('janus')) });
@@ -270,7 +271,7 @@ if (error instanceof JanusError && error.code === 'STORE_FAILED') {
 ### `janus({ apiKeys })` deployed without `syncMongoApiKeys`: keys work, but are never purged and listing scans
 
 **When:** the application wires `janus({ apiKeys: { store: createMongoApiKeys(db), … } })`, and `syncMongoApiKeys(db)` (or `syncAll(db)`) was never run on that database.
-**Why:** nothing fails, which is the trap. MongoDB creates the `apiKeys` collection on the first insert, without the `$jsonSchema` validator and without the `{ userId, _id }` and `expiry` indexes. Listing a user's keys then scans the collection, and lapsed keys are never dropped by the TTL index. `syncMongoAdapter` does not create it either: API keys are a separate, opt-in step.
+**Why:** nothing fails, which is the trap. MongoDB creates the `apiKeys` collection on the first insert, without the `$jsonSchema` validator and without the `{ userId, _id }`, `bound` and `expiry` indexes. Listing a user's keys, or one object's keys, then scans the collection, and lapsed keys are never dropped by the TTL index. `syncMongoAdapter` does not create it either: API keys are a separate, opt-in step.
 **Fix:** run the sync as a deployment step, before the code that configures keys; it is safe on a collection that already holds keys:
 
 ```ts
@@ -289,6 +290,18 @@ await syncMongoApiKeys(db); // or syncAll(db) from @softistx/mongo
 import { syncMongoInvitations } from '@softistx/janus-mongo';
 
 await syncMongoInvitations(db); // or syncAll(db) from @softistx/mongo
+```
+
+### `STORE_FAILED` — `Document failed validation` on the first scoped or bound `apiKeys.create`, or `markExpiryNotified`
+
+**When:** after upgrading to 0.27, on the first `apiKeys.create` with `scopes` or a `bound` object, or the first `apiKeys.markExpiryNotified`. Keys created without them still work.
+**Why:** the `apiKeys` collection's validator is strict, and the one the previous sync wrote does not hold `scopes`, `bound` or `expiryNotifiedAt`. The `bound` index is missing too, so `listBound` scans.
+**Fix:** run the sync as a deployment step, before deploying 0.27; it widens the validator and creates the index, and rewrites no document:
+
+```ts
+import { syncMongoApiKeys } from '@softistx/janus-mongo';
+
+await syncMongoApiKeys(db);
 ```
 
 ### `STORE_FAILED` — `Document failed validation` on the first `passkeyRegistration` token

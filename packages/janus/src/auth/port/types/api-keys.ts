@@ -84,14 +84,14 @@ export interface ApiKeyExpiringRequest extends ApiKeyPageRequest {
 }
 
 /**
- * API keys. Every method is atomic on its own, and `null`, `false` and `0`
- * are answers: only a failure throws (`StoreFailure`).
+ * The methods every API key store has. Every method is atomic on its own, and
+ * `null`, `false` and `0` are answers: only a failure throws (`StoreFailure`).
  *
  * **Expiry is the core's decision, not the store's.** A read answers a present
  * record **verbatim**, lapsed or revoked, and may answer `null` once a store's
  * own expiry has dropped it. It must never answer a record it has *changed*.
  */
-export interface ApiKeyStore {
+export interface ApiKeyStoreBase {
 	/**
 	 * Stores a new key. Idempotent under retry: when a key with this id
 	 * exists, it writes nothing.
@@ -148,7 +148,13 @@ export interface ApiKeyStore {
 	 * TTL index — does not implement it.
 	 */
 	deleteExpiredApiKeys?(before: Date): Promise<number>;
+}
 
+/**
+ * The optional capability `bound`: both methods, or neither. A store that has
+ * them also stores `scopes` and `bound` as given, and answers them verbatim.
+ */
+export interface ApiKeyBoundMethods {
 	/**
 	 * **Optional capability `bound`**, with `revokeBoundApiKeys`: a store that
 	 * has them also stores `scopes` and `bound` as given, and answers them
@@ -157,7 +163,7 @@ export interface ApiKeyStore {
 	 * Every key bound to `bound` — same `type` and `id`, standing, revoked or
 	 * lapsed, whoever holds it — in id order, paged as `listUserApiKeys` is.
 	 */
-	listBoundApiKeys?(
+	listBoundApiKeys(
 		bound: ApiKeyBound,
 		page: ApiKeyPageRequest,
 	): Promise<CursorPage<ApiKeyRecord>>;
@@ -167,19 +173,18 @@ export interface ApiKeyStore {
 	 * bound to `bound`, and answers how many this call revoked; `0` is an
 	 * answer. The user's other keys stand.
 	 */
-	revokeBoundApiKeys?(
-		userId: Id,
-		bound: ApiKeyBound,
-		at: Date,
-	): Promise<number>;
+	revokeBoundApiKeys(userId: Id, bound: ApiKeyBound, at: Date): Promise<number>;
+}
 
+/** The optional capability `expiryNotice`: both methods, or neither. */
+export interface ApiKeyExpiryNoticeMethods {
 	/**
 	 * **Optional capability `expiryNotice`**, with `markApiKeyExpiryNotified`.
 	 * The standing keys — not revoked — whose `expiresAt` is after `now` and at
 	 * or before `before`, and that have no `expiryNotifiedAt`, in id order,
 	 * paged as `listUserApiKeys` is.
 	 */
-	listExpiringApiKeys?(
+	listExpiringApiKeys(
 		request: ApiKeyExpiringRequest,
 	): Promise<CursorPage<ApiKeyRecord>>;
 
@@ -190,5 +195,18 @@ export interface ApiKeyStore {
 	 * notified, which keeps its first instant. Of concurrent calls on one key,
 	 * exactly one answers `true`.
 	 */
-	markApiKeyExpiryNotified?(id: ApiKeyId, at: Date): Promise<boolean>;
+	markApiKeyExpiryNotified(id: ApiKeyId, at: Date): Promise<boolean>;
 }
+
+/**
+ * API keys: the base methods, and each optional capability's pair. The pairs
+ * are optional here so that a class can still `implements ApiKeyStore`; an
+ * adapter that has a capability also implements its interface
+ * (`implements ApiKeyStore, ApiKeyBoundMethods`), which makes half a pair a
+ * compile error naming the missing method. `janus()` refuses half a pair at
+ * wiring either way (`assertApiKeyStore`).
+ */
+export interface ApiKeyStore
+	extends ApiKeyStoreBase,
+		Partial<ApiKeyBoundMethods>,
+		Partial<ApiKeyExpiryNoticeMethods> {}
