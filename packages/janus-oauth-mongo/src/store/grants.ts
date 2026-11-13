@@ -1,24 +1,29 @@
-import type {
-	OAuthGrantRecord,
-	OAuthResourceRevocation,
-	OAuthResourceSelector,
-	OAuthStore,
+import {
+	type OAuthGrantRecord,
+	type OAuthResourceRevocation,
+	type OAuthResourceSelector,
+	type OAuthStore,
+	oauthPageLimit,
 } from '@softistx/janus-oauth';
 import { toGrant, toGrantDocument } from '../records';
 import { duplicateOf, onKey, run, unexpectedDuplicate } from '../translate';
 import type { StoreContext } from './context';
 import { decode, encode, keyOf, where } from './scope';
 
-type GrantMethods = Pick<
-	OAuthStore,
-	| 'upsertGrant'
-	| 'findGrant'
-	| 'findUserGrant'
-	| 'listUserGrants'
-	| 'revokeGrant'
-	| 'revokeUserGrants'
-	| 'revokeGrantsByResource'
-	| 'deleteUserGrants'
+type GrantMethods = Required<
+	Pick<
+		OAuthStore,
+		| 'upsertGrant'
+		| 'findGrant'
+		| 'findUserGrant'
+		| 'listUserGrants'
+		| 'revokeGrant'
+		| 'revokeUserGrants'
+		| 'revokeGrantsByResource'
+		| 'deleteUserGrants'
+		| 'listClientGrants'
+		| 'revokeClientGrants'
+	>
 >;
 
 type Ctx = StoreContext;
@@ -26,7 +31,7 @@ type Ctx = StoreContext;
 /** Stamps `at` on every still-open token matching `filter`. */
 async function closeTokens(
 	{ collections, partition }: Ctx,
-	filter: { grantId: string } | { userId: string },
+	filter: { grantId: string } | { userId: string } | { clientId: string },
 	at: Date,
 ): Promise<void> {
 	const stamp = { $set: { revokedAt: new Date(at.getTime()) } };
@@ -106,6 +111,22 @@ function revokeUserGrants(ctx: Ctx, userId: string, at: Date): Promise<number> {
 			{ $set: { revokedAt: new Date(at.getTime()) } },
 		);
 		await closeTokens(ctx, { userId }, at);
+		return result.modifiedCount;
+	});
+}
+
+function revokeClientGrants(
+	ctx: Ctx,
+	clientId: string,
+	at: Date,
+): Promise<number> {
+	return run('revokeClientGrants', async () => {
+		const result = await ctx.collections.grants.updateMany(
+			{ ...where(ctx.partition), clientId, revokedAt: null },
+			{ $set: { revokedAt: new Date(at.getTime()) } },
+		);
+		// Always, even when no grant was open: a token stored since is closed.
+		await closeTokens(ctx, { clientId }, at);
 		return result.modifiedCount;
 	});
 }
@@ -200,6 +221,31 @@ export function grantStore(ctx: StoreContext): GrantMethods {
 					.toArray();
 				return found.map((document) => toGrant(decode(partition, document)));
 			}),
+		listClientGrants: (clientId, options) =>
+			run('listClientGrants', async () => {
+				const limit = oauthPageLimit(options);
+				const cursor = options?.cursor;
+				const found = await grants
+					.find({
+						...where(partition),
+						clientId,
+						...(cursor === undefined
+							? {}
+							: { _id: { $gt: keyOf(partition, cursor) } }),
+					})
+					.sort({ _id: 1 })
+					.limit(limit + 1)
+					.toArray();
+				const page = found
+					.slice(0, limit)
+					.map((document) => toGrant(decode(partition, document)));
+				const last = page.at(-1);
+				return {
+					items: page,
+					nextCursor: found.length > limit && last ? last.id : null,
+				};
+			}),
+		revokeClientGrants: (clientId, at) => revokeClientGrants(ctx, clientId, at),
 		revokeGrant: (id, at) => revokeGrant(ctx, id, at),
 		revokeUserGrants: (userId, at) => revokeUserGrants(ctx, userId, at),
 		revokeGrantsByResource: (selector, at, options) =>

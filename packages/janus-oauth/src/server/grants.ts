@@ -1,5 +1,11 @@
 /** What a user allowed: listing it and taking it back. */
 
+import { oauthPageLimit } from '../store/page';
+import type {
+	OAuthClientRecord,
+	OAuthPage,
+	OAuthPageOptions,
+} from '../store/types';
 import type { ServerContext } from './options';
 
 /** A user, as far as the grants need: an `@softistx/janus` user fits. */
@@ -20,6 +26,13 @@ export interface OAuthGrantView {
 	readonly updatedAt: Date;
 }
 
+/** One grant of a client, standing or revoked, for an admin screen. */
+export interface OAuthClientGrantView extends OAuthGrantView {
+	readonly userId: string;
+	/** `null` while the grant stands. */
+	readonly revokedAt: Date | null;
+}
+
 /** The user's side of grants: what they allowed, and taking it back. */
 export interface OAuthGrants {
 	/** The user's standing grants (not the revoked), oldest first. */
@@ -33,6 +46,31 @@ export interface OAuthGrants {
 	revoke(user: OAuthGrantOwner, grantId: string): Promise<boolean>;
 	/** Revokes all the user's standing grants and their tokens; answers how many. */
 	revokeAll(user: OAuthGrantOwner): Promise<number>;
+	/**
+	 * **Admin side.** One page of the registered clients, in id order. Throws a
+	 * `TypeError` when the store has no `listClients` (the capability is
+	 * optional on the port).
+	 */
+	listClients(
+		options?: OAuthPageOptions,
+	): Promise<OAuthPage<OAuthClientRecord>>;
+	/** **Admin side.** One page of one client's grants, standing and revoked, whatever the user, oldest first. */
+	listForClient(
+		clientId: string,
+		options?: OAuthPageOptions,
+	): Promise<OAuthPage<OAuthClientGrantView>>;
+	/** **Admin side.** Revokes every standing grant of a client and the tokens they opened; answers how many grants. */
+	revokeForClient(clientId: string): Promise<number>;
+}
+
+function need<
+	K extends 'listClients' | 'listClientGrants' | 'revokeClientGrants',
+>(ctx: ServerContext, method: K): NonNullable<ServerContext['store'][K]> {
+	const found = ctx.store[method];
+	if (found === undefined) {
+		throw new TypeError(`the store has no ${method}() method`);
+	}
+	return found.bind(ctx.store) as NonNullable<ServerContext['store'][K]>;
 }
 
 export function createGrants(ctx: ServerContext): OAuthGrants {
@@ -64,5 +102,30 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 			return true;
 		},
 		revokeAll: (user) => ctx.store.revokeUserGrants(user.id, ctx.clock.now()),
+		async listClients(options) {
+			oauthPageLimit(options);
+			return need(ctx, 'listClients')(options);
+		},
+		async listForClient(clientId, options) {
+			oauthPageLimit(options);
+			const page = await need(ctx, 'listClientGrants')(clientId, options);
+			const name = (await ctx.store.findClient(clientId))?.name ?? null;
+			return {
+				nextCursor: page.nextCursor,
+				items: page.items.map((grant) => ({
+					id: grant.id,
+					userId: grant.userId,
+					clientId: grant.clientId,
+					clientName: name,
+					resource: grant.resource,
+					scopes: [...grant.scopes],
+					createdAt: grant.createdAt,
+					updatedAt: grant.updatedAt,
+					revokedAt: grant.revokedAt,
+				})),
+			};
+		},
+		revokeForClient: (clientId) =>
+			need(ctx, 'revokeClientGrants')(clientId, ctx.clock.now()),
 	};
 }

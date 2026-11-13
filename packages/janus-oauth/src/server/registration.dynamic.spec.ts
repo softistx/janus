@@ -74,6 +74,7 @@ describe('dynamic client registration', () => {
 				source: 'registered',
 				createdAt: clock.now(),
 				expiresAt: null,
+				grantTypes: ['authorization_code', 'refresh_token'],
 			});
 		});
 

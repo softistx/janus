@@ -57,6 +57,10 @@ export const oauthClients = defineCollection({
 		tokenEndpointAuthMethod: z.enum(['none', 'client_secret_basic']).optional(),
 		/** `sha256(client secret)`, hex; the secret itself is never stored. Absent for a public client. */
 		secretHash: z.string().optional(),
+		/** Absent means both grant types. */
+		grantTypes: z
+			.array(z.enum(['authorization_code', 'refresh_token']))
+			.optional(),
 	}),
 	indexes: [
 		{
@@ -139,6 +143,8 @@ export const oauthGrants = defineCollection({
 			name: 'userClientResourceUnique',
 			unique: true,
 		},
+		/** `listClientGrants` and `revokeClientGrants` look a client's grants up. */
+		{ key: { clientId: 1 }, name: 'clientId' },
 	],
 });
 
@@ -165,6 +171,8 @@ export const oauthAccessTokens = defineCollection({
 		{ key: { grantId: 1 }, name: 'grantId' },
 		/** `revokeUserGrants` and `deleteUserGrants` sweep a user's. */
 		{ key: { userId: 1 }, name: 'userId' },
+		/** `revokeClientGrants` sweeps a client's. */
+		{ key: { clientId: 1 }, name: 'clientId' },
 		{ key: { expiresAt: 1 }, name: 'expiry', expireAfterSeconds: 0 },
 	],
 });
@@ -179,6 +187,7 @@ export const oauthRefreshTokens = defineCollection({
 	indexes: [
 		{ key: { grantId: 1 }, name: 'grantId' },
 		{ key: { userId: 1 }, name: 'userId' },
+		{ key: { clientId: 1 }, name: 'clientId' },
 		/**
 		 * **On the 90-day cap, not on the sliding `expiresAt`.** A token that was
 		 * rotated has to stay as long as its chain can live, or a stolen copy

@@ -7,7 +7,11 @@
 
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import { OAuthError } from '../server/errors';
-import type { OAuthClientRecord, OAuthStore } from '../store/types';
+import type {
+	OAuthClientGrantType,
+	OAuthClientRecord,
+	OAuthStore,
+} from '../store/types';
 import { asMetadata, checkedMetadata } from './client-metadata';
 import { checkedRedirectUris } from './redirect-policy';
 import { redirectUriProblem } from './redirect-uri';
@@ -94,6 +98,9 @@ export async function registerClient(
 		source: 'registered',
 		createdAt: now,
 		expiresAt: null,
+		...(grants === undefined
+			? {}
+			: { grantTypes: grants as OAuthClientGrantType[] }),
 		...(secret === null
 			? {}
 			: {

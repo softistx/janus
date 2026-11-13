@@ -50,6 +50,13 @@ const clientAuth = (r: {
 	...(r.secretHash === undefined ? {} : { secretHash: r.secretHash }),
 });
 
+/** The grant types a client has, only when it has them. */
+const grantTypes = (r: {
+	readonly grantTypes?:
+		| readonly ('authorization_code' | 'refresh_token')[]
+		| undefined;
+}) => (r.grantTypes === undefined ? {} : { grantTypes: [...r.grantTypes] });
+
 export type ClientDocument = DocumentOf<typeof oauthClients>;
 export type RequestDocument = DocumentOf<typeof oauthRequests>;
 export type CodeDocument = DocumentOf<typeof oauthCodes>;
@@ -65,6 +72,7 @@ export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
 	createdAt: date(r.createdAt),
 	expiresAt: dateOrNull(r.expiresAt),
 	...clientAuth(r),
+	...grantTypes(r),
 });
 
 export const toClient = (d: ClientDocument): OAuthClientRecord => ({
@@ -75,6 +83,7 @@ export const toClient = (d: ClientDocument): OAuthClientRecord => ({
 	createdAt: date(d.createdAt),
 	expiresAt: dateOrNull(d.expiresAt),
 	...clientAuth(d),
+	...grantTypes(d),
 });
 
 export const toRequestDocument = (

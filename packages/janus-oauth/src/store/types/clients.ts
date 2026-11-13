@@ -6,6 +6,9 @@ export type OAuthClientSource = 'registered' | 'metadata';
 /** How a client proves who it is at the token endpoint: not at all (a public client, PKCE only), or HTTP Basic (RFC 6749 §2.3.1). */
 export type OAuthClientAuthMethod = 'none' | 'client_secret_basic';
 
+/** A grant type a client may use at the token endpoint. */
+export type OAuthClientGrantType = 'authorization_code' | 'refresh_token';
+
 /** A client application allowed to ask for authorization. */
 export interface OAuthClientRecord {
 	readonly id: OAuthClientId;
@@ -24,4 +27,10 @@ export interface OAuthClientRecord {
 	 * a public client.
 	 */
 	readonly secretHash?: SecretHash;
+	/**
+	 * The grant types the client may use. Absent means both
+	 * (`authorization_code` and `refresh_token`): a client written before the
+	 * field existed keeps working.
+	 */
+	readonly grantTypes?: readonly OAuthClientGrantType[];
 }

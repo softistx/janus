@@ -94,6 +94,19 @@ await oauth.grants.revoke(user, grants[0].id); // true
 await oauth.grants.revokeAll(user); // how many it revoked
 ```
 
+The admin side, for a console that lists every client and revokes by client
+(needs a store with the optional listing methods, see the
+[store guide](store.md)):
+
+```ts
+const clients = await oauth.grants.listClients({ limit: 50 }); // { items, nextCursor }
+const page = await oauth.grants.listForClient(clientId); // grants of every user, revoked ones too
+// items: { id, userId, clientId, clientName, resource, scopes, createdAt, updatedAt, revokedAt }
+await oauth.grants.revokeForClient(clientId); // standing grants and their tokens; how many grants
+```
+
+Guard these behind your own admin check: they take no user.
+
 `user` is anything with an `id`: the `Authenticated` your sign-in answers, or a
 `janus` user.
 

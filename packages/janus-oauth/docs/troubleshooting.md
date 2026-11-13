@@ -381,6 +381,14 @@ const endpoints = createOAuthEndpoints(oauth, {
 });
 ```
 
+### `TypeError: the store has no listClients() method` / `limit must be a positive integer`
+
+**When:** `oauth.grants.listClients()`, `listForClient()` or `revokeForClient()`, with a store that lacks the optional `listClients`, `listClientGrants` or `revokeClientGrants`; or a `limit` of `0`, a fraction or a negative number.
+
+**Why:** the three listing methods are optional on the port, so a hand-written store may not have them; paging takes a positive integer.
+
+**Fix:** implement the method ([store guide](guide/store.md#listing-clients-and-a-clients-grants)), or use the memory or Mongo store; pass `limit` as a positive integer (default 50, capped at 500).
+
 ### `TypeError: oauth store: pass an OAuthStore` / `the store has no <method>() method`
 
 **When:** `createOAuthServer()` (or `assertOAuthStore(store)` in your own code), with a value that is not a store, or an adapter missing a port method.

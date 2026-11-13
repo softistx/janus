@@ -71,6 +71,8 @@ the same conditional write.
 
 `deleteExpiredOAuthRecords` is not implemented; the TTL indexes replace it.
 
+`listClients`, `listClientGrants` and `revokeClientGrants` are implemented (`clientId` index on grants, access and refresh tokens): pages are read by `_id` order with a cursor, and a `clientId` index on grants and on both token collections serves them. Run `syncMongoOAuth(db)` to create those indexes on an existing database.
+
 ## How each method stays atomic
 
 | Method | One driver call |

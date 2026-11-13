@@ -1,19 +1,24 @@
 import type { Id } from '@softistx/janus';
+import { oauthPageLimit, pageAfter } from '../page';
 import type { OAuthGrantRecord, OAuthStore } from '../types';
 import type { MemoryContext } from './context';
 import { copy, copyOrNull } from './records';
 import { revokeByResource } from './revoke-by-resource';
 
-type GrantMethods = Pick<
-	OAuthStore,
-	| 'upsertGrant'
-	| 'findGrant'
-	| 'findUserGrant'
-	| 'listUserGrants'
-	| 'revokeGrant'
-	| 'revokeUserGrants'
-	| 'revokeGrantsByResource'
-	| 'deleteUserGrants'
+type GrantMethods = Required<
+	Pick<
+		OAuthStore,
+		| 'upsertGrant'
+		| 'findGrant'
+		| 'findUserGrant'
+		| 'listUserGrants'
+		| 'revokeGrant'
+		| 'revokeUserGrants'
+		| 'revokeGrantsByResource'
+		| 'deleteUserGrants'
+		| 'listClientGrants'
+		| 'revokeClientGrants'
+	>
 >;
 
 /** The grant of one user, client and resource. */
@@ -92,6 +97,24 @@ export function grantStore(state: MemoryContext): GrantMethods {
 				if (grant.userId !== userId || grant.revokedAt !== null) continue;
 				revoke(state, grant.id, at);
 				revoked += 1;
+			}
+			return revoked;
+		},
+		async listClientGrants(clientId, options) {
+			const limit = oauthPageLimit(options);
+			const sorted = [...grants.values()]
+				.filter((one) => one.clientId === clientId)
+				.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+			const page = pageAfter(sorted, (one) => one.id, limit, options?.cursor);
+			return { ...page, items: page.items.map(copy) };
+		},
+		async revokeClientGrants(clientId, at) {
+			let revoked = 0;
+			for (const grant of [...grants.values()]) {
+				if (grant.clientId !== clientId) continue;
+				if (grant.revokedAt === null) revoked += 1;
+				// Always: a token stored since the first revoke is closed too.
+				revoke(state, grant.id, at);
 			}
 			return revoked;
 		},

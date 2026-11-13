@@ -17,6 +17,8 @@ import type { OAuthClientRecord } from './clients';
 import type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
 import type {
 	OAuthGrantRecord,
+	OAuthPage,
+	OAuthPageOptions,
 	OAuthResourceRevocation,
 	OAuthResourceSelector,
 } from './grants';
@@ -197,6 +199,33 @@ export interface OAuthStore {
 		next: OAuthTokenPair,
 		now: Date,
 	): Promise<OAuthRotation>;
+
+	/**
+	 * **Optional capability, with the two below** (an admin console needs
+	 * them; the authorization flow does not). One page of clients in id
+	 * order. `nextCursor` is `null` after the last page. A `limit` that is
+	 * not a positive integer is refused with a `TypeError`.
+	 */
+	listClients?(
+		options?: OAuthPageOptions,
+	): Promise<OAuthPage<OAuthClientRecord>>;
+	/**
+	 * **Optional capability.** One page of the grants of one client, standing
+	 * or revoked, whatever the user, in id order (creation order). An empty
+	 * page for a client without.
+	 */
+	listClientGrants?(
+		clientId: OAuthClientId,
+		options?: OAuthPageOptions,
+	): Promise<OAuthPage<OAuthGrantRecord>>;
+	/**
+	 * **Optional capability.** Revokes, at `at`, every standing grant of a
+	 * client **and every standing access and refresh token it opened**, with
+	 * the same ordering as `revokeGrant` (grants marked first, then tokens);
+	 * answers how many grants this call revoked. Idempotent: a second call
+	 * answers `0`, yet still sweeps tokens stored since.
+	 */
+	revokeClientGrants?(clientId: OAuthClientId, at: Date): Promise<number>;
 
 	/**
 	 * **Optional capability.** Deletes every pending request, code and token

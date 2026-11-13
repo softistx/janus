@@ -1,7 +1,10 @@
-import type { OAuthStoreMethod } from '../store/methods';
+import type {
+	OAuthOptionalStoreMethod,
+	OAuthStoreMethod,
+} from '../store/methods';
 import type { OAuthStore } from '../store/types';
 
-export type { OAuthStoreMethod };
+export type { OAuthOptionalStoreMethod, OAuthStoreMethod };
 
 /**
  * How the suite makes one store method fail **the way its database fails**.
@@ -17,7 +20,7 @@ export interface OAuthStoreFaults {
 	 * decorator that throws in front of the adapter: that proves the
 	 * decorator, not the adapter's translation of a failure.
 	 */
-	fail(method: OAuthStoreMethod): Promise<void>;
+	fail(method: OAuthStoreMethod | OAuthOptionalStoreMethod): Promise<void>;
 }
 
 /** One store, opened for one case. */

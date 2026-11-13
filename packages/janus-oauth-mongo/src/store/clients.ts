@@ -1,12 +1,14 @@
-import type { OAuthStore } from '@softistx/janus-oauth';
+import { type OAuthStore, oauthPageLimit } from '@softistx/janus-oauth';
 import { toClient, toClientDocument } from '../records';
 import { run } from '../translate';
 import type { StoreContext } from './context';
-import { decode, encode, keyOf } from './scope';
+import { decode, encode, keyOf, where } from './scope';
 
-type ClientMethods = Pick<
-	OAuthStore,
-	'upsertClient' | 'findClient' | 'deleteClient'
+type ClientMethods = Required<
+	Pick<
+		OAuthStore,
+		'upsertClient' | 'findClient' | 'deleteClient' | 'listClients'
+	>
 >;
 
 /** The registered clients. */
@@ -29,6 +31,30 @@ export function clientStore({
 			run('findClient', async () => {
 				const found = await clients.findOne({ _id: keyOf(partition, id) });
 				return found === null ? null : toClient(decode(partition, found));
+			}),
+
+		listClients: (options) =>
+			run('listClients', async () => {
+				const limit = oauthPageLimit(options);
+				const cursor = options?.cursor;
+				const found = await clients
+					.find({
+						...where(partition),
+						...(cursor === undefined
+							? {}
+							: { _id: { $gt: keyOf(partition, cursor) } }),
+					})
+					.sort({ _id: 1 })
+					.limit(limit + 1)
+					.toArray();
+				const page = found
+					.slice(0, limit)
+					.map((document) => toClient(decode(partition, document)));
+				const last = page.at(-1);
+				return {
+					items: page,
+					nextCursor: found.length > limit && last ? last.id : null,
+				};
 			}),
 
 		deleteClient: (id) =>

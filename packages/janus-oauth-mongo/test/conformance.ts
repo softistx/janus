@@ -1,6 +1,9 @@
 import { describe, it } from 'bun:test';
 import type { ConformanceRunner } from '@softistx/janus/conformance';
-import type { OAuthStoreMethod } from '@softistx/janus-oauth/conformance';
+import type {
+	OAuthOptionalStoreMethod,
+	OAuthStoreMethod,
+} from '@softistx/janus-oauth/conformance';
 
 /**
  * What the Mongo conformance specs share: the command each port method sends,
@@ -9,7 +12,10 @@ import type { OAuthStoreMethod } from '@softistx/janus-oauth/conformance';
  * `ShutdownInProgress`, is a network-class error the driver retries once and
  * then surfaces, which is what a primary going away looks like.
  */
-export const COMMAND_OF: Record<OAuthStoreMethod, readonly string[]> = {
+export const COMMAND_OF: Record<
+	OAuthStoreMethod | OAuthOptionalStoreMethod,
+	readonly string[]
+> = {
 	upsertClient: ['update'],
 	findClient: ['find'],
 	deleteClient: ['delete'],
@@ -22,6 +28,9 @@ export const COMMAND_OF: Record<OAuthStoreMethod, readonly string[]> = {
 	findGrant: ['find'],
 	findUserGrant: ['find'],
 	listUserGrants: ['find'],
+	listClients: ['find'],
+	listClientGrants: ['find'],
+	revokeClientGrants: ['update'],
 	revokeGrant: ['update'],
 	revokeUserGrants: ['update'],
 	revokeGrantsByResource: ['update'],
