@@ -1,5 +1,18 @@
 # @nxgt/janus-mail
 
+## 0.26.0
+
+### Minor Changes
+
+- [#740](https://github.com/softistx/nxgt-janus/pull/740) [`9f9134b`](https://github.com/softistx/nxgt-janus/commit/9f9134b9830968445684e1cc9a9964edfad5dc3c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `mail.apiKeyExpiring(to, { key, place, link }, options?)`: the warning that an API key lapses soon, in English and French, for a daily sweep over `auth.apiKeys.expiring({ within })`. It names the key (`key.name`, never its hint), the place it is bound to (`place`, the display name only the application knows) and the day it lapses, a long date in the recipient's locale from `key.expiresAt` (in `options.timeZone`, UTC by default, or `options.expiresOn` as text), with a button to `link`, the page where the keys are managed. A key already lapsed by `janusMail({ clock })` is refused with a `TypeError`, as is a time zone `Intl` does not know.
+  
+  There are now twenty templates: with a locale beyond `en` and `fr`, `templates` must also give `apiKeyExpiring` (`brand`, `name`, `keyName`, `place`, `expiresOn`, `link`).
+
+### Patch Changes
+
+- Updated dependencies [[`7b318e2`](https://github.com/softistx/nxgt-janus/commit/7b318e2aa685e147cf2b03fc23b7a5e9ea0077f7), [`6b0e8d1`](https://github.com/softistx/nxgt-janus/commit/6b0e8d1437134794e053b6297f68e344f8c85e62)]:
+  - @softistx/janus@0.60.0
+
 ## 0.25.12
 
 ### Patch Changes

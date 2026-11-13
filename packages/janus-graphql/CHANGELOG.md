@@ -1,5 +1,16 @@
 # @nxgt/janus-graphql
 
+## 0.27.0
+
+### Minor Changes
+
+- [#739](https://github.com/softistx/nxgt-janus/pull/739) [`c5c5180`](https://github.com/softistx/nxgt-janus/commit/c5c5180110e3b04e0e99c4f58cace27a1ae70629) Thanks [@SteveGT96](https://github.com/SteveGT96)! - API keys over GraphQL. The opt-in SDL `apiKeysTypeDefs` (`graphql/janus-api-keys.graphqls`) and `apiKeysResolvers({ auth, lifetimes, authorize: { create, list, revoke }, bound? })`: `apiKeys` lists the caller's own keys, `boundApiKeys` every key bound to an object, `apiKeyLifetimes` the offered lifetimes; `createApiKey(name, lifetimeDays?, scopes?, boundTo?)` answers the secret once (`Cache-Control: no-store`) and `revokeApiKey(id, boundTo?)` revokes one. `JanusApiKey` answers `status` (`ACTIVE`, `REVOKED`, `EXPIRED`), `expiresAt` and `lastUsedAt`. Who may do what is the application's `authorize` hooks (`false` is `NOT_FOUND`); `bound(boundTo, ctx)` names the object a key is bound to. It needs `@softistx/janus` with bound API keys (`apiKeys.listBound`).
+
+### Patch Changes
+
+- Updated dependencies [[`7b318e2`](https://github.com/softistx/nxgt-janus/commit/7b318e2aa685e147cf2b03fc23b7a5e9ea0077f7), [`6b0e8d1`](https://github.com/softistx/nxgt-janus/commit/6b0e8d1437134794e053b6297f68e344f8c85e62)]:
+  - @softistx/janus@0.60.0
+
 ## 0.26.1
 
 ### Patch Changes
