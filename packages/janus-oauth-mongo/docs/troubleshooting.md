@@ -15,6 +15,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`Document failed validation` (code 121)](#document-failed-validation-code-121)
 - [`createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`](#createmongooauth-pass-the-db-your-app-opened-with-softistxmongo-got-undefined)
 - [`createMongoOAuth: partition must be a non-empty string`](#createmongooauth-partition-must-be-a-non-empty-string) and [`a stored _id does not belong to this partition`](#store_failed-a-stored-_id-does-not-belong-to-this-partition)
+- [`purgeMongoOAuthPartition: partition must be a non-empty string`](#purgemongooauthpartition-partition-must-be-a-non-empty-string) and the `default` partition's signing keys
 - [`STORE_FAILED` after repeated `TransientTransactionError`](#store_failed-after-repeated-transienttransactionerror)
 - [`not authorized on <db> to execute command` from `syncMongoOAuth`](#not-authorized-on-db-to-execute-command-from-syncmongooauth)
 - [`STORE_FAILED` on `findKeys` or `findCurrentKey`: the signing keys do not decrypt](#store_failed-on-findkeys-or-findcurrentkey-the-signing-keys-do-not-decrypt)
@@ -101,6 +102,19 @@ const store = createMongoOAuth(db, { partition: tenant.issuer }); // a non-empty
 **Why:** a document in an `oauthPartitioned*` collection has an `_id` that is not `JSON.stringify([partition, id])` for the store's partition, so it was not written by this adapter: a hand edit, or a migration that copied the default `_id` unchanged. The store refuses to guess.
 
 **Fix:** rewrite the `_id` (and set `partition`) as `docs/guide/partitions.md` shows, or remove the document.
+
+### `purgeMongoOAuthPartition: partition must be a non-empty string`
+
+**When:** `purgeMongoOAuthPartition(db, { partition })` with a `partition` that is missing, empty or not a string, or with `partition: 'default'` and no `signingKeys` choice (`purgeMongoOAuthPartition: the signing keys of the partition 'default' are also those of an unpartitioned deployment ...`).
+
+**Why:** the purge is destructive and cannot be undone, so it deletes nothing unless it knows exactly what to delete: there is no "purge everything". The name `default` is also where `createMongoSigningKeys(db)` keeps the keys of an unpartitioned deployment, so deleting them is said explicitly.
+
+**Fix:**
+
+```ts
+await purgeMongoOAuthPartition(db, { partition: tenant.issuer }); // a non-empty string
+await purgeMongoOAuthPartition(db, { partition: 'default', signingKeys: false }); // keep the shared keys
+```
 
 ### `STORE_FAILED` after repeated `TransientTransactionError`
 

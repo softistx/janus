@@ -93,6 +93,37 @@ written to the old collections after the copy is lost.
 To go back, copy the other way: take `_id` from the JSON array's second element
 and remove `partition`.
 
+## Purging a partition
+
+`purgeMongoOAuthPartition` removes an issuer for good. **It is destructive and
+cannot be undone**: the clients, requests, codes, grants, access tokens,
+refresh tokens and signing keys of the partition are deleted from the database.
+
+```ts
+import { purgeMongoOAuthPartition } from '@softistx/janus-oauth-mongo';
+
+const deleted = await purgeMongoOAuthPartition(db, { partition: 'issuer-a' });
+// { clients: 2, requests: 0, codes: 1, grants: 5, accessTokens: 9, refreshTokens: 5, signingKeys: 2 }
+```
+
+- Every delete is filtered on the exact `partition`: another partition and the
+  default (unpartitioned) collections are never touched.
+- It is idempotent: a second run, or a partition that never existed, answers
+  zeros.
+- A missing, empty or non-string `partition` is a `TypeError`, before any I/O.
+  There is no "purge everything".
+- It is not a transaction. The collections are emptied one after the other (the
+  tokens, codes and requests first, the signing keys last); an outage is a
+  `StoreFailure`, and running it again finishes the job.
+- Stop serving the issuer first: a request still in flight can write a record
+  after its collection was emptied. A second run removes it.
+- Once the signing keys are gone, no JWT access token of the partition verifies
+  any more, and the keys cannot be recovered. `signingKeys: false` keeps them.
+- The partition named `default` is also the key set of an unpartitioned
+  deployment (`createMongoSigningKeys(db)` with no `partition`), so purging it
+  must say `signingKeys: true` or `signingKeys: false`; leaving it out is a
+  `TypeError`.
+
 ## Traps
 
 - It is a different layout. Turning `partition` on over a database with records

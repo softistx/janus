@@ -13,6 +13,8 @@ import {
 	createMongoInvitations,
 	createMongoRelations,
 	createMongoStores,
+	purgeMongoInvitationsPartition,
+	purgeMongoStoresPartition,
 	syncMongoAdapter,
 	syncMongoInvitations,
 	syncMongoRelations,
@@ -105,3 +107,13 @@ await syncMongoInvitations(db, { expiry: { keepLapsed: 'yes' } });
 await syncMongoInvitations(db, {
 	expiry: { graceDays: 7, keepAccepted: true },
 });
+
+await purgeMongoStoresPartition(db, { partition: 'issuer-a' });
+await purgeMongoInvitationsPartition(db, {
+	partition: 'issuer-a',
+	collection: 'orgInvites',
+});
+// @ts-expect-error 17. a stores purge without its partition: there is no "purge everything"
+await purgeMongoStoresPartition(db, {});
+// @ts-expect-error 18. an invitations purge without its partition, only the collection
+await purgeMongoInvitationsPartition(db, { collection: 'orgInvites' });
