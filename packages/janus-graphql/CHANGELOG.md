@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.26.0
+
+### Minor Changes
+
+- [#714](https://github.com/softistx/nxgt-janus/pull/714) [`bf5af76`](https://github.com/softistx/nxgt-janus/commit/bf5af76d60d07312117fb136e88b19413840eae8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `socialResolvers({ auth })` accepts a `SocialAuthSource`: the instance, or a function of the GraphQL context answering the instance that serves the request (`null` or `undefined` for none), as `passkeyResolvers()` does. It runs on every social field; no instance, or one with no `social`, is `UNAUTHENTICATED`. A plain instance behaves as before, and the new `SocialAuthSource` type is exported.
+
 ## 0.25.3
 
 ### Patch Changes
