@@ -138,6 +138,7 @@ export {
 } from './server/errors';
 export type { OAuthTokenResponse } from './server/exchange';
 export type {
+	OAuthClientGrantView,
 	OAuthGrantOwner,
 	OAuthGrants,
 	OAuthGrantView,
@@ -167,10 +168,12 @@ export {
 	OAUTH_STORE_METHODS,
 	type OAuthStoreMethod,
 } from './store/methods';
+export { oauthPageLimit } from './store/page';
 export type {
 	OAuthAccessTokenRecord,
 	OAuthAuthorizationRequestRecord,
 	OAuthClientAuthMethod,
+	OAuthClientGrantType,
 	OAuthClientId,
 	OAuthClientRecord,
 	OAuthClientSource,
@@ -179,6 +182,8 @@ export type {
 	OAuthGrantId,
 	OAuthGrantRecord,
 	OAuthOpenIdFields,
+	OAuthPage,
+	OAuthPageOptions,
 	OAuthRefreshTokenRecord,
 	OAuthRequestOpenId,
 	OAuthResourceRevocation,

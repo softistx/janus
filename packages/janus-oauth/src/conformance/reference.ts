@@ -1,6 +1,10 @@
 import { StoreFailure } from '@softistx/janus';
 import { createMemoryOAuthStore } from '../store/memory';
-import { OAUTH_STORE_METHODS, type OAuthStoreMethod } from '../store/methods';
+import {
+	OAUTH_STORE_METHODS,
+	type OAuthOptionalStoreMethod,
+	type OAuthStoreMethod,
+} from '../store/methods';
 import type { OAuthStore } from '../store/types';
 import type { OAuthStoreHarness } from './types';
 
@@ -14,13 +18,19 @@ import type { OAuthStoreHarness } from './types';
  * underneath to prove, and it fails the way a correct adapter does, with
  * `StoreFailure`.
  */
+const OPTIONAL_METHODS: readonly OAuthOptionalStoreMethod[] = [
+	'listClients',
+	'listClientGrants',
+	'revokeClientGrants',
+];
+
 export function referenceOAuthStoreHarness(): OAuthStoreHarness {
 	return {
 		async open() {
-			const failing = new Set<OAuthStoreMethod>();
+			const failing = new Set<OAuthStoreMethod | OAuthOptionalStoreMethod>();
 			const inner = createMemoryOAuthStore();
 			const wrapped: Record<string, unknown> = { ...inner };
-			for (const method of OAUTH_STORE_METHODS) {
+			for (const method of [...OAUTH_STORE_METHODS, ...OPTIONAL_METHODS]) {
 				const call = inner[method] as (...args: unknown[]) => Promise<unknown>;
 				wrapped[method] = (...args: unknown[]) =>
 					failing.has(method)
@@ -36,7 +46,7 @@ export function referenceOAuthStoreHarness(): OAuthStoreHarness {
 			return {
 				store: wrapped as unknown as OAuthStore,
 				faults: {
-					async fail(method: OAuthStoreMethod) {
+					async fail(method: OAuthStoreMethod | OAuthOptionalStoreMethod) {
 						failing.add(method);
 					},
 				},

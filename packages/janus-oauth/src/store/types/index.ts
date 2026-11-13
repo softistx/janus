@@ -1,11 +1,14 @@
 export type {
 	OAuthClientAuthMethod,
+	OAuthClientGrantType,
 	OAuthClientRecord,
 	OAuthClientSource,
 } from './clients';
 export type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
 export type {
 	OAuthGrantRecord,
+	OAuthPage,
+	OAuthPageOptions,
 	OAuthResourceRevocation,
 	OAuthResourceSelector,
 } from './grants';

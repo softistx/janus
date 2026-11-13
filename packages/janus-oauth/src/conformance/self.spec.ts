@@ -34,8 +34,19 @@ describe('the store suite itself', () => {
 		expect(
 			allOAuthStoreCases
 				.filter((one) => one.group === 'outage')
-				.map((one) => one.id),
-		).toEqual(OAUTH_STORE_METHODS.map((method) => `outage.${method}`));
+				.map((one) => one.id)
+				.sort(),
+		).toEqual(
+			[
+				...OAUTH_STORE_METHODS,
+				'listClients',
+				'listClientGrants',
+				'revokeClientGrants',
+			]
+				.sort()
+				.map((method) => `outage.${method}`)
+				.sort(),
+		);
 	});
 
 	it('gives every case a unique id', () => {

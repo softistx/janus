@@ -176,6 +176,8 @@ itself. A metadata client stays 24 hours past `expiresAt`, and a failed refetch 
 **Grants never expire.** They are what a user allowed, and only a revocation or
 `deleteUserGrants` removes one; there is no `deleteExpiredOAuthRecords`.
 
+**Listing by client** (`listClients`, `listClientGrants`, `revokeClientGrants`) is implemented, with a new `clientId` index on grants and tokens: run `syncMongoOAuth(db)` after upgrading.
+
 **Partitions are a different layout** ([guide](docs/guide/partitions.md#traps)):
 `createMongoOAuth(db, { partition })` reads and writes the `oauthPartitioned*`
 collections, never the default ones, so turning it on over a database that

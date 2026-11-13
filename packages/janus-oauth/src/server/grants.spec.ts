@@ -116,4 +116,35 @@ describe('grants', () => {
 		expect(again.grantId).toBe(first.grantId);
 		expect(await env.oauth.grants.list(env.a)).toHaveLength(1);
 	});
+	it('admin side: lists clients, lists a client grants of every user, revokes them with their tokens', async () => {
+		const env = await twoUsers();
+		const one = await consent(env, env.a);
+		const two = await consent(env, env.b);
+
+		const clients = await env.oauth.grants.listClients({ limit: 10 });
+		expect(clients.items.map((c) => c.id)).toContain(clientId);
+		expect(clients.nextCursor).toBeNull();
+
+		const page = await env.oauth.grants.listForClient(clientId);
+		expect(page.items.map((g) => g.id)).toEqual(
+			[one.grantId, two.grantId].sort(),
+		);
+		expect(page.items[0]).toMatchObject({
+			clientName: 'Example client',
+			revokedAt: null,
+		});
+		expect(
+			(await env.oauth.grants.listForClient(clientId, { limit: 1 })).nextCursor,
+		).not.toBeNull();
+
+		expect(await env.oauth.grants.revokeForClient(clientId)).toBe(2);
+		expect(await env.oauth.grants.list(env.a)).toEqual([]);
+		expect(await env.oauth.grants.list(env.b)).toEqual([]);
+		expect(await env.oauth.grants.revokeForClient(clientId)).toBe(0);
+		const after = await env.oauth.grants.listForClient(clientId);
+		expect(after.items.every((g) => g.revokedAt !== null)).toBe(true);
+		await expect(
+			env.oauth.grants.listClients({ limit: 0 }),
+		).rejects.toBeInstanceOf(TypeError);
+	});
 });

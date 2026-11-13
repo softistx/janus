@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Listing clients and grants by client** — optional store methods `listClients`, `listClientGrants` and `revokeClientGrants`, a `grantTypes` field on a client, and `oauth.grants.listClients` / `listForClient` / `revokeForClient`, for an admin console. [#706](https://github.com/softistx/nxgt-janus/issues/706)
 
 ## Next
 
