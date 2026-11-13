@@ -98,7 +98,8 @@ Details, the sync options and failures are in the [documentation](docs/README.md
 | Export | What it is |
 | --- | --- |
 | `createMongoOAuth(db, { partition? })` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer`. With `partition`, the store of one issuer among several in the database: partition-scoped keys and indexes, in six `oauthPartitioned*` collections, plus `oauthSigningKeys` ([guide](docs/guide/partitions.md)) |
-| `createMongoSigningKeys(db, { encryptionKey, partition? })` | The `SigningKeyStore` for JWT access tokens: private JWKs encrypted with AES-256-GCM, collection `oauthSigningKeys`. `encryptionKey` is 32 bytes (a `Uint8Array`); `partition` keeps several key sets apart (default `default`) |
+| `createMongoSigningKeys(db, { encryptionKey, partition? })` | The `SigningKeyStore` for JWT access tokens: private JWKs encrypted with AES-256-GCM, collection `oauthSigningKeys`. `encryptionKey` is 32 bytes (a `Uint8Array`), or a non-empty list of them to rotate it (the first seals, any opens); `partition` keeps several key sets apart (default `default`) |
+| `resealMongoSigningKeys(db, { encryptionKey, partition? })` | Re-encrypts the partition's stored private keys under the first `encryptionKey` of the list, with a compare-and-set per record, and answers `{ resealed, current }`. Idempotent; a record no key opens rejects with `StoreFailure` ([rotating the master key](#rotating-the-master-key)) |
 | `purgeMongoOAuthPartition(db, { partition, signingKeys? })` | **Destructive, not undoable.** Deletes every document of one partition in the six `oauthPartitioned*` collections and the partition's signing keys, and answers `{ clients, requests, codes, grants, accessTokens, refreshTokens, signingKeys }`, the count deleted per collection. Idempotent (zeros the second time), never touches the default layout nor another partition, and throws a `TypeError` for a missing or empty `partition`. `signingKeys: false` keeps the keys; the partition named `default` must say which ([guide](docs/guide/partitions.md#purging-a-partition)). |
 | `syncMongoOAuthPartitioned(db, options?)`, `oauthPartitionedCollections` | The deployment step and the definitions of the partitioned layout: six `oauthPartitioned*` collections and the signing keys. Needed only with `partition` |
 | `syncMongoOAuth(db, options?)` | The deployment step: the seven collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
@@ -144,7 +145,36 @@ Each private JWK is encrypted with a fresh random 12-byte IV, its partition and
 publishes it. A key that does not decrypt makes the call throw `StoreFailure`,
 never answer `[]`. `promote` runs in a transaction, as a refresh rotation does.
 `createMongoSigningKeys` throws a `TypeError` at wiring when `encryptionKey` is
-not a 32-byte `Uint8Array`.
+not a 32-byte `Uint8Array`, or a list that is empty, holds a key of another
+length, or holds the same key twice.
+
+### Rotating the master key
+
+`encryptionKey` also takes a list: the first key seals every new record, and any
+key of the list opens a record. Rotating needs no downtime:
+
+```ts
+import {
+	createMongoSigningKeys,
+	resealMongoSigningKeys,
+} from '@softistx/janus-oauth-mongo';
+
+// 1. Deploy with the new key first and the old one after it.
+const encryptionKey = [newKey, oldKey];
+const keys = createMongoSigningKeys(db, { encryptionKey });
+
+// 2. Re-seal what is stored under the old key (once, from a script or a job).
+const { resealed, current } = await resealMongoSigningKeys(db, { encryptionKey });
+
+// 3. Once `resealed` is 0 on every partition, deploy with `encryptionKey: newKey`.
+```
+
+`resealMongoSigningKeys` reads every key of the partition, published or not,
+and rewrites only the ones sealed under a later key; a record changed by
+someone else meanwhile is left alone, so run it again if `resealed` looks low.
+It takes the same `partition` as the store (default `default`), so run it once
+per partition. Dropping `oldKey` before it has run makes the remaining records
+unreadable: `findKeys` throws `StoreFailure`.
 
 ## Traps
 
@@ -157,7 +187,7 @@ Keep the master key in a secret manager, never in the repository, and back it up
 apart from the database. To recover, point a new store at an empty `partition`
 (or drop the documents) and let `rotateSigningKeys` create new keys; tokens signed
 by the lost keys stop verifying once the JWKS no longer lists them. Changing the
-master key is the same: there is no re-encryption in place.
+master key you still hold is not a loss: see [rotating the master key](#rotating-the-master-key).
 
 **MongoDB must be a replica set or a sharded cluster.** A refresh-token
 rotation is a transaction; on a standalone `mongod` it fails the first time a
