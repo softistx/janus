@@ -13,6 +13,7 @@ import {
 	createMongoOAuth,
 	createMongoSigningKeys,
 	oauthCollections,
+	purgeMongoOAuthPartition,
 	syncMongoOAuth,
 } from '../../src/index';
 
@@ -76,3 +77,10 @@ createMongoSigningKeys(db);
 
 // @ts-expect-error encryptionKey is 32 bytes, not a string
 createMongoSigningKeys(db, { encryptionKey: 'a passphrase' });
+
+// A purge names its partition: there is no "purge everything".
+void purgeMongoOAuthPartition(db, { partition: 'issuer-a' });
+// @ts-expect-error purgeMongoOAuthPartition takes { partition }
+void purgeMongoOAuthPartition(db);
+// @ts-expect-error the partition to purge is required
+void purgeMongoOAuthPartition(db, {});

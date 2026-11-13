@@ -36,6 +36,7 @@ How the driver's errors become the port's:
 - [`createMongoInvitations: collection is a non-empty string`](#createmongoinvitations-collection-is-a-non-empty-string-the-name-of-the-invitations-collection)
 - [`syncMongoInvitations: expiry.graceDays is an integer of 0 or more`](#syncmonginvitations-expirygracedays-is-an-integer-of-0-or-more-the-days-an-invitation-stays-after-it-lapsed)
 - [`createMongoStores: partition must be a non-empty string`](#createmongostores-partition-must-be-a-non-empty-string)
+- [`purgeMongoStoresPartition: partition must be a non-empty string`](#purgemongostorespartition-partition-must-be-a-non-empty-string)
 - [A partitioned store deployed without `syncMongoStoresPartitioned`: the same e-mail twice in one partition](#a-partitioned-store-deployed-without-syncmongostorespartitioned-the-same-e-mail-twice-in-one-partition)
 - [Users exist in `users` but a partitioned store finds none](#users-exist-in-users-but-a-partitioned-store-finds-none)
 
@@ -179,6 +180,18 @@ A valid change on a live collection makes the sync drop and recreate the `expiry
 
 ```ts
 createMongoStores(db, issuer ? { partition: issuer } : {});
+```
+
+### `purgeMongoStoresPartition: partition must be a non-empty string`
+
+**When:** `purgeMongoStoresPartition(db, { partition })` or `purgeMongoInvitationsPartition(db, { partition })` with a `partition` that is missing, empty or not a string (the message names the function that threw).
+
+**Why:** a purge is destructive and cannot be undone, so it deletes nothing unless it knows exactly which partition to empty: there is no "purge everything", and the default collections are never purged.
+
+**Fix:**
+
+```ts
+await purgeMongoStoresPartition(db, { partition: tenant.issuer }); // a non-empty string
 ```
 
 ### A partitioned store deployed without `syncMongoStoresPartitioned`: the same e-mail twice in one partition

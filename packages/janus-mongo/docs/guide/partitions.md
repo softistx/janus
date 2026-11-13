@@ -78,6 +78,39 @@ page in the order of `JSON.stringify([partition, id])`; for ids made of
 characters below `"` (a space, `!`) that differs from raw-id order. Paging is
 still complete and stable.
 
+## Purging a partition
+
+`purgeMongoStoresPartition` and `purgeMongoInvitationsPartition` remove a user
+pool for good. **They are destructive and cannot be undone**: the users,
+sessions, tokens, social links, passkeys and invitations of the partition are
+deleted from the database.
+
+```ts
+import {
+	purgeMongoInvitationsPartition,
+	purgeMongoStoresPartition,
+} from '@softistx/janus-mongo';
+
+const stores = await purgeMongoStoresPartition(db, { partition: 'issuer-a' });
+// { users: 12, sessions: 3, tokens: 1, socialLinks: 0, passkeys: 7 }
+const { invitations } = await purgeMongoInvitationsPartition(db, {
+	partition: 'issuer-a',
+	collection: 'orgInvites', // the one given to createMongoInvitations, if any
+});
+```
+
+- Every delete is filtered on the exact `partition`: another partition and the
+  default (unpartitioned) collections are never touched.
+- Idempotent: a second run, or a partition that never existed, answers zeros.
+- A missing, empty or non-string `partition` is a `TypeError`, before any I/O.
+  There is no "purge everything".
+- Not a transaction: collections are emptied one after the other (sessions,
+  tokens, passkeys and social links first, the users last); an outage is a
+  `StoreFailure`, and running it again finishes the job.
+- Stop serving the pool first: a request still in flight can write a record
+  after its collection was emptied. A second run removes it.
+- Relations and API keys are not partitioned and are not touched.
+
 ## What a partition is not
 
 - **It is not migrated.** Existing users in `users` are not seen by a

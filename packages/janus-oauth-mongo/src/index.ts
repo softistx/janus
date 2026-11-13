@@ -2,7 +2,7 @@
  * `@softistx/janus-oauth-mongo` — the MongoDB store for `@softistx/janus-oauth`.
  *
  * Implements the `OAuthStore` port over one database, on `@softistx/mongo`:
- * `createMongoOAuth(db)` is the store, `createMongoSigningKeys(db, { encryptionKey })` the encrypted `SigningKeyStore` for JWT access tokens, and `syncMongoOAuth(db)` the
+ * `createMongoOAuth(db)` is the store, `purgeMongoOAuthPartition(db, { partition })` the destructive removal of one partition, `createMongoSigningKeys(db, { encryptionKey })` the encrypted `SigningKeyStore` for JWT access tokens, and `syncMongoOAuth(db)` the
  * deployment step that creates its collections and indexes. It defines **no
  * error class**: every refusal is `@softistx/janus`'s own `StoreFailure`.
  */
@@ -28,6 +28,11 @@ export {
 	oauthPartitionedRefreshTokens,
 	oauthPartitionedRequests,
 } from './partitioned';
+export {
+	type MongoOAuthPartitionPurge,
+	type PurgeMongoOAuthPartitionOptions,
+	purgeMongoOAuthPartition,
+} from './purge';
 export {
 	createMongoSigningKeys,
 	type MongoSigningKeysOptions,

@@ -41,6 +41,14 @@ export {
 } from './invitations';
 export type { PartitionOption } from './partition';
 export {
+	type MongoInvitationsPartitionPurge,
+	type MongoStoresPartitionPurge,
+	type PurgeMongoInvitationsPartitionOptions,
+	type PurgePartitionOptions,
+	purgeMongoInvitationsPartition,
+	purgeMongoStoresPartition,
+} from './purge';
+export {
 	createMongoRelations,
 	relations,
 	syncMongoRelations,

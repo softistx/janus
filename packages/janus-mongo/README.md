@@ -82,6 +82,7 @@ run.
 | `invitations` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 | `partitionedUsers`, `partitionedSessions`, `partitionedTokens`, `partitionedSocialLinks`, `partitionedPasskeys`, `partitionedInvitations`, `janusPartitionedCollections` | The partitioned definitions (and the five identity ones in sync order). Not registered with `@softistx/mongo`, so `syncAll(db)` does not create them. Types: `MongoStoresOptions`, `MongoInvitationsOptions`, `PartitionOption`. |
 | `createMongoInvitations(db, { partition })`, `syncMongoInvitationsPartitioned(db, options?)` | The invitations of one partition, in `partitionedInvitations` (or `options.collection`) with `codeHash` and the pending-address indexes unique per partition. Same `expiry` options as `syncMongoInvitations` ([guide](docs/guide/partitions.md)). |
+| `purgeMongoStoresPartition(db, { partition })`, `purgeMongoInvitationsPartition(db, { partition, collection? })` | **Destructive, not undoable.** Delete every user, session, token, social link and passkey of one partition (answer `{ users, sessions, tokens, socialLinks, passkeys }`), or every invitation of it (answer `{ invitations }`), the count deleted per collection. Idempotent (zeros the second time), never touch the default collections nor another partition, and throw a `TypeError` for a missing or empty `partition`. Pass the same `collection` as the invitations store ([guide](docs/guide/partitions.md#purging-a-partition)). |
 
 ## What the database holds
 
@@ -307,7 +308,7 @@ does not create it: run `syncMongoInvitations` for it.
 
 ## Type safety, counted
 
-Sixteen plausible mistakes are refused by the compiler, each with a
+Eighteen plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a database;
 - `@softistx/mongo`'s connection instead of its `db`, to `createMongoAdapter`;
@@ -324,7 +325,9 @@ Sixteen plausible mistakes are refused by the compiler, each with a
 - the invitations option in the plural: `collections` for `collection`;
 - the invitations grace as a bare number instead of the `expiry` object;
 - the invitations grace under a wrong name: `graceSeconds` for `graceDays`;
-- a `keepLapsed` that is a string, not a boolean.
+- a `keepLapsed` that is a string, not a boolean;
+- a stores purge without its `partition`;
+- an invitations purge with a `collection` and no `partition`.
 
 ## Licence
 
