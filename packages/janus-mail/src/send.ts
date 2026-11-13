@@ -14,13 +14,34 @@ import type { ResolvedOptions } from './options';
 import { passedPreheader } from './preheader';
 import type { JanusMailTemplateName, JanusMailVariables } from './types';
 
-/** A string field of an argument, or a `TypeError` naming the method and the field. */
-export function field(method: string, value: unknown, key: string): string {
+/** A string field of an argument, or a `TypeError` naming the method and the field — by `label`, `key.name` for a nested one, when given. */
+export function field(
+	method: string,
+	value: unknown,
+	key: string,
+	label = key,
+): string {
 	const read =
 		typeof value === 'object' && value !== null
 			? (value as Record<string, unknown>)[key]
 			: undefined;
 	if (typeof read !== 'string') {
+		throw new TypeError(`janusMail.${method}: ${label} must be a string`);
+	}
+	return read;
+}
+
+/** An optional string field of an argument: `undefined` when absent, a `TypeError` naming the method and the field when it is not a string. */
+export function optionalField(
+	method: string,
+	value: unknown,
+	key: string,
+): string | undefined {
+	const read =
+		typeof value === 'object' && value !== null
+			? (value as Record<string, unknown>)[key]
+			: undefined;
+	if (read !== undefined && typeof read !== 'string') {
 		throw new TypeError(`janusMail.${method}: ${key} must be a string`);
 	}
 	return read;

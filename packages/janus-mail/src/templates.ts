@@ -110,6 +110,14 @@ const DEFAULTS: Readonly<Record<JanusMailTemplateName, Entry>> = {
 		'expiresIn',
 		'invitee',
 	]),
+	apiKeyExpiring: entry('api-key-expiring', [
+		'brand',
+		'name',
+		'keyName',
+		'place',
+		'expiresOn',
+		'link',
+	]),
 };
 
 /** The brand's optional links, given to every e-mail when set. */
@@ -165,7 +173,7 @@ export function defaultTemplates(color?: string): JanusMailTemplates {
 }
 
 /**
- * The nineteen default templates, in the locales they are built in. The
+ * The twenty default templates, in the locales they are built in. The
  * renderer behind them is created on the first render, not here.
  *
  * ```ts

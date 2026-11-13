@@ -25,6 +25,7 @@ export { securityNotices } from './security-notices';
 export { janusTemplates } from './templates';
 export type {
 	JanusMail,
+	JanusMailApiKeyExpiringOptions,
 	JanusMailBrand,
 	JanusMailBrandAssets,
 	JanusMailLinks,

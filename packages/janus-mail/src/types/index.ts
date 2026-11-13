@@ -21,6 +21,7 @@ export type {
 export type { JanusMailFlows } from './flows';
 export type { JanusMailNotices } from './notices';
 export type {
+	JanusMailApiKeyExpiringOptions,
 	JanusMailBrand,
 	JanusMailOptions,
 	JanusMailSendOptions,

@@ -84,6 +84,15 @@ export const sends: Record<
 				expiresAt: new Date('2026-09-28T11:00:00Z'),
 			},
 		),
+	apiKeyExpiring: (mail, locale) =>
+		mail.apiKeyExpiring(
+			{ name, locale, email: 'ada@example.com' },
+			{
+				key: { name: 'CI deploy', expiresAt: new Date('2026-10-04T11:00:00Z') },
+				place: 'Globex',
+				link: 'https://acme.example/account?tab=api-keys',
+			},
+		),
 };
 
 export const subjects: Record<
@@ -167,5 +176,9 @@ export const subjects: Record<
 	invitation: {
 		en: 'Grace invited you to join Globex',
 		fr: 'Grace vous invite à rejoindre Globex',
+	},
+	apiKeyExpiring: {
+		en: 'Your API key CI deploy expires on October 4, 2026',
+		fr: 'Votre clé d’API CI deploy expire le 4 octobre 2026',
 	},
 };

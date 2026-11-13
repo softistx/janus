@@ -3,6 +3,7 @@ import type { BuiltManifest } from './sets';
 
 /** The e-mails the package promises, sorted as the manifest sorts them. */
 export const EXPECTED_EMAILS = [
+	'api-key-expiring',
 	'confirm-action',
 	'confirm-new-email',
 	'email-changed',

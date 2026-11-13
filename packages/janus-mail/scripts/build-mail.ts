@@ -14,7 +14,7 @@
  *   writes, and one `@softistx/mail` 1.5.0 reads** — the peer is `>=1.5.0 <2`, and
  *   a renderer reads every format up to its own, so a newer format would
  *   break an application on the floor;
- * - it **fails unless exactly the nineteen e-mails** of Janus's flows were built,
+ * - it **fails unless exactly the twenty e-mails** of Janus's flows were built,
  *   so a preset added or dropped by a new `@softistx/mail-presets` is a failed
  *   build here, not a surprise in a consumer's outbox;
  * - it writes `src/generated/locales.ts` — the locales built, as a type —

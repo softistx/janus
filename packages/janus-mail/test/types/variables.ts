@@ -32,6 +32,7 @@ interface EmailOf {
 	readonly passkeyAdded: 'passkey-added';
 	readonly passkeyRemoved: 'passkey-removed';
 	readonly invitation: 'invitation';
+	readonly apiKeyExpiring: 'api-key-expiring';
 }
 
 type Equal<A, B> =
@@ -82,4 +83,5 @@ export const accepted: {
 	passkeyAdded: true,
 	passkeyRemoved: true,
 	invitation: true,
+	apiKeyExpiring: true,
 };

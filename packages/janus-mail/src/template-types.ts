@@ -200,6 +200,15 @@ interface TemplateVariables {
 		readonly expiresIn: string;
 		readonly invitee?: string;
 	};
+	/** See `JanusMailNotices.apiKeyExpiring`: `keyName` is the key's name, never its hint. */
+	readonly apiKeyExpiring: {
+		readonly brand: string;
+		readonly name: string;
+		readonly keyName: string;
+		readonly place: string;
+		readonly expiresOn: string;
+		readonly link: string;
+	};
 }
 
 /**
@@ -211,7 +220,7 @@ export type JanusMailVariables = {
 		JanusMailBrandAssets;
 };
 
-/** The name of one of the nineteen templates: `verifyEmail`, `resetPassword`, … */
+/** The name of one of the twenty templates: `verifyEmail`, `resetPassword`, … */
 export type JanusMailTemplateName = keyof JanusMailVariables;
 
 /**
@@ -228,7 +237,7 @@ export type JanusMailTemplate<V, L extends string = JanusMailLocale> = (
 	},
 ) => Rendered | PromiseLike<Rendered>;
 
-/** The nineteen templates, each for the locales `L`. */
+/** The twenty templates, each for the locales `L`. */
 export type JanusMailTemplates<L extends string = JanusMailLocale> = {
 	readonly [K in JanusMailTemplateName]: JanusMailTemplate<
 		JanusMailVariables[K],

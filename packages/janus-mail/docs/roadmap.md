@@ -42,6 +42,11 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **The API key expiry warning** — `apiKeyExpiring(to, { key, place, link })`,
+  in English and French: which key, the place it is bound to, the day it
+  lapses in the recipient's language, and a button to your keys page. Pairs
+  with `@softistx/janus`'s `apiKeys.expiring` and `markExpiryNotified`.
+
 - **The per-send preheader is rendered by the presets** — `{ preheader }` is a
   run-time variable of the default e-mails (`@softistx/mail` 1.5.0,
   `@softistx/mail-presets` 1.8.0), not a rewrite of the rendered e-mail.

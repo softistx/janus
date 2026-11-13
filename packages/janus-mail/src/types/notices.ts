@@ -3,7 +3,10 @@
  * sent on a `user.*` event or after a change.
  */
 import type { SentMail, WantedLocales } from '@softistx/mail';
-import type { JanusMailSendOptions } from './options';
+import type {
+	JanusMailApiKeyExpiringOptions,
+	JanusMailSendOptions,
+} from './options';
 import type { Recipient } from './recipient';
 
 /** The notices about an account, and the welcome and the invitation. */
@@ -174,5 +177,26 @@ export interface JanusMailNotices {
 			readonly expiresAt: Date;
 		},
 		options?: JanusMailSendOptions,
+	): Promise<SentMail>;
+	/**
+	 * Tells `to.email` that their API key `key.name`, bound to `place`,
+	 * lapses on `key.expiresAt`, with a button and a fallback link to `link` —
+	 * your page that lists the keys. Sent by a daily sweep over
+	 * `auth.apiKeys.expiring({ within: '7d' })`, once `markExpiryNotified`
+	 * claimed the key. Pass the `ApiKey` the sweep answered: only its `name`
+	 * and `expiresAt` are read, never its hint. `place` is the display name of
+	 * the object the key is bound to (`key.bound`), which only the application
+	 * knows. The day is a long date in the recipient's locale, in
+	 * `options.timeZone` (default UTC), unless `options.expiresOn` says it; a
+	 * `key.expiresAt` already past is a `TypeError`.
+	 */
+	apiKeyExpiring(
+		to: Recipient & { readonly email: string },
+		expiring: {
+			readonly key: { readonly name: string; readonly expiresAt: Date };
+			readonly place: string;
+			readonly link: string;
+		},
+		options?: JanusMailApiKeyExpiringOptions,
 	): Promise<SentMail>;
 }

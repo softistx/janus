@@ -39,6 +39,7 @@ export const TEMPLATE_NAMES: readonly JanusMailTemplateName[] = [
 	'passkeyAdded',
 	'passkeyRemoved',
 	'invitation',
+	'apiKeyExpiring',
 ];
 
 /** The options once checked, with `string` for the locales: the degenericised mirror. */

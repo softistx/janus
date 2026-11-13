@@ -5,6 +5,7 @@
  * send passes its own.
  */
 import type { Clock } from '@softistx/janus';
+import { optionalField } from './send';
 
 const MINUTE_MS = 60_000;
 const MINUTES_IN_HOUR = 60;
@@ -37,16 +38,34 @@ export function formatExpiry(ms: number, locale: string): string {
 	}).format(value);
 }
 
-/** The per-send `expiresIn`, when one was passed, or `undefined`; a `TypeError` when it is not a string. */
-function passedExpiresIn(method: string, options: unknown): string | undefined {
-	const read =
-		typeof options === 'object' && options !== null
-			? (options as { expiresIn?: unknown }).expiresIn
+/**
+ * `value.expiresAt`, checked, and the time `left` until it: a valid `Date` —
+ * a value that went through JSON holds a string there — still ahead of
+ * `clock`. A `TypeError` naming the method otherwise; `why` ends the past one
+ * (`expiresAt is past — <why>`).
+ */
+export function futureExpiresAt(
+	method: string,
+	value: unknown,
+	clock: Clock,
+	why: string,
+): { expiresAt: Date; left: number } {
+	const expiresAt =
+		typeof value === 'object' && value !== null
+			? (value as { expiresAt?: unknown }).expiresAt
 			: undefined;
-	if (read !== undefined && typeof read !== 'string') {
-		throw new TypeError(`janusMail.${method}: expiresIn must be a string`);
+	if (!(expiresAt instanceof Date) || Number.isNaN(expiresAt.getTime())) {
+		throw new TypeError(`janusMail.${method}: expiresAt must be a Date`);
 	}
-	return read;
+	const now = clock.now();
+	if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
+		throw new TypeError(`janusMail.${method}: clock.now() must answer a Date`);
+	}
+	const left = expiresAt.getTime() - now.getTime();
+	if (left <= 0) {
+		throw new TypeError(`janusMail.${method}: expiresAt is past — ${why}`);
+	}
+	return { expiresAt, left };
 }
 
 /**
@@ -63,24 +82,13 @@ export function expiresInFor(
 	options: unknown,
 	clock: Clock,
 ): string {
-	const passed = passedExpiresIn(method, options);
+	const passed = optionalField(method, options, 'expiresIn');
 	if (passed !== undefined) return passed;
-	const expiresAt =
-		typeof issued === 'object' && issued !== null
-			? (issued as { expiresAt?: unknown }).expiresAt
-			: undefined;
-	if (!(expiresAt instanceof Date) || Number.isNaN(expiresAt.getTime())) {
-		throw new TypeError(`janusMail.${method}: expiresAt must be a Date`);
-	}
-	const now = clock.now();
-	if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
-		throw new TypeError(`janusMail.${method}: clock.now() must answer a Date`);
-	}
-	const left = expiresAt.getTime() - now.getTime();
-	if (left <= 0) {
-		throw new TypeError(
-			`janusMail.${method}: expiresAt is past — the link or code would not work`,
-		);
-	}
+	const { left } = futureExpiresAt(
+		method,
+		issued,
+		clock,
+		'the link or code would not work',
+	);
 	return formatExpiry(left, locale);
 }
