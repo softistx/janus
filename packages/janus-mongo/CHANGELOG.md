@@ -1,5 +1,11 @@
 # @nxgt/janus-mongo
 
+## 0.25.0
+
+### Minor Changes
+
+- [#711](https://github.com/softistx/nxgt-janus/pull/711) [`f66c326`](https://github.com/softistx/nxgt-janus/commit/f66c3269bbb684b2b182cd255acfe0fbf86a5017) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add destructive, idempotent partition purges: `purgeMongoOAuthPartition(db, { partition, signingKeys? })` removes a partition's clients, requests, codes, grants, access tokens, refresh tokens and signing keys, and `purgeMongoStoresPartition(db, { partition })` / `purgeMongoInvitationsPartition(db, { partition, collection? })` its users, sessions, tokens, social links, passkeys and invitations. Each answers the count deleted per collection, refuses a missing or empty `partition`, and never touches the default layout or another partition.
+
 ## 0.24.1
 
 ### Patch Changes
