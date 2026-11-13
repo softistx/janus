@@ -1,5 +1,8 @@
 import { JanusError, StoreFailure } from '@softistx/janus';
-import type { OAuthStoreMethod } from '../../store/methods';
+import type {
+	OAuthOptionalStoreMethod,
+	OAuthStoreMethod,
+} from '../../store/methods';
 import type { OAuthStore } from '../../store/types';
 import { isOurs, rejects } from '../assert';
 import {
@@ -21,8 +24,9 @@ import type { OAuthStoreCase } from '../types';
  * answers "absent" for an outage refuses every client without a word.
  */
 function outage(
-	method: OAuthStoreMethod,
+	method: OAuthStoreMethod | OAuthOptionalStoreMethod,
 	call: (store: OAuthStore) => Promise<unknown>,
+	optional = false,
 ): OAuthStoreCase {
 	return {
 		id: `outage.${method}`,
@@ -30,6 +34,8 @@ function outage(
 		name: `${method} rejects when the store cannot answer — never null, false, 0, [] or absent`,
 		needs: 'faults',
 		async run({ store, faults }) {
+			if (optional && store[method as OAuthOptionalStoreMethod] === undefined)
+				return;
 			const grant = grantOf();
 			await store.upsertClient(clientOf());
 			await store.insertAuthorizationRequest(requestOf());
@@ -85,6 +91,17 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 		s.findUserGrant(grant.userId, grant.clientId, grant.resource),
 	),
 	outage('listUserGrants', (s) => s.listUserGrants(grant.userId)),
+	outage('listClients', (s) => s.listClients?.() ?? Promise.resolve(), true),
+	outage(
+		'listClientGrants',
+		(s) => s.listClientGrants?.(grant.clientId) ?? Promise.resolve(),
+		true,
+	),
+	outage(
+		'revokeClientGrants',
+		(s) => s.revokeClientGrants?.(grant.clientId, at(0)) ?? Promise.resolve(),
+		true,
+	),
 	outage('revokeGrant', (s) => s.revokeGrant(grant.id, at(0))),
 	outage('revokeUserGrants', (s) => s.revokeUserGrants(grant.userId, at(0))),
 	outage('revokeGrantsByResource', (s) =>

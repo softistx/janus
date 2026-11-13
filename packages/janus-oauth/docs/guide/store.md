@@ -124,6 +124,37 @@ before the tokens are swept, as in `revokeGrant`. A database store has no
 index on `resource`: the call scans the collections, which suits a cutover
 step, not a request path.
 
+## Listing clients and a client's grants
+
+Three methods are optional, for an admin console; the authorization flow never
+calls them, and the memory and Mongo stores implement all three. A store that
+has none keeps working, and `oauth.grants.listClients` and the other admin
+calls then throw a `TypeError` naming the missing method.
+
+```ts
+const page = await store.listClients?.({ limit: 50 }); // { items, nextCursor }
+const next = await store.listClients?.({ cursor: page?.nextCursor ?? undefined });
+
+await store.listClientGrants?.('client-a', { limit: 50 }); // standing and revoked, every user
+await store.revokeClientGrants?.('client-a', new Date()); // how many grants this call revoked
+```
+
+- Pages are in id order; `nextCursor` is `null` after the last one. `limit`
+  defaults to 50, is capped at 500, and a value that is not a positive
+  integer is a `TypeError` (`oauthPageLimit` applies the same rule in your own
+  store).
+- `revokeClientGrants` revokes the client's standing grants **and** the
+  access and refresh tokens they opened, grants first as in `revokeGrant`. A
+  second call answers `0` but still sweeps tokens stored since. It does not
+  delete the client.
+- A client record carries `grantTypes` (`'authorization_code'`,
+  `'refresh_token'`); absent means both. Dynamic registration and
+  `createClient({ grantTypes })` record it. It is recorded for display and
+  administration: the token endpoint does not refuse a grant type on its
+  strength.
+- A store that implements any of the three must keep their rules; the
+  conformance suite tries them on a store that has them.
+
 ## Cleaning up
 
 `deleteExpiredOAuthRecords(before)` is optional: it deletes requests, codes,

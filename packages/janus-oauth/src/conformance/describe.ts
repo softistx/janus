@@ -2,6 +2,7 @@ import type { ConformanceRunner } from '@softistx/janus/conformance';
 import { clientCases } from './cases/clients';
 import { codeCases } from './cases/codes';
 import { grantCases } from './cases/grants';
+import { listingCases } from './cases/listing';
 import { oauthStoreOutageCases } from './cases/outage';
 import { requestCases } from './cases/requests';
 import { tokenCases } from './cases/tokens';
@@ -14,6 +15,7 @@ export const oauthStoreCases: readonly OAuthStoreCase[] = [
 	...requestCases,
 	...codeCases,
 	...grantCases,
+	...listingCases,
 	...tokenCases,
 ];
 

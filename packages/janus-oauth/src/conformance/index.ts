@@ -47,6 +47,7 @@ export type {
 } from './keys/types';
 export { referenceOAuthStoreHarness } from './reference';
 export type {
+	OAuthOptionalStoreMethod,
 	OAuthStoreCase,
 	OAuthStoreContext,
 	OAuthStoreFaults,

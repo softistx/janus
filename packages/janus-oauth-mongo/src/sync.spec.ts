@@ -50,6 +50,16 @@ describe('syncMongoOAuth', () => {
 		expect(
 			grants.find((one) => one.name === 'userClientResourceUnique'),
 		).toMatchObject({ unique: true });
+		for (const name of [
+			'oauthGrants',
+			'oauthAccessTokens',
+			'oauthRefreshTokens',
+		]) {
+			const found = await db.collection(name).indexes();
+			expect(found.find((one) => one.name === 'clientId')).toMatchObject({
+				key: { clientId: 1 },
+			});
+		}
 	}, 30_000);
 
 	it('puts a TTL on the signing keys publishUntil, to drop retired keys past publication', async () => {

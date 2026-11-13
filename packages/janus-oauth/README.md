@@ -135,6 +135,11 @@ const grants = await oauth.grants.list(user); // { id, clientName, resource, sco
 await oauth.grants.revoke(user, grants[0].id); // only the user's own: true / false
 await oauth.grants.revokeAll(user); // how many
 
+// An admin console (a store with the optional listClients / listClientGrants / revokeClientGrants; listClients answers each record as stored, secretHash included, so do not serialise it as is): every client, one client's grants (any user), revoke by client.
+const clients = await oauth.grants.listClients({ limit: 50 }); // { items, nextCursor }
+await oauth.grants.listForClient(clientId); // { items, nextCursor }
+await oauth.grants.revokeForClient(clientId); // how many grants
+
 // The resource URL moved: close everything minted for the old one, for every user and client.
 const counts = await store.revokeGrantsByResource(
   { equals: 'https://old.example.com/mcp' },
@@ -381,7 +386,8 @@ example to copy.
 | `NoSigningKeyError` | An `OAuthError` `temporarily_unavailable` (status 503): JWT access tokens are on and the key store holds no `current` key. The token endpoint answers 503; the code is not spent |
 | `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
 | `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens |
-| `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check |
+| `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check. `listClients`, `listClientGrants` and `revokeClientGrants` are optional; without them the admin calls of `oauth.grants` throw a `TypeError` |
+| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token'`, the `grantTypes` of a client (absent means both) |
 | `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findCurrentKey(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |

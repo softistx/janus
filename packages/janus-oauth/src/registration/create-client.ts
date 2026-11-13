@@ -4,6 +4,7 @@ import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import { clientInfo, type OAuthClientInfo } from '../server/client-auth';
 import type {
 	OAuthClientAuthMethod,
+	OAuthClientGrantType,
 	OAuthClientRecord,
 	OAuthStore,
 } from '../store/types';
@@ -15,6 +16,8 @@ export interface OAuthNewClient {
 	readonly redirectUris: readonly string[];
 	/** Default `'none'`: a public client. `'client_secret_basic'` mints a secret. */
 	readonly tokenEndpointAuthMethod?: OAuthClientAuthMethod;
+	/** The grant types the client may use, recorded on it for an admin screen; absent means both. */
+	readonly grantTypes?: readonly OAuthClientGrantType[];
 }
 
 /** What `createClient` answers. */
@@ -51,6 +54,13 @@ export async function createClient(
 			'createClient: tokenEndpointAuthMethod must be none or client_secret_basic',
 		);
 	}
+	for (const grant of client.grantTypes ?? []) {
+		if (grant !== 'authorization_code' && grant !== 'refresh_token') {
+			throw new TypeError(
+				'createClient: grantTypes may only hold authorization_code and refresh_token',
+			);
+		}
+	}
 	const secret = method === 'none' ? null : mintOAuthSecret();
 	const record: OAuthClientRecord = {
 		id: mintOAuthSecret(),
@@ -59,6 +69,9 @@ export async function createClient(
 		source: 'registered',
 		createdAt: input.now,
 		expiresAt: null,
+		...(client.grantTypes === undefined
+			? {}
+			: { grantTypes: [...new Set(client.grantTypes)] }),
 		...(secret === null
 			? {}
 			: {

@@ -19,6 +19,21 @@ export interface OAuthGrantRecord {
 	readonly revokedAt: Date | null;
 }
 
+/** Where a paged listing starts and how many records it answers. */
+export interface OAuthPageOptions {
+	/** The `nextCursor` of the previous page; absent for the first page. Opaque: do not build one. */
+	readonly cursor?: string | undefined;
+	/** At most this many records, a positive integer; default 50, at most 500. */
+	readonly limit?: number | undefined;
+}
+
+/** One page of a listing, in id order. */
+export interface OAuthPage<T> {
+	readonly items: readonly T[];
+	/** Pass it as `cursor` for the next page; `null` after the last one. */
+	readonly nextCursor: string | null;
+}
+
 /**
  * Which resources `revokeGrantsByResource` reaches: those equal to `equals`,
  * or all but that one (`differs`). Exactly one key.

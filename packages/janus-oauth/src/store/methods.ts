@@ -30,12 +30,24 @@ const METHODS = {
 	revokeRefreshToken: true,
 	rotateRefreshToken: true,
 } as const satisfies Record<
-	Exclude<keyof OAuthStore, 'deleteExpiredOAuthRecords'>,
+	Exclude<
+		keyof OAuthStore,
+		| 'deleteExpiredOAuthRecords'
+		| 'listClients'
+		| 'listClientGrants'
+		| 'revokeClientGrants'
+	>,
 	true
 >;
 
 /** A required method of the store port, by name. */
 export type OAuthStoreMethod = keyof typeof METHODS;
+
+/** The optional listing methods of the port, by name. */
+export type OAuthOptionalStoreMethod =
+	| 'listClients'
+	| 'listClientGrants'
+	| 'revokeClientGrants';
 
 export const OAUTH_STORE_METHODS = Object.keys(
 	METHODS,
