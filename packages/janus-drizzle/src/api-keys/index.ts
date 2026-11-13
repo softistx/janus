@@ -4,8 +4,9 @@ import type {
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyStore,
 } from '@softistx/janus';
-import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { deleteAndCount } from '../stores/count-deleted';
+import { stamp } from '../stores/records';
 import { type DrizzleAdapterOptions, defineJanusTables } from '../tables';
 import { run } from '../translate';
 import { boundMethods, expiryNoticeMethods } from './capabilities';
@@ -72,10 +73,7 @@ export function createDrizzleApiKeys(
 						and(
 							eq(table.id, id),
 							isNull(table.revokedAt),
-							or(
-								isNull(table.lastUsedAt),
-								sql`${table.lastUsedAt} < ${staleBefore}`,
-							),
+							or(isNull(table.lastUsedAt), lt(table.lastUsedAt, staleBefore)),
 						),
 					)
 					.returning({ id: table.id });
@@ -87,7 +85,7 @@ export function createDrizzleApiKeys(
 				// A key already revoked keeps its first `revoked_at` and still counts.
 				const written = await db
 					.update(table)
-					.set({ revokedAt: sql`coalesce(${table.revokedAt}, ${at})` })
+					.set({ revokedAt: sql`coalesce(${table.revokedAt}, ${stamp(at)})` })
 					.where(eq(table.id, id))
 					.returning({ id: table.id });
 				return written.length === 1;

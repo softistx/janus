@@ -16,7 +16,8 @@ import { usersTable } from './users';
  * generate` writes them into your next migration like any table of your own.
  *
  * **The names carry no prefix** — `users`, `logins`, `sessions`, `tokens`,
- * `social_links`, `passkeys`, `relations`, and the opt-in `invitations` and `api_keys` — because the setup this package recommends is **a database of
+ * `social_links`, `passkeys`, `relations`, and the opt-in `invitations` and
+ * `api_keys` — because the setup this package recommends is **a database of
  * its own**, backed up and restored on its own. Beside an application's own
  * tables, give them a PostgreSQL schema instead: `{ schema: pgSchema('janus') }`
  * makes them `janus.users` and the rest, and `pg_dump -n janus` backs them up

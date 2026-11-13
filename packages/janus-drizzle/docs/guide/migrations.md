@@ -579,8 +579,8 @@ nothing, and `createDrizzleStores` and `createDrizzleAdapter` wire nothing for
 it.
 
 Export `apiKeys` from your schema file
-(`export const { users, logins, sessions, tokens, apiKeys, relations } =
-defineJanusTables();`), then let drizzle-kit generate the migration. The
+(`export const { users, logins, sessions, tokens, socialLinks, passkeys,
+relations, apiKeys } = defineJanusTables();`), then let drizzle-kit generate the migration. The
 primary key `id` holds the uniqueness of a key's id; `secret_hash` is the
 `sha256` of the secret, so a dump cannot be replayed. Indexes serve the
 listings: `(user_id, id)` for one user's keys, a partial

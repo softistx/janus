@@ -61,7 +61,8 @@ export async function connectKit<A extends object, P extends object = never>(
 			...core
 		} = defineJanusTables();
 		// The kit wires no invitation or API key store, so the opt-in `invitations`
-		// and `api_keys` tables are never required, even when the application's tables define it.
+		// and `api_keys` tables are never required, even when the application's
+		// tables define them.
 		const tables = config.postgres.tables ?? core;
 		const {
 			invitations: ____,
