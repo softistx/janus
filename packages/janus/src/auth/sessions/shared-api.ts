@@ -4,6 +4,7 @@
  * sessions and one-time tokens.
  */
 
+import { UnsupportedError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
 import {
 	type AnyUser,
@@ -18,6 +19,7 @@ import type { Principal, RequestLike, SharedApi } from '../types';
 import { authenticate } from './authenticate';
 import { collectExpired } from './collect-expired';
 import { cookieOf } from './cookie';
+import { toSession } from './open-session';
 import { presentedToken } from './presented-token';
 
 /** `SharedApi`, degenericised: `janus()` casts it to the typed form once. */
@@ -27,6 +29,39 @@ export type InternalSharedApi = Omit<SharedApi<AnyUser>, 'authenticate'> & {
 		options?: { readonly type?: string; readonly apiKey?: boolean },
 	): Promise<Principal<AnyUser> | null>;
 };
+
+/** `auth.sessions`: one user's standing sessions, listed and revoked one by one. */
+function sessionsApi(context: Context): InternalSharedApi['sessions'] {
+	const { store, clock } = context;
+
+	const standing = async (user: Parameters<typeof idOf>[0], where: string) => {
+		const id = idOf(user);
+		const list = store.sessions.listUserSessions;
+		if (list === undefined) {
+			throw new UnsupportedError(
+				`${where}: store.sessions does not implement listUserSessions`,
+				{ slot: 'sessions', operation: 'listUserSessions' },
+			);
+		}
+		if (!isId(id)) return [];
+		return list.call(store.sessions, id, clock.now());
+	};
+
+	return {
+		async list(user) {
+			const found = await standing(user, 'sessions.list');
+			return found
+				.map(toSession)
+				.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+		},
+
+		async revoke(user, sessionId) {
+			const found = await standing(user, 'sessions.revoke');
+			if (!found.some((session) => session.id === sessionId)) return false;
+			return store.sessions.revokeSession(sessionId, clock.now());
+		},
+	};
+}
 
 /** Everything `janus()` answers whatever its user types. */
 export function sharedApi(context: Context): InternalSharedApi {
@@ -80,6 +115,8 @@ export function sharedApi(context: Context): InternalSharedApi {
 						issuedBefore,
 					);
 		},
+
+		sessions: sessionsApi(context),
 
 		async findUser(id) {
 			const record = await findRecord(context, id, null);

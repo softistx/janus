@@ -1,6 +1,6 @@
 import type { PgDatabase } from '@softistx/drizzle/pg';
 import type { SessionRecord, SessionStore } from '@softistx/janus';
-import { and, eq, isNull, lt, lte, ne, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, lte, ne, sql } from 'drizzle-orm';
 import { run } from '../translate';
 import { deleteAndCount } from './count-deleted';
 import type { IdentityTables } from './identity-tables';
@@ -33,13 +33,17 @@ export function sessionStore(
 				return row === undefined ? null : toSession(row);
 			}),
 
-		extendSession: (id, expiresAt) =>
+		extendSession: (id, expiresAt, lastUsedAt) =>
 			run$('extendSession', async () => {
 				// `revoked_at is null` in the condition: an extension racing a
 				// revocation matches nothing, and never brings the session back.
 				const [row] = await db
 					.update(tables.sessions)
-					.set({ expiresAt })
+					.set(
+						lastUsedAt === undefined
+							? { expiresAt }
+							: { expiresAt, lastUsedAt },
+					)
 					.where(
 						and(eq(tables.sessions.id, id), isNull(tables.sessions.revokedAt)),
 					)
@@ -54,6 +58,22 @@ export function sessionStore(
 
 		revokeSession: (id, at) =>
 			run$('revokeSession', () => revokeSession(db, tables, id, at)),
+
+		listUserSessions: (userId, now) =>
+			run$('listUserSessions', async () => {
+				// Served by `sessions_user_id`.
+				const rows = await db
+					.select()
+					.from(tables.sessions)
+					.where(
+						and(
+							eq(tables.sessions.userId, userId),
+							isNull(tables.sessions.revokedAt),
+							gt(tables.sessions.expiresAt, now),
+						),
+					);
+				return rows.map(toSession);
+			}),
 
 		revokeUserSessions: (userId, at, except, issuedBefore) =>
 			run$('revokeUserSessions', () =>

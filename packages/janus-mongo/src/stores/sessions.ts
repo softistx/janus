@@ -54,13 +54,18 @@ export function sessionStore(
 				return found === undefined ? null : out(found);
 			}),
 
-		extendSession: (id, expiresAt) =>
+		extendSession: (id, expiresAt, lastUsedAt) =>
 			run$('extendSession', async () => {
 				// `revokedAt: null` in the filter: an extension racing a revocation
 				// matches nothing, and never brings the session back.
 				const written = await collection.raw.findOneAndUpdate(
 					{ _id: keyOf(partition, id), revokedAt: null },
-					{ $set: { expiresAt } },
+					{
+						$set:
+							lastUsedAt === undefined
+								? { expiresAt }
+								: { expiresAt, lastUsedAt },
+					},
 					{ returnDocument: 'after' },
 				);
 				return written === null ? null : out(written);
@@ -80,6 +85,21 @@ export function sessionStore(
 
 		revokeSession: (id, at) =>
 			run$('revokeSession', () => revokeSession(collection, partition, id, at)),
+
+		listUserSessions: (userId, now) =>
+			run$('listUserSessions', async () => {
+				// Served by the `userId` index; `revokedAt: null` also matches a
+				// document that lacks the field, which none does.
+				const found = await collection.raw
+					.find({
+						userId,
+						...where(partition),
+						revokedAt: null,
+						expiresAt: { $gt: now },
+					})
+					.toArray();
+				return found.map((document) => out(document));
+			}),
 
 		revokeUserSessions: (userId, at, except, issuedBefore) =>
 			run$('revokeUserSessions', () =>

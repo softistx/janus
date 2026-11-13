@@ -52,6 +52,30 @@ export interface SharedApi<U extends { readonly type: string }> {
 		},
 	): Promise<number>;
 
+	/**
+	 * One user's sessions, for an admin or "your devices" screen. Needs a
+	 * sessions store that implements `listUserSessions`: `UNSUPPORTED`
+	 * otherwise.
+	 */
+	readonly sessions: {
+		/**
+		 * The user's standing sessions — not revoked, not lapsed — newest first,
+		 * without their tokens. `device` is the `deviceLabel` the sign-in gave;
+		 * `lastUsedAt` moves when `authenticate` renews the session (at most once
+		 * per `renewAfter`), so it is as fresh as that. Both are absent on a
+		 * session opened before they existed. `[]` for a user with none, or an
+		 * id that is no user's.
+		 */
+		list(user: UserRef): Promise<readonly Session[]>;
+		/**
+		 * Revokes one of the user's standing sessions. `false` — and nothing is
+		 * revoked — when the session is not this user's, is already revoked or
+		 * lapsed, or does not exist: a session id taken off a URL cannot reach
+		 * another user's.
+		 */
+		revoke(user: UserRef, sessionId: string): Promise<boolean>;
+	};
+
 	/** The user with this id, whatever their type, or `null`. */
 	findUser(id: string): Promise<U | null>;
 

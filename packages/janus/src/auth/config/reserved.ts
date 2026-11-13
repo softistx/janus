@@ -29,6 +29,7 @@ export const RESERVED_TYPES = [
 	'authenticate',
 	'signOut',
 	'signOutEverywhere',
+	'sessions',
 	'findUser',
 	'getUser',
 	'cookie',

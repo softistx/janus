@@ -1,29 +1,17 @@
-import type { JanusStores, SessionStore, TokenStore } from '@softistx/janus';
+import type { JanusStores, TokenStore } from '@softistx/janus';
 import { StoreFailure } from '@softistx/janus';
 import type { RedisConnection } from '@softistx/redis';
 import type { RedisClient } from 'bun';
-import {
-	type Call,
-	count,
-	stamp,
-	stampOrEmpty,
-	toSession,
-	toToken,
-} from './replies';
+import { count, stamp, stampOrEmpty, toToken } from './replies';
+import { type Evaluate, ignore, runner } from './runner';
 import {
 	CONSUME_TOKEN,
 	COUNT_ATTEMPT,
-	DELETE_USER_SESSIONS,
 	DELETE_USER_TOKENS,
-	EXTEND_SESSION,
-	FIND_SESSION,
-	INSERT_SESSION,
 	INSERT_TOKEN,
-	REAUTHENTICATE_SESSION,
-	REVOKE_SESSION,
-	REVOKE_USER_SESSIONS,
 	SPEND_USER_TOKENS,
 } from './scripts';
+import { sessionStore } from './session-store';
 
 /** What the stores take besides the connection. */
 export interface RedisStoresOptions {
@@ -73,30 +61,6 @@ export function createRedisStores(
 	};
 }
 
-/** Runs a script, and makes every rejection one the port allows. */
-type Evaluate = (
-	call: Call,
-	script: string,
-	args: readonly string[],
-) => Promise<unknown>;
-
-/** What a slot's methods call: a script's reply, already decoded. */
-type Run = <T>(
-	operation: string,
-	script: string,
-	args: readonly string[],
-	decode: (reply: unknown, call: Call) => T,
-) => Promise<T>;
-
-function runner(evaluate: Evaluate, slot: Call['slot'], prefix: string): Run {
-	return async (operation, script, args, decode) => {
-		const call = { slot, operation };
-		return decode(await evaluate(call, script, [prefix, ...args]), call);
-	};
-}
-
-const ignore = () => undefined;
-
 /**
  * Each script is sent once by its SHA — `EVALSHA` — and in full only when
  * Redis answers `NOSCRIPT`: after a restart, a failover, or a `SCRIPT FLUSH`.
@@ -132,66 +96,6 @@ function scriptsOver(client: RedisClient): Evaluate {
 
 function isNoScript(error: unknown): boolean {
 	return error instanceof Error && error.message.startsWith('NOSCRIPT');
-}
-
-function sessionStore(evaluate: Evaluate, prefix: string): SessionStore {
-	const run = runner(evaluate, 'sessions', prefix);
-
-	return {
-		insertSession: (record) =>
-			run(
-				'insertSession',
-				INSERT_SESSION,
-				[
-					record.id,
-					record.tokenHash,
-					record.userId,
-					stamp(record.authenticatedAt),
-					stamp(record.expiresAt),
-					stampOrEmpty(record.revokedAt),
-					stamp(record.createdAt),
-				],
-				ignore,
-			),
-
-		findSessionByTokenHash: (tokenHash) =>
-			run('findSessionByTokenHash', FIND_SESSION, [tokenHash], toSession),
-
-		extendSession: (id, expiresAt) =>
-			run('extendSession', EXTEND_SESSION, [id, stamp(expiresAt)], toSession),
-
-		reauthenticateSession: (id, at) =>
-			run(
-				'reauthenticateSession',
-				REAUTHENTICATE_SESSION,
-				[id, stamp(at)],
-				toSession,
-			),
-
-		revokeSession: (id, at) =>
-			run(
-				'revokeSession',
-				REVOKE_SESSION,
-				[id, stamp(at)],
-				(reply, call) => count(reply, call) === 1,
-			),
-
-		revokeUserSessions: (userId, at, except, issuedBefore) =>
-			run(
-				'revokeUserSessions',
-				REVOKE_USER_SESSIONS,
-				[
-					userId,
-					stamp(at),
-					except ?? '',
-					issuedBefore === undefined ? '' : stamp(issuedBefore),
-				],
-				count,
-			),
-
-		deleteUserSessions: (userId) =>
-			run('deleteUserSessions', DELETE_USER_SESSIONS, [userId], count),
-	};
 }
 
 function tokenStore(evaluate: Evaluate, prefix: string): TokenStore {

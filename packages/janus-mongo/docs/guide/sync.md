@@ -149,7 +149,7 @@ token kind `changeEmail`, which the previous validator's `kind` enum refuses;
 from 0.9 to 0.10, `avatar` on a write that sets one, and from 0.14 to 0.15, the token kind
 `socialFlow` and the `socialLinks` collection with its unique index, and in the
 0.17 release the token kind `passkeyRegistration` and the `passkeys`
-collection with its unique `credentialIdUnique` index, and from 0.21 `revokedBy`, `resentBy` and `type` on every invitation write. Run the sync
+collection with its unique `credentialIdUnique` index, and from 0.21 `revokedBy`, `resentBy` and `type` on every invitation write, and from 0.26 `device` and `lastUsedAt` on every session write (sign-in and renewal). Run the sync
 with the new version **before** the code that writes them:
 
 ```ts

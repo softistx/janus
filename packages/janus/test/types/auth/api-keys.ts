@@ -1,7 +1,7 @@
 /**
  * API keys: no `auth.apiKeys` without the block, a lifetime the block does not
  * list, and a hand-built `Authenticated` with no `via`. Cases 115–118 of the
- * one hundred and eighty-three — see `fixtures.ts`. The shapes that must keep
+ * one hundred and eighty-five — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 

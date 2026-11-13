@@ -112,6 +112,12 @@ export function toSessionDocument(record: SessionRecord): SessionDocument {
 		expiresAt: record.expiresAt,
 		revokedAt: record.revokedAt,
 		createdAt: record.createdAt,
+		// Left out when absent, as the avatar is: a record written before the
+		// fields existed has none, and reads back without.
+		...(record.device === undefined ? {} : { device: record.device }),
+		...(record.lastUsedAt === undefined
+			? {}
+			: { lastUsedAt: record.lastUsedAt }),
 	};
 }
 
@@ -124,6 +130,10 @@ export function toSession(document: SessionDocument): SessionRecord {
 		expiresAt: document.expiresAt,
 		revokedAt: document.revokedAt,
 		createdAt: document.createdAt,
+		...(document.device === undefined ? {} : { device: document.device }),
+		...(document.lastUsedAt === undefined
+			? {}
+			: { lastUsedAt: document.lastUsedAt }),
 	};
 }
 

@@ -12,6 +12,8 @@ export const sessions = defineCollection({
 		expiresAt: at,
 		revokedAt: at.nullable(),
 		createdAt: at,
+		device: z.string().optional(),
+		lastUsedAt: at.optional(),
 	}),
 	indexes: [
 		{
