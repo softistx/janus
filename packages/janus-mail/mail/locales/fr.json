@@ -47,12 +47,12 @@
 		"reason": "Vous recevez cet e-mail car une clé d’accès a été supprimée de votre compte {brand}."
 	},
 	"api-key-expiring": {
-		"subject": "Votre clé d’API {key} expire le {expiresOn}",
-		"preheader": "La clé d’API {key} cessera de fonctionner le {expiresOn}.",
+		"subject": "Votre clé d’API {keyName} expire le {expiresOn}",
+		"preheader": "La clé d’API {keyName} cessera de fonctionner le {expiresOn}.",
 		"title": "Votre clé d’API expire bientôt",
-		"body": "Votre clé d’API {key} pour {place} sur {brand} expire le {expiresOn}. Ensuite, les outils qui l’utilisent ne pourront plus accéder à {place}.",
+		"body": "Votre clé d’API {keyName} pour {place} sur {brand} expire le {expiresOn}. Ensuite, les outils qui l’utilisent ne pourront plus accéder à {place}.",
 		"renew": "Pour qu’ils continuent de fonctionner, créez une nouvelle clé et remplacez celle-ci avant cette date.",
 		"action": "Gérer mes clés d’API",
-		"reason": "Vous recevez cet e-mail car vous avez créé la clé d’API {key} pour {place} sur {brand}."
+		"reason": "Vous recevez cet e-mail car vous avez créé la clé d’API {keyName} pour {place} sur {brand}."
 	}
 }

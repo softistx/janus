@@ -47,12 +47,12 @@
 		"reason": "You're receiving this because a passkey was removed from your {brand} account."
 	},
 	"api-key-expiring": {
-		"subject": "Your API key {key} expires on {expiresOn}",
-		"preheader": "The API key {key} stops working on {expiresOn}.",
+		"subject": "Your API key {keyName} expires on {expiresOn}",
+		"preheader": "The API key {keyName} stops working on {expiresOn}.",
 		"title": "Your API key expires soon",
-		"body": "Your API key {key} for {place} on {brand} expires on {expiresOn}. After that, the tools that use it can no longer reach {place}.",
+		"body": "Your API key {keyName} for {place} on {brand} expires on {expiresOn}. After that, the tools that use it can no longer reach {place}.",
 		"renew": "To keep them working, create a new key and replace this one before that date.",
 		"action": "Manage my API keys",
-		"reason": "You're receiving this because you created the API key {key} for {place} on {brand}."
+		"reason": "You're receiving this because you created the API key {keyName} for {place} on {brand}."
 	}
 }

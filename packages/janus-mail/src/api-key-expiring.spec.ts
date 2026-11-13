@@ -22,7 +22,7 @@ const expiring = {
 };
 
 /** The method, untyped, to reach the refusals from JavaScript. */
-function untyped(mail: ReturnType<typeof janusMail>) {
+function untyped(mail: { apiKeyExpiring: unknown }) {
 	return mail.apiKeyExpiring as unknown as (
 		...args: unknown[]
 	) => Promise<unknown>;
@@ -155,17 +155,16 @@ describe('janusMail().apiKeyExpiring', () => {
 	});
 
 	test('a template of your own is given the variables', async () => {
-		const seen: Record<string, string>[] = [];
-		const options = {
+		const seen: unknown[] = [];
+		await janusMail({
 			...baseOptions(),
 			templates: {
-				apiKeyExpiring: (variables: Record<string, string>) => {
+				apiKeyExpiring: (variables) => {
 					seen.push(variables);
 					return { subject: 's', html: '<p>h</p>', text: 't' };
 				},
 			},
-		};
-		await janusMail(options).apiKeyExpiring(ada, expiring);
+		}).apiKeyExpiring(ada, expiring);
 		expect(seen[0]).toMatchObject({
 			brand: 'Acme',
 			name: 'Ada',

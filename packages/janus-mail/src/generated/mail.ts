@@ -3,6 +3,7 @@
 
 /** The e-mails of the build, each with the variables it takes when it is sent. */
 export interface MailEmails {
+	"api-key-expiring": { readonly brand: string | number; readonly expiresOn: string | number; readonly keyName: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly place: string | number; readonly preheader?: string | number; readonly supportUrl: string };
 	"confirm-action": { readonly brand: string | number; readonly code: string | number; readonly expiresIn: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly preheader?: string | number; readonly supportUrl: string };
 	"confirm-new-email": { readonly brand: string | number; readonly expiresIn: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly preheader?: string | number; readonly supportUrl: string };
 	"email-changed": { readonly brand: string | number; readonly link: string; readonly logoUrl: string; readonly name: string | number; readonly newEmail: string | number; readonly preheader?: string | number; readonly supportUrl: string };
