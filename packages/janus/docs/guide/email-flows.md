@@ -125,6 +125,8 @@ readonly verifyEmail: {
 	confirm(token: string, options?: { firstProof?: boolean }): Promise<User>;
 	proveFirst(user: UserRef): Promise<FirstProof<User>>; // { user, proved } — privileged, below
 };
+
+setEmailVerified(user: UserRef, verified: boolean, options?: WriteOptions): Promise<User>; // an admin's flag, below
 ```
 
 `send` issues a token for the user's **current** e-mail. It is throttled
@@ -277,6 +279,32 @@ spent before the write are revoked and spent again to the same end.
 `@softistx/janus-telemetry` traces it as `janus.<type>.verifyEmail.proveFirst`
 and writes `janus.email.verified` with `janus.email.proveFirst: true` when
 it proved — the user's id, never the address.
+
+## Marking an e-mail verified as an administrator — `setEmailVerified`
+
+An administrator who checked an address out of band sets or clears the flag
+with `auth.setEmailVerified(user, verified, options?)`, on every type with an
+e-mail:
+
+```ts
+await auth.setEmailVerified(user, true);                    // verified
+await auth.setEmailVerified(user, false, { ifVersion: 3 }); // cleared; a user written since is VERSION_CONFLICT
+```
+
+It is `update` for that one field, in one write under the version read: the
+password, avatar and second factor stay, and no session, API key or token is
+revoked or spent. It sends `user.emailVerified` when it turned the flag on and
+nothing when it cleared it (no event type reports that). A flag already as
+asked is no write and no event. It works on an inactive user; an unknown id is
+`NOT_FOUND`.
+
+**Which to use.** `proveFirst` answers "this person proved the inbox": it
+takes over the account from whoever registered the address first (password,
+avatar, second factor, sessions all go). `setEmailVerified` answers "an
+administrator vouches for this address on an account that stays as it is":
+it does none of that, so a squatter's password survives it. Use it only for an
+address you checked yourself, with an id your server chose. Clearing the flag
+means the next first sign-in by link or code applies the first proof again.
 
 ## `changeEmail`
 

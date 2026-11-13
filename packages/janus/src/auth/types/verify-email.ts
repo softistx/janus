@@ -7,7 +7,7 @@
 
 import type { IssuedToken } from './email-flows';
 import type { PreparedRequest } from './prepared';
-import type { UserRef } from './user';
+import type { UserRef, WriteOptions } from './user';
 
 /**
  * What an instance with several user types answers at its root when at least
@@ -43,6 +43,34 @@ export interface AnyTypeVerifyEmailApi<U> {
 
 /** What a user type with an e-mail answers besides. */
 export interface VerifyEmailApi<U> {
+	/**
+	 * **An administrator's flag**: sets `emailVerified` to `verified`, for an
+	 * address checked out of band, and nothing else. It is `update` for that
+	 * one field: the password, avatar and second factor are kept, and no
+	 * session, API key or token is revoked or spent. Sends `user.emailVerified`
+	 * when it turned the flag on; turning it off sends nothing. A flag already
+	 * as asked is no write and no event. Works on an inactive user.
+	 *
+	 * **It does not do what `verifyEmail.proveFirst` does.** `proveFirst` is
+	 * the first proof of an address by the application's own proof of the
+	 * inbox, and it removes whatever somebody who signed up with that address
+	 * before its owner set: password, avatar, second factor, sessions. Use it
+	 * when the address was proved by you for a person signing in; use
+	 * `setEmailVerified` when an administrator vouches for an address of an
+	 * account that stays as it is. Marking an address verified here lets
+	 * anything that trusts a verified e-mail (a link, a code, a social
+	 * match) act on it without the takeover-proofing, so call it only for an
+	 * address you checked, with an id your server chose.
+	 *
+	 * Turning the flag off makes the next first sign-in by link or code
+	 * apply the first proof again. `ifVersion` in `options` makes a user
+	 * written in between a `VERSION_CONFLICT`; an unknown id is `NOT_FOUND`.
+	 */
+	setEmailVerified(
+		user: UserRef,
+		verified: boolean,
+		options?: WriteOptions,
+	): Promise<U>;
 	readonly verifyEmail: {
 		/**
 		 * Issues a token for the user's current e-mail. Sending it is yours.
