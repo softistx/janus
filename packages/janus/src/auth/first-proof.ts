@@ -20,6 +20,7 @@
  */
 
 import type { Id } from '../ids/id';
+import { keysRevoked } from './api-keys/events';
 import type { ResolvedType } from './config';
 import { type Context, writeUser } from './context';
 import { emit } from './events';
@@ -52,7 +53,7 @@ export async function proveFirstEmail(
 	user: UserRecord,
 	where: string,
 ): Promise<UserRecord> {
-	await endWhatTheSquatterOpened(context, user.id);
+	await endWhatTheSquatterOpened(context, user);
 	let dropped = false;
 	let disabled = false;
 	let formerAvatarId: string | null = null;
@@ -78,7 +79,7 @@ export async function proveFirstEmail(
 		// Whoever signed up with this address and not its inbox is signed
 		// out, and a sign-in they left waiting on its second factor cannot
 		// be finished — before the new session opens.
-		await endWhatTheSquatterOpened(context, proved.id);
+		await endWhatTheSquatterOpened(context, proved);
 	} finally {
 		await emit(context, 'user.emailVerified', proved, proved.updatedAt);
 		if (dropped) {
@@ -120,13 +121,16 @@ export async function proveFirstEmail(
  */
 async function endWhatTheSquatterOpened(
 	context: Context,
-	userId: Id,
+	user: { readonly id: Id; readonly type: string },
 ): Promise<void> {
+	const userId = user.id;
 	await endEach([
 		() =>
 			context.store.sessions.revokeUserSessions(userId, context.clock.now()),
 		async () => {
-			await context.apiKeys?.revokeUserApiKeys(userId, context.clock.now());
+			const at = context.clock.now();
+			const count = await context.apiKeys?.revokeUserApiKeys(userId, at);
+			await keysRevoked(context, user, at, count ?? 0);
 		},
 		() => endWhatThePasswordOpened(context, userId),
 	]);

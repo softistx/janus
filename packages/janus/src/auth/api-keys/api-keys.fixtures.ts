@@ -5,6 +5,7 @@
 
 import { ada, hasher, password, person } from '../../../test/auth';
 import { fixedClock } from '../../time/clock';
+import type { UserEventListener } from '../events';
 import { janus } from '../janus';
 import { createMemoryApiKeys, createMemoryStores } from '../port/memory';
 import type { ApiKeyStore } from '../port/types';
@@ -16,6 +17,7 @@ export const DAY = 86_400_000;
 export function setup(
 	options: {
 		keys?: ApiKeyStore;
+		events?: UserEventListener;
 		maxActive?: number;
 		revokeOnPasswordReset?: boolean;
 	} = {},
@@ -28,6 +30,7 @@ export function setup(
 		store: createMemoryStores(),
 		hasher,
 		clock,
+		...(options.events === undefined ? {} : { events: options.events }),
 		apiKeys: {
 			store: keys,
 			prefix: 'sl_',

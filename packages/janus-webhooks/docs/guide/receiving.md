@@ -72,6 +72,8 @@ interface UserEvent {
 		| 'user.passkeyAdded'
 		| 'user.passkeyRemoved'
 		| 'user.passkeyCloneSuspected'
+		| 'user.apiKeyCreated'
+		| 'user.apiKeyRevoked'
 		| 'user.deleted';
 	readonly occurredAt: Date; // the body's timestamp: when the write landed
 	readonly userId: string;
@@ -88,7 +90,7 @@ whose `formerEmail` `@softistx/janus` hands its own listener only, nor on
 two avatar events, whose `formerAvatarId` does, nor on the three passkey events, whose `passkey` does: a webhook never carries an
 address, a passkey, a session id, an image id or a provider's account id. Read the rest from where it is
 kept — an API of the sender's, `auth.get(event.userId)` when you share its
-store — if you may. [The eighteen types](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md#the-eighteen-types)
+store — if you may. [The twenty types](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md#the-twenty-types)
 are a closed union, so a `switch` on `event.type` is exhaustive.
 
 **`null`** when the request is not a user event these secrets signed:
@@ -99,7 +101,7 @@ are a closed union, so a `switch` on `event.type` is exhaustive.
 | `webhook-timestamp` is not whole seconds | a forgery, or a sender that is not a Standard Webhooks one |
 | `webhook-timestamp` is more than `toleranceSeconds` from `now` | a replay, or a clock that drifted — the receiver's or the sender's |
 | no `v1` signature in `webhook-signature` matches one of `secrets` | a forgery; an altered body; the wrong secret; a body that was parsed and serialised again before the check |
-| the body is not JSON, or not a user event | a `type` other than the eighteen this version knows, a `timestamp` that is not a date, `data.userId` or `data.userType` not a string, a `data.provider` that is present and not a string |
+| the body is not JSON, or not a user event | a `type` other than the twenty this version knows, a `timestamp` that is not a date, `data.userId` or `data.userType` not a string, a `data.provider` that is present and not a string |
 
 The signatures are compared in constant time. `null` says nothing about which
 check failed, on purpose: a caller probing the endpoint learns nothing.

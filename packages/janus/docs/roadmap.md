@@ -5,15 +5,16 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
-
-## Next
-
 - **API keys in the remaining packages** — a table and migration in
   `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the
   `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and
   the way a request was authenticated (session or key) and the key's id on
-  `@softistx/janus-telemetry` spans.
+  `@softistx/janus-telemetry` spans. The events are in; the Drizzle table, the
+  kit option and the telemetry flow follow.
+
+## Next
+
+Nothing yet.
 
 ## Later
 

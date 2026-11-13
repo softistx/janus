@@ -91,6 +91,13 @@ const listening = janus({
 				}
 				return;
 			}
+			case 'user.apiKeyCreated':
+				return;
+			case 'user.apiKeyRevoked': {
+				const count: number | undefined = event.count;
+				void count;
+				return;
+			}
 			default: {
 				const never: never = event.type;
 				void never;

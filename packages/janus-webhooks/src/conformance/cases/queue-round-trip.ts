@@ -24,6 +24,8 @@ const TYPES: readonly UserEventType[] = [
 	'user.passkeyAdded',
 	'user.passkeyRemoved',
 	'user.passkeyCloneSuspected',
+	'user.apiKeyCreated',
+	'user.apiKeyRevoked',
 	'user.deleted',
 ];
 

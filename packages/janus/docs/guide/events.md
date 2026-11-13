@@ -39,7 +39,7 @@ received[0];
 The words — **user event**, **listener** — are defined in
 [the vocabulary](vocabulary.md#identities).
 
-## The eighteen types
+## The twenty types
 
 | `type` | Sent by | Not sent |
 | --- | --- | --- |
@@ -60,6 +60,8 @@ The words — **user event**, **listener** — are defined in
 | `user.passkeyAdded` | `passkeys.register`, once the passkey is stored. It carries `passkey: { credentialId, name }` | for `registrationOptions`, which stores nothing; for a registration refused (`PASSKEY_INVALID`, `PASSKEY_TAKEN`, a spent challenge) |
 | `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey; `secondFactor.disable` (and a first proof that removed an active TOTP), once for each passkey it took with the factor. It carries `passkey: { credentialId, name }` | for a passkey that is not the user's or not there (`false`) |
 | `user.passkeyCloneSuspected` | `secondFactor.confirmPasskey` and `stepUp.confirmPasskey`, when an assertion's counter did not move forward (both counters non-zero). It carries `passkey: { credentialId, name }` | for a counter of `0`, stored or received, which is always accepted; for any other refusal. The call is refused, the passkey stays active |
+| `user.apiKeyCreated` | `apiKeys.create`, once the key is stored. See [API keys](api-keys.md) | for a create refused (`STEP_UP_REQUIRED`, `API_KEY_LIMIT`, …) |
+| `user.apiKeyRevoked` | every call that revoked keys: `apiKeys.revoke`, `apiKeys.revokeAll`, `apiKeys.revokeAllBound`, and the password reset and first proof of an e-mail that revoke the user's keys. **One event per call**, carrying `count`, the keys it ended | for a call that ended none (a key already revoked, a user with no standing key); for `delete`, which sends `user.deleted` |
 | `user.deleted` | `delete`, when it deleted the user | for a replay that finds nobody, or an id of another user type |
 
 `user.passwordChanged` carries `first`: `true` when the user had no password
@@ -73,7 +75,7 @@ A reset whose link verifies the e-mail sends both, `user.passwordReset`
 first. **A reset does not also send `user.passwordChanged`**: a listener that
 cares about every new password handles both types, as the `switch` below
 does — one event per write, rather than two a listener would have to tell
-apart. Switch on `type`: the eighteen are a closed set, and TypeScript refuses a
+apart. Switch on `type`: the twenty are a closed set, and TypeScript refuses a
 sixteenth. A new type is a compile error in a `switch` that exhausts them — the
 two recovery-code types, added in 0.10, the two change types, added in
 0.14, `user.newDeviceSignedIn`, added in 0.17, the two avatar types, added in 0.29,
@@ -252,6 +254,13 @@ delete the image from the `events` listener, in the process that wrote — the
 the application's name for the provider (`'google'`). Never the provider's
 account id, nor its e-mail: read the links with `auth.social.list(userId)`.
 
+**The fifth is `count`, on `user.apiKeyRevoked` only**: how many keys the call
+revoked. A bulk revoke (`revokeAll`, `revokeAllBound`, a password reset) sends
+one event with its count, never one per key, and a call that revoked nothing
+sends none. The event never names a key: its id and its secret stay where the
+keys are kept (`auth.apiKeys.list(userId)`). Like `formerEmail`, `count`
+stays in the process: a webhook posts the user alone.
+
 A receiver that only gets webhooks never sees `formerAvatarId`, and janus keeps
 no former id to ask for. It must keep the id itself: read the user's current
 avatar id (`user.avatar?.id`) before calling `avatar.set` or `avatar.remove`,
@@ -387,6 +396,8 @@ type UserEventType =
 	| 'user.passkeyAdded'
 	| 'user.passkeyRemoved'
 	| 'user.passkeyCloneSuspected'
+	| 'user.apiKeyCreated'
+	| 'user.apiKeyRevoked'
 	| 'user.deleted';
 
 interface UserEvent {
@@ -399,6 +410,7 @@ interface UserEvent {
 	readonly sessionId?: string;          // on user.newDeviceSignedIn only: the session the new device opened
 	readonly formerAvatarId?: string | null; // on user.avatarChanged and user.avatarRemoved only: the avatar id before, null for none
 	readonly first?: boolean;             // on user.passwordChanged only: true when the user had no password before
+	readonly count?: number;              // on user.apiKeyRevoked only: how many keys the call revoked
 	readonly provider?: string;           // on user.socialLinked and user.socialUnlinked only: the application's name for the provider, never the account id
 	readonly passkey?: { readonly credentialId: string; readonly name: string }; // on the three passkey events only; stays in the process, a webhook does not carry it
 }
