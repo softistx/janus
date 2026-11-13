@@ -9,8 +9,13 @@
 
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
+
+/** Code-point order, the same on every machine (no locale). */
+const byCodePoint = (a: string, b: string): number =>
+	a < b ? -1 : a > b ? 1 : 0;
 
 export const INDEX_PATH =
 	'plugins/nxgt-janus/skills/use-nxgt-janus/references/packages.md';
@@ -27,7 +32,7 @@ type Manifest = {
 export const packageFolders = (root = ROOT): string[] =>
 	readdirSync(join(root, 'packages'))
 		.filter((name) => statSync(join(root, 'packages', name)).isDirectory())
-		.sort();
+		.sort(byCodePoint);
 
 const readManifest = (root: string, folder: string): Manifest =>
 	JSON.parse(
@@ -37,7 +42,7 @@ const readManifest = (root: string, folder: string): Manifest =>
 /** Every markdown file under a folder, as a path relative to it. */
 const markdownFiles = (dir: string, prefix = ''): string[] =>
 	readdirSync(dir, { withFileTypes: true })
-		.sort((a, b) => a.name.localeCompare(b.name))
+		.sort((a, b) => byCodePoint(a.name, b.name))
 		.flatMap((entry) =>
 			entry.isDirectory()
 				? markdownFiles(join(dir, entry.name), `${prefix}${entry.name}/`)
@@ -71,13 +76,19 @@ const peers = (manifest: Manifest): string => {
 	return entries.length > 0 ? entries.map(label).join(', ') : 'none';
 };
 
-/** Guides about a private tenant's preset: shipped in the package, never indexed. */
-const PRIVATE_GUIDES = new Set(['janus-social/guide/clavix.md']);
+/**
+ * A guide whose frontmatter says `index: false` is left out of the index. It
+ * still ships in the package's tarball: only the plugin's list skips it.
+ */
+export const isIndexed = (path: string): boolean =>
+	!/^---\n(?:[^\n]*\n)*?index:\s*false\s*\n(?:[^\n]*\n)*?---\n/.test(
+		readFileSync(path, 'utf8'),
+	);
 
 const docsOf = (root: string, folder: string, name: string): string[] => {
 	const docs = join(root, 'packages', folder, 'docs');
 	return markdownFiles(docs)
-		.filter((file) => !PRIVATE_GUIDES.has(`${folder}/${file}`))
+		.filter((file) => isIndexed(join(docs, file)))
 		.map((file) => {
 			const title = titleOf(join(docs, file));
 			return `  - \`node_modules/${name}/docs/${file}\`${title ? `: ${title}` : ''}`;

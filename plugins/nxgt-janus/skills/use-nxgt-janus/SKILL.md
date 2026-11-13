@@ -53,15 +53,9 @@ Install the core and one package per need. Every package below peers
 | Signed webhooks of user events, durable queue | `@softistx/janus-webhooks`, queue `@softistx/janus-webhooks-redis` |
 | Spans and audit events | `@softistx/janus-telemetry` |
 
-Peers each one adds (the app installs them; versions are in each README's
-Install section and in `references/packages.md`):
-
-- the core: `typescript` 6 or 7, `"moduleResolution": "bundler"`;
-- `janus-drizzle`: `@softistx/drizzle`, `drizzle-orm`; `janus-mongo`: `@softistx/mongo`, `mongodb`, `zod`; `janus-redis`: `@softistx/redis`;
-- `janus-kit`: `@softistx/redis` and `zod` always, plus the peers of the database subpath it uses and `@softistx/janus-telemetry` only for `telemetry: true`. It runs on Bun only;
-- `janus-hono`: `hono`; `janus-graphql`: `graphql`, `graphql-ws`, `@envelop/core`, `@graphql-tools/utils`;
-- `janus-oauth`: `@softistx/janus-graphql` and `graphql` only for its `/graphql` subpath; `janus-oauth-mongo`: `@softistx/janus-oauth`, `@softistx/mongo`, `mongodb`, `zod`; `janus-oidc`: `@softistx/janus-oauth`;
-- `janus-mail`: `@softistx/mail`; `janus-telemetry`: `@softistx/telemetry`; `janus-webhooks-redis`: `@softistx/redis` and `@softistx/janus-webhooks`.
+The peers each package adds, with their versions, are in `references/packages.md`
+and in each README's Install section. The core needs `typescript` 6 or 7 and
+`"moduleResolution": "bundler"`.
 
 The packages are private on GitHub Packages: the app's `bunfig.toml` points
 the `@softistx` scope at `https://npm.pkg.github.com/` with a `read:packages`
@@ -82,8 +76,6 @@ snippet.
 4. Add the optional packages one at a time, each from its README and guide,
    and run the app's typecheck after each.
 5. Run the specs of what changed, with the tools of the app's own `package.json`.
-
-The `janus-integrator` agent does these steps.
 
 ## 3. The contract an app respects
 
@@ -107,28 +99,25 @@ The `janus-integrator` agent does these steps.
 
 ## 4. Traps
 
-One line each; the link is the full entry. Read the Traps section of every
-package the app uses before shipping.
+Read the Traps section of every package the app uses before shipping. One
+pointer per package; the README is the only copy.
 
-- Janus tables and collections come from the app's migrations or
-  `syncMongo*()`, not from the adapter: run the sync before deploying a new
-  version ([janus-mongo](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mongo/README.md#traps)).
-- Hand the PostgreSQL adapter the primary, never a replica; MongoDB reads come from the primary ([janus-drizzle](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/README.md#traps), [janus-mongo](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mongo/README.md#traps)).
-- Call `auth.collectExpired()` on a schedule with PostgreSQL; it answers `UNSUPPORTED` on MongoDB and Redis ([janus-drizzle](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/README.md#traps), [janus-kit](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-kit/README.md#traps)).
-- GitHub Packages installs optional peers as required (it drops `peerDependenciesMeta`): expect `graphql-ws` or database peers in the lockfile ([janus-kit](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-kit/README.md#traps), [janus-graphql](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/README.md#traps)).
-- Redis down at startup takes about 31 seconds to fail with Bun's default queue; eviction and missing persistence lose sessions ([janus-redis](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-redis/README.md#traps)).
-- `janus-kit` closes only what it opened; a `db` or `connection` you hand in stays yours ([janus-kit](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-kit/README.md#traps)).
-- Without `app.onError(janusErrors())` an outage is Hono's 500; `session({ required: true })` answers a bare 401 ([janus-hono](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/README.md#traps)).
-- Without `janusMaskError()` a resolver's `JanusError` reaches the client unmasked; a guarded type guards its fields, not the field that returns it ([janus-graphql](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/README.md#traps)).
-- Never fire and forget a mail (`void mail.signInCode(issued)` hides an outage); send to `issued.email`, and welcome on `user.emailVerified` with open sign-up ([janus-mail](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/README.md#traps)).
-- A webhook receiver verifies the raw body before parsing, and upgrades before the sender ([janus-webhooks](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/README.md#traps)).
-- Janus never enforces an API key's scopes or bound object: the app checks them ([janus](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/README.md#traps)).
-- A custom `SessionStore` or `TokenStore` must follow the current port, or sessions end on upgrade ([janus](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/README.md#traps)).
-- A passkey response that does not verify is a refusal answer, never a throw; `origins` is exact ([janus-passkeys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-passkeys/README.md#traps)).
-- Social: `redirectUri` matches the registration byte for byte; each provider has its own e-mail and account-id rules ([janus-social](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-social/README.md#traps)).
-- OAuth: a store outage is a 503, never a 401; a spent refresh token shown again revokes the grant; the memory store forgets on restart ([janus-oauth](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/README.md#traps)).
-- OIDC: the hook goes into `createOAuthServer` and shares its `issuer` and `keys`; JWT access tokens are required ([janus-oidc](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md#traps)).
-- Telemetry: instrument the instance you hand out; no login, e-mail or token ever reaches a span ([janus-telemetry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/README.md#traps)).
+- [janus](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/README.md#traps)
+- [janus-drizzle](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/README.md#traps)
+- [janus-graphql](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/README.md#traps)
+- [janus-hono](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/README.md#traps)
+- [janus-kit](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-kit/README.md#traps)
+- [janus-mail](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/README.md#traps)
+- [janus-mongo](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mongo/README.md#traps)
+- [janus-oauth](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/README.md#traps)
+- [janus-oauth-mongo](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth-mongo/README.md#traps)
+- [janus-oidc](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md#traps)
+- [janus-passkeys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-passkeys/README.md#traps)
+- [janus-redis](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-redis/README.md#traps)
+- [janus-social](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-social/README.md#traps)
+- [janus-telemetry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/README.md#traps)
+- [janus-webhooks](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/README.md#traps)
+- [janus-webhooks-redis](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks-redis/README.md#traps)
 
 The links name the source repository (private: GitHub access needed); in the
 app, the same text is `node_modules/@softistx/<pkg>/README.md`, section Traps.

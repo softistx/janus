@@ -12,6 +12,7 @@ Embeddable, type-safe identities and permissions: bring your own database
 - Peers: `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus/docs/README.md`: @softistx/janus — documentation
   - `node_modules/@softistx/janus/docs/guide/adapters.md`: Writing an adapter — the ports and `@softistx/janus/conformance`
   - `node_modules/@softistx/janus/docs/guide/api-keys.md`: API keys
   - `node_modules/@softistx/janus/docs/guide/avatars.md`: Account avatars
@@ -33,7 +34,6 @@ Embeddable, type-safe identities and permissions: bring your own database
   - `node_modules/@softistx/janus/docs/guide/step-up.md`: Confirming a sensitive action — the step-up
   - `node_modules/@softistx/janus/docs/guide/users.md`: Users — `janus()`
   - `node_modules/@softistx/janus/docs/guide/vocabulary.md`: The shared vocabulary
-  - `node_modules/@softistx/janus/docs/README.md`: @softistx/janus — documentation
   - `node_modules/@softistx/janus/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus/docs/troubleshooting.md`: Troubleshooting `@softistx/janus`
 
@@ -45,10 +45,10 @@ The PostgreSQL adapter for @softistx/janus on Drizzle and @softistx/drizzle: use
 - Peers: `@softistx/drizzle` `>=0.8.0 <1`, `@softistx/janus` `^`, `drizzle-orm` `>=1.0.0-rc.4 <2`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-drizzle/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-drizzle/docs/README.md`: @softistx/janus-drizzle — documentation
   - `node_modules/@softistx/janus-drizzle/docs/guide/database.md`: Where the tables live
   - `node_modules/@softistx/janus-drizzle/docs/guide/migrations.md`: The tables in your migrations
   - `node_modules/@softistx/janus-drizzle/docs/guide/wiring.md`: Wiring the stores and the relations
-  - `node_modules/@softistx/janus-drizzle/docs/README.md`: @softistx/janus-drizzle — documentation
   - `node_modules/@softistx/janus-drizzle/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-drizzle/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-drizzle`
 
@@ -60,6 +60,7 @@ GraphQL for @softistx/janus: an envelop plugin with the signed-in user on the co
 - Peers: `@envelop/core` `^5.0.0 || ^6.0.0`, `@graphql-tools/utils` `>=10.0.0 <14`, `@softistx/janus` `^`, `graphql` `^16.9.0 || ^17.0.0`, `graphql-ws` `^6.0.0` (optional), `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-graphql/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-graphql/docs/README.md`: @softistx/janus-graphql — documentation
   - `node_modules/@softistx/janus-graphql/docs/guide/api-keys.md`: API keys
   - `node_modules/@softistx/janus-graphql/docs/guide/avatars.md`: Account avatars
   - `node_modules/@softistx/janus-graphql/docs/guide/context.md`: The context
@@ -73,7 +74,6 @@ GraphQL for @softistx/janus: an envelop plugin with the signed-in user on the co
   - `node_modules/@softistx/janus-graphql/docs/guide/step-up.md`: A step-up over GraphQL
   - `node_modules/@softistx/janus-graphql/docs/guide/subscriptions.md`: Subscriptions over graphql-ws
   - `node_modules/@softistx/janus-graphql/docs/guide/telemetry.md`: Telemetry
-  - `node_modules/@softistx/janus-graphql/docs/README.md`: @softistx/janus-graphql — documentation
   - `node_modules/@softistx/janus-graphql/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-graphql/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-graphql`
 
@@ -85,9 +85,9 @@ Hono middleware for @softistx/janus: the signed-in user on every request, the se
 - Peers: `@softistx/janus` `^`, `hono` `^4.13.4`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-hono/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-hono/docs/README.md`: @softistx/janus-hono — documentation
   - `node_modules/@softistx/janus-hono/docs/guide/permissions.md`: Guarded routes and writing tuples
   - `node_modules/@softistx/janus-hono/docs/guide/routes.md`: The routes of an application
-  - `node_modules/@softistx/janus-hono/docs/README.md`: @softistx/janus-hono — documentation
   - `node_modules/@softistx/janus-hono/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-hono/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-hono`
 
@@ -99,9 +99,9 @@ Hono middleware for @softistx/janus: the signed-in user on every request, the se
 - Peers: `@softistx/drizzle` `>=0.8.0 <1` (optional), `@softistx/mongo` `>=0.27.0 <1` (optional), `@softistx/redis` `>=0.14.0 <1`, `@softistx/janus` `^`, `@softistx/janus-drizzle` `^` (optional), `@softistx/janus-mongo` `^` (optional), `@softistx/janus-telemetry` `^` (optional), `drizzle-orm` `>=1.0.0-rc.4 <2` (optional), `mongodb` `>=7.0.0 <8` (optional), `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-kit/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-kit/docs/README.md`: @softistx/janus-kit — documentation
   - `node_modules/@softistx/janus-kit/docs/guide/configuration.md`: The configuration
   - `node_modules/@softistx/janus-kit/docs/guide/lifecycle.md`: Health and closing
-  - `node_modules/@softistx/janus-kit/docs/README.md`: @softistx/janus-kit — documentation
   - `node_modules/@softistx/janus-kit/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-kit/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-kit`
 
@@ -113,11 +113,11 @@ The e-mails of @softistx/janus's flows — e-mail verification, password reset, 
 - Peers: `@softistx/mail` `>=1.5.0 <2`, `@softistx/janus` `^`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-mail/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-mail/docs/README.md`: @softistx/janus-mail — documentation
   - `node_modules/@softistx/janus-mail/docs/guide/building.md`: Building
   - `node_modules/@softistx/janus-mail/docs/guide/locales.md`: Locales
   - `node_modules/@softistx/janus-mail/docs/guide/sending.md`: Sending
   - `node_modules/@softistx/janus-mail/docs/guide/templates.md`: Templates
-  - `node_modules/@softistx/janus-mail/docs/README.md`: @softistx/janus-mail — documentation
   - `node_modules/@softistx/janus-mail/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-mail/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-mail`
 
@@ -129,10 +129,10 @@ The MongoDB adapter for @softistx/janus: users, sessions, one-time tokens and pe
 - Peers: `@softistx/mongo` `>=0.27.0 <1`, `@softistx/janus` `^`, `mongodb` `>=7.0.0 <8`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `>=4.6.5 <5`
 - Read first: `node_modules/@softistx/janus-mongo/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-mongo/docs/README.md`: @softistx/janus-mongo — documentation
   - `node_modules/@softistx/janus-mongo/docs/guide/partitions.md`: Partitions: several user pools in one database
   - `node_modules/@softistx/janus-mongo/docs/guide/sync.md`: Collections and indexes
   - `node_modules/@softistx/janus-mongo/docs/guide/wiring.md`: Wiring the stores and the relations
-  - `node_modules/@softistx/janus-mongo/docs/README.md`: @softistx/janus-mongo — documentation
   - `node_modules/@softistx/janus-mongo/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-mongo/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-mongo`
 
@@ -144,6 +144,7 @@ OAuth 2.1 authorization server add-on for @softistx/janus: the OAuthStore port t
 - Peers: `@softistx/janus` `^`, `@softistx/janus-graphql` `^` (optional), `graphql` `^16.9.0 || ^17.0.0` (optional), `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-oauth/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-oauth/docs/README.md`: @softistx/janus-oauth — documentation
   - `node_modules/@softistx/janus-oauth/docs/guide/authorization.md`: Authorization
   - `node_modules/@softistx/janus-oauth/docs/guide/client-authentication.md`: Client authentication
   - `node_modules/@softistx/janus-oauth/docs/guide/endpoints.md`: Endpoints and MCP
@@ -156,7 +157,6 @@ OAuth 2.1 authorization server add-on for @softistx/janus: the OAuthStore port t
   - `node_modules/@softistx/janus-oauth/docs/guide/refresh-and-grants.md`: Refresh, revocation and grants
   - `node_modules/@softistx/janus-oauth/docs/guide/registration.md`: Client registration
   - `node_modules/@softistx/janus-oauth/docs/guide/store.md`: The store
-  - `node_modules/@softistx/janus-oauth/docs/README.md`: @softistx/janus-oauth — documentation
   - `node_modules/@softistx/janus-oauth/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-oauth/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-oauth`
 
@@ -168,9 +168,9 @@ The MongoDB store for @softistx/janus-oauth: clients, authorization requests, co
 - Peers: `@softistx/mongo` `>=0.27.0 <1`, `@softistx/janus` `^`, `@softistx/janus-oauth` `^`, `mongodb` `>=7.0.0 <8`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `>=4.6.5 <5`
 - Read first: `node_modules/@softistx/janus-oauth-mongo/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-oauth-mongo/docs/README.md`: @softistx/janus-oauth-mongo — documentation
   - `node_modules/@softistx/janus-oauth-mongo/docs/guide/partitions.md`: Partitions: several issuers in one database
   - `node_modules/@softistx/janus-oauth-mongo/docs/guide/wiring.md`: Wiring the store to MongoDB
-  - `node_modules/@softistx/janus-oauth-mongo/docs/README.md`: @softistx/janus-oauth-mongo — documentation
   - `node_modules/@softistx/janus-oauth-mongo/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-oauth-mongo/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-oauth-mongo`
 
@@ -182,11 +182,11 @@ An OpenID Connect provider on top of @softistx/janus-oauth: ID Tokens signed wit
 - Peers: `@softistx/janus` `^`, `@softistx/janus-oauth` `^`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-oidc/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-oidc/docs/README.md`: @softistx/janus-oidc — documentation
   - `node_modules/@softistx/janus-oidc/docs/guide/claims.md`: Claims and scopes
   - `node_modules/@softistx/janus-oidc/docs/guide/discovery.md`: Discovery
   - `node_modules/@softistx/janus-oidc/docs/guide/getting-started.md`: Getting started
   - `node_modules/@softistx/janus-oidc/docs/guide/issuers.md`: Several issuers
-  - `node_modules/@softistx/janus-oidc/docs/README.md`: @softistx/janus-oidc — documentation
   - `node_modules/@softistx/janus-oidc/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-oidc/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-oidc`
 
@@ -198,9 +198,9 @@ Passkeys (WebAuthn) as a second factor for @softistx/janus, verified by @simplew
 - Peers: `@softistx/janus` `^`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-passkeys/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-passkeys/docs/README.md`: @softistx/janus-passkeys — documentation
   - `node_modules/@softistx/janus-passkeys/docs/guide/refusals.md`: Refusals
   - `node_modules/@softistx/janus-passkeys/docs/guide/testing.md`: Testing with the software authenticator
-  - `node_modules/@softistx/janus-passkeys/docs/README.md`: @softistx/janus-passkeys — documentation
   - `node_modules/@softistx/janus-passkeys/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-passkeys/docs/troubleshooting.md`: Troubleshooting
 
@@ -212,8 +212,8 @@ The Redis adapter for @softistx/janus on @softistx/redis: sessions and one-time 
 - Peers: `@softistx/redis` `>=0.14.0 <1`, `@softistx/janus` `^`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-redis/README.md` (sections API and Traps)
 - Shipped docs:
-  - `node_modules/@softistx/janus-redis/docs/guide/wiring.md`: Wiring sessions and tokens to Redis
   - `node_modules/@softistx/janus-redis/docs/README.md`: @softistx/janus-redis — documentation
+  - `node_modules/@softistx/janus-redis/docs/guide/wiring.md`: Wiring sessions and tokens to Redis
   - `node_modules/@softistx/janus-redis/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-redis/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-redis`
 
@@ -225,11 +225,11 @@ Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub and
 - Peers: `@softistx/janus` `^`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-social/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-social/docs/README.md`: @softistx/janus-social — documentation
   - `node_modules/@softistx/janus-social/docs/guide/custom-providers.md`: Your own provider
   - `node_modules/@softistx/janus-social/docs/guide/github.md`: GitHub
   - `node_modules/@softistx/janus-social/docs/guide/google.md`: Google
   - `node_modules/@softistx/janus-social/docs/guide/microsoft.md`: Microsoft
-  - `node_modules/@softistx/janus-social/docs/README.md`: @softistx/janus-social — documentation
   - `node_modules/@softistx/janus-social/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-social/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-social`
 
@@ -241,8 +241,8 @@ Observability for @softistx/janus on @softistx/telemetry: a span per flow and pe
 - Peers: `@softistx/telemetry` `>=0.3.0 <1`, `@softistx/janus` `^`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-telemetry/README.md` (sections API and Traps)
 - Shipped docs:
-  - `node_modules/@softistx/janus-telemetry/docs/guide/tracing.md`: Tracing Janus
   - `node_modules/@softistx/janus-telemetry/docs/README.md`: @softistx/janus-telemetry — documentation
+  - `node_modules/@softistx/janus-telemetry/docs/guide/tracing.md`: Tracing Janus
   - `node_modules/@softistx/janus-telemetry/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-telemetry/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-telemetry`
 
@@ -254,10 +254,10 @@ Signed webhooks for @softistx/janus user events: Standard Webhooks signatures, r
 - Peers: `@softistx/janus` `^`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-webhooks/README.md` (sections API and Traps)
 - Shipped docs:
+  - `node_modules/@softistx/janus-webhooks/docs/README.md`: @softistx/janus-webhooks — documentation
   - `node_modules/@softistx/janus-webhooks/docs/guide/queues.md`: Queues
   - `node_modules/@softistx/janus-webhooks/docs/guide/receiving.md`: Receiving webhooks
   - `node_modules/@softistx/janus-webhooks/docs/guide/sending.md`: Sending webhooks
-  - `node_modules/@softistx/janus-webhooks/docs/README.md`: @softistx/janus-webhooks — documentation
   - `node_modules/@softistx/janus-webhooks/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-webhooks/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-webhooks`
 
@@ -269,7 +269,7 @@ The Redis queue for @softistx/janus-webhooks on @softistx/redis: deliveries that
 - Peers: `@softistx/redis` `>=0.14.0 <1`, `@softistx/janus` `^`, `@softistx/janus-webhooks` `^`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-webhooks-redis/README.md` (sections API and Traps)
 - Shipped docs:
-  - `node_modules/@softistx/janus-webhooks-redis/docs/guide/wiring.md`: Wiring the queue to Redis
   - `node_modules/@softistx/janus-webhooks-redis/docs/README.md`: @softistx/janus-webhooks-redis — documentation
+  - `node_modules/@softistx/janus-webhooks-redis/docs/guide/wiring.md`: Wiring the queue to Redis
   - `node_modules/@softistx/janus-webhooks-redis/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-webhooks-redis/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-webhooks-redis`

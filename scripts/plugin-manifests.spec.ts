@@ -107,3 +107,67 @@ describe('the package index', () => {
 		}
 	});
 });
+
+describe('the skill and the agents', () => {
+	const skillPath = 'plugins/nxgt-janus/skills/use-nxgt-janus/SKILL.md';
+
+	test('SKILL.md names every package under packages/', () => {
+		const skill = read(skillPath);
+		for (const folder of packageFolders()) {
+			const { name } = readJson(`packages/${folder}/package.json`);
+			expect(skill, name).toContain(name);
+		}
+	});
+
+	test('no file under plugins/ names a private app', () => {
+		const files = markdownUnder('plugins').concat(
+			PLUGINS.map((name) => `plugins/${name}/.claude-plugin/plugin.json`),
+		);
+		for (const file of files) {
+			expect(read(file).toLowerCase(), file).not.toContain('clavix');
+		}
+	});
+
+	test("an agent's skills: frontmatter resolves to a skill of the plugin", () => {
+		for (const file of markdownUnder('plugins/nxgt-janus/agents')) {
+			const block = /^skills:\n((?:\s+- .*\n)+)/m.exec(read(file));
+			for (const line of block?.[1]?.trim().split('\n') ?? []) {
+				const [plugin, skill] = line
+					.replace(/^\s*- /, '')
+					.trim()
+					.split(':');
+				expect(plugin).toBe('nxgt-janus');
+				expect(
+					existsSync(join(ROOT, `plugins/nxgt-janus/skills/${skill}/SKILL.md`)),
+					`${file}: ${line}`,
+				).toBe(true);
+			}
+		}
+	});
+
+	test('the README #traps links resolve to a Traps heading', () => {
+		const links = [
+			...read(skillPath).matchAll(
+				/\(https:\/\/github\.com\/softistx\/nxgt-janus\/blob\/develop\/(packages\/[^)#]+)#traps\)/g,
+			),
+		];
+		expect(links.length).toBeGreaterThan(0);
+		for (const [, path] of links) {
+			expect(existsSync(join(ROOT, path as string)), path).toBe(true);
+			expect(read(path as string), path).toMatch(/^## Traps\b/m);
+		}
+	});
+
+	test('the relative node_modules doc paths exist in the packages', () => {
+		const paths = [
+			...read(skillPath).matchAll(/node_modules\/@softistx\/([a-z-]+)\/(\S+)/g),
+		].filter(([, pkg]) => pkg !== undefined);
+		for (const [, pkg, rest] of paths) {
+			const target = (rest as string).replace(/[`,.;)]+$/, '');
+			expect(
+				existsSync(join(ROOT, 'packages', pkg as string, target)),
+				`${pkg}/${target}`,
+			).toBe(true);
+		}
+	});
+});

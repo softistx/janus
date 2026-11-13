@@ -498,9 +498,8 @@ generator and spec are `scripts/plugin-index.ts` and
 `plugins/nxgt-janus` serves the applications that *use* the packages, not the
 work on this repository. It holds the skill `use-nxgt-janus` (the index: which
 package for which need, the peers, the contract, the traps), its generated
-`references/packages.md`, the agent `janus-integrator` (wires janus into an
-app) and the agent `janus-upgrade-assistant` (upgrades an app from the
-CHANGELOG). An app installs it from the softistx/plugins catalogue
+`references/packages.md`, and the agent `janus-upgrade-assistant` (upgrades an app from the
+CHANGELOG); the skill's wiring path is the one copy of how to wire janus. An app installs it from the softistx/plugins catalogue
 (`/plugin marketplace add softistx/plugins`, then
 `/plugin install nxgt-janus@softistx-plugins`) with autoUpdate; the repository is
 private, so that needs GitHub access. The plugin has no `version`: it follows

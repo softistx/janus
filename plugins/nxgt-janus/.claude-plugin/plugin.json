@@ -1,7 +1,7 @@
 {
 	"name": "nxgt-janus",
 	"displayName": "nxgt janus",
-	"description": "For applications that use @softistx/janus and its sibling packages: a use-nxgt-janus index skill that picks the package by need (stores, Hono and GraphQL transports, janus-kit, OAuth and OpenID Connect, passkeys, social sign-in, mails, webhooks, telemetry), names the peers each one needs, states the contract an application must respect (an absence is null, a failure throws StoreFailure, one copy of @softistx/janus) and lists the traps, all pointing at the README and docs each package ships in node_modules, with a generated package index in its references; a janus-integrator agent that wires janus into an app (picks and installs the packages, composes them with janus-kit, mounts the transport, runs the typecheck and the touched specs); a janus-upgrade-assistant agent that upgrades an app between two versions of the packages from their CHANGELOG, applies the migrations and runs the typecheck and the touched specs.",
+	"description": "For applications that use @softistx/janus and its sibling packages: a skill that picks the package by need, states the contract and points at the README and docs each package ships. An agent upgrades an app between two versions from the CHANGELOG.",
 	"author": {
 		"name": "softistx"
 	}
