@@ -247,7 +247,37 @@ do {
 | `delete(user)` | Deleted with the user |
 | `collectExpired()` | Lapsed keys are deleted, when the key store implements `deleteExpiredApiKeys` |
 
-There is no e-mail notice when a key is created.
+## Events
+
+Two [user events](events.md) report a key's life to `janus({ events })`, and
+to webhooks:
+
+| `type` | Sent by | `count` |
+| --- | --- | --- |
+| `user.apiKeyCreated` | `create`, once the key is stored | none |
+| `user.apiKeyRevoked` | `revoke`, `revokeAll`, `revokeAllBound`, and the password reset and first proof above when they revoke keys | the keys the call revoked |
+
+```ts
+const auth = janus({
+	// …
+	events(event) {
+		if (event.type === 'user.apiKeyRevoked') {
+			audit(event.userId, `${event.count} API key(s) revoked`);
+		}
+	},
+});
+```
+
+- **One event per call**: a bulk revoke sends one `user.apiKeyRevoked` with
+  its `count`, not one per key. A call that revokes nothing sends none: a key
+  already revoked, a user with no standing key, an object with no bound key.
+- **The event names the user (`userId`, `userType`) and nothing of the key**:
+  no id, no secret, no name. Read the keys with `apiKeys.list(event.userId)`.
+- **`count` stays in the process**: a webhook posts the user alone.
+- **`delete(user)` sends `user.deleted`**, not a revoke event: its keys are
+  deleted with the user.
+
+There is no e-mail notice when a key is created: listen to `user.apiKeyCreated` to send your own.
 
 ## Types
 

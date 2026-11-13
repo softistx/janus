@@ -5,6 +5,7 @@
  */
 
 import type { Id } from '../../ids/id';
+import { keysRevoked } from '../api-keys/events';
 import type { ResolvedType } from '../config';
 import {
 	type AnyUser,
@@ -119,7 +120,7 @@ export async function confirmReset(
  */
 async function endWhatTheResetEnds(
 	context: Context,
-	written: { readonly id: Id },
+	written: { readonly id: Id; readonly type: string },
 	newlyVerified: boolean,
 ): Promise<void> {
 	await endEach([
@@ -130,10 +131,9 @@ async function endWhatTheResetEnds(
 			),
 		async () => {
 			if (newlyVerified || context.config.apiKeys?.revokeOnPasswordReset) {
-				await context.apiKeys?.revokeUserApiKeys(
-					written.id,
-					context.clock.now(),
-				);
+				const at = context.clock.now();
+				const count = await context.apiKeys?.revokeUserApiKeys(written.id, at);
+				await keysRevoked(context, written, at, count ?? 0);
 			}
 		},
 		() => endWhatThePasswordOpened(context, written.id),

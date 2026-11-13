@@ -8,6 +8,7 @@ import type { ApiKeyStore } from '../port/types';
 import type { ApiKeysApi } from '../types';
 import { boundApi } from './bound';
 import { createApiKey } from './create';
+import { keysRevoked, ownerForEvent } from './events';
 import { expiryApi } from './expiry';
 import { toApiKey } from './to-api-key';
 
@@ -66,13 +67,21 @@ export function apiKeysApi(
 			) {
 				throw missing();
 			}
-			if (!(await keys.revokeApiKey(id, clock.now()))) throw missing();
+			const owner = await ownerForEvent(context, record.userId);
+			const at = clock.now();
+			if (!(await keys.revokeApiKey(id, at))) throw missing();
+			// Revoking a revoked key is no revoke, so no event.
+			await keysRevoked(context, owner, at, record.revokedAt === null ? 1 : 0);
 		},
 
 		async revokeAll(user) {
 			const owner = refId(user);
 			if (!isId(owner)) return 0;
-			return keys.revokeUserApiKeys(owner, clock.now());
+			const who = await ownerForEvent(context, owner);
+			const at = clock.now();
+			const count = await keys.revokeUserApiKeys(owner, at);
+			await keysRevoked(context, who, at, count);
+			return count;
 		},
 
 		...boundApi(context, settings.prefix, keys),
