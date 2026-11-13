@@ -88,6 +88,7 @@ export async function authenticate(
 	const extended = await store.sessions.extendSession(
 		session.id,
 		new Date(renewedTo),
+		new Date(now),
 	);
 	// Revoked between the read and the renewal: anonymous, and never
 	// brought back.

@@ -247,6 +247,40 @@ await auth.signOutEverywhere(userId, {
 });
 ```
 
+## Listing and revoking one user's sessions — `auth.sessions`
+
+An admin screen, or a "your devices" page, lists a user's standing sessions and
+ends one of them. Give each sign-in a `deviceLabel` — the request's
+`User-Agent`, or a name the client sent — and the session records it:
+
+```ts
+await auth.signIn({ email, password }, { deviceLabel: request.headers.get('user-agent') ?? undefined });
+
+const sessions = await auth.sessions.list(user); // newest first
+// [{ id, createdAt, authenticatedAt, expiresAt, revokedAt: null, device?, lastUsedAt? }]
+
+const revoked = await auth.sessions.revoke(user, sessions[0].id); // true
+```
+
+- `list(user)` answers the sessions that are not revoked and not lapsed, newest
+  first, without their tokens. `[]` for a user with none.
+- `revoke(user, sessionId)` ends one and answers `true`. It answers `false`
+  — and revokes nothing — for a session that is not the user's, is already
+  revoked or lapsed, or does not exist: a session id taken off a URL cannot
+  reach another user's.
+- `device` is the `deviceLabel`, cut at 256 characters. It is the client's
+  word: show it, never trust it. It is **not** the `device` token of
+  [`janus({ devices })`](devices.md), and needs no such wiring.
+- `lastUsedAt` is set when the session opens and moves when `authenticate`
+  renews it, which is at most once per `renewAfter`: it is as fresh as that,
+  not a per-request timestamp. A session opened before these fields existed
+  lists without `device` and `lastUsedAt`.
+- `sessions` is a reserved user type name now, as the other keys of the
+  `janus()` answer are.
+- Both need a sessions store that implements the optional `listUserSessions`
+  (the memory store and the Mongo, Drizzle and Redis adapters do); without it
+  they throw `UNSUPPORTED`.
+
 `changePassword` leaves other sessions open; call this after it when that is
 your policy. `resetPassword.confirm` signs out everywhere on its own, and so
 do `signInCode.confirm` and `magicLink.confirm` when they prove an e-mail

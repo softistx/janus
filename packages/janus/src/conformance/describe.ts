@@ -28,6 +28,8 @@ export const SKIP_REASONS = {
 		'faults not provided: the outage invariant is not proven for this adapter',
 	deleteExpiredSessions:
 		'stores.sessions does not implement the optional deleteExpiredSessions',
+	listUserSessions:
+		'stores.sessions does not implement the optional listUserSessions',
 	deleteExpiredTokens:
 		'stores.tokens does not implement the optional deleteExpiredTokens',
 	findUsers:
@@ -78,6 +80,8 @@ function provides(opened: OpenedStores, need: CaseNeed): boolean {
 	switch (need) {
 		case 'faults':
 			return opened.faults !== undefined;
+		case 'listUserSessions':
+			return opened.stores.sessions.listUserSessions !== undefined;
 		case 'deleteExpiredSessions':
 			return opened.stores.sessions.deleteExpiredSessions !== undefined;
 		case 'deleteExpiredTokens':

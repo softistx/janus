@@ -220,6 +220,14 @@ the user once `signOutEverywhere` passes a cut-off. Honour
 stands), run `describeJanusStores` (`sessions.revokeUserIssuedBefore`), and
 upgrade the adapters together with the core.
 
+**Listing sessions.** `SessionRecord` has optional `device` and `lastUsedAt`,
+`extendSession` takes an optional third argument `lastUsedAt`, and the
+optional `listUserSessions(userId, now)` answers the user's sessions that are
+not revoked and expire after `now`, served by an index on the user.
+A store that does not implement it keeps working: `auth.sessions.list` and
+`revoke` throw `UNSUPPORTED`. Run `describeJanusStores`
+(`sessions.listUser`, `sessions.extendLastUsed`).
+
 **Upgrading a store, again.** `userId` is a fourth, optional argument of
 `consumeToken`. A store still on the three-argument signature compiles, and
 spends a token whichever user a `verifyEmail.confirm(token, { user })` names.

@@ -14,7 +14,8 @@ end
 
 /**
  * `ARGV`: prefix, id, tokenHash, userId, authenticatedAt, expiresAt,
- * revokedAt, createdAt. Answers `1` when written, `0` for a retry. A token
+ * revokedAt, createdAt, device and lastUsedAt (`''` for none, and then the
+ * field is not written). Answers `1` when written, `0` for a retry. A token
  * hash another session holds is an error: it is not a retry.
  */
 export const INSERT_SESSION = `${EXTEND_SET}${PRUNE}
@@ -29,6 +30,8 @@ end
 redis.call('HSET', key,
 	'tokenHash', tokenHash, 'userId', userId, 'authenticatedAt', ARGV[5],
 	'expiresAt', ARGV[6], 'revokedAt', ARGV[7], 'createdAt', ARGV[8])
+if ARGV[9] ~= '' then redis.call('HSET', key, 'device', ARGV[9]) end
+if ARGV[10] ~= '' then redis.call('HSET', key, 'lastUsedAt', ARGV[10]) end
 redis.call('PEXPIREAT', key, ARGV[6])
 redis.call('SET', tokenKey, id, 'PXAT', ARGV[6])
 local sessions = p .. 'user:' .. userId .. ':sessions'
@@ -47,7 +50,7 @@ return session(p .. 'session:' .. id, id)
 `;
 
 /**
- * `ARGV`: prefix, id, expiresAt. Moves the expiry of a standing session, and
+ * `ARGV`: prefix, id, expiresAt, lastUsedAt (`''` for none). Moves the expiry of a standing session, and
  * answers it as written; `nil` for a session absent or revoked — an
  * extension racing a revocation never brings the session back.
  */
@@ -57,6 +60,7 @@ local key = p .. 'session:' .. id
 if redis.call('EXISTS', key) == 0 then return false end
 if redis.call('HGET', key, 'revokedAt') ~= '' then return false end
 redis.call('HSET', key, 'expiresAt', expiresAt)
+if ARGV[4] ~= '' then redis.call('HSET', key, 'lastUsedAt', ARGV[4]) end
 local written = session(key, id)
 local tokenHash = redis.call('HGET', key, 'tokenHash')
 local userId = redis.call('HGET', key, 'userId')
@@ -91,6 +95,27 @@ if redis.call('HGET', key, 'revokedAt') == '' then
 	redis.call('HSET', key, 'revokedAt', ARGV[3])
 end
 return 1
+`;
+
+/**
+ * `ARGV`: prefix, userId, now (epoch ms). The user's standing sessions — not
+ * revoked, expiring after `now` — each as `[id, field, value, …]`. An id whose
+ * session Redis already expired is dropped from the set on the way.
+ */
+export const LIST_USER_SESSIONS = `${SESSION_FIELDS}
+local p, userId, now = ARGV[1], ARGV[2], tonumber(ARGV[3])
+local sessions = p .. 'user:' .. userId .. ':sessions'
+local listed = {}
+for _, id in ipairs(redis.call('SMEMBERS', sessions)) do
+	local key = p .. 'session:' .. id
+	if redis.call('EXISTS', key) == 0 then
+		redis.call('SREM', sessions, id)
+	elseif redis.call('HGET', key, 'revokedAt') == ''
+		and tonumber(redis.call('HGET', key, 'expiresAt')) > now then
+		table.insert(listed, session(key, id))
+	end
+end
+return listed
 `;
 
 /**

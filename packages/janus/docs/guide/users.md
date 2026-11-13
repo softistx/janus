@@ -250,7 +250,7 @@ event](events.md#telling-the-user-their-password-or-e-mail-changed) carrying
 `formerEmail`, the address before — so the notice goes to the inbox the
 account just left. A change of case only (`Ada@…` for `ada@…`) is no change,
 and sends nothing. A user who holds a factor or a passkey is refused
-(`EMAIL_CHANGE_NEEDS_PROOF`, below).
+(`EMAIL_CHANGE_NEEDS_PROOF`, below). To set or clear `emailVerified` alone, as an administrator who checked the address, see [`setEmailVerified`](email-flows.md#marking-an-e-mail-verified-as-an-administrator--setemailverified).
 
 A patch that moves the e-mail of a user who holds a second factor (active or
 waiting) or a passkey is refused with `EMAIL_CHANGE_NEEDS_PROOF` and nothing is

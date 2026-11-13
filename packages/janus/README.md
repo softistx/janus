@@ -363,6 +363,7 @@ await auth.verifyEmail.confirm(token);             // several types: also at the
 await auth.verifyEmail.confirm(token, { user: session.user }); // bound to the signed-in user (see Traps): another's link is TOKEN_UNKNOWN, not spent
 await auth.verifyEmail.confirm(token, { firstProof: true }); // the link is a first proof: drops a squatter's password and factor
 await auth.verifyEmail.proveFirst(user);           // privileged: FirstProof — { user, proved }; drops a squatter's password and factor
+await auth.setEmailVerified(user, true);           // an admin vouches for the address: the flag alone, credentials and sessions kept
 // { token, email, expiresAt } — email is the NEW address; gate it behind a fresh sign-in
 await auth.changeEmail.send(user, newEmail);
 await auth.changeEmail.confirm(token); // the user, moved to the new address and verified
@@ -452,7 +453,7 @@ else reaches the store and is asynchronous.
   tokens that authenticate nobody. It is idempotent, and calling it again
   finishes the job. It answers `false` for an unknown id, or for one of another
   type, and leaves that user untouched.
-- **Shared**: `authenticate`, `signOut`, `signOutEverywhere(user, { except, issuedBefore })`
+- **Shared**: `authenticate`, `signOut`, `signOutEverywhere(user, { except, issuedBefore })`, `sessions.list(user)` and `sessions.revoke(user, sessionId)` ([guide](docs/guide/sessions.md#listing-and-revoking-one-users-sessions--authsessions)), with `{ deviceLabel }` on any sign-in
   (`issuedBefore` ends only the sessions created **strictly before** that
   `Date`: one opened at that very millisecond stands, and anything but a valid
   `Date` throws a `TypeError`),
@@ -1192,6 +1193,27 @@ it is `USER_INVALID`.
   this call created. Signs nobody in.
 - **Server-side only**, an account-existence oracle as `findByEmail` is.
 
+### Marking an e-mail verified as an administrator — `setEmailVerified`
+
+```ts
+await auth.setEmailVerified(user, true);                       // checked out of band: the flag alone
+await auth.setEmailVerified(user, false, { ifVersion: 3 });    // clear it; a user written since is VERSION_CONFLICT
+```
+
+`setEmailVerified(user, verified, options?)` answers the `User` and is on every
+type with an e-mail. It writes `emailVerified` and nothing else: the password,
+avatar and second factor stay, and no session, API key or token is revoked.
+Turning the flag on sends `user.emailVerified`; a flag already as asked is no
+write and no event, and turning it off sends no event.
+
+**It is not `proveFirst`.** `proveFirst` is the first proof of an address on
+*your server's proof of the inbox* and it removes what a squatter set (password,
+avatar, second factor, sessions). `setEmailVerified` has no takeover-proofing:
+anything that trusts a verified e-mail then acts on the address as it is. Use
+`proveFirst` for a person who just proved the inbox (an invitation) and
+`setEmailVerified` for an administrator's decision about an account that stays
+as it is. Call it only with an id your server chose.
+
 ### Proving an e-mail on your own proof — `verifyEmail.proveFirst`
 
 ```ts
@@ -1648,7 +1670,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `type` | Sent by |
 | --- | --- |
 | `user.created` | `create`, `signUp` |
-| `user.emailVerified` | `verifyEmail.confirm` (with `{ firstProof: true }` it also drops a squatter's password and factor, like the next) and `verifyEmail.proveFirst`; `changeEmail.confirm`, `resetPassword.confirm`, `magicLink.confirm` and `signInCode.confirm`, whose link or code proves the e-mail too — never for an e-mail already verified |
+| `user.emailVerified` | `verifyEmail.confirm` (with `{ firstProof: true }` it also drops a squatter's password and factor, like the next), `verifyEmail.proveFirst` and `setEmailVerified` (turning the flag on); `changeEmail.confirm`, `resetPassword.confirm`, `magicLink.confirm` and `signInCode.confirm`, whose link or code proves the e-mail too — never for an e-mail already verified |
 | `user.passwordReset` | `resetPassword.confirm` |
 | `user.passwordChanged` | `changePassword`, `setPassword` (`first: true` when the user had no password before — skip the "changed" notice); `signInCode.confirm`, `magicLink.confirm` and `verifyEmail.proveFirst` when their first proof of the e-mail dropped a password — never a reset, which is `user.passwordReset` alone |
 | `user.emailChanged` | `update` and `changeEmail.confirm`, when they changed the e-mail — carrying `formerEmail`, the address before (`null` for none) |
@@ -2727,7 +2749,7 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and twenty plausible mistakes, three hundred and twenty refused at compile time — and
+**Three hundred and twenty-two plausible mistakes, three hundred and twenty-two refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per

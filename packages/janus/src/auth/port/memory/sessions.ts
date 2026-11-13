@@ -30,8 +30,13 @@ export function memorySessionStore(): SessionStore {
 			return stored === undefined ? null : copy(stored);
 		},
 
-		async extendSession(id, expiresAt) {
-			return standingWrite(index, id, { expiresAt: new Date(expiresAt) });
+		async extendSession(id, expiresAt, lastUsedAt) {
+			return standingWrite(index, id, {
+				expiresAt: new Date(expiresAt),
+				...(lastUsedAt === undefined
+					? {}
+					: { lastUsedAt: new Date(lastUsedAt) }),
+			});
 		},
 
 		async reauthenticateSession(id, at) {
@@ -44,6 +49,20 @@ export function memorySessionStore(): SessionStore {
 
 			if (stored.revokedAt === null) revoke(index, id, stored, at);
 			return true;
+		},
+
+		async listUserSessions(userId, now) {
+			const listed: SessionRecord[] = [];
+			for (const stored of byId.values()) {
+				if (
+					stored.userId === userId &&
+					stored.revokedAt === null &&
+					stored.expiresAt.getTime() > now.getTime()
+				) {
+					listed.push(copy(stored));
+				}
+			}
+			return listed;
 		},
 
 		async revokeUserSessions(userId, at, except, issuedBefore) {
@@ -85,7 +104,10 @@ export function memorySessionStore(): SessionStore {
 function standingWrite(
 	{ byId }: SessionIndex,
 	id: SessionId,
-	patch: Pick<Partial<SessionRecord>, 'expiresAt' | 'authenticatedAt'>,
+	patch: Pick<
+		Partial<SessionRecord>,
+		'expiresAt' | 'authenticatedAt' | 'lastUsedAt'
+	>,
 ): SessionRecord | null {
 	const stored = byId.get(id);
 	if (stored === undefined || stored.revokedAt !== null) return null;

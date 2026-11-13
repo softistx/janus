@@ -10,6 +10,7 @@ import type {
 } from '../types';
 import { changeEmailFlows } from './change-email';
 import { resetPasswordFlows } from './reset-password';
+import { setEmailVerifiedFlow } from './set-email-verified';
 import { verifyEmailFlows } from './verify-email';
 
 /**
@@ -27,6 +28,7 @@ export function emailFlows(
 	ChangeEmailApi<AnyUser> {
 	return {
 		verifyEmail: verifyEmailFlows(context, type, at),
+		setEmailVerified: setEmailVerifiedFlow(context, type, at),
 		resetPassword: resetPasswordFlows(context, type, at),
 		changeEmail: changeEmailFlows(context, type, at),
 	};
