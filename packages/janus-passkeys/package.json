@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-passkeys",
-	"version": "0.3.4",
+	"version": "0.3.5",
 	"description": "Passkeys (WebAuthn) as a second factor for @softistx/janus, verified by @simplewebauthn/server",
 	"license": "MIT",
 	"type": "module",
