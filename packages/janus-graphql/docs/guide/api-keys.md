@@ -232,9 +232,10 @@ read as 100); `after` is the previous page's `nextCursor`. Pages are oldest
 first. `nextCursor` is `null` on the last page. A list of the user's keys
 bound to an object is read on until the page fills with those of the object,
 so a short page is always the last one; a full page has a cursor, and the
-next page may then be empty. Each such page, and each `revokeApiKey`, reads
-the user's keys (and those bound to the object) from the start, revoked and
-expired ones included: fine for a few dozen keys a user, not for thousands. A `limit` that is not a
+next page may then be empty. Such a page reads on from its cursor through
+the user's keys bound elsewhere (revoked and expired included) until it
+fills; each `revokeApiKey` reads the user's keys, then those bound to the
+object, from the start: fine for a few dozen keys a user, not for thousands. A `limit` that is not a
 positive integer is `BAD_USER_INPUT`; a malformed `after` is `INVALID_CURSOR`.
 
 `JanusApiKey.status` is `ACTIVE`, `REVOKED` or `EXPIRED`, read at the request's
@@ -330,7 +331,7 @@ a form repeats the numbers.
 | `UNAUTHENTICATED` | 401 | A guarded field with no signed-in user |
 | `STEP_UP_REQUIRED` | 403 | `createApiKey` from a session older than `apiKeys.freshWithin`, and always from a request signed by a key |
 | `EMAIL_UNVERIFIED` | 403 | `createApiKey` for an address never verified, on a type that holds an e-mail |
-| `API_KEY_INVALID` | 400 | A name or scopes the core cannot keep, or a lifetime `lifetimes.days` offers but `janus({ apiKeys: { lifetimes } })` does not configure (`extensions.field: "lifetimeDays"`); `extensions.field` |
+| `API_KEY_INVALID` | 400 | A name or scopes the core cannot keep, or a lifetime `lifetimes.days` offers but `janus({ apiKeys: { lifetimes } })` does not configure (then `extensions.field: "lifetimeDays"`); `extensions.field` names the argument |
 | `USER_INACTIVE` | 403 | `createApiKey` for a deactivated user (`active: false` in the store) |
 | `API_KEY_LIMIT` | 409 | The user holds the most standing keys; `extensions.maxActive` |
 | `INVALID_CURSOR` | 400 | An `after` that is not a cursor `apiKeys` or `boundApiKeys` issued |

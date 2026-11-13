@@ -579,10 +579,11 @@ createYoga({
 - **`totalCount` belongs to the page `invitations` returns.** It counts with
   the scope and filters that resolver carried, so a `JanusInvitationPage` of
   your own fails with `totalCount is answered only on pages \`invitations\` returns`.
-- **Bound API key lists and revokes read the whole history.** With `bound`,
-  `apiKeys` and `revokeApiKey` read the user's keys (and `revokeApiKey` those
-  bound to the object) from the start, revoked and expired ones included,
-  until the page fills or the key is found: fine for a few dozen keys a user.
+- **Bound API key lists and revokes read the key history.** With `bound`, a
+  page of `apiKeys` reads on from its cursor through the user's keys bound
+  elsewhere (revoked and expired included) until it fills; each
+  `revokeApiKey` reads the user's keys, then those bound to the object, from
+  the start: fine for a few dozen keys a user.
 - **`lifetimes.days` must match `janus({ apiKeys: { lifetimes } })`.** A day
   count offered here but not configured there is refused by the core on
   create, `API_KEY_INVALID` with `extensions.field: "lifetimeDays"`.
