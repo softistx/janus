@@ -1,4 +1,4 @@
-import { index, unique } from 'drizzle-orm/pg-core';
+import { index, text, unique } from 'drizzle-orm/pg-core';
 import { at, key, type TableFactory } from './columns';
 
 /**
@@ -18,6 +18,10 @@ export function sessionsTable(table: TableFactory) {
 			expiresAt: at('expires_at').notNull(),
 			revokedAt: at('revoked_at'),
 			createdAt: at('created_at').notNull(),
+			/** What the sign-in said of the client, for a list of sessions. Null before it existed. */
+			device: text('device'),
+			/** Moved when the session is extended. Null before it existed. */
+			lastUsedAt: at('last_used_at'),
 		},
 		(t) => [
 			unique('sessions_token_hash_unique').on(t.tokenHash),

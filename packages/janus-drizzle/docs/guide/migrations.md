@@ -550,6 +550,25 @@ fails with `STORE_FAILED`, caused by `column "revoked_by" does not exist`, and
 an issue by the system by `null value in column "invited_by"`: apply it before
 deploying the new code.
 
+### To 0.21: a device and a last use on sessions
+
+**A migration is required**, because the adapter now reads and writes the
+columns: `sessions` gains nullable `device` (the `deviceLabel` a sign-in gave)
+and `last_used_at` (moved when `authenticate` renews the session). It is
+additive: no row is rewritten, and existing sessions read without `device` and
+`lastUsedAt`. The listing (`auth.sessions.list`) uses the existing
+`sessions_user_id` index.
+
+```sql
+ALTER TABLE "sessions" ADD COLUMN "device" text;
+ALTER TABLE "sessions" ADD COLUMN "last_used_at" timestamp with time zone;
+```
+
+That is the shape drizzle-kit writes from the previous tables (check its output
+for the column types of your tables). Until it is applied, every session call
+fails with `STORE_FAILED`, caused by `column "device" does not exist`: apply it
+before deploying the new code.
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays

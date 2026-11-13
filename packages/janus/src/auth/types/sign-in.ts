@@ -51,6 +51,14 @@ export interface SignInOptions {
 	 * `recover`.
 	 */
 	readonly device?: string | null;
+	/**
+	 * What to show for this device in a list of the user's sessions — the
+	 * request's `User-Agent`, a name the client sent. Stored on the session as
+	 * `device` and read by `auth.sessions.list`. Not a credential: never
+	 * trusted, never compared; cut at 256 characters. Independent of `device`,
+	 * which needs `janus({ devices })` — this does not.
+	 */
+	readonly deviceLabel?: string;
 }
 
 /**

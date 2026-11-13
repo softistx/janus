@@ -111,6 +111,8 @@ How the messages are shaped:
 - [`TOKEN_STALE` — `<call>: the token was sent to an e-mail the user no longer has`](#token_stale--call-the-token-was-sent-to-an-e-mail-the-user-no-longer-has)
 - [`INVALID_CURSOR` — `<call>: this cursor was not minted by this store …`](#invalid_cursor--call-this-cursor-was-not-minted-by-this-store-or-was-minted-for-another-ordering-n-characters)
 - [`CURSOR_FILTER_MISMATCH` — `<call>: this cursor was issued for another scope, status, role, ref, lapsed or order …`](#cursor_filter_mismatch--call-this-cursor-was-issued-for-another-scope-status-role-ref-lapsed-or-order-than-the-one-given)
+- [`UNSUPPORTED` — `sessions.list: store.sessions does not implement listUserSessions`](#unsupported--sessionslist-storesessions-does-not-implement-listusersessions)
+- [`<where>: options.deviceLabel must be a string`](#where-optionsdevicelabel-must-be-a-string)
 - [`<call>: limit must be an integer of at least 1, or absent`](#call-limit-must-be-an-integer-of-at-least-1-or-absent)
 - [`UNSUPPORTED` — `collectExpired: store.sessions does not implement deleteExpiredSessions, nor store.tokens deleteExpiredTokens …`](#unsupported--collectexpired-storesessions-does-not-implement-deleteexpiredsessions-nor-storetokens-deleteexpiredtokens--their-stores-expire-records-on-their-own-or-implement-the-methods)
 - [`<call>: the <type> type does not sign in with a password …`](#call-the-type-type-does-not-sign-in-with-a-password--add-password--login--to-it)
@@ -1560,6 +1562,18 @@ const page = await access.list(user, 'view', 'record', {
 **When:** `auth.collectExpired()`.
 **Why:** neither the sessions store implements the optional `deleteExpiredSessions` nor the tokens store the optional `deleteExpiredTokens` — usually because they expire records themselves (a MongoDB TTL index, a Redis `EXPIRE`). With one of the two, `collectExpired` collects that one and does not throw.
 **Fix:** do not schedule `collectExpired` for those stores. Expiry does not depend on it: the core compares `expiresAt` on every `authenticate` and on every redemption. If your database has no TTL, implement the methods ([adapters](guide/adapters.md#tokenstoredeleteexpiredtokens-optional)).
+
+### `UNSUPPORTED` — `sessions.list: store.sessions does not implement listUserSessions`
+
+**When:** `auth.sessions.list(user)` or `auth.sessions.revoke(user, sessionId)`.
+**Why:** the sessions store does not implement the optional `listUserSessions`, so one user's sessions cannot be listed (and `revoke` checks ownership through that list). A store written before this method existed does not have it.
+**Fix:** implement `listUserSessions(userId, now)` on the store ([adapters](guide/adapters.md)), or use one of the shipped stores, which all have it. `signOutEverywhere` and `signOut` do not depend on it.
+
+### `<where>: options.deviceLabel must be a string`
+
+**When:** `signIn` (or any sign-in flow) with a `deviceLabel` that is not a string. A `TypeError`, thrown before any store is asked.
+**Why:** the label is recorded on the session as `device`; it is the user agent or a name, never a number or an object. It is cut at 256 characters.
+**Fix:** pass a string, for example `request.headers.get('user-agent') ?? undefined`.
 
 ### `signOutEverywhere: issuedBefore is not a valid Date`
 

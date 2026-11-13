@@ -32,6 +32,19 @@ export interface SessionRecord {
 	/** `null` while the session stands. */
 	readonly revokedAt: Date | null;
 	readonly createdAt: Date;
+	/**
+	 * What the sign-in said of the client — a user agent, a device name — for a
+	 * list of sessions to show. Absent on a session opened without one, and on
+	 * a record written before this field existed. Not a credential, and never
+	 * trusted.
+	 */
+	readonly device?: string;
+	/**
+	 * When the session was last used: set when it opens, and moved each time
+	 * `authenticate` extends it, so a busy session is written at most once per
+	 * `renewAfter`. Absent on a record written before this field existed.
+	 */
+	readonly lastUsedAt?: Date;
 }
 
 /**
@@ -60,8 +73,15 @@ export interface SessionStore {
 	 * `null` when there is no such session or it has been revoked — an extension
 	 * racing a revocation must never bring the session back. Whether it is
 	 * *allowed* to be extended yet is the core's decision, made before the call.
+	 *
+	 * When `lastUsedAt` is given it is written in the same step; `device` and
+	 * every other field stay as they were.
 	 */
-	extendSession(id: SessionId, expiresAt: Date): Promise<SessionRecord | null>;
+	extendSession(
+		id: SessionId,
+		expiresAt: Date,
+		lastUsedAt?: Date,
+	): Promise<SessionRecord | null>;
 
 	/**
 	 * Moves `authenticatedAt` to `at`, **only while the session is not
@@ -105,6 +125,18 @@ export interface SessionStore {
 	 * store already dropped is not there to count.
 	 */
 	deleteUserSessions(userId: Id): Promise<number>;
+
+	/**
+	 * **Optional capability.** The standing sessions of one user: not revoked,
+	 * and whose `expiresAt` is after `now`. Any order; the core sorts. `[]` for
+	 * a user with none. Served by an index on the user — it runs for an admin
+	 * screen, not on the request path.
+	 *
+	 * A store without it still serves everything else; `auth.sessions.list` and
+	 * `auth.sessions.revoke` throw `UNSUPPORTED`, naming this method and the
+	 * `sessions` slot.
+	 */
+	listUserSessions?(userId: Id, now: Date): Promise<readonly SessionRecord[]>;
 
 	/**
 	 * **Optional capability.** Deletes every session whose `expiresAt` is at or

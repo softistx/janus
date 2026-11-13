@@ -13,9 +13,11 @@ export {
 	deviceFromCookieHeader,
 } from './cookie';
 export {
+	DEVICE_LABEL_MAX,
 	type DeviceHint,
 	type DeviceOutcome,
 	deviceHint,
+	deviceLabel,
 	deviceOutcome,
 	UNTRACKED,
 } from './hint';

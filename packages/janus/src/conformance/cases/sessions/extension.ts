@@ -40,4 +40,42 @@ export const sessionExtensionCases: readonly ConformanceCase[] = [
 			);
 		},
 	},
+	{
+		id: 'sessions.extendLastUsed',
+		group,
+		name: 'writes lastUsedAt with the extension when given, and keeps device and lastUsedAt otherwise',
+		async run({ stores }) {
+			const first = at('2026-01-01T00:00:00.000Z');
+			const record = sessionRecord({
+				device: 'Firefox on Linux',
+				lastUsedAt: first,
+			});
+			const old = sessionRecord();
+			await stores.sessions.insertSession(record);
+			await stores.sessions.insertSession(old);
+			const later = at('2099-06-01T00:00:00.000Z');
+			const used = at('2026-02-01T00:00:00.000Z');
+
+			equal(
+				await stores.sessions.findSessionByTokenHash(record.tokenHash),
+				record,
+				'device and lastUsedAt should be stored and read back',
+			);
+			equal(
+				await stores.sessions.extendSession(record.id, later),
+				{ ...record, expiresAt: later },
+				'extendSession without lastUsedAt should leave device and lastUsedAt as they were',
+			);
+			equal(
+				await stores.sessions.extendSession(record.id, later, used),
+				{ ...record, expiresAt: later, lastUsedAt: used },
+				'extendSession with lastUsedAt should write it and keep device',
+			);
+			equal(
+				await stores.sessions.extendSession(old.id, later, used),
+				{ ...old, expiresAt: later, lastUsedAt: used },
+				'a record written without device or lastUsedAt should take lastUsedAt on extension',
+			);
+		},
+	},
 ];

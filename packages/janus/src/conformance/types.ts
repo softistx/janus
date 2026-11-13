@@ -56,6 +56,7 @@ export interface ConformanceHarness {
 export type CaseNeed =
 	| 'faults'
 	| 'deleteExpiredSessions'
+	| 'listUserSessions'
 	| 'deleteExpiredTokens'
 	| 'findUsers'
 	| 'socialLinks'
