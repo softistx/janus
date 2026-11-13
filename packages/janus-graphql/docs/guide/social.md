@@ -61,6 +61,35 @@ on `Query` or `Mutation`, merge the maps (`mergeResolvers` from
 configure `social` (it is passed to `start`, and `socialLinks`, `linkSocial`
 and `unlinkSocial` answer `FORBIDDEN` to a user of another type).
 
+### One auth instance per request
+
+`auth` may be a function of the GraphQL context, as `passkeyResolvers()` and
+`useJanus({ auth })` allow, for a server that builds one `janus()` instance
+per issuer, each with its own `social` providers:
+
+```ts
+const authFor = (ctx: { request?: Request }) =>
+	instances.get(new URL(ctx.request?.url ?? '').host); // none: UNAUTHENTICATED
+
+createYoga({
+	schema: createSchema({
+		typeDefs,
+		resolvers: { ...socialResolvers({ auth: authFor }), ...mine },
+	}),
+	plugins: [useJanus({ auth: authFor, types: ['user'] })],
+});
+```
+
+- The function runs on every social field and may return a promise. `null` or
+  `undefined` (no issuer for this host), or an instance whose `janus()` has no
+  `social`, is `UNAUTHENTICATED`, 401.
+- A flow belongs to the instance that started it: completing it on another
+  issuer's instance is refused by that instance (`FLOW_MISMATCH` or
+  `FLOW_EXPIRED`), as its store does not know the flow.
+- Give `useJanus()` the same function, so `@authenticated`, `ctx.janus` and the
+  resolvers agree on the instance. `type` and `answerToken` apply to every
+  instance the function answers. The type is `SocialAuthSource`.
+
 `SocialSignedIn` has no `user` field: your `Viewer` is yours. Extend the type
 as above; its parent carries the signed-in user. It also has `userId`,
 `expiresAt`, `created`, `linked`, `newDevice` and `returnTo`.
@@ -138,6 +167,7 @@ code and status, and the fixed message of that status:
 | `SIGN_UP_DISABLED`, `EMAIL_UNVERIFIED`, `EMAIL_NOT_VERIFIED_FOR_LINK`, `USER_INACTIVE` | per `statusOf` | `complete` refused the identity |
 | `STEP_UP_REQUIRED` | 403 | `linkSocial` or `unlinkSocial` on a session older than ten minutes |
 | `BAD_USER_INPUT` | 400 | `callbackUrl` is not a URL |
+| `UNAUTHENTICATED` | 401 | `auth` is a function (one instance per request) and answered no instance, or one with no `social` |
 
 A refusal of `complete` also carries, in `extensions`, what the BFF needs to
 answer the visitor: `flowSpent` (`false` means the flow was not spent: keep

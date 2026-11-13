@@ -39,12 +39,11 @@ import type {
 export function socialResolvers(
 	options: SocialResolversOptions,
 ): SocialResolvers {
-	const { auth, type, answerToken = false } = options;
+	const { type, answerToken = false } = options;
+	const source = options.auth;
 	const only = type === undefined ? {} : { type };
-	const deps: Deps = {
+	const bind = (auth: SocialAuth): Bound => ({
 		auth,
-		answerToken,
-		only,
 		session: (ctx) =>
 			auth
 				.authenticate(requestOf(ctx, 'socialResolvers'), only)
@@ -55,6 +54,31 @@ export function socialResolvers(
 				ctx as { readonly janus: { user(): Promise<AnyUser | null> } },
 				type === undefined ? {} : { type },
 			),
+	});
+	// An instance is bound once, at wiring; a function is asked on every field.
+	const fixed = typeof source === 'function' ? undefined : bind(source);
+	const chosenBefore = new WeakMap<object, Bound>();
+	const deps: Deps = {
+		answerToken,
+		only,
+		bound: async (ctx = {}) => {
+			if (fixed !== undefined) return fixed;
+			const chosen = await (source as (ctx: Context) => unknown)(ctx);
+			// No instance for this request, or one that serves no social sign-in.
+			if (
+				chosen === null ||
+				chosen === undefined ||
+				(chosen as Partial<SocialAuth>).social === undefined
+			) {
+				throw denial('UNAUTHENTICATED');
+			}
+			const instance = chosen as SocialAuth;
+			const known = chosenBefore.get(instance);
+			if (known !== undefined) return known;
+			const made = bind(instance);
+			chosenBefore.set(instance, made);
+			return made;
+		},
 	};
 	return {
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
@@ -78,25 +102,29 @@ export function socialResolvers(
 	};
 }
 
-/** What every field's resolver reads, resolved once by `socialResolvers()`. */
-interface Deps {
+/** What `socialResolvers()` resolves from one instance: the calls every field makes. */
+interface Bound {
 	readonly auth: SocialAuth;
+	session(ctx: Context): ReturnType<SocialAuth['authenticate']>;
+	userOf(ctx: Context): Promise<AnyUser>;
+}
+
+/** What every field's resolver reads. */
+interface Deps {
 	/** Answer the session token instead of setting the cookie. */
 	readonly answerToken: boolean;
 	/** `{ type }` when the application named one, else nothing. */
 	readonly only: { readonly type?: string };
-	session(ctx: Context): ReturnType<SocialAuth['authenticate']>;
-	userOf(ctx: Context): Promise<AnyUser>;
+	/** The instance serving this request, bound; refuses with `UNAUTHENTICATED` when there is none. */
+	bound(ctx?: Context): Promise<Bound>;
 }
 
 type Mutations = SocialResolvers['Mutation'];
 
 /** `Query.socialLinks`: the signed-in user's links. */
-function socialLinks({
-	auth,
-	userOf,
-}: Deps): SocialResolvers['Query']['socialLinks'] {
+function socialLinks({ bound }: Deps): SocialResolvers['Query']['socialLinks'] {
 	return async (_, __, ctx) => {
+		const { auth, userOf } = await bound(ctx);
 		const user = await userOf(ctx);
 		const links = await auth.social.list(user).then(undefined, rethrown);
 		return links.map(linkOut);
@@ -105,10 +133,11 @@ function socialLinks({
 
 /** `Mutation.socialSignInStart`: where to send the visitor, and the flow to keep. */
 function socialSignInStart({
-	auth,
+	bound,
 	only,
 }: Deps): Mutations['socialSignInStart'] {
 	return async (_, { provider, returnTo }, ctx) => {
+		const { auth } = await bound(ctx);
 		const start = await auth.social
 			.start({
 				provider,
@@ -124,11 +153,11 @@ function socialSignInStart({
 
 /** `Mutation.socialSignInComplete`: completes the flow; a sign-in sets the session cookie, or answers its token with `answerToken`. */
 function socialSignInComplete({
-	auth,
+	bound,
 	answerToken,
-	session,
 }: Deps): Mutations['socialSignInComplete'] {
 	return async (_, { callbackUrl, flow }, ctx) => {
+		const { auth, session } = await bound(ctx);
 		const request = requestOf(ctx, 'socialResolvers');
 		const callback = callbackOf(callbackUrl);
 		const current = await session(ctx);
@@ -140,8 +169,9 @@ function socialSignInComplete({
 }
 
 /** `Mutation.linkSocial`: starts linking an account to the signed-in user. */
-function linkSocial({ auth, session }: Deps): Mutations['linkSocial'] {
+function linkSocial({ bound }: Deps): Mutations['linkSocial'] {
 	return async (_, { provider, returnTo }, ctx) => {
+		const { auth, session } = await bound(ctx);
 		const request = requestOf(ctx, 'socialResolvers');
 		const current = await session(ctx);
 		if (current === null) throw denial('UNAUTHENTICATED');
@@ -157,8 +187,9 @@ function linkSocial({ auth, session }: Deps): Mutations['linkSocial'] {
 }
 
 /** `Mutation.unlinkSocial`: removes one of the signed-in user's links. */
-function unlinkSocial({ auth, userOf }: Deps): Mutations['unlinkSocial'] {
+function unlinkSocial({ bound }: Deps): Mutations['unlinkSocial'] {
 	return async (_, { provider, accountId }, ctx) => {
+		const { auth, userOf } = await bound(ctx);
 		const user = await userOf(ctx);
 		return auth.social
 			.unlink(user, { provider, accountId })
@@ -169,7 +200,7 @@ function unlinkSocial({ auth, userOf }: Deps): Mutations['unlinkSocial'] {
 /** What the core's answer becomes in the schema's union. */
 function completedOut(
 	done: Awaited<ReturnType<SocialAuth['social']['complete']>>,
-	{ auth, answerToken }: Pick<Deps, 'auth' | 'answerToken'>,
+	{ auth, answerToken }: { auth: SocialAuth; answerToken: boolean },
 	request: Request,
 ): CompletedOut {
 	if (done.status === 'signedIn') {

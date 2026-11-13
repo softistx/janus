@@ -40,6 +40,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Social sign-in, per-request auth** — 0.26.0. `socialResolvers({ auth })` accepts a function of the context answering the instance that serves the request (`SocialAuthSource`), as `passkeyResolvers()` does; no instance, or one with no `social`, is `UNAUTHENTICATED`. [#713](https://github.com/softistx/nxgt-janus/issues/713)
 - **Passkey as the first factor, per-request auth** — 0.24.0. The opt-in SDL `janusPasskeySignInTypeDefs` and `passkeyResolvers({ auth, firstFactor: true })` sign a visitor in with a passkey alone (`passkeySignInOptions`, `passkeySignIn`); `passkeyResolvers({ auth })` accepts a function of the context answering the instance that serves the request. [#667](https://github.com/softistx/nxgt-janus/issues/667)
 - **One server, several issuers** — 0.23.0. `useJanus({ auth })` and `janusConnection({ auth })` accept a function of the request's context answering the `janus()` instance that serves it, beside a fixed instance; `useJanus({ types })` names the user types the directives may use meanwhile. [#651](https://github.com/softistx/nxgt-janus/issues/651)
 - **Invitation ref, type, order and count** — 0.18.0. `JanusInvitation` answers `ref` and `type`, `issueInvitation` takes both, `invitations` filters by `role` and `ref` and orders with `JanusInvitationOrder`, and `JanusInvitationPage.totalCount` counts the matches when selected. [#572](https://github.com/softistx/nxgt-janus/issues/572)

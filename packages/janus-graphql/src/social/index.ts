@@ -9,6 +9,7 @@ export { socialResolvers } from './resolvers';
 export { janusSocialTypeDefs } from './sdl';
 export type {
 	SocialAuth,
+	SocialAuthSource,
 	SocialResolvers,
 	SocialResolversOptions,
 } from './types';

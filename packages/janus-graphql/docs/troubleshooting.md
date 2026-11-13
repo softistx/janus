@@ -59,6 +59,7 @@ for what causes each.
 - [`FLOW_MISMATCH` on the callback, though the visitor did nothing wrong](#flow_mismatch-on-the-callback-though-the-visitor-did-nothing-wrong)
 - [`PROVIDER_ERROR`, 502, `Bad gateway`](#provider_error-502-bad-gateway)
 - [`TypeError: socialResolvers(): the GraphQL context has no request`](#typeerror-socialresolvers-the-graphql-context-has-no-request)
+- [`UNAUTHENTICATED`, 401, on every social field](#unauthenticated-401-on-every-social-field)
 - [`BAD_USER_INPUT`, 400, on `socialSignInComplete`](#bad_user_input-400-on-socialsignincomplete)
 - [`TypeError: secondFactorResolvers(): auth has no secondFactor surface — …`, `… auth.<type> has no secondFactor — …`](#typeerror-secondfactorresolvers-auth-has-no-secondfactor-surface--)
 - [`TypeError: secondFactorResolvers(): freshWithin is a duration with its unit`](#typeerror-secondfactorresolvers-freshwithin-is-a-duration-with-its-unit)
@@ -945,6 +946,12 @@ graphql-ws operation, or a hand-built context).
 **When:** `acceptInvitation`, `invitationPreview` or `issueInvitation` is sent a string over its maximum: `password` 1024 characters, `code` 43, `scope` 512, `email` 254, `name`, `role` and `ref` 100, `locale` 35. `extensions.field` names the argument; the message never echoes the value.
 **Why:** the arguments are bounded before `authorize`, a hash or a store is asked, so a holder of a code cannot make the server hash a megabyte. `name` and `email` are measured once trimmed, as the core does. The refusal spends nothing: an invitation code stays pending.
 **Fix:** cap the form's inputs at those lengths. A `password` over 1024 characters is not a password the form should accept; a `code` is the 43 characters the link carries, so a longer one was mangled on the way.
+
+### `UNAUTHENTICATED`, 401, on every social field
+
+**Why:** `socialResolvers({ auth })` was given a function (one instance per request) and it answered `null` or `undefined` for this request, or an instance whose `janus()` has no `social`. No field is run.
+
+**Fix:** make the function answer the issuer's instance for every request that reaches the social fields, and give that instance `janus({ social })`. [One auth instance per request](guide/social.md#one-auth-instance-per-request).
 
 ### `BAD_USER_INPUT`, 400, on `socialSignInComplete`
 
