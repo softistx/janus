@@ -245,13 +245,16 @@ describe('apiKeys.list with bound', () => {
 
 		it('rejects with STORE_FAILED when the scan read fails', async () => {
 			const { listUserBoundApiKeys: _, ...rest } = createMemoryApiKeys();
+			let failing = false;
 			const keys: ApiKeyStore = {
 				...rest,
-				listUserApiKeys: async () => {
-					throw new Error('connect ECONNREFUSED');
+				listUserApiKeys: async (...args) => {
+					if (failing) throw new Error('connect ECONNREFUSED');
+					return rest.listUserApiKeys(...args);
 				},
 			};
 			const { auth, user } = await seeded({ keys });
+			failing = true;
 
 			const error = await rejection(auth.apiKeys.list(user, { bound: w1 }));
 
