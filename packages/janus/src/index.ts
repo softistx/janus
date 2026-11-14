@@ -61,6 +61,11 @@ export {
 	UserInvalidError,
 } from './errors/janus-error';
 export {
+	type Background,
+	type BackgroundLog,
+	background,
+} from './background/background';
+export {
 	type Id,
 	isId,
 	mintedAt,

@@ -5,6 +5,7 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
+- **A background runner** — `background(log?)` in `@softistx/janus`: `run(name, task)` for fire-and-forget work that logs its failures and never throws, and `settled()` for specs. Complete once it is released.
 - **API keys in the remaining packages** — a table and migration in
   `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the
   `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and

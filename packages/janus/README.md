@@ -50,7 +50,7 @@ supported.
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`), the `PasskeyVerifier` port a WebAuthn library implements and its types (`PasskeyRelyingParty`, `PasskeyRegistration`, `PasskeyAssertion`, `PasskeyRefusal`, `PasskeyRefusalReason`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time |
+| `@softistx/janus` | **Identities**: `janus()`, the identity stores' port and its in-memory reference (`createMemoryStores`), the hashers, the user events (`UserEvent`, `UserEventListener`, `UserEventType`), the `PasskeyVerifier` port a WebAuthn library implements and its types (`PasskeyRelyingParty`, `PasskeyRegistration`, `PasskeyAssertion`, `PasskeyRefusal`, `PasskeyRefusalReason`). And the **shared vocabulary**: errors, subjects and the tuple notation, ids, pagination, time, the `background` runner |
 | `@softistx/janus/permissions` | **Permissions**: `defineModel`, `fromField`, `when`, `permissions()` — `can`, `list`, `grant`, `revoke`, `replace` — the relation store's port and its in-memory reference (`createMemoryRelations`) |
 | `@softistx/janus/testing` | **For your tests**: `totpCode(secret, at?)`, the code an authenticator app shows for a base32 secret |
 | `@softistx/janus/conformance` | **For adapters**: the suites a store runs — `describeJanusStores` (with the optional `socialLinks` and `passkeys` groups), `describeRelationStores`, `describeApiKeyStores` — their cases as data, and the reference harnesses |
@@ -339,6 +339,27 @@ is the loop.
 
 `fixedClock` is **shipped, not test-only** — testing session expiry needs it, and
 so do your own tests.
+
+### Background work — `background`
+
+```ts
+import { background } from '@softistx/janus';
+
+const jobs = background(); // background(log) to log elsewhere than console.error
+
+// Anti-enumeration: answer first, send the mail after, the same time either way.
+const user = await auth.findByEmail(email);
+if (user) jobs.run('reset mail', () => sendResetMail(user));
+const response = new Response(null, { status: 202 });
+
+// In a spec: wait for the mail before reading the outbox.
+await jobs.settled();
+```
+
+`run(name, task)` starts the task on a later microtask and never throws: a
+failure is logged as `reset mail failed in the background: Error: …`.
+`settled()` resolves once nothing runs, tasks started meanwhile included. See
+[the guide](docs/guide/vocabulary.md#background-work).
 
 ### Identities — `janus()`
 
