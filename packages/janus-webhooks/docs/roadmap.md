@@ -29,6 +29,8 @@ Nothing yet.
 
 ## Shipped
 
+- **API key events** (next minor) — `user.apiKeyCreated` and `user.apiKeyRevoked` are posted, and known to `types`, `verifyWebhook` and the queue conformance cases.
+
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
 - **Social login** — 0.10.0. The `user.socialLinked` and `user.socialUnlinked` events a webhook can subscribe to, posted with their `provider` and never the provider's account id or e-mail. [#359](https://github.com/softistx/nxgt-janus/issues/359)

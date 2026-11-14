@@ -1704,6 +1704,8 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `user.passkeyAdded` | `passkeys.register`, once the passkey is stored — carrying `passkey: { credentialId, name }` |
 | `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey; `secondFactor.disable`, once per passkey it removed with the factor — carrying `passkey` |
 | `user.passkeyCloneSuspected` | `secondFactor.confirmPasskey` or `stepUp.confirmPasskey`, when an assertion's counter did not move forward (both counters non-zero) — carrying `passkey`; the call is refused and the passkey stays active |
+| `user.apiKeyCreated` | `apiKeys.create`, once the key is stored |
+| `user.apiKeyRevoked` | every call that revoked keys (`apiKeys.revoke`, `revokeAll`, `revokeAllBound`, a password reset, the first proof of an e-mail) — **one event per call**, carrying `count`; none when it revoked nothing |
 | `user.deleted` | `delete`, once — a replay that deletes nobody sends nothing |
 
 - **The user is named by id, and nothing else**: no login, no field, no
@@ -1720,7 +1722,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
   flow answers, so a durable queue has the event by then. `occurredAt` is the
   write's own time. A refused flow sends nothing.
 - **Typed**: `events` is a `UserEventListener`; `UserEventType` is the closed
-  union of the eighteen types, so a `switch` on `event.type` is exhaustive —
+  union of the twenty types, so a `switch` on `event.type` is exhaustive —
   and a new type, like the two recovery-code ones in 0.10, the two change
   ones in 0.14, `user.newDeviceSignedIn` in 0.17, the two avatar ones in 0.29 or
   the two social ones in 0.38,
@@ -1761,7 +1763,7 @@ async events(event) {
 
 To post them as signed webhooks:
 [`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks).
-[The user events guide](docs/guide/events.md) has the listener, the eighteen
+[The user events guide](docs/guide/events.md) has the listener, the twenty
 types, mail for a recovery code used or a password or e-mail changed, what a failure costs, and a test.
 
 ### Permissions — `@softistx/janus/permissions`

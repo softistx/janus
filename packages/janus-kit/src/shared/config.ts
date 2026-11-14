@@ -1,4 +1,9 @@
-import type { JanusStores } from '@softistx/janus';
+import type {
+	ApiKeyBoundMethods,
+	ApiKeyExpiryNoticeMethods,
+	ApiKeyStore,
+	JanusStores,
+} from '@softistx/janus';
 import type { RelationStore } from '@softistx/janus/permissions';
 import type { RedisConnection } from '@softistx/redis';
 import type { RedisOptions } from 'bun';
@@ -24,8 +29,22 @@ export type RedisConfig =
 			readonly prefix?: string;
 	  };
 
-/** What `auth` is built from: spread it into `janus()`. */
-export interface Adapters {
+/** The API key store the kit builds when `apiKeys` is `true`, with both optional capabilities. */
+export type KitApiKeyStore = ApiKeyStore &
+	ApiKeyBoundMethods &
+	ApiKeyExpiryNoticeMethods;
+
+/**
+ * What `auth` is built from: spread it into `janus()`. With `apiKeys: true`
+ * it also holds `apiKeyStore`, for `janus({ apiKeys: { store: adapters.apiKeyStore, … } })`.
+ */
+export type Adapters<WithApiKeys extends boolean = boolean> = BaseAdapters &
+	([WithApiKeys] extends [true]
+		? { readonly apiKeyStore: KitApiKeyStore }
+		: unknown);
+
+/** What `auth` is built from, whatever the options. */
+export interface BaseAdapters {
 	/** Users from the database; sessions and tokens from Redis when it is wired. */
 	readonly store: JanusStores;
 	/** The relation store: deleting a user deletes every tuple naming them. */
@@ -44,14 +63,24 @@ export interface AccessWiring<A> {
  * are yours to write**, so `janus()` and `defineModel()` infer every type
  * where you call them; the kit hands them the stores.
  */
-export interface SharedConfig<A extends object, P extends object> {
+export interface SharedConfig<
+	A extends object,
+	P extends object,
+	WithApiKeys extends boolean = false,
+> {
 	readonly redis?: RedisConfig;
+	/**
+	 * `true` opts in to API keys: the kit checks their table (or collection and
+	 * indexes) and hands `auth` the store as `adapters.apiKeyStore`. Without it
+	 * nothing API-key related is checked, created or required.
+	 */
+	readonly apiKeys?: WithApiKeys;
 	/**
 	 * `true` wraps `auth` and `access` with `@softistx/janus-telemetry`'s
 	 * `instrumentJanus` and `instrumentPermissions`, an optional peer.
 	 */
 	readonly telemetry?: boolean;
-	readonly auth: (adapters: Adapters) => A;
+	readonly auth: (adapters: Adapters<WithApiKeys>) => A;
 	readonly access?: (wiring: AccessWiring<A>) => P;
 }
 
@@ -59,6 +88,7 @@ export interface SharedConfig<A extends object, P extends object> {
 export interface UncheckedShared {
 	readonly redis?: RedisConfig | undefined;
 	readonly telemetry?: boolean | undefined;
+	readonly apiKeys?: boolean | undefined;
 	readonly auth: unknown;
 	readonly access?: unknown;
 }
@@ -79,7 +109,7 @@ export function checkShared(
 	where: string,
 	database: Database<string>,
 ): void {
-	const { redis, telemetry, auth, access } = config;
+	const { redis, telemetry, apiKeys, auth, access } = config;
 	if (redis !== undefined) {
 		if (typeof redis !== 'object' || redis === null) {
 			throw new TypeError(
@@ -99,6 +129,9 @@ export function checkShared(
 	}
 	if (telemetry !== undefined && typeof telemetry !== 'boolean') {
 		throw new TypeError(`${where}: \`telemetry\` is true or false.`);
+	}
+	if (apiKeys !== undefined && typeof apiKeys !== 'boolean') {
+		throw new TypeError(`${where}: \`apiKeys\` is true or false.`);
 	}
 	if (typeof auth !== 'function') {
 		throw new TypeError(

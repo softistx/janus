@@ -131,6 +131,11 @@ yourself if you want to.
 order does not depend on your database's collation. Under `en-US`, `a` sorts
 before `B`. Here `B` comes first, as JavaScript's `<` puts it.
 
+## `createDrizzleApiKeys(db, options?)`
+
+The opt-in API key store; it requires only `apiKeys`. See "API keys" in the
+[README](../../README.md#api-keys).
+
 ## What a failure looks like
 
 The adapter defines **no error class**. Every rejection is `@softistx/janus`'s own,

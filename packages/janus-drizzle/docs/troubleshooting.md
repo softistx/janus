@@ -46,6 +46,7 @@ How PostgreSQL's errors become the port's:
 - [`STORE_FAILED` caused by `relation "social_links" does not exist`](#store_failed-caused-by-relation-social_links-does-not-exist)
 - [`STORE_FAILED` caused by `relation "passkeys" does not exist`](#store_failed-caused-by-relation-passkeys-does-not-exist)
 - [`STORE_FAILED` caused by `relation "invitations" does not exist`](#store_failed-caused-by-relation-invitations-does-not-exist)
+- [`STORE_FAILED` caused by `relation "api_keys" does not exist`](#store_failed-caused-by-relation-api_keys-does-not-exist)
 - [`STORE_FAILED` caused by `new row for relation "tokens" violates check constraint "tokens_kind"`](#store_failed-caused-by-new-row-for-relation-tokens-violates-check-constraint-tokens_kind)
 - [`STORE_FAILED` caused by `column "type" does not exist`](#store_failed-caused-by-column-type-does-not-exist)
 - [`schema "janus" does not exist` while migrating](#schema-janus-does-not-exist-while-migrating)
@@ -319,6 +320,21 @@ The code is `42P01`.
 **Why:** the slot is wired because the tables you passed include `passkeys`, and the migration that creates `passkeys` was not generated, or not applied. Most often the schema file does not export `passkeys` yet.
 
 **Fix:** export `passkeys` from the schema file, then generate and apply the migration (or stop passing it, if you do not use passkeys); see [To 0.16](guide/migrations.md#to-016-passkeys-and-the-passkeyregistration-kind).
+
+```sh
+bunx drizzle-kit generate --config drizzle.janus.config.ts
+bunx drizzle-kit migrate --config drizzle.janus.config.ts
+```
+
+### `STORE_FAILED` caused by `relation "api_keys" does not exist`
+
+The code is `42P01`.
+
+**When:** after wiring `createDrizzleApiKeys` (0.22), on every API key call.
+
+**Why:** the migration that creates `api_keys` was not generated, or not applied. Most often the schema file does not export `apiKeys` yet.
+
+**Fix:** export `apiKeys` from the schema file, then generate and apply the migration; see [To 0.22](guide/migrations.md#to-022-api-keys).
 
 ```sh
 bunx drizzle-kit generate --config drizzle.janus.config.ts

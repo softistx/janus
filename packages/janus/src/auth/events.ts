@@ -58,6 +58,13 @@ import type { Context } from './context';
  *   `stepUp.confirmPasskey`, when an assertion's counter went backwards
  *   (both counters non-zero): the sign-in is refused, the passkey stays
  *   active. Carries `passkey`, the credential id and name;
+ * - `user.apiKeyCreated` — by `apiKeys.create`, once the key is stored. The
+ *   body names the user, never the key;
+ * - `user.apiKeyRevoked` — by every path that revokes keys: `apiKeys.revoke`,
+ *   `revokeAll` and `revokeAllBound`, a password reset and the first proof
+ *   of an e-mail that revoke the user's keys. **One event per call**, carrying
+ *   `count`, the keys it ended; a call that ended none sends none (revoking
+ *   a revoked key included). Never by `delete`, which sends `user.deleted`;
  * - `user.deleted` — by `delete`, once; a replay that finds nobody is none.
  */
 export type UserEventType =
@@ -78,6 +85,8 @@ export type UserEventType =
 	| 'user.passkeyAdded'
 	| 'user.passkeyRemoved'
 	| 'user.passkeyCloneSuspected'
+	| 'user.apiKeyCreated'
+	| 'user.apiKeyRevoked'
 	| 'user.deleted';
 
 /**
@@ -146,6 +155,12 @@ export interface UserEvent {
 		readonly credentialId: string;
 		readonly name: string;
 	};
+	/**
+	 * On `user.apiKeyRevoked` only: how many keys the call revoked, 1 or more.
+	 * Never a key id or a secret. Stays in the process: an event a webhook
+	 * delivers does not carry it.
+	 */
+	readonly count?: number;
 }
 
 /** What an event carries beyond the user, on the types that do. */
@@ -157,6 +172,7 @@ export type EventExtras = Pick<
 	| 'first'
 	| 'provider'
 	| 'passkey'
+	| 'count'
 >;
 
 /**

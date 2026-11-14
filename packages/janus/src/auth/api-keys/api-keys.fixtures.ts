@@ -5,9 +5,10 @@
 
 import { ada, hasher, password, person } from '../../../test/auth';
 import { fixedClock } from '../../time/clock';
+import type { UserEventListener } from '../events';
 import { janus } from '../janus';
 import { createMemoryApiKeys, createMemoryStores } from '../port/memory';
-import type { ApiKeyStore } from '../port/types';
+import type { ApiKeyStore, JanusStores } from '../port/types';
 
 export const MINUTE = 60_000;
 export const DAY = 86_400_000;
@@ -16,6 +17,8 @@ export const DAY = 86_400_000;
 export function setup(
 	options: {
 		keys?: ApiKeyStore;
+		events?: UserEventListener;
+		store?: JanusStores;
 		maxActive?: number;
 		revokeOnPasswordReset?: boolean;
 	} = {},
@@ -25,9 +28,10 @@ export function setup(
 	const auth = janus({
 		user: person,
 		password: { login: 'email' },
-		store: createMemoryStores(),
+		store: options.store ?? createMemoryStores(),
 		hasher,
 		clock,
+		...(options.events === undefined ? {} : { events: options.events }),
 		apiKeys: {
 			store: keys,
 			prefix: 'sl_',

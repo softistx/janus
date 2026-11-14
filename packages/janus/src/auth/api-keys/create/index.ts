@@ -5,6 +5,7 @@ import type { Context } from '../../context';
 import type { ApiKeyStore } from '../../port/types';
 import { hashSecret, mintSecret } from '../../secrets';
 import type { CreatedApiKey, Principal } from '../../types';
+import { keyCreated } from '../events';
 import { toApiKey } from '../to-api-key';
 import { apiKeyToken } from '../token';
 import {
@@ -72,6 +73,7 @@ export async function createApiKey(
 		throw after.reason;
 	}
 
+	await keyCreated(context, user, createdAt);
 	return {
 		apiKey: toApiKey(settings.prefix, record),
 		token: apiKeyToken(settings.prefix, id, secret),

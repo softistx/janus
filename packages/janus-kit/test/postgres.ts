@@ -14,8 +14,10 @@ import { drizzle } from 'drizzle-orm/pglite';
  * The DDL drizzle-kit writes for Janus's tables, in either layout: what an
  * application's migration holds.
  */
-/** Janus's table options, plus `omit` to leave the opt-in `invitations` out. */
-type DdlOptions = JanusTablesOptions & { readonly omit?: 'invitations' };
+/** Janus's table options, plus `omit` to leave an opt-in table out of the migration. */
+type DdlOptions = JanusTablesOptions & {
+	readonly omit?: 'invitations' | 'apiKeys';
+};
 
 export async function janusDdl(options: DdlOptions = {}) {
 	const empty = await generateDrizzleJson({});
@@ -28,13 +30,17 @@ export async function janusDdl(options: DdlOptions = {}) {
 
 function tablesOf(options: DdlOptions) {
 	const { omit, ...tablesOptions } = options;
-	const { invitations, ...rest } = defineJanusTables(tablesOptions);
-	return omit === 'invitations' ? rest : { ...rest, invitations };
+	const { invitations, apiKeys, ...rest } = defineJanusTables(tablesOptions);
+	return {
+		...rest,
+		...(omit === 'invitations' ? {} : { invitations }),
+		...(omit === 'apiKeys' ? {} : { apiKeys }),
+	};
 }
 
 /**
- * A PGlite database, migrated unless `migrated` is false; `omit` leaves the
- * opt-in `invitations` table out of the migration.
+ * A PGlite database, migrated unless `migrated` is false; `omit` leaves an
+ * opt-in table out of the migration.
  */
 export async function openPglite(
 	options: DdlOptions & { readonly migrated?: boolean } = {},

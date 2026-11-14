@@ -5,7 +5,7 @@
 flow and per permission check, and the security events an audit reads — who
 signed up, in and out, who was sent a sign-in code or link, why a sign-in was
 refused, who was asked for a second factor and who enrolled, activated or
-disabled one, which users were deleted
+disabled one, which API keys were created and revoked, which users were deleted
 or deactivated, whose password changed, who signed in from a new device, and
 who was granted what. **Never a login, an e-mail, a password, a session
 token, a one-time token, a challenge, a code, a TOTP secret, a device token
@@ -68,7 +68,7 @@ every CI run.
 
 | Span | Attributes |
 | --- | --- |
-| `janus.<flow>`, `janus.<type>.<flow>` — `janus.secondFactor.confirm`, `janus.signInCode.confirm`, `janus.magicLink.confirm`, `janus.signInProven` and `janus.verifyEmail.proveFirst` included, the reads as well — `janus.<type>.findByEmail` and `janus.<type>.findOrCreate` among them — and a prepared request's `send()` as `janus.magicLink.prepare.send`, `janus.<type>.signUp.prepare.send` or `janus.<type>.verifyEmail.prepare.send` | `janus.user.type`; `user.id` once the answer names a user, never the address or login a read was asked for; `janus.session.renewed` for `authenticate`; `janus.signIn.status` for `signIn`, `signInCode.confirm`, `magicLink.confirm` and `signInProven` — `signedIn`, or `secondFactor` when it answered a challenge; for `stepUp.confirm`, the `user.id` of the session it stamped, never the session's id |
+| `janus.<flow>`, `janus.<type>.<flow>` — `janus.secondFactor.confirm`, `janus.signInCode.confirm`, `janus.magicLink.confirm`, `janus.signInProven` and `janus.verifyEmail.proveFirst` included, the reads as well — `janus.<type>.findByEmail` and `janus.<type>.findOrCreate` among them — and a prepared request's `send()` as `janus.magicLink.prepare.send`, `janus.<type>.signUp.prepare.send` or `janus.<type>.verifyEmail.prepare.send` | `janus.user.type`; `user.id` once the answer names a user, never the address or login a read was asked for; `janus.session.renewed` for `authenticate`; `janus.signIn.status` for `signIn`, `signInCode.confirm`, `magicLink.confirm` and `signInProven` — `signedIn`, or `secondFactor` when it answered a challenge; for `stepUp.confirm`, the `user.id` of the session it stamped, never the session's id; for `authenticate` answering an API key's principal, `janus.auth.via: apiKey` and `janus.apiKey.id`, and `janus.apiKey.id` for `apiKeys.create` — the key's id, never its token, secret, hash or hint |
 | `janus.can` | `janus.subject.type`, `janus.subject.id`, `janus.permission`, `janus.object.type`, `janus.object.id`, and the answer, `janus.allowed` |
 | `janus.list` | the subject, `janus.permission`, `janus.object.type`, and `janus.page.items`, how many it found |
 | `janus.grant`, `janus.revoke` | the object, `janus.relation`, and the subject — `janus.subject.relation` for a subject set, read as `permissions()` reads it: a user with a field named `relation` is that user, and a set on a user type is one only when `setOf()` made it |
@@ -99,6 +99,8 @@ when the flow knows them — `janus.signOut` carries neither:
 | `janus.secondFactor.enrolled`, `janus.secondFactor.activated`, `janus.secondFactor.disabled` | info | `enroll`, `activate` and `disable`, with the `user.id` they were called for |
 | `janus.secondFactor.recoveryCodesRegenerated` | info | `regenerateRecoveryCodes`, with the `user.id` it was called for — never a code |
 | `janus.avatar.set`, `janus.avatar.removed` | info | `avatar.set` and `avatar.remove`, with the `user.id` they were called for — never the avatar id. Named for the call, not the write: written whenever the call answered, including a `set` of the id the user already had and a `remove` of none, since the answer cannot tell a write from a no-op. The user event of `@softistx/janus` is the one that says a write happened |
+| `janus.apiKey.created` | info | `apiKeys.create` made a key, with `janus.user.type`, the owner's `user.id` and `janus.apiKey.id` — never the token, its secret, the name, the scopes or the bound object |
+| `janus.apiKey.revoked` | info | `janus.apiKey.count` is the keys the call was asked to revoke: 1 for `revoke`, the number ended for `revokeAll` and `revokeAllBound`. `apiKeys.revoke` (`janus.apiKey.id`, `janus.apiKey.count: 1`, and the `user.id` when `{ owner }` was given), `apiKeys.revokeAll` or `apiKeys.revokeAllBound` (the `user.id` and `janus.apiKey.count`); a bulk call that ended none writes nothing. `revoke` is named for the call, not the write: its answer is void, so a repeat `revoke` of the same key still writes 1. A password reset or a first proof that revokes the user's keys writes none: those flows answer no count |
 | `janus.social.signIn` | info | `social.complete` opened a session, with the `user.id`, `janus.social.created` (a user was made for the account) and `janus.social.linked` (this call linked it) and `janus.social.provider`, and `janus.signIn.newDevice: true` on a new device |
 | `janus.social.linked` | info | `social.complete` completed a link flow, with the `user.id` and `janus.social.provider` — never the account id or its e-mail |
 | `janus.social.unlinked` | info | `social.unlink` deleted a link (it answered `true`), with the `user.id` and `janus.social.provider`. `false` — nothing to delete — writes nothing |
@@ -134,6 +136,11 @@ when the flow knows them — `janus.signOut` carries neither:
   `janus.signInCode.sent` or `janus.magicLink.sent` name the address: a
   request for nobody writes nothing at all — until the mail throttle refuses it,
   and `janus.mail.throttled` carries no address either.
+- **An API key is never written, only its id.** A span or event for a key
+  carries `janus.apiKey.id` and, for `authenticate`, `janus.auth.via: apiKey`:
+  never the token, `${prefix}${id}_${secret}`, the secret, its hash or the hint.
+  The id names the key and opens nothing; the rest would. Alert on a revoked
+  key still presented, from the id, never by logging what was presented.
 - **A wrong code is a warning, not a failure.** `CODE_INVALID` leaves the
   `janus.secondFactor.confirm`, `janus.secondFactor.recover` or
   `janus.signInCode.confirm` span `ok`, and

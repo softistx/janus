@@ -74,7 +74,9 @@ postgres: { db, tables: { users, logins, sessions, tokens, relations } }
 Pass the tables you migrated, not the whole `janusTables`: the kit checks (and
 wires) `social_links` and `passkeys` when `tables` defines them, so
 `janusTables` would fail at connect on a database that did not migrate them.
-It never checks `invitations`, whether `tables` defines it or not.
+It never checks `invitations`, whether `tables` defines it or not. `api_keys`
+is checked only with [`apiKeys: true`](#apikeys), and then `tables` must define
+`apiKeys`.
 
 Without it, the kit looks for `users`, `logins`, `sessions`, `tokens` and
 `relations` in the connection's `search_path`, `public` by default.
@@ -82,11 +84,44 @@ Without it, the kit looks for `users`, `logins`, `sessions`, `tokens` and
 **`connectKit` checks that the five tables exist**, and refuses to start
 otherwise. `social_links` and `passkeys` are opt-in: each is checked only when
 `postgres.tables` defines it. `invitations` is never checked, because the kit
-wires no invitation store.
+wires no invitation store. `api_keys` is checked with `apiKeys: true` only.
 
 ```
 connectKit: Janus's tables are missing from this database: "users", "logins", "sessions", "tokens", "relations". Apply the migration drizzle-kit generated from defineJanusTables(), to the database `postgres` names.
 ```
+
+## `apiKeys`
+
+`true` opts in to API keys, on `/drizzle` and `/mongo` alike. Absent (or
+`false`), nothing API-key related is checked, created or required, and
+`adapters` has no `apiKeyStore`.
+
+```ts
+import { connectKit, defineConfig } from '@softistx/janus-kit/drizzle';
+
+const kit = await connectKit(
+  defineConfig({
+    postgres: { url: process.env.JANUS_DATABASE_URL! },
+    apiKeys: true,
+    auth: (adapters) =>
+      janus({
+        user, password: { login: 'email' }, hasher,
+        ...adapters,
+        apiKeys: { store: adapters.apiKeyStore, prefix: 'sl_', lifetimes: ['30d'] },
+      }),
+  }),
+);
+```
+
+- **PostgreSQL:** the migration holds `api_keys` (`defineJanusTables()` defines
+  it), and `postgres.tables`, when you pass it, defines `apiKeys`: `defineConfig`
+  throws a `TypeError` otherwise. A missing table fails `connectKit` naming
+  `"api_keys"`. `collectExpired()` deletes lapsed keys there.
+- **MongoDB:** run `syncMongoApiKeys(db)` where you deploy, beside
+  `syncMongoAdapter(db)`. A missing collection or index fails `connectKit`
+  naming `apiKeys`. A TTL index drops lapsed keys.
+- **The prefix and the lifetimes are yours**: you write the `apiKeys` block of
+  `janus()`, with `adapters.apiKeyStore` as its `store`.
 
 ## `mongo`
 
@@ -125,7 +160,8 @@ connectKit: Janus's collections are not in sync with @softistx/janus-mongo: user
 A table missing in PostgreSQL fails the first query; a collection missing in
 MongoDB is created by the first write, **without the unique index on
 logins**, and two users could then share one. That is why the check is
-stricter here.
+stricter here. When the missing collection is `apiKeys`, the message names
+`syncMongoApiKeys(db)`, or both calls when another collection is also missing.
 
 A validator, an option or an index's options that differ **only warn**, with
 the code `JANUS_KIT_COLLECTIONS_DRIFTED`: they differ in either direction, and

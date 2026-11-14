@@ -5,6 +5,7 @@ import { invalidCursor, pageLimit } from '../../pagination/cursor-page';
 import { type Context, refId } from '../context';
 import type { ApiKeyStore } from '../port/types';
 import type { ApiKeysApi } from '../types';
+import { keysRevoked, ownerForEvent } from './events';
 import { boundMethods, isBound } from './shape';
 import { toApiKey } from './to-api-key';
 
@@ -43,11 +44,15 @@ export function boundApi(
 			const store = boundMethods(keys, 'apiKeys.revokeAllBound');
 			const owner = refId(user);
 			if (!isId(owner) || !isBound(object)) return 0;
-			return store.revoke(
+			const who = await ownerForEvent(context, owner);
+			const at = context.clock.now();
+			const count = await store.revoke(
 				owner,
 				{ type: object.type, id: object.id },
-				context.clock.now(),
+				at,
 			);
+			await keysRevoked(context, who, at, count);
+			return count;
 		},
 	};
 }
