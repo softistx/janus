@@ -11,6 +11,7 @@ function requiredOnly() {
 	const {
 		listBoundApiKeys: _l,
 		revokeBoundApiKeys: _r,
+		listUserBoundApiKeys: _u,
 		listExpiringApiKeys: _e,
 		markApiKeyExpiryNotified: _m,
 		...store

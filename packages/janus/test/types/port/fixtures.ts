@@ -8,7 +8,7 @@
  * would otherwise surface as a conformance failure at best, and at worst as
  * an outage reported as "no such account".
  *
- * **Forty-eight plausible mistakes, forty-eight refused**, numbered across the
+ * **Forty-nine plausible mistakes, forty-nine refused**, numbered across the
  * folder, one file per behaviour: `stores.ts` (the stores and their answers),
  * `calls.ts` (what a call must say), `patches.ts`, `records.ts`, `social-links.ts` and `api-keys.ts` — each
  * beside the shapes that must keep compiling. Add a case whenever the port

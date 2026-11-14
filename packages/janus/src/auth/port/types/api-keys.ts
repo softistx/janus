@@ -176,6 +176,26 @@ export interface ApiKeyBoundMethods {
 	revokeBoundApiKeys(userId: Id, bound: ApiKeyBound, at: Date): Promise<number>;
 }
 
+/**
+ * The optional capability `userBound`: one method, on top of `bound` (a store
+ * with it must also have `listBoundApiKeys` and `revokeBoundApiKeys`). A store
+ * without it still serves `apiKeys.list(user, { bound })`: the core reads the
+ * user's keys and filters them.
+ */
+export interface ApiKeyUserBoundMethods {
+	/**
+	 * **Optional capability `userBound`**, needs `bound`: one user's keys bound
+	 * to `bound` — same `type` and `id` — or, for `null`, the user's unbound
+	 * keys. Standing, revoked or lapsed, in id order, paged as
+	 * `listUserApiKeys` is.
+	 */
+	listUserBoundApiKeys(
+		userId: Id,
+		bound: ApiKeyBound | null,
+		page: ApiKeyPageRequest,
+	): Promise<CursorPage<ApiKeyRecord>>;
+}
+
 /** The optional capability `expiryNotice`: both methods, or neither. */
 export interface ApiKeyExpiryNoticeMethods {
 	/**
@@ -209,4 +229,5 @@ export interface ApiKeyExpiryNoticeMethods {
 export interface ApiKeyStore
 	extends ApiKeyStoreBase,
 		Partial<ApiKeyBoundMethods>,
+		Partial<ApiKeyUserBoundMethods>,
 		Partial<ApiKeyExpiryNoticeMethods> {}

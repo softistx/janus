@@ -21,9 +21,10 @@ function outage(
 	method: ApiKeyMethod,
 	call: (store: ApiKeyStore) => Promise<unknown>,
 	after?: (store: ApiKeyStore) => Promise<void>,
-	capability?: 'bound' | 'expiryNotice',
+	capability?: 'bound' | 'userBound' | 'expiryNotice',
 ): ApiKeyCase {
-	const seed = capability === 'bound' ? seededBound : seeded;
+	const seed =
+		capability === 'bound' || capability === 'userBound' ? seededBound : seeded;
 	return {
 		id: `outage.${method}`,
 		group: 'outage',
@@ -125,6 +126,16 @@ export const apiKeyOutageCases: readonly ApiKeyCase[] = [
 		(store) => present(store.revokeBoundApiKeys)(seeded.userId, boundTo, when),
 		unrevoked,
 		'bound',
+	),
+	outage(
+		'listUserBoundApiKeys',
+		(store) =>
+			present(store.listUserBoundApiKeys)(seeded.userId, boundTo, {
+				first: 10,
+				after: null,
+			}),
+		undefined,
+		'userBound',
 	),
 	outage(
 		'listExpiringApiKeys',

@@ -130,6 +130,17 @@ async function allowedApiKeys() {
 		void granted;
 		void workspace;
 	}
+	// `get` answers a key or null; `list` filters on a bound object or on none.
+	const found = await withKeys.apiKeys.get('id', { owner: principal.user });
+	const hintOrNull: string | null = found?.hint ?? null;
+	const unbound = await withKeys.apiKeys.list(principal.user, { bound: null });
+	const inWorkspace = await withKeys.apiKeys.list(principal.user, {
+		limit: 5,
+		bound: { type: 'workspace', id: 'w1' },
+	});
+	void hintOrNull;
+	void unbound;
+	void inWorkspace;
 	const page = await withKeys.apiKeys.listBound({
 		type: 'workspace',
 		id: 'w1',

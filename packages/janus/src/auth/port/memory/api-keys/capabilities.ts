@@ -3,6 +3,7 @@ import type {
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyId,
 	ApiKeyRecord,
+	ApiKeyUserBoundMethods,
 } from '../../types';
 import { pageWhere, sameBound } from './pages';
 
@@ -30,6 +31,25 @@ export function boundMethods(
 			}
 
 			return revoked;
+		},
+	};
+}
+
+/** The memory store's `userBound` capability, over its map. */
+export function userBoundMethods(
+	byId: Map<ApiKeyId, ApiKeyRecord>,
+): ApiKeyUserBoundMethods {
+	return {
+		async listUserBoundApiKeys(userId, bound, page) {
+			return pageWhere(
+				byId,
+				page,
+				(key) =>
+					key.userId === userId &&
+					(bound === null
+						? key.bound === undefined
+						: sameBound(key.bound, bound)),
+			);
 		},
 	};
 }

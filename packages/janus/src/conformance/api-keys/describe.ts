@@ -39,7 +39,12 @@ export async function runApiKeyCase(
 function missingNeed(
 	apiKeyCase: ApiKeyCase,
 	opened: OpenedApiKeys,
-): 'faults' | 'apiKeysBound' | 'apiKeysExpiryNotice' | null {
+):
+	| 'faults'
+	| 'apiKeysBound'
+	| 'apiKeysUserBound'
+	| 'apiKeysExpiryNotice'
+	| null {
 	const needs: readonly ApiKeyNeed[] =
 		apiKeyCase.needs === undefined
 			? []
@@ -51,6 +56,9 @@ function missingNeed(
 		if (need === 'faults' && opened.faults === undefined) return 'faults';
 		if (need === 'bound' && store.listBoundApiKeys === undefined) {
 			return 'apiKeysBound';
+		}
+		if (need === 'userBound' && store.listUserBoundApiKeys === undefined) {
+			return 'apiKeysUserBound';
 		}
 		if (need === 'expiryNotice' && store.listExpiringApiKeys === undefined) {
 			return 'apiKeysExpiryNotice';

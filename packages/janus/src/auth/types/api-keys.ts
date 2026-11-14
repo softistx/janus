@@ -57,6 +57,18 @@ export interface ApiKeyPage {
 	readonly after?: string | null;
 }
 
+/** The options of `list`: a page, and optionally the bound object to filter on. */
+export interface ApiKeyListOptions extends ApiKeyPage {
+	/**
+	 * Absent: all the user's keys. An object: only the keys bound to it. `null`:
+	 * only the unbound keys. A value that is no bound shape has an empty page.
+	 * Given, it needs a store with the `bound` capability (a `TypeError`
+	 * otherwise); the `userBound` capability makes it one read, else the core
+	 * reads the user's keys 100 at a time and filters them.
+	 */
+	readonly bound?: ApiKeyBound | null;
+}
+
 /** A key just created, and the only time its token is available. */
 export interface CreatedApiKey {
 	readonly apiKey: ApiKey;
@@ -99,8 +111,31 @@ export interface ApiKeysApi<
 			input: CreateApiKeyInput<Lifetime>,
 		): Promise<CreatedApiKey>;
 
-		/** A user's keys — standing, revoked and lapsed — oldest first. */
-		list(user: UserRef, page?: ApiKeyPage): Promise<CursorPage<ApiKey>>;
+		/**
+		 * A user's keys — standing, revoked and lapsed — oldest first, all of them
+		 * or, with `bound`, those bound to one object (`null`: the unbound ones).
+		 * `INVALID_CURSOR` for a bad `after`; a `TypeError` for `bound` on a store
+		 * without the `bound` capability.
+		 */
+		list(
+			user: UserRef,
+			options?: ApiKeyListOptions,
+		): Promise<CursorPage<ApiKey>>;
+
+		/**
+		 * One key by id, as `list` answers it, or `null` for none (and for an id
+		 * that is no key id, without reading the store). A revoked or lapsed key
+		 * is answered as is: `get` does not check validity, `authenticate` does.
+		 *
+		 * **Pass `owner` whenever the id came from a request**: a key of another
+		 * user is then `null`, as an unknown one. Without it any key is answered
+		 * — the administrator's path, never to be answered to a request without
+		 * checking its `userId`. A store failure throws.
+		 */
+		get(
+			id: string,
+			options?: { readonly owner?: UserRef },
+		): Promise<ApiKey | null>;
 
 		/**
 		 * Every key bound to `object` — whoever holds it, standing, revoked and

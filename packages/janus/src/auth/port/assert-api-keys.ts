@@ -17,6 +17,8 @@ export interface ApiKeyStoreCapabilities {
 	readonly collectExpired: boolean;
 	/** Whether `listBoundApiKeys` and `revokeBoundApiKeys` are: the store keeps `scopes` and `bound`. */
 	readonly bound: boolean;
+	/** Whether `listUserBoundApiKeys` is; it needs `bound`. */
+	readonly userBound: boolean;
 	/** Whether `listExpiringApiKeys` and `markApiKeyExpiryNotified` are. */
 	readonly expiryNotice: boolean;
 }
@@ -72,9 +74,18 @@ export function assertApiKeyStore(
 		return present[0] === true;
 	};
 
+	const bound = pair('bound');
+	const userBound = has('listUserBoundApiKeys');
+	if (userBound && !bound) {
+		throw new TypeError(
+			`${where}: the API key store has listUserBoundApiKeys without the bound capability (listBoundApiKeys and revokeBoundApiKeys): the userBound capability needs it`,
+		);
+	}
+
 	return {
 		collectExpired: has('deleteExpiredApiKeys'),
-		bound: pair('bound'),
+		bound,
+		userBound,
 		expiryNotice: pair('expiryNotice'),
 	};
 }

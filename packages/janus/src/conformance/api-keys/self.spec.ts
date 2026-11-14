@@ -31,6 +31,7 @@ describe('the API key suite itself', () => {
 			'outage.deleteExpiredApiKeys',
 			'outage.listBoundApiKeys',
 			'outage.revokeBoundApiKeys',
+			'outage.listUserBoundApiKeys',
 			'outage.listExpiringApiKeys',
 			'outage.markApiKeyExpiryNotified',
 		]);
@@ -119,6 +120,7 @@ describe('the API key suite itself', () => {
 		const {
 			listBoundApiKeys: _l,
 			revokeBoundApiKeys: _r,
+			listUserBoundApiKeys: _u,
 			listExpiringApiKeys: _e,
 			markApiKeyExpiryNotified: _m,
 			...required
@@ -163,6 +165,28 @@ describe('the API key suite itself', () => {
 		await expect(
 			runApiKeyCase(insert, { open: async () => ({ store: dropping }) }),
 		).rejects.toThrow('scopes and the bound object');
+	});
+
+	it('fails a store whose listUserBoundApiKeys ignores the user', async () => {
+		const list = allApiKeyCases.find((c) => c.id === 'apiKeys.userBound.list');
+		if (list === undefined) throw new Error('no userBound list case');
+		const inner = createMemoryApiKeys();
+		const ignoring = {
+			...inner,
+			listUserBoundApiKeys: (
+				_userId: string,
+				bound: Parameters<typeof inner.listUserBoundApiKeys>[1],
+				page: Parameters<typeof inner.listUserBoundApiKeys>[2],
+			) => {
+				return bound === null
+					? inner.listUserBoundApiKeys(_userId, bound, page)
+					: inner.listBoundApiKeys(bound, page);
+			},
+		};
+
+		await expect(
+			runApiKeyCase(list, { open: async () => ({ store: ignoring }) }),
+		).rejects.toThrow('the second page');
 	});
 
 	it('fails a store whose expiry notice lets two concurrent callers win', async () => {

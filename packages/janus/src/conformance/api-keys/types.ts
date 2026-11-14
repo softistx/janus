@@ -37,7 +37,7 @@ export interface ApiKeyContext {
  * `markApiKeyExpiryNotified`). A store without it skips the case, with the
  * reason.
  */
-export type ApiKeyNeed = 'faults' | 'bound' | 'expiryNotice';
+export type ApiKeyNeed = 'faults' | 'bound' | 'userBound' | 'expiryNotice';
 
 export interface ApiKeyCase {
 	readonly id: string;
