@@ -47,14 +47,14 @@ export const yoga = createYoga({
 
 ## Install
 
-The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
-(`GITHUB_TOKEN` is a `read:packages` token: your `gh auth token` locally, the org
-secret `PACKAGES_TOKEN` in CI, see
-[Installing from GitHub Packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages)):
+The package is private, on the owner's registry `npm.softistx.com`. Point the scope at it
+in `bunfig.toml` (`NPM_REGISTRY_TOKEN` is the registry's read token, the org
+secret `NPM_REGISTRY_TOKEN` in CI, see
+[Installing `@softistx` packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages)):
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 ```sh
@@ -488,7 +488,7 @@ createYoga({
   "MAGIC_LINK_DISABLED"`, status 404.** The error mapping follows the core's
   `statusOf`; this package defines no magic-link field. Expose
   `auth.magicLink.enabled` yourself (a `Boolean` field) to hide the button.
-- **GitHub Packages installs the optional peers as required.** Its registry omits `peerDependenciesMeta`, so Bun installs `graphql-ws` even when you do not use it. `bun install --omit=peer` skips it, but it also skips the required peers: add those back with `bun add @softistx/janus @envelop/core @graphql-tools/utils graphql typescript`, plus `graphql-ws` only for subscriptions.
+- **Versions copied from GitHub Packages treat the optional peers as required.** Their package document has no `peerDependenciesMeta` ([details](docs/troubleshooting.md#optional-peers-are-installed-as-required)), so Bun installs `graphql-ws` even when you do not use it. `bun install --omit=peer` skips it, but it also skips the required peers: add those back with `bun add @softistx/janus @envelop/core @graphql-tools/utils graphql typescript`, plus `graphql-ws` only for subscriptions.
 - **Without `janusMaskError()`, a `JanusError` from a resolver is Yoga's
   masked 500.** A guarded field and `requireUser()` answer an outage 503 on
   their own; `ctx.janus.user()` read directly, or `auth.signIn` in a mutation,

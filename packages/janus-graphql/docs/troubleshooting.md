@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-graphql`
 
-Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
+Installing `@softistx/janus*` from npm.softistx.com fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by what you see: a compiler error, a `TypeError` at
 start-up or in a response, a warning, or a code and its status. Search this page for its
@@ -15,7 +15,7 @@ for what causes each.
 ## Index
 
 **Install**
-- [Optional peers are installed as required (GitHub Packages)](#optional-peers-are-installed-as-required-github-packages)
+- [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
 **At start-up**
 - [`TypeError: applyJanusDirectives(): @authenticated on … names the user type '…', which is not one of …`](#typeerror-applyjanusdirectives-authenticated-on--names-the-user-type--which-is-not-one-of-)
@@ -1245,10 +1245,10 @@ clock answers `now()`.
 **Fix:** pass the clock given to `janus()`, `fixedClock(…)` in a spec, or
 leave `clock` out.
 
-## Optional peers are installed as required (GitHub Packages)
+## Optional peers are installed as required
 
-**When:** after `bun add @softistx/janus-graphql` from GitHub Packages, `node_modules` holds `graphql-ws`, or a second copy of a library sits beside yours.
-**Why:** the registry's package document has no `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the registry's copy drops the field. Where you do not use subscriptions, `graphql-ws` still arrives, and a range that differs from yours can add a duplicate copy.
+**When:** after `bun add @softistx/janus-graphql` of a version copied from GitHub Packages (every version up to and including the current one, on either registry), or from a lock resolved on GitHub Packages, `node_modules` holds `graphql-ws`, or a second copy of a library sits beside yours.
+**Why:** GitHub Packages drops `peerDependenciesMeta`, and the `npm.softistx.com` copies of those versions inherited that, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the package document lacks the field. Versions published to `npm.softistx.com` from the next release on keep it. Where you do not use subscriptions, `graphql-ws` still arrives, and a range that differs from yours can add a duplicate copy.
 **Fix:** install with `--omit=peer`, which skips every peer, **the required ones too** (verified with Bun 1.4.4), then add the required peers back as direct dependencies, plus `graphql-ws` only for subscriptions.
 
 ```bash

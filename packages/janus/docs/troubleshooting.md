@@ -18,8 +18,8 @@ How the messages are shaped:
 
 ## Index
 
-**Installing from GitHub Packages**
-- [`401` / `404` on `bun add` from GitHub Packages](#installing-from-github-packages)
+**Installing @softistx packages**
+- [`401` / `404` on `bun add` from npm.softistx.com](#installing-softistx-packages)
 
 **Install and types**
 - [`TS2834: Relative import paths need explicit file extensions …`](#ts2834-relative-import-paths-need-explicit-file-extensions-in-ecmascript-imports-when---moduleresolution-is-node16-or-nodenext)
@@ -250,46 +250,45 @@ How the messages are shaped:
 
 ---
 
-## Installing from GitHub Packages
+## Installing @softistx packages
 
-### `error: GET https://npm.pkg.github.com/@softistx%2fjanus - 401` (or `404 Not Found`) on `bun add` / `bun install`
+### `error: GET https://npm.softistx.com/@softistx%2fjanus - 401` (or `404 Not Found`) on `bun add` / `bun install`
 
-The `@softistx` packages are private on GitHub Packages, which answers 401 or
-404 to a request it cannot authorise. The causes, in the order to check them:
+The `@softistx` packages are private on the owner's registry,
+`npm.softistx.com` (they were on GitHub Packages until 2026-11-14; GitHub
+Packages keeps receiving each version for 30 days from then; do not install
+from it), which
+answers 401 or 404 to a request it cannot authorise. The causes, in the order
+to check them:
 
-- **The token is unset or expired.** `$GITHUB_TOKEN` is read from the
-  environment by `bunfig.toml`; an unset one sends no credential.
-- **The token lacks `read:packages`.** Use a classic personal access token with
-  that scope; a fine-grained token cannot read packages. Locally, add the scope
-  to the GitHub CLI's token and export it in your shell profile:
-
-  ```sh
-  gh auth refresh -s read:packages,write:packages
-  export GITHUB_TOKEN=$(gh auth token)
-  ```
-
+- **The token is unset or expired.** `$NPM_REGISTRY_TOKEN` is read from the
+  environment by `bunfig.toml`; an unset one sends no credential. It is the
+  registry's read token, issued by the owner.
 - **The scope is not mapped.** Your `bunfig.toml` needs:
 
   ```toml
   [install.scopes]
-  "@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+  "@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
   ```
 
-- **In CI, the job's own token is used.** A job's `GITHUB_TOKEN` cannot read
-  another repository's private package without per-package access. Use the org
-  secret `PACKAGES_TOKEN` (a classic PAT with `read:packages`, available to
-  private repositories) in the install step:
+- **In CI, the secret is not passed.** Use the org secret `NPM_REGISTRY_TOKEN`
+  in the install step:
 
   ```yaml
   - run: bun install
     env:
-      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
   ```
 
-- **`secrets.PACKAGES_TOKEN` is empty.** The org secret's visibility is
-  "private repositories", so a **public** consumer repository does not receive
-  it and no credential is sent (401). Create `PACKAGES_TOKEN` as a secret of
-  that repository, or widen the org secret's visibility.
+- **`secrets.NPM_REGISTRY_TOKEN` is empty.** A repository the org secret's
+  visibility does not cover receives nothing and no credential is sent (401).
+  Widen the org secret's visibility to that repository.
+- **The lockfile still names GitHub Packages.** A `bun.lock` entry whose
+  tarball URL is `https://npm.pkg.github.com/download/…` keeps installing from
+  there, with the old token. Rewrite those entries to
+  `https://npm.softistx.com/<scope>/<name>/-/<name>-<version>.tgz` (the
+  integrity stays the same) and check `grep -c npm.pkg.github.com bun.lock`
+  answers 0.
 
 ## Install and types
 

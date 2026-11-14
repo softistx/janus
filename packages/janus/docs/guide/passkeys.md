@@ -8,7 +8,7 @@ passwordless sign-in: see [below](#passkey-as-the-first-factor). Registering and
 and a step-up with one, are on this page.
 
 Install the verifier beside the core: `bun add @softistx/janus-passkeys`, with the
-`@softistx` scope pointed at GitHub Packages as in the
+`@softistx` scope pointed at npm.softistx.com as in the
 [core's install section](../../README.md#install).
 
 The core does no WebAuthn. It makes and spends the challenge, checks the user

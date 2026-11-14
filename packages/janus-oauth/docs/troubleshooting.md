@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-oauth`
 
-Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
+Installing `@softistx/janus*` from npm.softistx.com fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see. Protocol refusals are an
 `OAuthError` (a server fault such as a missing signing key is one too, with status 503) with an RFC `code` (`error`) and a `description`
@@ -13,7 +13,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 ## Index
 
 **Install**
-- [Optional peers are installed as required (GitHub Packages)](#optional-peers-are-installed-as-required-github-packages)
+- [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
 - Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
@@ -649,10 +649,10 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 
 **Fix:** restart from `/authorize`; lengthen `lifetimes.request` if users are slow.
 
-## Optional peers are installed as required (GitHub Packages)
+## Optional peers are installed as required
 
-**When:** after `bun add @softistx/janus-oauth` from GitHub Packages, `node_modules` holds `@softistx/janus-graphql` and `graphql`, or a second copy of a library sits beside yours.
-**Why:** the registry's package document has no `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the registry's copy drops the field. Where you do not use the GraphQL resolvers, their peers still arrive, and a second copy of `graphql` can sit beside yours when the ranges differ.
+**When:** after `bun add @softistx/janus-oauth` of a version copied from GitHub Packages (every version up to and including the current one, on either registry), or from a lock resolved on GitHub Packages, `node_modules` holds `@softistx/janus-graphql` and `graphql`, or a second copy of a library sits beside yours.
+**Why:** GitHub Packages drops `peerDependenciesMeta`, and the `npm.softistx.com` copies of those versions inherited that, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the package document lacks the field. Versions published to `npm.softistx.com` from the next release on keep it. Where you do not use the GraphQL resolvers, their peers still arrive, and a second copy of `graphql` can sit beside yours when the ranges differ.
 **Fix:** install with `--omit=peer`, which skips every peer, **the required ones too** (verified with Bun 1.4.4), then add the required peers back as direct dependencies, plus `graphql @softistx/janus-graphql` only for the GraphQL resolvers.
 
 ```bash

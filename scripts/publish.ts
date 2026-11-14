@@ -21,14 +21,16 @@
  * announcing one without creating it fails the release after every package is
  * already on the registry, which is the worst place to fail.
  *
- * Credentials come from `bunfig.toml`, which reads `$GITHUB_TOKEN` (the
- * release job's `GITHUB_TOKEN`) from the environment. Nothing is written to
+ * Every version goes to both registries for 30 days (owner, 2026-11-14,
+ * SteveGT96/nxgt-docker#58): npm.softistx.com first, then GitHub Packages,
+ * each checked and skipped on its own (`publish-registries.ts`). Credentials
+ * are `$NPM_REGISTRY_PUBLISH_TOKEN` and `$GITHUB_TOKEN`. Nothing is written to
  * `~/.npmrc`.
  */
 
 import { appendFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { $ } from 'bun';
+import { announceTag, publishInOrder, publishPackage } from './publish-package';
 
 /** One NDJSON event `changesets/action@v2` reads from `$CHANGESETS_OUTPUT`. */
 export function changesetsGitTagEvent(
@@ -47,8 +49,6 @@ export async function appendChangesetsOutput(
 }
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
-/** GitHub Packages: the packages are private, so every read needs a token. */
-const REGISTRY = 'https://npm.pkg.github.com';
 
 export type Pkg = {
 	name: string;
@@ -103,99 +103,34 @@ export function inDependencyOrder(pkgs: Pkg[]): Pkg[] {
 	return order;
 }
 
-/**
- * Already on the registry at this exact version? Then there is nothing to do.
- * GitHub Packages has no per-version document, so this reads the package's
- * document and looks the version up. Only a 404 means "never published"; a
- * 401 or 403 is a token problem and throws rather than letting `bun publish`
- * try a version that may exist.
- */
-export async function isPublished(
-	name: string,
-	version: string,
-	fetcher: typeof fetch = fetch,
-): Promise<boolean> {
-	const token = process.env['GITHUB_TOKEN'];
-	if (!token) {
-		throw new Error(
-			'GITHUB_TOKEN is unset: it authenticates the GitHub Packages reads and publishes',
-		);
-	}
-	const res = await fetcher(`${REGISTRY}/${name.replace('/', '%2F')}`, {
-		headers: { authorization: `Bearer ${token}` },
-	});
-	if (res.status === 404) return false;
-	if (!res.ok) {
-		throw new Error(
-			`${name}: GitHub Packages answered ${res.status} (a 401 or 403 means the token lacks packages access)`,
-		);
-	}
-	const doc = (await res.json().catch(() => null)) as {
-		versions?: Record<string, unknown>;
-	} | null;
-	return doc?.versions?.[version] !== undefined;
-}
-
 async function main(): Promise<void> {
 	const packages = inDependencyOrder(await readPackages());
-	let published = 0;
-	let failed = 0;
 	const changesetsOutput = process.env['CHANGESETS_OUTPUT'];
 
-	for (const pkg of packages) {
-		if (await isPublished(pkg.name, pkg.version)) {
-			console.log(`  skip      ${pkg.name}@${pkg.version} (already published)`);
-			continue;
-		}
-
-		const result = await $`bun publish`.cwd(pkg.dir).quiet().nothrow();
-		const output = `${result.stdout.toString()}${result.stderr.toString()}`;
-
-		if (result.exitCode === 0) {
-			published++;
-			console.log(`  published ${pkg.name}@${pkg.version}`);
-
-			// `changesets/action` pushes this tag straight after, so create it
-			// here the way `changeset publish` would. `--force` because a re-run
-			// after a partial failure must not stop on a tag it already made.
-			const tag = `${pkg.name}@${pkg.version}`;
-			const tagged = await $`git tag --force ${tag}`
-				.cwd(ROOT)
-				.quiet()
-				.nothrow();
-			if (tagged.exitCode !== 0) {
-				console.error(`  warning   could not tag ${tag}`);
-				console.error(`            ${tagged.stderr.toString().trim()}`);
-			}
-
-			// v1 parsed this stdout line; keep it so a leftover runner still
-			// creates GitHub releases. v2 reads `$CHANGESETS_OUTPUT` instead.
-			console.log(`New tag: ${tag}`);
-			if (changesetsOutput) {
-				await appendChangesetsOutput(changesetsOutput, pkg.name, tag);
-			}
-		} else {
-			failed++;
-			console.error(`  FAILED    ${pkg.name}@${pkg.version}`);
-			console.error(
-				output
-					.trim()
-					.split('\n')
-					.map((l) => `            ${l}`)
-					.join('\n'),
-			);
-		}
-	}
-
-	console.log(
-		`\n${published} published, ${failed} failed, ` +
-			`${packages.length - published - failed} already up to date.`,
+	const { published, failed, skipped } = await publishInOrder(
+		packages,
+		publishPackage,
+		(tag, packageName) =>
+			announceTag(
+				tag,
+				packageName,
+				changesetsOutput,
+				ROOT,
+				appendChangesetsOutput,
+			),
 	);
 
-	if (failed > 0) {
+	console.log(
+		`\n${published} published, ${failed} failed, ${skipped} skipped, ` +
+			`${packages.length - published - failed - skipped} already up to date.`,
+	);
+
+	if (failed > 0 || skipped > 0) {
 		console.error(
-			'\nA publish failed. A 401 or 403 means $GITHUB_TOKEN lacks\n' +
-				'`packages: write` on this repository. See AGENTS.md.',
+			'\nA publish failed. A 401 or 403 means $NPM_REGISTRY_PUBLISH_TOKEN\n' +
+				'(npm.softistx.com) or $GITHUB_TOKEN (`packages: write`, GitHub\n' +
+				'Packages) lacks access. A skipped package depends on one that failed.\n' +
+				'See AGENTS.md.',
 		);
 		process.exit(1);
 	}

@@ -21,7 +21,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
-/** The in-house scopes: `@nxgt` on npm, `@softistx` on GitHub Packages. */
+/** The in-house scopes: `@nxgt` on npm, `@softistx` on npm.softistx.com. */
 const SCOPES = ['@nxgt/', '@softistx/'];
 
 export interface Manifest {
@@ -118,22 +118,22 @@ export function report(found: readonly Behind[]): string[] {
 }
 
 /**
- * The registry's `latest` for a package: npm's for `@nxgt`, GitHub Packages'
- * dist-tag (with `$GITHUB_TOKEN`) for `@softistx`. Throws on anything but an
+ * The registry's `latest` for a package: npm's for `@nxgt`, npm.softistx.com's
+ * dist-tag (with `$NPM_REGISTRY_TOKEN`) for `@softistx`. Throws on anything but an
  * answer.
  */
 export async function latestOf(name: string): Promise<string> {
-	const github = name.startsWith('@softistx/');
+	const softistx = name.startsWith('@softistx/');
 	const escaped = name.replace('/', '%2f');
 	let response: Response;
-	if (github) {
-		const token = process.env['GITHUB_TOKEN'];
+	if (softistx) {
+		const token = process.env['NPM_REGISTRY_TOKEN'];
 		if (!token) {
 			throw new Error(
-				`check-nxgt-versions: GITHUB_TOKEN is not set for ${name}`,
+				`check-nxgt-versions: NPM_REGISTRY_TOKEN is not set for ${name}`,
 			);
 		}
-		response = await fetch(`https://npm.pkg.github.com/${escaped}`, {
+		response = await fetch(`https://npm.softistx.com/${escaped}`, {
 			headers: { authorization: `Bearer ${token}` },
 		});
 	} else {
@@ -148,7 +148,7 @@ export async function latestOf(name: string): Promise<string> {
 		version?: unknown;
 		'dist-tags'?: { latest?: unknown };
 	};
-	const version = github ? body['dist-tags']?.latest : body.version;
+	const version = softistx ? body['dist-tags']?.latest : body.version;
 	if (typeof version !== 'string') {
 		throw new Error(`check-nxgt-versions: no version in ${name}'s latest`);
 	}
