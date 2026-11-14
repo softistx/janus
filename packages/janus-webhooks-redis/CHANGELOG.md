@@ -1,5 +1,17 @@
 # @nxgt/janus-webhooks-redis
 
+## 0.11.0
+
+### Minor Changes
+
+- [#744](https://github.com/softistx/nxgt-janus/pull/744) [`bf857ba`](https://github.com/softistx/nxgt-janus/commit/bf857ba7e89d42553d095c16f3c46743e3dd597f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Reads back `user.apiKeyCreated` and `user.apiKeyRevoked` deliveries, the two types `@softistx/janus` now sends. A 0.10.x or earlier process claiming a delivery of either is `STORE_FAILED`: upgrade every process together.
+
+### Patch Changes
+
+- Updated dependencies [[`bf857ba`](https://github.com/softistx/nxgt-janus/commit/bf857ba7e89d42553d095c16f3c46743e3dd597f), [`bf857ba`](https://github.com/softistx/nxgt-janus/commit/bf857ba7e89d42553d095c16f3c46743e3dd597f)]:
+  - @softistx/janus-webhooks@0.12.0
+  - @softistx/janus@0.61.0
+
 ## 0.10.18
 
 ### Patch Changes

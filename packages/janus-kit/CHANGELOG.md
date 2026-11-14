@@ -1,5 +1,20 @@
 # @nxgt/janus-kit
 
+## 0.6.0
+
+### Minor Changes
+
+- [#749](https://github.com/softistx/nxgt-janus/pull/749) [`50a5972`](https://github.com/softistx/nxgt-janus/commit/50a597260ac2d39a9dd1f14649980d9701c65e42) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `apiKeys: true` opts in to API keys, on `/drizzle` and `/mongo` alike. With it, `connectKit` checks the `api_keys` table (PostgreSQL; `postgres.tables` must define `apiKeys`, else `defineConfig` throws a `TypeError`) or the `apiKeys` collection and its indexes (MongoDB, `syncMongoApiKeys`), and hands `auth` the store as `adapters.apiKeyStore`, for `janus({ ...adapters, apiKeys: { store: adapters.apiKeyStore, prefix, lifetimes } })`. Without it nothing API-key related is checked, created or required, and `adapters` has no `apiKeyStore`. `defineConfig`, `connectKit`, `KitConfig` and `SharedConfig` gain a third type parameter that follows the option; new type `KitApiKeyStore`.
+
+### Patch Changes
+
+- Updated dependencies [[`bf857ba`](https://github.com/softistx/nxgt-janus/commit/bf857ba7e89d42553d095c16f3c46743e3dd597f), [`5baf7c9`](https://github.com/softistx/nxgt-janus/commit/5baf7c9d6873a853350b447c2f2c24eb0fd66839), [`9e6f31f`](https://github.com/softistx/nxgt-janus/commit/9e6f31fcec4d43456aaa3b4031b485f1480b89aa)]:
+  - @softistx/janus@0.61.0
+  - @softistx/janus-drizzle@0.22.0
+  - @softistx/janus-telemetry@0.18.0
+  - @softistx/janus-mongo@0.27.1
+  - @softistx/janus-redis@0.9.2
+
 ## 0.5.19
 
 ### Patch Changes

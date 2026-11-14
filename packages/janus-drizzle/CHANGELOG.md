@@ -1,5 +1,16 @@
 # @nxgt/janus-drizzle
 
+## 0.22.0
+
+### Minor Changes
+
+- [#746](https://github.com/softistx/nxgt-janus/pull/746) [`5baf7c9`](https://github.com/softistx/nxgt-janus/commit/5baf7c9d6873a853350b447c2f2c24eb0fd66839) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createDrizzleApiKeys(db, { tables })`, the `ApiKeyStore` of the opt-in API key port over PostgreSQL, with the `bound` and `expiryNotice` capabilities and `deleteExpiredApiKeys`, and `defineJanusTables()` answers a ninth, opt-in `apiKeys` table (`api_keys`; `drizzle-kit generate` writes its migration once the schema file exports it). Every conditional write is one statement: `touchApiKey` carries the staleness test in its `where`, `revokeApiKey` keeps the first `revoked_at` with `coalesce`, `markApiKeyExpiryNotified` writes only `where expiry_notified_at is null`.
+
+### Patch Changes
+
+- Updated dependencies [[`bf857ba`](https://github.com/softistx/nxgt-janus/commit/bf857ba7e89d42553d095c16f3c46743e3dd597f)]:
+  - @softistx/janus@0.61.0
+
 ## 0.21.1
 
 ### Patch Changes
