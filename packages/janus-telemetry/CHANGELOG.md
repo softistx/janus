@@ -1,5 +1,16 @@
 # @nxgt/janus-telemetry
 
+## 0.18.0
+
+### Minor Changes
+
+- [#752](https://github.com/softistx/nxgt-janus/pull/752) [`9e6f31f`](https://github.com/softistx/nxgt-janus/commit/9e6f31fcec4d43456aaa3b4031b485f1480b89aa) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Traces API keys. The span of `authenticate` that answers a key's principal carries `janus.auth.via: apiKey` and `janus.apiKey.id`; `apiKeys.create` carries the id of the key it made. `janus.apiKey.created` and `janus.apiKey.revoked` are written for `apiKeys.create`, `revoke`, `revokeAll` and `revokeAllBound`, the revoked one with `janus.apiKey.count`. Nothing carries the token, its secret, its hash or its hint.
+
+### Patch Changes
+
+- Updated dependencies [[`bf857ba`](https://github.com/softistx/nxgt-janus/commit/bf857ba7e89d42553d095c16f3c46743e3dd597f)]:
+  - @softistx/janus@0.61.0
+
 ## 0.17.22
 
 ### Patch Changes

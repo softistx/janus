@@ -1,5 +1,16 @@
 # @nxgt/janus-webhooks
 
+## 0.12.0
+
+### Minor Changes
+
+- [#744](https://github.com/softistx/nxgt-janus/pull/744) [`bf857ba`](https://github.com/softistx/nxgt-janus/commit/bf857ba7e89d42553d095c16f3c46743e3dd597f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Posts `user.apiKeyCreated` and `user.apiKeyRevoked`, which `types`, `verifyWebhook` and the queue conformance cases now know. The body is the user alone, as for every event without a provider: `count` stays in the process. A receiver on an older version refuses both types: give its endpoint the `types` it knows until it is upgraded.
+
+### Patch Changes
+
+- Updated dependencies [[`bf857ba`](https://github.com/softistx/nxgt-janus/commit/bf857ba7e89d42553d095c16f3c46743e3dd597f)]:
+  - @softistx/janus@0.61.0
+
 ## 0.11.18
 
 ### Patch Changes
