@@ -9,9 +9,9 @@ dates here, and the version something shipped in is the only number.
   `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the
   `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and
   the way a request was authenticated (session or key) and the key's id on
-  `@softistx/janus-telemetry` spans. The events and the Drizzle table and store
-  (`createDrizzleApiKeys`) and the kit's `apiKeys: true` option are in; the telemetry
-  flow follows.
+  `@softistx/janus-telemetry` spans. The events, the Drizzle table and store
+  (`createDrizzleApiKeys`), the kit's `apiKeys: true` option and the telemetry
+  flow are all in: complete once the effort lands in `develop`.
 
 ## Next
 

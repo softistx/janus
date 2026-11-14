@@ -594,8 +594,7 @@ listings: `(user_id, id)` for one user's keys, a partial
 - **Apply the migration before deploying the code that wires
   `createDrizzleApiKeys`**: until it is applied, every API key call fails with
   `STORE_FAILED`, caused by `relation "api_keys" does not exist`.
-- `@softistx/janus-kit` never checks for `api_keys`: it wires no API key store
-  yet.
+- With `apiKeys: true`, `@softistx/janus-kit` checks `api_keys` at connect.
 
 ## Collecting lapsed sessions and tokens
 

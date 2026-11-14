@@ -104,7 +104,9 @@ await auth.apiKeys.revokeAll(user); // → how many
   as an unknown or malformed id, so a request cannot tell which keys exist.
   **Always pass `owner` when the id came from a request.** Without it any key
   is revoked: the administrator's path. Revoking a revoked key is not an
-  error, and keeps its first `revokedAt`.
+  error, and keeps its first `revokedAt`. It sends no `user.apiKeyRevoked` for a
+  key already revoked, **for sequential calls**: two concurrent `revoke(id)`
+  calls of one key can both send the event.
 - `revokeAll(user)` revokes every standing key and answers how many.
 
 ## Accepting a key
