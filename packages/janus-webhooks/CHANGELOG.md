@@ -1,5 +1,13 @@
 # @nxgt/janus-webhooks
 
+## 0.12.1
+
+### Patch Changes
+
+- [#759](https://github.com/softistx/nxgt-janus/pull/759) [`1aae910`](https://github.com/softistx/nxgt-janus/commit/1aae910c799057c2eddf0740cdf883facdb53659) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Install from npm.softistx.com; published to npm.softistx.com and GitHub Packages.
+- Updated dependencies [[`1aae910`](https://github.com/softistx/nxgt-janus/commit/1aae910c799057c2eddf0740cdf883facdb53659)]:
+  - @softistx/janus@0.61.1
+
 ## 0.12.0
 
 ### Minor Changes

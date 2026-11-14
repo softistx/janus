@@ -1,5 +1,15 @@
 # @nxgt/janus-graphql
 
+## 0.27.2
+
+### Patch Changes
+
+- [#756](https://github.com/softistx/nxgt-janus/pull/756) [`048e792`](https://github.com/softistx/nxgt-janus/commit/048e7929218fd99c9c0bc86f271ac7faa5a18693) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `apiKeysTypeDefs` now describes every coordinate: the fields of `JanusApiKey` (`expiresAt`, `lastUsedAt` and `revokedAt` each have their own text), `JanusApiKeyBound`, `JanusApiKeyLifetimes`, `JanusApiKeyPage` and `JanusCreatedApiKey`, and the arguments of `createApiKey`, `revokeApiKey`, `apiKeys` and `boundApiKeys`, so an application whose schema check requires a description everywhere no longer fills them in. The `createApiKey` description says "Needs a recent step-up.". A spec holds that none is left undescribed.
+
+- [#759](https://github.com/softistx/nxgt-janus/pull/759) [`1aae910`](https://github.com/softistx/nxgt-janus/commit/1aae910c799057c2eddf0740cdf883facdb53659) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Install from npm.softistx.com; published to npm.softistx.com and GitHub Packages.
+- Updated dependencies [[`1aae910`](https://github.com/softistx/nxgt-janus/commit/1aae910c799057c2eddf0740cdf883facdb53659)]:
+  - @softistx/janus@0.61.1
+
 ## 0.27.1
 
 ### Patch Changes
