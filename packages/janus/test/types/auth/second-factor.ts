@@ -156,9 +156,24 @@ async function recoveryCodes() {
 	const left: number = signedIn.recoveryCodesLeft;
 	const birthDate: string = signedIn.user.birthDate;
 	const codes: readonly string[] = shown;
+	const spent = await twoFactor.patient.secondFactor.spendRecoveryCode(
+		user,
+		codes[0] ?? '',
+		{ ifVersion: user.version },
+	);
+	const spentLeft: number = spent.recoveryCodesLeft;
+	const spentBirthDate: string = spent.user.birthDate;
 	const stillLeft: number | null =
 		await twoFactor.patient.secondFactor.recoveryCodesLeft(user);
-	void [left, birthDate, codes, stillLeft, signedIn.token];
+	void [
+		left,
+		birthDate,
+		codes,
+		stillLeft,
+		signedIn.token,
+		spentLeft,
+		spentBirthDate,
+	];
 }
 
 export const checked = {

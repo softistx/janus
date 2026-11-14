@@ -539,6 +539,38 @@ await auth.secondFactor.recoveryCodesLeft(user); // 9 — or null, with no activ
   [`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
   `recoveryCodeUsed` says it in the e-mail — see [User events](events.md#telling-the-user-a-recovery-code-was-used).
 
+### Spending one outside a sign-in
+
+```ts
+// A user already signed in turns the factor off with a recovery code: their phone is gone.
+const { recoveryCodesLeft } = await auth.secondFactor.spendRecoveryCode(user, code);
+await auth.secondFactor.disable(user);
+```
+
+`spendRecoveryCode(user, code)` checks one of the user's recovery codes
+**without a sign-in**: no challenge, no session, no `user.recoveryCodeUsed`
+and no `user.newDeviceSignedIn` event, so nothing a mailer would read as a
+sign-in. The code is removed in one write under the user's version, as
+`recover` removes it, and the call answers `{ user, recoveryCodesLeft }`.
+
+It takes the **same five attempts per user per 15-minute window** as
+`regenerateRecoveryCodes`, in the same count (see
+[regenerating them](#regenerating-them)): a code that does not match, or was
+already used, is `CODE_INVALID` with `attemptsLeft`; past the fifth every call
+is `CODE_INVALID` with `attemptsLeft: 0`, `reason: 'throttled'` and
+`retryAfter`, the right code included. Calling `signInProven` then `recover`
+for the same need is no substitute: each challenge brings five fresh tries.
+
+| Error | When | What to do |
+| --- | --- | --- |
+| `CODE_INVALID`, with `attemptsLeft` | the code is not one of the user's, or was already used | ask again while `attemptsLeft > 0` |
+| `CODE_INVALID`, `reason: 'throttled'` | five attempts spent in the window | answer 429 with `retryAfter`; wait |
+| `SECOND_FACTOR_NOT_ENROLLED` | the user has no active factor | nothing to spend |
+| `NOT_FOUND` | unknown user | answer 404 |
+
+The call spends the code: decide whether the action it unlocks (`disable`)
+follows at once. It is your policy to ask for it from a standing session only.
+
 ### Regenerating them
 
 ```ts

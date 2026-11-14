@@ -6,10 +6,15 @@ import { activateFactor } from './activate';
 import { disableFactor } from './disable';
 import { enrollFactor } from './enroll';
 import { regenerateRecoveryCodes } from './regenerate';
+import { spendRecoveryCode } from './spend-recovery-code';
 
 type Lifecycle = Pick<
 	SecondFactorApi<AnyUser>['secondFactor'],
-	'enroll' | 'activate' | 'regenerateRecoveryCodes' | 'disable'
+	| 'enroll'
+	| 'activate'
+	| 'regenerateRecoveryCodes'
+	| 'spendRecoveryCode'
+	| 'disable'
 >;
 
 /**
@@ -53,6 +58,17 @@ export function lifecycleFlows(
 				code,
 				options,
 				at('secondFactor.regenerateRecoveryCodes'),
+			);
+		},
+
+		async spendRecoveryCode(user, code, options) {
+			return spendRecoveryCode(
+				context,
+				type,
+				user,
+				code,
+				options,
+				at('secondFactor.spendRecoveryCode'),
 			);
 		},
 
