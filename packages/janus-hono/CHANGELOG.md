@@ -1,5 +1,12 @@
 # @nxgt/janus-hono
 
+## 0.11.23
+
+### Patch Changes
+
+- Updated dependencies [[`6c44e3c`](https://github.com/softistx/nxgt-janus/commit/6c44e3cbc6eac7e3b34a157db92cf229e578372c)]:
+  - @softistx/janus@0.63.0
+
 ## 0.11.22
 
 ### Patch Changes
