@@ -1,5 +1,13 @@
 # @nxgt/janus
 
+## 0.62.0
+
+### Minor Changes
+
+- [#766](https://github.com/softistx/nxgt-janus/pull/766) [`65505b7`](https://github.com/softistx/nxgt-janus/commit/65505b7a1d060365bb970d0114893c2989f71539) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `background(log?)`, a fire-and-forget runner for work that must not delay a response, such as the mail of a sign-up or password-reset flow that answers the same whether or not the account exists. `run(name, task)` starts `task` on a later microtask and never throws: a rejection, or an error thrown synchronously, is logged as `<name> failed in the background: <error>` through `log` (default `console.error`). `settled()` resolves once no task is running, including tasks started while it waits, so a spec can await it before reading the outbox. Import `background` and the `Background` and `BackgroundLog` types from `@softistx/janus`; you can delete a hand-written runner.
+  
+  Fixes [#757](https://github.com/softistx/nxgt-janus/issues/757)
+
 ## 0.61.1
 
 ### Patch Changes
