@@ -255,7 +255,9 @@ How the messages are shaped:
 ### `error: GET https://npm.softistx.com/@softistx%2fjanus - 401` (or `404 Not Found`) on `bun add` / `bun install`
 
 The `@softistx` packages are private on the owner's registry,
-`npm.softistx.com` (they were on GitHub Packages until 2026-11-14), which
+`npm.softistx.com` (they were on GitHub Packages until 2026-11-14; GitHub
+Packages keeps receiving each version for 30 days from then; do not install
+from it), which
 answers 401 or 404 to a request it cannot authorise. The causes, in the order
 to check them:
 

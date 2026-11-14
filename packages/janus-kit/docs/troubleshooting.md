@@ -17,7 +17,7 @@ and its adapters'.
 ## Index
 
 **Install**
-- [Optional peers are installed as required (GitHub Packages)](#optional-peers-are-installed-as-required-github-packages)
+- [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
 **Types**
 - [`TS2307: Cannot find module '@softistx/janus-kit' or its corresponding type declarations.`](#ts2307-cannot-find-module-nxgtjanus-kit-or-its-corresponding-type-declarations)
@@ -470,10 +470,10 @@ a failure to clean up after it is reported beside it, as a process warning.
 **Fix:** fix the first error. The warning tells you a connection may have been
 left open until the process exits.
 
-## Optional peers are installed as required (GitHub Packages)
+## Optional peers are installed as required
 
-**When:** after `bun add @softistx/janus-kit` from GitHub Packages, `node_modules` holds `@softistx/drizzle`, `@softistx/mongo`, `@softistx/janus-drizzle`, `@softistx/janus-mongo`, `@softistx/janus-telemetry`, `drizzle-orm` and `mongodb`, or a second copy of a library sits beside yours.
-**Why:** the registry's package document has no `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the registry's copy drops the field. Where you use only one database stack, the other's peers still arrive, and a range that differs from yours can add a duplicate copy.
+**When:** after `bun add @softistx/janus-kit` of a version copied from GitHub Packages (every version up to and including the current one, on either registry), or from a lock resolved on GitHub Packages, `node_modules` holds `@softistx/drizzle`, `@softistx/mongo`, `@softistx/janus-drizzle`, `@softistx/janus-mongo`, `@softistx/janus-telemetry`, `drizzle-orm` and `mongodb`, or a second copy of a library sits beside yours.
+**Why:** GitHub Packages drops `peerDependenciesMeta`, and the `npm.softistx.com` copies of those versions inherited that, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the package document lacks the field. Versions published to `npm.softistx.com` from the next release on keep it. Where you use only one database stack, the other's peers still arrive, and a range that differs from yours can add a duplicate copy.
 **Fix:** install with `--omit=peer`, which skips every peer, **the required ones too** (verified with Bun 1.4.4), then add the required peers back as direct dependencies, plus the database stack you use: `@softistx/drizzle @softistx/janus-drizzle drizzle-orm` for PostgreSQL, or `@softistx/mongo @softistx/janus-mongo mongodb` for MongoDB (and `@softistx/janus-telemetry` if you use it).
 
 ```bash
