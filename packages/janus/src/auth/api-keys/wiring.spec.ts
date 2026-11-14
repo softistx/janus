@@ -27,7 +27,7 @@ describe('janus({ apiKeys }): wiring', () => {
 		['prefix', { prefix: 'SL_' }, 'janus: apiKeys.prefix'],
 		['prefix', { prefix: 'sl' }, 'janus: apiKeys.prefix'],
 		['prefix', { prefix: '_' }, 'janus: apiKeys.prefix'],
-		['prefix', { prefix: 'a'.repeat(17) + '_' }, 'janus: apiKeys.prefix'],
+		['prefix', { prefix: `${'a'.repeat(17)}_` }, 'janus: apiKeys.prefix'],
 		['prefix', { prefix: 3 }, 'janus: apiKeys.prefix'],
 		['lifetimes', { lifetimes: [] }, 'janus: apiKeys.lifetimes'],
 		['lifetimes', { lifetimes: undefined }, 'janus: apiKeys.lifetimes'],
