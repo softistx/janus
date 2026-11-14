@@ -49,7 +49,7 @@ describe('apiKeys.list with bound', () => {
 			names(
 				await auth.apiKeys.list(user, {
 					bound: undefined,
-				} as ApiKeyListOptions),
+				} as unknown as ApiKeyListOptions),
 			),
 		).toEqual(['a', 'b', 'c', 'd']);
 	});
