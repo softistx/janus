@@ -78,9 +78,10 @@ export const API_KEYS_WRITTEN: Readonly<
 			);
 		}
 	},
-	// Named for the call, not the write: the answer is void, so revoking a key
-	// that was already revoked writes the event too, where the user event of
-	// `@softistx/janus` is sent only for a key this call ended.
+	// Named for the call, not the write: `count` is the keys the call was asked
+	// to revoke, 1. The answer is void, so a repeat `revoke` of the same key
+	// writes 1 again, where the user event of `@softistx/janus` is sent only
+	// for a key this call ended.
 	'apiKeys.revoke': (call, outcome) => {
 		if (outcome.ok) {
 			log.info(

@@ -119,9 +119,71 @@ describe('instrumentJanus() API keys', () => {
 		expect(logs.some((l) => l.name.startsWith('janus.apiKey.'))).toBe(false);
 	});
 
+	it('writes a revoked event of count 1 for each revoke of the same key', async () => {
+		const { auth, current } = await apiKeysSetup();
+		const { apiKey } = await auth.apiKeys.create(current, {
+			name: 'CI',
+			lifetime: '30d',
+		});
+		const { logs } = await collect(async () => {
+			await auth.apiKeys.revoke(apiKey.id);
+			await auth.apiKeys.revoke(apiKey.id);
+		});
+
+		const revoked = logs.filter((l) => l.name === 'janus.apiKey.revoked');
+		expect(revoked.map((l) => l.attributes['janus.apiKey.count'])).toEqual([
+			1, 1,
+		]);
+	});
+
+	it("refuses a revoke with another user's owner and writes no api-key event", async () => {
+		const { auth, current } = await apiKeysSetup();
+		const { apiKey } = await auth.apiKeys.create(current, {
+			name: 'CI',
+			lifetime: '30d',
+		});
+		const other = await auth.signUp({
+			email: 'grace@example.test',
+			password: 'correct horse battery',
+		});
+		const { logs } = await collect(async () => {
+			const error = await rejection(
+				auth.apiKeys.revoke(apiKey.id, { owner: other.user }),
+			);
+			expect(error).toBeDefined();
+		});
+
+		expect(logs.some((l) => l.name.startsWith('janus.apiKey.'))).toBe(false);
+	});
+
+	it('writes one revoked event with the count for revokeAllBound', async () => {
+		const { auth, user, current } = await apiKeysSetup();
+		const bound = { type: 'workspace', id: 'w1' };
+		for (const name of ['a', 'b']) {
+			await auth.apiKeys.create(current, { name, lifetime: '30d', bound });
+		}
+		await auth.apiKeys.create(current, { name: 'free', lifetime: '30d' });
+		const { logs } = await collect(async () => {
+			await auth.apiKeys.revokeAllBound(user, bound);
+		});
+
+		expect(
+			logs
+				.filter((l) => l.name === 'janus.apiKey.revoked')
+				.map((l) => l.attributes),
+		).toEqual([
+			{
+				'janus.user.type': 'user',
+				'user.id': user.id,
+				'janus.apiKey.count': 2,
+			},
+		]);
+	});
+
 	it('never carries the token, the secret or the hash', async () => {
 		const { auth, user, current } = await apiKeysSetup();
 		let token = '';
+		let hint = '';
 		const { all } = await collect(async () => {
 			const created = await auth.apiKeys.create(current, {
 				name: 'secret-name-that-must-not-leak',
@@ -129,6 +191,7 @@ describe('instrumentJanus() API keys', () => {
 				scopes: ['scope-that-must-not-leak'],
 			});
 			token = created.token;
+			hint = created.apiKey.hint;
 			await auth.authenticate(bearer(token), { apiKey: true });
 			await auth.apiKeys.revoke(created.apiKey.id, { owner: user });
 			await auth.apiKeys.revokeAll(user);
@@ -141,6 +204,7 @@ describe('instrumentJanus() API keys', () => {
 		for (const leaked of [
 			token,
 			token.slice(3),
+			hint,
 			secret as string,
 			'secret-name-that-must-not-leak',
 			'scope-that-must-not-leak',

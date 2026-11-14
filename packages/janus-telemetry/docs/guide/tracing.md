@@ -196,11 +196,12 @@ janus.apiKeys.revokeAll
   log  janus.apiKey.revoked              user.id=0198…  janus.apiKey.count=3
 ```
 
-`janus.apiKey.count` is how many keys the call ended; a bulk call that ended
+`janus.apiKey.count` is the keys the call was asked to revoke: 1 for `revoke`,
+the number ended for `revokeAll` and `revokeAllBound`. A bulk call that ended
 none writes nothing, as `@softistx/janus` sends no user event for it. `revoke`
 writes `janus.apiKey.id` and a count of 1, and the `user.id` when it was given
 `{ owner }`. It is named for the call, not the write: its answer is void, so
-revoking a key that was already revoked writes the event too, where the user
+a repeat `revoke` of the same key still writes a count of 1, where the user
 event is sent only for a key the call ended. A password reset or a first proof
 of an e-mail that revokes the user's keys writes no `janus.apiKey.revoked`:
 those flows answer no count. To audit those, listen to `user.apiKeyRevoked`
