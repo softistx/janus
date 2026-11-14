@@ -15,6 +15,9 @@ A personal API key, as its holder and the bound object's owners see it. The
 secret is never here: \`createApiKey\` answers it once.
 """
 type JanusApiKey {
+	"""
+	The key's id: what \`revokeApiKey\` takes. Not the secret.
+	"""
 	id: ID!
 	"""
 	The id of the user who holds the key.
@@ -44,13 +47,20 @@ type JanusApiKey {
 	"""
 	status: JanusApiKeyStatus!
 	"""
-	Timestamps, as ISO-8601 strings. \`lastUsedAt\` is null while the key was
-	never used, and moves at most once per throttle window; \`revokedAt\` is
-	null while the key stands.
+	When the key was created, as an ISO-8601 string.
 	"""
 	createdAt: String!
+	"""
+	When the key stops being usable, as an ISO-8601 string.
+	"""
 	expiresAt: String!
+	"""
+	When the key was last used, as an ISO-8601 string; null while it was never used. It moves at most once per throttle window.
+	"""
 	lastUsedAt: String
+	"""
+	When the key was revoked, as an ISO-8601 string; null while the key stands.
+	"""
 	revokedAt: String
 }
 
@@ -59,7 +69,13 @@ The object a key is bound to: a workspace, an account, a project… as the
 application names it.
 """
 type JanusApiKeyBound {
+	"""
+	What the object is, as the application names its kinds (\`workspace\`).
+	"""
 	type: String!
+	"""
+	The id of the object.
+	"""
 	id: ID!
 }
 
@@ -85,6 +101,9 @@ enum JanusApiKeyStatus {
 A key just created: \`secret\` is the whole token, answered this once.
 """
 type JanusCreatedApiKey {
+	"""
+	The key that was created, as \`apiKeys\` lists it.
+	"""
 	apiKey: JanusApiKey!
 	"""
 	The whole token (\`sl_…\`). Shown only in this answer and never stored: a
@@ -98,7 +117,13 @@ One page of keys, oldest first. \`nextCursor\` is null on the last page; a page
 may hold fewer than \`limit\` keys and still have a next one.
 """
 type JanusApiKeyPage {
+	"""
+	The keys of this page, oldest first.
+	"""
 	items: [JanusApiKey!]!
+	"""
+	Pass it as \`after\` to read the next page; null on the last page.
+	"""
 	nextCursor: String
 }
 
@@ -107,7 +132,13 @@ The lifetimes \`createApiKey\` offers, in days, and the one it takes when
 \`lifetimeDays\` is absent.
 """
 type JanusApiKeyLifetimes {
+	"""
+	The lifetimes a new key may have, in days.
+	"""
 	days: [Int!]!
+	"""
+	The lifetime, in days, taken when \`lifetimeDays\` is absent.
+	"""
 	default: Int!
 }
 
@@ -121,15 +152,39 @@ extend type Query {
 	or \`boundTo\` names no object. A \`boundTo\` empty or over 200 characters is
 	BAD_USER_INPUT (\`field\`).
 	"""
-	apiKeys(boundTo: ID, limit: Int, after: String): JanusApiKeyPage!
-		@authenticated
+	apiKeys(
+		"""
+		The object whose keys to list; absent: the one the request's context names, when the application binds keys.
+		"""
+		boundTo: ID
+		"""
+		The page size: a positive integer, 20 by default, at most 100.
+		"""
+		limit: Int
+		"""
+		The previous page's \`nextCursor\`; absent for the first page.
+		"""
+		after: String
+	): JanusApiKeyPage! @authenticated
 	"""
 	Every key bound to the object \`boundTo\` names (or that the request's
 	context names), whoever holds it: the object owner's view. Paged and
 	refused as \`apiKeys\`, and NOT_FOUND when there is no object.
 	"""
-	boundApiKeys(boundTo: ID, limit: Int, after: String): JanusApiKeyPage!
-		@authenticated
+	boundApiKeys(
+		"""
+		The object whose keys to list; absent: the one the request's context names.
+		"""
+		boundTo: ID
+		"""
+		The page size: a positive integer, 20 by default, at most 100.
+		"""
+		limit: Int
+		"""
+		The previous page's \`nextCursor\`; absent for the first page.
+		"""
+		after: String
+	): JanusApiKeyPage! @authenticated
 	"""
 	The lifetimes a new key may have.
 	"""
@@ -138,7 +193,7 @@ extend type Query {
 
 extend type Mutation {
 	"""
-	Creates a key for the signed-in user, bound to the object \`boundTo\` names
+	Creates a key for the signed-in user. Needs a recent step-up. The key is bound to the object \`boundTo\` names
 	(or that the request's context names) when the application binds keys, and
 	answers its \`secret\`, the only time it is shown. \`lifetimeDays\` is one of
 	\`apiKeyLifetimes.days\` (its \`default\` when absent; BAD_USER_INPUT
@@ -152,9 +207,21 @@ extend type Mutation {
 	\`field\`) before \`authorize\` runs.
 	"""
 	createApiKey(
+		"""
+		The label for the key, 1 to 100 characters.
+		"""
 		name: String!
+		"""
+		One of \`apiKeyLifetimes.days\`; absent: its \`default\`.
+		"""
 		lifetimeDays: Int
+		"""
+		What the key may do, at most 32 of at most 100 characters each; absent: whatever its user may.
+		"""
 		scopes: [String!]
+		"""
+		The object to bind the key to, at most 200 characters; absent: the one the request's context names, when the application binds keys.
+		"""
 		boundTo: ID
 	): JanusCreatedApiKey! @authenticated
 	"""
@@ -164,6 +231,15 @@ extend type Mutation {
 	NOT_FOUND for an id that names neither, whatever \`authorize\` answers, and
 	when \`authorize\` refuses.
 	"""
-	revokeApiKey(id: ID!, boundTo: ID): JanusApiKey! @authenticated
+	revokeApiKey(
+		"""
+		The id of the key to revoke.
+		"""
+		id: ID!
+		"""
+		The object the key is bound to; absent: the one the request's context names, or none for the user's own key.
+		"""
+		boundTo: ID
+	): JanusApiKey! @authenticated
 }
 `;
