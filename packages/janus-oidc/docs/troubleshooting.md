@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-oidc`
 
-Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
+Installing `@softistx/janus*` from npm.softistx.com fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see. A wiring mistake is a `TypeError`,
 thrown when the provider or its handlers are made. This package defines no error

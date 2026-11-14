@@ -3,7 +3,7 @@ description: 'Common setup steps for CI jobs'
 
 inputs:
   token:
-    description: 'Token that reads the private @softistx packages (the PACKAGES_TOKEN secret); a composite action cannot read secrets itself.'
+    description: 'Token that reads the private @softistx packages (the NPM_REGISTRY_TOKEN secret); a composite action cannot read secrets itself.'
     required: true
   save-cache:
     description: 'Save the Bun cache at the end of the job. "false" for a job that installs versions bun.lock does not hold: it restores the cache and never writes it.'
@@ -44,8 +44,8 @@ runs:
         restore-keys: |
           bun-${{ runner.os }}-
     - name: Install dependencies
-      # bunfig.toml reads GITHUB_TOKEN for the @softistx scope (GitHub
-      # Packages, private): the in-house peers (@softistx/mongo, redis,
+      # bunfig.toml reads NPM_REGISTRY_TOKEN for the @softistx scope (npm.softistx.com,
+      # private): the in-house peers (@softistx/mongo, redis,
       # drizzle, telemetry, mail*) install from it. The siblings are
       # workspace links; @nxgt/* still on npmjs need nothing.
       #
@@ -59,4 +59,4 @@ runs:
       shell: bash
       env:
         REDISMS_DISABLE_POSTINSTALL: '1'
-        GITHUB_TOKEN: ${{ inputs.token }}
+        NPM_REGISTRY_TOKEN: ${{ inputs.token }}

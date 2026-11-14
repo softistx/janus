@@ -17,7 +17,7 @@ The image side below is written with
 0.4 and its `@softistx/image/s3` subpath over
 [`@softistx/s3`](https://github.com/softistx/nxgt-data/blob/develop/packages/s3/README.md),
 **for example**: any storage works, since janus keeps only the id. Both are
-private packages on GitHub Packages (they moved from `@nxgt/image` and
+private `@softistx` packages (they moved from `@nxgt/image` and
 `@nxgt/s3` on npm). Their calls — `defineImageSet`, `bindImageStore`,
 `store.replace`, `store.remove`, `store.bytes` — are the ones the recipe uses;
 swap them for your own storage calls. `@softistx/image` runs on Bun 1.4.1 or

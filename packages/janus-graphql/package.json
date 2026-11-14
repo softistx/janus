@@ -39,7 +39,7 @@
 		"directory": "packages/janus-graphql"
 	},
 	"publishConfig": {
-		"registry": "https://npm.pkg.github.com",
+		"registry": "https://npm.softistx.com/",
 		"access": "restricted"
 	},
 	"scripts": {

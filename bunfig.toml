@@ -1,11 +1,12 @@
 # Bun is the package manager here, so registry configuration lives in bunfig,
 # not in a .npmrc, which this repository does not commit.
 #
-# @softistx/* are private on GitHub Packages, which demands a token to install
-# as well as to publish. `$GITHUB_TOKEN` is read from the environment and
-# never committed: a classic PAT with `read:packages` locally, the
-# PACKAGES_TOKEN org secret in CI (passed as GITHUB_TOKEN; a job's own token
-# cannot read other repositories' private packages). @nxgt/* and @alxia/* (other repositories, not moved yet)
-# still come from npmjs and need nothing.
+# @softistx/* come from the owner's Verdaccio, npm.softistx.com (since
+# 2026-11-14, SteveGT96/nxgt-docker#58), which demands a token to install.
+# `$NPM_REGISTRY_TOKEN` is read from the environment and never committed: the
+# read token locally (exported by ~/.zshenv), the NPM_REGISTRY_TOKEN org
+# secret in CI. Publishing uses NPM_REGISTRY_PUBLISH_TOKEN
+# (scripts/publish-registries.ts). @nxgt/* and @alxia/* (other repositories,
+# not moved yet) still come from npmjs and need nothing.
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }

@@ -14,8 +14,9 @@ The surface is **flow-shaped and deliberately not Kratos's**: `user.email`, not
 derived from a schema annotation. Kratos is what this replaces, not the model
 to follow.
 
-It is a **private product**, published to GitHub Packages under `@softistx`
-(owner, 2026-11-04). The parc will be its first user, not its audience. Two things follow from that and they are the
+It is a **private product**, published under `@softistx` to the owner's registry,
+`npm.softistx.com` (Verdaccio, since 2026-11-14, SteveGT96/nxgt-docker#58), and
+for 30 days to GitHub Packages too (owner, 2026-11-04 for the scope). The parc will be its first user, not its audience. Two things follow from that and they are the
 reason most of this file exists: a published entry point is a promise, and
 **type safety is the selling point**, which means it has to be measured rather
 than claimed.
@@ -76,7 +77,7 @@ refreshed: `@softistx/redis` 0.19.0 (lock refreshed 2026-11-12) and `@softistx/m
 `@softistx/redis/testing` (since 0.8.0): the floors job runs the same specs on
 `@softistx/redis` 0.14.0, which has no such subpath. The newest end of each range is the `Newest
 peers` job's, below. Every floor sits below the lock and is tested in CI by
-the nightly `floors` job, on the floor's tarball from its registry (GitHub Packages for `@softistx/*`, with `$GITHUB_TOKEN`), outside the lock
+the nightly `floors` job, on the floor's tarball from its registry (npm.softistx.com for `@softistx/*`, with `$NPM_REGISTRY_TOKEN`), outside the lock
 (`scripts/run-on-peer-floor.ts`), each suite with its typecheck: step *Run
 janus-mongo and the kit's mongo specs on @softistx/mongo 0.27.0*, and the
 `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry` 0.3.0 steps,
@@ -121,7 +122,7 @@ for byte as before. An override added to a catalogue must use the presets'
 kebab-case key. The floor, 1.5.0, is tested in CI, step *Run janus-mail on
 @softistx/mail 1.5.0* of the nightly `floors` job: the `janus-mail` suite and its
 typecheck, rendering the `mails/` this build wrote, on the floor's tarball
-from GitHub Packages, outside the lock — so every lock bump meets the floor as well as
+from npm.softistx.com, outside the lock — so every lock bump meets the floor as well as
 the latest. The `mails/` build reads the same under every `@softistx/mail` in
 the range, and **the build checks that it will**: a renderer reads every
 manifest format up to its own, `@softistx/mail` 1.5.0 reads up to format 2, and
@@ -135,7 +136,7 @@ floor rises to an `@softistx/mail` that reads it
 **A new `@nxgt/*` or `@softistx/*` release is found by a schedule, not by memory.** A range
 admits it the day it is published; the specs meet it only once the lock is
 bumped. `bun run nxgt:outdated` (`scripts/check-nxgt-versions.ts`, spec'd in
-`scripts/check-nxgt-versions.spec.ts`) lists every `@nxgt/*` (npm) and `@softistx/*` (GitHub Packages, read with `$GITHUB_TOKEN`, `PACKAGES_TOKEN` in CI) devDependency
+`scripts/check-nxgt-versions.spec.ts`) lists every `@nxgt/*` (npm) and `@softistx/*` (npm.softistx.com, read with `$NPM_REGISTRY_TOKEN`, the org secret of the same name in CI) devDependency
 from outside this repository — the mail-* build packages included — whose
 locked version is behind its registry's `latest`: exit 0 when all are current, 1 when
 something is behind, 2 when the registry did not answer, which is never read
@@ -551,25 +552,28 @@ as `createMailRenderer({ files })`, from memory. The package's
 `bundled.spec.ts` bundles an entry with `bun build` and runs it; the artifact
 spec renders from `dist/` alone.
 
-`bunfig.toml` reads the registry token from `$GITHUB_TOKEN` (the release
-job's, a `read:packages` PAT locally), **never a committed `.npmrc`**: an unset
-variable in an `.npmrc` sends an **empty** token, which the registry answers with
-a 401. `bun publish` authenticates with `Bearer $GITHUB_TOKEN` from that
-bunfig entry (measured on Bun 1.4.4); the release job needs no npmrc.
+`bunfig.toml` reads the registry token from `$NPM_REGISTRY_TOKEN` (the org
+secret of that name in CI, the read token exported by `~/.zshenv` locally),
+**never a committed `.npmrc`**: an unset variable in an `.npmrc` sends an
+**empty** token, which the registry answers with a 401. The `@softistx` scope
+points at `https://npm.softistx.com/`, and every package's `publishConfig`
+names it too.
 
-**After the first publish of a package**, check its visibility —
-`gh api orgs/softistx/packages/npm/<name> --jq .visibility` must answer
-`private`. Consumers read the packages through an org secret
-`PACKAGES_TOKEN` (a classic PAT with `read:packages`, available to private
-repositories; a **public** consumer repository is not covered, it needs the secret at
-repository level or the org secret's visibility widened): the consumer's install step sets
-`GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}`, which `bunfig.toml` reads. A job's
-own `GITHUB_TOKEN` cannot read another repository's private package without
-per-package access, which is why no per-package "Manage Actions access" is
-granted. Locally, `gh auth refresh -s read:packages,write:packages` then
-`export GITHUB_TOKEN=$(gh auth token)`. This repository's release job keeps its
-job `GITHUB_TOKEN` with `packages: write`. The install error and its causes are
-in `packages/janus/docs/troubleshooting.md`.
+**Publishing goes to both registries for 30 days** (owner, 2026-11-14,
+SteveGT96/nxgt-docker#58): `scripts/publish.ts` publishes each unpublished
+version to npm.softistx.com (primary, `$NPM_REGISTRY_PUBLISH_TOKEN`) and to
+GitHub Packages (`https://npm.pkg.github.com/`, `$GITHUB_TOKEN` with
+`packages: write`), asking each registry on its own and skipping a version it
+already holds (`scripts/publish-registries.ts`, spec'd beside it). Each
+`bun publish` gets a throwaway bunfig through `--config` holding that
+registry's token, because Bun sends the loaded bunfig's `@softistx` scope
+token to whatever `--registry` names: the repository's own bunfig would hand
+the read token to GitHub. Check each version on both after a publish
+(`npm view @softistx/<pkg>@<v> --registry https://npm.softistx.com`). After the
+30 days the GitHub entry leaves `REGISTRIES`. A consumer's `bun.lock` carries
+no `npm.pkg.github.com` tarball URL (`grep -c npm.pkg.github.com bun.lock`
+answers 0), or its installs keep spending the GitHub quota. The install error
+and its causes are in `packages/janus/docs/troubleshooting.md`.
 
 **Every job picks its runner from the org variable `CI_RUNNER_LIBS`** (libraries;
 applications read `CI_RUNNER_APPS`):
@@ -903,7 +907,7 @@ named as `<package>: the tarball ships test code: dist/x.fixtures.d.ts`), a
 `link:`, `file:` or unresolved `workspace:` a consumer installs, a package that lists itself, a sibling
 pinned exactly or a range other than the one its spec produces, a required peer on no
 registry, and a package whose `publishConfig` is not `{ registry:
-"https://npm.pkg.github.com", access: "restricted" }`; then an install that fails, a subpath that does not load, a class
+"https://npm.softistx.com/", access: "restricted" }`; then an install that fails, a subpath that does not load, a class
 defined twice, an import in a built file that the manifest does not declare,
 an import whose types do not reach a consumer, and a bin that does not run. The import check reads each package's built `.js`
 through Bun's own scanner and its `.d.ts` through `declarations.ts` (a

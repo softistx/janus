@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-oauth`
 
-Installing `@softistx/janus*` from GitHub Packages fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages).
+Installing `@softistx/janus*` from npm.softistx.com fails with a 401 or 404? See
+[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see. Protocol refusals are an
 `OAuthError` (a server fault such as a missing signing key is one too, with status 503) with an RFC `code` (`error`) and a `description`

@@ -29,8 +29,9 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-# `packages: write` lets the job's GITHUB_TOKEN publish to GitHub Packages, where
-# the @softistx scope lives; no npm token or environment is involved.
+# Every version is published to npm.softistx.com (NPM_REGISTRY_PUBLISH_TOKEN,
+# the primary) and, for 30 days, to GitHub Packages too: `packages: write` lets
+# the job's GITHUB_TOKEN do the second. No npm token or environment is involved.
 permissions:
   contents: write
   pull-requests: write
@@ -55,20 +56,20 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
         with:
-          token: ${{ secrets.PACKAGES_TOKEN }}
+          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       - name: Build packages
         run: bun run build
-      # Reads the other repositories' private @softistx packages, which the
-      # job's own token cannot: so it runs here with PACKAGES_TOKEN, not inside
+      # Reads the other repositories' private @softistx packages from
+      # npm.softistx.com with the read token, so it runs here, not inside
       # `changeset:publish`, and that script (build, then publish) is left
-      # with the job token for `bun publish` alone.
+      # with the publish tokens alone.
       - name: Verify the artifacts
         run: bun run verify:artifacts
         env:
-          GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-      # No npmrc: `bun publish` authenticates with
-      # `Bearer $GITHUB_TOKEN` from the `[install.scopes]` entry of `bunfig.toml`
-      # (measured on Bun 1.4.4).
+          NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
+      # No npmrc: `scripts/publish.ts` hands `bun publish` a throwaway bunfig
+      # per registry (`--config`, measured on Bun 1.4.4) holding that
+      # registry's token.
       - name: Version or publish
         id: changesets
         uses: changesets/action@v2
@@ -80,12 +81,15 @@ jobs:
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
-          # changelog-github reads GITHUB_TOKEN while versioning, and `bun publish`
-          # reads it through bunfig.toml to publish to GitHub Packages.
+          # changelog-github reads GITHUB_TOKEN while versioning, and
+          # `scripts/publish.ts` publishes with it to GitHub Packages.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Read by `changeset:version` for its `bun install --lockfile-only`,
-          # which resolves the private @softistx peers the job token cannot read.
-          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+          # The primary registry's publish token (npm.softistx.com).
+          NPM_REGISTRY_PUBLISH_TOKEN: ${{ secrets.NPM_REGISTRY_PUBLISH_TOKEN }}
+          # Read by `changeset:version` (bunfig.toml) for its
+          # `bun install --lockfile-only`, which resolves the private @softistx
+          # peers from npm.softistx.com.
+          NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
 
   # Closes the issues filed here that this release fixed: labels each
   # `released`, closes it, and comments "Fixed in <pkg>@<ver>" once. The
@@ -116,7 +120,7 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
         with:
-          token: ${{ secrets.PACKAGES_TOKEN }}
+          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       # The JSON goes through env, never into the command line.
       - name: Close the issues this release fixed
         continue-on-error: true

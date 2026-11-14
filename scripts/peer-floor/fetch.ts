@@ -1,11 +1,11 @@
 const NPM = 'https://registry.npmjs.org';
-const GITHUB = 'https://npm.pkg.github.com';
+const GITHUB = 'https://npm.softistx.com';
 
-/** `@softistx/*` are on GitHub Packages and need `$GITHUB_TOKEN`; the rest on npm. */
+/** `@softistx/*` are on npm.softistx.com and need `$NPM_REGISTRY_TOKEN`; the rest on npm. */
 function registryFor(name: string): { url: string; headers: HeadersInit } {
 	if (!name.startsWith('@softistx/')) return { url: NPM, headers: {} };
-	const token = process.env['GITHUB_TOKEN'];
-	if (!token) throw new Error(`${name}: GITHUB_TOKEN is not set`);
+	const token = process.env['NPM_REGISTRY_TOKEN'];
+	if (!token) throw new Error(`${name}: NPM_REGISTRY_TOKEN is not set`);
 	return { url: GITHUB, headers: { authorization: `Bearer ${token}` } };
 }
 /** A registry that does not answer fails the step, not the job's timeout. */
@@ -31,7 +31,7 @@ export async function download(
 	const signal = AbortSignal.timeout(TIMEOUT_MS);
 	const { url, headers } = registryFor(name);
 	type Dist = { tarball: string; integrity: string };
-	// GitHub Packages answers 405 to `/<name>/<version>`: read the packument.
+	// The packument is read for , the per-version document for npm's.
 	const github = url === GITHUB;
 	const meta = await fetch(
 		github ? `${url}/${name.replace('/', '%2F')}` : `${url}/${name}/${version}`,

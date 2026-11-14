@@ -32,14 +32,14 @@ export const access = permissions({ model, store: mongo.relations });
 
 ## Install
 
-The package is private on GitHub Packages. Point the scope at it in `bunfig.toml`
-(`GITHUB_TOKEN` is a `read:packages` token: your `gh auth token` locally, the org
-secret `PACKAGES_TOKEN` in CI, see
-[Installing from GitHub Packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-from-github-packages)):
+The package is private, on the owner's registry `npm.softistx.com`. Point the scope at it
+in `bunfig.toml` (`NPM_REGISTRY_TOKEN` is the registry's read token, the org
+secret `NPM_REGISTRY_TOKEN` in CI, see
+[Installing `@softistx` packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages)):
 
 ```toml
 [install.scopes]
-"@softistx" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
 ```
 
 ```sh
