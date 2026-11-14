@@ -28,6 +28,13 @@ export interface RecoveryCodesIssued<U> {
 	readonly recoveryCodes: readonly string[];
 }
 
+/** What `secondFactor.spendRecoveryCode` answers: the user, and how many codes are left. No session. */
+export interface SpentRecoveryCode<U> {
+	readonly user: U;
+	/** The user's recovery codes still unused, this one spent. `0`: regenerate them. */
+	readonly recoveryCodesLeft: number;
+}
+
 /** What `secondFactor.recover` answers: the session, and how many codes are left. */
 export type RecoveredSignIn<U> = SignedIn<U> & {
 	/** The user's recovery codes still unused, this one spent. `0`: regenerate them. */
@@ -84,6 +91,23 @@ export interface SecondFactorApi<U> {
 			code: string,
 			options?: WriteOptions,
 		): Promise<RecoveryCodesIssued<U>>;
+		/**
+		 * Spends one **recovery code** outside a sign-in — to turn the factor off
+		 * from a session that already stands, say. Opens no session, sends no
+		 * event and no sign-in notice. `CODE_INVALID` when the code is not one
+		 * of the user's or was already used, `SECOND_FACTOR_NOT_ENROLLED`
+		 * without an active factor, `NOT_FOUND` for an unknown user.
+		 *
+		 * It takes the **five attempts per user per 15-minute window**
+		 * `regenerateRecoveryCodes` takes, in the same count: past the fifth
+		 * every call is `CODE_INVALID` with `attemptsLeft: 0`,
+		 * `reason: 'throttled'` and `retryAfter`, the right code included.
+		 */
+		spendRecoveryCode(
+			user: UserRef,
+			code: string,
+			options?: WriteOptions,
+		): Promise<SpentRecoveryCode<U>>;
 		/** Removes the factor, active or waiting, and its recovery codes. A user without one is answered as is. */
 		disable(user: UserRef, options?: WriteOptions): Promise<U>;
 		/**

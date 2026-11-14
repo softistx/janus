@@ -193,6 +193,7 @@ export type {
 	SocialFlowStart,
 	SocialLink,
 	SocialLinked,
+	SpentRecoveryCode,
 	StepUpApi,
 	StepUpByApp,
 	StepUpByEmail,

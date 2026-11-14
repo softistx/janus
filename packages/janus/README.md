@@ -749,6 +749,7 @@ if (result.status === 'secondFactor') {
 
 await auth.secondFactor.recoveryCodesLeft(user);             // 9, or null without an active factor
 await auth.secondFactor.regenerateRecoveryCodes(user, code); // { user, recoveryCodes }: ten new, the old ones end
+await auth.secondFactor.spendRecoveryCode(user, recoveryCode); // { user, recoveryCodesLeft }: no session, no event, same attempts
 await auth.secondFactor.disable(user);                       // the factor and its recovery codes
 ```
 
@@ -787,6 +788,10 @@ Sealing a secret of your own with the same keys? `sealerFor(keys, 'integration-k
   `attemptsLeft`, and past the fifth every call is refused until the next
   window, with `reason: 'throttled'` and `retryAfter`, the seconds until it
   frees (`stepUp.confirm` with an app's code shares the window).
+  `spendRecoveryCode(user, code)` spends one outside a sign-in — to turn the
+  factor off from a standing session — and answers
+  `{ user, recoveryCodesLeft }`: no session, no event, the same five
+  attempts per window as `regenerateRecoveryCodes`.
 - **`keys` seal every TOTP secret** with AES-256-GCM before a store sees it,
   and key the recovery codes' hashes. The first seals and every key opens, so
   keys rotate: put the new one first, keep the old one until no secret is

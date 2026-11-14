@@ -1801,7 +1801,9 @@ If the visitor typed the code from the e-mail correctly, see
 
 `TokenError`, with `attemptsLeft: 0`, `reason: 'throttled'` and `retryAfter`, the seconds until the window frees.
 
-**When:** `secondFactor.regenerateRecoveryCodes(user, code)` after five codes
+**When:** `secondFactor.regenerateRecoveryCodes(user, code)` — or
+`secondFactor.spendRecoveryCode(user, code)`, which shares the count, with
+the message `secondFactor.spendRecoveryCode: too many codes tried …` — after five codes
 were already tried for that user in the current window — whatever this code
 is, **the right one included**. Nothing is compared and nothing is written.
 **Why:** the call's code is the only thing between a stolen session and new
