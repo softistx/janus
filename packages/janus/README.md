@@ -1339,6 +1339,7 @@ const current = await auth.authenticate(request); // a fresh session
 if (current === null) return new Response(null, { status: 401 });
 const { apiKey, token } = await auth.apiKeys.create(current, { name: 'CI', lifetime: '90d' });
 const { items } = await auth.apiKeys.list(current.user);
+const one = await auth.apiKeys.get(apiKey.id, { owner: current.user }); // ApiKey | null
 await auth.apiKeys.revoke(apiKey.id, { owner: current.user });
 ```
 
@@ -1352,7 +1353,11 @@ when the link proved the e-mail. The first proof of an e-mail (sign-in code,
 sign-in link, `verifyEmail` with `firstProof`, `proveFirst`) revokes them too.
 `create` refuses a user whose e-mail is not verified with `EMAIL_UNVERIFIED`
 when the type holds an e-mail. A key is read from `Authorization: Bearer`
-only, never from the cookie or `X-Session-Token`.
+only, never from the cookie or `X-Session-Token`. `get(id, { owner })` reads one
+key (`null` for an unknown id or another user's key): **without `owner` it is
+not user-scoped, an administrator's read, never to be answered to a request
+without checking `userId`**. A revoked or lapsed key is answered as it is.
+`list(user, { bound })` filters on a bound object (`null`: the unbound keys).
 
 Keys are accepted **only where you ask**. Without `apiKey: true`, a key-shaped
 bearer answers `null`:
@@ -2056,9 +2061,11 @@ The API key store, `ApiKeyStore`, is a **separate, optional port**: no adapter
 has to implement it, and `JanusStores` does not change. Its suite is
 `describeApiKeyStores({ name, harness })` (`referenceApiKeyHarness()` is the
 example; `assertApiKeyStore` and `createMemoryApiKeys()` are its guard and
-reference store). Two capabilities are optional, each a pair of methods:
+reference store). Three capabilities are optional:
 `bound` (`listBoundApiKeys`, `revokeBoundApiKeys`; a store with it also keeps
-`scopes` and `bound` on the record) and `expiryNotice` (`listExpiringApiKeys`,
+`scopes` and `bound` on the record), `userBound` (`listUserBoundApiKeys`, one
+method that needs `bound`: `list(user, { bound })` in one read, else the core
+reads the user's keys and filters) and `expiryNotice` (`listExpiringApiKeys`,
 `markApiKeyExpiryNotified`), typed `ApiKeyBoundMethods` and
 `ApiKeyExpiryNoticeMethods` over `ApiKeyStoreBase`: an adapter with one writes
 `implements ApiKeyStore, ApiKeyBoundMethods`. Half a pair is refused; the suite skips the cases
@@ -2820,13 +2827,13 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and thirty plausible mistakes, three hundred and thirty refused at compile time — and
+**Three hundred and thirty-one plausible mistakes, three hundred and thirty-one refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
-are folders with one file per behaviour: `test/types/port/` (forty-eight, on
+are folders with one file per behaviour: `test/types/port/` (forty-nine, on
 the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and ninety, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,

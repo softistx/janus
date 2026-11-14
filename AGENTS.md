@@ -200,8 +200,8 @@ Declared here so the review agent does not flag them on every pass.
   keep its `type`. That is an adapter's defect found at call time, never a
   value from a request, and its message carries no value.
   A fifth: the API key calls that need an optional store capability
-  (`create` with `scopes` or `bound`, `listBound` and `revokeAllBound` need
-  `bound`; `expiring` and `markExpiryNotified` need `expiryNotice`) throw a
+  (`create` with `scopes` or `bound`, `list` with `bound`, `listBound` and
+  `revokeAllBound` need `bound`; `expiring` and `markExpiryNotified` need `expiryNotice`) throw a
   `TypeError` at call time when the adapter lacks it, before anything is
   written, and `expiring({ within })` with a `within` that is no duration is
   one too. The first is the wiring's defect, the second the application's

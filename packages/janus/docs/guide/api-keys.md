@@ -93,6 +93,7 @@ const { apiKey, token } = await auth.apiKeys.create(current, {
 
 ```ts
 const page = await auth.apiKeys.list(user, { limit: 20 }); // oldest first
+const key = await auth.apiKeys.get(id, { owner: current.user }); // ApiKey | null
 await auth.apiKeys.revoke(id, { owner: current.user }); // a request-supplied id
 await auth.apiKeys.revokeAll(user); // → how many
 ```
@@ -100,6 +101,13 @@ await auth.apiKeys.revokeAll(user); // → how many
 - `list` answers every key of the user — standing, revoked and lapsed — as
   `ApiKey`s (no hash, no token), with the usual `limit` and `after` cursor. A
   user without keys has an empty page.
+- `get(id, { owner })` answers one key as `list` does, or `null` for an
+  unknown or malformed id (without reading the store) and, with `owner`, for
+  a key of another user. A revoked or lapsed key is answered as it is: `get`
+  does not check validity, `authenticate` does. **Pass `owner` whenever the
+  id came from a request.** Without it any key is answered: the
+  administrator's path, never to be answered to a request without checking
+  `userId`. A store failure throws.
 - `revoke(id, { owner })` makes a key of **another user** `NOT_FOUND`, the same
   as an unknown or malformed id, so a request cannot tell which keys exist.
   **Always pass `owner` when the id came from a request.** Without it any key
@@ -209,6 +217,20 @@ const revoked = await auth.apiKeys.revokeAllBound(user, { type: 'workspace', id 
   object and answers how many: when a member leaves a workspace, say. The
   user's other keys stand.
 - Both need the `bound` capability; without it they are a `TypeError`.
+
+To list **one user's** keys of an object, filter `list`:
+
+```ts
+const mine = await auth.apiKeys.list(user, { bound: { type: 'workspace', id } });
+const unbound = await auth.apiKeys.list(user, { bound: null }); // the user's unbound keys
+```
+
+- `bound` absent lists every key; an object lists those bound to it; `null`
+  lists the unbound ones. A value that is not `{ type, id }` has an empty
+  page. A bad cursor is `INVALID_CURSOR`.
+- It needs the `bound` capability (a `TypeError` before any read without it).
+  A store with `listUserBoundApiKeys` answers in one read; without it the core
+  reads the user's keys 100 at a time and keeps those that match.
 
 ## Expiry notices
 

@@ -5,7 +5,9 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Bound API key pages in one core call** — `apiKeys` and `revokeApiKey` use
+  the core's `apiKeys.list(user, { bound })` and `apiKeys.get(id)` instead of
+  reading the key history themselves: complete once released.
 
 ## Next
 

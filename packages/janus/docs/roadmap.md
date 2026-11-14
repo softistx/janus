@@ -13,6 +13,12 @@ dates here, and the version something shipped in is the only number.
   (`createDrizzleApiKeys`), the kit's `apiKeys: true` option and the telemetry
   flow are all in: complete once the effort lands in `develop`.
 
+- **`apiKeys.get` and a bound filter on `apiKeys.list`** — `get(id, { owner })`
+  reads one key by id, and `list(user, { bound })` pages one user's keys of an
+  object (`null` for the unbound ones), in one read on a store with the new
+  optional `userBound` capability and by filtering the user's keys on any
+  other: complete once released.
+
 ## Next
 
 Nothing yet.
