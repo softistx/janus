@@ -84,8 +84,8 @@ describe('connectKit() over MongoDB with apiKeys', () => {
 			() => 'resolved',
 			(error: Error) => error.message,
 		);
-		expect(outcome).toContain(
-			"Janus's collections are not in sync with @softistx/janus-mongo: apiKeys (missing).",
+		expect(outcome).toBe(
+			"connectKit: Janus's collections are not in sync with @softistx/janus-mongo: apiKeys (missing). Run syncMongoApiKeys(db), a deployment step, against the database `mongo` names.",
 		);
 		expect(
 			(await db.listCollections().toArray()).map(({ name }) => name),
