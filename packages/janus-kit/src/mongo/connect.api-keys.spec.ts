@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { janus, scryptHasher } from '@softistx/janus';
-import { syncMongoApiKeys } from '@softistx/janus-mongo';
+import { syncMongoAdapter, syncMongoApiKeys } from '@softistx/janus-mongo';
+import type { Db } from 'mongodb';
 import { z } from 'zod';
 import { defineConfig } from './config';
 import { connectKit } from './connect';
@@ -12,6 +13,25 @@ import { mongoPerFile } from './connect.fixtures';
 const { database } = mongoPerFile();
 const user = z.object({ email: z.email() });
 const hasher = scryptHasher({ cost: 10 });
+
+function withApiKeys(db: Db) {
+	return defineConfig({
+		mongo: { db },
+		apiKeys: true,
+		auth: (adapters) =>
+			janus({
+				user,
+				password: { login: 'email' },
+				hasher,
+				...adapters,
+				apiKeys: {
+					store: adapters.apiKeyStore,
+					prefix: 'sl_',
+					lifetimes: ['30d'],
+				},
+			}),
+	});
+}
 
 describe('connectKit() over MongoDB with apiKeys', () => {
 	it('wires the API key store: a key is created and authenticates a request', async () => {
@@ -90,6 +110,44 @@ describe('connectKit() over MongoDB with apiKeys', () => {
 		expect(
 			(await db.listCollections().toArray()).map(({ name }) => name),
 		).not.toContain('apiKeys');
+	});
+
+	it('names both sync calls when apiKeys and another collection are missing', async () => {
+		const db = await database();
+		await db.collection('users').dropIndex('loginUnique');
+		const outcome = await connectKit(withApiKeys(db)).then(
+			() => 'resolved',
+			(error: Error) => error.message,
+		);
+		expect(outcome).toBe(
+			"connectKit: Janus's collections are not in sync with @softistx/janus-mongo: users (indexes), apiKeys (missing). Run syncMongoAdapter(db) and syncMongoApiKeys(db), a deployment step, against the database `mongo` names.",
+		);
+	});
+
+	it('warns naming syncMongoApiKeys(db) when only the apiKeys collection drifted', async () => {
+		const db = await database();
+		await syncMongoAdapter(db);
+		await syncMongoApiKeys(db);
+		await db.command({ collMod: 'apiKeys', validator: {} });
+		const warnings: { message: string; code: string | undefined }[] = [];
+		const onWarning = (warning: Error & { code?: string }) => {
+			warnings.push({ message: warning.message, code: warning.code });
+		};
+		process.on('warning', onWarning);
+		try {
+			await using kit = await connectKit(withApiKeys(db));
+			expect((await kit.ping()).ok).toBe(true);
+			await new Promise((resolve) => setImmediate(resolve));
+			expect(warnings).toEqual([
+				{
+					message:
+						"connectKit: Janus's collections differ from this @softistx/janus-mongo's definitions: apiKeys (validator). Run syncMongoApiKeys(db) once every instance runs this version.",
+					code: 'JANUS_KIT_COLLECTIONS_DRIFTED',
+				},
+			]);
+		} finally {
+			process.off('warning', onWarning);
+		}
 	});
 
 	it('requires and wires nothing without it', async () => {

@@ -292,6 +292,9 @@ index. Anything else that differs is [only a warning](#connectkit-januss-collect
   hand. A missing login index is the dangerous one: two users could share a
   login.
 
+When the missing collection is `apiKeys`, the message names
+`syncMongoApiKeys(db)`, or both calls when another collection is also missing.
+
 **Fix:** run the sync where you deploy, with a user that holds `dbAdmin`, and
 name the database in the URL:
 
