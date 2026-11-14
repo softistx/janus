@@ -52,9 +52,9 @@
 		"@softistx/mongo": "^0.29.0",
 		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.4",
-		"mongodb": "^7.6.0",
-		"mongodb-memory-server-core": "11.2.0",
-		"zod": "^4.6.5"
+		"mongodb": "^7.9.0",
+		"mongodb-memory-server-core": "11.3.0",
+		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
 		"@softistx/mongo": ">=0.27.0 <1",
