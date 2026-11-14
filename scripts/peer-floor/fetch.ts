@@ -1,12 +1,12 @@
 const NPM = 'https://registry.npmjs.org';
-const GITHUB = 'https://npm.softistx.com';
+const SOFTISTX = 'https://npm.softistx.com';
 
 /** `@softistx/*` are on npm.softistx.com and need `$NPM_REGISTRY_TOKEN`; the rest on npm. */
 function registryFor(name: string): { url: string; headers: HeadersInit } {
 	if (!name.startsWith('@softistx/')) return { url: NPM, headers: {} };
 	const token = process.env['NPM_REGISTRY_TOKEN'];
 	if (!token) throw new Error(`${name}: NPM_REGISTRY_TOKEN is not set`);
-	return { url: GITHUB, headers: { authorization: `Bearer ${token}` } };
+	return { url: SOFTISTX, headers: { authorization: `Bearer ${token}` } };
 }
 /** A registry that does not answer fails the step, not the job's timeout. */
 const TIMEOUT_MS = 60_000;
@@ -31,10 +31,12 @@ export async function download(
 	const signal = AbortSignal.timeout(TIMEOUT_MS);
 	const { url, headers } = registryFor(name);
 	type Dist = { tarball: string; integrity: string };
-	// The packument is read for , the per-version document for npm's.
-	const github = url === GITHUB;
+	// The packument is read for npm.softistx.com, the per-version document for npm's.
+	const softistx = url === SOFTISTX;
 	const meta = await fetch(
-		github ? `${url}/${name.replace('/', '%2F')}` : `${url}/${name}/${version}`,
+		softistx
+			? `${url}/${name.replace('/', '%2F')}`
+			: `${url}/${name}/${version}`,
 		{
 			signal,
 			headers,
@@ -44,7 +46,7 @@ export async function download(
 	const body = (await meta.json()) as
 		| { dist: Dist }
 		| { versions?: Record<string, { dist: Dist }> };
-	const dist = github
+	const dist = softistx
 		? (body as { versions?: Record<string, { dist: Dist }> }).versions?.[
 				version
 			]?.dist

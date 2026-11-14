@@ -7,8 +7,9 @@
  * second.
  */
 
+import { rmSync, writeFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { $ } from 'bun';
 
@@ -48,8 +49,9 @@ function tokenOf(registry: Registry): string {
  * Already on this registry at this exact version? Neither registry has a
  * per-version document that answers the same way, so this reads the package's
  * document and looks the version up. Only a 404 means "never published"; a
- * 401 or 403 is a token problem and throws rather than letting `bun publish`
- * try a version that may exist.
+ * 401 or 403 is a token problem, a registry that does not answer or answers
+ * 5xx is down, and a 200 that is not a package document is unreadable: each
+ * throws rather than letting `bun publish` try a version that may exist.
  */
 export async function isPublished(
 	registry: Registry,
@@ -60,6 +62,10 @@ export async function isPublished(
 	const token = tokenOf(registry);
 	const res = await fetcher(`${registry.url}${name.replace('/', '%2F')}`, {
 		headers: { authorization: `Bearer ${token}` },
+	}).catch((error: unknown) => {
+		throw new Error(
+			`${name}: ${registry.label} did not answer (${error instanceof Error ? error.message : String(error)})`,
+		);
 	});
 	if (res.status === 404) return false;
 	if (!res.ok) {
@@ -68,9 +74,15 @@ export async function isPublished(
 		);
 	}
 	const doc = (await res.json().catch(() => null)) as {
-		versions?: Record<string, unknown>;
+		versions?: unknown;
 	} | null;
-	return doc?.versions?.[version] !== undefined;
+	const versions = doc?.versions;
+	if (typeof versions !== 'object' || versions === null) {
+		throw new Error(
+			`${name}: ${registry.label} answered an unreadable document`,
+		);
+	}
+	return (versions as Record<string, unknown>)[version] !== undefined;
 }
 
 /**
@@ -93,9 +105,45 @@ export async function registriesMissing(
 	return missing;
 }
 
+const cleanups = new Set<() => void>();
+
+function leave(signal: 'SIGINT' | 'SIGTERM'): void {
+	for (const cleanup of cleanups) {
+		try {
+			cleanup();
+		} catch {
+			// Best effort: the others still run, and the process is leaving.
+		}
+	}
+	process.exit(128 + constants.signals[signal]);
+}
+const onInt = () => leave('SIGINT');
+const onTerm = () => leave('SIGTERM');
+
+/**
+ * Runs `cleanup` synchronously when SIGINT or SIGTERM arrives, then exits with
+ * `128 + <signal>`; every registered cleanup runs before the exit. Returns the
+ * function that unregisters it, which removes the listeners with the last one.
+ */
+export function cleanupOnSignal(cleanup: () => void): () => void {
+	if (cleanups.size === 0) {
+		process.on('SIGINT', onInt);
+		process.on('SIGTERM', onTerm);
+	}
+	cleanups.add(cleanup);
+	return () => {
+		cleanups.delete(cleanup);
+		if (cleanups.size === 0) {
+			process.off('SIGINT', onInt);
+			process.off('SIGTERM', onTerm);
+		}
+	};
+}
+
 /**
  * Runs `run` with the package's `publishConfig.registry` pointed at `url`, and
- * puts the manifest back byte for byte afterwards, even when `run` throws.
+ * puts the manifest back byte for byte afterwards, even when `run` throws or
+ * the process is interrupted (SIGINT, SIGTERM: written back synchronously).
  * Bun 1.4.4 ignores `--registry` when the manifest has a `publishConfig.registry`,
  * so the second target would otherwise go to the first again.
  */
@@ -110,13 +158,30 @@ export async function withPublishRegistry<T>(
 		publishConfig?: Record<string, unknown>;
 	};
 	manifest.publishConfig = { ...manifest.publishConfig, registry: url };
+	const restore = () => writeFileSync(path, original);
+	const forget = cleanupOnSignal(restore);
 	try {
 		await writeFile(path, `${JSON.stringify(manifest, null, '\t')}\n`);
 		return await run();
 	} finally {
-		await writeFile(path, original);
+		forget();
+		restore();
 	}
 }
+
+/** What `bun publish` ran as: its exit code and both streams. */
+export type Run = (
+	command: string[],
+	cwd: string,
+) => Promise<{ exitCode: number; output: string }>;
+
+const bunRun: Run = async (command, cwd) => {
+	const result = await $`${command}`.cwd(cwd).quiet().nothrow();
+	return {
+		exitCode: result.exitCode,
+		output: `${result.stdout.toString()}${result.stderr.toString()}`,
+	};
+};
 
 /**
  * `bun publish` to one registry, with `publishConfig.registry` pointed at it
@@ -124,16 +189,22 @@ export async function withPublishRegistry<T>(
  * `--config`, because Bun sends the `@softistx` scope token of the bunfig it
  * loads to whichever registry is targeted: with the repository's own bunfig
  * (the read token) the GitHub publish would send that token to GitHub.
- * Nothing is written to `~/.npmrc`, and the token stays in the environment.
+ * The bunfig holds `$<ENV>`, never the token, and is removed afterwards, also
+ * on an interrupt. Nothing is written to `~/.npmrc`.
  * `dryRun` adds `--dry-run`, which prints the `Registry:` it would use.
+ * `run` is how the command is executed; a spec replaces it.
  */
 export async function publishTo(
 	registry: Registry,
 	dir: string,
 	dryRun = false,
+	run: Run = bunRun,
 ): Promise<{ ok: boolean; output: string }> {
 	tokenOf(registry);
 	const tmp = await mkdtemp(join(tmpdir(), 'janus-publish-'));
+	const forget = cleanupOnSignal(() =>
+		rmSync(tmp, { recursive: true, force: true }),
+	);
 	try {
 		const config = join(tmp, 'bunfig.toml');
 		await writeFile(
@@ -141,18 +212,19 @@ export async function publishTo(
 			`[install.scopes]\n"@softistx" = { url = "${registry.url}", token = "$${registry.tokenEnv}" }\n`,
 			{ mode: 0o600 },
 		);
-		const flags = dryRun ? ['--dry-run'] : [];
+		const command = [
+			'bun',
+			'publish',
+			`--config=${config}`,
+			`--registry=${registry.url}`,
+			...(dryRun ? ['--dry-run'] : []),
+		];
 		const result = await withPublishRegistry(dir, registry.url, () =>
-			$`bun publish --config=${config} --registry=${registry.url} ${flags}`
-				.cwd(dir)
-				.quiet()
-				.nothrow(),
+			run(command, dir),
 		);
-		return {
-			ok: result.exitCode === 0,
-			output: `${result.stdout.toString()}${result.stderr.toString()}`,
-		};
+		return { ok: result.exitCode === 0, output: result.output };
 	} finally {
+		forget();
 		await rm(tmp, { recursive: true, force: true });
 	}
 }

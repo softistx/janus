@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      # Read by the script for the @softistx/* latest, on GitHub Packages.
+      # Read by the script for the @softistx/* latest, on npm.softistx.com.
       NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
       TITLE: '@nxgt/* and @softistx/* devDependencies behind latest'
     steps:

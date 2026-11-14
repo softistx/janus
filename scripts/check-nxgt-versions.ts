@@ -118,15 +118,15 @@ export function report(found: readonly Behind[]): string[] {
 }
 
 /**
- * The registry's `latest` for a package: npm's for `@nxgt`, npm.softistx.com'
+ * The registry's `latest` for a package: npm's for `@nxgt`, npm.softistx.com's
  * dist-tag (with `$NPM_REGISTRY_TOKEN`) for `@softistx`. Throws on anything but an
  * answer.
  */
 export async function latestOf(name: string): Promise<string> {
-	const github = name.startsWith('@softistx/');
+	const softistx = name.startsWith('@softistx/');
 	const escaped = name.replace('/', '%2f');
 	let response: Response;
-	if (github) {
+	if (softistx) {
 		const token = process.env['NPM_REGISTRY_TOKEN'];
 		if (!token) {
 			throw new Error(
@@ -148,7 +148,7 @@ export async function latestOf(name: string): Promise<string> {
 		version?: unknown;
 		'dist-tags'?: { latest?: unknown };
 	};
-	const version = github ? body['dist-tags']?.latest : body.version;
+	const version = softistx ? body['dist-tags']?.latest : body.version;
 	if (typeof version !== 'string') {
 		throw new Error(`check-nxgt-versions: no version in ${name}'s latest`);
 	}
