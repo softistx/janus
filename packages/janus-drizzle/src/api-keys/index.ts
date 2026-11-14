@@ -3,11 +3,16 @@ import type {
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyStore,
+	ApiKeyUserBoundMethods,
 } from '@softistx/janus';
 import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import { type DrizzleAdapterOptions, defineJanusTables } from '../tables';
 import { run } from '../translate';
-import { boundMethods, expiryNoticeMethods } from './capabilities';
+import {
+	boundMethods,
+	expiryNoticeMethods,
+	userBoundMethods,
+} from './capabilities';
 import { listPage, toRecord, toRow } from './records';
 import { revokeMethods } from './revoke';
 
@@ -27,7 +32,7 @@ import { revokeMethods } from './revoke';
  * `coalesce`, and `markApiKeyExpiryNotified` writes only `where
  * expiry_notified_at is null`.
  *
- * It has both optional capabilities, `bound` and `expiryNotice`. `scopes` and
+ * It has every optional capability, `bound`, `userBound` and `expiryNotice`. `scopes` and
  * `bound` are stored as given, and absent on a key created without them.
  *
  * `deleteExpiredApiKeys` is implemented: PostgreSQL has no TTL, so
@@ -36,7 +41,10 @@ import { revokeMethods } from './revoke';
 export function createDrizzleApiKeys(
 	db: PgDatabase,
 	options: DrizzleAdapterOptions<'apiKeys'> = {},
-): ApiKeyStore & ApiKeyBoundMethods & ApiKeyExpiryNoticeMethods {
+): ApiKeyStore &
+	ApiKeyBoundMethods &
+	ApiKeyUserBoundMethods &
+	ApiKeyExpiryNoticeMethods {
 	const { apiKeys: table } = options.tables ?? defineJanusTables();
 	const context = { db, table };
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
@@ -81,6 +89,7 @@ export function createDrizzleApiKeys(
 
 		...revokeMethods(context),
 		...boundMethods(context),
+		...userBoundMethods(context),
 		...expiryNoticeMethods(context),
 	};
 }

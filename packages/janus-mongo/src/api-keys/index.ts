@@ -2,6 +2,7 @@ import type {
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyStore,
+	ApiKeyUserBoundMethods,
 } from '@softistx/janus';
 import {
 	getCollection,
@@ -12,7 +13,11 @@ import {
 import type { Db } from 'mongodb';
 import { apiKeys } from '../collections';
 import { run, settle, unexpectedDuplicate } from '../translate';
-import { boundMethods, expiryNoticeMethods } from './capabilities';
+import {
+	boundMethods,
+	expiryNoticeMethods,
+	userBoundMethods,
+} from './capabilities';
 import { listPage, toDocument, toRecord } from './records';
 
 /**
@@ -31,7 +36,7 @@ import { listPage, toDocument, toRecord } from './records';
  * `updateOne` whose filter holds `expiryNotifiedAt: null`, so of concurrent
  * calls exactly one writes.
  *
- * It has both optional capabilities, `bound` and `expiryNotice`: `scopes` and
+ * It has every optional capability, `bound`, `userBound` and `expiryNotice`: `scopes` and
  * `bound` are stored as given, and absent on a key created without them.
  *
  * `deleteExpiredApiKeys` is not implemented: a TTL index drops lapsed keys
@@ -39,7 +44,10 @@ import { listPage, toDocument, toRecord } from './records';
  */
 export function createMongoApiKeys(
 	db: Db,
-): ApiKeyStore & ApiKeyBoundMethods & ApiKeyExpiryNoticeMethods {
+): ApiKeyStore &
+	ApiKeyBoundMethods &
+	ApiKeyUserBoundMethods &
+	ApiKeyExpiryNoticeMethods {
 	const collection = getCollection(db, apiKeys);
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('apiKeys', operation, body);
@@ -104,6 +112,7 @@ export function createMongoApiKeys(
 				return result.deletedCount;
 			}),
 		...boundMethods(db, run$),
+		...userBoundMethods(db, run$),
 		...expiryNoticeMethods(db, run$),
 	};
 }
