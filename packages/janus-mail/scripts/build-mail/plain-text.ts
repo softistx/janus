@@ -15,6 +15,8 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { decodeEntities } from './entities';
+import { joinRows } from './summary-rows';
 
 const BRAND = /^\{\{\s*brand\s*\}\}$/;
 const ADDRESS = /^(?:[a-z][\w+.-]*:\S+|\{\{\s*[\w.-]+\s*\}\})$/i;
@@ -22,6 +24,20 @@ const ADDRESS = /^(?:[a-z][\w+.-]*:\S+|\{\{\s*[\w.-]+\s*\}\})$/i;
 const GLYPH = /^[^\p{L}\p{N}{}]+$/u;
 /** Paragraphs from the top that may hold the header: the preheader, the brand, the glyph. */
 const HEADER = 3;
+
+const LABELLED_ADDRESS =
+	/^(.+?:)\s+([a-z][\w+.-]*:\S+|\{\{\s*[\w.-]+\s*\}\})$/i;
+
+/** A one-line "label: address" whose address already stands alone in a paragraph above. */
+function repeatsAddress(line: string, seen: ReadonlySet<string>): boolean {
+	const [, label, address] = line.match(LABELLED_ADDRESS) ?? [];
+	return (
+		label !== undefined &&
+		address !== undefined &&
+		!ADDRESS.test(label) &&
+		seen.has(address)
+	);
+}
 
 /** The text without its visual-only header lines and its repeated link. */
 export function tidyText(text: string): string {
@@ -48,18 +64,45 @@ export function tidyText(text: string): string {
 		if (lines.length === 1 && ADDRESS.test(paragraph.trim())) {
 			seen.add(paragraph.trim());
 		}
+		if (lines.length === 1 && repeatsAddress(paragraph.trim(), seen)) continue;
 		result.push(paragraph);
 	}
 	return `${result.join('\n\n')}\n`;
+}
+
+/**
+ * The hidden preheader line of the built HTML (`{{ preheader }}` or the
+ * catalogue's sentence), without its filler, or `null` when there is none.
+ */
+export function preheaderOf(html: string): string | null {
+	const hidden = html.match(/<div style="display:\s*none;?">([^<]*)/i)?.[1];
+	if (hidden === undefined) return null;
+	const line = decodeEntities(hidden)
+		.replace(/(?:\s|\u00ad|\u034f|[\u200b-\u200d]|\u2007|\u2060|\ufeff)+/g, ' ')
+		.trim();
+	return line === '' ? null : line;
+}
+
+/**
+ * Maizzle 6.3.2 keeps the preheader out of the plain text (the line is
+ * `data-maizzle-html-only`); 6.1.7 wrote it as the text's first paragraph,
+ * which is what the e-mails ship (and what a send's `preheader` replaces).
+ * Puts it back above the text, unless the text already starts with it.
+ */
+export function withPreheader(text: string, html: string): string {
+	const preheader = preheaderOf(html);
+	if (preheader === null || text.trim().startsWith(preheader)) return text;
+	return `${preheader}\n\n${text.trim()}\n`;
 }
 
 /** The text of the e-mail's `<h1>` (its title), or `null` when the HTML has none. */
 export function titleOf(html: string): string | null {
 	const inner = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
 	const title = inner
-		?.replace(/<[^>]*>/g, '')
-		.replace(/\s+/g, ' ')
-		.trim();
+		? decodeEntities(inner.replace(/<[^>]*>/g, ''))
+				.replace(/\s+/g, ' ')
+				.trim()
+		: undefined;
 	return title === undefined || title === '' ? null : title;
 }
 
@@ -82,10 +125,13 @@ export function tidyTexts(dir: string): void {
 		const path = join(dir, entry.name);
 		if (entry.isDirectory()) tidyTexts(path);
 		else if (entry.name.endsWith('.txt')) {
-			const tidied = tidyText(readFileSync(path, 'utf8'));
-			const html = path.replace(/\.txt$/, '.html');
-			if (existsSync(html))
-				checkTidied(path, tidied, readFileSync(html, 'utf8'));
+			const htmlPath = path.replace(/\.txt$/, '.html');
+			const html = existsSync(htmlPath) ? readFileSync(htmlPath, 'utf8') : null;
+			const text = readFileSync(path, 'utf8');
+			const tidied = tidyText(
+				html === null ? text : joinRows(withPreheader(text, html), html),
+			);
+			if (html !== null) checkTidied(path, tidied, html);
 			writeFileSync(path, tidied);
 		}
 	}
