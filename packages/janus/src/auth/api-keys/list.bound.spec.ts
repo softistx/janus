@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { rejection } from '../../../test/rejection';
+import { apiKey } from '../../conformance/api-keys/fixtures';
 import { type JanusError, StoreFailure } from '../../errors/janus-error';
 import { createMemoryApiKeys } from '../port/memory';
 import type { ApiKeyStore } from '../port/types';
@@ -61,6 +62,14 @@ describe('apiKeys.list with bound', () => {
 				}),
 			).toEqual({ items: [], nextCursor: null });
 		}
+	});
+
+	it('answers an empty page for a user that is no id, without reading', async () => {
+		const { auth, user } = await seeded();
+
+		expect(
+			await auth.apiKeys.list({ ...user, id: 'not-an-id' }, { bound: w1 }),
+		).toEqual({ items: [], nextCursor: null });
 	});
 
 	it('pages a bound filter with a cursor', async () => {
@@ -172,17 +181,32 @@ describe('apiKeys.list with bound', () => {
 			expect(new Set(reads)).toEqual(new Set([100]));
 		});
 
+		/** Seeds `bounds.length` keys of the user straight through the store, in id order. */
+		async function seedThrough(
+			keys: ApiKeyStore,
+			userId: string,
+			bounds: readonly (typeof w1 | undefined)[],
+		) {
+			for (const [index, bound] of bounds.entries()) {
+				await keys.insertApiKey(
+					apiKey({
+						userId,
+						name: `k${index}`,
+						...(bound === undefined ? {} : { bound }),
+					}),
+				);
+			}
+		}
+
 		it('keeps reading until the page fills across several reads', async () => {
 			const { keys, reads } = without();
-			const context = setup({ keys, maxActive: 250 });
-			const { current, user } = await signedIn(context);
-			for (let i = 0; i < 150; i += 1) {
-				await context.auth.apiKeys.create(current, {
-					name: `k${i}`,
-					lifetime,
-					bound: i < 148 ? w2 : w1,
-				});
-			}
+			const context = setup({ keys });
+			const { user } = await signedIn(context);
+			await seedThrough(
+				keys,
+				user.id,
+				Array.from({ length: 150 }, (_, i) => (i < 148 ? w2 : w1)),
+			);
 
 			const page = await context.auth.apiKeys.list(user, {
 				bound: w1,
@@ -192,6 +216,42 @@ describe('apiKeys.list with bound', () => {
 			expect(page.items).toHaveLength(2);
 			expect(page.nextCursor).toBeNull();
 			expect(reads).toEqual([100, 100]);
+		});
+
+		it('finds the key that proves another page follows in a later read', async () => {
+			const { keys, reads } = without();
+			const context = setup({ keys });
+			const { user } = await signedIn(context);
+			await seedThrough(
+				keys,
+				user.id,
+				Array.from({ length: 101 }, (_, i) => (i === 0 || i === 100 ? w1 : w2)),
+			);
+
+			const page = await context.auth.apiKeys.list(user, {
+				bound: w1,
+				limit: 1,
+			});
+
+			expect(page.items).toHaveLength(1);
+			expect(page.nextCursor).toBe(page.items[0]?.id ?? null);
+			expect(page.nextCursor).not.toBeNull();
+			expect(reads).toEqual([100, 100]);
+		});
+
+		it('rejects with STORE_FAILED when the scan read fails', async () => {
+			const { listUserBoundApiKeys: _, ...rest } = createMemoryApiKeys();
+			const keys: ApiKeyStore = {
+				...rest,
+				listUserApiKeys: async () => {
+					throw new Error('connect ECONNREFUSED');
+				},
+			};
+			const { auth, user } = await seeded({ keys });
+
+			const error = await rejection(auth.apiKeys.list(user, { bound: w1 }));
+
+			expect(error).toBeInstanceOf(StoreFailure);
 		});
 	});
 
