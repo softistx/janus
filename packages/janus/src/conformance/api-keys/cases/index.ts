@@ -4,6 +4,7 @@ import { apiKeyExpiryCases } from './expiry';
 import { apiKeyInsertCases } from './insert';
 import { apiKeyRevokeCases } from './revoke';
 import { apiKeyTouchCases } from './touch';
+import { apiKeyUserBoundCases } from './user-bound';
 
 /** Every case of the API key store, outages aside, in the order they are described. */
 export const apiKeyStoreCases: readonly ApiKeyCase[] = [
@@ -11,5 +12,6 @@ export const apiKeyStoreCases: readonly ApiKeyCase[] = [
 	...apiKeyTouchCases,
 	...apiKeyRevokeCases,
 	...apiKeyBoundCases,
+	...apiKeyUserBoundCases,
 	...apiKeyExpiryCases,
 ];

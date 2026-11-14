@@ -230,12 +230,12 @@ query {
 `limit` is a positive integer, 20 by default and at most 100 (a larger value is
 read as 100); `after` is the previous page's `nextCursor`. Pages are oldest
 first. `nextCursor` is `null` on the last page. A list of the user's keys
-bound to an object is read on until the page fills with those of the object,
-so a short page is always the last one; a full page has a cursor, and the
-next page may then be empty. Such a page reads on from its cursor through
-the user's keys bound elsewhere (revoked and expired included) until it
-fills; each `revokeApiKey` reads the user's keys, then those bound to the
-object, from the start: fine for a few dozen keys a user, not for thousands. A `limit` that is not a
+bound to an object is one call of the core, `apiKeys.list(user, { bound })`:
+a store with `listUserBoundApiKeys` (the Mongo, Drizzle and memory stores)
+answers it in one read, and any other store has the core read the user's keys
+100 at a time, revoked and expired included, until the page fills. Each
+`revokeApiKey` reads the key once before the revoke and once after
+(`apiKeys.get`). A `limit` that is not a
 positive integer is `BAD_USER_INPUT`; a malformed `after` is `INVALID_CURSOR`.
 
 `JanusApiKey.status` is `ACTIVE`, `REVOKED` or `EXPIRED`, read at the request's

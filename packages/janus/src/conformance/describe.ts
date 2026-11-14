@@ -40,6 +40,8 @@ export const SKIP_REASONS = {
 		'stores.passkeys is not provided: the slot is optional, needed only for passkeys',
 	apiKeysBound:
 		'the API key store does not implement the optional listBoundApiKeys and revokeBoundApiKeys: keys cannot be scoped or bound',
+	apiKeysUserBound:
+		'the API key store does not implement the optional listUserBoundApiKeys: apiKeys.list filters on a bound object by reading the user’s keys',
 	apiKeysExpiryNotice:
 		'the API key store does not implement the optional listExpiringApiKeys and markApiKeyExpiryNotified',
 } as const;

@@ -39,13 +39,14 @@ export interface SetupOptions {
 }
 
 /** The key store, which throws `StoreFailure` on every call while `outage.keys` is set. */
-function keyStore(outage: { keys: boolean }) {
+function keyStore(outage: { keys: boolean }, calls: string[]) {
 	const store = createMemoryApiKeys();
 	return new Proxy(store, {
 		get(target, name, receiver) {
 			const value = Reflect.get(target, name, receiver);
 			if (typeof value !== 'function') return value;
 			return (...args: unknown[]) => {
+				calls.push(String(name));
 				if (outage.keys) throw new StoreFailure('connection refused');
 				return value.apply(target, args);
 			};
@@ -62,6 +63,8 @@ export function setup(options: SetupOptions = {}) {
 	const clock = fixedClock(Date.UTC(2026, 10, 13));
 	const asked: Asked[] = [];
 	const outage = { keys: false };
+	/** The names of the key store methods called, in order. */
+	const calls: string[] = [];
 	const auth = janus({
 		user: z.strictObject({ email: z.email(), name: z.string() }),
 		password: { login: 'email' },
@@ -69,7 +72,7 @@ export function setup(options: SetupOptions = {}) {
 		hasher: scryptHasher({ cost: 10 }),
 		clock,
 		apiKeys: {
-			store: keyStore(outage),
+			store: keyStore(outage, calls),
 			prefix: 'sl_',
 			lifetimes: ['30d', '90d', '365d'],
 			maxActive: 3,
@@ -132,7 +135,7 @@ export function setup(options: SetupOptions = {}) {
 			},
 		};
 	};
-	return { auth, clock, asked, ask, outage };
+	return { auth, clock, asked, ask, outage, calls };
 }
 
 export type Harness = ReturnType<typeof setup>;

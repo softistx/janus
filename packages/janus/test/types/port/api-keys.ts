@@ -1,6 +1,6 @@
 /**
- * The optional capabilities of the API key port, `bound` and `expiryNotice`.
- * Cases 46–48 of the forty-eight — see `fixtures.ts`.
+ * The optional capabilities of the API key port, `bound`, `userBound` and
+ * `expiryNotice`. Cases 46–49 of the forty-nine — see `fixtures.ts`.
  */
 
 import { createMemoryApiKeys } from '../../../src/auth/port/memory';
@@ -8,12 +8,14 @@ import type {
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyStore,
+	ApiKeyUserBoundMethods,
 } from '../../../src/auth/port/types';
 
 const keys = createMemoryApiKeys();
 const {
 	listBoundApiKeys: _list,
 	revokeBoundApiKeys: _revoke,
+	listUserBoundApiKeys: _userBound,
 	listExpiringApiKeys: _expiring,
 	markApiKeyExpiryNotified: _mark,
 	...base
@@ -42,6 +44,11 @@ const silentMark: ApiKeyStore & ApiKeyExpiryNoticeMethods = {
 // @ts-expect-error revokeBoundApiKeys takes the user id first
 void keys.revokeBoundApiKeys({ type: 'workspace', id: 'w1' }, new Date());
 
+// ── 49. listUserBoundApiKeys without the user ──────────────────────────────
+// It lists one user's keys of the object, never every holder's: `userId` first.
+// @ts-expect-error listUserBoundApiKeys takes the user id first
+void keys.listUserBoundApiKeys(null, { first: 10, after: null });
+
 // ── And the shapes that MUST keep compiling ─────────────────────────────────
 
 // A store without either capability is still a store.
@@ -60,4 +67,10 @@ class BoundStore implements ApiKeyStore, ApiKeyBoundMethods {
 	revokeBoundApiKeys = keys.revokeBoundApiKeys;
 }
 
-export { BoundStore, halfBound, minimal, silentMark };
+// `userBound` rides on `bound`; `null` asks for the unbound keys.
+class UserBoundStore extends BoundStore implements ApiKeyUserBoundMethods {
+	listUserBoundApiKeys = keys.listUserBoundApiKeys;
+}
+void keys.listUserBoundApiKeys('u', null, { first: 10, after: null });
+
+export { BoundStore, halfBound, minimal, silentMark, UserBoundStore };

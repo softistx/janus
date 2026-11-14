@@ -145,7 +145,7 @@ what `db` is.
 | `Kit` | What `connectKit` answers: `auth`; `access` when configured; `db`, the Drizzle instance or the MongoDB `Db`; `redis`, the connection or `undefined`; `ping(options?)`; `close()`; and `[Symbol.asyncDispose]`. |
 | `KitConfig`, `RedisConfig`, and `PostgresConfig` from `/drizzle` or `MongoConfig` from `/mongo` | The configuration's types. |
 | `Adapters`, `AccessWiring` | What `auth` and `access` are given: `{ store, relations }` (plus `apiKeyStore` with `apiKeys: true`), and `{ relations, auth }`. |
-| `KitApiKeyStore` | The type of `adapters.apiKeyStore`: an `ApiKeyStore` with the `bound` and `expiryNotice` capabilities. |
+| `KitApiKeyStore` | The type of `adapters.apiKeyStore`: an `ApiKeyStore` with the `bound`, `userBound` and `expiryNotice` capabilities. |
 | `Health`, `PingResult` | What `ping` answers: `{ ok, postgres, redis? }` or `{ ok, mongo, redis? }`, each `{ ok: true, latencyMs }` or `{ ok: false, error }`. |
 
 ## The configuration

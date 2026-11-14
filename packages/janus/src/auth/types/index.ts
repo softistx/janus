@@ -10,6 +10,7 @@
 
 export type {
 	ApiKey,
+	ApiKeyListOptions,
 	ApiKeyPage,
 	ApiKeysApi,
 	CreateApiKeyInput,

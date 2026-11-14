@@ -7,6 +7,7 @@ describe('assertApiKeyStore', () => {
 		expect(assertApiKeyStore(createMemoryApiKeys(), 'janus')).toEqual({
 			collectExpired: true,
 			bound: true,
+			userBound: true,
 			expiryNotice: true,
 		});
 	});
@@ -24,6 +25,7 @@ describe('assertApiKeyStore', () => {
 			deleteExpiredApiKeys: _d,
 			listBoundApiKeys: _l,
 			revokeBoundApiKeys: _r,
+			listUserBoundApiKeys: _u,
 			listExpiringApiKeys: _e,
 			markApiKeyExpiryNotified: _m,
 			...store
@@ -32,6 +34,7 @@ describe('assertApiKeyStore', () => {
 		expect(assertApiKeyStore(store, 'janus')).toEqual({
 			collectExpired: false,
 			bound: false,
+			userBound: false,
 			expiryNotice: false,
 		});
 	});
@@ -46,6 +49,33 @@ describe('assertApiKeyStore', () => {
 		expect(() => assertApiKeyStore(expiry, 'janus')).toThrow(
 			'has markApiKeyExpiryNotified without listExpiringApiKeys',
 		);
+	});
+
+	it('reports a store with bound but without listUserBoundApiKeys as lacking userBound', () => {
+		const { listUserBoundApiKeys: _, ...store } = createMemoryApiKeys();
+
+		expect(assertApiKeyStore(store, 'janus')).toMatchObject({
+			bound: true,
+			userBound: false,
+		});
+	});
+
+	it('refuses listUserBoundApiKeys without the bound capability', () => {
+		const {
+			listBoundApiKeys: _l,
+			revokeBoundApiKeys: _r,
+			...store
+		} = createMemoryApiKeys();
+
+		expect(() => assertApiKeyStore(store, 'janus')).toThrow(
+			'janus: the API key store has listUserBoundApiKeys without the bound capability',
+		);
+		expect(() =>
+			assertApiKeyStore(
+				{ ...createMemoryApiKeys(), listUserBoundApiKeys: 'yes' },
+				'janus',
+			),
+		).toThrow('listUserBoundApiKeys must be a function or absent');
 	});
 
 	it('names the missing method and the call to fix', () => {

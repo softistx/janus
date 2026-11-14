@@ -2,6 +2,7 @@ import type {
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyStore,
+	ApiKeyUserBoundMethods,
 	JanusStores,
 } from '@softistx/janus';
 import type { RelationStore } from '@softistx/janus/permissions';
@@ -29,9 +30,10 @@ export type RedisConfig =
 			readonly prefix?: string;
 	  };
 
-/** The API key store the kit builds when `apiKeys` is `true`, with both optional capabilities. */
+/** The API key store the kit builds when `apiKeys` is `true`, with every optional capability. */
 export type KitApiKeyStore = ApiKeyStore &
 	ApiKeyBoundMethods &
+	ApiKeyUserBoundMethods &
 	ApiKeyExpiryNoticeMethods;
 
 /**

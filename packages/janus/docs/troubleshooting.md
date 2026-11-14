@@ -65,6 +65,7 @@ How the messages are shaped:
 - [`API_KEY_INVALID` with `field: 'scopes'` or `'bound'`](#api_key_invalid-with-field-scopes-or-bound)
 - [`TypeError: apiKeys.create: the API key store does not implement listBoundApiKeys and revokeBoundApiKeys`](#typeerror-apikeyscreate-the-api-key-store-does-not-implement-listboundapikeys-and-revokeboundapikeys)
 - [`TypeError: … does not implement listExpiringApiKeys and markApiKeyExpiryNotified`](#typeerror--does-not-implement-listexpiringapikeys-and-markapikeyexpirynotified)
+- [`assertApiKeyStore`: `has listUserBoundApiKeys without the bound capability`](#assertapikeystore-has-listuserboundapikeys-without-the-bound-capability-listboundapikeys-and-revokeboundapikeys-the-userbound-capability-needs-it)
 - [`assertApiKeyStore`: `has listBoundApiKeys without revokeBoundApiKeys: the bound capability needs both`](#assertapikeystore-has-listboundapikeys-without-revokeboundapikeys-the-bound-capability-needs-both)
 
 **Invitations**
@@ -796,9 +797,9 @@ if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 
 ### `TypeError: apiKeys.create: the API key store does not implement listBoundApiKeys and revokeBoundApiKeys`
 
-`…, so it cannot keep scopes or a bound object`; the same message prefixed `apiKeys.listBound` or `apiKeys.revokeAllBound`.
+`…, so it cannot keep scopes or a bound object`; the same message prefixed `apiKeys.listBound`, `apiKeys.revokeAllBound` or `apiKeys.list`.
 
-**When:** `create` with `scopes` or `bound`, or `listBound` / `revokeAllBound`, on an instance whose key store lacks the optional `bound` capability.
+**When:** `create` with `scopes` or `bound`, `listBound` / `revokeAllBound`, or `list(user, { bound })` (an object or `null`), on an instance whose key store lacks the optional `bound` capability.
 **Why:** a store without it would drop the fields, and a restricted key would come back as a full one. It is a wiring mistake, so a `TypeError` before anything is written.
 **Fix:** use a store that has it (`createMemoryApiKeys()`, `createMongoApiKeys(db)` of `@softistx/janus-mongo`), or add both methods to yours and run `describeApiKeyStores` on it.
 
@@ -814,6 +815,12 @@ The same for `expiryNotice` (`listExpiringApiKeys`, `markApiKeyExpiryNotified`),
 **When:** `janus({ apiKeys: { store } })` or `assertApiKeyStore` on a store with half of an optional capability.
 **Why:** the core would use the half that is there and fail on the other at the first call.
 **Fix:** implement both methods of the pair, or neither.
+
+### `assertApiKeyStore`: `has listUserBoundApiKeys without the bound capability (listBoundApiKeys and revokeBoundApiKeys): the userBound capability needs it`
+
+**When:** `janus({ apiKeys: { store } })` or `assertApiKeyStore` on a store with `listUserBoundApiKeys` but not both methods of `bound`.
+**Why:** `userBound` is a filter over the keys `bound` stores; a store that does not keep `bound` has nothing to filter.
+**Fix:** implement `listBoundApiKeys` and `revokeBoundApiKeys` too, or drop `listUserBoundApiKeys`: without it `apiKeys.list(user, { bound })` reads the user's keys and filters them.
 
 ### `authenticate: apiKey: true needs janus({ apiKeys }) — no API keys are configured`
 

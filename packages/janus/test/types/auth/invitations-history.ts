@@ -2,7 +2,7 @@
  * Importing invitation history: a record whose status lacks its date, an
  * unknown status, a `dryRun` that is no boolean, a record with no `key` and a
  * `type` that is none of the listed, and a `createdAt` that is a string. Cases 165–171 of the one hundred and
- * ninety — see `fixtures.ts`. The shapes that must keep compiling are at
+ * ninety-three — see `fixtures.ts`. The shapes that must keep compiling are at
  * the end.
  */
 

@@ -1,6 +1,7 @@
 import type {
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
+	ApiKeyUserBoundMethods,
 	Id,
 } from '@softistx/janus';
 import { and, eq, gt, isNull, lte } from 'drizzle-orm';
@@ -40,6 +41,33 @@ export function boundMethods(context: ApiKeysContext): ApiKeyBoundMethods {
 					.returning({ id: table.id });
 				return revoked.length;
 			}),
+	};
+}
+
+/** The `userBound` capability: one user's keys of one object, or the unbound ones, through the `api_keys_user_id` index. */
+export function userBoundMethods(
+	context: ApiKeysContext,
+): ApiKeyUserBoundMethods {
+	const { table } = context;
+
+	return {
+		listUserBoundApiKeys: (userId, bound, { first, after }) =>
+			run('apiKeys', 'listUserBoundApiKeys', () =>
+				listPage(
+					context,
+					and(
+						eq(table.userId, userId),
+						bound === null
+							? isNull(table.boundType)
+							: and(
+									eq(table.boundType, bound.type),
+									eq(table.boundId, bound.id),
+								),
+					),
+					first,
+					after,
+				),
+			),
 	};
 }
 

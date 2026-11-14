@@ -2,6 +2,7 @@ import type {
 	ApiKeyBound,
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
+	ApiKeyUserBoundMethods,
 } from '@softistx/janus';
 import { getCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
@@ -34,6 +35,27 @@ export function boundMethods(db: Db, run$: Run): ApiKeyBoundMethods {
 				);
 				return result.modifiedCount;
 			}),
+	};
+}
+
+/**
+ * The `userBound` capability: one user's keys of one object, or the unbound
+ * ones (a key whose `bound` is absent), through the
+ * `userId` index.
+ */
+export function userBoundMethods(db: Db, run$: Run): ApiKeyUserBoundMethods {
+	return {
+		listUserBoundApiKeys: (userId, bound, { first, after }) =>
+			run$('listUserBoundApiKeys', () =>
+				listPage(
+					db,
+					bound === null
+						? { userId, bound: { $exists: false } }
+						: { userId, ...boundTo(bound) },
+					first,
+					after,
+				),
+			),
 	};
 }
 
