@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import {
+	createMemoryApiKeys,
 	createMemoryStores,
 	janus,
 	type SocialIdentity,
@@ -135,4 +136,34 @@ export function callbackOf(url: string): URLSearchParams {
 		code: socialSecrets.code,
 		state: new URL(url).searchParams.get('state') ?? '',
 	});
+}
+
+/**
+ * One user type with API keys (`sl_`), traced, over memory stores, and a
+ * signed-in session to create them from. Only the setup is outside the
+ * signals a spec collects.
+ */
+export async function apiKeysSetup() {
+	const auth = instrumentJanus(
+		janus({
+			user: z.strictObject({ email: z.email() }),
+			password: { login: 'email' },
+			store: createMemoryStores(),
+			hasher: scryptHasher({ cost: 10 }),
+			apiKeys: {
+				store: createMemoryApiKeys(),
+				prefix: 'sl_',
+				lifetimes: ['30d'],
+			},
+		}),
+	);
+	const { user } = await auth.signUp({ email, password });
+	const link = await auth.verifyEmail.send(user);
+	await auth.verifyEmail.confirm(link.token);
+	const signed = await auth.signIn({ email, password });
+	const current = await auth.authenticate({
+		authorization: `Bearer ${signed.token}`,
+	});
+	if (current === null) throw new Error('expected a session');
+	return { auth, user, current };
 }

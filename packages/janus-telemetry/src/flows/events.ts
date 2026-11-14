@@ -32,6 +32,8 @@ export const events = {
 	socialSignedIn: event('janus.social.signIn'),
 	socialLinked: event('janus.social.linked'),
 	socialUnlinked: event('janus.social.unlinked'),
+	apiKeyCreated: event('janus.apiKey.created'),
+	apiKeyRevoked: event('janus.apiKey.revoked'),
 	avatarSet: event('janus.avatar.set'),
 	avatarRemoved: event('janus.avatar.removed'),
 	signedOut: event('janus.signOut'),

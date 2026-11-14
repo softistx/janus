@@ -172,6 +172,46 @@ the `user.id` they were called for — `janus.avatar.set` and
 id again, no avatar to remove) writes the event all the same: the `@softistx/janus`
 user event is the one that says a write happened.
 
+### API keys
+
+`authenticate(request, { apiKey: true })` is a span like any other
+(`janus.authenticate`). When it answers an API key's principal it sets two
+attributes besides the `user.id`:
+
+| Attribute | Value |
+| --- | --- |
+| `janus.auth.via` | `apiKey` |
+| `janus.apiKey.id` | the key's id |
+
+A session principal and an anonymous answer set neither. `apiKeys.create` sets
+`janus.apiKey.id` on its span too.
+
+`apiKeys.create`, `apiKeys.revoke`, `apiKeys.revokeAll` and
+`apiKeys.revokeAllBound` write one event each once they answered:
+
+```
+janus.apiKeys.create                     janus.apiKey.id=0199…
+  log  janus.apiKey.created              user.id=0198…  janus.apiKey.id=0199…
+janus.apiKeys.revokeAll
+  log  janus.apiKey.revoked              user.id=0198…  janus.apiKey.count=3
+```
+
+`janus.apiKey.count` is how many keys the call ended; a bulk call that ended
+none writes nothing, as `@softistx/janus` sends no user event for it. `revoke`
+writes `janus.apiKey.id` and a count of 1, and the `user.id` when it was given
+`{ owner }`. It is named for the call, not the write: its answer is void, so
+revoking a key that was already revoked writes the event too, where the user
+event is sent only for a key the call ended. A password reset or a first proof
+of an e-mail that revokes the user's keys writes no `janus.apiKey.revoked`:
+those flows answer no count. To audit those, listen to `user.apiKeyRevoked`
+through `janus({ events })`.
+
+**Nothing written carries the token, its secret, the hash or the hint.** The
+token is `${prefix}${id}_${secret}` and shown once; a span that held it, or the
+`Authorization` header it came in, would keep a working credential in your
+telemetry backend. The key's name, scopes and bound object are not written
+either. The id alone is: it identifies the key in an alert and opens nothing.
+
 ### Social sign-in
 
 `social.start`, `social.link`, `social.complete`, `social.unlink` and

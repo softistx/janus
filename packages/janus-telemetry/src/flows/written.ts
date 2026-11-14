@@ -1,4 +1,5 @@
 import type { Outcome } from '../traced';
+import { API_KEYS_WRITTEN } from './api-keys';
 import type { Call } from './call';
 import { events, issued, log, markedSignIn } from './events';
 import {
@@ -37,6 +38,7 @@ export const WRITTEN: Readonly<
 	Record<string, (call: Call, outcome: Outcome) => void>
 > = {
 	...SOCIAL_WRITTEN,
+	...API_KEYS_WRITTEN,
 	signUp: (call, outcome) => {
 		if (outcome.ok) log.info(events.signedUp(userFields(call, outcome.value)));
 	},

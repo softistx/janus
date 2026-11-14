@@ -1,5 +1,6 @@
 import type { SpanScope } from '@softistx/telemetry';
 import { fieldsOf, type Outcome, traced } from '../traced';
+import { apiKeySpanFields } from './api-keys';
 import type { Call } from './call';
 import { sessionUserFields, statusOf, userFields } from './fields';
 import { PROVIDER, providerOf } from './social';
@@ -13,7 +14,10 @@ function answered(scope: SpanScope, call: Call, outcome: Outcome): void {
 			call.flow === 'stepUp.confirm'
 				? sessionUserFields(call, outcome.value)
 				: userFields(call, outcome.value);
-		for (const [key, value] of Object.entries(fields))
+		for (const [key, value] of Object.entries({
+			...fields,
+			...apiKeySpanFields(call, outcome.value),
+		}))
 			scope.attribute(key, value);
 		const value = outcome.value;
 		if (typeof value === 'object' && value !== null && 'renewed' in value) {
