@@ -184,17 +184,17 @@ extend type Query {
 extend type Mutation {
 	"""
 	Creates a key for the signed-in user. Needs a recent step-up. The key is
-	bound to the object `boundTo` names (or that the request's context
-	names) when the application binds keys, and answers its `secret`, the only time it is shown. `lifetimeDays` is one of
-	`apiKeyLifetimes.days` (its `default` when absent; BAD_USER_INPUT
-	otherwise); `scopes` are what the key may do (absent: whatever its user
-	may). STEP_UP_REQUIRED (403) unless the session proved who it is recently,
-	and always for a request signed by a key: a key never creates a key.
-	API_KEY_INVALID (400, `field`) for a name or scopes the core cannot keep,
-	API_KEY_LIMIT (409, `maxActive`) when the user holds the most standing
-	keys, NOT_FOUND when `authorize` refuses. A `name` over 100 characters,
-	more than 32 `scopes` or one over 100 characters is BAD_USER_INPUT (400,
-	`field`) before `authorize` runs.
+	bound to the object `boundTo` names (or that the request's context names)
+	when the application binds keys, and answers its `secret`, the only time
+	it is shown. `lifetimeDays` is one of `apiKeyLifetimes.days` (its
+	`default` when absent; BAD_USER_INPUT otherwise); `scopes` are what the
+	key may do (absent: whatever its user may). STEP_UP_REQUIRED (403) unless
+	the session proved who it is recently, and always for a request signed by
+	a key: a key never creates a key. API_KEY_INVALID (400, `field`) for a
+	name or scopes the core cannot keep, API_KEY_LIMIT (409, `maxActive`) when
+	the user holds the most standing keys, NOT_FOUND when `authorize` refuses.
+	A `name` over 100 characters, more than 32 `scopes` or one over 100
+	characters is BAD_USER_INPUT (400, `field`) before `authorize` runs.
 	"""
 	createApiKey(
 		"""
