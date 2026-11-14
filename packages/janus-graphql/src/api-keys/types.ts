@@ -13,12 +13,12 @@ export interface Context {
 /**
  * What `janus()` answered, as these resolvers read it: the `apiKeys` surface,
  * which exists only for an instance configured with `apiKeys`. Binding keys
- * needs a store with the `bound` capability (`listBound`).
+ * needs a store with the `bound` capability (`listBound`); `get` reads one key by id.
  */
 export interface ApiKeysAuth {
 	readonly apiKeys: Pick<
 		ApiKeysApi<AnyUser, string>['apiKeys'],
-		'create' | 'list' | 'listBound' | 'revoke'
+		'create' | 'get' | 'list' | 'listBound' | 'revoke'
 	>;
 }
 

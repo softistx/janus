@@ -10,9 +10,7 @@ import {
 	type Caller,
 	callerOf,
 	type Deps,
-	findIn,
 	principalOf,
-	type Source,
 	sameBound,
 	unknownKey,
 } from './deps';
@@ -51,22 +49,21 @@ export function createApiKey(deps: Deps): Mutations['createApiKey'] {
 	};
 }
 
-/** Where a key `id` names is, for the caller: the caller's own, or one bound to the call's object. */
+/**
+ * The key `id` names, for the caller: the caller's own, or one bound to the
+ * call's object. Read with `get` and no `owner`, so the ownership and the
+ * bound object are checked here, and a key of neither kind is no key.
+ */
 async function located(deps: Deps, caller: Caller, id: string) {
 	const { user, bound } = caller;
+	const key = await deps.keys.get(id).then(undefined, rethrown);
+	if (key === null) return null;
 	const binds = deps.bound !== undefined;
-	const own: Source = (after, limit) => deps.keys.list(user, { limit, after });
-	const mine = await findIn(
-		own,
-		id,
-		(key) => !binds || sameBound(key.bound, bound),
-	);
-	if (mine !== null) return { key: mine, own: true, source: own };
-	if (bound === null) return null;
-	const all: Source = (after, limit) =>
-		deps.keys.listBound(bound, { limit, after });
-	const theirs = await findIn(all, id);
-	return theirs === null ? null : { key: theirs, own: false, source: all };
+	if (key.userId === user.id && (!binds || sameBound(key.bound, bound))) {
+		return { key, own: true };
+	}
+	if (bound !== null && sameBound(key.bound, bound)) return { key, own: false };
+	return null;
 }
 
 /**
@@ -81,14 +78,16 @@ export function revokeApiKey(deps: Deps): Mutations['revokeApiKey'] {
 		if (found === null) {
 			return unknownKey(() => deps.authorize.revoke({ user, bound }, ctx));
 		}
-		const { key, own, source } = found;
+		const { key, own } = found;
 		await allowed(deps.authorize.revoke({ user, bound, key, own }, ctx));
 		// The owner check of the core for one's own key; another's was found
 		// bound to the object, which is what `authorize` allowed.
 		await deps.keys
 			.revoke(key.id, own ? { owner: user } : {})
 			.then(undefined, rethrown);
-		const after: ApiKey = (await findIn(source, key.id)) ?? {
+		const after: ApiKey = (await deps.keys
+			.get(key.id)
+			.then(undefined, rethrown)) ?? {
 			...key,
 			revokedAt: key.revokedAt ?? new Date(caller.now),
 		};

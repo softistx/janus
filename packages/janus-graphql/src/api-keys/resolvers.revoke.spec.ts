@@ -32,6 +32,18 @@ describe('revokeApiKey', () => {
 		).toBeNull();
 	});
 
+	it('reads the key once before the revoke and once after, never the key history', async () => {
+		const h = setup();
+		const ada = await signedUp(h, 'ada@example.test');
+		const key = await created(h, ada.as);
+		h.calls.length = 0;
+
+		await h.ask(REVOKE, { i: key.id, b: WORKSPACE }, ada.as);
+
+		expect(h.calls.filter((name) => name === 'findApiKey')).toHaveLength(3);
+		expect(h.calls.filter((name) => name.startsWith('listUser'))).toEqual([]);
+	});
+
 	it('is not an error on a revoked key', async () => {
 		const h = setup();
 		const ada = await signedUp(h, 'ada@example.test');

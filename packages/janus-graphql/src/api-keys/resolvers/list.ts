@@ -5,7 +5,7 @@ import { denial, rethrown } from '../../errors';
 import { requireUser } from '../../helpers';
 import { apiKeyOut } from '../shape';
 import type { AnyUser, ApiKeyPageOut, ApiKeysResolvers } from '../types';
-import { allowed, callerOf, collect, type Deps, sameBound } from './deps';
+import { allowed, callerOf, type Deps } from './deps';
 
 type Queries = ApiKeysResolvers['Query'];
 
@@ -41,20 +41,15 @@ export function apiKeys(deps: Deps): Queries['apiKeys'] {
 		await allowed(
 			deps.authorize.list({ user, bound, every: false, page: page.asked }, ctx),
 		);
-		// Unbound keys: the core's page as it is. Bound ones: the user's keys
-		// read on until the page fills with those of the call's object.
-		const found =
-			deps.bound === undefined
-				? await deps.keys
-						.list(user, { limit: page.size, after: page.after })
-						.then(undefined, rethrown)
-				: await collect(
-						(cursor, size) =>
-							deps.keys.list(user, { limit: size, after: cursor }),
-						(key) => sameBound(key.bound, bound),
-						page.size,
-						page.after,
-					);
+		// One core call: the keys of the call's object (the unbound ones when
+		// it names none) when the application binds keys, else all of them.
+		const found = await deps.keys
+			.list(user, {
+				limit: page.size,
+				after: page.after,
+				...(deps.bound === undefined ? {} : { bound }),
+			})
+			.then(undefined, rethrown);
 		return {
 			items: found.items.map((key) => apiKeyOut(key, now)),
 			nextCursor: found.nextCursor,

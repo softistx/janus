@@ -1,6 +1,6 @@
 /** What every field's resolver reads, resolved once by `apiKeysResolvers()`, and the steps they share. */
 
-import type { ApiKey, ApiKeyBound, Principal } from '@softistx/janus';
+import type { ApiKeyBound, Principal } from '@softistx/janus';
 import { GraphQLError } from 'graphql';
 import { answerOf, clockOf, janusOf } from '../../context';
 import { denial, rethrown } from '../../errors';
@@ -124,55 +124,3 @@ export const sameBound = (
 	b: ApiKeyBound | null,
 ): boolean =>
 	a === null || b === null ? a === b : a.type === b.type && a.id === b.id;
-
-/** A page source of the core: `list(user)` or `listBound(object)`. */
-export type Source = (
-	after: string | null,
-	limit: number,
-) => Promise<{
-	readonly items: readonly ApiKey[];
-	readonly nextCursor: string | null;
-}>;
-
-/** The core's largest page: what a filtered read asks for at a time. */
-const READ = 100;
-
-/**
- * Up to `limit` keys of `source` that `keep` keeps, from `after` on. The
- * cursor is the last kept key's id when the page filled (the next page may
- * then be empty), and `null` once the source is read to its end.
- */
-export async function collect(
-	source: Source,
-	keep: (key: ApiKey) => boolean,
-	limit: number,
-	after: string | null,
-) {
-	const items: ApiKey[] = [];
-	let cursor = after;
-	for (;;) {
-		const page = await source(cursor, READ).then(undefined, rethrown);
-		for (const key of page.items) {
-			if (!keep(key)) continue;
-			items.push(key);
-			if (items.length === limit) return { items, nextCursor: key.id };
-		}
-		if (page.nextCursor === null) return { items, nextCursor: null };
-		cursor = page.nextCursor;
-	}
-}
-
-/** The key `id` names in `source`, or `null`, read page by page. */
-export async function findIn(
-	source: Source,
-	id: string,
-	keep: (key: ApiKey) => boolean = () => true,
-): Promise<ApiKey | null> {
-	const found = await collect(
-		source,
-		(key) => key.id === id && keep(key),
-		1,
-		null,
-	);
-	return found.items[0] ?? null;
-}

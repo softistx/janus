@@ -46,6 +46,31 @@ describe('apiKeys', () => {
 		expect(two.items.map((k: { id: string }) => k.id)).toEqual([b.id]);
 	});
 
+	it('reads a bound page with one core call, and the unbound keys of a call that names no object', async () => {
+		const h = setup();
+		const ada = await signedUp(h, 'ada@example.test');
+		const a = await created(h, ada.as, { n: 'a', b: WORKSPACE });
+		await created(h, ada.as, { n: 'x', b: 'w2' });
+		const free = await created(h, ada.as, { n: 'free' });
+		h.calls.length = 0;
+
+		const bound = await h.ask(MINE, { b: WORKSPACE }, ada.as);
+		const listed = h.calls.filter((name) => name.startsWith('listUser'));
+		h.calls.length = 0;
+		const unbound = await h.ask(MINE, {}, ada.as);
+
+		expect(
+			bound.body.data?.['apiKeys'].items.map((k: { id: string }) => k.id),
+		).toEqual([a.id]);
+		expect(listed).toEqual(['listUserBoundApiKeys']);
+		expect(
+			unbound.body.data?.['apiKeys'].items.map((k: { id: string }) => k.id),
+		).toEqual([free.id]);
+		expect(h.calls.filter((name) => name.startsWith('listUser'))).toEqual([
+			'listUserBoundApiKeys',
+		]);
+	});
+
 	it("answers every own key when keys are not bound, with the core's paging", async () => {
 		const h = setup({ binds: false });
 		const ada = await signedUp(h, 'ada@example.test');
