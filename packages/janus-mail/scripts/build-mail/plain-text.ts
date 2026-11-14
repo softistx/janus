@@ -15,6 +15,7 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { brokenLinkLines } from './broken-links';
 import { decodeEntities } from './entities';
 import { joinRows } from './summary-rows';
 
@@ -25,22 +26,11 @@ const GLYPH = /^[^\p{L}\p{N}{}]+$/u;
 /** Paragraphs from the top that may hold the header: the preheader, the brand, the glyph. */
 const HEADER = 3;
 
-const LABELLED_ADDRESS =
-	/^(.+?:)\s+([a-z][\w+.-]*:\S+|\{\{\s*[\w.-]+\s*\}\})$/i;
-
-/** A one-line "label: address" whose address already stands alone in a paragraph above. */
-function repeatsAddress(line: string, seen: ReadonlySet<string>): boolean {
-	const [, label, address] = line.match(LABELLED_ADDRESS) ?? [];
-	return (
-		label !== undefined &&
-		address !== undefined &&
-		!ADDRESS.test(label) &&
-		seen.has(address)
-	);
-}
-
-/** The text without its visual-only header lines and its repeated link. */
-export function tidyText(text: string): string {
+/** The text without its visual-only header lines and its repeated link (the `brokenLinks` of the HTML, see `broken-links.ts`). */
+export function tidyText(
+	text: string,
+	brokenLinks: ReadonlyMap<string, string> = new Map(),
+): string {
 	const paragraphs = text.trim().split(/\n{2,}/);
 	const kept = paragraphs.filter((paragraph, i) => {
 		const line = paragraph.trim();
@@ -64,7 +54,11 @@ export function tidyText(text: string): string {
 		if (lines.length === 1 && ADDRESS.test(paragraph.trim())) {
 			seen.add(paragraph.trim());
 		}
-		if (lines.length === 1 && repeatsAddress(paragraph.trim(), seen)) continue;
+		const broken =
+			lines.length === 1
+				? brokenLinks.get(paragraph.replace(/\s+/g, ' ').trim())
+				: undefined;
+		if (broken !== undefined && seen.has(broken)) continue;
 		result.push(paragraph);
 	}
 	return `${result.join('\n\n')}\n`;
@@ -81,6 +75,20 @@ export function preheaderOf(html: string): string | null {
 		.replace(/(?:\s|\u00ad|\u034f|[\u200b-\u200d]|\u2007|\u2060|\ufeff)+/g, ' ')
 		.trim();
 	return line === '' ? null : line;
+}
+
+/**
+ * Throws, naming `file`, when the HTML holds a hidden preheader line (its
+ * `display:none` div or its filler) that `preheaderOf` cannot read: the text
+ * would silently ship without its first paragraph.
+ */
+export function checkPreheader(file: string, html: string): void {
+	const hasHiddenLine = /display:\s*none|&#847;|\u034f/i.test(html);
+	if (hasHiddenLine && preheaderOf(html) === null) {
+		throw new Error(
+			`build-mail: ${file} holds a hidden preheader line that the plain-text tidy cannot read — its markup changed, so the text would lose its first paragraph`,
+		);
+	}
 }
 
 /**
@@ -128,8 +136,10 @@ export function tidyTexts(dir: string): void {
 			const htmlPath = path.replace(/\.txt$/, '.html');
 			const html = existsSync(htmlPath) ? readFileSync(htmlPath, 'utf8') : null;
 			const text = readFileSync(path, 'utf8');
+			if (html !== null) checkPreheader(path, html);
 			const tidied = tidyText(
 				html === null ? text : joinRows(withPreheader(text, html), html),
+				html === null ? undefined : brokenLinkLines(html),
 			);
 			if (html !== null) checkTidied(path, tidied, html);
 			writeFileSync(path, tidied);

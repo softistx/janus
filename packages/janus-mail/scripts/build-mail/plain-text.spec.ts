@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { brokenLinkLines } from './broken-links';
 import { decodeEntities } from './entities';
 import {
+	checkPreheader,
 	checkTidied,
 	preheaderOf,
 	tidyText,
@@ -113,8 +115,67 @@ describe('joinRows', () => {
 		);
 	});
 
+	test('folds a row whose value is a link', () => {
+		const withLink =
+			'<tr><td>Link</td><td><a href="https://a.example">{{ link }}</a></td></tr>';
+		expect(joinRows('Link\n{{ link }}\n', withLink)).toBe('Link {{ link }}\n');
+	});
+
 	test('leaves a text without rows, and a paragraph that is no row, alone', () => {
 		expect(joinRows('A\n{{ x }}\n', html)).toBe('A\n{{ x }}\n');
 		expect(joinRows('A\n', '<p>none</p>')).toBe('A\n');
+	});
+});
+
+describe('checkPreheader', () => {
+	test('throws, naming the file, when a hidden line has no readable preheader', () => {
+		const html =
+			'<body><section style="display: none">&#8199;&#65279;&#847; </section></body>';
+		expect(() => checkPreheader('mails/en/x.txt', html)).toThrow(
+			/mails\/en\/x\.txt.*preheader/,
+		);
+	});
+
+	test('passes with a readable line, and with no hidden line at all', () => {
+		const ok =
+			'<div style="display:none;">{{ preheader }}&#8199;&#65279;&#847;</div>';
+		expect(() => checkPreheader('a.txt', ok)).not.toThrow();
+		expect(() => checkPreheader('a.txt', '<h1>T</h1>')).not.toThrow();
+	});
+});
+
+describe('the repeated link', () => {
+	const broken = new Map([['Open this link: {{ link }}', '{{ link }}']]);
+	const text = (line: string): string => `{{ link }}\n\n${line}\n`;
+
+	test('drops the one-line sentence whose HTML source breaks it, once its link stood alone', () => {
+		expect(tidyText(text('Open this link: {{ link }}'), broken)).toBe(
+			'{{ link }}\n',
+		);
+		expect(tidyText('Open this link: {{ link }}\n', broken)).toBe(
+			'Open this link: {{ link }}\n',
+		);
+	});
+
+	test('matches a sentence whose text holds a no-break space (French colon)', () => {
+		const fr = new Map([['Ouvrez ce lien : {{ link }}', '{{ link }}']]);
+		expect(
+			tidyText('{{ link }}\n\nOuvrez ce lien\u00a0: {{ link }}\n', fr),
+		).toBe('{{ link }}\n');
+	});
+
+	test('keeps the same sentence when the source does not break it, and any other label and value', () => {
+		const kept = text('Open this link: {{ link }}');
+		expect(tidyText(kept)).toBe(kept);
+		const code = '{{ code }}\n\nCode: {{ code }}\n';
+		expect(tidyText(code, broken)).toBe(code);
+	});
+
+	test('reads the broken sentences of the HTML', () => {
+		const html =
+			'<p class="a">Open this link:\n<a href="{{ link }}">{{ link }}</a></p><p>Open it: <a href="{{ other }}">x</a></p>';
+		expect([...brokenLinkLines(html)]).toEqual([
+			['Open this link: {{ link }}', '{{ link }}'],
+		]);
 	});
 });
