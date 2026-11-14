@@ -21,6 +21,7 @@
 		"changeset:private": "bun run scripts/check-changesets.ts",
 		"check:type-counts": "bun run scripts/check-type-counts.ts",
 		"changeset:status": "changeset status --since=origin/develop",
+		"plugins:index": "bun run scripts/plugin-index.ts",
 		"nxgt:outdated": "bun run scripts/check-nxgt-versions.ts"
 	},
 	"devDependencies": {
