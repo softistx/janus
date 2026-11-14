@@ -498,7 +498,7 @@ generator and spec are `scripts/plugin-index.ts` and
 `plugins/nxgt-janus` serves the applications that *use* the packages, not the
 work on this repository. It holds the skill `use-nxgt-janus` (the index: which
 package for which need, the peers, the contract, the traps), its generated
-`references/packages.md`, and the agent `janus-upgrade-assistant` (upgrades an app from the
+`references/packages.md`, and the agent `nxgt-janus-upgrade-assistant` (upgrades an app from the
 CHANGELOG); the skill's wiring path is the one copy of how to wire janus. An app installs it from the softistx/plugins catalogue
 (`/plugin marketplace add softistx/plugins`, then
 `/plugin install nxgt-janus@softistx-plugins`) with autoUpdate; the repository is
@@ -517,7 +517,7 @@ peer, an error or a trap) updates its docs and this plugin in the same PR.**
   `scripts/plugin-manifests.spec.ts` fails when it is stale.
 - A new package, subpath or peer is a row of the skill's table and peer list; a
   new or changed trap is a line of its Traps section, linked to the README.
-- A breaking change is a step the `janus-upgrade-assistant` agent can find in the
+- A breaking change is a step the `nxgt-janus-upgrade-assistant` agent can find in the
   package's CHANGELOG and troubleshooting page.
 - The plugin names no application and no `@nxgt/*` package, and carries no
   `version` in `plugin.json`.

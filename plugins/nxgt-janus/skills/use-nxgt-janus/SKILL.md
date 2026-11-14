@@ -29,7 +29,7 @@ node_modules/@softistx/<pkg>/docs/roadmap.md              what is next, what is 
 In a monorepo the packages may sit in a parent's `node_modules`: look up the
 tree. `references/packages.md` (generated) lists every package with its entry
 points, peers and the exact docs pages it ships. The tarball carries no
-`CHANGELOG.md`: version history is the `janus-upgrade-assistant` agent's job.
+`CHANGELOG.md`: version history is the `nxgt-janus-upgrade-assistant` agent's job.
 
 ## 1. Choose the package by need
 
@@ -79,23 +79,12 @@ snippet.
 
 ## 3. The contract an app respects
 
-- **An absence is `null`. A failure throws.** A store that cannot answer
-  (refused connection, timeout, failover) throws `StoreFailure`; answer 503.
-  Mapping it to a 404, `null` or `false` turns an outage into a silent lockout.
-  An app's own `SessionStore`, `TokenStore` or adapter never writes
-  `try { … } catch { return null }`, and runs the core's conformance suite
-  (`@softistx/janus/conformance`).
-- **One copy of `@softistx/janus`.** `StoreFailure` crosses packages and is
-  tested with `instanceof`. Two copies and every outage reads as an ordinary
-  refusal. The core is a peer of every sibling, so the app installs it
-  once and dedupes it: `bun pm ls @softistx/janus` (or `npm ls`, `pnpm why`)
-  shows one version, and an override or resolution pins it in a monorepo.
-  `janus-telemetry`'s Traps say the same for its `instanceof`.
-- **No `snake_case` in the API.** Fields are camelCase; wire names of OAuth and
-  OpenID Connect are the protocols' own.
-- **A refusal is not a failure.** `JanusError` is a flow refusal (wrong code,
-  expired token), `StoreFailure` an outage. Transports map both; an app that
-  catches around them keeps the difference.
+Each rule is stated once, in the docs the package ships.
+
+- **An absence is `null`, a failure throws.** `node_modules/@softistx/janus/docs/guide/errors.md`, section "The one rule"; adapters prove it with the conformance suites, `docs/guide/adapters.md`, "The conformance suites".
+- **One copy of `@softistx/janus`.** `node_modules/@softistx/janus/docs/troubleshooting.md`, "`error instanceof StoreFailure` is `false` for an outage".
+- **No `snake_case` in the API.** `node_modules/@softistx/janus/README.md`, the last entry of Traps ("Error codes are `SCREAMING_SNAKE`, everything else is `camelCase`").
+- **A refusal is not a failure.** `node_modules/@softistx/janus/docs/guide/errors.md`, section "Two kinds of refusal".
 
 ## 4. Traps
 

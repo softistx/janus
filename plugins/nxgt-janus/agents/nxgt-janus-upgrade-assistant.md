@@ -1,5 +1,5 @@
 ---
-name: janus-upgrade-assistant
+name: nxgt-janus-upgrade-assistant
 description: >-
   Upgrades an application from one version of the janus packages to another:
   reads the installed and target versions, collects the CHANGELOG entries in
