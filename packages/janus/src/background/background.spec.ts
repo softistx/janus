@@ -29,6 +29,18 @@ describe('background', () => {
 		expect(lines).toEqual(['mail failed in the background: Error: smtp down']);
 	});
 
+	it('swallows a log that throws', async () => {
+		const jobs = background(() => {
+			throw new Error('log down');
+		});
+
+		jobs.run('mail', async () => {
+			throw new Error('smtp down');
+		});
+
+		await expect(jobs.settled()).resolves.toBeUndefined();
+	});
+
 	it('catches an error the task throws synchronously', async () => {
 		const lines: string[] = [];
 		const jobs = background((line) => lines.push(line));

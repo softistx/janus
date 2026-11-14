@@ -2176,6 +2176,13 @@ or `TOKEN_EXPIRED`.
 
 ## Traps
 
+**`background()` waits only for its own tasks, and a task outlives the request.**
+`settled()` waits for the tasks of the runner it is called on, so build one
+runner per process (or per test) and share it. A task runs after the response:
+it must not read anything tied to the request (a body stream, a transaction, a
+scoped connection), or it fails and logs `<name> failed in the background: …`.
+Copy what it needs before calling `run`.
+
 **`sealerFor` answers a silent `null` when a value cannot open.** Renaming a
 `purpose`, or dropping a key before every value sealed with it was sealed
 again, makes `unseal` answer `null` for those values, as it does for any

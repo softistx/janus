@@ -23,6 +23,11 @@
 
 export * from './auth/index';
 export {
+	type Background,
+	type BackgroundLog,
+	background,
+} from './background/background';
+export {
 	ApiKeyInvalidError,
 	ApiKeyLimitError,
 	AvatarIdInvalidError,
@@ -60,11 +65,6 @@ export {
 	UserInactiveError,
 	UserInvalidError,
 } from './errors/janus-error';
-export {
-	type Background,
-	type BackgroundLog,
-	background,
-} from './background/background';
 export {
 	type Id,
 	isId,

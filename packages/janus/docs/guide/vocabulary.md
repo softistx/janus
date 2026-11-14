@@ -304,7 +304,7 @@ it('sends the reset mail', async () => {
 
 Keep one runner per process (per application, not per request): `settled()`
 waits only for the tasks of the runner it is called on. See
-[troubleshooting](../troubleshooting.md#a-background-task-fails-after-the-response-with-a-closed-resource).
+[troubleshooting](../troubleshooting.md#name-failed-in-the-background-error).
 
 ## See also
 

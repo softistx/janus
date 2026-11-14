@@ -19,7 +19,7 @@ How the messages are shaped:
 ## Index
 
 **Background work**
-- [A background task fails after the response with a closed resource](#a-background-task-fails-after-the-response-with-a-closed-resource)
+- [`<name> failed in the background: <error>`](#name-failed-in-the-background-error)
 
 **Installing @softistx packages**
 - [`401` / `404` on `bun add` from npm.softistx.com](#installing-softistx-packages)
@@ -255,7 +255,7 @@ How the messages are shaped:
 
 ## Background work
 
-### A background task fails after the response with a closed resource
+### `<name> failed in the background: <error>`
 
 **When:** a task given to `background().run` reads something tied to the request (a body stream, a transaction, a scoped connection, a `Request`) and logs `<name> failed in the background: …` with a closed or already-read message.
 **Why:** `run` starts the task after the response is on its way, so a resource the framework closes with the response is gone when the task reads it. Janus only logs the failure; it cannot tell it from any other.
