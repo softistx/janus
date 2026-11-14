@@ -68,6 +68,19 @@ describe('revokeApiKey', () => {
 		});
 	});
 
+	it("answers NOT_FOUND for another user's unbound key, whatever authorize.revoke says", async () => {
+		const h = setup();
+		const ada = await signedUp(h, 'ada@example.test');
+		const bob = await signedUp(h, 'bob@example.test');
+		const key = await created(h, bob.as, { n: 'free' });
+
+		const done = await h.ask(REVOKE, { i: key.id }, ada.as);
+
+		expect(codeOf(done.body)).toBe('NOT_FOUND');
+		const [stored] = (await h.auth.apiKeys.list(bob.user)).items;
+		expect(stored?.revokedAt).toBeNull();
+	});
+
 	it("answers NOT_FOUND for another user's key when authorize.revoke refuses, and leaves it standing", async () => {
 		const h = setup({ authorize: { revoke: ({ own }) => own === true } });
 		const ada = await signedUp(h, 'ada@example.test');
