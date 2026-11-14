@@ -23,6 +23,11 @@
 
 export * from './auth/index';
 export {
+	type Background,
+	type BackgroundLog,
+	background,
+} from './background/background';
+export {
 	ApiKeyInvalidError,
 	ApiKeyLimitError,
 	AvatarIdInvalidError,

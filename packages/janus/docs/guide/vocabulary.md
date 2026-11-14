@@ -2,7 +2,7 @@
 
 This page defines the words the documentation uses, then the small pieces
 `@softistx/janus` exports for both sides: subjects and the tuple notation, ids,
-pagination, durations and clocks. All of it is imported from `@softistx/janus`.
+pagination, durations, clocks and the background runner. All of it is imported from `@softistx/janus`.
 
 ```ts
 import { formatTuple, mintId, parseDuration, subjectOf } from '@softistx/janus';
@@ -257,6 +257,54 @@ clock.set(new Date('2026-02-01T00:00:00Z'));
 `fixedClock` is **shipped, not test-only**: testing session expiry needs it,
 and so do your own tests. Pass it as `janus({ clock })` — see
 [sessions](sessions.md#testing-expiry).
+
+## Background work
+
+```ts
+import { background } from '@softistx/janus';
+
+const jobs = background();            // or background((line) => logger.error(line))
+
+jobs.run('welcome mail', () => mailer.send(message)); // returns at once
+await jobs.settled();                  // resolves once nothing is running
+```
+
+`background(log?)` is a fire-and-forget runner, for work that must not delay
+the response. The usual case is a flow that answers the same, in the same time,
+whether or not the account exists (sign-up, password reset): respond first, and
+send the mail through `run`.
+
+- `run(name, task)` starts `task()` on a later microtask and returns `void`. It
+  never throws, neither at once nor later: a rejection, or an error `task`
+  throws before returning a promise, is logged as
+  `${name} failed in the background: ${error}`, for example
+  `welcome mail failed in the background: Error: smtp down`.
+- `log` receives that line; the default is `console.error`. A `log` that throws
+  is swallowed too.
+- `settled()` resolves once no task is running, **including tasks started while
+  it waits** (a task that calls `run`). It never rejects. A spec awaits it
+  before reading the outbox.
+- The types are `Background` and `BackgroundLog`.
+
+```ts
+// A request handler: answer first, mail after.
+export async function requestReset(email: string) {
+	const user = await auth.findByEmail(email);
+	if (user) jobs.run('reset mail', () => sendResetMail(user));
+	return new Response(null, { status: 202 }); // the same whether or not the user exists
+}
+
+// A spec
+it('sends the reset mail', async () => {
+	await requestReset('ada@example.com');
+	await jobs.settled();
+	expect(outbox).toHaveLength(1);
+});
+```
+
+Keep one runner per process (per application, not per request): `settled()`
+waits only for the tasks of the runner it is called on. See
+[troubleshooting](../troubleshooting.md#name-failed-in-the-background-error).
 
 ## See also
 
