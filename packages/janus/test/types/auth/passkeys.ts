@@ -2,7 +2,7 @@
  * Passkeys: the block without a TOTP or without a store slot, a relying party
  * the types can already see is wrong, no `auth.passkeys` without the block, a
  * key principal that is never fresh, and what a passkey never shows. Cases
- * 119–128, 133–138 and 172–175 of the one hundred and ninety — see `fixtures.ts`. The shapes
+ * 119–128, 133–138 and 172–175 of the one hundred and ninety-three — see `fixtures.ts`. The shapes
  * that must keep compiling are at the end.
  */
 

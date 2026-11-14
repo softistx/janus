@@ -1,8 +1,8 @@
 /**
  * API keys: no `auth.apiKeys` without the block, a lifetime the block does not
  * list, and a hand-built `Authenticated` with no `via` (cases 115–118), and
- * the scopes, bound object and expiry notices (cases 186–190) of the
- * one hundred and ninety — see `fixtures.ts`. The shapes that must keep
+ * the scopes, bound object and expiry notices (cases 186–193) of the
+ * one hundred and ninety-three — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -83,6 +83,19 @@ async function apiKeyMistakes() {
 		// @ts-expect-error `bound` is null on a key bound to none
 		void asked.bound.id;
 	}
+
+	// ── 191. `get` given the user where `{ owner }` belongs ───────────────
+	const owner = asked?.via === 'apiKey' ? asked.user : current.user;
+	// @ts-expect-error the second argument is `{ owner }`, not the user
+	void withKeys.apiKeys.get('id', owner);
+
+	// ── 192. A bound filter given as its id alone ─────────────────────────
+	// @ts-expect-error `bound` is `{ type, id }`, or `null` for none
+	void withKeys.apiKeys.list(owner, { bound: 'w1' });
+
+	// ── 193. A bound filter with no id ────────────────────────────────────
+	// @ts-expect-error `id` is missing
+	void withKeys.apiKeys.list(owner, { bound: { type: 'w' } });
 }
 
 /** What must keep compiling: no refusal lives below. */
