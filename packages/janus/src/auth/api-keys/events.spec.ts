@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { ada } from '../../../test/auth';
+import { rejection } from '../../../test/rejection';
 import type { UserEvent } from '../events';
 import { setup, signedIn } from './api-keys.fixtures';
 
@@ -46,9 +47,11 @@ describe('API key events', () => {
 		const { context, heard } = recording();
 		const { current } = await signedIn(context);
 
-		await context.auth.apiKeys
-			.create(current, { name: '', lifetime })
-			.catch(() => undefined);
+		expect(
+			await rejection(
+				context.auth.apiKeys.create(current, { name: '', lifetime }),
+			),
+		).toMatchObject({ code: 'API_KEY_INVALID', field: 'name' });
 
 		expect(heard).toEqual([]);
 	});
@@ -127,9 +130,11 @@ describe('API key events', () => {
 		await signedIn(context);
 		heard.length = 0;
 
-		await context.auth.apiKeys
-			.revoke('019a0000-0000-7000-8000-000000000000')
-			.catch(() => undefined);
+		expect(
+			await rejection(
+				context.auth.apiKeys.revoke('019a0000-0000-7000-8000-000000000000'),
+			),
+		).toMatchObject({ code: 'NOT_FOUND' });
 		await context.auth.apiKeys.revokeAll('nobody');
 
 		expect(heard).toEqual([]);

@@ -2,7 +2,7 @@
  * `@softistx/janus-social` — the providers `@softistx/janus` signs people in
  * with when they come from somewhere else, on oauth4webapi:
  *
- * - `google()`, `github()`, `microsoft()` and `clavix()`: the presets, each a few
+ * - `google()`, `github()`, `microsoft()` and `oidcStepUp()`: the presets, each a few
  *   options (client id and secret, the redirect URI);
  * - `oidcProvider()`: any OpenID Connect provider, by its issuer;
  * - `oauth2Provider()`: a plain OAuth 2.0 provider, with the `identity` that
@@ -13,20 +13,22 @@
  * core's `SocialError` (`PROVIDER_ERROR`), with a `reason` for logs.
  */
 
+export type { ClavixOptions } from './clavix';
 export { clavix } from './clavix';
 export { github } from './github';
 export { google } from './google';
 export { microsoft } from './microsoft';
 export { oauth2Provider } from './oauth2';
 export { oidcProvider } from './oidc';
+export { oidcStepUp } from './oidc-step-up';
 export type {
-	ClavixOptions,
 	GithubOptions,
 	GoogleOptions,
 	MicrosoftOptions,
 	OAuth2Identity,
 	OAuth2ProviderOptions,
 	OidcProviderOptions,
+	OidcStepUpOptions,
 	ProviderCredentials,
 	SocialFetch,
 } from './options';

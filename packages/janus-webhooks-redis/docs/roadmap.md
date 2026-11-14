@@ -31,6 +31,8 @@ Nothing yet.
 
 ## Shipped
 
+- **API key events** (next minor) — reads back `user.apiKeyCreated` and `user.apiKeyRevoked` deliveries; upgrade every process before the first one is sent.
+
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
 - **Moved to `@softistx` on GitHub Packages** (next minor) — formerly

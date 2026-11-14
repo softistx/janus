@@ -4,13 +4,12 @@ import type {
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyStore,
 } from '@softistx/janus';
-import { and, eq, isNull, lt, lte, or, sql } from 'drizzle-orm';
-import { deleteAndCount } from '../stores/count-deleted';
-import { stamp } from '../stores/records';
+import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import { type DrizzleAdapterOptions, defineJanusTables } from '../tables';
 import { run } from '../translate';
 import { boundMethods, expiryNoticeMethods } from './capabilities';
 import { listPage, toRecord, toRow } from './records';
+import { revokeMethods } from './revoke';
 
 /**
  * The `ApiKeyStore` of `@softistx/janus`' opt-in API key port, over one
@@ -80,37 +79,7 @@ export function createDrizzleApiKeys(
 				return written.length === 1;
 			}),
 
-		revokeApiKey: (id, at) =>
-			run$('revokeApiKey', async () => {
-				// A key already revoked keeps its first `revoked_at` and still counts.
-				const written = await db
-					.update(table)
-					.set({ revokedAt: sql`coalesce(${table.revokedAt}, ${stamp(at)})` })
-					.where(eq(table.id, id))
-					.returning({ id: table.id });
-				return written.length === 1;
-			}),
-
-		revokeUserApiKeys: (userId, at) =>
-			run$('revokeUserApiKeys', async () => {
-				const revoked = await db
-					.update(table)
-					.set({ revokedAt: at })
-					.where(and(eq(table.userId, userId), isNull(table.revokedAt)))
-					.returning({ id: table.id });
-				return revoked.length;
-			}),
-
-		deleteUserApiKeys: (userId) =>
-			run$('deleteUserApiKeys', () =>
-				deleteAndCount(db, table, eq(table.userId, userId)),
-			),
-
-		deleteExpiredApiKeys: (before) =>
-			run$('deleteExpiredApiKeys', () =>
-				deleteAndCount(db, table, lte(table.expiresAt, before)),
-			),
-
+		...revokeMethods(context),
 		...boundMethods(context),
 		...expiryNoticeMethods(context),
 	};

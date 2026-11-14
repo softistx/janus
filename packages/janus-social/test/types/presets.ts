@@ -12,12 +12,14 @@ import {
 } from '@softistx/janus';
 import { z } from 'zod';
 import {
+	type ClavixOptions,
 	clavix,
 	github,
 	google,
 	microsoft,
 	oauth2Provider,
 	oidcProvider,
+	oidcStepUp,
 } from '../../src/index';
 
 const credentials = {
@@ -29,7 +31,7 @@ const credentials = {
 // Every provider this package builds is a SocialProvider.
 const providers: Record<string, SocialProvider> = {
 	google: google({ ...credentials, hostedDomain: 'example.test' }),
-	clavix: clavix({
+	oidcStepUp: oidcStepUp({
 		...credentials,
 		issuer: 'https://idp.example.test',
 		acrValues: ['urn:mfa'],
@@ -71,13 +73,21 @@ google({ clientId: 'id', redirectUri: credentials.redirectUri });
 // @ts-expect-error — the redirect URI is required
 github({ clientId: 'id', clientSecret: 'secret' });
 
+// The deprecated alias takes the same options as oidcStepUp.
+const legacy: ClavixOptions = {
+	...credentials,
+	issuer: 'https://idp.example.test',
+};
+const viaAlias: SocialProvider = clavix(legacy);
+void viaAlias;
+
 // @ts-expect-error — oidcProvider needs the issuer
 oidcProvider(credentials);
 
-// @ts-expect-error — clavix needs the tenant's issuer
-clavix(credentials);
+// @ts-expect-error — oidcStepUp needs the tenant's issuer
+oidcStepUp(credentials);
 
-// @ts-expect-error — acrValues is Clavix's alone
+// @ts-expect-error — acrValues is the step-up presets' alone
 google({ ...credentials, acrValues: ['urn:mfa'] });
 
 // @ts-expect-error — oauth2Provider needs identity

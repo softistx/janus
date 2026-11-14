@@ -160,7 +160,8 @@ connectKit: Janus's collections are not in sync with @softistx/janus-mongo: user
 A table missing in PostgreSQL fails the first query; a collection missing in
 MongoDB is created by the first write, **without the unique index on
 logins**, and two users could then share one. That is why the check is
-stricter here.
+stricter here. When the missing collection is `apiKeys`, the message names
+`syncMongoApiKeys(db)`, or both calls when another collection is also missing.
 
 A validator, an option or an index's options that differ **only warn**, with
 the code `JANUS_KIT_COLLECTIONS_DRIFTED`: they differ in either direction, and

@@ -10,6 +10,7 @@ import { pgSchema } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/pglite';
 import {
 	createDrizzleAdapter,
+	createDrizzleApiKeys,
 	createDrizzleInvitations,
 	createDrizzleRelations,
 	createDrizzleStores,
@@ -60,6 +61,11 @@ export const invitationsWith = createDrizzleInvitations(drizzle({ client }), {
 createDrizzleInvitations(drizzle({ client }), {
 	// @ts-expect-error invitations is required by its own store
 	tables: withoutInvitations,
+});
+const { apiKeys: _apiKeys, ...withoutApiKeys } = tables;
+createDrizzleApiKeys(drizzle({ client }), {
+	// @ts-expect-error apiKeys is required by its own store
+	tables: withoutApiKeys,
 });
 // 7. any other table missing is still refused: tokens
 createDrizzleStores(drizzle({ client }), {

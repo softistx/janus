@@ -30,6 +30,8 @@ Nothing yet.
 
 ## Shipped
 
+- **API keys** (next minor) — `apiKeys: true` opts in on `/drizzle` and `/mongo`: `connectKit` checks the `api_keys` table or collection at connect and wires the store as `adapters.apiKeyStore`.
+
 - **Social login** (0.3.0) — the linked-accounts store comes wired with the
   others: on MongoDB the `socialLinks` collection is checked and wired, and
   on PostgreSQL the `social_links` table is wired when the `tables` you pass

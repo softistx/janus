@@ -116,27 +116,38 @@ async function assertSynced(db: Db, opened: boolean, withApiKeys: boolean) {
 			{ cause },
 		);
 	}
-	const missing = reports.flatMap((report) => {
-		const lacks = unsafe(report);
-		return lacks.length === 0 ? [] : [`${report.name} (${lacks.join(', ')})`];
-	});
+	const unsafeReports = reports.filter((report) => unsafe(report).length > 0);
+	const missing = unsafeReports.map(
+		(report) => `${report.name} (${unsafe(report).join(', ')})`,
+	);
 	if (missing.length > 0) {
 		throw new Error(
-			`connectKit: Janus's collections are not in sync with @softistx/janus-mongo: ${missing.join(', ')}. Run syncMongoAdapter(db), a deployment step, against the database \`mongo\` names.`,
+			`connectKit: Janus's collections are not in sync with @softistx/janus-mongo: ${missing.join(', ')}. Run ${syncHint(unsafeReports)}, a deployment step, against the database \`mongo\` names.`,
 		);
 	}
-	const drifted = reports.flatMap((report) => {
-		const differs = drift(report);
-		return differs.length === 0
-			? []
-			: [`${report.name} (${differs.join(', ')})`];
-	});
+	const driftedReports = reports.filter((report) => drift(report).length > 0);
+	const drifted = driftedReports.map(
+		(report) => `${report.name} (${drift(report).join(', ')})`,
+	);
 	if (drifted.length > 0) {
 		process.emitWarning(
-			`connectKit: Janus's collections differ from this @softistx/janus-mongo's definitions: ${drifted.join(', ')}. Run syncMongoAdapter(db) once every instance runs this version.`,
+			`connectKit: Janus's collections differ from this @softistx/janus-mongo's definitions: ${drifted.join(', ')}. Run ${syncHint(driftedReports)} once every instance runs this version.`,
 			{ code: 'JANUS_KIT_COLLECTIONS_DRIFTED' },
 		);
 	}
+}
+
+/**
+ * The sync call that fixes these reports: `syncMongoApiKeys` owns the
+ * `apiKeys` collection, `syncMongoAdapter` the other six.
+ */
+function syncHint(reports: SyncReport[]): string {
+	const apiKeys = reports.some((report) => report.name === 'apiKeys');
+	const others = reports.some((report) => report.name !== 'apiKeys');
+	if (!apiKeys) return 'syncMongoAdapter(db)';
+	return others
+		? 'syncMongoAdapter(db) and syncMongoApiKeys(db)'
+		: 'syncMongoApiKeys(db)';
 }
 
 /**

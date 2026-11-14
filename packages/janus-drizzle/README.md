@@ -161,7 +161,11 @@ const postgres = createDrizzleAdapter(db, { tables });
 const auth = janus({
 	// …
 	...postgres,
-	apiKeys: { store: createDrizzleApiKeys(db, { tables }) },
+	apiKeys: {
+		store: createDrizzleApiKeys(db, { tables }),
+		prefix: 'sl_',
+		lifetimes: ['30d'],
+	},
 });
 ```
 
@@ -320,7 +324,7 @@ a code, in the order written; no codes are `null`, read as `[]`.
 
 ## Type safety, counted
 
-Eight plausible mistakes are refused by the compiler, each with a
+Nine plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a Drizzle instance;
 - the driver's client instead of the Drizzle instance over it;
@@ -330,7 +334,8 @@ Eight plausible mistakes are refused by the compiler, each with a
 - `{ schema }` given to a factory, instead of the tables built in it;
 - the tables given bare, instead of as `{ tables }`;
 - a `tables` missing a required table (only `socialLinks`, `passkeys`, `invitations` and `apiKeys` may be left out);
-- `createDrizzleInvitations` given `tables` without `invitations`, or `createDrizzleApiKeys` without `apiKeys`, since each store requires its table.
+- `createDrizzleInvitations` given `tables` without `invitations`, since the store requires its table;
+- `createDrizzleApiKeys` given `tables` without `apiKeys`, for the same reason.
 
 ## Licence
 
