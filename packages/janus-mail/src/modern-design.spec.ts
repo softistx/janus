@@ -110,7 +110,8 @@ describe.each(cases)('$name', ({ glyph, send, reason }) => {
 			await send(janusMail(options), locale);
 			const [sent] = options.mailer.sent;
 			expect(sent?.html).toContain(glyph);
-			expect(sent?.html).toContain(
+			// Maizzle 6.3 writes the typographic apostrophe as `&rsquo;`: the same character once rendered.
+			expect(sent?.html?.replaceAll('&rsquo;', '’')).toContain(
 				reason[locale].replace(/^.*? (?:because|car) /, ''),
 			);
 			expect(sent?.text).toContain(reason[locale]);
