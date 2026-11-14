@@ -556,16 +556,23 @@ or unbound for `null`, every state, in id order — which makes
 `apiKeys.list(user, { bound })` one read. A store without it still serves
 that call: the core reads `listUserApiKeys` 100 at a time and filters. A store
 with it must have `bound`, else `assertApiKeyStore` refuses it. The types follow the split:
-`ApiKeyStoreBase` holds the required methods, `ApiKeyBoundMethods` and
-`ApiKeyExpiryNoticeMethods` each pair, and `ApiKeyStore` is the base with both
-pairs optional. An adapter that has a capability names its pair too, so half of
-it fails to compile:
+`ApiKeyStoreBase` holds the required methods, `ApiKeyBoundMethods`,
+`ApiKeyUserBoundMethods` and `ApiKeyExpiryNoticeMethods` each capability, and
+`ApiKeyStore` is the base with all of them optional. An adapter that has a
+capability names its type too, so half of it fails to compile:
 
 ```ts
-import type { ApiKeyBoundMethods, ApiKeyStore } from '@softistx/janus';
+import type {
+  ApiKeyBoundMethods,
+  ApiKeyStore,
+  ApiKeyUserBoundMethods,
+} from '@softistx/janus';
 
-class MyApiKeys implements ApiKeyStore, ApiKeyBoundMethods {
-  // … the required methods, then listBoundApiKeys and revokeBoundApiKeys
+class MyApiKeys
+  implements ApiKeyStore, ApiKeyBoundMethods, ApiKeyUserBoundMethods
+{
+  // … the required methods, then listBoundApiKeys, revokeBoundApiKeys
+  // and listUserBoundApiKeys
 }
 ```
 
