@@ -4,6 +4,7 @@ import { apiKey } from '../../conformance/api-keys/fixtures';
 import { type JanusError, StoreFailure } from '../../errors/janus-error';
 import { createMemoryApiKeys } from '../port/memory';
 import type { ApiKeyStore } from '../port/types';
+import type { ApiKeyListOptions } from '../types';
 import { setup, signedIn } from './api-keys.fixtures';
 
 const lifetime = '30d';
@@ -44,12 +45,13 @@ describe('apiKeys.list with bound', () => {
 			'd',
 		]);
 		expect(names(await auth.apiKeys.list(user))).toEqual(['a', 'b', 'c', 'd']);
-		expect(names(await auth.apiKeys.list(user, { bound: undefined }))).toEqual([
-			'a',
-			'b',
-			'c',
-			'd',
-		]);
+		expect(
+			names(
+				await auth.apiKeys.list(user, {
+					bound: undefined,
+				} as ApiKeyListOptions),
+			),
+		).toEqual(['a', 'b', 'c', 'd']);
 	});
 
 	it('answers an empty page for a value that is no bound shape', async () => {
@@ -102,7 +104,9 @@ describe('apiKeys.list with bound', () => {
 			revokeUserApiKeys: real.revokeUserApiKeys,
 			deleteUserApiKeys: real.deleteUserApiKeys,
 		};
-		const { auth, user } = setup({ keys });
+		const context = setup({ keys });
+		const { auth } = context;
+		const { user } = await signedIn(context);
 
 		const cursor = await rejection(
 			auth.apiKeys.list(user, { bound: w1, after: 'nope' }),
