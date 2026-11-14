@@ -1,5 +1,12 @@
 # @nxgt/janus-graphql
 
+## 0.27.3
+
+### Patch Changes
+
+- Updated dependencies [[`65505b7`](https://github.com/softistx/nxgt-janus/commit/65505b7a1d060365bb970d0114893c2989f71539)]:
+  - @softistx/janus@0.62.0
+
 ## 0.27.2
 
 ### Patch Changes
