@@ -562,7 +562,8 @@ invitationResolvers({ auth, authorize, sendInvitation });
 **Fix:** pass `authorize(action, { user, scope }, ctx)`, answering `true` for who may do `action` (`'issue'`, `'resend'`, `'revoke'`, `'list'`) in `scope`:
 
 ```ts
-authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization', id: scope }),
+// Context: YogaInitialContext & JanusContext<typeof auth, typeof access>; the hooks are methods, so `ctx` takes it.
+authorize: (action, { scope }, ctx: Context) => can(ctx, 'invite', { type: 'organization', id: scope }),
 ```
 
 `subject` also carries `input`, `invitation` and `page`: see the table in the [invitations guide](guide/invitations.md#who-may-invite-authorize).

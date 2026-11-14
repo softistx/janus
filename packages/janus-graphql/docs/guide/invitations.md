@@ -17,12 +17,16 @@ This package puts the six calls of `auth.invitations` in the schema.
 import {
 	can,
 	invitationResolvers,
+	type JanusContext,
 	janusInvitationTypeDefs,
 	janusMaskError,
 	janusTypeDefs,
 	useJanus,
 } from '@softistx/janus-graphql';
-import { createSchema, createYoga } from 'graphql-yoga';
+import { createSchema, createYoga, type YogaInitialContext } from 'graphql-yoga';
+
+// The context the hooks read: each hook is a method, so `ctx` takes your type.
+type Context = YogaInitialContext & JanusContext<typeof auth, typeof access>;
 
 const typeDefs = /* GraphQL */ `
 	type Query { hello: String! }
@@ -36,7 +40,7 @@ const schema = createSchema({
 	resolvers: {
 		...invitationResolvers({
 			auth, // janus({ …, invitations: { store, create, onAccepted } })
-			authorize: (action, { scope }, ctx) =>
+			authorize: (action, { scope }, ctx: Context) =>
 				can(ctx, 'invite', { type: 'organization', id: scope }),
 			sendInvitation: ({ invitation, code }) =>
 				mailer.sendInvitation(invitation, `https://app.test/join#${code}`),
@@ -112,7 +116,7 @@ query {
 The core authorises nobody, so `authorize` is required and is the only guard:
 
 ```ts
-authorize: async (action, { user, scope }, ctx) => {
+authorize: async (action, { user, scope }, ctx: Context) => {
 	await requireFresh(ctx, '10m'); // a thrown GraphQLError is answered as it is
 	return can(ctx, 'invite', { type: 'organization', id: scope });
 },
@@ -128,7 +132,7 @@ the call is about, so a guard can look at it:
 | `list` | `page` | The `status`, `role`, `ref`, `lapsed` (`'exclude'` or `'only'`), `order` (`'asc'` or `'desc'`), `limit` and `after` the query gave (only those present); a malformed `status` or `limit` is `BAD_USER_INPUT` before `authorize` is asked |
 
 ```ts
-authorize: (action, { user, scope, input, invitation }, ctx) => {
+authorize: (action, { user, scope, input, invitation }, ctx: Context) => {
 	if (action === 'issue' && input?.role === 'admin') return isAdmin(ctx, user, scope);
 	if (action === 'revoke') return invitation?.invitedBy === user.id || isAdmin(ctx, user, scope);
 	return isMember(ctx, user, scope);
@@ -207,7 +211,7 @@ invitationResolvers({
   auth,
   authorize,
   sendInvitation,
-  describeScope: async (scope) => {
+  describeScope: async (scope, ctx: Context) => {
     const school = await schools.findOne({ slug: scope });
     return school === null ? null : { name: school.name };
   },

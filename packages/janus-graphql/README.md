@@ -350,7 +350,7 @@ createSchema({
 	resolvers: {
 		...invitationResolvers({
 			auth,
-			authorize: (action, { scope }, ctx) => can(ctx, 'invite', { type: 'organization', id: scope }),
+			authorize: (action, { scope }, ctx: Context) => can(ctx, 'invite', { type: 'organization', id: scope }), // the hooks are methods: type `ctx` as your context
 			sendInvitation: ({ invitation, code }) => mailer.sendInvitation(invitation, `https://app.test/join#${code}`),
 		}),
 	},
@@ -675,7 +675,7 @@ createYoga({
 
 ## Type safety, counted
 
-Eighty-five plausible mistakes are refused by the compiler, each with a
+Eighty-six plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/`:
 
 - seven in `context.ts`: reading the user or the session where either may be
@@ -713,7 +713,7 @@ Eighty-five plausible mistakes are refused by the compiler, each with a
 - five in `social.ts`: `socialResolvers()` given an instance whose user types configure no `social`, given no `auth`, given an `auth` that is a string, and given an `auth` function that answers an instance with no `social` or something else than an instance;
 - nine in `passkeys.ts`: the sign-in fields read without a guard where `firstFactor: true` was not given (twice), `firstFactor: true` on an instance whose `passkeys` has no `firstFactor: true`, an `auth` function that answers something else than an instance, `passkeyResolvers()` given an instance whose `janus()` has no `passkeys`, given no `auth`, given a `device` of the wrong shape, given an instance with several user types and no `type`, and given a `type` the instance does not know. The `type` of a single-type instance only limits the fields, so it is allowed.
 - seven in `second-factor.ts`: `secondFactorResolvers()` given an instance whose `janus()` has no `secondFactor`, a `freshWithin` as a bare number or as prose, an instance with several user types and no `type`, a `type` the instance does not know, a `device` of the wrong shape, and `secondFactorViewerFields()` given an instance with no `secondFactor`.
-- ten in `invitations.ts`: `invitationResolvers()` given an instance whose `janus()` has no `invitations`, given no `auth`, given no `authorize`, given a `device` of the wrong shape, an `authorize` that answers for an action that does not exist, an `inviterType` the instance has no user of, and `authorize`'s `subject` read without its optional checks (`invitation.invitedBy`), with `page.limit` as a string, with `input.role` compared as a number, and with `page.order` compared to the SDL's `'NEWEST'`.
+- eleven in `invitations.ts`: `invitationResolvers()` given an instance whose `janus()` has no `invitations`, given no `auth`, given no `authorize`, given a `device` of the wrong shape, an `authorize` that answers for an action that does not exist, an `inviterType` the instance has no user of, and `authorize`'s `subject` read without its optional checks (`invitation.invitedBy`), with `page.limit` as a string, with `input.role` compared as a number, with `page.order` compared to the SDL's `'NEWEST'`, and a hook whose `ctx` is typed as something that is not a context.
 - nine in `api-keys.ts`: `apiKeysResolvers()` given an instance whose `janus()` has no `apiKeys`, given no `auth`, given no `authorize`, given an `authorize` without `revoke`, given `lifetimes.days` empty, a hook that answers a string, a `bound` that answers an id instead of `{ type, id }`, and the `revoke` hook's `subject.key` read without its check, and the `list` hook's `page.limit` compared to a string.
 
 `plugin.ts` also holds this README's quick start, and `connection.ts` the
