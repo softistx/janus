@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { parse } from 'graphql';
+import { type ASTNode, parse } from 'graphql';
 import { apiKeysTypeDefs } from './index';
 
 /** Every coordinate of the SDL (type, field, argument, enum value) that has no description. */
 function undescribed(sdl: string): string[] {
 	const missing: string[] = [];
-	const has = (node: { description?: unknown }) => Boolean(node.description);
+	const has = (node: ASTNode) =>
+		'description' in node && Boolean(node.description);
 	for (const def of parse(sdl).definitions) {
 		if (!('name' in def) || !def.name) continue;
 		const type = def.name.value;

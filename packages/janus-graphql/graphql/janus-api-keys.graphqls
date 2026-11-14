@@ -43,7 +43,8 @@ type JanusApiKey {
 	"""
 	expiresAt: String!
 	"""
-	When the key was last used, as an ISO-8601 string; null while it was never used. It moves at most once per throttle window.
+	When the key was last used, as an ISO-8601 string; null while it was never
+	used. It moves at most once per throttle window.
 	"""
 	lastUsedAt: String
 	"""
@@ -142,7 +143,8 @@ extend type Query {
 	"""
 	apiKeys(
 		"""
-		The object whose keys to list; absent: the one the request's context names, when the application binds keys.
+		The object whose keys to list; absent: the one the request's context
+		names, when the application binds keys.
 		"""
 		boundTo: ID
 		"""
@@ -181,9 +183,9 @@ extend type Query {
 
 extend type Mutation {
 	"""
-	Creates a key for the signed-in user. Needs a recent step-up. The key is bound to the object `boundTo` names
-	(or that the request's context names) when the application binds keys, and
-	answers its `secret`, the only time it is shown. `lifetimeDays` is one of
+	Creates a key for the signed-in user. Needs a recent step-up. The key is
+	bound to the object `boundTo` names (or that the request's context
+	names) when the application binds keys, and answers its `secret`, the only time it is shown. `lifetimeDays` is one of
 	`apiKeyLifetimes.days` (its `default` when absent; BAD_USER_INPUT
 	otherwise); `scopes` are what the key may do (absent: whatever its user
 	may). STEP_UP_REQUIRED (403) unless the session proved who it is recently,
@@ -204,11 +206,13 @@ extend type Mutation {
 		"""
 		lifetimeDays: Int
 		"""
-		What the key may do, at most 32 of at most 100 characters each; absent: whatever its user may.
+		What the key may do, at most 32 of at most 100 characters each; absent:
+		whatever its user may.
 		"""
 		scopes: [String!]
 		"""
-		The object to bind the key to, at most 200 characters; absent: the one the request's context names, when the application binds keys.
+		The object to bind the key to, at most 200 characters; absent: the one
+		the request's context names, when the application binds keys.
 		"""
 		boundTo: ID
 	): JanusCreatedApiKey! @authenticated
@@ -225,7 +229,8 @@ extend type Mutation {
 		"""
 		id: ID!
 		"""
-		The object the key is bound to; absent: the one the request's context names, or none for the user's own key.
+		The object the key is bound to; absent: the one the request's context
+		names, or none for the user's own key.
 		"""
 		boundTo: ID
 	): JanusApiKey! @authenticated
