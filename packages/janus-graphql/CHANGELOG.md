@@ -1,5 +1,20 @@
 # @nxgt/janus-graphql
 
+## 0.28.0
+
+### Minor Changes
+
+- [#768](https://github.com/softistx/nxgt-janus/pull/768) [`6c44e3c`](https://github.com/softistx/nxgt-janus/commit/6c44e3cbc6eac7e3b34a157db92cf229e578372c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `apiKeys` and `revokeApiKey` use the core's `apiKeys.list(user, { bound })` and
+  `apiKeys.get(id)` instead of reading the key history themselves: a bound page
+  is one call of the core, and a revoke reads the key once before and once after.
+  The `auth` given to `apiKeysResolvers` must have `apiKeys.get`, so it needs the
+  `@softistx/janus` that adds it.
+
+### Patch Changes
+
+- Updated dependencies [[`6c44e3c`](https://github.com/softistx/nxgt-janus/commit/6c44e3cbc6eac7e3b34a157db92cf229e578372c)]:
+  - @softistx/janus@0.63.0
+
 ## 0.27.3
 
 ### Patch Changes

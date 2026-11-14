@@ -5,9 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Bound API key pages in one core call** — `apiKeys` and `revokeApiKey` use
-  the core's `apiKeys.list(user, { bound })` and `apiKeys.get(id)` instead of
-  reading the key history themselves: complete once released.
+Nothing yet.
 
 ## Next
 
@@ -42,6 +40,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **Bound API key pages in one core call** — 0.28.0. `apiKeys(boundTo:)` and `revokeApiKey` use the core's `apiKeys.list(user, { bound })` and `apiKeys.get(id)` instead of reading the key history; an `auth` given to `apiKeysResolvers` needs `apiKeys.get`. [#736](https://github.com/softistx/nxgt-janus/issues/736)
 - **API keys over GraphQL** — 0.27.0. The opt-in SDL `apiKeysTypeDefs` and `apiKeysResolvers({ auth, lifetimes, authorize: { create, list, revoke }, bound? })`: list a user's own keys or every key bound to an object, create one (the secret answered once, behind the step-up) and revoke one. Who may do what is `authorize`; `bound` names the object a key acts in, a workspace say. Needs `@softistx/janus` with bound API keys. [#732](https://github.com/softistx/nxgt-janus/issues/732)
 - **Social sign-in, per-request auth** — 0.26.0. `socialResolvers({ auth })` accepts a function of the context answering the instance that serves the request (`SocialAuthSource`), as `passkeyResolvers()` does; no instance, or one with no `social`, is `UNAUTHENTICATED`. [#713](https://github.com/softistx/nxgt-janus/issues/713)
 - **Passkey as the first factor, per-request auth** — 0.24.0. The opt-in SDL `janusPasskeySignInTypeDefs` and `passkeyResolvers({ auth, firstFactor: true })` sign a visitor in with a passkey alone (`passkeySignInOptions`, `passkeySignIn`); `passkeyResolvers({ auth })` accepts a function of the context answering the instance that serves the request. [#667](https://github.com/softistx/nxgt-janus/issues/667)

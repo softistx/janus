@@ -1,5 +1,19 @@
 # @nxgt/janus-mongo
 
+## 0.28.0
+
+### Minor Changes
+
+- [#768](https://github.com/softistx/nxgt-janus/pull/768) [`6c44e3c`](https://github.com/softistx/nxgt-janus/commit/6c44e3cbc6eac7e3b34a157db92cf229e578372c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createMongoApiKeys` implements the `userBound` capability
+  (`listUserBoundApiKeys`): one user's keys of a bound object, or the unbound
+  ones, through the `userId` index, so `apiKeys.list(user, { bound })` is one
+  read. It needs a `@softistx/janus` with `apiKeys.get` and that capability.
+
+### Patch Changes
+
+- Updated dependencies [[`6c44e3c`](https://github.com/softistx/nxgt-janus/commit/6c44e3cbc6eac7e3b34a157db92cf229e578372c)]:
+  - @softistx/janus@0.63.0
+
 ## 0.27.3
 
 ### Patch Changes

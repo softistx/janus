@@ -13,12 +13,6 @@ dates here, and the version something shipped in is the only number.
   (`createDrizzleApiKeys`), the kit's `apiKeys: true` option and the telemetry
   flow are all in: complete once the effort lands in `develop`.
 
-- **`apiKeys.get` and a bound filter on `apiKeys.list`** — `get(id, { owner })`
-  reads one key by id, and `list(user, { bound })` pages one user's keys of an
-  object (`null` for the unbound ones), in one read on a store with the new
-  optional `userBound` capability and by filtering the user's keys on any
-  other: complete once released.
-
 ## Next
 
 Nothing yet.
@@ -90,6 +84,7 @@ Nothing yet.
 The last ten, newest first, each with the version it came in. Everything
 before is in the [CHANGELOG](../CHANGELOG.md).
 
+- **`apiKeys.get` and a bound filter on `apiKeys.list`** — 0.63.0. `get(id, { owner? })` reads one key by id (`null` when unknown, malformed or, with `owner`, another user's), and `list(user, { bound })` pages one user's keys of an object, or the unbound ones with `null`. A new optional `ApiKeyStore` capability, `userBound` (`listUserBoundApiKeys`), answers it in one read; the memory, Mongo and Drizzle stores have it, and a store without it is read 100 keys at a time. [#736](https://github.com/softistx/nxgt-janus/issues/736)
 - **A background runner** — 0.62.0. `background(log?)` returns `run(name, task)` for fire-and-forget work that must not delay a response (an anti-enumeration mail), which logs its failures and never throws, and `settled()` for specs. [Guide](guide/vocabulary.md#background-work)
 - **Scoped and bound API keys, and expiry notices** — 0.60.0. `apiKeys.create` takes `scopes` and a `bound` object (`{ type, id }`), stored with the key and answered on the key principal for your routes to enforce; `listBound` and `revokeAllBound` list and revoke the keys bound to one object; `expiring({ within })` and `markExpiryNotified(id)` let a sweep warn users once before a key lapses. Two optional `ApiKeyStore` capabilities, `bound` and `expiryNotice`, with their conformance cases; keys without scopes are unchanged. [Guide](guide/api-keys.md#scopes-and-a-bound-object)
 - **An e-mail move that keeps the second factor** — 0.58.0. `update` refuses, with `EMAIL_CHANGE_NEEDS_PROOF` (409), to move the e-mail of a user who holds a second factor or a passkey, since the new address's first proof would drop them; `changeEmail` proves the new address and keeps them. Clearing an optional e-mail stays allowed, and `passkeys.register` withdraws a passkey whose e-mail stopped being proved while it was registered.
@@ -99,4 +94,3 @@ before is in the [CHANGELOG](../CHANGELOG.md).
 - **Passkeys alone, and loopback origins in development** — 0.54.0. With `passkeys: { firstFactor: true }`, `secondFactor` and its sealing keys are optional: they are needed only for a TOTP, and `auth.passkeys` is typed without them. Passkey origins accept `http://127.0.0.1` on any port beside `http://localhost`; any other `http` host is still refused.
 - **Passwordless sign-in with a passkey** — 0.53.0. With `passkeys: { firstFactor: true }`, `passkeys.signInOptions()` and `passkeys.signIn(challenge, response)` open a session from a discoverable passkey alone, with no password and no TOTP code; registration no longer needs an active TOTP, and disabling TOTP keeps the passkeys. Off by default.
 - **Importing invitation history** — 0.50.0. `auth.invitations.importHistory(records, { dryRun })` copies an older system's accepted, revoked and lapsed pending invitations in as history, with no event, mail or code: idempotent by `(scope, key)`, reported per record, at most 1000 per call. See [Migrating invitations](guide/migrating-invitations.md).
-- **Invitations** — 0.43.0. Invite somebody into an organization with `janus({ invitations })`: `issue` answers a one-time code, `resend` gives a new one, `revoke` takes the invitation back, `list` pages a scope's invitations, `preview` shows an invitation without spending it, and `accept` makes the invitee a user with a proved e-mail and a chosen password, adds them through your `onAccepted` and signs them in (an account that already exists is sent to sign in). An optional `InvitationStore` port with an in-memory store and its conformance suite; one pending invitation per scope and address; a limit per scope; `invitation.*` events that never carry the address or the code; `INVITATION_INVALID`, `INVITATION_LIMIT`, `INVITATION_NOT_PENDING` and `PASSWORD_REQUIRED`. From 0.47, `revoke` and `resend` take an optional `by`; the invitation and the `invitation.revoked` / `invitation.resent` events carry it. From 0.45, an invitation carries an opaque `ref` to your own record, and `list` and `count` filter on role and ref (`order: 'desc'` for newest first). Stores come from `@softistx/janus-mongo` and `@softistx/janus-drizzle`; `@softistx/janus-mail` has the invitation e-mail. [Guide](guide/invitations.md) From 0.47, invitations for several user types, and user types with no password.

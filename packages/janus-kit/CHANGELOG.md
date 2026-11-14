@@ -1,5 +1,18 @@
 # @nxgt/janus-kit
 
+## 0.6.3
+
+### Patch Changes
+
+- [#768](https://github.com/softistx/nxgt-janus/pull/768) [`6c44e3c`](https://github.com/softistx/nxgt-janus/commit/6c44e3cbc6eac7e3b34a157db92cf229e578372c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `KitApiKeyStore` includes `ApiKeyUserBoundMethods`: the store the kit builds
+  with `apiKeys: true` has the `userBound` capability.
+- Updated dependencies [[`6c44e3c`](https://github.com/softistx/nxgt-janus/commit/6c44e3cbc6eac7e3b34a157db92cf229e578372c), [`6c44e3c`](https://github.com/softistx/nxgt-janus/commit/6c44e3cbc6eac7e3b34a157db92cf229e578372c), [`6c44e3c`](https://github.com/softistx/nxgt-janus/commit/6c44e3cbc6eac7e3b34a157db92cf229e578372c)]:
+  - @softistx/janus-drizzle@0.23.0
+  - @softistx/janus-mongo@0.28.0
+  - @softistx/janus@0.63.0
+  - @softistx/janus-redis@0.9.5
+  - @softistx/janus-telemetry@0.18.3
+
 ## 0.6.2
 
 ### Patch Changes
