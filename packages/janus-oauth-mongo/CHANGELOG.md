@@ -1,5 +1,13 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.13.1
+
+### Patch Changes
+
+- [#796](https://github.com/softistx/nxgt-janus/pull/796) [`c90db69`](https://github.com/softistx/nxgt-janus/commit/c90db695e861ece9c412ee68fe9a026b48d58896) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Roadmap: the device authorization grant is shipped (0.12.0 and 0.13.0); the two follow-ups are listed under Next.
+- Updated dependencies [[`963545d`](https://github.com/softistx/nxgt-janus/commit/963545d40cc69d236a8145b19f0a2dd0a06b6da5), [`c90db69`](https://github.com/softistx/nxgt-janus/commit/c90db695e861ece9c412ee68fe9a026b48d58896)]:
+  - @softistx/janus-oauth@0.12.1
+
 ## 0.13.0
 
 ### Minor Changes
