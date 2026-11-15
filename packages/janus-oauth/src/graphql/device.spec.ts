@@ -95,7 +95,7 @@ describe('approveOAuthDeviceRequest', () => {
 		expect(grant?.scopes).toEqual(['read']);
 	});
 
-	it('answers BAD_USER_INPUT for a scope wider than asked, and keeps the request', async () => {
+	it('answers NOT_FOUND for a scope wider than asked, as a missed code, and keeps the request', async () => {
 		const env = await deviceGraphql();
 		const { token } = await signedIn(env);
 		const userCode = await pendingUserCode(env);
@@ -103,8 +103,13 @@ describe('approveOAuthDeviceRequest', () => {
 			userCode,
 			scopes: ['read', 'admin'],
 		});
-		expect(status).toBe(400);
-		expect(codes(body)).toEqual(['BAD_USER_INPUT']);
+		const missed = await ask(env.yoga, approve, token, {
+			userCode: 'BCDF-GHJK',
+			scopes: ['read'],
+		});
+		expect(status).toBe(404);
+		expect(codes(body)).toEqual(['NOT_FOUND']);
+		expect(body.errors?.[0]?.message).toBe(missed.body.errors?.[0]?.message);
 		expect(await env.oauth.deviceRequest(userCode)).not.toBeNull();
 	});
 
