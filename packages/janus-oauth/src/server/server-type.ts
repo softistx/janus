@@ -7,7 +7,12 @@ import type {
 	OAuthNewClient,
 } from '../registration/create-client';
 import type { OAuthRegisteredClient } from '../registration/dynamic';
-import type { OAuthAuthenticateOptions, OAuthPrincipal } from './authenticate';
+import type {
+	OAuthAuthenticateInput,
+	OAuthAuthenticateOptions,
+	OAuthAuthentication,
+	OAuthPrincipal,
+} from './authenticate';
 import type { AuthorizationView } from './authorize';
 import type {
 	AuthenticateClientOptions,
@@ -200,9 +205,18 @@ export interface OAuthServer {
 	readonly jwks: (() => Promise<Jwks>) | undefined;
 	/** What users allowed: list it, revoke one, revoke all. */
 	readonly grants: OAuthGrants;
-	/** Who a bearer token belongs to, for the API that is `options.resource`; `null` when it is no good. */
+	/** Who an access token (`Bearer`, or `DPoP` with its proof) belongs to, for the API that is `options.resource`; `null` when it is no good. */
 	authenticate(
-		httpRequest: Request | Headers,
+		httpRequest: OAuthAuthenticateInput,
 		options: OAuthAuthenticateOptions,
 	): Promise<OAuthPrincipal | null>;
+	/**
+	 * `authenticate`, with the reason: `{ ok: principal }`, or `{ refused: {
+	 * scheme, error, nonce? } }` to build the `WWW-Authenticate` challenge (and
+	 * the `DPoP-Nonce` header for `use_dpop_nonce`) with.
+	 */
+	authenticateRequest(
+		httpRequest: OAuthAuthenticateInput,
+		options: OAuthAuthenticateOptions,
+	): Promise<OAuthAuthentication>;
 }

@@ -1,9 +1,12 @@
-/** Who a bearer token belongs to, for the API that accepts the tokens. */
+/** Who an access token belongs to, for the API that accepts the tokens. */
 
 import type { OAuthBound } from '../store/types';
 import { resolveAccessToken } from './access';
 import { boundOf } from './bound';
+import { type OAuthRefusal, resourceProofJkt } from './dpop/resource';
 import type { ServerContext } from './options';
+
+export type { OAuthRefusal } from './dpop/resource';
 
 /** What a valid token answers. */
 export interface OAuthPrincipal {
@@ -19,6 +22,11 @@ export interface OAuthPrincipal {
 	 * server never enforces it: pin the request to it.
 	 */
 	readonly bound: OAuthBound | null;
+	/**
+	 * The thumbprint of the DPoP key the token is bound to (RFC 9449), whose
+	 * proof this call verified; `null` for a plain bearer token.
+	 */
+	readonly jkt: string | null;
 }
 
 export interface OAuthAuthenticateOptions {
@@ -26,45 +34,104 @@ export interface OAuthAuthenticateOptions {
 	readonly resource: string;
 }
 
-type HeadersOf = Request | Headers | { readonly headers: Headers };
+/** A request as `authenticate` reads it: a `Request`, or its method, URL and headers (a DPoP proof is checked against them). */
+export type OAuthAuthenticateInput =
+	| Request
+	| Headers
+	| {
+			readonly headers: Headers;
+			readonly method?: string;
+			readonly url?: string;
+	  };
 
-function authorizationOf(request: HeadersOf): string | null {
-	const headers = request instanceof Headers ? request : request.headers;
-	return headers.get('authorization');
-}
+/** The answer of `authenticateRequest`: the principal, or why the request is refused. */
+export type OAuthAuthentication =
+	| { readonly ok: OAuthPrincipal }
+	| { readonly refused: OAuthRefusal };
 
-const BEARER = /^Bearer ([A-Za-z0-9\-._~+/]+=*)$/i;
+const CREDENTIALS = /^(Bearer|DPoP) ([A-Za-z0-9\-._~+/]+=*)$/i;
+
+const refuse = (
+	scheme: OAuthRefusal['scheme'],
+	error: string,
+): { refused: OAuthRefusal } => ({ refused: { scheme, error } });
 
 /**
- * The principal of a request's `Authorization: Bearer` token, or `null` when
- * it carries none, or the token is unknown, lapsed, revoked, for another
- * resource, its user is gone or deactivated, or its grant is revoked or no
- * longer allows any of its scopes (the grant is looked up on each call). A
- * JWT access token must also carry a signature of a key still published; its
- * revocation is checked in the store all the same. **A store outage rejects**:
- * answer 503, never 401.
+ * The principal of a request's `Authorization: Bearer` or `Authorization:
+ * DPoP` token, or why it is refused (the challenge to answer):
+ *
+ * - no credentials: `{ scheme: 'Bearer', error: 'invalid_request' }`;
+ * - a token that is unknown, lapsed, revoked, for another resource, its user
+ *   gone or deactivated, or its grant revoked or allowing none of its scopes
+ *   (the grant is looked up on each call; a JWT access token must also carry
+ *   a signature of a key still published): `invalid_token`;
+ * - a DPoP-bound token sent as `Bearer`, or an unbound one as `DPoP`:
+ *   `invalid_token` with the `DPoP` scheme;
+ * - a bound token with a missing, several or bad proof (`ath`, method, URL,
+ *   nonce, replay) or a proof of another key: `invalid_dpop_proof`, or
+ *   `use_dpop_nonce` with the `nonce` to send in `DPoP-Nonce`.
+ *
+ * **A store outage rejects**: answer 503, never 401.
  */
-export async function authenticate(
+export async function authenticateRequest(
 	ctx: ServerContext,
-	request: HeadersOf,
+	request: OAuthAuthenticateInput,
 	options: OAuthAuthenticateOptions,
-): Promise<OAuthPrincipal | null> {
+): Promise<OAuthAuthentication> {
 	if (!ctx.resources.has(options.resource)) {
 		throw new TypeError(
 			'authenticate: resource is not one of the resources given to createOAuthServer',
 		);
 	}
-	const match = BEARER.exec(authorizationOf(request) ?? '');
-	if (match?.[1] === undefined) return null;
-	const found = await resolveAccessToken(ctx, match[1]);
-	if (found === null || found.token.resource !== options.resource) return null;
+	const headers = request instanceof Headers ? request : request.headers;
+	const match = CREDENTIALS.exec(headers.get('authorization') ?? '');
+	if (match?.[1] === undefined || match[2] === undefined) {
+		return refuse('Bearer', 'invalid_request');
+	}
+	const sent = match[1].toLowerCase() === 'dpop' ? 'DPoP' : 'Bearer';
+	const secret = match[2];
+	const found = await resolveAccessToken(ctx, secret);
+	if (found === null || found.token.resource !== options.resource) {
+		return refuse(sent, 'invalid_token');
+	}
+	const jkt = found.token.jkt ?? null;
+	// RFC 9449 §7.1: a bound token is never honoured as a bearer; D9.
+	if ((jkt === null) !== (sent === 'Bearer'))
+		return refuse('DPoP', 'invalid_token');
+	if (jkt !== null) {
+		const proof = await resourceProofJkt(
+			ctx,
+			request instanceof Headers ? { headers: request } : request,
+			secret,
+		);
+		if ('refused' in proof) return proof;
+		if (proof.jkt !== jkt) return refuse('DPoP', 'invalid_token');
+	}
 	const client = await ctx.store.findClient(found.token.clientId);
 	return {
-		userId: found.token.userId,
-		clientId: found.token.clientId,
-		clientName: client?.name ?? null,
-		grantId: found.token.grantId,
-		scopes: found.scopes,
-		bound: boundOf(found.grant),
+		ok: {
+			userId: found.token.userId,
+			clientId: found.token.clientId,
+			clientName: client?.name ?? null,
+			grantId: found.token.grantId,
+			scopes: found.scopes,
+			bound: boundOf(found.grant),
+			jkt,
+		},
 	};
+}
+
+/**
+ * The principal of a request's `Authorization: Bearer` or `DPoP` token, or
+ * `null` for any refusal `authenticateRequest` names. Use
+ * `authenticateRequest` to answer the right challenge. **A store outage
+ * rejects**: answer 503, never 401.
+ */
+export async function authenticate(
+	ctx: ServerContext,
+	request: OAuthAuthenticateInput,
+	options: OAuthAuthenticateOptions,
+): Promise<OAuthPrincipal | null> {
+	const result = await authenticateRequest(ctx, request, options);
+	return 'ok' in result ? result.ok : null;
 }

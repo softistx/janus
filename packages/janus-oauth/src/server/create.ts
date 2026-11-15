@@ -1,7 +1,7 @@
 import { publicJwks } from '../keys/jwks';
 import { createClient } from '../registration/create-client';
 import { registerClient } from '../registration/dynamic';
-import { authenticate } from './authenticate';
+import { authenticate, authenticateRequest } from './authenticate';
 import { authorize, request } from './authorize';
 import { authenticateClient, clientInfo } from './client-auth';
 import { approve, deny } from './decide';
@@ -119,6 +119,8 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 		grants: createGrants(ctx),
 		authenticate: (httpRequest, authOptions) =>
 			authenticate(ctx, httpRequest, authOptions),
+		authenticateRequest: (httpRequest, authOptions) =>
+			authenticateRequest(ctx, httpRequest, authOptions),
 	};
 }
 
