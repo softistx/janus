@@ -45,6 +45,8 @@ export interface OAuthRegisteredClient {
 	readonly client_secret_expires_at?: 0;
 	readonly grant_types: readonly string[];
 	readonly response_types: readonly string[];
+	/** Echoed when the request sent it (RFC 9126 §6.2). */
+	readonly require_pushed_authorization_requests?: boolean;
 }
 
 /** Wiring-time check of the policy; a `TypeError` for an entry that could never be registered. */
@@ -90,7 +92,7 @@ export async function registerClient(
 		);
 	}
 	const metadata = asMetadata(body);
-	const { grants, name, method } = checkedMetadata(
+	const { grants, name, method, requirePar } = checkedMetadata(
 		metadata,
 		input.deviceGrant === true,
 	);
@@ -123,6 +125,9 @@ export async function registerClient(
 		...(grants === undefined
 			? {}
 			: { grantTypes: grants as OAuthClientGrantType[] }),
+		...(requirePar === undefined
+			? {}
+			: { requirePushedAuthorizationRequests: requirePar }),
 		...(secret === null
 			? {}
 			: {
@@ -142,5 +147,8 @@ export async function registerClient(
 			: { client_secret: secret, client_secret_expires_at: 0 as const }),
 		grant_types: grants ?? ['authorization_code', 'refresh_token'],
 		response_types: ['code'],
+		...(requirePar === undefined
+			? {}
+			: { require_pushed_authorization_requests: requirePar }),
 	};
 }

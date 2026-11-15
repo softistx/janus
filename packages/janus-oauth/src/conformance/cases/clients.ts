@@ -53,6 +53,31 @@ export const clientCases: readonly OAuthStoreCase[] = [
 		},
 	},
 	{
+		id: 'clients.requirePushedAuthorizationRequestsRoundTrip',
+		group,
+		name: 'answers the pushed-request flag of a client as written: true, false, and an absent one stays absent',
+		async run({ store }) {
+			for (const flag of [true, false]) {
+				await store.upsertClient(
+					clientOf({ requirePushedAuthorizationRequests: flag }),
+				);
+				equal(
+					(await store.findClient('client-1'))
+						?.requirePushedAuthorizationRequests,
+					flag,
+					`findClient answers requirePushedAuthorizationRequests ${flag} as written`,
+				);
+			}
+			await store.upsertClient(clientOf());
+			equal(
+				(await store.findClient('client-1'))
+					?.requirePushedAuthorizationRequests,
+				undefined,
+				'a client upserted without the flag has none, not false',
+			);
+		},
+	},
+	{
 		id: 'clients.absent',
 		group,
 		name: 'answers null for a client that does not exist',
