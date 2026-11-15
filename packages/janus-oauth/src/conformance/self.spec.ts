@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { createMemoryOAuthStore } from '../store/memory';
-import { OAUTH_STORE_METHODS } from '../store/methods';
+import { OAUTH_DEVICE_METHODS, OAUTH_STORE_METHODS } from '../store/methods';
 import type { OAuthStore } from '../store/types';
 import {
 	allOAuthStoreCases,
@@ -43,6 +43,7 @@ describe('the store suite itself', () => {
 				'listClientGrants',
 				'revokeClientGrants',
 				'listBoundGrants',
+				...OAUTH_DEVICE_METHODS,
 			]
 				.sort()
 				.map((method) => `outage.${method}`)
@@ -86,6 +87,109 @@ describe('the store suite itself', () => {
 		await expect(
 			runOAuthStoreCase(caseOf('tokens.rotateConcurrent'), harnessOf(racy)),
 		).rejects.toThrow('concurrent rotations');
+	});
+
+	it('fails a store whose poll hands an approval over twice', async () => {
+		const inner = createMemoryOAuthStore();
+		const racy: OAuthStore = {
+			...inner,
+			pollDeviceAuthorization: async (hash, now, expect) => {
+				const seen = await inner.pollDeviceAuthorization?.(hash, now, expect);
+				return seen?.status === 'replayed'
+					? { status: 'approved', authorization: seen.authorization }
+					: (seen ?? { status: 'absent' });
+			},
+		};
+		await expect(
+			runOAuthStoreCase(caseOf('device.pollConcurrent'), harnessOf(racy)),
+		).rejects.toThrow('exactly one approved');
+	});
+
+	it('fails a store whose slow_down does not persist the interval', async () => {
+		const inner = createMemoryOAuthStore();
+		const forgetful: OAuthStore = {
+			...inner,
+			pollDeviceAuthorization: async (hash, now, expect) => {
+				const seen = await inner.pollDeviceAuthorization?.(hash, now, expect);
+				return seen?.status === 'slow_down'
+					? { status: 'pending' }
+					: (seen ?? { status: 'absent' });
+			},
+		};
+		await expect(
+			runOAuthStoreCase(caseOf('device.pollPending'), harnessOf(forgetful)),
+		).rejects.toThrow();
+	});
+
+	it('skips the device cases, with the reason, on a store without the capability', async () => {
+		const {
+			insertDeviceAuthorization: _a,
+			findDeviceAuthorization: _b,
+			decideDeviceAuthorization: _c,
+			pollDeviceAuthorization: _d,
+			...without
+		} = createMemoryOAuthStore();
+		const outcome = await runOAuthStoreCase(caseOf('device.roundTrip'), {
+			open: async () => ({ store: without }),
+		});
+		expect(outcome).toEqual({
+			skipped: expect.stringContaining('device capability not implemented'),
+		});
+	});
+
+	it('skips the device outage cases, with the reason, on a store without the capability', async () => {
+		const {
+			insertDeviceAuthorization: _a,
+			findDeviceAuthorization: _b,
+			decideDeviceAuthorization: _c,
+			pollDeviceAuthorization: _d,
+			...without
+		} = createMemoryOAuthStore();
+		for (const method of OAUTH_DEVICE_METHODS) {
+			expect(
+				await runOAuthStoreCase(caseOf(`outage.${method}`), harnessOf(without)),
+			).toEqual({
+				skipped: expect.stringContaining('device capability not implemented'),
+			});
+		}
+	});
+
+	it('fails a store whose spent approval does not answer denied (a replay would revoke the re-opened grant)', async () => {
+		const inner = createMemoryOAuthStore();
+		const replaying: OAuthStore = {
+			...inner,
+			pollDeviceAuthorization: async (hash, now, expect) => {
+				const seen = await inner.pollDeviceAuthorization?.(hash, now, expect);
+				return seen?.status === 'denied'
+					? { status: 'expired' }
+					: (seen ?? { status: 'absent' });
+			},
+		};
+		await expect(
+			runOAuthStoreCase(
+				caseOf('device.revokeSpendsApproval'),
+				harnessOf(replaying),
+			),
+		).rejects.toThrow('answers denied, never replayed');
+	});
+
+	it('fails a store that does not slow down an approved record polled too fast', async () => {
+		const inner = createMemoryOAuthStore();
+		const lenient: OAuthStore = {
+			...inner,
+			pollDeviceAuthorization: async (hash, now, expect) => {
+				const seen = await inner.pollDeviceAuthorization?.(hash, now, expect);
+				return seen?.status === 'slow_down'
+					? { status: 'pending' }
+					: (seen ?? { status: 'absent' });
+			},
+		};
+		await expect(
+			runOAuthStoreCase(
+				caseOf('device.pollApprovedTooFast'),
+				harnessOf(lenient),
+			),
+		).rejects.toThrow('slow_down');
 	});
 
 	it('fails a store that answers absent for an outage', async () => {

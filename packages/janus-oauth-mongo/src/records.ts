@@ -2,6 +2,7 @@ import type { Id } from '@softistx/janus';
 import type {
 	OAuthAccessTokenRecord,
 	OAuthAuthorizationRequestRecord,
+	OAuthClientGrantType,
 	OAuthClientRecord,
 	OAuthCodeRecord,
 	OAuthGrantRecord,
@@ -17,27 +18,12 @@ import type {
 	oauthRequests,
 } from './collections';
 
+import { date, dateOrNull, openId } from './record-fields';
+
 // Each record is rebuilt field by field, never spread from a document: a
 // spread would hand the server `_id` and the `id` getter `@softistx/mongo` adds,
 // and the port's records are exactly what it declares. Lists and dates are
 // copied in both directions, so neither side can reach the other's.
-
-const date = (value: Date): Date => new Date(value.getTime());
-const dateOrNull = (value: Date | null): Date | null =>
-	value === null ? null : date(value);
-
-/** The OpenID fields a record or a document has, only those: an absent key stays absent. */
-const openId = (r: {
-	readonly nonce?: string | undefined;
-	readonly authTime?: Date | undefined;
-	readonly amr?: readonly string[] | undefined;
-	readonly acr?: string | undefined;
-}) => ({
-	...(r.nonce === undefined ? {} : { nonce: r.nonce }),
-	...(r.authTime === undefined ? {} : { authTime: date(r.authTime) }),
-	...(r.amr === undefined ? {} : { amr: [...r.amr] }),
-	...(r.acr === undefined ? {} : { acr: r.acr }),
-});
 
 /** The client's authentication fields, only those it has. */
 const clientAuth = (r: {
@@ -52,9 +38,7 @@ const clientAuth = (r: {
 
 /** The grant types a client has, only when it has them. */
 const grantTypes = (r: {
-	readonly grantTypes?:
-		| readonly ('authorization_code' | 'refresh_token')[]
-		| undefined;
+	readonly grantTypes?: readonly OAuthClientGrantType[] | undefined;
 }) => (r.grantTypes === undefined ? {} : { grantTypes: [...r.grantTypes] });
 
 export type ClientDocument = DocumentOf<typeof oauthClients>;

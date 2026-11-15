@@ -19,6 +19,8 @@ import type {
 	OAuthApprover,
 	Redirection,
 } from './decide';
+import type { OAuthDeviceAuthorization } from './device/authorize';
+import type { OAuthDeviceRequestView } from './device/decide';
 import type { OAuthTokenResponse } from './exchange';
 import type { OAuthGrants } from './grants';
 import type { OAuthIntrospection, OAuthIntrospectOptions } from './introspect';
@@ -72,7 +74,33 @@ export interface OAuthServer {
 		credentials?: OAuthClientCredentials | null,
 	): Promise<OAuthTokenResponse>;
 	/**
-	 * The token endpoint: `exchangeCode` or `exchangeRefreshToken` by
+	 * The device authorization endpoint (RFC 8628 §3.1): authenticates the
+	 * client (it must list the device grant in `grantTypes`, else
+	 * `unauthorized_client`), keeps a pending request, and answers the codes.
+	 * `unsupported_grant_type` unless `deviceAuthorization` is set.
+	 */
+	authorizeDevice(
+		params: OAuthParams,
+		credentials?: OAuthClientCredentials | null,
+	): Promise<OAuthDeviceAuthorization>;
+	/** The pending device request `userCode` names (any spelling of it), or `null` when unknown, decided or lapsed. Count the misses: it is the brute-force surface. */
+	deviceRequest(userCode: string): Promise<OAuthDeviceRequestView | null>;
+	/** The user allows the device request, all its scopes or a subset; the device's next poll gets the tokens. Throws `OAuthError` for an unknown, decided or lapsed code, and `invalid_scope` for a scope not asked for. */
+	approveDevice(
+		who: OAuthApprover,
+		userCode: string,
+		options?: ApproveOptions,
+	): Promise<{ readonly grantId: string }>;
+	/** The user refuses the device request: the device's next poll is `access_denied`. */
+	denyDevice(userCode: string): Promise<void>;
+	/** The token endpoint's device grant: `authorization_pending`, `slow_down`, `expired_token` and `access_denied` while it waits, then the tokens once. Throws `OAuthError`. */
+	exchangeDeviceCode(
+		params: OAuthParams,
+		credentials?: OAuthClientCredentials | null,
+	): Promise<OAuthTokenResponse>;
+	/**
+	 * The token endpoint: `exchangeCode`, `exchangeRefreshToken` or
+	 * `exchangeDeviceCode` by
 	 * `grant_type`; any other is `unsupported_grant_type`. `credentials` are the
 	 * Basic header's `client_id` and `client_secret` (`createOAuthEndpoints`
 	 * reads them for you): a `client_secret_basic` client must send them (else
@@ -106,6 +134,8 @@ export interface OAuthServer {
 	 * rules refuse.
 	 */
 	createClient(client: OAuthNewClient): Promise<OAuthCreatedClient>;
+	/** Whether `deviceAuthorization` is set: the endpoint and the metadata of RFC 8628 exist only then. */
+	readonly deviceAuthorization: boolean;
 	/**
 	 * Which registration paths are on, for the metadata document
 	 * (`registration_endpoint`, `client_id_metadata_document_supported`).

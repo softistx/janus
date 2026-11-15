@@ -5,6 +5,8 @@
 		{
 			"includes": [
 				"src/server/authorize.ts",
+				"src/server/device/authorize.ts",
+				"src/server/device/*.spec.ts",
 				"src/server/decide.ts",
 				"src/server/errors.ts",
 				"src/server/exchange.ts",
@@ -20,6 +22,7 @@
 				"src/server/refresh.fixtures.ts",
 				"src/server/registration.fixtures.ts",
 				"test/flow.ts",
+				"test/device.ts",
 				"src/registration/dynamic.ts",
 				"src/registration/client-metadata.ts",
 				"src/registration/*.spec.ts",

@@ -152,6 +152,9 @@ export type {
 	OAuthApprover,
 	Redirection,
 } from './server/decide';
+export type { OAuthDeviceAuthorization } from './server/device/authorize';
+export type { OAuthDeviceRequestView } from './server/device/decide';
+export type { OAuthDeviceOptions } from './server/device/options';
 export {
 	NoSigningKeyError,
 	OAuthError,
@@ -185,6 +188,7 @@ export {
 	type OAuthTokenResponseHook,
 	STANDARD_TOKEN_FIELDS,
 } from './server/token-response';
+export { OAUTH_DEVICE_SLOW_DOWN_MS } from './store/device-slow-down';
 export { createMemoryOAuthStore } from './store/memory';
 export {
 	assertOAuthStore,
@@ -203,6 +207,11 @@ export type {
 	OAuthClientSource,
 	OAuthCodeConsumption,
 	OAuthCodeRecord,
+	OAuthDeviceAuthorizationRecord,
+	OAuthDeviceAuthorizations,
+	OAuthDeviceDecision,
+	OAuthDevicePoll,
+	OAuthDevicePollExpectation,
 	OAuthGrantId,
 	OAuthGrantRecord,
 	OAuthOpenIdFields,
@@ -217,3 +226,4 @@ export type {
 	OAuthTokenPair,
 	SecretHash,
 } from './store/types';
+export { DEVICE_GRANT } from './store/types';

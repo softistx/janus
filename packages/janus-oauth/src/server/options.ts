@@ -18,11 +18,17 @@ import {
 import { assertOAuthStore } from '../store/methods';
 import type { OAuthStore } from '../store/types';
 import {
+	type DeviceContext,
+	type OAuthDeviceOptions,
+	resolveDevice,
+} from './device/options';
+import {
 	type OAuthAccessTokens,
 	resolveAccessTokenClaims,
 	resolveSigningKeys,
 } from './signing-keys';
 import type { OAuthTokenResponseHook } from './token-response';
+import { absoluteUrl } from './url';
 
 export type { OAuthAccessTokens } from './signing-keys';
 
@@ -58,6 +64,10 @@ export interface OAuthLifetimes {
 	readonly accessToken?: Duration;
 	/** A refresh token, sliding: each rotation moves it forward. Default `'30d'`. */
 	readonly refreshToken?: Duration;
+	/** A device authorization (RFC 8628): how long its device code and user code live. Default `'10m'`. */
+	readonly deviceCode?: Duration;
+	/** The minimum interval between a device's polls; `slow_down` raises it by 5 s each time. Default `'5s'`. */
+	readonly devicePollInterval?: Duration;
 	/** The cap no rotation passes, counted from the grant's first token. Default `'90d'`, never below `refreshToken`. */
 	readonly refreshTokenMax?: Duration;
 }
@@ -112,6 +122,8 @@ export interface OAuthServerOptions {
 	 * rejects the request, and no token is stored.
 	 */
 	readonly tokenResponse?: OAuthTokenResponseHook;
+	/** Turns on the device authorization grant (RFC 8628): see `OAuthDeviceOptions`. */
+	readonly deviceAuthorization?: OAuthDeviceOptions;
 }
 
 /** What every flow reads: the options, validated once. */
@@ -137,20 +149,9 @@ export interface ServerContext {
 	readonly defaultResource: string | null;
 	/** The hook that adds fields to the token answer, or `null`. */
 	readonly tokenResponse: OAuthTokenResponseHook | null;
+	/** The device grant's settings, or `null` when it is off. */
+	readonly device: DeviceContext | null;
 	readonly clock: Clock;
-}
-
-function absoluteUrl(value: string, where: string): URL {
-	let url: URL;
-	try {
-		url = new URL(value);
-	} catch {
-		throw new TypeError(`${where} is not an absolute URL`);
-	}
-	if (url.hash !== '' || value.includes('#')) {
-		throw new TypeError(`${where} must not carry a fragment`);
-	}
-	return url;
 }
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -231,6 +232,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		accessTokenClaims: resolveAccessTokenClaims(options.accessTokens),
 		defaultResource,
 		tokenResponse: options.tokenResponse ?? null,
+		device: resolveDevice(options, lifetimes),
 		clock: options.clock ?? systemClock,
 	};
 }

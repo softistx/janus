@@ -4,6 +4,7 @@
  */
 
 import { adminResolvers } from './admin';
+import { deviceResolvers } from './device';
 import { mutationResolvers } from './mutation';
 import { queryResolvers } from './query';
 import { resolverKit } from './shared';
@@ -45,6 +46,9 @@ export function oauthResolvers<Ctx extends OAuthGraphQLContext>(
 		Object.assign(query, extra.query);
 		Object.assign(mutation, extra.mutation);
 	}
+	const device = deviceResolvers(options, kit);
+	Object.assign(query, device.query);
+	Object.assign(mutation, device.mutation);
 	// biome-ignore lint/style/useNamingConvention: GraphQL type names
 	return { Query: query, Mutation: mutation };
 }

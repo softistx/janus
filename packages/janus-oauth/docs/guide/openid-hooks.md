@@ -32,7 +32,7 @@ await oauth.approve(authenticated, requestId, {
 
 ## The `tokenResponse` hook
 
-Adds fields to the token endpoint's JSON, for both grants:
+Adds fields to the token endpoint's JSON, for every grant: the code, the refresh token and, with `deviceAuthorization`, the device grant:
 
 ```ts
 const oauth = createOAuthServer({
@@ -46,7 +46,7 @@ const oauth = createOAuthServer({
 });
 ```
 
-The hook is given data (`OAuthTokenResponseContext`): `grantType`, `tokens`
+The hook is given data (`OAuthTokenResponseContext`): `grantType` (`'authorization_code'`, `'refresh_token'` or `'urn:ietf:params:oauth:grant-type:device_code'`; a `switch` over it that is exhaustive must handle the device URN), `tokens`
 (`accessToken`, `refreshToken`, `expiresIn`, `scope`), `client` (without its
 secret hash), `issuer` (the server's own: an ID Token hook compares it with the
 issuer it signs for), `user`, `scopes`, `resource`, `grant`, `issuedAt`, and the

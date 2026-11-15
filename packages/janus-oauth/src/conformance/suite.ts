@@ -4,6 +4,8 @@ import type { ConformanceRunner } from '@softistx/janus/conformance';
 export const SKIP_REASONS = {
 	faults:
 		'faults not provided: the outage invariant is not proven for this adapter',
+	device:
+		'device capability not implemented: the optional device authorization methods are absent',
 } as const;
 
 // ─── A copy of @softistx/janus/conformance's, which does not export them ──────

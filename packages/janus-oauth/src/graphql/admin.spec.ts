@@ -157,6 +157,7 @@ describe('the admin variant', () => {
 		expect(Object.keys(resolvers.Query)).toEqual([
 			'oauthRequest',
 			'connectedApps',
+			'oauthDeviceRequest',
 		]);
 		expect(Object.keys(resolvers.Mutation)).not.toContain(
 			'adminRevokeConnectedApp',

@@ -1,9 +1,10 @@
 import { defineCollection } from '@softistx/mongo';
 import { z } from 'zod';
+import { oauthDeviceAuthorizations } from './device-collection';
 import { oauthSigningKeys } from './signing-keys-collection';
 
 /**
- * The seven collections, as `@softistx/mongo` definitions.
+ * The eight collections, as `@softistx/mongo` definitions.
  *
  * **What the database holds is the port's record**, with its key under `_id`:
  * the id for a client, a request and a grant, and the `sha256` hash for a
@@ -59,7 +60,13 @@ export const oauthClients = defineCollection({
 		secretHash: z.string().optional(),
 		/** Absent means both grant types. */
 		grantTypes: z
-			.array(z.enum(['authorization_code', 'refresh_token']))
+			.array(
+				z.enum([
+					'authorization_code',
+					'refresh_token',
+					'urn:ietf:params:oauth:grant-type:device_code',
+				]),
+			)
 			.optional(),
 	}),
 	indexes: [
@@ -215,13 +222,18 @@ export const oauthRefreshTokens = defineCollection({
 	],
 });
 
+export {
+	DEVICE_GRACE_SECONDS,
+	oauthDeviceAuthorizations,
+} from './device-collection';
 export { oauthSigningKeys } from './signing-keys-collection';
 
-/** The seven definitions, in the order `syncMongoOAuth` syncs them. */
+/** The eight definitions, in the order `syncMongoOAuth` syncs them. */
 export const oauthCollections = [
 	oauthClients,
 	oauthRequests,
 	oauthCodes,
+	oauthDeviceAuthorizations,
 	oauthGrants,
 	oauthAccessTokens,
 	oauthRefreshTokens,

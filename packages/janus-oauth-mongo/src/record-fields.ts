@@ -1,0 +1,18 @@
+// Field copies every record mapper shares: dates and lists are copied in both directions, so neither side can reach the other's.
+
+export const date = (value: Date): Date => new Date(value.getTime());
+export const dateOrNull = (value: Date | null): Date | null =>
+	value === null ? null : date(value);
+
+/** The OpenID fields a record or a document has, only those: an absent key stays absent. */
+export const openId = (r: {
+	readonly nonce?: string | undefined;
+	readonly authTime?: Date | undefined;
+	readonly amr?: readonly string[] | undefined;
+	readonly acr?: string | undefined;
+}) => ({
+	...(r.nonce === undefined ? {} : { nonce: r.nonce }),
+	...(r.authTime === undefined ? {} : { authTime: date(r.authTime) }),
+	...(r.amr === undefined ? {} : { amr: [...r.amr] }),
+	...(r.acr === undefined ? {} : { acr: r.acr }),
+});

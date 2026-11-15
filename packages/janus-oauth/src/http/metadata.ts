@@ -1,6 +1,7 @@
 /** The authorization server metadata document (RFC 8414). */
 
 import type { OAuthServer } from '../server/create';
+import { DEVICE_GRANT } from '../store/types';
 
 export interface AuthorizationServerMetadata {
 	readonly issuer: string;
@@ -9,6 +10,7 @@ export interface AuthorizationServerMetadata {
 	readonly registration_endpoint?: string;
 	readonly revocation_endpoint: string;
 	readonly jwks_uri?: string;
+	readonly device_authorization_endpoint?: string;
 	readonly introspection_endpoint?: string;
 	readonly introspection_endpoint_auth_methods_supported?: readonly [
 		'client_secret_basic',
@@ -40,6 +42,7 @@ export function authorizationServerMetadata(
 		readonly revoke: string;
 		readonly jwks?: string | undefined;
 		readonly introspect?: string | undefined;
+		readonly deviceAuthorization?: string | undefined;
 	},
 ): AuthorizationServerMetadata {
 	return {
@@ -59,10 +62,16 @@ export function authorizationServerMetadata(
 						'client_secret_basic',
 					],
 				}),
+		...(urls.deviceAuthorization === undefined
+			? {}
+			: { device_authorization_endpoint: urls.deviceAuthorization }),
 		scopes_supported: oauth.scopes,
 		response_types_supported: ['code'],
 		response_modes_supported: ['query'],
-		grant_types_supported: ['authorization_code', 'refresh_token'],
+		grant_types_supported:
+			urls.deviceAuthorization === undefined
+				? ['authorization_code', 'refresh_token']
+				: ['authorization_code', 'refresh_token', DEVICE_GRANT],
 		token_endpoint_auth_methods_supported: ['none', 'client_secret_basic'],
 		revocation_endpoint_auth_methods_supported: ['none', 'client_secret_basic'],
 		code_challenge_methods_supported: ['S256'],

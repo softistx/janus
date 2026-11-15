@@ -6,8 +6,18 @@ export type OAuthClientSource = 'registered' | 'metadata';
 /** How a client proves who it is at the token endpoint: not at all (a public client, PKCE only), or HTTP Basic (RFC 6749 §2.3.1). */
 export type OAuthClientAuthMethod = 'none' | 'client_secret_basic';
 
+/** The device authorization grant's `grant_type` (RFC 8628 §3.4): the URN a client lists in `grantTypes` and a device sends at the token endpoint. */
+export const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
+
+/** Every grant type a client may use at the token endpoint, in the order messages name them. */
+export const OAUTH_CLIENT_GRANT_TYPES = [
+	'authorization_code',
+	'refresh_token',
+	DEVICE_GRANT,
+] as const;
+
 /** A grant type a client may use at the token endpoint. */
-export type OAuthClientGrantType = 'authorization_code' | 'refresh_token';
+export type OAuthClientGrantType = (typeof OAUTH_CLIENT_GRANT_TYPES)[number];
 
 /** A client application allowed to ask for authorization. */
 export interface OAuthClientRecord {
@@ -30,7 +40,9 @@ export interface OAuthClientRecord {
 	/**
 	 * The grant types the client may use. Absent means both
 	 * (`authorization_code` and `refresh_token`): a client written before the
-	 * field existed keeps working.
+	 * field existed keeps working. The device grant is **never implied**: a
+	 * client takes it only by listing
+	 * `urn:ietf:params:oauth:grant-type:device_code`.
 	 */
 	readonly grantTypes?: readonly OAuthClientGrantType[];
 }

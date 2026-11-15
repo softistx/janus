@@ -7,9 +7,11 @@ import type { OAuthStore } from '../../store/types';
 import { isOurs, rejects } from '../assert';
 import {
 	accessOf,
+	approvalOf,
 	at,
 	clientOf,
 	codeOf,
+	deviceOf,
 	grantOf,
 	hashOf,
 	refreshOf,
@@ -26,15 +28,19 @@ import type { OAuthStoreCase } from '../types';
 function outage(
 	method: OAuthStoreMethod | OAuthOptionalStoreMethod,
 	call: (store: OAuthStore) => Promise<unknown>,
-	optional = false,
+	optional: boolean | 'device' = false,
 ): OAuthStoreCase {
 	return {
 		id: `outage.${method}`,
 		group: 'outage',
 		name: `${method} rejects when the store cannot answer — never null, false, 0, [] or absent`,
-		needs: 'faults',
+		// A device method of a store without the capability is reported skipped, not passed.
+		needs: optional === 'device' ? ['faults', 'device'] : 'faults',
 		async run({ store, faults }) {
-			if (optional && store[method as OAuthOptionalStoreMethod] === undefined)
+			if (
+				optional === true &&
+				store[method as OAuthOptionalStoreMethod] === undefined
+			)
 				return;
 			const grant = grantOf();
 			await store.upsertClient(clientOf());
@@ -43,6 +49,7 @@ function outage(
 			await store.upsertGrant(grant);
 			await store.insertAccessToken(accessOf(grant, 'a'));
 			await store.insertRefreshToken(refreshOf(grant, 'a'));
+			await store.insertDeviceAuthorization?.(deviceOf());
 			await faults?.fail(method);
 
 			const error = await rejects(
@@ -108,6 +115,42 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 			s.listBoundGrants?.({ type: 'workspace', id: 'w-1' }) ??
 			Promise.resolve(),
 		true,
+	),
+	outage(
+		'insertDeviceAuthorization',
+		(s) =>
+			s.insertDeviceAuthorization?.(
+				deviceOf({
+					deviceCodeHash: hashOf('device-2'),
+					userCodeHash: hashOf('user-2'),
+				}),
+			) ?? Promise.resolve(),
+		'device',
+	),
+	outage(
+		'findDeviceAuthorization',
+		(s) =>
+			s.findDeviceAuthorization?.(deviceOf().userCodeHash) ?? Promise.resolve(),
+		'device',
+	),
+	outage(
+		'decideDeviceAuthorization',
+		(s) =>
+			s.decideDeviceAuthorization?.(
+				deviceOf().userCodeHash,
+				approvalOf(),
+				at(0),
+			) ?? Promise.resolve(),
+		'device',
+	),
+	outage(
+		'pollDeviceAuthorization',
+		(s) =>
+			s.pollDeviceAuthorization?.(deviceOf().deviceCodeHash, at(0), {
+				clientId: deviceOf().clientId,
+				resource: null,
+			}) ?? Promise.resolve(),
+		'device',
 	),
 	outage('revokeGrant', (s) => s.revokeGrant(grant.id, at(0))),
 	outage('revokeUserGrants', (s) => s.revokeUserGrants(grant.userId, at(0))),

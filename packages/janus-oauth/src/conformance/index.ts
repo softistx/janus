@@ -53,5 +53,6 @@ export type {
 	OAuthStoreFaults,
 	OAuthStoreHarness,
 	OAuthStoreMethod,
+	OAuthStoreNeed,
 	OpenedOAuthStore,
 } from './types';

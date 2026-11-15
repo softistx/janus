@@ -2,17 +2,20 @@
 
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import { clientInfo, type OAuthClientInfo } from '../server/client-auth';
-import type {
-	OAuthClientAuthMethod,
-	OAuthClientGrantType,
-	OAuthClientRecord,
-	OAuthStore,
+import {
+	OAUTH_CLIENT_GRANT_TYPES,
+	type OAuthClientAuthMethod,
+	type OAuthClientGrantType,
+	type OAuthClientRecord,
+	type OAuthStore,
 } from '../store/types';
+import { grantList } from './client-metadata';
 import { clientName } from './client-name';
 import { redirectUriProblem } from './redirect-uri';
 
 export interface OAuthNewClient {
 	readonly name: string;
+	/** At least one, unless `grantTypes` is given without `authorization_code` (a device-only client): then `[]` is fine. */
 	readonly redirectUris: readonly string[];
 	/** Default `'none'`: a public client. `'client_secret_basic'` mints a secret. */
 	readonly tokenEndpointAuthMethod?: OAuthClientAuthMethod;
@@ -39,7 +42,11 @@ export async function createClient(
 	const name = clientName(client.name);
 	if ('problem' in name) throw new TypeError(`createClient: ${name.problem}`);
 	if (name.name === null) throw new TypeError('createClient: name is required');
-	if (client.redirectUris.length === 0) {
+	// A client with no authorization code grant never redirects a browser: it may list none.
+	const redirects =
+		client.grantTypes === undefined ||
+		client.grantTypes.includes('authorization_code');
+	if (redirects && client.redirectUris.length === 0) {
 		throw new TypeError('createClient: redirectUris needs at least one URI');
 	}
 	for (const uri of client.redirectUris) {
@@ -55,9 +62,9 @@ export async function createClient(
 		);
 	}
 	for (const grant of client.grantTypes ?? []) {
-		if (grant !== 'authorization_code' && grant !== 'refresh_token') {
+		if (!OAUTH_CLIENT_GRANT_TYPES.includes(grant)) {
 			throw new TypeError(
-				'createClient: grantTypes may only hold authorization_code and refresh_token',
+				`createClient: grantTypes may only hold ${grantList(true)}`,
 			);
 		}
 	}

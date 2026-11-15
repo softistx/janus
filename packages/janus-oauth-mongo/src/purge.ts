@@ -5,6 +5,7 @@ import {
 	oauthPartitionedAccessTokens,
 	oauthPartitionedClients,
 	oauthPartitionedCodes,
+	oauthPartitionedDeviceAuthorizations,
 	oauthPartitionedGrants,
 	oauthPartitionedRefreshTokens,
 	oauthPartitionedRequests,
@@ -31,6 +32,7 @@ export interface MongoOAuthPartitionPurge {
 	readonly clients: number;
 	readonly requests: number;
 	readonly codes: number;
+	readonly deviceAuthorizations: number;
 	readonly grants: number;
 	readonly accessTokens: number;
 	readonly refreshTokens: number;
@@ -50,6 +52,7 @@ export const PURGED = [
 	['accessTokens', oauthPartitionedAccessTokens],
 	['refreshTokens', oauthPartitionedRefreshTokens],
 	['codes', oauthPartitionedCodes],
+	['deviceAuthorizations', oauthPartitionedDeviceAuthorizations],
 	['requests', oauthPartitionedRequests],
 	['grants', oauthPartitionedGrants],
 	['clients', oauthPartitionedClients],
@@ -81,13 +84,13 @@ function optionsOf(options: PurgeMongoOAuthPartitionOptions): {
 
 /**
  * **Destructive, and not undoable**: deletes every document of one partition
- * in the six partitioned OAuth collections (clients, authorization requests,
- * codes, grants, access tokens, refresh tokens) and the partition's signing
+ * in the seven partitioned OAuth collections (clients, authorization requests,
+ * codes, device authorizations, grants, access tokens, refresh tokens) and the partition's signing
  * keys. For the day an issuer is deleted for good.
  *
  * ```ts
  * const deleted = await purgeMongoOAuthPartition(db, { partition: 'issuer-a' });
- * // { clients: 2, requests: 0, codes: 1, grants: 5, accessTokens: 9, refreshTokens: 5, signingKeys: 2 }
+ * // { clients: 2, requests: 0, codes: 1, deviceAuthorizations: 0, grants: 5, accessTokens: 9, refreshTokens: 5, signingKeys: 2 }
  * ```
  *
  * - It never touches the default (unpartitioned) collections, nor another
@@ -117,6 +120,7 @@ export async function purgeMongoOAuthPartition(
 		clients: 0,
 		requests: 0,
 		codes: 0,
+		deviceAuthorizations: 0,
 		grants: 0,
 		accessTokens: 0,
 		refreshTokens: 0,

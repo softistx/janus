@@ -1,6 +1,9 @@
 import type { ConformanceRunner } from '@softistx/janus/conformance';
+import { OAUTH_DEVICE_METHODS } from '../store/methods';
+import type { OAuthStore } from '../store/types';
 import { clientCases } from './cases/clients';
 import { codeCases } from './cases/codes';
+import { deviceCases } from './cases/device';
 import { grantCases } from './cases/grants';
 import { listingCases } from './cases/listing';
 import { oauthStoreOutageCases } from './cases/outage';
@@ -17,6 +20,7 @@ export const oauthStoreCases: readonly OAuthStoreCase[] = [
 	...grantCases,
 	...listingCases,
 	...tokenCases,
+	...deviceCases,
 ];
 
 /** Every case, in the order they are described. */
@@ -24,6 +28,10 @@ export const allOAuthStoreCases: readonly OAuthStoreCase[] = [
 	...oauthStoreCases,
 	...oauthStoreOutageCases,
 ];
+
+/** Whether the store implements any of the optional device capability. */
+const hasDeviceMethods = (store: OAuthStore) =>
+	OAUTH_DEVICE_METHODS.some((method) => store[method] !== undefined);
 
 /**
  * Runs one case against a freshly opened store, and closes it, pass or fail.
@@ -39,8 +47,12 @@ export async function runOAuthStoreCase(
 	const opened = await harness.open();
 
 	try {
-		if (storeCase.needs === 'faults' && opened.faults === undefined) {
+		const needs = [storeCase.needs ?? []].flat();
+		if (needs.includes('faults') && opened.faults === undefined) {
 			return { skipped: SKIP_REASONS.faults };
+		}
+		if (needs.includes('device') && !hasDeviceMethods(opened.store)) {
+			return { skipped: SKIP_REASONS.device };
 		}
 		await storeCase.run({
 			store: opened.store,

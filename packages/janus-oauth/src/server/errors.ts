@@ -1,7 +1,8 @@
 /**
  * `OAuthError`: a refusal the protocol names — RFC 6749 §4.1.2.1 and §5.2,
  * RFC 8707 for `invalid_target`, RFC 7591 §3.2.2 for
- * `invalid_redirect_uri` and `invalid_client_metadata`.
+ * `invalid_redirect_uri` and `invalid_client_metadata`, RFC 8628 §3.5 for
+ * `authorization_pending`, `slow_down` and `expired_token`.
  */
 
 /** The error codes this server answers. */
@@ -16,7 +17,11 @@ export type OAuthErrorCode =
 	| 'invalid_redirect_uri'
 	| 'invalid_client_metadata'
 	| 'access_denied'
-	| 'temporarily_unavailable';
+	| 'temporarily_unavailable'
+	| 'authorization_pending'
+	| 'slow_down'
+	| 'expired_token'
+	| 'unauthorized_client';
 
 export interface OAuthErrorOptions {
 	/**
@@ -91,3 +96,12 @@ export class NoSigningKeyError extends OAuthError {
 		super('temporarily_unavailable', message, options);
 	}
 }
+
+/** An `OAuthError` factory by code: `fail('invalid_grant')('why')`. */
+export const fail =
+	(code: OAuthErrorCode) =>
+	(description: string): OAuthError =>
+		new OAuthError(code, description);
+
+/** The type of `fail`: what `checkTarget` and the parameter readers take to build their refusals. */
+export type Fail = typeof fail;

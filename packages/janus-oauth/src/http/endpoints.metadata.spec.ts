@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { issuer, setup } from '../../test/flow';
+import { DEVICE_GRANT } from '../store/types';
 import { createOAuthEndpoints } from './endpoints';
+import { deviceWire } from './endpoints.device.fixtures';
 import { get, wire } from './endpoints.fixtures';
 
 describe('metadata (RFC 8414)', () => {
@@ -107,5 +109,20 @@ describe('metadata (RFC 8414)', () => {
 		expect(() => createOAuthEndpoints(env.oauth, { consentUrl: '' })).toThrow(
 			TypeError,
 		);
+	});
+
+	it('announces the endpoint and the grant only when the option is set', async () => {
+		const { endpoints } = await deviceWire();
+		const body = (await (
+			await endpoints.metadata(get('/.well-known/oauth-authorization-server'))
+		).json()) as Record<string, unknown>;
+		expect(body['device_authorization_endpoint']).toBe(
+			`${issuer}/device_authorization`,
+		);
+		expect(body['grant_types_supported']).toEqual([
+			'authorization_code',
+			'refresh_token',
+			DEVICE_GRANT,
+		]);
 	});
 });

@@ -3,6 +3,50 @@ import { setup } from '../../test/flow';
 import { hashOAuthSecret } from '../secrets';
 
 describe('creating a confidential client', () => {
+	it('createClient accepts the device grant URN in grantTypes', async () => {
+		const { oauth, store } = setup();
+		const created = await oauth.createClient({
+			name: 'TV',
+			redirectUris: ['https://tv.example.test/cb'],
+			grantTypes: ['urn:ietf:params:oauth:grant-type:device_code'],
+		});
+		expect((await store.findClient(created.client.id))?.grantTypes).toEqual([
+			'urn:ietf:params:oauth:grant-type:device_code',
+		]);
+	});
+
+	it('createClient accepts no redirect URI for a client without authorization_code, and still needs one otherwise', async () => {
+		const { oauth, store } = setup();
+		const urn = 'urn:ietf:params:oauth:grant-type:device_code';
+		const created = await oauth.createClient({
+			name: 'TV',
+			redirectUris: [],
+			grantTypes: [urn],
+		});
+		expect((await store.findClient(created.client.id))?.redirectUris).toEqual(
+			[],
+		);
+		for (const grantTypes of [
+			undefined,
+			[urn, 'authorization_code'] as const,
+		]) {
+			let caught: unknown;
+			try {
+				await oauth.createClient({
+					name: 'TV',
+					redirectUris: [],
+					...(grantTypes ? { grantTypes } : {}),
+				});
+			} catch (error) {
+				caught = error;
+			}
+			expect(caught).toBeInstanceOf(TypeError);
+			expect((caught as Error).message).toContain(
+				'redirectUris needs at least one URI',
+			);
+		}
+	});
+
 	it('createClient answers the plain secret once and stores only its hash', async () => {
 		const { oauth, store } = setup();
 		const created = await oauth.createClient({

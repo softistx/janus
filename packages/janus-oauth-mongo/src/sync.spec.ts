@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { startMongo, type TestServer } from '../test/server';
-import { CODE_GRACE_SECONDS } from './collections';
-import { syncMongoOAuth } from './index';
+import { CODE_GRACE_SECONDS, DEVICE_GRACE_SECONDS } from './collections';
+import { syncMongoOAuth, syncMongoOAuthPartitioned } from './index';
 
 let server: TestServer;
 
@@ -14,13 +14,14 @@ afterAll(async () => {
 }, 30_000);
 
 describe('syncMongoOAuth', () => {
-	it('creates the seven collections and their indexes, and a second run sends nothing', async () => {
+	it('creates the eight collections and their indexes, and a second run sends nothing', async () => {
 		const db = server.client.db('oauthSync');
 		const first = await syncMongoOAuth(db);
 		expect(first.map((report) => report.name).sort()).toEqual([
 			'oauthAccessTokens',
 			'oauthClients',
 			'oauthCodes',
+			'oauthDeviceAuthorizations',
 			'oauthGrants',
 			'oauthRefreshTokens',
 			'oauthRequests',
@@ -64,6 +65,54 @@ describe('syncMongoOAuth', () => {
 				key: { clientId: 1 },
 			});
 		}
+	}, 30_000);
+
+	it('keeps device authorizations a day past their expiry, with one user code each', async () => {
+		const db = server.client.db('oauthSync');
+		await syncMongoOAuth(db);
+		const found = await db.collection('oauthDeviceAuthorizations').indexes();
+		expect(found.find((one) => one.name === 'expiry')).toMatchObject({
+			key: { expiresAt: 1 },
+			expireAfterSeconds: DEVICE_GRACE_SECONDS,
+		});
+		expect(
+			found.find((one) => one.name === 'userCodeHashUnique'),
+		).toMatchObject({ key: { userCodeHash: 1 }, unique: true });
+		expect(found.find((one) => one.name === 'userId')).toMatchObject({
+			key: { userId: 1 },
+		});
+		expect(found.find((one) => one.name === 'clientId')).toMatchObject({
+			key: { clientId: 1 },
+		});
+		expect(found.find((one) => one.name === 'grantId')).toMatchObject({
+			key: { grantId: 1 },
+			sparse: true,
+		});
+	}, 30_000);
+
+	it('prefixes the device indexes with the partition, except the TTL', async () => {
+		const db = server.client.db('oauthSyncPartitioned');
+		await syncMongoOAuthPartitioned(db);
+		const found = await db
+			.collection('oauthPartitionedDeviceAuthorizations')
+			.indexes();
+		expect(
+			found.find((one) => one.name === 'userCodeHashUnique'),
+		).toMatchObject({ key: { partition: 1, userCodeHash: 1 }, unique: true });
+		expect(found.find((one) => one.name === 'userId')).toMatchObject({
+			key: { partition: 1, userId: 1 },
+		});
+		expect(found.find((one) => one.name === 'clientId')).toMatchObject({
+			key: { partition: 1, clientId: 1 },
+		});
+		expect(found.find((one) => one.name === 'grantId')).toMatchObject({
+			key: { partition: 1, grantId: 1 },
+			sparse: true,
+		});
+		expect(found.find((one) => one.name === 'expiry')).toMatchObject({
+			key: { expiresAt: 1 },
+			expireAfterSeconds: DEVICE_GRACE_SECONDS,
+		});
 	}, 30_000);
 
 	it('puts a TTL on the signing keys publishUntil, to drop retired keys past publication', async () => {
