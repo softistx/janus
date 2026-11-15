@@ -6,6 +6,13 @@ export type {
 } from './clients';
 export type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
 export type {
+	OAuthDeviceAuthorizationRecord,
+	OAuthDeviceAuthorizations,
+	OAuthDeviceDecision,
+	OAuthDevicePoll,
+} from './device';
+export { OAUTH_DEVICE_SLOW_DOWN_MS } from './device';
+export type {
 	OAuthBound,
 	OAuthGrantRecord,
 	OAuthPage,

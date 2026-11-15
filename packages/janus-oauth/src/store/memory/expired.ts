@@ -5,6 +5,7 @@ export function expiredStore({
 	clients,
 	requests,
 	codes,
+	devices,
 	access,
 	refresh,
 }: MemoryContext): Required<Pick<OAuthStore, 'deleteExpiredOAuthRecords'>> {
@@ -25,6 +26,7 @@ export function expiredStore({
 			sweep(clients);
 			sweep(requests);
 			sweep(codes);
+			sweep(devices);
 			sweep(access);
 			sweep(refresh);
 			return deleted;

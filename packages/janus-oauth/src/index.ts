@@ -203,6 +203,10 @@ export type {
 	OAuthClientSource,
 	OAuthCodeConsumption,
 	OAuthCodeRecord,
+	OAuthDeviceAuthorizationRecord,
+	OAuthDeviceAuthorizations,
+	OAuthDeviceDecision,
+	OAuthDevicePoll,
 	OAuthGrantId,
 	OAuthGrantRecord,
 	OAuthOpenIdFields,
@@ -217,3 +221,4 @@ export type {
 	OAuthTokenPair,
 	SecretHash,
 } from './store/types';
+export { OAUTH_DEVICE_SLOW_DOWN_MS } from './store/types';

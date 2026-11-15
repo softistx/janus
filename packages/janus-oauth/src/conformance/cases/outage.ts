@@ -7,9 +7,11 @@ import type { OAuthStore } from '../../store/types';
 import { isOurs, rejects } from '../assert';
 import {
 	accessOf,
+	approvalOf,
 	at,
 	clientOf,
 	codeOf,
+	deviceOf,
 	grantOf,
 	hashOf,
 	refreshOf,
@@ -43,6 +45,7 @@ function outage(
 			await store.upsertGrant(grant);
 			await store.insertAccessToken(accessOf(grant, 'a'));
 			await store.insertRefreshToken(refreshOf(grant, 'a'));
+			await store.insertDeviceAuthorization?.(deviceOf());
 			await faults?.fail(method);
 
 			const error = await rejects(
@@ -106,6 +109,40 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 		'listBoundGrants',
 		(s) =>
 			s.listBoundGrants?.({ type: 'workspace', id: 'w-1' }) ??
+			Promise.resolve(),
+		true,
+	),
+	outage(
+		'insertDeviceAuthorization',
+		(s) =>
+			s.insertDeviceAuthorization?.(
+				deviceOf({
+					deviceCodeHash: hashOf('device-2'),
+					userCodeHash: hashOf('user-2'),
+				}),
+			) ?? Promise.resolve(),
+		true,
+	),
+	outage(
+		'findDeviceAuthorization',
+		(s) =>
+			s.findDeviceAuthorization?.(deviceOf().userCodeHash) ?? Promise.resolve(),
+		true,
+	),
+	outage(
+		'decideDeviceAuthorization',
+		(s) =>
+			s.decideDeviceAuthorization?.(
+				deviceOf().userCodeHash,
+				approvalOf(),
+				at(0),
+			) ?? Promise.resolve(),
+		true,
+	),
+	outage(
+		'pollDeviceAuthorization',
+		(s) =>
+			s.pollDeviceAuthorization?.(deviceOf().deviceCodeHash, at(0)) ??
 			Promise.resolve(),
 		true,
 	),

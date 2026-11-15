@@ -3,6 +3,7 @@ import type {
 	OAuthAuthorizationRequestRecord,
 	OAuthClientRecord,
 	OAuthCodeRecord,
+	OAuthDeviceAuthorizationRecord,
 	OAuthGrantRecord,
 	OAuthRefreshTokenRecord,
 } from '../types';
@@ -12,6 +13,8 @@ export interface MemoryContext {
 	readonly clients: Map<string, OAuthClientRecord>;
 	readonly requests: Map<string, OAuthAuthorizationRequestRecord>;
 	readonly codes: Map<string, OAuthCodeRecord>;
+	/** Keyed by `deviceCodeHash`. */
+	readonly devices: Map<string, OAuthDeviceAuthorizationRecord>;
 	readonly grants: Map<string, OAuthGrantRecord>;
 	readonly access: Map<string, OAuthAccessTokenRecord>;
 	readonly refresh: Map<string, OAuthRefreshTokenRecord>;
@@ -22,6 +25,7 @@ export function createMemoryContext(): MemoryContext {
 		clients: new Map(),
 		requests: new Map(),
 		codes: new Map(),
+		devices: new Map(),
 		grants: new Map(),
 		access: new Map(),
 		refresh: new Map(),

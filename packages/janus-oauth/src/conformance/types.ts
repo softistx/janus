@@ -59,10 +59,15 @@ export interface OAuthStoreCase {
 		| 'codes'
 		| 'grants'
 		| 'tokens'
+		| 'device'
 		| 'outage';
 	/** A sentence: what the store must do. */
 	readonly name: string;
-	/** What the case cannot run without; absent, it is skipped with a reason. */
-	readonly needs?: 'faults';
+	/**
+	 * What the case cannot run without; absent, it is skipped with a reason:
+	 * `faults` the harness's outage faults, `device` the optional device
+	 * capability (none of its four methods).
+	 */
+	readonly needs?: 'faults' | 'device';
 	run(context: OAuthStoreContext): Promise<void>;
 }

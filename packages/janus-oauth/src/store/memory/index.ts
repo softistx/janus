@@ -2,6 +2,7 @@ import type { OAuthStore } from '../types';
 import { clientStore } from './clients';
 import { codeStore } from './codes';
 import { createMemoryContext } from './context';
+import { deviceStore } from './device';
 import { expiredStore } from './expired';
 import { grantStore } from './grants';
 import { requestStore } from './requests';
@@ -30,6 +31,7 @@ export function createMemoryOAuthStore(): OAuthStore {
 		...clientStore(state),
 		...requestStore(state),
 		...codeStore(state),
+		...deviceStore(state),
 		...grantStore(state),
 		...tokenStore(state),
 		...rotateStore(state),

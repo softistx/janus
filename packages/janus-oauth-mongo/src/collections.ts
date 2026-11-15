@@ -59,7 +59,13 @@ export const oauthClients = defineCollection({
 		secretHash: z.string().optional(),
 		/** Absent means both grant types. */
 		grantTypes: z
-			.array(z.enum(['authorization_code', 'refresh_token']))
+			.array(
+				z.enum([
+					'authorization_code',
+					'refresh_token',
+					'urn:ietf:params:oauth:grant-type:device_code',
+				]),
+			)
 			.optional(),
 	}),
 	indexes: [

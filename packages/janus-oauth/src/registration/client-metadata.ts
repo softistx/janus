@@ -3,7 +3,11 @@
 import { OAuthError } from '../server/errors';
 import { clientName } from './client-name';
 
-const GRANTS = ['authorization_code', 'refresh_token'];
+const GRANTS = [
+	'authorization_code',
+	'refresh_token',
+	'urn:ietf:params:oauth:grant-type:device_code',
+];
 
 export function invalid(description: string): OAuthError {
 	return new OAuthError('invalid_client_metadata', description);
@@ -53,7 +57,7 @@ export function checkedMetadata(metadata: ClientMetadata): {
 	const grants = stringList(metadata, 'grant_types');
 	if (grants?.some((grant) => !GRANTS.includes(grant)) === true) {
 		throw invalid(
-			'grant_types may only hold authorization_code and refresh_token',
+			'grant_types may only hold authorization_code, refresh_token and urn:ietf:params:oauth:grant-type:device_code',
 		);
 	}
 	const responses = stringList(metadata, 'response_types');
