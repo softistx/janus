@@ -9,6 +9,7 @@ import type { OAuthError } from '../server/errors';
 import { endpointUrls, routesOf } from './endpoint-urls';
 import { authorizeHandler } from './handlers/authorize';
 import type { HandlerContext } from './handlers/context';
+import { deviceHandler } from './handlers/device';
 import { introspectHandler } from './handlers/introspect';
 import { jwksHandler } from './handlers/jwks';
 import { metadataHandler } from './handlers/metadata';
@@ -32,6 +33,8 @@ export interface OAuthEndpointPaths {
 	readonly jwks?: string;
 	/** Default: `<issuer>/introspect`. Only served when `introspection` is given. */
 	readonly introspect?: string;
+	/** Default: `<issuer>/device_authorization`. Only served when `deviceAuthorization` is set on the server. */
+	readonly deviceAuthorization?: string;
 }
 
 /** An authenticated resource server: it may introspect the tokens of these resources only. */
@@ -108,6 +111,8 @@ export interface OAuthEndpoints {
 	readonly jwks: OAuthHandler | undefined;
 	/** POST, form body: RFC 7662. Present only when `introspection` is given. */
 	readonly introspect: OAuthHandler | undefined;
+	/** POST, form body: RFC 8628 §3.1. Present only when the server's `deviceAuthorization` is set. */
+	readonly deviceAuthorization: OAuthHandler | undefined;
 	/** The absolute URL of each, as the metadata document announces it. */
 	readonly urls: {
 		readonly metadata: string;
@@ -117,6 +122,7 @@ export interface OAuthEndpoints {
 		readonly revoke: string;
 		readonly jwks: string | undefined;
 		readonly introspect: string | undefined;
+		readonly deviceAuthorization: string | undefined;
 	};
 	/** Every handler with its method and pathname, to mount in a loop. */
 	readonly routes: readonly OAuthRoute[];
@@ -162,6 +168,7 @@ export function createOAuthEndpoints(
 		revoke: found.revoke.href,
 		jwks: found.jwks?.href,
 		introspect: found.introspect?.href,
+		deviceAuthorization: found.deviceAuthorization?.href,
 	};
 	const document = authorizationServerMetadata(oauth, urls);
 
@@ -182,6 +189,11 @@ export function createOAuthEndpoints(
 			? undefined
 			: introspectHandler(context, options.introspection.authorize);
 
+	const deviceAuthorization =
+		found.deviceAuthorization === undefined
+			? undefined
+			: deviceHandler(context);
+
 	const handlers = {
 		metadata,
 		authorize,
@@ -190,6 +202,7 @@ export function createOAuthEndpoints(
 		revoke,
 		jwks,
 		introspect,
+		deviceAuthorization,
 	};
 	const routes = routesOf(handlers, found, metadataPath);
 
@@ -201,6 +214,7 @@ export function createOAuthEndpoints(
 		revoke,
 		jwks,
 		introspect,
+		deviceAuthorization,
 		urls,
 		routes,
 	};

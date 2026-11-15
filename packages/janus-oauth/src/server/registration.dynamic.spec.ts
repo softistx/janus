@@ -78,6 +78,19 @@ describe('dynamic client registration', () => {
 			});
 		});
 
+		it('accepts the device grant URN in grant_types and round-trips it', async () => {
+			const { oauth, store } = open();
+			const urn = 'urn:ietf:params:oauth:grant-type:device_code';
+			const answer = await oauth.registerClient({
+				...body,
+				grant_types: [urn],
+			});
+			expect(answer.grant_types).toEqual([urn]);
+			expect((await store.findClient(answer.client_id))?.grantTypes).toEqual([
+				urn,
+			]);
+		});
+
 		it('mints a new, unguessable client_id each time', async () => {
 			const { oauth } = open();
 			const a = await oauth.registerClient(body);

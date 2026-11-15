@@ -78,6 +78,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 		},
 		createClient: (client) =>
 			createClient({ store: ctx.store, now: ctx.clock.now() }, client),
+		deviceAuthorization: ctx.device !== null,
 		registration: {
 			dynamic:
 				ctx.dynamicRegistration === 'off' || ctx.dynamicRegistration === 'open'

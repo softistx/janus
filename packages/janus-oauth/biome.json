@@ -28,6 +28,7 @@
 				"src/registration/document.ts",
 				"src/http/metadata.ts",
 				"src/http/respond.ts",
+				"src/http/handlers/device.ts",
 				"src/http/protected-resource.ts",
 				"src/http/*.spec.ts",
 				"src/http/*.fixtures.ts",
