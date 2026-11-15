@@ -14,7 +14,7 @@ import {
 } from '../../../test/flow';
 import { createMemoryDPoPReplayCache } from '../../dpop/replay';
 import { jwkThumbprint } from '../../dpop/thumbprint';
-import type { DPoPRequest } from './at-token';
+import type { DPoPRequest } from './endpoint-proof';
 
 export const tokenUrl = `${issuer}/token`;
 

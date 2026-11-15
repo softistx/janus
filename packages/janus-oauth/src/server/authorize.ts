@@ -117,6 +117,7 @@ export async function authorize(
 		...(checked.nonce === undefined ? {} : { nonce: checked.nonce }),
 		codeChallenge: checked.challenge,
 		codeChallengeMethod: 'S256',
+		...(checked.dpopJkt === undefined ? {} : { dpopJkt: checked.dpopJkt }),
 		createdAt: now,
 		expiresAt: new Date(now.getTime() + ctx.requestMs),
 	};

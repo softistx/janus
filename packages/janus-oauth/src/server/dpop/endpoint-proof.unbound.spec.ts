@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { clientId, refused, tokenRequest } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
-import { dpopClock, dpopOf, dpopSetup } from './at-token.fixtures';
+import { dpopClock, dpopOf, dpopSetup } from './endpoint-proof.fixtures';
 
 describe('token endpoint DPoP: refresh', () => {
 	const refresh = (token: string) => ({

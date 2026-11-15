@@ -11,7 +11,12 @@ import {
 import type { DPoPReplayCache } from '../../dpop/replay';
 import { jwtSetup } from '../../jwt/jwt.fixtures';
 import { UseDPoPNonceError } from '../errors';
-import { dpopClock, dpopOf, dpopSetup, holder } from './at-token.fixtures';
+import {
+	dpopClock,
+	dpopOf,
+	dpopSetup,
+	holder,
+} from './endpoint-proof.fixtures';
 
 describe('token endpoint DPoP: nonces', () => {
 	const nonce = { secret: 'a-long-enough-secret' };

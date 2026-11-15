@@ -5,8 +5,8 @@ import { DEVICE_GRANT } from '../store/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant } from './client-grants';
 import { exchangeDeviceCode } from './device/exchange';
-import { type DPoPRequest, tokenProofJkt } from './dpop/at-token';
 import { bindingFor, checkCodeKey } from './dpop/binding';
+import { type DPoPRequest, endpointProofJkt } from './dpop/endpoint-proof';
 import { fail, OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
@@ -73,7 +73,7 @@ export async function exchangeCode(
 	if (client !== null) assertClientGrant(client, 'authorization_code', fail);
 	const clientId = client?.id ?? param(params, 'client_id', invalid);
 	// Before the code is consumed: a bad proof must not burn it.
-	const jkt = await tokenProofJkt(ctx, dpop);
+	const jkt = await endpointProofJkt(ctx, dpop);
 	const now = ctx.clock.now();
 	// Before the code is consumed: a missing key must not burn it.
 	const signingKey = await signingKeyFor(ctx, now);

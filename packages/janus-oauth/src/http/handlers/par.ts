@@ -9,7 +9,11 @@ import { guarded, type HandlerContext } from './context';
  * client sends `client_id` in the body. Answers `201` with the `request_uri`
  * and `expires_in` (§2.2), `no-store`.
  */
-export function parHandler(context: HandlerContext): OAuthHandler {
+export function parHandler(
+	context: HandlerContext,
+	/** The public `/par` URL: what a DPoP proof's `htu` names. */
+	url: string,
+): OAuthHandler {
 	return async (request) => {
 		if (request.method !== 'POST') return methodNotAllowed('POST');
 		return guarded(context, request, async () => {
@@ -17,6 +21,7 @@ export function parHandler(context: HandlerContext): OAuthHandler {
 			const pushed = await context.oauth.pushAuthorizationRequest(
 				await readForm(request),
 				credentials,
+				{ proof: request.headers.get('dpop'), method: request.method, url },
 			);
 			return json(
 				{ request_uri: pushed.requestUri, expires_in: pushed.expiresIn },

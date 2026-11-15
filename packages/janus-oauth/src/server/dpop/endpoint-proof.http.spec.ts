@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { codeOf, issuer, query, tokenRequest } from '../../../test/flow';
 import { createOAuthEndpoints } from '../../http/endpoints';
-import { dpopSetup, tokenUrl } from './at-token.fixtures';
+import { dpopSetup, tokenUrl } from './endpoint-proof.fixtures';
 
 async function wired(nonce?: { secret: string }) {
 	const env = await dpopSetup({}, nonce === undefined ? {} : { nonce });

@@ -21,7 +21,7 @@ import type {
 } from './decide';
 import type { OAuthDeviceAuthorization } from './device/authorize';
 import type { OAuthDeviceRequestView } from './device/decide';
-import type { DPoPRequest } from './dpop/at-token';
+import type { DPoPRequest } from './dpop/endpoint-proof';
 import type { OAuthTokenResponse } from './exchange';
 import type { OAuthGrants } from './grants';
 import type { OAuthIntrospection, OAuthIntrospectOptions } from './introspect';
@@ -92,11 +92,15 @@ export interface OAuthServer {
 	 * the client, runs the `/authorize` checks (every refusal is plain, never
 	 * redirected), keeps the request for `lifetimes.pushedRequest`, and answers
 	 * the `request_uri` to put in `/authorize`. `invalid_request` unless
-	 * `pushedAuthorizationRequests` is set.
+	 * `pushedAuthorizationRequests` is set. With `dpop` set on the server, a
+	 * `DPoP` proof (`dpop`: its header, `POST` and the public `/par` URL) binds
+	 * the request to its key (RFC 9449 §10.1); a `dpop_jkt` parameter does the
+	 * same, and both must agree.
 	 */
 	pushAuthorizationRequest(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
+		dpop?: DPoPRequest,
 	): Promise<OAuthPushedAuthorization>;
 	/** The pending device request `userCode` names (any spelling of it), or `null` when unknown, decided or lapsed. Count the misses: it is the brute-force surface. */
 	deviceRequest(userCode: string): Promise<OAuthDeviceRequestView | null>;
