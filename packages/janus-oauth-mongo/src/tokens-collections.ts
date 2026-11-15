@@ -1,0 +1,60 @@
+import { defineCollection } from '@softistx/mongo';
+import { z } from 'zod';
+import { at, openIdFields, scopes } from './collection-fields';
+
+/** What an access token and a refresh token share. */
+const tokenFields = {
+	/** `sha256(token)`. */
+	_id: z.string(),
+	grantId: z.string(),
+	userId: z.string(),
+	clientId: z.string(),
+	resource: z.string(),
+	scopes,
+	createdAt: at,
+	expiresAt: at,
+	revokedAt: at.nullable(),
+	/** The DPoP key thumbprint; absent when not bound. */
+	jkt: z.string().optional(),
+	...openIdFields,
+};
+
+export const oauthAccessTokens = defineCollection({
+	name: 'oauthAccessTokens',
+	schema: z.object(tokenFields),
+	indexes: [
+		/** `revokeGrant` sweeps a grant's tokens. */
+		{ key: { grantId: 1 }, name: 'grantId' },
+		/** `revokeUserGrants` and `deleteUserGrants` sweep a user's. */
+		{ key: { userId: 1 }, name: 'userId' },
+		/** `revokeClientGrants` sweeps a client's. */
+		{ key: { clientId: 1 }, name: 'clientId' },
+		{ key: { expiresAt: 1 }, name: 'expiry', expireAfterSeconds: 0 },
+	],
+});
+
+export const oauthRefreshTokens = defineCollection({
+	name: 'oauthRefreshTokens',
+	schema: z.object({
+		...tokenFields,
+		absoluteExpiresAt: at,
+		rotatedAt: at.nullable(),
+	}),
+	indexes: [
+		{ key: { grantId: 1 }, name: 'grantId' },
+		{ key: { userId: 1 }, name: 'userId' },
+		{ key: { clientId: 1 }, name: 'clientId' },
+		/**
+		 * **On the 90-day cap, not on the sliding `expiresAt`.** A token that was
+		 * rotated has to stay as long as its chain can live, or a stolen copy
+		 * replayed after its own expiry would answer `absent` instead of
+		 * `reused`, and the grant would not be revoked. `absoluteExpiresAt` is
+		 * that bound: no token of the chain outlives it.
+		 */
+		{
+			key: { absoluteExpiresAt: 1 },
+			name: 'expiry',
+			expireAfterSeconds: 0,
+		},
+	],
+});

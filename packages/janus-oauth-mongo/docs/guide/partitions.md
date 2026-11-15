@@ -35,6 +35,10 @@ not touched and both can sit in one database:
 and the signing keys, whose collection (`oauthSigningKeys`) was partitioned
 already: pass the same `partition` string to `createMongoSigningKeys`.
 
+The DPoP replay cache (`oauthDpopReplay`, `createMongoDPoPReplayCache`) is not
+partitioned either: its keys carry no partition, `syncMongoOAuthPartitioned`
+syncs it, `purgeMongoOAuthPartition` leaves it, and its TTL empties it.
+
 - Each document has the same fields as before plus `partition`.
 - `_id` is `JSON.stringify([partition, id])` (the signing keys' form), so a
   client id, a secret hash or a grant id of one partition is a different key in

@@ -31,7 +31,7 @@ could answer the grant as standing when a revoke has just been acknowledged.
 function syncMongoOAuth(db: Db, options?: SyncOptions): Promise<SyncReport[]>;
 ```
 
-It creates the eight collections, writes their `$jsonSchema` validators and
+It creates the nine collections (the ninth, `oauthDpopReplay`, backs `createMongoDPoPReplayCache`), writes their `$jsonSchema` validators and
 creates or rebuilds their indexes, then answers one report per collection.
 **Run it twice and the second run sends nothing.** It is a deployment step,
 never a request-time one: it needs the `dbAdmin` role. `dryRun` reports
