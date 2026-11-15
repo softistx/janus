@@ -24,6 +24,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
 - Bound grants: [`approve: bound must be …`](#typeerror-approve-bound-must-be--type-id--a-type-of-1-to-64-characters-and-an-id-of-1-to-200), [`the store does not implement listBoundGrants`](#typeerror-approve-the-store-does-not-implement-listboundgrants-so-it-cannot-keep-a-grants-bound-object), [GraphQL `bound` errors](#bad_user_input-and-forbidden-from-approveoauthrequest-with-bound)
 - `bearerCaller`: [`Sessions are not accepted here`](#send-an-api-key-or-an-oauth-access-token-as-authorization-bearer-token-sessions-are-not-accepted-here), [`The token is unknown, expired, revoked or for another resource.`](#the-token-is-unknown-expired-revoked-or-for-another-resource), [`The sign-in store cannot answer.`](#the-sign-in-store-cannot-answer-retry-shortly)
+- Device authorization: [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-device-authorization-grant), [`unsupported_grant_type`](#unsupported_grant_type-the-device-authorization-grant-is-not-enabled-on-this-server), [the store capability `TypeError`](#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization), [`expired_token` and `invalid_grant`](#expired_token-and-invalid_grant-on-a-device-poll), [`slow_down`](#slow_down-polled-too-fast-wait-n-seconds-between-polls), [`authorization_pending`](#authorization_pending-the-user-has-not-decided-yet), [`the user code is unknown`](#invalid_request-the-user-code-is-unknown-already-decided-or-lapsed), [`approveDevice: freshWithin is set …`](#typeerror-approvedevice-freshwithin-is-set-so-pass-the-authenticated-that-consent-or-authauthenticate-answered-not-a-bare-user)
 - Consent: [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
@@ -648,6 +649,62 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 **Why:** a request is consumed atomically by its first decision.
 
 **Fix:** restart from `/authorize`; lengthen `lifetimes.request` if users are slow.
+
+## Device authorization
+
+The device grant ([guide](guide/device.md)); every refusal is an `OAuthError`, status 400.
+
+### `unauthorized_client`: `this client is not registered for the device authorization grant`
+
+**When:** `POST /device_authorization`, or a device poll at `/token`.
+**Why:** a client takes the device grant only by listing `urn:ietf:params:oauth:grant-type:device_code` in its `grantTypes`; it is never implied, and a client with no `grantTypes` takes `authorization_code` and `refresh_token` only.
+**Fix:**
+
+```ts
+await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []), 'urn:ietf:params:oauth:grant-type:device_code'] });
+// or register it with the URN: oauth.createClient({ …, grantTypes: ['urn:ietf:params:oauth:grant-type:device_code'] })
+```
+
+### `unsupported_grant_type`: `the device authorization grant is not enabled on this server`
+
+**When:** a poll with the device `grant_type`, or a call of `authorizeDevice`, `deviceRequest`, `approveDevice`, `denyDevice` or `exchangeDeviceCode`. `POST /device_authorization` itself is a 404 (no route), and the GraphQL fields answer `NOT_FOUND`.
+**Why:** `deviceAuthorization` is not set on `createOAuthServer`.
+**Fix:** `createOAuthServer({ …, deviceAuthorization: { verificationUri: 'https://id.example.com/device' } })`.
+
+### `TypeError: createOAuthServer: deviceAuthorization needs a store with the OAuthDeviceAuthorizations capability (insertDeviceAuthorization, findDeviceAuthorization, decideDeviceAuthorization, pollDeviceAuthorization)`
+
+**When:** calling `createOAuthServer()` with `deviceAuthorization` over a store that has none of the four methods. A store with only some is refused earlier, by `assertOAuthStore`, naming the missing one.
+**Why:** the capability is optional and all-or-none; the server will not start a grant its store cannot keep.
+**Fix:** use `createMemoryOAuthStore()` (tests) or `@softistx/janus-oauth-mongo`, or implement the four methods and run the `device` group of the conformance suite ([store](guide/store.md#device-authorizations-optional-capability)). A `deviceAuthorization.verificationUri` that is not an absolute URL, or has a fragment, is a `TypeError` too (`createOAuthServer: deviceAuthorization.verificationUri is not an absolute URL`).
+
+### `expired_token` and `invalid_grant` on a device poll
+
+**When:** the device polls `/token` and gets `expired_token` ("the device code has lapsed"), or `invalid_grant` whose description is the uniform "the authorization grant is invalid, expired or revoked".
+**Why:** `expired_token` means the codes lapsed (10 minutes by default, `lifetimes.deviceCode`) before the tokens were handed over: start again from `/device_authorization`. `invalid_grant` is an unknown device code, one of another client or resource, or one **already used**: the tokens are handed over once, and a second poll with the same code answers `invalid_grant` even after it lapsed, and revokes the grant the first one opened, as for a replayed authorization code. `onError` receives the real descriptions ("the device code is unknown", "the device code was already used").
+**Fix:** the device must stop polling on both and restart the flow; never retry a code that was answered. A client that lost the response of the successful poll must start again.
+
+### `slow_down`: `polled too fast: wait N seconds between polls`
+
+**When:** the device polls `/token` and always gets `slow_down` ("polled too fast: wait N seconds between polls").
+**Why:** it polled before the interval had passed. Each `slow_down` raises the stored interval by 5 s (`OAUTH_DEVICE_SLOW_DOWN_MS`), for that request, so a client that keeps its first `interval` sees `N` grow. A poll that comes too early also counts as a poll: the wait restarts from it.
+**Fix:** wait `interval` seconds between polls, and add 5 s to your interval on every `slow_down`.
+
+### `authorization_pending`: `the user has not decided yet`
+
+**When:** every poll, until the user decides.
+**Why:** it is not an error to fix: the user has not approved or denied yet.
+**Fix:** keep polling at `interval` seconds until `expires_in` has passed. If the user says they approved, check that your page called `approveOAuthDeviceRequest` (or `approveDevice`) with the code the device showed, and that the poll names the same `client_id` and `resource`.
+
+### `invalid_request`: `the user code is unknown, already decided, or lapsed`
+
+**When:** `approveDevice` or `denyDevice`; in GraphQL the same case is `NOT_FOUND`, "The authorization request was not found", for every miss (also an unasked scope on approve).
+**Why:** the code was mistyped, lapsed, decided already (a double submit decides once), or its request is another server's. `deviceRequest` answers `null` in these cases.
+**Fix:** ask the user to read the code again, or the device to start a new request. If real users meet it often, check that your page does not add characters: dashes, spaces and case are ignored, other characters are not.
+
+### `TypeError: approveDevice: freshWithin is set, so pass the Authenticated that consent() or auth.authenticate() answered, not a bare user`
+
+**When:** `approveDevice(user, …)` on a server with `freshWithin`.
+**Fix:** pass the `Authenticated` of the signed-in session, as for [`approve`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated); a stale session throws `StepUpRequiredError` ([`STEP_UP_REQUIRED`](#step_up_required-on-approve)), which `approveOAuthDeviceRequest` answers too.
 
 ## Optional peers are installed as required
 

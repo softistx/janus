@@ -10,6 +10,7 @@ these pages give the detail.
 | [Refresh, revocation and grants](guide/refresh-and-grants.md) | You serve the `refresh_token` grant, revoke tokens (RFC 7009), build a "connected applications" screen, or bind a grant to one object (`bound`) |
 | [Client registration](guide/registration.md) | You decide how clients become known: by hand, by metadata document URL (what the fetch refuses, caching) or by dynamic registration restricted to redirect URIs |
 | [Endpoints and MCP](guide/endpoints.md) | You mount the fetch handlers (metadata, authorize, token, register, revoke), protect an MCP server with `protectedResource()`, or need the rate limits to put in front |
+| [Device authorization (RFC 8628)](guide/device.md) | A client has no browser (a CLI, a TV): `deviceAuthorization`, the endpoint, polling, the verification page, throttling user-code guesses and the phishing rules |
 | [Client authentication](guide/client-authentication.md) | A back end needs `client_secret_basic`, you create a confidential client, or you protect `/introspect` |
 | [OpenID Connect hooks](guide/openid-hooks.md) | You add `id_token` or other fields to the token answer, carry `nonce`, `authTime`, `amr` and `acr`, or set `defaultResource` |
 | [GraphQL](guide/graphql.md) | You add the consent screen's and the connected-applications screen's API to a GraphQL server: the schema, `oauthResolvers()`, step-up, who may decide a request, and the admin variant |
@@ -27,6 +28,7 @@ these pages give the detail.
 | **client** | An application that asks a user for access: an `OAuthClientRecord`, known by its `client_id` | "app", "consumer" |
 | **resource** | The protected API a token is for, named by its URL | "audience", "API" |
 | **scope** | One permission a grant allows; a grant holds a set | "role" |
+| **device code / user code** | The device grant's two codes: the secret the device polls with, and the short `BCDF-GHJK` the user types on another device | "PIN" |
 | **authorization request** | A validated request waiting for the user's decision on a consent screen | "session", "flow" |
 | **code** | The single-use value a client trades for tokens | "ticket" |
 | **client metadata document** | The JSON document at a `client_id` that is an `https:` URL, naming the client and its redirect URIs | "client manifest" |

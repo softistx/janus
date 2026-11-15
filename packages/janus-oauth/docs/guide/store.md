@@ -149,6 +149,30 @@ before the tokens are swept, as in `revokeGrant`. A database store has no
 index on `resource`: the call scans the collections, which suits a cutover
 step, not a request path.
 
+### Device authorizations (optional capability)
+
+The device grant ([Device authorization](device.md)) stores a pending request until a user decides it. A store implements **all four methods or none** of `OAuthDeviceAuthorizations`; `assertOAuthStore` refuses some, and `createOAuthServer({ deviceAuthorization })` throws a `TypeError` over a store with none ([troubleshooting](../troubleshooting.md#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization)).
+
+| Method | Does |
+| --- | --- |
+| `insertDeviceAuthorization(record)` | Stores a `pending` record; `false`, writing nothing, when the `userCodeHash` or `deviceCodeHash` is taken (the server draws another user code) |
+| `findDeviceAuthorization(userCodeHash)` | The record verbatim whatever its status or expiry, or `null` |
+| `decideDeviceAuthorization(userCodeHash, decision, now)` | Atomic: sets the decision of a `pending`, unlapsed record and answers it; otherwise writes nothing and answers `null`. Of concurrent calls exactly one wins. It stores the scopes it is given: the server checks the subset rule |
+| `pollDeviceAuthorization(deviceCodeHash, now, expect)` | One atomic poll: `absent` (also for another client's or resource's code, writing nothing), `replayed`, `expired`, `denied`, `slow_down` (adds `OAUTH_DEVICE_SLOW_DOWN_MS`, 5 s, to the stored interval), `pending`, or `approved`, **once** |
+
+```ts
+type OAuthDevicePoll =
+	| { status: 'pending' }
+	| { status: 'slow_down'; intervalMs: number }
+	| { status: 'approved'; authorization: OAuthDeviceAuthorizationRecord }
+	| { status: 'denied' }
+	| { status: 'expired' }
+	| { status: 'replayed'; authorization: OAuthDeviceAuthorizationRecord }
+	| { status: 'absent' };
+```
+
+Both codes are stored as `sha256` hashes (the user code normalised first, by the server), like every secret of the port. The order the poll checks things in, and the rest of each rule, is on the method's JSDoc and exercised by the `device` group of the conformance suite.
+
 ## Listing clients and a client's grants
 
 Three methods are optional, for an admin console; the authorization flow never
@@ -173,16 +197,19 @@ await store.revokeClientGrants?.('client-a', new Date()); // how many grants thi
   second call answers `0` but still sweeps tokens stored since. It does not
   delete the client.
 - A client record carries `grantTypes` (`'authorization_code'`,
-  `'refresh_token'`); absent means both. Dynamic registration and
-  `createClient({ grantTypes })` record it. It is recorded for display and
-  administration: the token endpoint does not refuse a grant type on its
-  strength.
+  `'refresh_token'`, `'urn:ietf:params:oauth:grant-type:device_code'`); absent
+  means the first two. Dynamic registration and `createClient({ grantTypes })`
+  record it. For the first two it is recorded for display and administration:
+  the token endpoint does not refuse them on its strength. The device grant is
+  never implied: a client without the URN is refused `unauthorized_client`, at
+  `/device_authorization` and at `/token` with the device `grant_type`
+  ([Device authorization](device.md#security)).
 - A store that implements any of the three must keep their rules; the
   conformance suite tries them on a store that has them.
 
 ## Cleaning up
 
-`deleteExpiredOAuthRecords(before)` is optional: it deletes requests, codes,
+`deleteExpiredOAuthRecords(before)` is optional: it deletes requests, codes, device authorizations,
 tokens and clients whose expiry is at or before `before`, never grants. A
 store with its own expiry does not implement it.
 

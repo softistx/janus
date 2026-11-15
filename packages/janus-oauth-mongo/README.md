@@ -64,7 +64,10 @@ const oauth = createOAuthServer({
 | `oauthGrants` | grant id | never; unique on `(userId, clientId, resource)` |
 | `oauthAccessTokens` | `sha256(token)` | at `expiresAt` |
 | `oauthRefreshTokens` | `sha256(token)` | at `absoluteExpiresAt`, the 90-day chain cap |
+| `oauthDeviceAuthorizations` | `sha256(device_code)` | 24 h after `expiresAt` (`DEVICE_GRACE_SECONDS`), so a replayed poll is still told from an unknown device code; unique on `userCodeHash`, indexed on `userId` |
 | `oauthSigningKeys` | `[partition, kid]` as JSON | at `publishUntil`, so a retired key is dropped once published no longer; unique `current` and `next` per partition |
+
+A device authorization (`oauthDeviceAuthorizations`, `oauthPartitionedDeviceAuthorizations` when partitioned) is stored for the device grant of `@softistx/janus-oauth`: the unique index on `userCodeHash` is created by `syncMongoOAuth` (or `syncMongoOAuthPartitioned`), so **run it before you deploy** a server with `deviceAuthorization` set. `purgeMongoOAuthPartition` empties the partition's device authorizations and counts them as `deviceAuthorizations`.
 
 The OpenID Connect fields are optional in every schema and **absent when not
 given**, never `null`: `nonce` on requests, codes and tokens; `authTime`, `amr`
@@ -97,22 +100,22 @@ Details, the sync options and failures are in the [documentation](docs/README.md
 
 | Export | What it is |
 | --- | --- |
-| `createMongoOAuth(db, { partition? })` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer`. With `partition`, the store of one issuer among several in the database: partition-scoped keys and indexes, in six `oauthPartitioned*` collections, plus `oauthSigningKeys` ([guide](docs/guide/partitions.md)) |
+| `createMongoOAuth(db, { partition? })` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer`. With `partition`, the store of one issuer among several in the database: partition-scoped keys and indexes, in seven `oauthPartitioned*` collections, plus `oauthSigningKeys` ([guide](docs/guide/partitions.md)) |
 | `createMongoSigningKeys(db, { encryptionKey, partition? })` | The `SigningKeyStore` for JWT access tokens: private JWKs encrypted with AES-256-GCM, collection `oauthSigningKeys`. `encryptionKey` is 32 bytes (a `Uint8Array`), or a non-empty list of them to rotate it (the first seals, any opens); `partition` keeps several key sets apart (default `default`) |
 | `resealMongoSigningKeys(db, { encryptionKey, partition? })` | Re-encrypts the partition's stored private keys under the first `encryptionKey` of the list, with a compare-and-set per record, and answers `{ resealed, current, skipped }`. Idempotent; a record no key opens rejects with `StoreFailure` ([rotating the master key](#rotating-the-master-key)) |
-| `purgeMongoOAuthPartition(db, { partition, signingKeys? })` | **Destructive, not undoable.** Deletes every document of one partition in the six `oauthPartitioned*` collections and the partition's signing keys, and answers `{ clients, requests, codes, grants, accessTokens, refreshTokens, signingKeys }`, the count deleted per collection. Idempotent (zeros the second time), never touches the default layout nor another partition, and throws a `TypeError` for a missing or empty `partition`. `signingKeys: false` keeps the keys; the partition named `default` must say which ([guide](docs/guide/partitions.md#purging-a-partition)). |
-| `syncMongoOAuthPartitioned(db, options?)`, `oauthPartitionedCollections` | The deployment step and the definitions of the partitioned layout: six `oauthPartitioned*` collections and the signing keys. Needed only with `partition` |
-| `syncMongoOAuth(db, options?)` | The deployment step: the seven collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
-| `oauthClients`, `oauthRequests`, `oauthCodes`, `oauthGrants`, `oauthAccessTokens`, `oauthRefreshTokens`, `oauthSigningKeys`, `oauthCollections` | The collection definitions, for `@softistx/mongo`'s own `syncAll` |
-| `CODE_GRACE_SECONDS`, `CLIENT_GRACE_SECONDS` | How long a lapsed code and a lapsed metadata client stay before the TTL monitor drops them: 24 hours |
+| `purgeMongoOAuthPartition(db, { partition, signingKeys? })` | **Destructive, not undoable.** Deletes every document of one partition in the seven `oauthPartitioned*` collections and the partition's signing keys, and answers `{ clients, requests, codes, deviceAuthorizations, grants, accessTokens, refreshTokens, signingKeys }`, the count deleted per collection. Idempotent (zeros the second time), never touches the default layout nor another partition, and throws a `TypeError` for a missing or empty `partition`. `signingKeys: false` keeps the keys; the partition named `default` must say which ([guide](docs/guide/partitions.md#purging-a-partition)). |
+| `syncMongoOAuthPartitioned(db, options?)`, `oauthPartitionedCollections` | The deployment step and the definitions of the partitioned layout: seven `oauthPartitioned*` collections and the signing keys. Needed only with `partition` |
+| `syncMongoOAuth(db, options?)` | The deployment step: the eight collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
+| `oauthClients`, `oauthRequests`, `oauthCodes`, `oauthGrants`, `oauthAccessTokens`, `oauthRefreshTokens`, `oauthDeviceAuthorizations`, `oauthSigningKeys`, `oauthCollections`, and `oauthPartitionedDeviceAuthorizations` beside the other `oauthPartitioned*` | The collection definitions, for `@softistx/mongo`'s own `syncAll` |
+| `CODE_GRACE_SECONDS`, `CLIENT_GRACE_SECONDS`, `DEVICE_GRACE_SECONDS` | How long a lapsed code, a lapsed metadata client and a lapsed device authorization stay before the TTL monitor drops them: 24 hours |
 
-To sync them with the rest of your collections, import the package before your own `syncAll`: importing registers the seven collections.
+To sync them with the rest of your collections, import the package before your own `syncAll`: importing registers the eight collections.
 
 ```ts
 import '@softistx/janus-oauth-mongo'; // registers oauthCollections
 import { syncAll } from '@softistx/mongo';
 
-await syncAll(db); // yours and the seven OAuth collections, in one deployment step
+await syncAll(db); // yours and the eight OAuth collections, in one deployment step
 ```
 
 ## Encrypted signing keys
