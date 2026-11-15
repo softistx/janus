@@ -11,6 +11,7 @@ import { boundLister, checkBound } from './bound';
 import { consentScopes } from './consent-scopes';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
+import { isPushedId } from './par/request-uri';
 import { redirectWith } from './params';
 import { reopenGrant } from './reopen-grant';
 
@@ -146,6 +147,7 @@ export async function approve(
 	if (bound !== undefined) boundLister(ctx, 'approve');
 	assertApproverFresh(ctx, who, 'approve');
 
+	if (isPushedId(id)) throw gone();
 	const pending = await ctx.store.findAuthorizationRequest(id);
 	const now = ctx.clock.now();
 	if (pending === null || pending.expiresAt <= now) throw gone();
@@ -185,10 +187,9 @@ export async function deny(
 	ctx: ServerContext,
 	id: string,
 ): Promise<Redirection> {
-	const taken = await ctx.store.consumeAuthorizationRequest(
-		id,
-		ctx.clock.now(),
-	);
+	const taken = isPushedId(id)
+		? null
+		: await ctx.store.consumeAuthorizationRequest(id, ctx.clock.now());
 	if (taken === null) {
 		throw new OAuthError(
 			'invalid_request',

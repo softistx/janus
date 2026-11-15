@@ -9,10 +9,12 @@ import type {
 	OAuthAuthorizationRequestRecord,
 	OAuthClientRecord,
 } from '../store/types';
-import { checkAuthorizationParams } from './authorize-params';
+import { checkAuthorizationParams, checkRedirectUri } from './authorize-params';
 import { resolveClient } from './clients';
 import { fail, OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
+import { redeemPushedRequest } from './par/redeem';
+import { isPushedId } from './par/request-uri';
 import { type OAuthParams, param, redirectWith } from './params';
 
 /** An authorization request waiting for the user's decision: what a consent screen shows. */
@@ -64,12 +66,29 @@ export async function authorize(
 	params: OAuthParams,
 ): Promise<AuthorizationView> {
 	// Until the client and its redirect URI are checked, an error is shown, never redirected.
+	const requestUri = param(params, 'request_uri', fail('invalid_request_uri'));
+	if (requestUri !== undefined) {
+		// RFC 9126 §4: the pushed values stand alone, every other parameter is ignored.
+		const redeemed = await redeemPushedRequest(ctx, params, requestUri);
+		return view(redeemed.record, redeemed.client);
+	}
 	const clientId = param(params, 'client_id', fail('invalid_request'));
 	if (clientId === undefined) {
 		throw fail('invalid_request')('client_id is required');
 	}
 	const client = await resolveClient(ctx, clientId);
 	if (client === null) throw fail('invalid_client')('unknown client');
+	if (ctx.par?.required === true) {
+		const redirectUri = checkRedirectUri(client, params);
+		const state = param(params, 'state', fail('invalid_request')) ?? null;
+		throw redirected(
+			ctx,
+			redirectUri,
+			state,
+			'invalid_request',
+			'pushed authorization request required: push the request to the pushed authorization request endpoint first',
+		);
+	}
 	const checked = checkAuthorizationParams(
 		ctx,
 		client,
@@ -101,6 +120,7 @@ export async function request(
 	ctx: ServerContext,
 	id: string,
 ): Promise<AuthorizationView | null> {
+	if (isPushedId(id)) return null;
 	const record = await ctx.store.findAuthorizationRequest(id);
 	if (record === null || record.expiresAt <= ctx.clock.now()) return null;
 	const client = await ctx.store.findClient(record.clientId);

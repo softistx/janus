@@ -12,6 +12,7 @@ import { exchange, exchangeCode } from './exchange';
 import { createGrants } from './grants';
 import { introspect } from './introspect';
 import { type OAuthServerOptions, resolveOptions } from './options';
+import { pushAuthorizationRequest } from './par/push';
 import { exchangeRefreshToken } from './refresh';
 import { revoke } from './revoke';
 import type { OAuthServer } from './server-type';
@@ -59,6 +60,8 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 			exchangeRefreshToken(ctx, params, credentials),
 		authorizeDevice: (params, credentials) =>
 			authorizeDevice(ctx, params, credentials),
+		pushAuthorizationRequest: (params, credentials) =>
+			pushAuthorizationRequest(ctx, params, credentials ?? null),
 		deviceRequest: (userCode) => deviceRequest(ctx, userCode),
 		approveDevice: (who, userCode, approveOptions = {}) =>
 			approveDevice(ctx, who, userCode, approveOptions),
@@ -79,6 +82,8 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 		createClient: (client) =>
 			createClient({ store: ctx.store, now: ctx.clock.now() }, client),
 		deviceAuthorization: ctx.device !== null,
+		pushedAuthorizationRequests:
+			ctx.par === null ? false : { required: ctx.par.required },
 		registration: {
 			dynamic:
 				ctx.dynamicRegistration === 'off' || ctx.dynamicRegistration === 'open'

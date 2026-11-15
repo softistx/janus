@@ -6,6 +6,7 @@
 			"includes": [
 				"src/server/authorize.ts",
 				"src/server/device/authorize.ts",
+				"src/http/handlers/par.ts",
 				"src/server/device/*.spec.ts",
 				"src/server/decide.ts",
 				"src/server/errors.ts",
@@ -20,6 +21,7 @@
 				"src/jwt/*.fixtures.ts",
 				"src/server/*.spec.ts",
 				"src/server/refresh.fixtures.ts",
+				"src/server/par.fixtures.ts",
 				"src/server/registration.fixtures.ts",
 				"test/flow.ts",
 				"test/device.ts",

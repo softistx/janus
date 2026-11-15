@@ -125,4 +125,28 @@ describe('metadata (RFC 8414)', () => {
 			DEVICE_GRANT,
 		]);
 	});
+
+	it('announces the pushed authorization request endpoint only when the option is set', async () => {
+		const document = async (overrides: Parameters<typeof wire>[0]) =>
+			(await (
+				await wire(overrides).endpoints.metadata(
+					get('/.well-known/oauth-authorization-server'),
+				)
+			).json()) as Record<string, unknown>;
+		const off = await document({});
+		expect(off['pushed_authorization_request_endpoint']).toBeUndefined();
+		expect(off['require_pushed_authorization_requests']).toBeUndefined();
+
+		const on = await document({ pushedAuthorizationRequests: {} });
+		expect(on['pushed_authorization_request_endpoint']).toBe(`${issuer}/par`);
+		expect(on['require_pushed_authorization_requests']).toBeUndefined();
+
+		const required = await document({
+			pushedAuthorizationRequests: { required: true },
+		});
+		expect(required['pushed_authorization_request_endpoint']).toBe(
+			`${issuer}/par`,
+		);
+		expect(required['require_pushed_authorization_requests']).toBe(true);
+	});
 });
