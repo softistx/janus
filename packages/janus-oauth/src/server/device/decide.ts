@@ -2,6 +2,7 @@
 
 import { mintId } from '@softistx/janus';
 import { boundLister, checkBound } from '../bound';
+import { consentScopes, emptyConsent } from '../consent-scopes';
 import {
 	type ApproveOptions,
 	assertApproverFresh,
@@ -66,6 +67,8 @@ export async function approveDevice(
 	options: ApproveOptions,
 ): Promise<{ readonly grantId: string }> {
 	requireDevice(ctx.device);
+	// Before the user code is looked up: an empty list must not tell a live code from a dead one.
+	if (options.scopes?.length === 0) throw emptyConsent();
 	const userId = 'via' in who ? who.user.id : who.id;
 	const amr = validAmr(options.amr);
 	const bound = checkBound(options.bound, 'approveDevice');
@@ -82,13 +85,7 @@ export async function approveDevice(
 	) {
 		throw gone();
 	}
-	const scopes = [...new Set(options.scopes ?? pending.scopes)].sort();
-	if (scopes.some((scope) => !pending.scopes.includes(scope))) {
-		throw new OAuthError(
-			'invalid_scope',
-			'a scope was not asked for: a user may allow fewer scopes, never more',
-		);
-	}
+	const scopes = consentScopes(pending.scopes, options.scopes);
 	// The standing grant keeps its id, so the approval can name it before the
 	// grant is touched: the decision is the only write that can lose a race,
 	// and a loser writes nothing.

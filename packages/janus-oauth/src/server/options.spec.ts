@@ -45,6 +45,15 @@ describe('createOAuthServer options', () => {
 		).toThrow(TypeError);
 	});
 
+	it('refuses a resource that offers no scope: no request could ask for one', () => {
+		expect(() =>
+			createOAuthServer({
+				...base(),
+				resources: { [resource]: { scopes: [] } },
+			}),
+		).toThrow(/scopes is empty/);
+	});
+
 	it('refuses a lifetime that is not a duration', () => {
 		expect(() =>
 			createOAuthServer({

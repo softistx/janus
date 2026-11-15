@@ -523,6 +523,11 @@ example to copy.
 - Keep `retireAfter` at least `lifetimes.accessToken`: a token outlives a key that left the JWKS and then fails.
 - Introspection is off unless `introspection.authorize` is given, and answers only an authenticated confidential client (`client_secret_basic`): a hook that authenticated callers by the `Authorization` header must move to a confidential client per resource server. Answer `{ resources }` rather than `true` so a resource server learns nothing of other resources' tokens (RFC 7662 §4).
 
+**Consent and scopes** ([guide](docs/guide/authorization.md)):
+
+- A request must ask for at least one scope: `/authorize` and `/device_authorization` without `scope` answer `invalid_scope` (send `scopes_supported`), and a resource declared with `scopes: []` is a wiring `TypeError`.
+- `approve` and `approveDevice` refuse an empty `scopes` with `invalid_scope` before anything is decided, and the request stays pending: allowing nothing is `deny`, never `approve(…, { scopes: [] })`, which used to revoke the grant the user already gave. `approveOAuthRequest` and `approveOAuthDeviceRequest` answer `BAD_USER_INPUT` for `scopes: []`.
+
 **Client authentication and OpenID hooks** ([guide](docs/guide/client-authentication.md#traps)):
 
 - A confidential client's secret is shown once, by `createClient()` or registration; the store keeps `sha256(secret)`. A public client that sends a secret, a secret in the body (`client_secret_post`) or a Basic header that cannot be read is `invalid_client`, never ignored; a failed authentication does not spend a code.

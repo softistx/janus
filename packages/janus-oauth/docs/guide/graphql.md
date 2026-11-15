@@ -76,7 +76,7 @@ mutation Refuse($id: ID!) {
 
 Both answer where to send the user agent (`redirectTo`, with the `code` or
 the `access_denied` error, `state` and `iss`). `scopes` is a subset of what
-was asked; more is `BAD_USER_INPUT` (400).
+was asked; more is `BAD_USER_INPUT` (400), and so is an empty list (`scopes: []`): deny the request instead. Omit `scopes` (or pass `null`) to allow all of them.
 
 ### A session that is not fresh
 
@@ -174,7 +174,7 @@ mutation Refuse($userCode: String!) {
 ```
 
 - `userCode` is taken as typed: `bcdf ghjk` and `BCDF-GHJK` are the same code.
-- `approveOAuthDeviceRequest` and `denyOAuthDeviceRequest` answer `true`. Approving needs a fresh session (`freshWithin`, default `'5m'`): `STEP_UP_REQUIRED` otherwise, and nothing is decided. `scopes` may only narrow what `oauthDeviceRequest` showed; omit it or pass `null` to allow all of them. `bound` is as in `approveOAuthRequest`.
+- `approveOAuthDeviceRequest` and `denyOAuthDeviceRequest` answer `true`. Approving needs a fresh session (`freshWithin`, default `'5m'`): `STEP_UP_REQUIRED` otherwise, and nothing is decided. `scopes` may only narrow what `oauthDeviceRequest` showed; omit it or pass `null` to allow all of them. An empty list is `BAD_USER_INPUT` (400), answered before the code is looked up: deny the request instead. `bound` is as in `approveOAuthRequest`.
 - **Every miss is the same `NOT_FOUND`** (404, "The authorization request was not found"): an unknown, lapsed or decided code, a scope that was not asked for (where `approveOAuthRequest` answers `BAD_USER_INPUT`), and a server without `deviceAuthorization`. Nothing tells the cases apart, so send `scopes` taken from `oauthDeviceRequest`'s answer.
 - Show `client.id` and its `host` beside the name, and the scopes with their labels: [Security](device.md#security) explains why.
 - `ownsRequest` does not apply: a device request has no owner until someone approves it.

@@ -172,6 +172,11 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 	const resources = new Map<string, OAuthResource>();
 	for (const [url, resource] of Object.entries(options.resources)) {
 		absoluteUrl(url, 'createOAuthServer: resources');
+		if (resource.scopes.length === 0) {
+			throw new TypeError(
+				`createOAuthServer: resources["${url}"].scopes is empty: a request must ask for at least one scope, so list what the resource offers`,
+			);
+		}
 		resources.set(url, { scopes: [...new Set(resource.scopes)] });
 	}
 	if (resources.size === 0) {

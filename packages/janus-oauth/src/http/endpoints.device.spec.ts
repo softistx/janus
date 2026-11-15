@@ -83,6 +83,15 @@ describe('device authorization endpoint (RFC 8628)', () => {
 		}
 	});
 
+	it('refuses a request without scope with invalid_scope', async () => {
+		const { endpoints, post } = await deviceWire();
+		const response = await endpoints.deviceAuthorization?.(
+			post('/device_authorization', deviceParams({ scope: undefined })),
+		);
+		expect(response?.status).toBe(400);
+		expect(await response?.json()).toMatchObject({ error: 'invalid_scope' });
+	});
+
 	it('refuses an unknown scope with invalid_scope', async () => {
 		const { endpoints, post } = await deviceWire();
 		const response = await endpoints.deviceAuthorization?.(

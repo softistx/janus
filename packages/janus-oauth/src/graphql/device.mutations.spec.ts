@@ -48,6 +48,19 @@ describe('approveOAuthDeviceRequest', () => {
 		expect(await env.oauth.deviceRequest(userCode)).not.toBeNull();
 	});
 
+	it('refuses an empty scopes list with BAD_USER_INPUT, not NOT_FOUND, and keeps the request', async () => {
+		const env = await deviceGraphql();
+		const { token } = await signedIn(env);
+		const userCode = await pendingUserCode(env);
+		const { status, body } = await ask(env.yoga, approve, token, {
+			userCode,
+			scopes: [],
+		});
+		expect(status).toBe(400);
+		expect(codes(body)).toEqual(['BAD_USER_INPUT']);
+		expect(await env.oauth.deviceRequest(userCode)).not.toBeNull();
+	});
+
 	it('asks for a step-up when the session is older than freshWithin', async () => {
 		const env = await deviceGraphql({ freshWithin: '5m' });
 		const { token } = await signedIn(env);

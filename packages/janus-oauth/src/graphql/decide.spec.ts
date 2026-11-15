@@ -47,6 +47,19 @@ describe('approveOAuthRequest', () => {
 		expect(await env.oauth.request(id)).not.toBeNull();
 	});
 
+	it('refuses an empty scopes list with BAD_USER_INPUT, and keeps the request pending', async () => {
+		const env = await graphqlSetup();
+		const { token } = await signedIn(env);
+		const id = await pendingRequest(env);
+		const { status, body } = await ask(env.yoga, approve, token, {
+			id,
+			scopes: [],
+		});
+		expect(status).toBe(400);
+		expect(codes(body)).toEqual(['BAD_USER_INPUT']);
+		expect(await env.oauth.request(id)).not.toBeNull();
+	});
+
 	it('asks for a step-up when the session is older than freshWithin, and approves after it', async () => {
 		const env = await graphqlSetup({ freshWithin: '5m' });
 		const { token, user } = await signedIn(env);
