@@ -4,7 +4,7 @@ import { hashOAuthSecret } from '../../secrets';
 import type { OAuthDevicePoll } from '../../store/types';
 import { DEVICE_GRANT } from '../../store/types';
 import type { OAuthClientCredentials } from '../client-auth';
-import { type DPoPRequest, tokenProofJkt } from '../dpop/at-token';
+import { type DPoPRequest, endpointProofJkt } from '../dpop/endpoint-proof';
 import { bindingFor } from '../dpop/binding';
 import { fail } from '../errors';
 import type { OAuthTokenResponse } from '../exchange';
@@ -62,7 +62,7 @@ export async function exchangeDeviceCode(
 	// Before the poll: a wrong secret or a missing key must not spend the code.
 	const client = await deviceClient(ctx, params, credentials);
 	// Before the poll: a bad proof must not spend the code.
-	const jkt = await tokenProofJkt(ctx, dpop);
+	const jkt = await endpointProofJkt(ctx, dpop);
 	const now = ctx.clock.now();
 	const signingKey = await signingKeyFor(ctx, now);
 	// The store checks the client and the resource inside the poll: a stranger's poll consumes nothing.

@@ -21,7 +21,7 @@ import type {
 } from './decide';
 import type { OAuthDeviceAuthorization } from './device/authorize';
 import type { OAuthDeviceRequestView } from './device/decide';
-import type { DPoPRequest } from './dpop/at-token';
+import type { DPoPRequest } from './dpop/endpoint-proof';
 import type { OAuthTokenResponse } from './exchange';
 import type { OAuthGrants } from './grants';
 import type { OAuthIntrospection, OAuthIntrospectOptions } from './introspect';

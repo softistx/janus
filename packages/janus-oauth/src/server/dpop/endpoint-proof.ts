@@ -1,4 +1,4 @@
-/** The DPoP proof of a token request (RFC 9449 §5): checked before anything is consumed. */
+/** The DPoP proof of a token or pushed authorization request (RFC 9449 §5, §10.1): checked before anything is consumed or stored. */
 
 import { decodeJwt } from 'jose';
 import { SKEW_SECONDS, verifyDPoPProof } from '../../dpop/proof';
@@ -6,13 +6,13 @@ import { replayKey } from '../../dpop/replay';
 import { fail, OAuthError, UseDPoPNonceError } from '../errors';
 import type { ServerContext } from '../options';
 
-/** The `DPoP` header of a token request, with what its proof must name. */
+/** The `DPoP` header of a token or `/par` request, with what its proof must name. */
 export interface DPoPRequest {
 	/** The `DPoP` header's value, `null` when the request has none. Several headers arrive comma-joined and are refused. */
 	readonly proof: string | null;
 	/** The request's HTTP method: `POST`. */
 	readonly method: string;
-	/** The public token endpoint URL. */
+	/** The public URL of the endpoint called (token or pushed authorization request). */
 	readonly url: string;
 }
 
@@ -30,12 +30,12 @@ function claimedNonce(proof: string): string | undefined {
 }
 
 /**
- * The thumbprint (`jkt`) of the key a token request proves, or `undefined`
+ * The thumbprint (`jkt`) of the key a token or `/par` request proves, or `undefined`
  * when `dpop` is unset on the server or the request carries no proof. Throws
  * `invalid_dpop_proof` or `use_dpop_nonce` (a `UseDPoPNonceError`), and spends
  * the proof's `jti` in the replay cache, so call it before anything is consumed.
  */
-export async function tokenProofJkt(
+export async function endpointProofJkt(
 	ctx: ServerContext,
 	dpop: DPoPRequest | undefined,
 ): Promise<string | undefined> {
