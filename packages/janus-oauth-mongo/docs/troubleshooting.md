@@ -184,9 +184,9 @@ await syncMongoOAuth(db); // with a deployment user holding dbAdmin
 
 ### `listBoundGrants` is slow, or the `bound` index is missing
 
-**When:** after upgrading, `oauth.grants.listBound(bound)` takes long on a large `oauthGrants` collection, or `syncMongoOAuth` reports a created index named `bound`; or the first `approve(…, { bound })` fails with `STORE_FAILED` / `Document failed validation` (code 121).
+**When:** after upgrading, `oauth.grants.listBound(bound)` takes long on a large `oauthGrants` collection, or `syncMongoOAuth` reports a created index named `bound`; or the first `approve(…, { bound })` fails with `STORE_FAILED` / `Document failed validation` (code 121); or saving a client with `requirePushedAuthorizationRequests` fails the same way.
 
-**Why:** the `bound` index (partial, on `bound.type`, `bound.id`, `_id`) is created by the sync, not by the store; until it runs, the listing scans the collection. The validator an earlier version wrote also has no `bound` field and refuses extra fields, so a bound grant fails validation (see [Document failed validation](#document-failed-validation-code-121)). Grants bound to none are not in the index.
+**Why:** the `bound` index (partial, on `bound.type`, `bound.id`, `_id`) is created by the sync, not by the store; until it runs, the listing scans the collection. The validator an earlier version wrote also has no `bound` field and refuses extra fields, so a bound grant fails validation, and a client with `requirePushedAuthorizationRequests` too, since the `oauthClients` validator does not list it (see [Document failed validation](#document-failed-validation-code-121)). Grants bound to none are not in the index.
 
 **Fix:**
 

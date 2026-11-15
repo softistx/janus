@@ -125,6 +125,9 @@ is `invalid_request`: a pushed request cannot refer to another.
 
 Both client kinds may push (a public client is identified by its `client_id`
 alone): PKCE and the exact redirect URI are what bind the request to the client.
+A client identified by a metadata document URL is public, so it pushes with its
+URL as `client_id`, and the document is fetched and cached as it is for
+`/authorize` (when `registration.metadataDocuments` is on).
 
 ## One time, and short
 
