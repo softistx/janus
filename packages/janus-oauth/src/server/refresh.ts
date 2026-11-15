@@ -3,9 +3,9 @@
 import { hashOAuthSecret } from '../secrets';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant } from './client-grants';
-import { type DPoPRequest, endpointProofJkt } from './dpop/endpoint-proof';
 import { checkRefreshHolder } from './dpop/binding';
 import { assertBoundStored } from './dpop/bound-store';
+import { type DPoPRequest, endpointProofJkt } from './dpop/endpoint-proof';
 import { fail, OAuthError } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';

@@ -60,8 +60,8 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 			exchangeRefreshToken(ctx, params, credentials, dpop),
 		authorizeDevice: (params, credentials) =>
 			authorizeDevice(ctx, params, credentials),
-		pushAuthorizationRequest: (params, credentials) =>
-			pushAuthorizationRequest(ctx, params, credentials ?? null),
+		pushAuthorizationRequest: (params, credentials, dpop) =>
+			pushAuthorizationRequest(ctx, params, credentials ?? null, dpop),
 		deviceRequest: (userCode) => deviceRequest(ctx, userCode),
 		approveDevice: (who, userCode, approveOptions = {}) =>
 			approveDevice(ctx, who, userCode, approveOptions),

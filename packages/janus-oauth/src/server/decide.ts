@@ -124,6 +124,7 @@ function codeRecordOf(
 		...(acr === undefined ? {} : { acr }),
 		codeChallenge: taken.codeChallenge,
 		codeChallengeMethod: 'S256',
+		...(taken.dpopJkt === undefined ? {} : { dpopJkt: taken.dpopJkt }),
 		createdAt: now,
 		expiresAt: new Date(now.getTime() + ctx.codeMs),
 		consumedAt: null,
