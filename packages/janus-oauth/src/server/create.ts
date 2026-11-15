@@ -5,6 +5,9 @@ import { authenticate } from './authenticate';
 import { authorize, request } from './authorize';
 import { authenticateClient, clientInfo } from './client-auth';
 import { approve, deny } from './decide';
+import { authorizeDevice } from './device/authorize';
+import { approveDevice, denyDevice, deviceRequest } from './device/decide';
+import { exchangeDeviceCode } from './device/exchange';
 import { exchange, exchangeCode } from './exchange';
 import { createGrants } from './grants';
 import { introspect } from './introspect';
@@ -54,6 +57,14 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 			exchangeCode(ctx, params, credentials),
 		exchangeRefreshToken: (params, credentials) =>
 			exchangeRefreshToken(ctx, params, credentials),
+		authorizeDevice: (params, credentials) =>
+			authorizeDevice(ctx, params, credentials),
+		deviceRequest: (userCode) => deviceRequest(ctx, userCode),
+		approveDevice: (who, userCode, approveOptions = {}) =>
+			approveDevice(ctx, who, userCode, approveOptions),
+		denyDevice: (userCode) => denyDevice(ctx, userCode),
+		exchangeDeviceCode: (params, credentials) =>
+			exchangeDeviceCode(ctx, params, credentials),
 		exchange: (params, credentials) => exchange(ctx, params, credentials),
 		revoke: (params, credentials) => revoke(ctx, params, credentials),
 		async authenticateClient(params, credentials, authOptions) {

@@ -63,10 +63,16 @@ function redirected(
 /** The longest `state`, `scope` or `nonce` string `/authorize` takes (1 KiB). */
 const MAX_PARAM = 1024;
 
-type Fail = (code: OAuthErrorCode) => (description: string) => OAuthError;
+export type Fail = (
+	code: OAuthErrorCode,
+) => (description: string) => OAuthError;
 
 /** The `resource` (RFC 8707) and the scopes that resource offers. */
-function checkTarget(ctx: ServerContext, params: OAuthParams, fail: Fail) {
+export function checkTarget(
+	ctx: ServerContext,
+	params: OAuthParams,
+	fail: Fail,
+) {
 	const resourceUrl =
 		param(params, 'resource', fail('invalid_target')) ?? ctx.defaultResource;
 	if (resourceUrl === null) {

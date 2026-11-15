@@ -152,6 +152,8 @@ export type {
 	OAuthApprover,
 	Redirection,
 } from './server/decide';
+export type { OAuthDeviceAuthorization } from './server/device/authorize';
+export type { OAuthDeviceRequestView } from './server/device/decide';
 export {
 	NoSigningKeyError,
 	OAuthError,
@@ -207,6 +209,7 @@ export type {
 	OAuthDeviceAuthorizations,
 	OAuthDeviceDecision,
 	OAuthDevicePoll,
+	OAuthDevicePollExpectation,
 	OAuthGrantId,
 	OAuthGrantRecord,
 	OAuthOpenIdFields,

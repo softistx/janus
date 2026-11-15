@@ -96,3 +96,9 @@ export class NoSigningKeyError extends OAuthError {
 		super('temporarily_unavailable', message, options);
 	}
 }
+
+/** An `OAuthError` factory by code: `fail('invalid_grant')('why')`. */
+export const fail =
+	(code: OAuthErrorCode) =>
+	(description: string): OAuthError =>
+		new OAuthError(code, description);

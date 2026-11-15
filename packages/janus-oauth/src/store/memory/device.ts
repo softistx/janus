@@ -45,9 +45,15 @@ export function deviceStore({
 			devices.set(found.deviceCodeHash, next);
 			return copy(next);
 		},
-		async pollDeviceAuthorization(deviceCodeHash, now) {
+		async pollDeviceAuthorization(deviceCodeHash, now, expect) {
 			const found = devices.get(deviceCodeHash);
-			if (found === undefined) return { status: 'absent' };
+			if (
+				found === undefined ||
+				found.clientId !== expect.clientId ||
+				(expect.resource !== null && found.resource !== expect.resource)
+			) {
+				return { status: 'absent' };
+			}
 			if (found.consumedAt !== null) {
 				return { status: 'replayed', authorization: copy(found) };
 			}

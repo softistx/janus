@@ -9,11 +9,8 @@ import {
 } from '../jwt/sign';
 import type { SigningKeyRecord } from '../keys/types';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
-import type {
-	OAuthCodeRecord,
-	OAuthOpenIdFields,
-	OAuthTokenPair,
-} from '../store/types';
+import type { OAuthOpenIdFields, OAuthTokenPair } from '../store/types';
+import { OAuthError } from './errors';
 import type { ServerContext } from './options';
 
 export interface TokenBasis extends OAuthOpenIdFields {
@@ -52,7 +49,12 @@ export async function signingKeyFor(
 /** The token pair for a consumed authorization code, with the refresh chain capped from `now`. */
 export function mintForCode(
 	ctx: ServerContext,
-	stored: OAuthCodeRecord,
+	stored: {
+		readonly grantId: string;
+		readonly userId: Id;
+		readonly clientId: string;
+		readonly resource: string;
+	} & OAuthOpenIdFields,
 	scopes: readonly string[],
 	signingKey: SigningKeyRecord | undefined,
 	now: Date,
@@ -144,4 +146,24 @@ export async function buildTokens(
 			},
 		},
 	};
+}
+
+/**
+ * Stores a minted pair, then re-reads the grant: a revoke may have run between
+ * the grant check and the inserts, missing the pair just stored. Then the
+ * grant is revoked again and the exchange is `invalid_grant`.
+ */
+export async function storeTokens(
+	ctx: ServerContext,
+	tokens: MintedTokens,
+	grantId: string,
+	now: Date,
+): Promise<void> {
+	await ctx.store.insertAccessToken(tokens.pair.accessToken);
+	await ctx.store.insertRefreshToken(tokens.pair.refreshToken);
+	const after = await ctx.store.findGrant(grantId);
+	if (after === null || after.revokedAt !== null) {
+		await ctx.store.revokeGrant(grantId, now);
+		throw new OAuthError('invalid_grant', 'the grant was revoked');
+	}
 }

@@ -10,6 +10,7 @@ export type {
 	OAuthDeviceAuthorizations,
 	OAuthDeviceDecision,
 	OAuthDevicePoll,
+	OAuthDevicePollExpectation,
 } from './device';
 export { OAUTH_DEVICE_SLOW_DOWN_MS } from './device';
 export type {

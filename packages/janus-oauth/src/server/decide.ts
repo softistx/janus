@@ -62,8 +62,23 @@ export interface Approved extends Redirection {
 	readonly grantId: string;
 }
 
+/** With `freshWithin` set, the approver must be the `Authenticated` of a recent sign-in. */
+export function assertApproverFresh(
+	ctx: ServerContext,
+	who: OAuthApprover,
+	where: string,
+): void {
+	if (ctx.freshWithin === undefined) return;
+	if (!('via' in who)) {
+		throw new TypeError(
+			`${where}: freshWithin is set, so pass the Authenticated that consent() or auth.authenticate() answered, not a bare user`,
+		);
+	}
+	assertFresh(who.session, ctx.freshWithin, ctx.clock);
+}
+
 /** `amr` is data from the caller: an array of strings, or nothing. */
-function validAmr(amr: unknown): readonly string[] | undefined {
+export function validAmr(amr: unknown): readonly string[] | undefined {
 	if (amr === undefined) return undefined;
 	if (!Array.isArray(amr) || amr.some((one) => typeof one !== 'string')) {
 		throw new TypeError('approve: amr must be an array of strings');
@@ -113,10 +128,10 @@ function codeRecordOf(
  * A narrower consent, or one bound to another object, must not leave the
  * earlier tokens alive: sweep them, then re-open the grant.
  */
-async function reopenGrant(
+export async function reopenGrant(
 	ctx: ServerContext,
 	userId: string,
-	taken: OAuthAuthorizationRequestRecord,
+	taken: { readonly clientId: string; readonly resource: string },
 	scopes: readonly string[],
 	bound: OAuthBound | undefined,
 	now: Date,
@@ -161,14 +176,7 @@ export async function approve(
 	const amr = validAmr(options.amr); // before the request is consumed
 	const bound = checkBound(options.bound, 'approve');
 	if (bound !== undefined) boundLister(ctx, 'approve');
-	if (ctx.freshWithin !== undefined) {
-		if (!('via' in who)) {
-			throw new TypeError(
-				'approve: freshWithin is set, so pass the Authenticated that consent() or auth.authenticate() answered, not a bare user',
-			);
-		}
-		assertFresh(who.session, ctx.freshWithin, ctx.clock);
-	}
+	assertApproverFresh(ctx, who, 'approve');
 
 	const pending = await ctx.store.findAuthorizationRequest(id);
 	const now = ctx.clock.now();

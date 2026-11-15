@@ -47,6 +47,13 @@ export type OAuthDeviceDecision =
 	  } & Pick<OAuthOpenIdFields, 'authTime' | 'amr' | 'acr'>)
 	| { readonly status: 'denied' };
 
+/** Who is polling: the poll answers `absent` for a record that is not this client's (or this resource's). */
+export interface OAuthDevicePollExpectation {
+	readonly clientId: string;
+	/** `null` when the request named no resource. */
+	readonly resource: string | null;
+}
+
 /** What `pollDeviceAuthorization` answers. */
 export type OAuthDevicePoll =
 	/** Still waiting for the user. */
@@ -66,7 +73,12 @@ export type OAuthDevicePoll =
 			readonly status: 'replayed';
 			readonly authorization: OAuthDeviceAuthorizationRecord;
 	  }
-	/** No such device code. */
+	/**
+	 * No such device code. A status rather than `null`: the port's
+	 * `null` means "nothing found" for a lookup, but a poll answers a verdict
+	 * for every device code, absence included, so the server maps all seven
+	 * outcomes in one `switch` with no `null` branch to forget.
+	 */
 	| { readonly status: 'absent' };
 
 /** The store's optional device-authorization capability, part of `OAuthStore`. */
@@ -82,6 +94,10 @@ export interface OAuthDeviceAuthorizations {
 	 * nothing, when a record already holds this `userCodeHash` or this
 	 * `deviceCodeHash`** (even a lapsed one the store still keeps), so the
 	 * server draws another user code. A failure throws.
+	 *
+	 * **The server always inserts a record with `status: 'pending'`,
+	 * `consumedAt: null` and `lastPolledAt: null`**: a store stores what it
+	 * is given and need not validate those three.
 	 */
 	insertDeviceAuthorization?(
 		authorization: OAuthDeviceAuthorizationRecord,
@@ -98,8 +114,11 @@ export interface OAuthDeviceAuthorizations {
 	 * Records the user's decision. **Atomic**: when the record exists, is
 	 * `pending` and has not lapsed at `now` (`expiresAt > now`), it sets the
 	 * decision (`status`, and for an approval `userId`, `grantId`, `scopes`
-	 * and the OpenID fields) and answers the record as it is now; otherwise
-	 * it writes nothing and answers `null`. Of concurrent calls, exactly one
+	 * and the OpenID fields) and answers the record as it is now. **The store
+	 * stores the `scopes` it is given**: the server checks they are a subset of
+	 * the scopes the record asked for (`approveDevice` refuses `invalid_scope`
+	 * otherwise), and the store never compares them. In every other
+	 * case it writes nothing and answers `null`. Of concurrent calls, exactly one
 	 * answers the record.
 	 */
 	decideDeviceAuthorization?(
@@ -111,6 +130,10 @@ export interface OAuthDeviceAuthorizations {
 	 * One poll of the token endpoint, **atomic** and decided in the store with
 	 * the `now` the server passes. In this order:
 	 *
+	 * 0. a record whose `clientId` differs from `expect.clientId`, or, when
+	 *    `expect.resource` is not `null`, whose `resource` differs from it:
+	 *    **`absent`, writing nothing** (not `lastPolledAt`, not `intervalMs`),
+	 *    so a foreign client can neither consume nor slow down an approval;
 	 * 1. no record: `absent`;
 	 * 2. already handed over (`consumedAt` set), even lapsed since: `replayed`;
 	 * 3. `expiresAt <= now`: `expired`;
@@ -125,5 +148,6 @@ export interface OAuthDeviceAuthorizations {
 	pollDeviceAuthorization?(
 		deviceCodeHash: SecretHash,
 		now: Date,
+		expect: OAuthDevicePollExpectation,
 	): Promise<OAuthDevicePoll>;
 }
