@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { oauthSigningKeys } from './signing-keys-collection';
 
 /**
- * The seven collections, as `@softistx/mongo` definitions.
+ * The eight collections, as `@softistx/mongo` definitions.
  *
  * **What the database holds is the port's record**, with its key under `_id`:
  * the id for a client, a request and a grant, and the `sha256` hash for a
@@ -124,6 +124,44 @@ export const oauthCodes = defineCollection({
 	],
 });
 
+/** Seconds a lapsed device authorization stays, so a replayed poll is still told from an unknown device code: 24 hours. */
+export const DEVICE_GRACE_SECONDS = 24 * 60 * 60;
+
+export const oauthDeviceAuthorizations = defineCollection({
+	name: 'oauthDeviceAuthorizations',
+	schema: z.object({
+		/** `sha256(device_code)`. */
+		_id: z.string(),
+		/** `sha256` of the normalised user code; unique. */
+		userCodeHash: z.string(),
+		clientId: z.string(),
+		resource: z.string(),
+		scopes,
+		intervalMs: z.number(),
+		lastPolledAt: at.nullable(),
+		status: z.enum(['pending', 'approved', 'denied']),
+		/** Set by an approval. */
+		userId: z.string().optional(),
+		/** Set by an approval. */
+		grantId: z.string().optional(),
+		createdAt: at,
+		expiresAt: at,
+		consumedAt: at.nullable(),
+		...openIdFields,
+	}),
+	indexes: [
+		/** The verification page looks a request up by the code the user typed, and two requests never share one. */
+		{ key: { userCodeHash: 1 }, name: 'userCodeHashUnique', unique: true },
+		/** `deleteUserGrants` removes one user's device authorizations. */
+		{ key: { userId: 1 }, name: 'userId' },
+		{
+			key: { expiresAt: 1 },
+			name: 'expiry',
+			expireAfterSeconds: DEVICE_GRACE_SECONDS,
+		},
+	],
+});
+
 export const oauthGrants = defineCollection({
 	name: 'oauthGrants',
 	schema: z.object({
@@ -223,11 +261,12 @@ export const oauthRefreshTokens = defineCollection({
 
 export { oauthSigningKeys } from './signing-keys-collection';
 
-/** The seven definitions, in the order `syncMongoOAuth` syncs them. */
+/** The eight definitions, in the order `syncMongoOAuth` syncs them. */
 export const oauthCollections = [
 	oauthClients,
 	oauthRequests,
 	oauthCodes,
+	oauthDeviceAuthorizations,
 	oauthGrants,
 	oauthAccessTokens,
 	oauthRefreshTokens,

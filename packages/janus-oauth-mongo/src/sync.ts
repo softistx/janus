@@ -8,7 +8,7 @@ import { oauthCollections } from './collections';
 import { oauthPartitionedCollections } from './partitioned';
 
 /**
- * Creates the seven collections, their validators and their indexes, and says
+ * Creates the eight collections, their validators and their indexes, and says
  * what it changed. Run it twice and the second run sends nothing.
  *
  * A deployment step, never a request-time one: it needs the `dbAdmin` role.
@@ -24,7 +24,7 @@ export function syncMongoOAuth(
 
 /**
  * `syncMongoOAuth` for the partitioned layout (`createMongoOAuth(db, { partition })`):
- * the six partitioned collections and the signing keys, whose collection is
+ * the seven partitioned collections and the signing keys, whose collection is
  * partitioned already. It leaves the default collections alone, so both
  * layouts can sit in one database while a deployment moves from one to the
  * other (`docs/guide/partitions.md`).

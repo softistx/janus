@@ -3,6 +3,7 @@ import type { Db } from 'mongodb';
 import { clientStore } from './clients';
 import { codeStore } from './codes';
 import type { StoreContext } from './context';
+import { deviceStore } from './device';
 import { grantStore } from './grants';
 import { openCollections } from './open';
 import { requestStore } from './requests';
@@ -38,6 +39,9 @@ export interface MongoOAuthOptions {
  *   `consumedAt: null` and `expiresAt > now`; the loser reads the document
  *   to tell `replayed` from `absent`;
  * - `consumeAuthorizationRequest` is one `findOneAndDelete`;
+ * - `decideDeviceAuthorization` and every step of `pollDeviceAuthorization`
+ *   (approved once, pending, `slow_down`) are one `findOneAndUpdate` on the
+ *   device code's document, with the server's `now`;
  * - `upsertGrant` is one upsert on the unique `(userId, clientId, resource)`
  *   index, and `$setOnInsert` is what keeps an existing grant's `id` and
  *   `createdAt`;
@@ -51,7 +55,7 @@ export interface MongoOAuthOptions {
  * `@softistx/janus-mongo`'s relation store. A standalone `mongod` rejects it with
  * a `StoreFailure`.
  *
- * The six collections are opened with `readPreference: 'primary'`: the server
+ * The seven collections are opened with `readPreference: 'primary'`: the server
  * re-reads a grant after storing tokens and must see the latest revoke.
  *
  * Reads reach for the driver's `findOne` and answer a lapsed or revoked
@@ -93,6 +97,7 @@ export function createMongoOAuth(
 		...clientStore(context),
 		...requestStore(context),
 		...codeStore(context),
+		...deviceStore(context),
 		...grantStore(context),
 		...tokenStore(context),
 		...rotateStore(context, db),
