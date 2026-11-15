@@ -51,7 +51,13 @@ export {
 	type BearerCallerOptions,
 	bearerCaller,
 } from './bearer/caller';
+export { createDPoPNonces, type DPoPNonces } from './dpop/nonce';
 export { type DPoPProofCheck, verifyDPoPProof } from './dpop/proof';
+export {
+	createMemoryDPoPReplayCache,
+	type DPoPReplayCache,
+	replayKey,
+} from './dpop/replay';
 export { jwkThumbprint } from './dpop/thumbprint';
 export type { DPoPAlgorithm, DPoPProof } from './dpop/types';
 export { basicCredentials } from './http/basic';

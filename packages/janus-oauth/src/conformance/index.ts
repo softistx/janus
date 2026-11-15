@@ -18,6 +18,10 @@
  * `signingKeyOutageCases`, `allSigningKeyStoreCases`, `runSigningKeyStoreCase`,
  * `describeSigningKeyStores` and `referenceSigningKeyStoreHarness`.
  *
+ * The DPoP replay cache has the same layers: `dpopReplayCases`,
+ * `dpopReplayOutageCases`, `allDPoPReplayCases`, `runDPoPReplayCase`,
+ * `describeDPoPReplayCaches` and `referenceDPoPReplayHarness`.
+ *
  * It imports no test framework and no assertion library.
  */
 
@@ -29,6 +33,21 @@ export {
 	runOAuthStoreCase,
 	SKIP_REASONS,
 } from './describe';
+export {
+	allDPoPReplayCases,
+	describeDPoPReplayCaches,
+	dpopReplayCases,
+	dpopReplayOutageCases,
+	runDPoPReplayCase,
+} from './dpop/describe';
+export { referenceDPoPReplayHarness } from './dpop/reference';
+export type {
+	DPoPReplayCase,
+	DPoPReplayContext,
+	DPoPReplayFaults,
+	DPoPReplayHarness,
+	OpenedDPoPReplayCache,
+} from './dpop/types';
 export {
 	allSigningKeyStoreCases,
 	describeSigningKeyStores,

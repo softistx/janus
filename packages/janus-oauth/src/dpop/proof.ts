@@ -24,6 +24,11 @@ export interface DPoPProofCheck {
 	readonly proofLifetime: number;
 }
 
+/** The longest proof read, in characters: refused before it is decoded. */
+const MAX_PROOF_LENGTH = 4096;
+/** The longest `jti` accepted, in characters. */
+const MAX_JTI_LENGTH = 256;
+
 const invalid = (description: string): OAuthError =>
 	new OAuthError('invalid_dpop_proof', description);
 
@@ -70,6 +75,9 @@ function checkClaims(payload: DPoPClaims, check: DPoPProofCheck): void {
 	if (typeof payload.jti !== 'string' || payload.jti === '') {
 		throw invalid('the proof has no jti');
 	}
+	if (payload.jti.length > MAX_JTI_LENGTH) {
+		throw invalid('the proof jti is too long');
+	}
 	const iat = payload.iat;
 	if (typeof iat !== 'number') throw invalid('the proof has no iat');
 	const nowSeconds = check.now.getTime() / 1000;
@@ -103,6 +111,7 @@ export async function verifyDPoPProof(
 	proof: string,
 	check: DPoPProofCheck,
 ): Promise<DPoPProof> {
+	if (proof.length > MAX_PROOF_LENGTH) throw invalid('the proof is too long');
 	let header: ReturnType<typeof decodeProtectedHeader>;
 	try {
 		header = decodeProtectedHeader(proof);

@@ -1,6 +1,8 @@
 /** The DPoP options (RFC 9449), checked once at wiring time. */
 
-import { type Duration, parseDuration } from '@softistx/janus';
+import { type Duration, parseDuration, systemClock } from '@softistx/janus';
+import { createDPoPNonces, type DPoPNonces } from '../../dpop/nonce';
+import type { DPoPReplayCache } from '../../dpop/replay';
 import {
 	DEFAULT_DPOP_ALGORITHMS,
 	DPOP_ALGORITHMS,
@@ -18,6 +20,12 @@ export interface OAuthDPoPOptions {
 	readonly required?: boolean;
 	/** Turns on stateless server nonces, keyed by `secret`. */
 	readonly nonce?: { readonly secret: string };
+	/**
+	 * Where spent proofs (`jti`) are remembered. Required unless `nonce` is set
+	 * (a nonce already limits a proof's life): `createMemoryDPoPReplayCache()`
+	 * for a single instance, or the Mongo cache of `janus-oauth-mongo`.
+	 */
+	readonly replay?: DPoPReplayCache;
 }
 
 /** What the DPoP flows read from the server context. */
@@ -26,8 +34,10 @@ export interface DPoPContext {
 	/** How old a proof may be, in milliseconds. */
 	readonly proofLifetimeMs: number;
 	readonly required: boolean;
-	/** The nonce secret, or `null` when nonces are off. */
-	readonly nonceSecret: string | null;
+	/** The nonces, or `null` when they are off. */
+	readonly nonces: DPoPNonces | null;
+	/** The replay cache, or `null` when none was given (nonces only). */
+	readonly replay: DPoPReplayCache | null;
 }
 
 /** The DPoP settings, `null` when `dpop` is unset; a `TypeError` for a bad one. */
@@ -54,6 +64,11 @@ export function resolveDPoP(options: OAuthServerOptions): DPoPContext | null {
 			'createOAuthServer: dpop.nonce.secret must not be empty',
 		);
 	}
+	if (dpop.replay === undefined && dpop.nonce === undefined) {
+		throw new TypeError(
+			'createOAuthServer: dpop needs dpop.replay (createMemoryDPoPReplayCache() for a single instance, or the Mongo cache of janus-oauth-mongo) unless dpop.nonce is set',
+		);
+	}
 	return {
 		algorithms,
 		proofLifetimeMs: parseDuration(
@@ -61,6 +76,14 @@ export function resolveDPoP(options: OAuthServerOptions): DPoPContext | null {
 			'dpop.proofLifetime',
 		),
 		required: dpop.required === true,
-		nonceSecret: secret ?? null,
+		nonces:
+			secret === undefined
+				? null
+				: createDPoPNonces({
+						secret,
+						issuer: options.issuer,
+						clock: options.clock ?? systemClock,
+					}),
+		replay: dpop.replay ?? null,
 	};
 }
