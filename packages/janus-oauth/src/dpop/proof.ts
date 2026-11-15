@@ -125,7 +125,7 @@ export async function verifyDPoPProof(
 			})
 		).payload;
 	} catch {
-		throw invalid('the proof signature is not valid');
+		throw invalid('the proof is not valid or its signature does not verify');
 	}
 	checkClaims(payload, check);
 	return {
