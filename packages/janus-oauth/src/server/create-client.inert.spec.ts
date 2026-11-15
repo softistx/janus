@@ -31,7 +31,9 @@ describe('createClient: a grantTypes list that could use no grant', () => {
 		] as const) {
 			const created = await oauth.createClient({
 				name: 'TV',
-				redirectUris: grantTypes.includes('authorization_code')
+				redirectUris: (grantTypes as readonly string[]).includes(
+					'authorization_code',
+				)
 					? ['https://tv.example.test/cb']
 					: [],
 				grantTypes,

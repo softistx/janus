@@ -128,7 +128,7 @@ if (client?.grantTypes !== undefined && !client.grantTypes.includes('refresh_tok
 	await store.upsertClient({ ...client, grantTypes: [...client.grantTypes, 'refresh_token'] });
 ```
 
-This only touches clients with an explicit list.
+This only touches clients with an explicit list. A stored `[]` or `['refresh_token']` has no usable grant: set `['authorization_code', 'refresh_token']` on it instead, or clear `grantTypes`.
 
 The Mongo `updateMany` steps for every stored client are in the [refresh guide](guide/refresh-and-grants.md#a-clients-granttypes).
 

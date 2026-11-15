@@ -51,7 +51,7 @@ if (client?.grantTypes !== undefined && !client.grantTypes.includes('refresh_tok
 	await store.upsertClient({ ...client, grantTypes: [...client.grantTypes, 'refresh_token'] });
 ```
 
-It only touches clients with an explicit list; a client with no list is unchanged.
+It only touches clients with an explicit list; a client with no list is unchanged. A stored `[]` or `['refresh_token']` has no usable grant: set `['authorization_code', 'refresh_token']` on it instead, or clear `grantTypes`.
 
 For the Mongo store, once, on both collections, in this order (a stored `[]` or
 `['refresh_token']`, which `createClient` and registration accepted before, now

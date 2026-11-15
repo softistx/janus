@@ -19,6 +19,8 @@ if (client?.grantTypes !== undefined && !client.grantTypes.includes('refresh_tok
 	await store.upsertClient({ ...client, grantTypes: [...client.grantTypes, 'refresh_token'] });
 ```
 
+It only touches clients with an explicit list. A stored `[]` or `['refresh_token']` has no usable grant: set `['authorization_code', 'refresh_token']` on it instead, or clear `grantTypes`.
+
 For `@softistx/janus-oauth-mongo`, once, on both collections, in this order:
 
 ```js
