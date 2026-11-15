@@ -20,7 +20,7 @@ export async function requiredProofJkt(
 	const clientRequires = client?.dpopBoundAccessTokens === true;
 	if (clientRequires && ctx.dpop === null) {
 		throw new TypeError(
-			`createOAuthServer: client "${client?.id}" requires DPoP-bound access tokens (dpopBoundAccessTokens), but the server has no dpop option`,
+			`createOAuthServer: a client requires DPoP-bound access tokens (dpopBoundAccessTokens), but the server has no dpop option`,
 		);
 	}
 	const jkt = await endpointProofJkt(ctx, dpop);

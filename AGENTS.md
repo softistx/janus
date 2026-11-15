@@ -206,6 +206,18 @@ Declared here so the review agent does not flag them on every pass.
   written, and `expiring({ within })` with a `within` that is no duration is
   one too. The first is the wiring's defect, the second the application's
   own value, never a value from a request, and neither message carries one.
+  A sixth, in `@softistx/janus-oauth`'s DPoP (owner decision D8, 2026-11-15):
+  `requiredProofJkt` throws a `TypeError` at call time when a stored client
+  requires DPoP-bound access tokens (`dpopBoundAccessTokens`) and the server
+  has no `dpop` option. The record and the server are the wiring's, never a
+  value from a request, and issuing a bearer token would drop the requirement
+  silently; the message names no client id.
+  A seventh (owner decision D6): `assertBoundStored`
+  (`packages/janus-oauth/src/server/dpop/bound-store.ts`) throws a `TypeError`
+  at call time when the store read a DPoP-bound access or refresh token back
+  without its `jkt`. That is an adapter's defect found at call time, never a
+  value from a request, and a silent downgrade to a bearer token is worse;
+  the message carries the store's class name and no value.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own

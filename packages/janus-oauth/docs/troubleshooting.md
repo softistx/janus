@@ -935,7 +935,7 @@ Sender-constrained tokens ([guide](guide/dpop.md)). A refused proof is an `OAuth
 **When:** `oauth.createClient()` with a non-boolean, or with `true` on a server that has no `dpop`.
 **Fix:** `true` or `false`; add `dpop: { … }` to `createOAuthServer`, or drop the flag.
 
-### `TypeError: createOAuthServer: client "<id>" requires DPoP-bound access tokens (dpopBoundAccessTokens), but the server has no dpop option`
+### `TypeError: createOAuthServer: a client requires DPoP-bound access tokens (dpopBoundAccessTokens), but the server has no dpop option`
 
 **When:** a token request of a client whose stored record says `dpopBoundAccessTokens: true`, on a server without `dpop`. It is a wiring error, not the client's.
 **Why:** the client was stored (by `store.upsertClient`, or under another configuration) with the flag, and this server cannot honour it; issuing a bearer token would drop the requirement silently.

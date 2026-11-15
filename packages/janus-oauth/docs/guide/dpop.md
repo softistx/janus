@@ -95,7 +95,7 @@ The same field is the RFC 9449 §5.2 client metadata `dpop_bound_access_tokens`,
 | --- | --- | --- |
 | `oauth.createClient({ dpopBoundAccessTokens: true })` | stored | `TypeError`: `createClient: dpopBoundAccessTokens needs the server to offer DPoP (the dpop option of createOAuthServer)` |
 | `POST /register` with `dpop_bound_access_tokens: true` | stored, echoed in the answer | `invalid_client_metadata`: `dpop_bound_access_tokens: this server does not offer DPoP` |
-| A stored client with the flag, at the token endpoint | its requests need a proof | `TypeError`: `createOAuthServer: client "<id>" requires DPoP-bound access tokens (dpopBoundAccessTokens), but the server has no dpop option` |
+| A stored client with the flag, at the token endpoint | its requests need a proof | `TypeError`: `createOAuthServer: a client requires DPoP-bound access tokens (dpopBoundAccessTokens), but the server has no dpop option` |
 
 `false` is accepted anywhere and means "not required". A value that is not a boolean is a `TypeError` at `createClient` (`createClient: dpopBoundAccessTokens must be a boolean`) and `invalid_client_metadata` at registration (`dpop_bound_access_tokens must be a boolean`).
 
