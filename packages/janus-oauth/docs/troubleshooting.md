@@ -15,7 +15,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 **Install**
 - [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
-- Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
+- Protocol: [`unauthorized_client` on the code grant](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant), [`unauthorized_client` on the refresh grant](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant), [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-), [`the caller is not allowed to introspect tokens`](#invalid_client-the-caller-is-not-allowed-to-introspect-tokens)
 - Hooks: [`accessTokens.claims …`](#typeerror-createoauthserver-accesstokensclaims-), [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
@@ -115,6 +115,28 @@ const oauth = createOAuthServer({
 ```
 
 Keep the path prefix intact when proxying, and give every client the same issuer string.
+
+### `unauthorized_client`: `this client is not registered for the authorization code grant`
+
+**When:** `/authorize` (a redirect to the client's redirect URI carrying `error=unauthorized_client`), or `/token` with `grant_type=authorization_code` (400). Nothing is spent: the code is not consumed. The refresh grant has [its own entry](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant).
+**Why:** the client's `grantTypes` is enforced and an explicit list is taken as written, so `['authorization_code']` or a device client's `[DEVICE_GRANT]` cannot refresh, and `[DEVICE_GRANT]` alone cannot start the code flow. A client with no list takes `authorization_code` and `refresh_token`. A refresh token is still minted for a client that cannot use it. This surfaced after upgrading from a version that ignored the list for these grants.
+**Fix:** list the grant on the client, once per stored client:
+
+```ts
+const client = await store.findClient(id);
+if (client?.grantTypes !== undefined && !client.grantTypes.includes('refresh_token'))
+	await store.upsertClient({ ...client, grantTypes: [...client.grantTypes, 'refresh_token'] });
+```
+
+This only touches clients with an explicit list. A stored `[]` or `['refresh_token']` has no usable grant: set `['authorization_code', 'refresh_token']` on it instead, or clear `grantTypes`.
+
+The Mongo `updateMany` steps for every stored client are in the [refresh guide](guide/refresh-and-grants.md#a-clients-granttypes).
+
+### `unauthorized_client`: `this client is not registered for the refresh token grant`
+
+**When:** `/token` with `grant_type=refresh_token` (400), for any refresh token, a valid, unknown or garbage one alike. Nothing is rotated or spent, and the answer does not reveal whether the token exists.
+**Why:** the client's `grantTypes` is explicit and leaves out `refresh_token` (`['authorization_code']`, a device client's `[DEVICE_GRANT]`). A refresh token is still minted for such a client; it cannot redeem it.
+**Fix:** add `refresh_token` to the client's list, as in the [entry above](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant).
 
 ---
 
@@ -255,15 +277,16 @@ proxy does not rewrite or strip the header.
 **When:** `oauth.createClient()` with a name that is empty or has control or
 bidirectional characters, no redirect URI (required only when `grantTypes` is unset or includes `authorization_code`: a device-only client may pass `redirectUris: []`), a redirect URI the rules refuse
 (`http:` outside localhost, a fragment, …), or a `tokenEndpointAuthMethod` other
-than `none` or `client_secret_basic`. The messages: `createClient: name is
-required`, `createClient: redirectUris needs at least one URI` and
-`createClient: tokenEndpointAuthMethod must be none or client_secret_basic`.
+than `none` or `client_secret_basic`, or a `grantTypes` list with neither `authorization_code` nor the device URN (`[]`, `['refresh_token']`: such a client could use no grant). The messages: `createClient: name is
+required`, `createClient: redirectUris needs at least one URI`,
+`createClient: tokenEndpointAuthMethod must be none or client_secret_basic` and
+`createClient: grantTypes must hold authorization_code or urn:ietf:params:oauth:grant-type:device_code, …`.
 
 **Why:** the input comes from your code, so it is a `TypeError`; the same
 problems from a registration request are `invalid_client_metadata` /
 `invalid_redirect_uri`.
 
-**Fix:** pass a short plain-text `name` and `https:` (or loopback) `redirectUris`.
+**Fix:** pass a short plain-text `name`, `https:` (or loopback) `redirectUris` and, for `grantTypes`, `authorization_code` or the device URN (with `refresh_token` beside it for a client that refreshes).
 
 ### `invalid_client`: `the caller is not allowed to introspect tokens`
 
@@ -678,8 +701,8 @@ The device grant ([guide](guide/device.md)); every refusal is an `OAuthError`, s
 **Fix:**
 
 ```ts
-await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []), 'urn:ietf:params:oauth:grant-type:device_code'] });
-// or register it with the URN: oauth.createClient({ …, grantTypes: ['urn:ietf:params:oauth:grant-type:device_code'] })
+await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? ['authorization_code', 'refresh_token']), 'urn:ietf:params:oauth:grant-type:device_code'] });
+// or register it with the URN: oauth.createClient({ …, grantTypes: ['urn:ietf:params:oauth:grant-type:device_code', 'refresh_token'] })
 ```
 
 ### `unsupported_grant_type`: `the device authorization grant is not enabled on this server`
@@ -706,11 +729,11 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 **Why:** an anonymous client could put a device code of its choosing in front of your users, so the server refuses it unless you opt in.
 **Fix:** `createOAuthServer({ …, deviceAuthorization: { verificationUri, dynamicClients: true } })`, or create the client yourself with `oauth.createClient({ grantTypes: [...] })`.
 
-### `invalid_client_metadata`: `grant_types: a client needs authorization_code with redirect_uris, or the device authorization grant where the server offers it`
+### `invalid_client_metadata`: `grant_types: a client needs authorization_code, or the device authorization grant where the server offers it`
 
-**When:** `POST /register` with `grant_types` lacking `authorization_code` (`['refresh_token']`, `[]`) and no `redirect_uris`.
-**Why:** such a client could never complete a flow here: only the device grant needs no redirect, and only where `deviceAuthorization.dynamicClients` is on.
-**Fix:** add `authorization_code` with a `redirect_uris` list, or enable `dynamicClients` and include the device URN.
+**When:** `POST /register` with `grant_types` that holds neither `authorization_code` nor an offered device URN (`['refresh_token']`, `[]`), redirect URIs or not.
+**Why:** such a client could use no grant here, so the registration is refused instead of recording an inert client. Only the device grant needs no redirect, and only where `deviceAuthorization.dynamicClients` is on.
+**Fix:** add `authorization_code` (with `redirect_uris`), or enable `dynamicClients` and include the device URN.
 
 ### `expired_token` and `invalid_grant` on a device poll
 

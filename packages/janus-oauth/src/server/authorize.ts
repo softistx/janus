@@ -10,6 +10,7 @@ import type {
 	OAuthAuthorizationRequestRecord,
 	OAuthClientRecord,
 } from '../store/types';
+import { assertClientGrant } from './client-grants';
 import { resolveClient } from './clients';
 import { type Fail, fail, OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
@@ -146,6 +147,7 @@ export async function authorize(
 	}
 	const redirectFail = (code: OAuthErrorCode) => (description: string) =>
 		redirected(ctx, redirectUri, state, code, description);
+	assertClientGrant(client, 'authorization_code', redirectFail);
 
 	if (
 		param(params, 'response_type', redirectFail('invalid_request')) !== 'code'

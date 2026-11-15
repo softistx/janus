@@ -30,6 +30,49 @@ new **access** token is narrowed to it (RFC 6749 §6); the new refresh token
 keeps the scopes of the one it replaces, so the client can later ask for them
 again. Both are capped by the scopes the user's grant still allows.
 
+### A client's `grantTypes`
+
+The refresh grant is open only to a client that may use it: its `grantTypes`
+lists `refresh_token`, or it has no list (then `authorization_code` and
+`refresh_token`). Otherwise the answer is `unauthorized_client` ("this client
+is not registered for the refresh token grant"), checked before the token is
+looked up, so nothing is rotated or spent. The same holds for the code grant
+and `/authorize` (`authorization_code`) and the device grant. An explicit list
+is taken as written: `['authorization_code']` or a device client's
+`[DEVICE_GRANT]` cannot refresh. A refresh token is still minted for such a
+client; it just cannot be used.
+
+**Migrating an existing client.** A client with an explicit list that lacks
+`refresh_token` and that refreshes must list it:
+
+```ts
+const client = await store.findClient(id);
+if (client?.grantTypes !== undefined && !client.grantTypes.includes('refresh_token'))
+	await store.upsertClient({ ...client, grantTypes: [...client.grantTypes, 'refresh_token'] });
+```
+
+It only touches clients with an explicit list; a client with no list is unchanged. A stored `[]` or `['refresh_token']` has no usable grant: set `['authorization_code', 'refresh_token']` on it instead, or clear `grantTypes`.
+
+For the Mongo store, once, on both collections, in this order (a stored `[]` or
+`['refresh_token']`, which `createClient` and registration accepted before, now
+loses every grant):
+
+```js
+// 1. Stored lists that could use no grant ([] or ['refresh_token']): give them the default grants
+//    (or $unset grantTypes to return to the default).
+for (const name of ['oauthClients', 'oauthPartitionedClients'])
+	db[name].updateMany(
+		{ grantTypes: { $exists: true, $nin: ['authorization_code', 'urn:ietf:params:oauth:grant-type:device_code'] } },
+		{ $addToSet: { grantTypes: { $each: ['authorization_code', 'refresh_token'] } } },
+	);
+// 2. Explicit lists that lack refresh_token: add it.
+for (const name of ['oauthClients', 'oauthPartitionedClients'])
+	db[name].updateMany(
+		{ grantTypes: { $exists: true, $ne: [], $nin: ['refresh_token'] } },
+		{ $addToSet: { grantTypes: 'refresh_token' } },
+	);
+```
+
 ### Rotation and reuse
 
 Every refresh **rotates**: the old refresh token is spent and the answer holds

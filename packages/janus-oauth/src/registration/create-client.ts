@@ -3,6 +3,7 @@
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import { clientInfo, type OAuthClientInfo } from '../server/client-auth';
 import {
+	DEVICE_GRANT,
 	OAUTH_CLIENT_GRANT_TYPES,
 	type OAuthClientAuthMethod,
 	type OAuthClientGrantType,
@@ -19,7 +20,13 @@ export interface OAuthNewClient {
 	readonly redirectUris: readonly string[];
 	/** Default `'none'`: a public client. `'client_secret_basic'` mints a secret. */
 	readonly tokenEndpointAuthMethod?: OAuthClientAuthMethod;
-	/** The grant types the client may use, recorded on it for an admin screen; absent means both. */
+	/**
+	 * The grant types the client may use, **enforced** at the authorization and
+	 * token endpoints. Absent means `authorization_code` and `refresh_token`.
+	 * List `refresh_token` to let the client refresh; the device grant is never
+	 * implied. A list with neither `authorization_code` nor the device URN
+	 * (`[]`, `['refresh_token']`) is a `TypeError`.
+	 */
 	readonly grantTypes?: readonly OAuthClientGrantType[];
 }
 
@@ -67,6 +74,17 @@ export async function createClient(
 				`createClient: grantTypes may only hold ${grantList(true)}`,
 			);
 		}
+	}
+	// A list that holds neither the code grant nor the device grant is inert: refuse it.
+	const listed = client.grantTypes;
+	if (
+		listed !== undefined &&
+		!listed.includes('authorization_code') &&
+		!listed.includes(DEVICE_GRANT)
+	) {
+		throw new TypeError(
+			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
+		);
 	}
 	const secret = method === 'none' ? null : mintOAuthSecret();
 	const record: OAuthClientRecord = {

@@ -38,10 +38,13 @@ export interface OAuthClientRecord {
 	 */
 	readonly secretHash?: SecretHash;
 	/**
-	 * The grant types the client may use. Absent means both
-	 * (`authorization_code` and `refresh_token`): a client written before the
-	 * field existed keeps working. The device grant is **never implied**: a
-	 * client takes it only by listing
+	 * The grant types the client may use, **enforced**: the authorization
+	 * endpoint and the `authorization_code`, `refresh_token` and device token
+	 * grants answer `unauthorized_client` for a grant the client does not list.
+	 * Absent means `authorization_code` and `refresh_token`: a client written
+	 * before the field existed keeps working. An explicit list is taken as
+	 * written, so a client that refreshes lists `refresh_token`. The device
+	 * grant is **never implied**: a client takes it only by listing
 	 * `urn:ietf:params:oauth:grant-type:device_code`.
 	 */
 	readonly grantTypes?: readonly OAuthClientGrantType[];

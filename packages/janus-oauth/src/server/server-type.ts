@@ -63,12 +63,12 @@ export interface OAuthServer {
 	): Promise<Approved>;
 	/** The user refuses: answers where to redirect, with `access_denied`, `state` and `iss`. */
 	deny(requestId: string): Promise<Redirection>;
-	/** The token endpoint's `authorization_code` grant. Throws `OAuthError` (`toJSON()` is the body, `status` the HTTP status). */
+	/** The token endpoint's `authorization_code` grant. Throws `OAuthError` (`toJSON()` is the body, `status` the HTTP status); `unauthorized_client` when the client's `grantTypes` leave out `authorization_code`, before the code is spent. */
 	exchangeCode(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
 	): Promise<OAuthTokenResponse>;
-	/** The token endpoint's `refresh_token` grant: rotates the token (a reuse revokes the grant) and answers a new pair. Throws `OAuthError`. */
+	/** The token endpoint's `refresh_token` grant: rotates the token (a reuse revokes the grant) and answers a new pair. Throws `OAuthError`; `unauthorized_client` when the client's `grantTypes` leave out `refresh_token`, before anything is rotated. */
 	exchangeRefreshToken(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,

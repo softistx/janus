@@ -18,10 +18,11 @@ const oauth = createOAuthServer({
 });
 
 // A client opts in by listing the device URN in grantTypes: it is never implied.
+// A list is taken as written, so add 'refresh_token' for a device that refreshes.
 const { client } = await oauth.createClient({
 	name: 'Acme CLI',
 	redirectUris: [], // a client without authorization_code never redirects a browser
-	grantTypes: ['urn:ietf:params:oauth:grant-type:device_code'],
+	grantTypes: ['urn:ietf:params:oauth:grant-type:device_code', 'refresh_token'],
 });
 
 const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
@@ -75,7 +76,7 @@ A device that polls too fast gets `slow_down` and its interval grows by 5 s each
 
 ## Registration
 
-`createClient` and dynamic registration accept an empty `redirectUris` for a client whose `grantTypes` lacks `authorization_code` (a device-only client never redirects a browser); with `authorization_code`, or no `grantTypes`, one URI is still required. In dynamic registration the redirect requirement is skipped only when `grant_types` holds the device URN and `dynamicClients` allows it (the restricted policy admits such a device client with no redirect); a list with nothing usable (`['refresh_token']`, `[]`) and no redirect URIs is `invalid_client_metadata`.
+`createClient` and dynamic registration accept an empty `redirectUris` for a client whose `grantTypes` lacks `authorization_code` (a device-only client never redirects a browser); with `authorization_code`, or no `grantTypes`, one URI is still required. In dynamic registration the redirect requirement is skipped only when `grant_types` holds the device URN and `dynamicClients` allows it (the restricted policy admits such a device client with no redirect); a list with neither `authorization_code` nor an offered device URN (`['refresh_token']`, `[]`) is refused whatever the redirect URIs: `invalid_client_metadata` in dynamic registration, a `TypeError` in `createClient`.
 
 Dynamic registration (`/register`) **refuses the device URN** (`invalid_client_metadata`, "grant_types: the device authorization grant is not offered to dynamically registered clients") unless `deviceAuthorization.dynamicClients` is `true` (default `false`), under the `'open'` and the restricted policy alike; the answer never lists a grant it did not record.
 
@@ -194,7 +195,7 @@ The page must show **who asks and for what**: `client.name` is whatever the clie
 - never approve by itself from `verification_uri_complete`: the code in the link only fills the field;
 - require a fresh sign-in to approve: with `freshWithin` set (and always in the GraphQL field, `freshWithin` default `'5m'`) a stale session is `STEP_UP_REQUIRED`.
 
-**A client opts in.** A client whose `grantTypes` does not list `urn:ietf:params:oauth:grant-type:device_code` gets `unauthorized_client` at `/device_authorization` and at `/token` (a client with no `grantTypes` takes `authorization_code` and `refresh_token` only). Dynamic registration and `createClient` accept the URN; a client registered before it is not enabled.
+**A client opts in.** A client whose `grantTypes` does not list `urn:ietf:params:oauth:grant-type:device_code` gets `unauthorized_client` at `/device_authorization` and at `/token` (a client with no `grantTypes` takes `authorization_code` and `refresh_token` only). Dynamic registration and `createClient` accept the URN; a client registered before it is not enabled. The list is taken as written: a device client that refreshes lists `refresh_token` beside the URN, else its refresh is `unauthorized_client` ([refresh guide](refresh-and-grants.md#a-clients-granttypes)); the device token answer still carries a refresh token.
 
 **A store needs the capability.** `createOAuthServer` throws a `TypeError` when `deviceAuthorization` is set over a store without it, and `assertOAuthStore` refuses a store with only some of the four methods ([The store](store.md#device-authorizations-optional-capability)).
 
