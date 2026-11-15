@@ -1,5 +1,13 @@
 # @softistx/janus-oidc
 
+## 0.3.19
+
+### Patch Changes
+
+- [#806](https://github.com/softistx/nxgt-janus/pull/806) [`00caf75`](https://github.com/softistx/nxgt-janus/commit/00caf75baf1980468feb764f44675fb1a3ccda64) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The discovery guide names `pushed_authorization_request_endpoint` and `require_pushed_authorization_requests`, which the discovery document merges from `@softistx/janus-oauth` as they are.
+- Updated dependencies [[`b0c6518`](https://github.com/softistx/nxgt-janus/commit/b0c6518a71b065e6ce1d02a4cb3be9dd48f54617)]:
+  - @softistx/janus-oauth@0.14.0
+
 ## 0.3.18
 
 ### Patch Changes
