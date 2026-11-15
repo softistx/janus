@@ -67,4 +67,14 @@ describe('/authorize dpop_jkt (RFC 9449 §10)', () => {
 		);
 		expect(stored).not.toHaveProperty('code.dpopJkt');
 	});
+
+	it('leaves the code without dpopJkt when the request names none', async () => {
+		const env = await dpopSetup();
+		const code = await env.newCode();
+		const stored = await env.store.consumeOAuthCode(
+			hashOAuthSecret(code),
+			env.clock.now(),
+		);
+		expect(stored).not.toHaveProperty('code.dpopJkt');
+	});
 });

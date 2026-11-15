@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { clientId, refused, tokenRequest } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
+import { createMemoryOAuthStore } from '../../store/memory';
 import { UseDPoPNonceError } from '../errors';
 import { pushBody } from '../par.fixtures';
 import { dpopSetup, holder } from './at-token.fixtures';
@@ -131,5 +132,58 @@ describe('/par DPoP (RFC 9449 §10.1)', () => {
 			`par:${hashOAuthSecret(pushed.requestUri.slice(PREFIX.length))}`,
 		);
 		expect(record).not.toHaveProperty('dpopJkt');
+	});
+
+	it('stores nothing when the proof and dpop_jkt disagree', async () => {
+		const memory = createMemoryOAuthStore();
+		const inserted: unknown[] = [];
+		const store = {
+			...memory,
+			insertAuthorizationRequest: async (
+				record: Parameters<typeof memory.insertAuthorizationRequest>[0],
+			) => {
+				inserted.push(record);
+				return memory.insertAuthorizationRequest(record);
+			},
+		};
+		const env = await dpopSetup({ ...par, store });
+		const other = await holder(env.clock.now());
+		await refused(
+			env.oauth.pushAuthorizationRequest(
+				pushBody({ dpop_jkt: other.jkt }),
+				null,
+				parOf(await env.key.sign({ htu: parUrl })),
+			),
+		);
+		expect(inserted).toEqual([]);
+	});
+
+	it('does not spend the proof when the parameters are refused', async () => {
+		const env = await dpopSetup(par);
+		const proof = await env.key.sign({ htu: parUrl });
+		expect(
+			await refused(
+				env.oauth.pushAuthorizationRequest(
+					pushBody({ scope: undefined }),
+					null,
+					parOf(proof),
+				),
+			),
+		).toMatchObject({ code: 'invalid_scope' });
+		const pushed = await env.oauth.pushAuthorizationRequest(
+			pushBody(),
+			null,
+			parOf(proof),
+		);
+		expect(pushed.requestUri).toContain(PREFIX);
+	});
+
+	it('refuses a malformed dpop_jkt as a plain invalid_request', async () => {
+		const env = await dpopSetup(par);
+		const error = await refused(
+			env.oauth.pushAuthorizationRequest(pushBody({ dpop_jkt: 'short' })),
+		);
+		expect(error).toMatchObject({ code: 'invalid_request' });
+		expect((error as { redirectTo?: string }).redirectTo).toBeUndefined();
 	});
 });
