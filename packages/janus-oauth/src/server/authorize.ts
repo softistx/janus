@@ -80,10 +80,8 @@ export async function authorize(
 	if (client === null) throw fail('invalid_client')('unknown client');
 	// The server option, or the client's own flag: a client that requires PAR on a
 	// server with PAR off cannot be served, so it is refused here the same way.
-	if (
-		ctx.par?.required === true ||
-		client.requirePushedAuthorizationRequests === true
-	) {
+	const clientRequires = client.requirePushedAuthorizationRequests === true;
+	if (ctx.par?.required === true || clientRequires) {
 		const redirectUri = checkRedirectUri(client, params);
 		const state = param(params, 'state', fail('invalid_request')) ?? null;
 		throw redirected(
@@ -91,7 +89,9 @@ export async function authorize(
 			redirectUri,
 			state,
 			'invalid_request',
-			'pushed authorization request required: push the request to the pushed authorization request endpoint first',
+			ctx.par === null
+				? 'this client requires pushed authorization requests, which this server does not offer'
+				: 'pushed authorization request required: push the request to the pushed authorization request endpoint first',
 		);
 	}
 	const checked = checkAuthorizationParams(

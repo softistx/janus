@@ -116,7 +116,11 @@ describe('authorize when the server requires pushed requests', () => {
 			const { client } = await strict(oauth);
 			expect(
 				await refused(oauth.authorize(query({ client_id: client.id }))),
-			).toMatchObject({ code: 'invalid_request' });
+			).toMatchObject({
+				code: 'invalid_request',
+				message:
+					'this client requires pushed authorization requests, which this server does not offer',
+			});
 		});
 	});
 });
