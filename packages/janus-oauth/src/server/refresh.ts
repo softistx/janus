@@ -3,6 +3,9 @@
 import { hashOAuthSecret } from '../secrets';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant } from './client-grants';
+import { type DPoPRequest, tokenProofJkt } from './dpop/at-token';
+import { checkRefreshHolder } from './dpop/binding';
+import { assertBoundStored } from './dpop/bound-store';
 import { fail, OAuthError } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
@@ -47,6 +50,7 @@ export async function exchangeRefreshToken(
 	ctx: ServerContext,
 	params: OAuthParams,
 	credentials: OAuthClientCredentials | null = null,
+	dpop?: DPoPRequest,
 ): Promise<OAuthTokenResponse> {
 	const { secret, resource, scope } = refreshParams(params);
 	const client = await authenticateClient(ctx, params, credentials);
@@ -55,6 +59,8 @@ export async function exchangeRefreshToken(
 	const clientId =
 		client?.id ??
 		param(params, 'client_id', (d) => new OAuthError('invalid_request', d));
+	// Before the token is looked up: a bad proof rotates nothing.
+	const jkt = await tokenProofJkt(ctx, dpop);
 	const now = ctx.clock.now();
 	const grantFailed = fail('invalid_grant');
 	const currentHash = hashOAuthSecret(secret);
@@ -71,6 +77,8 @@ export async function exchangeRefreshToken(
 			'resource differs from the one the token was issued for',
 		);
 	}
+	// An unbound token stays unbound here, see checkRefreshHolder.
+	checkRefreshHolder(current.jkt, jkt);
 	const allowed = await standingScopes(ctx, current, 'token');
 	const accessScopes = narrowedScopes(scope, allowed);
 
@@ -84,6 +92,9 @@ export async function exchangeRefreshToken(
 		...openIdOf(current),
 		now,
 		absoluteExpiresAt: current.absoluteExpiresAt,
+		...(jkt === undefined ? {} : { jkt }),
+		// The successor keeps the predecessor's key: a store keeps what it is given.
+		...(current.jkt === undefined ? {} : { refreshJkt: current.jkt }),
 	});
 	const answer = await tokenResponse(ctx, tokens, accessScopes, {
 		...current,
@@ -111,5 +122,6 @@ export async function exchangeRefreshToken(
 		await ctx.store.revokeGrant(current.grantId, now);
 		throw grantFailed('the grant was revoked');
 	}
+	await assertBoundStored(ctx, tokens.pair);
 	return answer;
 }

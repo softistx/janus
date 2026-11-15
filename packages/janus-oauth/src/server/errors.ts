@@ -102,6 +102,21 @@ export class NoSigningKeyError extends OAuthError {
 	}
 }
 
+/**
+ * `use_dpop_nonce` (RFC 9449 §8): the proof lacks the server's current nonce.
+ * The endpoint answers it with a `DPoP-Nonce` header holding `nonce`, and the
+ * client retries with a new proof that carries it.
+ */
+export class UseDPoPNonceError extends OAuthError {
+	/** The nonce to send in the `DPoP-Nonce` header. */
+	readonly nonce: string;
+
+	constructor(message: string, nonce: string) {
+		super('use_dpop_nonce', message);
+		this.nonce = nonce;
+	}
+}
+
 /** An `OAuthError` factory by code: `fail('invalid_grant')('why')`. */
 export const fail =
 	(code: OAuthErrorCode) =>

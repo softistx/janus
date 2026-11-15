@@ -21,6 +21,7 @@ import type {
 } from './decide';
 import type { OAuthDeviceAuthorization } from './device/authorize';
 import type { OAuthDeviceRequestView } from './device/decide';
+import type { DPoPRequest } from './dpop/at-token';
 import type { OAuthTokenResponse } from './exchange';
 import type { OAuthGrants } from './grants';
 import type { OAuthIntrospection, OAuthIntrospectOptions } from './introspect';
@@ -68,11 +69,13 @@ export interface OAuthServer {
 	exchangeCode(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
+		dpop?: DPoPRequest,
 	): Promise<OAuthTokenResponse>;
 	/** The token endpoint's `refresh_token` grant: rotates the token (a reuse revokes the grant) and answers a new pair. Throws `OAuthError`; `unauthorized_client` when the client's `grantTypes` leave out `refresh_token`, before anything is rotated. */
 	exchangeRefreshToken(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
+		dpop?: DPoPRequest,
 	): Promise<OAuthTokenResponse>;
 	/**
 	 * The device authorization endpoint (RFC 8628 §3.1): authenticates the
@@ -109,6 +112,7 @@ export interface OAuthServer {
 	exchangeDeviceCode(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
+		dpop?: DPoPRequest,
 	): Promise<OAuthTokenResponse>;
 	/**
 	 * The token endpoint: `exchangeCode`, `exchangeRefreshToken` or
@@ -121,6 +125,7 @@ export interface OAuthServer {
 	exchange(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
+		dpop?: DPoPRequest,
 	): Promise<OAuthTokenResponse>;
 	/** RFC 7009 revocation of an access or refresh token; the client names itself (`client_id`, or `credentials` for a `client_secret_basic` client) and must be the token's client. Idempotent: an unknown token succeeds. A refresh token revokes its grant and every token of it. */
 	revoke(

@@ -9,13 +9,21 @@ import { guarded, type HandlerContext } from './context';
  * `client_secret_basic` client authenticates in the Basic header; a public
  * client sends `client_id` in the body.
  */
-export function tokenHandler(context: HandlerContext): OAuthHandler {
+export function tokenHandler(
+	context: HandlerContext,
+	/** The public token endpoint URL: what a DPoP proof's `htu` names. */
+	url: string,
+): OAuthHandler {
 	return async (request) => {
 		if (request.method !== 'POST') return methodNotAllowed('POST');
 		return guarded(context, request, async () => {
 			const credentials = basicCredentials(request);
 			return json(
-				await context.oauth.exchange(await readForm(request), credentials),
+				await context.oauth.exchange(await readForm(request), credentials, {
+					proof: request.headers.get('dpop'),
+					method: request.method,
+					url,
+				}),
 			);
 		});
 	};
