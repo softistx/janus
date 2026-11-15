@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.28.2
+
+### Patch Changes
+
+- [#775](https://github.com/softistx/nxgt-janus/pull/775) [`a82e6f3`](https://github.com/softistx/nxgt-janus/commit/a82e6f317b848288fcfdba01e2fc3976d55501af) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `invitationResolvers()` declares `authorize`, `sendInvitation` and `describeScope` as methods, as the API key resolvers do, so a hook may type `ctx` as the application's context (`YogaInitialContext & JanusContext<typeof auth, typeof access>`) and call `can(ctx, 'invite', …)` under `strictFunctionTypes`. The README, the invitations guide and the troubleshooting examples type `ctx`. Fixes [#737](https://github.com/softistx/nxgt-janus/issues/737)
+
 ## 0.28.1
 
 ### Patch Changes
