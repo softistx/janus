@@ -1,7 +1,7 @@
 import type { Id } from '@softistx/janus';
 import type { OAuthDeviceAuthorizationRecord } from '@softistx/janus-oauth';
 import type { DocumentOf } from '@softistx/mongo';
-import type { oauthDeviceAuthorizations } from './collections';
+import type { oauthDeviceAuthorizations } from './device-collection';
 import { date, dateOrNull, openId } from './record-fields';
 
 export type DeviceDocument = DocumentOf<typeof oauthDeviceAuthorizations>;

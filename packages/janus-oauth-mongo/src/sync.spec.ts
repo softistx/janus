@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { startMongo, type TestServer } from '../test/server';
 import { CODE_GRACE_SECONDS, DEVICE_GRACE_SECONDS } from './collections';
-import { syncMongoOAuth } from './index';
+import { syncMongoOAuth, syncMongoOAuthPartitioned } from './index';
 
 let server: TestServer;
 
@@ -80,6 +80,24 @@ describe('syncMongoOAuth', () => {
 		).toMatchObject({ key: { userCodeHash: 1 }, unique: true });
 		expect(found.find((one) => one.name === 'userId')).toMatchObject({
 			key: { userId: 1 },
+		});
+	}, 30_000);
+
+	it('prefixes the device indexes with the partition, except the TTL', async () => {
+		const db = server.client.db('oauthSyncPartitioned');
+		await syncMongoOAuthPartitioned(db);
+		const found = await db
+			.collection('oauthPartitionedDeviceAuthorizations')
+			.indexes();
+		expect(
+			found.find((one) => one.name === 'userCodeHashUnique'),
+		).toMatchObject({ key: { partition: 1, userCodeHash: 1 }, unique: true });
+		expect(found.find((one) => one.name === 'userId')).toMatchObject({
+			key: { partition: 1, userId: 1 },
+		});
+		expect(found.find((one) => one.name === 'expiry')).toMatchObject({
+			key: { expiresAt: 1 },
+			expireAfterSeconds: DEVICE_GRACE_SECONDS,
 		});
 	}, 30_000);
 

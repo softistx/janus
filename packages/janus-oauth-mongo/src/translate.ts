@@ -79,3 +79,9 @@ export function onId(duplicate: DuplicateKey): boolean {
 export function onKey(duplicate: DuplicateKey): boolean {
 	return 'userId' in (duplicate.keyPattern ?? {});
 }
+
+/** The duplicate is on a key of a device authorization: its `_id` (the device code) or its unique `userCodeHash`. */
+export function onDeviceCode(duplicate: DuplicateKey): boolean {
+	const keys = Object.keys(duplicate.keyPattern ?? {});
+	return keys.includes('_id') || keys.includes('userCodeHash');
+}

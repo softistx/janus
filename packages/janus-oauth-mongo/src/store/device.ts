@@ -1,3 +1,4 @@
+import { StoreFailure } from '@softistx/janus';
 import {
 	OAUTH_DEVICE_SLOW_DOWN_MS,
 	type OAuthDeviceDecision,
@@ -7,7 +8,12 @@ import {
 } from '@softistx/janus-oauth';
 import type { Filter } from 'mongodb';
 import { toDevice, toDeviceDocument } from '../records-device';
-import { duplicateOf, run, unexpectedDuplicate } from '../translate';
+import {
+	duplicateOf,
+	onDeviceCode,
+	run,
+	unexpectedDuplicate,
+} from '../translate';
 import type { StoreContext } from './context';
 import { decode, encode, keyOf, where } from './scope';
 
@@ -136,7 +142,15 @@ async function poll(
 		if (found.status === 'denied') return { status: 'denied' };
 		// Still open: another poll changed it between our writes; look again.
 	}
-	throw new Error('the poll kept losing to concurrent polls of the same code');
+	throw new StoreFailure(
+		'oauthStore.pollDeviceAuthorization: the store could not answer',
+		{
+			operation: 'pollDeviceAuthorization',
+			cause: new Error(
+				`the poll kept losing to concurrent polls of the same device code, ${POLL_ROUNDS} rounds`,
+			),
+		},
+	);
 }
 
 /** The device authorizations (RFC 8628): one document per request, keyed by the device code's hash. */
@@ -151,8 +165,7 @@ export function deviceStore(context: StoreContext): DeviceMethods {
 				);
 				if (duplicate === null) return true;
 				// Either unique key held: the port answers `false` and writes nothing.
-				const keys = Object.keys(duplicate.keyPattern ?? {});
-				if (keys.includes('_id') || keys.includes('userCodeHash')) return false;
+				if (onDeviceCode(duplicate)) return false;
 				throw unexpectedDuplicate('insertDeviceAuthorization', duplicate);
 			}),
 
