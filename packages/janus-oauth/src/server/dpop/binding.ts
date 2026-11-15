@@ -12,8 +12,10 @@ export interface DPoPBinding {
 
 /**
  * What a proof binds: the access token always, the refresh token only for a
- * public client (RFC 9449 §8: a confidential client's refresh token is already
- * held by its credentials). `client` is `null` or a public record for a public client.
+ * public client (RFC 9449 §5: a confidential client's refresh token is already
+ * held by its credentials). An unbound refresh token presented with a proof
+ * stays unbound: a deliberate departure from §5's MUST.
+ * `client` is `null` or a public record for a public client.
  */
 export function bindingFor(
 	client: OAuthClientRecord | null,
