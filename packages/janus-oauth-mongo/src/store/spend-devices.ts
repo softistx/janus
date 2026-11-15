@@ -6,7 +6,7 @@ export type SpendScope =
 	| { readonly grantId: string }
 	| { readonly userId: string }
 	| { readonly clientId: string }
-	| { readonly resource: string };
+	| { readonly resource: string | Readonly<Record<'$ne', string>> };
 
 /**
  * Spends the approved, unconsumed device authorizations a revoke covers, at
