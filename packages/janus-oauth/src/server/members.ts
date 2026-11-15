@@ -1,0 +1,90 @@
+import { createClient } from '../registration/create-client';
+import { registerClient } from '../registration/dynamic';
+import { authenticateClient, clientInfo } from './client-auth';
+import { authorizeDevice } from './device/authorize';
+import { approveDevice, denyDevice, deviceRequest } from './device/decide';
+import { exchangeDeviceCode } from './device/exchange';
+import { exchange, exchangeCode } from './exchange';
+import type { ServerContext } from './options';
+import { pushAuthorizationRequest } from './par/push';
+import { exchangeRefreshToken } from './refresh';
+import { revoke } from './revoke';
+import type { OAuthServer } from './server-type';
+
+/** The token, device, pushed-request, revocation and client authentication members of an `OAuthServer`. */
+export function endpointMembers(
+	ctx: ServerContext,
+): Pick<
+	OAuthServer,
+	| 'exchangeCode'
+	| 'exchangeRefreshToken'
+	| 'authorizeDevice'
+	| 'pushAuthorizationRequest'
+	| 'deviceRequest'
+	| 'approveDevice'
+	| 'denyDevice'
+	| 'exchangeDeviceCode'
+	| 'exchange'
+	| 'revoke'
+	| 'authenticateClient'
+> {
+	return {
+		exchangeCode: (params, credentials, dpop) =>
+			exchangeCode(ctx, params, credentials, dpop),
+		exchangeRefreshToken: (params, credentials, dpop) =>
+			exchangeRefreshToken(ctx, params, credentials, dpop),
+		authorizeDevice: (params, credentials) =>
+			authorizeDevice(ctx, params, credentials),
+		pushAuthorizationRequest: (params, credentials, dpop) =>
+			pushAuthorizationRequest(ctx, params, credentials ?? null, dpop),
+		deviceRequest: (userCode) => deviceRequest(ctx, userCode),
+		approveDevice: (who, userCode, approveOptions = {}) =>
+			approveDevice(ctx, who, userCode, approveOptions),
+		denyDevice: (userCode) => denyDevice(ctx, userCode),
+		exchangeDeviceCode: (params, credentials, dpop) =>
+			exchangeDeviceCode(ctx, params, credentials, dpop),
+		exchange: (params, credentials, dpop) =>
+			exchange(ctx, params, credentials, dpop),
+		revoke: (params, credentials) => revoke(ctx, params, credentials),
+		async authenticateClient(params, credentials, authOptions) {
+			const client = await authenticateClient(
+				ctx,
+				params,
+				credentials,
+				authOptions,
+			);
+			return client === null ? null : clientInfo(client);
+		},
+	};
+}
+
+/** The client registration members of an `OAuthServer`. */
+export function registrationMembers(
+	ctx: ServerContext,
+): Pick<OAuthServer, 'createClient' | 'registration' | 'registerClient'> {
+	return {
+		createClient: (client) =>
+			createClient(
+				{ store: ctx.store, now: ctx.clock.now(), dpop: ctx.dpop !== null },
+				client,
+			),
+		registration: {
+			dynamic:
+				ctx.dynamicRegistration === 'off' || ctx.dynamicRegistration === 'open'
+					? ctx.dynamicRegistration
+					: 'restricted',
+			metadataDocuments: ctx.fetchMetadata !== null,
+		},
+		registerClient: (body) =>
+			registerClient(
+				{
+					policy: ctx.dynamicRegistration,
+					store: ctx.store,
+					now: ctx.clock.now(),
+					deviceGrant: ctx.device?.dynamicClients === true,
+					dpop: ctx.dpop !== null,
+				},
+				body,
+			),
+	};
+}
