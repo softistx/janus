@@ -181,6 +181,7 @@ export type {
 	OAuthResource,
 	OAuthServerOptions,
 } from './server/options';
+export type { OAuthPushedRequestOptions } from './server/par/options';
 export type { OAuthParams } from './server/params';
 export { s256Challenge } from './server/pkce';
 export {
