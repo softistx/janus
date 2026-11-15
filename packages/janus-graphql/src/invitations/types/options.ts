@@ -1,4 +1,9 @@
-/** What `invitationResolvers()` takes. */
+/**
+ * What `invitationResolvers()` takes. The hooks (`authorize`, `sendInvitation`,
+ * `describeScope`) are methods so that `ctx` may be typed as the application's
+ * context (`YogaInitialContext & JanusContext<typeof auth, typeof access>`),
+ * which `can(ctx, …)` reads: the resolvers hand on the context Yoga gave them.
+ */
 
 import type { Invitation, InvitationStatus } from '@softistx/janus';
 import type { DeviceCookieOptions } from '../../device';
@@ -60,24 +65,24 @@ export interface InvitationResolversOptions<
 	 * `page` for `list` (a malformed `status` or `limit` is `BAD_USER_INPUT`,
 	 * with the argument in `extensions.field`, before `authorize` is asked).
 	 */
-	readonly authorize: (
+	authorize(
 		action: InvitationAction,
 		subject: InvitationSubject,
 		ctx: Context,
-	) => boolean | Promise<boolean>;
+	): boolean | Promise<boolean>;
 	/**
 	 * Delivers the invitation's code, after `issue` and `resend` (the e-mail's
 	 * link). If it throws, the error goes up and the invitation stays pending:
 	 * `resendInvitation` sends it again.
 	 */
-	readonly sendInvitation?: (
+	sendInvitation?(
 		sent: {
 			readonly action: 'issue' | 'resend';
 			readonly invitation: Invitation;
 			readonly code: string;
 		},
 		ctx: Context,
-	) => void | Promise<void>;
+	): void | Promise<void>;
 	/**
 	 * Answer the code in `JanusIssuedInvitation.code` too, for an application
 	 * whose inviter copies the link. Off by default: `code` is null. The
@@ -103,10 +108,10 @@ export interface InvitationResolversOptions<
 	 * invitation's scope, for whoever holds the code, so answer a display name
 	 * only. Your data stays yours: nothing is stored.
 	 */
-	readonly describeScope?: (
+	describeScope?(
 		scope: string,
 		ctx: Context,
-	) =>
+	):
 		| { readonly name: string }
 		| null
 		| Promise<{ readonly name: string } | null>;

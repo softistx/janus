@@ -10,9 +10,12 @@ import {
 	janus,
 	scryptHasher,
 } from '@softistx/janus';
+import type { YogaInitialContext } from 'graphql-yoga';
 import { z } from 'zod';
-import { invitationResolvers } from '../../src/index';
+import { can, invitationResolvers, type JanusContext } from '../../src/index';
+import { setup } from '../harness';
 
+const { access } = setup();
 const user = z.strictObject({ email: z.email(), name: z.string() });
 
 const withInvitations = janus({
@@ -134,7 +137,18 @@ export function invitations() {
 			subject.page?.order === 'NEWEST',
 		answerCode: true,
 	});
+
+	// 68. A hook's `ctx` typed as something that is not a context.
+	invitationResolvers({
+		auth: withInvitations,
+		// @ts-expect-error — `ctx` is the GraphQL context, not a number.
+		authorize: (_action, _subject, ctx: number) => ctx > 0,
+		answerCode: true,
+	});
 }
+
+type AppContext = YogaInitialContext &
+	JanusContext<typeof withInvitations, typeof access>;
 
 // ── And the shapes that MUST keep compiling ─────────────────────────────────
 
@@ -158,6 +172,18 @@ export function allowed() {
 				input?.role === 'admin' ||
 				invitation?.invitedBy === 'x' ||
 				page?.limit === 5,
+			answerCode: true,
+		}),
+		// The hooks read the application's context, which `can(ctx, …)` needs.
+		invitationResolvers({
+			auth: withInvitations,
+			authorize: (_action, { scope }, ctx: AppContext) =>
+				can(ctx, 'view', { type: 'record', id: scope, doctorId: null }),
+			sendInvitation: ({ code }, ctx: AppContext) => {
+				void [code, ctx.janus];
+			},
+			describeScope: (scope, ctx: AppContext) =>
+				ctx.janus ? { name: scope } : null,
 			answerCode: true,
 		}),
 		// An instance whose invitations are for several user types.
