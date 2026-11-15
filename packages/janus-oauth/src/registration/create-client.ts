@@ -56,7 +56,12 @@ export interface OAuthCreatedClient {
  * refuse (these come from your code, not from a caller).
  */
 export async function createClient(
-	input: { readonly store: OAuthStore; readonly now: Date },
+	input: {
+		readonly store: OAuthStore;
+		readonly now: Date;
+		/** Does the server offer DPoP (`options.dpop`)? A bound client needs it. */
+		readonly dpop?: boolean;
+	},
 	client: OAuthNewClient,
 ): Promise<OAuthCreatedClient> {
 	const name = clientName(client.name);
@@ -95,6 +100,11 @@ export async function createClient(
 	) {
 		throw new TypeError(
 			'createClient: dpopBoundAccessTokens must be a boolean',
+		);
+	}
+	if (client.dpopBoundAccessTokens === true && input.dpop !== true) {
+		throw new TypeError(
+			'createClient: dpopBoundAccessTokens needs the server to offer DPoP (the dpop option of createOAuthServer)',
 		);
 	}
 	for (const grant of client.grantTypes ?? []) {

@@ -82,6 +82,8 @@ export async function registerClient(
 		readonly now: Date;
 		/** `deviceAuthorization.dynamicClients`: may a client register for the device grant? */
 		readonly deviceGrant?: boolean;
+		/** Does the server offer DPoP (`options.dpop`)? */
+		readonly dpop?: boolean;
 	},
 	body: unknown,
 ): Promise<OAuthRegisteredClient> {
@@ -97,6 +99,12 @@ export async function registerClient(
 		metadata,
 		input.deviceGrant === true,
 	);
+	if (dpopBound === true && input.dpop !== true) {
+		throw new OAuthError(
+			'invalid_client_metadata',
+			'dpop_bound_access_tokens: this server does not offer DPoP',
+		);
+	}
 	// Only a device-only client the server admits never redirects a browser (D15).
 	const deviceOnly =
 		input.deviceGrant === true &&

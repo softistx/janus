@@ -81,7 +81,10 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 			return client === null ? null : clientInfo(client);
 		},
 		createClient: (client) =>
-			createClient({ store: ctx.store, now: ctx.clock.now() }, client),
+			createClient(
+				{ store: ctx.store, now: ctx.clock.now(), dpop: ctx.dpop !== null },
+				client,
+			),
 		deviceAuthorization: ctx.device !== null,
 		pushedAuthorizationRequests:
 			ctx.par === null ? false : { required: ctx.par.required },
@@ -103,6 +106,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 					store: ctx.store,
 					now: ctx.clock.now(),
 					deviceGrant: ctx.device?.dynamicClients === true,
+					dpop: ctx.dpop !== null,
 				},
 				body,
 			),
