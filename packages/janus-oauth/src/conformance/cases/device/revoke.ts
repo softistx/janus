@@ -187,4 +187,35 @@ export const deviceRevokeCases: readonly OAuthStoreCase[] = [
 			);
 		},
 	},
+	{
+		id: 'device.revokeDryRun',
+		group: 'device',
+		name: 'revokeGrantsByResource with dryRun spends nothing: an approved authorization still polls approved',
+		needs: 'device',
+		async run({ store }) {
+			const device = deviceStoreOf(store);
+			const grant = grantOf();
+			const record = deviceOf();
+			await store.upsertGrant(grant);
+			await device.insertDeviceAuthorization(record);
+			await device.decideDeviceAuthorization(
+				record.userCodeHash,
+				approvalOf({ userId: grant.userId, grantId: grant.id }),
+				at(500),
+			);
+			await store.revokeGrantsByResource({ equals: RESOURCE }, at(2_000), {
+				dryRun: true,
+			});
+			const polled = await device.pollDeviceAuthorization(
+				record.deviceCodeHash,
+				at(20_000),
+				{ clientId: record.clientId, resource: null },
+			);
+			equal(
+				polled.status,
+				'approved',
+				'a dry run must write nothing: the approval is still held',
+			);
+		},
+	},
 ];

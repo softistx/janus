@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
+import { deviceParams, deviceSetup, pollParams } from '../../../test/device';
 import { refused } from '../../../test/flow';
 import type { OAuthError } from '../errors';
-import { deviceParams, deviceSetup, pollParams } from './device.fixtures';
 
 describe('device approval: scopes and freshness', () => {
 	it('narrows to a subset of what was asked', async () => {

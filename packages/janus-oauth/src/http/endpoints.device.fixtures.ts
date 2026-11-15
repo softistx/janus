@@ -1,7 +1,6 @@
+import { deviceSetup, upsertDeviceClient } from '../../test/device';
 import { confidentialId, confidentialSecret, issuer } from '../../test/flow';
 import { hashOAuthSecret } from '../secrets';
-import { deviceSetup } from '../server/device/device.fixtures';
-import { DEVICE_GRANT } from '../server/device/grant';
 import { createOAuthEndpoints } from './endpoints';
 
 /** A server with the device grant on, its endpoints, a confidential client that opted in, and the errors `onError` saw. */
@@ -12,16 +11,11 @@ export async function deviceWire() {
 		consentUrl: '/consent',
 		onError: (error) => errors.push(`${error.code}: ${error.message}`),
 	});
-	await env.store.upsertClient({
+	await upsertDeviceClient(env.store, env.clock, {
 		id: confidentialId,
 		name: 'Confidential device client',
-		redirectUris: [],
-		source: 'registered',
-		createdAt: env.clock.now(),
-		expiresAt: null,
 		tokenEndpointAuthMethod: 'client_secret_basic',
 		secretHash: hashOAuthSecret(confidentialSecret),
-		grantTypes: [DEVICE_GRANT],
 	});
 	const post = (
 		path: string,

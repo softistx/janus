@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { refused, setup } from '../../../test/flow';
-import { hashOAuthSecret } from '../../secrets';
-import type { OAuthError } from '../errors';
 import {
 	deviceParams,
 	deviceSetup,
 	deviceUri,
 	pollParams,
-} from './device.fixtures';
+} from '../../../test/device';
+import { refused, setup } from '../../../test/flow';
+import { hashOAuthSecret } from '../../secrets';
+import type { OAuthError } from '../errors';
 import { hashUserCode } from './user-code';
 
 const code = (error: unknown) => (error as OAuthError).code;

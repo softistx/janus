@@ -4,6 +4,7 @@ export type {
 	OAuthClientRecord,
 	OAuthClientSource,
 } from './clients';
+export { DEVICE_GRANT, OAUTH_CLIENT_GRANT_TYPES } from './clients';
 export type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
 export type {
 	OAuthDeviceAuthorizationRecord,
@@ -12,7 +13,6 @@ export type {
 	OAuthDevicePoll,
 	OAuthDevicePollExpectation,
 } from './device';
-export { OAUTH_DEVICE_SLOW_DOWN_MS } from './device';
 export type {
 	OAuthBound,
 	OAuthGrantRecord,

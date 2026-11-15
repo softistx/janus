@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { deviceParams } from '../../test/device';
 import { basic, clientId, confidentialId, resource } from '../../test/flow';
-import { deviceParams } from '../server/device/device.fixtures';
 import { deviceWire } from './endpoints.device.fixtures';
 
 describe('device authorization endpoint: client authentication', () => {

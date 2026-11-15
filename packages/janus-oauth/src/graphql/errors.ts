@@ -11,21 +11,26 @@ export function badInput(message: string): GraphQLError {
 	});
 }
 
+/** Every miss on a request answers this, whatever the cause: nothing tells the cases apart. */
+export const requestNotFound = () =>
+	denial('NOT_FOUND', 'The authorization request was not found');
+
 /**
  * No `originalError`: Yoga's default masking hides any error whose
  * `originalError` is not a `GraphQLError`, and would answer
  * `INTERNAL_SERVER_ERROR`.
  *
- * A request that is unknown, decided or lapsed is `NOT_FOUND` 404, as a
- * request that is not the viewer's; an `invalid_scope` is `BAD_USER_INPUT` 400.
- * Anything else is left as it is.
+ * An `invalid_scope` is `BAD_USER_INPUT` 400. Every other `OAuthError` is
+ * `NOT_FOUND` 404 (`requestNotFound`): a request that is unknown, decided or
+ * lapsed answers as one that is not the viewer's. An error that is not an
+ * `OAuthError` is returned as it is.
  */
 export function graphqlErrorOf(error: unknown): unknown {
 	if (!(error instanceof OAuthError)) return error;
 	if (error.code === 'invalid_scope') {
 		return badInput(error.message);
 	}
-	return denial('NOT_FOUND', 'The authorization request was not found');
+	return requestNotFound();
 }
 
 /** Runs `work`, turning an `OAuthError` into its `GraphQLError`. */

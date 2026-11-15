@@ -11,7 +11,7 @@ import type {
 	OAuthClientRecord,
 } from '../store/types';
 import { resolveClient } from './clients';
-import { OAuthError, type OAuthErrorCode } from './errors';
+import { type Fail, fail, OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param, redirectWith } from './params';
 import { isCodeChallenge } from './pkce';
@@ -62,10 +62,6 @@ function redirected(
 
 /** The longest `state`, `scope` or `nonce` string `/authorize` takes (1 KiB). */
 const MAX_PARAM = 1024;
-
-export type Fail = (
-	code: OAuthErrorCode,
-) => (description: string) => OAuthError;
 
 /** The `resource` (RFC 8707) and the scopes that resource offers. */
 export function checkTarget(
@@ -121,42 +117,44 @@ export async function authorize(
 	params: OAuthParams,
 ): Promise<AuthorizationView> {
 	// Until the client and its redirect URI are checked, an error is shown, never redirected.
-	const shown = (code: OAuthErrorCode) => (description: string) =>
-		new OAuthError(code, description);
-	const clientId = param(params, 'client_id', shown('invalid_request'));
+	const clientId = param(params, 'client_id', fail('invalid_request'));
 	if (clientId === undefined) {
-		throw shown('invalid_request')('client_id is required');
+		throw fail('invalid_request')('client_id is required');
 	}
 	const client = await resolveClient(ctx, clientId);
-	if (client === null) throw shown('invalid_client')('unknown client');
-	const redirectUri = param(params, 'redirect_uri', shown('invalid_request'));
+	if (client === null) throw fail('invalid_client')('unknown client');
+	const redirectUri = param(params, 'redirect_uri', fail('invalid_request'));
 	if (redirectUri === undefined) {
-		throw shown('invalid_request')('redirect_uri is required');
+		throw fail('invalid_request')('redirect_uri is required');
 	}
 	if (!redirectUriMatches(redirectUri, client.redirectUris)) {
-		throw shown('invalid_request')(
+		throw fail('invalid_request')(
 			'redirect_uri is not one the client registered',
 		);
 	}
 
-	const state = param(params, 'state', shown('invalid_request')) ?? null;
+	const state = param(params, 'state', fail('invalid_request')) ?? null;
 	if (state !== null && state.length > MAX_PARAM) {
-		throw shown('invalid_request')(
+		throw fail('invalid_request')(
 			`state is longer than ${MAX_PARAM} characters`,
 		);
 	}
-	const fail = (code: OAuthErrorCode) => (description: string) =>
+	const redirectFail = (code: OAuthErrorCode) => (description: string) =>
 		redirected(ctx, redirectUri, state, code, description);
 
-	if (param(params, 'response_type', fail('invalid_request')) !== 'code') {
-		throw fail('unsupported_response_type')('response_type must be code');
+	if (
+		param(params, 'response_type', redirectFail('invalid_request')) !== 'code'
+	) {
+		throw redirectFail('unsupported_response_type')(
+			'response_type must be code',
+		);
 	}
 
-	const { resourceUrl, scopes } = checkTarget(ctx, params, fail);
-	const challenge = checkPkce(params, fail);
-	const nonce = param(params, 'nonce', fail('invalid_request'));
+	const { resourceUrl, scopes } = checkTarget(ctx, params, redirectFail);
+	const challenge = checkPkce(params, redirectFail);
+	const nonce = param(params, 'nonce', redirectFail('invalid_request'));
 	if (nonce !== undefined && nonce.length > MAX_PARAM) {
-		throw fail('invalid_request')(
+		throw redirectFail('invalid_request')(
 			`nonce is longer than ${MAX_PARAM} characters`,
 		);
 	}

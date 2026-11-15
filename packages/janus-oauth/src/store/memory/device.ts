@@ -1,7 +1,7 @@
-import {
-	OAUTH_DEVICE_SLOW_DOWN_MS,
-	type OAuthDeviceAuthorizationRecord,
-	type OAuthDeviceAuthorizations,
+import { OAUTH_DEVICE_SLOW_DOWN_MS } from '../device-slow-down';
+import type {
+	OAuthDeviceAuthorizationRecord,
+	OAuthDeviceAuthorizations,
 } from '../types';
 import type { MemoryContext } from './context';
 import { copy, copyOrNull, hashed } from './records';

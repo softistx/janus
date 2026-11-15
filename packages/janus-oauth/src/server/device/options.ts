@@ -60,7 +60,7 @@ export function resolveDevice(
 }
 
 /** The device settings, or `unsupported_grant_type` when the grant is off. */
-export function deviceOf(device: DeviceContext | null): DeviceContext {
+export function requireDevice(device: DeviceContext | null): DeviceContext {
 	if (device === null) {
 		throw new OAuthError(
 			'unsupported_grant_type',

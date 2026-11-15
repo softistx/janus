@@ -308,7 +308,11 @@ are optional peers, needed only for this subpath. See
 For a client with no browser (a CLI, a TV): it asks for a pair of codes, shows the short one, and polls `/token` while the user approves on another device. Opt in on the server, and per client:
 
 ```ts
-import { createOAuthEndpoints, createOAuthServer } from '@softistx/janus-oauth';
+import {
+	createOAuthEndpoints,
+	createOAuthServer,
+	DEVICE_GRANT,
+} from '@softistx/janus-oauth';
 
 const oauth = createOAuthServer({
 	auth,
@@ -319,11 +323,11 @@ const oauth = createOAuthServer({
 	// lifetimes: { deviceCode: '10m', devicePollInterval: '5s' } are the defaults
 });
 
-// The client lists the URN in grantTypes, else `unauthorized_client`.
+// The client lists the URN (DEVICE_GRANT) in grantTypes, else `unauthorized_client`.
 await oauth.createClient({
 	name: 'Acme CLI',
 	redirectUris: ['http://127.0.0.1/callback'],
-	grantTypes: ['urn:ietf:params:oauth:grant-type:device_code'],
+	grantTypes: [DEVICE_GRANT],
 });
 
 const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' }); // adds POST /device_authorization
@@ -458,7 +462,7 @@ describeOAuthStores({
 
 The harness opens a fresh, empty store per case. Give it `faults` too, so the
 outage cases prove that a failure rejects rather than answering "absent"; with
-none, they are reported as skipped. Without a test framework, loop over `allOAuthStoreCases` calling `runOAuthStoreCase(case, harness)`; `oauthStoreCases` and `oauthStoreOutageCases` are the two halves, and `SKIP_REASONS` the skip texts. `referenceOAuthStoreHarness()` is the
+none, they are reported as skipped. A case's `needs` is one `OAuthStoreNeed` or a list of them: a custom runner normalises it with `[needs ?? []].flat()`, never `needs === 'faults'`. Without a test framework, loop over `allOAuthStoreCases` calling `runOAuthStoreCase(case, harness)`; `oauthStoreCases` and `oauthStoreOutageCases` are the two halves, and `SKIP_REASONS` the skip texts. `referenceOAuthStoreHarness()` is the
 example to copy.
 
 ## API
@@ -476,7 +480,7 @@ example to copy.
 | `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS` | Frozen `lifetimes` and `registration` for an MCP-facing server, to spread into `createOAuthServer`; loopback redirects match any port |
 | `OAuthBound`, `OAuthGrantListOptions` | `{ type, id }`, the object a grant is bound to (`approve`'s `bound`, `principal.bound`, `grant.bound`), and `grants.list`'s `{ bound? }` filter |
 | `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check. `listClients`, `listClientGrants`, `revokeClientGrants` and `listBoundGrants` (bound grants) are optional; without them the admin calls of `oauth.grants` throw a `TypeError` |
-| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token' \| 'urn:ietf:params:oauth:grant-type:device_code'`, the `grantTypes` of a client (absent means the first two; the device grant is never implied) |
+| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType`, `DEVICE_GRANT` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token' \| 'urn:ietf:params:oauth:grant-type:device_code'`, the `grantTypes` of a client (absent means the first two; the device grant is never implied); `DEVICE_GRANT` is that URN as a constant |
 | `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findCurrentKey(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
@@ -491,7 +495,7 @@ example to copy.
 | `createOAuthIssuers({ resolve, build, endpoints?, cache?, clock? })` | Several issuers in one process: `{ handle(request), serverFor(request), evict(issuer) }` (`handle` only when `endpoints` is given) over a per-issuer LRU cache of built servers (`cache.max` default `100`, `cache.idle` default `'1h'`). `resolve` answers `{ issuer, version }` or `null` (404), `build` answers the `createOAuthServer` options and runs on a miss or a new `version`. [Guide](docs/guide/issuers.md) |
 | `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
 | `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth: server \| (ctx) => server, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin?, bound?, beforeUserCodeLookup? })`; the device fields `oauthDeviceRequest`, `approveOAuthDeviceRequest`, `denyOAuthDeviceRequest` |
-| `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`; for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
+| `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`, and the `OAuthStoreNeed` type of a case's `needs` (a list: normalise it with `[needs ?? []].flat()`); for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
 
@@ -604,7 +608,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Forty plausible mistakes, forty refused at compile time.**
+**Fifty-three plausible mistakes, fifty-three refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
@@ -613,7 +617,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, a `createClient` with `private_key_jwt`, a `bound` given as its id alone or without its `type`, a write to an `OAuthBound`'s field, a read of `principal.bound.id` without the `null` check, a `bearerCaller` result used as a caller before narrowing out the `Response`, a `bearerCaller` with no `resource`, and a `bound` resolver option whose `allowed` is a flag or missing.
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, a `createClient` with `private_key_jwt`, a `bound` given as its id alone or without its `type`, a write to an `OAuthBound`'s field, a read of `principal.bound.id` without the `null` check, a `bearerCaller` result used as a caller before narrowing out the `Response`, a `bearerCaller` with no `resource`, and a `bound` resolver option whose `allowed` is a flag or missing, and, for the device grant, a grant type written `'device_code'` instead of its URN, `deviceAuthorization: {}` or with a `URL` as its `verificationUri` or a non-boolean `dynamicClients`, a `lifetimes.deviceCode` of `'10 minutes'`, a `beforeUserCodeLookup` that is a label, not a function, an `approveDevice` that binds to a bare id or takes a numeric user code, a `decideDeviceAuthorization` decision that is approved with no `grantId` or is neither approved nor denied, and a `pollDeviceAuthorization` with no `expect` or an `expect` with no `resource`.
 
 The device store methods (`insertDeviceAuthorization`, `findDeviceAuthorization`, `decideDeviceAuthorization`, `pollDeviceAuthorization`) are optional on `OAuthStore`, like `listBoundGrants`, so the compiler cannot say that a store has all four or none: that is a run-time check (`assertOAuthStore` throws a `TypeError` naming the missing one, and `createOAuthServer({ deviceAuthorization })` one over a store with none).
 

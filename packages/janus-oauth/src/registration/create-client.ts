@@ -2,12 +2,14 @@
 
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import { clientInfo, type OAuthClientInfo } from '../server/client-auth';
-import type {
-	OAuthClientAuthMethod,
-	OAuthClientGrantType,
-	OAuthClientRecord,
-	OAuthStore,
+import {
+	OAUTH_CLIENT_GRANT_TYPES,
+	type OAuthClientAuthMethod,
+	type OAuthClientGrantType,
+	type OAuthClientRecord,
+	type OAuthStore,
 } from '../store/types';
+import { grantList } from './client-metadata';
 import { clientName } from './client-name';
 import { redirectUriProblem } from './redirect-uri';
 
@@ -60,13 +62,9 @@ export async function createClient(
 		);
 	}
 	for (const grant of client.grantTypes ?? []) {
-		if (
-			grant !== 'authorization_code' &&
-			grant !== 'refresh_token' &&
-			grant !== 'urn:ietf:params:oauth:grant-type:device_code'
-		) {
+		if (!OAUTH_CLIENT_GRANT_TYPES.includes(grant)) {
 			throw new TypeError(
-				'createClient: grantTypes may only hold authorization_code, refresh_token and urn:ietf:params:oauth:grant-type:device_code',
+				`createClient: grantTypes may only hold ${grantList(true)}`,
 			);
 		}
 	}

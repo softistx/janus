@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { refused, resource } from '../../../test/flow';
-import type { OAuthError } from '../errors';
 import {
 	deviceParams,
 	deviceSetup,
 	deviceUri,
 	pollParams,
-} from './device.fixtures';
-import { DEVICE_GRANT } from './grant';
+} from '../../../test/device';
+import { refused, resource } from '../../../test/flow';
+import { DEVICE_GRANT } from '../../store/types';
+import type { OAuthError } from '../errors';
 
 const code = (error: unknown) => (error as OAuthError).code;
 

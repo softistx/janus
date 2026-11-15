@@ -1,10 +1,24 @@
 /** The metadata checks of an RFC 7591 request: its shape, auth method (`none` or `client_secret_basic`), grants, response types and name. */
 
 import { OAuthError } from '../server/errors';
+import {
+	DEVICE_GRANT,
+	OAUTH_CLIENT_GRANT_TYPES,
+	type OAuthClientGrantType,
+} from '../store/types';
 import { clientName } from './client-name';
 
-export const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
-const GRANTS = ['authorization_code', 'refresh_token'];
+const GRANTS: readonly string[] = OAUTH_CLIENT_GRANT_TYPES;
+
+/** `a, b and c` for the grant types a message names, the device one only when it is offered. */
+export function grantList(offerDevice: boolean): string {
+	const names: readonly OAuthClientGrantType[] = offerDevice
+		? OAUTH_CLIENT_GRANT_TYPES
+		: OAUTH_CLIENT_GRANT_TYPES.filter((grant) => grant !== DEVICE_GRANT);
+	return offerDevice
+		? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+		: names.join(', ');
+}
 
 export function invalid(description: string): OAuthError {
 	return new OAuthError('invalid_client_metadata', description);
@@ -64,14 +78,8 @@ export function checkedMetadata(
 			'grant_types: the device authorization grant is not offered to dynamically registered clients',
 		);
 	}
-	if (
-		grants?.some(
-			(grant) => grant !== DEVICE_GRANT && !GRANTS.includes(grant),
-		) === true
-	) {
-		throw invalid(
-			`grant_types may only hold authorization_code, refresh_token${deviceGrant ? ` and ${DEVICE_GRANT}` : ''}`,
-		);
+	if (grants?.some((grant) => !GRANTS.includes(grant)) === true) {
+		throw invalid(`grant_types may only hold ${grantList(deviceGrant)}`);
 	}
 	const responses = stringList(metadata, 'response_types');
 	if (responses?.some((type) => type !== 'code') === true) {

@@ -1,7 +1,7 @@
 /** The authorization server metadata document (RFC 8414). */
 
 import type { OAuthServer } from '../server/create';
-import { DEVICE_GRANT } from '../server/device/grant';
+import { DEVICE_GRANT } from '../store/types';
 
 export interface AuthorizationServerMetadata {
 	readonly issuer: string;

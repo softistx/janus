@@ -1,7 +1,6 @@
 /** The device GraphQL specs' setup: the device grant on, one opted-in client, a pending user code. */
 
-import { deviceParams } from '../server/device/device.fixtures';
-import { DEVICE_GRANT } from '../server/device/grant';
+import { deviceParams, deviceUri, upsertDeviceClient } from '../../test/device';
 import { type Env, graphqlSetup } from './graphql.fixtures';
 
 type Options = Parameters<typeof graphqlSetup>[0];
@@ -12,20 +11,12 @@ export async function deviceGraphql(options: Options = {}, device = true) {
 		server: device
 			? {
 					deviceAuthorization: {
-						verificationUri: 'https://id.example.test/device',
+						verificationUri: deviceUri,
 					},
 				}
 			: {},
 	});
-	await env.store.upsertClient({
-		id: 'device-1',
-		name: 'Device client',
-		redirectUris: [],
-		source: 'registered',
-		createdAt: env.clock.now(),
-		expiresAt: null,
-		grantTypes: [DEVICE_GRANT],
-	});
+	await upsertDeviceClient(env.store, env.clock);
 	return env;
 }
 
@@ -33,3 +24,15 @@ export async function deviceGraphql(options: Options = {}, device = true) {
 export async function pendingUserCode(env: Env): Promise<string> {
 	return (await env.oauth.authorizeDevice(deviceParams())).user_code;
 }
+
+/** The three operations the device specs send. */
+export const lookup = `query ($userCode: String!) {
+	oauthDeviceRequest(userCode: $userCode) {
+		client { id name host } resource scopes { name label } expiresAt
+	}
+}`;
+export const approve = `mutation ($userCode: String!, $scopes: [String!], $bound: OAuthBoundInput) {
+	approveOAuthDeviceRequest(userCode: $userCode, scopes: $scopes, bound: $bound)
+}`;
+export const deny =
+	'mutation ($userCode: String!) { denyOAuthDeviceRequest(userCode: $userCode) }';

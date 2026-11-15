@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { deviceParams, pollParams } from '../../test/device';
 import { resource } from '../../test/flow';
-import { deviceParams, pollParams } from '../server/device/device.fixtures';
 import { deviceWire } from './endpoints.device.fixtures';
 
 describe('device grant at the token endpoint', () => {

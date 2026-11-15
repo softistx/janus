@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { issuer, setup } from '../../test/flow';
-import { DEVICE_GRANT } from '../server/device/grant';
+import { DEVICE_GRANT } from '../store/types';
 import { createOAuthEndpoints } from './endpoints';
 import { deviceWire } from './endpoints.device.fixtures';
 import { get, wire } from './endpoints.fixtures';

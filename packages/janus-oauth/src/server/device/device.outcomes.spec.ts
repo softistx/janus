@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { deviceParams, deviceSetup, pollParams } from '../../../test/device';
 import {
 	clientId,
 	codeOf,
@@ -8,9 +9,8 @@ import {
 	resource,
 	tokenRequest,
 } from '../../../test/flow';
+import { DEVICE_GRANT } from '../../store/types';
 import type { OAuthError } from '../errors';
-import { deviceParams, deviceSetup, pollParams } from './device.fixtures';
-import { DEVICE_GRANT } from './grant';
 
 const code = (error: unknown) => (error as OAuthError).code;
 

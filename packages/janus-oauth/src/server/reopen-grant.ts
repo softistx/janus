@@ -1,8 +1,9 @@
 /** The grant a consent opens: re-opening the user's standing one, after closing what a narrower consent must not leave alive. */
 
 import { mintId } from '@softistx/janus';
-import type { OAuthBound, OAuthGrantRecord } from '../store/types';
+import type { OAuthBound, OAuthGrantRecord, SecretHash } from '../store/types';
 import { sameBound } from './bound';
+import { OAuthError } from './errors';
 import type { ServerContext } from './options';
 
 /** What a consent is for: the client and the resource of the request. */
@@ -72,4 +73,50 @@ export async function reopenGrant(
 		await ctx.store.revokeGrant(existing.id, now);
 	}
 	return openGrant(ctx, userId, taken, scopes, bound, now);
+}
+
+/** What `settleApproval` needs: the approval just won and the grant it names. */
+interface Approval {
+	readonly userId: string;
+	readonly pending: Taken;
+	/** The user's standing grant when the approval was decided, `null` for a first consent. */
+	readonly standing: OAuthGrantRecord | null;
+	readonly scopes: readonly string[];
+	readonly bound: OAuthBound | undefined;
+	readonly now: Date;
+	/** The id the decision named: the standing grant's, or a new one. */
+	readonly grantId: string;
+	/** The approval just won, which a narrowing revoke must not spend. */
+	readonly spare: SecretHash;
+}
+
+/**
+ * After a device approval won its decision: a narrower consent closes the
+ * earlier tokens and the other held approvals (sparing this one), then the
+ * grant is re-opened. `invalid_request` when a concurrent first consent
+ * created the grant under another id, which the decided approval does not name.
+ */
+export async function settleApproval(
+	ctx: ServerContext,
+	approval: Approval,
+): Promise<void> {
+	const { userId, pending, standing, scopes, bound, now, grantId } = approval;
+	if (narrowsGrant(standing, scopes, bound)) {
+		await ctx.store.revokeGrant(standing.id, now, { spare: approval.spare });
+	}
+	const grant = await openGrant(
+		ctx,
+		userId,
+		pending,
+		scopes,
+		bound,
+		now,
+		grantId,
+	);
+	if (grant.id !== grantId) {
+		throw new OAuthError(
+			'invalid_request',
+			'another consent for this client raced this one: ask the device for a new code',
+		);
+	}
 }

@@ -1,4 +1,4 @@
-/** The re-check both token grants make before they mint: grant standing, user active, scopes capped. */
+/** The re-check the token grants make before they mint: grant standing, user active, scopes capped. */
 
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
@@ -15,7 +15,7 @@ export async function standingScopes(
 		readonly userId: string;
 		readonly scopes: readonly string[];
 	},
-	what: 'code' | 'token',
+	what: 'code' | 'token' | 'device authorization',
 ): Promise<string[]> {
 	const failed = (description: string) =>
 		new OAuthError('invalid_grant', description);

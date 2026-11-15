@@ -102,3 +102,6 @@ export const fail =
 	(code: OAuthErrorCode) =>
 	(description: string): OAuthError =>
 		new OAuthError(code, description);
+
+/** The type of `fail`: what `checkTarget` and the parameter readers take to build their refusals. */
+export type Fail = typeof fail;
