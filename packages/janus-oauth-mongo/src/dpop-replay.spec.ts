@@ -104,4 +104,16 @@ describe('createMongoDPoPReplayCache', () => {
 			createMongoDPoPReplayCache(undefined as unknown as never),
 		).toThrow(TypeError);
 	});
+
+	it('reports the type of a bad database, never its value', () => {
+		const uri = 'mongodb://user:secret@host/db';
+		let message = '';
+		try {
+			createMongoDPoPReplayCache(uri as unknown as never);
+		} catch (caught) {
+			message = (caught as Error).message;
+		}
+		expect(message).toContain('(got string)');
+		expect(message).not.toContain('secret');
+	});
 });
