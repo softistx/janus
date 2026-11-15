@@ -3,6 +3,18 @@ import { setup } from '../../test/flow';
 import { hashOAuthSecret } from '../secrets';
 
 describe('creating a confidential client', () => {
+	it('createClient accepts the device grant URN in grantTypes', async () => {
+		const { oauth, store } = setup();
+		const created = await oauth.createClient({
+			name: 'TV',
+			redirectUris: ['https://tv.example.test/cb'],
+			grantTypes: ['urn:ietf:params:oauth:grant-type:device_code'],
+		});
+		expect((await store.findClient(created.client.id))?.grantTypes).toEqual([
+			'urn:ietf:params:oauth:grant-type:device_code',
+		]);
+	});
+
 	it('createClient answers the plain secret once and stores only its hash', async () => {
 		const { oauth, store } = setup();
 		const created = await oauth.createClient({
