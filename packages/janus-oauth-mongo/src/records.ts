@@ -41,6 +41,17 @@ const grantTypes = (r: {
 	readonly grantTypes?: readonly OAuthClientGrantType[] | undefined;
 }) => (r.grantTypes === undefined ? {} : { grantTypes: [...r.grantTypes] });
 
+/** The pushed-request flag of a client, only when it has one (`false` stays `false`). */
+const requirePar = (r: {
+	readonly requirePushedAuthorizationRequests?: boolean | undefined;
+}) =>
+	r.requirePushedAuthorizationRequests === undefined
+		? {}
+		: {
+				requirePushedAuthorizationRequests:
+					r.requirePushedAuthorizationRequests,
+			};
+
 export type ClientDocument = DocumentOf<typeof oauthClients>;
 export type RequestDocument = DocumentOf<typeof oauthRequests>;
 export type CodeDocument = DocumentOf<typeof oauthCodes>;
@@ -57,6 +68,7 @@ export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
 	expiresAt: dateOrNull(r.expiresAt),
 	...clientAuth(r),
 	...grantTypes(r),
+	...requirePar(r),
 });
 
 export const toClient = (d: ClientDocument): OAuthClientRecord => ({
@@ -68,6 +80,7 @@ export const toClient = (d: ClientDocument): OAuthClientRecord => ({
 	expiresAt: dateOrNull(d.expiresAt),
 	...clientAuth(d),
 	...grantTypes(d),
+	...requirePar(d),
 });
 
 export const toRequestDocument = (

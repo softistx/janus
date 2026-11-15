@@ -68,6 +68,8 @@ export const oauthClients = defineCollection({
 				]),
 			)
 			.optional(),
+		/** Absent means not required. */
+		requirePushedAuthorizationRequests: z.boolean().optional(),
 	}),
 	indexes: [
 		{
