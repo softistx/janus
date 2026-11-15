@@ -96,6 +96,17 @@ describe('syncMongoOAuth', () => {
 		});
 	}, 30_000);
 
+	it('syncs the unpartitioned DPoP replay collection with the partitioned layout', async () => {
+		const db = server.client.db('oauthSyncPartitionedReplay');
+		const reports = await syncMongoOAuthPartitioned(db);
+		expect(reports.map((report) => report.name)).toContain('oauthDpopReplay');
+		const found = await db.collection('oauthDpopReplay').indexes();
+		expect(found.find((one) => one.name === 'expiry')).toMatchObject({
+			key: { expiresAt: 1 },
+			expireAfterSeconds: 0,
+		});
+	}, 30_000);
+
 	it('prefixes the device indexes with the partition, except the TTL', async () => {
 		const db = server.client.db('oauthSyncPartitioned');
 		await syncMongoOAuthPartitioned(db);
