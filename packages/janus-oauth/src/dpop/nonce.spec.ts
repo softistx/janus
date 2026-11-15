@@ -67,4 +67,14 @@ describe('DPoP nonces', () => {
 		clock.advance(1_000);
 		expect(nonces.accepts(first)).toBe(false);
 	});
+
+	it('refuses an empty secret, an empty issuer and a bad window', () => {
+		expect(() => createDPoPNonces({ secret: '', issuer })).toThrow(TypeError);
+		expect(() => createDPoPNonces({ secret, issuer: '' })).toThrow(TypeError);
+		for (const window of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+			expect(() => createDPoPNonces({ secret, issuer, window })).toThrow(
+				/window/,
+			);
+		}
+	});
 });

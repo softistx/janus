@@ -27,7 +27,18 @@ export function createDPoPNonces(options: {
 	readonly window?: number;
 	readonly clock?: Clock;
 }): DPoPNonces {
+	if (typeof options.secret !== 'string' || options.secret === '') {
+		throw new TypeError('createDPoPNonces: secret must not be empty');
+	}
+	if (typeof options.issuer !== 'string' || options.issuer === '') {
+		throw new TypeError('createDPoPNonces: issuer must not be empty');
+	}
 	const window = options.window ?? DEFAULT_WINDOW_MS;
+	if (!Number.isFinite(window) || window <= 0) {
+		throw new TypeError(
+			'createDPoPNonces: window must be a positive number of milliseconds',
+		);
+	}
 	const clock = options.clock ?? systemClock;
 	const at = (index: number): string =>
 		createHmac('sha256', options.secret)
