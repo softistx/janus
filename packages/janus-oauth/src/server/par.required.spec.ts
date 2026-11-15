@@ -27,6 +27,13 @@ describe('authorize when the server requires pushed requests', () => {
 		expect(url.searchParams.get('iss')).toBe('https://id.example.test');
 	});
 
+	it('shows an over-long state instead of redirecting it', async () => {
+		const { oauth } = await parSetup(required);
+		expect(
+			await refused(oauth.authorize(query({ state: 'x'.repeat(1025) }))),
+		).toMatchObject({ code: 'invalid_request', redirectTo: undefined });
+	});
+
 	it('checks the client and the redirect URI first, shown not redirected', async () => {
 		const { oauth } = await parSetup(required);
 		expect(

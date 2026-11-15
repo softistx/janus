@@ -9,7 +9,11 @@ import type {
 	OAuthAuthorizationRequestRecord,
 	OAuthClientRecord,
 } from '../store/types';
-import { checkAuthorizationParams, checkRedirectUri } from './authorize-params';
+import {
+	checkAuthorizationParams,
+	checkRedirectUri,
+	checkState,
+} from './authorize-params';
 import { resolveClient } from './clients';
 import { fail, OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
@@ -83,7 +87,7 @@ export async function authorize(
 	const clientRequires = client.requirePushedAuthorizationRequests === true;
 	if (ctx.par?.required === true || clientRequires) {
 		const redirectUri = checkRedirectUri(client, params);
-		const state = param(params, 'state', fail('invalid_request')) ?? null;
+		const state = checkState(params);
 		throw redirected(
 			ctx,
 			redirectUri,
