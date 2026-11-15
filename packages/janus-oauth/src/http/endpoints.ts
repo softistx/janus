@@ -101,7 +101,7 @@ export interface OAuthEndpoints {
 	readonly metadata: OAuthHandler;
 	/** GET: validates, keeps the request pending, redirects to your `consentUrl`. */
 	readonly authorize: OAuthHandler;
-	/** POST, form body: `authorization_code` and `refresh_token` grants. */
+	/** POST, form body: `authorization_code`, `refresh_token` and device (RFC 8628 §3.4) grants. */
 	readonly token: OAuthHandler;
 	/** POST, JSON body: RFC 7591. Present only when dynamic registration is on. */
 	readonly register: OAuthHandler | undefined;

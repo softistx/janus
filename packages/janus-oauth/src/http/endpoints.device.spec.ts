@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'bun:test';
-import { basic, issuer, resource, setup } from '../../test/flow';
+import {
+	basic,
+	clientId,
+	confidentialId,
+	confidentialSecret,
+	issuer,
+	resource,
+	setup,
+} from '../../test/flow';
+import { hashOAuthSecret } from '../secrets';
 import {
 	deviceParams,
 	deviceSetup,
@@ -12,7 +21,22 @@ import { get } from './endpoints.fixtures';
 
 async function deviceWire() {
 	const env = await deviceSetup();
-	const endpoints = createOAuthEndpoints(env.oauth, { consentUrl: '/consent' });
+	const errors: string[] = [];
+	const endpoints = createOAuthEndpoints(env.oauth, {
+		consentUrl: '/consent',
+		onError: (error) => errors.push(`${error.code}: ${error.message}`),
+	});
+	await env.store.upsertClient({
+		id: confidentialId,
+		name: 'Confidential device client',
+		redirectUris: [],
+		source: 'registered',
+		createdAt: env.clock.now(),
+		expiresAt: null,
+		tokenEndpointAuthMethod: 'client_secret_basic',
+		secretHash: hashOAuthSecret(confidentialSecret),
+		grantTypes: [DEVICE_GRANT],
+	});
 	const post = (
 		path: string,
 		body: Record<string, string | undefined>,
@@ -30,7 +54,7 @@ async function deviceWire() {
 				),
 			),
 		});
-	return { ...env, endpoints, post };
+	return { ...env, endpoints, post, errors };
 }
 
 describe('device authorization endpoint (RFC 8628)', () => {
@@ -106,16 +130,88 @@ describe('device authorization endpoint (RFC 8628)', () => {
 	it('refuses a client that did not opt in with unauthorized_client', async () => {
 		const { endpoints, post } = await deviceWire();
 		const response = await endpoints.deviceAuthorization?.(
+			post('/device_authorization', deviceParams({ client_id: clientId })),
+		);
+		expect(response?.status).toBe(400);
+		expect(await response?.json()).toMatchObject({
+			error: 'unauthorized_client',
+		});
+	});
+
+	it('refuses JSON and other media types: a device request is a form', async () => {
+		const { endpoints } = await deviceWire();
+		for (const type of ['application/json', 'text/plain', '']) {
+			const response = await endpoints.deviceAuthorization?.(
+				new Request(`${issuer}/device_authorization`, {
+					method: 'POST',
+					headers: type === '' ? {} : { 'content-type': type },
+					body: JSON.stringify(deviceParams()),
+				}),
+			);
+			expect(response?.status).toBe(400);
+			expect(await response?.json()).toMatchObject({
+				error: 'invalid_request',
+			});
+		}
+	});
+
+	it('authenticates a confidential client from the Basic header', async () => {
+		const { endpoints, post } = await deviceWire();
+		const response = await endpoints.deviceAuthorization?.(
 			post(
 				'/device_authorization',
 				{ scope: 'read', resource },
 				{ authorization: basic() },
 			),
 		);
-		expect(response?.status).toBe(400);
-		expect(await response?.json()).toMatchObject({
-			error: 'unauthorized_client',
-		});
+		expect(response?.status).toBe(200);
+		expect(await response?.json()).toHaveProperty('device_code');
+	});
+
+	it('answers 401 with WWW-Authenticate for a wrong secret or an unreadable Basic header', async () => {
+		const { endpoints, post } = await deviceWire();
+		for (const authorization of [
+			basic(confidentialId, 'wrong'),
+			'Basic !!!',
+			`Basic ${btoa('no-colon')}`,
+			'Basic ',
+		]) {
+			const response = await endpoints.deviceAuthorization?.(
+				post(
+					'/device_authorization',
+					{ scope: 'read', resource },
+					{ authorization },
+				),
+			);
+			expect(response?.status).toBe(401);
+			expect(response?.headers.get('www-authenticate')).toStartWith('Basic');
+			expect(await response?.json()).toMatchObject({ error: 'invalid_client' });
+		}
+	});
+
+	it('never puts a device_code in an error body or in what onError receives', async () => {
+		const { endpoints, post, errors } = await deviceWire();
+		const asked = (await (
+			await endpoints.deviceAuthorization?.(
+				post('/device_authorization', deviceParams()),
+			)
+		)?.json()) as { device_code: string };
+		const bodies = [
+			await endpoints.token(
+				post('/token', pollParams(asked.device_code, { resource })),
+			),
+			await endpoints.token(
+				post('/token', pollParams(asked.device_code, { resource })),
+			),
+			await endpoints.token(
+				post('/token', pollParams(asked.device_code, { client_id: 'nobody' })),
+			),
+		];
+		const texts = await Promise.all(bodies.map((r) => r.text()));
+		expect(errors.length).toBeGreaterThan(0);
+		for (const text of [...texts, ...errors]) {
+			expect(text).not.toContain(asked.device_code);
+		}
 	});
 
 	it('refuses an unknown scope with invalid_scope', async () => {

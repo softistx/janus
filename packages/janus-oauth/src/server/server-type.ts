@@ -134,12 +134,12 @@ export interface OAuthServer {
 	 * rules refuse.
 	 */
 	createClient(client: OAuthNewClient): Promise<OAuthCreatedClient>;
+	/** Whether `deviceAuthorization` is set: the endpoint and the metadata of RFC 8628 exist only then. */
+	readonly deviceAuthorization: boolean;
 	/**
 	 * Which registration paths are on, for the metadata document
 	 * (`registration_endpoint`, `client_id_metadata_document_supported`).
 	 */
-	/** Whether `deviceAuthorization` is set: the endpoint and the metadata of RFC 8628 exist only then. */
-	readonly deviceAuthorization: boolean;
 	readonly registration: {
 		readonly dynamic: 'off' | 'open' | 'restricted';
 		readonly metadataDocuments: boolean;
