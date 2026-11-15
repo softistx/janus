@@ -12,7 +12,7 @@
  * createSchema({ typeDefs: [janusTypeDefs, oauthTypeDefs, typeDefs], resolvers });
  * ```
  */
-export const oauthTypeDefs: string = `"""
+export const oauthViewerTypeDefs: string = `"""
 An application asking for access, or one the viewer allowed.
 """
 type OAuthClient {

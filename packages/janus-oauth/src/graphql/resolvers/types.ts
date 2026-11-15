@@ -15,7 +15,13 @@ export interface OAuthGraphQLContext {
 /** The part of `createOAuthServer()`'s result the resolvers call. */
 export type OAuthGraphQLServer = Pick<
 	OAuthServer,
-	'request' | 'approve' | 'deny' | 'grants'
+	| 'request'
+	| 'approve'
+	| 'deny'
+	| 'grants'
+	| 'deviceRequest'
+	| 'approveDevice'
+	| 'denyDevice'
 >;
 
 /** Picks the server a request is for; it may be async. A failure rejects the field. */
@@ -89,6 +95,16 @@ export interface OAuthResolversOptions<
 	 * capability (`listBoundGrants`).
 	 */
 	readonly bound?: OAuthBoundOptions<Ctx>;
+	/**
+	 * Runs before every user-code lookup: `oauthDeviceRequest`,
+	 * `approveOAuthDeviceRequest` and `denyOAuthDeviceRequest`, once the viewer
+	 * is known to be signed in and before the store is read. The user code is
+	 * short and typed by hand, so rate-limit the guesses here (per viewer, per
+	 * IP): throw a GraphQL error and it reaches the client unchanged, the store
+	 * unread. Written as a method so an application can type `ctx` as its own
+	 * context.
+	 */
+	beforeUserCodeLookup?(ctx: Ctx): void | Promise<void>;
 }
 
 /** `oauthResolvers({ bound })`: who may bind a grant to what. */
