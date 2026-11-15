@@ -77,7 +77,7 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
   templates are given `logoUrl` and `supportUrl` when set.
 
 - **Passkey notices** — 0.17.0. `passkeyAdded` and `passkeyRemoved`, in English and French: an e-mail when a passkey is added to an account and when one is removed.
-- **The invitation e-mail** (next minor) — `invitation(to, { inviter?,
+- **The invitation e-mail** (0.16.0) — `invitation(to, { inviter?,
   organization, role?, link, expiresAt })`, in English and French: it invites
   an address to join an organisation — who invited, to which, optionally as
   which role, a button to your own accept page, and how long the invitation
@@ -86,14 +86,14 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
   sends this e-mail and hands over every field. Seventeen e-mails now, and seventeen templates to pass for a locale
   beyond `en` and `fr`.
 
-- **Social account notices** (next minor) — `socialLinked(to, { provider,
+- **Social account notices** (0.15.0) — `socialLinked(to, { provider,
   when })` and `socialUnlinked(to, { provider, when })`, in English and
   French: they tell a user a social account was linked to, or removed from,
   their account, from `@softistx/janus` 0.38's `user.socialLinked` and
   `user.socialUnlinked` events. Sixteen e-mails now, and sixteen templates to
   pass for a locale beyond `en` and `fr`.
 
-- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+- **Moved to `@softistx` on GitHub Packages** (0.14.0) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 
 - **A sign-up attempted e-mail, v0.11.0.** `signUpAttempted(to, { device?,

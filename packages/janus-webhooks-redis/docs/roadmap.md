@@ -31,11 +31,11 @@ Nothing yet.
 
 ## Shipped
 
-- **API key events** (next minor) — reads back `user.apiKeyCreated` and `user.apiKeyRevoked` deliveries; upgrade every process before the first one is sent.
+- **API key events** (0.11.0) — reads back `user.apiKeyCreated` and `user.apiKeyRevoked` deliveries; upgrade every process before the first one is sent.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
-- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+- **Moved to `@softistx` on GitHub Packages** (0.7.0) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 
 - **A sign-in from a new device, v0.5.0** — a delivery of

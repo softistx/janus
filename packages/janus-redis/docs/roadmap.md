@@ -33,7 +33,7 @@ Nothing yet.
 
 ## Shipped
 
-- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+- **Moved to `@softistx` on GitHub Packages** (0.6.0) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 
 - **`reauthenticateSession` in one script, v0.4.0** — for `@softistx/janus`

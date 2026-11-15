@@ -30,14 +30,14 @@ Nothing yet.
 
 ## Shipped
 
-- **API keys** (next minor) — `apiKeys: true` opts in on `/drizzle` and `/mongo`: `connectKit` checks the `api_keys` table or collection at connect and wires the store as `adapters.apiKeyStore`.
+- **API keys** (0.6.0) — `apiKeys: true` opts in on `/drizzle` and `/mongo`: `connectKit` checks the `api_keys` table or collection at connect and wires the store as `adapters.apiKeyStore`.
 
 - **Social login** (0.3.0) — the linked-accounts store comes wired with the
   others: on MongoDB the `socialLinks` collection is checked and wired, and
   on PostgreSQL the `social_links` table is wired when the `tables` you pass
   define it. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 
-- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+- **Moved to `@softistx` on GitHub Packages** (0.2.0) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 
 - **The first release, v0.1.0**: PostgreSQL through `@softistx/janus-drizzle`, at
