@@ -4,6 +4,7 @@ import { hashOAuthSecret, mintOAuthSecret } from '../../secrets';
 import { checkAuthorizationParams } from '../authorize-params';
 import {
 	authenticateClient,
+	isConfidential,
 	type OAuthClientCredentials,
 } from '../client-auth';
 import { resolveClient } from '../clients';
@@ -44,6 +45,10 @@ export async function pushAuthorizationRequest(
 	) {
 		const bodyId = param(params, 'client_id', fail('invalid_request'));
 		if (bodyId !== undefined) client = await resolveClient(ctx, bodyId);
+		// Only a public client may be known by its id alone.
+		if (client !== null && isConfidential(client)) {
+			throw new OAuthError('invalid_client', 'client authentication failed');
+		}
 	}
 	if (client === null) {
 		throw new OAuthError('invalid_client', 'client authentication failed');

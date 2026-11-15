@@ -97,12 +97,6 @@ export interface CheckedAuthorizationParams {
 	readonly nonce: string | undefined;
 }
 
-/**
- * Checks the parameters of an authorization request for `client`. The
- * `redirect_uri` and `state` refusals are always plain (shown, never
- * redirected); every later one is built by `failFor(redirectUri, state)`, so
- * `/authorize` redirects them and `/par` answers them as JSON.
- */
 /** The request's `state`, or `null`; one over the cap is `invalid_request`, shown, never redirected. */
 export function checkState(params: OAuthParams): string | null {
 	const state = param(params, 'state', fail('invalid_request')) ?? null;
@@ -114,6 +108,12 @@ export function checkState(params: OAuthParams): string | null {
 	return state;
 }
 
+/**
+ * Checks the parameters of an authorization request for `client`. The
+ * `redirect_uri` and `state` refusals are always plain (shown, never
+ * redirected); every later one is built by `failFor(redirectUri, state)`, so
+ * `/authorize` redirects them and `/par` answers them as JSON.
+ */
 export function checkAuthorizationParams(
 	ctx: ServerContext,
 	client: OAuthClientRecord,
