@@ -29,12 +29,12 @@ Nothing yet.
 
 ## Shipped
 
-- **API key events** (next minor) — `user.apiKeyCreated` and `user.apiKeyRevoked` are posted, and known to `types`, `verifyWebhook` and the queue conformance cases.
+- **API key events** (0.12.0) — `user.apiKeyCreated` and `user.apiKeyRevoked` are posted, and known to `types`, `verifyWebhook` and the queue conformance cases.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
 - **Social login** — 0.10.0. The `user.socialLinked` and `user.socialUnlinked` events a webhook can subscribe to, posted with their `provider` and never the provider's account id or e-mail. [#359](https://github.com/softistx/nxgt-janus/issues/359)
-- **Moved to `@softistx` on GitHub Packages** (next minor) — formerly
+- **Moved to `@softistx` on GitHub Packages** (0.9.0) — formerly
   the `@nxgt` scope on npm; same names under the new scope, published privately.
 
 - **A sign-in from a new device, v0.7.0** — `user.newDeviceSignedIn`, from
