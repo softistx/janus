@@ -35,6 +35,12 @@ export interface OAuthNewClient {
 	 * served at `/authorize`.
 	 */
 	readonly requirePushedAuthorizationRequests?: boolean;
+	/**
+	 * Make the client use DPoP-bound access tokens (RFC 9449 §5.2): the token
+	 * endpoint refuses its requests without a proof. Needs the server's `dpop`
+	 * option, else a token request of this client is a `TypeError`.
+	 */
+	readonly dpopBoundAccessTokens?: boolean;
 }
 
 /** What `createClient` answers. */
@@ -83,6 +89,14 @@ export async function createClient(
 			'createClient: requirePushedAuthorizationRequests must be a boolean',
 		);
 	}
+	if (
+		client.dpopBoundAccessTokens !== undefined &&
+		typeof client.dpopBoundAccessTokens !== 'boolean'
+	) {
+		throw new TypeError(
+			'createClient: dpopBoundAccessTokens must be a boolean',
+		);
+	}
 	for (const grant of client.grantTypes ?? []) {
 		if (!OAUTH_CLIENT_GRANT_TYPES.includes(grant)) {
 			throw new TypeError(
@@ -118,6 +132,9 @@ export async function createClient(
 					requirePushedAuthorizationRequests:
 						client.requirePushedAuthorizationRequests,
 				}),
+		...(client.dpopBoundAccessTokens === undefined
+			? {}
+			: { dpopBoundAccessTokens: client.dpopBoundAccessTokens }),
 		...(secret === null
 			? {}
 			: {

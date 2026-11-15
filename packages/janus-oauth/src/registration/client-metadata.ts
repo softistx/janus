@@ -32,6 +32,7 @@ export interface ClientMetadata {
 	readonly response_types?: unknown;
 	readonly client_name?: unknown;
 	readonly require_pushed_authorization_requests?: unknown;
+	readonly dpop_bound_access_tokens?: unknown;
 }
 
 export function stringList(
@@ -67,6 +68,7 @@ export function checkedMetadata(
 	readonly name: string | null;
 	readonly method: 'none' | 'client_secret_basic';
 	readonly requirePar: boolean | undefined;
+	readonly dpopBound: boolean | undefined;
 } {
 	const method = metadata.token_endpoint_auth_method ?? 'none';
 	if (method !== 'none' && method !== 'client_secret_basic') {
@@ -93,5 +95,9 @@ export function checkedMetadata(
 	if (requirePar !== undefined && typeof requirePar !== 'boolean') {
 		throw invalid('require_pushed_authorization_requests must be a boolean');
 	}
-	return { grants, name: name.name, method, requirePar };
+	const dpopBound = metadata.dpop_bound_access_tokens;
+	if (dpopBound !== undefined && typeof dpopBound !== 'boolean') {
+		throw invalid('dpop_bound_access_tokens must be a boolean');
+	}
+	return { grants, name: name.name, method, requirePar, dpopBound };
 }

@@ -47,6 +47,7 @@ export interface OAuthRegisteredClient {
 	readonly response_types: readonly string[];
 	/** Echoed when the request sent it (RFC 9126 §6.2). */
 	readonly require_pushed_authorization_requests?: boolean;
+	readonly dpop_bound_access_tokens?: boolean;
 }
 
 /** Wiring-time check of the policy; a `TypeError` for an entry that could never be registered. */
@@ -92,7 +93,7 @@ export async function registerClient(
 		);
 	}
 	const metadata = asMetadata(body);
-	const { grants, name, method, requirePar } = checkedMetadata(
+	const { grants, name, method, requirePar, dpopBound } = checkedMetadata(
 		metadata,
 		input.deviceGrant === true,
 	);
@@ -128,6 +129,7 @@ export async function registerClient(
 		...(requirePar === undefined
 			? {}
 			: { requirePushedAuthorizationRequests: requirePar }),
+		...(dpopBound === undefined ? {} : { dpopBoundAccessTokens: dpopBound }),
 		...(secret === null
 			? {}
 			: {
@@ -150,5 +152,6 @@ export async function registerClient(
 		...(requirePar === undefined
 			? {}
 			: { require_pushed_authorization_requests: requirePar }),
+		...(dpopBound === undefined ? {} : { dpop_bound_access_tokens: dpopBound }),
 	};
 }
