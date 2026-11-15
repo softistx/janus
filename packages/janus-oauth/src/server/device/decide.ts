@@ -10,7 +10,7 @@ import {
 } from '../decide';
 import { OAuthError } from '../errors';
 import type { ServerContext } from '../options';
-import { narrowsGrant, openGrant } from '../reopen-grant';
+import { settleApproval } from '../reopen-grant';
 import { requireDevice } from './options';
 import { hashUserCode } from './user-code';
 
@@ -116,29 +116,17 @@ export async function approveDevice(
 	);
 	// Lost to a concurrent decision (or the code lapsed): nothing was written.
 	if (decided == null) throw gone();
-	// A narrower consent closes the earlier tokens and the other held
-	// approvals; the approval just won is spared from that spend.
-	if (narrowsGrant(standing, scopes, bound)) {
-		await ctx.store.revokeGrant(standing.id, now, { spare: userCodeHash });
-	}
-	const grant = await openGrant(
-		ctx,
+	await settleApproval(ctx, {
 		userId,
 		pending,
+		standing,
 		scopes,
 		bound,
 		now,
 		grantId,
-	);
-	// A concurrent first consent created the grant under another id: the
-	// decided approval would name a grant that does not exist.
-	if (grant.id !== grantId) {
-		throw new OAuthError(
-			'invalid_request',
-			'another consent for this client raced this one: ask the device for a new code',
-		);
-	}
-	return { grantId: grant.id };
+		spare: userCodeHash,
+	});
+	return { grantId };
 }
 
 /** The user refuses: the client's next poll is `access_denied`. */
