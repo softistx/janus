@@ -5,7 +5,7 @@
 
 import { StoreFailure } from '@softistx/janus';
 import type { ProtectedResource } from '../http/protected-resource';
-import type { OAuthPrincipal } from '../server/authenticate';
+import type { OAuthPrincipal, OAuthRefusal } from '../server/authenticate';
 import type { OAuthServer } from '../server/create';
 import type { OAuthBound } from '../store/types';
 
@@ -42,7 +42,7 @@ export interface BearerCallerOptions {
 	/** The users and their API keys: `janus({ apiKeys })`. */
 	readonly accounts: BearerAccounts;
 	/** The authorization server whose access tokens are accepted. */
-	readonly oauth: Pick<OAuthServer, 'authenticate'>;
+	readonly oauth: Pick<OAuthServer, 'authenticateRequest'>;
 	/**
 	 * This API, as `protectedResource()` describes it: a token for another
 	 * resource is refused, the 401's challenge points at its metadata, and an
@@ -50,7 +50,7 @@ export interface BearerCallerOptions {
 	 */
 	readonly resource: Pick<
 		ProtectedResource,
-		'resourceUrl' | 'scopes' | 'challengeHeader'
+		'resourceUrl' | 'scopes' | 'challengeHeader' | 'dpop'
 	>;
 }
 
@@ -74,7 +74,45 @@ export type BearerCallerOf = (
 	request: Request,
 ) => Promise<BearerCaller | Response>;
 
-const BEARER = /^Bearer\s/i;
+const CREDENTIALS = /^(Bearer|DPoP)\s/i;
+
+const MESSAGES = new Map([
+	[
+		'invalid_token',
+		'The token is unknown, expired, revoked or for another resource.',
+	],
+	[
+		'invalid_dpop_proof',
+		'The DPoP proof is missing, invalid or not for this request and token.',
+	],
+	['use_dpop_nonce', 'Retry with a DPoP proof that carries the DPoP-Nonce.'],
+]);
+
+type ChallengeError = NonNullable<
+	Parameters<ProtectedResource['challengeHeader']>[0]
+>['error'];
+
+/** The 401 of a refused token: the challenge of its scheme, and the nonce to retry with. */
+function tokenRefusal(
+	resource: BearerCallerOptions['resource'],
+	refused: Pick<OAuthRefusal, 'scheme' | 'error'> & { nonce?: string },
+): Response {
+	// No credentials the scheme could read is a bad token, as it always was.
+	const error = (
+		refused.error === 'invalid_request' ? 'invalid_token' : refused.error
+	) as NonNullable<ChallengeError>;
+	const message =
+		refused.scheme === 'DPoP' && error === 'invalid_token'
+			? "The token is not good for this request: it is unknown, expired, revoked or for another resource, or it is bound to a DPoP key and was not sent as `Authorization: DPoP` with that key's proof (or is not bound and requires none)."
+			: (MESSAGES.get(error) ?? '');
+	return refusal(401, error, message, {
+		'www-authenticate': resource.challengeHeader({
+			error,
+			scheme: refused.scheme,
+		}),
+		...(refused.nonce === undefined ? {} : { 'dpop-nonce': refused.nonce }),
+	});
+}
 
 /** A refusal: a JSON body, in English, that an MCP client shows as it is. */
 function refusal(
@@ -103,7 +141,7 @@ const oauthCaller = (principal: OAuthPrincipal): BearerCaller => ({
 });
 
 /**
- * Who a request's `Authorization: Bearer` credential is: an API key of
+ * Who a request's `Authorization: Bearer` (or `DPoP`) credential is: an API key of
  * `accounts`, or an access token `oauth` issued for `resource`.
  *
  * ```ts
@@ -121,6 +159,11 @@ const oauthCaller = (principal: OAuthPrincipal): BearerCaller => ({
  * - **401 `invalid_token`**, with the challenge and `error="invalid_token"`,
  *   for a bearer that is no standing key and no good access token for this
  *   resource;
+ * - **401 `invalid_token`, `invalid_dpop_proof` or `use_dpop_nonce`**, with a
+ *   `DPoP algs="…"` challenge (and `DPoP-Nonce` for the last), for a
+ *   DPoP-bound token (`Authorization: DPoP`, plus its `DPoP` proof) that is
+ *   sent as a bearer or with a missing, bad or foreign proof, and for a plain
+ *   bearer token when the resource requires DPoP;
  * - **503 `unavailable`**, with `Retry-After: 5`, when a store throws
  *   `StoreFailure`: an outage is never a 401.
  *
@@ -153,24 +196,19 @@ export function bearerCaller(options: BearerCallerOptions): BearerCallerOf {
 			};
 		}
 		if (principal !== null) return unauthenticated();
-		const found = await oauth.authenticate(request, {
+		const found = await oauth.authenticateRequest(request, {
 			resource: resource.resourceUrl,
 		});
-		if (found !== null) return oauthCaller(found);
-		return refusal(
-			401,
-			'invalid_token',
-			'The token is unknown, expired, revoked or for another resource.',
-			{
-				'www-authenticate': resource.challengeHeader({
-					error: 'invalid_token',
-				}),
-			},
-		);
+		if ('refused' in found) return tokenRefusal(resource, found.refused);
+		// A resource that requires DPoP takes no plain bearer token.
+		if (resource.dpop?.required === true && found.ok.jkt === null) {
+			return tokenRefusal(resource, { scheme: 'DPoP', error: 'invalid_token' });
+		}
+		return oauthCaller(found.ok);
 	}
 
 	return async (request) => {
-		if (!BEARER.test(request.headers.get('authorization') ?? '')) {
+		if (!CREDENTIALS.test(request.headers.get('authorization') ?? '')) {
 			return unauthenticated();
 		}
 		try {

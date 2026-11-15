@@ -91,6 +91,7 @@ describe('JWT access tokens (RFC 9068)', () => {
 				grantId,
 				scopes: ['read'],
 				bound: null,
+				jkt: null,
 			});
 		});
 

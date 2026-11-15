@@ -3,8 +3,10 @@
 import { decodeJwt } from 'jose';
 import { SKEW_SECONDS, verifyDPoPProof } from '../../dpop/proof';
 import { replayKey } from '../../dpop/replay';
+import type { DPoPProof } from '../../dpop/types';
 import { fail, OAuthError, UseDPoPNonceError } from '../errors';
 import type { ServerContext } from '../options';
+import type { DPoPContext } from './options';
 
 /** The `DPoP` header of a token or `/par` request, with what its proof must name. */
 export interface DPoPRequest {
@@ -30,19 +32,17 @@ function claimedNonce(proof: string): string | undefined {
 }
 
 /**
- * The thumbprint (`jkt`) of the key a token or `/par` request proves, or `undefined`
- * when `dpop` is unset on the server or the request carries no proof. Throws
- * `invalid_dpop_proof` or `use_dpop_nonce` (a `UseDPoPNonceError`), and spends
- * the proof's `jti` in the replay cache, so call it before anything is consumed.
+ * Verifies the proof of `dpop` (against `accessToken` when one is given, for a
+ * protected-resource request) and spends its `jti` in the replay cache.
+ * Throws `invalid_dpop_proof` or `use_dpop_nonce` (a `UseDPoPNonceError`).
+ * `ctx.dpop` must be set and `dpop.proof` non-null.
  */
-export async function endpointProofJkt(
+export async function checkedProof(
 	ctx: ServerContext,
-	dpop: DPoPRequest | undefined,
-): Promise<string | undefined> {
-	const settings = ctx.dpop;
-	if (settings === null || dpop === undefined || dpop.proof === null) {
-		return undefined;
-	}
+	settings: DPoPContext,
+	dpop: DPoPRequest & { readonly proof: string },
+	accessToken?: string,
+): Promise<DPoPProof> {
 	if (dpop.proof.includes(',')) {
 		throw fail('invalid_dpop_proof')(
 			'the request has more than one DPoP proof',
@@ -51,7 +51,7 @@ export async function endpointProofJkt(
 	const now = ctx.clock.now();
 	const { nonces } = settings;
 	const claimed = nonces === null ? undefined : claimedNonce(dpop.proof);
-	let proof: Awaited<ReturnType<typeof verifyDPoPProof>>;
+	let proof: DPoPProof;
 	try {
 		proof = await verifyDPoPProof(dpop.proof, {
 			method: dpop.method,
@@ -59,6 +59,7 @@ export async function endpointProofJkt(
 			now,
 			algorithms: settings.algorithms,
 			proofLifetime: settings.proofLifetimeMs,
+			...(accessToken === undefined ? {} : { accessToken }),
 			...(nonces === null
 				? {}
 				: {
@@ -88,5 +89,23 @@ export async function endpointProofJkt(
 			throw fail('invalid_dpop_proof')('the proof was already used');
 		}
 	}
-	return proof.jkt;
+	return proof;
+}
+
+/**
+ * The thumbprint (`jkt`) of the key a token or `/par` request proves, or `undefined`
+ * when `dpop` is unset on the server or the request carries no proof. Throws
+ * `invalid_dpop_proof` or `use_dpop_nonce` (a `UseDPoPNonceError`), and spends
+ * the proof's `jti` in the replay cache, so call it before anything is consumed.
+ */
+export async function endpointProofJkt(
+	ctx: ServerContext,
+	dpop: DPoPRequest | undefined,
+): Promise<string | undefined> {
+	const settings = ctx.dpop;
+	if (settings === null || dpop === undefined) return undefined;
+	const { proof } = dpop;
+	if (proof === null) return undefined;
+	const { jkt } = await checkedProof(ctx, settings, { ...dpop, proof });
+	return jkt;
 }

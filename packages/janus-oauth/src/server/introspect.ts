@@ -13,7 +13,8 @@ export type OAuthIntrospection =
 			/** Space-separated; what the grant still allows. */
 			readonly scope: string;
 			readonly client_id: string;
-			readonly token_type: 'Bearer';
+			/** `DPoP` for a token bound to a key (RFC 9449 §6.2), else `Bearer`. */
+			readonly token_type: 'Bearer' | 'DPoP';
 			/** Seconds since the epoch. */
 			readonly exp: number;
 			readonly iat: number;
@@ -24,6 +25,8 @@ export type OAuthIntrospection =
 			readonly iss: string;
 			/** Only for a JWT access token. */
 			readonly jti?: string;
+			/** Only for a DPoP-bound token (RFC 9449 §6.2): the key's thumbprint. */
+			readonly cnf?: { readonly jkt: string };
 	  };
 
 export interface OAuthIntrospectOptions {
@@ -63,16 +66,18 @@ export async function introspect(
 		return { active: false };
 	}
 	const { token } = found;
+	const jkt = token.jkt ?? null;
 	return {
 		active: true,
 		scope: found.scopes.join(' '),
 		client_id: token.clientId,
-		token_type: 'Bearer',
+		token_type: jkt === null ? 'Bearer' : 'DPoP',
 		exp: seconds(token.expiresAt),
 		iat: seconds(token.createdAt),
 		sub: token.userId,
 		aud: token.resource,
 		iss: ctx.issuer,
 		...(found.jti === null ? {} : { jti: found.jti }),
+		...(jkt === null ? {} : { cnf: { jkt } }),
 	};
 }

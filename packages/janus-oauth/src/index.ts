@@ -141,8 +141,11 @@ export {
 } from './registration/redirect-uri';
 export { hashOAuthSecret, mintOAuthSecret } from './secrets';
 export type {
+	OAuthAuthenticateInput,
 	OAuthAuthenticateOptions,
+	OAuthAuthentication,
 	OAuthPrincipal,
+	OAuthRefusal,
 } from './server/authenticate';
 export type { AuthorizationView } from './server/authorize';
 export type {
