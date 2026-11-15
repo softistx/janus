@@ -1,5 +1,15 @@
 # @softistx/janus-oidc
 
+## 0.3.17
+
+### Patch Changes
+
+- [#789](https://github.com/softistx/nxgt-janus/pull/789) [`40d8506`](https://github.com/softistx/nxgt-janus/commit/40d85067f733b0bbda4e6fcddb937c7ca9e811ba) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Documents that the discovery document carries `device_authorization_endpoint` when the OAuth server has the device grant on (`@softistx/janus-oauth`, [#500](https://github.com/softistx/nxgt-janus/issues/500)).
+
+- [#779](https://github.com/softistx/nxgt-janus/pull/779) [`97acd77`](https://github.com/softistx/nxgt-janus/commit/97acd77293a600aee438bc57cc819b265180ea60) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Declarations are now emitted by TypeScript 7.
+- Updated dependencies [[`5616e11`](https://github.com/softistx/nxgt-janus/commit/5616e11de3155c7af98da904794e2ccf9d06573a), [`97acd77`](https://github.com/softistx/nxgt-janus/commit/97acd77293a600aee438bc57cc819b265180ea60)]:
+  - @softistx/janus-oauth@0.12.0
+
 ## 0.3.16
 
 ### Patch Changes
