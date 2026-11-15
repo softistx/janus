@@ -46,8 +46,8 @@ export async function signingKeyFor(
 		: await currentSigningKey(ctx.signingKeys, now);
 }
 
-/** The token pair for a consumed authorization code, with the refresh chain capped from `now`. */
-export function mintForCode(
+/** The token pair for a grant a consumed code or an approved device authorization opens, with the refresh chain capped from `now`. */
+export function mintForGrant(
 	ctx: ServerContext,
 	stored: {
 		readonly grantId: string;

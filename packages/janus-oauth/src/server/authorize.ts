@@ -11,7 +11,12 @@ import type {
 	OAuthClientRecord,
 } from '../store/types';
 import { resolveClient } from './clients';
-import { OAuthError, type OAuthErrorCode } from './errors';
+import {
+	type Fail,
+	OAuthError,
+	type OAuthErrorCode,
+	fail as shownError,
+} from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param, redirectWith } from './params';
 import { isCodeChallenge } from './pkce';
@@ -62,10 +67,6 @@ function redirected(
 
 /** The longest `state`, `scope` or `nonce` string `/authorize` takes (1 KiB). */
 const MAX_PARAM = 1024;
-
-export type Fail = (
-	code: OAuthErrorCode,
-) => (description: string) => OAuthError;
 
 /** The `resource` (RFC 8707) and the scopes that resource offers. */
 export function checkTarget(
@@ -121,8 +122,7 @@ export async function authorize(
 	params: OAuthParams,
 ): Promise<AuthorizationView> {
 	// Until the client and its redirect URI are checked, an error is shown, never redirected.
-	const shown = (code: OAuthErrorCode) => (description: string) =>
-		new OAuthError(code, description);
+	const shown = shownError;
 	const clientId = param(params, 'client_id', shown('invalid_request'));
 	if (clientId === undefined) {
 		throw shown('invalid_request')('client_id is required');

@@ -1,7 +1,7 @@
-import { denial, requireFresh } from '@softistx/janus-graphql';
+import { requireFresh } from '@softistx/janus-graphql';
 import { OAuthError } from '../../server/errors';
 import type { OAuthBound } from '../../store/types';
-import { graphqlErrorOf, translated } from '../errors';
+import { graphqlErrorOf, requestNotFound, translated } from '../errors';
 import { boundFor } from './bound';
 import { clientOf, type ResolverKit } from './shared';
 import type {
@@ -9,10 +9,6 @@ import type {
 	OAuthResolver,
 	OAuthResolversOptions,
 } from './types';
-
-/** Every miss answers this, whatever the cause: nothing tells the cases apart. */
-const notFound = () =>
-	denial('NOT_FOUND', 'The authorization request was not found');
 
 /** What the three fields share: the viewer and server, and the user-code hook. */
 function deviceKit<Ctx extends OAuthGraphQLContext>(
@@ -47,7 +43,7 @@ function deviceQuery<Ctx extends OAuthGraphQLContext>(
 			const { oauth } = await guarded(ctx);
 			await beforeLookup(ctx);
 			const view = await translated(() => oauth.deviceRequest(userCode));
-			if (view === null) throw notFound();
+			if (view === null) throw requestNotFound();
 			return {
 				client: clientOf(view.client.id, view.client.name),
 				resource: view.resource,
@@ -91,9 +87,9 @@ function deviceMutation<Ctx extends OAuthGraphQLContext>(
 					},
 				);
 			} catch (error) {
-				// An unasked scope is a miss, as an unknown code: see `notFound`.
+				// An unasked scope is a miss, as an unknown code: see `requestNotFound`.
 				if (error instanceof OAuthError && error.code === 'invalid_scope') {
-					throw notFound();
+					throw requestNotFound();
 				}
 				throw graphqlErrorOf(error);
 			}

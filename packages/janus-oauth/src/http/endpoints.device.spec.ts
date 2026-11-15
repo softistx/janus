@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { deviceParams, deviceSetup, deviceUri } from '../../test/device';
 import { issuer, setup } from '../../test/flow';
-import {
-	deviceParams,
-	deviceSetup,
-	deviceUri,
-} from '../server/device/device.fixtures';
 import { createOAuthEndpoints } from './endpoints';
 import { deviceWire } from './endpoints.device.fixtures';
 import { get } from './endpoints.fixtures';

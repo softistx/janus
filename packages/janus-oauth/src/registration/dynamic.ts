@@ -7,12 +7,13 @@
 
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import { OAuthError } from '../server/errors';
-import type {
-	OAuthClientGrantType,
-	OAuthClientRecord,
-	OAuthStore,
+import {
+	DEVICE_GRANT,
+	type OAuthClientGrantType,
+	type OAuthClientRecord,
+	type OAuthStore,
 } from '../store/types';
-import { asMetadata, checkedMetadata, DEVICE_GRANT } from './client-metadata';
+import { asMetadata, checkedMetadata } from './client-metadata';
 import { checkedRedirectUris } from './redirect-policy';
 import { redirectUriProblem } from './redirect-uri';
 

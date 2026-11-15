@@ -188,6 +188,7 @@ export {
 	type OAuthTokenResponseHook,
 	STANDARD_TOKEN_FIELDS,
 } from './server/token-response';
+export { OAUTH_DEVICE_SLOW_DOWN_MS } from './store/device-slow-down';
 export { createMemoryOAuthStore } from './store/memory';
 export {
 	assertOAuthStore,
@@ -225,4 +226,4 @@ export type {
 	OAuthTokenPair,
 	SecretHash,
 } from './store/types';
-export { OAUTH_DEVICE_SLOW_DOWN_MS } from './store/types';
+export { DEVICE_GRANT } from './store/types';

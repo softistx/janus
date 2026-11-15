@@ -1,9 +1,9 @@
 /** The token endpoint's `authorization_code` grant (RFC 6749 §4.1.3, RFC 7636, RFC 8707). */
 
 import { hashOAuthSecret } from '../secrets';
+import { DEVICE_GRANT } from '../store/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { exchangeDeviceCode } from './device/exchange';
-import { DEVICE_GRANT } from './device/grant';
 import { fail, OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
@@ -11,7 +11,7 @@ import { verifyPkce } from './pkce';
 import { exchangeRefreshToken } from './refresh';
 import { standingScopes } from './standing';
 import { tokenResponse } from './token-response';
-import { mintForCode, signingKeyFor, storeTokens } from './tokens';
+import { mintForGrant, signingKeyFor, storeTokens } from './tokens';
 
 /** The token endpoint's answer (RFC 6749 §5.1). */
 export interface OAuthTokenResponse {
@@ -86,7 +86,7 @@ export async function exchangeCode(
 	}
 	const scopes = await standingScopes(ctx, stored, 'code');
 
-	const tokens = await mintForCode(ctx, stored, scopes, signingKey, now);
+	const tokens = await mintForGrant(ctx, stored, scopes, signingKey, now);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...stored,
 		grantType: 'authorization_code',

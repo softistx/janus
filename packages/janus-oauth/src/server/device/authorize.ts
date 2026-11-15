@@ -2,6 +2,7 @@
 
 import { hashOAuthSecret, mintOAuthSecret } from '../../secrets';
 import type { OAuthClientRecord } from '../../store/types';
+import { DEVICE_GRANT } from '../../store/types';
 import { checkTarget } from '../authorize';
 import {
 	authenticateClient,
@@ -10,8 +11,7 @@ import {
 import { fail, OAuthError } from '../errors';
 import type { ServerContext } from '../options';
 import type { OAuthParams } from '../params';
-import { DEVICE_GRANT } from './grant';
-import { deviceOf } from './options';
+import { requireDevice } from './options';
 import { displayUserCode, generateUserCode, hashUserCode } from './user-code';
 
 /** The device authorization response (RFC 8628 §3.2), as the endpoint will serialise it. */
@@ -56,7 +56,7 @@ export async function authorizeDevice(
 	params: OAuthParams,
 	credentials: OAuthClientCredentials | null = null,
 ): Promise<OAuthDeviceAuthorization> {
-	const device = deviceOf(ctx.device);
+	const device = requireDevice(ctx.device);
 	const client = await deviceClient(ctx, params, credentials);
 	const { resourceUrl, scopes } = checkTarget(ctx, params, fail);
 

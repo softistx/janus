@@ -11,7 +11,7 @@ import {
 import { OAuthError } from '../errors';
 import type { ServerContext } from '../options';
 import { narrowsGrant, openGrant } from '../reopen-grant';
-import { deviceOf } from './options';
+import { requireDevice } from './options';
 import { hashUserCode } from './user-code';
 
 /** A pending device authorization, as the verification page shows it. */
@@ -34,7 +34,7 @@ export async function deviceRequest(
 	ctx: ServerContext,
 	userCode: string,
 ): Promise<OAuthDeviceRequestView | null> {
-	deviceOf(ctx.device);
+	requireDevice(ctx.device);
 	const record = await ctx.store.findDeviceAuthorization?.(
 		hashUserCode(userCode),
 	);
@@ -65,7 +65,7 @@ export async function approveDevice(
 	userCode: string,
 	options: ApproveOptions,
 ): Promise<{ readonly grantId: string }> {
-	deviceOf(ctx.device);
+	requireDevice(ctx.device);
 	const userId = 'via' in who ? who.user.id : who.id;
 	const amr = validAmr(options.amr);
 	const bound = checkBound(options.bound, 'approveDevice');
@@ -146,7 +146,7 @@ export async function denyDevice(
 	ctx: ServerContext,
 	userCode: string,
 ): Promise<void> {
-	deviceOf(ctx.device);
+	requireDevice(ctx.device);
 	const decided = await ctx.store.decideDeviceAuthorization?.(
 		hashUserCode(userCode),
 		{ status: 'denied' },

@@ -2,6 +2,7 @@
 
 import { hashOAuthSecret } from '../../secrets';
 import type { OAuthDevicePoll } from '../../store/types';
+import { DEVICE_GRANT } from '../../store/types';
 import type { OAuthClientCredentials } from '../client-auth';
 import { fail } from '../errors';
 import type { OAuthTokenResponse } from '../exchange';
@@ -9,10 +10,9 @@ import type { ServerContext } from '../options';
 import { type OAuthParams, param } from '../params';
 import { standingScopes } from '../standing';
 import { tokenResponse } from '../token-response';
-import { mintForCode, openIdOf, signingKeyFor, storeTokens } from '../tokens';
+import { mintForGrant, openIdOf, signingKeyFor, storeTokens } from '../tokens';
 import { deviceClient } from './authorize';
-import { DEVICE_GRANT } from './grant';
-import { deviceOf } from './options';
+import { requireDevice } from './options';
 
 /** What a poll that did not hand the approval over means to the client: always a thrown error. */
 async function pollOutcome(
@@ -47,7 +47,7 @@ export async function exchangeDeviceCode(
 	params: OAuthParams,
 	credentials: OAuthClientCredentials | null = null,
 ): Promise<OAuthTokenResponse> {
-	deviceOf(ctx.device);
+	requireDevice(ctx.device);
 	const invalid = fail('invalid_request');
 	if (param(params, 'grant_type', invalid) !== DEVICE_GRANT) {
 		throw fail('unsupported_grant_type')(`grant_type must be ${DEVICE_GRANT}`);
@@ -82,7 +82,7 @@ export async function exchangeDeviceCode(
 	const scopes = await standingScopes(
 		ctx,
 		{ grantId, userId, scopes: stored.scopes },
-		'code',
+		'device authorization',
 	);
 	const source = {
 		...openIdOf(stored),
@@ -91,7 +91,7 @@ export async function exchangeDeviceCode(
 		clientId: stored.clientId,
 		resource: stored.resource,
 	};
-	const tokens = await mintForCode(ctx, source, scopes, signingKey, now);
+	const tokens = await mintForGrant(ctx, source, scopes, signingKey, now);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...source,
 		grantType: DEVICE_GRANT,

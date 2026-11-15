@@ -2,9 +2,6 @@ import type { Id } from '@softistx/janus';
 import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
 import type { OAuthOpenIdFields } from './openid';
 
-/** How far a `slow_down` answer pushes the polling interval, in milliseconds (RFC 8628 §3.5). */
-export const OAUTH_DEVICE_SLOW_DOWN_MS = 5_000;
-
 /**
  * A device authorization (RFC 8628), as a store holds it: a pending request
  * from a client with no browser, waiting for a user to approve it on another

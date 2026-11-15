@@ -3,7 +3,11 @@
  * fields to it (how an OpenID Provider adds `id_token`).
  */
 
-import type { OAuthGrantRecord, OAuthOpenIdFields } from '../store/types';
+import type {
+	OAuthClientGrantType,
+	OAuthGrantRecord,
+	OAuthOpenIdFields,
+} from '../store/types';
 import { clientInfo, type OAuthClientInfo } from './client-auth';
 import { resolveClient } from './clients';
 import { OAuthError } from './errors';
@@ -25,10 +29,7 @@ export const STANDARD_TOKEN_FIELDS = [
  * and not yet stored, so a hook that throws leaves no token behind.
  */
 export interface OAuthTokenResponseContext extends OAuthOpenIdFields {
-	readonly grantType:
-		| 'authorization_code'
-		| 'refresh_token'
-		| 'urn:ietf:params:oauth:grant-type:device_code';
+	readonly grantType: OAuthClientGrantType;
 	/** The tokens about to be answered, as the client will receive them. */
 	readonly tokens: {
 		readonly accessToken: string;
