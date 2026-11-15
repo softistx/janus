@@ -57,4 +57,10 @@ export interface OAuthClientRecord {
 	 * such a client at `/authorize`.
 	 */
 	readonly requirePushedAuthorizationRequests?: boolean;
+	/**
+	 * `true` when the client's access tokens must be DPoP-bound (RFC 9449 §5.2:
+	 * `dpop_bound_access_tokens`). Absent and `false` both mean not required,
+	 * but a store keeps them as written.
+	 */
+	readonly dpopBoundAccessTokens?: boolean;
 }

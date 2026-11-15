@@ -14,6 +14,8 @@ export interface OAuthAccessTokenRecord extends OAuthOpenIdFields {
 	readonly createdAt: Date;
 	readonly expiresAt: Date;
 	readonly revokedAt: Date | null;
+	/** The JWK SHA-256 thumbprint (RFC 7638) of the DPoP key the token is bound to (RFC 9449 `cnf.jkt`). Absent means not bound, never `null`. */
+	readonly jkt?: string;
 }
 
 /** A refresh token, as a store holds it: used once, then replaced by its successor. */
@@ -33,6 +35,8 @@ export interface OAuthRefreshTokenRecord extends OAuthOpenIdFields {
 	/** When this token was exchanged for its successor; `null` while it stands. Set by `rotateRefreshToken`. */
 	readonly rotatedAt: Date | null;
 	readonly revokedAt: Date | null;
+	/** The DPoP key thumbprint the refresh token is bound to (a public client's); the successor inherits it. Absent means not bound, never `null`. */
+	readonly jkt?: string;
 }
 
 /** What `rotateRefreshToken` answers. */

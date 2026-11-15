@@ -18,6 +18,8 @@ export interface OAuthCodeRecord extends OAuthOpenIdFields {
 	readonly expiresAt: Date;
 	/** When the code was spent; `null` while it stands. Set by `consumeOAuthCode`, never by the caller. */
 	readonly consumedAt: Date | null;
+	/** The thumbprint of the DPoP key the request announced (`dpop_jkt`, RFC 9449 §10); the token request must prove that key. Absent means none, never `null`. */
+	readonly dpopJkt?: string;
 }
 
 /** What `consumeOAuthCode` answers. */
