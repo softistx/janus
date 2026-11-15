@@ -139,4 +139,26 @@ describe('dynamic registration and the device grant', () => {
 		});
 		expect((await oauth.registerClient(request)).grant_types).toEqual([urn]);
 	});
+
+	it('admits a device client with no redirect under the restricted policy, and refuses a list with nothing usable', async () => {
+		const { oauth } = setup({
+			registration: {
+				dynamic: { redirectUris: ['https://claude.ai/api/mcp/auth_callback'] },
+			},
+			deviceAuthorization: { verificationUri, dynamicClients: true },
+		});
+		const answer = await oauth.registerClient({
+			client_name: 'TV',
+			grant_types: [urn],
+		});
+		expect(answer.redirect_uris).toEqual([]);
+		expect(
+			await refused(
+				oauth.registerClient({
+					client_name: 'TV',
+					grant_types: ['refresh_token'],
+				}),
+			),
+		).toMatchObject({ code: 'invalid_client_metadata' });
+	});
 });

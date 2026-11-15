@@ -68,7 +68,7 @@ export type OAuthDevicePoll =
 	| { readonly status: 'denied' }
 	/** Lapsed, and never handed over. */
 	| { readonly status: 'expired' }
-	/** Already handed over, or spent by a revoke: a replay. The record is answered so the server can revoke `grantId`. */
+	/** Already handed over: a replay. The record is answered so the server can revoke `grantId`. A record spent by a revoke is `denied`, not this. */
 	| {
 			readonly status: 'replayed';
 			readonly authorization: OAuthDeviceAuthorizationRecord;
@@ -138,8 +138,9 @@ export interface OAuthDeviceAuthorizations {
 	 * 2. already handed over (`consumedAt` set), even lapsed since, **for as
 	 *    long as the store keeps the record** (a store with its own expiry
 	 *    answers `absent` once it dropped it): `replayed`. A record spent by
-	 *    `revokeGrant`, `revokeUserGrants` or `revokeClientGrants` is handed
-	 *    over in this sense too;
+	 *    `revokeGrant`, `revokeUserGrants`, `revokeClientGrants` or
+	 *    `revokeGrantsByResource` is **not** handed over: it is `denied` (step
+	 *    4), so a poll on it revokes nothing;
 	 * 3. `expiresAt <= now`: `expired`;
 	 * 4. `denied`: `denied`;
 	 * 5. polled before `lastPolledAt + intervalMs`: `slow_down`, which **adds

@@ -9,6 +9,7 @@ import type {
 import type { MemoryContext } from './context';
 import { copy } from './records';
 import { revokeByResource } from './revoke-by-resource';
+import { spendDevices } from './spend-devices';
 
 type GrantMethods = Required<
 	Pick<
@@ -52,22 +53,11 @@ const grantOf = (
 			one.resource === resource,
 	);
 
-/** Revokes a grant and its tokens, and spends the approved device authorizations under it; `false` when there is no such grant. */
-function revoke(
-	{ grants, access, refresh, devices }: MemoryContext,
-	id: string,
-	at: Date,
-) {
-	// Spent whether or not the grant exists: a later poll answers `replayed`.
-	for (const [hash, device] of devices) {
-		if (
-			device.status === 'approved' &&
-			device.consumedAt === null &&
-			device.grantId === id
-		) {
-			devices.set(hash, { ...device, consumedAt: new Date(at.getTime()) });
-		}
-	}
+/** Revokes a grant and its tokens, and spends the approved device authorizations under it (but `spare`); `false` when there is no such grant. */
+function revoke(state: MemoryContext, id: string, at: Date, spare?: string) {
+	const { grants, access, refresh } = state;
+	// Spent whether or not the grant exists.
+	spendDevices(state, (device) => device.grantId === id, spare);
 	const grant = grants.get(id);
 	if (grant === undefined) return false;
 	if (grant.revokedAt === null)
@@ -142,11 +132,13 @@ export function grantStore(state: MemoryContext): GrantMethods {
 				(one) => one.bound?.type === bound.type && one.bound.id === bound.id,
 				options,
 			),
-		async revokeGrant(id, at) {
-			return revoke(state, id, at);
+		async revokeGrant(id, at, options) {
+			return revoke(state, id, at, options?.spare);
 		},
 		async revokeUserGrants(userId, at) {
 			let revoked = 0;
+			// Every approval of the user, whether or not a grant is standing.
+			spendDevices(state, (device) => device.userId === userId);
 			for (const grant of [...grants.values()]) {
 				if (grant.userId !== userId || grant.revokedAt !== null) continue;
 				revoke(state, grant.id, at);
@@ -158,6 +150,7 @@ export function grantStore(state: MemoryContext): GrantMethods {
 			pageOf(state, (one) => one.clientId === clientId, options),
 		async revokeClientGrants(clientId, at) {
 			let revoked = 0;
+			spendDevices(state, (device) => device.clientId === clientId);
 			for (const grant of [...grants.values()]) {
 				if (grant.clientId !== clientId) continue;
 				if (grant.revokedAt === null) revoked += 1;

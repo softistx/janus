@@ -205,7 +205,7 @@ await store.revokeClientGrants?.('client-a', new Date()); // how many grants thi
   `/device_authorization` and at `/token` with the device `grant_type`
   ([Device authorization](device.md#security)).
 - A store that constrains `grantTypes` itself (a validator, a column enum) must accept the device URN, or registering a device client fails in the store.
-- With the device capability, `revokeGrant`, `revokeUserGrants` and `revokeClientGrants` also set `consumedAt` on the approved, unconsumed device authorizations of the grants they revoke (a later poll answers `replayed`). `deleteUserGrants` and `deleteExpiredOAuthRecords` delete device authorizations too.
+- With the device capability, `revokeGrant`, `revokeUserGrants` and `revokeClientGrants` and `revokeGrantsByResource` (not under `dryRun`) also set `status: 'denied'` on the approved, unconsumed device authorizations they cover, by grant, user, client or resource (a later poll answers `denied`, never `replayed`). `revokeGrant` takes `options.spare`, the user-code hash of the approval being given, which is left unspent. `deleteUserGrants` and `deleteExpiredOAuthRecords` delete device authorizations too.
 - A store that implements any of the three must keep their rules; the
   conformance suite tries them on a store that has them.
 

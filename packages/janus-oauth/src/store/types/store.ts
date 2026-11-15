@@ -160,7 +160,9 @@ export interface OAuthStore
 	 * client **and every standing access and refresh token it opened**, with
 	 * the same ordering as `revokeGrant` (grants marked first, then tokens);
 	 * answers how many grants this call revoked. Idempotent: a second call
-	 * answers `0`, yet still sweeps tokens stored since.
+	 * answers `0`, yet still sweeps tokens stored since. Like `revokeGrant`, it
+	 * spends **all** the client's approved, unconsumed device authorizations
+	 * (by `clientId`).
 	 */
 	revokeClientGrants?(clientId: OAuthClientId, at: Date): Promise<number>;
 

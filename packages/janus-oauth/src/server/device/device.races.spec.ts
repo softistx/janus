@@ -43,6 +43,47 @@ describe('device grant: approval order', () => {
 		).toBe(true);
 	});
 
+	it('a narrowing approval that loses to a deny writes nothing: the standing grant and its tokens are untouched', async () => {
+		const { oauth, user, store, clock } = await deviceSetup();
+		const first = await oauth.authorizeDevice(deviceParams());
+		const { grantId } = await oauth.approveDevice(user, first.user_code);
+		clock.advance(6_000);
+		const tokens = await oauth.exchangeDeviceCode(
+			pollParams(first.device_code),
+		);
+
+		const second = await oauth.authorizeDevice(deviceParams({ scope: 'read' }));
+		const decide = store.decideDeviceAuthorization?.bind(store);
+		if (decide === undefined)
+			throw new Error('the memory store lacks the capability');
+		store.decideDeviceAuthorization = async (...args) => {
+			await decide(
+				hashUserCode(second.user_code),
+				{ status: 'denied' },
+				clock.now(),
+			);
+			return decide(...args);
+		};
+		expect(
+			code(await refused(oauth.approveDevice(user, second.user_code))),
+		).toBe('invalid_request');
+		expect((await store.findGrant(grantId))?.revokedAt).toBeNull();
+		expect(
+			(await oauth.introspect({ token: tokens.access_token }))?.active,
+		).toBe(true);
+	});
+
+	it('answers invalid_request, not a dangling grant id, when the grant was created under another id', async () => {
+		const { oauth, user, store } = await deviceSetup();
+		const asked = await oauth.authorizeDevice(deviceParams());
+		const upsert = store.upsertGrant.bind(store);
+		store.upsertGrant = async (grant) =>
+			upsert({ ...grant, id: `${grant.id}-other` });
+		expect(
+			code(await refused(oauth.approveDevice(user, asked.user_code))),
+		).toBe('invalid_request');
+	});
+
 	it('a narrower re-consent still replaces the standing grant', async () => {
 		const { oauth, user, store, clock } = await deviceSetup();
 		const first = await oauth.authorizeDevice(deviceParams());
@@ -65,7 +106,7 @@ describe('device grant: approval order', () => {
 		).toBe('read');
 	});
 
-	it('a revoke spends a held approval: its poll is invalid_grant, the re-approval is collectable', async () => {
+	it('a revoke spends a held approval: its poll is access_denied and the re-approval keeps its tokens', async () => {
 		const { oauth, user, clock, store } = await deviceSetup();
 		const held = await oauth.authorizeDevice(deviceParams());
 		const { grantId } = await oauth.approveDevice(user, held.user_code);
@@ -74,18 +115,20 @@ describe('device grant: approval order', () => {
 		const again = await oauth.authorizeDevice(deviceParams());
 		await oauth.approveDevice(user, again.user_code);
 		clock.advance(6_000);
-		// The re-approval is collected first: the spent code's replay revokes the
-		// grant it names, which the re-approval re-opened (same grant id).
-		expect(
-			(await oauth.exchangeDeviceCode(pollParams(again.device_code)))
-				.access_token,
-		).toBeString();
+		const tokens = await oauth.exchangeDeviceCode(
+			pollParams(again.device_code),
+		);
 		clock.advance(6_000);
 		expect(
 			code(
 				await refused(oauth.exchangeDeviceCode(pollParams(held.device_code))),
 			),
-		).toBe('invalid_grant');
+		).toBe('access_denied');
+		// The spent code revokes nothing: the re-opened grant and its tokens stand.
+		expect((await store.findGrant(grantId))?.revokedAt).toBeNull();
+		expect(
+			(await oauth.introspect({ token: tokens.access_token }))?.active,
+		).toBe(true);
 	});
 });
 

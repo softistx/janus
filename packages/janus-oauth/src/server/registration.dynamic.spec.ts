@@ -117,12 +117,25 @@ describe('dynamic client registration', () => {
 					(await store.findClient(answer.client_id))?.redirectUris,
 				).toEqual([]);
 			}
-			for (const grant_types of [[urn, 'authorization_code'], undefined]) {
+			for (const grantTypes of [[urn, 'authorization_code'], undefined]) {
 				expect(
 					await refused(
-						oauth.registerClient({ client_name: 'TV', grant_types }),
+						oauth.registerClient({
+							client_name: 'TV',
+							grant_types: grantTypes,
+						}),
 					),
 				).toMatchObject({ code: 'invalid_redirect_uri' });
+			}
+			for (const nothingUsable of [['refresh_token'], []]) {
+				expect(
+					await refused(
+						oauth.registerClient({
+							client_name: 'TV',
+							grant_types: nothingUsable,
+						}),
+					),
+				).toMatchObject({ code: 'invalid_client_metadata' });
 			}
 			expect(
 				await refused(

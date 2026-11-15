@@ -9,6 +9,7 @@ import { duplicateOf, onKey, run, unexpectedDuplicate } from '../translate';
 import type { StoreContext } from './context';
 import { grantReads } from './grant-reads';
 import { decode, encode, keyOf, where } from './scope';
+import { spendDevices } from './spend-devices';
 
 type GrantMethods = Required<
 	Pick<
@@ -39,24 +40,6 @@ async function closeTokens(
 	const open = { ...where(partition), ...filter, revokedAt: null };
 	await collections.access.updateMany(open, stamp);
 	await collections.refresh.updateMany(open, stamp);
-}
-
-/**
- * Spends the approved device authorizations a revoked grant, user or client
- * holds: `consumedAt = at`, so a later poll answers `replayed` and an
- * approval given before the revoke can never mint after a re-consent
- * re-opens the grant. A pending record has no grant yet; a consumed one
- * keeps its first `consumedAt`.
- */
-async function spendDevices(
-	{ collections, partition }: Ctx,
-	filter: { grantId: string } | { userId: string } | { clientId: string },
-	at: Date,
-): Promise<void> {
-	await collections.devices.updateMany(
-		{ ...where(partition), ...filter, status: 'approved', consumedAt: null },
-		{ $set: { consumedAt: new Date(at.getTime()) } },
-	);
 }
 
 function upsertGrant(
@@ -113,7 +96,12 @@ function upsertGrant(
 }
 
 /** Un-transacted by contract: the grant is marked BEFORE its tokens are swept, so a token stored after the mark is closed by a second call. */
-function revokeGrant(ctx: Ctx, id: string, at: Date): Promise<boolean> {
+function revokeGrant(
+	ctx: Ctx,
+	id: string,
+	at: Date,
+	spare?: string,
+): Promise<boolean> {
 	return run('revokeGrant', async () => {
 		// A pipeline, so a grant already revoked keeps its first
 		// `revokedAt` and still counts as matched.
@@ -124,7 +112,7 @@ function revokeGrant(ctx: Ctx, id: string, at: Date): Promise<boolean> {
 		// Always, even when the grant was revoked before: a token stored
 		// since (a rotation that raced the first revoke) is closed here.
 		if (result.matchedCount === 1) await closeTokens(ctx, { grantId: id }, at);
-		await spendDevices(ctx, { grantId: id }, at);
+		await spendDevices(ctx, { grantId: id }, spare);
 		return result.matchedCount === 1;
 	});
 }
@@ -136,7 +124,7 @@ function revokeUserGrants(ctx: Ctx, userId: string, at: Date): Promise<number> {
 			{ $set: { revokedAt: new Date(at.getTime()) } },
 		);
 		await closeTokens(ctx, { userId }, at);
-		await spendDevices(ctx, { userId }, at);
+		await spendDevices(ctx, { userId });
 		return result.modifiedCount;
 	});
 }
@@ -153,18 +141,19 @@ function revokeClientGrants(
 		);
 		// Always, even when no grant was open: a token stored since is closed.
 		await closeTokens(ctx, { clientId }, at);
-		await spendDevices(ctx, { clientId }, at);
+		await spendDevices(ctx, { clientId });
 		return result.modifiedCount;
 	});
 }
 
 function revokeGrantsByResource(
-	{ collections, partition }: Ctx,
+	ctx: Ctx,
 	selector: OAuthResourceSelector,
 	at: Date,
 	dryRun: boolean,
 ): Promise<OAuthResourceRevocation> {
-	const { grants, access, refresh } = collections;
+	const { grants, access, refresh } = ctx.collections;
+	const { partition } = ctx;
 	const { equals, differs } = selector ?? {};
 	if (
 		(equals === undefined) === (differs === undefined) ||
@@ -194,6 +183,7 @@ function revokeGrantsByResource(
 		const revokedGrants = await grants.updateMany(open, stamp);
 		const revokedAccess = await access.updateMany(open, stamp);
 		const revokedRefresh = await refresh.updateMany(open, stamp);
+		await spendDevices(ctx, { resource });
 		return {
 			grants: revokedGrants.modifiedCount,
 			accessTokens: revokedAccess.modifiedCount,
@@ -226,7 +216,7 @@ export function grantStore(ctx: StoreContext): GrantMethods {
 		upsertGrant: (grant) => upsertGrant(ctx, grant),
 		...grantReads(ctx),
 		revokeClientGrants: (clientId, at) => revokeClientGrants(ctx, clientId, at),
-		revokeGrant: (id, at) => revokeGrant(ctx, id, at),
+		revokeGrant: (id, at, options) => revokeGrant(ctx, id, at, options?.spare),
 		revokeUserGrants: (userId, at) => revokeUserGrants(ctx, userId, at),
 		revokeGrantsByResource: (selector, at, options) =>
 			revokeGrantsByResource(ctx, selector, at, options?.dryRun === true),

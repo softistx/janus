@@ -64,7 +64,7 @@ const oauth = createOAuthServer({
 | `oauthGrants` | grant id | never; unique on `(userId, clientId, resource)` |
 | `oauthAccessTokens` | `sha256(token)` | at `expiresAt` |
 | `oauthRefreshTokens` | `sha256(token)` | at `absoluteExpiresAt`, the 90-day chain cap |
-| `oauthDeviceAuthorizations` | `sha256(device_code)` | 24 h after `expiresAt` (`DEVICE_GRACE_SECONDS`), so a replayed poll is still told from an unknown device code; unique on `userCodeHash`, indexed on `userId` |
+| `oauthDeviceAuthorizations` | `sha256(device_code)` | 24 h after `expiresAt` (`DEVICE_GRACE_SECONDS`), so a replayed poll is still told from an unknown device code; unique on `userCodeHash`, indexed on `userId`, `clientId` and (sparse) `grantId` |
 | `oauthSigningKeys` | `[partition, kid]` as JSON | at `publishUntil`, so a retired key is dropped once published no longer; unique `current` and `next` per partition |
 
 A device authorization (`oauthDeviceAuthorizations`, `oauthPartitionedDeviceAuthorizations` when partitioned) is stored for the device grant of `@softistx/janus-oauth`: the unique index on `userCodeHash` is created by `syncMongoOAuth` (or `syncMongoOAuthPartitioned`), so **run it before you deploy** a server with `deviceAuthorization` set. `purgeMongoOAuthPartition` empties the partition's device authorizations and counts them as `deviceAuthorizations`.
@@ -203,7 +203,7 @@ apart from the database. To recover, point a new store at an empty `partition`
 by the lost keys stop verifying once the JWKS no longer lists them. Changing the
 master key you still hold is not a loss: see [rotating the master key](#rotating-the-master-key).
 
-**Run `syncMongoOAuth` before enabling the device grant.** The `oauthClients` `$jsonSchema` that older syncs wrote lists the `grantTypes` it accepts and refuses the device URN with code 121; the write becomes a `StoreFailure`, and a device client cannot be created. Until the sync has run, the device collection also has no TTL index, so lapsed device authorizations stay. After that the TTL drops a record 24 h after its expiry: a replay of a dropped code answers `invalid_grant` without revoking the grant. `revokeGrant`, `revokeUserGrants` and `revokeClientGrants` also spend the approved device authorizations of the grants they revoke (the device collection has no `clientId` index, so `revokeClientGrants` scans the partition's approved records of that client).
+**Run `syncMongoOAuth` before enabling the device grant.** The `oauthClients` `$jsonSchema` that older syncs wrote lists the `grantTypes` it accepts and refuses the device URN with code 121; the write becomes a `StoreFailure`, and a device client cannot be created. Until the sync has run, the device collection also has no TTL index, so lapsed device authorizations stay. After that the TTL drops a record 24 h after its expiry: a replay of a dropped code answers `invalid_grant` without revoking the grant. `revokeGrant`, `revokeUserGrants` and `revokeClientGrants` and `revokeGrantsByResource` also spend the approved device authorizations they cover (status `denied`, so a poll answers `access_denied`); the `userId`, `clientId` and `grantId` indexes that `syncMongoOAuth` creates serve them, so run the sync after upgrading.
 
 **MongoDB must be a replica set or a sharded cluster.** A refresh-token
 rotation is a transaction; on a standalone `mongod` it fails the first time a

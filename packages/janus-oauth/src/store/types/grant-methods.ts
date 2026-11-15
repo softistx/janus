@@ -4,7 +4,7 @@ import type {
 	OAuthResourceRevocation,
 	OAuthResourceSelector,
 } from './grants';
-import type { OAuthClientId, OAuthGrantId } from './ids';
+import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
 
 /** The grants of an OAuth store, and the sweeps that go with revoking or deleting them (declared apart from `OAuthStore`, which extends it). */
 export interface OAuthGrantMethods {
@@ -44,15 +44,24 @@ export interface OAuthGrantMethods {
 	 *
 	 * **It also spends the grant's approved device authorizations** (stores
 	 * with the `device` capability): each approved record that was not handed
-	 * over and carries this `grantId` gets `consumedAt = at`, so a later poll
-	 * answers `replayed`. A re-consent re-opens the grant under the same id;
+	 * over and carries this `grantId` gets `status: 'denied'` (and `consumedAt`
+	 * stays null), so a later poll answers `denied` (`access_denied`), which
+	 * revokes nothing. A re-consent re-opens the grant under the same id;
 	 * without this, an approval given before the revoke would mint under it.
+	 * `options.spare` is the `userCodeHash` of one approval to leave alone (the
+	 * one being given right now); tokens and the other approvals are still
+	 * swept.
 	 */
-	revokeGrant(id: OAuthGrantId, at: Date): Promise<boolean>;
+	revokeGrant(
+		id: OAuthGrantId,
+		at: Date,
+		options?: { readonly spare?: SecretHash },
+	): Promise<boolean>;
 	/**
 	 * Revokes every standing grant of a user, with their tokens; answers how
-	 * many this call revoked. Like `revokeGrant`, it spends the user's
-	 * approved, unconsumed device authorizations.
+	 * many this call revoked. Like `revokeGrant`, it spends **all** the user's
+	 * approved, unconsumed device authorizations (by `userId`, whether or not
+	 * a standing grant carries them).
 	 */
 	revokeUserGrants(userId: Id, at: Date): Promise<number>;
 	/**
@@ -74,6 +83,9 @@ export interface OAuthGrantMethods {
 	 *   grant that was revoked earlier is still closed.
 	 * - Same **ordering** as `revokeGrant`: grants are marked first, then
 	 *   tokens are swept.
+	 * - It also spends the approved, unconsumed device authorizations whose
+	 *   `resource` matches, as `revokeGrant` does; `dryRun` spends nothing
+	 *   (the counts do not include them).
 	 */
 	revokeGrantsByResource(
 		selector: OAuthResourceSelector,

@@ -154,24 +154,23 @@ describe('the store suite itself', () => {
 		}
 	});
 
-	it('fails a store whose revoke leaves an approved device authorization alive', async () => {
+	it('fails a store whose spent approval does not answer denied (a replay would revoke the re-opened grant)', async () => {
 		const inner = createMemoryOAuthStore();
-		// A store that never spends: a spent record is answered approved again.
-		const unspent: OAuthStore = {
+		const replaying: OAuthStore = {
 			...inner,
 			pollDeviceAuthorization: async (hash, now, expect) => {
 				const seen = await inner.pollDeviceAuthorization?.(hash, now, expect);
-				return seen?.status === 'replayed'
-					? { status: 'approved', authorization: seen.authorization }
+				return seen?.status === 'denied'
+					? { status: 'expired' }
 					: (seen ?? { status: 'absent' });
 			},
 		};
 		await expect(
 			runOAuthStoreCase(
 				caseOf('device.revokeSpendsApproval'),
-				harnessOf(unspent),
+				harnessOf(replaying),
 			),
-		).rejects.toThrow('must spend the approval');
+		).rejects.toThrow('answers denied, never replayed');
 	});
 
 	it('fails a store that does not slow down an approved record polled too fast', async () => {

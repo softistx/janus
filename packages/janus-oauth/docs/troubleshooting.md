@@ -689,6 +689,12 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 **Why:** an anonymous client could put a device code of its choosing in front of your users, so the server refuses it unless you opt in.
 **Fix:** `createOAuthServer({ …, deviceAuthorization: { verificationUri, dynamicClients: true } })`, or create the client yourself with `oauth.createClient({ grantTypes: [...] })`.
 
+### `invalid_client_metadata`: `grant_types: a client needs authorization_code with redirect_uris, or the device authorization grant where the server offers it`
+
+**When:** `POST /register` with `grant_types` lacking `authorization_code` (`['refresh_token']`, `[]`) and no `redirect_uris`.
+**Why:** such a client could never complete a flow here: only the device grant needs no redirect, and only where `deviceAuthorization.dynamicClients` is on.
+**Fix:** add `authorization_code` with a `redirect_uris` list, or enable `dynamicClients` and include the device URN.
+
 ### `expired_token` and `invalid_grant` on a device poll
 
 **When:** the device polls `/token` and gets `expired_token` ("the device code has lapsed"), or `invalid_grant` whose description is the uniform "the authorization grant is invalid, expired or revoked".

@@ -90,18 +90,14 @@ export async function approveDevice(
 		);
 	}
 	// The standing grant keeps its id, so the approval can name it before the
-	// grant is touched: the decision is the only write that can lose a race.
+	// grant is touched: the decision is the only write that can lose a race,
+	// and a loser writes nothing.
 	const standing = await ctx.store.findUserGrant(
 		userId,
 		pending.clientId,
 		pending.resource,
 	);
 	const grantId = standing?.id ?? mintId();
-	// A narrower consent closes the earlier tokens first: revoking the grant
-	// spends the approved codes it holds, which the new approval must not be.
-	if (narrowsGrant(standing, scopes, bound)) {
-		await ctx.store.revokeGrant(standing.id, now);
-	}
 	const authTime =
 		options.authTime ??
 		('via' in who ? who.session.authenticatedAt : undefined);
@@ -120,8 +116,29 @@ export async function approveDevice(
 	);
 	// Lost to a concurrent decision (or the code lapsed): nothing was written.
 	if (decided == null) throw gone();
-	await openGrant(ctx, userId, pending, scopes, bound, now, grantId);
-	return { grantId };
+	// A narrower consent closes the earlier tokens and the other held
+	// approvals; the approval just won is spared from that spend.
+	if (narrowsGrant(standing, scopes, bound)) {
+		await ctx.store.revokeGrant(standing.id, now, { spare: userCodeHash });
+	}
+	const grant = await openGrant(
+		ctx,
+		userId,
+		pending,
+		scopes,
+		bound,
+		now,
+		grantId,
+	);
+	// A concurrent first consent created the grant under another id: the
+	// decided approval would name a grant that does not exist.
+	if (grant.id !== grantId) {
+		throw new OAuthError(
+			'invalid_request',
+			'another consent for this client raced this one: ask the device for a new code',
+		);
+	}
+	return { grantId: grant.id };
 }
 
 /** The user refuses: the client's next poll is `access_denied`. */

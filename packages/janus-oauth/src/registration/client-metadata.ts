@@ -3,7 +3,7 @@
 import { OAuthError } from '../server/errors';
 import { clientName } from './client-name';
 
-const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
+export const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
 const GRANTS = ['authorization_code', 'refresh_token'];
 
 export function invalid(description: string): OAuthError {
