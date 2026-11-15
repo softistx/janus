@@ -6,15 +6,10 @@
 import type { OAuthClientInfo } from '../server/client-auth';
 import type { OAuthServer } from '../server/create';
 import type { OAuthError } from '../server/errors';
-import { endpointUrls, routesOf } from './endpoint-urls';
+import { endpointUrls, handlersOf, routesOf } from './endpoint-urls';
 import { authorizeHandler } from './handlers/authorize';
 import type { HandlerContext } from './handlers/context';
-import { deviceHandler } from './handlers/device';
-import { introspectHandler } from './handlers/introspect';
-import { jwksHandler } from './handlers/jwks';
 import { metadataHandler } from './handlers/metadata';
-import { parHandler } from './handlers/par';
-import { registerHandler } from './handlers/register';
 import { revokeHandler } from './handlers/revoke';
 import { tokenHandler } from './handlers/token';
 import { authorizationServerMetadata } from './metadata';
@@ -187,48 +182,12 @@ export function createOAuthEndpoints(
 	const authorize = authorizeHandler(context, options);
 	const token = tokenHandler(context);
 	const revoke = revokeHandler(context);
-	const register =
-		found.register === undefined ? undefined : registerHandler(context);
-
-	const jwks = oauth.jwks === undefined ? undefined : jwksHandler(oauth.jwks);
-	const introspect =
-		options.introspection === undefined
-			? undefined
-			: introspectHandler(context, options.introspection.authorize);
-
-	const deviceAuthorization =
-		found.deviceAuthorization === undefined
-			? undefined
-			: deviceHandler(context);
-
-	const pushedAuthorizationRequest =
-		found.pushedAuthorizationRequest === undefined
-			? undefined
-			: parHandler(context);
-
-	const handlers = {
-		metadata,
-		authorize,
-		token,
-		register,
-		revoke,
-		jwks,
-		introspect,
-		deviceAuthorization,
-		pushedAuthorizationRequest,
-	};
+	const optional = handlersOf(context, found, options);
+	const handlers = { metadata, authorize, token, revoke, ...optional };
 	const routes = routesOf(handlers, found, metadataPath);
 
 	return {
-		metadata,
-		authorize,
-		token,
-		register,
-		revoke,
-		jwks,
-		introspect,
-		deviceAuthorization,
-		pushedAuthorizationRequest,
+		...handlers,
 		urls,
 		routes,
 	};

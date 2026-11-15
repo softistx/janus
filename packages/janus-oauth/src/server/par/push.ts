@@ -4,8 +4,10 @@ import { hashOAuthSecret, mintOAuthSecret } from '../../secrets';
 import { checkAuthorizationParams } from '../authorize-params';
 import {
 	authenticateClient,
+	isConfidential,
 	type OAuthClientCredentials,
 } from '../client-auth';
+import { resolveClient } from '../clients';
 import { fail, OAuthError } from '../errors';
 import type { ServerContext } from '../options';
 import { type OAuthParams, param } from '../params';
@@ -34,7 +36,20 @@ export async function pushAuthorizationRequest(
 			'pushed authorization requests are not enabled on this server',
 		);
 	}
-	const client = await authenticateClient(ctx, params, credentials);
+	// A public client is known by its `client_id` alone, so a metadata document
+	// client is resolved as `/authorize` resolves it (and a stale copy refetched).
+	let client = await authenticateClient(ctx, params, credentials);
+	if (
+		credentials === null &&
+		(client === null || client.source === 'metadata')
+	) {
+		const bodyId = param(params, 'client_id', fail('invalid_request'));
+		if (bodyId !== undefined) client = await resolveClient(ctx, bodyId);
+		// Only a public client may be known by its id alone.
+		if (client !== null && isConfidential(client)) {
+			throw new OAuthError('invalid_client', 'client authentication failed');
+		}
+	}
 	if (client === null) {
 		throw new OAuthError('invalid_client', 'client authentication failed');
 	}

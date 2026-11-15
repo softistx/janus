@@ -27,8 +27,9 @@ const oauth = createOAuthServer({
 | `registration` | How other clients become known: metadata documents and dynamic registration, both off by default. See [Client registration](registration.md) |
 | `issuer` | Sent as `iss` on every redirect (RFC 9207). `https:` without query or fragment; `http:` for localhost |
 | `resources` | The protected APIs by URL, each with the scopes a token for it may carry (at least one: `scopes: []` is a `TypeError` at wiring) |
-| `lifetimes` | `code` 60 s, `request` 10 min, `accessToken` 1 h, `refreshToken` 30 d sliding, `refreshTokenMax` 90 d. Durations as in `@softistx/janus` |
+| `lifetimes` | `code` 60 s, `request` 10 min, `pushedRequest` 60 s (with `pushedAuthorizationRequests`; never longer than `request`), `accessToken` 1 h, `refreshToken` 30 d sliding, `refreshTokenMax` 90 d. Durations as in `@softistx/janus` |
 | `freshWithin` | `approve` refuses (`StepUpRequiredError` from `@softistx/janus`, code `STEP_UP_REQUIRED`) a session that proved who it is longer ago than this |
+| `pushedAuthorizationRequests` | Turns on `/par` (RFC 9126): `{}` or `{ required: true }`; `lifetimes.pushedRequest` (`'60s'`) is its lifetime. See [Pushed authorization requests](par.md) |
 | `clock` | Pass the one given to `janus()` when it is not the system's |
 
 A wrong option is a `TypeError` at wiring time.
@@ -45,7 +46,7 @@ server does not serve, a scope that resource does not offer. A parameter given
 twice is refused. `state` and `scope` are each capped at 1024 characters: a longer
 `state` is `invalid_request` (`state is longer than 1024 characters`, shown to
 the user, not redirected), a longer `scope` is `invalid_scope` (`scope is longer
-than 1024 characters`). A valid request is kept pending and answered as an
+than 1024 characters`). `authorize` also takes `client_id` with a `request_uri` pushed to `/par`: the pushed request is consumed once and kept pending the same way, and every other parameter is ignored ([Pushed authorization requests](par.md)); a `request_uri` that is unknown, used, lapsed or another client's is `invalid_request_uri`, shown and never redirected. A client or a server that requires pushed requests refuses a request without one (`invalid_request`, redirected). A valid request is kept pending and answered as an
 `AuthorizationView`: `requestId`, `client`, `resource`, `scopes`, `redirectUri`,
 `expiresAt`.
 
@@ -178,7 +179,7 @@ unknown, already decided or lapsed. `authenticate` throws a `TypeError` for a
 `s256Challenge(verifier)` computes the PKCE challenge, for clients and tests.
 
 `OAuthError` carries the protocol's `code` (`invalid_request`, `invalid_client`,
-`invalid_grant`, `invalid_scope`, `invalid_target`, `unsupported_grant_type`,
+`invalid_grant`, `invalid_scope`, `invalid_target`, `invalid_request_uri`, `unsupported_grant_type`,
 `unsupported_response_type`, `access_denied`, `temporarily_unavailable`, and for
 registration `invalid_redirect_uri` and `invalid_client_metadata`), a `message` for the
 `error_description`, the HTTP `status`, `toJSON()` for a token endpoint's body,

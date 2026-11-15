@@ -156,4 +156,19 @@ describe('authorize with a request_uri', () => {
 			await refused(oauth.authorize(query({ request_uri: 'urn:x' }))),
 		).toMatchObject({ code: 'invalid_request_uri', redirectTo: undefined });
 	});
+
+	it('refuses a pushed request whose client was deleted, without consuming it', async () => {
+		const { oauth, store } = await parSetup();
+		const { requestUri } = await oauth.pushAuthorizationRequest(pushBody());
+		await store.deleteClient(clientId);
+		expect(await refused(oauth.authorize(redeem(requestUri)))).toMatchObject({
+			code: 'invalid_request_uri',
+			redirectTo: undefined,
+		});
+		expect(
+			await store.findAuthorizationRequest(
+				`par:${hashOAuthSecret(requestUri.slice(REQUEST_URI_PREFIX.length))}`,
+			),
+		).not.toBeNull();
+	});
 });

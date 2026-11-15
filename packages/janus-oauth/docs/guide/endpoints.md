@@ -23,11 +23,12 @@ for (const { method, path, handler } of endpoints.routes)
 | `register` | `POST /register`, JSON body | RFC 7591 through `oauth.registerClient()`; only when dynamic registration is on |
 | `revoke` | `POST /revoke`, form body | RFC 7009 through `oauth.revoke()` |
 | `deviceAuthorization` | `POST /device_authorization`, form body | RFC 8628 §3.1 through `oauth.authorizeDevice()`; only when the server has `deviceAuthorization`. [Device authorization](device.md) |
+| `pushedAuthorizationRequest` | `POST /par`, form body | RFC 9126 §2.1 through `oauth.pushAuthorizationRequest()`; answers 201 with `request_uri` and `expires_in`; only when the server has `pushedAuthorizationRequests`. [Pushed authorization requests](par.md) |
 | `jwks` | `GET /jwks.json` | The signing keys' JWKS; only with `accessTokens: { format: 'jwt' }`. [JWT access tokens](jwt.md) |
 | `introspect` | `POST /introspect`, form body | RFC 7662 through `oauth.introspect()`; only with `introspection: { authorize }` |
 
 Options: `consentUrl` (a path or an absolute URL, required; `//…` is refused), `endpoints`
-(`authorize`, `token`, `register`, `revoke`, `deviceAuthorization`, `jwks`, `introspect`: a path from the origin, or an
+(`authorize`, `token`, `register`, `revoke`, `deviceAuthorization`, `pushedAuthorizationRequest`, `jwks`, `introspect`: a path from the origin, or an
 absolute `https:` URL; the default is the name above under the issuer's path),
 `introspection`, `errorPage` and `onError`. `endpoints.urls` holds the absolute URL of each, as
 the metadata announces it, and `endpoints.routes` the method and pathname to
@@ -44,7 +45,7 @@ a path prefix before your router needs that path to reach the handler intact.
 The document announces `S256` only, `token_endpoint_auth_methods_supported:
 ["none", "client_secret_basic"]` (see [Client authentication](client-authentication.md)), both grants (and the device URN, with `device_authorization_endpoint`, when `deviceAuthorization` is set), `scopes_supported` (`oauth.scopes`: every scope any
 resource offers; `oauth.issuer` is the issuer), `authorization_response_iss_parameter_supported`,
-`registration_endpoint` when dynamic registration is on and
+`pushed_authorization_request_endpoint` when `pushedAuthorizationRequests` is set (and `require_pushed_authorization_requests: true` when it is `required`), `registration_endpoint` when dynamic registration is on and
 `client_id_metadata_document_supported` when metadata documents are, `jwks_uri` with JWT access tokens and `introspection_endpoint` when introspection is on. It is
 public: `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`.
 
@@ -87,6 +88,10 @@ refusal with its real description, for your logs. Anything that is not an
 
 POST only (405 otherwise). The client authenticates as at `/token` (a Basic header for a confidential client, `client_id` in the body for a public one); `scope` and `resource` are checked as `/authorize` checks them. Success is `no-store` JSON: `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in` and `interval`. A client that does not list the device URN in its `grantTypes` is `unauthorized_client`. `endpoints.deviceAuthorization` is `undefined`, and the route absent, unless the server has the option. See [Device authorization](device.md).
 
+### pushedAuthorizationRequest
+
+POST only (405 otherwise), a form body. The client authenticates as at `/token` (a Basic header for a confidential client, `client_id` in the body for a public one); the other parameters are the ones `/authorize` takes and are checked the same way, but every refusal is a plain JSON 400 (401 for `invalid_client`), never a redirect. Success is 201, `no-store`: `request_uri` and `expires_in`. The client then sends the user to `/authorize?client_id=…&request_uri=…`. `endpoints.pushedAuthorizationRequest` is `undefined`, and the route absent, unless the server has the option. See [Pushed authorization requests](par.md).
+
 ### register
 
 A JSON body (`application/json`, 16 KiB at most); success is 201 with the
@@ -107,6 +112,7 @@ framework or at the proxy, per client address:
 | `register` | Open registration stores a client per call | 5 per hour per address with `'open'`; 20 per hour with a `redirectUris` list |
 | `token` and `revoke` | Guessing a code or a refresh token (256 bits: impractical) and load. Device polling is also limited by the protocol (`slow_down`), not by a counter | 60 per minute per address |
 | `deviceAuthorization` | Each call stores a request, and a public client is known by its `client_id` alone | 10 per minute per address |
+| `pushedAuthorizationRequest` | Each call stores a request for `lifetimes.pushedRequest`, and a public client is known by its `client_id` alone | 10 per minute per address |
 
 The device grant's weak point is not an endpoint here but the page where the user types the code: see [Device authorization](device.md#security).
 

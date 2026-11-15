@@ -61,6 +61,8 @@ grant_type=authorization_code&code=...&redirect_uri=...&code_verifier=...&resour
 | A Basic header it cannot read, or another scheme (`Bearer`) | 401 `invalid_client` |
 | A `client_id` in the body that differs from the Basic header's | 400 `invalid_request` |
 
+`POST /par` ([Pushed authorization requests](par.md)) authenticates the same way: a confidential client sends its Basic header, a public client sends `client_id` in the body, and a wrong secret is a 401 `invalid_client` before anything is stored.
+
 Without the HTTP layer, hand the decoded credentials in:
 
 ```ts

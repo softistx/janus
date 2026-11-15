@@ -97,6 +97,17 @@ export interface CheckedAuthorizationParams {
 	readonly nonce: string | undefined;
 }
 
+/** The request's `state`, or `null`; one over the cap is `invalid_request`, shown, never redirected. */
+export function checkState(params: OAuthParams): string | null {
+	const state = param(params, 'state', fail('invalid_request')) ?? null;
+	if (state !== null && state.length > MAX_PARAM) {
+		throw fail('invalid_request')(
+			`state is longer than ${MAX_PARAM} characters`,
+		);
+	}
+	return state;
+}
+
 /**
  * Checks the parameters of an authorization request for `client`. The
  * `redirect_uri` and `state` refusals are always plain (shown, never
@@ -111,12 +122,7 @@ export function checkAuthorizationParams(
 ): CheckedAuthorizationParams {
 	const redirectUri = checkRedirectUri(client, params);
 
-	const state = param(params, 'state', fail('invalid_request')) ?? null;
-	if (state !== null && state.length > MAX_PARAM) {
-		throw fail('invalid_request')(
-			`state is longer than ${MAX_PARAM} characters`,
-		);
-	}
+	const state = checkState(params);
 	const later = failFor(redirectUri, state);
 	assertClientGrant(client, 'authorization_code', later);
 

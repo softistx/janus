@@ -59,7 +59,7 @@ const oauth = createOAuthServer({
 | Collection | Key (`_id`) | Dropped by the TTL monitor |
 | --- | --- | --- |
 | `oauthClients` | `client_id` | 24 h after `expiresAt` (a registered client has none and stays) |
-| `oauthRequests` | request id | at `expiresAt` |
+| `oauthRequests` | request id (`par:` + hash for a pushed authorization request) | at `expiresAt` |
 | `oauthCodes` | `sha256(code)` | 24 h after `expiresAt`, so a replay is still told from an unknown code |
 | `oauthGrants` | grant id | never; unique on `(userId, clientId, resource)` |
 | `oauthAccessTokens` | `sha256(token)` | at `expiresAt` |
@@ -81,6 +81,8 @@ the unique `_id`, and a signing key's private JWK only as AES-GCM ciphertext.
 **TTL indexes are storage hygiene, not the expiry**: MongoDB's monitor runs
 about every 60 seconds, so a lapsed record can be read for a minute or more;
 the server compares `expiresAt` on every read.
+
+Pushed authorization requests (RFC 9126) add no collection or index: a pushed request is a document of `oauthRequests` under its `par:` id, and a client's `requirePushedAuthorizationRequests` is stored as written (`true`, `false` or absent). On an existing database run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)` in the partitioned layout) before deploying: the earlier `oauthClients` validator refuses the new field (`Document failed validation`, code 121) and the sync replaces it.
 
 ## Atomicity
 

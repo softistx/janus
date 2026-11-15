@@ -1,9 +1,4 @@
-import {
-	type Clock,
-	type Duration,
-	parseDuration,
-	systemClock,
-} from '@softistx/janus';
+import { type Clock, type Duration, systemClock } from '@softistx/janus';
 import type { AccessTokenClaimsHook } from '../jwt/sign';
 import type { SigningKeyStore } from '../keys/store';
 import {
@@ -22,6 +17,7 @@ import {
 	type OAuthDeviceOptions,
 	resolveDevice,
 } from './device/options';
+import { resolveLifetimes } from './lifetimes';
 import {
 	type OAuthPushedRequestOptions,
 	type ParContext,
@@ -208,23 +204,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		throw new TypeError('createOAuthServer: tokenResponse must be a function');
 	}
 	const lifetimes = options.lifetimes ?? {};
-	const refreshMs = parseDuration(
-		lifetimes.refreshToken ?? '30d',
-		'lifetimes.refreshToken',
-	);
-	const refreshMaxMs = parseDuration(
-		lifetimes.refreshTokenMax ?? '90d',
-		'lifetimes.refreshTokenMax',
-	);
-	if (refreshMaxMs < refreshMs) {
-		throw new TypeError(
-			'createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken',
-		);
-	}
-	const requestMs = parseDuration(
-		lifetimes.request ?? '10m',
-		'lifetimes.request',
-	);
+	const times = resolveLifetimes(lifetimes);
 	const signingKeys = resolveSigningKeys(options.accessTokens);
 	const dynamicRegistration = options.registration?.dynamic ?? 'off';
 	assertDynamicRegistration(dynamicRegistration);
@@ -234,14 +214,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		store: options.store,
 		issuer: options.issuer,
 		resources,
-		codeMs: parseDuration(lifetimes.code ?? '60s', 'lifetimes.code'),
-		requestMs,
-		accessTokenMs: parseDuration(
-			lifetimes.accessToken ?? '1h',
-			'lifetimes.accessToken',
-		),
-		refreshMs,
-		refreshMaxMs,
+		...times,
 		freshWithin: options.freshWithin,
 		dynamicRegistration,
 		fetchMetadata:
@@ -253,7 +226,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		defaultResource,
 		tokenResponse: options.tokenResponse ?? null,
 		device: resolveDevice(options, lifetimes),
-		par: resolvePar(options, lifetimes, requestMs),
+		par: resolvePar(options, lifetimes, times.requestMs),
 		clock: options.clock ?? systemClock,
 	};
 }
