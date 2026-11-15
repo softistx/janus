@@ -4,7 +4,7 @@ import { hashOAuthSecret } from '../secrets';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { exchangeDeviceCode } from './device/exchange';
 import { DEVICE_GRANT } from './device/grant';
-import { OAuthError, type OAuthErrorCode } from './errors';
+import { fail, OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { verifyPkce } from './pkce';
@@ -32,8 +32,6 @@ export async function exchangeCode(
 	params: OAuthParams,
 	credentials: OAuthClientCredentials | null = null,
 ): Promise<OAuthTokenResponse> {
-	const fail = (code: OAuthErrorCode) => (description: string) =>
-		new OAuthError(code, description);
 	const invalid = fail('invalid_request');
 	const grantFailed = fail('invalid_grant');
 

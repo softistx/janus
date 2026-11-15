@@ -209,6 +209,7 @@ export type {
 	OAuthDeviceAuthorizations,
 	OAuthDeviceDecision,
 	OAuthDevicePoll,
+	OAuthDevicePollExpectation,
 	OAuthGrantId,
 	OAuthGrantRecord,
 	OAuthOpenIdFields,

@@ -93,8 +93,8 @@ describe('the store suite itself', () => {
 		const inner = createMemoryOAuthStore();
 		const racy: OAuthStore = {
 			...inner,
-			pollDeviceAuthorization: async (hash, now) => {
-				const seen = await inner.pollDeviceAuthorization?.(hash, now);
+			pollDeviceAuthorization: async (hash, now, expect) => {
+				const seen = await inner.pollDeviceAuthorization?.(hash, now, expect);
 				return seen?.status === 'replayed'
 					? { status: 'approved', authorization: seen.authorization }
 					: (seen ?? { status: 'absent' });
@@ -109,8 +109,8 @@ describe('the store suite itself', () => {
 		const inner = createMemoryOAuthStore();
 		const forgetful: OAuthStore = {
 			...inner,
-			pollDeviceAuthorization: async (hash, now) => {
-				const seen = await inner.pollDeviceAuthorization?.(hash, now);
+			pollDeviceAuthorization: async (hash, now, expect) => {
+				const seen = await inner.pollDeviceAuthorization?.(hash, now, expect);
 				return seen?.status === 'slow_down'
 					? { status: 'pending' }
 					: (seen ?? { status: 'absent' });

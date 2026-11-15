@@ -105,8 +105,12 @@ export const deviceRecordCases: readonly OAuthStoreCase[] = [
 				"another user's record stays",
 			);
 			equal(
-				(await device.pollDeviceAuthorization(mine.deviceCodeHash, at(1)))
-					.status,
+				(
+					await device.pollDeviceAuthorization(mine.deviceCodeHash, at(1), {
+						clientId: mine.clientId,
+						resource: null,
+					})
+				).status,
 				'absent',
 				'its device code is gone too',
 			);

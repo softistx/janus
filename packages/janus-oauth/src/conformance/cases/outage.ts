@@ -142,8 +142,10 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 	outage(
 		'pollDeviceAuthorization',
 		(s) =>
-			s.pollDeviceAuthorization?.(deviceOf().deviceCodeHash, at(0)) ??
-			Promise.resolve(),
+			s.pollDeviceAuthorization?.(deviceOf().deviceCodeHash, at(0), {
+				clientId: deviceOf().clientId,
+				resource: null,
+			}) ?? Promise.resolve(),
 		true,
 	),
 	outage('revokeGrant', (s) => s.revokeGrant(grant.id, at(0))),

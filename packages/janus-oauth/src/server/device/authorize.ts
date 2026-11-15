@@ -7,7 +7,7 @@ import {
 	authenticateClient,
 	type OAuthClientCredentials,
 } from '../client-auth';
-import { OAuthError, type OAuthErrorCode } from '../errors';
+import { fail, OAuthError } from '../errors';
 import type { ServerContext } from '../options';
 import type { OAuthParams } from '../params';
 import { DEVICE_GRANT } from './grant';
@@ -31,9 +31,6 @@ export interface OAuthDeviceAuthorization {
 
 /** How many user codes are drawn before a full table is suspected. */
 const MAX_DRAWS = 5;
-
-const fail = (code: OAuthErrorCode) => (description: string) =>
-	new OAuthError(code, description);
 
 /** The client that may use the device grant (D7): it must list its URN, the device path alone reads `grantTypes`. */
 export async function deviceClient(

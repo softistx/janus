@@ -47,6 +47,13 @@ export type OAuthDeviceDecision =
 	  } & Pick<OAuthOpenIdFields, 'authTime' | 'amr' | 'acr'>)
 	| { readonly status: 'denied' };
 
+/** Who is polling: the poll answers `absent` for a record that is not this client's (or this resource's). */
+export interface OAuthDevicePollExpectation {
+	readonly clientId: string;
+	/** `null` when the request named no resource. */
+	readonly resource: string | null;
+}
+
 /** What `pollDeviceAuthorization` answers. */
 export type OAuthDevicePoll =
 	/** Still waiting for the user. */
@@ -123,6 +130,10 @@ export interface OAuthDeviceAuthorizations {
 	 * One poll of the token endpoint, **atomic** and decided in the store with
 	 * the `now` the server passes. In this order:
 	 *
+	 * 0. a record whose `clientId` differs from `expect.clientId`, or, when
+	 *    `expect.resource` is not `null`, whose `resource` differs from it:
+	 *    **`absent`, writing nothing** (not `lastPolledAt`, not `intervalMs`),
+	 *    so a foreign client can neither consume nor slow down an approval;
 	 * 1. no record: `absent`;
 	 * 2. already handed over (`consumedAt` set), even lapsed since: `replayed`;
 	 * 3. `expiresAt <= now`: `expired`;
@@ -137,5 +148,6 @@ export interface OAuthDeviceAuthorizations {
 	pollDeviceAuthorization?(
 		deviceCodeHash: SecretHash,
 		now: Date,
+		expect: OAuthDevicePollExpectation,
 	): Promise<OAuthDevicePoll>;
 }

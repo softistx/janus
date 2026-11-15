@@ -8,6 +8,12 @@ import {
 } from '../../fixtures';
 import type { OAuthStoreCase } from '../../types';
 
+/** The poll's `expect` for the record's own client, any resource. */
+const mine = (record: { readonly clientId: string }) => ({
+	clientId: record.clientId,
+	resource: null,
+});
+
 export const devicePollCases: readonly OAuthStoreCase[] = [
 	{
 		id: 'device.pollPending',
@@ -19,7 +25,11 @@ export const devicePollCases: readonly OAuthStoreCase[] = [
 			const record = deviceOf();
 			await device.insertDeviceAuthorization(record);
 			const poll = (ms: number) =>
-				device.pollDeviceAuthorization(record.deviceCodeHash, at(ms));
+				device.pollDeviceAuthorization(
+					record.deviceCodeHash,
+					at(ms),
+					mine(record),
+				);
 			equal(await poll(1_000), { status: 'pending' }, 'the first poll');
 			equal(
 				await poll(2_000),
@@ -62,7 +72,11 @@ export const devicePollCases: readonly OAuthStoreCase[] = [
 				at(500),
 			);
 			const poll = (ms: number) =>
-				device.pollDeviceAuthorization(record.deviceCodeHash, at(ms));
+				device.pollDeviceAuthorization(
+					record.deviceCodeHash,
+					at(ms),
+					mine(record),
+				);
 			const first = await poll(1_000);
 			ok(first.status === 'approved', 'the first poll is approved');
 			equal(
@@ -100,7 +114,11 @@ export const devicePollCases: readonly OAuthStoreCase[] = [
 			);
 			const results = await Promise.all(
 				Array.from({ length: 8 }, () =>
-					device.pollDeviceAuthorization(record.deviceCodeHash, at(10_000)),
+					device.pollDeviceAuthorization(
+						record.deviceCodeHash,
+						at(10_000),
+						mine(record),
+					),
 				),
 			);
 			equal(
@@ -132,26 +150,85 @@ export const devicePollCases: readonly OAuthStoreCase[] = [
 			);
 			for (const ms of [1_000, 2_000]) {
 				equal(
-					await device.pollDeviceAuthorization(denied.deviceCodeHash, at(ms)),
+					await device.pollDeviceAuthorization(
+						denied.deviceCodeHash,
+						at(ms),
+						mine(denied),
+					),
 					{ status: 'denied' },
 					'denied, every time',
 				);
 			}
 			equal(
-				await device.pollDeviceAuthorization(lapsing.deviceCodeHash, at(4_999)),
+				await device.pollDeviceAuthorization(
+					lapsing.deviceCodeHash,
+					at(4_999),
+					mine(lapsing),
+				),
 				{ status: 'pending' },
 				'one ms before expiry',
 			);
 			equal(
-				await device.pollDeviceAuthorization(lapsing.deviceCodeHash, at(5_000)),
+				await device.pollDeviceAuthorization(
+					lapsing.deviceCodeHash,
+					at(5_000),
+					mine(lapsing),
+				),
 				{ status: 'expired' },
 				'expiresAt <= now is expired',
 			);
 			equal(
-				await device.pollDeviceAuthorization(hashOf('nobody'), at(0)),
+				await device.pollDeviceAuthorization(
+					hashOf('nobody'),
+					at(0),
+					mine(deviceOf()),
+				),
 				{ status: 'absent' },
 				'an unknown device code is absent',
 			);
+		},
+	},
+	{
+		id: 'device.pollForeign',
+		group: 'device',
+		name: 'answers absent, writing nothing, to a poll from another client or for another resource; the right client then collects the approval',
+		needs: 'device',
+		async run({ store }) {
+			const device = deviceStoreOf(store);
+			const record = deviceOf();
+			await device.insertDeviceAuthorization(record);
+			await device.decideDeviceAuthorization(
+				record.userCodeHash,
+				approvalOf(),
+				at(500),
+			);
+			const before = await device.findDeviceAuthorization(record.userCodeHash);
+			const foreign = [
+				{ clientId: 'someone-else', resource: null },
+				{ clientId: record.clientId, resource: `${record.resource}/other` },
+			];
+			for (const expect of foreign) {
+				equal(
+					await device.pollDeviceAuthorization(
+						record.deviceCodeHash,
+						at(1_000),
+						expect,
+					),
+					{ status: 'absent' },
+					'a foreign poll is absent',
+				);
+			}
+			equal(
+				await device.findDeviceAuthorization(record.userCodeHash),
+				before,
+				'a foreign poll writes nothing',
+			);
+			const right = await device.pollDeviceAuthorization(
+				record.deviceCodeHash,
+				at(1_000),
+				{ clientId: record.clientId, resource: record.resource },
+			);
+			ok(right.status === 'approved', 'the right client still collects it');
 		},
 	},
 ];

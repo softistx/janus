@@ -2,16 +2,13 @@
 
 import { hashOAuthSecret } from '../secrets';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
-import { OAuthError, type OAuthErrorCode } from './errors';
+import { fail, OAuthError } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { standingScopes } from './standing';
 import { tokenResponse } from './token-response';
 import { buildTokens, openIdOf } from './tokens';
-
-const fail = (code: OAuthErrorCode) => (description: string) =>
-	new OAuthError(code, description);
 
 /** The grant type, the refresh token and the optional `resource` and `scope` of the request. */
 function refreshParams(params: OAuthParams): {
