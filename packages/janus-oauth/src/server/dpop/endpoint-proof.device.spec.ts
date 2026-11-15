@@ -8,7 +8,7 @@ import {
 import { confidentialSecret, refused } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
 import { DEVICE_GRANT } from '../../store/types';
-import { dpopClock, dpopOf, holder } from './at-token.fixtures';
+import { dpopClock, dpopOf, holder } from './endpoint-proof.fixtures';
 
 async function deviceDpop() {
 	const { clock, replay } = dpopClock();

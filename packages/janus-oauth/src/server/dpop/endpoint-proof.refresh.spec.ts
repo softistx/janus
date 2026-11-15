@@ -8,7 +8,7 @@ import {
 	tokenRequest,
 } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
-import { dpopOf, dpopSetup, holder } from './at-token.fixtures';
+import { dpopOf, dpopSetup, holder } from './endpoint-proof.fixtures';
 
 const refresh = (token: string, clientId = 'client-1') => ({
 	grant_type: 'refresh_token',

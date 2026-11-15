@@ -8,7 +8,7 @@ import {
 	dpopSetup,
 	holder,
 	tokenUrl,
-} from './at-token.fixtures';
+} from './endpoint-proof.fixtures';
 
 describe('token endpoint DPoP: code exchange', () => {
 	it('binds the tokens to the proof key: token_type DPoP and the record jkt', async () => {

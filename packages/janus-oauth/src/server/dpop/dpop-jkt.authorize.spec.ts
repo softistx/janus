@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { codeOf, query, refused, tokenRequest } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
-import { dpopOf, dpopSetup, holder } from './at-token.fixtures';
+import { dpopOf, dpopSetup, holder } from './endpoint-proof.fixtures';
 
 describe('/authorize dpop_jkt (RFC 9449 §10)', () => {
 	it('carries the thumbprint to the code, and the exchange needs that key', async () => {

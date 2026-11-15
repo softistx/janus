@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { clientId } from '../../../test/flow';
 import { createOAuthEndpoints } from '../../http/endpoints';
 import { hashOAuthSecret } from '../../secrets';
-import { dpopSetup } from './at-token.fixtures';
+import { dpopSetup } from './endpoint-proof.fixtures';
 
 const parUrl = 'https://id.example.test/par';
 

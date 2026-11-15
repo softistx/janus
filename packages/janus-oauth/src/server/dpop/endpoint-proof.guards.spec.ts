@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { refused, tokenRequest } from '../../../test/flow';
 import { createMemoryOAuthStore } from '../../store/memory';
-import { dpopOf, dpopSetup, holder } from './at-token.fixtures';
+import { dpopOf, dpopSetup, holder } from './endpoint-proof.fixtures';
 
 const epoch = new Date(Date.UTC(2026, 10, 3));
 

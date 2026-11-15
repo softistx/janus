@@ -4,8 +4,8 @@ import { hashOAuthSecret } from '../../secrets';
 import { createMemoryOAuthStore } from '../../store/memory';
 import { UseDPoPNonceError } from '../errors';
 import { pushBody } from '../par.fixtures';
-import { dpopSetup, holder } from './at-token.fixtures';
 import type { DPoPRequest } from './endpoint-proof';
+import { dpopSetup, holder } from './endpoint-proof.fixtures';
 
 const parUrl = 'https://id.example.test/par';
 const PREFIX = 'urn:ietf:params:oauth:request_uri:';
