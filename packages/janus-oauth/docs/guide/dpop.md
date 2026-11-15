@@ -334,7 +334,11 @@ A resource server without the `dpop` option on its `oauth` server refuses a boun
 | `{ algorithms }` | `Bearer …, DPoP algs="ES256 EdDSA"` for a first challenge; `DPoP error="…", algs="…", …` after a refusal | `dpop_signing_alg_values_supported`, `dpop_bound_access_tokens_required: false` |
 | `{ algorithms, required: true }` | `DPoP algs="…", resource_metadata="…", scope="…"` | `dpop_bound_access_tokens_required: true` |
 
-`mcp.dpop` is `null` or `{ algorithms, required }`. `required` here makes the *challenge* DPoP-only; to refuse a plain bearer token, make the tokens bound ([Requiring DPoP](#requiring-dpop)): the resource then never sees an unbound one. An empty or unknown `algorithms` is a `TypeError` (`protectedResource: dpop.algorithms must not be empty`, `… has an unknown algorithm "<alg>"`).
+`mcp.dpop` is `null` or `{ algorithms, required }`. `required` here makes the *challenge* DPoP-only and nothing more: `protectedResource` itself refuses no request, it only shapes the challenge and the metadata. Where the refusal happens depends on the caller:
+
+- [`bearerCaller`](#bearercaller) refuses an unbound bearer token when `resource.dpop.required` is set (`DPoP error="invalid_token"`); API keys still pass.
+- A caller of `oauth.authenticate` / `oauth.authenticateRequest` must check `principal.jkt !== null` itself.
+- Tokens issued before `required` was set stay valid, unbound, until they lapse; to stop issuing them, require DPoP at the token endpoint ([Requiring DPoP](#requiring-dpop)). An empty or unknown `algorithms` is a `TypeError` (`protectedResource: dpop.algorithms must not be empty`, `… has an unknown algorithm "<alg>"`).
 
 `mcp.challenge({ scheme: 'DPoP', error: 'use_dpop_nonce' })` is the 401 that asks for a nonce; add the `DPoP-Nonce` header as above.
 

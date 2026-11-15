@@ -22,7 +22,10 @@ export interface ProtectedResourceOptions {
 	/**
 	 * This resource accepts DPoP-bound tokens (RFC 9449 §7, RFC 9728 §2): its
 	 * challenges name the `algorithms` its proofs may use, and its metadata
-	 * says so. With `required`, a plain bearer token is refused.
+	 * says so. `required` only shapes them: `protectedResource` refuses nothing.
+	 * `bearerCaller` refuses an unbound bearer token when it is set (API keys
+	 * still pass); a caller of `authenticate` / `authenticateRequest` checks
+	 * `principal.jkt !== null` itself. Tokens issued earlier stay valid.
 	 */
 	readonly dpop?: {
 		/** Advisory: what the challenge and the metadata announce. Enforcement uses the authorization server's `dpop.algorithms`: keep the two equal. */
