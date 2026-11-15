@@ -2,6 +2,8 @@
 
 import { hashOAuthSecret } from '../secrets';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
+import { exchangeDeviceCode } from './device/exchange';
+import { DEVICE_GRANT } from './device/grant';
 import { OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
@@ -9,7 +11,7 @@ import { verifyPkce } from './pkce';
 import { exchangeRefreshToken } from './refresh';
 import { standingScopes } from './standing';
 import { tokenResponse } from './token-response';
-import { mintForCode, signingKeyFor } from './tokens';
+import { mintForCode, signingKeyFor, storeTokens } from './tokens';
 
 /** The token endpoint's answer (RFC 6749 §5.1). */
 export interface OAuthTokenResponse {
@@ -92,18 +94,11 @@ export async function exchangeCode(
 		grantType: 'authorization_code',
 		now,
 	});
-	await ctx.store.insertAccessToken(tokens.pair.accessToken);
-	await ctx.store.insertRefreshToken(tokens.pair.refreshToken);
-	// A revoke may have run between the grant check and the inserts, missing the pair just stored.
-	const after = await ctx.store.findGrant(stored.grantId);
-	if (after === null || after.revokedAt !== null) {
-		await ctx.store.revokeGrant(stored.grantId, now);
-		throw grantFailed('the grant was revoked');
-	}
+	await storeTokens(ctx, tokens, stored.grantId, now);
 	return answer;
 }
 
-/** The token endpoint: the grant type picks `exchangeCode` or `exchangeRefreshToken`. */
+/** The token endpoint: the grant type picks `exchangeCode`, `exchangeRefreshToken` or `exchangeDeviceCode`. */
 export async function exchange(
 	ctx: ServerContext,
 	params: OAuthParams,
@@ -119,10 +114,12 @@ export async function exchange(
 	if (type === 'refresh_token') {
 		return exchangeRefreshToken(ctx, params, credentials);
 	}
+	if (type === DEVICE_GRANT)
+		return exchangeDeviceCode(ctx, params, credentials);
 	throw type === undefined
 		? new OAuthError('invalid_request', 'grant_type is required')
 		: new OAuthError(
 				'unsupported_grant_type',
-				'grant_type must be authorization_code or refresh_token',
+				'grant_type must be authorization_code, refresh_token or a device_code grant the server enables',
 			);
 }

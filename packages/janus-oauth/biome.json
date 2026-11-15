@@ -5,6 +5,7 @@
 		{
 			"includes": [
 				"src/server/authorize.ts",
+				"src/server/device/*.ts",
 				"src/server/decide.ts",
 				"src/server/errors.ts",
 				"src/server/exchange.ts",
