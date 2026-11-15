@@ -55,8 +55,9 @@ async function dpopSetup(required = false) {
 async function tokensFor(
 	env: Awaited<ReturnType<typeof dpopSetup>>,
 	bind: boolean,
+	scope = 'openid profile email',
 ) {
-	const { requestId } = await env.oauth.authorize(query());
+	const { requestId } = await env.oauth.authorize(query({ scope }));
 	const { redirectTo } = await env.oauth.approve(env.user, requestId);
 	const headers = new Headers({
 		'content-type': 'application/x-www-form-urlencoded',
@@ -84,9 +85,11 @@ const call = (
 	scheme: string,
 	token: string,
 	proof?: string,
+	method = 'GET',
 ) =>
 	env.provider.userinfo(
 		new Request(userinfoUrl, {
+			method,
 			headers: {
 				authorization: `${scheme} ${token}`,
 				...(proof === undefined ? {} : { dpop: proof }),
@@ -143,5 +146,40 @@ describe('userinfo with DPoP', () => {
 		const env = await dpopSetup();
 		const token = (await tokensFor(env, false))['access_token'] ?? '';
 		expect((await call(env, 'Bearer', token)).status).toBe(200);
+	});
+
+	test('accepts a lowercase scheme and a POST with its htm', async () => {
+		const env = await dpopSetup();
+		const token = (await tokensFor(env, true))['access_token'] ?? '';
+		const lower = await call(
+			env,
+			'dpop',
+			token,
+			await env.sign(userinfoUrl, 'GET', token),
+		);
+		expect(lower.status).toBe(200);
+		const post = await call(
+			env,
+			'DPoP',
+			token,
+			await env.sign(userinfoUrl, 'POST', token),
+			'POST',
+		);
+		expect(post.status).toBe(200);
+	});
+
+	test('answers 403 insufficient_scope with the DPoP scheme for a bound token', async () => {
+		const env = await dpopSetup();
+		const token = (await tokensFor(env, true, 'read'))['access_token'] ?? '';
+		const response = await call(
+			env,
+			'DPoP',
+			token,
+			await env.sign(userinfoUrl, 'GET', token),
+		);
+		expect(response.status).toBe(403);
+		expect(response.headers.get('www-authenticate')).toBe(
+			'DPoP realm="userinfo", error="insufficient_scope", algs="ES256 EdDSA", scope="openid"',
+		);
 	});
 });

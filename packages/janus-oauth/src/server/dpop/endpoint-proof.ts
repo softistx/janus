@@ -103,13 +103,9 @@ export async function endpointProofJkt(
 	dpop: DPoPRequest | undefined,
 ): Promise<string | undefined> {
 	const settings = ctx.dpop;
-	if (settings === null || dpop === undefined || dpop.proof === null) {
-		return undefined;
-	}
-	const { jkt } = await checkedProof(
-		ctx,
-		settings,
-		dpop as DPoPRequest & { proof: string },
-	);
+	if (settings === null || dpop === undefined) return undefined;
+	const { proof } = dpop;
+	if (proof === null) return undefined;
+	const { jkt } = await checkedProof(ctx, settings, { ...dpop, proof });
 	return jkt;
 }

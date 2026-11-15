@@ -25,6 +25,7 @@ export interface ProtectedResourceOptions {
 	 * says so. With `required`, a plain bearer token is refused.
 	 */
 	readonly dpop?: {
+		/** Advisory: what the challenge and the metadata announce. Enforcement uses the authorization server's `dpop.algorithms`: keep the two equal. */
 		readonly algorithms: readonly DPoPAlgorithm[];
 		readonly required?: boolean;
 	};
@@ -58,8 +59,11 @@ export interface ProtectedResource {
 	challengeHeader(options?: ChallengeOptions): string;
 	/** A 401 with `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`: the start of the flow for an MCP client. */
 	challenge(options?: ChallengeOptions): Response;
-	/** A 403 `insufficient_scope` naming the scopes needed (RFC 6750 §3.1), so the client can ask for more. */
-	insufficientScope(scopes: readonly string[]): Response;
+	/** A 403 `insufficient_scope` naming the scopes needed (RFC 6750 §3.1), so the client can ask for more. Pass the scheme the token was sent with (`principal.jkt === null ? 'Bearer' : 'DPoP'`, RFC 9449 §7.1); a DPoP challenge carries `algs`. */
+	insufficientScope(
+		scopes: readonly string[],
+		scheme?: 'Bearer' | 'DPoP',
+	): Response;
 }
 
 /** A quoted-string value (RFC 7230 §3.2.6). */
@@ -181,15 +185,21 @@ export function protectedResource(
 				},
 			});
 		},
-		insufficientScope(needed) {
+		insufficientScope(needed, scheme = 'Bearer') {
 			return new Response(null, {
 				status: 403,
 				headers: {
-					'www-authenticate': header([
-						['error', 'insufficient_scope'],
-						['scope', [...new Set(needed)].join(' ')],
-						['resource_metadata', metadataUrl],
-					]),
+					'www-authenticate': header(
+						[
+							['error', 'insufficient_scope'],
+							...(scheme === 'DPoP'
+								? ([['algs', dpop?.algorithms.join(' ')]] as const)
+								: []),
+							['scope', [...new Set(needed)].join(' ')],
+							['resource_metadata', metadataUrl],
+						],
+						scheme,
+					),
 					'cache-control': 'no-store',
 				},
 			});

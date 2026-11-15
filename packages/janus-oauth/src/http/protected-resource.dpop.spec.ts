@@ -71,6 +71,20 @@ describe('protectedResource with dpop', () => {
 		);
 	});
 
+	it('answers insufficient_scope with the scheme of the token', () => {
+		const mcp = protectedResource({ ...base, dpop: { algorithms } });
+		expect(
+			mcp.insufficientScope(['write']).headers.get('www-authenticate'),
+		).toBe(
+			`Bearer error="insufficient_scope", scope="write", resource_metadata="${metadataUrl}"`,
+		);
+		expect(
+			mcp.insufficientScope(['write'], 'DPoP').headers.get('www-authenticate'),
+		).toBe(
+			`DPoP error="insufficient_scope", algs="ES256 EdDSA", scope="write", resource_metadata="${metadataUrl}"`,
+		);
+	});
+
 	it('refuses an empty or unknown algorithm list at wiring', () => {
 		expect(() =>
 			protectedResource({ ...base, dpop: { algorithms: [] } }),

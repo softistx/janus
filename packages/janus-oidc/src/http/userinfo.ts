@@ -21,6 +21,10 @@ const challenge = (
 	'www-authenticate': `${scheme} realm="userinfo"${params}`,
 });
 
+/** The `algs` challenge parameter of a DPoP challenge. */
+const algsOf = (oauth: OAuthServer): string =>
+	oauth.dpop === false ? '' : `, algs="${oauth.dpop.algorithms.join(' ')}"`;
+
 /**
  * RFC 6750 §3: no credentials gets a bare challenge, a refused token its
  * error. A DPoP refusal (RFC 9449 §7.1) answers the `DPoP` scheme with the
@@ -30,10 +34,7 @@ function unauthorized(oauth: OAuthServer, refused: OAuthRefusal): Response {
 	if (refused.error === 'invalid_request') {
 		return privateJson({ error: 'invalid_request' }, 401, challenge());
 	}
-	const algs =
-		refused.scheme === 'DPoP' && oauth.dpop !== false
-			? `, algs="${oauth.dpop.algorithms.join(' ')}"`
-			: '';
+	const algs = refused.scheme === 'DPoP' ? algsOf(oauth) : '';
 	return privateJson({ error: refused.error }, 401, {
 		...challenge(`, error="${refused.error}"${algs}`, refused.scheme),
 		...(refused.nonce === undefined ? {} : { 'dpop-nonce': refused.nonce }),
@@ -62,7 +63,12 @@ export async function userinfo(
 		return privateJson(
 			{ error: 'insufficient_scope' },
 			403,
-			challenge(', error="insufficient_scope", scope="openid"'),
+			principal.jkt === null
+				? challenge(', error="insufficient_scope", scope="openid"')
+				: challenge(
+						`, error="insufficient_scope"${algsOf(oauth)}, scope="openid"`,
+						'DPoP',
+					),
 		);
 	}
 	const claims = await ctx.claims({ id: principal.userId }, principal.scopes, {

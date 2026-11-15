@@ -18,6 +18,16 @@ describe('authenticateRequest with DPoP', () => {
 		});
 	});
 
+	it('reads the scheme case-insensitively', async () => {
+		const env = await boundSetup();
+		const proof = await proofFor(env.key, env.bound);
+		const request = resourceRequest('DPoP', env.bound, [proof]);
+		request.headers.set('authorization', `dpop ${env.bound}`);
+		expect(
+			await env.oauth.authenticateRequest(request, options),
+		).toHaveProperty('ok');
+	});
+
 	it('ignores the query of the URL, as the proof names the URL without it', async () => {
 		const env = await boundSetup();
 		const proof = await proofFor(env.key, env.bound);

@@ -34,7 +34,12 @@ export interface OAuthAuthenticateOptions {
 	readonly resource: string;
 }
 
-/** A request as `authenticate` reads it: a `Request`, or its method, URL and headers (a DPoP proof is checked against them). */
+/**
+ * A request as `authenticate` reads it: a `Request`, or its method, URL and
+ * headers (a DPoP proof is checked against them). Behind a proxy, pass `url`
+ * as the public URL the client called: the proof's `htu` is compared to the
+ * URL as given, minus query and fragment.
+ */
 export type OAuthAuthenticateInput =
 	| Request
 	| Headers
