@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, setDefaultTimeout } from 'bun:test';
 import { janus } from '@softistx/janus';
 import { defineModel, permissions } from '@softistx/janus/permissions';
 import { defineJanusTables } from '@softistx/janus-drizzle';
@@ -7,7 +7,9 @@ import { pgSchema } from 'drizzle-orm/pg-core';
 import { janusDdl, openPglite } from '../../test/postgres';
 import { defineConfig } from './config';
 import { connectKit } from './connect';
-import { credentials, hasher, user } from './connect.fixtures';
+import { credentials, hasher, SPEC_TIMEOUT_MS, user } from './connect.fixtures';
+
+setDefaultTimeout(SPEC_TIMEOUT_MS);
 
 // What connectKit() wires over PostgreSQL alone: auth, access, the tables it
 // is given, telemetry, and a database it opens from a URL.

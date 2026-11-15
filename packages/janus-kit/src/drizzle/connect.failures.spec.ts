@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, setDefaultTimeout } from 'bun:test';
 import { janus } from '@softistx/janus';
 import { defineJanusTables } from '@softistx/janus-drizzle';
 import { openPglite } from '../../test/postgres';
 import { defineConfig } from './config';
 import { connectKit } from './connect';
-import { hasher, user } from './connect.fixtures';
+import { hasher, SPEC_TIMEOUT_MS, user } from './connect.fixtures';
+
+setDefaultTimeout(SPEC_TIMEOUT_MS);
 
 // How connectKit() fails, and how ping() reports a database that stops
 // answering: never naming a URL.

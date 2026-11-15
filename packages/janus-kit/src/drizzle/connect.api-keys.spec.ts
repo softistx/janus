@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, setDefaultTimeout } from 'bun:test';
 import { janus } from '@softistx/janus';
 import { defineJanusTables } from '@softistx/janus-drizzle';
 import { openPglite } from '../../test/postgres';
 import type { Adapters } from '../shared/config';
 import { defineConfig } from './config';
 import { connectKit } from './connect';
-import { credentials, hasher, user } from './connect.fixtures';
+import { credentials, hasher, SPEC_TIMEOUT_MS, user } from './connect.fixtures';
+
+setDefaultTimeout(SPEC_TIMEOUT_MS);
 
 // `apiKeys: true` opts in to API keys over PostgreSQL: the table is checked
 // and the store wired. Without it nothing API-key related is required.
