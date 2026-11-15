@@ -26,6 +26,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - `bearerCaller`: [`Sessions are not accepted here`](#send-an-api-key-or-an-oauth-access-token-as-authorization-bearer-token-sessions-are-not-accepted-here), [`The token is unknown, expired, revoked or for another resource.`](#the-token-is-unknown-expired-revoked-or-for-another-resource), [`The sign-in store cannot answer.`](#the-sign-in-store-cannot-answer-retry-shortly)
 - Device authorization: [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-device-authorization-grant), [`unsupported_grant_type`](#unsupported_grant_type-the-device-authorization-grant-is-not-enabled-on-this-server), [the store capability `TypeError`](#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization), [`expired_token` and `invalid_grant`](#expired_token-and-invalid_grant-on-a-device-poll), [`slow_down`](#slow_down-polled-too-fast-wait-n-seconds-between-polls), [`authorization_pending`](#authorization_pending-the-user-has-not-decided-yet), [`the user code is unknown`](#invalid_request-the-user-code-is-unknown-already-decided-or-lapsed), [`approveDevice: freshWithin is set …`](#typeerror-approvedevice-freshwithin-is-set-so-pass-the-authenticated-that-consent-or-authauthenticate-answered-not-a-bare-user)
 - Pushed authorization requests: [`invalid_request_uri`](#invalid_request_uri-request_uri-is-unknown-already-used-or-lapsed), [`pushed authorization request required`](#invalid_request-pushed-authorization-request-required), [`this server does not offer`](#invalid_request-this-client-requires-pushed-authorization-requests-which-this-server-does-not-offer), [`lifetimes.pushedRequest`](#typeerror-createoauthserver-lifetimespushedrequest-must-not-be-longer-than-lifetimesrequest), [`createClient: requirePushedAuthorizationRequests`](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)
+- DPoP: [`this server / client requires DPoP-bound access tokens`](#invalid_dpop_proof-this-server-requires-dpop-bound-access-tokens-send-a-dpop-proof--this-client-requires-dpop-bound-access-tokens-send-a-dpop-proof), [the proof's shape and limits](#dpop), [`the proof is too old`](#invalid_dpop_proof-the-proof-is-too-old--the-proof-is-from-the-future), [`htm` / `htu`](#invalid_dpop_proof-htm-does-not-match--htu-does-not-match), [`the proof was already used`](#invalid_dpop_proof-the-proof-was-already-used), [the key a code or refresh token is bound to](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-authorization-request-announced), [`use_dpop_nonce`](#use_dpop_nonce-the-proof-needs-the-current-nonce), [a 401 `DPoP` challenge at a resource](#401-dpop-errorinvalid_token-at-a-resource), [the wiring `TypeError`s](#typeerror-createoauthserver-dpop-needs-dpopreplay-creatememorydpopreplaycache-for-a-single-instance-or-the-mongo-cache-of-janus-oauth-mongo-unless-dpopnonce-is-set)
 - Consent: [`allow at least one scope`](#invalid_scope-allow-at-least-one-scope-or-deny-the-request), [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
@@ -300,7 +301,7 @@ problems from a registration request are `invalid_client_metadata` /
 ### `TypeError: createOAuthServer: accessTokens.claims …`
 
 **When:** the `accessTokens.claims` hook returns `iss`, `sub`, `aud`, `exp`,
-`iat`, `nbf`, `jti`, `client_id` or `scope` (`cannot set the reserved claim
+`iat`, `nbf`, `jti`, `client_id`, `scope` or `cnf` (`cannot set the reserved claim
 'sub'`), or something that is not an object (`must return an object or
 nothing`); or `claims` is wired without `format: 'jwt'` or is not a function.
 
@@ -798,6 +799,163 @@ Pushed authorization requests ([guide](guide/par.md)); every refusal is an `OAut
 
 **When:** `oauth.createClient({ …, requirePushedAuthorizationRequests: 'yes' })` from plain JavaScript or a cast.
 **Fix:** pass `true` or `false`, or leave it out. The same field at registration (`require_pushed_authorization_requests`) is `invalid_client_metadata`: "require_pushed_authorization_requests must be a boolean".
+
+## DPoP
+
+Sender-constrained tokens ([guide](guide/dpop.md)). A refused proof is an `OAuthError` `invalid_dpop_proof` (status 400 at `/token` and `/par`; a 401 `DPoP error="invalid_dpop_proof"` challenge at a resource, with no description); `use_dpop_nonce` is the same with a `DPoP-Nonce` header. Wiring mistakes are `TypeError`s.
+
+### `invalid_dpop_proof`: `this server requires DPoP-bound access tokens: send a DPoP proof` / `this client requires DPoP-bound access tokens: send a DPoP proof`
+
+**When:** a token request (any grant) with no `DPoP` header.
+**Why:** `dpop: { required: true }` on the server, or `dpopBoundAccessTokens: true` on the client. Nothing was consumed: the code is not spent and the refresh token is not rotated.
+**Fix:** the client sends a proof ([the client's side](guide/dpop.md#a-clients-side-with-jose)). To lift it, unset `required`, or `store.upsertClient({ ...client, dpopBoundAccessTokens: false })`.
+
+### `invalid_dpop_proof`: `the request has more than one DPoP proof`
+
+**When:** the `DPoP` header appears twice, or a proof contains a comma.
+**Why:** several headers arrive comma-joined and the server does not choose between them (RFC 9449 §4.3).
+**Fix:** send one `DPoP` header holding one compact JWT.
+
+### `invalid_dpop_proof`: `the proof is not a JWT` / `typ must be dpop+jwt` / `the proof header has no jwk` / `the proof jwk holds a private key`
+
+**When:** the proof's shape is wrong.
+**Why:** a proof is `header.payload.signature` with the protected header `{ typ: 'dpop+jwt', alg, jwk }`, and `jwk` is the **public** key only (no `d`, `p`, `q`, `dp`, `dq`, `qi`, `k` or `oth`).
+**Fix:** `new SignJWT(claims).setProtectedHeader({ typ: 'dpop+jwt', alg: 'ES256', jwk: publicJwk })`, with `publicJwk` from `exportJWK(publicKey)`.
+
+### `invalid_dpop_proof`: `the proof is too long` / `the proof jti is too long`
+
+**When:** a proof over 4096 characters, or a `jti` over 256.
+**Why:** the server refuses oversized input before decoding it.
+**Fix:** a short unique `jti` (`crypto.randomUUID()`), and no extra claims.
+
+### `invalid_dpop_proof`: `the proof algorithm is not allowed`
+
+**When:** the proof's `alg` is not in `dpop.algorithms` (default `['ES256', 'EdDSA']`).
+**Why:** the allow-list is the server's; `PS256` and `ES384` are off by default.
+**Fix:** sign with an allowed algorithm, or `dpop: { algorithms: ['ES256', 'ES384'], … }`. The metadata's `dpop_signing_alg_values_supported` lists what is accepted.
+
+### `invalid_dpop_proof`: `the proof is not valid or its signature does not verify`
+
+**When:** the signature does not match the `jwk` in the header, the key does not fit `alg`, or the `alg` is `PS256` with an RSA key under 2048 bits.
+**Why:** the proof was altered or signed with another key, or the key is unusable for that algorithm.
+**Fix:** sign with the private half of the `jwk` you send; for `PS256` use at least a 2048-bit key.
+
+### `invalid_dpop_proof`: `htm does not match` / `htu does not match`
+
+**When:** the proof names another HTTP method or URL than the request.
+**Why:** `htm` must be `POST` at `/token` and `/par`, and `htu` the endpoint's public URL (issuer plus path), query and fragment ignored. Behind a proxy, a server whose `issuer` is the internal origin expects an internal `htu`; at a resource, `authenticateRequest` compares with the URL it is given.
+**Fix:** put the public origin in `issuer`; at a resource pass `{ headers, method, url }` with the public `url`.
+
+### `invalid_dpop_proof`: `the proof has no jti` / `the proof has no iat`
+
+**When:** a claim is missing.
+**Fix:** `jti: crypto.randomUUID()` and `.setIssuedAt()`.
+
+### `invalid_dpop_proof`: `the proof is too old` / `the proof is from the future`
+
+**When:** `iat` is more than `proofLifetime` (60 s by default) plus 5 s in the past, or more than 5 s ahead.
+**Why:** a stale proof is a captured one, or the client's clock drifted.
+**Fix:** sign a new proof per request, and keep the clients' clocks in sync. Raise `dpop.proofLifetime` only for a slow link.
+
+### `invalid_dpop_proof`: `ath does not match the access token` / `ath is only for a request with an access token`
+
+**When:** the first at a resource (the 401 carries no description): `ath` is not `base64url(sha256(access token))`. The second at `/token` or `/par`: the proof carries an `ath`.
+**Why:** a resource proof names its token; a token-endpoint proof names none, and the server refuses an `ath` there on purpose (stricter than RFC 9449).
+**Fix:** `ath` for resource calls only, computed from the exact token sent.
+
+### `invalid_dpop_proof`: `the proof was already used`
+
+**When:** a `jti` the replay cache holds, within the proof's life.
+**Why:** a proof is single-use: a client that retries must sign a new one (new `jti`), including after a network error whose first try the server received.
+**Fix:** a proof per request. If several instances answer, they need one shared cache (`createMongoDPoPReplayCache`): the memory cache is per process.
+
+### `invalid_dpop_proof`: `the proof is not from the key the authorization request announced`
+
+**When:** the code exchange, for a code issued after a `dpop_jkt` at `/authorize` or `/par`, with a proof of another key or none. The code is spent.
+**Why:** a `dpop_jkt` binds the code to one key.
+**Fix:** prove with the key whose thumbprint was announced, or start again without `dpop_jkt`.
+
+### `invalid_dpop_proof`: `dpop_jkt does not match the key of the DPoP proof`
+
+**When:** `/par` with a `DPoP` proof and a `dpop_jkt` of another key.
+**Fix:** drop the `dpop_jkt`, or send the thumbprint of the proof's key.
+
+### `invalid_dpop_proof`: `the proof is not from the key the refresh token is bound to`
+
+**When:** a refresh by a public client whose refresh token is bound, with a proof of another key.
+**Why:** a public client's refresh token stays with the key of its code exchange, and each successor inherits it.
+**Fix:** refresh with that key. A lost key means signing in again. (A confidential client's refresh token is unbound; the key may change.)
+
+### `invalid_grant` on a refresh with no proof
+
+**When:** a refresh with no `DPoP` header for a bound refresh token. The HTTP answer is the uniform "the authorization grant is invalid, expired or revoked"; `onError` sees "the refresh token is bound to a DPoP key". Nothing rotates.
+**Fix:** send a proof of the key the token is bound to.
+
+### `invalid_request`: `dpop_jkt must be the base64url SHA-256 thumbprint of a JWK (43 characters)`
+
+**When:** `/authorize` or `/par` with a malformed `dpop_jkt`.
+**Fix:** `jkt = await jwkThumbprint(publicJwk)` (exported by this package), sent as is.
+
+### `use_dpop_nonce`: `the proof needs the current nonce`
+
+**When:** `/token`, `/par` or a resource, with `dpop.nonce` on, and a proof with no `nonce` claim or a stale one. The answer is 400 (a 401 `DPoP error="use_dpop_nonce"` at a resource) with a `DPoP-Nonce` header.
+**Why:** by design: the first call teaches the client the nonce (it is sent on errors only).
+**Fix:** read `DPoP-Nonce`, sign a **new** proof with `nonce` set (and a new `jti`), retry once ([example](guide/dpop.md#the-use_dpop_nonce-retry)). A client that cannot read the header (a browser without `Access-Control-Expose-Headers: DPoP-Nonce` on a cross-origin call) never sees it.
+
+### 401 `DPoP error="invalid_token"` at a resource
+
+**When:** `authenticateRequest` (so `bearerCaller` and userinfo) refused with the `DPoP` scheme. The `bearerCaller` message is "The token is not good for this request: it is unknown, expired, revoked or for another resource, or it is bound to a DPoP key and was not sent as `Authorization: DPoP` with that key's proof (or is not bound and requires none)."
+**Why:** besides a bad token: a bound token sent as `Authorization: Bearer`, an unbound one sent as `DPoP`, a proof of another key than the token's, or a resource server whose `oauth` has no `dpop`.
+**Fix:** `Authorization: DPoP <token>` with a `DPoP` proof signed by the key the token is bound to; an unbound token goes as `Bearer`.
+
+### 401 `DPoP error="invalid_dpop_proof"` at a resource
+
+**When:** a bound token whose proof is missing, malformed, replayed, or not for this request.
+**Why:** the bearerCaller message is "The DPoP proof is missing, invalid or not for this request and token." The causes are the entries above, minus the description.
+**Fix:** `htm`, `htu` (the public URL), `ath` of this token, a fresh `iat` and a new `jti`. The server's log (`onError` is for the token endpoints; a resource sees only the refusal) does not name the cause: reproduce with `verifyDPoPProof()`.
+
+### `TypeError: createOAuthServer: dpop needs dpop.replay (createMemoryDPoPReplayCache() for a single instance, or the Mongo cache of janus-oauth-mongo) unless dpop.nonce is set`
+
+**When:** `createOAuthServer({ dpop: {} })`.
+**Why:** without a nonce, only a replay cache stops a captured proof from being used again.
+**Fix:** `dpop: { replay: createMemoryDPoPReplayCache() }` (one instance), `createMongoDPoPReplayCache(db)`, or `dpop: { nonce: { secret } }`.
+
+### `TypeError: createOAuthServer: dpop.algorithms must not be empty` / `… has an unknown algorithm "<alg>"` / `dpop.nonce.secret must not be empty`
+
+**When:** `createOAuthServer()` with `dpop.algorithms: []`, an algorithm outside `'ES256' | 'ES384' | 'EdDSA' | 'PS256'`, or `nonce: { secret: '' }`.
+**Fix:** list at least one of the four; `secret` is a non-empty string shared by every instance (`process.env.X ?? ''` hides a missing variable: check it).
+
+### `TypeError: createDPoPNonces: secret must not be empty` / `issuer must not be empty` / `window must be a positive number of milliseconds`
+
+**When:** `createDPoPNonces()` called directly (the server builds its own).
+**Fix:** pass a non-empty `secret` and `issuer`, and a positive `window`.
+
+### `TypeError: createClient: dpopBoundAccessTokens must be a boolean` / `createClient: dpopBoundAccessTokens needs the server to offer DPoP (the dpop option of createOAuthServer)`
+
+**When:** `oauth.createClient()` with a non-boolean, or with `true` on a server that has no `dpop`.
+**Fix:** `true` or `false`; add `dpop: { … }` to `createOAuthServer`, or drop the flag.
+
+### `TypeError: createOAuthServer: client "<id>" requires DPoP-bound access tokens (dpopBoundAccessTokens), but the server has no dpop option`
+
+**When:** a token request of a client whose stored record says `dpopBoundAccessTokens: true`, on a server without `dpop`. It is a wiring error, not the client's.
+**Why:** the client was stored (by `store.upsertClient`, or under another configuration) with the flag, and this server cannot honour it; issuing a bearer token would drop the requirement silently.
+**Fix:** set `dpop` on the server, or clear the flag on the record.
+
+### `invalid_client_metadata`: `dpop_bound_access_tokens must be a boolean` / `dpop_bound_access_tokens: this server does not offer DPoP`
+
+**When:** `POST /register` (`oauth.registerClient()`).
+**Fix:** a boolean; `true` only on a server with the `dpop` option. A client metadata document cannot set it.
+
+### `TypeError: createOAuthServer: the store (<name>) dropped the jkt of a DPoP-bound access token: its insertAccessToken and findAccessToken must keep the record's jkt field` (and `… refresh token: its insertRefreshToken and findRefreshToken …`)
+
+**When:** the first bound token the server stores, with a store that does not persist `jkt`.
+**Why:** a store that drops `jkt` would make a bound token pass for a bearer one; the server reads it back and refuses to hand it out.
+**Fix:** keep the new optional fields (`jkt`, `dpopJkt`, `dpopBoundAccessTokens`) in the adapter and pass the conformance cases ([store guide](guide/store.md#dpop-fields)). With MongoDB, run `syncMongoOAuth(db)` first.
+
+### `TypeError: protectedResource: dpop.algorithms must not be empty` / `… has an unknown algorithm "<alg>"`
+
+**When:** `protectedResource({ dpop: { algorithms } })`.
+**Fix:** a non-empty list of `'ES256' | 'ES384' | 'EdDSA' | 'PS256'`, equal to the authorization server's `dpop.algorithms` (the resource's list is advisory).
 
 ## Optional peers are installed as required
 

@@ -159,6 +159,21 @@ Pushed authorization requests ([guide](par.md)) add no method. A pushed request 
 
 The conformance case `requests.opaqueId` checks the id round-trip, the single consume and the lapsed `null`; `clients.requirePushedAuthorizationRequestsRoundTrip` checks that a client's `requirePushedAuthorizationRequests` is read back as written, `true` and `false` apart from absent. **A third-party store must pass both new cases.**
 
+### DPoP fields
+
+DPoP ([guide](dpop.md)) adds no method and five optional fields, all kept as written, absent when not given, **never `null`**:
+
+| Record | Field | Holds |
+| --- | --- | --- |
+| access token | `jkt` | the thumbprint of the DPoP key the token is bound to; absent for a bearer token |
+| refresh token | `jkt` | the key a public client's refresh token is bound to; the server sets the successor's to the predecessor's, a store keeps what it is given |
+| authorization request, code | `dpopJkt` | the key a `dpop_jkt` parameter (or a pushed request's proof) announced; the token request must prove it |
+| client | `dpopBoundAccessTokens` | `true` when the client's token requests must carry a proof; `false` and absent both mean not required |
+
+A store that drops `jkt` is caught: after storing a bound token the server reads it back and throws a `TypeError` naming the store when `jkt` is missing, instead of issuing a token it would later accept as a bearer. The conformance cases `tokens.jktRoundTrip`, `tokens.rotateJkt`, `codes.dpopJktRoundTrip`, `requests.dpopJktRoundTrip` and `clients.dpopBoundAccessTokensRoundTrip` fail such a store first. **A third-party store must pass them**.
+
+The replay cache is not an `OAuthStore` method: it is the separate `DPoPReplayCache` port ([DPoP](dpop.md#replay-cache-or-nonce)), with its own conformance suite, `describeDPoPReplayCaches`.
+
 ### Device authorizations (optional capability)
 
 The device grant ([Device authorization](device.md)) stores a pending request until a user decides it. A store implements **all four methods or none** (a run-time check: the methods are optional in the type) of `OAuthDeviceAuthorizations`; `assertOAuthStore` refuses some, and `createOAuthServer({ deviceAuthorization })` throws a `TypeError` over a store with none ([troubleshooting](../troubleshooting.md#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization)).

@@ -48,6 +48,22 @@ these collections, since importing the package registers them.
 | `oauthAccessTokens` | `grantId`, `userId`; TTL on `expiresAt` |
 | `oauthRefreshTokens` | `grantId`, `userId`; TTL on `absoluteExpiresAt` |
 | `oauthDeviceAuthorizations` | unique `userCodeHash`; `userId`; TTL on `expiresAt`, 24 h grace (`DEVICE_GRACE_SECONDS`) |
+| `oauthDpopReplay` | TTL on `expiresAt`, no grace: a lapsed document counts as unused whether or not the monitor has reaped it |
+
+**DPoP (RFC 9449).** The store keeps the optional `jkt` of access and refresh tokens, `dpopJkt` of requests and codes, and `dpopBoundAccessTokens` of clients, in both layouts, absent when not given. **Four validators change** (`oauthClients`, `oauthRequests`, `oauthCodes` and both token collections): run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) before the first write of a new field, or MongoDB answers `Document failed validation`. `createMongoDPoPReplayCache(db)` is the replay cache of the `dpop` option ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/dpop.md#the-mongodb-replay-cache)):
+
+```ts
+import { createOAuthServer } from '@softistx/janus-oauth';
+import { createMongoDPoPReplayCache, createMongoOAuth } from '@softistx/janus-oauth-mongo';
+
+const oauth = createOAuthServer({
+	auth,
+	store: createMongoOAuth(db),
+	issuer: 'https://auth.example.com',
+	resources: { 'https://api.example.com/mcp': { scopes: ['read'] } },
+	dpop: { replay: createMongoDPoPReplayCache(db) }, // one atomic upsert per proof
+});
+```
 
 **Device authorizations (RFC 8628).** `createMongoOAuth` implements the store's `device` capability, so `createOAuthServer({ deviceAuthorization: { verificationUri } })` works over it ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/device.md)). The `_id` is `sha256(device_code)` and the unique `userCodeHash` index is what keeps two requests from sharing a user code: **run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) before you deploy**, or the index is missing. A poll that names another client or resource answers `absent` and writes nothing, and an approval is handed over once, even under concurrent polls. `deleteUserGrants` removes the user's device authorizations too.
 
