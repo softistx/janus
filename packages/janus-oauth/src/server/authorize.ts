@@ -11,7 +11,7 @@ import type {
 	OAuthClientRecord,
 } from '../store/types';
 import { resolveClient } from './clients';
-import { type Fail, OAuthError, type OAuthErrorCode, fail } from './errors';
+import { type Fail, fail, OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param, redirectWith } from './params';
 import { isCodeChallenge } from './pkce';
@@ -139,18 +139,22 @@ export async function authorize(
 			`state is longer than ${MAX_PARAM} characters`,
 		);
 	}
-	const fail = (code: OAuthErrorCode) => (description: string) =>
+	const redirectFail = (code: OAuthErrorCode) => (description: string) =>
 		redirected(ctx, redirectUri, state, code, description);
 
-	if (param(params, 'response_type', fail('invalid_request')) !== 'code') {
-		throw fail('unsupported_response_type')('response_type must be code');
+	if (
+		param(params, 'response_type', redirectFail('invalid_request')) !== 'code'
+	) {
+		throw redirectFail('unsupported_response_type')(
+			'response_type must be code',
+		);
 	}
 
-	const { resourceUrl, scopes } = checkTarget(ctx, params, fail);
-	const challenge = checkPkce(params, fail);
-	const nonce = param(params, 'nonce', fail('invalid_request'));
+	const { resourceUrl, scopes } = checkTarget(ctx, params, redirectFail);
+	const challenge = checkPkce(params, redirectFail);
+	const nonce = param(params, 'nonce', redirectFail('invalid_request'));
 	if (nonce !== undefined && nonce.length > MAX_PARAM) {
-		throw fail('invalid_request')(
+		throw redirectFail('invalid_request')(
 			`nonce is longer than ${MAX_PARAM} characters`,
 		);
 	}
