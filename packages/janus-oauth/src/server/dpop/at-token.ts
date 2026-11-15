@@ -16,6 +16,9 @@ export interface DPoPRequest {
 	readonly url: string;
 }
 
+/** The key outlives the last instant the proof verifies by this much (whole-second `iat`, store rounding). */
+const MARGIN_MS = 1000;
+
 /** The nonce a proof carries, unverified: only to pick which accepted nonce to expect. */
 function claimedNonce(proof: string): string | undefined {
 	try {
@@ -77,7 +80,7 @@ export async function tokenProofJkt(
 	}
 	if (settings.replay !== null) {
 		const expiresAt = new Date(
-			(proof.iat + SKEW_SECONDS) * 1000 + settings.proofLifetimeMs,
+			(proof.iat + SKEW_SECONDS) * 1000 + settings.proofLifetimeMs + MARGIN_MS,
 		);
 		if (
 			!(await settings.replay.spend(replayKey(proof.jkt, proof.jti), expiresAt))

@@ -4,6 +4,7 @@ import { hashOAuthSecret } from '../secrets';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant } from './client-grants';
 import { type DPoPRequest, tokenProofJkt } from './dpop/at-token';
+import { checkRefreshHolder } from './dpop/binding';
 import { assertBoundStored } from './dpop/bound-store';
 import { fail, OAuthError } from './errors';
 import type { OAuthTokenResponse } from './exchange';
@@ -76,17 +77,8 @@ export async function exchangeRefreshToken(
 			'resource differs from the one the token was issued for',
 		);
 	}
-	// A bound refresh token (a public client's) is rotated only by the key that holds it.
-	if (current.jkt !== undefined) {
-		if (jkt === undefined) {
-			throw grantFailed('the refresh token is bound to a DPoP key');
-		}
-		if (jkt !== current.jkt) {
-			throw fail('invalid_dpop_proof')(
-				'the proof is not from the key the refresh token is bound to',
-			);
-		}
-	}
+	// An unbound token stays unbound here, see checkRefreshHolder.
+	checkRefreshHolder(current.jkt, jkt);
 	const allowed = await standingScopes(ctx, current, 'token');
 	const accessScopes = narrowedScopes(scope, allowed);
 

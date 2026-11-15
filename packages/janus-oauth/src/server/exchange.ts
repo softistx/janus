@@ -2,14 +2,11 @@
 
 import { hashOAuthSecret } from '../secrets';
 import { DEVICE_GRANT } from '../store/types';
-import {
-	authenticateClient,
-	isConfidential,
-	type OAuthClientCredentials,
-} from './client-auth';
+import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant } from './client-grants';
 import { exchangeDeviceCode } from './device/exchange';
 import { type DPoPRequest, tokenProofJkt } from './dpop/at-token';
+import { bindingFor, checkCodeKey } from './dpop/binding';
 import { fail, OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
@@ -34,6 +31,26 @@ export interface OAuthTokenResponse {
 	readonly scope: string;
 }
 
+/** The code, `redirect_uri`, `code_verifier` and resource of the request; the resource defaults to the server's. */
+function codeParams(
+	ctx: ServerContext,
+	params: OAuthParams,
+): { code: string; redirectUri: string; verifier: string; resource: string } {
+	const invalid = fail('invalid_request');
+	const code = param(params, 'code', invalid);
+	const redirectUri = param(params, 'redirect_uri', invalid);
+	const verifier = param(params, 'code_verifier', invalid);
+	const resource =
+		param(params, 'resource', fail('invalid_target')) ?? ctx.defaultResource;
+	if (code === undefined) throw invalid('code is required');
+	if (redirectUri === undefined) throw invalid('redirect_uri is required');
+	if (verifier === undefined) throw invalid('code_verifier is required');
+	if (resource === null) {
+		throw fail('invalid_target')('resource is required (RFC 8707)');
+	}
+	return { code, redirectUri, verifier, resource };
+}
+
 export async function exchangeCode(
 	ctx: ServerContext,
 	params: OAuthParams,
@@ -48,17 +65,7 @@ export async function exchangeCode(
 			'grant_type must be authorization_code',
 		);
 	}
-	const code = param(params, 'code', invalid);
-	const redirectUri = param(params, 'redirect_uri', invalid);
-	const verifier = param(params, 'code_verifier', invalid);
-	const resource =
-		param(params, 'resource', fail('invalid_target')) ?? ctx.defaultResource;
-	if (code === undefined) throw invalid('code is required');
-	if (redirectUri === undefined) throw invalid('redirect_uri is required');
-	if (verifier === undefined) throw invalid('code_verifier is required');
-	if (resource === null) {
-		throw fail('invalid_target')('resource is required (RFC 8707)');
-	}
+	const { code, redirectUri, verifier, resource } = codeParams(ctx, params);
 
 	// Before the code is consumed: a wrong secret must not burn it.
 	const client = await authenticateClient(ctx, params, credentials);
@@ -96,20 +103,17 @@ export async function exchangeCode(
 	if (!verifyPkce(verifier, stored.codeChallenge)) {
 		throw grantFailed('code_verifier does not match the code_challenge');
 	}
-	if (stored.dpopJkt !== undefined && stored.dpopJkt !== jkt) {
-		throw fail('invalid_dpop_proof')(
-			'the proof is not from the key the authorization request announced',
-		);
-	}
+	checkCodeKey(stored.dpopJkt, jkt);
 	const scopes = await standingScopes(ctx, stored, 'code');
 
-	const tokens = await mintForGrant(ctx, stored, scopes, signingKey, now, {
-		...(jkt === undefined ? {} : { jkt }),
-		// A public client's refresh token is held by the same key (RFC 9449 §8).
-		...(jkt === undefined || (client !== null && isConfidential(client))
-			? {}
-			: { refreshJkt: jkt }),
-	});
+	const tokens = await mintForGrant(
+		ctx,
+		stored,
+		scopes,
+		signingKey,
+		now,
+		bindingFor(client, jkt),
+	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...stored,
 		grantType: 'authorization_code',

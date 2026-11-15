@@ -5,6 +5,7 @@ import type { OAuthDevicePoll } from '../../store/types';
 import { DEVICE_GRANT } from '../../store/types';
 import type { OAuthClientCredentials } from '../client-auth';
 import { type DPoPRequest, tokenProofJkt } from '../dpop/at-token';
+import { bindingFor } from '../dpop/binding';
 import { fail } from '../errors';
 import type { OAuthTokenResponse } from '../exchange';
 import type { ServerContext } from '../options';
@@ -95,9 +96,14 @@ export async function exchangeDeviceCode(
 		clientId: stored.clientId,
 		resource: stored.resource,
 	};
-	const tokens = await mintForGrant(ctx, source, scopes, signingKey, now, {
-		...(jkt === undefined ? {} : { jkt }),
-	});
+	const tokens = await mintForGrant(
+		ctx,
+		source,
+		scopes,
+		signingKey,
+		now,
+		bindingFor(client, jkt),
+	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...source,
 		grantType: DEVICE_GRANT,

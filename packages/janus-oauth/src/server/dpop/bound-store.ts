@@ -23,7 +23,7 @@ export async function assertBoundStored(
 	}
 	if (refreshToken.jkt !== undefined) {
 		const stored = await ctx.store.findRefreshToken(refreshToken.tokenHash);
-		if (stored !== null && stored.jkt !== refreshToken.jkt) {
+		if (stored?.jkt !== refreshToken.jkt) {
 			throw new TypeError(
 				`createOAuthServer: the store (${storeName(ctx)}) dropped the jkt of a DPoP-bound refresh token: its insertRefreshToken and findRefreshToken must keep the record's jkt field`,
 			);

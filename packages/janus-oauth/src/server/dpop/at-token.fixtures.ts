@@ -86,7 +86,15 @@ export async function dpopSetup(
 		const { redirectTo } = await env.oauth.approve(user, requestId);
 		return codeOf(redirectTo);
 	};
-	return { ...env, user, newCode, key: await holder(env.clock.now()) };
+	// `setup` answers its own clock, not the `clock` it was given.
+	const used = (overrides.clock ?? clock) as typeof clock;
+	return {
+		...env,
+		clock: used,
+		user,
+		newCode,
+		key: await holder(used.now()),
+	};
 }
 
 export const codeRequest = tokenRequest;
