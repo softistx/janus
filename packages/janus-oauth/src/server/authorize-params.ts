@@ -69,6 +69,23 @@ function checkPkce(params: OAuthParams, fail: Fail): string {
 	return challenge;
 }
 
+/** The `redirect_uri`: present and exactly one the client registered. Always a plain refusal (shown, never redirected). */
+export function checkRedirectUri(
+	client: OAuthClientRecord,
+	params: OAuthParams,
+): string {
+	const redirectUri = param(params, 'redirect_uri', fail('invalid_request'));
+	if (redirectUri === undefined) {
+		throw fail('invalid_request')('redirect_uri is required');
+	}
+	if (!redirectUriMatches(redirectUri, client.redirectUris)) {
+		throw fail('invalid_request')(
+			'redirect_uri is not one the client registered',
+		);
+	}
+	return redirectUri;
+}
+
 /** What a request that passed every check carries. */
 export interface CheckedAuthorizationParams {
 	readonly redirectUri: string;
@@ -92,15 +109,7 @@ export function checkAuthorizationParams(
 	params: OAuthParams,
 	failFor: (redirectUri: string, state: string | null) => Fail,
 ): CheckedAuthorizationParams {
-	const redirectUri = param(params, 'redirect_uri', fail('invalid_request'));
-	if (redirectUri === undefined) {
-		throw fail('invalid_request')('redirect_uri is required');
-	}
-	if (!redirectUriMatches(redirectUri, client.redirectUris)) {
-		throw fail('invalid_request')(
-			'redirect_uri is not one the client registered',
-		);
-	}
+	const redirectUri = checkRedirectUri(client, params);
 
 	const state = param(params, 'state', fail('invalid_request')) ?? null;
 	if (state !== null && state.length > MAX_PARAM) {

@@ -17,9 +17,10 @@ export interface EndpointUrls {
 	readonly jwks: URL | undefined;
 	readonly introspect: URL | undefined;
 	readonly deviceAuthorization: URL | undefined;
+	readonly pushedAuthorizationRequest: URL | undefined;
 }
 
-/** The URL of each endpoint that is on: `register` with dynamic registration, `jwks` with JWT tokens, `introspect` with `introspection`, `deviceAuthorization` with the server's option. */
+/** The URL of each endpoint that is on: `register` with dynamic registration, `jwks` with JWT tokens, `introspect` with `introspection`, `deviceAuthorization` and `pushedAuthorizationRequest` with the server's options. */
 export function endpointUrls(
 	oauth: OAuthServer,
 	options: OAuthEndpointsOptions,
@@ -58,6 +59,11 @@ export function endpointUrls(
 			'/device_authorization',
 			oauth.deviceAuthorization,
 		),
+		pushedAuthorizationRequest: optional(
+			'pushedAuthorizationRequest',
+			'/par',
+			oauth.pushedAuthorizationRequests !== false,
+		),
 	};
 }
 
@@ -70,6 +76,7 @@ export interface EndpointHandlers {
 	readonly jwks: OAuthHandler | undefined;
 	readonly introspect: OAuthHandler | undefined;
 	readonly deviceAuthorization: OAuthHandler | undefined;
+	readonly pushedAuthorizationRequest: OAuthHandler | undefined;
 }
 
 /** Every handler that is on with its method and pathname. */
@@ -93,6 +100,11 @@ export function routesOf(
 		['GET', urls.jwks, handlers.jwks],
 		['POST', urls.introspect, handlers.introspect],
 		['POST', urls.deviceAuthorization, handlers.deviceAuthorization],
+		[
+			'POST',
+			urls.pushedAuthorizationRequest,
+			handlers.pushedAuthorizationRequest,
+		],
 	] as const;
 	for (const [method, url, handler] of optional) {
 		if (url !== undefined && handler !== undefined) {
