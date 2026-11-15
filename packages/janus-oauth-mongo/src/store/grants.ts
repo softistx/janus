@@ -187,7 +187,7 @@ function deleteUserGrants(
 	{ collections, partition }: Ctx,
 	userId: string,
 ): Promise<number> {
-	const { grants, access, refresh, codes } = collections;
+	const { grants, access, refresh, codes, devices } = collections;
 	return run('deleteUserGrants', async () => {
 		// Grants last: the count is theirs, and a retry after a failure
 		// half-way still finds them.
@@ -195,6 +195,7 @@ function deleteUserGrants(
 		await access.deleteMany(mine);
 		await refresh.deleteMany(mine);
 		await codes.deleteMany(mine);
+		await devices.deleteMany(mine);
 		const result = await grants.deleteMany(mine);
 		return result.deletedCount;
 	});

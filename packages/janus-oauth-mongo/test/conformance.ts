@@ -32,7 +32,6 @@ export const COMMAND_OF: Record<
 	listClientGrants: ['find'],
 	revokeClientGrants: ['update'],
 	listBoundGrants: ['find'],
-	// The Mongo store does not implement the device capability yet: these cases skip.
 	insertDeviceAuthorization: ['insert'],
 	findDeviceAuthorization: ['find'],
 	decideDeviceAuthorization: ['findAndModify'],
