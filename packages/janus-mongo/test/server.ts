@@ -1,3 +1,4 @@
+import { setDefaultTimeout } from 'bun:test';
 import { join } from 'node:path';
 import { MongoClient } from 'mongodb';
 import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
@@ -77,3 +78,14 @@ export async function startMongo(): Promise<TestServer> {
 		},
 	};
 }
+
+/**
+ * The test timeout of every spec that imports this fixture, set below with
+ * `setDefaultTimeout`. A spec syncs a database's indexes and validators
+ * inline, which outlasts bun's 5 s test default on a loaded runner (nightly
+ * run 42667027489, #511, #780); the hooks carry their own explicit timeouts.
+ * Set in code: Bun 1.4 reads no `[test] timeout` from bunfig.toml.
+ */
+const SPEC_TIMEOUT_MS = 60_000;
+
+setDefaultTimeout(SPEC_TIMEOUT_MS);

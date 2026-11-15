@@ -1,5 +1,0 @@
-# A spec syncs a database's indexes and validators inline, against a real
-# mongod; on a loaded runner that outlasts bun's 5 s test default (nightly
-# run 42667027489). The hooks carry their own explicit timeouts.
-[test]
-timeout = 60000
