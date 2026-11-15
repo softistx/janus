@@ -51,6 +51,9 @@ export {
 	type BearerCallerOptions,
 	bearerCaller,
 } from './bearer/caller';
+export { type DPoPProofCheck, verifyDPoPProof } from './dpop/proof';
+export { jwkThumbprint } from './dpop/thumbprint';
+export type { DPoPAlgorithm, DPoPProof } from './dpop/types';
 export { basicCredentials } from './http/basic';
 export {
 	createOAuthEndpoints,
@@ -155,6 +158,7 @@ export type {
 export type { OAuthDeviceAuthorization } from './server/device/authorize';
 export type { OAuthDeviceRequestView } from './server/device/decide';
 export type { OAuthDeviceOptions } from './server/device/options';
+export type { OAuthDPoPOptions } from './server/dpop/options';
 export {
 	NoSigningKeyError,
 	OAuthError,
