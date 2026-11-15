@@ -64,12 +64,15 @@ describe('the SDL', () => {
 		expect(Object.keys(schema.getQueryType()?.getFields() ?? {})).toEqual([
 			'ping',
 			'oauthRequest',
+			'oauthDeviceRequest',
 			'connectedApps',
 		]);
 		expect(Object.keys(schema.getMutationType()?.getFields() ?? {})).toEqual([
 			'noop',
 			'approveOAuthRequest',
 			'denyOAuthRequest',
+			'approveOAuthDeviceRequest',
+			'denyOAuthDeviceRequest',
 			'revokeConnectedApp',
 		]);
 		const full = buildSchema(`${base} ${oauthTypeDefs} ${oauthAdminTypeDefs}`);

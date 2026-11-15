@@ -6,6 +6,7 @@
 import { janusMaskError, useJanus } from '@softistx/janus-graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 import { ada, query, setup } from '../../test/flow';
+import type { OAuthServerOptions } from '../server/options';
 import { type OAuthResolversOptions, oauthResolvers } from './resolvers';
 import { oauthAdminTypeDefs, oauthTypeDefs } from './sdl';
 
@@ -17,9 +18,15 @@ type Options = Omit<OAuthResolversOptions, 'oauth'>;
 
 export async function graphqlSetup(
 	options: Options = {},
-	{ defaultMasking = false }: { defaultMasking?: boolean } = {},
+	{
+		defaultMasking = false,
+		server = {},
+	}: {
+		defaultMasking?: boolean;
+		server?: Partial<OAuthServerOptions>;
+	} = {},
 ) {
-	const env = setup();
+	const env = setup(server);
 	await env.ready;
 	const yoga = createYoga({
 		schema: createSchema({
