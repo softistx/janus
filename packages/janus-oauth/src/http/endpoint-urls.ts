@@ -114,7 +114,7 @@ export function handlersOf(
 		pushedAuthorizationRequest:
 			urls.pushedAuthorizationRequest === undefined
 				? undefined
-				: parHandler(context),
+				: parHandler(context, urls.pushedAuthorizationRequest.href),
 	};
 }
 
