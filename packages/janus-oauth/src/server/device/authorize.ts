@@ -60,11 +60,19 @@ export async function authorizeDevice(
 	const client = await deviceClient(ctx, params, credentials);
 	const { resourceUrl, scopes } = checkTarget(ctx, params, fail);
 
-	const deviceCode = mintOAuthSecret();
+	const { store } = ctx;
+	if (store.insertDeviceAuthorization === undefined) {
+		// resolveDevice checked it at wiring time: only a store that lost a method since gets here.
+		throw new TypeError(
+			'authorizeDevice: the store has no insertDeviceAuthorization() method',
+		);
+	}
 	const now = ctx.clock.now();
 	for (let draw = 0; draw < MAX_DRAWS; draw += 1) {
+		// A fresh device code per draw too: a store that refuses on the device code (a collision) is answered by another draw.
+		const deviceCode = mintOAuthSecret();
 		const userCode = generateUserCode();
-		const stored = await ctx.store.insertDeviceAuthorization?.({
+		const stored = await store.insertDeviceAuthorization({
 			deviceCodeHash: hashOAuthSecret(deviceCode),
 			userCodeHash: hashUserCode(userCode),
 			clientId: client.id,

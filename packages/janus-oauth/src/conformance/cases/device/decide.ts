@@ -149,10 +149,12 @@ export const deviceDecisionCases: readonly OAuthStoreCase[] = [
 					),
 				),
 			);
+			const winners = results.filter((one) => one !== null);
+			equal(winners.length, 1, 'concurrent decisions: exactly one wins');
 			equal(
-				results.filter((one) => one !== null).length,
-				1,
-				'concurrent decisions: exactly one wins',
+				await device.findDeviceAuthorization(record.userCodeHash),
+				winners[0],
+				'the stored record is the winner, not a mix of the decisions',
 			);
 		},
 	},

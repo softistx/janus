@@ -6,10 +6,16 @@ import { redirectUriAllowed, redirectUriProblem } from './redirect-uri';
 
 const MAX_REDIRECT_URIS = 10;
 
-/** The request's redirect URIs once they pass the rules and the policy; `invalid_redirect_uri` otherwise. */
+/**
+ * The request's redirect URIs once they pass the rules and the policy;
+ * `invalid_redirect_uri` otherwise. A client that cannot use the
+ * authorization code grant (`redirectable` false: its `grant_types` lack
+ * `authorization_code`) may send none: `[]`.
+ */
 export function checkedRedirectUris(
 	metadata: ClientMetadata,
 	policy: 'open' | { readonly redirectUris: readonly string[] },
+	redirectable = true,
 ): readonly string[] {
 	let uris: readonly string[] | undefined;
 	try {
@@ -17,6 +23,7 @@ export function checkedRedirectUris(
 	} catch {
 		uris = undefined; // not a list of strings: the same refusal as no list
 	}
+	if (!redirectable && (uris === undefined || uris.length === 0)) return [];
 	if (
 		uris === undefined ||
 		uris.length === 0 ||

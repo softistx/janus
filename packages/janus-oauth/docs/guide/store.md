@@ -151,7 +151,7 @@ step, not a request path.
 
 ### Device authorizations (optional capability)
 
-The device grant ([Device authorization](device.md)) stores a pending request until a user decides it. A store implements **all four methods or none** of `OAuthDeviceAuthorizations`; `assertOAuthStore` refuses some, and `createOAuthServer({ deviceAuthorization })` throws a `TypeError` over a store with none ([troubleshooting](../troubleshooting.md#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization)).
+The device grant ([Device authorization](device.md)) stores a pending request until a user decides it. A store implements **all four methods or none** (a run-time check: the methods are optional in the type) of `OAuthDeviceAuthorizations`; `assertOAuthStore` refuses some, and `createOAuthServer({ deviceAuthorization })` throws a `TypeError` over a store with none ([troubleshooting](../troubleshooting.md#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization)).
 
 | Method | Does |
 | --- | --- |
@@ -204,6 +204,8 @@ await store.revokeClientGrants?.('client-a', new Date()); // how many grants thi
   never implied: a client without the URN is refused `unauthorized_client`, at
   `/device_authorization` and at `/token` with the device `grant_type`
   ([Device authorization](device.md#security)).
+- A store that constrains `grantTypes` itself (a validator, a column enum) must accept the device URN, or registering a device client fails in the store.
+- With the device capability, `revokeGrant`, `revokeUserGrants` and `revokeClientGrants` also set `consumedAt` on the approved, unconsumed device authorizations of the grants they revoke (a later poll answers `replayed`). `deleteUserGrants` and `deleteExpiredOAuthRecords` delete device authorizations too.
 - A store that implements any of the three must keep their rules; the
   conformance suite tries them on a store that has them.
 

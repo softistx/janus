@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'bun:test';
+import { refused, setup } from '../../../test/flow';
+import { hashOAuthSecret } from '../../secrets';
+import type { OAuthError } from '../errors';
+import {
+	deviceParams,
+	deviceSetup,
+	deviceUri,
+	pollParams,
+} from './device.fixtures';
+import { hashUserCode } from './user-code';
+
+const code = (error: unknown) => (error as OAuthError).code;
+describe('device grant: approval order', () => {
+	it('a deny that wins the race makes approveDevice throw and leaves the standing grant alone', async () => {
+		const { oauth, user, store, clock } = await deviceSetup();
+		const first = await oauth.authorizeDevice(deviceParams());
+		const { grantId } = await oauth.approveDevice(user, first.user_code);
+		clock.advance(6_000);
+		const tokens = await oauth.exchangeDeviceCode(
+			pollParams(first.device_code),
+		);
+
+		const second = await oauth.authorizeDevice(deviceParams());
+		const decide = store.decideDeviceAuthorization?.bind(store);
+		if (decide === undefined)
+			throw new Error('the memory store lacks the capability');
+		store.decideDeviceAuthorization = async (...args) => {
+			await decide(
+				hashUserCode(second.user_code),
+				{ status: 'denied' },
+				clock.now(),
+			);
+			return decide(...args);
+		};
+		expect(
+			code(await refused(oauth.approveDevice(user, second.user_code))),
+		).toBe('invalid_request');
+
+		expect((await store.findGrant(grantId))?.revokedAt).toBeNull();
+		expect(
+			(await oauth.introspect({ token: tokens.access_token }))?.active,
+		).toBe(true);
+	});
+
+	it('a narrower re-consent still replaces the standing grant', async () => {
+		const { oauth, user, store, clock } = await deviceSetup();
+		const first = await oauth.authorizeDevice(deviceParams());
+		const old = await oauth.approveDevice(user, first.user_code);
+		clock.advance(6_000);
+		const tokens = await oauth.exchangeDeviceCode(
+			pollParams(first.device_code),
+		);
+
+		const second = await oauth.authorizeDevice(deviceParams({ scope: 'read' }));
+		const next = await oauth.approveDevice(user, second.user_code);
+		expect(next.grantId).toBe(old.grantId);
+		expect((await store.findGrant(old.grantId))?.revokedAt).toBeNull();
+		expect(
+			(await oauth.introspect({ token: tokens.access_token }))?.active,
+		).toBe(false);
+		clock.advance(6_000);
+		expect(
+			(await oauth.exchangeDeviceCode(pollParams(second.device_code))).scope,
+		).toBe('read');
+	});
+
+	it('a revoke spends a held approval: its poll is invalid_grant, the re-approval is collectable', async () => {
+		const { oauth, user, clock, store } = await deviceSetup();
+		const held = await oauth.authorizeDevice(deviceParams());
+		const { grantId } = await oauth.approveDevice(user, held.user_code);
+		await store.revokeGrant(grantId, clock.now());
+
+		const again = await oauth.authorizeDevice(deviceParams());
+		await oauth.approveDevice(user, again.user_code);
+		clock.advance(6_000);
+		// The re-approval is collected first: the spent code's replay revokes the
+		// grant it names, which the re-approval re-opened (same grant id).
+		expect(
+			(await oauth.exchangeDeviceCode(pollParams(again.device_code)))
+				.access_token,
+		).toBeString();
+		clock.advance(6_000);
+		expect(
+			code(
+				await refused(oauth.exchangeDeviceCode(pollParams(held.device_code))),
+			),
+		).toBe('invalid_grant');
+	});
+});
+
+describe('device grant: expiry and draws', () => {
+	it('an approved record that lapsed before the poll answers expired_token and mints nothing', async () => {
+		const { oauth, user, store, clock } = await deviceSetup();
+		const asked = await oauth.authorizeDevice(deviceParams());
+		await oauth.approveDevice(user, asked.user_code);
+		clock.advance(6_000);
+		const poll = store.pollDeviceAuthorization?.bind(store);
+		if (poll === undefined)
+			throw new Error('the memory store lacks the capability');
+		store.pollDeviceAuthorization = async (...args) => {
+			const answer = await poll(...args);
+			if (answer.status !== 'approved') return answer;
+			return {
+				...answer,
+				authorization: { ...answer.authorization, expiresAt: clock.now() },
+			};
+		};
+		expect(
+			code(
+				await refused(oauth.exchangeDeviceCode(pollParams(asked.device_code))),
+			),
+		).toBe('expired_token');
+	});
+
+	it('mints a new device code on each draw after a user-code collision', async () => {
+		const { oauth, store } = await deviceSetup();
+		const seen: string[] = [];
+		const insert = store.insertDeviceAuthorization?.bind(store);
+		if (insert === undefined)
+			throw new Error('the memory store lacks the capability');
+		let refusals = 2;
+		store.insertDeviceAuthorization = async (record) => {
+			seen.push(record.deviceCodeHash);
+			if (refusals > 0) {
+				refusals -= 1;
+				return false;
+			}
+			return insert(record);
+		};
+		const asked = await oauth.authorizeDevice(deviceParams());
+		expect(seen).toHaveLength(3);
+		expect(new Set(seen).size).toBe(3);
+		expect(seen.at(-1)).toBe(hashOAuthSecret(asked.device_code));
+	});
+});
+
+describe('device grant: lifetimes wiring', () => {
+	for (const key of ['devicePollInterval', 'deviceCode'] as const) {
+		for (const value of [0, '0s'] as const) {
+			it(`lifetimes.${key} of ${JSON.stringify(value)} is a TypeError`, () => {
+				expect(() =>
+					setup({
+						deviceAuthorization: { verificationUri: deviceUri },
+						lifetimes: { [key]: value },
+					}),
+				).toThrow(new RegExp(`lifetimes\\.${key}: a duration`));
+			});
+		}
+	}
+});

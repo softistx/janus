@@ -677,6 +677,18 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 **Why:** the capability is optional and all-or-none; the server will not start a grant its store cannot keep.
 **Fix:** use `createMemoryOAuthStore()` (tests) or `@softistx/janus-oauth-mongo`, or implement the four methods and run the `device` group of the conformance suite ([store](guide/store.md#device-authorizations-optional-capability)). A `deviceAuthorization.verificationUri` that is not an absolute URL, or has a fragment, is a `TypeError` too (`createOAuthServer: deviceAuthorization.verificationUri is not an absolute URL`).
 
+### `TypeError: lifetimes.devicePollInterval: a duration must be above zero`
+
+**When:** `createOAuthServer()` with `lifetimes.devicePollInterval` (or `lifetimes.deviceCode`) of `0`, `'0s'` or negative; the message names the option and says whether it is a string or a number of milliseconds ("a duration in milliseconds must be a finite number above zero").
+**Why:** a zero interval would let a device poll without waiting, and a zero lifetime would expire every code at once.
+**Fix:** leave them unset (`'5s'` and `'10m'`) or give a positive duration: `lifetimes: { devicePollInterval: '5s', deviceCode: '10m' }`.
+
+### `invalid_client_metadata`: `grant_types: the device authorization grant is not offered to dynamically registered clients`
+
+**When:** `POST /register` (or `oauth.registerClient()`) with the device URN in `grant_types`.
+**Why:** an anonymous client could put a device code of its choosing in front of your users, so the server refuses it unless you opt in.
+**Fix:** `createOAuthServer({ …, deviceAuthorization: { verificationUri, dynamicClients: true } })`, or create the client yourself with `oauth.createClient({ grantTypes: [...] })`.
+
 ### `expired_token` and `invalid_grant` on a device poll
 
 **When:** the device polls `/token` and gets `expired_token` ("the device code has lapsed"), or `invalid_grant` whose description is the uniform "the authorization grant is invalid, expired or revoked".

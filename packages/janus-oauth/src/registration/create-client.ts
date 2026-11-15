@@ -13,6 +13,7 @@ import { redirectUriProblem } from './redirect-uri';
 
 export interface OAuthNewClient {
 	readonly name: string;
+	/** At least one, unless `grantTypes` is given without `authorization_code` (a device-only client): then `[]` is fine. */
 	readonly redirectUris: readonly string[];
 	/** Default `'none'`: a public client. `'client_secret_basic'` mints a secret. */
 	readonly tokenEndpointAuthMethod?: OAuthClientAuthMethod;
@@ -39,7 +40,11 @@ export async function createClient(
 	const name = clientName(client.name);
 	if ('problem' in name) throw new TypeError(`createClient: ${name.problem}`);
 	if (name.name === null) throw new TypeError('createClient: name is required');
-	if (client.redirectUris.length === 0) {
+	// A client with no authorization code grant never redirects a browser: it may list none.
+	const redirects =
+		client.grantTypes === undefined ||
+		client.grantTypes.includes('authorization_code');
+	if (redirects && client.redirectUris.length === 0) {
 		throw new TypeError('createClient: redirectUris needs at least one URI');
 	}
 	for (const uri of client.redirectUris) {

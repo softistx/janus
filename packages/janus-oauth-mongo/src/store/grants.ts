@@ -41,6 +41,24 @@ async function closeTokens(
 	await collections.refresh.updateMany(open, stamp);
 }
 
+/**
+ * Spends the approved device authorizations a revoked grant, user or client
+ * holds: `consumedAt = at`, so a later poll answers `replayed` and an
+ * approval given before the revoke can never mint after a re-consent
+ * re-opens the grant. A pending record has no grant yet; a consumed one
+ * keeps its first `consumedAt`.
+ */
+async function spendDevices(
+	{ collections, partition }: Ctx,
+	filter: { grantId: string } | { userId: string } | { clientId: string },
+	at: Date,
+): Promise<void> {
+	await collections.devices.updateMany(
+		{ ...where(partition), ...filter, status: 'approved', consumedAt: null },
+		{ $set: { consumedAt: new Date(at.getTime()) } },
+	);
+}
+
 function upsertGrant(
 	{ collections, partition }: Ctx,
 	grant: OAuthGrantRecord,
@@ -103,12 +121,11 @@ function revokeGrant(ctx: Ctx, id: string, at: Date): Promise<boolean> {
 			{ _id: keyOf(ctx.partition, id) },
 			[{ $set: { revokedAt: { $ifNull: ['$revokedAt', at] } } }],
 		);
-		if (result.matchedCount !== 1) return false;
-
 		// Always, even when the grant was revoked before: a token stored
 		// since (a rotation that raced the first revoke) is closed here.
-		await closeTokens(ctx, { grantId: id }, at);
-		return true;
+		if (result.matchedCount === 1) await closeTokens(ctx, { grantId: id }, at);
+		await spendDevices(ctx, { grantId: id }, at);
+		return result.matchedCount === 1;
 	});
 }
 
@@ -119,6 +136,7 @@ function revokeUserGrants(ctx: Ctx, userId: string, at: Date): Promise<number> {
 			{ $set: { revokedAt: new Date(at.getTime()) } },
 		);
 		await closeTokens(ctx, { userId }, at);
+		await spendDevices(ctx, { userId }, at);
 		return result.modifiedCount;
 	});
 }
@@ -135,6 +153,7 @@ function revokeClientGrants(
 		);
 		// Always, even when no grant was open: a token stored since is closed.
 		await closeTokens(ctx, { clientId }, at);
+		await spendDevices(ctx, { clientId }, at);
 		return result.modifiedCount;
 	});
 }

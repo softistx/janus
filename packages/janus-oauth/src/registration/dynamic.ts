@@ -76,6 +76,8 @@ export async function registerClient(
 		readonly policy: OAuthDynamicRegistration;
 		readonly store: OAuthStore;
 		readonly now: Date;
+		/** `deviceAuthorization.dynamicClients`: may a client register for the device grant? */
+		readonly deviceGrant?: boolean;
 	},
 	body: unknown,
 ): Promise<OAuthRegisteredClient> {
@@ -87,8 +89,16 @@ export async function registerClient(
 		);
 	}
 	const metadata = asMetadata(body);
-	const uris = checkedRedirectUris(metadata, policy);
-	const { grants, name, method } = checkedMetadata(metadata);
+	const { grants, name, method } = checkedMetadata(
+		metadata,
+		input.deviceGrant === true,
+	);
+	// A client with no authorization code grant never redirects a browser (D15).
+	const uris = checkedRedirectUris(
+		metadata,
+		policy,
+		grants === undefined || grants.includes('authorization_code'),
+	);
 	const secret = method === 'none' ? null : mintOAuthSecret();
 
 	const record: OAuthClientRecord = {

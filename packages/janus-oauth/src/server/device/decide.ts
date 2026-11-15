@@ -1,15 +1,16 @@
 /** Deciding a pending device authorization: what the user sees, `approveDevice` and `denyDevice`. */
 
+import { mintId } from '@softistx/janus';
 import { boundLister, checkBound } from '../bound';
 import {
 	type ApproveOptions,
 	assertApproverFresh,
 	type OAuthApprover,
-	reopenGrant,
 	validAmr,
 } from '../decide';
 import { OAuthError } from '../errors';
 import type { ServerContext } from '../options';
+import { narrowsGrant, openGrant } from '../reopen-grant';
 import { deviceOf } from './options';
 import { hashUserCode } from './user-code';
 
@@ -88,7 +89,19 @@ export async function approveDevice(
 			'a scope was not asked for: a user may allow fewer scopes, never more',
 		);
 	}
-	const grant = await reopenGrant(ctx, userId, pending, scopes, bound, now);
+	// The standing grant keeps its id, so the approval can name it before the
+	// grant is touched: the decision is the only write that can lose a race.
+	const standing = await ctx.store.findUserGrant(
+		userId,
+		pending.clientId,
+		pending.resource,
+	);
+	const grantId = standing?.id ?? mintId();
+	// A narrower consent closes the earlier tokens first: revoking the grant
+	// spends the approved codes it holds, which the new approval must not be.
+	if (narrowsGrant(standing, scopes, bound)) {
+		await ctx.store.revokeGrant(standing.id, now);
+	}
 	const authTime =
 		options.authTime ??
 		('via' in who ? who.session.authenticatedAt : undefined);
@@ -97,7 +110,7 @@ export async function approveDevice(
 		{
 			status: 'approved',
 			userId,
-			grantId: grant.id,
+			grantId,
 			scopes,
 			...(authTime === undefined ? {} : { authTime: new Date(authTime) }),
 			...(amr === undefined ? {} : { amr: [...amr] }),
@@ -105,8 +118,10 @@ export async function approveDevice(
 		},
 		now,
 	);
+	// Lost to a concurrent decision (or the code lapsed): nothing was written.
 	if (decided == null) throw gone();
-	return { grantId: grant.id };
+	await openGrant(ctx, userId, pending, scopes, bound, now, grantId);
+	return { grantId };
 }
 
 /** The user refuses: the client's next poll is `access_denied`. */

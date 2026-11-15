@@ -3,11 +3,8 @@
 import { OAuthError } from '../server/errors';
 import { clientName } from './client-name';
 
-const GRANTS = [
-	'authorization_code',
-	'refresh_token',
-	'urn:ietf:params:oauth:grant-type:device_code',
-];
+const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
+const GRANTS = ['authorization_code', 'refresh_token'];
 
 export function invalid(description: string): OAuthError {
 	return new OAuthError('invalid_client_metadata', description);
@@ -42,8 +39,15 @@ export function asMetadata(body: unknown): ClientMetadata {
 	return body as ClientMetadata;
 }
 
-/** Checks the auth method, grants, response types and name; returns the grants asked for and the cleaned name. */
-export function checkedMetadata(metadata: ClientMetadata): {
+/**
+ * Checks the auth method, grants, response types and name; returns the grants
+ * asked for and the cleaned name. The device grant's URN is accepted only
+ * when `deviceGrant` is true (`deviceAuthorization.dynamicClients`).
+ */
+export function checkedMetadata(
+	metadata: ClientMetadata,
+	deviceGrant: boolean,
+): {
 	readonly grants: readonly string[] | undefined;
 	readonly name: string | null;
 	readonly method: 'none' | 'client_secret_basic';
@@ -55,9 +59,18 @@ export function checkedMetadata(metadata: ClientMetadata): {
 		);
 	}
 	const grants = stringList(metadata, 'grant_types');
-	if (grants?.some((grant) => !GRANTS.includes(grant)) === true) {
+	if (!deviceGrant && grants?.includes(DEVICE_GRANT) === true) {
 		throw invalid(
-			'grant_types may only hold authorization_code, refresh_token and urn:ietf:params:oauth:grant-type:device_code',
+			'grant_types: the device authorization grant is not offered to dynamically registered clients',
+		);
+	}
+	if (
+		grants?.some(
+			(grant) => grant !== DEVICE_GRANT && !GRANTS.includes(grant),
+		) === true
+	) {
+		throw invalid(
+			`grant_types may only hold authorization_code, refresh_token${deviceGrant ? ` and ${DEVICE_GRANT}` : ''}`,
 		);
 	}
 	const responses = stringList(metadata, 'response_types');

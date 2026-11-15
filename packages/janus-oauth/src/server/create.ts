@@ -92,6 +92,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 					policy: ctx.dynamicRegistration,
 					store: ctx.store,
 					now: ctx.clock.now(),
+					deviceGrant: ctx.device?.dynamicClients === true,
 				},
 				body,
 			),

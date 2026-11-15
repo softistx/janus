@@ -52,12 +52,22 @@ const grantOf = (
 			one.resource === resource,
 	);
 
-/** Revokes a grant and its tokens; `false` when there is no such grant. */
+/** Revokes a grant and its tokens, and spends the approved device authorizations under it; `false` when there is no such grant. */
 function revoke(
-	{ grants, access, refresh }: MemoryContext,
+	{ grants, access, refresh, devices }: MemoryContext,
 	id: string,
 	at: Date,
 ) {
+	// Spent whether or not the grant exists: a later poll answers `replayed`.
+	for (const [hash, device] of devices) {
+		if (
+			device.status === 'approved' &&
+			device.consumedAt === null &&
+			device.grantId === id
+		) {
+			devices.set(hash, { ...device, consumedAt: new Date(at.getTime()) });
+		}
+	}
 	const grant = grants.get(id);
 	if (grant === undefined) return false;
 	if (grant.revokedAt === null)

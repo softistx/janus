@@ -20,7 +20,7 @@ const oauth = createOAuthServer({
 // A client opts in by listing the device URN in grantTypes: it is never implied.
 const { client } = await oauth.createClient({
 	name: 'Acme CLI',
-	redirectUris: ['http://127.0.0.1/callback'], // required by createClient even if this client never redirects
+	redirectUris: [], // a client without authorization_code never redirects a browser
 	grantTypes: ['urn:ietf:params:oauth:grant-type:device_code'],
 });
 
@@ -69,9 +69,15 @@ for (const { method, path, handler } of endpoints.routes)
 
    Every refusal is status 400, `no-store`, `{ "error", "error_description" }`.
 
-**A replayed device code revokes what it opened.** After the tokens were handed over, the same `device_code` answers `invalid_grant` (not `expired_token`, even after it lapsed), and the grant it created is revoked, as for a replayed authorization code (RFC 9700 §4.3): the code may have leaked. An unknown code, or one of another client or resource, is also `invalid_grant` and consumes nothing. The HTTP description of an `invalid_grant` is the uniform one ([endpoints](endpoints.md#token-and-revoke)); `onError` receives the real one.
+**A replayed device code revokes what it opened.** After the tokens were handed over, the same `device_code` answers `invalid_grant` (not `expired_token`, even after it lapsed), and the grant it created is revoked, as for a replayed authorization code (RFC 9700 §4.3): the code may have leaked. A double poll by one client (two requests before the first answer is stored) is such a replay and revokes the grant: that is intended. So is a retry after a `StoreFailure` or a throwing `tokenResponse` hook that came after the record was consumed: the client must start again. Once the store has dropped the record (Mongo's TTL, 24 h after `expiresAt`, or the memory store's sweep) a replay is an unknown code: `invalid_grant`, nothing revoked. A revoke of the grant (`revokeGrant`, `revokeUserGrants`, `revokeClientGrants`) spends its approved, unconsumed codes the same way: their poll answers `invalid_grant`, and, as a replay, revokes the grant it names, which a re-approval re-opened under the same id. An unknown code, or one of another client or resource, is also `invalid_grant` and consumes nothing. The HTTP description of an `invalid_grant` is the uniform one ([endpoints](endpoints.md#token-and-revoke)); `onError` receives the real one.
 
 A device that polls too fast gets `slow_down` and its interval grows by 5 s each time, so a client that ignores the new interval loops on `slow_down` with a longer wait each round ([troubleshooting](../troubleshooting.md#slow_down-polled-too-fast-wait-n-seconds-between-polls)).
+
+## Registration
+
+`createClient` and dynamic registration accept an empty `redirectUris` for a client whose `grantTypes` lacks `authorization_code` (a device-only client never redirects a browser); with `authorization_code`, or no `grantTypes`, one URI is still required.
+
+Dynamic registration (`/register`) **refuses the device URN** (`invalid_client_metadata`, "grant_types: the device authorization grant is not offered to dynamically registered clients") unless `deviceAuthorization.dynamicClients` is `true` (default `false`), under the `'open'` and the restricted policy alike; the answer never lists a grant it did not record.
 
 ## Options
 
@@ -113,13 +119,13 @@ interface OAuthDeviceRequestView {
 | --- | --- | --- |
 | `authorizeDevice` | Authenticates the client, checks `scope` and `resource` as `/authorize` does, stores a pending request and answers the codes | `invalid_client`; `unauthorized_client` when the client does not list the device URN; `invalid_scope`, `invalid_target`; `temporarily_unavailable` ("no free user code could be drawn: try again") after five collisions |
 | `deviceRequest` | The pending request the code names, typed any way (see [The user code](#the-user-code)), or `null` when unknown, decided or lapsed | |
-| `approveDevice` | Allows all the requested scopes or a subset (`options.scopes`), re-opens the grant (a narrower or differently bound consent first revokes the earlier tokens, as `approve` does) and decides the request, atomically | `invalid_request` "the user code is unknown, already decided, or lapsed"; `invalid_scope` "a scope was not asked for: a user may allow fewer scopes, never more"; with `freshWithin` set, a bare user is a `TypeError` and a stale session throws `StepUpRequiredError` |
+| `approveDevice` | Allows all the requested scopes or a subset (`options.scopes`), decides the request, then re-opens the grant (a narrower or differently bound consent revokes the earlier tokens first, as `approve` does) | `invalid_request` "the user code is unknown, already decided, or lapsed"; `invalid_scope` "a scope was not asked for: a user may allow fewer scopes, never more"; with `freshWithin` set, a bare user is a `TypeError` and a stale session throws `StepUpRequiredError` |
 | `denyDevice` | Denies it: the next poll is `access_denied`. **It checks no approver**: see [Security](#security) | `invalid_request`, as above |
 | `exchangeDeviceCode` | The `device_code` grant of the token endpoint; `oauth.exchange()` dispatches to it by `grant_type` | The errors of the table above |
 
 `approveDevice` takes the same `ApproveOptions` as `approve` (`scopes`, `bound`, `authTime`, `amr`, `acr`); `authTime` defaults to the session's. A request the user decides twice, or two users at once, is decided once: the second call throws `invalid_request`.
 
-> A request is decided after the grant was re-opened. When a deny, a lapse or another approval wins the race, `approveDevice` throws `invalid_request` but the grant it re-opened stays, with no token under it; and if the consent was narrower than a standing grant, that grant's earlier tokens were already revoked. Nothing is issued to the device.
+> The decision is written first, and the grant only on a win: when a deny, a lapse or another approval wins the race, `approveDevice` throws `invalid_request` and writes no grant and no token. The one write before the decision is the sweep of a standing grant that the consent narrows (its earlier tokens are revoked first, because a revoke also spends the approved codes of that grant); a loser of that race has already swept them. Nothing is issued to the device.
 
 ## The user code
 

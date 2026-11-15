@@ -47,10 +47,11 @@ export async function runOAuthStoreCase(
 	const opened = await harness.open();
 
 	try {
-		if (storeCase.needs === 'faults' && opened.faults === undefined) {
+		const needs = [storeCase.needs ?? []].flat();
+		if (needs.includes('faults') && opened.faults === undefined) {
 			return { skipped: SKIP_REASONS.faults };
 		}
-		if (storeCase.needs === 'device' && !hasDeviceMethods(opened.store)) {
+		if (needs.includes('device') && !hasDeviceMethods(opened.store)) {
 			return { skipped: SKIP_REASONS.device };
 		}
 		await storeCase.run({

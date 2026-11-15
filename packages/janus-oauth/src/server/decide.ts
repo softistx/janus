@@ -1,16 +1,17 @@
 /** Deciding a pending authorization request: `approve` and `deny`. */
 
-import { assertFresh, mintId } from '@softistx/janus';
+import { assertFresh } from '@softistx/janus';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import type {
 	OAuthAuthorizationRequestRecord,
 	OAuthBound,
 	OAuthCodeRecord,
 } from '../store/types';
-import { boundLister, checkBound, sameBound } from './bound';
+import { boundLister, checkBound } from './bound';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { redirectWith } from './params';
+import { reopenGrant } from './reopen-grant';
 
 /** Who approves: a signed-in user, or the `Authenticated` that `authenticate` or `consent` answered. */
 export type OAuthApprover =
@@ -122,43 +123,6 @@ function codeRecordOf(
 		expiresAt: new Date(now.getTime() + ctx.codeMs),
 		consumedAt: null,
 	};
-}
-
-/**
- * A narrower consent, or one bound to another object, must not leave the
- * earlier tokens alive: sweep them, then re-open the grant.
- */
-export async function reopenGrant(
-	ctx: ServerContext,
-	userId: string,
-	taken: { readonly clientId: string; readonly resource: string },
-	scopes: readonly string[],
-	bound: OAuthBound | undefined,
-	now: Date,
-) {
-	const existing = await ctx.store.findUserGrant(
-		userId,
-		taken.clientId,
-		taken.resource,
-	);
-	if (
-		existing !== null &&
-		(existing.scopes.some((s) => !scopes.includes(s)) ||
-			!sameBound(existing.bound, bound))
-	) {
-		await ctx.store.revokeGrant(existing.id, now);
-	}
-	return ctx.store.upsertGrant({
-		id: mintId(),
-		userId,
-		clientId: taken.clientId,
-		resource: taken.resource,
-		scopes: [...scopes],
-		createdAt: now,
-		updatedAt: now,
-		revokedAt: null,
-		...(bound === undefined ? {} : { bound }),
-	});
 }
 
 export async function approve(
