@@ -15,7 +15,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 **Install**
 - [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
-- Protocol: [`unauthorized_client` on the code or refresh grant](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant), [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
+- Protocol: [`unauthorized_client` on the code grant](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant), [`unauthorized_client` on the refresh grant](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant), [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-), [`the caller is not allowed to introspect tokens`](#invalid_client-the-caller-is-not-allowed-to-introspect-tokens)
 - Hooks: [`accessTokens.claims …`](#typeerror-createoauthserver-accesstokensclaims-), [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
@@ -118,16 +118,25 @@ Keep the path prefix intact when proxying, and give every client the same issuer
 
 ### `unauthorized_client`: `this client is not registered for the authorization code grant`
 
-**When:** `/authorize` (a redirect to the client's redirect URI carrying `error=unauthorized_client`), or `/token` with `grant_type=authorization_code` (400) or `refresh_token` (400, `this client is not registered for the refresh token grant`). Nothing is spent: the code is not consumed and the refresh token is not rotated.
+**When:** `/authorize` (a redirect to the client's redirect URI carrying `error=unauthorized_client`), or `/token` with `grant_type=authorization_code` (400). Nothing is spent: the code is not consumed. The refresh grant has [its own entry](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant).
 **Why:** the client's `grantTypes` is enforced and an explicit list is taken as written, so `['authorization_code']` or a device client's `[DEVICE_GRANT]` cannot refresh, and `[DEVICE_GRANT]` alone cannot start the code flow. A client with no list takes `authorization_code` and `refresh_token`. A refresh token is still minted for a client that cannot use it. This surfaced after upgrading from a version that ignored the list for these grants.
 **Fix:** list the grant on the client, once per stored client:
 
 ```ts
 const client = await store.findClient(id);
-await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? ['authorization_code']), 'refresh_token'] });
+if (client?.grantTypes !== undefined && !client.grantTypes.includes('refresh_token'))
+	await store.upsertClient({ ...client, grantTypes: [...client.grantTypes, 'refresh_token'] });
 ```
 
-The Mongo `updateMany` for every stored client is in the [refresh guide](guide/refresh-and-grants.md#a-clients-granttypes).
+This only touches clients with an explicit list.
+
+The Mongo `updateMany` steps for every stored client are in the [refresh guide](guide/refresh-and-grants.md#a-clients-granttypes).
+
+### `unauthorized_client`: `this client is not registered for the refresh token grant`
+
+**When:** `/token` with `grant_type=refresh_token` (400), for any refresh token, a valid, unknown or garbage one alike. Nothing is rotated or spent, and the answer does not reveal whether the token exists.
+**Why:** the client's `grantTypes` is explicit and leaves out `refresh_token` (`['authorization_code']`, a device client's `[DEVICE_GRANT]`). A refresh token is still minted for such a client; it cannot redeem it.
+**Fix:** add `refresh_token` to the client's list, as in the [entry above](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant).
 
 ---
 

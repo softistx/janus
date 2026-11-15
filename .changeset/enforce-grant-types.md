@@ -6,18 +6,30 @@ A client's `grantTypes` is now enforced on the authorization code and refresh gr
 
 **Breaking:** an explicit `grantTypes` list is taken as written, so a stored client whose list lacks `refresh_token` can no longer refresh: `['authorization_code']`, and every device client registered with `[DEVICE_GRANT]` alone (a refresh token is still minted for it, but cannot be redeemed). A client whose list lacks `authorization_code` can no longer start the code flow.
 
+- Stored clients whose list is `[]` or `['refresh_token']` (accepted before by `createClient`, and by dynamic registration with `redirect_uris`) now lose every grant.
+- `createClient` (`TypeError`) and dynamic registration (`invalid_client_metadata`) refuse those lists from now on.
+
 **Run-time change:** a refresh by such a client answers `unauthorized_client` (HTTP 400) where it answered a new token pair; `/authorize` redirects to the client's redirect URI with `error=unauthorized_client`. Clients with no list, or a list that names the grant, are unchanged.
 
-**Migrating:** add `refresh_token` to the explicit lists of the clients that refresh.
+**Migrating:** add `refresh_token` to the explicit lists of the stored clients (the snippet only touches clients that have an explicit list; a client with no list is unchanged).
 
 ```ts
 const client = await store.findClient(id);
-await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []), 'refresh_token'] });
+if (client?.grantTypes !== undefined && !client.grantTypes.includes('refresh_token'))
+	await store.upsertClient({ ...client, grantTypes: [...client.grantTypes, 'refresh_token'] });
 ```
 
-For `@softistx/janus-oauth-mongo`, once, on both collections:
+For `@softistx/janus-oauth-mongo`, once, on both collections, in this order:
 
 ```js
+// 1. Stored lists that could use no grant ([] or ['refresh_token']): give them the default grants
+//    (or $unset grantTypes to return to the default).
+for (const name of ['oauthClients', 'oauthPartitionedClients'])
+	db[name].updateMany(
+		{ grantTypes: { $exists: true, $nin: ['authorization_code', 'urn:ietf:params:oauth:grant-type:device_code'] } },
+		{ $addToSet: { grantTypes: { $each: ['authorization_code', 'refresh_token'] } } },
+	);
+// 2. Explicit lists that lack refresh_token: add it.
 for (const name of ['oauthClients', 'oauthPartitionedClients'])
 	db[name].updateMany(
 		{ grantTypes: { $exists: true, $ne: [], $nin: ['refresh_token'] } },

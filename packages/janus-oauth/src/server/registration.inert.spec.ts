@@ -8,7 +8,7 @@ describe('dynamic client registration: a grant_types list that could use no gran
 	};
 
 	it('refuses [] and [refresh_token] even with redirect URIs: invalid_client_metadata', async () => {
-		const { oauth, store } = setup({ registration: { dynamic: 'open' } });
+		const { oauth } = setup({ registration: { dynamic: 'open' } });
 		for (const grant_types of [[], ['refresh_token']]) {
 			expect(
 				await refused(oauth.registerClient({ ...body, grant_types })),

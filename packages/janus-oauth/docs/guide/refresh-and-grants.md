@@ -47,12 +47,25 @@ client; it just cannot be used.
 
 ```ts
 const client = await store.findClient(id);
-await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []), 'refresh_token'] });
+if (client?.grantTypes !== undefined && !client.grantTypes.includes('refresh_token'))
+	await store.upsertClient({ ...client, grantTypes: [...client.grantTypes, 'refresh_token'] });
 ```
 
-For the Mongo store, once, on both collections:
+It only touches clients with an explicit list; a client with no list is unchanged.
+
+For the Mongo store, once, on both collections, in this order (a stored `[]` or
+`['refresh_token']`, which `createClient` and registration accepted before, now
+loses every grant):
 
 ```js
+// 1. Stored lists that could use no grant ([] or ['refresh_token']): give them the default grants
+//    (or $unset grantTypes to return to the default).
+for (const name of ['oauthClients', 'oauthPartitionedClients'])
+	db[name].updateMany(
+		{ grantTypes: { $exists: true, $nin: ['authorization_code', 'urn:ietf:params:oauth:grant-type:device_code'] } },
+		{ $addToSet: { grantTypes: { $each: ['authorization_code', 'refresh_token'] } } },
+	);
+// 2. Explicit lists that lack refresh_token: add it.
 for (const name of ['oauthClients', 'oauthPartitionedClients'])
 	db[name].updateMany(
 		{ grantTypes: { $exists: true, $ne: [], $nin: ['refresh_token'] } },

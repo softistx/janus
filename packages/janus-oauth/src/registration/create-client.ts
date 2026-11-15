@@ -49,17 +49,6 @@ export async function createClient(
 	const name = clientName(client.name);
 	if ('problem' in name) throw new TypeError(`createClient: ${name.problem}`);
 	if (name.name === null) throw new TypeError('createClient: name is required');
-	// A list that holds neither the code grant nor the device grant is inert: refuse it.
-	const listed = client.grantTypes;
-	if (
-		listed !== undefined &&
-		!listed.includes('authorization_code') &&
-		!listed.includes(DEVICE_GRANT)
-	) {
-		throw new TypeError(
-			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
-		);
-	}
 	// A client with no authorization code grant never redirects a browser: it may list none.
 	const redirects =
 		client.grantTypes === undefined ||
@@ -85,6 +74,17 @@ export async function createClient(
 				`createClient: grantTypes may only hold ${grantList(true)}`,
 			);
 		}
+	}
+	// A list that holds neither the code grant nor the device grant is inert: refuse it.
+	const listed = client.grantTypes;
+	if (
+		listed !== undefined &&
+		!listed.includes('authorization_code') &&
+		!listed.includes(DEVICE_GRANT)
+	) {
+		throw new TypeError(
+			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
+		);
 	}
 	const secret = method === 'none' ? null : mintOAuthSecret();
 	const record: OAuthClientRecord = {

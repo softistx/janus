@@ -102,6 +102,19 @@ describe('exchangeRefreshToken: the client grantTypes', () => {
 		}
 	});
 
+	it('refuses an unknown or garbage refresh token the same way for a client that may not refresh: no oracle', async () => {
+		const { oauth, regrant } = await opened();
+		await regrant(['authorization_code']);
+		for (const token of ['garbage', 'x'.repeat(64)]) {
+			expect(
+				await refused(oauth.exchangeRefreshToken(refreshRequest(token))),
+			).toMatchObject({
+				code: 'unauthorized_client',
+				message: 'this client is not registered for the refresh token grant',
+			});
+		}
+	});
+
 	it('keeps invalid_grant for a client_id no client has', async () => {
 		const { oauth, first } = await opened();
 		const error = await refused(

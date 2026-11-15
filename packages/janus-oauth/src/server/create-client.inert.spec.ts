@@ -3,7 +3,7 @@ import { setup } from '../../test/flow';
 
 describe('createClient: a grantTypes list that could use no grant', () => {
 	it('refuses [] and [refresh_token], redirect URIs or not, with a TypeError', async () => {
-		const { oauth, store } = setup();
+		const { oauth } = setup();
 		for (const grantTypes of [[], ['refresh_token']] as const) {
 			for (const redirectUris of [[], ['https://tv.example.test/cb']]) {
 				const error = await oauth
@@ -40,5 +40,20 @@ describe('createClient: a grantTypes list that could use no grant', () => {
 				grantTypes,
 			);
 		}
+	});
+
+	it('still names a value outside the grant types before judging the list', async () => {
+		const { oauth } = setup();
+		const error = await oauth
+			.createClient({
+				name: 'TV',
+				redirectUris: ['https://tv.example.test/cb'],
+				grantTypes: ['bogus'] as never,
+			})
+			.then(
+				() => undefined,
+				(caught: unknown) => caught,
+			);
+		expect((error as Error).message).toContain('grantTypes may only hold');
 	});
 });
