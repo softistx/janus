@@ -25,6 +25,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Bound grants: [`approve: bound must be …`](#typeerror-approve-bound-must-be--type-id--a-type-of-1-to-64-characters-and-an-id-of-1-to-200), [`the store does not implement listBoundGrants`](#typeerror-approve-the-store-does-not-implement-listboundgrants-so-it-cannot-keep-a-grants-bound-object), [GraphQL `bound` errors](#bad_user_input-and-forbidden-from-approveoauthrequest-with-bound)
 - `bearerCaller`: [`Sessions are not accepted here`](#send-an-api-key-or-an-oauth-access-token-as-authorization-bearer-token-sessions-are-not-accepted-here), [`The token is unknown, expired, revoked or for another resource.`](#the-token-is-unknown-expired-revoked-or-for-another-resource), [`The sign-in store cannot answer.`](#the-sign-in-store-cannot-answer-retry-shortly)
 - Device authorization: [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-device-authorization-grant), [`unsupported_grant_type`](#unsupported_grant_type-the-device-authorization-grant-is-not-enabled-on-this-server), [the store capability `TypeError`](#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization), [`expired_token` and `invalid_grant`](#expired_token-and-invalid_grant-on-a-device-poll), [`slow_down`](#slow_down-polled-too-fast-wait-n-seconds-between-polls), [`authorization_pending`](#authorization_pending-the-user-has-not-decided-yet), [`the user code is unknown`](#invalid_request-the-user-code-is-unknown-already-decided-or-lapsed), [`approveDevice: freshWithin is set …`](#typeerror-approvedevice-freshwithin-is-set-so-pass-the-authenticated-that-consent-or-authauthenticate-answered-not-a-bare-user)
+- Pushed authorization requests: [`invalid_request_uri`](#invalid_request_uri-request_uri-is-unknown-already-used-or-lapsed), [`pushed authorization request required`](#invalid_request-pushed-authorization-request-required), [`this server does not offer`](#invalid_request-this-client-requires-pushed-authorization-requests-which-this-server-does-not-offer), [`lifetimes.pushedRequest`](#typeerror-createoauthserver-lifetimespushedrequest-must-not-be-longer-than-lifetimesrequest), [`createClient: requirePushedAuthorizationRequests`](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)
 - Consent: [`allow at least one scope`](#invalid_scope-allow-at-least-one-scope-or-deny-the-request), [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
@@ -280,7 +281,7 @@ bidirectional characters, no redirect URI (required only when `grantTypes` is un
 than `none` or `client_secret_basic`, or a `grantTypes` list with neither `authorization_code` nor the device URN (`[]`, `['refresh_token']`: such a client could use no grant). The messages: `createClient: name is
 required`, `createClient: redirectUris needs at least one URI`,
 `createClient: tokenEndpointAuthMethod must be none or client_secret_basic` and
-`createClient: grantTypes must hold authorization_code or urn:ietf:params:oauth:grant-type:device_code, …`.
+`createClient: grantTypes must hold authorization_code or urn:ietf:params:oauth:grant-type:device_code, …` and `createClient: requirePushedAuthorizationRequests must be a boolean` ([entry](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)).
 
 **Why:** the input comes from your code, so it is a `TypeError`; the same
 problems from a registration request are `invalid_client_metadata` /
@@ -369,6 +370,7 @@ A server with dynamic registration `'off'` answers `invalid_request`: `dynamic c
 - `createOAuthServer: resources needs at least one resource` (and a resource key that is not an absolute URL).
 - `createOAuthServer: resources["<url>"].scopes is empty: a request must ask for at least one scope, so list what the resource offers`: every resource lists at least one scope.
 - `createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken`.
+- `createOAuthServer: lifetimes.pushedRequest must not be longer than lifetimes.request` ([entry](#typeerror-createoauthserver-lifetimespushedrequest-must-not-be-longer-than-lifetimesrequest)).
 - `createOAuthServer: registration.dynamic.redirectUris needs at least one URI (use "off" to refuse registration)`, or `…redirectUris: a URI <problem>`.
 - `createOAuthServer: defaultResource must be one of the resources`: it is compared with the keys of `resources`, exactly.
 - `createOAuthServer: tokenResponse must be a function`.
@@ -763,6 +765,39 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? ['au
 
 **When:** `approveDevice(user, …)` on a server with `freshWithin`.
 **Fix:** pass the `Authenticated` of the signed-in session, as for [`approve`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated); a stale session throws `StepUpRequiredError` ([`STEP_UP_REQUIRED`](#step_up_required-on-approve)), which `approveOAuthDeviceRequest` answers too.
+
+## Pushed authorization requests
+
+Pushed authorization requests ([guide](guide/par.md)); every refusal is an `OAuthError`, status 400 (401 for `invalid_client`).
+
+### `invalid_request_uri`: `request_uri is unknown, already used, or lapsed`
+
+**When:** `GET /authorize?client_id=…&request_uri=…`. The error is shown (JSON 400 or your `errorPage`), never redirected. Also `pushed authorization requests are not enabled` when the server has no `pushedAuthorizationRequests`, and an `/authorize` call that carries a stray `request_uri` for any other reason fails the same way.
+**Why:** a `request_uri` works once and lives `lifetimes.pushedRequest` (60 s by default). It was used already (a browser reload, a double click, a prefetch), lapsed before the user arrived, was pushed by another client than the `client_id` sent, was never issued by this server, or the client's redirect URI changed since the push. A store failure while redeeming also spends it.
+**Fix:** the client pushes again and sends the user to the new `request_uri` at once. Do not reuse a `request_uri`, and keep the push and the redirect close together. If it lapses too often for slow clients, raise `lifetimes.pushedRequest` (never above `lifetimes.request`).
+
+### `invalid_request`: `pushed authorization request required`
+
+**When:** `/authorize` without a `request_uri`; the full text is "pushed authorization request required: push the request to the pushed authorization request endpoint first". It is redirected to the client with `state` and `iss`.
+**Why:** the server has `pushedAuthorizationRequests: { required: true }`, or this client has `requirePushedAuthorizationRequests: true` (registered as `require_pushed_authorization_requests`).
+**Fix:** the client POSTs the request to `/par` (the metadata's `pushed_authorization_request_endpoint`) and sends the user with `client_id` and `request_uri` only. To lift it, unset `required`, or `store.upsertClient({ ...client, requirePushedAuthorizationRequests: false })`.
+
+### `invalid_request`: `this client requires pushed authorization requests, which this server does not offer`
+
+**When:** `/authorize` for a client whose `requirePushedAuthorizationRequests` is `true`, on a server with no `pushedAuthorizationRequests` option. Redirected, like the entry above.
+**Why:** the client can only be served through `/par`, and the endpoint is off.
+**Fix:** set `pushedAuthorizationRequests: {}` on `createOAuthServer`, or clear the client's flag.
+
+### `TypeError: createOAuthServer: lifetimes.pushedRequest must not be longer than lifetimes.request`
+
+**When:** `createOAuthServer()` with `pushedAuthorizationRequests` set and a `lifetimes.pushedRequest` above `lifetimes.request` (10 minutes by default).
+**Why:** a pushed request becomes a pending one for `lifetimes.request` once redeemed, and the push is the shorter wait.
+**Fix:** `lifetimes: { pushedRequest: '60s', request: '10m' }`: a short push lifetime and a longer consent one.
+
+### `TypeError: createClient: requirePushedAuthorizationRequests must be a boolean`
+
+**When:** `oauth.createClient({ …, requirePushedAuthorizationRequests: 'yes' })` from plain JavaScript or a cast.
+**Fix:** pass `true` or `false`, or leave it out. The same field at registration (`require_pushed_authorization_requests`) is `invalid_client_metadata`: "require_pushed_authorization_requests must be a boolean".
 
 ## Optional peers are installed as required
 

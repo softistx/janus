@@ -155,6 +155,7 @@ OAuth 2.1 authorization server add-on for @softistx/janus: the OAuthStore port t
   - `node_modules/@softistx/janus-oauth/docs/guide/keys.md`: Signing keys
   - `node_modules/@softistx/janus-oauth/docs/guide/oauth.md`: An OAuth server for an MCP server, end to end
   - `node_modules/@softistx/janus-oauth/docs/guide/openid-hooks.md`: OpenID Connect hooks
+  - `node_modules/@softistx/janus-oauth/docs/guide/par.md`: Pushed authorization requests (RFC 9126)
   - `node_modules/@softistx/janus-oauth/docs/guide/refresh-and-grants.md`: Refresh, revocation and grants
   - `node_modules/@softistx/janus-oauth/docs/guide/registration.md`: Client registration
   - `node_modules/@softistx/janus-oauth/docs/guide/store.md`: The store

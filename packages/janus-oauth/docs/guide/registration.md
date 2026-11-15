@@ -87,6 +87,8 @@ U+2066 to U+2069, which can make a consent screen read other than it is),
 `'Unnamed client'` when absent; `grant_types` defaults to
 `["authorization_code", "refresh_token"]`. The list is **enforced** once registered: the client may use only the grants it names (`["authorization_code"]` cannot refresh). The device URN is refused (`invalid_client_metadata`) unless the server sets `deviceAuthorization.dynamicClients: true` ([device guide](device.md#registration)). A `grant_types` list without `authorization_code` registers without redirect URIs only when it holds the device URN and that option is on; a list with neither (`["refresh_token"]`, `[]`) is `invalid_client_metadata` even with redirect URIs ("grant_types: a client needs authorization_code, or the device authorization grant where the server offers it"); `createClient` throws a `TypeError` for it.
 
+`require_pushed_authorization_requests` (RFC 9126 §6.2, a boolean, default absent) makes `/authorize` refuse this client's requests unless they carry a `request_uri` pushed to `/par` ([Pushed authorization requests](par.md#requiring-it)); a non-boolean is `invalid_client_metadata`, it is stored on the client and echoed in the answer when set. The server's `pushedAuthorizationRequests` option must be on for such a client to be served. `createClient` takes it as `requirePushedAuthorizationRequests`, a boolean (a `TypeError` otherwise). A client metadata document cannot set it.
+
 `registerClient()` takes a parsed body and a registration is anonymous: **rate
 limit your endpoint**, and prefer the restricted mode, since every call stores
 a client. Registered clients never expire and `'open'` has no cap: rate limit the endpoint and prune old clients (`store.deleteClient`).

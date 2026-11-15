@@ -57,7 +57,7 @@ one copy of it defines `StoreFailure`. It expects `"moduleResolution":
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke, device authorization handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **bearer callers**: `bearerCaller()` (`BearerCaller`, `BearerCallerOf`, `BearerCallerOptions`, `BearerAccounts`, `BearerApiKey`), `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS`; **the flow**: `createOAuthServer()`, `OAuthBound`, `OAuthGrantListOptions`, `OAuthError`, `NoSigningKeyError`, the device grant (`oauth.authorizeDevice()`, `deviceRequest()`, `approveDevice()`, `denyDevice()`, `exchangeDeviceCode()`) and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `DEFAULT_SIGNING_ALG` (`'ES256'`, what it generates by default), `publicJwks()`, `publicMembers()` (the public members of a JWK, for adapters) and their types |
+| `@softistx/janus-oauth` | **The HTTP surface**: `createOAuthEndpoints()` (metadata, authorize, token, register, revoke, device authorization, pushed authorization request handlers and their `routes`), `protectedResource()` (RFC 9728 metadata, `challenge()`, `insufficientScope()`), `OAuthHandler`; **bearer callers**: `bearerCaller()` (`BearerCaller`, `BearerCallerOf`, `BearerCallerOptions`, `BearerAccounts`, `BearerApiKey`), `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS`; **the flow**: `createOAuthServer()`, `OAuthBound`, `OAuthGrantListOptions`, `OAuthError`, `NoSigningKeyError`, the device grant (`oauth.authorizeDevice()`, `deviceRequest()`, `approveDevice()`, `denyDevice()`, `exchangeDeviceCode()`) and `s256Challenge()` (the PKCE challenge of a verifier, for clients and specs); **registration**: `oauth.registration` and `oauth.registerClient()`, `createClientMetadataFetcher()` (with `ClientMetadataFetcher`), `ClientMetadataError` (with `MetadataFailure`), `isMetadataClientId()`, `isPublicAddress()`, `redirectUriProblem()`, `redirectUriAllowed()` and `redirectUriMatches()` (the redirect URI rules, the registration list match and the `authorize` match with loopback any-port); **the store**: the `OAuthStore` port and its record types, `createMemoryOAuthStore()`, `assertOAuthStore()`, `OAUTH_STORE_METHODS` (the required method names), `hashOAuthSecret()` and `mintOAuthSecret()`; **signing keys**: the `SigningKeyStore` port with `createMemorySigningKeys()`, `assertSigningKeyStore()`, `rotateSigningKeys()`, `DEFAULT_SIGNING_ALG` (`'ES256'`, what it generates by default), `publicJwks()`, `publicMembers()` (the public members of a JWK, for adapters) and their types |
 | `@softistx/janus-oauth/graphql` | **GraphQL for the consent and connected-applications screens**: `oauthTypeDefs`, `oauthAdminTypeDefs` (also `graphql/oauth.graphqls` and `graphql/oauth-admin.graphqls`), `oauthResolvers()` with `OAuthResolversOptions`, `OAuthResolvers`, `OAuthGraphQLContext`, `OAuthGraphQLServer`, `OAuthBoundOptions` and `OAuthViewer`. Needs the optional peers `@softistx/janus-graphql` and `graphql` |
 | `@softistx/janus-oauth/conformance` | **For store adapters**: the suite an `OAuthStore` runs, and the one a `SigningKeyStore` runs |
 
@@ -344,6 +344,36 @@ mutation { denyOAuthDeviceRequest(userCode: "bcdf-ghjk") }
 
 Install `beforeUserCodeLookup` in `oauthResolvers()` to throttle the guesses ([Traps](#traps)). The flow, the user code, the security rules and the polling answers are in the [device guide](docs/guide/device.md).
 
+### Pushed authorization requests (RFC 9126)
+
+The client posts its authorization request to `/par` over a back channel it authenticated on, then sends the user to `/authorize` with only the `request_uri` it got back. The parameters never cross the browser, a bad request is refused before the user moves, and you can make it mandatory. Opt in on the server; a client can require it for itself:
+
+```ts
+import { createOAuthEndpoints, createOAuthServer } from '@softistx/janus-oauth';
+
+const oauth = createOAuthServer({
+	auth,
+	store,
+	issuer: 'https://id.example.com',
+	resources: { 'https://api.example.com/mcp': { scopes: ['read'] } },
+	pushedAuthorizationRequests: {}, // { required: true } refuses /authorize without a request_uri
+	// lifetimes: { pushedRequest: '60s' } is the default, never longer than `request`
+});
+await oauth.createClient({
+	name: 'Back office',
+	redirectUris: ['https://office.example.com/callback'],
+	tokenEndpointAuthMethod: 'client_secret_basic',
+	requirePushedAuthorizationRequests: true, // this client must push
+});
+
+const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' }); // adds POST /par
+// Client: POST /par (Basic header, or client_id in the body for a public client)
+//   -> 201 { "request_uri": "urn:ietf:params:oauth:request_uri:…", "expires_in": 60 }
+// then:  GET /authorize?client_id=…&request_uri=…   (used once)
+```
+
+The pushed request is kept in the same store as pending requests, so no store method is added. The flow, the curl walkthrough, the errors and the one-use rule are in the [guide](docs/guide/par.md).
+
 ### The store
 
 `OAuthStore` holds six kinds of record:
@@ -470,12 +500,13 @@ example to copy.
 
 | Export | What it is |
 | --- | --- |
-| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`, `deviceAuthorization`. Also `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
+| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`, `deviceAuthorization`, `pushedAuthorizationRequests`. Also `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
 | `oauth.authorizeDevice(params, credentials?)`, `deviceRequest(userCode)`, `approveDevice(who, userCode, options?)`, `denyDevice(userCode)`, `exchangeDeviceCode(params, credentials?)`, `oauth.deviceAuthorization` | The device grant (RFC 8628), on the server `createOAuthServer({ deviceAuthorization: { verificationUri } })` answers; each throws an `OAuthError` (`unsupported_grant_type`) when the option is unset. Types `OAuthDeviceAuthorization` (the endpoint's answer: `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in`, `interval`), `OAuthDeviceRequestView` and `OAuthDeviceOptions` (the `deviceAuthorization` option). Options `deviceAuthorization: { verificationUri, dynamicClients? }` (`dynamicClients` default `false`: whether `/register` may offer the grant), `lifetimes.deviceCode` (`'10m'`), `lifetimes.devicePollInterval` (`'5s'`), both above zero, `endpoints.deviceAuthorization`. [Guide](docs/guide/device.md) |
+| `oauth.pushAuthorizationRequest(params, credentials?)`, `oauth.pushedAuthorizationRequests`, `OAuthPushedAuthorization`, `OAuthPushedRequestOptions` | Pushed authorization requests (RFC 9126), on the server `createOAuthServer({ pushedAuthorizationRequests: {} })` answers; the method throws an `OAuthError` (`invalid_request`) when the option is unset. `OAuthPushedAuthorization` is the endpoint's answer (`requestUri`, `expiresIn`); `OAuthPushedRequestOptions` is `{ required? }` (default `false`: every client must push). Options `lifetimes.pushedRequest` (`'60s'`, above zero, not longer than `lifetimes.request`), `endpoints.pushedAuthorizationRequest`; a client's `requirePushedAuthorizationRequests` (`createClient`, the record, registration's `require_pushed_authorization_requests`). `OAuthError` gains the code `invalid_request_uri`. [Guide](docs/guide/par.md) |
 | `OAuthDeviceAuthorizations`, `OAuthDeviceAuthorizationRecord`, `OAuthDeviceDecision`, `OAuthDevicePoll`, `OAuthDevicePollExpectation`, `OAUTH_DEVICE_SLOW_DOWN_MS` | The optional store capability of the device grant: four methods, all or none (`insertDeviceAuthorization`, `findDeviceAuthorization`, `decideDeviceAuthorization`, `pollDeviceAuthorization`), the poll's answers, and the 5 000 ms a `slow_down` adds to the interval ([store guide](docs/guide/store.md#device-authorizations-optional-capability)) |
 | `OAuthError` | A refusal in RFC 6749 form: `code` (RFC 8628 adds `authorization_pending`, `slow_down`, `expired_token` and `unauthorized_client`), `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
 | `NoSigningKeyError` | An `OAuthError` `temporarily_unavailable` (status 503): JWT access tokens are on and the key store holds no `current` key. The token endpoint answers 503; the code is not spent |
-| `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, `deviceAuthorization` with the device grant, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
+| `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, `deviceAuthorization` with the device grant, `pushedAuthorizationRequest` with `pushedAuthorizationRequests`, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
 | `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens; `.scopes` is the deduplicated list it was given (`[]` when none) |
 | `bearerCaller({ accounts, oauth, resource })` | `(request) => Promise<BearerCaller \| Response>`: an API key of `accounts` or an OAuth access token for `resource`, as `{ kind, id, name, userId, scopes, bound }`, else the 401 / 503 to answer. Types `BearerCaller`, `BearerCallerOptions`, `BearerAccounts` |
 | `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS` | Frozen `lifetimes` and `registration` for an MCP-facing server, to spread into `createOAuthServer`; loopback redirects match any port |
@@ -547,6 +578,14 @@ example to copy.
 - A failure in `resolve` or `build` rejects (a 500 in your framework), never 404: only `null` from `resolve` is "no such issuer".
 - Idle eviction has no timer: an entry past its idle time is dropped at the next lookup.
 
+**Pushed authorization requests** ([guide](docs/guide/par.md)):
+
+- A `request_uri` works once and lives `lifetimes.pushedRequest` (60 s): the client pushes right before it redirects the user, and pushes again after any `invalid_request_uri`. It is shown to the user, never redirected.
+- At `/authorize`, every parameter but `client_id` and `request_uri` is ignored when a `request_uri` is present, and `client_id` must be the pusher's.
+- A store failure between the consume and the insert of the pending request spends the `request_uri`: the client pushes again.
+- A client that requires PAR on a server without `pushedAuthorizationRequests` can never be served (its `/authorize` is refused: "this server does not offer"). A client metadata document cannot set the flag.
+- A third-party store must pass the conformance cases `requests.opaqueId` and `clients.requirePushedAuthorizationRequestsRoundTrip`; `lifetimes.pushedRequest` longer than `lifetimes.request` is a wiring `TypeError`.
+
 **Device authorization** ([guide](docs/guide/device.md#security)):
 
 - **Throttle user-code entry.** About 2.5 x 10^10 codes live 10 minutes: install `beforeUserCodeLookup` in `oauthResolvers()`, or throttle `deviceRequest`, `approveDevice` and `denyDevice` yourself; count the misses and require a signed-in user. A live code and a dead one differ slightly in timing (the client is read only for a live one), so throttle whatever the answers look like.
@@ -606,6 +645,7 @@ replayable secret.
 ## Documentation
 
 - [Guides](docs/README.md) — the authorization flow, registration, refresh and grants, endpoints and MCP, GraphQL, the store, end to end
+- [Pushed authorization requests](docs/guide/par.md) — RFC 9126: pushing the request, `request_uri`, requiring it per server or client, the errors
 - [Device authorization](docs/guide/device.md) — RFC 8628: the flow, the verification page, polling, the security rules
 - [Signing keys](docs/guide/keys.md) — rotation, the JWKS, writing an adapter
 - [JWT access tokens](docs/guide/jwt.md) — the option, the claims, the JWKS and introspection endpoints, verifying
@@ -616,7 +656,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Fifty-three plausible mistakes, fifty-three refused at compile time.**
+**Sixty plausible mistakes, sixty refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
@@ -625,7 +665,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, a `createClient` with `private_key_jwt`, a `bound` given as its id alone or without its `type`, a write to an `OAuthBound`'s field, a read of `principal.bound.id` without the `null` check, a `bearerCaller` result used as a caller before narrowing out the `Response`, a `bearerCaller` with no `resource`, and a `bound` resolver option whose `allowed` is a flag or missing, and, for the device grant, a grant type written `'device_code'` instead of its URN, `deviceAuthorization: {}` or with a `URL` as its `verificationUri` or a non-boolean `dynamicClients`, a `lifetimes.deviceCode` of `'10 minutes'`, a `beforeUserCodeLookup` that is a label, not a function, an `approveDevice` that binds to a bare id or takes a numeric user code, a `decideDeviceAuthorization` decision that is approved with no `grantId` or is neither approved nor denied, and a `pollDeviceAuthorization` with no `expect` or an `expect` with no `resource`.
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, a `createClient` with `private_key_jwt`, a `bound` given as its id alone or without its `type`, a write to an `OAuthBound`'s field, a read of `principal.bound.id` without the `null` check, a `bearerCaller` result used as a caller before narrowing out the `Response`, a `bearerCaller` with no `resource`, and a `bound` resolver option whose `allowed` is a flag or missing, and, for the device grant, a grant type written `'device_code'` instead of its URN, `deviceAuthorization: {}` or with a `URL` as its `verificationUri` or a non-boolean `dynamicClients`, a `lifetimes.deviceCode` of `'10 minutes'`, a `beforeUserCodeLookup` that is a label, not a function, an `approveDevice` that binds to a bare id or takes a numeric user code, a `decideDeviceAuthorization` decision that is approved with no `grantId` or is neither approved nor denied, and a `pollDeviceAuthorization` with no `expect` or an `expect` with no `resource`; and, for pushed authorization requests, a `pushedAuthorizationRequests` that is a boolean, a `required` that is a word, a `lifetimes.pushedRequest` of `'60 seconds'`, a client's `requirePushedAuthorizationRequests` that is a word, a write to the answer's `requestUri`, an `expiresIn` read as a string and a `pushAuthorizationRequest` given a bare client id.
 
 The device store methods (`insertDeviceAuthorization`, `findDeviceAuthorization`, `decideDeviceAuthorization`, `pollDeviceAuthorization`) are optional on `OAuthStore`, like `listBoundGrants`, so the compiler cannot say that a store has all four or none: that is a run-time check (`assertOAuthStore` throws a `TypeError` naming the missing one, and `createOAuthServer({ deviceAuthorization })` one over a store with none).
 
