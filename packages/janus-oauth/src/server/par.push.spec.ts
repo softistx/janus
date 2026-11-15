@@ -73,6 +73,23 @@ describe('pushAuthorizationRequest', () => {
 		).toMatchObject({ code: 'invalid_client' });
 	});
 
+	it('refuses a public client that sends a secret or a Basic header', async () => {
+		const { oauth } = await parSetup();
+		expect(
+			await refused(
+				oauth.pushAuthorizationRequest(pushBody({ client_secret: 'x' })),
+			),
+		).toMatchObject({ code: 'invalid_client' });
+		expect(
+			await refused(
+				oauth.pushAuthorizationRequest(pushBody(), {
+					clientId,
+					clientSecret: 'x',
+				}),
+			),
+		).toMatchObject({ code: 'invalid_client', status: 401 });
+	});
+
 	it('refuses an unknown public client', async () => {
 		const { oauth } = await parSetup();
 		expect(

@@ -112,6 +112,26 @@ describe('authorize with a request_uri', () => {
 		});
 	});
 
+	it('refuses, without consuming, when the redirect URI is no longer registered', async () => {
+		const { oauth, store, clock } = await parSetup();
+		const { requestUri } = await oauth.pushAuthorizationRequest(pushBody());
+		const client = await store.findClient(clientId);
+		if (client === null) throw new Error('no client');
+		await store.upsertClient({
+			...client,
+			redirectUris: ['https://client.example.test/other'],
+		});
+		expect(await refused(oauth.authorize(redeem(requestUri)))).toMatchObject({
+			code: 'invalid_request_uri',
+			redirectTo: undefined,
+		});
+		// Registered again: the request was not burnt by the refusal.
+		await store.upsertClient({ ...client, createdAt: clock.now() });
+		expect((await oauth.authorize(redeem(requestUri))).redirectUri).toBe(
+			redirectUri,
+		);
+	});
+
 	it('refuses a pushed id presented as a pending request', async () => {
 		const { oauth } = await parSetup();
 		const { requestUri } = await oauth.pushAuthorizationRequest(pushBody());

@@ -1,5 +1,6 @@
 /** Redeeming a pushed request at `/authorize` (RFC 9126 §4): only `client_id` and `request_uri` count. */
 
+import { redirectUriMatches } from '../../registration/redirect-uri';
 import { mintOAuthSecret } from '../../secrets';
 import type {
 	OAuthAuthorizationRequestRecord,
@@ -45,11 +46,17 @@ export async function redeemPushedRequest(
 	const now = ctx.clock.now();
 	const pushed = await ctx.store.findAuthorizationRequest(id);
 	if (pushed === null || pushed.clientId !== clientId) throw invalid(UNUSABLE);
+	// Checked before the request is consumed: a client that changed since the push does not burn it.
+	const client = await resolveClient(ctx, pushed.clientId);
+	if (
+		client === null ||
+		!redirectUriMatches(pushed.redirectUri, client.redirectUris)
+	) {
+		throw invalid(UNUSABLE);
+	}
 	// One use: of concurrent redemptions, one gets the record.
 	const taken = await ctx.store.consumeAuthorizationRequest(id, now);
 	if (taken === null || taken.clientId !== clientId) throw invalid(UNUSABLE);
-	const client = await resolveClient(ctx, taken.clientId);
-	if (client === null) throw invalid(UNUSABLE);
 
 	const record: OAuthAuthorizationRequestRecord = {
 		...taken,
