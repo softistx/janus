@@ -1,5 +1,13 @@
 import { equal, ok } from '../../assert';
-import { accessOf, at, grantOf, HOUR, hashOf, refreshOf } from '../../fixtures';
+import {
+	accessOf,
+	at,
+	grantOf,
+	HOUR,
+	hashOf,
+	JKT,
+	refreshOf,
+} from '../../fixtures';
 import type { OAuthStoreCase } from '../../types';
 
 const group = 'tokens';
@@ -139,6 +147,44 @@ export const tokenStoredCases: readonly OAuthStoreCase[] = [
 				await store.findRefreshToken(refresh.tokenHash),
 				refresh,
 				'findRefreshToken answers the OpenID fields',
+			);
+		},
+	},
+	{
+		id: 'tokens.jktRoundTrip',
+		group,
+		name: 'answers the DPoP thumbprint of an access and a refresh token as written, and none when they had none',
+		async run({ store }) {
+			const grant = grantOf();
+			const bound = accessOf(grant, 'bound', { jkt: JKT });
+			const boundRefresh = refreshOf(grant, 'bound', { jkt: JKT });
+			const plain = accessOf(grant, 'plain');
+			const plainRefresh = refreshOf(grant, 'plain');
+			for (const record of [bound, plain]) {
+				await store.insertAccessToken(record);
+			}
+			for (const record of [boundRefresh, plainRefresh]) {
+				await store.insertRefreshToken(record);
+			}
+			equal(
+				await store.findAccessToken(bound.tokenHash),
+				bound,
+				'findAccessToken answers jkt',
+			);
+			equal(
+				await store.findRefreshToken(boundRefresh.tokenHash),
+				boundRefresh,
+				'findRefreshToken answers jkt',
+			);
+			equal(
+				(await store.findAccessToken(plain.tokenHash))?.jkt,
+				undefined,
+				'an access token without it has none',
+			);
+			equal(
+				(await store.findRefreshToken(plainRefresh.tokenHash))?.jkt,
+				undefined,
+				'a refresh token without it has none',
 			);
 		},
 	},

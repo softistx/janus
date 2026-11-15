@@ -1,5 +1,5 @@
 import { equal } from '../assert';
-import { at, codeOf, hashOf } from '../fixtures';
+import { at, codeOf, hashOf, JKT } from '../fixtures';
 import type { OAuthStoreCase } from '../types';
 
 const group = 'codes';
@@ -137,6 +137,33 @@ export const codeCases: readonly OAuthStoreCase[] = [
 				await store.consumeOAuthCode(code.codeHash, at(1_000)),
 				{ status: 'replayed', code: { ...code, consumedAt: at(0) } },
 				'a replay still carries them',
+			);
+		},
+	},
+	{
+		id: 'codes.dpopJktRoundTrip',
+		group,
+		name: 'answers the DPoP thumbprint of a code as written, on a replay too, and none when it had none',
+		async run({ store }) {
+			const code = codeOf({ dpopJkt: JKT });
+			await store.insertOAuthCode(code);
+			equal(
+				await store.consumeOAuthCode(code.codeHash, at(0)),
+				{ status: 'consumed', code },
+				'consumeOAuthCode answers dpopJkt',
+			);
+			equal(
+				await store.consumeOAuthCode(code.codeHash, at(1_000)),
+				{ status: 'replayed', code: { ...code, consumedAt: at(0) } },
+				'a replay still carries it',
+			);
+			const plain = codeOf({ codeHash: hashOf('code-plain') });
+			await store.insertOAuthCode(plain);
+			const taken = await store.consumeOAuthCode(plain.codeHash, at(0));
+			equal(
+				taken.status === 'consumed' ? taken.code.dpopJkt : 'not consumed',
+				undefined,
+				'a code without it has none',
 			);
 		},
 	},

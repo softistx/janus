@@ -30,6 +30,9 @@ export const HOUR = 3_600_000;
 /** The hash of a name: a distinct, well-formed secret hash per call site. */
 export const hashOf = (name: string): string => hashOAuthSecret(name);
 
+/** A DPoP key thumbprint (RFC 7638, base64url SHA-256) for the cases that carry one. */
+export const JKT = '0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I';
+
 export const RESOURCE = 'https://api.example.com/mcp';
 
 export function clientOf(
