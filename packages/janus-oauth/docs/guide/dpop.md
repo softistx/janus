@@ -206,11 +206,11 @@ At the [pushed authorization request endpoint](par.md) the `DPoP` header itself 
 | Client | The refresh token | A refresh request |
 | --- | --- | --- |
 | **Public** (no secret) | Bound to the key of the code exchange (`jkt` on the record); every successor inherits it | Needs a proof from the same key. The new access token is bound to it |
-| **Confidential** | Not bound: its credentials already protect it (RFC 9449 §8) | A proof is optional (or required, see [Requiring DPoP](#requiring-dpop)); the new access token is bound to the key of **that call's** proof, so the key may change |
+| **Confidential** | Not bound: its credentials already protect it (RFC 9449 §5) | A proof is optional (or required, see [Requiring DPoP](#requiring-dpop)); the new access token is bound to the key of **that call's** proof, so the key may change |
 
 A bound refresh token presented with no proof is `invalid_grant` and nothing rotates; the HTTP answer keeps the uniform `invalid_grant` description, and `onError` sees "the refresh token is bound to a DPoP key". A proof from another key is `invalid_dpop_proof`: "the proof is not from the key the refresh token is bound to".
 
-**An unbound refresh token stays unbound.** A public client that holds a refresh token issued before you turned DPoP on, and refreshes with a proof, gets a DPoP-bound access token, but the new refresh token is still unbound. This departs from a literal reading of RFC 9449 §8: binding it on the first proof would let whoever holds an old token choose the key. The client moves to a bound refresh token by signing in again.
+**An unbound refresh token stays unbound.** A public client that holds a refresh token issued before you turned DPoP on, and refreshes with a proof, gets a DPoP-bound access token, but the new refresh token is still unbound. This departs from the MUST of RFC 9449 §5 (a public client's refresh token is bound to the proof's key): binding it on the first proof would let whoever holds an old token choose the key. The client moves to a bound refresh token by signing in again.
 
 ## What a proof is checked for
 
