@@ -2,7 +2,8 @@
  * `OAuthError`: a refusal the protocol names — RFC 6749 §4.1.2.1 and §5.2,
  * RFC 8707 for `invalid_target`, RFC 7591 §3.2.2 for
  * `invalid_redirect_uri` and `invalid_client_metadata`, RFC 8628 §3.5 for
- * `authorization_pending`, `slow_down` and `expired_token`.
+ * `authorization_pending`, `slow_down` and `expired_token`, RFC 9126 §4 for
+ * `invalid_request_uri`.
  */
 
 /** The error codes this server answers. */
@@ -21,7 +22,8 @@ export type OAuthErrorCode =
 	| 'authorization_pending'
 	| 'slow_down'
 	| 'expired_token'
-	| 'unauthorized_client';
+	| 'unauthorized_client'
+	| 'invalid_request_uri';
 
 export interface OAuthErrorOptions {
 	/**

@@ -5,12 +5,11 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Pushed authorization requests** — RFC 9126, requirable per server or per client. [#505](https://github.com/softistx/nxgt-janus/issues/505)
 
 ## Next
 
 - **No refresh token for a client that cannot use it** — a client whose `grantTypes` leaves out `refresh_token` gets an answer with no `refresh_token`, instead of one it cannot redeem. Breaking for the token response type and the store port. [#799](https://github.com/softistx/nxgt-janus/issues/799)
-- **Pushed authorization requests** — RFC 9126, requirable per server or per client. [#505](https://github.com/softistx/nxgt-janus/issues/505)
 - **DPoP** — RFC 9449 sender-constrained access and refresh tokens, with a replay cache port and a resource-side check. [#506](https://github.com/softistx/nxgt-janus/issues/506)
 - **Token exchange** — RFC 8693 delegation and impersonation, with a policy hook; for service-to-service calls and agents acting for a user. [#507](https://github.com/softistx/nxgt-janus/issues/507)
 - **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource and passed to the consent step and to tokens. [#508](https://github.com/softistx/nxgt-janus/issues/508)
