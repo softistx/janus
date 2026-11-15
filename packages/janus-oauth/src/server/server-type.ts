@@ -25,6 +25,7 @@ import type { OAuthTokenResponse } from './exchange';
 import type { OAuthGrants } from './grants';
 import type { OAuthIntrospection, OAuthIntrospectOptions } from './introspect';
 import type { OAuthServerOptions } from './options';
+import type { OAuthPushedAuthorization } from './par/push';
 import type { OAuthParams } from './params';
 
 /** What `consent` answers: the request, and who is signed in to decide it. */
@@ -83,6 +84,17 @@ export interface OAuthServer {
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
 	): Promise<OAuthDeviceAuthorization>;
+	/**
+	 * The pushed authorization request endpoint (RFC 9126 §2.1): authenticates
+	 * the client, runs the `/authorize` checks (every refusal is plain, never
+	 * redirected), keeps the request for `lifetimes.pushedRequest`, and answers
+	 * the `request_uri` to put in `/authorize`. `invalid_request` unless
+	 * `pushedAuthorizationRequests` is set.
+	 */
+	pushAuthorizationRequest(
+		params: OAuthParams,
+		credentials?: OAuthClientCredentials | null,
+	): Promise<OAuthPushedAuthorization>;
 	/** The pending device request `userCode` names (any spelling of it), or `null` when unknown, decided or lapsed. Count the misses: it is the brute-force surface. */
 	deviceRequest(userCode: string): Promise<OAuthDeviceRequestView | null>;
 	/** The user allows the device request, all its scopes or a non-empty subset; the device's next poll gets the tokens. Throws `OAuthError` for an unknown, decided or lapsed code, and `invalid_scope` for a scope not asked for or for an empty `scopes` (refuse with `denyDevice`). */
@@ -136,6 +148,8 @@ export interface OAuthServer {
 	createClient(client: OAuthNewClient): Promise<OAuthCreatedClient>;
 	/** Whether `deviceAuthorization` is set: the endpoint and the metadata of RFC 8628 exist only then. */
 	readonly deviceAuthorization: boolean;
+	/** `false` unless `pushedAuthorizationRequests` is set: the `/par` endpoint and its metadata (RFC 9126) exist only then. `required` is the server-wide setting. */
+	readonly pushedAuthorizationRequests: false | { readonly required: boolean };
 	/**
 	 * Which registration paths are on, for the metadata document
 	 * (`registration_endpoint`, `client_id_metadata_document_supported`).

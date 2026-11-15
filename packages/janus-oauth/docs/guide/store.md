@@ -149,6 +149,16 @@ before the tokens are swept, as in `revokeGrant`. A database store has no
 index on `resource`: the call scans the collections, which suits a cutover
 step, not a request path.
 
+### Pushed authorization requests
+
+Pushed authorization requests ([guide](par.md)) add no method. A pushed request is an ordinary `OAuthAuthorizationRequestRecord` written with `insertAuthorizationRequest` and taken with `consumeAuthorizationRequest`, under an id of `par:` and 64 hexadecimal characters (the `sha256` of the secret in the `request_uri`, which is never stored). It lives in the same place as a pending consent request, so it needs no new collection or index. What the store owes it:
+
+- the id is an opaque string: write and read it as given, never parse or reformat it;
+- `consumeAuthorizationRequest` answers it **once**, and `null` for a lapsed one or a second call (the one-time `request_uri` rests on it);
+- the server never lets `request(id)`, `approve` or `deny` act on a `par:` id.
+
+The conformance case `requests.opaqueId` checks the id round-trip, the single consume and the lapsed `null`; `clients.requirePushedAuthorizationRequestsRoundTrip` checks that a client's `requirePushedAuthorizationRequests` is read back as written, `true` and `false` apart from absent. **A third-party store must pass both new cases.**
+
 ### Device authorizations (optional capability)
 
 The device grant ([Device authorization](device.md)) stores a pending request until a user decides it. A store implements **all four methods or none** (a run-time check: the methods are optional in the type) of `OAuthDeviceAuthorizations`; `assertOAuthStore` refuses some, and `createOAuthServer({ deviceAuthorization })` throws a `TypeError` over a store with none ([troubleshooting](../troubleshooting.md#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization)).
@@ -206,6 +216,7 @@ await store.revokeClientGrants?.('client-a', new Date()); // how many grants thi
   never implied ([Device authorization](device.md#security)). The store must
   return the list exactly as written: `[]` stays `[]`, an absent list stays
   absent (the conformance case `clients.grantTypesRoundTrip`).
+- A client record also carries `requirePushedAuthorizationRequests` (a boolean, absent when never set); the store keeps `true`, `false` and absent apart (the conformance case `clients.requirePushedAuthorizationRequestsRoundTrip`). A store with a column list or a validator must accept it.
 - A store that constrains `grantTypes` itself (a validator, a column enum) must accept the device URN, or registering a device client fails in the store.
 - With the device capability, `revokeGrant`, `revokeUserGrants`, `revokeClientGrants` and `revokeGrantsByResource` (not under `dryRun`) also set `status: 'denied'` on the approved, unconsumed device authorizations they cover, by grant, user, client or resource (a later poll answers `denied`, never `replayed`). `revokeGrant` takes `options.spare`, the user-code hash of the approval being given, which is left unspent. `deleteUserGrants` and `deleteExpiredOAuthRecords` delete device authorizations too.
 - A store that implements any of the three must keep their rules; the

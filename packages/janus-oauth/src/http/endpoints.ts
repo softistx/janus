@@ -6,14 +6,10 @@
 import type { OAuthClientInfo } from '../server/client-auth';
 import type { OAuthServer } from '../server/create';
 import type { OAuthError } from '../server/errors';
-import { endpointUrls, routesOf } from './endpoint-urls';
+import { endpointUrls, handlersOf, routesOf } from './endpoint-urls';
 import { authorizeHandler } from './handlers/authorize';
 import type { HandlerContext } from './handlers/context';
-import { deviceHandler } from './handlers/device';
-import { introspectHandler } from './handlers/introspect';
-import { jwksHandler } from './handlers/jwks';
 import { metadataHandler } from './handlers/metadata';
-import { registerHandler } from './handlers/register';
 import { revokeHandler } from './handlers/revoke';
 import { tokenHandler } from './handlers/token';
 import { authorizationServerMetadata } from './metadata';
@@ -35,6 +31,8 @@ export interface OAuthEndpointPaths {
 	readonly introspect?: string;
 	/** Default: `<issuer>/device_authorization`. Only served when `deviceAuthorization` is set on the server. */
 	readonly deviceAuthorization?: string;
+	/** Default: `<issuer>/par`. Only served when `pushedAuthorizationRequests` is set on the server. */
+	readonly pushedAuthorizationRequest?: string;
 }
 
 /** An authenticated resource server: it may introspect the tokens of these resources only. */
@@ -113,6 +111,8 @@ export interface OAuthEndpoints {
 	readonly introspect: OAuthHandler | undefined;
 	/** POST, form body: RFC 8628 §3.1. Present only when the server's `deviceAuthorization` is set. */
 	readonly deviceAuthorization: OAuthHandler | undefined;
+	/** POST, form body: RFC 9126 §2.1. Present only when the server's `pushedAuthorizationRequests` is set. */
+	readonly pushedAuthorizationRequest: OAuthHandler | undefined;
 	/** The absolute URL of each, as the metadata document announces it. */
 	readonly urls: {
 		readonly metadata: string;
@@ -123,6 +123,7 @@ export interface OAuthEndpoints {
 		readonly jwks: string | undefined;
 		readonly introspect: string | undefined;
 		readonly deviceAuthorization: string | undefined;
+		readonly pushedAuthorizationRequest: string | undefined;
 	};
 	/** Every handler with its method and pathname, to mount in a loop. */
 	readonly routes: readonly OAuthRoute[];
@@ -169,6 +170,7 @@ export function createOAuthEndpoints(
 		jwks: found.jwks?.href,
 		introspect: found.introspect?.href,
 		deviceAuthorization: found.deviceAuthorization?.href,
+		pushedAuthorizationRequest: found.pushedAuthorizationRequest?.href,
 	};
 	const document = authorizationServerMetadata(oauth, urls);
 
@@ -180,41 +182,12 @@ export function createOAuthEndpoints(
 	const authorize = authorizeHandler(context, options);
 	const token = tokenHandler(context);
 	const revoke = revokeHandler(context);
-	const register =
-		found.register === undefined ? undefined : registerHandler(context);
-
-	const jwks = oauth.jwks === undefined ? undefined : jwksHandler(oauth.jwks);
-	const introspect =
-		options.introspection === undefined
-			? undefined
-			: introspectHandler(context, options.introspection.authorize);
-
-	const deviceAuthorization =
-		found.deviceAuthorization === undefined
-			? undefined
-			: deviceHandler(context);
-
-	const handlers = {
-		metadata,
-		authorize,
-		token,
-		register,
-		revoke,
-		jwks,
-		introspect,
-		deviceAuthorization,
-	};
+	const optional = handlersOf(context, found, options);
+	const handlers = { metadata, authorize, token, revoke, ...optional };
 	const routes = routesOf(handlers, found, metadataPath);
 
 	return {
-		metadata,
-		authorize,
-		token,
-		register,
-		revoke,
-		jwks,
-		introspect,
-		deviceAuthorization,
+		...handlers,
 		urls,
 		routes,
 	};

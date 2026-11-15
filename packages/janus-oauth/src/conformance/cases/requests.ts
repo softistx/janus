@@ -104,6 +104,40 @@ export const requestCases: readonly OAuthStoreCase[] = [
 		},
 	},
 	{
+		id: 'requests.opaqueId',
+		group,
+		name: 'keeps a pushed request id (par: and 64 hex characters) as an opaque id: it round-trips, is consumed once, and a lapsed one consumes to null',
+		async run({ store }) {
+			const id = `par:${'ab12'.repeat(16)}`;
+			const pushed = requestOf({ id });
+			await store.insertAuthorizationRequest(pushed);
+			equal(
+				await store.findAuthorizationRequest(id),
+				pushed,
+				'findAuthorizationRequest answers a par: id as written',
+			);
+			equal(
+				await store.consumeAuthorizationRequest(id, at(0)),
+				pushed,
+				'first consumeAuthorizationRequest of a par: id',
+			);
+			equal(
+				await store.consumeAuthorizationRequest(id, at(0)),
+				null,
+				'second consumeAuthorizationRequest of a par: id',
+			);
+			const lapsedId = `par:${'cd34'.repeat(16)}`;
+			await store.insertAuthorizationRequest(
+				requestOf({ id: lapsedId, expiresAt: at(1_000) }),
+			);
+			equal(
+				await store.consumeAuthorizationRequest(lapsedId, at(1_000)),
+				null,
+				'consumeAuthorizationRequest of a lapsed par: id',
+			);
+		},
+	},
+	{
 		id: 'requests.nonceRoundTrip',
 		group,
 		name: 'answers the nonce of a request as written, and none when it had none',

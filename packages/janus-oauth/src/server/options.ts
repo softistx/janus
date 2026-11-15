@@ -1,9 +1,4 @@
-import {
-	type Clock,
-	type Duration,
-	parseDuration,
-	systemClock,
-} from '@softistx/janus';
+import { type Clock, type Duration, systemClock } from '@softistx/janus';
 import type { AccessTokenClaimsHook } from '../jwt/sign';
 import type { SigningKeyStore } from '../keys/store';
 import {
@@ -22,6 +17,12 @@ import {
 	type OAuthDeviceOptions,
 	resolveDevice,
 } from './device/options';
+import { resolveLifetimes } from './lifetimes';
+import {
+	type OAuthPushedRequestOptions,
+	type ParContext,
+	resolvePar,
+} from './par/options';
 import {
 	type OAuthAccessTokens,
 	resolveAccessTokenClaims,
@@ -68,6 +69,8 @@ export interface OAuthLifetimes {
 	readonly deviceCode?: Duration;
 	/** The minimum interval between a device's polls; `slow_down` raises it by 5 s each time. Default `'5s'`. */
 	readonly devicePollInterval?: Duration;
+	/** A pushed authorization request (RFC 9126), from the push to its use at `/authorize`. Default `'60s'`, never longer than `request`. */
+	readonly pushedRequest?: Duration;
 	/** The cap no rotation passes, counted from the grant's first token. Default `'90d'`, never below `refreshToken`. */
 	readonly refreshTokenMax?: Duration;
 }
@@ -124,6 +127,8 @@ export interface OAuthServerOptions {
 	readonly tokenResponse?: OAuthTokenResponseHook;
 	/** Turns on the device authorization grant (RFC 8628): see `OAuthDeviceOptions`. */
 	readonly deviceAuthorization?: OAuthDeviceOptions;
+	/** Turns on pushed authorization requests (RFC 9126): see `OAuthPushedRequestOptions`. */
+	readonly pushedAuthorizationRequests?: OAuthPushedRequestOptions;
 }
 
 /** What every flow reads: the options, validated once. */
@@ -151,6 +156,8 @@ export interface ServerContext {
 	readonly tokenResponse: OAuthTokenResponseHook | null;
 	/** The device grant's settings, or `null` when it is off. */
 	readonly device: DeviceContext | null;
+	/** The pushed authorization settings, or `null` when they are off. */
+	readonly par: ParContext | null;
 	readonly clock: Clock;
 }
 
@@ -197,19 +204,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		throw new TypeError('createOAuthServer: tokenResponse must be a function');
 	}
 	const lifetimes = options.lifetimes ?? {};
-	const refreshMs = parseDuration(
-		lifetimes.refreshToken ?? '30d',
-		'lifetimes.refreshToken',
-	);
-	const refreshMaxMs = parseDuration(
-		lifetimes.refreshTokenMax ?? '90d',
-		'lifetimes.refreshTokenMax',
-	);
-	if (refreshMaxMs < refreshMs) {
-		throw new TypeError(
-			'createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken',
-		);
-	}
+	const times = resolveLifetimes(lifetimes);
 	const signingKeys = resolveSigningKeys(options.accessTokens);
 	const dynamicRegistration = options.registration?.dynamic ?? 'off';
 	assertDynamicRegistration(dynamicRegistration);
@@ -219,14 +214,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		store: options.store,
 		issuer: options.issuer,
 		resources,
-		codeMs: parseDuration(lifetimes.code ?? '60s', 'lifetimes.code'),
-		requestMs: parseDuration(lifetimes.request ?? '10m', 'lifetimes.request'),
-		accessTokenMs: parseDuration(
-			lifetimes.accessToken ?? '1h',
-			'lifetimes.accessToken',
-		),
-		refreshMs,
-		refreshMaxMs,
+		...times,
 		freshWithin: options.freshWithin,
 		dynamicRegistration,
 		fetchMetadata:
@@ -238,6 +226,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		defaultResource,
 		tokenResponse: options.tokenResponse ?? null,
 		device: resolveDevice(options, lifetimes),
+		par: resolvePar(options, lifetimes, times.requestMs),
 		clock: options.clock ?? systemClock,
 	};
 }

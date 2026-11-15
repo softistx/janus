@@ -11,6 +11,8 @@ export interface AuthorizationServerMetadata {
 	readonly revocation_endpoint: string;
 	readonly jwks_uri?: string;
 	readonly device_authorization_endpoint?: string;
+	readonly pushed_authorization_request_endpoint?: string;
+	readonly require_pushed_authorization_requests?: true;
 	readonly introspection_endpoint?: string;
 	readonly introspection_endpoint_auth_methods_supported?: readonly [
 		'client_secret_basic',
@@ -43,6 +45,7 @@ export function authorizationServerMetadata(
 		readonly jwks?: string | undefined;
 		readonly introspect?: string | undefined;
 		readonly deviceAuthorization?: string | undefined;
+		readonly pushedAuthorizationRequest?: string | undefined;
 	},
 ): AuthorizationServerMetadata {
 	return {
@@ -65,6 +68,16 @@ export function authorizationServerMetadata(
 		...(urls.deviceAuthorization === undefined
 			? {}
 			: { device_authorization_endpoint: urls.deviceAuthorization }),
+		...(urls.pushedAuthorizationRequest === undefined
+			? {}
+			: {
+					pushed_authorization_request_endpoint:
+						urls.pushedAuthorizationRequest,
+				}),
+		...(oauth.pushedAuthorizationRequests !== false &&
+		oauth.pushedAuthorizationRequests.required
+			? { require_pushed_authorization_requests: true as const }
+			: {}),
 		scopes_supported: oauth.scopes,
 		response_types_supported: ['code'],
 		response_modes_supported: ['query'],

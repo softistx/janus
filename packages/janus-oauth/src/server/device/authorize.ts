@@ -3,7 +3,7 @@
 import { hashOAuthSecret, mintOAuthSecret } from '../../secrets';
 import type { OAuthClientRecord } from '../../store/types';
 import { DEVICE_GRANT } from '../../store/types';
-import { checkTarget } from '../authorize';
+import { checkTarget } from '../authorize-params';
 import {
 	authenticateClient,
 	type OAuthClientCredentials,
