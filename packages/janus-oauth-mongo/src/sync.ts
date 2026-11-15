@@ -8,7 +8,7 @@ import { oauthCollections } from './collections';
 import { oauthPartitionedCollections } from './partitioned';
 
 /**
- * Creates the eight collections, their validators and their indexes, and says
+ * Creates the nine collections, their validators and their indexes, and says
  * what it changed. Run it twice and the second run sends nothing.
  *
  * A deployment step, never a request-time one: it needs the `dbAdmin` role.

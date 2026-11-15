@@ -2,7 +2,7 @@
  * `@softistx/janus-oauth-mongo` — the MongoDB store for `@softistx/janus-oauth`.
  *
  * Implements the `OAuthStore` port over one database, on `@softistx/mongo`:
- * `createMongoOAuth(db)` is the store, `purgeMongoOAuthPartition(db, { partition })` the destructive removal of one partition, `createMongoSigningKeys(db, { encryptionKey })` the encrypted `SigningKeyStore` for JWT access tokens (`resealMongoSigningKeys` moves its records to a new master key), and `syncMongoOAuth(db)` the
+ * `createMongoOAuth(db)` is the store, `purgeMongoOAuthPartition(db, { partition })` the destructive removal of one partition, `createMongoSigningKeys(db, { encryptionKey })` the encrypted `SigningKeyStore` for JWT access tokens (`resealMongoSigningKeys` moves its records to a new master key), and `createMongoDPoPReplayCache(db)` the `DPoPReplayCache` for DPoP proofs (collection `oauthDpopReplay`), and `syncMongoOAuth(db)` the
  * deployment step that creates its collections and indexes. It defines **no
  * error class**: every refusal is `@softistx/janus`'s own `StoreFailure`.
  */
@@ -16,11 +16,16 @@ export {
 	oauthCodes,
 	oauthCollections,
 	oauthDeviceAuthorizations,
+	oauthDpopReplay,
 	oauthGrants,
 	oauthRefreshTokens,
 	oauthRequests,
 	oauthSigningKeys,
 } from './collections';
+export {
+	createMongoDPoPReplayCache,
+	type MongoDPoPReplayCacheOptions,
+} from './dpop-replay';
 export {
 	oauthPartitionedAccessTokens,
 	oauthPartitionedClients,

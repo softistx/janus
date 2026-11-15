@@ -14,7 +14,7 @@ afterAll(async () => {
 }, 30_000);
 
 describe('syncMongoOAuth', () => {
-	it('creates the eight collections and their indexes, and a second run sends nothing', async () => {
+	it('creates the nine collections and their indexes, and a second run sends nothing', async () => {
 		const db = server.client.db('oauthSync');
 		const first = await syncMongoOAuth(db);
 		expect(first.map((report) => report.name).sort()).toEqual([
@@ -22,6 +22,7 @@ describe('syncMongoOAuth', () => {
 			'oauthClients',
 			'oauthCodes',
 			'oauthDeviceAuthorizations',
+			'oauthDpopReplay',
 			'oauthGrants',
 			'oauthRefreshTokens',
 			'oauthRequests',
@@ -46,6 +47,11 @@ describe('syncMongoOAuth', () => {
 		const codes = await db.collection('oauthCodes').indexes();
 		expect(codes.find((one) => one.name === 'expiry')).toMatchObject({
 			expireAfterSeconds: CODE_GRACE_SECONDS,
+		});
+		const replay = await db.collection('oauthDpopReplay').indexes();
+		expect(replay.find((one) => one.name === 'expiry')).toMatchObject({
+			key: { expiresAt: 1 },
+			expireAfterSeconds: 0,
 		});
 		const grants = await db.collection('oauthGrants').indexes();
 		expect(
