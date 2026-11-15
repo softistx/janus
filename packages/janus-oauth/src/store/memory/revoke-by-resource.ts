@@ -1,5 +1,6 @@
 import type { OAuthResourceRevocation, OAuthResourceSelector } from '../types';
 import type { MemoryContext } from './context';
+import { spendDevices } from './spend-devices';
 
 /** The predicate of a selector; a `TypeError` unless exactly one key holds a string. */
 function resourceMatcher(selector: OAuthResourceSelector) {
@@ -18,11 +19,12 @@ function resourceMatcher(selector: OAuthResourceSelector) {
 
 /** Revokes (or with `dryRun` only counts) the standing grants and tokens whose resource matches. */
 export async function revokeByResource(
-	{ grants, access, refresh }: MemoryContext,
+	state: MemoryContext,
 	selector: OAuthResourceSelector,
 	at: Date,
 	dryRun: boolean,
 ): Promise<OAuthResourceRevocation> {
+	const { grants, access, refresh } = state;
 	const matches = resourceMatcher(selector);
 	const stamp = () => new Date(at.getTime());
 	const counts = { grants: 0, accessTokens: 0, refreshTokens: 0 };
@@ -41,5 +43,6 @@ export async function revokeByResource(
 		counts.refreshTokens += 1;
 		if (!dryRun) refresh.set(hash, { ...token, revokedAt: stamp() });
 	}
+	if (!dryRun) spendDevices(state, (device) => matches(device.resource));
 	return counts;
 }

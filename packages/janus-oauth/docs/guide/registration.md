@@ -81,11 +81,11 @@ URI the rules or your list refuse) and `invalid_client_metadata` (a
 `token_endpoint_auth_method` other than `none` or `client_secret_basic`, a `grant_types` outside
 `authorization_code`, `refresh_token` and `urn:ietf:params:oauth:grant-type:device_code` ("grant_types may only hold authorization_code, refresh_token and urn:ietf:params:oauth:grant-type:device_code"), a `response_types` other than `code`, a
 `client_name` that is not short plain text). Other fields are ignored. `redirect_uris` holds 1 to 10 entries (missing or not a
-list is `invalid_redirect_uri` too); `client_name` is at most 100 characters
+list is `invalid_redirect_uri` too, unless `grant_types` is given without `authorization_code`: then none is needed); `client_name` is at most 100 characters
 without control characters or bidirectional controls (U+202A to U+202E and
 U+2066 to U+2069, which can make a consent screen read other than it is),
 `'Unnamed client'` when absent; `grant_types` defaults to
-`["authorization_code", "refresh_token"]`.
+`["authorization_code", "refresh_token"]`. The device URN is refused (`invalid_client_metadata`) unless the server sets `deviceAuthorization.dynamicClients: true` ([device guide](device.md#registration)). A `grant_types` list without `authorization_code` registers without redirect URIs only when it holds the device URN and that option is on; otherwise (`["refresh_token"]`, `[]`) it is `invalid_client_metadata` ("grant_types: a client needs authorization_code with redirect_uris, or the device authorization grant where the server offers it").
 
 `registerClient()` takes a parsed body and a registration is anonymous: **rate
 limit your endpoint**, and prefer the restricted mode, since every call stores

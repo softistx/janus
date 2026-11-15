@@ -154,6 +154,7 @@ export type {
 } from './server/decide';
 export type { OAuthDeviceAuthorization } from './server/device/authorize';
 export type { OAuthDeviceRequestView } from './server/device/decide';
+export type { OAuthDeviceOptions } from './server/device/options';
 export {
 	NoSigningKeyError,
 	OAuthError,

@@ -137,6 +137,61 @@ describe('the store suite itself', () => {
 		});
 	});
 
+	it('skips the device outage cases, with the reason, on a store without the capability', async () => {
+		const {
+			insertDeviceAuthorization: _a,
+			findDeviceAuthorization: _b,
+			decideDeviceAuthorization: _c,
+			pollDeviceAuthorization: _d,
+			...without
+		} = createMemoryOAuthStore();
+		for (const method of OAUTH_DEVICE_METHODS) {
+			expect(
+				await runOAuthStoreCase(caseOf(`outage.${method}`), harnessOf(without)),
+			).toEqual({
+				skipped: expect.stringContaining('device capability not implemented'),
+			});
+		}
+	});
+
+	it('fails a store whose spent approval does not answer denied (a replay would revoke the re-opened grant)', async () => {
+		const inner = createMemoryOAuthStore();
+		const replaying: OAuthStore = {
+			...inner,
+			pollDeviceAuthorization: async (hash, now, expect) => {
+				const seen = await inner.pollDeviceAuthorization?.(hash, now, expect);
+				return seen?.status === 'denied'
+					? { status: 'expired' }
+					: (seen ?? { status: 'absent' });
+			},
+		};
+		await expect(
+			runOAuthStoreCase(
+				caseOf('device.revokeSpendsApproval'),
+				harnessOf(replaying),
+			),
+		).rejects.toThrow('answers denied, never replayed');
+	});
+
+	it('fails a store that does not slow down an approved record polled too fast', async () => {
+		const inner = createMemoryOAuthStore();
+		const lenient: OAuthStore = {
+			...inner,
+			pollDeviceAuthorization: async (hash, now, expect) => {
+				const seen = await inner.pollDeviceAuthorization?.(hash, now, expect);
+				return seen?.status === 'slow_down'
+					? { status: 'pending' }
+					: (seen ?? { status: 'absent' });
+			},
+		};
+		await expect(
+			runOAuthStoreCase(
+				caseOf('device.pollApprovedTooFast'),
+				harnessOf(lenient),
+			),
+		).rejects.toThrow('slow_down');
+	});
+
 	it('fails a store that answers absent for an outage', async () => {
 		const inner = createMemoryOAuthStore();
 		const swallowing: OAuthStore = {

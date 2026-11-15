@@ -71,6 +71,10 @@ export async function exchangeDeviceCode(
 	if (poll.status !== 'approved') return pollOutcome(ctx, poll, now);
 
 	const stored = poll.authorization;
+	// The store checks it in the poll; a lapsed approval never mints, whatever the store answered.
+	if (stored.expiresAt.getTime() <= now.getTime()) {
+		throw fail('expired_token')('the device code has lapsed');
+	}
 	const { grantId, userId } = stored;
 	if (grantId === undefined || userId === undefined) {
 		throw fail('invalid_grant')('the device authorization carries no approval');

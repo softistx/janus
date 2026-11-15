@@ -82,7 +82,7 @@ describe('device grant: deciding and revoking', () => {
 		);
 	});
 
-	it('a grant revoked between approval and poll is invalid_grant', async () => {
+	it('a grant revoked between approval and poll is access_denied: the revoke spent the approval', async () => {
 		const { oauth, user, clock, store } = await deviceSetup();
 		const asked = await oauth.authorizeDevice(deviceParams());
 		const { grantId } = await oauth.approveDevice(user, asked.user_code);
@@ -92,7 +92,7 @@ describe('device grant: deciding and revoking', () => {
 			code(
 				await refused(oauth.exchangeDeviceCode(pollParams(asked.device_code))),
 			),
-		).toBe('invalid_grant');
+		).toBe('access_denied');
 	});
 
 	it('a client without the URN still runs the code flow and refresh unchanged', async () => {

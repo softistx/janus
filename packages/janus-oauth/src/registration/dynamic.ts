@@ -12,7 +12,7 @@ import type {
 	OAuthClientRecord,
 	OAuthStore,
 } from '../store/types';
-import { asMetadata, checkedMetadata } from './client-metadata';
+import { asMetadata, checkedMetadata, DEVICE_GRANT } from './client-metadata';
 import { checkedRedirectUris } from './redirect-policy';
 import { redirectUriProblem } from './redirect-uri';
 
@@ -76,6 +76,8 @@ export async function registerClient(
 		readonly policy: OAuthDynamicRegistration;
 		readonly store: OAuthStore;
 		readonly now: Date;
+		/** `deviceAuthorization.dynamicClients`: may a client register for the device grant? */
+		readonly deviceGrant?: boolean;
 	},
 	body: unknown,
 ): Promise<OAuthRegisteredClient> {
@@ -87,8 +89,28 @@ export async function registerClient(
 		);
 	}
 	const metadata = asMetadata(body);
-	const uris = checkedRedirectUris(metadata, policy);
-	const { grants, name, method } = checkedMetadata(metadata);
+	const { grants, name, method } = checkedMetadata(
+		metadata,
+		input.deviceGrant === true,
+	);
+	// Only a device-only client the server admits never redirects a browser (D15).
+	const deviceOnly =
+		input.deviceGrant === true &&
+		grants?.includes(DEVICE_GRANT) === true &&
+		!grants.includes('authorization_code');
+	const listed = metadata.redirect_uris;
+	if (
+		grants !== undefined &&
+		!deviceOnly &&
+		!grants.includes('authorization_code') &&
+		!(Array.isArray(listed) && listed.length > 0)
+	) {
+		throw new OAuthError(
+			'invalid_client_metadata',
+			'grant_types: a client needs authorization_code with redirect_uris, or the device authorization grant where the server offers it',
+		);
+	}
+	const uris = checkedRedirectUris(metadata, policy, !deviceOnly);
 	const secret = method === 'none' ? null : mintOAuthSecret();
 
 	const record: OAuthClientRecord = {

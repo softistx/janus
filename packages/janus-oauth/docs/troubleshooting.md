@@ -245,7 +245,7 @@ proxy does not rewrite or strip the header.
 ### `TypeError: createClient: …`
 
 **When:** `oauth.createClient()` with a name that is empty or has control or
-bidirectional characters, no redirect URI, a redirect URI the rules refuse
+bidirectional characters, no redirect URI (required only when `grantTypes` is unset or includes `authorization_code`: a device-only client may pass `redirectUris: []`), a redirect URI the rules refuse
 (`http:` outside localhost, a fragment, …), or a `tokenEndpointAuthMethod` other
 than `none` or `client_secret_basic`. The messages: `createClient: name is
 required`, `createClient: redirectUris needs at least one URI` and
@@ -676,6 +676,24 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 **When:** calling `createOAuthServer()` with `deviceAuthorization` over a store that has none of the four methods. A store with only some is refused earlier, by `assertOAuthStore`, naming the missing one.
 **Why:** the capability is optional and all-or-none; the server will not start a grant its store cannot keep.
 **Fix:** use `createMemoryOAuthStore()` (tests) or `@softistx/janus-oauth-mongo`, or implement the four methods and run the `device` group of the conformance suite ([store](guide/store.md#device-authorizations-optional-capability)). A `deviceAuthorization.verificationUri` that is not an absolute URL, or has a fragment, is a `TypeError` too (`createOAuthServer: deviceAuthorization.verificationUri is not an absolute URL`).
+
+### `TypeError: lifetimes.devicePollInterval: a duration must be above zero`
+
+**When:** `createOAuthServer()` with `lifetimes.devicePollInterval` (or `lifetimes.deviceCode`) of `0`, `'0s'` or negative; the message names the option and says whether it is a string or a number of milliseconds ("a duration in milliseconds must be a finite number above zero").
+**Why:** a zero interval would let a device poll without waiting, and a zero lifetime would expire every code at once.
+**Fix:** leave them unset (`'5s'` and `'10m'`) or give a positive duration: `lifetimes: { devicePollInterval: '5s', deviceCode: '10m' }`.
+
+### `invalid_client_metadata`: `grant_types: the device authorization grant is not offered to dynamically registered clients`
+
+**When:** `POST /register` (or `oauth.registerClient()`) with the device URN in `grant_types`.
+**Why:** an anonymous client could put a device code of its choosing in front of your users, so the server refuses it unless you opt in.
+**Fix:** `createOAuthServer({ …, deviceAuthorization: { verificationUri, dynamicClients: true } })`, or create the client yourself with `oauth.createClient({ grantTypes: [...] })`.
+
+### `invalid_client_metadata`: `grant_types: a client needs authorization_code with redirect_uris, or the device authorization grant where the server offers it`
+
+**When:** `POST /register` with `grant_types` lacking `authorization_code` (`['refresh_token']`, `[]`) and no `redirect_uris`.
+**Why:** such a client could never complete a flow here: only the device grant needs no redirect, and only where `deviceAuthorization.dynamicClients` is on.
+**Fix:** add `authorization_code` with a `redirect_uris` list, or enable `dynamicClients` and include the device URN.
 
 ### `expired_token` and `invalid_grant` on a device poll
 

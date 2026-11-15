@@ -88,3 +88,77 @@ describe('dynamic client registration', () => {
 		});
 	});
 });
+
+describe('dynamic registration and the device grant', () => {
+	const urn = 'urn:ietf:params:oauth:grant-type:device_code';
+	const verificationUri = 'https://id.example.test/device';
+	const request = {
+		client_name: 'TV',
+		redirect_uris: ['https://claude.ai/api/mcp/auth_callback'],
+		grant_types: [urn],
+	};
+
+	it('refuses the device URN under the restricted policy, whatever the grant', async () => {
+		for (const deviceAuthorization of [
+			{ verificationUri },
+			{ verificationUri, dynamicClients: false },
+		]) {
+			const { oauth, store } = setup({
+				registration: {
+					dynamic: {
+						redirectUris: ['https://claude.ai/api/mcp/auth_callback'],
+					},
+				},
+				deviceAuthorization,
+			});
+			expect(await refused(oauth.registerClient(request))).toMatchObject({
+				code: 'invalid_client_metadata',
+			});
+			expect(await store.findClient('anything')).toBeNull();
+		}
+	});
+
+	it('refuses the device URN with the grant off, and never lists it in an answer', async () => {
+		const { oauth } = setup({ registration: { dynamic: 'open' } });
+		expect(await refused(oauth.registerClient(request))).toMatchObject({
+			code: 'invalid_client_metadata',
+		});
+		const answer = await oauth.registerClient({
+			...request,
+			grant_types: ['authorization_code'],
+		});
+		expect(answer.grant_types).not.toContain(urn);
+	});
+
+	it('accepts the device URN with dynamicClients, under the restricted policy too', async () => {
+		const { oauth } = setup({
+			registration: {
+				dynamic: { redirectUris: ['https://claude.ai/api/mcp/auth_callback'] },
+			},
+			deviceAuthorization: { verificationUri, dynamicClients: true },
+		});
+		expect((await oauth.registerClient(request)).grant_types).toEqual([urn]);
+	});
+
+	it('admits a device client with no redirect under the restricted policy, and refuses a list with nothing usable', async () => {
+		const { oauth } = setup({
+			registration: {
+				dynamic: { redirectUris: ['https://claude.ai/api/mcp/auth_callback'] },
+			},
+			deviceAuthorization: { verificationUri, dynamicClients: true },
+		});
+		const answer = await oauth.registerClient({
+			client_name: 'TV',
+			grant_types: [urn],
+		});
+		expect(answer.redirect_uris).toEqual([]);
+		expect(
+			await refused(
+				oauth.registerClient({
+					client_name: 'TV',
+					grant_types: ['refresh_token'],
+				}),
+			),
+		).toMatchObject({ code: 'invalid_client_metadata' });
+	});
+});

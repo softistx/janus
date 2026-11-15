@@ -1,15 +1,16 @@
 /** Deciding a pending device authorization: what the user sees, `approveDevice` and `denyDevice`. */
 
+import { mintId } from '@softistx/janus';
 import { boundLister, checkBound } from '../bound';
 import {
 	type ApproveOptions,
 	assertApproverFresh,
 	type OAuthApprover,
-	reopenGrant,
 	validAmr,
 } from '../decide';
 import { OAuthError } from '../errors';
 import type { ServerContext } from '../options';
+import { narrowsGrant, openGrant } from '../reopen-grant';
 import { deviceOf } from './options';
 import { hashUserCode } from './user-code';
 
@@ -88,7 +89,15 @@ export async function approveDevice(
 			'a scope was not asked for: a user may allow fewer scopes, never more',
 		);
 	}
-	const grant = await reopenGrant(ctx, userId, pending, scopes, bound, now);
+	// The standing grant keeps its id, so the approval can name it before the
+	// grant is touched: the decision is the only write that can lose a race,
+	// and a loser writes nothing.
+	const standing = await ctx.store.findUserGrant(
+		userId,
+		pending.clientId,
+		pending.resource,
+	);
+	const grantId = standing?.id ?? mintId();
 	const authTime =
 		options.authTime ??
 		('via' in who ? who.session.authenticatedAt : undefined);
@@ -97,7 +106,7 @@ export async function approveDevice(
 		{
 			status: 'approved',
 			userId,
-			grantId: grant.id,
+			grantId,
 			scopes,
 			...(authTime === undefined ? {} : { authTime: new Date(authTime) }),
 			...(amr === undefined ? {} : { amr: [...amr] }),
@@ -105,7 +114,30 @@ export async function approveDevice(
 		},
 		now,
 	);
+	// Lost to a concurrent decision (or the code lapsed): nothing was written.
 	if (decided == null) throw gone();
+	// A narrower consent closes the earlier tokens and the other held
+	// approvals; the approval just won is spared from that spend.
+	if (narrowsGrant(standing, scopes, bound)) {
+		await ctx.store.revokeGrant(standing.id, now, { spare: userCodeHash });
+	}
+	const grant = await openGrant(
+		ctx,
+		userId,
+		pending,
+		scopes,
+		bound,
+		now,
+		grantId,
+	);
+	// A concurrent first consent created the grant under another id: the
+	// decided approval would name a grant that does not exist.
+	if (grant.id !== grantId) {
+		throw new OAuthError(
+			'invalid_request',
+			'another consent for this client raced this one: ask the device for a new code',
+		);
+	}
 	return { grantId: grant.id };
 }
 

@@ -17,7 +17,11 @@ import {
 } from '../registration/metadata';
 import { assertOAuthStore } from '../store/methods';
 import type { OAuthStore } from '../store/types';
-import { type DeviceContext, resolveDevice } from './device/options';
+import {
+	type DeviceContext,
+	type OAuthDeviceOptions,
+	resolveDevice,
+} from './device/options';
 import {
 	type OAuthAccessTokens,
 	resolveAccessTokenClaims,
@@ -118,16 +122,8 @@ export interface OAuthServerOptions {
 	 * rejects the request, and no token is stored.
 	 */
 	readonly tokenResponse?: OAuthTokenResponseHook;
-	/**
-	 * Turns on the device authorization grant (RFC 8628) for clients that
-	 * list its URN in `grantTypes`. Unset, the grant answers
-	 * `unsupported_grant_type`. The store must implement the
-	 * `OAuthDeviceAuthorizations` capability: a `TypeError` otherwise.
-	 */
-	readonly deviceAuthorization?: {
-		/** Where the user types the code: an absolute URL, the page you build. */
-		readonly verificationUri: string;
-	};
+	/** Turns on the device authorization grant (RFC 8628): see `OAuthDeviceOptions`. */
+	readonly deviceAuthorization?: OAuthDeviceOptions;
 }
 
 /** What every flow reads: the options, validated once. */

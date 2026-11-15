@@ -46,6 +46,9 @@ export interface OAuthStoreContext {
 	readonly faults: OAuthStoreFaults | null;
 }
 
+/** What a case may need from the harness or the store. */
+export type OAuthStoreNeed = 'faults' | 'device';
+
 /**
  * One conformance case, as **data**: `run` throws on failure and resolves on
  * success, so a case runs under `bun test`, vitest, jest, or a plain loop.
@@ -66,8 +69,8 @@ export interface OAuthStoreCase {
 	/**
 	 * What the case cannot run without; absent, it is skipped with a reason:
 	 * `faults` the harness's outage faults, `device` the optional device
-	 * capability (none of its four methods).
+	 * capability (none of its four methods); a list when it needs several.
 	 */
-	readonly needs?: 'faults' | 'device';
+	readonly needs?: OAuthStoreNeed | readonly OAuthStoreNeed[];
 	run(context: OAuthStoreContext): Promise<void>;
 }

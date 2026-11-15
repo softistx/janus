@@ -36,6 +36,10 @@ export const oauthDeviceAuthorizations = defineCollection({
 		{ key: { userCodeHash: 1 }, name: 'userCodeHashUnique', unique: true },
 		/** `deleteUserGrants` removes one user's device authorizations. */
 		{ key: { userId: 1 }, name: 'userId' },
+		/** `revokeGrant` spends the approvals of one grant; only approved records carry a `grantId`. */
+		{ key: { grantId: 1 }, name: 'grantId', sparse: true },
+		/** `revokeClientGrants` spends the approvals of one client. */
+		{ key: { clientId: 1 }, name: 'clientId' },
 		{
 			key: { expiresAt: 1 },
 			name: 'expiry',

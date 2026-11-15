@@ -28,15 +28,19 @@ import type { OAuthStoreCase } from '../types';
 function outage(
 	method: OAuthStoreMethod | OAuthOptionalStoreMethod,
 	call: (store: OAuthStore) => Promise<unknown>,
-	optional = false,
+	optional: boolean | 'device' = false,
 ): OAuthStoreCase {
 	return {
 		id: `outage.${method}`,
 		group: 'outage',
 		name: `${method} rejects when the store cannot answer — never null, false, 0, [] or absent`,
-		needs: 'faults',
+		// A device method of a store without the capability is reported skipped, not passed.
+		needs: optional === 'device' ? ['faults', 'device'] : 'faults',
 		async run({ store, faults }) {
-			if (optional && store[method as OAuthOptionalStoreMethod] === undefined)
+			if (
+				optional === true &&
+				store[method as OAuthOptionalStoreMethod] === undefined
+			)
 				return;
 			const grant = grantOf();
 			await store.upsertClient(clientOf());
@@ -121,13 +125,13 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 					userCodeHash: hashOf('user-2'),
 				}),
 			) ?? Promise.resolve(),
-		true,
+		'device',
 	),
 	outage(
 		'findDeviceAuthorization',
 		(s) =>
 			s.findDeviceAuthorization?.(deviceOf().userCodeHash) ?? Promise.resolve(),
-		true,
+		'device',
 	),
 	outage(
 		'decideDeviceAuthorization',
@@ -137,7 +141,7 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 				approvalOf(),
 				at(0),
 			) ?? Promise.resolve(),
-		true,
+		'device',
 	),
 	outage(
 		'pollDeviceAuthorization',
@@ -146,7 +150,7 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 				clientId: deviceOf().clientId,
 				resource: null,
 			}) ?? Promise.resolve(),
-		true,
+		'device',
 	),
 	outage('revokeGrant', (s) => s.revokeGrant(grant.id, at(0))),
 	outage('revokeUserGrants', (s) => s.revokeUserGrants(grant.userId, at(0))),

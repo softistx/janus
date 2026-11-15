@@ -81,6 +81,13 @@ describe('syncMongoOAuth', () => {
 		expect(found.find((one) => one.name === 'userId')).toMatchObject({
 			key: { userId: 1 },
 		});
+		expect(found.find((one) => one.name === 'clientId')).toMatchObject({
+			key: { clientId: 1 },
+		});
+		expect(found.find((one) => one.name === 'grantId')).toMatchObject({
+			key: { grantId: 1 },
+			sparse: true,
+		});
 	}, 30_000);
 
 	it('prefixes the device indexes with the partition, except the TTL', async () => {
@@ -94,6 +101,13 @@ describe('syncMongoOAuth', () => {
 		).toMatchObject({ key: { partition: 1, userCodeHash: 1 }, unique: true });
 		expect(found.find((one) => one.name === 'userId')).toMatchObject({
 			key: { partition: 1, userId: 1 },
+		});
+		expect(found.find((one) => one.name === 'clientId')).toMatchObject({
+			key: { partition: 1, clientId: 1 },
+		});
+		expect(found.find((one) => one.name === 'grantId')).toMatchObject({
+			key: { partition: 1, grantId: 1 },
+			sparse: true,
 		});
 		expect(found.find((one) => one.name === 'expiry')).toMatchObject({
 			key: { expiresAt: 1 },

@@ -6,6 +6,7 @@ import { JanusError, StoreFailure } from '@softistx/janus';
  * | What happens | Becomes |
  * | --- | --- |
  * | A duplicate key on `_id` of an insert | nothing — the insert is a retry and writes nothing |
+ * | A duplicate key on `_id` or `userCodeHash` of a device authorization insert | **`false`** — the port's "already held", nothing written |
  * | A duplicate key anywhere else | **`StoreFailure`**: an index this adapter never meant to collide on is a bug |
  * | A `$jsonSchema` validation failure (121) | **`StoreFailure`** |
  * | Anything else, absolutely | `StoreFailure`, with the driver error as `cause` |
