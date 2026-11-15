@@ -5,7 +5,7 @@ import { jwkThumbprint } from './thumbprint';
 import type { DPoPAlgorithm, DPoPProof } from './types';
 
 /** Seconds of clock skew tolerated on `iat`, either way. */
-const SKEW_SECONDS = 5;
+export const SKEW_SECONDS = 5;
 const PRIVATE_MEMBERS = ['d', 'p', 'q', 'dp', 'dq', 'qi', 'k', 'oth'] as const;
 
 /** What a proof is checked against. */

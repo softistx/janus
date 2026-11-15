@@ -110,7 +110,7 @@ export async function tokenResponse(
 ): Promise<OAuthTokenResponse> {
 	const standard: OAuthTokenResponse = {
 		access_token: tokens.accessToken,
-		token_type: 'Bearer',
+		token_type: tokens.pair.accessToken.jkt === undefined ? 'Bearer' : 'DPoP',
 		expires_in: Math.floor(ctx.accessTokenMs / 1000),
 		refresh_token: tokens.refreshToken,
 		scope: scopes.join(' '),

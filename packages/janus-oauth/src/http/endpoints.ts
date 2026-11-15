@@ -180,7 +180,7 @@ export function createOAuthEndpoints(
 	};
 	const metadata = metadataHandler(document, metadataPath);
 	const authorize = authorizeHandler(context, options);
-	const token = tokenHandler(context);
+	const token = tokenHandler(context, found.token.href);
 	const revoke = revokeHandler(context);
 	const optional = handlersOf(context, found, options);
 	const handlers = { metadata, authorize, token, revoke, ...optional };

@@ -1,7 +1,7 @@
 /** What every route handler of `createOAuthEndpoints` shares. */
 
 import type { OAuthServer } from '../../server/create';
-import { OAuthError } from '../../server/errors';
+import { OAuthError, UseDPoPNonceError } from '../../server/errors';
 import { errorResponse } from '../respond';
 
 export interface HandlerContext {
@@ -25,6 +25,11 @@ export async function guarded(
 	} catch (error) {
 		if (!(error instanceof OAuthError)) throw error;
 		context.observe(error, request);
-		return errorResponse(error, { clientAuthSent: true });
+		return errorResponse(error, {
+			clientAuthSent: true,
+			...(error instanceof UseDPoPNonceError
+				? { headers: { 'dpop-nonce': error.nonce } }
+				: {}),
+		});
 	}
 }

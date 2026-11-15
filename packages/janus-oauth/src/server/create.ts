@@ -54,10 +54,10 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 		approve: (who, id, approveOptions = {}) =>
 			approve(ctx, who, id, approveOptions),
 		deny: (id) => deny(ctx, id),
-		exchangeCode: (params, credentials) =>
-			exchangeCode(ctx, params, credentials),
-		exchangeRefreshToken: (params, credentials) =>
-			exchangeRefreshToken(ctx, params, credentials),
+		exchangeCode: (params, credentials, dpop) =>
+			exchangeCode(ctx, params, credentials, dpop),
+		exchangeRefreshToken: (params, credentials, dpop) =>
+			exchangeRefreshToken(ctx, params, credentials, dpop),
 		authorizeDevice: (params, credentials) =>
 			authorizeDevice(ctx, params, credentials),
 		pushAuthorizationRequest: (params, credentials) =>
@@ -66,9 +66,10 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 		approveDevice: (who, userCode, approveOptions = {}) =>
 			approveDevice(ctx, who, userCode, approveOptions),
 		denyDevice: (userCode) => denyDevice(ctx, userCode),
-		exchangeDeviceCode: (params, credentials) =>
-			exchangeDeviceCode(ctx, params, credentials),
-		exchange: (params, credentials) => exchange(ctx, params, credentials),
+		exchangeDeviceCode: (params, credentials, dpop) =>
+			exchangeDeviceCode(ctx, params, credentials, dpop),
+		exchange: (params, credentials, dpop) =>
+			exchange(ctx, params, credentials, dpop),
 		revoke: (params, credentials) => revoke(ctx, params, credentials),
 		async authenticateClient(params, credentials, authOptions) {
 			const client = await authenticateClient(
