@@ -7,7 +7,10 @@ export type OAuthClientSource = 'registered' | 'metadata';
 export type OAuthClientAuthMethod = 'none' | 'client_secret_basic';
 
 /** A grant type a client may use at the token endpoint. */
-export type OAuthClientGrantType = 'authorization_code' | 'refresh_token';
+export type OAuthClientGrantType =
+	| 'authorization_code'
+	| 'refresh_token'
+	| 'urn:ietf:params:oauth:grant-type:device_code';
 
 /** A client application allowed to ask for authorization. */
 export interface OAuthClientRecord {
@@ -30,7 +33,9 @@ export interface OAuthClientRecord {
 	/**
 	 * The grant types the client may use. Absent means both
 	 * (`authorization_code` and `refresh_token`): a client written before the
-	 * field existed keeps working.
+	 * field existed keeps working. The device grant is **never implied**: a
+	 * client takes it only by listing
+	 * `urn:ietf:params:oauth:grant-type:device_code`.
 	 */
 	readonly grantTypes?: readonly OAuthClientGrantType[];
 }

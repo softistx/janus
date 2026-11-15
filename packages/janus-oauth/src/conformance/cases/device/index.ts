@@ -1,0 +1,16 @@
+import type { OAuthStoreCase } from '../../types';
+import { deviceDecisionCases } from './decide';
+import { devicePollCases } from './poll';
+import { deviceRecordCases } from './records';
+
+/**
+ * The optional `device` capability: a store that implements none of its four
+ * methods skips these cases, with a reason; one that implements some fails
+ * them. One that implements all must keep the record, decide it once and hand
+ * an approval over once.
+ */
+export const deviceCases: readonly OAuthStoreCase[] = [
+	...deviceRecordCases,
+	...deviceDecisionCases,
+	...devicePollCases,
+];

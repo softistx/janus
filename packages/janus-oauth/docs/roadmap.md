@@ -5,11 +5,10 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Device authorization grant** — RFC 8628 for clients with no browser of their own (CLIs, TVs): a `/device_authorization` endpoint and the `device_code` grant on the token endpoint, opt-in per client. Headless like the consent step: your application renders the verification page and calls lookup by user code, then approve or deny. The store methods are optional, so existing stores keep working; the memory and Mongo stores implement them. [#500](https://github.com/softistx/nxgt-janus/issues/500)
 
 ## Next
 
-- **Device authorization grant** — RFC 8628 for clients with no browser of their own (CLIs, TVs): a `/device_authorization` endpoint and the `device_code` grant on the token endpoint, opt-in per client. Headless like the consent step: your application renders the verification page and calls lookup by user code, then approve or deny. The store methods are optional, so existing stores keep working; the memory and Mongo stores implement them. [#500](https://github.com/softistx/nxgt-janus/issues/500)
 - **Pushed authorization requests** — RFC 9126, requirable per server or per client. [#505](https://github.com/softistx/nxgt-janus/issues/505)
 - **DPoP** — RFC 9449 sender-constrained access and refresh tokens, with a replay cache port and a resource-side check. [#506](https://github.com/softistx/nxgt-janus/issues/506)
 - **Token exchange** — RFC 8693 delegation and impersonation, with a policy hook; for service-to-service calls and agents acting for a user. [#507](https://github.com/softistx/nxgt-janus/issues/507)

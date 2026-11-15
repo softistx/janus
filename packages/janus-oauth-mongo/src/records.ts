@@ -2,6 +2,7 @@ import type { Id } from '@softistx/janus';
 import type {
 	OAuthAccessTokenRecord,
 	OAuthAuthorizationRequestRecord,
+	OAuthClientGrantType,
 	OAuthClientRecord,
 	OAuthCodeRecord,
 	OAuthGrantRecord,
@@ -52,9 +53,7 @@ const clientAuth = (r: {
 
 /** The grant types a client has, only when it has them. */
 const grantTypes = (r: {
-	readonly grantTypes?:
-		| readonly ('authorization_code' | 'refresh_token')[]
-		| undefined;
+	readonly grantTypes?: readonly OAuthClientGrantType[] | undefined;
 }) => (r.grantTypes === undefined ? {} : { grantTypes: [...r.grantTypes] });
 
 export type ClientDocument = DocumentOf<typeof oauthClients>;

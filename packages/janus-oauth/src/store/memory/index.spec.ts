@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { accessOf, grantOf } from '../../conformance/fixtures';
+import { accessOf, deviceOf, grantOf } from '../../conformance/fixtures';
 import { hashOAuthSecret, mintOAuthSecret } from '../../secrets';
 import { assertOAuthStore } from '../methods';
 import { createMemoryOAuthStore } from './index';
@@ -40,11 +40,57 @@ describe('the memory store', () => {
 	});
 });
 
+describe('the memory store, device authorizations', () => {
+	it('refuses a plain code: a store holds hashes, never a secret', async () => {
+		const store = createMemoryOAuthStore();
+		await expect(
+			store.insertDeviceAuthorization?.(
+				deviceOf({ userCodeHash: 'BCDF-GHJK' }),
+			),
+		).rejects.toThrow(TypeError);
+	});
+
+	it('copies records in and out', async () => {
+		const store = createMemoryOAuthStore();
+		const record = deviceOf();
+		await store.insertDeviceAuthorization?.(record);
+		const found = await store.findDeviceAuthorization?.(record.userCodeHash);
+		(found?.scopes as string[] | undefined)?.push('admin');
+		expect(
+			(await store.findDeviceAuthorization?.(record.userCodeHash))?.scopes,
+		).toEqual(record.scopes);
+	});
+
+	it('sweeps a lapsed authorization', async () => {
+		const store = createMemoryOAuthStore();
+		const record = deviceOf({ expiresAt: new Date(1_000) });
+		await store.insertDeviceAuthorization?.(record);
+		expect(await store.deleteExpiredOAuthRecords?.(new Date(1_000))).toBe(1);
+		expect(
+			await store.findDeviceAuthorization?.(record.userCodeHash),
+		).toBeNull();
+	});
+});
+
 describe('assertOAuthStore', () => {
 	it('names the first method a store lacks', () => {
 		const { findClient: _, ...rest } = createMemoryOAuthStore();
 		expect(() => assertOAuthStore(rest)).toThrow('findClient');
 		expect(() => assertOAuthStore(null)).toThrow(TypeError);
+	});
+
+	it('takes the device capability whole or not at all', () => {
+		const { pollDeviceAuthorization: _, ...partial } = createMemoryOAuthStore();
+		expect(() => assertOAuthStore(partial)).toThrow(TypeError);
+		expect(() => assertOAuthStore(partial)).toThrow('pollDeviceAuthorization');
+		const {
+			insertDeviceAuthorization: _a,
+			findDeviceAuthorization: _b,
+			decideDeviceAuthorization: _c,
+			pollDeviceAuthorization: _d,
+			...without
+		} = createMemoryOAuthStore();
+		expect(() => assertOAuthStore(without)).not.toThrow();
 	});
 });
 

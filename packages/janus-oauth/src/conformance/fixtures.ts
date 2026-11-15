@@ -6,13 +6,18 @@
 
 import { mintId } from '@softistx/janus';
 import { hashOAuthSecret } from '../secrets';
+import { OAUTH_DEVICE_METHODS } from '../store/methods';
 import type {
 	OAuthAccessTokenRecord,
 	OAuthAuthorizationRequestRecord,
 	OAuthClientRecord,
 	OAuthCodeRecord,
+	OAuthDeviceAuthorizationRecord,
+	OAuthDeviceAuthorizations,
+	OAuthDeviceDecision,
 	OAuthGrantRecord,
 	OAuthRefreshTokenRecord,
+	OAuthStore,
 } from '../store/types';
 
 /** The instant every case counts from. */
@@ -133,4 +138,50 @@ export function refreshOf(
 		revokedAt: null,
 		...overrides,
 	};
+}
+
+/** A pending device authorization, 10 minutes to live, polled every 5 s. */
+export function deviceOf(
+	overrides: Partial<OAuthDeviceAuthorizationRecord> = {},
+): OAuthDeviceAuthorizationRecord {
+	return {
+		deviceCodeHash: hashOf('device-1'),
+		userCodeHash: hashOf('user-1'),
+		clientId: 'client-1',
+		resource: RESOURCE,
+		scopes: ['read', 'write'],
+		intervalMs: 5_000,
+		lastPolledAt: null,
+		status: 'pending',
+		createdAt: at(-1_234),
+		expiresAt: at(10 * 60_000),
+		consumedAt: null,
+		...overrides,
+	};
+}
+
+/** An approval of a device authorization by a user, under a grant. */
+export function approvalOf(
+	overrides: Partial<Extract<OAuthDeviceDecision, { status: 'approved' }>> = {},
+): OAuthDeviceDecision {
+	return {
+		status: 'approved',
+		userId: mintId(T0),
+		grantId: mintId(T0),
+		scopes: ['read'],
+		...overrides,
+	};
+}
+
+/** The store's device methods, or a failure when it has only some of them: the suite never runs a half capability. */
+export function deviceStoreOf(
+	store: OAuthStore,
+): Required<OAuthDeviceAuthorizations> & OAuthStore {
+	const missing = OAUTH_DEVICE_METHODS.find((m) => store[m] === undefined);
+	if (missing !== undefined) {
+		throw new Error(
+			`the store has no ${missing}(): the device capability is all four methods or none`,
+		);
+	}
+	return store as Required<OAuthDeviceAuthorizations> & OAuthStore;
 }

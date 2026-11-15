@@ -108,7 +108,7 @@ function pageOf(
 }
 
 export function grantStore(state: MemoryContext): GrantMethods {
-	const { grants, access, refresh, codes } = state;
+	const { grants, access, refresh, codes, devices } = state;
 
 	return {
 		upsertGrant: async (grant) => upsertGrant(state, grant),
@@ -172,6 +172,9 @@ export function grantStore(state: MemoryContext): GrantMethods {
 			}
 			for (const [hash, code] of codes) {
 				if (code.userId === userId) codes.delete(hash);
+			}
+			for (const [hash, device] of devices) {
+				if (device.userId === userId) devices.delete(hash);
 			}
 			return deleted;
 		},

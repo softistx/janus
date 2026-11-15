@@ -1,4 +1,15 @@
-import type { OAuthStore } from './types';
+import type { OAuthDeviceAuthorizations, OAuthStore } from './types';
+
+/** The four methods of the optional `device` capability: all or none. */
+export const OAUTH_DEVICE_METHODS = [
+	'insertDeviceAuthorization',
+	'findDeviceAuthorization',
+	'decideDeviceAuthorization',
+	'pollDeviceAuthorization',
+] as const satisfies readonly (keyof OAuthDeviceAuthorizations)[];
+
+/** A method of the `device` capability, by name. */
+export type OAuthDeviceMethod = (typeof OAUTH_DEVICE_METHODS)[number];
 
 /**
  * Every method of the required port, as a record the compiler checks: a
@@ -37,6 +48,7 @@ const METHODS = {
 		| 'listClientGrants'
 		| 'revokeClientGrants'
 		| 'listBoundGrants'
+		| OAuthDeviceMethod
 	>,
 	true
 >;
@@ -44,12 +56,13 @@ const METHODS = {
 /** A required method of the store port, by name. */
 export type OAuthStoreMethod = keyof typeof METHODS;
 
-/** The optional listing methods of the port, and the `bound` capability's, by name. */
+/** The optional listing methods of the port, and the `bound` and `device` capabilities', by name. */
 export type OAuthOptionalStoreMethod =
 	| 'listClients'
 	| 'listClientGrants'
 	| 'revokeClientGrants'
-	| 'listBoundGrants';
+	| 'listBoundGrants'
+	| OAuthDeviceMethod;
 
 export const OAUTH_STORE_METHODS = Object.keys(
 	METHODS,
@@ -73,5 +86,21 @@ export function assertOAuthStore(
 	);
 	if (missing !== undefined) {
 		throw new TypeError(`${where}: the store has no ${missing}() method`);
+	}
+	assertDeviceCapability(store as Record<string, unknown>, where);
+}
+
+/** The `device` capability is all four methods or none: a store with some is a wiring mistake. */
+function assertDeviceCapability(
+	store: Record<string, unknown>,
+	where: string,
+): void {
+	const has = (method: string) => typeof store[method] === 'function';
+	if (!OAUTH_DEVICE_METHODS.some(has)) return;
+	const missing = OAUTH_DEVICE_METHODS.find((method) => !has(method));
+	if (missing !== undefined) {
+		throw new TypeError(
+			`${where}: the store has no ${missing}() method; the device capability takes all of ${OAUTH_DEVICE_METHODS.join(', ')} or none`,
+		);
 	}
 }

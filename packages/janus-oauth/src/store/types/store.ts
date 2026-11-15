@@ -16,6 +16,7 @@ import type { Id } from '@softistx/janus';
 import type { OAuthBoundGrants } from './bound';
 import type { OAuthClientRecord } from './clients';
 import type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
+import type { OAuthDeviceAuthorizations } from './device';
 import type {
 	OAuthGrantRecord,
 	OAuthPage,
@@ -55,9 +56,12 @@ import type {
  *    millisecond, lists in order.
  * 5. **Time is passed in.** A store never reads a clock of its own.
  *
- * The bound-grant capability (`listBoundGrants`) is declared in `./bound`.
+ * The bound-grant capability (`listBoundGrants`) is declared in `./bound`, and
+ * the device-authorization one (four methods, all or none) in `./device`.
  */
-export interface OAuthStore extends OAuthBoundGrants {
+export interface OAuthStore
+	extends OAuthBoundGrants,
+		OAuthDeviceAuthorizations {
 	// ─── Clients ───────────────────────────────────────────────────────────
 
 	/** Stores a client, replacing the one with this id. */

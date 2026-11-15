@@ -55,9 +55,13 @@ export async function createClient(
 		);
 	}
 	for (const grant of client.grantTypes ?? []) {
-		if (grant !== 'authorization_code' && grant !== 'refresh_token') {
+		if (
+			grant !== 'authorization_code' &&
+			grant !== 'refresh_token' &&
+			grant !== 'urn:ietf:params:oauth:grant-type:device_code'
+		) {
 			throw new TypeError(
-				'createClient: grantTypes may only hold authorization_code and refresh_token',
+				'createClient: grantTypes may only hold authorization_code, refresh_token and urn:ietf:params:oauth:grant-type:device_code',
 			);
 		}
 	}
