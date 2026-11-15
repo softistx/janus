@@ -868,10 +868,16 @@ It reports the same errors as `tsc` on every project here, `TS2578` for an
 unused `@ts-expect-error` included, in about a tenth of the time, and emits
 nothing: `build.ts` and `verify:artifacts` keep `tsc` for the declarations.
 It checks with the TypeScript built into Bun (6.0.3), not the repository's, so
-PR CI and local runs use it, but the nightly *Newest peers* job, which installs
-TypeScript 7, runs `bun run typecheck:tsc` (`tsc --noEmit` in every package and
-in `scripts/`) on purpose, so the newest TypeScript a consumer may use is still
-checked; `typescript` stays a devDependency for editors and tsconfig. At the root,
+PR CI and local runs use it, while `tsc` (the repository's `typescript`, 7.0.x
+since #763) runs the declarations and `bun run typecheck:tsc` (`tsc --noEmit`
+in every package and in `scripts/`). TypeScript 6, the oldest a consumer may
+use, is covered on the sources by `bun check` alone: the floor job carries the
+lock's `typescript`, so 7, and the `typescript-6` alias in `packages/janus`
+only feeds the two specs that need the compiler API. That a TypeScript 6
+consumer reads the declarations 7 emits was checked by hand in #763
+(`verify:artifacts` with the root range set to `~6.0.3`). `typescript` stays a devDependency for editors and
+tsconfig. `janus-mail`'s `vue-tsc` devDependency is never run; it would need
+TypeScript 6, because Volar needs the JS API that TypeScript 7 lacks. At the root,
 `bun check` would run a `check` script instead of the built-in, so Biome's
 script is named `fix` (`bun run fix`).
 
@@ -939,8 +945,7 @@ reference to …"), and nowhere else: inside the workspace a package resolves
 to its own folder through a symlink, so tsc names the type by a relative
 path, even with the declaration build on. The probe installs `typescript` at the root's `devDependencies` range
 (`workspaceTypeScript` in `install.ts`, ported from nxgt-core), so the emit
-runs TypeScript 6 in the `ci` job (when packages are selected), the `full` job and release.yml, and 7 in "Newest peers", which rewrites that
-range; the install prints `typescript <version>`. `janus-hono`'s fixture is an app
+runs TypeScript 7 in the `ci` job (when packages are selected), the `full` job and release.yml, and in "Newest peers", whose rewrite to `^7.0.0` no longer changes it; the install prints `typescript <version>`. `janus-hono`'s fixture is an app
 made of every middleware — `session`, `provide`, `fresh`, `permission` with
 `byParam`, `sendSession`, `signOut`, `deviceOf`, `janusErrors` — and the same
 routes through `bindJanus`, `j.provide()` included. A middleware or builder whose type ends up in an
