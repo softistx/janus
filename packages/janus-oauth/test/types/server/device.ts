@@ -44,10 +44,17 @@ void store.upsertClient({
 const shortName: OAuthClientGrantType = 'device_code';
 void shortName;
 
-// A grant types list that names the grant by its short name.
-// @ts-expect-error grantTypes holds OAuthClientGrantType values
-const shortList: readonly OAuthClientGrantType[] = ['device_code'];
-void shortList;
+// A client's grant types are a list, not the URN alone.
+void store.upsertClient({
+	id: 'tv' as never,
+	name: 'TV',
+	redirectUris: [],
+	source: 'registered',
+	createdAt: new Date(),
+	expiresAt: null,
+	// @ts-expect-error grantTypes is a list of OAuthClientGrantType
+	grantTypes: 'urn:ietf:params:oauth:grant-type:device_code',
+});
 
 // The device options are an object with a verification URI, not an empty one.
 // @ts-expect-error verificationUri is required
@@ -97,6 +104,16 @@ oauthResolvers({
 	beforeUserCodeLookup: 'count',
 });
 
+// What compiles: an approval bound to a workspace, a decision with its grant, a poll with who polls.
+void server.approveDevice(user, 'X', { bound: { type: 'w', id: '1' } });
+const approved: OAuthDeviceDecision = {
+	status: 'approved',
+	userId: 'u1' as never,
+	grantId: 'g1' as never,
+	scopes: ['read'],
+};
+void approved;
+
 // A grant bound to a workspace by its id alone.
 // @ts-expect-error bound is an OAuthBound ({ type, id }), not an id
 void server.approveDevice(user, 'WDJB-MJHT', { bound: 'w1' });
@@ -119,13 +136,18 @@ void noGrant;
 const pending: OAuthDeviceDecision = { status: 'pending' };
 void pending;
 
-// A poll that does not say who is polling.
 declare const storeWithDevice: Required<
 	Pick<OAuthStore, 'pollDeviceAuthorization'>
 >;
 declare const hash: Parameters<
 	typeof storeWithDevice.pollDeviceAuthorization
 >[0];
+void storeWithDevice.pollDeviceAuthorization(hash, new Date(), {
+	clientId: 'tv',
+	resource: null,
+});
+
+// A poll that does not say who is polling.
 // @ts-expect-error pollDeviceAuthorization needs the expectation
 void storeWithDevice.pollDeviceAuthorization(hash, new Date());
 

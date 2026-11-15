@@ -462,7 +462,7 @@ describeOAuthStores({
 
 The harness opens a fresh, empty store per case. Give it `faults` too, so the
 outage cases prove that a failure rejects rather than answering "absent"; with
-none, they are reported as skipped. Without a test framework, loop over `allOAuthStoreCases` calling `runOAuthStoreCase(case, harness)`; `oauthStoreCases` and `oauthStoreOutageCases` are the two halves, and `SKIP_REASONS` the skip texts. `referenceOAuthStoreHarness()` is the
+none, they are reported as skipped. A case's `needs` is one `OAuthStoreNeed` or a list of them: a custom runner normalises it with `[needs ?? []].flat()`, never `needs === 'faults'`. Without a test framework, loop over `allOAuthStoreCases` calling `runOAuthStoreCase(case, harness)`; `oauthStoreCases` and `oauthStoreOutageCases` are the two halves, and `SKIP_REASONS` the skip texts. `referenceOAuthStoreHarness()` is the
 example to copy.
 
 ## API
@@ -495,7 +495,7 @@ example to copy.
 | `createOAuthIssuers({ resolve, build, endpoints?, cache?, clock? })` | Several issuers in one process: `{ handle(request), serverFor(request), evict(issuer) }` (`handle` only when `endpoints` is given) over a per-issuer LRU cache of built servers (`cache.max` default `100`, `cache.idle` default `'1h'`). `resolve` answers `{ issuer, version }` or `null` (404), `build` answers the `createOAuthServer` options and runs on a miss or a new `version`. [Guide](docs/guide/issuers.md) |
 | `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
 | `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth: server \| (ctx) => server, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin?, bound?, beforeUserCodeLookup? })`; the device fields `oauthDeviceRequest`, `approveOAuthDeviceRequest`, `denyOAuthDeviceRequest` |
-| `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`; for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
+| `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`, and the `OAuthStoreNeed` type of a case's `needs` (a list: normalise it with `[needs ?? []].flat()`); for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
 

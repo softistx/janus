@@ -11,12 +11,7 @@ import type {
 	OAuthClientRecord,
 } from '../store/types';
 import { resolveClient } from './clients';
-import {
-	type Fail,
-	OAuthError,
-	type OAuthErrorCode,
-	fail as shownError,
-} from './errors';
+import { type Fail, OAuthError, type OAuthErrorCode, fail } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param, redirectWith } from './params';
 import { isCodeChallenge } from './pkce';
@@ -122,26 +117,25 @@ export async function authorize(
 	params: OAuthParams,
 ): Promise<AuthorizationView> {
 	// Until the client and its redirect URI are checked, an error is shown, never redirected.
-	const shown = shownError;
-	const clientId = param(params, 'client_id', shown('invalid_request'));
+	const clientId = param(params, 'client_id', fail('invalid_request'));
 	if (clientId === undefined) {
-		throw shown('invalid_request')('client_id is required');
+		throw fail('invalid_request')('client_id is required');
 	}
 	const client = await resolveClient(ctx, clientId);
-	if (client === null) throw shown('invalid_client')('unknown client');
-	const redirectUri = param(params, 'redirect_uri', shown('invalid_request'));
+	if (client === null) throw fail('invalid_client')('unknown client');
+	const redirectUri = param(params, 'redirect_uri', fail('invalid_request'));
 	if (redirectUri === undefined) {
-		throw shown('invalid_request')('redirect_uri is required');
+		throw fail('invalid_request')('redirect_uri is required');
 	}
 	if (!redirectUriMatches(redirectUri, client.redirectUris)) {
-		throw shown('invalid_request')(
+		throw fail('invalid_request')(
 			'redirect_uri is not one the client registered',
 		);
 	}
 
-	const state = param(params, 'state', shown('invalid_request')) ?? null;
+	const state = param(params, 'state', fail('invalid_request')) ?? null;
 	if (state !== null && state.length > MAX_PARAM) {
-		throw shown('invalid_request')(
+		throw fail('invalid_request')(
 			`state is longer than ${MAX_PARAM} characters`,
 		);
 	}
