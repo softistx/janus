@@ -4,6 +4,7 @@
  */
 
 import { DPOP_ALGORITHMS, type DPoPAlgorithm } from '../dpop/types';
+import { challengeValue, insufficientScopeValue } from './challenge';
 import {
 	methodNotAllowed,
 	notFound,
@@ -69,11 +70,6 @@ export interface ProtectedResource {
 	): Response;
 }
 
-/** A quoted-string value (RFC 7230 §3.2.6). */
-function quoted(value: string): string {
-	return `"${value.replace(/[^\x20-\x7e]/g, ' ').replace(/[\\"]/g, '\\$&')}"`;
-}
-
 /** The DPoP settings, checked once; a `TypeError` for a bad one. */
 function resolveDPoP(
 	dpop: ProtectedResourceOptions['dpop'],
@@ -130,43 +126,9 @@ export function protectedResource(
 				}),
 	};
 
-	function header(
-		parts: readonly (readonly [string, string | undefined])[],
-		scheme: 'Bearer' | 'DPoP' = 'Bearer',
-	): string {
-		const fields = parts
-			.filter(([, value]) => value !== undefined && value !== '')
-			.map(([name, value]) => `${name}=${quoted(value as string)}`);
-		return `${scheme} ${fields.join(', ')}`;
-	}
-
-	const challengeHeader = (challengeOptions: ChallengeOptions = {}) => {
-		const asked = challengeOptions.scopes ?? scopes;
-		const scheme =
-			challengeOptions.scheme ?? (dpop?.required === true ? 'DPoP' : 'Bearer');
-		const dpopChallenge = () =>
-			header(
-				[
-					['error', challengeOptions.error],
-					['error_description', challengeOptions.description],
-					['algs', dpop?.algorithms.join(' ')],
-					['resource_metadata', metadataUrl],
-					['scope', asked.join(' ')],
-				],
-				'DPoP',
-			);
-		if (scheme === 'DPoP') return dpopChallenge();
-		const bearer = header([
-			['error', challengeOptions.error],
-			['error_description', challengeOptions.description],
-			['resource_metadata', metadataUrl],
-			['scope', asked.join(' ')],
-		]);
-		// RFC 9449 §7.1: a resource that takes DPoP offers both schemes.
-		return dpop === null || challengeOptions.error !== undefined
-			? bearer
-			: `${bearer}, ${header([['algs', dpop.algorithms.join(' ')]], 'DPoP')}`;
-	};
+	const settings = { metadataUrl, scopes, dpop };
+	const challengeHeader = (challengeOptions: ChallengeOptions = {}) =>
+		challengeValue(settings, challengeOptions);
 
 	return {
 		metadataUrl,
@@ -192,17 +154,7 @@ export function protectedResource(
 			return new Response(null, {
 				status: 403,
 				headers: {
-					'www-authenticate': header(
-						[
-							['error', 'insufficient_scope'],
-							...(scheme === 'DPoP'
-								? ([['algs', dpop?.algorithms.join(' ')]] as const)
-								: []),
-							['scope', [...new Set(needed)].join(' ')],
-							['resource_metadata', metadataUrl],
-						],
-						scheme,
-					),
+					'www-authenticate': insufficientScopeValue(settings, needed, scheme),
 					'cache-control': 'no-store',
 				},
 			});
