@@ -70,11 +70,11 @@ const oauth = createOAuthServer({
 - It runs on every code exchange and every refresh, so a refreshed token carries
   the user's current roles; keep it fast, it sits on the token endpoint.
 - **Reserved claims are refused, not ignored**: returning `iss`, `sub`, `aud`,
-  `exp`, `iat`, `nbf`, `jti`, `client_id` or `scope`
+  `exp`, `iat`, `nbf`, `jti`, `client_id`, `scope` or `cnf`
   (`RESERVED_ACCESS_TOKEN_CLAIMS`) throws a `TypeError` and no token is stored,
-  so a bug cannot silently forge an identity or a scope. The same goes for a
+  so a bug cannot silently forge an identity, a scope or a DPoP key binding (`cnf`, set by the server for a [DPoP-bound](dpop.md) token). The same goes for a
   hook that throws or returns a non-object.
-- Any other name is yours, including `azp`, `cnf`, `act`, `sid` and `acr`; the server sets none of them today, so keep to names that no standard gives a meaning you do not intend.
+- Any other name is yours, including `azp`, `act`, `sid` and `acr`; the server sets none of them today, so keep to names that no standard gives a meaning you do not intend.
 - `claims` needs `format: 'jwt'`; with opaque tokens there is nothing to carry
   it, and wiring it is a `TypeError`.
 - **Introspection does not return them**: the store keeps only the hash of the
@@ -135,7 +135,7 @@ introspection: { authorize: (_request, client) => client.id === gatewayClientId 
 
 A live access token (JWT or opaque) answers `active: true` with `scope`,
 `client_id`, `token_type`, `exp`, `iat`, `sub`, `aud`, `iss` and, for a JWT,
-`jti`. Anything else (unknown, lapsed, revoked, malformed, a refresh token) is
+`jti`; a DPoP-bound token answers `token_type: "DPoP"` and `cnf: { jkt }` ([DPoP](dpop.md#introspection-and-userinfo)). Anything else (unknown, lapsed, revoked, malformed, a refresh token) is
 `{ "active": false }`. The metadata announces `introspection_endpoint` and
 `introspection_endpoint_auth_methods_supported: ["client_secret_basic"]`.
 

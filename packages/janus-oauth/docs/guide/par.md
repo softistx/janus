@@ -193,13 +193,15 @@ consume it once: the conformance suite checks it
 `approve`/`deny` refuse an id that starts with `par:`: a pushed request is never
 a pending one.
 
+## DPoP at `/par`
+
+With `dpop` set on the server, a `DPoP` header at `/par` binds the pushed request to the proof's key (RFC 9449 §10.1), and so the code and the tokens that follow; a `dpop_jkt` parameter does the same without a proof, and both must name the same key. The proof's `htu` is the `/par` URL. See [DPoP](dpop.md#dpop_jkt-at-authorize-and-par).
+
 ## Not covered
 
 - **JAR** (`request=`, a signed request object) is not supported.
 - **Redirect URIs registered only through PAR** (§2.4): a client's redirect
   URIs are always registered first.
-- **DPoP** (`dpop_jkt` at `/par`) comes with sender-constrained tokens
-  ([#506](https://github.com/softistx/nxgt-janus/issues/506)).
 
 ## Errors
 
@@ -208,6 +210,7 @@ a pending one.
 | `invalid_client` (401) | `/par` | Wrong or missing client authentication |
 | `invalid_request` | `/par` | A bad parameter, a `request_uri` in the body, or the option is off |
 | `invalid_target`, `invalid_scope` | `/par` | As at `/authorize` |
+| `invalid_dpop_proof`, `use_dpop_nonce` | `/par` | A refused `DPoP` proof, or a `dpop_jkt` that disagrees with it ([DPoP](dpop.md)) |
 | `invalid_request_uri` | `/authorize` | The `request_uri` is unknown, used, lapsed, another client's, or the option is off. Shown, not redirected |
 | `invalid_request`: "pushed authorization request required" | `/authorize` | The server or the client requires PAR and no `request_uri` was sent. Redirected |
 

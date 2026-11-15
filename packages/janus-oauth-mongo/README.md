@@ -54,6 +54,8 @@ const oauth = createOAuthServer({
 });
 ```
 
+For DPoP-bound tokens (RFC 9449), add the replay cache to the same database: `dpop: { replay: createMongoDPoPReplayCache(db) }`. **Run `syncMongoOAuth(db)` first**: four validators change, and it creates `oauthDpopReplay` ([wiring](docs/guide/wiring.md#collections-and-indexes-syncmongooauth)).
+
 ## What it holds
 
 | Collection | Key (`_id`) | Dropped by the TTL monitor |
