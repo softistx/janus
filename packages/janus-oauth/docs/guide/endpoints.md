@@ -19,14 +19,15 @@ for (const { method, path, handler } of endpoints.routes)
 | --- | --- | --- |
 | `metadata` | `GET /.well-known/oauth-authorization-server` (+ the issuer's path, RFC 8414 §3.1) | Serves the metadata document |
 | `authorize` | `GET /authorize` | Validates, keeps the request pending, redirects to `consentUrl?request_id=…` |
-| `token` | `POST /token`, form body | `authorization_code` and `refresh_token` grants through `oauth.exchange()` |
+| `token` | `POST /token`, form body | `authorization_code`, `refresh_token` and (with `deviceAuthorization`) `urn:ietf:params:oauth:grant-type:device_code` grants through `oauth.exchange()` |
 | `register` | `POST /register`, JSON body | RFC 7591 through `oauth.registerClient()`; only when dynamic registration is on |
 | `revoke` | `POST /revoke`, form body | RFC 7009 through `oauth.revoke()` |
+| `deviceAuthorization` | `POST /device_authorization`, form body | RFC 8628 §3.1 through `oauth.authorizeDevice()`; only when the server has `deviceAuthorization`. [Device authorization](device.md) |
 | `jwks` | `GET /jwks.json` | The signing keys' JWKS; only with `accessTokens: { format: 'jwt' }`. [JWT access tokens](jwt.md) |
 | `introspect` | `POST /introspect`, form body | RFC 7662 through `oauth.introspect()`; only with `introspection: { authorize }` |
 
 Options: `consentUrl` (a path or an absolute URL, required; `//…` is refused), `endpoints`
-(`authorize`, `token`, `register`, `revoke`, `jwks`, `introspect`: a path from the origin, or an
+(`authorize`, `token`, `register`, `revoke`, `deviceAuthorization`, `jwks`, `introspect`: a path from the origin, or an
 absolute `https:` URL; the default is the name above under the issuer's path),
 `introspection`, `errorPage` and `onError`. `endpoints.urls` holds the absolute URL of each, as
 the metadata announces it, and `endpoints.routes` the method and pathname to
@@ -41,7 +42,7 @@ served for an issuer it does not name: for `https://id.example.com/tenant-a`
 that is `/.well-known/oauth-authorization-server/tenant-a`. A proxy that strips
 a path prefix before your router needs that path to reach the handler intact.
 The document announces `S256` only, `token_endpoint_auth_methods_supported:
-["none", "client_secret_basic"]` (see [Client authentication](client-authentication.md)), both grants, `scopes_supported` (`oauth.scopes`: every scope any
+["none", "client_secret_basic"]` (see [Client authentication](client-authentication.md)), both grants (and the device URN, with `device_authorization_endpoint`, when `deviceAuthorization` is set), `scopes_supported` (`oauth.scopes`: every scope any
 resource offers; `oauth.issuer` is the issuer), `authorization_response_iss_parameter_supported`,
 `registration_endpoint` when dynamic registration is on and
 `client_id_metadata_document_supported` when metadata documents are, `jwks_uri` with JWT access tokens and `introspection_endpoint` when introspection is on. It is
@@ -82,6 +83,10 @@ refusal with its real description, for your logs. Anything that is not an
 `revoke` requires `client_id` next to the `token`; see
 [Refresh, revocation and grants](refresh-and-grants.md).
 
+### deviceAuthorization
+
+POST only (405 otherwise). The client authenticates as at `/token` (a Basic header for a confidential client, `client_id` in the body for a public one); `scope` and `resource` are checked as `/authorize` checks them. Success is `no-store` JSON: `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in` and `interval`. A client that does not list the device URN in its `grantTypes` is `unauthorized_client`. `endpoints.deviceAuthorization` is `undefined`, and the route absent, unless the server has the option. See [Device authorization](device.md).
+
 ### register
 
 A JSON body (`application/json`, 16 KiB at most); success is 201 with the
@@ -100,7 +105,10 @@ framework or at the proxy, per client address:
 | --- | --- | --- |
 | `authorize` | A `client_id` that is a metadata document URL makes the server fetch that URL (outbound, up to 3 s); the fetches are cached and shared per client id, but each new URL costs one | 30 per minute per address, and a lower bound on distinct `client_id` values per address |
 | `register` | Open registration stores a client per call | 5 per hour per address with `'open'`; 20 per hour with a `redirectUris` list |
-| `token` and `revoke` | Guessing a code or a refresh token (256 bits: impractical) and load | 60 per minute per address |
+| `token` and `revoke` | Guessing a code or a refresh token (256 bits: impractical) and load. Device polling is also limited by the protocol (`slow_down`), not by a counter | 60 per minute per address |
+| `deviceAuthorization` | Each call stores a request, and a public client is known by its `client_id` alone | 10 per minute per address |
+
+The device grant's weak point is not an endpoint here but the page where the user types the code: see [Device authorization](device.md#security).
 
 Answer a limited request with `429` and `Retry-After`; OAuth clients treat it
 as a failure and retry. Use `@softistx/redis` rate limits where you already have

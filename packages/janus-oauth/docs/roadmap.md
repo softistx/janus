@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Device authorization grant** — RFC 8628 for clients with no browser of their own (CLIs, TVs): a `/device_authorization` endpoint and the `device_code` grant on the token endpoint, opt-in per client. Headless like the consent step: your application renders the verification page and calls lookup by user code, then approve or deny. The store methods are optional, so existing stores keep working; the memory and Mongo stores implement them. [#500](https://github.com/softistx/nxgt-janus/issues/500)
+Nothing yet.
 
 ## Next
 
@@ -27,6 +27,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Shipped
 
+- **Device authorization grant** (next minor) — RFC 8628 for clients with no browser of their own (CLIs, TVs): `createOAuthServer({ deviceAuthorization: { verificationUri } })` adds the `/device_authorization` endpoint and the `device_code` grant on the token endpoint, opt-in per client. Headless like the consent step: your application renders the verification page with `oauthDeviceRequest`, `approveOAuthDeviceRequest` and `denyOAuthDeviceRequest`. The store methods are optional, so existing stores keep working; the memory and Mongo stores implement them. [#500](https://github.com/softistx/nxgt-janus/issues/500)
 - **Bound grants and a one-call MCP caller** (next minor) — `approve(…, { bound })` binds a grant to the object the user picked (a workspace, say), with `principal.bound` and `principal.clientName`, `grants.list(user, { bound })`, `grants.revokeAllBound` and `grants.listBound`, the optional store capability `listBoundGrants` with its conformance cases, and `bound` in the GraphQL consent and connected-applications fields (`oauthResolvers({ bound })`). `bearerCaller()` resolves an API key or an OAuth token to one `BearerCaller` (or the 401 / 503 to send), `mcpClientDefaults` gives the redirect URIs and metadata hosts of common MCP clients, and `ProtectedResource.scopes` is exposed. Additive; MongoDB deployments run the sync to create the index.
 - **Listing clients and grants by client** (0.10.0) — for an admin console: `oauth.grants.listClients`, `listForClient` and `revokeForClient`, backed by the optional store methods `listClients`, `listClientGrants` and `revokeClientGrants` (cursor pages of `{ items, nextCursor }`), and a `grantTypes` field on a client that dynamic registration and `createClient` record. Existing stores keep working; the memory and MongoDB stores implement them. [#706](https://github.com/softistx/nxgt-janus/issues/706)
 - **Custom claims in JWT access tokens** (0.10.0) — `accessTokens: { format: 'jwt', keys, claims }` adds claims such as `roles` to every access token at signing time, on issue and refresh, from `{ subject, clientId, scopes, audience }`; a reserved claim (`RESERVED_ACCESS_TOKEN_CLAIMS`) is refused with a `TypeError`. Introspection does not return them. [#705](https://github.com/softistx/nxgt-janus/issues/705)

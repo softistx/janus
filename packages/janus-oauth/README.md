@@ -303,6 +303,42 @@ to let `approveOAuthRequest(bound: { type, id })` bind the grant to an object
 are optional peers, needed only for this subpath. See
 [GraphQL](docs/guide/graphql.md).
 
+### Device authorization (RFC 8628)
+
+For a client with no browser (a CLI, a TV): it asks for a pair of codes, shows the short one, and polls `/token` while the user approves on another device. Opt in on the server, and per client:
+
+```ts
+import { createOAuthEndpoints, createOAuthServer } from '@softistx/janus-oauth';
+
+const oauth = createOAuthServer({
+	auth,
+	store, // needs the device capability: the memory store and @softistx/janus-oauth-mongo have it
+	issuer: 'https://id.example.com',
+	resources: { 'https://api.example.com/mcp': { scopes: ['read', 'write'] } },
+	deviceAuthorization: { verificationUri: 'https://id.example.com/device' }, // the page you build
+	// lifetimes: { deviceCode: '10m', devicePollInterval: '5s' } are the defaults
+});
+
+// The client lists the URN in grantTypes, else `unauthorized_client`.
+await oauth.createClient({
+	name: 'Acme CLI',
+	redirectUris: ['http://127.0.0.1/callback'],
+	grantTypes: ['urn:ietf:params:oauth:grant-type:device_code'],
+});
+
+const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' }); // adds POST /device_authorization
+```
+
+Your verification page, over GraphQL (`oauthTypeDefs` carries all three fields):
+
+```graphql
+query { oauthDeviceRequest(userCode: "bcdf-ghjk") { client { id name host } scopes { name label } expiresAt } }
+mutation { approveOAuthDeviceRequest(userCode: "bcdf-ghjk", scopes: ["read"]) }
+mutation { denyOAuthDeviceRequest(userCode: "bcdf-ghjk") }
+```
+
+Install `beforeUserCodeLookup` in `oauthResolvers()` to throttle the guesses ([Traps](#traps)). The flow, the user code, the security rules and the polling answers are in the [device guide](docs/guide/device.md).
+
 ### The store
 
 `OAuthStore` holds six kinds of record:
@@ -429,16 +465,18 @@ example to copy.
 
 | Export | What it is |
 | --- | --- |
-| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`. Also `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
-| `OAuthError` | A refusal in RFC 6749 form: `code`, `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
+| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`, `deviceAuthorization`. Also `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
+| `oauth.authorizeDevice(params, credentials?)`, `deviceRequest(userCode)`, `approveDevice(who, userCode, options?)`, `denyDevice(userCode)`, `exchangeDeviceCode(params, credentials?)`, `oauth.deviceAuthorization` | The device grant (RFC 8628), on the server `createOAuthServer({ deviceAuthorization: { verificationUri } })` answers; each throws an `OAuthError` (`unsupported_grant_type`) when the option is unset. Types `OAuthDeviceAuthorization` (the endpoint's answer: `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in`, `interval`) and `OAuthDeviceRequestView`. Options `lifetimes.deviceCode` (`'10m'`), `lifetimes.devicePollInterval` (`'5s'`), `endpoints.deviceAuthorization`. [Guide](docs/guide/device.md) |
+| `OAuthDeviceAuthorizations`, `OAuthDeviceAuthorizationRecord`, `OAuthDeviceDecision`, `OAuthDevicePoll`, `OAuthDevicePollExpectation`, `OAUTH_DEVICE_SLOW_DOWN_MS` | The optional store capability of the device grant: four methods, all or none (`insertDeviceAuthorization`, `findDeviceAuthorization`, `decideDeviceAuthorization`, `pollDeviceAuthorization`), the poll's answers, and the 5 000 ms a `slow_down` adds to the interval ([store guide](docs/guide/store.md#device-authorizations-optional-capability)) |
+| `OAuthError` | A refusal in RFC 6749 form: `code` (RFC 8628 adds `authorization_pending`, `slow_down`, `expired_token` and `unauthorized_client`), `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
 | `NoSigningKeyError` | An `OAuthError` `temporarily_unavailable` (status 503): JWT access tokens are on and the key store holds no `current` key. The token endpoint answers 503; the code is not spent |
-| `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
+| `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, `deviceAuthorization` with the device grant, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
 | `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens; `.scopes` is the deduplicated list it was given (`[]` when none) |
 | `bearerCaller({ accounts, oauth, resource })` | `(request) => Promise<BearerCaller \| Response>`: an API key of `accounts` or an OAuth access token for `resource`, as `{ kind, id, name, userId, scopes, bound }`, else the 401 / 503 to answer. Types `BearerCaller`, `BearerCallerOptions`, `BearerAccounts` |
 | `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS` | Frozen `lifetimes` and `registration` for an MCP-facing server, to spread into `createOAuthServer`; loopback redirects match any port |
 | `OAuthBound`, `OAuthGrantListOptions` | `{ type, id }`, the object a grant is bound to (`approve`'s `bound`, `principal.bound`, `grant.bound`), and `grants.list`'s `{ bound? }` filter |
 | `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check. `listClients`, `listClientGrants`, `revokeClientGrants` and `listBoundGrants` (bound grants) are optional; without them the admin calls of `oauth.grants` throw a `TypeError` |
-| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token'`, the `grantTypes` of a client (absent means both) |
+| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token' \| 'urn:ietf:params:oauth:grant-type:device_code'`, the `grantTypes` of a client (absent means the first two; the device grant is never implied) |
 | `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findCurrentKey(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
@@ -452,7 +490,7 @@ example to copy.
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
 | `createOAuthIssuers({ resolve, build, endpoints?, cache?, clock? })` | Several issuers in one process: `{ handle(request), serverFor(request), evict(issuer) }` (`handle` only when `endpoints` is given) over a per-issuer LRU cache of built servers (`cache.max` default `100`, `cache.idle` default `'1h'`). `resolve` answers `{ issuer, version }` or `null` (404), `build` answers the `createOAuthServer` options and runs on a miss or a new `version`. [Guide](docs/guide/issuers.md) |
 | `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
-| `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth: server \| (ctx) => server, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin?, bound? })` |
+| `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth: server \| (ctx) => server, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin?, bound?, beforeUserCodeLookup? })`; the device fields `oauthDeviceRequest`, `approveOAuthDeviceRequest`, `denyOAuthDeviceRequest` |
 | `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`; for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
@@ -496,6 +534,17 @@ example to copy.
 - Janus reads no forwarded header. `resolve` reads the `Host` you trust; a spoofed one picks another tenant's server.
 - A failure in `resolve` or `build` rejects (a 500 in your framework), never 404: only `null` from `resolve` is "no such issuer".
 - Idle eviction has no timer: an entry past its idle time is dropped at the next lookup.
+
+**Device authorization** ([guide](docs/guide/device.md#security)):
+
+- **Throttle user-code entry.** About 2.5 x 10^10 codes live 10 minutes: install `beforeUserCodeLookup` in `oauthResolvers()`, or throttle `deviceRequest`, `approveDevice` and `denyDevice` yourself; count the misses and require a signed-in user. A live code and a dead one differ slightly in timing (the client is read only for a live one), so throttle whatever the answers look like.
+- Anyone holding a user code can deny it: `denyDevice` checks no approver, as RFC 8628 has none.
+- A database dump lets an attacker recover the user codes (the hash of 34 bits can be reversed offline); the device codes are hashed too but have 256 bits.
+- Phishing (RFC 8628 §5.4): the page shows the client's name, id and host, and the scopes; it never approves from `verification_uri_complete`; approving needs a fresh sign-in (`STEP_UP_REQUIRED`).
+- A client opts in: without `urn:ietf:params:oauth:grant-type:device_code` in `grantTypes` it gets `unauthorized_client`. The endpoint and the grant exist only when `deviceAuthorization` is set: unset, the grant answers `unsupported_grant_type` and GraphQL answers `NOT_FOUND`.
+- `createOAuthServer` throws a wiring `TypeError` when `deviceAuthorization` is set over a store without the device capability (all four methods or none).
+- A decision re-opens the grant before it is recorded: when a deny or another approval wins the race, `approveDevice` throws `invalid_request` but the re-opened grant stays with no token, and a narrower consent has already revoked the earlier tokens.
+- In GraphQL every miss (unknown, lapsed or decided code, an unasked scope on approve, the option off) answers the same `NOT_FOUND`: send `scopes` taken from `oauthDeviceRequest`.
 
 **The memory store forgets on restart.** `createMemoryOAuthStore()` is for
 tests: every grant, refresh token and registered client is gone with the
@@ -541,6 +590,7 @@ replayable secret.
 ## Documentation
 
 - [Guides](docs/README.md) — the authorization flow, registration, refresh and grants, endpoints and MCP, GraphQL, the store, end to end
+- [Device authorization](docs/guide/device.md) — RFC 8628: the flow, the verification page, polling, the security rules
 - [Signing keys](docs/guide/keys.md) — rotation, the JWKS, writing an adapter
 - [JWT access tokens](docs/guide/jwt.md) — the option, the claims, the JWKS and introspection endpoints, verifying
 - [Several issuers](docs/guide/issuers.md) — `createOAuthIssuers()`, the cache, versions and the traps

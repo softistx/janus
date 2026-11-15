@@ -19,7 +19,7 @@ because the port asks for all or nothing. On a standalone `mongod` the first
 rotation rejects with a `StoreFailure`; every other method works there. A
 single-node replica set is enough for development.
 
-**Reads go to the primary.** The store opens its six OAuth collections, and the signing-key store its own,
+**Reads go to the primary.** The store opens its seven OAuth collections, and the signing-key store its own,
 with
 `{ readPreference: 'primary' }` whatever the connection's default is: after it
 stores a token pair the server re-reads the grant, and a lagging secondary
@@ -31,7 +31,7 @@ could answer the grant as standing when a revoke has just been acknowledged.
 function syncMongoOAuth(db: Db, options?: SyncOptions): Promise<SyncReport[]>;
 ```
 
-It creates the seven collections, writes their `$jsonSchema` validators and
+It creates the eight collections, writes their `$jsonSchema` validators and
 creates or rebuilds their indexes, then answers one report per collection.
 **Run it twice and the second run sends nothing.** It is a deployment step,
 never a request-time one: it needs the `dbAdmin` role. `dryRun` reports
@@ -47,6 +47,9 @@ these collections, since importing the package registers them.
 | `oauthGrants` | unique `(userId, clientId, resource)`; partial `bound` on `(bound.type, bound.id, _id)` |
 | `oauthAccessTokens` | `grantId`, `userId`; TTL on `expiresAt` |
 | `oauthRefreshTokens` | `grantId`, `userId`; TTL on `absoluteExpiresAt` |
+| `oauthDeviceAuthorizations` | unique `userCodeHash`; `userId`; TTL on `expiresAt`, 24 h grace (`DEVICE_GRACE_SECONDS`) |
+
+**Device authorizations (RFC 8628).** `createMongoOAuth` implements the store's `device` capability, so `createOAuthServer({ deviceAuthorization: { verificationUri } })` works over it ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/device.md)). The `_id` is `sha256(device_code)` and the unique `userCodeHash` index is what keeps two requests from sharing a user code: **run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) before you deploy**, or the index is missing. A poll that names another client or resource answers `absent` and writes nothing, and an approval is handed over once, even under concurrent polls. `deleteUserGrants` removes the user's device authorizations too.
 
 **The unique index on each secret hash is `_id`**: a code and a token are keyed
 by `sha256(secret)`, so a duplicate hash cannot exist.

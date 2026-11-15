@@ -152,6 +152,54 @@ interface OAuthBoundOptions<Ctx> {
 }
 ```
 
+## Device authorization
+
+The page where a user types the code a device shows (the [device grant](device.md)) has three fields, joined to `oauthTypeDefs`, for a signed-in viewer:
+
+```graphql
+query Lookup($userCode: String!) {
+	oauthDeviceRequest(userCode: $userCode) {
+		client { id name host }
+		resource
+		scopes { name label }
+		expiresAt
+	}
+}
+mutation Allow($userCode: String!, $scopes: [String!], $bound: OAuthBoundInput) {
+	approveOAuthDeviceRequest(userCode: $userCode, scopes: $scopes, bound: $bound)
+}
+mutation Refuse($userCode: String!) {
+	denyOAuthDeviceRequest(userCode: $userCode)
+}
+```
+
+- `userCode` is taken as typed: `bcdf ghjk` and `BCDF-GHJK` are the same code.
+- `approveOAuthDeviceRequest` and `denyOAuthDeviceRequest` answer `true`. Approving needs a fresh session (`freshWithin`, default `'5m'`): `STEP_UP_REQUIRED` otherwise, and nothing is decided. `scopes` may only narrow what `oauthDeviceRequest` showed; omit it or pass `null` to allow all of them. `bound` is as in `approveOAuthRequest`.
+- **Every miss is the same `NOT_FOUND`** (404, "The authorization request was not found"): an unknown, lapsed or decided code, a scope that was not asked for (where `approveOAuthRequest` answers `BAD_USER_INPUT`), and a server without `deviceAuthorization`. Nothing tells the cases apart, so send `scopes` taken from `oauthDeviceRequest`'s answer.
+- Show `client.id` and its `host` beside the name, and the scopes with their labels: [Security](device.md#security) explains why.
+- `ownsRequest` does not apply: a device request has no owner until someone approves it.
+
+### Throttling the guesses
+
+A user code is short and typed by hand, so the guesses are the attack. `beforeUserCodeLookup(ctx)` runs before every lookup of the three fields, once the viewer is known to be signed in and before the store is read; throw a GraphQL error from it and the client gets that error unchanged:
+
+```ts
+import { denial } from '@softistx/janus-graphql';
+import { oauthResolvers } from '@softistx/janus-oauth/graphql';
+
+oauthResolvers({
+	oauth,
+	async beforeUserCodeLookup(ctx) {
+		const viewer = await ctx.janus.user(); // the context useJanus() builds; add your own address to the key
+		if (!(await limiter.allow(`user-code:${viewer?.id ?? 'anonymous'}`))) { // `limiter` is yours
+			throw denial('FORBIDDEN', 'Too many attempts: wait a few minutes');
+		}
+	},
+});
+```
+
+The hook runs before the store is read, so it cannot tell a miss from a hit: limit the attempts per viewer and per address whatever the answer will be. Without the hook, nothing limits the guesses.
+
 ## Another account's grants
 
 For support or an administrator, pass `admin` and put `oauthAdminTypeDefs` in
@@ -205,6 +253,7 @@ oauthResolvers({ oauth: async (ctx) => (await issuers.serverFor(ctx.request)) ??
 | `scopeLabels` | none | A label per scope name |
 | `ownsRequest` | any signed-in viewer | Whether this viewer may see and decide this request |
 | `adminFreshWithin` | off | How recently the session proved who it is, to revoke another account's grant (needs `admin`) |
+| `beforeUserCodeLookup` | none | Runs before every user-code lookup of the device fields; throw to refuse ([Throttling the guesses](#throttling-the-guesses)) |
 | `bound` | off | Turns on `approveOAuthRequest(bound:)`: `allowed(viewer, bound, ctx)` says whether the viewer may bind access to that object; `required` makes every approval name one |
 | `admin` | off | Turns on the admin fields; answers whether the viewer may manage that account |
 
@@ -213,7 +262,7 @@ oauthResolvers({ oauth: async (ctx) => (await issuers.serverFor(ctx.request)) ??
 | Code | Status | When |
 | --- | --- | --- |
 | `UNAUTHENTICATED` | 401 | No signed-in user |
-| `STEP_UP_REQUIRED` | 403 | `approveOAuthRequest` with a session older than `freshWithin`, or `adminRevokeConnectedApp` with one older than `adminFreshWithin` |
+| `STEP_UP_REQUIRED` | 403 | `approveOAuthRequest` or `approveOAuthDeviceRequest` with a session older than `freshWithin`, or `adminRevokeConnectedApp` with one older than `adminFreshWithin` |
 | `FORBIDDEN` | 403 | A user of another type than `userType`, or `admin` or `bound.allowed` said no |
-| `NOT_FOUND` | 404 | An unknown, decided or lapsed request; a request `ownsRequest` refused; a grant that is not the account's |
+| `NOT_FOUND` | 404 | An unknown, decided or lapsed request (and, for the device fields, an unasked scope or a server without the device grant); a request `ownsRequest` refused; a grant that is not the account's |
 | `BAD_USER_INPUT` | 400 | A scope that was not asked for; a `bound` when the server takes none, is malformed, or is missing while `bound.required` is set |
