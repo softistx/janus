@@ -64,12 +64,19 @@ describe('authorize', () => {
 	});
 
 	describe('scope', () => {
-		it('may be absent: nothing is asked for', async () => {
+		it('is required: absent, empty or blank is invalid_scope, redirected with state and iss', async () => {
 			const { oauth, ready } = setup();
 			await ready;
-			expect(
-				(await oauth.authorize(query({ scope: undefined }))).scopes,
-			).toEqual([]);
+			for (const scope of [undefined, '', '   ']) {
+				const error = (await refused(
+					oauth.authorize(query({ scope })),
+				)) as OAuthError;
+				expect(error.code).toBe('invalid_scope');
+				const to = new URL(error.redirectTo ?? '');
+				expect(to.searchParams.get('error')).toBe('invalid_scope');
+				expect(to.searchParams.get('state')).toBe('xyz');
+				expect(to.searchParams.get('iss')).toBe(issuer);
+			}
 		});
 
 		it('must be offered by that resource', async () => {

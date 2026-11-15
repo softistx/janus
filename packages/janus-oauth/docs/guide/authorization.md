@@ -85,7 +85,7 @@ return redirect(redirectTo); // ?code=…&state=…&iss=…
 
 `who` is the `Authenticated` that `consent()` or `auth.authenticate()` answered,
 or a bare `{ id }` user. `scopes` is a subset of what was asked: a user may
-allow fewer, never more (`invalid_scope`, and the request stays pending). A
+allow fewer, never more, and never none (`invalid_scope` both ways, and the request stays pending: an empty list would revoke the grant the user already gave, so allow one scope or `deny`). A
 request is decided once, even under a double submit. With `freshWithin` set,
 pass the `Authenticated` (a bare user is a `TypeError`); a stale session throws
 `StepUpRequiredError` and consumes nothing. For a second factor, rely on your

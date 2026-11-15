@@ -15,7 +15,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 **Install**
 - [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
-- Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
+- Protocol: [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-), [`the caller is not allowed to introspect tokens`](#invalid_client-the-caller-is-not-allowed-to-introspect-tokens)
 - Hooks: [`accessTokens.claims …`](#typeerror-createoauthserver-accesstokensclaims-), [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
@@ -25,7 +25,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Bound grants: [`approve: bound must be …`](#typeerror-approve-bound-must-be--type-id--a-type-of-1-to-64-characters-and-an-id-of-1-to-200), [`the store does not implement listBoundGrants`](#typeerror-approve-the-store-does-not-implement-listboundgrants-so-it-cannot-keep-a-grants-bound-object), [GraphQL `bound` errors](#bad_user_input-and-forbidden-from-approveoauthrequest-with-bound)
 - `bearerCaller`: [`Sessions are not accepted here`](#send-an-api-key-or-an-oauth-access-token-as-authorization-bearer-token-sessions-are-not-accepted-here), [`The token is unknown, expired, revoked or for another resource.`](#the-token-is-unknown-expired-revoked-or-for-another-resource), [`The sign-in store cannot answer.`](#the-sign-in-store-cannot-answer-retry-shortly)
 - Device authorization: [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-device-authorization-grant), [`unsupported_grant_type`](#unsupported_grant_type-the-device-authorization-grant-is-not-enabled-on-this-server), [the store capability `TypeError`](#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization), [`expired_token` and `invalid_grant`](#expired_token-and-invalid_grant-on-a-device-poll), [`slow_down`](#slow_down-polled-too-fast-wait-n-seconds-between-polls), [`authorization_pending`](#authorization_pending-the-user-has-not-decided-yet), [`the user code is unknown`](#invalid_request-the-user-code-is-unknown-already-decided-or-lapsed), [`approveDevice: freshWithin is set …`](#typeerror-approvedevice-freshwithin-is-set-so-pass-the-authenticated-that-consent-or-authauthenticate-answered-not-a-bare-user)
-- Consent: [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
+- Consent: [`allow at least one scope`](#invalid_scope-allow-at-least-one-scope-or-deny-the-request), [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
 
@@ -80,6 +80,14 @@ const oauth = createOAuthServer({
 **Why:** the match is exact, query included. Only a loopback IP literal may change its port (`http://127.0.0.1/callback`).
 
 **Fix:** register the URI the client sends, and send the same one on `/authorize` and `/token`. For a native client, register `http://127.0.0.1/callback` (see [Loopback redirect URIs](guide/authorization.md#loopback-redirect-uris)).
+
+### `invalid_scope`: `scope is required: ask for at least one scope this resource offers`
+
+**When:** `/authorize` or `/device_authorization` with no `scope`, an empty one or only spaces. On `/authorize` it is redirected with `state` and `iss`; on the device endpoint it is a 400.
+
+**Why:** a request for nothing can never yield a token, and approving it would have revoked the user's standing grant.
+
+**Fix:** send `scope` (a space-separated list the resource offers); publish them as `scopes_supported` in your metadata. A resource declared with `scopes: []` is a wiring `TypeError` at `createOAuthServer`.
 
 ### `scope is longer than 1024 characters` / `state is longer than 1024 characters`
 
@@ -633,6 +641,14 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 **Why:** consent needs a fresh session. The server throws `StepUpRequiredError` from `@softistx/janus` (code `STEP_UP_REQUIRED`, HTTP 403) and nothing is decided.
 
 **Fix:** have the UI ask for a step-up (password or second factor), then run `approve` again with the refreshed session. The pending request stays valid until it lapses. For the admin revoke, run the step-up and retry the mutation; nothing was revoked.
+
+### `invalid_scope`: `allow at least one scope, or deny the request`
+
+**When:** `approve` or `approveDevice` with `scopes: []` (GraphQL: `BAD_USER_INPUT` from `approveOAuthRequest` or `approveOAuthDeviceRequest` with `scopes: []`).
+
+**Why:** an empty consent used to narrow the user's standing grant to nothing, revoke its tokens and then fail. It is refused before anything is decided, so the request stays pending and the grant keeps its tokens.
+
+**Fix:** to refuse, call `deny` / `denyDevice` (`denyOAuthRequest`). To allow everything asked, omit `scopes` (or pass `null` in GraphQL); do not map an empty checklist to `[]`.
 
 ### `Unexpected error.` on `approveOAuthRequest` with a scope that was not asked for
 

@@ -8,6 +8,7 @@ import type {
 	OAuthCodeRecord,
 } from '../store/types';
 import { boundLister, checkBound } from './bound';
+import { consentScopes } from './consent-scopes';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { redirectWith } from './params';
@@ -26,7 +27,10 @@ export type OAuthApprover =
 	  };
 
 export interface ApproveOptions {
-	/** The scopes the user allows: a subset of those asked for. Default: all of them. */
+	/**
+	 * The scopes the user allows: a non-empty subset of those asked for
+	 * (`invalid_scope` for more, or for none: to refuse, `deny`). Default: all of them.
+	 */
 	readonly scopes?: readonly string[];
 	/**
 	 * When the user proved who they are, carried to the ID Token's `auth_time`.
@@ -145,14 +149,7 @@ export async function approve(
 	const pending = await ctx.store.findAuthorizationRequest(id);
 	const now = ctx.clock.now();
 	if (pending === null || pending.expiresAt <= now) throw gone();
-	const scopes = [...new Set(options.scopes ?? pending.scopes)].sort();
-	const extra = scopes.find((scope) => !pending.scopes.includes(scope));
-	if (extra !== undefined) {
-		throw new OAuthError(
-			'invalid_scope',
-			'a scope was not asked for: a user may allow fewer scopes, never more',
-		);
-	}
+	const scopes = consentScopes(pending.scopes, options.scopes);
 	// Only one concurrent caller gets the record: a double-submitted consent decides once.
 	const taken = await ctx.store.consumeAuthorizationRequest(id, now);
 	if (taken === null) throw gone();

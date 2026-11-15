@@ -1,7 +1,12 @@
 import { requireFresh } from '@softistx/janus-graphql';
 import { OAuthError } from '../../server/errors';
 import type { OAuthBound } from '../../store/types';
-import { graphqlErrorOf, requestNotFound, translated } from '../errors';
+import {
+	badInput,
+	graphqlErrorOf,
+	requestNotFound,
+	translated,
+} from '../errors';
 import { boundFor } from './bound';
 import { clientOf, type ResolverKit } from './shared';
 import type {
@@ -75,6 +80,10 @@ function deviceMutation<Ctx extends OAuthGraphQLContext>(
 		) => {
 			const { viewer, oauth } = await guarded(ctx);
 			const session = await requireFresh(ctx, freshWithin);
+			// Before the code is looked up: an empty list is the caller's mistake, not a miss.
+			if (scopes?.length === 0) {
+				throw badInput('allow at least one scope, or deny the request');
+			}
 			await beforeLookup(ctx);
 			const object = await boundFor(options.bound, viewer, bound, ctx);
 			try {

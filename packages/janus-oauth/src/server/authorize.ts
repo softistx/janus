@@ -87,6 +87,11 @@ export function checkTarget(
 	}
 	const asked = scopeParam.split(' ').filter((scope) => scope !== '');
 	const scopes = [...new Set(asked)];
+	if (scopes.length === 0) {
+		throw fail('invalid_scope')(
+			'scope is required: ask for at least one scope this resource offers',
+		);
+	}
 	const unknown = scopes.find((scope) => !resource.scopes.includes(scope));
 	if (unknown !== undefined) {
 		throw fail('invalid_scope')(

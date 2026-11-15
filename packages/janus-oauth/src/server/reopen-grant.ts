@@ -52,6 +52,15 @@ export function openGrant(
 	});
 }
 
+/** A consent allows at least one scope: `[]` would narrow the standing grant to nothing and revoke it. */
+function assertScopes(scopes: readonly string[], where: string): void {
+	if (scopes.length === 0) {
+		throw new TypeError(
+			`${where}: scopes is empty: refuse an empty consent (invalid_scope) before opening a grant`,
+		);
+	}
+}
+
 /**
  * A narrower consent, or one bound to another object, must not leave the
  * earlier tokens alive: sweep them, then re-open the grant.
@@ -64,6 +73,7 @@ export async function reopenGrant(
 	bound: OAuthBound | undefined,
 	now: Date,
 ) {
+	assertScopes(scopes, 'reopenGrant');
 	const existing = await ctx.store.findUserGrant(
 		userId,
 		taken.clientId,
@@ -101,6 +111,7 @@ export async function settleApproval(
 	approval: Approval,
 ): Promise<void> {
 	const { userId, pending, standing, scopes, bound, now, grantId } = approval;
+	assertScopes(scopes, 'settleApproval');
 	if (narrowsGrant(standing, scopes, bound)) {
 		await ctx.store.revokeGrant(standing.id, now, { spare: approval.spare });
 	}

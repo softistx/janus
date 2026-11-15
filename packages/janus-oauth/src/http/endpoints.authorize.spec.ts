@@ -43,6 +43,19 @@ describe('authorize', () => {
 		expect(location.searchParams.get('iss')).toBe(issuer);
 	});
 
+	it('redirects invalid_scope with state and iss for a request without scope', async () => {
+		const env = wire();
+		await env.ready;
+		const response = await env.endpoints.authorize(
+			get('/authorize', query({ scope: undefined })),
+		);
+		expect(response.status).toBe(302);
+		const location = new URL(response.headers.get('location') ?? '');
+		expect(location.searchParams.get('error')).toBe('invalid_scope');
+		expect(location.searchParams.get('state')).toBe('xyz');
+		expect(location.searchParams.get('iss')).toBe(issuer);
+	});
+
 	it('shows, never redirects, an error before the redirect URI is checked', async () => {
 		const env = wire();
 		await env.ready;

@@ -25,6 +25,30 @@ describe('device approval: scopes and freshness', () => {
 		expect(await oauth.deviceRequest(asked.user_code)).not.toBeNull();
 	});
 
+	it('refuses an empty list before the code is looked up, and leaves the request pending, the grant and its tokens alive', async () => {
+		const { oauth, user, store, clock } = await deviceSetup();
+		const first = await oauth.authorizeDevice(deviceParams());
+		const { grantId } = await oauth.approveDevice(user, first.user_code);
+		clock.advance(6_000);
+		const tokens = await oauth.exchangeDeviceCode(
+			pollParams(first.device_code),
+		);
+
+		const asked = await oauth.authorizeDevice(deviceParams());
+		for (const userCode of [asked.user_code, 'BCDF-GHJK']) {
+			expect(
+				await refused(oauth.approveDevice(user, userCode, { scopes: [] })),
+			).toMatchObject({
+				code: 'invalid_scope',
+				message: 'allow at least one scope, or deny the request',
+			});
+		}
+		expect(await oauth.deviceRequest(asked.user_code)).not.toBeNull();
+		expect((await store.findGrant(grantId))?.revokedAt).toBeNull();
+		expect(tokens.access_token).toBeString();
+		await oauth.approveDevice(user, asked.user_code);
+	});
+
 	it('with freshWithin set, wants the Authenticated of a recent sign-in', async () => {
 		const { oauth, user, clock } = await deviceSetup({ freshWithin: '5m' });
 		const asked = await oauth.authorizeDevice(deviceParams());

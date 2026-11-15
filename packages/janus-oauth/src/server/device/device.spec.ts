@@ -113,6 +113,15 @@ describe('device authorization grant', () => {
 		).toBe('invalid_target');
 	});
 
+	it('refuses a request with no scope', async () => {
+		const { oauth } = await deviceSetup();
+		for (const scope of [undefined, '', '  ']) {
+			expect(
+				code(await refused(oauth.authorizeDevice(deviceParams({ scope })))),
+			).toBe('invalid_scope');
+		}
+	});
+
 	it('refuses a verificationUri that is not absolute, and a store without the capability', async () => {
 		const { setup } = await import('../../../test/flow');
 		expect(() =>

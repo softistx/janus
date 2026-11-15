@@ -55,7 +55,7 @@ export interface OAuthServer {
 		httpRequest: Request | Headers,
 		requestId: string,
 	): Promise<Consent | null>;
-	/** The user allows the request (all its scopes, or a subset): answers where to redirect, with `code`, `state` and `iss`. */
+	/** The user allows the request (all its scopes, or a non-empty subset; `invalid_scope` for more, or for none: refuse with `deny`): answers where to redirect, with `code`, `state` and `iss`. */
 	approve(
 		who: OAuthApprover,
 		requestId: string,
@@ -85,7 +85,7 @@ export interface OAuthServer {
 	): Promise<OAuthDeviceAuthorization>;
 	/** The pending device request `userCode` names (any spelling of it), or `null` when unknown, decided or lapsed. Count the misses: it is the brute-force surface. */
 	deviceRequest(userCode: string): Promise<OAuthDeviceRequestView | null>;
-	/** The user allows the device request, all its scopes or a subset; the device's next poll gets the tokens. Throws `OAuthError` for an unknown, decided or lapsed code, and `invalid_scope` for a scope not asked for. */
+	/** The user allows the device request, all its scopes or a non-empty subset; the device's next poll gets the tokens. Throws `OAuthError` for an unknown, decided or lapsed code, and `invalid_scope` for a scope not asked for or for an empty `scopes` (refuse with `denyDevice`). */
 	approveDevice(
 		who: OAuthApprover,
 		userCode: string,
