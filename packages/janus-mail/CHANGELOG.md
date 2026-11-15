@@ -1,5 +1,11 @@
 # @nxgt/janus-mail
 
+## 0.26.7
+
+### Patch Changes
+
+- [#779](https://github.com/softistx/nxgt-janus/pull/779) [`97acd77`](https://github.com/softistx/nxgt-janus/commit/97acd77293a600aee438bc57cc819b265180ea60) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Declarations are now emitted by TypeScript 7.
+
 ## 0.26.6
 
 ### Patch Changes
