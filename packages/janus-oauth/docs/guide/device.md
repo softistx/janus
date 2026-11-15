@@ -71,7 +71,7 @@ for (const { method, path, handler } of endpoints.routes)
 
 **A replayed device code revokes what it opened.** After the tokens were handed over, the same `device_code` answers `invalid_grant` (not `expired_token`, even after it lapsed), and the grant it created is revoked, as for a replayed authorization code (RFC 9700 §4.3): the code may have leaked. An unknown code, or one of another client or resource, is also `invalid_grant` and consumes nothing. The HTTP description of an `invalid_grant` is the uniform one ([endpoints](endpoints.md#token-and-revoke)); `onError` receives the real one.
 
-A device that polls too fast gets `slow_down` and its interval grows by 5 s each time, so a client that ignores the new interval loops on `slow_down` with a longer wait each round ([troubleshooting](../troubleshooting.md#slow_down-on-every-poll)).
+A device that polls too fast gets `slow_down` and its interval grows by 5 s each time, so a client that ignores the new interval loops on `slow_down` with a longer wait each round ([troubleshooting](../troubleshooting.md#slow_down-polled-too-fast-wait-n-seconds-between-polls)).
 
 ## Options
 

@@ -79,7 +79,7 @@ The answer is the RFC 7591 body: `client_id`, `client_id_issued_at`,
 `grant_types`, `response_types`. Errors are `invalid_redirect_uri` (a redirect
 URI the rules or your list refuse) and `invalid_client_metadata` (a
 `token_endpoint_auth_method` other than `none` or `client_secret_basic`, a `grant_types` outside
-`authorization_code` and `refresh_token`, a `response_types` other than `code`, a
+`authorization_code`, `refresh_token` and `urn:ietf:params:oauth:grant-type:device_code` ("grant_types may only hold authorization_code, refresh_token and urn:ietf:params:oauth:grant-type:device_code"), a `response_types` other than `code`, a
 `client_name` that is not short plain text). Other fields are ignored. `redirect_uris` holds 1 to 10 entries (missing or not a
 list is `invalid_redirect_uri` too); `client_name` is at most 100 characters
 without control characters or bidirectional controls (U+202A to U+202E and

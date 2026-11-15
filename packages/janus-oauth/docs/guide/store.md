@@ -197,10 +197,13 @@ await store.revokeClientGrants?.('client-a', new Date()); // how many grants thi
   second call answers `0` but still sweeps tokens stored since. It does not
   delete the client.
 - A client record carries `grantTypes` (`'authorization_code'`,
-  `'refresh_token'`); absent means both. Dynamic registration and
-  `createClient({ grantTypes })` record it. It is recorded for display and
-  administration: the token endpoint does not refuse a grant type on its
-  strength.
+  `'refresh_token'`, `'urn:ietf:params:oauth:grant-type:device_code'`); absent
+  means the first two. Dynamic registration and `createClient({ grantTypes })`
+  record it. For the first two it is recorded for display and administration:
+  the token endpoint does not refuse them on its strength. The device grant is
+  never implied: a client without the URN is refused `unauthorized_client`, at
+  `/device_authorization` and at `/token` with the device `grant_type`
+  ([Device authorization](device.md#security)).
 - A store that implements any of the three must keep their rules; the
   conformance suite tries them on a store that has them.
 
