@@ -16,3 +16,11 @@ export const openId = (r: {
 	...(r.amr === undefined ? {} : { amr: [...r.amr] }),
 	...(r.acr === undefined ? {} : { acr: r.acr }),
 });
+
+/** The DPoP key thumbprint of a token, only when it has one. */
+export const jkt = (r: { readonly jkt?: string | undefined }) =>
+	r.jkt === undefined ? {} : { jkt: r.jkt };
+
+/** The DPoP key thumbprint a request or a code carries, only when it has one. */
+export const dpopJkt = (r: { readonly dpopJkt?: string | undefined }) =>
+	r.dpopJkt === undefined ? {} : { dpopJkt: r.dpopJkt };

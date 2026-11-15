@@ -70,6 +70,8 @@ export const oauthClients = defineCollection({
 			.optional(),
 		/** Absent means not required. */
 		requirePushedAuthorizationRequests: z.boolean().optional(),
+		/** Absent means not required. */
+		dpopBoundAccessTokens: z.boolean().optional(),
 	}),
 	indexes: [
 		{
@@ -90,6 +92,7 @@ export const oauthRequests = defineCollection({
 		scopes,
 		state: z.string().nullable(),
 		nonce: z.string().optional(),
+		dpopJkt: z.string().optional(),
 		codeChallenge: z.string(),
 		codeChallengeMethod: z.literal('S256'),
 		createdAt: at,
@@ -114,6 +117,7 @@ export const oauthCodes = defineCollection({
 		createdAt: at,
 		expiresAt: at,
 		consumedAt: at.nullable(),
+		dpopJkt: z.string().optional(),
 		...openIdFields,
 	}),
 	indexes: [
@@ -181,6 +185,8 @@ const tokenFields = {
 	createdAt: at,
 	expiresAt: at,
 	revokedAt: at.nullable(),
+	/** The DPoP key thumbprint; absent when not bound. */
+	jkt: z.string().optional(),
 	...openIdFields,
 };
 

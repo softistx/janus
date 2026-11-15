@@ -18,7 +18,7 @@ import type {
 	oauthRequests,
 } from './collections';
 
-import { date, dateOrNull, openId } from './record-fields';
+import { date, dateOrNull, dpopJkt, jkt, openId } from './record-fields';
 
 // Each record is rebuilt field by field, never spread from a document: a
 // spread would hand the server `_id` and the `id` getter `@softistx/mongo` adds,
@@ -52,6 +52,14 @@ const requirePar = (r: {
 					r.requirePushedAuthorizationRequests,
 			};
 
+/** The DPoP flag of a client, only when it has one (`false` stays `false`). */
+const dpopBound = (r: {
+	readonly dpopBoundAccessTokens?: boolean | undefined;
+}) =>
+	r.dpopBoundAccessTokens === undefined
+		? {}
+		: { dpopBoundAccessTokens: r.dpopBoundAccessTokens };
+
 export type ClientDocument = DocumentOf<typeof oauthClients>;
 export type RequestDocument = DocumentOf<typeof oauthRequests>;
 export type CodeDocument = DocumentOf<typeof oauthCodes>;
@@ -69,6 +77,7 @@ export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
 	...clientAuth(r),
 	...grantTypes(r),
 	...requirePar(r),
+	...dpopBound(r),
 });
 
 export const toClient = (d: ClientDocument): OAuthClientRecord => ({
@@ -81,6 +90,7 @@ export const toClient = (d: ClientDocument): OAuthClientRecord => ({
 	...clientAuth(d),
 	...grantTypes(d),
 	...requirePar(d),
+	...dpopBound(d),
 });
 
 export const toRequestDocument = (
@@ -93,6 +103,7 @@ export const toRequestDocument = (
 	scopes: [...r.scopes],
 	state: r.state,
 	...(r.nonce === undefined ? {} : { nonce: r.nonce }),
+	...dpopJkt(r),
 	codeChallenge: r.codeChallenge,
 	codeChallengeMethod: r.codeChallengeMethod,
 	createdAt: date(r.createdAt),
@@ -109,6 +120,7 @@ export const toRequest = (
 	scopes: [...d.scopes],
 	state: d.state,
 	...(d.nonce === undefined ? {} : { nonce: d.nonce }),
+	...dpopJkt(d),
 	codeChallenge: d.codeChallenge,
 	codeChallengeMethod: d.codeChallengeMethod,
 	createdAt: date(d.createdAt),
@@ -128,6 +140,7 @@ export const toCodeDocument = (r: OAuthCodeRecord): CodeDocument => ({
 	createdAt: date(r.createdAt),
 	expiresAt: date(r.expiresAt),
 	consumedAt: dateOrNull(r.consumedAt),
+	...dpopJkt(r),
 	...openId(r),
 });
 
@@ -144,6 +157,7 @@ export const toCode = (d: CodeDocument): OAuthCodeRecord => ({
 	createdAt: date(d.createdAt),
 	expiresAt: date(d.expiresAt),
 	consumedAt: dateOrNull(d.consumedAt),
+	...dpopJkt(d),
 	...openId(d),
 });
 
@@ -187,6 +201,7 @@ export const toAccessDocument = (
 	createdAt: date(r.createdAt),
 	expiresAt: date(r.expiresAt),
 	revokedAt: dateOrNull(r.revokedAt),
+	...jkt(r),
 	...openId(r),
 });
 
@@ -200,6 +215,7 @@ export const toAccess = (d: AccessDocument): OAuthAccessTokenRecord => ({
 	createdAt: date(d.createdAt),
 	expiresAt: date(d.expiresAt),
 	revokedAt: dateOrNull(d.revokedAt),
+	...jkt(d),
 	...openId(d),
 });
 
@@ -217,6 +233,7 @@ export const toRefreshDocument = (
 	absoluteExpiresAt: date(r.absoluteExpiresAt),
 	rotatedAt: dateOrNull(r.rotatedAt),
 	revokedAt: dateOrNull(r.revokedAt),
+	...jkt(r),
 	...openId(r),
 });
 
@@ -232,5 +249,6 @@ export const toRefresh = (d: RefreshDocument): OAuthRefreshTokenRecord => ({
 	absoluteExpiresAt: date(d.absoluteExpiresAt),
 	rotatedAt: dateOrNull(d.rotatedAt),
 	revokedAt: dateOrNull(d.revokedAt),
+	...jkt(d),
 	...openId(d),
 });
