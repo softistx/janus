@@ -308,7 +308,11 @@ are optional peers, needed only for this subpath. See
 For a client with no browser (a CLI, a TV): it asks for a pair of codes, shows the short one, and polls `/token` while the user approves on another device. Opt in on the server, and per client:
 
 ```ts
-import { createOAuthEndpoints, createOAuthServer } from '@softistx/janus-oauth';
+import {
+	createOAuthEndpoints,
+	createOAuthServer,
+	DEVICE_GRANT,
+} from '@softistx/janus-oauth';
 
 const oauth = createOAuthServer({
 	auth,
@@ -319,11 +323,11 @@ const oauth = createOAuthServer({
 	// lifetimes: { deviceCode: '10m', devicePollInterval: '5s' } are the defaults
 });
 
-// The client lists the URN in grantTypes, else `unauthorized_client`.
+// The client lists the URN (DEVICE_GRANT) in grantTypes, else `unauthorized_client`.
 await oauth.createClient({
 	name: 'Acme CLI',
 	redirectUris: ['http://127.0.0.1/callback'],
-	grantTypes: ['urn:ietf:params:oauth:grant-type:device_code'],
+	grantTypes: [DEVICE_GRANT],
 });
 
 const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' }); // adds POST /device_authorization
@@ -476,7 +480,7 @@ example to copy.
 | `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS` | Frozen `lifetimes` and `registration` for an MCP-facing server, to spread into `createOAuthServer`; loopback redirects match any port |
 | `OAuthBound`, `OAuthGrantListOptions` | `{ type, id }`, the object a grant is bound to (`approve`'s `bound`, `principal.bound`, `grant.bound`), and `grants.list`'s `{ bound? }` filter |
 | `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check. `listClients`, `listClientGrants`, `revokeClientGrants` and `listBoundGrants` (bound grants) are optional; without them the admin calls of `oauth.grants` throw a `TypeError` |
-| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token' \| 'urn:ietf:params:oauth:grant-type:device_code'`, the `grantTypes` of a client (absent means the first two; the device grant is never implied) |
+| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType`, `DEVICE_GRANT` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token' \| 'urn:ietf:params:oauth:grant-type:device_code'`, the `grantTypes` of a client (absent means the first two; the device grant is never implied); `DEVICE_GRANT` is that URN as a constant |
 | `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findCurrentKey(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
