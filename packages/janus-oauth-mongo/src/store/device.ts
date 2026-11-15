@@ -66,6 +66,24 @@ const respected = (now: Date) => ({
 	},
 });
 
+/** What a poll that matched nothing answers from the record it reads back; `undefined` when the record is still open, so the poll lost a race and looks again. */
+function classify(
+	partition: StoreContext['partition'],
+	found: Document | null,
+	now: Date,
+): OAuthDevicePoll | undefined {
+	if (found === null) return { status: 'absent' };
+	if (found.consumedAt !== null) {
+		return {
+			status: 'replayed',
+			authorization: toDevice(decode(partition, found)),
+		};
+	}
+	if (found.expiresAt.getTime() <= now.getTime()) return { status: 'expired' };
+	if (found.status === 'denied') return { status: 'denied' };
+	return undefined;
+}
+
 /**
  * One poll, in the order of the port. Each step is **one conditional write**
  * on one document, so of concurrent polls exactly one wins each transition;
@@ -129,17 +147,8 @@ async function poll(
 		}
 
 		// Nothing matched: it is handed over, lapsed, denied, not this poller's or not there.
-		const found = await devices.findOne(mine);
-		if (found === null) return { status: 'absent' };
-		if (found.consumedAt !== null) {
-			return {
-				status: 'replayed',
-				authorization: toDevice(decode(partition, found)),
-			};
-		}
-		if (found.expiresAt.getTime() <= now.getTime())
-			return { status: 'expired' };
-		if (found.status === 'denied') return { status: 'denied' };
+		const verdict = classify(partition, await devices.findOne(mine), now);
+		if (verdict !== undefined) return verdict;
 		// Still open: another poll changed it between our writes; look again.
 	}
 	throw new StoreFailure(
