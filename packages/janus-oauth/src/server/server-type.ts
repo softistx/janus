@@ -1,5 +1,6 @@
 /** The shape of the object `createOAuthServer` answers. */
 
+import type { DPoPAlgorithm } from '../dpop/types';
 import type { Jwks } from '../keys/types';
 import type {
 	OAuthCreatedClient,
@@ -159,6 +160,13 @@ export interface OAuthServer {
 	readonly deviceAuthorization: boolean;
 	/** `false` unless `pushedAuthorizationRequests` is set: the `/par` endpoint and its metadata (RFC 9126) exist only then. `required` is the server-wide setting. */
 	readonly pushedAuthorizationRequests: false | { readonly required: boolean };
+	/** `false` unless `dpop` is set (RFC 9449): the algorithms proofs may use (RFC 8414 `dpop_signing_alg_values_supported`) and the server-wide `required` setting. */
+	readonly dpop:
+		| false
+		| {
+				readonly required: boolean;
+				readonly algorithms: readonly DPoPAlgorithm[];
+		  };
 	/**
 	 * Which registration paths are on, for the metadata document
 	 * (`registration_endpoint`, `client_id_metadata_document_supported`).

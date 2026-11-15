@@ -47,6 +47,7 @@ export interface OAuthRegisteredClient {
 	readonly response_types: readonly string[];
 	/** Echoed when the request sent it (RFC 9126 §6.2). */
 	readonly require_pushed_authorization_requests?: boolean;
+	readonly dpop_bound_access_tokens?: boolean;
 }
 
 /** Wiring-time check of the policy; a `TypeError` for an entry that could never be registered. */
@@ -81,6 +82,8 @@ export async function registerClient(
 		readonly now: Date;
 		/** `deviceAuthorization.dynamicClients`: may a client register for the device grant? */
 		readonly deviceGrant?: boolean;
+		/** Does the server offer DPoP (`options.dpop`)? */
+		readonly dpop?: boolean;
 	},
 	body: unknown,
 ): Promise<OAuthRegisteredClient> {
@@ -92,10 +95,16 @@ export async function registerClient(
 		);
 	}
 	const metadata = asMetadata(body);
-	const { grants, name, method, requirePar } = checkedMetadata(
+	const { grants, name, method, requirePar, dpopBound } = checkedMetadata(
 		metadata,
 		input.deviceGrant === true,
 	);
+	if (dpopBound === true && input.dpop !== true) {
+		throw new OAuthError(
+			'invalid_client_metadata',
+			'dpop_bound_access_tokens: this server does not offer DPoP',
+		);
+	}
 	// Only a device-only client the server admits never redirects a browser (D15).
 	const deviceOnly =
 		input.deviceGrant === true &&
@@ -128,6 +137,7 @@ export async function registerClient(
 		...(requirePar === undefined
 			? {}
 			: { requirePushedAuthorizationRequests: requirePar }),
+		...(dpopBound === undefined ? {} : { dpopBoundAccessTokens: dpopBound }),
 		...(secret === null
 			? {}
 			: {
@@ -150,5 +160,6 @@ export async function registerClient(
 		...(requirePar === undefined
 			? {}
 			: { require_pushed_authorization_requests: requirePar }),
+		...(dpopBound === undefined ? {} : { dpop_bound_access_tokens: dpopBound }),
 	};
 }

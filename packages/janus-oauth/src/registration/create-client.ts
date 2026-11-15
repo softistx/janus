@@ -35,6 +35,12 @@ export interface OAuthNewClient {
 	 * served at `/authorize`.
 	 */
 	readonly requirePushedAuthorizationRequests?: boolean;
+	/**
+	 * Make the client use DPoP-bound access tokens (RFC 9449 §5.2): the token
+	 * endpoint refuses its requests without a proof. Needs the server's `dpop`
+	 * option, else a token request of this client is a `TypeError`.
+	 */
+	readonly dpopBoundAccessTokens?: boolean;
 }
 
 /** What `createClient` answers. */
@@ -50,7 +56,12 @@ export interface OAuthCreatedClient {
  * refuse (these come from your code, not from a caller).
  */
 export async function createClient(
-	input: { readonly store: OAuthStore; readonly now: Date },
+	input: {
+		readonly store: OAuthStore;
+		readonly now: Date;
+		/** Does the server offer DPoP (`options.dpop`)? A bound client needs it. */
+		readonly dpop?: boolean;
+	},
 	client: OAuthNewClient,
 ): Promise<OAuthCreatedClient> {
 	const name = clientName(client.name);
@@ -81,6 +92,19 @@ export async function createClient(
 	) {
 		throw new TypeError(
 			'createClient: requirePushedAuthorizationRequests must be a boolean',
+		);
+	}
+	if (
+		client.dpopBoundAccessTokens !== undefined &&
+		typeof client.dpopBoundAccessTokens !== 'boolean'
+	) {
+		throw new TypeError(
+			'createClient: dpopBoundAccessTokens must be a boolean',
+		);
+	}
+	if (client.dpopBoundAccessTokens === true && input.dpop !== true) {
+		throw new TypeError(
+			'createClient: dpopBoundAccessTokens needs the server to offer DPoP (the dpop option of createOAuthServer)',
 		);
 	}
 	for (const grant of client.grantTypes ?? []) {
@@ -118,6 +142,9 @@ export async function createClient(
 					requirePushedAuthorizationRequests:
 						client.requirePushedAuthorizationRequests,
 				}),
+		...(client.dpopBoundAccessTokens === undefined
+			? {}
+			: { dpopBoundAccessTokens: client.dpopBoundAccessTokens }),
 		...(secret === null
 			? {}
 			: {
