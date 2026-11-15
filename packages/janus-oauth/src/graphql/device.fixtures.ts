@@ -24,3 +24,15 @@ export async function deviceGraphql(options: Options = {}, device = true) {
 export async function pendingUserCode(env: Env): Promise<string> {
 	return (await env.oauth.authorizeDevice(deviceParams())).user_code;
 }
+
+/** The three operations the device specs send. */
+export const lookup = `query ($userCode: String!) {
+	oauthDeviceRequest(userCode: $userCode) {
+		client { id name host } resource scopes { name label } expiresAt
+	}
+}`;
+export const approve = `mutation ($userCode: String!, $scopes: [String!], $bound: OAuthBoundInput) {
+	approveOAuthDeviceRequest(userCode: $userCode, scopes: $scopes, bound: $bound)
+}`;
+export const deny =
+	'mutation ($userCode: String!) { denyOAuthDeviceRequest(userCode: $userCode) }';
