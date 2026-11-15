@@ -78,7 +78,12 @@ export async function authorize(
 	}
 	const client = await resolveClient(ctx, clientId);
 	if (client === null) throw fail('invalid_client')('unknown client');
-	if (ctx.par?.required === true) {
+	// The server option, or the client's own flag: a client that requires PAR on a
+	// server with PAR off cannot be served, so it is refused here the same way.
+	if (
+		ctx.par?.required === true ||
+		client.requirePushedAuthorizationRequests === true
+	) {
 		const redirectUri = checkRedirectUri(client, params);
 		const state = param(params, 'state', fail('invalid_request')) ?? null;
 		throw redirected(

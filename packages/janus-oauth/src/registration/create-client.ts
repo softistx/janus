@@ -28,6 +28,13 @@ export interface OAuthNewClient {
 	 * (`[]`, `['refresh_token']`) is a `TypeError`.
 	 */
 	readonly grantTypes?: readonly OAuthClientGrantType[];
+	/**
+	 * Make the client push its authorization requests (RFC 9126 §6.2):
+	 * `/authorize` then refuses a request without a `request_uri`. Needs the
+	 * server's `pushedAuthorizationRequests` option, else the client cannot be
+	 * served at `/authorize`.
+	 */
+	readonly requirePushedAuthorizationRequests?: boolean;
 }
 
 /** What `createClient` answers. */
@@ -68,6 +75,14 @@ export async function createClient(
 			'createClient: tokenEndpointAuthMethod must be none or client_secret_basic',
 		);
 	}
+	if (
+		client.requirePushedAuthorizationRequests !== undefined &&
+		typeof client.requirePushedAuthorizationRequests !== 'boolean'
+	) {
+		throw new TypeError(
+			'createClient: requirePushedAuthorizationRequests must be a boolean',
+		);
+	}
 	for (const grant of client.grantTypes ?? []) {
 		if (!OAUTH_CLIENT_GRANT_TYPES.includes(grant)) {
 			throw new TypeError(
@@ -97,6 +112,12 @@ export async function createClient(
 		...(client.grantTypes === undefined
 			? {}
 			: { grantTypes: [...new Set(client.grantTypes)] }),
+		...(client.requirePushedAuthorizationRequests === undefined
+			? {}
+			: {
+					requirePushedAuthorizationRequests:
+						client.requirePushedAuthorizationRequests,
+				}),
 		...(secret === null
 			? {}
 			: {

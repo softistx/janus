@@ -15,6 +15,40 @@ describe('creating a confidential client', () => {
 		]);
 	});
 
+	it('createClient carries requirePushedAuthorizationRequests, and refuses a non-boolean', async () => {
+		const { oauth, store } = setup();
+		for (const flag of [true, false]) {
+			const created = await oauth.createClient({
+				name: 'Strict',
+				redirectUris: ['https://strict.example.test/cb'],
+				requirePushedAuthorizationRequests: flag,
+			});
+			expect(
+				(await store.findClient(created.client.id))
+					?.requirePushedAuthorizationRequests,
+			).toBe(flag);
+		}
+		const plain = await oauth.createClient({
+			name: 'Plain',
+			redirectUris: ['https://plain.example.test/cb'],
+		});
+		expect(
+			(await store.findClient(plain.client.id))
+				?.requirePushedAuthorizationRequests,
+		).toBeUndefined();
+		let caught: unknown;
+		try {
+			await oauth.createClient({
+				name: 'Bad',
+				redirectUris: ['https://bad.example.test/cb'],
+				requirePushedAuthorizationRequests: 'yes' as unknown as boolean,
+			});
+		} catch (error) {
+			caught = error;
+		}
+		expect(caught).toBeInstanceOf(TypeError);
+	});
+
 	it('createClient accepts no redirect URI for a client without authorization_code, and still needs one otherwise', async () => {
 		const { oauth, store } = setup();
 		const urn = 'urn:ietf:params:oauth:grant-type:device_code';

@@ -48,4 +48,13 @@ export interface OAuthClientRecord {
 	 * `urn:ietf:params:oauth:grant-type:device_code`.
 	 */
 	readonly grantTypes?: readonly OAuthClientGrantType[];
+	/**
+	 * `true` when the client must push its authorization requests (RFC 9126
+	 * §6.2: `require_pushed_authorization_requests`): `/authorize` refuses a
+	 * request without a `request_uri`. Absent and `false` both mean not
+	 * required, but a store keeps them as written. Never set for a client
+	 * metadata document client. A server with pushed requests off cannot serve
+	 * such a client at `/authorize`.
+	 */
+	readonly requirePushedAuthorizationRequests?: boolean;
 }
