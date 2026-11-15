@@ -17,6 +17,11 @@ import {
 	type OAuthDeviceOptions,
 	resolveDevice,
 } from './device/options';
+import {
+	type DPoPContext,
+	type OAuthDPoPOptions,
+	resolveDPoP,
+} from './dpop/options';
 import { resolveLifetimes } from './lifetimes';
 import {
 	type OAuthPushedRequestOptions,
@@ -129,6 +134,8 @@ export interface OAuthServerOptions {
 	readonly deviceAuthorization?: OAuthDeviceOptions;
 	/** Turns on pushed authorization requests (RFC 9126): see `OAuthPushedRequestOptions`. */
 	readonly pushedAuthorizationRequests?: OAuthPushedRequestOptions;
+	/** Turns on DPoP sender-constrained tokens (RFC 9449): see `OAuthDPoPOptions`. */
+	readonly dpop?: OAuthDPoPOptions;
 }
 
 /** What every flow reads: the options, validated once. */
@@ -158,6 +165,8 @@ export interface ServerContext {
 	readonly device: DeviceContext | null;
 	/** The pushed authorization settings, or `null` when they are off. */
 	readonly par: ParContext | null;
+	/** The DPoP settings, or `null` when they are off. */
+	readonly dpop: DPoPContext | null;
 	readonly clock: Clock;
 }
 
@@ -227,6 +236,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		tokenResponse: options.tokenResponse ?? null,
 		device: resolveDevice(options, lifetimes),
 		par: resolvePar(options, lifetimes, times.requestMs),
+		dpop: resolveDPoP(options),
 		clock: options.clock ?? systemClock,
 	};
 }
