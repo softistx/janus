@@ -6,6 +6,12 @@ import type {
 	OAuthEndpointsOptions,
 	OAuthRoute,
 } from './endpoints';
+import type { HandlerContext } from './handlers/context';
+import { deviceHandler } from './handlers/device';
+import { introspectHandler } from './handlers/introspect';
+import { jwksHandler } from './handlers/jwks';
+import { parHandler } from './handlers/par';
+import { registerHandler } from './handlers/register';
 import type { OAuthHandler } from './respond';
 import { endpointUrl } from './urls';
 
@@ -77,6 +83,39 @@ export interface EndpointHandlers {
 	readonly introspect: OAuthHandler | undefined;
 	readonly deviceAuthorization: OAuthHandler | undefined;
 	readonly pushedAuthorizationRequest: OAuthHandler | undefined;
+}
+
+/** The handlers that are on: those `urls` has a URL for, and the server's own `jwks`. */
+export function handlersOf(
+	context: HandlerContext,
+	urls: EndpointUrls,
+	options: OAuthEndpointsOptions,
+): Pick<
+	EndpointHandlers,
+	| 'register'
+	| 'jwks'
+	| 'introspect'
+	| 'deviceAuthorization'
+	| 'pushedAuthorizationRequest'
+> {
+	const { oauth } = context;
+	return {
+		register:
+			urls.register === undefined ? undefined : registerHandler(context),
+		jwks: oauth.jwks === undefined ? undefined : jwksHandler(oauth.jwks),
+		introspect:
+			options.introspection === undefined
+				? undefined
+				: introspectHandler(context, options.introspection.authorize),
+		deviceAuthorization:
+			urls.deviceAuthorization === undefined
+				? undefined
+				: deviceHandler(context),
+		pushedAuthorizationRequest:
+			urls.pushedAuthorizationRequest === undefined
+				? undefined
+				: parHandler(context),
+	};
 }
 
 /** Every handler that is on with its method and pathname. */
