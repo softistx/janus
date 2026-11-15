@@ -26,7 +26,7 @@ const oauth = createOAuthServer({
 | `store` | An `OAuthStore`; clients are read from it (`store.upsertClient`) |
 | `registration` | How other clients become known: metadata documents and dynamic registration, both off by default. See [Client registration](registration.md) |
 | `issuer` | Sent as `iss` on every redirect (RFC 9207). `https:` without query or fragment; `http:` for localhost |
-| `resources` | The protected APIs by URL, each with the scopes a token for it may carry |
+| `resources` | The protected APIs by URL, each with the scopes a token for it may carry (at least one: `scopes: []` is a `TypeError` at wiring) |
 | `lifetimes` | `code` 60 s, `request` 10 min, `accessToken` 1 h, `refreshToken` 30 d sliding, `refreshTokenMax` 90 d. Durations as in `@softistx/janus` |
 | `freshWithin` | `approve` refuses (`StepUpRequiredError` from `@softistx/janus`, code `STEP_UP_REQUIRED`) a session that proved who it is longer ago than this |
 | `clock` | Pass the one given to `janus()` when it is not the system's |

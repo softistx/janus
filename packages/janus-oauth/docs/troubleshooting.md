@@ -344,6 +344,7 @@ A server with dynamic registration `'off'` answers `invalid_request`: `dynamic c
 
 - `createOAuthServer: issuer must be an https: URL without a query (http: only for localhost)`; also `…: issuer is not an absolute URL` and `…: issuer must not carry a fragment`.
 - `createOAuthServer: resources needs at least one resource` (and a resource key that is not an absolute URL).
+- `createOAuthServer: resources["<url>"].scopes is empty: a request must ask for at least one scope, so list what the resource offers`: every resource lists at least one scope.
 - `createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken`.
 - `createOAuthServer: registration.dynamic.redirectUris needs at least one URI (use "off" to refuse registration)`, or `…redirectUris: a URI <problem>`.
 - `createOAuthServer: defaultResource must be one of the resources`: it is compared with the keys of `resources`, exactly.
