@@ -85,6 +85,10 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 		deviceAuthorization: ctx.device !== null,
 		pushedAuthorizationRequests:
 			ctx.par === null ? false : { required: ctx.par.required },
+		dpop:
+			ctx.dpop === null
+				? false
+				: { required: ctx.dpop.required, algorithms: ctx.dpop.algorithms },
 		registration: {
 			dynamic:
 				ctx.dynamicRegistration === 'off' || ctx.dynamicRegistration === 'open'
