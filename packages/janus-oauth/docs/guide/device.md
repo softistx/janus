@@ -83,7 +83,8 @@ Dynamic registration (`/register`) **refuses the device URN** (`invalid_client_m
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `deviceAuthorization` | `{ verificationUri: string }` | unset: grant off | Turns the grant on. `verificationUri` is an absolute URL without a fragment: the page where the user types the code. A bad value is a `TypeError` at wiring |
+| `deviceAuthorization` | `OAuthDeviceOptions`: `{ verificationUri: string; dynamicClients?: boolean }` | unset: grant off | Turns the grant on. `verificationUri` is an absolute URL without a fragment: the page where the user types the code. A bad value is a `TypeError` at wiring |
+| `deviceAuthorization.dynamicClients` | boolean | `false` | Lets dynamic registration (`/register`) offer the device URN, with no redirect URI needed ([Registration](#registration)) |
 | `lifetimes.deviceCode` | duration | `'10m'` | How long a device code and its user code live (`expires_in`) |
 | `lifetimes.devicePollInterval` | duration | `'5s'` | The interval a new request starts with (`interval`, rounded up to whole seconds) |
 | `endpoints.deviceAuthorization` | path or absolute `https:` URL | `<issuer>/device_authorization` | Where `createOAuthEndpoints` serves it (see [endpoints](endpoints.md)); `endpoints.urls.deviceAuthorization` holds the absolute URL, `undefined` when the grant is off |
@@ -91,14 +92,17 @@ Dynamic registration (`/register`) **refuses the device URN** (`invalid_client_m
 ```ts
 const oauth = createOAuthServer({
 	// …
-	deviceAuthorization: { verificationUri: 'https://id.example.com/device' },
+	deviceAuthorization: {
+		verificationUri: 'https://id.example.com/device',
+		dynamicClients: false, // the default; true lets /register offer the grant
+	},
 	lifetimes: { deviceCode: '15m', devicePollInterval: '10s' },
 });
 ```
 
 ### The server functions
 
-The endpoints call these; use them directly from your own routes or tests. Each throws an `OAuthError` (`unsupported_grant_type`, "the device authorization grant is not enabled on this server") when `deviceAuthorization` is unset.
+The endpoints call these; use them directly from your own routes or tests. Each throws an `OAuthError` (`unsupported_grant_type`, "the device authorization grant is not enabled on this server") when `deviceAuthorization` is unset. The option's type is `OAuthDeviceOptions` (`{ verificationUri, dynamicClients? }`).
 
 ```ts
 authorizeDevice(params, credentials?): Promise<OAuthDeviceAuthorization>;

@@ -245,7 +245,7 @@ proxy does not rewrite or strip the header.
 ### `TypeError: createClient: …`
 
 **When:** `oauth.createClient()` with a name that is empty or has control or
-bidirectional characters, no redirect URI, a redirect URI the rules refuse
+bidirectional characters, no redirect URI (required only when `grantTypes` is unset or includes `authorization_code`: a device-only client may pass `redirectUris: []`), a redirect URI the rules refuse
 (`http:` outside localhost, a fragment, …), or a `tokenEndpointAuthMethod` other
 than `none` or `client_secret_basic`. The messages: `createClient: name is
 required`, `createClient: redirectUris needs at least one URI` and
