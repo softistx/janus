@@ -8,6 +8,7 @@ import {
 	authenticateClient,
 	type OAuthClientCredentials,
 } from '../client-auth';
+import { assertClientGrant } from '../client-grants';
 import { fail, OAuthError } from '../errors';
 import type { ServerContext } from '../options';
 import type { OAuthParams } from '../params';
@@ -42,12 +43,7 @@ export async function deviceClient(
 	if (client === null) {
 		throw new OAuthError('invalid_client', 'client authentication failed');
 	}
-	if (!(client.grantTypes ?? []).includes(DEVICE_GRANT)) {
-		throw new OAuthError(
-			'unauthorized_client',
-			'this client is not registered for the device authorization grant',
-		);
-	}
+	assertClientGrant(client, DEVICE_GRANT, fail);
 	return client;
 }
 

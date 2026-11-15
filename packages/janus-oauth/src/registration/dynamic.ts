@@ -99,16 +99,15 @@ export async function registerClient(
 		input.deviceGrant === true &&
 		grants?.includes(DEVICE_GRANT) === true &&
 		!grants.includes('authorization_code');
-	const listed = metadata.redirect_uris;
+	// A list with neither the code grant nor an offered device grant could use no grant: refuse it.
 	if (
 		grants !== undefined &&
 		!deviceOnly &&
-		!grants.includes('authorization_code') &&
-		!(Array.isArray(listed) && listed.length > 0)
+		!grants.includes('authorization_code')
 	) {
 		throw new OAuthError(
 			'invalid_client_metadata',
-			'grant_types: a client needs authorization_code with redirect_uris, or the device authorization grant where the server offers it',
+			'grant_types: a client needs authorization_code, or the device authorization grant where the server offers it',
 		);
 	}
 	const uris = checkedRedirectUris(metadata, policy, !deviceOnly);

@@ -199,11 +199,13 @@ await store.revokeClientGrants?.('client-a', new Date()); // how many grants thi
 - A client record carries `grantTypes` (`'authorization_code'`,
   `'refresh_token'`, `'urn:ietf:params:oauth:grant-type:device_code'`); absent
   means the first two. Dynamic registration and `createClient({ grantTypes })`
-  record it. For the first two it is recorded for display and administration:
-  the token endpoint does not refuse them on its strength. The device grant is
-  never implied: a client without the URN is refused `unauthorized_client`, at
-  `/device_authorization` and at `/token` with the device `grant_type`
-  ([Device authorization](device.md#security)).
+  record it. It is **enforced**: the authorization endpoint and the code,
+  refresh and device grants refuse a client that does not list the grant
+  (`unauthorized_client`), before anything is spent. An explicit list is taken
+  as written (`['authorization_code']` cannot refresh). The device grant is
+  never implied ([Device authorization](device.md#security)). The store must
+  return the list exactly as written: `[]` stays `[]`, an absent list stays
+  absent (the conformance case `clients.grantTypesRoundTrip`).
 - A store that constrains `grantTypes` itself (a validator, a column enum) must accept the device URN, or registering a device client fails in the store.
 - With the device capability, `revokeGrant`, `revokeUserGrants`, `revokeClientGrants` and `revokeGrantsByResource` (not under `dryRun`) also set `status: 'denied'` on the approved, unconsumed device authorizations they cover, by grant, user, client or resource (a later poll answers `denied`, never `replayed`). `revokeGrant` takes `options.spare`, the user-code hash of the approval being given, which is left unspent. `deleteUserGrants` and `deleteExpiredOAuthRecords` delete device authorizations too.
 - A store that implements any of the three must keep their rules; the

@@ -1,3 +1,4 @@
+import { DEVICE_GRANT } from '../../store/types';
 import { equal, ok } from '../assert';
 import { at, clientOf, hashOf } from '../fixtures';
 import type { OAuthStoreCase } from '../types';
@@ -20,6 +21,34 @@ export const clientCases: readonly OAuthStoreCase[] = [
 			ok(
 				found?.createdAt instanceof Date && found.expiresAt instanceof Date,
 				'findClient: createdAt and expiresAt are Dates, not strings or numbers',
+			);
+		},
+	},
+	{
+		id: 'clients.grantTypesRoundTrip',
+		group,
+		name: 'answers the grant types of a client exactly as written: the order, an empty list, and an absent one stays absent',
+		async run({ store }) {
+			const lists = [
+				[DEVICE_GRANT],
+				['authorization_code'],
+				['refresh_token', DEVICE_GRANT],
+				[],
+			] as const;
+			for (const grantTypes of lists) {
+				await store.upsertClient(clientOf({ grantTypes }));
+				equal(
+					(await store.findClient('client-1'))?.grantTypes,
+					grantTypes,
+					`findClient answers grantTypes ${JSON.stringify(grantTypes)} as written`,
+				);
+			}
+			// The enforced default depends on it: an absent list must not come back as [].
+			await store.upsertClient(clientOf());
+			equal(
+				(await store.findClient('client-1'))?.grantTypes,
+				undefined,
+				'a client upserted without grantTypes has none',
 			);
 		},
 	},

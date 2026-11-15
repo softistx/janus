@@ -324,10 +324,11 @@ const oauth = createOAuthServer({
 });
 
 // The client lists the URN (DEVICE_GRANT) in grantTypes, else `unauthorized_client`.
+// A list is taken as written: add 'refresh_token' for a client that refreshes.
 await oauth.createClient({
 	name: 'Acme CLI',
 	redirectUris: ['http://127.0.0.1/callback'],
-	grantTypes: [DEVICE_GRANT],
+	grantTypes: [DEVICE_GRANT, 'refresh_token'],
 });
 
 const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' }); // adds POST /device_authorization
@@ -480,7 +481,7 @@ example to copy.
 | `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS` | Frozen `lifetimes` and `registration` for an MCP-facing server, to spread into `createOAuthServer`; loopback redirects match any port |
 | `OAuthBound`, `OAuthGrantListOptions` | `{ type, id }`, the object a grant is bound to (`approve`'s `bound`, `principal.bound`, `grant.bound`), and `grants.list`'s `{ bound? }` filter |
 | `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check. `listClients`, `listClientGrants`, `revokeClientGrants` and `listBoundGrants` (bound grants) are optional; without them the admin calls of `oauth.grants` throw a `TypeError` |
-| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType`, `DEVICE_GRANT` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token' \| 'urn:ietf:params:oauth:grant-type:device_code'`, the `grantTypes` of a client (absent means the first two; the device grant is never implied); `DEVICE_GRANT` is that URN as a constant |
+| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType`, `DEVICE_GRANT` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token' \| 'urn:ietf:params:oauth:grant-type:device_code'`, the `grantTypes` of a client, enforced (absent means the first two; an explicit list is taken as written; the device grant is never implied); `DEVICE_GRANT` is that URN as a constant |
 | `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findCurrentKey(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
@@ -498,6 +499,8 @@ example to copy.
 | `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`, and the `OAuthStoreNeed` type of a case's `needs` (a list: normalise it with `[needs ?? []].flat()`); for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
+
+**A client's `grantTypes` is enforced.** The authorization endpoint and the code and refresh grants refuse a client that does not list the grant (`unauthorized_client`, before the code is spent or the refresh token rotated). Absent means `authorization_code` and `refresh_token`, but an **explicit list is taken as written**: `[DEVICE_GRANT]` or `['authorization_code']` alone cannot refresh. List `'refresh_token'` for a client that does ([migration](docs/guide/refresh-and-grants.md#a-clients-granttypes)). A list with neither `authorization_code` nor the device URN (`[]`, `['refresh_token']`) is refused at `createClient` (`TypeError`) and at registration (`invalid_client_metadata`).
 
 **Versions copied from GitHub Packages treat the optional peers as required.** Their package document has no `peerDependenciesMeta` ([details](docs/troubleshooting.md#optional-peers-are-installed-as-required)), so Bun installs `@softistx/janus-graphql` and `graphql` even when you do not use them. `bun install --omit=peer` skips them, but it also skips the required peers: add those back with `bun add @softistx/janus typescript`, plus `graphql @softistx/janus-graphql` only for the GraphQL resolvers.
 
@@ -550,7 +553,7 @@ example to copy.
 - Anyone holding a user code can deny it: `denyDevice` checks no approver, as RFC 8628 has none.
 - A database dump lets an attacker recover the user codes (the hash of 34 bits can be reversed offline); the device codes are hashed too but have 256 bits.
 - Phishing (RFC 8628 §5.4): the page shows the client's name, id and host, and the scopes; it never approves from `verification_uri_complete`; approving needs a fresh sign-in (`STEP_UP_REQUIRED`).
-- A client opts in: without `urn:ietf:params:oauth:grant-type:device_code` in `grantTypes` it gets `unauthorized_client`. The endpoint and the grant exist only when `deviceAuthorization` is set: unset, the grant answers `unsupported_grant_type` and GraphQL answers `NOT_FOUND`.
+- A client opts in: without `urn:ietf:params:oauth:grant-type:device_code` in `grantTypes` it gets `unauthorized_client`. List `'refresh_token'` too for a device that refreshes. The endpoint and the grant exist only when `deviceAuthorization` is set: unset, the grant answers `unsupported_grant_type` and GraphQL answers `NOT_FOUND`.
 - `createOAuthServer` throws a wiring `TypeError` when `deviceAuthorization` is set over a store without the device capability (all four methods or none).
 - `approveDevice` records the decision first and re-opens the grant only on a win: a deny or another approval that wins the race makes it throw `invalid_request` and it writes no grant. One exception: a consent that narrows the standing grant revokes that grant's tokens **before** the decision (the revoke would otherwise spend the approval just won), so a loser of that race has already swept them.
 - `revokeGrant`, `revokeUserGrants`, `revokeClientGrants` and `revokeGrantsByResource` also spend the approved device authorizations they cover (of the grant, the user, the client or the resource; not under `dryRun`): a held code then answers `denied` (`access_denied`) and revokes nothing, so a re-approval that re-opened the grant keeps its tokens. `revokeGrant` takes `{ spare }`, the user-code hash of the approval being given right now, which it leaves unspent.

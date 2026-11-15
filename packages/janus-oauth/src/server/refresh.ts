@@ -2,6 +2,7 @@
 
 import { hashOAuthSecret } from '../secrets';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
+import { assertClientGrant } from './client-grants';
 import { fail, OAuthError } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
@@ -49,6 +50,8 @@ export async function exchangeRefreshToken(
 ): Promise<OAuthTokenResponse> {
 	const { secret, resource, scope } = refreshParams(params);
 	const client = await authenticateClient(ctx, params, credentials);
+	// Before the token is looked up: a client not registered for the grant rotates nothing.
+	if (client !== null) assertClientGrant(client, 'refresh_token', fail);
 	const clientId =
 		client?.id ??
 		param(params, 'client_id', (d) => new OAuthError('invalid_request', d));

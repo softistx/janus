@@ -3,6 +3,7 @@
 import { hashOAuthSecret } from '../secrets';
 import { DEVICE_GRANT } from '../store/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
+import { assertClientGrant } from './client-grants';
 import { exchangeDeviceCode } from './device/exchange';
 import { fail, OAuthError } from './errors';
 import type { ServerContext } from './options';
@@ -54,6 +55,8 @@ export async function exchangeCode(
 
 	// Before the code is consumed: a wrong secret must not burn it.
 	const client = await authenticateClient(ctx, params, credentials);
+	// Before the code is consumed: a client not registered for the grant must not burn it.
+	if (client !== null) assertClientGrant(client, 'authorization_code', fail);
 	const clientId = client?.id ?? param(params, 'client_id', invalid);
 	const now = ctx.clock.now();
 	// Before the code is consumed: a missing key must not burn it.
