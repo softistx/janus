@@ -47,6 +47,7 @@ How the messages are shaped:
 - [`janus: cookie.sameSite "none" requires cookie.secure …`](#janus-cookiesamesite-none-requires-cookiesecure--browsers-refuse-the-cookie-otherwise)
 - [`janus: secondFactor.issuer must name your application …`](#janus-secondfactorissuer-must-name-your-application--the-authenticator-app-shows-it-beside-the-account)
 - [`janus: secondFactor.keys: the key "<id>" is not 32 bytes in base64 …`](#janus-secondfactorkeys-the-key-id-is-not-32-bytes-in-base64--make-one-with-openssl-rand--base64-32)
+- [`list` with a `namePrefix` finds nobody, or not everybody](#list-with-a-nameprefix-finds-nobody-or-not-everybody)
 - [`"hasSecondFactor" is a field janus sets itself; rename it`](#hassecondfactor-is-a-field-janus-sets-itself-rename-it)
 - [`"avatar" is a field janus sets itself; rename it`](#avatar-is-a-field-janus-sets-itself-rename-it)
 - [`janus: devices.keys: …`](#janus-deviceskeys-expected-at-least-one-key---id-key--the-first-seals)
@@ -629,6 +630,14 @@ janus({
   devices: { keys: [{ id: '2026-09', key: process.env.DEVICES_KEY_2026_09 ?? '' }] }, // the first signs
 });
 ```
+
+### `list` with a `namePrefix` finds nobody, or not everybody
+
+**When:** `auth.list({ namePrefix })` answers an empty page, or misses users you can see.
+
+**Why:** the prefix is compared with the user's folded display name, the field `displayName` names (`name` when absent). Three causes: the schema calls the field something else (`fullName`) and `displayName` is not set; the name is not a string; or the user was written before `nameKey` existed (0.66 for `@softistx/janus`) and has not been written since. A prefix is the start of the whole name, not of a word.
+
+**Fix:** set `displayName: 'fullName'`, and backfill the older users once ([PostgreSQL](../../janus-drizzle/docs/guide/migrations.md#to-024-a-name-key-on-users), [MongoDB](../../janus-mongo/docs/guide/sync.md#backfilling-name-keys)). A store of your own that ignores `UserFilter.namePrefix` lists everyone instead: run the conformance suite.
 
 ### `"hasSecondFactor" is a field janus sets itself; rename it`
 

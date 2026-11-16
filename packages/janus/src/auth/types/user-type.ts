@@ -54,22 +54,35 @@ export interface UserTypeApi<U, In> {
 	 * is plain text, never a pattern: `.` and `+` match themselves. Nothing, or
 	 * a prefix empty once trimmed, lists every user. A type that signs in
 	 * with a username matches on that username too, since both are logins.
+	 *
+	 * `namePrefix` keeps the users whose **display name** (the schema field
+	 * `displayName` names, `name` when absent) starts with it,
+	 * case-insensitively and plain text, from an index in every official store:
+	 * `list({ namePrefix: 'ada l' })` finds `Ada Lovelace`. Both sides are
+	 * folded alike (NFKC, lowercase, runs of white space as one space, the
+	 * first 128 characters), and a user with no name never matches. Given with
+	 * `emailPrefix`, both must hold. The cursor binds to neither: it is the
+	 * last id, so pass the same filters with every page.
 	 */
 	list(page?: {
 		readonly after?: string | null;
 		readonly limit?: number;
 		readonly emailPrefix?: string;
+		readonly namePrefix?: string;
 	}): Promise<CursorPage<U>>;
 
 	/**
 	 * How many users of this type there are, exactly: every user, or those
-	 * the same `emailPrefix` as {@link list} keeps. A separate read, never part
+	 * the same `emailPrefix` and `namePrefix` as {@link list} keeps. A separate read, never part
 	 * of a page: a page carries no total, so an application pays for a count
 	 * only where it shows one.
 	 *
 	 * Rejects with `STORE_FAILED` only.
 	 */
-	count(filter?: { readonly emailPrefix?: string }): Promise<number>;
+	count(filter?: {
+		readonly emailPrefix?: string;
+		readonly namePrefix?: string;
+	}): Promise<number>;
 
 	/**
 	 * Changes some fields and keeps the others: the patch is merged over the

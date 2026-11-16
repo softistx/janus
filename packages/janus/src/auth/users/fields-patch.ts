@@ -1,5 +1,5 @@
 import { normalizeEmail, type ResolvedType } from '../config';
-import { emailOf, loginsOf, validateFields } from '../context';
+import { emailOf, loginsOf, nameKeyOf, validateFields } from '../context';
 import type { JsonObject, UserRecord } from '../port/types';
 import type { Input } from './flow-types';
 
@@ -38,6 +38,7 @@ export async function fieldsPatch(
 	return {
 		fields,
 		logins: loginsOf(type, fields, where),
+		nameKey: nameKeyOf(type, fields),
 		schemaVersion: type.schemaVersion,
 		// A new e-mail is an unproven one.
 		...(emailChanged(type, record.fields, fields)

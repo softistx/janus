@@ -42,3 +42,21 @@ export function normalizer(
 		`${where} must be "none", "lowercase", "lowercaseTrim", "nfkcLowercaseTrim" or a function`,
 	);
 }
+
+/** How many characters of a display name its search key keeps. */
+export const NAME_KEY_LENGTH = 128;
+
+/**
+ * How a display name, and a `namePrefix`, are folded before any store sees
+ * them: NFKC, lowercased, trimmed, runs of white space reduced to one space,
+ * cut to {@link NAME_KEY_LENGTH} characters. The same rule on both sides, so
+ * the store compares bytes.
+ */
+export function foldName(value: string): string {
+	const folded = value
+		.normalize('NFKC')
+		.toLowerCase()
+		.replace(/\s+/gu, ' ')
+		.trim();
+	return Array.from(folded).slice(0, NAME_KEY_LENGTH).join('');
+}

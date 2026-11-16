@@ -44,6 +44,13 @@ export function usersTable(table: TableFactory) {
 			avatarId: text('avatar_id'),
 			avatarUpdatedAt: at('avatar_updated_at'),
 			emailVerifiedAt: at('email_verified_at'),
+			/**
+			 * The display name as a search key, already folded by the core;
+			 * `null` for a user with no name to search, and for a row written
+			 * before the column existed. `collate "C"`, so a `like 'prefix%'` is a
+			 * range scan of `users_type_name_key`, compared byte for byte.
+			 */
+			nameKey: key('name_key'),
 			version: integer('version').notNull(),
 			createdAt: at('created_at').notNull(),
 			updatedAt: at('updated_at').notNull(),
@@ -53,6 +60,8 @@ export function usersTable(table: TableFactory) {
 			unique('users_id_type_unique').on(t.id, t.type),
 			/** `listUsers` reads one type in id order. */
 			index('users_type_id').on(t.type, t.id),
+			/** `listUsers` and `countUsers` with a `namePrefix`. */
+			index('users_type_name_key').on(t.type, t.nameKey),
 			/** A password is a hash and when it was set, or neither. */
 			check(
 				'users_password_whole',

@@ -33,6 +33,8 @@ export interface ResolvedType {
 		readonly requireVerifiedEmail: boolean;
 	} | null;
 	readonly email: string;
+	/** The field `namePrefix` searches. */
+	readonly displayName: string;
 	readonly lifespanMs: number;
 	readonly renewAfterMs: number | null;
 	/** `null` without an absolute cap. */

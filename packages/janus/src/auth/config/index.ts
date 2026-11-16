@@ -25,7 +25,7 @@ export type {
 	SingleTypeConfig,
 } from './janus-config';
 export type { MagicLinkConfig } from './magic-link-config';
-export { type Normalize, normalizeEmail } from './normalize';
+export { foldName, type Normalize, normalizeEmail } from './normalize';
 export type { PasskeysConfig } from './passkeys-config';
 export type { PasswordConfig } from './password-config';
 export { RESERVED_FIELDS, RESERVED_TYPES, SINGLE_TYPE } from './reserved';

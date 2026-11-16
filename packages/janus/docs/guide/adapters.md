@@ -86,6 +86,17 @@ interface UserStore {
   MongoDB with an anchored `$regex` on `{ type, logins }`, PostgreSQL with
   `like 'prefix%'` on a `collate "C"` `(type, login)` key. The conformance
   suite lists with `.`, `+`, `%`, `_`, `\` and `*` in the prefix.
+- `UserFilter.namePrefix` does the same for **`UserRecord.nameKey`**, the
+  display name the core already folded (NFKC, lowercase, white space
+  collapsed, 128 characters): keep the users whose `nameKey` starts with it,
+  byte for byte, **and** the `loginPrefix` when both are given. Store
+  `nameKey` verbatim and absent when the record has none (a patch's
+  `nameKey: null` removes it, an absent one leaves it); index `(type,
+  nameKey)` — MongoDB `{ type, nameKey }` with an anchored `$regex`,
+  PostgreSQL a nullable `collate "C"` column with `like 'prefix%'`. A store
+  that ignores `namePrefix` lists everyone, so the conformance cases
+  `users.namePrefix`, `users.namePrefix.literal` and `users.nameKeySlot`
+  check it.
 - `countUsers` answers how many users `listUsers` would walk with the same
   filter, exactly, `0` for none.
 

@@ -34,6 +34,13 @@ export const users = defineCollection({
 		/** Absent on a user written before 0.10, which added the avatar slot — read as `null`. */
 		avatar: z.object({ id: z.string(), updatedAt: at }).nullable().optional(),
 		emailVerifiedAt: at.nullable(),
+		/**
+		 * The display name as a search key, already folded by the core. Absent
+		 * (or `null`, once removed) on a user with no name to search, and on a
+		 * user written before it existed — read as absent, so no migration is
+		 * needed to read; a user is found by name once written again.
+		 */
+		nameKey: z.string().nullable().optional(),
 		version: z.int().nonnegative(),
 		createdAt: at,
 		updatedAt: at,
@@ -56,5 +63,10 @@ export const users = defineCollection({
 		},
 		/** `listUsers` reads one type in `_id` order. */
 		{ key: { type: 1, _id: 1 }, name: 'typeId' },
+		/**
+		 * `listUsers` and `countUsers` with a `namePrefix`: an anchored range scan
+		 * of the folded display name, one type at a time.
+		 */
+		{ key: { type: 1, nameKey: 1 }, name: 'typeNameKey' },
 	],
 });

@@ -54,11 +54,16 @@ export function memoryUserStore(): UserStore {
 			return stored === undefined ? null : copy(stored);
 		},
 
-		async listUsers({ type, loginPrefix, after, limit }) {
+		async listUsers({ type, loginPrefix, namePrefix, after, limit }) {
 			// A Map keeps insertion order, not id order: a retried insert or an
 			// id minted on another machine can land out of sequence.
 			const ids = [...byId.values()]
-				.filter((user) => user.type === type && holdsPrefix(user, loginPrefix))
+				.filter(
+					(user) =>
+						user.type === type &&
+						holdsPrefix(user, loginPrefix) &&
+						namedPrefix(user, namePrefix),
+				)
 				.map((user) => user.id)
 				.filter((id) => after === null || id > after)
 				.sort();
@@ -71,10 +76,16 @@ export function memoryUserStore(): UserStore {
 			};
 		},
 
-		async countUsers({ type, loginPrefix }) {
+		async countUsers({ type, loginPrefix, namePrefix }) {
 			let count = 0;
 			for (const user of byId.values()) {
-				if (user.type === type && holdsPrefix(user, loginPrefix)) count += 1;
+				if (
+					user.type === type &&
+					holdsPrefix(user, loginPrefix) &&
+					namedPrefix(user, namePrefix)
+				) {
+					count += 1;
+				}
 			}
 			return count;
 		},
@@ -100,4 +111,9 @@ function holdsPrefix(user: UserRecord, prefix: string | undefined): boolean {
 		prefix === undefined ||
 		user.logins.some((login) => login.startsWith(prefix))
 	);
+}
+
+/** Whether the user's name key starts with the prefix; every user does when there is none. */
+function namedPrefix(user: UserRecord, prefix: string | undefined): boolean {
+	return prefix === undefined || user.nameKey?.startsWith(prefix) === true;
 }

@@ -40,7 +40,7 @@ export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 				return row === undefined ? null : toUser(row.user);
 			}),
 
-		listUsers: ({ type, loginPrefix, after, limit }) =>
+		listUsers: ({ type, loginPrefix, namePrefix, after, limit }) =>
 			run$('listUsers', async () => {
 				// One more than the page, to know whether another follows.
 				const found = await db
@@ -51,6 +51,7 @@ export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 							eq(tables.users.type, type),
 							after === null ? undefined : gt(tables.users.id, after),
 							holdsLoginStartingWith(tables, type, loginPrefix),
+							nameStartingWith(tables, namePrefix),
 						),
 					)
 					.orderBy(asc(tables.users.id))
@@ -64,7 +65,7 @@ export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 				};
 			}),
 
-		countUsers: ({ type, loginPrefix }) =>
+		countUsers: ({ type, loginPrefix, namePrefix }) =>
 			run$('countUsers', async () => {
 				const [row] = await db
 					.select({ count: count() })
@@ -73,6 +74,7 @@ export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 						and(
 							eq(tables.users.type, type),
 							holdsLoginStartingWith(tables, type, loginPrefix),
+							nameStartingWith(tables, namePrefix),
 						),
 					);
 				return row?.count ?? 0;
@@ -200,4 +202,17 @@ function holdsLoginStartingWith(
 	if (prefix === undefined) return undefined;
 	const pattern = `${prefix.replace(/[!%_]/g, '!$&')}%`;
 	return sql`exists (select 1 from ${tables.logins} where ${tables.logins.userId} = ${tables.users.id} and ${tables.logins.type} = ${type} and ${tables.logins.login} like ${pattern} escape '!')`;
+}
+
+/**
+ * Keeps the users whose `name_key` starts with the prefix, or every user when
+ * there is none. The column is `collate "C"` and indexed with the type, so
+ * `like 'prefix%'` is a range scan, compared byte for byte. The prefix is
+ * escaped (with `!`): `%`, `_` and `!` match themselves. A row with no name
+ * key is `null`, which no `like` keeps.
+ */
+function nameStartingWith(tables: IdentityTables, prefix: string | undefined) {
+	if (prefix === undefined) return undefined;
+	const pattern = `${prefix.replace(/[!%_]/g, '!$&')}%`;
+	return sql`${tables.users.nameKey} like ${pattern} escape '!'`;
 }

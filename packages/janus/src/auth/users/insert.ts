@@ -4,6 +4,7 @@ import {
 	type Context,
 	checkPassword,
 	loginsOf,
+	nameKeyOf,
 	requireHasher,
 	validateFields,
 } from '../context';
@@ -41,6 +42,7 @@ export async function insert(
 		};
 	}
 
+	const nameKey = nameKeyOf(type, fields);
 	const inserted = await store.users.insertUser({
 		id: mintId(now.getTime()),
 		type: type.name,
@@ -52,6 +54,7 @@ export async function insert(
 		secondFactor: null,
 		avatar: null,
 		emailVerifiedAt: options.emailVerified === true ? now : null,
+		...(nameKey === null ? {} : { nameKey }),
 		version: 0,
 		createdAt: now,
 		updatedAt: now,

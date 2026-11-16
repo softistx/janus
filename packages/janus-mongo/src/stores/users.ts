@@ -9,6 +9,7 @@ import { toUser, toUserDocument, toUserSet } from './records';
 
 type Users = TypedCollection<typeof users>;
 type LoginsFilter = Pick<NonNullable<Parameters<Users['count']>[0]>, 'logins'>;
+type NameFilter = Pick<NonNullable<Parameters<Users['count']>[0]>, 'nameKey'>;
 
 export function userStore(db: Db, partition: Partition = null): UserStore {
 	// The partitioned definition is the default one plus `partition`: one document type serves both.
@@ -46,7 +47,7 @@ export function userStore(db: Db, partition: Partition = null): UserStore {
 				return found === undefined ? null : toUser(decode(partition, found));
 			}),
 
-		listUsers: ({ type, loginPrefix, after, limit }) =>
+		listUsers: ({ type, loginPrefix, namePrefix, after, limit }) =>
 			run$('listUsers', async () => {
 				// One more than the page, to know whether another follows.
 				const found = await collection.findMany({
@@ -54,6 +55,7 @@ export function userStore(db: Db, partition: Partition = null): UserStore {
 						type,
 						...where(partition),
 						...loginsStartingWith(loginPrefix),
+						...nameStartingWith(namePrefix),
 						...(after === null
 							? {}
 							: { _id: { $gt: keyOf(partition, after) } }),
@@ -73,12 +75,13 @@ export function userStore(db: Db, partition: Partition = null): UserStore {
 				};
 			}),
 
-		countUsers: ({ type, loginPrefix }) =>
+		countUsers: ({ type, loginPrefix, namePrefix }) =>
 			run$('countUsers', () =>
 				collection.count({
 					type,
 					...where(partition),
 					...loginsStartingWith(loginPrefix),
+					...nameStartingWith(namePrefix),
 				}),
 			),
 
@@ -183,6 +186,17 @@ function loginsStartingWith(prefix: string | undefined): LoginsFilter {
 				// only serves queries that imply its filter.
 				logins: { $type: 'string', $regex: `^${escapeRegex(prefix)}` },
 			};
+}
+
+/**
+ * The filter for display names starting with a prefix: an anchored,
+ * case-sensitive regular expression over the folded `nameKey`, a range scan of
+ * the `type, nameKey` index, with every metacharacter escaped.
+ */
+function nameStartingWith(prefix: string | undefined): NameFilter {
+	return prefix === undefined
+		? {}
+		: { nameKey: { $regex: `^${escapeRegex(prefix)}` } };
 }
 
 function escapeRegex(text: string): string {
