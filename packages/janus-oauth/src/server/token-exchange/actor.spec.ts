@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { clientId, confidentialId, refused } from '../../../test/flow';
 import { resolveActor } from './actor';
-import { exchangeEnv, pair, without } from './exchange.fixtures';
+import { exchangeEnv, pair, storeVariant, without } from './exchange.fixtures';
+import { ACCESS_TOKEN_TYPE } from './token-pair';
 
 describe('resolveActor', () => {
 	it('is the exchanging client itself when there is no actor_token', async () => {
@@ -81,5 +82,31 @@ describe('resolveActor', () => {
 				resolveActor(env.ctx, pair(undefined, token), confidentialId),
 			),
 		).toMatchObject({ code: 'invalid_grant' });
+	});
+
+	it('refuses an actor token that already has an actor with invalid_grant', async () => {
+		const env = await exchangeEnv();
+		const { token } = await env.issue(env.bob);
+		const delegated = await storeVariant(env, token, {
+			actor: { sub: 'someone', clientId },
+		});
+		expect(
+			await refused(
+				resolveActor(env.ctx, pair(undefined, delegated), clientId),
+			),
+		).toMatchObject({ code: 'invalid_grant' });
+	});
+
+	it('refuses a repeated actor_token with invalid_request', async () => {
+		const env = await exchangeEnv();
+		const { token } = await env.issue(env.bob);
+		const params = new URLSearchParams([
+			['actor_token', token],
+			['actor_token', token],
+			['actor_token_type', ACCESS_TOKEN_TYPE],
+		]);
+		expect(
+			await refused(resolveActor(env.ctx, params, clientId)),
+		).toMatchObject({ code: 'invalid_request' });
 	});
 });

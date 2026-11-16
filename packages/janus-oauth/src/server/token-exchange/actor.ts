@@ -34,6 +34,11 @@ export async function resolveActor(
 			'the actor token was not issued to the exchanging client',
 		);
 	}
+	if (found.token.actor !== undefined) {
+		throw fail('invalid_grant')(
+			'the actor token is already delegated: it cannot act again',
+		);
+	}
 	checkBoundHolder(found.token.jkt, proofJkt, 'actor');
 	return { sub: found.token.userId, clientId };
 }
