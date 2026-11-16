@@ -32,7 +32,9 @@ const credentials = { email: 'ada@example.test', password: 'correct horse' };
 const bearer = (token: string) =>
 	new Headers({ authorization: `Bearer ${token}` });
 
-function instance() {
+const RELATED = 'https://shop.customer.test';
+
+function instance(relatedOrigins?: readonly string[]) {
 	const clock = fixedClock(Date.UTC(2026, 8, 26));
 	const events: UserEvent[] = [];
 	const auth = janus({
@@ -49,6 +51,7 @@ function instance() {
 			rpId: RP_ID,
 			rpName: 'Clinic',
 			origins: [ORIGIN],
+			...(relatedOrigins === undefined ? {} : { relatedOrigins }),
 			verifier: simpleWebAuthnVerifier(),
 		},
 		events: (event) => {
@@ -59,8 +62,8 @@ function instance() {
 }
 
 /** Ada signed up, her TOTP active, and one passkey registered through the real attestation. */
-async function registered() {
-	const context = instance();
+async function registered(relatedOrigins?: readonly string[]) {
+	const context = instance(relatedOrigins);
 	const { auth, clock } = context;
 	await auth.signUp({ name: 'Ada', ...credentials });
 	const first = await auth.signIn(credentials);
@@ -113,6 +116,47 @@ describe('janus() over the real passkey verifier', () => {
 			}),
 		);
 		expect(await auth.authenticate(bearer(signed.token))).not.toBeNull();
+	});
+
+	test('a related origin on another host signs in, and an unlisted one is refused', async () => {
+		const { auth, authenticator } = await registered([RELATED]);
+		const from = async (origin: string) => {
+			const issued = await secondFactorChallenge(auth);
+			return auth.secondFactor
+				.confirmPasskey(
+					issued.challenge,
+					await authenticator.assert({
+						challenge: challengeOf(issued.passkeyOptions),
+						counter: 1,
+						origin,
+					}),
+				)
+				.catch((error: unknown) => error);
+		};
+		expect(await from('https://other.customer.test')).toBeInstanceOf(
+			TokenError,
+		);
+		const signed = await from(RELATED);
+		expect(signed).not.toBeInstanceOf(Error);
+		expect(
+			await auth.authenticate(bearer((signed as { token: string }).token)),
+		).not.toBeNull();
+	});
+
+	test('a related origin is refused when none is declared', async () => {
+		const { auth, authenticator } = await registered();
+		const issued = await secondFactorChallenge(auth);
+		const refusal = await auth.secondFactor
+			.confirmPasskey(
+				issued.challenge,
+				await authenticator.assert({
+					challenge: challengeOf(issued.passkeyOptions),
+					counter: 1,
+					origin: RELATED,
+				}),
+			)
+			.catch((error: unknown) => error);
+		expect(refusal).toBeInstanceOf(TokenError);
 	});
 
 	test('the same registered passkey signs a step-up', async () => {

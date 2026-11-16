@@ -41,7 +41,11 @@ export function resolvePasskeys(
 			`${at}.rpName must name your application — the browser shows it when it asks for a passkey`,
 		);
 	}
-	const origins = resolveOrigins(config.origins, config.rpId, at);
+	const origins = resolveRelatedOrigins(
+		config.relatedOrigins,
+		resolveOrigins(config.origins, config.rpId, at),
+		at,
+	);
 	for (const method of VERIFIER_METHODS) {
 		if (
 			typeof (config.verifier as unknown as Record<string, unknown> | null)?.[
@@ -97,29 +101,53 @@ function resolveOrigins(
 		);
 	}
 	return origins.map((origin: unknown) => {
-		const url = typeof origin === 'string' ? URL.parse(origin) : null;
-		if (url === null || url.origin !== origin) {
-			throw new TypeError(
-				`${at}.origins: ${JSON.stringify(origin)} is not an origin — write scheme, host and port only, with no trailing slash or path`,
-			);
-		}
-		// Browsers treat 127.0.0.1, localhost and every *.localhost host as
-		// secure contexts, on any port.
-		const local =
-			url.protocol === 'http:' &&
-			(url.hostname === 'localhost' ||
-				url.hostname.endsWith('.localhost') ||
-				url.hostname === '127.0.0.1');
-		if (url.protocol !== 'https:' && !local) {
-			throw new TypeError(
-				`${at}.origins: "${url.origin}" must be https — browsers only offer passkeys on a secure origin (http://localhost, http://*.localhost and http://127.0.0.1 are the exceptions)`,
-			);
-		}
+		const url = parseOrigin(origin, `${at}.origins`);
 		if (url.hostname !== rpId && !url.hostname.endsWith(`.${rpId}`)) {
 			throw new TypeError(
-				`${at}.origins: "${url.origin}" is not on rpId "${rpId}" — a credential is only usable from rpId or one of its subdomains`,
+				`${at}.origins: "${url.origin}" is not on rpId "${rpId}" — a credential is only usable from rpId or one of its subdomains; an origin on another host goes in ${at}.relatedOrigins (WebAuthn related origin requests, which also need /.well-known/webauthn on the rpId host)`,
 			);
 		}
 		return url.origin;
 	});
+}
+
+/** `relatedOrigins`: well-formed, secure origins on any host, merged after `origins`; duplicates collapse. */
+function resolveRelatedOrigins(
+	related: unknown,
+	origins: readonly string[],
+	at: string,
+): readonly string[] {
+	if (related === undefined) return origins;
+	if (!Array.isArray(related)) {
+		throw new TypeError(
+			`${at}.relatedOrigins must be a list of origins such as ["https://app.example.org"]`,
+		);
+	}
+	const merged = new Set(origins);
+	for (const origin of related) {
+		merged.add(parseOrigin(origin, `${at}.relatedOrigins`).origin);
+	}
+	return [...merged];
+}
+
+function parseOrigin(origin: unknown, at: string): URL {
+	const url = typeof origin === 'string' ? URL.parse(origin) : null;
+	if (url === null || url.origin !== origin) {
+		throw new TypeError(
+			`${at}: ${JSON.stringify(origin)} is not an origin — write scheme, host and port only, with no trailing slash or path`,
+		);
+	}
+	// Browsers treat 127.0.0.1, localhost and every *.localhost host as
+	// secure contexts, on any port.
+	const local =
+		url.protocol === 'http:' &&
+		(url.hostname === 'localhost' ||
+			url.hostname.endsWith('.localhost') ||
+			url.hostname === '127.0.0.1');
+	if (url.protocol !== 'https:' && !local) {
+		throw new TypeError(
+			`${at}: "${url.origin}" must be https — browsers only offer passkeys on a secure origin (http://localhost, http://*.localhost and http://127.0.0.1 are the exceptions)`,
+		);
+	}
+	return url;
 }

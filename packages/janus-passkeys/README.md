@@ -110,7 +110,9 @@ Each ceremony takes knobs for the refusal cases: `origin`, `rpId`, `type`,
   store: one that is not base64url (or not a COSE key) is refused like any
   other failure, so look for refusals no browser explains.
 - **`origins` is exact.** `https://app.example.com` does not admit
-  `https://example.com`.
+  `https://example.com`. An origin on another domain goes in the core's
+  `passkeys.relatedOrigins` (and `/.well-known/webauthn` on the `rpId` host);
+  the verifier accepts whatever the core passes.
 
 Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
