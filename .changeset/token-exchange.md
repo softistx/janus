@@ -8,5 +8,6 @@ The token exchange grant (RFC 8693). `createOAuthServer({ tokenExchange: { polic
 
 - `OAuthClientGrantType` gains `'urn:ietf:params:oauth:grant-type:token-exchange'`, and so does the `grantType` of the `tokenResponse` hook context: an exhaustive `switch` over either stops compiling.
 - `RESERVED_ACCESS_TOKEN_CLAIMS` gains `act` and `may_act`: an `accessTokens.claims` hook that returns either now throws a `TypeError`.
+- `OAuthServer` gains a required `tokenExchange: boolean` (true when the grant is served and listed in the metadata): a test double or wrapper that builds an `OAuthServer` by hand must add it.
 - `OAuthTokenResponse` gains an optional `issued_token_type`, and the introspection answer an optional `act`.
 - `OAuthPrincipal` and `BearerCaller` gain an optional `actor`, and `OAuthAccessTokenRecord` an optional `actor` (`OAuthTokenActor`, new): a store that rebuilds a record field by field must carry it.

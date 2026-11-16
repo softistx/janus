@@ -60,6 +60,8 @@ const response = await fetch('https://id.example.com/token', {
 //        issued_token_type: 'urn:ietf:params:oauth:token-type:access_token' }
 ```
 
+`oauth.tokenExchange` is a `boolean` on the server: true when `tokenExchange` is set. It is a required member of `OAuthServer`, so a hand-built double must carry it.
+
 The metadata document (RFC 8414) lists the grant in `grant_types_supported` only when `tokenExchange` is set. Through the server object, `oauth.exchange(params, credentials)` takes the same parameters and the decoded Basic credentials, and answers the same object.
 
 ## Turning it on
@@ -218,8 +220,9 @@ Every refusal is an `OAuthError` before anything is minted or stored; `invalid_c
 | Cause | Code | Description |
 | --- | --- | --- |
 | The server has no `tokenExchange` | `unsupported_grant_type` | `the token exchange grant is not enabled on this server` |
-| No or wrong credentials, an unknown client | `invalid_client` | `client authentication failed` |
-| A public client | `invalid_client` | `client authentication is required: only a confidential client (client_secret_basic) may do this` |
+| An unknown client or a wrong secret | `invalid_client` | `client authentication failed` |
+| A confidential client with no Basic header | `invalid_client` | `client authentication is required: this client uses client_secret_basic` |
+| A public client sending `client_id` in the body | `invalid_client` | `client authentication is required: only a confidential client (client_secret_basic) may do this` |
 | The client does not list the grant | `unauthorized_client` | `this client is not registered for the token exchange grant` |
 | `requested_token_type` is not the access-token URN | `invalid_request` | `requested_token_type must be urn:ietf:params:oauth:token-type:access_token` |
 | No `subject_token` | `invalid_request` | `subject_token is required` |

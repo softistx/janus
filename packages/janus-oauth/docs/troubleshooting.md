@@ -292,16 +292,16 @@ proxy does not rewrite or strip the header.
 **When:** `oauth.createClient()` with a name that is empty or has control or
 bidirectional characters, no redirect URI (required only when `grantTypes` is unset or includes `authorization_code`: a device-only client may pass `redirectUris: []`), a redirect URI the rules refuse
 (`http:` outside localhost, a fragment, …), or a `tokenEndpointAuthMethod` other
-than `none` or `client_secret_basic`, or a `grantTypes` list with neither `authorization_code` nor the device URN (`[]`, `['refresh_token']`: such a client could use no grant). The messages: `createClient: name is
+than `none` or `client_secret_basic`, or a `grantTypes` list with none of `authorization_code`, the device URN and the token-exchange URN (`[]`, `['refresh_token']`: such a client could use no grant). The messages: `createClient: name is
 required`, `createClient: redirectUris needs at least one URI`,
 `createClient: tokenEndpointAuthMethod must be none or client_secret_basic` and
-`createClient: grantTypes must hold authorization_code or urn:ietf:params:oauth:grant-type:device_code, …` and `createClient: requirePushedAuthorizationRequests must be a boolean` ([entry](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)).
+`createClient: grantTypes must hold authorization_code or urn:ietf:params:oauth:grant-type:device_code or urn:ietf:params:oauth:grant-type:token-exchange, else the client can use no grant (refresh_token alone, or [], is inert)` and `createClient: requirePushedAuthorizationRequests must be a boolean` ([entry](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)).
 
 **Why:** the input comes from your code, so it is a `TypeError`; the same
 problems from a registration request are `invalid_client_metadata` /
 `invalid_redirect_uri`.
 
-**Fix:** pass a short plain-text `name`, `https:` (or loopback) `redirectUris` and, for `grantTypes`, `authorization_code` or the device URN (with `refresh_token` beside it for a client that refreshes).
+**Fix:** pass a short plain-text `name`, `https:` (or loopback) `redirectUris` and, for `grantTypes`, `authorization_code`, the device URN or the token-exchange URN (with `refresh_token` beside it for a client that refreshes).
 
 ### `invalid_client`: `the caller is not allowed to introspect tokens`
 
@@ -838,7 +838,7 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 
 ### `invalid_client`: `client authentication is required: only a confidential client (client_secret_basic) may do this`
 
-**When:** the exchange from a public client, or one with no Basic header.
+**When:** a public client sends `client_id` in the body to the exchange (a confidential client with no Basic header gets `client authentication is required: this client uses client_secret_basic`).
 **Why:** the exchange acts for a user with the service's own authority, so it needs a secret.
 **Fix:** a `client_secret_basic` client, sending `Authorization: Basic …` ([client authentication](guide/client-authentication.md)).
 
