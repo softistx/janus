@@ -54,7 +54,7 @@ export interface OAuthCreatedClient {
 }
 
 /** The grant list's own rules: it must leave the client one usable grant, and the token exchange grant needs a server that offers it and a confidential client. */
-function checkExchangeGrant(
+function checkGrantTypes(
 	client: OAuthNewClient,
 	method: 'none' | 'client_secret_basic',
 	tokenExchange: boolean,
@@ -141,7 +141,7 @@ function checkedNewClient(
 			);
 		}
 	}
-	checkExchangeGrant(client, method, tokenExchange);
+	checkGrantTypes(client, method, tokenExchange);
 	return { name: name.name, method };
 }
 

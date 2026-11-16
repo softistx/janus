@@ -119,7 +119,7 @@ describe('the token exchange grant: the request', () => {
 	});
 
 	it('is a TypeError when the policy answers scopes that are not a list', async () => {
-		for (const scopes of ['read', { includes: () => true }]) {
+		for (const scopes of ['read', { includes: () => true }, ['read', 1]]) {
 			const error = await refusal({ mode: 'delegation', scopes } as never);
 			expect(error).toBeInstanceOf(TypeError);
 		}

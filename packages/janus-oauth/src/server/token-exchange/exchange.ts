@@ -61,10 +61,11 @@ interface Issue {
 }
 
 /**
- * Re-reads the exchanging client after the token is stored: a revocation or a
- * deletion may have run between the first check and the insert, missing the
- * token just stored (it sits under another client's grant). Then the token is
- * revoked and the exchange is `invalid_grant`.
+ * Re-reads the exchanging client after the token is stored: a deletion or a
+ * loss of the grant may have run between the first check and the insert. Then
+ * the token just stored is revoked and the exchange is `invalid_grant`. A
+ * `revokeForClient` sweep that ran in that window is not seen: it leaves the
+ * client record alone.
  */
 async function assertClientStillExchanges(
 	ctx: ServerContext,
@@ -80,7 +81,10 @@ async function assertClientStillExchanges(
 		return;
 	}
 	await ctx.store.revokeAccessToken(stored.tokenHash, now);
-	throw new OAuthError('invalid_grant', 'the exchanging client was revoked');
+	throw new OAuthError(
+		'invalid_grant',
+		'the exchanging client was deleted or lost the token exchange grant',
+	);
 }
 
 /** Mint under the subject's grant, build the response, then store: nothing is stored unless every step before it passed. */

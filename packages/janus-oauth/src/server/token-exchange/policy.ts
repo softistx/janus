@@ -50,7 +50,9 @@ export async function decideExchange(
 	if (
 		typeof answer !== 'object' ||
 		(answer.mode !== 'delegation' && answer.mode !== 'impersonation') ||
-		(answer.scopes !== undefined && !Array.isArray(answer.scopes))
+		(answer.scopes !== undefined &&
+			(!Array.isArray(answer.scopes) ||
+				answer.scopes.some((s) => typeof s !== 'string')))
 	) {
 		throw new TypeError(
 			"tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes? } or null",

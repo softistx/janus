@@ -57,7 +57,9 @@ describe('the token exchange grant: what closes an exchanged token', () => {
 		const inserted = watchInserts(env);
 		const error = await refused(env.exchange(token));
 		expect(error).toMatchObject({ code: 'invalid_grant' });
-		expect((error as Error).message).toBe('the exchanging client was revoked');
+		expect((error as Error).message).toBe(
+			'the exchanging client was deleted or lost the token exchange grant',
+		);
 		expect(inserted).toHaveLength(1);
 		const stored = await env.store.findAccessToken(
 			(inserted[0] as OAuthAccessTokenRecord).tokenHash,
