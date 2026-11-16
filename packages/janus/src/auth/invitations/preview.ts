@@ -19,19 +19,14 @@ export async function previewInvitation(
 	invited: InvitedType,
 	code: unknown,
 ): Promise<InvitationPreview> {
-	const Where = 'invitations.preview';
-	if (!isCode(code)) throw invalidCode(Where);
+	if (!isCode(code)) throw invalidCode(WHERE);
 
 	const record = await invitations.findInvitationByCodeHash(hashSecret(code));
 	// A type no longer configured is as unknown as a spent code.
 	const name = record === null ? null : configuredType(settings, record);
+	if (record === null || name === null) throw invalidCode(WHERE);
 	const refusal = refusalOf(clock, record);
-	if (record === null || name === null || refusal !== null) {
-		throw invalidCode(
-			Where,
-			name === null ? 'unknown' : (refusal ?? 'unknown'),
-		);
-	}
+	if (refusal !== null) throw invalidCode(WHERE, refusal);
 	const { api, type } = invited(name);
 	if (type.password === null) return toPreview(record, name, false);
 	const user = await api.findByEmail(record.email);

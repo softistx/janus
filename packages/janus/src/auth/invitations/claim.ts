@@ -24,12 +24,11 @@ export function invalidCode(
 	);
 }
 
-/** Why a record cannot be used: `accepted` or `revoked` by its status, `expired` when pending past its lifetime, `unknown` without a record. */
+/** Why a record cannot be used: `accepted` or `revoked` by its status, `expired` when pending past its lifetime, `null` when it can. */
 export function refusalOf(
 	clock: Clock,
-	found: InvitationRecord | null,
+	found: InvitationRecord,
 ): InvitationRefusal | null {
-	if (found === null) return 'unknown';
 	if (found.status === 'accepted') return 'accepted';
 	if (found.status === 'revoked') return 'revoked';
 	if (found.status !== 'pending') return 'unknown';
