@@ -34,7 +34,7 @@ export function createMongoDPoPReplayCache(
 ): DPoPReplayCache {
 	if (typeof db?.collection !== 'function') {
 		throw new TypeError(
-			`createMongoDPoPReplayCache: pass the Db your app opened with @softistx/mongo (got ${typeof db})`,
+			`createMongoDPoPReplayCache: pass the Db your app opened with @softistx/mongo (got ${db === null ? 'null' : typeof db})`,
 		);
 	}
 	const clock = options.clock ?? systemClock;
