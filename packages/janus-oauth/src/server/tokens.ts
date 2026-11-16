@@ -1,4 +1,4 @@
-/** Minting a pair of tokens: shared by the code exchange and the refresh rotation. */
+/** Minting the tokens of a grant (a pair, or an access token alone) and storing them: shared by the code and device exchanges and the refresh rotation. */
 
 import type { Id } from '@softistx/janus';
 import { currentSigningKey } from '../jwt/sign';
