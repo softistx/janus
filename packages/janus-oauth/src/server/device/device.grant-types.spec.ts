@@ -36,7 +36,7 @@ const refresh = (token: string) => ({
 
 describe('device client: the grantTypes list is taken as written', () => {
 	it('a device-only client gets no refresh token', async () => {
-		const { tokens , inserted } = await deviceTokens([DEVICE_GRANT]);
+		const { tokens, inserted } = await deviceTokens([DEVICE_GRANT]);
 		expect(tokens.access_token).toBeString();
 		expect('refresh_token' in tokens).toBe(false);
 		expect(inserted).toHaveLength(0);
