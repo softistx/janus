@@ -1,6 +1,6 @@
-import type { OAuthAccessTokenRecord, OAuthStore } from '../types';
+import type { OAuthStore } from '../types';
 import type { MemoryContext } from './context';
-import { copy, copyOrNull, hashed } from './records';
+import { copy, copyAccess, copyOrNull, hashed } from './records';
 
 type TokenMethods = Pick<
 	OAuthStore,
@@ -11,14 +11,6 @@ type TokenMethods = Pick<
 	| 'findRefreshToken'
 	| 'revokeRefreshToken'
 >;
-
-/** An access token copied, its actor with it. */
-function copyAccess(token: OAuthAccessTokenRecord): OAuthAccessTokenRecord {
-	const { actor, ...rest } = token;
-	return actor === undefined
-		? copy(rest)
-		: { ...copy(rest), actor: { ...actor } };
-}
 
 export function tokenStore({ access, refresh }: MemoryContext): TokenMethods {
 	return {

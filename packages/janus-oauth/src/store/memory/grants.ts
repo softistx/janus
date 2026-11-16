@@ -164,6 +164,11 @@ export function grantStore(state: MemoryContext): GrantMethods {
 					access.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
 				}
 			}
+			for (const [hash, token] of refresh) {
+				if (token.clientId === clientId && token.revokedAt === null) {
+					refresh.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
+				}
+			}
 			return revoked;
 		},
 		async revokeGrantsByResource(selector, at, options) {

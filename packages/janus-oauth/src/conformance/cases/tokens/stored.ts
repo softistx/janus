@@ -214,6 +214,15 @@ export const tokenStoredCases: readonly OAuthStoreCase[] = [
 			);
 			const found = await store.findAccessToken(plain.tokenHash);
 			equal(found?.actor, undefined, 'a token without an actor has none');
+			const mutable = await store.findAccessToken(delegated.tokenHash);
+			if (mutable?.actor !== undefined) {
+				(mutable.actor as { sub: string }).sub = 'tampered';
+			}
+			equal(
+				(await store.findAccessToken(delegated.tokenHash))?.actor,
+				delegated.actor,
+				'a caller mutating a read actor does not reach the store',
+			);
 			ok(
 				found !== null && !('actor' in found),
 				'no actor key on a plain token',
