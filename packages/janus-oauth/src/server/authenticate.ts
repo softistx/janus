@@ -128,7 +128,9 @@ export async function authenticateRequest(
 			scopes: found.scopes,
 			bound: boundOf(found.grant),
 			jkt,
-			...(found.token.actor === undefined ? {} : { actor: found.token.actor }),
+			...(found.token.actor === undefined
+				? {}
+				: { actor: { ...found.token.actor } }),
 		},
 	};
 }

@@ -76,4 +76,38 @@ describe('the resource side of a delegated token', () => {
 		expect(plain).not.toBeInstanceOf(Response);
 		expect(plain).not.toHaveProperty('actor');
 	});
+
+	it('introspects an actor without a client id as act with no client_id key', async () => {
+		const env = await wire();
+		const { token } = await env.issue();
+		const insert = env.store.insertAccessToken.bind(env.store);
+		(env.store as { insertAccessToken: typeof insert }).insertAccessToken = (
+			record,
+		) => insert({ ...record, actor: { sub: 'agent-1' } });
+		const answer = await env.exchange(token);
+		const introspected = await env.oauth.introspect({
+			token: answer.access_token,
+		});
+		expect(introspected).toMatchObject({ act: { sub: 'agent-1' } });
+		expect((introspected as { act: object }).act).not.toHaveProperty(
+			'client_id',
+		);
+	});
+
+	it('hands out a copy of the actor: mutating it changes no later authenticate', async () => {
+		const env = await wire();
+		const { token } = await env.issue();
+		const answer = await env.exchange(token);
+		const first = await env.oauth.authenticate(bearer(answer.access_token), {
+			resource,
+		});
+		(first?.actor as { sub: string }).sub = 'tampered';
+		const second = await env.oauth.authenticate(bearer(answer.access_token), {
+			resource,
+		});
+		expect(second?.actor).toEqual({
+			sub: exchangerId,
+			clientId: exchangerId,
+		});
+	});
 });

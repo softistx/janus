@@ -1,5 +1,6 @@
 /** Token introspection (RFC 7662) of an access token. */
 
+import { actClaim } from '../jwt/sign';
 import { resolveAccessToken } from './access';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
@@ -81,15 +82,6 @@ export async function introspect(
 		iss: ctx.issuer,
 		...(found.jti === null ? {} : { jti: found.jti }),
 		...(jkt === null ? {} : { cnf: { jkt } }),
-		...(token.actor === undefined
-			? {}
-			: {
-					act: {
-						sub: token.actor.sub,
-						...(token.actor.clientId === undefined
-							? {}
-							: { client_id: token.actor.clientId }),
-					},
-				}),
+		...(token.actor === undefined ? {} : { act: actClaim(token.actor) }),
 	};
 }
