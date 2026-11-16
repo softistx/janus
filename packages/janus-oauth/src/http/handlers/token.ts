@@ -4,7 +4,7 @@ import { json, methodNotAllowed, type OAuthHandler } from '../respond';
 import { guarded, type HandlerContext } from './context';
 
 /**
- * `POST`, form body: the `authorization_code`, `refresh_token` and device
+ * `POST`, form body: the `authorization_code`, `refresh_token`, token exchange (RFC 8693) and device
  * (`urn:ietf:params:oauth:grant-type:device_code`, RFC 8628 §3.4) grants. A
  * `client_secret_basic` client authenticates in the Basic header; a public
  * client sends `client_id` in the body.

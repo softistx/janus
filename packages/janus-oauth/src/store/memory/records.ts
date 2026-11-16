@@ -1,3 +1,5 @@
+import type { OAuthAccessTokenRecord } from '../types';
+
 const HASH = /^[0-9a-f]{64}$/;
 
 /** The hash checked: a store of this package never holds a secret, so a plain code or token is a bug at the caller. */
@@ -26,3 +28,13 @@ export function copy<T extends object>(record: T): T {
 export const copyOrNull = <T extends object>(
 	record: T | undefined,
 ): T | null => (record === undefined ? null : copy(record));
+
+/** An access token copied, its actor with it. */
+export function copyAccess(
+	token: OAuthAccessTokenRecord,
+): OAuthAccessTokenRecord {
+	const { actor, ...rest } = token;
+	return actor === undefined
+		? copy(rest)
+		: { ...copy(rest), actor: { ...actor } };
+}

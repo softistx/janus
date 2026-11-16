@@ -417,6 +417,56 @@ if ('refused' in result) {
 
 A bound token sent as `Bearer` is refused. `dpop_jkt` binds the code at `/authorize` and `/par`; a public client's refresh token is bound too, a confidential client's is not. `bearerCaller`, introspection (`token_type: 'DPoP'`, `cnf`) and `@softistx/janus-oidc`'s userinfo take it as well. The guide has the options, the nonce retry, the refusals and the proxy rule: [DPoP](docs/guide/dpop.md).
 
+### Token exchange: delegated access tokens (RFC 8693)
+
+A confidential service trades a user's access token for a narrower one of its own. Off until you set `tokenExchange` and the client lists the grant; your `policy` decides each exchange, and `null` refuses it:
+
+```ts
+import {
+	createMemoryOAuthStore,
+	createOAuthServer,
+	TOKEN_EXCHANGE_GRANT,
+} from '@softistx/janus-oauth';
+
+const oauth = createOAuthServer({
+	auth,
+	store: createMemoryOAuthStore(),
+	issuer: 'https://id.example.com',
+	resources: { 'https://api.example.com/mcp': { scopes: ['read', 'write'] } },
+	tokenExchange: {
+		policy: ({ clientId, subject, scopes, resource }) =>
+			clientId === 'reports-service' &&
+			subject.clientId === 'web-app' && // only tokens the web app issued
+			resource === 'https://reports.example.com/api' && // the exchange may re-target another resource
+			subject.scopes.includes('read')
+				? { mode: 'delegation', scopes: scopes.filter((s) => s === 'read') }
+				: null, // access_denied
+	},
+});
+
+// Never implied, never for a public client, never through /register: you create the client.
+const { client, clientSecret } = await oauth.createClient({
+	name: 'Reports service',
+	redirectUris: [],
+	tokenEndpointAuthMethod: 'client_secret_basic',
+	grantTypes: [TOKEN_EXCHANGE_GRANT],
+});
+
+// POST /token with Basic client credentials, then:
+const answer = await oauth.exchange(
+	{
+		grant_type: TOKEN_EXCHANGE_GRANT,
+		subject_token: usersAccessToken,
+		subject_token_type: 'urn:ietf:params:oauth:token-type:access_token',
+		scope: 'read',
+	},
+	{ clientId: client.id, clientSecret: clientSecret ?? '' },
+);
+// answer.access_token, answer.issued_token_type; never a refresh_token
+```
+
+The new token is for the same user, holds at most the subject token's live scopes, never outlives it, and lives under its grant, so revoking the grant (or the client) closes it. `delegation` adds `act` (the JWT claim, the introspection field, `principal.actor`, `caller.actor`); `impersonation` does not. No chains, one DPoP proof key for both tokens, no `id_token` from `@softistx/janus-oidc`. The guide has the request, the policy, the ceilings and every refusal: [Token exchange](docs/guide/token-exchange.md).
+
 ### The store
 
 `OAuthStore` holds six kinds of record:
@@ -543,10 +593,11 @@ example to copy.
 
 | Export | What it is |
 | --- | --- |
-| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`, `deviceAuthorization`, `pushedAuthorizationRequests`, `dpop`. Also `authenticateRequest(request, { resource })` (the principal, or the refusal to challenge with), `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
+| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`, `deviceAuthorization`, `pushedAuthorizationRequests`, `dpop`, `tokenExchange`. Also `authenticateRequest(request, { resource })` (the principal, or the refusal to challenge with), `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
 | `oauth.authorizeDevice(params, credentials?)`, `deviceRequest(userCode)`, `approveDevice(who, userCode, options?)`, `denyDevice(userCode)`, `exchangeDeviceCode(params, credentials?)`, `oauth.deviceAuthorization` | The device grant (RFC 8628), on the server `createOAuthServer({ deviceAuthorization: { verificationUri } })` answers; each throws an `OAuthError` (`unsupported_grant_type`) when the option is unset. Types `OAuthDeviceAuthorization` (the endpoint's answer: `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in`, `interval`), `OAuthDeviceRequestView` and `OAuthDeviceOptions` (the `deviceAuthorization` option). Options `deviceAuthorization: { verificationUri, dynamicClients? }` (`dynamicClients` default `false`: whether `/register` may offer the grant), `lifetimes.deviceCode` (`'10m'`), `lifetimes.devicePollInterval` (`'5s'`), both above zero, `endpoints.deviceAuthorization`. [Guide](docs/guide/device.md) |
 | `oauth.pushAuthorizationRequest(params, credentials?)`, `oauth.pushedAuthorizationRequests`, `OAuthPushedAuthorization`, `OAuthPushedRequestOptions` | Pushed authorization requests (RFC 9126), on the server `createOAuthServer({ pushedAuthorizationRequests: {} })` answers; the method throws an `OAuthError` (`invalid_request`) when the option is unset. `OAuthPushedAuthorization` is the endpoint's answer (`requestUri`, `expiresIn`); `OAuthPushedRequestOptions` is `{ required? }` (`required` defaults to `false`; `true` makes every client push). Options `lifetimes.pushedRequest` (`'60s'`, above zero, not longer than `lifetimes.request`), `endpoints.pushedAuthorizationRequest`; a client's `requirePushedAuthorizationRequests` (`createClient`, the record, registration's `require_pushed_authorization_requests`). `OAuthError` gains the code `invalid_request_uri`. [Guide](docs/guide/par.md) |
 | `OAuthDPoPOptions`, `DPoPReplayCache`, `createMemoryDPoPReplayCache()`, `createDPoPNonces()`, `DPoPNonces`, `replayKey()`, `verifyDPoPProof()`, `jwkThumbprint()`, `DPoPProof`, `DPoPProofCheck`, `DPoPAlgorithm`, `DPoPRequest`, `OAuthAuthentication`, `OAuthRefusal`, `OAuthAuthenticateInput`, `UseDPoPNonceError` | DPoP (RFC 9449), on the server `createOAuthServer({ dpop })` answers. `dpop: { algorithms?, proofLifetime?, required?, nonce?, replay? }` (a `TypeError` unless `replay` or `nonce` is given); the replay port `spend(key, expiresAt)` and its memory reference; `oauth.dpop` (`false` or `{ required, algorithms }`); a client's `dpopBoundAccessTokens` (`createClient`, the record, registration's `dpop_bound_access_tokens`); `principal.jkt`; the trailing `DPoPRequest` (`{ proof, method, url }`) of `exchange`, `exchangeCode`, `exchangeRefreshToken`, `exchangeDeviceCode` and `pushAuthorizationRequest`; `UseDPoPNonceError` is the `OAuthError` of `use_dpop_nonce` and carries the `nonce` for the header. `OAuthError` gains the codes `invalid_dpop_proof` and `use_dpop_nonce`. [Guide](docs/guide/dpop.md) |
+| `TOKEN_EXCHANGE_GRANT`, `OAuthTokenExchangeOptions`, `OAuthTokenExchangeContext`, `OAuthTokenExchangePolicy`, `OAuthTokenActor` | The token exchange grant (RFC 8693), on the server `createOAuthServer({ tokenExchange: { policy } })` answers. `policy(context)` gets `{ clientId, subject: { userId, clientId, scopes, resource }, actor, scopes, resource }` and answers `{ mode: 'delegation' \| 'impersonation', scopes? }` or `null` (`access_denied`); a missing function is a `TypeError`. `OAuthTokenResponse.issued_token_type?` is the access-token URN on this grant only; `OAuthPrincipal.actor?` and `BearerCaller.actor?` are an `OAuthTokenActor` (`{ sub, clientId? }`) for a delegated token, and the stored access token record has the same optional `actor`. Introspection answers `act`. `OAuthServer.tokenExchange` is a `boolean`: true when the grant is served. `OAuthError` gains no code. [Guide](docs/guide/token-exchange.md) |
 | `OAuthDeviceAuthorizations`, `OAuthDeviceAuthorizationRecord`, `OAuthDeviceDecision`, `OAuthDevicePoll`, `OAuthDevicePollExpectation`, `OAUTH_DEVICE_SLOW_DOWN_MS` | The optional store capability of the device grant: four methods, all or none (`insertDeviceAuthorization`, `findDeviceAuthorization`, `decideDeviceAuthorization`, `pollDeviceAuthorization`), the poll's answers, and the 5 000 ms a `slow_down` adds to the interval ([store guide](docs/guide/store.md#device-authorizations-optional-capability)) |
 | `OAuthError` | A refusal in RFC 6749 form: `code` (RFC 8628 adds `authorization_pending`, `slow_down`, `expired_token` and `unauthorized_client`), `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
 | `NoSigningKeyError` | An `OAuthError` `temporarily_unavailable` (status 503): JWT access tokens are on and the key store holds no `current` key. The token endpoint answers 503; the code is not spent |
@@ -556,13 +607,13 @@ example to copy.
 | `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS` | Frozen `lifetimes` and `registration` for an MCP-facing server, to spread into `createOAuthServer`; loopback redirects match any port |
 | `OAuthBound`, `OAuthGrantListOptions` | `{ type, id }`, the object a grant is bound to (`approve`'s `bound`, `principal.bound`, `grant.bound`), and `grants.list`'s `{ bound? }` filter |
 | `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check. `listClients`, `listClientGrants`, `revokeClientGrants` and `listBoundGrants` (bound grants) are optional; without them the admin calls of `oauth.grants` throw a `TypeError` |
-| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType`, `DEVICE_GRANT` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token' \| 'urn:ietf:params:oauth:grant-type:device_code'`, the `grantTypes` of a client, enforced (absent means the first two; an explicit list is taken as written; the device grant is never implied); `DEVICE_GRANT` is that URN as a constant |
+| `OAuthPage`, `OAuthPageOptions`, `oauthPageLimit()`, `OAuthClientGrantView`, `OAuthClientGrantType`, `DEVICE_GRANT` | The `{ items, nextCursor }` page; `{ cursor?, limit? }` (limit default 50, at most 500, else `TypeError`) and the function that applies that rule; an admin grant row (`userId`, `revokedAt` included); `'authorization_code' \| 'refresh_token' \| 'urn:ietf:params:oauth:grant-type:device_code' \| 'urn:ietf:params:oauth:grant-type:token-exchange'`, the `grantTypes` of a client, enforced (absent means the first two; an explicit list is taken as written; the device and token exchange grants are never implied); `DEVICE_GRANT` is that URN as a constant |
 | `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findCurrentKey(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
 | `OAuthAccessTokens`, `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection`, `OAuthIntrospectOptions` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request, client)` answering `boolean \| { resources }` for an authenticated confidential client; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
-| `AccessTokenClaimsHook`, `AccessTokenClaimsContext`, `RESERVED_ACCESS_TOKEN_CLAIMS` | The `accessTokens.claims` option: `{ subject, clientId, scopes, audience }` in, extra JWT claims out; the ten reserved claims (`cnf` included) are refused with a `TypeError` |
+| `AccessTokenClaimsHook`, `AccessTokenClaimsContext`, `RESERVED_ACCESS_TOKEN_CLAIMS` | The `accessTokens.claims` option: `{ subject, clientId, scopes, audience }` in, extra JWT claims out; the twelve reserved claims (`cnf`, `act` and `may_act` included) are refused with a `TypeError` |
 | `OAuthTokenResponseHook`, `OAuthTokenResponseContext`, `STANDARD_TOKEN_FIELDS` | The `tokenResponse` option: data in (tokens, client, user, scopes, grant, `nonce`, `authTime`, `amr`, `acr`), extra fields out; the five standard fields are refused |
 | `OAuthClientCredentials`, `OAuthClientInfo`, `OAuthNewClient`, `OAuthCreatedClient`, `basicCredentials()` | Client authentication: the decoded Basic credentials, a client without its `secretHash`, `createClient`'s input and answer, and the header reader |
 | `OAuthOpenIdFields`, `OAuthClientAuthMethod` | The optional record fields (`nonce`, `authTime`, `amr`, `acr`) and `'none' \| 'client_secret_basic'` |
@@ -578,6 +629,8 @@ example to copy.
 **DPoP needs a replay cache or a nonce, and one cache across instances.** `dpop: {}` is a `TypeError`; the memory cache is per process, so several instances behind a load balancer each accept a proof once. Use `createMongoDPoPReplayCache(db)` (and `syncMongoOAuth(db)` first: four validators change). Behind a proxy the proof's `htu` is the public URL: set `issuer` to the public origin, and pass the public `url` to `authenticateRequest`. [Troubleshooting](docs/troubleshooting.md#dpop)
 
 **`protectedResource({ dpop: { required: true } })` refuses nothing.** It shapes the challenge and the metadata; `bearerCaller` refuses an unbound bearer token (API keys pass), a caller of `authenticate` / `authenticateRequest` checks `principal.jkt !== null` itself, and tokens issued before `required` stay valid until they lapse.
+
+**Token exchange widens types and is opt-in twice.** `OAuthClientGrantType` and the `tokenResponse` context's `grantType` gain the token-exchange URN (an exhaustive `switch` stops compiling), `RESERVED_ACCESS_TOKEN_CLAIMS` gains `act` and `may_act` (an `accessTokens.claims` hook that returned `act` now throws), `OAuthServer` gains a required `tokenExchange: boolean` (a hand-built server double must add it), and `OAuthPrincipal` and `BearerCaller` gain an optional `actor`: a delegated token's `userId` is still the user, so audit the actor too. Dynamic registration and metadata documents refuse the URN, an exchange never issues a refresh token, and a subject token and an actor token bound to different DPoP keys cannot be exchanged together. **A third-party store must pass `tokens.actor` and `grants.revokeClientForeign`**, or the actor is lost and revoking a client leaves its delegated tokens alive ([store](docs/guide/store.md#delegated-tokens-and-the-actor)). [Troubleshooting](docs/troubleshooting.md#token-exchange)
 
 **`token_type` is `'Bearer' | 'DPoP'`.** An exhaustive `switch` over `OAuthTokenResponse['token_type']` or `OAuthIntrospection`'s stops compiling, `OAuthPrincipal.jkt` is `string | null`, and `cnf` is a reserved JWT claim.
 
@@ -696,6 +749,7 @@ replayable secret.
 
 - [Guides](docs/README.md) — the authorization flow, registration, refresh and grants, endpoints and MCP, GraphQL, the store, end to end
 - [DPoP](docs/guide/dpop.md) — RFC 9449: turning it on, replay cache or nonce, binding at the token endpoint, refresh rules, the resource side, the refusals
+- [Token exchange](docs/guide/token-exchange.md) — RFC 8693: enabling it, the request, the policy, `act`, DPoP, revocation, the refusals
 - [Pushed authorization requests](docs/guide/par.md) — RFC 9126: pushing the request, `request_uri`, requiring it per server or client, the errors
 - [Device authorization](docs/guide/device.md) — RFC 8628: the flow, the verification page, polling, the security rules
 - [Signing keys](docs/guide/keys.md) — rotation, the JWKS, writing an adapter
@@ -707,7 +761,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Seventy-three plausible mistakes, seventy-three refused at compile time.**
+**Eighty-two plausible mistakes, eighty-two refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
@@ -716,7 +770,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, a `createClient` with `private_key_jwt`, a `bound` given as its id alone or without its `type`, a write to an `OAuthBound`'s field, a read of `principal.bound.id` without the `null` check, a `bearerCaller` result used as a caller before narrowing out the `Response`, a `bearerCaller` with no `resource`, and a `bound` resolver option whose `allowed` is a flag or missing, and, for the device grant, a grant type written `'device_code'` instead of its URN, `deviceAuthorization: {}` or with a `URL` as its `verificationUri` or a non-boolean `dynamicClients`, a `lifetimes.deviceCode` of `'10 minutes'`, a `beforeUserCodeLookup` that is a label, not a function, an `approveDevice` that binds to a bare id or takes a numeric user code, a `decideDeviceAuthorization` decision that is approved with no `grantId` or is neither approved nor denied, and a `pollDeviceAuthorization` with no `expect` or an `expect` with no `resource`; and, for pushed authorization requests, a `pushedAuthorizationRequests` that is a boolean, a `required` that is a word, a `lifetimes.pushedRequest` of `'60 seconds'`, a client's `requirePushedAuthorizationRequests` that is a word, a write to the answer's `requestUri`, an `expiresIn` read as a string and a `pushAuthorizationRequest` given a bare client id.
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, a `createClient` with `private_key_jwt`, a `bound` given as its id alone or without its `type`, a write to an `OAuthBound`'s field, a read of `principal.bound.id` without the `null` check, a `bearerCaller` result used as a caller before narrowing out the `Response`, a `bearerCaller` with no `resource`, and a `bound` resolver option whose `allowed` is a flag or missing, and, for the device grant, a grant type written `'device_code'` instead of its URN, `deviceAuthorization: {}` or with a `URL` as its `verificationUri` or a non-boolean `dynamicClients`, a `lifetimes.deviceCode` of `'10 minutes'`, a `beforeUserCodeLookup` that is a label, not a function, an `approveDevice` that binds to a bare id or takes a numeric user code, a `decideDeviceAuthorization` decision that is approved with no `grantId` or is neither approved nor denied, and a `pollDeviceAuthorization` with no `expect` or an `expect` with no `resource`; and, for pushed authorization requests, a `pushedAuthorizationRequests` that is a boolean, a `required` that is a word, a `lifetimes.pushedRequest` of `'60 seconds'`, a client's `requirePushedAuthorizationRequests` that is a word, a write to the answer's `requestUri`, an `expiresIn` read as a string and a `pushAuthorizationRequest` given a bare client id; and, for token exchange, a `tokenExchange` that is a flag or has no `policy`, a grant type written `'token-exchange'` instead of its URN, a policy with no `mode` or a mode that is neither `'delegation'` nor `'impersonation'`, a policy's `scopes` that is a string, a hook that answers a string, and a write to the context's `subject.userId` or push to its `scopes`.
 
 The device store methods (`insertDeviceAuthorization`, `findDeviceAuthorization`, `decideDeviceAuthorization`, `pollDeviceAuthorization`) are optional on `OAuthStore`, like `listBoundGrants`, so the compiler cannot say that a store has all four or none: that is a run-time check (`assertOAuthStore` throws a `TypeError` naming the missing one, and `createOAuthServer({ deviceAuthorization })` one over a store with none).
 

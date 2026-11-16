@@ -38,6 +38,11 @@ import {
 	resolveAccessTokenClaims,
 	resolveSigningKeys,
 } from './signing-keys';
+import {
+	type OAuthTokenExchangeOptions,
+	resolveTokenExchange,
+	type TokenExchangeContext,
+} from './token-exchange/options';
 import type { OAuthTokenResponseHook } from './token-response';
 import { absoluteUrl } from './url';
 
@@ -89,6 +94,8 @@ export interface OAuthServerOptions {
 	readonly pushedAuthorizationRequests?: OAuthPushedRequestOptions;
 	/** Turns on DPoP sender-constrained tokens (RFC 9449): see `OAuthDPoPOptions`. */
 	readonly dpop?: OAuthDPoPOptions;
+	/** Turns on the token exchange grant (RFC 8693): see `OAuthTokenExchangeOptions`. Clients still list the grant in `grantTypes`. */
+	readonly tokenExchange?: OAuthTokenExchangeOptions;
 }
 
 /** What every flow reads: the options, validated once. */
@@ -120,6 +127,8 @@ export interface ServerContext {
 	readonly par: ParContext | null;
 	/** The DPoP settings, or `null` when they are off. */
 	readonly dpop: DPoPContext | null;
+	/** The token exchange settings, or `false` when the grant is off. */
+	readonly tokenExchange: TokenExchangeContext | false;
 	readonly clock: Clock;
 }
 
@@ -190,6 +199,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		device: resolveDevice(options, lifetimes),
 		par: resolvePar(options, lifetimes, times.requestMs),
 		dpop: resolveDPoP(options),
+		tokenExchange: resolveTokenExchange(options),
 		clock: options.clock ?? systemClock,
 	};
 }

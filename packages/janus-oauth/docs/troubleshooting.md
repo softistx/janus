@@ -25,6 +25,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Bound grants: [`approve: bound must be …`](#typeerror-approve-bound-must-be--type-id--a-type-of-1-to-64-characters-and-an-id-of-1-to-200), [`the store does not implement listBoundGrants`](#typeerror-approve-the-store-does-not-implement-listboundgrants-so-it-cannot-keep-a-grants-bound-object), [GraphQL `bound` errors](#bad_user_input-and-forbidden-from-approveoauthrequest-with-bound)
 - `bearerCaller`: [`Sessions are not accepted here`](#send-an-api-key-or-an-oauth-access-token-as-authorization-bearer-token-sessions-are-not-accepted-here), [`The token is unknown, expired, revoked or for another resource.`](#the-token-is-unknown-expired-revoked-or-for-another-resource), [`The sign-in store cannot answer.`](#the-sign-in-store-cannot-answer-retry-shortly)
 - Device authorization: [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-device-authorization-grant), [`unsupported_grant_type`](#unsupported_grant_type-the-device-authorization-grant-is-not-enabled-on-this-server), [the store capability `TypeError`](#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization), [`expired_token` and `invalid_grant`](#expired_token-and-invalid_grant-on-a-device-poll), [`slow_down`](#slow_down-polled-too-fast-wait-n-seconds-between-polls), [`authorization_pending`](#authorization_pending-the-user-has-not-decided-yet), [`the user code is unknown`](#invalid_request-the-user-code-is-unknown-already-decided-or-lapsed), [`approveDevice: freshWithin is set …`](#typeerror-approvedevice-freshwithin-is-set-so-pass-the-authenticated-that-consent-or-authauthenticate-answered-not-a-bare-user)
+- Token exchange: [`unsupported_grant_type`](#unsupported_grant_type-the-token-exchange-grant-is-not-enabled-on-this-server), [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-token-exchange-grant), [a public client](#invalid_client-client-authentication-is-required-only-a-confidential-client-client_secret_basic-may-do-this), [`access_denied`](#access_denied-the-token-exchange-policy-refused-this-exchange), [the policy's answer](#typeerror-tokenexchangepolicy-must-answer--mode-delegation--impersonation-scopes--or-null), [`tokenExchange.policy must be a function`](#typeerror-createoauthserver-tokenexchangepolicy-must-be-a-function), [`createClient: …`](#typeerror-createclient-the-token-exchange-grant-needs-a-confidential-client-tokenendpointauthmethod-client_secret_basic--createclient-granttypes-lists-the-token-exchange-grant-which-needs-the-server-to-offer-it-the-tokenexchange-option-of-createoauthserver), [registration refuses the URN](#invalid_client_metadata-grant_types-the-token-exchange-grant-is-not-offered-to-dynamically-registered-clients), [the token pair](#invalid_request-subject_token-is-required--subject_token_type-is-given-without-subject_token--subject_token-is-given-without-subject_token_type--subject_token_type-must-be-urnietfparamsoauthtoken-typeaccess_token), [`requested_token_type`](#invalid_request-requested_token_type-must-be-urnietfparamsoauthtoken-typeaccess_token), [an unknown subject or actor token](#invalid_grant-the-subject-token-is-unknown-expired-or-revoked--the-actor-token-is-unknown-expired-or-revoked), [already delegated](#invalid_grant-the-subject-token-is-already-delegated-it-cannot-be-exchanged-again--the-actor-token-is-already-delegated-it-cannot-act-again), [an exchanged token as subject or actor](#invalid_grant-the-subject-token-was-itself-exchanged-it-cannot-be-exchanged-again--the-actor-token-was-itself-exchanged-it-cannot-act), [the client revoked mid-exchange](#invalid_grant-the-exchanging-client-was-deleted-or-lost-the-token-exchange-grant), [another client's actor token](#invalid_grant-the-actor-token-was-not-issued-to-the-exchanging-client), [a bound token with no proof](#invalid_grant-the-subject-token-is-bound-to-a-dpop-key-send-a-proof-of-that-key-and-the-actor-token-), [the proof's key](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-subject-token-is-bound-to-and-the-actor-token-), [`the subject token has lapsed`](#invalid_grant-the-subject-token-has-lapsed), [`scope asks for more`](#invalid_scope-scope-asks-for-more-than-the-subject-token-holds), [no scope left](#invalid_scope-no-scope-is-left-the-target-resource-offers-none-of-what-the-subject-token-holds-and-the-request-asks-for--the-policy-allows-none-of-the-requested-scopes), [`invalid_target`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for--resource-and-audience-name-different-targets)
 - Pushed authorization requests: [`invalid_request_uri`](#invalid_request_uri-request_uri-is-unknown-already-used-or-lapsed), [`pushed authorization request required`](#invalid_request-pushed-authorization-request-required), [`this server does not offer`](#invalid_request-this-client-requires-pushed-authorization-requests-which-this-server-does-not-offer), [`lifetimes.pushedRequest`](#typeerror-createoauthserver-lifetimespushedrequest-must-not-be-longer-than-lifetimesrequest), [`createClient: requirePushedAuthorizationRequests`](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)
 - DPoP: [`this server / client requires DPoP-bound access tokens`](#invalid_dpop_proof-this-server-requires-dpop-bound-access-tokens-send-a-dpop-proof--this-client-requires-dpop-bound-access-tokens-send-a-dpop-proof), [the proof's shape and limits](#dpop), [`the proof is too old`](#invalid_dpop_proof-the-proof-is-too-old--the-proof-is-from-the-future), [`htm` / `htu`](#invalid_dpop_proof-htm-does-not-match--htu-does-not-match), [`the proof was already used`](#invalid_dpop_proof-the-proof-was-already-used), [the key a code or refresh token is bound to](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-authorization-request-announced), [`use_dpop_nonce`](#use_dpop_nonce-the-proof-needs-the-current-nonce), [a 401 `DPoP` challenge at a resource](#401-dpop-errorinvalid_token-at-a-resource), [the wiring `TypeError`s](#typeerror-createoauthserver-dpop-needs-dpopreplay-creatememorydpopreplaycache-for-a-single-instance-or-the-mongo-cache-of-janus-oauth-mongo-unless-dpopnonce-is-set)
 - Consent: [`allow at least one scope`](#invalid_scope-allow-at-least-one-scope-or-deny-the-request), [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
@@ -291,16 +292,16 @@ proxy does not rewrite or strip the header.
 **When:** `oauth.createClient()` with a name that is empty or has control or
 bidirectional characters, no redirect URI (required only when `grantTypes` is unset or includes `authorization_code`: a device-only client may pass `redirectUris: []`), a redirect URI the rules refuse
 (`http:` outside localhost, a fragment, …), or a `tokenEndpointAuthMethod` other
-than `none` or `client_secret_basic`, or a `grantTypes` list with neither `authorization_code` nor the device URN (`[]`, `['refresh_token']`: such a client could use no grant). The messages: `createClient: name is
+than `none` or `client_secret_basic`, or a `grantTypes` list with none of `authorization_code`, the device URN and the token-exchange URN (`[]`, `['refresh_token']`: such a client could use no grant). The messages: `createClient: name is
 required`, `createClient: redirectUris needs at least one URI`,
 `createClient: tokenEndpointAuthMethod must be none or client_secret_basic` and
-`createClient: grantTypes must hold authorization_code or urn:ietf:params:oauth:grant-type:device_code, …` and `createClient: requirePushedAuthorizationRequests must be a boolean` ([entry](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)).
+`createClient: grantTypes must hold authorization_code or urn:ietf:params:oauth:grant-type:device_code or urn:ietf:params:oauth:grant-type:token-exchange, else the client can use no grant (refresh_token alone, or [], is inert)` and `createClient: requirePushedAuthorizationRequests must be a boolean` ([entry](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)).
 
 **Why:** the input comes from your code, so it is a `TypeError`; the same
 problems from a registration request are `invalid_client_metadata` /
 `invalid_redirect_uri`.
 
-**Fix:** pass a short plain-text `name`, `https:` (or loopback) `redirectUris` and, for `grantTypes`, `authorization_code` or the device URN (with `refresh_token` beside it for a client that refreshes).
+**Fix:** pass a short plain-text `name`, `https:` (or loopback) `redirectUris` and, for `grantTypes`, `authorization_code`, the device URN or the token-exchange URN (with `refresh_token` beside it for a client that refreshes).
 
 ### `invalid_client`: `the caller is not allowed to introspect tokens`
 
@@ -359,7 +360,7 @@ registration: {
 
 ### `invalid_client_metadata`
 
-**When:** `POST /register` with a body that is not `application/json` (`the body must be application/json`), is not valid JSON (`the body is not valid JSON`), is not an object (`the registration request must be a JSON object`), or asks for something this server does not offer (a `token_endpoint_auth_method` other than `none` or `client_secret_basic`, another grant type). More descriptions: `grant_types may only hold authorization_code and refresh_token`, `response_types may only hold code`, and for `client_name`: `client_name must be a string`, `client_name must not contain control characters`, `client_name must not contain bidirectional controls` (U+202A to U+202E, U+2066 to U+2069), `client_name is longer than 100 characters`.
+**When:** `POST /register` with a body that is not `application/json` (`the body must be application/json`), is not valid JSON (`the body is not valid JSON`), is not an object (`the registration request must be a JSON object`), or asks for something this server does not offer (a `token_endpoint_auth_method` other than `none` or `client_secret_basic`, another grant type). More descriptions: `grant_types may only hold authorization_code and refresh_token`, `grant_types: the token exchange grant is not offered to dynamically registered clients` ([entry](#invalid_client_metadata-grant_types-the-token-exchange-grant-is-not-offered-to-dynamically-registered-clients)), `response_types may only hold code`, and for `client_name`: `client_name must be a string`, `client_name must not contain control characters`, `client_name must not contain bidirectional controls` (U+202A to U+202E, U+2066 to U+2069), `client_name is longer than 100 characters`.
 
 **Why:** only public (`none`) and `client_secret_basic` clients using `authorization_code` and `refresh_token` are registered.
 
@@ -387,6 +388,7 @@ A server with dynamic registration `'off'` answers `invalid_request`: `dynamic c
 - `createOAuthServer: registration.dynamic.redirectUris needs at least one URI (use "off" to refuse registration)`, or `…redirectUris: a URI <problem>`.
 - `createOAuthServer: defaultResource must be one of the resources`: it is compared with the keys of `resources`, exactly.
 - `createOAuthServer: tokenResponse must be a function`.
+- `createOAuthServer: tokenExchange.policy must be a function` ([entry](#typeerror-createoauthserver-tokenexchangepolicy-must-be-a-function)).
 - `metadata documents: timeoutMs and maxBytes must be positive`.
 
 **Why:** the options are checked once, at wiring time, so a bad value fails at startup and not at the first request.
@@ -811,6 +813,142 @@ Pushed authorization requests ([guide](guide/par.md)); every refusal is an `OAut
 
 **When:** `oauth.createClient({ …, requirePushedAuthorizationRequests: 'yes' })` from plain JavaScript or a cast.
 **Fix:** pass `true` or `false`, or leave it out. The same field at registration (`require_pushed_authorization_requests`) is `invalid_client_metadata`: "require_pushed_authorization_requests must be a boolean".
+
+## Token exchange
+
+The token exchange grant ([guide](guide/token-exchange.md)); every refusal is an `OAuthError` before anything is minted, status 400 (401 for `invalid_client`). At `/token` an `invalid_grant` reaches the client with the one uniform description; the messages below are what `onError` receives and what a direct `oauth.exchange()` throws.
+
+### `unsupported_grant_type`: `the token exchange grant is not enabled on this server`
+
+**When:** a `/token` request with `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`.
+**Why:** `tokenExchange` is not set on `createOAuthServer`.
+**Fix:** `createOAuthServer({ …, tokenExchange: { policy: ({ clientId, subject }) => (clientId === 'reports-service' && subject.clientId === 'web-app' ? { mode: 'delegation' } : null) } })`. Always compare `subject.clientId` too, or the service may exchange any client's tokens.
+
+### `unauthorized_client`: `this client is not registered for the token exchange grant`
+
+**When:** the exchange, with a valid client.
+**Why:** a client takes the grant only by listing `urn:ietf:params:oauth:grant-type:token-exchange` in its `grantTypes`; it is never implied, not even by an absent list.
+**Fix:**
+
+```ts
+import { TOKEN_EXCHANGE_GRANT } from '@softistx/janus-oauth';
+
+await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []), TOKEN_EXCHANGE_GRANT] });
+```
+
+### `invalid_client`: `client authentication is required: only a confidential client (client_secret_basic) may do this`
+
+**When:** a public client sends `client_id` in the body to the exchange (a confidential client with no Basic header gets `client authentication is required: this client uses client_secret_basic`).
+**Why:** the exchange acts for a user with the service's own authority, so it needs a secret.
+**Fix:** a `client_secret_basic` client, sending `Authorization: Basic …` ([client authentication](guide/client-authentication.md)).
+
+### `access_denied`: `the token exchange policy refused this exchange`
+
+**When:** the exchange, everything else valid.
+**Why:** `tokenExchange.policy` answered `null`.
+**Fix:** decide in the policy from what it is given (`clientId`, `subject.clientId`, `subject.userId`, `subject.scopes`, `actor`, `scopes`, `resource`), and log it there: the client is told no more.
+
+### `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes? } or null`
+
+**When:** the exchange, after the policy ran.
+**Why:** the policy returned something else (`undefined` for a path that forgot to return, `true`, a mode that is misspelled, or `scopes` that is not an array, such as a string).
+**Fix:** return the object, or `null` to refuse.
+
+### `TypeError: createOAuthServer: tokenExchange.policy must be a function`
+
+**When:** `createOAuthServer()`.
+**Why:** `tokenExchange` is set without a `policy`: an exchange with no decision is not offered.
+**Fix:** `tokenExchange: { policy }`.
+
+### `TypeError: createClient: the token exchange grant needs a confidential client (tokenEndpointAuthMethod: client_secret_basic)` / `createClient: grantTypes lists the token exchange grant, which needs the server to offer it (the tokenExchange option of createOAuthServer)`
+
+**When:** `oauth.createClient({ grantTypes: [TOKEN_EXCHANGE_GRANT] })`.
+**Why:** the client is public, or the server has no `tokenExchange`.
+**Fix:** `tokenEndpointAuthMethod: 'client_secret_basic'`, and set `tokenExchange` on the server.
+
+### `invalid_client_metadata`: `grant_types: the token exchange grant is not offered to dynamically registered clients`
+
+**When:** `POST /register` (or `oauth.registerClient()`) with the exchange URN in `grant_types`; a client metadata document with it is refused too (`ClientMetadataError`, `reason: 'invalid_document'`: `grant_types: the token exchange grant is not offered to clients known by a metadata document`).
+**Why:** an anonymous client must not be able to exchange users' tokens, and there is no option that offers it.
+**Fix:** `oauth.createClient({ name, redirectUris: [], tokenEndpointAuthMethod: 'client_secret_basic', grantTypes: [TOKEN_EXCHANGE_GRANT] })`.
+
+### `invalid_request`: `subject_token is required` / `subject_token_type is given without subject_token` / `subject_token is given without subject_token_type` / `subject_token_type must be urn:ietf:params:oauth:token-type:access_token`
+
+**When:** the exchange. The same four exist for `actor_token` and `actor_token_type`.
+**Why:** each token travels with its type, and only `urn:ietf:params:oauth:token-type:access_token` is accepted: this server's access tokens, not an ID token, a refresh token or a token of another issuer.
+**Fix:** send `subject_token` and `subject_token_type=urn:ietf:params:oauth:token-type:access_token` together, and the actor's pair only when there is an actor.
+
+### `invalid_request`: `requested_token_type must be urn:ietf:params:oauth:token-type:access_token`
+
+**When:** the exchange with another `requested_token_type` (`id_token`, `jwt`, `refresh_token`).
+**Why:** the only type issued is an access token.
+**Fix:** omit the parameter, or send the access-token URN.
+
+### `invalid_grant`: `the subject token is unknown, expired or revoked` / `the actor token is unknown, expired or revoked`
+
+**When:** the exchange.
+**Why:** no live access token of this server matches. It lapsed, its grant was revoked, or it is a refresh token, a token of another issuer or a typo. Only the hash is looked up.
+**Fix:** the service asks the user's client for a fresh token, or the user signs in again.
+
+### `invalid_grant`: `the subject token is already delegated: it cannot be exchanged again` / `the actor token is already delegated: it cannot act again`
+
+**When:** the exchange, with the product of an earlier exchange as subject or actor.
+**Why:** no chains: a delegated token carries an `act`, and the policy was never asked to reason about a chain.
+**Fix:** exchange the user's original token again, not the exchanged one.
+
+### `invalid_grant`: `the subject token was itself exchanged: it cannot be exchanged again` / `the actor token was itself exchanged: it cannot act`
+
+**When:** the exchange, with the product of an earlier exchange as subject or actor, **impersonation included** (an impersonation token has no `act`, but it is issued to the exchanging client under the subject's grant, and that is what is refused).
+**Why:** no chains: the server never builds one. A client exchanging a token from its own grant gets a token like any other, which can be exchanged again; scopes still only narrow and the lifetime stays capped.
+**Fix:** exchange the user's original token again, not the exchanged one; as an actor, send a token the exchanging client holds under a grant of its own.
+
+### `invalid_grant`: `the exchanging client was deleted or lost the token exchange grant`
+
+**When:** the exchange, valid, while the client is deleted or its `grantTypes` lose the grant. (`revokeForClient` closes the tokens the client holds at that moment; it does not touch one being minted.)
+**Why:** the client lost the grant between the first check and the storing of the token; the token just stored is revoked and refused, never handed out.
+**Fix:** none for a revoked client; for a retry, restore the client's `grantTypes`.
+
+### `invalid_grant`: `the actor token was not issued to the exchanging client`
+
+**When:** the exchange with an `actor_token`.
+**Why:** the actor must be the exchanging client's own token; another client's token cannot be put forward by this one.
+**Fix:** send a token the same client holds, or omit `actor_token` for the client to act for itself.
+
+### `invalid_grant`: `the subject token is bound to a DPoP key: send a proof of that key` (and `the actor token …`)
+
+**When:** the exchange of a DPoP-bound token with no `DPoP` header.
+**Why:** a bound token is exchanged only with a proof of its key.
+**Fix:** send a proof ([the client's side](guide/dpop.md#a-clients-side-with-jose)).
+
+### `invalid_dpop_proof`: `the proof is not from the key the subject token is bound to` (and `the actor token …`)
+
+**When:** the exchange with a proof of another key, or of a key that holds one token but not the other.
+**Why:** one proof per request: **both** the subject token and the actor token must be bound to the proof's key (or be unbound), so two tokens bound to different keys can never be exchanged together.
+**Fix:** sign the proof with the key the tokens are bound to; if the two are bound to different keys, get one of them again under the other's key.
+
+### `invalid_grant`: `the subject token has lapsed`
+
+**When:** the exchange, a moment after the subject token was valid.
+**Why:** it lapsed between the lookup and the mint; the new token never outlives it.
+**Fix:** get a fresh subject token and retry.
+
+### `invalid_scope`: `scope asks for more than the subject token holds`
+
+**When:** the exchange with a `scope` the subject token does not hold now.
+**Why:** an exchange only narrows, and the ceiling is the scopes the subject token's grant still allows (a scope withdrawn since is not held).
+**Fix:** ask for a subset of `subject.scopes`, or omit `scope` to take them all.
+
+### `invalid_scope`: `no scope is left: the target resource offers none of what the subject token holds and the request asks for` / `the policy allows none of the requested scopes`
+
+**When:** the exchange, after the scopes were cut.
+**Why:** the intersection of the subject token's scopes, the request's `scope`, the target resource's scopes and (for the second message) the policy's `scopes` is empty.
+**Fix:** target a resource that offers one of them, or answer scopes the request can reach from the policy.
+
+### `invalid_target`: `resource is not one this server issues tokens for` / `resource and audience name different targets`
+
+**When:** the exchange with a `resource` or `audience` that is not a key of `resources`, or two that differ.
+**Why:** the target is one configured resource; `audience` is accepted only as the URL of one.
+**Fix:** send `resource` equal to a key of `resources` and drop `audience` (or send the same value); omit both to keep the subject token's resource.
 
 ## DPoP
 

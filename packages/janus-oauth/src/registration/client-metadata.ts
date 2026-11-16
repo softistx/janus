@@ -5,19 +5,23 @@ import {
 	DEVICE_GRANT,
 	OAUTH_CLIENT_GRANT_TYPES,
 	type OAuthClientGrantType,
+	TOKEN_EXCHANGE_GRANT,
 } from '../store/types';
 import { clientName } from './client-name';
 
 const GRANTS: readonly string[] = OAUTH_CLIENT_GRANT_TYPES;
 
-/** `a, b and c` for the grant types a message names, the device one only when it is offered. */
-export function grantList(offerDevice: boolean): string {
-	const names: readonly OAuthClientGrantType[] = offerDevice
-		? OAUTH_CLIENT_GRANT_TYPES
-		: OAUTH_CLIENT_GRANT_TYPES.filter((grant) => grant !== DEVICE_GRANT);
-	return offerDevice
-		? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
-		: names.join(', ');
+/** `a, b and c` for the grant types a message names: the device one only when it is offered, the token exchange one only when `offerExchange` (never to dynamic registration). */
+export function grantList(offerDevice: boolean, offerExchange = false): string {
+	const names: readonly OAuthClientGrantType[] =
+		OAUTH_CLIENT_GRANT_TYPES.filter(
+			(grant) =>
+				(offerDevice || grant !== DEVICE_GRANT) &&
+				(offerExchange || grant !== TOKEN_EXCHANGE_GRANT),
+		);
+	return names.length < 3
+		? names.join(', ')
+		: `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
 export function invalid(description: string): OAuthError {
@@ -82,6 +86,11 @@ export function checkedMetadata(
 	if (!deviceGrant && grants?.includes(DEVICE_GRANT) === true) {
 		throw invalid(
 			'grant_types: the device authorization grant is not offered to dynamically registered clients',
+		);
+	}
+	if (grants?.includes(TOKEN_EXCHANGE_GRANT) === true) {
+		throw invalid(
+			'grant_types: the token exchange grant is not offered to dynamically registered clients',
 		);
 	}
 	if (grants?.some((grant) => !GRANTS.includes(grant)) === true) {

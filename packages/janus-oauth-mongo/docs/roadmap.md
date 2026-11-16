@@ -24,6 +24,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Token exchange** (0.16.0) — the access-token collections persist the optional `actor` of a delegated token (RFC 8693), and the client validator accepts the token-exchange grant type; the store passes the new `tokens.actor` and `grants.revokeClientForeign` cases. Run `syncMongoOAuth(db)` before deploying. [#507](https://github.com/softistx/nxgt-janus/issues/507)
 - **DPoP** (0.15.0) — the collections persist the optional `jkt`, `dpopJkt` and `dpopBoundAccessTokens` fields, and `createMongoDPoPReplayCache(db)` is the `DPoPReplayCache` of `@softistx/janus-oauth`, in the new TTL collection `oauthDpopReplay` (atomic upsert on a unique `_id`). Four validators change: run `syncMongoOAuth(db)` before deploying. [#506](https://github.com/softistx/nxgt-janus/issues/506)
 - **Device authorizations** (0.13.0) — the store implements the `device` capability of `@softistx/janus-oauth` for the RFC 8628 grant: the `oauthDeviceAuthorizations` collection (and its partitioned twin), `DEVICE_GRACE_SECONDS`, and a `deviceAuthorizations` count in the purge result. Run `syncMongoOAuth(db)` before deploying. [#500](https://github.com/softistx/nxgt-janus/issues/500)
 - **Bound grants** (0.12.0) — the store implements `listBoundGrants` for `@softistx/janus-oauth`'s `approve(…, { bound })`: an optional `bound` on grants and a partial `bound` index (partition-prefixed in the partitioned layout). Run `syncMongoOAuth(db)` before deploying.

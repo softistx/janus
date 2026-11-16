@@ -1,5 +1,6 @@
 /** Token introspection (RFC 7662) of an access token. */
 
+import { actClaim } from '../jwt/sign';
 import { resolveAccessToken } from './access';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
@@ -27,6 +28,8 @@ export type OAuthIntrospection =
 			readonly jti?: string;
 			/** Only for a DPoP-bound token (RFC 9449 §6.2): the key's thumbprint. */
 			readonly cnf?: { readonly jkt: string };
+			/** Only for a delegated token (RFC 8693 §4.1): the actor, read from the stored record. */
+			readonly act?: { readonly sub: string; readonly client_id?: string };
 	  };
 
 export interface OAuthIntrospectOptions {
@@ -79,5 +82,6 @@ export async function introspect(
 		iss: ctx.issuer,
 		...(found.jti === null ? {} : { jti: found.jti }),
 		...(jkt === null ? {} : { cnf: { jkt } }),
+		...(token.actor === undefined ? {} : { act: actClaim(token.actor) }),
 	};
 }

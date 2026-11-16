@@ -9,11 +9,16 @@ export type OAuthClientAuthMethod = 'none' | 'client_secret_basic';
 /** The device authorization grant's `grant_type` (RFC 8628 §3.4): the URN a client lists in `grantTypes` and a device sends at the token endpoint. */
 export const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
 
+/** The token exchange grant's `grant_type` (RFC 8693 §2.1): the URN a confidential client lists in `grantTypes` and sends at the token endpoint. Never implied by a missing list. */
+export const TOKEN_EXCHANGE_GRANT =
+	'urn:ietf:params:oauth:grant-type:token-exchange';
+
 /** Every grant type a client may use at the token endpoint, in the order messages name them. */
 export const OAUTH_CLIENT_GRANT_TYPES = [
 	'authorization_code',
 	'refresh_token',
 	DEVICE_GRANT,
+	TOKEN_EXCHANGE_GRANT,
 ] as const;
 
 /** A grant type a client may use at the token endpoint. */

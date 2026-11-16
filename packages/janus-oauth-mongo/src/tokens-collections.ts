@@ -21,7 +21,13 @@ const tokenFields = {
 
 export const oauthAccessTokens = defineCollection({
 	name: 'oauthAccessTokens',
-	schema: z.object(tokenFields),
+	schema: z.object({
+		...tokenFields,
+		/** The actor of a delegated token (RFC 8693); absent when not delegated. */
+		actor: z
+			.object({ sub: z.string(), clientId: z.string().optional() })
+			.optional(),
+	}),
 	indexes: [
 		/** `revokeGrant` sweeps a grant's tokens. */
 		{ key: { grantId: 1 }, name: 'grantId' },

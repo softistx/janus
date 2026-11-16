@@ -1,6 +1,6 @@
 import type { OAuthStore } from '../types';
 import type { MemoryContext } from './context';
-import { copy, hashed } from './records';
+import { copy, copyAccess, hashed } from './records';
 
 export function rotateStore({
 	access,
@@ -25,7 +25,7 @@ export function rotateStore({
 				rotatedAt: new Date(now.getTime()),
 			});
 			if (!access.has(next.accessToken.tokenHash)) {
-				access.set(next.accessToken.tokenHash, copy(next.accessToken));
+				access.set(next.accessToken.tokenHash, copyAccess(next.accessToken));
 			}
 			if (!refresh.has(next.refreshToken.tokenHash)) {
 				refresh.set(next.refreshToken.tokenHash, copy(next.refreshToken));

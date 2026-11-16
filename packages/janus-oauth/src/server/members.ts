@@ -65,7 +65,12 @@ export function registrationMembers(
 	return {
 		createClient: (client) =>
 			createClient(
-				{ store: ctx.store, now: ctx.clock.now(), dpop: ctx.dpop !== null },
+				{
+					store: ctx.store,
+					now: ctx.clock.now(),
+					dpop: ctx.dpop !== null,
+					tokenExchange: ctx.tokenExchange !== false,
+				},
 				client,
 			),
 		registration: {
