@@ -1,4 +1,4 @@
-/** The `tokenResponse` hook: one function, `id_token` for a grant that includes `openid`. */
+/** The `tokenResponse` hook: one function, `id_token` for a grant that includes `openid`, except the token-exchange grant, which gets none even with `openid`. */
 
 import {
 	type OAuthTokenResponseContext,
