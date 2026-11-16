@@ -23,8 +23,12 @@ const oauth = createOAuthServer({
 	},
 	tokenExchange: {
 		// Decides each exchange: an answer allows it, `null` refuses it (access_denied).
-		policy: ({ clientId, subject }) =>
-			clientId === 'reports-service' && subject.scopes.includes('read')
+		// Check the subject's client too: only tokens the web app issued may be exchanged.
+		policy: ({ clientId, subject, resource }) =>
+			clientId === 'reports-service' &&
+			subject.clientId === 'web-app' &&
+			resource === 'https://reports.example.com/api' &&
+			subject.scopes.includes('read')
 				? { mode: 'delegation', scopes: ['read'] }
 				: null,
 	},
@@ -139,7 +143,7 @@ interface OAuthTokenExchangePolicy {
 | `{ mode: 'impersonation' }` | No `act`: the token reads as the user's own. Use it only where you cannot tell the two apart anyway |
 | `{ mode, scopes }` | The token holds the request's scopes **that are also in `scopes`**. It never widens; none left is `invalid_scope` |
 | `null` | `access_denied`: `the token exchange policy refused this exchange` |
-| anything else | `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes? } or null`: your wiring is wrong, not the request |
+| anything else, or `scopes` that is not an array | `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes? } or null`: your wiring is wrong, not the request |
 
 The policy may be `async`. **Decide on the subject too.** The subject token may belong to any client, so a policy that checks only `clientId` lets the service exchange any user's token it can get hold of; `subject.clientId`, `subject.userId` and `subject.scopes` are there to be compared:
 
@@ -147,14 +151,17 @@ The policy may be `async`. **Decide on the subject too.** The subject token may 
 import type { OAuthTokenExchangeOptions } from '@softistx/janus-oauth';
 
 const tokenExchange: OAuthTokenExchangeOptions = {
-	async policy({ clientId, subject, actor, scopes }) {
+	async policy({ clientId, subject, actor, scopes, resource }) {
 		if (clientId !== 'reports-service') return null;
 		if (subject.clientId !== 'web-app') return null; // only tokens the web app issued
+		if (resource !== 'https://reports.example.com/api') return null; // the exchange may re-target another configured resource
 		if (actor !== null && !(await mayAct(actor.userId))) return null; // your own rule
 		return { mode: 'delegation', scopes: scopes.filter((s) => s !== 'write') };
 	},
 };
 ```
+
+**The exchange can re-target.** `resource` (or `audience`) may name any other resource the server is configured with, not only the subject token's, so a policy that lets the exchange through must also guard `resource` (and `scopes`): compare it to the target the service is meant to reach.
 
 ## What the new token holds
 
@@ -199,7 +206,7 @@ With [DPoP](dpop.md) on, the exchange reads one proof per request (it is a token
 
 ## No chains
 
-A token that is itself the product of an exchange cannot be the subject, nor the actor, of another: `invalid_grant`. A delegated token has an actor already, and the policy never saw a chain it could reason about, so the server does not build one. The service exchanges the user's original token each time.
+A token that is itself the product of an exchange cannot be the subject, nor the actor, of another: `invalid_grant`. This holds for a delegation token (it has an actor already) and for an impersonation one: an exchanged token is recognised by its `clientId`, the exchanging client's, which differs from the `clientId` of the grant it lives under. The policy never saw a chain it could reason about, so the server does not build one. The service exchanges the user's original token each time. One exception follows from that test: a client that exchanges a token from its own grant (`clientId` equal to the grant's) gets a token no different from the one it came from, so that one can be exchanged again. Scopes still only narrow and the lifetime stays capped.
 
 ## Revocation
 
@@ -208,6 +215,13 @@ The new token lives under the subject token's **grant**, so everything that revo
 ```ts
 await oauth.grants.revokeForClient('reports-service'); // its delegated tokens stop working too
 ```
+
+**What closes an exchanged token:**
+
+- the subject's **grant** (the user revoking the application, `oauth.grants.revoke`, `revokeAll`, a replayed code), and a deactivated or deleted subject user;
+- the **exchanging client's revocation**, `oauth.grants.revokeForClient(clientId)`, closes every token the client holds at that moment. A client deleted, or whose `grantTypes` lose the grant, while an exchange runs gets `invalid_grant` (`the exchanging client was deleted or lost the token exchange grant`) and the stored token is revoked.
+
+**What does not close it.** The token runs to its capped expiry (it never outlives the subject token, and lasts at most `lifetimes.accessToken`) when only these happen: the subject **access token** itself is revoked (the grant stays), the **actor token's grant** is revoked, or the **actor user** is deactivated or deleted. `deleteClient` closes nothing on its own: delete the client (or drop the grant from its `grantTypes`) first, then call `revokeForClient(clientId)`, so that an exchange in flight is refused or swept. To end an exchanged token early, revoke the subject's grant or the exchanging client.
 
 ## janus-oidc
 
@@ -230,9 +244,12 @@ Every refusal is an `OAuthError` before anything is minted or stored; `invalid_c
 | A token type other than the access-token URN | `invalid_request` | `subject_token_type must be urn:ietf:params:oauth:token-type:access_token` (and `actor_…`) |
 | Subject token unknown, lapsed or revoked | `invalid_grant` | `the subject token is unknown, expired or revoked` |
 | Subject token already delegated | `invalid_grant` | `the subject token is already delegated: it cannot be exchanged again` |
+| Subject token already exchanged (impersonation too) | `invalid_grant` | `the subject token was itself exchanged: it cannot be exchanged again` |
 | Actor token unknown, lapsed or revoked | `invalid_grant` | `the actor token is unknown, expired or revoked` |
 | Actor token of another client | `invalid_grant` | `the actor token was not issued to the exchanging client` |
 | Actor token already delegated | `invalid_grant` | `the actor token is already delegated: it cannot act again` |
+| Actor token already exchanged (impersonation too) | `invalid_grant` | `the actor token was itself exchanged: it cannot act` |
+| The exchanging client lost the grant during the request | `invalid_grant` | `the exchanging client was deleted or lost the token exchange grant` |
 | A bound token, no proof | `invalid_grant` | `the subject token is bound to a DPoP key: send a proof of that key` (or `the actor token …`) |
 | A bound token, a proof of another key | `invalid_dpop_proof` | `the proof is not from the key the subject token is bound to` (or `the actor token …`) |
 | DPoP required, no proof | `invalid_dpop_proof` | `this server requires DPoP-bound access tokens: send a DPoP proof` / `this client requires …` |

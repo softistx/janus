@@ -53,6 +53,38 @@ export interface OAuthCreatedClient {
 	readonly clientSecret: string | null;
 }
 
+/** The grant list's own rules: it must leave the client one usable grant, and the token exchange grant needs a server that offers it and a confidential client. */
+function checkGrantTypes(
+	client: OAuthNewClient,
+	method: 'none' | 'client_secret_basic',
+	tokenExchange: boolean,
+): void {
+	// A list that holds none of the code, device and token exchange grants is inert: refuse it.
+	const listed = client.grantTypes;
+	if (
+		listed !== undefined &&
+		!listed.includes('authorization_code') &&
+		!listed.includes(DEVICE_GRANT) &&
+		!listed.includes(TOKEN_EXCHANGE_GRANT)
+	) {
+		throw new TypeError(
+			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT} or ${TOKEN_EXCHANGE_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
+		);
+	}
+	if (listed?.includes(TOKEN_EXCHANGE_GRANT) === true) {
+		if (!tokenExchange) {
+			throw new TypeError(
+				'createClient: grantTypes lists the token exchange grant, which needs the server to offer it (the tokenExchange option of createOAuthServer)',
+			);
+		}
+		if (method !== 'client_secret_basic') {
+			throw new TypeError(
+				'createClient: the token exchange grant needs a confidential client (tokenEndpointAuthMethod: client_secret_basic)',
+			);
+		}
+	}
+}
+
 /** The checks of a new client's fields: the cleaned name and the auth method, or a `TypeError`. */
 function checkedNewClient(
 	client: OAuthNewClient,
@@ -109,30 +141,7 @@ function checkedNewClient(
 			);
 		}
 	}
-	// A list that holds none of the code, device and token exchange grants is inert: refuse it.
-	const listed = client.grantTypes;
-	if (
-		listed !== undefined &&
-		!listed.includes('authorization_code') &&
-		!listed.includes(DEVICE_GRANT) &&
-		!listed.includes(TOKEN_EXCHANGE_GRANT)
-	) {
-		throw new TypeError(
-			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT} or ${TOKEN_EXCHANGE_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
-		);
-	}
-	if (listed?.includes(TOKEN_EXCHANGE_GRANT) === true) {
-		if (!tokenExchange) {
-			throw new TypeError(
-				'createClient: grantTypes lists the token exchange grant, which needs the server to offer it (the tokenExchange option of createOAuthServer)',
-			);
-		}
-		if (method !== 'client_secret_basic') {
-			throw new TypeError(
-				'createClient: the token exchange grant needs a confidential client (tokenEndpointAuthMethod: client_secret_basic)',
-			);
-		}
-	}
+	checkGrantTypes(client, method, tokenExchange);
 	return { name: name.name, method };
 }
 

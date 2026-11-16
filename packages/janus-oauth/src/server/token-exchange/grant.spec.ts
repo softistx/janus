@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import { otherResource, resource, setup } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
-import { storeVariant } from './exchange.fixtures';
 import {
 	exchangerId,
+	exchangerTokenOf,
 	type PolicySpec,
 	policyOption,
 	withExchanger,
@@ -46,9 +46,7 @@ describe('the token exchange grant: delegation', () => {
 	it('takes the actor token user as the actor when one is sent', async () => {
 		const env = await wire();
 		const { token } = await env.issue();
-		const actor = await storeVariant(env, (await env.issue(env.bob)).token, {
-			clientId: exchangerId,
-		});
+		const actor = await exchangerTokenOf(env, await env.issue(env.bob));
 		const answer = await env.exchange(token, { actor_token: actor });
 		expect((await env.record(answer.access_token))?.actor).toEqual({
 			sub: env.bob.id,

@@ -12,7 +12,7 @@ import { hashOAuthSecret } from '../../secrets';
 import { TOKEN_EXCHANGE_GRANT } from '../../store/types';
 import type { OAuthClientCredentials } from '../client-auth';
 import type { DPoPRequest } from '../dpop/endpoint-proof';
-import { pair } from './exchange.fixtures';
+import { pair, storeVariant } from './exchange.fixtures';
 import type {
 	OAuthTokenExchangeContext,
 	OAuthTokenExchangePolicy,
@@ -124,4 +124,26 @@ export async function withExchanger<E extends Base>(env: E) {
 		exchange,
 		insertions: () => stored,
 	};
+}
+
+/**
+ * An access token of `issued.token`'s user that the exchanging client holds
+ * under a grant of its own, as a real one is (an exchanged token sits under
+ * another client's grant, and is refused as an actor).
+ */
+export async function exchangerTokenOf(
+	env: Pick<Base, 'store' | 'clock'>,
+	issued: { readonly token: string; readonly grantId: string },
+): Promise<string> {
+	const held = await env.store.findGrant(issued.grantId);
+	if (held === null) throw new Error('no such grant');
+	const grant = await env.store.upsertGrant({
+		...held,
+		id: crypto.randomUUID(),
+		clientId: exchangerId,
+	});
+	return storeVariant(env, issued.token, {
+		clientId: exchangerId,
+		grantId: grant.id,
+	});
 }

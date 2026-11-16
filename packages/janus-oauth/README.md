@@ -434,8 +434,11 @@ const oauth = createOAuthServer({
 	issuer: 'https://id.example.com',
 	resources: { 'https://api.example.com/mcp': { scopes: ['read', 'write'] } },
 	tokenExchange: {
-		policy: ({ clientId, subject, scopes }) =>
-			clientId === 'reports-service' && subject.scopes.includes('read')
+		policy: ({ clientId, subject, scopes, resource }) =>
+			clientId === 'reports-service' &&
+			subject.clientId === 'web-app' && // only tokens the web app issued
+			resource === 'https://reports.example.com/api' && // the exchange may re-target another resource
+			subject.scopes.includes('read')
 				? { mode: 'delegation', scopes: scopes.filter((s) => s === 'read') }
 				: null, // access_denied
 	},

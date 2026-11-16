@@ -97,6 +97,22 @@ describe('resolveActor', () => {
 		).toMatchObject({ code: 'invalid_grant' });
 	});
 
+	it('refuses an exchanged actor token, impersonation included, with invalid_grant', async () => {
+		const env = await exchangeEnv();
+		const { token } = await env.issue(env.bob);
+		// Issued to the exchanging client under another client's grant: an exchanged token.
+		const exchanged = await storeVariant(env, token, {
+			clientId: 'exchanger-1',
+		});
+		const error = await refused(
+			resolveActor(env.ctx, pair(undefined, exchanged), 'exchanger-1'),
+		);
+		expect(error).toMatchObject({ code: 'invalid_grant' });
+		expect((error as Error).message).toBe(
+			'the actor token was itself exchanged: it cannot act',
+		);
+	});
+
 	it('refuses a repeated actor_token with invalid_request', async () => {
 		const env = await exchangeEnv();
 		const { token } = await env.issue(env.bob);
