@@ -183,4 +183,37 @@ export const listingCases: readonly OAuthStoreCase[] = [
 			);
 		},
 	},
+	{
+		id: 'grants.revokeClientForeign',
+		group: 'grants',
+		name: 'closes the access tokens whose own client is the revoked one even under another client grant, and keeps the grant owner tokens',
+		async run({ store }) {
+			if (store.revokeClientGrants === undefined) return;
+			// A token exchange mints under the subject's grant (client A) a token
+			// that belongs to the exchanging client B.
+			const grantA = grantOf({ id: mintId(T0), clientId: 'client-a' });
+			await store.upsertGrant(grantA);
+			const own = accessOf(grantA, 'own');
+			const foreign = accessOf(grantA, 'foreign', { clientId: 'client-b' });
+			await store.insertAccessToken(own);
+			await store.insertAccessToken(foreign);
+
+			await store.revokeClientGrants('client-b', at(10));
+			equal(
+				(await store.findAccessToken(foreign.tokenHash))?.revokedAt,
+				at(10),
+				'the token of client B under the grant of A is closed',
+			);
+			equal(
+				(await store.findAccessToken(own.tokenHash))?.revokedAt,
+				null,
+				'the token of A stands',
+			);
+			equal(
+				(await store.findGrant(grantA.id))?.revokedAt,
+				null,
+				'grant A stands',
+			);
+		},
+	},
 ];

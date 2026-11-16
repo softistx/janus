@@ -16,6 +16,20 @@ export interface OAuthAccessTokenRecord extends OAuthOpenIdFields {
 	readonly revokedAt: Date | null;
 	/** The JWK SHA-256 thumbprint (RFC 7638) of the DPoP key the token is bound to (RFC 9449 `cnf.jkt`). Absent means not bound, never `null`. */
 	readonly jkt?: string;
+	/**
+	 * The actor of a delegated token (RFC 8693 `act`): who acts for `userId`.
+	 * Absent means the token is not delegated (an impersonation or a plain
+	 * token), never `null`. Not carried by a refresh token.
+	 */
+	readonly actor?: OAuthTokenActor;
+}
+
+/** Who acts on behalf of the subject of a delegated access token. */
+export interface OAuthTokenActor {
+	/** The actor's subject: a user id, or the client id when the client itself acts. */
+	readonly sub: string;
+	/** The client the actor acted through, when known. Absent means unknown, never `null`. */
+	readonly clientId?: OAuthClientId;
 }
 
 /** A refresh token, as a store holds it: used once, then replaced by its successor. */
