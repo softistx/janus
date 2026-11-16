@@ -184,6 +184,47 @@ describe('janus({ passkeys })', () => {
 		).toThrow('is not on rpId');
 	});
 
+	describe('relatedOrigins', () => {
+		it('accepts an https origin on another host, which origins still refuses', () => {
+			expect(
+				wire({ ...good, relatedOrigins: ['https://shop.customer.test'] }),
+			).not.toThrow();
+			expect(
+				wire({ ...good, origins: ['https://shop.customer.test'] }),
+			).toThrow('is not on rpId');
+		});
+
+		it('points a refused origin to relatedOrigins', () => {
+			expect(wire({ ...good, origins: ['https://evil.test'] })).toThrow(
+				'relatedOrigins',
+			);
+		});
+
+		it.each([
+			['an http origin', ['http://shop.customer.test'], 'must be https'],
+			[
+				'an origin with a path',
+				['https://shop.customer.test/x'],
+				'is not an origin',
+			],
+			['a bare host', ['shop.customer.test'], 'is not an origin'],
+		])('refuses %s', (_name, relatedOrigins, message) => {
+			expect(wire({ ...good, relatedOrigins })).toThrow(message);
+		});
+
+		it('refuses a value that is not a list', () => {
+			expect(wire({ ...good, relatedOrigins: 'https://a.test' })).toThrow(
+				'relatedOrigins must be a list',
+			);
+		});
+
+		it('allows the local dev hosts', () => {
+			expect(
+				wire({ ...good, relatedOrigins: ['http://localhost:5173'] }),
+			).not.toThrow();
+		});
+	});
+
 	it('refuses http on look-alike hosts of localhost', () => {
 		for (const host of [
 			'notlocalhost',

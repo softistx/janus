@@ -16,6 +16,16 @@ export interface PasskeysConfig {
 	 */
 	readonly origins: readonly [string, ...string[]];
 	/**
+	 * Origins on **another host** than `rpId` that may also run a ceremony
+	 * (WebAuthn Level 3 related origin requests): `['https://app.example.org']`.
+	 * Each is a well-formed `https` origin, with no path, on any host
+	 * (`http://localhost`, `http://<name>.localhost` and `http://127.0.0.1` for
+	 * development). They skip the on-`rpId` check and are accepted beside
+	 * `origins` by registration and sign-in. Your application must serve
+	 * `/.well-known/webauthn` on the `rpId` host, listing them: the library does not.
+	 */
+	readonly relatedOrigins?: readonly string[];
+	/**
 	 * The WebAuthn library behind the port: `simpleWebAuthnVerifier()` from
 	 * `@softistx/janus-passkeys`, or your own. The core makes and spends the
 	 * challenge; the verifier shapes the options and verifies the response.

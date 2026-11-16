@@ -2108,6 +2108,7 @@ const auth = janus({
 		rpId: 'example.com',                       // a host: no scheme, port or path
 		rpName: 'Clinic',                          // what the browser shows
 		origins: ['https://app.example.com'],      // https (http://localhost, http://*.localhost or http://127.0.0.1 in dev), on rpId
+		// relatedOrigins: ['https://portal.customer.org']  origins on another host (https, no path); serve /.well-known/webauthn on the rpId host
 		verifier: simpleWebAuthnVerifier(),
 		// userVerification: 'preferred' | 'required' | 'discouraged'   ('preferred')
 		// freshWithin: '10m'                      how recent the session must be to register or remove

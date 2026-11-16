@@ -41,11 +41,41 @@ const auth = janus({
 | `rpId` | required | The domain credentials are scoped to: a lowercase host (`example.com`), no scheme, port or path. Changing it strands every registered passkey |
 | `rpName` | required | The name the browser shows when it asks |
 | `origins` | required, at least one | The origins a response may come from. Each is `https` (or `http://localhost`, `http://<name>.localhost` such as `http://tenant.app.localhost`, or `http://127.0.0.1`, on any port, for development; no other `http` host) and on `rpId`: the same host or a subdomain |
+| `relatedOrigins` | none | Origins on **another host** than `rpId` (a second domain), accepted beside `origins` by registration and sign-in. Each is `https` (or the same local dev hosts as `origins`), with no path, on any host. See [Related origins](#related-origins) |
 | `verifier` | required | A `PasskeyVerifier` |
 | `userVerification` | `'preferred'` | `'required'` asks the authenticator to verify the user (PIN, biometrics) and the core refuses any response, at registration, sign-in or step-up, whose verifier reports `userVerified: false`; at sign-in and step-up the refusal counts as a wrong code (a spent attempt); `'discouraged'` does not |
 | `freshWithin` | `'10m'` | How recently the session must have proved who it is to `register` or `remove` |
 | `firstFactor` | `false` | `true` makes a passkey a first factor: [sign in with one alone](#passkey-as-the-first-factor). `secondFactor` is then optional: configure it only for a TOTP |
 | `maxPerUser` | `10` | The passkeys one user may hold: a positive integer. `register` refuses the next with `PASSKEY_LIMIT` (409, `maxActive` carries the cap) |
+
+### Related origins
+
+A passkey is scoped to `rpId`, and `origins` only takes `rpId` or its
+subdomains. To accept ceremonies from a page on **another domain** (a
+customer's own domain, a second brand), list it in `relatedOrigins`
+(WebAuthn Level 3 related origin requests):
+
+```ts
+passkeys: {
+	rpId: 'example.com',
+	rpName: 'Clinic',
+	origins: ['https://app.example.com'],
+	relatedOrigins: ['https://portal.customer.org'], // any host, https, no path
+	verifier: simpleWebAuthnVerifier(),
+},
+```
+
+The entries skip the on-`rpId` check, are validated as well-formed secure
+origins (a path or a non-`https` origin is refused at wiring), and are added to
+the origins the verifier accepts for registration and sign-in. `origins` keeps
+its strict rule.
+
+**Your application must also serve `/.well-known/webauthn`** on the `rpId` host
+(`https://example.com/.well-known/webauthn`), a JSON document listing the same
+origins: `{ "origins": ["https://portal.customer.org"] }`. The browser reads it
+before it lets the other domain use `rpId`; janus does not serve it. Browsers
+cap the number of distinct registrable domains in that document (five labels in
+current implementations).
 
 `tokens: { passkeyRegistration }` is how long a registration's challenge waits
 (`'5m'` by default).
