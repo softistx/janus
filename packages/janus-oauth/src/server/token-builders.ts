@@ -1,0 +1,128 @@
+/** Building the access and the refresh token of a grant, each with its hashed record; nothing is stored here. */
+
+import { randomUUID } from 'node:crypto';
+import type { Id } from '@softistx/janus';
+import {
+	currentSigningKey,
+	extraAccessTokenClaims,
+	signAccessToken,
+} from '../jwt/sign';
+import type { SigningKeyRecord } from '../keys/types';
+import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
+import type {
+	OAuthAccessTokenRecord,
+	OAuthOpenIdFields,
+	OAuthRefreshTokenRecord,
+} from '../store/types';
+import type { ServerContext } from './options';
+
+export interface TokenBasis extends OAuthOpenIdFields {
+	readonly grantId: string;
+	readonly userId: Id;
+	readonly clientId: string;
+	readonly resource: string;
+	/** The scopes of the refresh token (and of the access token unless `accessScopes` narrows it). */
+	readonly scopes: readonly string[];
+	/** A narrower set for the access token only (RFC 6749 §6). */
+	readonly accessScopes?: readonly string[];
+	readonly now: Date;
+	/** The key to sign with (JWT format); resolved here when omitted. Resolve it before consuming anything. */
+	readonly signingKey?: SigningKeyRecord;
+	/** The cap of the refresh chain; the sliding expiry never passes it. */
+	readonly absoluteExpiresAt: Date;
+	/** The DPoP key the access token is bound to (`cnf.jkt`, RFC 9449 §6): the key the request proved. */
+	readonly jkt?: string;
+	/** The DPoP key the refresh token is bound to: a public client's, held across rotations. */
+	readonly refreshJkt?: string;
+}
+
+/** The OpenID fields a record carries, only the ones it has. */
+export function openIdOf(record: OAuthOpenIdFields): OAuthOpenIdFields {
+	return {
+		...(record.nonce === undefined ? {} : { nonce: record.nonce }),
+		...(record.authTime === undefined ? {} : { authTime: record.authTime }),
+		...(record.amr === undefined ? {} : { amr: [...record.amr] }),
+		...(record.acr === undefined ? {} : { acr: record.acr }),
+	};
+}
+
+/** Mints the access token and its hashed record; stores nothing. */
+export async function buildAccess(
+	ctx: ServerContext,
+	basis: TokenBasis,
+): Promise<{ accessToken: string; record: OAuthAccessTokenRecord }> {
+	const accessScopes = [...(basis.accessScopes ?? basis.scopes)];
+	const accessExpiresAt = new Date(basis.now.getTime() + ctx.accessTokenMs);
+	// A JWT is the access token; its record still holds the hash, so the store port is the same.
+	const accessToken =
+		ctx.signingKeys === null
+			? mintOAuthSecret()
+			: await signAccessToken(
+					basis.signingKey ??
+						(await currentSigningKey(ctx.signingKeys, basis.now)),
+					{
+						issuer: ctx.issuer,
+						subject: basis.userId,
+						audience: basis.resource,
+						clientId: basis.clientId,
+						scopes: accessScopes,
+						jti: randomUUID(),
+						issuedAt: basis.now,
+						expiresAt: accessExpiresAt,
+					},
+					{
+						...(await extraAccessTokenClaims(ctx.accessTokenClaims, {
+							subject: basis.userId,
+							clientId: basis.clientId,
+							scopes: accessScopes,
+							audience: basis.resource,
+						})),
+						...(basis.jkt === undefined ? {} : { cnf: { jkt: basis.jkt } }),
+					},
+				);
+	return {
+		accessToken,
+		record: {
+			...sharedFields(basis),
+			scopes: accessScopes,
+			tokenHash: hashOAuthSecret(accessToken),
+			expiresAt: accessExpiresAt,
+			...(basis.jkt === undefined ? {} : { jkt: basis.jkt }),
+		},
+	};
+}
+
+/** Mints the refresh token and its hashed record; stores nothing. */
+export function buildRefresh(
+	ctx: ServerContext,
+	basis: TokenBasis,
+): { refreshToken: string; record: OAuthRefreshTokenRecord } {
+	const refreshToken = mintOAuthSecret();
+	return {
+		refreshToken,
+		record: {
+			...sharedFields(basis),
+			tokenHash: hashOAuthSecret(refreshToken),
+			expiresAt: new Date(
+				Math.min(
+					basis.now.getTime() + ctx.refreshMs,
+					basis.absoluteExpiresAt.getTime(),
+				),
+			),
+			absoluteExpiresAt: basis.absoluteExpiresAt,
+			rotatedAt: null,
+			...(basis.refreshJkt === undefined ? {} : { jkt: basis.refreshJkt }),
+		},
+	};
+}
+
+const sharedFields = (basis: TokenBasis) => ({
+	...openIdOf(basis),
+	grantId: basis.grantId,
+	userId: basis.userId,
+	clientId: basis.clientId,
+	resource: basis.resource,
+	scopes: [...basis.scopes],
+	createdAt: basis.now,
+	revokedAt: null,
+});
