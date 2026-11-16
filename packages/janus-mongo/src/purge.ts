@@ -70,9 +70,9 @@ function partitionToPurge(
 	options: PurgePartitionOptions,
 	where: string,
 ): string {
-	if (db === undefined || db === null) {
+	if (typeof db?.collection !== 'function') {
 		throw new TypeError(
-			`${where}: pass the Db your app opened with @softistx/mongo (got ${db})`,
+			`${where}: pass the Db your app opened with @softistx/mongo (got ${typeof db})`,
 		);
 	}
 	if (typeof options !== 'object' || options === null) {
