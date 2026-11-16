@@ -1,5 +1,13 @@
 # @nxgt/janus-mongo
 
+## 0.28.3
+
+### Patch Changes
+
+- [#825](https://github.com/softistx/nxgt-janus/pull/825) [`ef1688a`](https://github.com/softistx/nxgt-janus/commit/ef1688add10a3bbdaf08955ccd3ff14fefb53f75) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Report a bad `Db`'s type, never its value. The wiring and purge errors of `createMongoOAuth`, `createMongoSigningKeys`, `purgeMongoOAuthPartition` and `purgeMongoStoresPartition` now say `(got <typeof db>)` and refuse any value without a `collection` function, so a connection string passed by mistake never reaches a log.
+- Updated dependencies [[`8df5702`](https://github.com/softistx/nxgt-janus/commit/8df570286ff6b872b447cd623da576f9e423c409)]:
+  - @softistx/janus@0.65.0
+
 ## 0.28.2
 
 ### Patch Changes
