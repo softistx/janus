@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { bearer, clientId, refused, resource, setup } from '../../test/flow';
 import type { OAuthAccessTokenRecord } from '../store/types';
+import { deleteClient } from './delete-client';
 import { opened, refreshRequest } from './refresh.fixtures';
 import { exchangerId, withExchanger } from './token-exchange/grant.fixtures';
 
@@ -90,5 +91,34 @@ describe('OAuthServer.deleteClient', () => {
 			(inserted[0] as OAuthAccessTokenRecord).tokenHash,
 		);
 		expect(stored?.revokedAt).not.toBeNull();
+	});
+});
+
+describe('deleteClient (standalone)', () => {
+	it('is exported from the package root', async () => {
+		const root = await import('../index');
+		expect(root.deleteClient).toBe(deleteClient);
+	});
+
+	it('deletes the record and closes the tokens with only a store', async () => {
+		const env = await opened();
+		const caller = bearer(env.first.access_token);
+		expect(await env.oauth.authenticate(caller, { resource })).not.toBeNull();
+		expect(await deleteClient(env.store, clientId, { now: new Date() })).toBe(
+			true,
+		);
+		expect(await env.store.findClient(clientId)).toBeNull();
+		expect(await env.oauth.authenticate(caller, { resource })).toBeNull();
+		expect((await env.store.findGrant(env.grantId))?.revokedAt).not.toBeNull();
+	});
+
+	it('throws a TypeError before deleting on a store without revokeClientGrants', async () => {
+		const env = setup();
+		await env.ready;
+		(env.store as { revokeClientGrants?: unknown }).revokeClientGrants =
+			undefined;
+		const error = await refused(deleteClient(env.store, clientId));
+		expect(error).toBeInstanceOf(TypeError);
+		expect(await env.store.findClient(clientId)).not.toBeNull();
 	});
 });
