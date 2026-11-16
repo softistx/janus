@@ -19,6 +19,8 @@ describe('OAuthServer.deleteClient', () => {
 		const error = await refused(
 			env.oauth.exchangeRefreshToken(refreshRequest(env.first.refresh_token)),
 		);
+		// A public client: unknown without credentials, so the token check refuses
+		// it. A confidential client with its credentials gets invalid_client.
 		expect(error).toMatchObject({ code: 'invalid_grant' });
 		expect((await env.store.findGrant(env.grantId))?.revokedAt).not.toBeNull();
 	});

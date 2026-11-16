@@ -144,6 +144,7 @@ await oauth.grants.listBound({ type: 'workspace', id: 'w-1' }); // the object ow
 const clients = await oauth.grants.listClients({ limit: 50 }); // { items, nextCursor }
 await oauth.grants.listForClient(clientId); // { items, nextCursor }
 await oauth.grants.revokeForClient(clientId); // how many grants
+await oauth.deleteClient(clientId); // removes the client, then closes its grants and tokens; true when a record was deleted
 
 // The resource URL moved: close everything minted for the old one, for every user and client.
 const counts = await store.revokeGrantsByResource(
