@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.18.0
+
+### Minor Changes
+
+- [#850](https://github.com/softistx/nxgt-janus/pull/850) [`7888a07`](https://github.com/softistx/nxgt-janus/commit/7888a07c396916dda558c6261847b829ddce0a4d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `OAuthServer.deleteClient(clientId)`: it deletes the client record, then revokes the client's grants and every token it holds (exchanged tokens under another client's grant included), so a token exchange in flight revokes what it stored. It answers whether a record was deleted, and throws a `TypeError` before deleting anything on a store without `revokeClientGrants`. `store.deleteClient` stays a raw record delete that closes no token.
+
 ## 0.17.1
 
 ### Patch Changes
