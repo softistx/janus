@@ -22,6 +22,8 @@
 				"src/server/*.spec.ts",
 				"src/server/dpop/*.spec.ts",
 				"src/server/dpop/*.fixtures.ts",
+				"src/server/token-exchange/*.spec.ts",
+				"src/server/token-exchange/*.fixtures.ts",
 				"src/server/refresh.fixtures.ts",
 				"src/server/par.fixtures.ts",
 				"src/server/registration.fixtures.ts",
