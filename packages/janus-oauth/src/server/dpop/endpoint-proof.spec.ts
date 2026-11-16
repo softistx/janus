@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { decodeJwt } from 'jose';
-import { refused, tokenRequest } from '../../../test/flow';
+import { refreshOf, refused, tokenRequest } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
 import {
 	dpopClock,
@@ -27,7 +27,7 @@ describe('token endpoint DPoP: code exchange', () => {
 		expect(record?.jkt).toBe(env.key.jkt);
 		// a public client's refresh token is held by the same key
 		const refresh = await env.store.findRefreshToken(
-			hashOAuthSecret(answer.refresh_token),
+			hashOAuthSecret(refreshOf(answer)),
 		);
 		expect(refresh?.jkt).toBe(env.key.jkt);
 	});

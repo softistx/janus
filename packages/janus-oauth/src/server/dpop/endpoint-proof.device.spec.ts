@@ -5,7 +5,7 @@ import {
 	pollParams,
 	upsertDeviceClient,
 } from '../../../test/device';
-import { confidentialSecret, refused } from '../../../test/flow';
+import { confidentialSecret, refreshOf, refused } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
 import { DEVICE_GRANT } from '../../store/types';
 import { dpopClock, dpopOf, holder } from './endpoint-proof.fixtures';
@@ -41,7 +41,7 @@ describe('token endpoint DPoP: device grant', () => {
 			hashOAuthSecret(answer.access_token),
 		);
 		const refresh = await env.store.findRefreshToken(
-			hashOAuthSecret(answer.refresh_token),
+			hashOAuthSecret(refreshOf(answer)),
 		);
 		expect(access?.jkt).toBe(env.key.jkt);
 		expect(refresh?.jkt).toBe(env.key.jkt);
@@ -64,7 +64,7 @@ describe('token endpoint DPoP: device grant', () => {
 		);
 		expect(answer.token_type).toBe('DPoP');
 		const refresh = await env.store.findRefreshToken(
-			hashOAuthSecret(answer.refresh_token),
+			hashOAuthSecret(refreshOf(answer)),
 		);
 		expect(refresh).not.toHaveProperty('jkt');
 	});

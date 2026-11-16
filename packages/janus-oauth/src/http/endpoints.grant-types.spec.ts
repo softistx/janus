@@ -5,6 +5,7 @@ import {
 	codeOf,
 	issuer,
 	query,
+	refreshOf,
 	tokenRequest,
 } from '../../test/flow';
 import { DEVICE_GRANT } from '../store/types';
@@ -64,7 +65,7 @@ describe('endpoints: the client grantTypes', () => {
 		const response = await env.endpoints.token(
 			form({
 				grant_type: 'refresh_token',
-				refresh_token: first.refresh_token,
+				refresh_token: refreshOf(first),
 				client_id: clientId,
 			}),
 		);

@@ -24,8 +24,8 @@ export interface OAuthTokenResponse {
 	readonly access_token: string;
 	/** `'DPoP'` when the request proved a DPoP key: the access token is then bound to it (RFC 9449 §7.1). */
 	readonly token_type: 'Bearer' | 'DPoP';
-	/** Rotated at each use: the previous one is then spent (a reuse revokes the grant). */
-	readonly refresh_token: string;
+	/** Rotated at each use: the previous one is then spent (a reuse revokes the grant). Omitted, never `null`, when none was minted. */
+	readonly refresh_token?: string;
 	/** Seconds. */
 	readonly expires_in: number;
 	/** Space-separated; may be narrower than what the client asked. */

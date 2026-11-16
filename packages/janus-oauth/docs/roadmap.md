@@ -5,11 +5,10 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **No refresh token for a client that cannot use it** — a client whose `grantTypes` leaves out `refresh_token` gets an answer with no `refresh_token`, instead of one it cannot redeem. Breaking for the token response type (`refresh_token?`) and the `tokenResponse` hook context (`tokens.refreshToken` may be `null`); the store port does not change. [#799](https://github.com/softistx/nxgt-janus/issues/799)
 
 ## Next
 
-- **No refresh token for a client that cannot use it** — a client whose `grantTypes` leaves out `refresh_token` gets an answer with no `refresh_token`, instead of one it cannot redeem. Breaking for the token response type and the store port. [#799](https://github.com/softistx/nxgt-janus/issues/799)
 - **Token exchange** — RFC 8693 delegation and impersonation, with a policy hook; for service-to-service calls and agents acting for a user. [#507](https://github.com/softistx/nxgt-janus/issues/507)
 - **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource and passed to the consent step and to tokens. [#508](https://github.com/softistx/nxgt-janus/issues/508)
 - **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.

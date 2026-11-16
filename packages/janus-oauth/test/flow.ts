@@ -140,3 +140,18 @@ export async function refused(promise: Promise<unknown>): Promise<unknown> {
 	}
 	throw new Error('expected a rejection');
 }
+
+/** A token response whose refresh token is known to be there: narrows `refresh_token?` for specs. */
+export function withRefresh<T extends { readonly refresh_token?: string }>(
+	answer: T,
+): T & { readonly refresh_token: string } {
+	if (answer.refresh_token === undefined) {
+		throw new Error('expected a refresh_token in the answer');
+	}
+	return { ...answer, refresh_token: answer.refresh_token };
+}
+
+/** The refresh token of an answer that must carry one. */
+export function refreshOf(answer: { readonly refresh_token?: string }): string {
+	return withRefresh(answer).refresh_token;
+}
