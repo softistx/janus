@@ -29,12 +29,22 @@ const refresh = (token: string) => ({
 });
 
 describe('device client: the grantTypes list is taken as written', () => {
-	it('a device-only client gets a refresh token it cannot redeem: unauthorized_client', async () => {
-		const { oauth, tokens } = await deviceTokens([DEVICE_GRANT]);
-		expect(tokens.refresh_token).toBeString();
-		expect(
-			code(await refused(oauth.exchange(refresh(refreshOf(tokens))))),
-		).toBe('unauthorized_client');
+	it('a device-only client gets no refresh token', async () => {
+		const { tokens } = await deviceTokens([DEVICE_GRANT]);
+		expect(tokens.access_token).toBeString();
+		expect('refresh_token' in tokens).toBe(false);
+	});
+
+	it('a device client that lists refresh_token gets one', async () => {
+		const { tokens } = await deviceTokens([DEVICE_GRANT, 'refresh_token']);
+		expect(refreshOf(tokens)).toBeString();
+	});
+
+	it('a device-only client cannot redeem a refresh token it was never given: unauthorized_client', async () => {
+		const { oauth } = await deviceTokens([DEVICE_GRANT]);
+		expect(code(await refused(oauth.exchange(refresh('whatever'))))).toBe(
+			'unauthorized_client',
+		);
 	});
 
 	it('a device client that also lists refresh_token refreshes', async () => {
