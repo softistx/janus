@@ -1,5 +1,13 @@
 # @softistx/janus-oidc
 
+## 0.3.22
+
+### Patch Changes
+
+- [#834](https://github.com/softistx/nxgt-janus/pull/834) [`acc832d`](https://github.com/softistx/nxgt-janus/commit/acc832ddfcd6d6955ec9edf567b25fd2518e1819) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A refused DPoP proof at userinfo now carries `error_description` (the failed check, never the proof) in the `WWW-Authenticate` challenge and the JSON body, as `authenticateRequest` reports it.
+- Updated dependencies [[`278494a`](https://github.com/softistx/nxgt-janus/commit/278494ae10a1d72ec215e37977fcc33498e560b9)]:
+  - @softistx/janus-oauth@0.16.1
+
 ## 0.3.21
 
 ### Patch Changes
