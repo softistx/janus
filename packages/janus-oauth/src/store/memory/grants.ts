@@ -107,6 +107,21 @@ function pageOf(
 	return { ...page, items: page.items.map(copyGrant) };
 }
 
+/** Closes the tokens a client holds under any grant: one minted under another client's grant (a token exchange) is listed under that grant, so it is found by its own client. */
+function closeClientTokens(state: MemoryContext, clientId: string, at: Date) {
+	const { access, refresh } = state;
+	for (const [hash, token] of access) {
+		if (token.clientId === clientId && token.revokedAt === null) {
+			access.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
+		}
+	}
+	for (const [hash, token] of refresh) {
+		if (token.clientId === clientId && token.revokedAt === null) {
+			refresh.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
+		}
+	}
+}
+
 export function grantStore(state: MemoryContext): GrantMethods {
 	const { grants, access, refresh, codes, devices } = state;
 
@@ -157,18 +172,7 @@ export function grantStore(state: MemoryContext): GrantMethods {
 				// Always: a token stored since the first revoke is closed too.
 				revoke(state, grant.id, at);
 			}
-			// A token minted under another client's grant (a token exchange) is
-			// listed under that grant, so it is found by its own client.
-			for (const [hash, token] of access) {
-				if (token.clientId === clientId && token.revokedAt === null) {
-					access.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
-				}
-			}
-			for (const [hash, token] of refresh) {
-				if (token.clientId === clientId && token.revokedAt === null) {
-					refresh.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
-				}
-			}
+			closeClientTokens(state, clientId, at);
 			return revoked;
 		},
 		async revokeGrantsByResource(selector, at, options) {

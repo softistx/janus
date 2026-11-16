@@ -200,11 +200,7 @@ export type { OAuthPushedRequestOptions } from './server/par/options';
 export type { OAuthPushedAuthorization } from './server/par/push';
 export type { OAuthParams } from './server/params';
 export { s256Challenge } from './server/pkce';
-export type {
-	OAuthTokenExchangeContext,
-	OAuthTokenExchangeOptions,
-	OAuthTokenExchangePolicy,
-} from './server/token-exchange/options';
+export type * from './server/token-exchange';
 export {
 	type OAuthTokenResponseContext,
 	type OAuthTokenResponseHook,
