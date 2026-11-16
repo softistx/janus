@@ -64,7 +64,7 @@ export function toUserSet(patch: UserPatch): Record<string, unknown> {
 		'secondFactor',
 		'avatar',
 		'emailVerifiedAt',
-		// `null` is named, and removes the key.
+		// `null` is stored, and read back as absent.
 		'nameKey',
 	] as const) {
 		if (patch[field] !== undefined) set[field] = patch[field];

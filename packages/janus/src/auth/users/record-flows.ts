@@ -13,10 +13,10 @@ import {
 import type { UserTypeApi } from '../types';
 import { deleteUser } from './delete';
 import { prefixFilter } from './email-prefix';
-import { namePrefixFilter } from './name-prefix';
 import { findManyRecords } from './find-many';
 import type { Input } from './flow-types';
 import { insert } from './insert';
+import { namePrefixFilter } from './name-prefix';
 import { update } from './update';
 
 /**

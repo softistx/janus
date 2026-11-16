@@ -85,6 +85,7 @@ that cuts an emoji in half, say.
 | `password.normalize` | `'none' \| 'lowercase' \| 'lowercaseTrim' \| 'nfkcLowercaseTrim' \| (value) => string` | `'lowercaseTrim'` | Applied to the login before any store sees it, at sign-up and at sign-in alike |
 | `password.minLength` | integer ≥ 1 | `8` | Below it: `PASSWORD_TOO_SHORT` |
 | `email` | a field name | `'email'` | The field `verifyEmail`, `resetPassword`, `signInCode` and `magicLink` send to. Without one, those flows are absent from the type |
+| `displayName` | a field name | `'name'` | The string field `list({ namePrefix })` and `count({ namePrefix })` search, kept as a folded, indexed `nameKey`. In a several-types config it sits in each type's config. See [searching by display name](#searching-by-display-name) |
 | `session.lifespan` | `Duration` | `'7d'` | How long a session lives |
 | `session.renewAfter` | `Duration \| false` | `'1d'` | When `authenticate` slides the session. `false` for a fixed lifespan |
 | `session.absolute` | `Duration` | none | An absolute cap on a session's life from its sign-in, whatever its use. See [sessions](sessions.md) |
@@ -480,6 +481,10 @@ beside or instead of `emailPrefix`.
 const page = await auth.list({ namePrefix: 'ada l', limit: 20 }); // Ada Lovelace, …
 const total = await auth.count({ namePrefix: 'ada l' });
 const both = await auth.list({ namePrefix: 'ada', emailPrefix: 'ada@' }); // both must hold
+```
+
+```ts
+janus({ displayName: 'fullName', // … the rest of the config });
 ```
 
 - **The name is a schema field.** `name` by default; a type whose schema calls
