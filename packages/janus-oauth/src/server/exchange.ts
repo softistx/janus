@@ -1,7 +1,7 @@
 /** The token endpoint's `authorization_code` grant (RFC 6749 §4.1.3, RFC 7636, RFC 8707). */
 
 import { hashOAuthSecret } from '../secrets';
-import { DEVICE_GRANT } from '../store/types';
+import { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from '../store/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant, issuesRefreshToken } from './client-grants';
 import { exchangeDeviceCode } from './device/exchange';
@@ -14,6 +14,7 @@ import { type OAuthParams, param } from './params';
 import { verifyPkce } from './pkce';
 import { exchangeRefreshToken } from './refresh';
 import { standingScopes } from './standing';
+import { exchangeToken } from './token-exchange/exchange';
 import { tokenResponse } from './token-response';
 import { mintForGrant, signingKeyFor, storeTokens } from './tokens';
 
@@ -30,6 +31,8 @@ export interface OAuthTokenResponse {
 	readonly expires_in: number;
 	/** Space-separated; may be narrower than what the client asked. */
 	readonly scope: string;
+	/** Only on a token exchange answer (RFC 8693 §2.2.1): always the access-token URN. */
+	readonly issued_token_type?: string;
 }
 
 /** The code, `redirect_uri`, `code_verifier` and resource of the request; the resource defaults to the server's. */
@@ -144,10 +147,12 @@ export async function exchange(
 	}
 	if (type === DEVICE_GRANT)
 		return exchangeDeviceCode(ctx, params, credentials, dpop);
+	if (type === TOKEN_EXCHANGE_GRANT)
+		return exchangeToken(ctx, params, credentials, dpop);
 	throw type === undefined
 		? new OAuthError('invalid_request', 'grant_type is required')
 		: new OAuthError(
 				'unsupported_grant_type',
-				'grant_type must be authorization_code, refresh_token or a device_code grant the server enables',
+				'grant_type must be authorization_code, refresh_token or a device_code or token-exchange grant the server enables',
 			);
 }

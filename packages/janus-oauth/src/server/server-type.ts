@@ -163,6 +163,8 @@ export interface OAuthServer {
 	createClient(client: OAuthNewClient): Promise<OAuthCreatedClient>;
 	/** Whether `deviceAuthorization` is set: the endpoint and the metadata of RFC 8628 exist only then. */
 	readonly deviceAuthorization: boolean;
+	/** Whether `tokenExchange` is set: the grant (RFC 8693) is served, and listed in the metadata, only then. */
+	readonly tokenExchange: boolean;
 	/** `false` unless `pushedAuthorizationRequests` is set: the `/par` endpoint and its metadata (RFC 9126) exist only then. `required` is the server-wide setting. */
 	readonly pushedAuthorizationRequests: false | { readonly required: boolean };
 	/** `false` unless `dpop` is set (RFC 9449): the algorithms proofs may use (RFC 8414 `dpop_signing_alg_values_supported`) and the server-wide `required` setting. */

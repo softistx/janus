@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Id } from '@softistx/janus';
 import {
+	actClaim,
 	currentSigningKey,
 	extraAccessTokenClaims,
 	signAccessToken,
@@ -13,6 +14,7 @@ import type {
 	OAuthAccessTokenRecord,
 	OAuthOpenIdFields,
 	OAuthRefreshTokenRecord,
+	OAuthTokenActor,
 } from '../store/types';
 import type { ServerContext } from './options';
 
@@ -34,6 +36,10 @@ export interface TokenBasis extends OAuthOpenIdFields {
 	readonly jkt?: string;
 	/** The DPoP key the refresh token is bound to: a public client's, held across rotations. */
 	readonly refreshJkt?: string;
+	/** The access token's lifetime, when shorter than the server's (a token exchange never outlives its subject token). */
+	readonly lifetimeMs?: number;
+	/** Who acts for the user: set on a delegated token exchange, written to the record and to `act`. */
+	readonly actor?: OAuthTokenActor;
 }
 
 /** The OpenID fields a record carries, only the ones it has. */
@@ -52,7 +58,9 @@ export async function buildAccess(
 	basis: TokenBasis,
 ): Promise<{ accessToken: string; record: OAuthAccessTokenRecord }> {
 	const accessScopes = [...(basis.accessScopes ?? basis.scopes)];
-	const accessExpiresAt = new Date(basis.now.getTime() + ctx.accessTokenMs);
+	const accessExpiresAt = new Date(
+		basis.now.getTime() + (basis.lifetimeMs ?? ctx.accessTokenMs),
+	);
 	// A JWT is the access token; its record still holds the hash, so the store port is the same.
 	const accessToken =
 		ctx.signingKeys === null
@@ -78,6 +86,9 @@ export async function buildAccess(
 							audience: basis.resource,
 						})),
 						...(basis.jkt === undefined ? {} : { cnf: { jkt: basis.jkt } }),
+						...(basis.actor === undefined
+							? {}
+							: { act: actClaim(basis.actor) }),
 					},
 				);
 	return {
@@ -88,6 +99,7 @@ export async function buildAccess(
 			tokenHash: hashOAuthSecret(accessToken),
 			expiresAt: accessExpiresAt,
 			...(basis.jkt === undefined ? {} : { jkt: basis.jkt }),
+			...(basis.actor === undefined ? {} : { actor: basis.actor }),
 		},
 	};
 }
