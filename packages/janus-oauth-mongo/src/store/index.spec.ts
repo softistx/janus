@@ -5,7 +5,7 @@ import { createMongoOAuth } from './index';
 describe('createMongoOAuth', () => {
 	it.each([
 		['undefined', undefined],
-		['object', null],
+		['null', null],
 	])('names the missing db when given %s', (label, value) => {
 		expect(() => createMongoOAuth(value as unknown as Db)).toThrow(
 			new TypeError(

@@ -41,4 +41,9 @@ describe('a bad Db is reported by type, never by value', () => {
 		}).catch((caught: Error) => caught);
 		expectTypeOnly((error as Error).message);
 	});
+
+	it('names an object that is not a Db by its type', () => {
+		const message = messageOf(() => createMongoOAuth({} as never));
+		expect(message).toContain('(got object)');
+	});
 });

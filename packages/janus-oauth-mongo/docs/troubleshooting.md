@@ -75,7 +75,7 @@ The full text is `oauthStore.<method>: a duplicate key on <index keys>, which th
 
 ### `createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`
 
-**When:** `createMongoOAuth(db)` is called with `undefined`, `null` or any value that is not a `Db` (the message ends in `got undefined` or `got object`: the type is reported, never the value), typically a JS caller or an `as any` before the client connected.
+**When:** `createMongoOAuth(db)` is called with `undefined`, `null` or any value that is not a `Db` (the message ends in `got undefined`, `got null` or the type of any other non-Db, e.g. `got string`: the type is reported, never the value), typically a JS caller or an `as any` before the client connected.
 
 **Why:** the store takes a `Db`, not a URL or a client; a missing `db` (and `options` that are not an object, `createMongoOAuth: options must be an object`) is refused at once with a `TypeError` before any collection is touched.
 
@@ -135,7 +135,7 @@ await purgeMongoOAuthPartition(db, { partition: tenant.issuer, signingKeys: fals
 
 ### `purgeMongoOAuthPartition: pass the Db your app opened with @softistx/mongo (got undefined)`
 
-**When:** `purgeMongoOAuthPartition(db, { partition })` with a first argument that is `undefined` or `null` (the message ends in `got undefined` or `got object`: the type is reported, never the value): a `db` read before the client connected, or a JS caller.
+**When:** `purgeMongoOAuthPartition(db, { partition })` with a first argument that is `undefined` or `null` (the message ends in `got undefined`, `got null` or the type of any other non-Db, e.g. `got string`: the type is reported, never the value): a `db` read before the client connected, or a JS caller.
 
 **Why:** the purge takes the `Db` your app opened, the one `createMongoOAuth` and `createMongoSigningKeys` were built on; without one there is nothing to delete from, and it is refused with a `TypeError` before any I/O.
 

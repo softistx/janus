@@ -72,7 +72,7 @@ function partitionToPurge(
 ): string {
 	if (typeof db?.collection !== 'function') {
 		throw new TypeError(
-			`${where}: pass the Db your app opened with @softistx/mongo (got ${typeof db})`,
+			`${where}: pass the Db your app opened with @softistx/mongo (got ${db === null ? 'null' : typeof db})`,
 		);
 	}
 	if (typeof options !== 'object' || options === null) {

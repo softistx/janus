@@ -71,7 +71,7 @@ export function createMongoOAuth(
 ): OAuthStore {
 	if (typeof db?.collection !== 'function') {
 		throw new TypeError(
-			`createMongoOAuth: pass the Db your app opened with @softistx/mongo (got ${typeof db})`,
+			`createMongoOAuth: pass the Db your app opened with @softistx/mongo (got ${db === null ? 'null' : typeof db})`,
 		);
 	}
 	if (typeof options !== 'object' || options === null) {

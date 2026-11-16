@@ -112,7 +112,7 @@ export async function purgeMongoOAuthPartition(
 ): Promise<MongoOAuthPartitionPurge> {
 	if (typeof db?.collection !== 'function') {
 		throw new TypeError(
-			`purgeMongoOAuthPartition: pass the Db your app opened with @softistx/mongo (got ${typeof db})`,
+			`purgeMongoOAuthPartition: pass the Db your app opened with @softistx/mongo (got ${db === null ? 'null' : typeof db})`,
 		);
 	}
 	const { partition, signingKeys } = optionsOf(options);
