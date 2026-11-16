@@ -23,9 +23,9 @@ describe('INVITATION_INVALID names why a code was refused', () => {
 		expect(
 			await reasonOf(auth.invitations.accept({ code: 'nope', password })),
 		).toBe('unknown');
-		expect(
-			await reasonOf(auth.invitations.preview({ code: 'x'.repeat(43) })),
-		).toBe('unknown');
+		expect(await reasonOf(auth.invitations.preview('x'.repeat(43)))).toBe(
+			'unknown',
+		);
 	});
 
 	it('says expired for a pending invitation past its lifetime, on accept and preview', async () => {
@@ -36,9 +36,9 @@ describe('INVITATION_INVALID names why a code was refused', () => {
 		expect(
 			await reasonOf(auth.invitations.accept({ code: issued.code, password })),
 		).toBe('expired');
-		expect(
-			await reasonOf(auth.invitations.preview({ code: issued.code })),
-		).toBe('expired');
+		expect(await reasonOf(auth.invitations.preview(issued.code))).toBe(
+			'expired',
+		);
 	});
 
 	it('says accepted for a code already used', async () => {
@@ -49,9 +49,9 @@ describe('INVITATION_INVALID names why a code was refused', () => {
 		expect(
 			await reasonOf(auth.invitations.accept({ code: issued.code, password })),
 		).toBe('accepted');
-		expect(
-			await reasonOf(auth.invitations.preview({ code: issued.code })),
-		).toBe('accepted');
+		expect(await reasonOf(auth.invitations.preview(issued.code))).toBe(
+			'accepted',
+		);
 	});
 
 	it('says revoked for a revoked invitation, even once lapsed', async () => {
@@ -63,8 +63,8 @@ describe('INVITATION_INVALID names why a code was refused', () => {
 			await reasonOf(auth.invitations.accept({ code: issued.code, password })),
 		).toBe('revoked');
 		clock.advance(8 * DAY);
-		expect(
-			await reasonOf(auth.invitations.preview({ code: issued.code })),
-		).toBe('revoked');
+		expect(await reasonOf(auth.invitations.preview(issued.code))).toBe(
+			'revoked',
+		);
 	});
 });
