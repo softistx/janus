@@ -162,6 +162,7 @@ const clients = await oauth.grants.listClients({ limit: 50 }); // { items, nextC
 const page = await oauth.grants.listForClient(clientId); // grants of every user, revoked ones too
 // items: { id, userId, clientId, clientName, resource, scopes, createdAt, updatedAt, revokedAt }
 await oauth.grants.revokeForClient(clientId); // standing grants and their tokens; how many grants
+await oauth.deleteClient(clientId); // removes the client first, then the same sweep (exchanged tokens included)
 ```
 
 Guard these behind your own admin check: they take no user.

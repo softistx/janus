@@ -63,7 +63,10 @@ export interface OAuthStore
 	upsertClient(client: OAuthClientRecord): Promise<void>;
 	/** The client with this id, or `null`. */
 	findClient(id: OAuthClientId): Promise<OAuthClientRecord | null>;
-	/** Deletes a client; `true` when there was one. Its grants are the server's to revoke. */
+	/**
+	 * A raw record delete; `true` when there was one. It closes no grant and no
+	 * token: use `OAuthServer.deleteClient`, which sweeps them too.
+	 */
 	deleteClient(id: OAuthClientId): Promise<boolean>;
 
 	// ─── Pending authorization requests ───────────────────────────────────
