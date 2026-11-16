@@ -33,7 +33,8 @@ export interface OAuthTokenResponseContext extends OAuthOpenIdFields {
 	/** The tokens about to be answered, as the client will receive them. */
 	readonly tokens: {
 		readonly accessToken: string;
-		readonly refreshToken: string;
+		/** `null` when none was minted. */
+		readonly refreshToken: string | null;
 		/** Seconds. */
 		readonly expiresIn: number;
 		/** Space-separated, as answered. */
@@ -112,7 +113,9 @@ export async function tokenResponse(
 		access_token: tokens.accessToken,
 		token_type: tokens.pair.accessToken.jkt === undefined ? 'Bearer' : 'DPoP',
 		expires_in: Math.floor(ctx.accessTokenMs / 1000),
-		refresh_token: tokens.refreshToken,
+		...(tokens.refreshToken === null
+			? {}
+			: { refresh_token: tokens.refreshToken }),
 		scope: scopes.join(' '),
 	};
 	if (ctx.tokenResponse === null) return standard;
@@ -129,7 +132,7 @@ export async function tokenResponse(
 			grantType: input.grantType,
 			tokens: {
 				accessToken: standard.access_token,
-				refreshToken: standard.refresh_token,
+				refreshToken: standard.refresh_token ?? null,
 				expiresIn: standard.expires_in,
 				scope: standard.scope,
 			},

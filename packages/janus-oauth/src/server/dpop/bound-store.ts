@@ -1,7 +1,7 @@
 /** A store that drops `jkt` would hand out bound tokens that are not bound (RFC 9449 §6). */
 
-import type { OAuthTokenPair } from '../../store/types';
 import type { ServerContext } from '../options';
+import type { MintedTokens } from '../tokens';
 
 /**
  * After a bound access token is stored, reads it back: a store that returned
@@ -10,7 +10,7 @@ import type { ServerContext } from '../options';
  */
 export async function assertBoundStored(
 	ctx: ServerContext,
-	pair: OAuthTokenPair,
+	pair: MintedTokens['pair'],
 ): Promise<void> {
 	const { accessToken, refreshToken } = pair;
 	if (accessToken.jkt !== undefined) {
@@ -21,7 +21,7 @@ export async function assertBoundStored(
 			);
 		}
 	}
-	if (refreshToken.jkt !== undefined) {
+	if (refreshToken !== null && refreshToken.jkt !== undefined) {
 		const stored = await ctx.store.findRefreshToken(refreshToken.tokenHash);
 		if (stored?.jkt !== refreshToken.jkt) {
 			throw new TypeError(

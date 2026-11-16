@@ -4,6 +4,7 @@ import {
 	confidentialId,
 	confidentialSecret,
 	query,
+	refreshOf,
 	refused,
 	tokenRequest,
 } from '../../../test/flow';
@@ -30,13 +31,13 @@ describe('token endpoint DPoP: refresh of a public client', () => {
 	it('rotates with a proof of the same key; the successor inherits the jkt', async () => {
 		const env = await bound();
 		const next = await env.oauth.exchange(
-			refresh(env.first.refresh_token),
+			refresh(refreshOf(env.first)),
 			null,
 			dpopOf(await env.key.sign()),
 		);
 		expect(next.token_type).toBe('DPoP');
 		const successor = await env.store.findRefreshToken(
-			hashOAuthSecret(next.refresh_token),
+			hashOAuthSecret(refreshOf(next)),
 		);
 		expect(successor?.jkt).toBe(env.key.jkt);
 		const access = await env.store.findAccessToken(
@@ -51,14 +52,14 @@ describe('token endpoint DPoP: refresh of a public client', () => {
 		expect(
 			await refused(
 				env.oauth.exchange(
-					refresh(env.first.refresh_token),
+					refresh(refreshOf(env.first)),
 					null,
 					dpopOf(await other.sign()),
 				),
 			),
 		).toMatchObject({ code: 'invalid_dpop_proof' });
 		const still = await env.oauth.exchange(
-			refresh(env.first.refresh_token),
+			refresh(refreshOf(env.first)),
 			null,
 			dpopOf(await env.key.sign()),
 		);
@@ -70,12 +71,12 @@ describe('token endpoint DPoP: refresh of a public client', () => {
 		for (const dpop of [undefined, dpopOf(null)]) {
 			expect(
 				await refused(
-					env.oauth.exchange(refresh(env.first.refresh_token), null, dpop),
+					env.oauth.exchange(refresh(refreshOf(env.first)), null, dpop),
 				),
 			).toMatchObject({ code: 'invalid_grant' });
 		}
 		const record = await env.store.findRefreshToken(
-			hashOAuthSecret(env.first.refresh_token),
+			hashOAuthSecret(refreshOf(env.first)),
 		);
 		expect(record?.rotatedAt).toBeNull();
 	});
@@ -99,13 +100,13 @@ describe('token endpoint DPoP: refresh of a confidential client', () => {
 		);
 		expect(first.token_type).toBe('DPoP');
 		const record = await env.store.findRefreshToken(
-			hashOAuthSecret(first.refresh_token),
+			hashOAuthSecret(refreshOf(first)),
 		);
 		expect(record).not.toHaveProperty('jkt');
 
 		const other = await holder(env.clock.now());
 		const next = await env.oauth.exchange(
-			refresh(first.refresh_token, confidentialId),
+			refresh(refreshOf(first), confidentialId),
 			credentials,
 			dpopOf(await other.sign()),
 		);
@@ -116,7 +117,7 @@ describe('token endpoint DPoP: refresh of a confidential client', () => {
 		).toBe(other.jkt);
 		// without a proof the same unbound refresh token gives a Bearer token
 		const plain = await env.oauth.exchange(
-			refresh(next.refresh_token, confidentialId),
+			refresh(refreshOf(next), confidentialId),
 			credentials,
 		);
 		expect(plain.token_type).toBe('Bearer');

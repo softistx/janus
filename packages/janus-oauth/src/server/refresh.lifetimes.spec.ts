@@ -3,6 +3,7 @@ import {
 	clientId,
 	otherResource,
 	query,
+	refreshOf,
 	refused,
 	resource,
 	setup,
@@ -17,12 +18,12 @@ describe('refresh_token grant', () => {
 			clock.advance(29 * DAY);
 			const second = await oauth.exchange(refreshRequest(first.refresh_token));
 			expect(
-				(await store.findRefreshToken(hashOAuthSecret(second.refresh_token)))
+				(await store.findRefreshToken(hashOAuthSecret(refreshOf(second))))
 					?.expiresAt,
 			).toEqual(new Date(clock.now().getTime() + 30 * DAY));
 			clock.advance(30 * DAY);
 			expect(
-				await refused(oauth.exchange(refreshRequest(second.refresh_token))),
+				await refused(oauth.exchange(refreshRequest(refreshOf(second)))),
 			).toMatchObject({ code: 'invalid_grant' });
 		});
 
@@ -32,7 +33,7 @@ describe('refresh_token grant', () => {
 			let token = first.refresh_token;
 			for (let day = 25; day <= 75; day += 25) {
 				clock.advance(25 * DAY);
-				token = (await oauth.exchange(refreshRequest(token))).refresh_token;
+				token = refreshOf(await oauth.exchange(refreshRequest(token)));
 				expect(clock.now().getTime() - start).toBe(day * DAY);
 			}
 			// Day 75: the new token would slide to day 105 but stops at day 90.
@@ -40,7 +41,7 @@ describe('refresh_token grant', () => {
 			expect(record?.expiresAt).toEqual(new Date(start + 90 * DAY));
 			expect(record?.absoluteExpiresAt).toEqual(new Date(start + 90 * DAY));
 			clock.advance(14 * DAY); // day 89
-			token = (await oauth.exchange(refreshRequest(token))).refresh_token;
+			token = refreshOf(await oauth.exchange(refreshRequest(token)));
 			clock.advance(DAY); // day 90
 			expect(
 				await refused(oauth.exchange(refreshRequest(token))),

@@ -5,6 +5,7 @@ import {
 	codeOf,
 	issuer,
 	query,
+	refreshOf,
 	tokenRequest,
 } from '../../test/flow';
 import { DEVICE_GRANT } from '../store/types';
@@ -64,7 +65,7 @@ describe('endpoints: the client grantTypes', () => {
 		const response = await env.endpoints.token(
 			form({
 				grant_type: 'refresh_token',
-				refresh_token: first.refresh_token,
+				refresh_token: refreshOf(first),
 				client_id: clientId,
 			}),
 		);
@@ -72,5 +73,16 @@ describe('endpoints: the client grantTypes', () => {
 		expect(await response.json()).toMatchObject({
 			error: 'unauthorized_client',
 		});
+	});
+
+	it('omits refresh_token from the JSON body of a client without the refresh grant', async () => {
+		const env = await unlisted(['authorization_code']);
+		const response = await env.endpoints.token(
+			form(tokenRequest(env.code) as Record<string, string>),
+		);
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as Record<string, unknown>;
+		expect('refresh_token' in body).toBe(false);
+		expect('access_token' in body).toBe(true);
 	});
 });

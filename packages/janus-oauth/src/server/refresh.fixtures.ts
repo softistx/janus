@@ -5,6 +5,7 @@ import {
 	query,
 	setup,
 	tokenRequest,
+	withRefresh,
 } from '../../test/flow';
 
 export const DAY = 86_400_000;
@@ -15,7 +16,9 @@ export async function opened(options: Parameters<typeof setup>[0] = {}) {
 	const user = await env.auth.create(ada);
 	const { requestId } = await env.oauth.authorize(query());
 	const { redirectTo, grantId } = await env.oauth.approve(user, requestId);
-	const first = await env.oauth.exchangeCode(tokenRequest(codeOf(redirectTo)));
+	const first = withRefresh(
+		await env.oauth.exchangeCode(tokenRequest(codeOf(redirectTo))),
+	);
 	return { ...env, user, grantId, first };
 }
 

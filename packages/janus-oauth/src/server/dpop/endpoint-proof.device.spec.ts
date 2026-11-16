@@ -5,14 +5,17 @@ import {
 	pollParams,
 	upsertDeviceClient,
 } from '../../../test/device';
-import { confidentialSecret, refused } from '../../../test/flow';
+import { confidentialSecret, refreshOf, refused } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
 import { DEVICE_GRANT } from '../../store/types';
 import { dpopClock, dpopOf, holder } from './endpoint-proof.fixtures';
 
 async function deviceDpop() {
 	const { clock, replay } = dpopClock();
-	const env = await deviceSetup({ clock, dpop: { replay } });
+	const env = await deviceSetup({ clock, dpop: { replay } }, [
+		DEVICE_GRANT,
+		'refresh_token',
+	]);
 	const key = await holder(clock.now());
 	const asked = async (id = 'device-1') => {
 		const request = await env.oauth.authorizeDevice(
@@ -41,7 +44,7 @@ describe('token endpoint DPoP: device grant', () => {
 			hashOAuthSecret(answer.access_token),
 		);
 		const refresh = await env.store.findRefreshToken(
-			hashOAuthSecret(answer.refresh_token),
+			hashOAuthSecret(refreshOf(answer)),
 		);
 		expect(access?.jkt).toBe(env.key.jkt);
 		expect(refresh?.jkt).toBe(env.key.jkt);
@@ -53,7 +56,7 @@ describe('token endpoint DPoP: device grant', () => {
 			id: 'device-secret',
 			tokenEndpointAuthMethod: 'client_secret_basic',
 			secretHash: hashOAuthSecret(confidentialSecret),
-			grantTypes: [DEVICE_GRANT],
+			grantTypes: [DEVICE_GRANT, 'refresh_token'],
 		});
 		const answer = await env.oauth.exchangeDeviceCode(
 			pollParams(await env.asked('device-secret'), {
@@ -64,7 +67,7 @@ describe('token endpoint DPoP: device grant', () => {
 		);
 		expect(answer.token_type).toBe('DPoP');
 		const refresh = await env.store.findRefreshToken(
-			hashOAuthSecret(answer.refresh_token),
+			hashOAuthSecret(refreshOf(answer)),
 		);
 		expect(refresh).not.toHaveProperty('jkt');
 	});

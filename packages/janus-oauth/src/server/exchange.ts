@@ -3,7 +3,7 @@
 import { hashOAuthSecret } from '../secrets';
 import { DEVICE_GRANT } from '../store/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
-import { assertClientGrant } from './client-grants';
+import { assertClientGrant, issuesRefreshToken } from './client-grants';
 import { exchangeDeviceCode } from './device/exchange';
 import { bindingFor, checkCodeKey } from './dpop/binding';
 import type { DPoPRequest } from './dpop/endpoint-proof';
@@ -24,8 +24,8 @@ export interface OAuthTokenResponse {
 	readonly access_token: string;
 	/** `'DPoP'` when the request proved a DPoP key: the access token is then bound to it (RFC 9449 §7.1). */
 	readonly token_type: 'Bearer' | 'DPoP';
-	/** Rotated at each use: the previous one is then spent (a reuse revokes the grant). */
-	readonly refresh_token: string;
+	/** Rotated at each use: the previous one is then spent (a reuse revokes the grant). Omitted, never `null`, when none was minted. */
+	readonly refresh_token?: string;
 	/** Seconds. */
 	readonly expires_in: number;
 	/** Space-separated; may be narrower than what the client asked. */
@@ -114,6 +114,7 @@ export async function exchangeCode(
 		signingKey,
 		now,
 		bindingFor(client, jkt),
+		{ refresh: issuesRefreshToken(client) },
 	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...stored,

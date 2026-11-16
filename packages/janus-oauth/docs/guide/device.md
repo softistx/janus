@@ -66,7 +66,7 @@ for (const { method, path, handler } of endpoints.routes)
    | `access_denied` | The user denied the request | Stops |
    | `expired_token` | The codes lapsed and were never handed over | Stops, starts again from step 1 |
    | `invalid_grant` | The device code is unknown, belongs to another client or resource, or **was already used** | Stops, starts again |
-   | the token response | The user approved: an access token and a refresh token, **once** | Stores them |
+   | the token response | The user approved: an access token and, when the client's `grantTypes` lists `refresh_token` (or has no list), a refresh token, **once** | Stores them |
 
    Every refusal is status 400, `no-store`, `{ "error", "error_description" }`.
 
@@ -195,7 +195,7 @@ The page must show **who asks and for what**: `client.name` is whatever the clie
 - never approve by itself from `verification_uri_complete`: the code in the link only fills the field;
 - require a fresh sign-in to approve: with `freshWithin` set (and always in the GraphQL field, `freshWithin` default `'5m'`) a stale session is `STEP_UP_REQUIRED`.
 
-**A client opts in.** A client whose `grantTypes` does not list `urn:ietf:params:oauth:grant-type:device_code` gets `unauthorized_client` at `/device_authorization` and at `/token` (a client with no `grantTypes` takes `authorization_code` and `refresh_token` only). Dynamic registration and `createClient` accept the URN; a client registered before it is not enabled. The list is taken as written: a device client that refreshes lists `refresh_token` beside the URN, else its refresh is `unauthorized_client` ([refresh guide](refresh-and-grants.md#a-clients-granttypes)); the device token answer still carries a refresh token.
+**A client opts in.** A client whose `grantTypes` does not list `urn:ietf:params:oauth:grant-type:device_code` gets `unauthorized_client` at `/device_authorization` and at `/token` (a client with no `grantTypes` takes `authorization_code` and `refresh_token` only). Dynamic registration and `createClient` accept the URN; a client registered before it is not enabled. The list is taken as written: a device client that refreshes lists `refresh_token` beside the URN, else its refresh is `unauthorized_client` ([refresh guide](refresh-and-grants.md#a-clients-granttypes)). A client whose list is `[DEVICE_GRANT]` alone gets an access token and **no** `refresh_token` in the device token answer (no key, no stored refresh row); with `[DEVICE_GRANT, 'refresh_token']` it gets both.
 
 **A store needs the capability.** `createOAuthServer` throws a `TypeError` when `deviceAuthorization` is set over a store without it, and `assertOAuthStore` refuses a store with only some of the four methods ([The store](store.md#device-authorizations-optional-capability)).
 

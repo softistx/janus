@@ -5,6 +5,7 @@ import {
 	clientId,
 	codeOf,
 	query,
+	refreshOf,
 	refused,
 	setup,
 	tokenRequest,
@@ -39,7 +40,7 @@ describe('nonce, authTime, amr and acr', () => {
 			await store.findAccessToken(hashOAuthSecret(tokens.access_token)),
 		).toMatchObject(carried);
 		expect(
-			await store.findRefreshToken(hashOAuthSecret(tokens.refresh_token)),
+			await store.findRefreshToken(hashOAuthSecret(refreshOf(tokens))),
 		).toMatchObject(carried);
 		// the spent code is answered with what it carried
 		expect(

@@ -3,6 +3,7 @@ import {
 	ada,
 	codeOf,
 	query,
+	refreshOf,
 	refused,
 	setup,
 	tokenRequest,
@@ -49,6 +50,8 @@ describe('tokenResponse hook: a metadata document client whose stored record is 
 		await store.deleteClient(clientUrl);
 		const tokens = await oauth.exchange(request);
 		expect(tokens['id_token']).toBe(`for-${clientUrl}`);
+		// No client record left: the refresh token is still issued.
+		expect(refreshOf(tokens)).toBeString();
 		// One fetch at authorize, one in the hook.
 		expect(t.calls).toHaveLength(2);
 	});
