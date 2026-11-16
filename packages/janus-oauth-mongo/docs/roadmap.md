@@ -24,6 +24,7 @@ Nothing yet.
 
 ## Shipped
 
+- **DPoP** (0.15.0) — the collections persist the optional `jkt`, `dpopJkt` and `dpopBoundAccessTokens` fields, and `createMongoDPoPReplayCache(db)` is the `DPoPReplayCache` of `@softistx/janus-oauth`, in the new TTL collection `oauthDpopReplay` (atomic upsert on a unique `_id`). Four validators change: run `syncMongoOAuth(db)` before deploying. [#506](https://github.com/softistx/nxgt-janus/issues/506)
 - **Device authorizations** (0.13.0) — the store implements the `device` capability of `@softistx/janus-oauth` for the RFC 8628 grant: the `oauthDeviceAuthorizations` collection (and its partitioned twin), `DEVICE_GRACE_SECONDS`, and a `deviceAuthorizations` count in the purge result. Run `syncMongoOAuth(db)` before deploying. [#500](https://github.com/softistx/nxgt-janus/issues/500)
 - **Bound grants** (0.12.0) — the store implements `listBoundGrants` for `@softistx/janus-oauth`'s `approve(…, { bound })`: an optional `bound` on grants and a partial `bound` index (partition-prefixed in the partitioned layout). Run `syncMongoOAuth(db)` before deploying.
 - **Rotating the signing-key master key** (0.11.0) — `createMongoSigningKeys` takes `encryptionKey` as a list (the first key seals, any opens), and `resealMongoSigningKeys(db, { encryptionKey, partition? })` re-encrypts the stored keys under the first one, so the old key can be dropped without losing the keys. [#654](https://github.com/softistx/nxgt-janus/issues/654)

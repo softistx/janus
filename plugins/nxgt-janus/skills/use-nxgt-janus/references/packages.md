@@ -148,6 +148,7 @@ OAuth 2.1 authorization server add-on for @softistx/janus: the OAuthStore port t
   - `node_modules/@softistx/janus-oauth/docs/guide/authorization.md`: Authorization
   - `node_modules/@softistx/janus-oauth/docs/guide/client-authentication.md`: Client authentication
   - `node_modules/@softistx/janus-oauth/docs/guide/device.md`: Device authorization (RFC 8628)
+  - `node_modules/@softistx/janus-oauth/docs/guide/dpop.md`: DPoP: sender-constrained tokens (RFC 9449)
   - `node_modules/@softistx/janus-oauth/docs/guide/endpoints.md`: Endpoints and MCP
   - `node_modules/@softistx/janus-oauth/docs/guide/graphql.md`: GraphQL
   - `node_modules/@softistx/janus-oauth/docs/guide/issuers.md`: Several issuers in one process

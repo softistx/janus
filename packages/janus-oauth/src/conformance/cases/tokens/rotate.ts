@@ -1,5 +1,5 @@
 import { equal } from '../../assert';
-import { accessOf, at, grantOf, hashOf, refreshOf } from '../../fixtures';
+import { accessOf, at, grantOf, hashOf, JKT, refreshOf } from '../../fixtures';
 import type { OAuthStoreCase } from '../../types';
 
 const group = 'tokens';
@@ -205,6 +205,38 @@ export const tokenRotateCases: readonly OAuthStoreCase[] = [
 				(await store.findRefreshToken(lapsed.tokenHash))?.rotatedAt,
 				null,
 				'a lapsed token is not marked',
+			);
+		},
+	},
+	{
+		id: 'tokens.rotateJkt',
+		group,
+		name: 'rotates a DPoP-bound refresh token, and stores the thumbprint on the new pair as written',
+		async run({ store }) {
+			const grant = grantOf();
+			const current = refreshOf(grant, 'one', { jkt: JKT });
+			const next = {
+				accessToken: accessOf(grant, 'two', { jkt: JKT }),
+				refreshToken: refreshOf(grant, 'two', {
+					jkt: JKT,
+					createdAt: at(5_000),
+				}),
+			};
+			await store.insertRefreshToken(current);
+			equal(
+				await store.rotateRefreshToken(current.tokenHash, next, at(5_000)),
+				{ status: 'rotated', previous: current },
+				'rotateRefreshToken answers the previous token with its jkt',
+			);
+			equal(
+				await store.findRefreshToken(next.refreshToken.tokenHash),
+				next.refreshToken,
+				'the successor refresh token keeps jkt',
+			);
+			equal(
+				await store.findAccessToken(next.accessToken.tokenHash),
+				next.accessToken,
+				'the new access token keeps jkt',
 			);
 		},
 	},

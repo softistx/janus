@@ -18,4 +18,6 @@ export interface OAuthAuthorizationRequestRecord extends OAuthRequestOpenId {
 	readonly codeChallengeMethod: 'S256';
 	readonly createdAt: Date;
 	readonly expiresAt: Date;
+	/** The thumbprint of the DPoP key the request announced (`dpop_jkt`, RFC 9449 §10), carried to the code. Absent means none, never `null`. */
+	readonly dpopJkt?: string;
 }

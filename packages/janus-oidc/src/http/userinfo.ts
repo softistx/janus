@@ -1,6 +1,6 @@
-/** The userinfo endpoint (OpenID Connect Core §5.3): a bearer token in, the released claims out. */
+/** The userinfo endpoint (OpenID Connect Core §5.3): a bearer or DPoP token in, the released claims out. */
 
-import type { OAuthServer } from '@softistx/janus-oauth';
+import type { OAuthRefusal, OAuthServer } from '@softistx/janus-oauth';
 import { releasedClaims } from '../claims/scopes';
 import type { OidcClaims, OidcClaimsContext, OidcSubject } from '../types';
 import { methodNotAllowed, privateJson } from './respond';
@@ -14,20 +14,31 @@ export interface UserinfoContext {
 	) => OidcClaims | Promise<OidcClaims>;
 }
 
-const challenge = (params = ''): Record<string, string> => ({
-	'www-authenticate': `Bearer realm="userinfo"${params}`,
+const challenge = (
+	params = '',
+	scheme: 'Bearer' | 'DPoP' = 'Bearer',
+): Record<string, string> => ({
+	'www-authenticate': `${scheme} realm="userinfo"${params}`,
 });
 
-/** RFC 6750 §3: no credentials gets a bare challenge, a refused token `invalid_token`. */
-function unauthorized(request: Request): Response {
-	const sent = /^bearer /i.test(request.headers.get('authorization') ?? '');
-	return sent
-		? privateJson(
-				{ error: 'invalid_token' },
-				401,
-				challenge(', error="invalid_token"'),
-			)
-		: privateJson({ error: 'invalid_request' }, 401, challenge());
+/** The `algs` challenge parameter of a DPoP challenge. */
+const algsOf = (oauth: OAuthServer): string =>
+	oauth.dpop === false ? '' : `, algs="${oauth.dpop.algorithms.join(' ')}"`;
+
+/**
+ * RFC 6750 §3: no credentials gets a bare challenge, a refused token its
+ * error. A DPoP refusal (RFC 9449 §7.1) answers the `DPoP` scheme with the
+ * algorithms the server accepts, and the nonce to retry with.
+ */
+function unauthorized(oauth: OAuthServer, refused: OAuthRefusal): Response {
+	if (refused.error === 'invalid_request') {
+		return privateJson({ error: 'invalid_request' }, 401, challenge());
+	}
+	const algs = refused.scheme === 'DPoP' ? algsOf(oauth) : '';
+	return privateJson({ error: refused.error }, 401, {
+		...challenge(`, error="${refused.error}"${algs}`, refused.scheme),
+		...(refused.nonce === undefined ? {} : { 'dpop-nonce': refused.nonce }),
+	});
 }
 
 /**
@@ -45,13 +56,19 @@ export async function userinfo(
 	if (request.method !== 'GET' && request.method !== 'POST') {
 		return methodNotAllowed('GET, POST');
 	}
-	const principal = await oauth.authenticate(request, { resource });
-	if (principal === null) return unauthorized(request);
+	const result = await oauth.authenticateRequest(request, { resource });
+	if ('refused' in result) return unauthorized(oauth, result.refused);
+	const principal = result.ok;
 	if (!principal.scopes.includes('openid')) {
 		return privateJson(
 			{ error: 'insufficient_scope' },
 			403,
-			challenge(', error="insufficient_scope", scope="openid"'),
+			principal.jkt === null
+				? challenge(', error="insufficient_scope", scope="openid"')
+				: challenge(
+						`, error="insufficient_scope"${algsOf(oauth)}, scope="openid"`,
+						'DPoP',
+					),
 		);
 	}
 	const claims = await ctx.claims({ id: principal.userId }, principal.scopes, {

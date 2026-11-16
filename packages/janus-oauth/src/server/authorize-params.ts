@@ -7,6 +7,7 @@
 import { redirectUriMatches } from '../registration/redirect-uri';
 import type { OAuthClientRecord } from '../store/types';
 import { assertClientGrant } from './client-grants';
+import { dpopJktParam } from './dpop/dpop-jkt';
 import { type Fail, fail } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
@@ -95,6 +96,8 @@ export interface CheckedAuthorizationParams {
 	readonly scopes: string[];
 	readonly challenge: string;
 	readonly nonce: string | undefined;
+	/** The `dpop_jkt` (RFC 9449 §10); `undefined` when absent or `dpop` is unset. */
+	readonly dpopJkt: string | undefined;
 }
 
 /** The request's `state`, or `null`; one over the cap is `invalid_request`, shown, never redirected. */
@@ -138,6 +141,7 @@ export function checkAuthorizationParams(
 			`nonce is longer than ${MAX_PARAM} characters`,
 		);
 	}
+	const dpopJkt = dpopJktParam(ctx, params, later);
 	return {
 		redirectUri,
 		state,
@@ -145,5 +149,6 @@ export function checkAuthorizationParams(
 		scopes,
 		challenge,
 		nonce,
+		dpopJkt,
 	};
 }

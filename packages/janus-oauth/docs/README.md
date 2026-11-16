@@ -12,6 +12,7 @@ these pages give the detail.
 | [Endpoints and MCP](guide/endpoints.md) | You mount the fetch handlers (metadata, authorize, token, register, revoke), protect an MCP server with `protectedResource()`, or need the rate limits to put in front |
 | [Device authorization (RFC 8628)](guide/device.md) | A client has no browser (a CLI, a TV): `deviceAuthorization`, the endpoint, polling, the verification page, throttling user-code guesses and the phishing rules |
 | [Pushed authorization requests (RFC 9126)](guide/par.md) | A client should push its request to `/par` and send the user with a `request_uri` only: the option, the endpoint, a curl walkthrough, requiring it per server or client, one-time use and the errors |
+| [DPoP (RFC 9449)](guide/dpop.md) | You want sender-constrained tokens: the `dpop` option, replay cache or nonce, a client that requires it, `dpop_jkt`, refresh rules, `authenticateRequest` and `protectedResource({ dpop })`, introspection, and the proof refusals |
 | [Client authentication](guide/client-authentication.md) | A back end needs `client_secret_basic`, you create a confidential client, or you protect `/introspect` |
 | [OpenID Connect hooks](guide/openid-hooks.md) | You add `id_token` or other fields to the token answer, carry `nonce`, `authTime`, `amr` and `acr`, or set `defaultResource` |
 | [GraphQL](guide/graphql.md) | You add the consent screen's and the connected-applications screen's API to a GraphQL server: the schema, `oauthResolvers()`, step-up, who may decide a request, and the admin variant |
@@ -26,6 +27,7 @@ these pages give the detail.
 
 | Word | Means | Not |
 | --- | --- | --- |
+| **DPoP proof / `jkt`** | The short-lived JWT a client signs per request with its private key (`DPoP` header), and the RFC 7638 thumbprint of its public key that a token is bound to (`cnf.jkt`, the record's `jkt`) | "DPoP token" (the token is bound; the proof is per request) |
 | **pushed request / `request_uri`** | An authorization request a client sent to `/par`, kept for 60 s and named by a `request_uri` the user's browser carries to `/authorize`; it works once | "PAR token" |
 | **client** | An application that asks a user for access: an `OAuthClientRecord`, known by its `client_id` | "app", "consumer" |
 | **resource** | The protected API a token is for, named by its URL | "audience", "API" |

@@ -153,4 +153,25 @@ export const clientCases: readonly OAuthStoreCase[] = [
 			);
 		},
 	},
+	{
+		id: 'clients.dpopBoundAccessTokensRoundTrip',
+		group,
+		name: 'answers the DPoP flag of a client as written: true, false, and an absent one stays absent',
+		async run({ store }) {
+			for (const flag of [true, false]) {
+				await store.upsertClient(clientOf({ dpopBoundAccessTokens: flag }));
+				equal(
+					(await store.findClient('client-1'))?.dpopBoundAccessTokens,
+					flag,
+					`findClient answers dpopBoundAccessTokens ${flag} as written`,
+				);
+			}
+			await store.upsertClient(clientOf());
+			equal(
+				(await store.findClient('client-1'))?.dpopBoundAccessTokens,
+				undefined,
+				'a client upserted without the flag has none, not false',
+			);
+		},
+	},
 ];

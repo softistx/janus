@@ -1,12 +1,18 @@
 /** The shape of the object `createOAuthServer` answers. */
 
+import type { DPoPAlgorithm } from '../dpop/types';
 import type { Jwks } from '../keys/types';
 import type {
 	OAuthCreatedClient,
 	OAuthNewClient,
 } from '../registration/create-client';
 import type { OAuthRegisteredClient } from '../registration/dynamic';
-import type { OAuthAuthenticateOptions, OAuthPrincipal } from './authenticate';
+import type {
+	OAuthAuthenticateInput,
+	OAuthAuthenticateOptions,
+	OAuthAuthentication,
+	OAuthPrincipal,
+} from './authenticate';
 import type { AuthorizationView } from './authorize';
 import type {
 	AuthenticateClientOptions,
@@ -21,6 +27,7 @@ import type {
 } from './decide';
 import type { OAuthDeviceAuthorization } from './device/authorize';
 import type { OAuthDeviceRequestView } from './device/decide';
+import type { DPoPRequest } from './dpop/endpoint-proof';
 import type { OAuthTokenResponse } from './exchange';
 import type { OAuthGrants } from './grants';
 import type { OAuthIntrospection, OAuthIntrospectOptions } from './introspect';
@@ -68,11 +75,13 @@ export interface OAuthServer {
 	exchangeCode(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
+		dpop?: DPoPRequest,
 	): Promise<OAuthTokenResponse>;
 	/** The token endpoint's `refresh_token` grant: rotates the token (a reuse revokes the grant) and answers a new pair. Throws `OAuthError`; `unauthorized_client` when the client's `grantTypes` leave out `refresh_token`, before anything is rotated. */
 	exchangeRefreshToken(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
+		dpop?: DPoPRequest,
 	): Promise<OAuthTokenResponse>;
 	/**
 	 * The device authorization endpoint (RFC 8628 §3.1): authenticates the
@@ -89,11 +98,15 @@ export interface OAuthServer {
 	 * the client, runs the `/authorize` checks (every refusal is plain, never
 	 * redirected), keeps the request for `lifetimes.pushedRequest`, and answers
 	 * the `request_uri` to put in `/authorize`. `invalid_request` unless
-	 * `pushedAuthorizationRequests` is set.
+	 * `pushedAuthorizationRequests` is set. With `dpop` set on the server, a
+	 * `DPoP` proof (`dpop`: its header, `POST` and the public `/par` URL) binds
+	 * the request to its key (RFC 9449 §10.1); a `dpop_jkt` parameter does the
+	 * same, and both must agree.
 	 */
 	pushAuthorizationRequest(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
+		dpop?: DPoPRequest,
 	): Promise<OAuthPushedAuthorization>;
 	/** The pending device request `userCode` names (any spelling of it), or `null` when unknown, decided or lapsed. Count the misses: it is the brute-force surface. */
 	deviceRequest(userCode: string): Promise<OAuthDeviceRequestView | null>;
@@ -109,6 +122,7 @@ export interface OAuthServer {
 	exchangeDeviceCode(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
+		dpop?: DPoPRequest,
 	): Promise<OAuthTokenResponse>;
 	/**
 	 * The token endpoint: `exchangeCode`, `exchangeRefreshToken` or
@@ -121,6 +135,7 @@ export interface OAuthServer {
 	exchange(
 		params: OAuthParams,
 		credentials?: OAuthClientCredentials | null,
+		dpop?: DPoPRequest,
 	): Promise<OAuthTokenResponse>;
 	/** RFC 7009 revocation of an access or refresh token; the client names itself (`client_id`, or `credentials` for a `client_secret_basic` client) and must be the token's client. Idempotent: an unknown token succeeds. A refresh token revokes its grant and every token of it. */
 	revoke(
@@ -150,6 +165,13 @@ export interface OAuthServer {
 	readonly deviceAuthorization: boolean;
 	/** `false` unless `pushedAuthorizationRequests` is set: the `/par` endpoint and its metadata (RFC 9126) exist only then. `required` is the server-wide setting. */
 	readonly pushedAuthorizationRequests: false | { readonly required: boolean };
+	/** `false` unless `dpop` is set (RFC 9449): the algorithms proofs may use (RFC 8414 `dpop_signing_alg_values_supported`) and the server-wide `required` setting. */
+	readonly dpop:
+		| false
+		| {
+				readonly required: boolean;
+				readonly algorithms: readonly DPoPAlgorithm[];
+		  };
 	/**
 	 * Which registration paths are on, for the metadata document
 	 * (`registration_endpoint`, `client_id_metadata_document_supported`).
@@ -183,9 +205,18 @@ export interface OAuthServer {
 	readonly jwks: (() => Promise<Jwks>) | undefined;
 	/** What users allowed: list it, revoke one, revoke all. */
 	readonly grants: OAuthGrants;
-	/** Who a bearer token belongs to, for the API that is `options.resource`; `null` when it is no good. */
+	/** Who an access token (`Bearer`, or `DPoP` with its proof) belongs to, for the API that is `options.resource`; `null` when it is no good. */
 	authenticate(
-		httpRequest: Request | Headers,
+		httpRequest: OAuthAuthenticateInput,
 		options: OAuthAuthenticateOptions,
 	): Promise<OAuthPrincipal | null>;
+	/**
+	 * `authenticate`, with the reason: `{ ok: principal }`, or `{ refused: {
+	 * scheme, error, nonce? } }` to build the `WWW-Authenticate` challenge (and
+	 * the `DPoP-Nonce` header for `use_dpop_nonce`) with.
+	 */
+	authenticateRequest(
+		httpRequest: OAuthAuthenticateInput,
+		options: OAuthAuthenticateOptions,
+	): Promise<OAuthAuthentication>;
 }

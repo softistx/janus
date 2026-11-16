@@ -25,4 +25,5 @@ Nothing yet.
 
 ## Shipped
 
+- **Userinfo accepts DPoP-bound tokens** (0.3.20) — with `@softistx/janus-oauth`'s `dpop` option on, the userinfo endpoint reads `Authorization: DPoP` with its proof and answers the `DPoP` challenges and `DPoP-Nonce`. [#506](https://github.com/softistx/nxgt-janus/issues/506)
 - **The provider package** (0.1.0, the first publish) — `createOidcProvider`: the ID Token (`nonce`, `at_hash`, `auth_time`, `amr`, `acr`), userinfo by scope, the discovery document, for one issuer or several. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#557](https://github.com/softistx/nxgt-janus/issues/557), [#558](https://github.com/softistx/nxgt-janus/issues/558)

@@ -47,6 +47,7 @@ export interface OAuthRegisteredClient {
 	readonly response_types: readonly string[];
 	/** Echoed when the request sent it (RFC 9126 §6.2). */
 	readonly require_pushed_authorization_requests?: boolean;
+	readonly dpop_bound_access_tokens?: boolean;
 }
 
 /** Wiring-time check of the policy; a `TypeError` for an entry that could never be registered. */
@@ -70,6 +71,32 @@ export function assertDynamicRegistration(
 }
 
 /**
+ * Whether the grants make a device-only client the server admits, which never
+ * redirects a browser (D15). A list with neither the code grant nor an
+ * offered device grant could use no grant: `invalid_client_metadata`.
+ */
+function isDeviceOnly(
+	grants: readonly string[] | undefined,
+	deviceGrant: boolean,
+): boolean {
+	const deviceOnly =
+		deviceGrant &&
+		grants?.includes(DEVICE_GRANT) === true &&
+		!grants.includes('authorization_code');
+	if (
+		grants !== undefined &&
+		!deviceOnly &&
+		!grants.includes('authorization_code')
+	) {
+		throw new OAuthError(
+			'invalid_client_metadata',
+			'grant_types: a client needs authorization_code, or the device authorization grant where the server offers it',
+		);
+	}
+	return deviceOnly;
+}
+
+/**
  * Registers a client from an RFC 7591 request body (the parsed JSON).
  * Throws `OAuthError`: `invalid_redirect_uri` for a redirect URI the rules or
  * the policy refuse, `invalid_client_metadata` for the rest.
@@ -81,6 +108,8 @@ export async function registerClient(
 		readonly now: Date;
 		/** `deviceAuthorization.dynamicClients`: may a client register for the device grant? */
 		readonly deviceGrant?: boolean;
+		/** Does the server offer DPoP (`options.dpop`)? */
+		readonly dpop?: boolean;
 	},
 	body: unknown,
 ): Promise<OAuthRegisteredClient> {
@@ -92,26 +121,12 @@ export async function registerClient(
 		);
 	}
 	const metadata = asMetadata(body);
-	const { grants, name, method, requirePar } = checkedMetadata(
+	const { grants, name, method, requirePar, dpopBound } = checkedMetadata(
 		metadata,
 		input.deviceGrant === true,
+		input.dpop === true,
 	);
-	// Only a device-only client the server admits never redirects a browser (D15).
-	const deviceOnly =
-		input.deviceGrant === true &&
-		grants?.includes(DEVICE_GRANT) === true &&
-		!grants.includes('authorization_code');
-	// A list with neither the code grant nor an offered device grant could use no grant: refuse it.
-	if (
-		grants !== undefined &&
-		!deviceOnly &&
-		!grants.includes('authorization_code')
-	) {
-		throw new OAuthError(
-			'invalid_client_metadata',
-			'grant_types: a client needs authorization_code, or the device authorization grant where the server offers it',
-		);
-	}
+	const deviceOnly = isDeviceOnly(grants, input.deviceGrant === true);
 	const uris = checkedRedirectUris(metadata, policy, !deviceOnly);
 	const secret = method === 'none' ? null : mintOAuthSecret();
 
@@ -128,6 +143,7 @@ export async function registerClient(
 		...(requirePar === undefined
 			? {}
 			: { requirePushedAuthorizationRequests: requirePar }),
+		...(dpopBound === undefined ? {} : { dpopBoundAccessTokens: dpopBound }),
 		...(secret === null
 			? {}
 			: {
@@ -150,5 +166,6 @@ export async function registerClient(
 		...(requirePar === undefined
 			? {}
 			: { require_pushed_authorization_requests: requirePar }),
+		...(dpopBound === undefined ? {} : { dpop_bound_access_tokens: dpopBound }),
 	};
 }

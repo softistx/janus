@@ -8,6 +8,8 @@ import {
 	type OAuthClientCredentials,
 } from '../client-auth';
 import { resolveClient } from '../clients';
+import { pushedDpopJkt } from '../dpop/dpop-jkt';
+import type { DPoPRequest } from '../dpop/endpoint-proof';
 import { fail, OAuthError } from '../errors';
 import type { ServerContext } from '../options';
 import { type OAuthParams, param } from '../params';
@@ -28,6 +30,7 @@ export async function pushAuthorizationRequest(
 	ctx: ServerContext,
 	params: OAuthParams,
 	credentials: OAuthClientCredentials | null = null,
+	dpop?: DPoPRequest,
 ): Promise<OAuthPushedAuthorization> {
 	const par = ctx.par;
 	if (par === null) {
@@ -61,6 +64,9 @@ export async function pushAuthorizationRequest(
 	}
 	const checked = checkAuthorizationParams(ctx, client, params, plain);
 
+	// After the client and the parameters, before anything is stored.
+	const dpopJkt = await pushedDpopJkt(ctx, checked.dpopJkt, dpop);
+
 	const secret = mintOAuthSecret();
 	const now = ctx.clock.now();
 	await ctx.store.insertAuthorizationRequest({
@@ -73,6 +79,7 @@ export async function pushAuthorizationRequest(
 		...(checked.nonce === undefined ? {} : { nonce: checked.nonce }),
 		codeChallenge: checked.challenge,
 		codeChallengeMethod: 'S256',
+		...(dpopJkt === undefined ? {} : { dpopJkt }),
 		createdAt: now,
 		expiresAt: new Date(now.getTime() + par.pushedRequestMs),
 	});

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { issuer, setup } from '../../test/flow';
+import { createMemoryDPoPReplayCache } from '../dpop/replay';
 import { DEVICE_GRANT } from '../store/types';
 import { createOAuthEndpoints } from './endpoints';
 import { deviceWire } from './endpoints.device.fixtures';
@@ -148,5 +149,28 @@ describe('metadata (RFC 8414)', () => {
 			`${issuer}/par`,
 		);
 		expect(required['require_pushed_authorization_requests']).toBe(true);
+	});
+
+	it('lists the proof algorithms only when dpop is set', async () => {
+		const document = async (overrides: Parameters<typeof wire>[0]) =>
+			(await (
+				await wire(overrides).endpoints.metadata(
+					get('/.well-known/oauth-authorization-server'),
+				)
+			).json()) as Record<string, unknown>;
+		expect(
+			(await document({}))['dpop_signing_alg_values_supported'],
+		).toBeUndefined();
+		const replay = createMemoryDPoPReplayCache();
+		expect(
+			(await document({ dpop: { replay } }))[
+				'dpop_signing_alg_values_supported'
+			],
+		).toEqual(['ES256', 'EdDSA']);
+		expect(
+			(await document({ dpop: { replay, algorithms: ['PS256', 'ES384'] } }))[
+				'dpop_signing_alg_values_supported'
+			],
+		).toEqual(['PS256', 'ES384']);
 	});
 });

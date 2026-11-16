@@ -5,6 +5,9 @@ import { DEVICE_GRANT } from '../store/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant } from './client-grants';
 import { exchangeDeviceCode } from './device/exchange';
+import { bindingFor, checkCodeKey } from './dpop/binding';
+import type { DPoPRequest } from './dpop/endpoint-proof';
+import { requiredProofJkt } from './dpop/required';
 import { fail, OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
@@ -19,7 +22,8 @@ export interface OAuthTokenResponse {
 	/** Fields the `tokenResponse` hook added (`id_token`, …); never one of the five below. */
 	readonly [extra: string]: unknown;
 	readonly access_token: string;
-	readonly token_type: 'Bearer';
+	/** `'DPoP'` when the request proved a DPoP key: the access token is then bound to it (RFC 9449 §7.1). */
+	readonly token_type: 'Bearer' | 'DPoP';
 	/** Rotated at each use: the previous one is then spent (a reuse revokes the grant). */
 	readonly refresh_token: string;
 	/** Seconds. */
@@ -28,19 +32,12 @@ export interface OAuthTokenResponse {
 	readonly scope: string;
 }
 
-export async function exchangeCode(
+/** The code, `redirect_uri`, `code_verifier` and resource of the request; the resource defaults to the server's. */
+function codeParams(
 	ctx: ServerContext,
 	params: OAuthParams,
-	credentials: OAuthClientCredentials | null = null,
-): Promise<OAuthTokenResponse> {
+): { code: string; redirectUri: string; verifier: string; resource: string } {
 	const invalid = fail('invalid_request');
-	const grantFailed = fail('invalid_grant');
-
-	if (param(params, 'grant_type', invalid) !== 'authorization_code') {
-		throw fail('unsupported_grant_type')(
-			'grant_type must be authorization_code',
-		);
-	}
 	const code = param(params, 'code', invalid);
 	const redirectUri = param(params, 'redirect_uri', invalid);
 	const verifier = param(params, 'code_verifier', invalid);
@@ -52,12 +49,32 @@ export async function exchangeCode(
 	if (resource === null) {
 		throw fail('invalid_target')('resource is required (RFC 8707)');
 	}
+	return { code, redirectUri, verifier, resource };
+}
+
+export async function exchangeCode(
+	ctx: ServerContext,
+	params: OAuthParams,
+	credentials: OAuthClientCredentials | null = null,
+	dpop?: DPoPRequest,
+): Promise<OAuthTokenResponse> {
+	const invalid = fail('invalid_request');
+	const grantFailed = fail('invalid_grant');
+
+	if (param(params, 'grant_type', invalid) !== 'authorization_code') {
+		throw fail('unsupported_grant_type')(
+			'grant_type must be authorization_code',
+		);
+	}
+	const { code, redirectUri, verifier, resource } = codeParams(ctx, params);
 
 	// Before the code is consumed: a wrong secret must not burn it.
 	const client = await authenticateClient(ctx, params, credentials);
 	// Before the code is consumed: a client not registered for the grant must not burn it.
 	if (client !== null) assertClientGrant(client, 'authorization_code', fail);
 	const clientId = client?.id ?? param(params, 'client_id', invalid);
+	// Before the code is consumed: a bad proof must not burn it.
+	const jkt = await requiredProofJkt(ctx, client, dpop);
 	const now = ctx.clock.now();
 	// Before the code is consumed: a missing key must not burn it.
 	const signingKey = await signingKeyFor(ctx, now);
@@ -87,9 +104,17 @@ export async function exchangeCode(
 	if (!verifyPkce(verifier, stored.codeChallenge)) {
 		throw grantFailed('code_verifier does not match the code_challenge');
 	}
+	checkCodeKey(stored.dpopJkt, jkt);
 	const scopes = await standingScopes(ctx, stored, 'code');
 
-	const tokens = await mintForGrant(ctx, stored, scopes, signingKey, now);
+	const tokens = await mintForGrant(
+		ctx,
+		stored,
+		scopes,
+		signingKey,
+		now,
+		bindingFor(client, jkt),
+	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...stored,
 		grantType: 'authorization_code',
@@ -104,6 +129,7 @@ export async function exchange(
 	ctx: ServerContext,
 	params: OAuthParams,
 	credentials: OAuthClientCredentials | null = null,
+	dpop?: DPoPRequest,
 ): Promise<OAuthTokenResponse> {
 	const type = param(
 		params,
@@ -111,12 +137,12 @@ export async function exchange(
 		(d) => new OAuthError('invalid_request', d),
 	);
 	if (type === 'authorization_code')
-		return exchangeCode(ctx, params, credentials);
+		return exchangeCode(ctx, params, credentials, dpop);
 	if (type === 'refresh_token') {
-		return exchangeRefreshToken(ctx, params, credentials);
+		return exchangeRefreshToken(ctx, params, credentials, dpop);
 	}
 	if (type === DEVICE_GRANT)
-		return exchangeDeviceCode(ctx, params, credentials);
+		return exchangeDeviceCode(ctx, params, credentials, dpop);
 	throw type === undefined
 		? new OAuthError('invalid_request', 'grant_type is required')
 		: new OAuthError(

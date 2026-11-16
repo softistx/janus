@@ -10,6 +10,7 @@ import {
 import type { SigningKeyRecord } from '../keys/types';
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import type { OAuthOpenIdFields, OAuthTokenPair } from '../store/types';
+import { assertBoundStored } from './dpop/bound-store';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
 
@@ -27,6 +28,10 @@ export interface TokenBasis extends OAuthOpenIdFields {
 	readonly signingKey?: SigningKeyRecord;
 	/** The cap of the refresh chain; the sliding expiry never passes it. */
 	readonly absoluteExpiresAt: Date;
+	/** The DPoP key the access token is bound to (`cnf.jkt`, RFC 9449 §6): the key the request proved. */
+	readonly jkt?: string;
+	/** The DPoP key the refresh token is bound to: a public client's, held across rotations. */
+	readonly refreshJkt?: string;
 }
 
 export interface MintedTokens {
@@ -58,6 +63,7 @@ export function mintForGrant(
 	scopes: readonly string[],
 	signingKey: SigningKeyRecord | undefined,
 	now: Date,
+	binding: { readonly jkt?: string; readonly refreshJkt?: string } = {},
 ): Promise<MintedTokens> {
 	return buildTokens(ctx, {
 		grantId: stored.grantId,
@@ -69,6 +75,7 @@ export function mintForGrant(
 		now,
 		...(signingKey === undefined ? {} : { signingKey }),
 		absoluteExpiresAt: new Date(now.getTime() + ctx.refreshMaxMs),
+		...binding,
 	});
 }
 
@@ -108,12 +115,15 @@ export async function buildTokens(
 						issuedAt: basis.now,
 						expiresAt: accessExpiresAt,
 					},
-					await extraAccessTokenClaims(ctx.accessTokenClaims, {
-						subject: basis.userId,
-						clientId: basis.clientId,
-						scopes: accessScopes,
-						audience: basis.resource,
-					}),
+					{
+						...(await extraAccessTokenClaims(ctx.accessTokenClaims, {
+							subject: basis.userId,
+							clientId: basis.clientId,
+							scopes: accessScopes,
+							audience: basis.resource,
+						})),
+						...(basis.jkt === undefined ? {} : { cnf: { jkt: basis.jkt } }),
+					},
 				);
 	const shared = {
 		...openIdOf(basis),
@@ -134,6 +144,7 @@ export async function buildTokens(
 				scopes: accessScopes,
 				tokenHash: hashOAuthSecret(accessToken),
 				expiresAt: accessExpiresAt,
+				...(basis.jkt === undefined ? {} : { jkt: basis.jkt }),
 			},
 			refreshToken: {
 				...shared,
@@ -143,6 +154,7 @@ export async function buildTokens(
 				),
 				absoluteExpiresAt: basis.absoluteExpiresAt,
 				rotatedAt: null,
+				...(basis.refreshJkt === undefined ? {} : { jkt: basis.refreshJkt }),
 			},
 		},
 	};
@@ -161,6 +173,7 @@ export async function storeTokens(
 ): Promise<void> {
 	await ctx.store.insertAccessToken(tokens.pair.accessToken);
 	await ctx.store.insertRefreshToken(tokens.pair.refreshToken);
+	await assertBoundStored(ctx, tokens.pair);
 	const after = await ctx.store.findGrant(grantId);
 	if (after === null || after.revokedAt !== null) {
 		await ctx.store.revokeGrant(grantId, now);

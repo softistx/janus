@@ -4,6 +4,9 @@ import { hashOAuthSecret } from '../../secrets';
 import type { OAuthDevicePoll } from '../../store/types';
 import { DEVICE_GRANT } from '../../store/types';
 import type { OAuthClientCredentials } from '../client-auth';
+import { bindingFor } from '../dpop/binding';
+import type { DPoPRequest } from '../dpop/endpoint-proof';
+import { requiredProofJkt } from '../dpop/required';
 import { fail } from '../errors';
 import type { OAuthTokenResponse } from '../exchange';
 import type { ServerContext } from '../options';
@@ -46,6 +49,7 @@ export async function exchangeDeviceCode(
 	ctx: ServerContext,
 	params: OAuthParams,
 	credentials: OAuthClientCredentials | null = null,
+	dpop?: DPoPRequest,
 ): Promise<OAuthTokenResponse> {
 	requireDevice(ctx.device);
 	const invalid = fail('invalid_request');
@@ -58,6 +62,8 @@ export async function exchangeDeviceCode(
 
 	// Before the poll: a wrong secret or a missing key must not spend the code.
 	const client = await deviceClient(ctx, params, credentials);
+	// Before the poll: a bad proof must not spend the code.
+	const jkt = await requiredProofJkt(ctx, client, dpop);
 	const now = ctx.clock.now();
 	const signingKey = await signingKeyFor(ctx, now);
 	// The store checks the client and the resource inside the poll: a stranger's poll consumes nothing.
@@ -91,7 +97,14 @@ export async function exchangeDeviceCode(
 		clientId: stored.clientId,
 		resource: stored.resource,
 	};
-	const tokens = await mintForGrant(ctx, source, scopes, signingKey, now);
+	const tokens = await mintForGrant(
+		ctx,
+		source,
+		scopes,
+		signingKey,
+		now,
+		bindingFor(client, jkt),
+	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...source,
 		grantType: DEVICE_GRANT,

@@ -3,7 +3,8 @@
  * RFC 8707 for `invalid_target`, RFC 7591 §3.2.2 for
  * `invalid_redirect_uri` and `invalid_client_metadata`, RFC 8628 §3.5 for
  * `authorization_pending`, `slow_down` and `expired_token`, RFC 9126 §4 for
- * `invalid_request_uri`.
+ * `invalid_request_uri`, RFC 9449 §12 for `invalid_dpop_proof` and
+ * `use_dpop_nonce`.
  */
 
 /** The error codes this server answers. */
@@ -23,7 +24,9 @@ export type OAuthErrorCode =
 	| 'slow_down'
 	| 'expired_token'
 	| 'unauthorized_client'
-	| 'invalid_request_uri';
+	| 'invalid_request_uri'
+	| 'invalid_dpop_proof'
+	| 'use_dpop_nonce';
 
 export interface OAuthErrorOptions {
 	/**
@@ -96,6 +99,21 @@ export class OAuthError extends Error {
 export class NoSigningKeyError extends OAuthError {
 	constructor(message: string, options: OAuthErrorOptions = {}) {
 		super('temporarily_unavailable', message, options);
+	}
+}
+
+/**
+ * `use_dpop_nonce` (RFC 9449 §8): the proof lacks the server's current nonce.
+ * The endpoint answers it with a `DPoP-Nonce` header holding `nonce`, and the
+ * client retries with a new proof that carries it.
+ */
+export class UseDPoPNonceError extends OAuthError {
+	/** The nonce to send in the `DPoP-Nonce` header. */
+	readonly nonce: string;
+
+	constructor(message: string, nonce: string) {
+		super('use_dpop_nonce', message);
+		this.nonce = nonce;
 	}
 }
 

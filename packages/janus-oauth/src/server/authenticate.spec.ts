@@ -35,6 +35,7 @@ describe('authenticate', () => {
 			grantId,
 			scopes: ['read'],
 			bound: null,
+			jkt: null,
 		});
 	});
 

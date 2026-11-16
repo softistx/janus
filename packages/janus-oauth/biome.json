@@ -20,6 +20,8 @@
 				"src/jwt/*.spec.ts",
 				"src/jwt/*.fixtures.ts",
 				"src/server/*.spec.ts",
+				"src/server/dpop/*.spec.ts",
+				"src/server/dpop/*.fixtures.ts",
 				"src/server/refresh.fixtures.ts",
 				"src/server/par.fixtures.ts",
 				"src/server/registration.fixtures.ts",

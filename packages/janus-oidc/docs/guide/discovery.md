@@ -9,7 +9,7 @@ for five minutes and readable from any origin.
 
 `janus-oauth`'s RFC 8414 metadata for the same issuer (its endpoints,
 `code_challenge_methods_supported`, `token_endpoint_auth_methods_supported`,
-`authorization_response_iss_parameter_supported`, `device_authorization_endpoint` when the server has the device grant on, and `pushed_authorization_request_endpoint` (with `require_pushed_authorization_requests` when required) when it has pushed authorization requests on, …) with these members added
+`authorization_response_iss_parameter_supported`, `device_authorization_endpoint` when the server has the device grant on, and `pushed_authorization_request_endpoint` (with `require_pushed_authorization_requests` when required) when it has pushed authorization requests on, and `dpop_signing_alg_values_supported` when it has `dpop` on, …) with these members added
 or stated:
 
 | Member | Value |

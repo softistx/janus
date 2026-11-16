@@ -1,0 +1,72 @@
+import type {
+	OAuthClientGrantType,
+	OAuthClientRecord,
+} from '@softistx/janus-oauth';
+import type { DocumentOf } from '@softistx/mongo';
+import type { oauthClients } from '../collections';
+import { date, dateOrNull } from '../record-fields';
+
+// copied in both directions, so neither side can reach the other's.
+
+/** The client's authentication fields, only those it has. */
+const clientAuth = (r: {
+	readonly tokenEndpointAuthMethod?: 'none' | 'client_secret_basic' | undefined;
+	readonly secretHash?: string | undefined;
+}) => ({
+	...(r.tokenEndpointAuthMethod === undefined
+		? {}
+		: { tokenEndpointAuthMethod: r.tokenEndpointAuthMethod }),
+	...(r.secretHash === undefined ? {} : { secretHash: r.secretHash }),
+});
+
+/** The grant types a client has, only when it has them. */
+const grantTypes = (r: {
+	readonly grantTypes?: readonly OAuthClientGrantType[] | undefined;
+}) => (r.grantTypes === undefined ? {} : { grantTypes: [...r.grantTypes] });
+
+/** The pushed-request flag of a client, only when it has one (`false` stays `false`). */
+const requirePar = (r: {
+	readonly requirePushedAuthorizationRequests?: boolean | undefined;
+}) =>
+	r.requirePushedAuthorizationRequests === undefined
+		? {}
+		: {
+				requirePushedAuthorizationRequests:
+					r.requirePushedAuthorizationRequests,
+			};
+
+/** The DPoP flag of a client, only when it has one (`false` stays `false`). */
+const dpopBound = (r: {
+	readonly dpopBoundAccessTokens?: boolean | undefined;
+}) =>
+	r.dpopBoundAccessTokens === undefined
+		? {}
+		: { dpopBoundAccessTokens: r.dpopBoundAccessTokens };
+
+export type ClientDocument = DocumentOf<typeof oauthClients>;
+
+export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
+	_id: r.id,
+	name: r.name,
+	redirectUris: [...r.redirectUris],
+	source: r.source,
+	createdAt: date(r.createdAt),
+	expiresAt: dateOrNull(r.expiresAt),
+	...clientAuth(r),
+	...grantTypes(r),
+	...requirePar(r),
+	...dpopBound(r),
+});
+
+export const toClient = (d: ClientDocument): OAuthClientRecord => ({
+	id: d._id,
+	name: d.name,
+	redirectUris: [...d.redirectUris],
+	source: d.source,
+	createdAt: date(d.createdAt),
+	expiresAt: dateOrNull(d.expiresAt),
+	...clientAuth(d),
+	...grantTypes(d),
+	...requirePar(d),
+	...dpopBound(d),
+});

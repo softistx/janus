@@ -5,12 +5,11 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing under way.
+Nothing yet.
 
 ## Next
 
 - **No refresh token for a client that cannot use it** — a client whose `grantTypes` leaves out `refresh_token` gets an answer with no `refresh_token`, instead of one it cannot redeem. Breaking for the token response type and the store port. [#799](https://github.com/softistx/nxgt-janus/issues/799)
-- **DPoP** — RFC 9449 sender-constrained access and refresh tokens, with a replay cache port and a resource-side check. [#506](https://github.com/softistx/nxgt-janus/issues/506)
 - **Token exchange** — RFC 8693 delegation and impersonation, with a policy hook; for service-to-service calls and agents acting for a user. [#507](https://github.com/softistx/nxgt-janus/issues/507)
 - **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource and passed to the consent step and to tokens. [#508](https://github.com/softistx/nxgt-janus/issues/508)
 - **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.
@@ -27,6 +26,7 @@ Nothing under way.
 
 ## Shipped
 
+- **DPoP** (0.15.0) — RFC 9449 sender-constrained tokens: `createOAuthServer({ dpop: { algorithms, proofLifetime, required, nonce, replay } })` binds access tokens (and a public client's refresh token) to the key of a per-request proof, with `dpop_jkt` at `/authorize` and `/par`, a per-client `dpopBoundAccessTokens`, the `DPoPReplayCache` port (memory here, Mongo in `@softistx/janus-oauth-mongo`), stateless server nonces, `oauth.authenticateRequest()`, `protectedResource({ dpop })`, DPoP in `bearerCaller`, introspection (`cnf`) and `@softistx/janus-oidc`'s userinfo. `token_type` widens to `'Bearer' | 'DPoP'` and `cnf` joins the reserved JWT claims; MongoDB deployments run `syncMongoOAuth`. [#506](https://github.com/softistx/nxgt-janus/issues/506)
 - **Pushed authorization requests** (0.14.0) — RFC 9126: `createOAuthServer({ pushedAuthorizationRequests: {} })` adds the `/par` endpoint, `oauth.pushAuthorizationRequest()` and the `request_uri` redemption at `/authorize` (used once, 60 s by default), with the error code `invalid_request_uri` and the metadata fields. Requirable for every client (`required: true`) or per client (`requirePushedAuthorizationRequests`, registered as `require_pushed_authorization_requests`). No new store method; third-party stores must pass the two new conformance cases; MongoDB deployments run `syncMongoOAuth`. [#505](https://github.com/softistx/nxgt-janus/issues/505)
 - **A client's `grantTypes` enforced** (0.13.0) — `/authorize` and the code and refresh grants answer `unauthorized_client` for a client that does not list them, before anything is spent. An absent list still means `authorization_code` and `refresh_token`; an explicit list is taken as written, so a client that refreshes lists `refresh_token`. A list with neither `authorization_code` nor the device URN is refused at `createClient` and registration. Breaking for explicit lists without `refresh_token`. [#790](https://github.com/softistx/nxgt-janus/issues/790)
 - **An empty consent keeps the standing grant** (0.12.1) — `/authorize` and `/device_authorization` refuse a request with no scope (`invalid_scope`), and `approve`, `approveDevice` and both GraphQL approve mutations refuse an empty `scopes` instead of revoking the grant the user already gave; the request stays pending. A resource with `scopes: []` is a wiring `TypeError`. [#791](https://github.com/softistx/nxgt-janus/issues/791)

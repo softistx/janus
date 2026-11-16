@@ -35,6 +35,12 @@ export interface OAuthNewClient {
 	 * served at `/authorize`.
 	 */
 	readonly requirePushedAuthorizationRequests?: boolean;
+	/**
+	 * Make the client use DPoP-bound access tokens (RFC 9449 §5.2): the token
+	 * endpoint refuses its requests without a proof. Needs the server's `dpop`
+	 * option, else a token request of this client is a `TypeError`.
+	 */
+	readonly dpopBoundAccessTokens?: boolean;
 }
 
 /** What `createClient` answers. */
@@ -44,15 +50,11 @@ export interface OAuthCreatedClient {
 	readonly clientSecret: string | null;
 }
 
-/**
- * Stores a new `registered` client and answers it, with the plain secret when
- * it is confidential. A `TypeError` for a name or a redirect URI the rules
- * refuse (these come from your code, not from a caller).
- */
-export async function createClient(
-	input: { readonly store: OAuthStore; readonly now: Date },
+/** The checks of a new client's fields: the cleaned name and the auth method, or a `TypeError`. */
+function checkedNewClient(
 	client: OAuthNewClient,
-): Promise<OAuthCreatedClient> {
+	dpop: boolean,
+): { readonly name: string; readonly method: 'none' | 'client_secret_basic' } {
 	const name = clientName(client.name);
 	if ('problem' in name) throw new TypeError(`createClient: ${name.problem}`);
 	if (name.name === null) throw new TypeError('createClient: name is required');
@@ -83,6 +85,19 @@ export async function createClient(
 			'createClient: requirePushedAuthorizationRequests must be a boolean',
 		);
 	}
+	if (
+		client.dpopBoundAccessTokens !== undefined &&
+		typeof client.dpopBoundAccessTokens !== 'boolean'
+	) {
+		throw new TypeError(
+			'createClient: dpopBoundAccessTokens must be a boolean',
+		);
+	}
+	if (client.dpopBoundAccessTokens === true && !dpop) {
+		throw new TypeError(
+			'createClient: dpopBoundAccessTokens needs the server to offer DPoP (the dpop option of createOAuthServer)',
+		);
+	}
 	for (const grant of client.grantTypes ?? []) {
 		if (!OAUTH_CLIENT_GRANT_TYPES.includes(grant)) {
 			throw new TypeError(
@@ -101,10 +116,28 @@ export async function createClient(
 			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
 		);
 	}
+	return { name: name.name, method };
+}
+
+/**
+ * Stores a new `registered` client and answers it, with the plain secret when
+ * it is confidential. A `TypeError` for a name or a redirect URI the rules
+ * refuse (these come from your code, not from a caller).
+ */
+export async function createClient(
+	input: {
+		readonly store: OAuthStore;
+		readonly now: Date;
+		/** Does the server offer DPoP (`options.dpop`)? A bound client needs it. */
+		readonly dpop?: boolean;
+	},
+	client: OAuthNewClient,
+): Promise<OAuthCreatedClient> {
+	const { name, method } = checkedNewClient(client, input.dpop === true);
 	const secret = method === 'none' ? null : mintOAuthSecret();
 	const record: OAuthClientRecord = {
 		id: mintOAuthSecret(),
-		name: name.name,
+		name,
 		redirectUris: [...new Set(client.redirectUris)],
 		source: 'registered',
 		createdAt: input.now,
@@ -118,6 +151,9 @@ export async function createClient(
 					requirePushedAuthorizationRequests:
 						client.requirePushedAuthorizationRequests,
 				}),
+		...(client.dpopBoundAccessTokens === undefined
+			? {}
+			: { dpopBoundAccessTokens: client.dpopBoundAccessTokens }),
 		...(secret === null
 			? {}
 			: {

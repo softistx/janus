@@ -81,6 +81,8 @@ what exists, so they are not sent. `onError(error, request)` receives each
 refusal with its real description, for your logs. Anything that is not an
 `OAuthError` (a `StoreFailure`) is rethrown for your framework's error handling.
 
+With `dpop` set on the server, `/token` reads the `DPoP` header (its `htu` is the public token URL) and answers `token_type: "DPoP"`; a `use_dpop_nonce` error carries a `DPoP-Nonce` header, and `/par` takes the header the same way. The metadata gains `dpop_signing_alg_values_supported`. See [DPoP](dpop.md).
+
 `revoke` requires `client_id` next to the `token`; see
 [Refresh, revocation and grants](refresh-and-grants.md).
 
@@ -150,8 +152,9 @@ app.all('/mcp', async (c) => {
 | Helper | Answers |
 | --- | --- |
 | `metadata(request)` | The RFC 9728 document (`resource`, `authorization_servers`, `scopes_supported`, `bearer_methods_supported: ["header"]`) at `/.well-known/oauth-protected-resource` + the resource's path; 404 elsewhere |
-| `challenge({ error?, description?, scopes? })` | 401 with `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`. Pass `error: 'invalid_token'` when a token was sent and is no good; `description` is reduced to printable ASCII |
-| `insufficientScope(scopes)` | 403 with `WWW-Authenticate: Bearer error="insufficient_scope", scope="…", resource_metadata="…"`, so the client can ask for more |
+| `challenge({ error?, scheme?, description?, scopes? })` | 401 with `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`. Pass `error: 'invalid_token'` when a token was sent and is no good (`invalid_dpop_proof` and `use_dpop_nonce` with `scheme: 'DPoP'`); `description` is reduced to printable ASCII |
+| `insufficientScope(scopes, scheme?)` | 403 with `WWW-Authenticate: Bearer error="insufficient_scope", scope="…", resource_metadata="…"`, so the client can ask for more |
+| `dpop` | `null`, or `{ algorithms, required }` when `protectedResource({ dpop })` was given: the `DPoP algs="…"` challenge and the RFC 9728 `dpop_signing_alg_values_supported` and `dpop_bound_access_tokens_required` it announces ([DPoP](dpop.md#the-resource-side)) |
 | `scopes` | The scopes the resource understands, as given and without repeats (`[]` when none); `bearerCaller` gives them to an API key that names none |
 | `metadataUrl`, `resourceUrl`, `challengeHeader()` | The absolute metadata URL, the resource URL and the header value, for a framework that builds its own response |
 

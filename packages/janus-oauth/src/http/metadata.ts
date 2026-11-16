@@ -13,6 +13,7 @@ export interface AuthorizationServerMetadata {
 	readonly device_authorization_endpoint?: string;
 	readonly pushed_authorization_request_endpoint?: string;
 	readonly require_pushed_authorization_requests?: true;
+	readonly dpop_signing_alg_values_supported?: readonly string[];
 	readonly introspection_endpoint?: string;
 	readonly introspection_endpoint_auth_methods_supported?: readonly [
 		'client_secret_basic',
@@ -78,6 +79,9 @@ export function authorizationServerMetadata(
 		oauth.pushedAuthorizationRequests.required
 			? { require_pushed_authorization_requests: true as const }
 			: {}),
+		...(oauth.dpop === false
+			? {}
+			: { dpop_signing_alg_values_supported: oauth.dpop.algorithms }),
 		scopes_supported: oauth.scopes,
 		response_types_supported: ['code'],
 		response_modes_supported: ['query'],

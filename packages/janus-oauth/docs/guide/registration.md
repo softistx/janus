@@ -89,6 +89,8 @@ U+2066 to U+2069, which can make a consent screen read other than it is),
 
 `require_pushed_authorization_requests` (RFC 9126 §6.2, a boolean, default absent) makes `/authorize` refuse this client's requests unless they carry a `request_uri` pushed to `/par` ([Pushed authorization requests](par.md#requiring-it)); a non-boolean is `invalid_client_metadata`, it is stored on the client and echoed in the answer when set. The server's `pushedAuthorizationRequests` option must be on for such a client to be served. `createClient` takes it as `requirePushedAuthorizationRequests`, a boolean (a `TypeError` otherwise). A client metadata document cannot set it.
 
+`dpop_bound_access_tokens` (RFC 9449 §5.2, a boolean, default absent) makes the token endpoint refuse this client's requests unless they carry a DPoP proof ([DPoP](dpop.md#registering-a-client-for-dpop)); a non-boolean is `invalid_client_metadata` ("dpop_bound_access_tokens must be a boolean"), and `true` on a server without the `dpop` option is `invalid_client_metadata` too ("dpop_bound_access_tokens: this server does not offer DPoP"). It is stored as `dpopBoundAccessTokens` and echoed in the answer when set. `createClient` takes `dpopBoundAccessTokens`, a boolean (a `TypeError` otherwise, and for `true` without the server option). A client metadata document cannot set it.
+
 `registerClient()` takes a parsed body and a registration is anonymous: **rate
 limit your endpoint**, and prefer the restricted mode, since every call stores
 a client. Registered clients never expire and `'open'` has no cap: rate limit the endpoint and prune old clients (`store.deleteClient`).

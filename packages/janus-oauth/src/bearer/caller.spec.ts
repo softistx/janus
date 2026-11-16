@@ -206,7 +206,7 @@ describe('bearerCaller: refusals', () => {
 		const callerOf = bearerCaller({
 			accounts: accountsAnswering(null),
 			oauth: {
-				async authenticate() {
+				async authenticateRequest() {
 					throw new StoreFailure('down');
 				},
 			},

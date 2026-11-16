@@ -75,7 +75,11 @@ const GRANT_DESCRIPTION =
  */
 export function errorResponse(
 	error: OAuthError,
-	options: { readonly clientAuthSent?: boolean } = {},
+	options: {
+		readonly clientAuthSent?: boolean;
+		/** Extra response headers, such as `DPoP-Nonce`. */
+		readonly headers?: Readonly<Record<string, string>>;
+	} = {},
 ): Response {
 	const body = {
 		error: error.code,
@@ -85,7 +89,7 @@ export function errorResponse(
 	if (error.code === 'invalid_client' && options.clientAuthSent === true) {
 		return json(body, 401, { 'www-authenticate': 'Basic realm="oauth"' });
 	}
-	return json(body, error.status === 503 ? 503 : 400);
+	return json(body, error.status === 503 ? 503 : 400, options.headers);
 }
 
 export function isOAuthError(error: unknown): error is OAuthError {

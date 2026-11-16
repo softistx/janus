@@ -51,6 +51,15 @@ export {
 	type BearerCallerOptions,
 	bearerCaller,
 } from './bearer/caller';
+export { createDPoPNonces, type DPoPNonces } from './dpop/nonce';
+export { type DPoPProofCheck, verifyDPoPProof } from './dpop/proof';
+export {
+	createMemoryDPoPReplayCache,
+	type DPoPReplayCache,
+	replayKey,
+} from './dpop/replay';
+export { jwkThumbprint } from './dpop/thumbprint';
+export type { DPoPAlgorithm, DPoPProof } from './dpop/types';
 export { basicCredentials } from './http/basic';
 export {
 	createOAuthEndpoints,
@@ -132,8 +141,11 @@ export {
 } from './registration/redirect-uri';
 export { hashOAuthSecret, mintOAuthSecret } from './secrets';
 export type {
+	OAuthAuthenticateInput,
 	OAuthAuthenticateOptions,
+	OAuthAuthentication,
 	OAuthPrincipal,
+	OAuthRefusal,
 } from './server/authenticate';
 export type { AuthorizationView } from './server/authorize';
 export type {
@@ -155,11 +167,14 @@ export type {
 export type { OAuthDeviceAuthorization } from './server/device/authorize';
 export type { OAuthDeviceRequestView } from './server/device/decide';
 export type { OAuthDeviceOptions } from './server/device/options';
+export type { DPoPRequest } from './server/dpop/endpoint-proof';
+export type { OAuthDPoPOptions } from './server/dpop/options';
 export {
 	NoSigningKeyError,
 	OAuthError,
 	type OAuthErrorCode,
 	type OAuthErrorOptions,
+	UseDPoPNonceError,
 } from './server/errors';
 export type { OAuthTokenResponse } from './server/exchange';
 export type {

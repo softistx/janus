@@ -1,5 +1,5 @@
 import { equal } from '../assert';
-import { at, requestOf } from '../fixtures';
+import { at, JKT, requestOf } from '../fixtures';
 import type { OAuthStoreCase } from '../types';
 
 const group = 'requests';
@@ -154,6 +154,32 @@ export const requestCases: readonly OAuthStoreCase[] = [
 				at(0),
 			);
 			equal(taken, withNonce, 'consumeAuthorizationRequest answers the nonce');
+		},
+	},
+	{
+		id: 'requests.dpopJktRoundTrip',
+		group,
+		name: 'answers the DPoP thumbprint of a request as written, and none when it had none',
+		async run({ store }) {
+			const bound = requestOf({ id: 'req-dpop', dpopJkt: JKT });
+			await store.insertAuthorizationRequest(bound);
+			equal(
+				await store.findAuthorizationRequest(bound.id),
+				bound,
+				'findAuthorizationRequest answers dpopJkt',
+			);
+			equal(
+				await store.consumeAuthorizationRequest(bound.id, at(0)),
+				bound,
+				'consumeAuthorizationRequest answers dpopJkt',
+			);
+			const plain = requestOf({ id: 'req-plain' });
+			await store.insertAuthorizationRequest(plain);
+			equal(
+				(await store.findAuthorizationRequest(plain.id))?.dpopJkt,
+				undefined,
+				'a request pushed without it has none',
+			);
 		},
 	},
 ];

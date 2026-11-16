@@ -374,6 +374,49 @@ const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' }); // ad
 
 The pushed request is kept in the same store as pending requests, so no store method is added. The flow, the curl walkthrough, the errors and the one-use rule are in the [guide](docs/guide/par.md).
 
+### DPoP: sender-constrained tokens (RFC 9449)
+
+The client proves, on every request, that it holds the private key its token is bound to, so a stolen access token (or a public client's refresh token) is useless without it. Off until you set `dpop`; a proof is single-use through a replay cache, a server nonce, or both:
+
+```ts
+import {
+	createMemoryDPoPReplayCache,
+	createMemoryOAuthStore,
+	createOAuthServer,
+	protectedResource,
+} from '@softistx/janus-oauth';
+
+const oauth = createOAuthServer({
+	auth,
+	store: createMemoryOAuthStore(),
+	issuer: 'https://id.example.com',
+	resources: { 'https://api.example.com/mcp': { scopes: ['read'] } },
+	dpop: {
+		replay: createMemoryDPoPReplayCache(), // a single instance; Mongo: createMongoDPoPReplayCache(db)
+		// algorithms: ['ES256', 'EdDSA'] is the default; proofLifetime: '60s'
+		// required: true refuses every token request without a proof
+		// nonce: { secret } adds stateless server nonces (use_dpop_nonce)
+	},
+});
+// A client's `DPoP` header at /token (and /par) now gets token_type "DPoP"; a client can require it
+// with createClient({ dpopBoundAccessTokens: true }) or `dpop_bound_access_tokens` at registration.
+
+// Your API: `Authorization: DPoP <token>` plus the request's proof.
+const mcp = protectedResource({
+	resource: 'https://api.example.com/mcp',
+	issuer: 'https://id.example.com',
+	dpop: { algorithms: ['ES256', 'EdDSA'] }, // advisory: keep equal to the server's
+});
+const result = await oauth.authenticateRequest(request, { resource: mcp.resourceUrl });
+if ('refused' in result) {
+	// result.refused = { scheme, error, nonce? }: answer mcp.challenge({ scheme, error }), and DPoP-Nonce
+} else {
+	// result.ok.jkt: the key, `null` for a plain bearer token
+}
+```
+
+A bound token sent as `Bearer` is refused. `dpop_jkt` binds the code at `/authorize` and `/par`; a public client's refresh token is bound too, a confidential client's is not. `bearerCaller`, introspection (`token_type: 'DPoP'`, `cnf`) and `@softistx/janus-oidc`'s userinfo take it as well. The guide has the options, the nonce retry, the refusals and the proxy rule: [DPoP](docs/guide/dpop.md).
+
 ### The store
 
 `OAuthStore` holds six kinds of record:
@@ -500,15 +543,16 @@ example to copy.
 
 | Export | What it is |
 | --- | --- |
-| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`, `deviceAuthorization`, `pushedAuthorizationRequests`. Also `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
+| `createOAuthServer(options)` | The flow: `authorize`, `approve` / `deny`, `exchange` (by `grant_type`), `revoke`, `grants`, `authenticate`, `registerClient`. Options: `auth`, `store`, `issuer`, `resources`, `lifetimes`, `clock`, `freshWithin`, `registration`, `accessTokens`, `defaultResource`, `tokenResponse`, `deviceAuthorization`, `pushedAuthorizationRequests`, `dpop`. Also `authenticateRequest(request, { resource })` (the principal, or the refusal to challenge with), `createClient(client)` (a confidential client's secret is answered once), `authenticateClient(params, credentials)`, `introspect(params)` (RFC 7662) and `jwks()` (JWT format only). `exchange`, `exchangeCode`, `exchangeRefreshToken` and `revoke` take the Basic `credentials` as a second argument. A wiring mistake is a `TypeError` when it is called |
 | `oauth.authorizeDevice(params, credentials?)`, `deviceRequest(userCode)`, `approveDevice(who, userCode, options?)`, `denyDevice(userCode)`, `exchangeDeviceCode(params, credentials?)`, `oauth.deviceAuthorization` | The device grant (RFC 8628), on the server `createOAuthServer({ deviceAuthorization: { verificationUri } })` answers; each throws an `OAuthError` (`unsupported_grant_type`) when the option is unset. Types `OAuthDeviceAuthorization` (the endpoint's answer: `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in`, `interval`), `OAuthDeviceRequestView` and `OAuthDeviceOptions` (the `deviceAuthorization` option). Options `deviceAuthorization: { verificationUri, dynamicClients? }` (`dynamicClients` default `false`: whether `/register` may offer the grant), `lifetimes.deviceCode` (`'10m'`), `lifetimes.devicePollInterval` (`'5s'`), both above zero, `endpoints.deviceAuthorization`. [Guide](docs/guide/device.md) |
 | `oauth.pushAuthorizationRequest(params, credentials?)`, `oauth.pushedAuthorizationRequests`, `OAuthPushedAuthorization`, `OAuthPushedRequestOptions` | Pushed authorization requests (RFC 9126), on the server `createOAuthServer({ pushedAuthorizationRequests: {} })` answers; the method throws an `OAuthError` (`invalid_request`) when the option is unset. `OAuthPushedAuthorization` is the endpoint's answer (`requestUri`, `expiresIn`); `OAuthPushedRequestOptions` is `{ required? }` (`required` defaults to `false`; `true` makes every client push). Options `lifetimes.pushedRequest` (`'60s'`, above zero, not longer than `lifetimes.request`), `endpoints.pushedAuthorizationRequest`; a client's `requirePushedAuthorizationRequests` (`createClient`, the record, registration's `require_pushed_authorization_requests`). `OAuthError` gains the code `invalid_request_uri`. [Guide](docs/guide/par.md) |
+| `OAuthDPoPOptions`, `DPoPReplayCache`, `createMemoryDPoPReplayCache()`, `createDPoPNonces()`, `DPoPNonces`, `replayKey()`, `verifyDPoPProof()`, `jwkThumbprint()`, `DPoPProof`, `DPoPProofCheck`, `DPoPAlgorithm`, `DPoPRequest`, `OAuthAuthentication`, `OAuthRefusal`, `OAuthAuthenticateInput`, `UseDPoPNonceError` | DPoP (RFC 9449), on the server `createOAuthServer({ dpop })` answers. `dpop: { algorithms?, proofLifetime?, required?, nonce?, replay? }` (a `TypeError` unless `replay` or `nonce` is given); the replay port `spend(key, expiresAt)` and its memory reference; `oauth.dpop` (`false` or `{ required, algorithms }`); a client's `dpopBoundAccessTokens` (`createClient`, the record, registration's `dpop_bound_access_tokens`); `principal.jkt`; the trailing `DPoPRequest` (`{ proof, method, url }`) of `exchange`, `exchangeCode`, `exchangeRefreshToken`, `exchangeDeviceCode` and `pushAuthorizationRequest`; `UseDPoPNonceError` is the `OAuthError` of `use_dpop_nonce` and carries the `nonce` for the header. `OAuthError` gains the codes `invalid_dpop_proof` and `use_dpop_nonce`. [Guide](docs/guide/dpop.md) |
 | `OAuthDeviceAuthorizations`, `OAuthDeviceAuthorizationRecord`, `OAuthDeviceDecision`, `OAuthDevicePoll`, `OAuthDevicePollExpectation`, `OAUTH_DEVICE_SLOW_DOWN_MS` | The optional store capability of the device grant: four methods, all or none (`insertDeviceAuthorization`, `findDeviceAuthorization`, `decideDeviceAuthorization`, `pollDeviceAuthorization`), the poll's answers, and the 5 000 ms a `slow_down` adds to the interval ([store guide](docs/guide/store.md#device-authorizations-optional-capability)) |
 | `OAuthError` | A refusal in RFC 6749 form: `code` (RFC 8628 adds `authorization_pending`, `slow_down`, `expired_token` and `unauthorized_client`), `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
 | `NoSigningKeyError` | An `OAuthError` `temporarily_unavailable` (status 503): JWT access tokens are on and the key store holds no `current` key. The token endpoint answers 503; the code is not spent |
 | `createOAuthEndpoints(oauth, options)` | The fetch-style handlers (`metadata`, `authorize`, `token`, `register`, `revoke`, `deviceAuthorization` with the device grant, `pushedAuthorizationRequest` with `pushedAuthorizationRequests`, and `jwks` with JWT access tokens, `introspect` with `introspection: { authorize }`) and their `routes` |
-| `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens; `.scopes` is the deduplicated list it was given (`[]` when none) |
-| `bearerCaller({ accounts, oauth, resource })` | `(request) => Promise<BearerCaller \| Response>`: an API key of `accounts` or an OAuth access token for `resource`, as `{ kind, id, name, userId, scopes, bound }`, else the 401 / 503 to answer. Types `BearerCaller`, `BearerCallerOptions`, `BearerAccounts` |
+| `protectedResource(options)` | RFC 9728 metadata and the `WWW-Authenticate` challenges for the API that accepts the tokens; `.scopes` is the deduplicated list it was given (`[]` when none); `dpop: { algorithms, required? }` adds the `DPoP algs="…"` challenge and the DPoP fields of the metadata, and `.dpop` reads it back |
+| `bearerCaller({ accounts, oauth, resource })` | `oauth` is `Pick<OAuthServer, 'authenticateRequest'>` and `resource` a `Pick` of `ProtectedResource` with `dpop`. `(request) => Promise<BearerCaller \| Response>`: an API key of `accounts` or an OAuth access token for `resource`, as `{ kind, id, name, userId, scopes, bound }`, else the 401 / 503 to answer. Types `BearerCaller`, `BearerCallerOptions`, `BearerAccounts` |
 | `mcpClientDefaults`, `MCP_CLIENT_REDIRECT_URIS`, `MCP_METADATA_DOCUMENT_HOSTS` | Frozen `lifetimes` and `registration` for an MCP-facing server, to spread into `createOAuthServer`; loopback redirects match any port |
 | `OAuthBound`, `OAuthGrantListOptions` | `{ type, id }`, the object a grant is bound to (`approve`'s `bound`, `principal.bound`, `grant.bound`), and `grants.list`'s `{ bound? }` filter |
 | `OAuthStore`, `createMemoryOAuthStore()`, `assertOAuthStore()` | The port a database implements, its in-memory reference, and the wiring-time check. `listClients`, `listClientGrants`, `revokeClientGrants` and `listBoundGrants` (bound grants) are optional; without them the admin calls of `oauth.grants` throw a `TypeError` |
@@ -518,7 +562,7 @@ example to copy.
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
 | `OAuthAccessTokens`, `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection`, `OAuthIntrospectOptions` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request, client)` answering `boolean \| { resources }` for an authenticated confidential client; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
-| `AccessTokenClaimsHook`, `AccessTokenClaimsContext`, `RESERVED_ACCESS_TOKEN_CLAIMS` | The `accessTokens.claims` option: `{ subject, clientId, scopes, audience }` in, extra JWT claims out; the nine reserved claims are refused with a `TypeError` |
+| `AccessTokenClaimsHook`, `AccessTokenClaimsContext`, `RESERVED_ACCESS_TOKEN_CLAIMS` | The `accessTokens.claims` option: `{ subject, clientId, scopes, audience }` in, extra JWT claims out; the ten reserved claims (`cnf` included) are refused with a `TypeError` |
 | `OAuthTokenResponseHook`, `OAuthTokenResponseContext`, `STANDARD_TOKEN_FIELDS` | The `tokenResponse` option: data in (tokens, client, user, scopes, grant, `nonce`, `authTime`, `amr`, `acr`), extra fields out; the five standard fields are refused |
 | `OAuthClientCredentials`, `OAuthClientInfo`, `OAuthNewClient`, `OAuthCreatedClient`, `basicCredentials()` | Client authentication: the decoded Basic credentials, a client without its `secretHash`, `createClient`'s input and answer, and the header reader |
 | `OAuthOpenIdFields`, `OAuthClientAuthMethod` | The optional record fields (`nonce`, `authTime`, `amr`, `acr`) and `'none' \| 'client_secret_basic'` |
@@ -530,6 +574,12 @@ example to copy.
 | `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`, and the `OAuthStoreNeed` type of a case's `needs` (a list: normalise it with `[needs ?? []].flat()`); for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
+
+**DPoP needs a replay cache or a nonce, and one cache across instances.** `dpop: {}` is a `TypeError`; the memory cache is per process, so several instances behind a load balancer each accept a proof once. Use `createMongoDPoPReplayCache(db)` (and `syncMongoOAuth(db)` first: four validators change). Behind a proxy the proof's `htu` is the public URL: set `issuer` to the public origin, and pass the public `url` to `authenticateRequest`. [Troubleshooting](docs/troubleshooting.md#dpop)
+
+**`protectedResource({ dpop: { required: true } })` refuses nothing.** It shapes the challenge and the metadata; `bearerCaller` refuses an unbound bearer token (API keys pass), a caller of `authenticate` / `authenticateRequest` checks `principal.jkt !== null` itself, and tokens issued before `required` stay valid until they lapse.
+
+**`token_type` is `'Bearer' | 'DPoP'`.** An exhaustive `switch` over `OAuthTokenResponse['token_type']` or `OAuthIntrospection`'s stops compiling, `OAuthPrincipal.jkt` is `string | null`, and `cnf` is a reserved JWT claim.
 
 **A client's `grantTypes` is enforced.** The authorization endpoint and the code and refresh grants refuse a client that does not list the grant (`unauthorized_client`, before the code is spent or the refresh token rotated). Absent means `authorization_code` and `refresh_token`, but an **explicit list is taken as written**: `[DEVICE_GRANT]` or `['authorization_code']` alone cannot refresh. List `'refresh_token'` for a client that does ([migration](docs/guide/refresh-and-grants.md#a-clients-granttypes)). A list with neither `authorization_code` nor the device URN (`[]`, `['refresh_token']`) is refused at `createClient` (`TypeError`) and at registration (`invalid_client_metadata`).
 
@@ -645,6 +695,7 @@ replayable secret.
 ## Documentation
 
 - [Guides](docs/README.md) — the authorization flow, registration, refresh and grants, endpoints and MCP, GraphQL, the store, end to end
+- [DPoP](docs/guide/dpop.md) — RFC 9449: turning it on, replay cache or nonce, binding at the token endpoint, refresh rules, the resource side, the refusals
 - [Pushed authorization requests](docs/guide/par.md) — RFC 9126: pushing the request, `request_uri`, requiring it per server or client, the errors
 - [Device authorization](docs/guide/device.md) — RFC 8628: the flow, the verification page, polling, the security rules
 - [Signing keys](docs/guide/keys.md) — rotation, the JWKS, writing an adapter
@@ -656,7 +707,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Sixty plausible mistakes, sixty refused at compile time.**
+**Seventy-one plausible mistakes, seventy-one refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
