@@ -121,7 +121,7 @@ Keep the path prefix intact when proxying, and give every client the same issuer
 ### `unauthorized_client`: `this client is not registered for the authorization code grant`
 
 **When:** `/authorize` (a redirect to the client's redirect URI carrying `error=unauthorized_client`), or `/token` with `grant_type=authorization_code` (400). Nothing is spent: the code is not consumed. The refresh grant has [its own entry](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant).
-**Why:** the client's `grantTypes` is enforced and an explicit list is taken as written, so `['authorization_code']` or a device client's `[DEVICE_GRANT]` cannot refresh, and `[DEVICE_GRANT]` alone cannot start the code flow. A client with no list takes `authorization_code` and `refresh_token`. A refresh token is still minted for a client that cannot use it. This surfaced after upgrading from a version that ignored the list for these grants.
+**Why:** the client's `grantTypes` is enforced and an explicit list is taken as written, so `['authorization_code']` or a device client's `[DEVICE_GRANT]` cannot refresh, and `[DEVICE_GRANT]` alone cannot start the code flow. A client with no list takes `authorization_code` and `refresh_token`. Such a client gets no refresh token at all ([see below](#no-refresh_token-in-the-token-response)). This surfaced after upgrading from a version that ignored the list for these grants.
 **Fix:** list the grant on the client, once per stored client:
 
 ```ts
@@ -149,7 +149,7 @@ For stored clients in MongoDB: `db.oauthClients.updateMany({ grantTypes: { $exis
 ### `unauthorized_client`: `this client is not registered for the refresh token grant`
 
 **When:** `/token` with `grant_type=refresh_token` (400), for any refresh token, a valid, unknown or garbage one alike. Nothing is rotated or spent, and the answer does not reveal whether the token exists.
-**Why:** the client's `grantTypes` is explicit and leaves out `refresh_token` (`['authorization_code']`, a device client's `[DEVICE_GRANT]`). A refresh token is still minted for such a client; it cannot redeem it.
+**Why:** the client's `grantTypes` is explicit and leaves out `refresh_token` (`['authorization_code']`, a device client's `[DEVICE_GRANT]`). Such a client gets no refresh token at sign-in, so only a token issued before the upgrade to 0.16.0 reaches this error ([no `refresh_token` in the token response](#no-refresh_token-in-the-token-response)).
 **Fix:** add `refresh_token` to the client's list, as in the [entry above](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant).
 
 ---
