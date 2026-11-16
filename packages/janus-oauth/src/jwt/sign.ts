@@ -32,6 +32,8 @@ export const RESERVED_ACCESS_TOKEN_CLAIMS = [
 	'client_id',
 	'scope',
 	'cnf',
+	'act',
+	'may_act',
 ] as const;
 
 /** What the `accessTokens.claims` hook is given: data only. */

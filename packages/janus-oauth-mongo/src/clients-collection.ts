@@ -27,6 +27,7 @@ export const oauthClients = defineCollection({
 					'authorization_code',
 					'refresh_token',
 					'urn:ietf:params:oauth:grant-type:device_code',
+					'urn:ietf:params:oauth:grant-type:token-exchange',
 				]),
 			)
 			.optional(),

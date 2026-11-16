@@ -200,6 +200,11 @@ export type { OAuthPushedRequestOptions } from './server/par/options';
 export type { OAuthPushedAuthorization } from './server/par/push';
 export type { OAuthParams } from './server/params';
 export { s256Challenge } from './server/pkce';
+export type {
+	OAuthTokenExchangeContext,
+	OAuthTokenExchangeOptions,
+	OAuthTokenExchangePolicy,
+} from './server/token-exchange/options';
 export {
 	type OAuthTokenResponseContext,
 	type OAuthTokenResponseHook,
@@ -243,4 +248,4 @@ export type {
 	OAuthTokenPair,
 	SecretHash,
 } from './store/types';
-export { DEVICE_GRANT } from './store/types';
+export { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from './store/types';

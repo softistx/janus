@@ -9,6 +9,7 @@ import {
 	type OAuthClientGrantType,
 	type OAuthClientRecord,
 	type OAuthStore,
+	TOKEN_EXCHANGE_GRANT,
 } from '../store/types';
 import { grantList } from './client-metadata';
 import { clientName } from './client-name';
@@ -24,7 +25,9 @@ export interface OAuthNewClient {
 	 * The grant types the client may use, **enforced** at the authorization and
 	 * token endpoints. Absent means `authorization_code` and `refresh_token`.
 	 * List `refresh_token` to let the client refresh; the device grant is never
-	 * implied. A list with neither `authorization_code` nor the device URN
+	 * implied, nor is the token exchange URN (RFC 8693), which needs a
+	 * confidential client and the server's `tokenExchange` option. A list with
+	 * none of `authorization_code`, the device URN and the token exchange URN
 	 * (`[]`, `['refresh_token']`) is a `TypeError`.
 	 */
 	readonly grantTypes?: readonly OAuthClientGrantType[];
@@ -54,6 +57,7 @@ export interface OAuthCreatedClient {
 function checkedNewClient(
 	client: OAuthNewClient,
 	dpop: boolean,
+	tokenExchange: boolean,
 ): { readonly name: string; readonly method: 'none' | 'client_secret_basic' } {
 	const name = clientName(client.name);
 	if ('problem' in name) throw new TypeError(`createClient: ${name.problem}`);
@@ -101,20 +105,33 @@ function checkedNewClient(
 	for (const grant of client.grantTypes ?? []) {
 		if (!OAUTH_CLIENT_GRANT_TYPES.includes(grant)) {
 			throw new TypeError(
-				`createClient: grantTypes may only hold ${grantList(true)}`,
+				`createClient: grantTypes may only hold ${grantList(true, true)}`,
 			);
 		}
 	}
-	// A list that holds neither the code grant nor the device grant is inert: refuse it.
+	// A list that holds none of the code, device and token exchange grants is inert: refuse it.
 	const listed = client.grantTypes;
 	if (
 		listed !== undefined &&
 		!listed.includes('authorization_code') &&
-		!listed.includes(DEVICE_GRANT)
+		!listed.includes(DEVICE_GRANT) &&
+		!listed.includes(TOKEN_EXCHANGE_GRANT)
 	) {
 		throw new TypeError(
-			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
+			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT} or ${TOKEN_EXCHANGE_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
 		);
+	}
+	if (listed?.includes(TOKEN_EXCHANGE_GRANT) === true) {
+		if (!tokenExchange) {
+			throw new TypeError(
+				'createClient: grantTypes lists the token exchange grant, which needs the server to offer it (the tokenExchange option of createOAuthServer)',
+			);
+		}
+		if (method !== 'client_secret_basic') {
+			throw new TypeError(
+				'createClient: the token exchange grant needs a confidential client (tokenEndpointAuthMethod: client_secret_basic)',
+			);
+		}
 	}
 	return { name: name.name, method };
 }
@@ -130,10 +147,16 @@ export async function createClient(
 		readonly now: Date;
 		/** Does the server offer DPoP (`options.dpop`)? A bound client needs it. */
 		readonly dpop?: boolean;
+		/** Does the server offer token exchange (`options.tokenExchange`)? A client listing the grant needs it. */
+		readonly tokenExchange?: boolean;
 	},
 	client: OAuthNewClient,
 ): Promise<OAuthCreatedClient> {
-	const { name, method } = checkedNewClient(client, input.dpop === true);
+	const { name, method } = checkedNewClient(
+		client,
+		input.dpop === true,
+		input.tokenExchange === true,
+	);
 	const secret = method === 'none' ? null : mintOAuthSecret();
 	const record: OAuthClientRecord = {
 		id: mintOAuthSecret(),

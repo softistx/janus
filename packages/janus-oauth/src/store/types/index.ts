@@ -4,7 +4,11 @@ export type {
 	OAuthClientRecord,
 	OAuthClientSource,
 } from './clients';
-export { DEVICE_GRANT, OAUTH_CLIENT_GRANT_TYPES } from './clients';
+export {
+	DEVICE_GRANT,
+	OAUTH_CLIENT_GRANT_TYPES,
+	TOKEN_EXCHANGE_GRANT,
+} from './clients';
 export type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
 export type {
 	OAuthDeviceAuthorizationRecord,
