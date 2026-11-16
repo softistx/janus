@@ -2,6 +2,7 @@ import type { PasskeyRefusalReason } from '../../auth/passkeys/verifier';
 import type { JanusErrorCode } from './codes';
 import type {
 	CredentialRefusal,
+	InvitationRefusal,
 	Issue,
 	JanusErrorOptions,
 	ProviderRefusal,
@@ -33,6 +34,7 @@ export class JanusError extends Error {
 		| CredentialRefusal
 		| ProviderRefusal
 		| PasskeyRefusalReason
+		| InvitationRefusal
 		| 'apiKey'
 		| undefined;
 	readonly provider: string | undefined;

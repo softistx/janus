@@ -582,7 +582,7 @@ authorize: (action, { scope }, ctx: Context) => can(ctx, 'invite', { type: 'orga
 
 ### `INVITATION_INVALID` on `acceptInvitation` after the preview worked
 
-**Why:** the code was spent or replaced in between: another accept won (of two concurrent accepts exactly one does), the owner called `resendInvitation` (the old code stops working) or `revokeInvitation`, or the invitation lapsed. The refusal tells none of these apart on purpose.
+**Why:** the code was spent or replaced in between: another accept won (of two concurrent accepts exactly one does), the owner called `resendInvitation` (the old code stops working) or `revokeInvitation`, or the invitation lapsed. `extensions.reason` tells them apart: `accepted`, `revoked` or `expired`; a replaced code or a lost race reads `unknown`.
 
 **Fix:** ask the owner to `resendInvitation`. An accept that failed before `onAccepted` returned released the claim and can be retried with the same code.
 

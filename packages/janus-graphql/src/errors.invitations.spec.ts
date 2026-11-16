@@ -20,4 +20,29 @@ describe('janusGraphQLError() on invitation refusals', () => {
 		expect(error.extensions['code']).toBe('INVITATION_INVALID');
 		expect(error.extensions['field']).toBe('email');
 	});
+
+	it('carries reason on INVITATION_INVALID for a refused code', () => {
+		for (const reason of [
+			'unknown',
+			'expired',
+			'accepted',
+			'revoked',
+		] as const) {
+			const error = janusGraphQLError(
+				new InvitationInvalidError('bad', { field: 'code', reason }),
+			);
+
+			expect(error.extensions['code']).toBe('INVITATION_INVALID');
+			expect(error.extensions['field']).toBe('code');
+			expect(error.extensions['reason']).toBe(reason);
+		}
+	});
+
+	it('leaves reason out when the error carries none', () => {
+		const error = janusGraphQLError(
+			new InvitationInvalidError('bad', { field: 'email' }),
+		);
+
+		expect('reason' in error.extensions).toBe(false);
+	});
 });

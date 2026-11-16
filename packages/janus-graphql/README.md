@@ -459,7 +459,7 @@ every one carries a `code` and the HTTP status Yoga answers with:
 
 The status sits in `extensions.http.status`, which Yoga reads to answer the
 HTTP response and strips from the body. `USER_INVALID` adds `issues`,
-`PASSWORD_TOO_SHORT` `minLength`, `CODE_INVALID` `attemptsLeft` (and `retryAfter` once the user's app-code window is spent), `API_KEY_LIMIT` and `INVITATION_LIMIT` `maxActive`, `API_KEY_INVALID` and `INVITATION_INVALID` `field`, and a
+`PASSWORD_TOO_SHORT` `minLength`, `CODE_INVALID` `attemptsLeft` (and `retryAfter` once the user's app-code window is spent), `API_KEY_LIMIT` and `INVITATION_LIMIT` `maxActive`, `API_KEY_INVALID` and `INVITATION_INVALID` `field` (and, for an invitation code, `reason`: `unknown`, `expired`, `accepted` or `revoked`), and a
 throttled `CREDENTIALS_INVALID`, `MAIL_THROTTLED` or window-spent `CODE_INVALID` `retryAfter` — with a `Retry-After` header in
 `extensions.http.headers`, which Yoga answers with; nothing
 else — never `reason`, `login`, a hash prefix or a cause. The message is a

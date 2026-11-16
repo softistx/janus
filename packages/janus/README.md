@@ -217,7 +217,7 @@ if (error instanceof JanusError) {
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
 | `API_KEY_INVALID` | 400 — a key's name, lifetime, scopes or bound object is refused; `field` says which |
-| `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed), or an invitation field that cannot be kept (`field`) |
+| `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed, told apart by `reason`), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
 | `INVITATION_REFUSED` | 403 — `invitations.beforeAccept` refused the acceptance before anything was written; the invitation stays pending |
@@ -1498,7 +1498,7 @@ Traps: **authorise the inviter yourself**; **rate-limit `preview` and `accept`**
 janus does not; **a GET on the accept page must spend nothing**, mail scanners
 open links; **the accept page must handle `signIn`**, after an error too; and
 `INVITATION_INVALID` is one code for an unknown, accepted, revoked and lapsed
-code. [The invitations guide](docs/guide/invitations.md) has every option, the
+code, with `error.reason` (`unknown`, `expired`, `accepted`, `revoked`). [The invitations guide](docs/guide/invitations.md) has every option, the
 e-mail recipe and every error.
 
 ### Devices — `devices`

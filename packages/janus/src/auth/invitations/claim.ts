@@ -1,16 +1,39 @@
 /** The claim on an invitation `accept` makes, and its release. */
 
-import { InvitationInvalidError } from '../../errors/janus-error';
+import {
+	InvitationInvalidError,
+	type InvitationRefusal,
+} from '../../errors/janus-error';
 import type { Clock } from '../../time/clock';
 import type { InvitationRecord, InvitationStore } from '../port/types';
 import { writeUnderVersion } from './write';
 
-/** The refusal for every code that cannot be accepted: one answer, nothing to tell them apart. */
-export function invalidCode(where: string): InvitationInvalidError {
+/**
+ * The refusal for every code that cannot be accepted: one code, `INVITATION_INVALID`,
+ * with `reason` saying why when the invitation is known (`unknown` otherwise,
+ * and for what nothing may tell from an unknown code: an inactive account,
+ * a login taken, a claim lost to a concurrent write).
+ */
+export function invalidCode(
+	where: string,
+	reason: InvitationRefusal = 'unknown',
+): InvitationInvalidError {
 	return new InvitationInvalidError(
 		`${where}: this code names no pending invitation`,
-		{ field: 'code' },
+		{ field: 'code', reason },
 	);
+}
+
+/** Why a record cannot be used: `accepted` or `revoked` by its status, `expired` when pending past its lifetime, `unknown` without a record. */
+export function refusalOf(
+	clock: Clock,
+	found: InvitationRecord | null,
+): InvitationRefusal | null {
+	if (found === null) return 'unknown';
+	if (found.status === 'accepted') return 'accepted';
+	if (found.status === 'revoked') return 'revoked';
+	if (found.status !== 'pending') return 'unknown';
+	return found.expiresAt.getTime() <= clock.now().getTime() ? 'expired' : null;
 }
 
 /**
@@ -41,13 +64,9 @@ export function pendingRecord(
 	found: InvitationRecord | null,
 	where: string,
 ): InvitationRecord {
-	if (
-		found === null ||
-		found.status !== 'pending' ||
-		found.expiresAt.getTime() <= clock.now().getTime()
-	) {
-		throw invalidCode(where);
-	}
+	const refusal = refusalOf(clock, found);
+	if (found === null || refusal !== null)
+		throw invalidCode(where, refusal ?? 'unknown');
 	return found;
 }
 
