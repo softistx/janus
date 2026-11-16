@@ -24,6 +24,7 @@ export function toUserRow(record: UserRecord): UserInsert {
 		...toSecondFactorColumns(record.secondFactor),
 		...toAvatarColumns(record.avatar),
 		emailVerifiedAt: record.emailVerifiedAt,
+		nameKey: record.nameKey ?? null,
 		version: record.version,
 		createdAt: record.createdAt,
 		updatedAt: record.updatedAt,
@@ -46,6 +47,7 @@ export function toUserSet(patch: UserPatch): Partial<UserInsert> {
 	if (patch.logins !== undefined) set.logins = [...patch.logins];
 	if (patch.emailVerifiedAt !== undefined)
 		set.emailVerifiedAt = patch.emailVerifiedAt;
+	if (patch.nameKey !== undefined) set.nameKey = patch.nameKey;
 	if (patch.password !== undefined) {
 		set.passwordHash = patch.password?.hash ?? null;
 		set.passwordUpdatedAt = patch.password?.updatedAt ?? null;
@@ -111,6 +113,7 @@ export function toUser(row: UserRow): UserRecord {
 				? null
 				: { id: row.avatarId, updatedAt: row.avatarUpdatedAt },
 		emailVerifiedAt: row.emailVerifiedAt,
+		...(row.nameKey === null ? {} : { nameKey: row.nameKey }),
 		version: row.version,
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,

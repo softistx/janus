@@ -103,7 +103,7 @@ encoded: a document read in a shell reads like the record in the code.
 
 | Collection | Holds | Indexes |
 | --- | --- | --- |
-| `users` | one user: `type`, `fields`, `logins`, `password`, `secondFactor`, `avatar`, `emailVerifiedAt`, `version`, … | `loginUnique` on `{ type, logins }`, unique — a login is unique **per user type** · `typeId` on `{ type, _id }`, for listing |
+| `users` | one user: `type`, `fields`, `logins`, `password`, `secondFactor`, `avatar`, `emailVerifiedAt`, `version`, … | `loginUnique` on `{ type, logins }`, unique — a login is unique **per user type** · `typeId` on `{ type, _id }`, for listing · `typeNameKey` on `{ type, nameKey }`, for `namePrefix` |
 | `sessions` | one session, by the `sha256` of its token | `tokenHashUnique` · `userId` · `expiry`, a TTL index |
 | `tokens` | one one-time token; `_id` **is** its `sha256`, beside `kind`, `codeHash`, `attempts`, … | `userId` · `expiry`, a TTL index |
 | `socialLinks` | one linked external account; `_id` is generated, beside `provider`, `accountId`, `userId`, `email` and `createdAt` | `providerAccount` on `{ provider, accountId }`, unique — an account is linked once, case-sensitively · `userId`, for listing and deleting a user's links |
@@ -258,3 +258,27 @@ See the [partitions guide](partitions.md).
 
 - [Wiring the stores](wiring.md) — `createMongoStores`, `createMongoRelations`, and what a failure looks like
 - [`@softistx/mongo`](https://github.com/softistx/nxgt-data/blob/develop/packages/mongo/README.md) — `syncAll`, `syncCollections`, `SyncReport`
+
+## Backfilling name keys
+
+`list({ namePrefix })` searches the `nameKey` field, which `@softistx/janus`
+0.66 writes with every user. A user written before has none, and is found by
+name only after the next write that sets their fields. To index them at once,
+fold their name field once, with the same rule the core uses (NFKC, lowercase,
+white space collapsed, 128 characters). `name` is the default field; use your
+`displayName`:
+
+```ts
+const users = db.collection('users');
+for await (const user of users.find({ nameKey: { $exists: false }, 'fields.name': { $type: 'string' } })) {
+	const nameKey = Array.from(
+		String(user.fields.name).normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim(),
+	)
+		.slice(0, 128)
+		.join('');
+	if (nameKey !== '') await users.updateOne({ _id: user._id }, { $set: { nameKey } });
+}
+```
+
+It does not move `version` or `updatedAt`, so a concurrent write is never
+refused; the core recomputes the key on the user's next fields write.

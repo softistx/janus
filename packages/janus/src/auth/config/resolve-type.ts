@@ -31,12 +31,18 @@ export function resolveType(
 	const renewAfter = type.session?.renewAfter ?? '1d';
 	const email = fieldName(type.email ?? 'email', `${at}: email`);
 
+	const displayName = fieldName(
+		type.displayName ?? 'name',
+		`${at}: displayName`,
+	);
+
 	return {
 		name,
 		schema: type.schema,
 		schemaVersion: type.schemaVersion ?? '1',
 		password,
 		email,
+		displayName,
 		lifespanMs: parseDuration(
 			type.session?.lifespan ?? '7d',
 			`${at}: session.lifespan`,

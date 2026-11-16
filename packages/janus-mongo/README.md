@@ -91,7 +91,7 @@ encoded. A document read in a shell reads like the record in the code.
 
 | Collection | Indexes |
 | --- | --- |
-| `users` | `loginUnique` on `{ type, logins }`, unique — a login is unique **per user type**, and the index that answers an e-mail prefix (`list({ emailPrefix })`, `count`) as an anchored range · `typeId` on `{ type, _id }` for listing |
+| `users` | `loginUnique` on `{ type, logins }`, unique — a login is unique **per user type**, and the index that answers an e-mail prefix (`list({ emailPrefix })`, `count`) as an anchored range · `typeId` on `{ type, _id }` for listing · `typeNameKey` on `{ type, nameKey }`, which answers a display-name prefix (`list({ namePrefix })`, `count`) as an anchored range; run `syncMongoStores` after upgrading to 0.29 |
 | `sessions` | `tokenHashUnique` · `userId` · `expiry`, a TTL index |
 | `tokens` | `_id` is the token's hash · `userId` · `expiry`, a TTL index |
 | `socialLinks` | `_id` is generated, the key is the pair: `providerAccount` on `{ provider, accountId }`, unique — **an external account is linked once, and case counts** (binary comparison) · `userId`, for listing and deleting a user's links |

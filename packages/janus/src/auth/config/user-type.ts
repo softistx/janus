@@ -65,6 +65,13 @@ export interface UserTypeConfig {
 	 * type.
 	 */
 	readonly email?: string;
+	/**
+	 * The field holding the user's display name, which `list` and `count`
+	 * search with `namePrefix`. `'name'` when absent. A user whose schema leaves
+	 * the field out, or holds anything but a string there, has no name to
+	 * search: `namePrefix` never finds them.
+	 */
+	readonly displayName?: string;
 	readonly session?: SessionConfig;
 	/**
 	 * Social sign-in and linking, for a type with an e-mail field. Absent, the

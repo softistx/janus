@@ -74,6 +74,7 @@ CREATE TABLE "users" (
 	"avatar_id" text,
 	"avatar_updated_at" timestamp(3) with time zone,
 	"email_verified_at" timestamp(3) with time zone,
+	"name_key" text collate "C",
 	"version" integer NOT NULL,
 	"created_at" timestamp(3) with time zone NOT NULL,
 	"updated_at" timestamp(3) with time zone NOT NULL,
@@ -595,6 +596,41 @@ listings: `(user_id, id)` for one user's keys, a partial
   `createDrizzleApiKeys`**: until it is applied, every API key call fails with
   `STORE_FAILED`, caused by `relation "api_keys" does not exist`.
 - With `apiKeys: true`, `@softistx/janus-kit` checks `api_keys` at connect.
+
+### To 0.24: a name key on users
+
+**A migration is required**, because the adapter now reads and writes the
+column: `users` gains the nullable `name_key` (`text collate "C"`), the display
+name folded by the core, and the index `users_type_name_key` on
+`(type, name_key)` that `list({ namePrefix })` and `count({ namePrefix })`
+scan as a range. Additive: no row is rewritten, and a row without a key reads
+without `nameKey`.
+
+```sql
+ALTER TABLE "users" ADD COLUMN "name_key" text collate "C";
+CREATE INDEX "users_type_name_key" ON "users" ("type", "name_key");
+```
+
+That is the shape drizzle-kit writes from the previous tables (check its output
+for your tables). Until it is applied, every query on `users` fails with
+`STORE_FAILED`, caused by `column "name_key" does not exist`: apply it before
+deploying the new code.
+
+**Backfill the users written before.** They are found by name only after their
+next write that sets fields. Fold the name field once with SQL (`name` is the
+default field; use your `displayName`). It approximates the core's folding
+(`lower`, white space collapsed, trimmed, 128 characters, no NFKC), and the
+core rewrites the exact key on each user's next fields write:
+
+```sql
+UPDATE "users"
+SET "name_key" = left(lower(btrim(regexp_replace("fields"->>'name', '\s+', ' ', 'g'))), 128)
+WHERE "name_key" IS NULL AND jsonb_typeof("fields"->'name') = 'string';
+```
+
+A name with accents or full-width letters that NFKC changes is better
+backfilled with a script that calls the same folding as the core, through
+`auth.update` of each user's name.
 
 ## Collecting lapsed sessions and tokens
 

@@ -13,6 +13,7 @@ import {
 import type { UserTypeApi } from '../types';
 import { deleteUser } from './delete';
 import { prefixFilter } from './email-prefix';
+import { namePrefixFilter } from './name-prefix';
 import { findManyRecords } from './find-many';
 import type { Input } from './flow-types';
 import { insert } from './insert';
@@ -62,11 +63,15 @@ export function recordFlows(
 			}
 
 			const filter = prefixFilter(page?.emailPrefix, at('list'));
-			if (filter.kind === 'none') return { items: [], nextCursor: null };
+			const name = namePrefixFilter(page?.namePrefix, at('list'));
+			if (filter.kind === 'none' || name.kind === 'none') {
+				return { items: [], nextCursor: null };
+			}
 
 			const answer = await store.users.listUsers({
 				type: type.name,
 				...(filter.kind === 'prefix' && { loginPrefix: filter.loginPrefix }),
+				...(name.kind === 'prefix' && { namePrefix: name.namePrefix }),
 				after,
 				limit: pageLimit(page?.limit, at('list')),
 			});
@@ -75,11 +80,13 @@ export function recordFlows(
 
 		async count(filter) {
 			const prefix = prefixFilter(filter?.emailPrefix, at('count'));
-			if (prefix.kind === 'none') return 0;
+			const name = namePrefixFilter(filter?.namePrefix, at('count'));
+			if (prefix.kind === 'none' || name.kind === 'none') return 0;
 
 			return store.users.countUsers({
 				type: type.name,
 				...(prefix.kind === 'prefix' && { loginPrefix: prefix.loginPrefix }),
+				...(name.kind === 'prefix' && { namePrefix: name.namePrefix }),
 			});
 		},
 

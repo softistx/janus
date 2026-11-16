@@ -185,8 +185,8 @@ In the one-type form these are on `auth` itself; with several types, on
 | `find(id)` | the user, or `null` — for a malformed id, an unknown one, or one of another type | |
 | `findMany(ids)` | the users, in the order of `ids`, each once; an id `find` answers `null` for is left out — see [below](#several-users-at-once--findmany) | |
 | `get(id)` | the user | `NOT_FOUND` |
-| `list({ after?, limit?, emailPrefix? })` | `CursorPage<User>`, in creation order; with `emailPrefix`, only the users whose e-mail starts with it — see [below](#searching-by-e-mail-prefix) | `INVALID_CURSOR` |
-| `count({ emailPrefix? })` | how many users the type has, or how many `list` would walk with the same `emailPrefix`, as a number | |
+| `list({ after?, limit?, emailPrefix?, namePrefix? })` | `CursorPage<User>`, in creation order; with `emailPrefix`, only the users whose e-mail starts with it — see [below](#searching-by-e-mail-prefix); with `namePrefix`, only those whose display name does — see [searching by name](#searching-by-display-name) | `INVALID_CURSOR` |
+| `count({ emailPrefix?, namePrefix? })` | how many users the type has, or how many `list` would walk with the same filters, as a number | |
 | `update(user, patch, { ifVersion? })` | the user as written; sends `user.emailChanged` when the e-mail changed; to move a user to a proved address, use [`changeEmail`](email-flows.md#changeemail) | `USER_INVALID`, `LOGIN_TAKEN`, `EMAIL_CHANGE_NEEDS_PROOF`, `VERSION_CONFLICT`, `NOT_FOUND` |
 | `setActive(user, active, { ifVersion? })` | the user as written | `VERSION_CONFLICT`, `NOT_FOUND` |
 | `avatar.set(user, { id }, { ifVersion? })` | the user as written, with `avatar: { id, updatedAt }`; the id the user already has writes and sends nothing; else sends `user.avatarChanged` with `formerAvatarId`. Janus keeps the id, never the image: store the bytes first, under a fresh id (`crypto.randomUUID()`) — see [the README](../../README.md#avatars--avatar) | `AVATAR_ID_INVALID` (not a non-empty string of at most 512 characters that every store can keep, before anything is read), `VERSION_CONFLICT`, `NOT_FOUND` |
@@ -470,6 +470,40 @@ const total = await auth.count({ emailPrefix: 'Ad' });           // the pager's 
   the prefix matches a username as well as an e-mail.
 - `count` is a separate read, exact at the instant of the read; it can differ
   by a user from a list read a moment before or after.
+
+### Searching by display name
+
+A picker that finds people by the start of their name passes `namePrefix`,
+beside or instead of `emailPrefix`.
+
+```ts
+const page = await auth.list({ namePrefix: 'ada l', limit: 20 }); // Ada Lovelace, …
+const total = await auth.count({ namePrefix: 'ada l' });
+const both = await auth.list({ namePrefix: 'ada', emailPrefix: 'ada@' }); // both must hold
+```
+
+- **The name is a schema field.** `name` by default; a type whose schema calls
+  it `fullName` says so with `displayName: 'fullName'` (on `janus()` for one
+  type, in the type's config for several). A user whose schema leaves the
+  field out, or holds anything but a string there, has no name: `namePrefix`
+  never finds them.
+- **Case-insensitive, plain text.** Name and prefix are folded alike: NFKC,
+  lowercased, runs of white space as one space, trimmed, first 128 characters.
+  `'ADA   l'` finds `Ada Lovelace`; `.`, `%`, `_` and `*` match themselves.
+- **A prefix of the whole name**, not of a word: `'lovelace'` does not find
+  `Ada Lovelace`.
+- **Index-backed.** The core writes the folded name as `nameKey` on the user
+  record, again on every `update` that changes the fields. MongoDB reads the
+  `{ type, nameKey }` index and PostgreSQL `users_type_name_key`
+  (`collate "C"`, `like 'prefix%'`) as ranges.
+- **Same rules as `emailPrefix`**: nothing, `''` or a blank string filters
+  nothing; a prefix no user can hold lists nothing; a prefix that is not a
+  string throws a `TypeError`. The cursor is the last id and binds to no
+  filter, so pass the same `namePrefix` (and `emailPrefix`) on every page.
+- **Users written before `nameKey` existed** are found by name only after
+  their next write that sets fields. Backfill them once:
+  [PostgreSQL](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-024-a-name-key-on-users),
+  [MongoDB](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mongo/docs/guide/sync.md#backfilling-name-keys).
 
 ### Across types
 

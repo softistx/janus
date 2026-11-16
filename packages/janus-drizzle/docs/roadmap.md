@@ -36,6 +36,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Display-name search** — 0.24.0. `listUsers` and `countUsers` take `namePrefix`, a `like 'prefix%'` over the new nullable `users.name_key` (`collate "C"`), served by the `users_type_name_key` index. A migration is required ([To 0.24](guide/migrations.md#to-024-a-name-key-on-users)). [#842](https://github.com/softistx/nxgt-janus/issues/842)
 - **API key store** — 0.22.0. `createDrizzleApiKeys` and an opt-in `api_keys` table, with the `bound` and `expiryNotice` capabilities and `deleteExpiredApiKeys`; every conditional write is one statement. An application without API keys exports and migrates nothing; apply the migration before wiring it.
 - **Invitation store** — 0.17.0. `createDrizzleInvitations` and an opt-in `invitations` table (unique `code_hash`, one pending invitation per scope and address), so invitations work on PostgreSQL. An application without invitations exports and migrates nothing; apply the migration before wiring it. From 0.18, a nullable `ref` column and an index on `invitations` (a migration; see the migrations guide). From 0.19, nullable `revoked_by`, `resent_by` and `type` columns (a migration). `invited_by` is nullable too, for an invitation the system issued (`invitedBy: null`; the same migration section).
 - **Passkey store** — 0.16.0. The `passkeys` table and the `passkeyRegistration` token kind, so passkeys work on PostgreSQL. The stores wire the slot only when the tables you pass include `passkeys`; apply the migration first.

@@ -300,6 +300,11 @@ a code, in the order written; no codes are `null`, read as `[]`.
   they exist, every query on `users` fails with `STORE_FAILED`, not only an
   avatar write. [To 0.10](docs/guide/migrations.md#to-010-the-avatar) shows the
   SQL.
+- **Upgrading to 0.24 needs a migration.** `users` gains the nullable
+  `name_key` column and the index `users_type_name_key`, which
+  `list({ namePrefix })` and `count` read. Until they exist, every query on
+  `users` fails with `STORE_FAILED`. [To 0.24](docs/guide/migrations.md#to-024-a-name-key-on-users)
+  shows the SQL and a backfill for the users written before.
 - **A unique violation on anything but a login is a `StoreFailure`, not
   `LOGIN_TAKEN`.** Such a violation is an adapter bug. Reporting it as a taken
   login would tell somebody their e-mail is in use when it is not.

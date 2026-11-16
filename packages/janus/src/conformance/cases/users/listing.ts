@@ -200,4 +200,146 @@ export const userListingCases: readonly ConformanceCase[] = [
 			}
 		},
 	},
+	{
+		id: 'users.namePrefix',
+		group,
+		name: 'lists and counts only the users of the type whose name key starts with the prefix, byte for byte, combined with a loginPrefix, with no gap or repeat across pages',
+		async run({ stores }) {
+			const stamp = mintId();
+			const mine = `nm-${stamp}`;
+			const named = (nameKey: string | undefined, overrides = {}) =>
+				userRecord({
+					...(nameKey === undefined ? {} : { nameKey }),
+					...overrides,
+				});
+			const matching = [
+				named(`${mine} a`),
+				named(`${mine} b`),
+				named(`${mine} c`),
+			];
+			const withLogin = named(`${mine} d`, {
+				logins: [`pair-${stamp}@example.test`],
+			});
+			for (const record of [
+				...matching,
+				withLogin,
+				// Another type: never listed, never counted.
+				named(`${mine} staff`, { type: 'staff' }),
+				// Not at the start: a prefix is not a substring.
+				named(`x ${mine}`),
+				// No name key: never matches.
+				named(undefined),
+				// Case is the core's to fold: the store compares bytes.
+				named(mine.toUpperCase()),
+			]) {
+				await stores.users.insertUser(record);
+			}
+			const expected = [...matching, withLogin].map((r) => r.id).sort();
+
+			const seen: string[] = [];
+			let after: string | null = null;
+			for (let page = 0; page < 10; page += 1) {
+				const answer = await stores.users.listUsers({
+					type: 'user',
+					namePrefix: mine,
+					after,
+					limit: 2,
+				});
+				seen.push(...answer.items.map((item) => item.id));
+				after = answer.nextCursor;
+				if (after === null) break;
+			}
+			equal(
+				seen,
+				expected,
+				'listUsers: a namePrefix should list the users of the type whose name key starts with it, in id order across pages',
+			);
+			equal(
+				await stores.users.countUsers({ type: 'user', namePrefix: mine }),
+				expected.length,
+				'countUsers: a namePrefix should count what listUsers lists',
+			);
+			equal(
+				await stores.users.countUsers({ type: 'staff', namePrefix: mine }),
+				1,
+				'countUsers: the type is part of the filter',
+			);
+			equal(
+				await stores.users.countUsers({
+					type: 'user',
+					namePrefix: `${mine} zzz`,
+				}),
+				0,
+				'countUsers: no match should answer 0',
+			);
+			const both = await stores.users.listUsers({
+				type: 'user',
+				namePrefix: mine,
+				loginPrefix: `pair-${stamp}`,
+				after: null,
+				limit: 10,
+			});
+			equal(
+				both.items.map((item) => item.id),
+				[withLogin.id],
+				'listUsers: a namePrefix and a loginPrefix should both hold',
+			);
+			equal(
+				await stores.users.countUsers({
+					type: 'user',
+					namePrefix: mine,
+					loginPrefix: `pair-${stamp}`,
+				}),
+				1,
+				'countUsers: a namePrefix and a loginPrefix should both hold',
+			);
+		},
+	},
+	{
+		id: 'users.namePrefix.literal',
+		group,
+		name: 'treats the name prefix as text: ".", "+", "%", "_", "\\" and "*" match themselves and nothing else',
+		async run({ stores }) {
+			const base = `ln-${mintId()}`;
+			const holders = [
+				['.', `${base}.a`],
+				['+', `${base}+a`],
+				['%', `${base}%a`],
+				['_', `${base}_a`],
+				['\\', `${base}\\a`],
+				['*', `${base}*a`],
+				// What a pattern reading these as wildcards would match too.
+				['X', `${base}Xa`],
+				['-', `${base}-a`],
+			] as const;
+			const ids = new Map<string, string>();
+			for (const [symbol, nameKey] of holders) {
+				const record = userRecord({ nameKey });
+				ids.set(symbol, record.id);
+				await stores.users.insertUser(record);
+			}
+
+			for (const symbol of ['.', '+', '%', '_', '\\', '*']) {
+				const answer = await stores.users.listUsers({
+					type: 'user',
+					namePrefix: `${base}${symbol}`,
+					after: null,
+					limit: 10,
+				});
+				equal(
+					answer.items.map((item) => item.id),
+					[ids.get(symbol)],
+					`listUsers: the name prefix "${symbol}" should match only its own name`,
+				);
+				equal(
+					await stores.users.countUsers({
+						type: 'user',
+						namePrefix: `${base}${symbol}`,
+					}),
+					1,
+					`countUsers: the name prefix "${symbol}" should count only its own name`,
+				);
+			}
+		},
+	},
 ];

@@ -39,6 +39,8 @@ export function toUserDocument(record: UserRecord): UserDocument {
 		// still accepts every write that does not set an avatar.
 		...(record.avatar === null ? {} : { avatar: record.avatar }),
 		emailVerifiedAt: record.emailVerifiedAt,
+		// Left out when absent, as the avatar is.
+		...(record.nameKey === undefined ? {} : { nameKey: record.nameKey }),
 		version: record.version,
 		createdAt: record.createdAt,
 		updatedAt: record.updatedAt,
@@ -62,6 +64,8 @@ export function toUserSet(patch: UserPatch): Record<string, unknown> {
 		'secondFactor',
 		'avatar',
 		'emailVerifiedAt',
+		// `null` is named, and removes the key.
+		'nameKey',
 	] as const) {
 		if (patch[field] !== undefined) set[field] = patch[field];
 	}
@@ -97,6 +101,7 @@ export function toUser(document: UserDocument): UserRecord {
 		avatar:
 			avatar === null ? null : { id: avatar.id, updatedAt: avatar.updatedAt },
 		emailVerifiedAt: document.emailVerifiedAt,
+		...(document.nameKey == null ? {} : { nameKey: document.nameKey }),
 		version: document.version,
 		createdAt: document.createdAt,
 		updatedAt: document.updatedAt,

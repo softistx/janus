@@ -334,7 +334,9 @@ cursor-paged collection is a second query whose answer is stale by the time you
 read it. Where you do show a total, ask for it apart: `auth.count()`, or
 `auth.count({ emailPrefix: 'ad' })` beside `auth.list({ emailPrefix: 'ad' })`
 (a case-insensitive, index-backed e-mail prefix; see
-[users](docs/guide/users.md#searching-by-e-mail-prefix)). `nextCursor` is `string | null` with no `undefined`, so `while (cursor)`
+[users](docs/guide/users.md#searching-by-e-mail-prefix)), and `namePrefix` the
+same way for the display name
+([users](docs/guide/users.md#searching-by-display-name)). `nextCursor` is `string | null` with no `undefined`, so `while (cursor)`
 is the loop.
 
 `fixedClock` is **shipped, not test-only** — testing session expiry needs it, and

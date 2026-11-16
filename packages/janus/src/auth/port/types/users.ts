@@ -71,6 +71,14 @@ export interface UserRecord {
 	 */
 	readonly emailVerifiedAt: Date | null;
 	/**
+	 * The user's display name as a search key, **already folded** by the core
+	 * (NFKC, lowercased, trimmed, runs of white space reduced to one space, cut
+	 * to 128 characters), or absent when the user has no name to search. What
+	 * {@link UserFilter.namePrefix} is compared with, byte for byte. A store keeps
+	 * it verbatim, and reads a record written before the key existed as absent.
+	 */
+	readonly nameKey?: string;
+	/**
 	 * `0` at insertion, and one more on every accepted write. What
 	 * {@link UserStore.updateUser}'s `ifVersion` is compared against.
 	 */
@@ -113,6 +121,8 @@ export interface UserPatch {
 	readonly secondFactor?: SecondFactorRecord | null;
 	readonly avatar?: AvatarRecord | null;
 	readonly emailVerifiedAt?: Date | null;
+	/** A new search key, or `null` for none; absent leaves it as it is. */
+	readonly nameKey?: string | null;
 }
 
 /** Which users a listing or a count covers. */
@@ -134,6 +144,19 @@ export interface UserFilter {
 	 * unique index in the adapters of this repository.
 	 */
 	readonly loginPrefix?: string;
+	/**
+	 * Only users whose {@link UserRecord.nameKey} **starts with** this prefix,
+	 * compared byte for byte, together with `loginPrefix` when both are given.
+	 *
+	 * Already folded by the core as `nameKey` is, so the store folds no case.
+	 * Never empty: the core leaves the key out when there is no prefix. Plain
+	 * text, not a pattern: an adapter escapes `.`, `%`, `_` and `\` for its
+	 * database. A user with no `nameKey` never matches.
+	 *
+	 * A store answers it from an index (rule 4, "no scan"): `(type, nameKey)`
+	 * in the adapters of this repository.
+	 */
+	readonly namePrefix?: string;
 }
 
 /** Which users a page lists, where it starts, and how much of it to read. */
@@ -207,8 +230,8 @@ export interface UserStore {
 
 	/**
 	 * How many users the filter covers: the length of every page
-	 * {@link UserStore.listUsers} would walk with the same `type` and
-	 * `loginPrefix`, exactly, at the instant of the read. `0` for none, never
+	 * {@link UserStore.listUsers} would walk with the same `type`,
+	 * `loginPrefix` and `namePrefix`, exactly, at the instant of the read. `0` for none, never
 	 * `null`.
 	 */
 	countUsers(filter: UserFilter): Promise<number>;

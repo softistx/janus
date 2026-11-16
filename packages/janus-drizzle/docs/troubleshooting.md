@@ -40,6 +40,7 @@ How PostgreSQL's errors become the port's:
 - [`STORE_FAILED` caused by `column "second_factor_method" does not exist`](#store_failed-caused-by-column-second_factor_method-does-not-exist)
 - [`STORE_FAILED` caused by `column "second_factor_recovery_codes" does not exist`](#store_failed-caused-by-column-second_factor_recovery_codes-does-not-exist)
 - [`STORE_FAILED` caused by `column "avatar_id" does not exist`](#store_failed-caused-by-column-avatar_id-does-not-exist)
+- [`STORE_FAILED` caused by `column "name_key" does not exist`](#store_failed-caused-by-column-name_key-does-not-exist)
 - [`STORE_FAILED` caused by `null value in column "invited_by"`](#store_failed-caused-by-null-value-in-column-invited_by--violates-not-null-constraint)
 - [`STORE_FAILED` caused by `column "ref" does not exist`](#store_failed-caused-by-column-ref-does-not-exist)
 - [`STORE_FAILED` caused by `column "revoked_by" does not exist`](#store_failed-caused-by-column-revoked_by-does-not-exist)
@@ -283,6 +284,26 @@ them was not generated, or not applied.
 **Fix:** generate and apply it before the new version serves requests. It adds
 two nullable columns and the `users_avatar_whole` check; see
 [To 0.10](guide/migrations.md#to-010-the-avatar).
+
+```sh
+bunx drizzle-kit generate --config drizzle.janus.config.ts
+bunx drizzle-kit migrate --config drizzle.janus.config.ts
+```
+
+### `STORE_FAILED` caused by `column "name_key" does not exist`
+
+The code is `42703`.
+
+**When:** after upgrading to 0.24, on the first query that reads or writes a
+user.
+
+**Why:** `users` gained the `name_key` column and the `users_type_name_key`
+index, which `namePrefix` searches, and the migration that adds them was not
+generated, or not applied.
+
+**Fix:** generate and apply it before the new version serves requests; see
+[To 0.24](guide/migrations.md#to-024-a-name-key-on-users), which also backfills
+the users written before.
 
 ```sh
 bunx drizzle-kit generate --config drizzle.janus.config.ts

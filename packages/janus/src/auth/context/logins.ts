@@ -5,7 +5,7 @@
 
 import { UserInvalidError } from '../../errors/janus-error';
 import { isStorable, UNSTORABLE } from '../../stores/storable';
-import { normalizeEmail, type ResolvedType } from '../config';
+import { foldName, normalizeEmail, type ResolvedType } from '../config';
 import type { JsonObject, UserRecord } from '../port/types';
 import type { Context } from './create-context';
 
@@ -74,4 +74,19 @@ export async function holderOfEmail(
 	const record = await context.store.users.findUserByLogin(type.name, wanted);
 	const held = record === null ? null : emailOf(type, record.fields);
 	return held !== null && normalizeEmail(held) === wanted ? record : null;
+}
+
+/**
+ * The search key of the user's display name, or `null` when the fields hold no
+ * name to search: the field is absent, not a string, blank, or folds to
+ * something no store can keep.
+ */
+export function nameKeyOf(
+	type: ResolvedType,
+	fields: JsonObject,
+): string | null {
+	const value = fields[type.displayName];
+	if (typeof value !== 'string') return null;
+	const key = foldName(value);
+	return key === '' || !isStorable(key) ? null : key;
 }

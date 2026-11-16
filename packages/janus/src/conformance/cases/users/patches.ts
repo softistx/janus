@@ -52,6 +52,58 @@ export const userPatchCases: readonly ConformanceCase[] = [
 		},
 	},
 	{
+		id: 'users.nameKeySlot',
+		group,
+		name: 'keeps a name key the patch does not name, replaces one it names, and removes one it names null',
+		async run({ stores }) {
+			const record = userRecord({ nameKey: 'ada lovelace' });
+			await stores.users.insertUser(record);
+
+			const kept = await stores.users.updateUser(
+				record.id,
+				{ updatedAt: at('2026-02-01T00:00:00.000Z'), schemaVersion: '2' },
+				0,
+			);
+			equal(
+				kept.nameKey,
+				'ada lovelace',
+				'updateUser not naming nameKey should keep it',
+			);
+
+			const replaced = await stores.users.updateUser(
+				record.id,
+				{ updatedAt: at('2026-02-02T00:00:00.000Z'), nameKey: 'grace hopper' },
+				1,
+			);
+			equal(
+				replaced.nameKey,
+				'grace hopper',
+				'updateUser naming nameKey should replace it',
+			);
+			equal(
+				await stores.users.countUsers({ type: 'user', namePrefix: 'grace' }),
+				1,
+				'countUsers: the replaced name key should be the one searched',
+			);
+
+			const removed = await stores.users.updateUser(
+				record.id,
+				{ updatedAt: at('2026-02-03T00:00:00.000Z'), nameKey: null },
+				2,
+			);
+			equal(
+				'nameKey' in removed,
+				false,
+				'updateUser naming nameKey null should leave the record with no nameKey',
+			);
+			equal(
+				await stores.users.countUsers({ type: 'user', namePrefix: 'grace' }),
+				0,
+				'countUsers: a removed name key should match no prefix',
+			);
+		},
+	},
+	{
 		id: 'users.passwordSlot',
 		group,
 		name: 'keeps a password the patch does not name, and removes one the patch names null',
