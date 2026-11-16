@@ -5,7 +5,7 @@ import {
 	pollParams,
 	upsertDeviceClient,
 } from '../../../test/device';
-import { query, redirectUri, refused } from '../../../test/flow';
+import { query, redirectUri, refreshOf, refused } from '../../../test/flow';
 import { DEVICE_GRANT } from '../../store/types';
 import type { OAuthError } from '../errors';
 
@@ -33,7 +33,7 @@ describe('device client: the grantTypes list is taken as written', () => {
 		const { oauth, tokens } = await deviceTokens([DEVICE_GRANT]);
 		expect(tokens.refresh_token).toBeString();
 		expect(
-			code(await refused(oauth.exchange(refresh(tokens.refresh_token)))),
+			code(await refused(oauth.exchange(refresh(refreshOf(tokens))))),
 		).toBe('unauthorized_client');
 	});
 
@@ -42,7 +42,7 @@ describe('device client: the grantTypes list is taken as written', () => {
 			DEVICE_GRANT,
 			'refresh_token',
 		]);
-		const next = await oauth.exchange(refresh(tokens.refresh_token));
+		const next = await oauth.exchange(refresh(refreshOf(tokens)));
 		expect(next.access_token).toBeString();
 	});
 

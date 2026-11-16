@@ -36,7 +36,8 @@ export interface TokenBasis extends OAuthOpenIdFields {
 
 export interface MintedTokens {
 	readonly accessToken: string;
-	readonly refreshToken: string;
+	/** `null` when none was minted (always set for now). */
+	readonly refreshToken: string | null;
 	/** The records, hashed, for the store. */
 	readonly pair: OAuthTokenPair;
 }

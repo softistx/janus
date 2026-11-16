@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, clientId, codeOf, query, resource } from '../../test/flow';
+import {
+	ada,
+	clientId,
+	codeOf,
+	query,
+	refreshOf,
+	resource,
+} from '../../test/flow';
 import { createMemorySigningKeys } from '../keys/memory';
 import { rotateSigningKeys } from '../keys/rotate';
 import { NoSigningKeyError, OAuthError } from '../server/errors';
@@ -79,13 +86,13 @@ describe('token endpoint without a current signing key', () => {
 				}),
 			);
 		if (await keys.findCurrentKey(later)) throw new Error('key still current');
-		expect((await refresh(first.refresh_token)).status).toBe(503);
+		expect((await refresh(refreshOf(first))).status).toBe(503);
 
 		await rotateSigningKeys(keys, {
 			now: later,
 			lead: '1h',
 			retireAfter: '2h',
 		});
-		expect((await refresh(first.refresh_token)).status).toBe(200);
+		expect((await refresh(refreshOf(first))).status).toBe(200);
 	});
 });

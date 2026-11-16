@@ -4,6 +4,7 @@ import {
 	clientId,
 	codeOf,
 	query,
+	refreshOf,
 	refused,
 	setup,
 	tokenRequest,
@@ -77,7 +78,7 @@ describe('exchangeRefreshToken: the client grantTypes', () => {
 		const { oauth, first, regrant } = await opened();
 		await regrant(['authorization_code']);
 		const error = await refused(
-			oauth.exchangeRefreshToken(refreshRequest(first.refresh_token)),
+			oauth.exchangeRefreshToken(refreshRequest(refreshOf(first))),
 		);
 		expect(error).toMatchObject({
 			code: 'unauthorized_client',
@@ -86,7 +87,7 @@ describe('exchangeRefreshToken: the client grantTypes', () => {
 		// Put the grant back: the same refresh token still rotates, so it was not spent.
 		await regrant(['authorization_code', 'refresh_token']);
 		const next = await oauth.exchangeRefreshToken(
-			refreshRequest(first.refresh_token),
+			refreshRequest(refreshOf(first)),
 		);
 		expect(next.refresh_token).not.toBe(first.refresh_token);
 	});
@@ -96,7 +97,7 @@ describe('exchangeRefreshToken: the client grantTypes', () => {
 			const { oauth, first, regrant } = await opened();
 			await regrant(grants);
 			expect(
-				(await oauth.exchangeRefreshToken(refreshRequest(first.refresh_token)))
+				(await oauth.exchangeRefreshToken(refreshRequest(refreshOf(first))))
 					.token_type,
 			).toBe('Bearer');
 		}
@@ -119,7 +120,7 @@ describe('exchangeRefreshToken: the client grantTypes', () => {
 		const { oauth, first } = await opened();
 		const error = await refused(
 			oauth.exchangeRefreshToken(
-				refreshRequest(first.refresh_token, { client_id: 'nobody' }),
+				refreshRequest(refreshOf(first), { client_id: 'nobody' }),
 			),
 		);
 		expect(error).toMatchObject({ code: 'invalid_grant' });

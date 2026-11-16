@@ -5,6 +5,7 @@ import {
 	clientId,
 	codeOf,
 	query,
+	refreshOf,
 	refused,
 	resource,
 	setup,
@@ -56,7 +57,7 @@ describe('revoke (RFC 7009)', () => {
 			expect(await oauth.authenticate(bearer(access), { resource })).toBeNull();
 		}
 		expect(
-			(await store.findRefreshToken(hashOAuthSecret(next.refresh_token)))
+			(await store.findRefreshToken(hashOAuthSecret(refreshOf(next))))
 				?.revokedAt,
 		).not.toBeNull();
 		expect(

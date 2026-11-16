@@ -3,6 +3,7 @@ import {
 	bearer,
 	codeOf,
 	query,
+	refreshOf,
 	refused,
 	resource,
 	tokenRequest,
@@ -30,11 +31,11 @@ describe('refresh_token grant', () => {
 					?.scopes,
 			).toEqual(['read']);
 			expect(
-				(await store.findRefreshToken(hashOAuthSecret(narrow.refresh_token)))
+				(await store.findRefreshToken(hashOAuthSecret(refreshOf(narrow))))
 					?.scopes,
 			).toEqual(['read', 'write']);
 			const wide = await oauth.exchange(
-				refreshRequest(narrow.refresh_token, { scope: 'read write' }),
+				refreshRequest(refreshOf(narrow), { scope: 'read write' }),
 			);
 			expect(wide.scope).toBe('read write');
 		});
@@ -56,9 +57,7 @@ describe('refresh_token grant', () => {
 			).toBeNull();
 			const second = await oauth.exchangeCode(tokenRequest(codeOf(redirectTo)));
 			expect(second.scope).toBe('read');
-			const refreshed = await oauth.exchange(
-				refreshRequest(second.refresh_token),
-			);
+			const refreshed = await oauth.exchange(refreshRequest(refreshOf(second)));
 			expect(refreshed.scope).toBe('read');
 		});
 
@@ -81,7 +80,7 @@ describe('refresh_token grant', () => {
 			expect(
 				await refused(
 					oauth.exchange(
-						refreshRequest(refreshed.refresh_token, { scope: 'write' }),
+						refreshRequest(refreshOf(refreshed), { scope: 'write' }),
 					),
 				),
 			).toMatchObject({ code: 'invalid_scope' });

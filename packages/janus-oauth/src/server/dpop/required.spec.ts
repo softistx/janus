@@ -3,6 +3,7 @@ import {
 	clientId,
 	confidentialId,
 	confidentialSecret,
+	refreshOf,
 	refused,
 	tokenRequest,
 } from '../../../test/flow';
@@ -51,10 +52,10 @@ describe('token endpoint DPoP: requirement', () => {
 				dpopOf(await env.key.sign()),
 			);
 			expect(
-				await refused(env.oauth.exchange(refresh(first.refresh_token), null)),
+				await refused(env.oauth.exchange(refresh(refreshOf(first)), null)),
 			).toMatchObject({ code: 'invalid_dpop_proof' });
 			const next = await env.oauth.exchange(
-				refresh(first.refresh_token),
+				refresh(refreshOf(first)),
 				null,
 				dpopOf(await env.key.sign()),
 			);
@@ -99,7 +100,7 @@ describe('token endpoint DPoP: requirement', () => {
 				dpopOf(await env.key.sign()),
 			);
 			expect(
-				await refused(env.oauth.exchange(refresh(first.refresh_token), null)),
+				await refused(env.oauth.exchange(refresh(refreshOf(first)), null)),
 			).toMatchObject({ code: 'invalid_dpop_proof' });
 		});
 

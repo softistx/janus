@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { clientId, refused, tokenRequest } from '../../../test/flow';
+import { clientId, refreshOf, refused, tokenRequest } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
 import { dpopClock, dpopOf, dpopSetup } from './endpoint-proof.fixtures';
 
@@ -17,7 +17,7 @@ describe('token endpoint DPoP: refresh', () => {
 			null,
 		);
 		const next = await env.oauth.exchange(
-			refresh(first.refresh_token),
+			refresh(refreshOf(first)),
 			null,
 			dpopOf(await env.key.sign()),
 		);
@@ -27,7 +27,7 @@ describe('token endpoint DPoP: refresh', () => {
 				?.jkt,
 		).toBe(env.key.jkt);
 		expect(
-			await env.store.findRefreshToken(hashOAuthSecret(next.refresh_token)),
+			await env.store.findRefreshToken(hashOAuthSecret(refreshOf(next))),
 		).not.toHaveProperty('jkt');
 	});
 
@@ -40,7 +40,7 @@ describe('token endpoint DPoP: refresh', () => {
 			null,
 			dpopOf(await env.key.sign()),
 		);
-		const firstHash = hashOAuthSecret(first.refresh_token);
+		const firstHash = hashOAuthSecret(refreshOf(first));
 		const findAccess = store.findAccessToken.bind(store);
 		const findRefresh = store.findRefreshToken.bind(store);
 		store.findAccessToken = async (hash) => {
@@ -65,7 +65,7 @@ describe('token endpoint DPoP: refresh', () => {
 			const { env, first } = await firstBound(drop);
 			const error = await refused(
 				env.oauth.exchange(
-					refresh(first.refresh_token),
+					refresh(refreshOf(first)),
 					null,
 					dpopOf(await env.key.sign()),
 				),
