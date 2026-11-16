@@ -338,7 +338,9 @@ A resource server without the `dpop` option on its `oauth` server refuses a boun
 
 - [`bearerCaller`](#bearercaller) refuses an unbound bearer token when `resource.dpop.required` is set (`DPoP error="invalid_token"`); API keys still pass.
 - A caller of `oauth.authenticate` / `oauth.authenticateRequest` must check `principal.jkt !== null` itself.
-- Tokens issued before `required` was set stay valid, unbound, until they lapse; to stop issuing them, require DPoP at the token endpoint ([Requiring DPoP](#requiring-dpop)). An empty or unknown `algorithms` is a `TypeError` (`protectedResource: dpop.algorithms must not be empty`, `… has an unknown algorithm "<alg>"`).
+- Tokens issued before `required` was set stay valid, unbound, until they lapse; to stop issuing them, require DPoP at the token endpoint ([Requiring DPoP](#requiring-dpop)).
+
+An empty or unknown `algorithms` is a `TypeError` (`protectedResource: dpop.algorithms must not be empty`, `… has an unknown algorithm "<alg>"`).
 
 `mcp.challenge({ scheme: 'DPoP', error: 'use_dpop_nonce' })` is the 401 that asks for a nonce; add the `DPoP-Nonce` header as above.
 

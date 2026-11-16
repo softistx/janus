@@ -1,4 +1,4 @@
-/** Which tokens a proved DPoP key binds, and who may redeem what is bound (RFC 9449 §5, §8). */
+/** Which tokens a proved DPoP key binds, and who may redeem what is bound (RFC 9449 §5). */
 
 import type { OAuthClientRecord } from '../../store/types';
 import { isConfidential } from '../client-auth';
