@@ -95,7 +95,7 @@ The same field is the RFC 9449 §5.2 client metadata `dpop_bound_access_tokens`,
 | --- | --- | --- |
 | `oauth.createClient({ dpopBoundAccessTokens: true })` | stored | `TypeError`: `createClient: dpopBoundAccessTokens needs the server to offer DPoP (the dpop option of createOAuthServer)` |
 | `POST /register` with `dpop_bound_access_tokens: true` | stored, echoed in the answer | `invalid_client_metadata`: `dpop_bound_access_tokens: this server does not offer DPoP` |
-| A stored client with the flag, at the token endpoint | its requests need a proof | `TypeError`: `createOAuthServer: client "<id>" requires DPoP-bound access tokens (dpopBoundAccessTokens), but the server has no dpop option` |
+| A stored client with the flag, at the token endpoint | its requests need a proof | `TypeError`: `createOAuthServer: a client requires DPoP-bound access tokens (dpopBoundAccessTokens), but the server has no dpop option` |
 
 `false` is accepted anywhere and means "not required". A value that is not a boolean is a `TypeError` at `createClient` (`createClient: dpopBoundAccessTokens must be a boolean`) and `invalid_client_metadata` at registration (`dpop_bound_access_tokens must be a boolean`).
 
@@ -206,11 +206,11 @@ At the [pushed authorization request endpoint](par.md) the `DPoP` header itself 
 | Client | The refresh token | A refresh request |
 | --- | --- | --- |
 | **Public** (no secret) | Bound to the key of the code exchange (`jkt` on the record); every successor inherits it | Needs a proof from the same key. The new access token is bound to it |
-| **Confidential** | Not bound: its credentials already protect it (RFC 9449 §8) | A proof is optional (or required, see [Requiring DPoP](#requiring-dpop)); the new access token is bound to the key of **that call's** proof, so the key may change |
+| **Confidential** | Not bound: its credentials already protect it (RFC 9449 §5) | A proof is optional (or required, see [Requiring DPoP](#requiring-dpop)); the new access token is bound to the key of **that call's** proof, so the key may change |
 
 A bound refresh token presented with no proof is `invalid_grant` and nothing rotates; the HTTP answer keeps the uniform `invalid_grant` description, and `onError` sees "the refresh token is bound to a DPoP key". A proof from another key is `invalid_dpop_proof`: "the proof is not from the key the refresh token is bound to".
 
-**An unbound refresh token stays unbound.** A public client that holds a refresh token issued before you turned DPoP on, and refreshes with a proof, gets a DPoP-bound access token, but the new refresh token is still unbound. This departs from a literal reading of RFC 9449 §8: binding it on the first proof would let whoever holds an old token choose the key. The client moves to a bound refresh token by signing in again.
+**An unbound refresh token stays unbound.** A public client that holds a refresh token issued before you turned DPoP on, and refreshes with a proof, gets a DPoP-bound access token, but the new refresh token is still unbound. This departs from the MUST of RFC 9449 §5 (a public client's refresh token is bound to the proof's key): binding it on the first proof would let whoever holds an old token choose the key. The client moves to a bound refresh token by signing in again.
 
 ## What a proof is checked for
 
@@ -334,7 +334,13 @@ A resource server without the `dpop` option on its `oauth` server refuses a boun
 | `{ algorithms }` | `Bearer …, DPoP algs="ES256 EdDSA"` for a first challenge; `DPoP error="…", algs="…", …` after a refusal | `dpop_signing_alg_values_supported`, `dpop_bound_access_tokens_required: false` |
 | `{ algorithms, required: true }` | `DPoP algs="…", resource_metadata="…", scope="…"` | `dpop_bound_access_tokens_required: true` |
 
-`mcp.dpop` is `null` or `{ algorithms, required }`. `required` here makes the *challenge* DPoP-only; to refuse a plain bearer token, make the tokens bound ([Requiring DPoP](#requiring-dpop)): the resource then never sees an unbound one. An empty or unknown `algorithms` is a `TypeError` (`protectedResource: dpop.algorithms must not be empty`, `… has an unknown algorithm "<alg>"`).
+`mcp.dpop` is `null` or `{ algorithms, required }`. `required` here makes the *challenge* DPoP-only and nothing more: `protectedResource` itself refuses no request, it only shapes the challenge and the metadata. Where the refusal happens depends on the caller:
+
+- [`bearerCaller`](#bearercaller) refuses an unbound bearer token when `resource.dpop.required` is set (`DPoP error="invalid_token"`); API keys still pass.
+- A caller of `oauth.authenticate` / `oauth.authenticateRequest` must check `principal.jkt !== null` itself.
+- Tokens issued before `required` was set stay valid, unbound, until they lapse; to stop issuing them, require DPoP at the token endpoint ([Requiring DPoP](#requiring-dpop)).
+
+An empty or unknown `algorithms` is a `TypeError` (`protectedResource: dpop.algorithms must not be empty`, `… has an unknown algorithm "<alg>"`).
 
 `mcp.challenge({ scheme: 'DPoP', error: 'use_dpop_nonce' })` is the 401 that asks for a nonce; add the `DPoP-Nonce` header as above.
 

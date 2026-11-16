@@ -577,6 +577,8 @@ example to copy.
 
 **DPoP needs a replay cache or a nonce, and one cache across instances.** `dpop: {}` is a `TypeError`; the memory cache is per process, so several instances behind a load balancer each accept a proof once. Use `createMongoDPoPReplayCache(db)` (and `syncMongoOAuth(db)` first: four validators change). Behind a proxy the proof's `htu` is the public URL: set `issuer` to the public origin, and pass the public `url` to `authenticateRequest`. [Troubleshooting](docs/troubleshooting.md#dpop)
 
+**`protectedResource({ dpop: { required: true } })` refuses nothing.** It shapes the challenge and the metadata; `bearerCaller` refuses an unbound bearer token (API keys pass), a caller of `authenticate` / `authenticateRequest` checks `principal.jkt !== null` itself, and tokens issued before `required` stay valid until they lapse.
+
 **`token_type` is `'Bearer' | 'DPoP'`.** An exhaustive `switch` over `OAuthTokenResponse['token_type']` or `OAuthIntrospection`'s stops compiling, `OAuthPrincipal.jkt` is `string | null`, and `cnf` is a reserved JWT claim.
 
 **A client's `grantTypes` is enforced.** The authorization endpoint and the code and refresh grants refuse a client that does not list the grant (`unauthorized_client`, before the code is spent or the refresh token rotated). Absent means `authorization_code` and `refresh_token`, but an **explicit list is taken as written**: `[DEVICE_GRANT]` or `['authorization_code']` alone cannot refresh. List `'refresh_token'` for a client that does ([migration](docs/guide/refresh-and-grants.md#a-clients-granttypes)). A list with neither `authorization_code` nor the device URN (`[]`, `['refresh_token']`) is refused at `createClient` (`TypeError`) and at registration (`invalid_client_metadata`).

@@ -58,11 +58,13 @@ export function asMetadata(body: unknown): ClientMetadata {
 /**
  * Checks the auth method, grants, response types and name; returns the grants
  * asked for and the cleaned name. The device grant's URN is accepted only
- * when `deviceGrant` is true (`deviceAuthorization.dynamicClients`).
+ * when `deviceGrant` is true (`deviceAuthorization.dynamicClients`), and
+ * `dpop_bound_access_tokens: true` only when the server offers DPoP (`dpop`).
  */
 export function checkedMetadata(
 	metadata: ClientMetadata,
 	deviceGrant: boolean,
+	dpop: boolean,
 ): {
 	readonly grants: readonly string[] | undefined;
 	readonly name: string | null;
@@ -98,6 +100,9 @@ export function checkedMetadata(
 	const dpopBound = metadata.dpop_bound_access_tokens;
 	if (dpopBound !== undefined && typeof dpopBound !== 'boolean') {
 		throw invalid('dpop_bound_access_tokens must be a boolean');
+	}
+	if (dpopBound === true && !dpop) {
+		throw invalid('dpop_bound_access_tokens: this server does not offer DPoP');
 	}
 	return { grants, name: name.name, method, requirePar, dpopBound };
 }

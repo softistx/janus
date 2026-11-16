@@ -71,6 +71,32 @@ export function assertDynamicRegistration(
 }
 
 /**
+ * Whether the grants make a device-only client the server admits, which never
+ * redirects a browser (D15). A list with neither the code grant nor an
+ * offered device grant could use no grant: `invalid_client_metadata`.
+ */
+function isDeviceOnly(
+	grants: readonly string[] | undefined,
+	deviceGrant: boolean,
+): boolean {
+	const deviceOnly =
+		deviceGrant &&
+		grants?.includes(DEVICE_GRANT) === true &&
+		!grants.includes('authorization_code');
+	if (
+		grants !== undefined &&
+		!deviceOnly &&
+		!grants.includes('authorization_code')
+	) {
+		throw new OAuthError(
+			'invalid_client_metadata',
+			'grant_types: a client needs authorization_code, or the device authorization grant where the server offers it',
+		);
+	}
+	return deviceOnly;
+}
+
+/**
  * Registers a client from an RFC 7591 request body (the parsed JSON).
  * Throws `OAuthError`: `invalid_redirect_uri` for a redirect URI the rules or
  * the policy refuse, `invalid_client_metadata` for the rest.
@@ -98,29 +124,9 @@ export async function registerClient(
 	const { grants, name, method, requirePar, dpopBound } = checkedMetadata(
 		metadata,
 		input.deviceGrant === true,
+		input.dpop === true,
 	);
-	if (dpopBound === true && input.dpop !== true) {
-		throw new OAuthError(
-			'invalid_client_metadata',
-			'dpop_bound_access_tokens: this server does not offer DPoP',
-		);
-	}
-	// Only a device-only client the server admits never redirects a browser (D15).
-	const deviceOnly =
-		input.deviceGrant === true &&
-		grants?.includes(DEVICE_GRANT) === true &&
-		!grants.includes('authorization_code');
-	// A list with neither the code grant nor an offered device grant could use no grant: refuse it.
-	if (
-		grants !== undefined &&
-		!deviceOnly &&
-		!grants.includes('authorization_code')
-	) {
-		throw new OAuthError(
-			'invalid_client_metadata',
-			'grant_types: a client needs authorization_code, or the device authorization grant where the server offers it',
-		);
-	}
+	const deviceOnly = isDeviceOnly(grants, input.deviceGrant === true);
 	const uris = checkedRedirectUris(metadata, policy, !deviceOnly);
 	const secret = method === 'none' ? null : mintOAuthSecret();
 

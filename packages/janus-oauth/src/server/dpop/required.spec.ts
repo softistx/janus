@@ -120,9 +120,14 @@ describe('token endpoint DPoP: requirement', () => {
 			if (client === null) throw new Error('the spec client is missing');
 			await env.store.upsertClient({ ...client, dpopBoundAccessTokens: true });
 			const code = await env.newCode();
-			await expect(
-				env.oauth.exchange(tokenRequest(code), null),
-			).rejects.toThrow(/requires DPoP-bound access tokens.*no dpop option/);
+			const error = await env.oauth
+				.exchange(tokenRequest(code), null)
+				.catch((caught: unknown) => caught);
+			expect(error).toBeInstanceOf(TypeError);
+			expect((error as TypeError).message).toBe(
+				'createOAuthServer: a client requires DPoP-bound access tokens (dpopBoundAccessTokens), but the server has no dpop option',
+			);
+			expect((error as TypeError).message).not.toContain(clientId);
 		});
 	});
 });
