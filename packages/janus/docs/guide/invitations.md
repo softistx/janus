@@ -347,7 +347,7 @@ proved, and for a proved account that holds no password. The page shows its
 password field from it, before it calls `accept`. Every code
 that names no pending, unlapsed invitation — unknown, malformed, accepted,
 revoked, lapsed — is the same `INVITATION_INVALID`; `error.reason` tells them
-apart (`'unknown'`, `'expired'`, `'accepted'`, `'revoked'`: the code is the
+apart (`'unknown'`, `'expired'`, `'accepted'`, `'revoked'`, typed `InvitationRefusal`: the code is the
 invitee's own secret). A deactivated user, a taken login and a lost race stay
 `'unknown'`. **Janus does not throttle it**: put a rate limit in front of the
 route.
