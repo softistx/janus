@@ -6,8 +6,8 @@ import type { OAuthStoreCase } from '../../types';
 const group = 'grants';
 
 /**
- * A grant with no refresh token (a client that never asked for `offline_access`)
- * has only an access row. A store that finds a grant's tokens through its
+ * A grant with no refresh token (its client's `grantTypes` leave out
+ * `refresh_token`) has only an access row. A store that finds a grant's tokens through its
  * refresh row would leave it standing; every case here gives each assertion
  * its own grant so one failure names one path.
  */
