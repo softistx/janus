@@ -74,4 +74,15 @@ describe('endpoints: the client grantTypes', () => {
 			error: 'unauthorized_client',
 		});
 	});
+
+	it('omits refresh_token from the JSON body of a client without the refresh grant', async () => {
+		const env = await unlisted(['authorization_code']);
+		const response = await env.endpoints.token(
+			form(tokenRequest(env.code) as Record<string, string>),
+		);
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as Record<string, unknown>;
+		expect('refresh_token' in body).toBe(false);
+		expect('access_token' in body).toBe(true);
+	});
 });

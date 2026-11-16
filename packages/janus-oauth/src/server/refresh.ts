@@ -12,8 +12,9 @@ import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { standingScopes } from './standing';
+import { openIdOf } from './token-builders';
 import { tokenResponse } from './token-response';
-import { buildTokens, openIdOf } from './tokens';
+import { buildTokens } from './tokens';
 
 /** The grant type, the refresh token and the optional `resource` and `scope` of the request. */
 function refreshParams(params: OAuthParams): {

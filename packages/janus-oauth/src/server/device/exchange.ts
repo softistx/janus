@@ -4,6 +4,7 @@ import { hashOAuthSecret } from '../../secrets';
 import type { OAuthDevicePoll } from '../../store/types';
 import { DEVICE_GRANT } from '../../store/types';
 import type { OAuthClientCredentials } from '../client-auth';
+import { issuesRefreshToken } from '../client-grants';
 import { bindingFor } from '../dpop/binding';
 import type { DPoPRequest } from '../dpop/endpoint-proof';
 import { requiredProofJkt } from '../dpop/required';
@@ -12,8 +13,9 @@ import type { OAuthTokenResponse } from '../exchange';
 import type { ServerContext } from '../options';
 import { type OAuthParams, param } from '../params';
 import { standingScopes } from '../standing';
+import { openIdOf } from '../token-builders';
 import { tokenResponse } from '../token-response';
-import { mintForGrant, openIdOf, signingKeyFor, storeTokens } from '../tokens';
+import { mintForGrant, signingKeyFor, storeTokens } from '../tokens';
 import { deviceClient } from './authorize';
 import { requireDevice } from './options';
 
@@ -104,6 +106,7 @@ export async function exchangeDeviceCode(
 		signingKey,
 		now,
 		bindingFor(client, jkt),
+		{ refresh: issuesRefreshToken(client) },
 	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...source,

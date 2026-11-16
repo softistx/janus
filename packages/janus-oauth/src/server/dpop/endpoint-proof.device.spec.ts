@@ -12,7 +12,10 @@ import { dpopClock, dpopOf, holder } from './endpoint-proof.fixtures';
 
 async function deviceDpop() {
 	const { clock, replay } = dpopClock();
-	const env = await deviceSetup({ clock, dpop: { replay } });
+	const env = await deviceSetup({ clock, dpop: { replay } }, [
+		DEVICE_GRANT,
+		'refresh_token',
+	]);
 	const key = await holder(clock.now());
 	const asked = async (id = 'device-1') => {
 		const request = await env.oauth.authorizeDevice(
@@ -53,7 +56,7 @@ describe('token endpoint DPoP: device grant', () => {
 			id: 'device-secret',
 			tokenEndpointAuthMethod: 'client_secret_basic',
 			secretHash: hashOAuthSecret(confidentialSecret),
-			grantTypes: [DEVICE_GRANT],
+			grantTypes: [DEVICE_GRANT, 'refresh_token'],
 		});
 		const answer = await env.oauth.exchangeDeviceCode(
 			pollParams(await env.asked('device-secret'), {

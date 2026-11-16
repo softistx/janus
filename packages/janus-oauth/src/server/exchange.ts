@@ -3,7 +3,7 @@
 import { hashOAuthSecret } from '../secrets';
 import { DEVICE_GRANT } from '../store/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
-import { assertClientGrant } from './client-grants';
+import { assertClientGrant, issuesRefreshToken } from './client-grants';
 import { exchangeDeviceCode } from './device/exchange';
 import { bindingFor, checkCodeKey } from './dpop/binding';
 import type { DPoPRequest } from './dpop/endpoint-proof';
@@ -114,6 +114,7 @@ export async function exchangeCode(
 		signingKey,
 		now,
 		bindingFor(client, jkt),
+		{ refresh: issuesRefreshToken(client) },
 	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...stored,
