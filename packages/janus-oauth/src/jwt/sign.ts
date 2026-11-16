@@ -40,7 +40,7 @@ export const RESERVED_ACCESS_TOKEN_CLAIMS = [
 export function actClaim(actor: {
 	readonly sub: string;
 	readonly clientId?: string;
-}): Readonly<Record<string, string>> {
+}): { readonly sub: string; readonly client_id?: string } {
 	return {
 		sub: actor.sub,
 		...(actor.clientId === undefined ? {} : { client_id: actor.clientId }),
