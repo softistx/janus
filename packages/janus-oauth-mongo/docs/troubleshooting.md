@@ -71,7 +71,7 @@ The full text is `oauthStore.<method>: a duplicate key on <index keys>, which th
 
 **Why:** the collection's `$jsonSchema` validator is older than the code.
 
-**Fix:** run `syncMongoOAuth(db)` before deploying the new code. With DPoP the failing write is the first one that carries `jkt`, `dpopJkt` or `dpopBoundAccessTokens`: four validators changed (`oauthClients.dpopBoundAccessTokens`, `dpopJkt` on `oauthRequests` and `oauthCodes`, `jkt` on both token collections), and `oauthDpopReplay` did not exist. The replay cache's `spend` then answers a `StoreFailure`.
+**Fix:** run `syncMongoOAuth(db)` before deploying the new code. With DPoP the failing write is the first one that carries `jkt`, `dpopJkt` or `dpopBoundAccessTokens`: four validators changed (`oauthClients.dpopBoundAccessTokens`, `dpopJkt` on `oauthRequests` and `oauthCodes`, `jkt` on both token collections), and `oauthDpopReplay` did not exist. The replay cache's `spend` then answers a `StoreFailure`. With token exchange the failing write is the first client with the token-exchange URN in `grantTypes`, or the first delegated access token (`actor`): the `oauthClients` and access-token validators changed.
 
 ### `createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`
 

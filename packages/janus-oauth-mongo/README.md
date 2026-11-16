@@ -64,7 +64,7 @@ For DPoP-bound tokens (RFC 9449), add the replay cache to the same database: `dp
 | `oauthRequests` | request id (`par:` + hash for a pushed authorization request) | at `expiresAt` |
 | `oauthCodes` | `sha256(code)` | 24 h after `expiresAt`, so a replay is still told from an unknown code |
 | `oauthGrants` | grant id | never; unique on `(userId, clientId, resource)` |
-| `oauthAccessTokens` | `sha256(token)` | at `expiresAt` |
+| `oauthAccessTokens` | `sha256(token)`; an optional `actor` (`{ sub, clientId? }`) for a token delegated by a [token exchange](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/token-exchange.md) | at `expiresAt` |
 | `oauthRefreshTokens` | `sha256(token)` | at `absoluteExpiresAt`, the 90-day chain cap |
 | `oauthDeviceAuthorizations` | `sha256(device_code)` | 24 h after `expiresAt` (`DEVICE_GRACE_SECONDS`), so a replayed poll is still told from an unknown device code; unique on `userCodeHash`, indexed on `userId`, `clientId` and (sparse) `grantId` |
 | `oauthDpopReplay` | `replayKey(jkt, jti)`, a spent DPoP proof | at its `expiresAt`; storage hygiene only, a lapsed document counts as unused |

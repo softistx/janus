@@ -70,16 +70,26 @@ const oauth = createOAuthServer({
 - It runs on every code exchange and every refresh, so a refreshed token carries
   the user's current roles; keep it fast, it sits on the token endpoint.
 - **Reserved claims are refused, not ignored**: returning `iss`, `sub`, `aud`,
-  `exp`, `iat`, `nbf`, `jti`, `client_id`, `scope` or `cnf`
+  `exp`, `iat`, `nbf`, `jti`, `client_id`, `scope`, `cnf`, `act` or `may_act`
   (`RESERVED_ACCESS_TOKEN_CLAIMS`) throws a `TypeError` and no token is stored,
-  so a bug cannot silently forge an identity, a scope or a DPoP key binding (`cnf`, set by the server for a [DPoP-bound](dpop.md) token). The same goes for a
+  so a bug cannot silently forge an identity, a scope, a DPoP key binding (`cnf`, set by the server for a [DPoP-bound](dpop.md) token) or a delegation (`act`, set by a [token exchange](token-exchange.md); `may_act` is reserved for later). The same goes for a
   hook that throws or returns a non-object.
-- Any other name is yours, including `azp`, `act`, `sid` and `acr`; the server sets none of them today, so keep to names that no standard gives a meaning you do not intend.
+- Any other name is yours, including `azp`, `sid` and `acr`; the server sets none of them today, so keep to names that no standard gives a meaning you do not intend.
 - `claims` needs `format: 'jwt'`; with opaque tokens there is nothing to carry
   it, and wiring it is a `TypeError`.
 - **Introspection does not return them**: the store keeps only the hash of the
   JWT, and the answer stays the fixed RFC 7662 fields. A resource server that
   needs the claims reads the verified JWT.
+
+## Delegated tokens (`act`)
+
+A token minted by a [token exchange](token-exchange.md) in `delegation` mode carries the RFC 8693 `act` claim beside the usual ones: `act: { sub, client_id }`, the actor and the client it acts through. `sub` stays the user. `impersonation` and every other token have no `act`. Because the claim is reserved, the `claims` hook cannot add or change it.
+
+```json
+{ "iss": "https://id.example.com", "sub": "user-1", "client_id": "reports-service", "aud": "https://reports.example.com/api", "scope": "read", "act": { "sub": "reports-service", "client_id": "reports-service" } }
+```
+
+`client_id` is the exchanging client, not the client that issued the subject token. Verify offline as usual; read `act` from the verified payload, and introspect for the live answer.
 
 ## Verifying
 
@@ -135,7 +145,7 @@ introspection: { authorize: (_request, client) => client.id === gatewayClientId 
 
 A live access token (JWT or opaque) answers `active: true` with `scope`,
 `client_id`, `token_type`, `exp`, `iat`, `sub`, `aud`, `iss` and, for a JWT,
-`jti`; a DPoP-bound token answers `token_type: "DPoP"` and `cnf: { jkt }` ([DPoP](dpop.md#introspection-and-userinfo)). Anything else (unknown, lapsed, revoked, malformed, a refresh token) is
+`jti`; a DPoP-bound token answers `token_type: "DPoP"` and `cnf: { jkt }` ([DPoP](dpop.md#introspection-and-userinfo)); a delegated token answers `act: { sub, client_id? }` ([token exchange](token-exchange.md#the-actor)), read from the stored record, so for opaque tokens as well. Anything else (unknown, lapsed, revoked, malformed, a refresh token) is
 `{ "active": false }`. The metadata announces `introspection_endpoint` and
 `introspection_endpoint_auth_methods_supported: ["client_secret_basic"]`.
 
