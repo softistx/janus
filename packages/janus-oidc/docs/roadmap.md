@@ -9,6 +9,7 @@ Nothing yet.
 
 ## Next
 
+- **Refresh tokens tied to `offline_access`** — OIDC Core §11: a refresh token only when the request asked for the `offline_access` scope, on top of the client's `grantTypes`. Today `@softistx/janus-oauth` decides from `grantTypes` alone. [#799](https://github.com/softistx/nxgt-janus/issues/799)
 - **An end-to-end guide** — a walkthrough with a client library, from discovery to userinfo. [#502](https://github.com/softistx/nxgt-janus/issues/502)
 
 ## Later

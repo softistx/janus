@@ -15,7 +15,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 **Install**
 - [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
-- Protocol: [`unauthorized_client` on the code grant](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant), [`unauthorized_client` on the refresh grant](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant), [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
+- Protocol: [no `refresh_token` in the token response](#no-refresh_token-in-the-token-response), [`unauthorized_client` on the code grant](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant), [`unauthorized_client` on the refresh grant](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant), [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-), [`the caller is not allowed to introspect tokens`](#invalid_client-the-caller-is-not-allowed-to-introspect-tokens)
 - Hooks: [`accessTokens.claims …`](#typeerror-createoauthserver-accesstokensclaims-), [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
@@ -133,6 +133,18 @@ if (client?.grantTypes !== undefined && !client.grantTypes.includes('refresh_tok
 This only touches clients with an explicit list. A stored `[]` or `['refresh_token']` has no usable grant: set `['authorization_code', 'refresh_token']` on it instead, or clear `grantTypes`.
 
 The Mongo `updateMany` steps for every stored client are in the [refresh guide](guide/refresh-and-grants.md#a-clients-granttypes).
+
+### No `refresh_token` in the token response
+
+**When:** after the code or device grant, the answer holds `access_token` but no `refresh_token`.
+**Why:** the client's `grantTypes` is an explicit list without `refresh_token` (`['authorization_code']`, `[DEVICE_GRANT]`). Such a client cannot refresh, so the server issues it none (the key is absent, never `null`). A client with no list, or a request with no known client, gets one.
+**Fix:** list the grant:
+
+```ts
+await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []), 'refresh_token'] });
+```
+
+For stored clients in MongoDB: `db.oauthClients.updateMany({ grantTypes: { $exists: true, $nin: ['refresh_token'] } }, { $addToSet: { grantTypes: 'refresh_token' } })` (and `oauthPartitionedClients`). See [refresh and grants](guide/refresh-and-grants.md#a-clients-granttypes).
 
 ### `unauthorized_client`: `this client is not registered for the refresh token grant`
 
