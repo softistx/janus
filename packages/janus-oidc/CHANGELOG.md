@@ -1,5 +1,13 @@
 # @softistx/janus-oidc
 
+## 0.3.23
+
+### Patch Changes
+
+- [#843](https://github.com/softistx/nxgt-janus/pull/843) [`26c7e2c`](https://github.com/softistx/nxgt-janus/commit/26c7e2c2d5347be07ab097c7906a33c7aa792c9c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - No ID Token on the token-exchange grant of `@softistx/janus-oauth`: `tokenResponse` adds no `id_token` to an exchange answer, even when the new token's scopes include `openid`, because the exchanging client never saw the user authenticate. Peers `@softistx/janus-oauth` 0.17.
+- Updated dependencies [[`26c7e2c`](https://github.com/softistx/nxgt-janus/commit/26c7e2c2d5347be07ab097c7906a33c7aa792c9c)]:
+  - @softistx/janus-oauth@0.17.0
+
 ## 0.3.22
 
 ### Patch Changes
