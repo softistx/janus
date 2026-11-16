@@ -1,9 +1,10 @@
 /** The `tokenResponse` hook: one function, `id_token` for a grant that includes `openid`. */
 
-import type {
-	OAuthTokenResponseContext,
-	OAuthTokenResponseHook,
-	SigningKeyStore,
+import {
+	type OAuthTokenResponseContext,
+	type OAuthTokenResponseHook,
+	type SigningKeyStore,
+	TOKEN_EXCHANGE_GRANT,
 } from '@softistx/janus-oauth';
 import { releasedClaims } from '../claims/scopes';
 import type { OidcClaims, OidcClaimsContext, OidcSubject } from '../types';
@@ -48,6 +49,9 @@ export function idTokenHook(ctx: IdTokenContext): OAuthTokenResponseHook {
 				`createOidcProvider: the provider was wired for another issuer than the OAuth server's; the id_token would carry the wrong iss`,
 			);
 		}
+		// The exchanging client never saw the subject authenticate: an id_token
+		// here would pass for a real sign-in, whatever the scopes carry over.
+		if (c.grantType === TOKEN_EXCHANGE_GRANT) return undefined;
 		if (!c.scopes.includes('openid')) return undefined;
 		const key = await currentKey(ctx.keys, c.issuedAt);
 		const scopeClaims = ctx.includeClaims
