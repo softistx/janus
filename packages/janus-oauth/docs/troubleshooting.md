@@ -24,6 +24,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
 - Bound grants: [`approve: bound must be …`](#typeerror-approve-bound-must-be--type-id--a-type-of-1-to-64-characters-and-an-id-of-1-to-200), [`the store does not implement listBoundGrants`](#typeerror-approve-the-store-does-not-implement-listboundgrants-so-it-cannot-keep-a-grants-bound-object), [GraphQL `bound` errors](#bad_user_input-and-forbidden-from-approveoauthrequest-with-bound)
 - `bearerCaller`: [`Sessions are not accepted here`](#send-an-api-key-or-an-oauth-access-token-as-authorization-bearer-token-sessions-are-not-accepted-here), [`The token is unknown, expired, revoked or for another resource.`](#the-token-is-unknown-expired-revoked-or-for-another-resource), [`The sign-in store cannot answer.`](#the-sign-in-store-cannot-answer-retry-shortly)
+- Authorization details: [limits](#invalid_authorization_details-authorization_details-is-longer-than-4096-bytes--8192-bytes--is-nested-deeper-than-8-levels--holds-more-than-16-details--writes-a-key-twice-in-one-object--holds-a-number-outside-the-safe-range), [not an array of objects](#invalid_authorization_details-authorization_details-is-not-valid-json--must-be-a-non-empty-json-array--authorization_details0-must-be-a-json-object), [`type` is not one this client may use](#invalid_authorization_details-authorization_details0type-is-not-one-this-client-may-use), [the other refusals and wiring `TypeError`s](#authorization-details-rfc-9396)
 - Device authorization: [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-device-authorization-grant), [`unsupported_grant_type`](#unsupported_grant_type-the-device-authorization-grant-is-not-enabled-on-this-server), [the store capability `TypeError`](#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization), [`expired_token` and `invalid_grant`](#expired_token-and-invalid_grant-on-a-device-poll), [`slow_down`](#slow_down-polled-too-fast-wait-n-seconds-between-polls), [`authorization_pending`](#authorization_pending-the-user-has-not-decided-yet), [`the user code is unknown`](#invalid_request-the-user-code-is-unknown-already-decided-or-lapsed), [`approveDevice: freshWithin is set …`](#typeerror-approvedevice-freshwithin-is-set-so-pass-the-authenticated-that-consent-or-authauthenticate-answered-not-a-bare-user)
 - Token exchange: [`unsupported_grant_type`](#unsupported_grant_type-the-token-exchange-grant-is-not-enabled-on-this-server), [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-token-exchange-grant), [a public client](#invalid_client-client-authentication-is-required-only-a-confidential-client-client_secret_basic-may-do-this), [`access_denied`](#access_denied-the-token-exchange-policy-refused-this-exchange), [the policy's answer](#typeerror-tokenexchangepolicy-must-answer--mode-delegation--impersonation-scopes--or-null), [`tokenExchange.policy must be a function`](#typeerror-createoauthserver-tokenexchangepolicy-must-be-a-function), [`createClient: …`](#typeerror-createclient-the-token-exchange-grant-needs-a-confidential-client-tokenendpointauthmethod-client_secret_basic--createclient-granttypes-lists-the-token-exchange-grant-which-needs-the-server-to-offer-it-the-tokenexchange-option-of-createoauthserver), [registration refuses the URN](#invalid_client_metadata-grant_types-the-token-exchange-grant-is-not-offered-to-dynamically-registered-clients), [the token pair](#invalid_request-subject_token-is-required--subject_token_type-is-given-without-subject_token--subject_token-is-given-without-subject_token_type--subject_token_type-must-be-urnietfparamsoauthtoken-typeaccess_token), [`requested_token_type`](#invalid_request-requested_token_type-must-be-urnietfparamsoauthtoken-typeaccess_token), [an unknown subject or actor token](#invalid_grant-the-subject-token-is-unknown-expired-or-revoked--the-actor-token-is-unknown-expired-or-revoked), [already delegated](#invalid_grant-the-subject-token-is-already-delegated-it-cannot-be-exchanged-again--the-actor-token-is-already-delegated-it-cannot-act-again), [an exchanged token as subject or actor](#invalid_grant-the-subject-token-was-itself-exchanged-it-cannot-be-exchanged-again--the-actor-token-was-itself-exchanged-it-cannot-act), [the client revoked mid-exchange](#invalid_grant-the-exchanging-client-was-deleted-or-lost-the-token-exchange-grant), [another client's actor token](#invalid_grant-the-actor-token-was-not-issued-to-the-exchanging-client), [a bound token with no proof](#invalid_grant-the-subject-token-is-bound-to-a-dpop-key-send-a-proof-of-that-key-and-the-actor-token-), [the proof's key](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-subject-token-is-bound-to-and-the-actor-token-), [`the subject token has lapsed`](#invalid_grant-the-subject-token-has-lapsed), [`scope asks for more`](#invalid_scope-scope-asks-for-more-than-the-subject-token-holds), [no scope left](#invalid_scope-no-scope-is-left-the-target-resource-offers-none-of-what-the-subject-token-holds-and-the-request-asks-for--the-policy-allows-none-of-the-requested-scopes), [`invalid_target`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for--resource-and-audience-name-different-targets)
 - Pushed authorization requests: [`invalid_request_uri`](#invalid_request_uri-request_uri-is-unknown-already-used-or-lapsed), [`pushed authorization request required`](#invalid_request-pushed-authorization-request-required), [`this server does not offer`](#invalid_request-this-client-requires-pushed-authorization-requests-which-this-server-does-not-offer), [`lifetimes.pushedRequest`](#typeerror-createoauthserver-lifetimespushedrequest-must-not-be-longer-than-lifetimesrequest), [`createClient: requirePushedAuthorizationRequests`](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)
@@ -714,6 +715,85 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 **Why:** a request is consumed atomically by its first decision.
 
 **Fix:** restart from `/authorize`; lengthen `lifetimes.request` if users are slow.
+
+## Authorization details (RFC 9396)
+
+Declaration, parsing and validation only: `/authorize`, the tokens and the other
+endpoints do not read `authorization_details` yet (see the [guide](guide/authorization-details.md)),
+so these refusals are the ones the parser and validator raise when called.
+
+### `invalid_authorization_details`: `authorization_details is longer than 4096 bytes` / `... 8192 bytes` / `is nested deeper than 8 levels` / `holds more than 16 details` / `writes a key twice in one object` / `holds a number outside the safe range`
+
+**When:** the parameter breaks one of the fixed limits: 4096 bytes at `/authorize`, 8192 elsewhere (bytes, not characters), 8 levels of nesting, 16 details, a key written twice in one object, or a number that is not finite or is past `Number.MAX_SAFE_INTEGER` (`1e400`, `12345678901234567890`).
+**Why:** each is a way two parsers read the same text differently, or a way to make the request big. The description never quotes what the client sent.
+**Fix:** send fewer or smaller details; write numbers as strings when they exceed 2^53; do not repeat a key. A request too big for a URL goes to `/par` (8 KiB).
+
+### `invalid_authorization_details`: `authorization_details is not valid JSON` / `must be a non-empty JSON array` / `authorization_details[0] must be a JSON object`
+
+**When:** the parameter is not JSON, is `{}`, `[]` or a string, or an element is not an object.
+**Why:** RFC 9396 §2 wants a JSON array of objects.
+**Fix:** `authorization_details=[{"type":"payment","amount":12.5,"currency":"EUR"}]`, URL-encoded in a query.
+
+### `invalid_authorization_details`: `authorization_details[0].type must be a string of 1 to 64 characters`
+
+**When:** a detail has no `type`, a numeric one, an empty one or one over 64 characters.
+**Fix:** give every detail a string `type` the resource declares.
+
+### `invalid_authorization_details`: `authorization_details[0].type is not offered for this resource`
+
+**When:** no `resources[url].authorizationDetails` of the request's resource declares that `type`.
+**Fix:** declare it, or send a type the metadata lists in `authorization_details_types_supported`:
+
+```ts
+resources: { 'https://api.example.com/pay': { scopes: ['read'], authorizationDetails: { payment: { schema } } } },
+```
+
+### `invalid_authorization_details`: `authorization_details[0].type is not one this client may use`
+
+**When:** the type is declared, but the client did not opt into it.
+**Why:** the client's `authorizationDetailsTypes` is never implied: absent or `[]` means none.
+**Fix:** list the type when the client is made (a client already stored needs its record updated):
+
+```ts
+await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authorizationDetailsTypes: ['payment'] });
+```
+
+### `invalid_authorization_details`: `authorization_details[0].locations must be exactly the request's resource`
+
+**When:** a detail carries `locations` that is not the one-element list of the request's `resource`.
+**Why:** a token is for one resource.
+**Fix:** drop `locations`, or send `["https://api.example.com/pay"]`.
+
+### `invalid_authorization_details`: `authorization_details[0] does not match its type's schema (1 issue)`
+
+**When:** the detail fails the Standard Schema the resource declared. The count is the schema's issue count; no value is quoted.
+**Fix:** read the schema you wrote (`amount` positive, `currency` three letters, no extra field with `z.strictObject`).
+
+### `TypeError: authorizationDetails: a type schema must answer an object that keeps its type`
+
+**When:** a declared schema's output is not an object, or its `type` differs from the detail's.
+**Why:** a bug in the application's schema (a transform that drops or renames `type`), so it is a `TypeError`, not a refusal.
+**Fix:** keep `type` in the output (`z.literal('payment')`).
+
+### `TypeError: createOAuthServer: resources["<url>"].authorizationDetails ...`
+
+**When:** `createOAuthServer` is called with `authorizationDetails` that is not an object (`must be an object of types`), a type name of 0 or over 64 characters (`a type name must be 1 to 64 characters`), a type with no Standard Schema (`["payment"].schema must be a Standard Schema`), or a resource with no scope and no type (`resources["<url>"].scopes is empty: ...`).
+**Fix:** `authorizationDetails: { payment: { schema } }` with a Zod, Valibot or ArkType schema; list `scopes`, or declare a type.
+
+### `TypeError: createClient: authorizationDetailsTypes lists a type no resource declares (resources[url].authorizationDetails of createOAuthServer)` / `authorizationDetailsTypes must be a list of strings`
+
+**When:** a client lists a type no resource declares, or the list is not strings.
+**Fix:** declare the type on a resource first; pass `['payment']`.
+
+### `invalid_client_metadata`: `authorization_details_types is not offered to dynamically registered clients`
+
+**When:** a dynamic registration request, or a client metadata document (`authorization_details_types is not offered to clients known by a metadata document`), sets `authorization_details_types`.
+**Fix:** drop the field; make the client with `oauth.createClient({ authorizationDetailsTypes })`.
+
+### `TypeError: an authorization detail holds a number outside the safe range`
+
+**When:** `canonicalJson` or a detail compare meets `NaN`, an infinity or a number past `Number.MAX_SAFE_INTEGER`.
+**Fix:** hold such values as strings.
 
 ## Device authorization
 

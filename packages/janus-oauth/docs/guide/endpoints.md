@@ -46,7 +46,7 @@ The document announces `S256` only, `token_endpoint_auth_methods_supported:
 ["none", "client_secret_basic"]` (see [Client authentication](client-authentication.md)), both grants (and the device URN, with `device_authorization_endpoint`, when `deviceAuthorization` is set), `scopes_supported` (`oauth.scopes`: every scope any
 resource offers; `oauth.issuer` is the issuer), `authorization_response_iss_parameter_supported`,
 `pushed_authorization_request_endpoint` when `pushedAuthorizationRequests` is set (and `require_pushed_authorization_requests: true` when it is `required`), `registration_endpoint` when dynamic registration is on and
-`client_id_metadata_document_supported` when metadata documents are, `jwks_uri` with JWT access tokens and `introspection_endpoint` when introspection is on. It is
+`client_id_metadata_document_supported` when metadata documents are, `jwks_uri` with JWT access tokens and `introspection_endpoint` when introspection is on, and `authorization_details_types_supported` (every type any resource declares, sorted) only when at least one is declared: see [Authorization details](authorization-details.md). It is
 public: `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`.
 
 ### authorize
