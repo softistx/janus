@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { z } from 'zod';
 import type { OAuthError } from '../errors';
-import { paying, payment, refuse, resourceUrl } from './fixtures';
+import {
+	paying,
+	payment,
+	refuse,
+	resourceUrl,
+} from './authorization-details.fixtures';
 import { validateAuthorizationDetails } from './validate';
 
 type Input = Parameters<typeof validateAuthorizationDetails>[0];
@@ -113,6 +118,45 @@ describe('validating authorization details', () => {
 			},
 		};
 		await expect(run([payment], { resource: throwing })).rejects.toBe(boom);
+	});
+
+	it('rethrows a schema whose promise rejects', async () => {
+		const boom = new Error('async boom');
+		const rejecting = {
+			...paying,
+			authorizationDetails: {
+				payment: {
+					schema: {
+						'~standard': {
+							version: 1 as const,
+							vendor: 'test',
+							validate: () => Promise.reject(boom),
+						},
+					},
+				},
+			},
+		};
+		await expect(run([payment], { resource: rejecting })).rejects.toBe(boom);
+	});
+
+	it('throws a TypeError for a schema that answers Infinity', async () => {
+		const infinite = {
+			...paying,
+			authorizationDetails: {
+				payment: {
+					schema: {
+						'~standard': {
+							version: 1 as const,
+							vendor: 'test',
+							validate: () => ({ value: { type: 'payment', n: Infinity } }),
+						},
+					},
+				},
+			},
+		};
+		await expect(run([payment], { resource: infinite })).rejects.toThrow(
+			TypeError,
+		);
 	});
 
 	it('awaits an async schema', async () => {

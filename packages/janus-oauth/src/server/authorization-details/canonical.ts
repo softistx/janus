@@ -7,15 +7,35 @@
 
 import type { OAuthAuthorizationDetail, OAuthJsonValue } from './types';
 
-/** The canonical JSON text of a value (keys sorted by code unit, no whitespace). */
-export function canonicalJson(value: OAuthJsonValue | undefined): string {
+type Member = OAuthJsonValue | undefined;
+
+const isList = (value: object): value is readonly Member[] =>
+	Array.isArray(value);
+
+/**
+ * The canonical JSON text of a value (keys sorted by code unit, no
+ * whitespace). A number that is not finite, or whose magnitude is past
+ * `Number.MAX_SAFE_INTEGER`, has no faithful text (`JSON.stringify` would
+ * write `null` or lose digits, so distinct details would compare equal): it
+ * is a `TypeError`.
+ */
+export function canonicalJson(
+	value: Member | { readonly [key: string]: Member },
+): string {
+	if (typeof value === 'number') {
+		if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) {
+			throw new TypeError(
+				'an authorization detail holds a number outside the safe range',
+			);
+		}
+	}
 	if (value === null || typeof value !== 'object') {
 		return JSON.stringify(value) ?? 'null';
 	}
-	if (Array.isArray(value)) {
+	if (isList(value)) {
 		return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
 	}
-	const record = value as { readonly [key: string]: OAuthJsonValue };
+	const record = value;
 	const members = Object.keys(record)
 		.sort()
 		.flatMap((key) => {
@@ -30,7 +50,7 @@ export function canonicalJson(value: OAuthJsonValue | undefined): string {
 
 /** The canonical form of one detail. */
 export function canonicalDetail(detail: OAuthAuthorizationDetail): string {
-	return canonicalJson(detail as { readonly [key: string]: OAuthJsonValue });
+	return canonicalJson(detail);
 }
 
 /** `details` without the repeats (compared canonically), in their own order. */

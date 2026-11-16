@@ -80,7 +80,9 @@ export function parseAuthorizationDetails(
 	maxBytes: number,
 	refuse: (description: string) => OAuthError,
 ): OAuthAuthorizationDetail[] {
-	if (utf8.encode(raw).length > maxBytes) {
+	// Every UTF-16 unit takes at least one UTF-8 byte, so a text longer than
+	// `maxBytes` units is too long without encoding it.
+	if (raw.length > maxBytes || utf8.encode(raw).length > maxBytes) {
 		throw refuse(`authorization_details is longer than ${maxBytes} bytes`);
 	}
 	const problem = scanProblem(raw);
@@ -93,10 +95,22 @@ export function parseAuthorizationDetails(
 		throw refuse('authorization_details writes a key twice in one object');
 	}
 	let parsed: unknown;
+	let unsafeNumber = false;
 	try {
-		parsed = JSON.parse(raw);
+		parsed = JSON.parse(raw, (_key, value: unknown) => {
+			if (
+				typeof value === 'number' &&
+				(!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER)
+			) {
+				unsafeNumber = true;
+			}
+			return value;
+		});
 	} catch {
 		throw refuse('authorization_details is not valid JSON');
+	}
+	if (unsafeNumber) {
+		throw refuse('authorization_details holds a number outside the safe range');
 	}
 	if (!Array.isArray(parsed) || parsed.length === 0) {
 		throw refuse('authorization_details must be a non-empty JSON array');

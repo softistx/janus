@@ -52,4 +52,13 @@ describe('subsets and repeats', () => {
 		expect(isDetailSubset([{ type: 'x', n: 3 }], [a, b])).toBe(false);
 		expect(isDetailSubset([a, b], [a])).toBe(false);
 	});
+
+	it('throws a TypeError for a number it cannot write faithfully', () => {
+		for (const n of [Infinity, -Infinity, Number.NaN, 2 ** 53, 1e21]) {
+			expect(() => canonicalJson({ n })).toThrow(TypeError);
+		}
+		expect(canonicalJson({ n: Number.MAX_SAFE_INTEGER, f: 0.1 })).toBe(
+			'{"f":0.1,"n":9007199254740991}',
+		);
+	});
 });

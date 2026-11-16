@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { OAuthError } from '../errors';
-import { refuse } from './fixtures';
+import { refuse } from './authorization-details.fixtures';
 import {
 	MAX_DETAILS,
 	MAX_DETAILS_AUTHORIZE_BYTES,
@@ -139,5 +139,30 @@ describe('parsing authorization_details', () => {
 		]) {
 			expect(refusal(raw).message).not.toContain(secret);
 		}
+	});
+
+	it('refuses numbers that have no faithful form', () => {
+		for (const number of ['1e400', '12345678901234567890', '1e21', '-1e21']) {
+			expect(refusal(`[{"type":"a","n":${number}}]`).message).toBe(
+				'authorization_details holds a number outside the safe range',
+			);
+		}
+	});
+
+	it('accepts a safe integer and a fraction', () => {
+		const [detail] = parse('[{"type":"a","n":9007199254740991,"f":0.1}]');
+		expect(detail).toEqual({ type: 'a', n: 9007199254740991, f: 0.1 });
+	});
+
+	it('accepts exactly the byte limit and refuses one byte more', () => {
+		const base = '[{"type":"a","p":""}]';
+		const exact = base.replace('""', `"${'x'.repeat(100 - base.length)}"`);
+		expect(exact.length).toBe(100);
+		expect(parse(exact, 100)).toHaveLength(1);
+		expect(refusal(`${exact} `, 100).message).toContain('longer than 100');
+		// Multi-byte text is counted in bytes, not characters.
+		const wide = base.replace('""', `"${'é'.repeat(50)}"`);
+		expect(wide.length).toBeLessThan(100);
+		expect(refusal(wide, 100).message).toContain('longer than 100');
 	});
 });
