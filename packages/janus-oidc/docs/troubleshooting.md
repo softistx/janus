@@ -86,7 +86,7 @@ class of its own.
 | 401 | `…, error="invalid_token"` | Unknown, lapsed or revoked token, token for another resource, deactivated user |
 | 403 | `…, error="insufficient_scope", scope="openid"` | The token was granted without `openid` |
 | 401 | `DPoP realm="userinfo", error="invalid_token", algs="…"` | A DPoP-bound token sent as `Authorization: Bearer`, or an unbound one sent as `DPoP` |
-| 401 | `DPoP realm="userinfo", error="invalid_dpop_proof", algs="…"` | A DPoP-bound token with a missing, malformed, replayed or wrong-request proof (`htm`, `htu`, `ath`), or a proof of another key |
+| 401 | `DPoP realm="userinfo", error="invalid_dpop_proof", error_description="…", algs="…"` | A DPoP-bound token with a missing, malformed, replayed or wrong-request proof (`htm`, `htu`, `ath`), or a proof of another key. The description, also in the JSON body, names the failed check (e.g. `ath does not match the access token`) |
 | 401 | `DPoP realm="userinfo", error="use_dpop_nonce", algs="…"` and a `DPoP-Nonce` header | The OAuth server uses nonces: sign a new proof that carries it |
 | 405 | | A method other than GET and POST |
 

@@ -871,7 +871,7 @@ Sender-constrained tokens ([guide](guide/dpop.md)). A refused proof is an `OAuth
 
 ### `invalid_dpop_proof`: `ath does not match the access token` / `ath is only for a request with an access token`
 
-**When:** the first at a resource (the 401 carries no description): `ath` is not `base64url(sha256(access token))`. The second at `/token` or `/par`: the proof carries an `ath`.
+**When:** the first at a resource: `ath` is not `base64url(sha256(access token))`. The second at `/token` or `/par`: the proof carries an `ath`.
 **Why:** a resource proof names its token; a token-endpoint proof names none, and the server refuses an `ath` there on purpose (stricter than RFC 9449).
 **Fix:** `ath` for resource calls only, computed from the exact token sent.
 

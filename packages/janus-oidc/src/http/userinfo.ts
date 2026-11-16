@@ -21,6 +21,15 @@ const challenge = (
 	'www-authenticate': `${scheme} realm="userinfo"${params}`,
 });
 
+/** RFC 7230 quoted-string: a backslash before `\\` and `"`. */
+const quoted = (text: string): string => text.replace(/[\\"]/g, '\\$&');
+
+/** The `error_description` of a refused proof: the failed check, never the proof. */
+const descriptionOf = (refused: OAuthRefusal): string =>
+	refused.description === undefined
+		? ''
+		: `, error_description="${quoted(refused.description)}"`;
+
 /** The `algs` challenge parameter of a DPoP challenge. */
 const algsOf = (oauth: OAuthServer): string =>
 	oauth.dpop === false ? '' : `, algs="${oauth.dpop.algorithms.join(' ')}"`;
@@ -35,8 +44,15 @@ function unauthorized(oauth: OAuthServer, refused: OAuthRefusal): Response {
 		return privateJson({ error: 'invalid_request' }, 401, challenge());
 	}
 	const algs = refused.scheme === 'DPoP' ? algsOf(oauth) : '';
-	return privateJson({ error: refused.error }, 401, {
-		...challenge(`, error="${refused.error}"${algs}`, refused.scheme),
+	const body =
+		refused.description === undefined
+			? { error: refused.error }
+			: { error: refused.error, error_description: refused.description };
+	return privateJson(body, 401, {
+		...challenge(
+			`, error="${refused.error}"${descriptionOf(refused)}${algs}`,
+			refused.scheme,
+		),
 		...(refused.nonce === undefined ? {} : { 'dpop-nonce': refused.nonce }),
 	});
 }

@@ -145,7 +145,8 @@ original `auth_time` and no `nonce`.
   proof, whose `htu` is the URL the request carries (behind a proxy, rebuild
   the `Request` with the public URL). A bound token sent as `Bearer` is a 401.
   The refusal answers `WWW-Authenticate: DPoP realm="userinfo",
-  error="invalid_dpop_proof", algs="ES256 EdDSA"`, and `DPoP-Nonce` for
+  error="invalid_dpop_proof", error_description="…", algs="ES256 EdDSA"`
+  (the failed check in a few words, also in the JSON body), and `DPoP-Nonce` for
   `use_dpop_nonce` ([DPoP guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/dpop.md)).
 - **No `current` signing key is a 503.** The ID Token hook throws
   `NoSigningKeyError` (from `@softistx/janus-oauth`, code

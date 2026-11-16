@@ -128,9 +128,12 @@ describe('userinfo with DPoP', () => {
 		const token = (await tokensFor(env, true))['access_token'] ?? '';
 		const response = await call(env, 'DPoP', token);
 		expect(response.status).toBe(401);
-		expect(await response.json()).toEqual({ error: 'invalid_dpop_proof' });
+		expect(await response.json()).toEqual({
+			error: 'invalid_dpop_proof',
+			error_description: 'the request has no DPoP proof',
+		});
 		expect(response.headers.get('www-authenticate')).toContain(
-			'error="invalid_dpop_proof"',
+			'error="invalid_dpop_proof", error_description="the request has no DPoP proof"',
 		);
 	});
 
