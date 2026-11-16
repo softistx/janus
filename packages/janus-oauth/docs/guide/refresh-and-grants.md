@@ -39,11 +39,27 @@ is not registered for the refresh token grant"), checked before the token is
 looked up, so nothing is rotated or spent. The same holds for the code grant
 and `/authorize` (`authorization_code`) and the device grant. An explicit list
 is taken as written: `['authorization_code']` or a device client's
-`[DEVICE_GRANT]` cannot refresh. A refresh token is still minted for such a
-client; it just cannot be used.
+`[DEVICE_GRANT]` cannot refresh, so it is not given a refresh token either:
+the code and device grants answer an access token alone. The answer has no
+`refresh_token` key (never `null`, RFC 6749 §5.1), no refresh row is stored,
+and the `tokenResponse` hook sees `tokens.refreshToken: null`. A client with no
+list, and a request with no known client, still receive one.
+
+```ts
+// client.grantTypes = ['authorization_code']
+const tokens = await oauth.exchange(body);
+// { access_token, token_type, expires_in, scope }   no refresh_token
+```
+
+**Keeping a refresh token.** List `'refresh_token'` beside the grant:
+`grantTypes: ['authorization_code', 'refresh_token']`, or
+`[DEVICE_GRANT, 'refresh_token']` for a device that refreshes. Tokens already
+issued to a client without the grant are not revoked: they expire, and the
+refresh grant already refuses them with `unauthorized_client`.
 
 **Migrating an existing client.** A client with an explicit list that lacks
-`refresh_token` and that refreshes must list it:
+`refresh_token` and that refreshes must list it (else it gets no refresh token
+at its next sign-in):
 
 ```ts
 const client = await store.findClient(id);

@@ -47,7 +47,7 @@ const oauth = createOAuthServer({
 ```
 
 The hook is given data (`OAuthTokenResponseContext`): `grantType` (`'authorization_code'`, `'refresh_token'` or `'urn:ietf:params:oauth:grant-type:device_code'`; a `switch` over it that is exhaustive must handle the device URN), `tokens`
-(`accessToken`, `refreshToken`, `expiresIn`, `scope`), `client` (without its
+(`accessToken`, `refreshToken` (`string | null`: `null` when the client's `grantTypes` leaves out `refresh_token`, see [refresh](refresh-and-grants.md#a-clients-granttypes)), `expiresIn`, `scope`), `client` (without its
 secret hash), `issuer` (the server's own: an ID Token hook compares it with the
 issuer it signs for), `user`, `scopes`, `resource`, `grant`, `issuedAt`, and the
 `nonce`, `authTime`, `amr`, `acr` the record carries. It returns an object of
