@@ -67,7 +67,7 @@ export const pair = (
 
 /** Stores a copy of the access token `token` carrying `changes`, and answers its secret. */
 export async function storeVariant(
-	env: Awaited<ReturnType<typeof exchangeEnv>>,
+	env: Pick<Awaited<ReturnType<typeof exchangeEnv>>, 'store'>,
 	token: string,
 	changes: Partial<OAuthAccessTokenRecord>,
 ): Promise<string> {

@@ -112,7 +112,10 @@ export async function tokenResponse(
 	const standard: OAuthTokenResponse = {
 		access_token: tokens.accessToken,
 		token_type: tokens.pair.accessToken.jkt === undefined ? 'Bearer' : 'DPoP',
-		expires_in: Math.floor(ctx.accessTokenMs / 1000),
+		expires_in: Math.floor(
+			(tokens.pair.accessToken.expiresAt.getTime() - input.now.getTime()) /
+				1000,
+		),
 		...(tokens.refreshToken === null
 			? {}
 			: { refresh_token: tokens.refreshToken }),

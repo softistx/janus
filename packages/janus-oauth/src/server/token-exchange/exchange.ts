@@ -1,0 +1,133 @@
+/** The token endpoint's token exchange grant (RFC 8693): trade a subject token for a new access token that acts for its user. */
+
+import { TOKEN_EXCHANGE_GRANT } from '../../store/types';
+import {
+	authenticateClient,
+	type OAuthClientCredentials,
+} from '../client-auth';
+import { assertClientGrant } from '../client-grants';
+import { bindingFor } from '../dpop/binding';
+import type { DPoPRequest } from '../dpop/endpoint-proof';
+import { requiredProofJkt } from '../dpop/required';
+import { fail, OAuthError } from '../errors';
+import type { OAuthTokenResponse } from '../exchange';
+import type { ServerContext } from '../options';
+import { type OAuthParams, param } from '../params';
+import { tokenResponse } from '../token-response';
+import { mintForGrant, signingKeyFor, storeTokens } from '../tokens';
+import { resolveActor } from './actor';
+import type { TokenExchangeContext } from './options';
+import { decideExchange } from './policy';
+import { resolveSubject } from './subject';
+import { resolveTarget } from './target';
+import { ACCESS_TOKEN_TYPE } from './token-pair';
+
+/** The exchange settings, or `unsupported_grant_type` when the grant is off. */
+function requireTokenExchange(
+	exchange: ServerContext['tokenExchange'],
+): TokenExchangeContext {
+	if (exchange === false) {
+		throw new OAuthError(
+			'unsupported_grant_type',
+			'the token exchange grant is not enabled on this server',
+		);
+	}
+	return exchange;
+}
+
+/** `requested_token_type` is optional; when sent it must be the access-token URN, the only type issued. */
+function checkRequestedType(params: OAuthParams): void {
+	const invalid = fail('invalid_request');
+	const type = param(params, 'requested_token_type', invalid);
+	if (type !== undefined && type !== ACCESS_TOKEN_TYPE) {
+		throw invalid(`requested_token_type must be ${ACCESS_TOKEN_TYPE}`);
+	}
+}
+
+/**
+ * The exchange, validated end to end before anything is minted or stored:
+ * the client is confidential and registered for the grant, the proof (if any)
+ * is checked once and its key must hold the subject and the actor token, the
+ * policy decides the mode, and the scopes are cut to what the subject token
+ * still holds. **One proof per request**: a subject token and an actor token
+ * bound to different keys can never be exchanged together, both must be
+ * bound to the proof's key (or unbound).
+ *
+ * The new token lives under the subject token's grant (revoking it revokes
+ * the new token), is issued to the exchanging client, never has a refresh
+ * token, and never outlives the subject token.
+ */
+export async function exchangeToken(
+	ctx: ServerContext,
+	params: OAuthParams,
+	credentials: OAuthClientCredentials | null = null,
+	dpop?: DPoPRequest,
+): Promise<OAuthTokenResponse> {
+	const exchange = requireTokenExchange(ctx.tokenExchange);
+	if (
+		param(params, 'grant_type', fail('invalid_request')) !==
+		TOKEN_EXCHANGE_GRANT
+	) {
+		throw fail('unsupported_grant_type')(
+			`grant_type must be ${TOKEN_EXCHANGE_GRANT}`,
+		);
+	}
+	// Confidential only: `store.upsertClient` bypasses the registration rule, so it is checked here too.
+	const client = await authenticateClient(ctx, params, credentials, {
+		confidential: true,
+	});
+	if (client === null) {
+		throw new OAuthError('invalid_client', 'client authentication failed');
+	}
+	assertClientGrant(client, TOKEN_EXCHANGE_GRANT, fail);
+	checkRequestedType(params);
+	const jkt = await requiredProofJkt(ctx, client, dpop);
+
+	const subject = await resolveSubject(ctx, params, jkt);
+	const actor = await resolveActor(ctx, params, client.id, jkt);
+	const target = resolveTarget(ctx, params, subject);
+	const decision = await decideExchange(exchange, {
+		clientId: client.id,
+		subject,
+		actor:
+			param(params, 'actor_token', fail('invalid_request')) === undefined
+				? null
+				: actor,
+		target,
+	});
+
+	const now = ctx.clock.now();
+	const signingKey = await signingKeyFor(ctx, now);
+	const lifetimeMs = Math.min(
+		ctx.accessTokenMs,
+		subject.token.expiresAt.getTime() - now.getTime(),
+	);
+	const tokens = await mintForGrant(
+		ctx,
+		{
+			grantId: subject.token.grantId,
+			userId: subject.token.userId,
+			clientId: client.id,
+			resource: target.resource,
+		},
+		decision.scopes,
+		signingKey,
+		now,
+		bindingFor(client, jkt),
+		{
+			refresh: false,
+			lifetimeMs,
+			...(decision.mode === 'delegation' ? { actor } : {}),
+		},
+	);
+	const answer = await tokenResponse(ctx, tokens, decision.scopes, {
+		grantType: TOKEN_EXCHANGE_GRANT,
+		grantId: subject.token.grantId,
+		userId: subject.token.userId,
+		clientId: client.id,
+		resource: target.resource,
+		now,
+	});
+	await storeTokens(ctx, tokens, subject.token.grantId, now);
+	return { ...answer, issued_token_type: ACCESS_TOKEN_TYPE };
+}

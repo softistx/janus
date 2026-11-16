@@ -9,12 +9,31 @@ import type { OAuthClientRecord } from '../store/types';
 import { assertClientGrant } from './client-grants';
 import { dpopJktParam } from './dpop/dpop-jkt';
 import { type Fail, fail } from './errors';
+import type { OAuthResource } from './option-types';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { isCodeChallenge } from './pkce';
 
 /** The longest `state`, `scope` or `nonce` string an authorization request takes (1 KiB). */
-const MAX_PARAM = 1024;
+export const MAX_PARAM = 1024;
+
+/** The configured resource `url` names, or `invalid_target` for none (RFC 8707). */
+export function resolveResource(
+	ctx: ServerContext,
+	url: string | null,
+	fail: Fail,
+): { readonly url: string; readonly resource: OAuthResource } {
+	if (url === null) {
+		throw fail('invalid_target')('resource is required (RFC 8707)');
+	}
+	const resource = ctx.resources.get(url);
+	if (resource === undefined) {
+		throw fail('invalid_target')(
+			'resource is not one this server issues tokens for',
+		);
+	}
+	return { url, resource };
+}
 
 /** The `resource` (RFC 8707) and the scopes that resource offers. */
 export function checkTarget(
@@ -24,15 +43,7 @@ export function checkTarget(
 ) {
 	const resourceUrl =
 		param(params, 'resource', fail('invalid_target')) ?? ctx.defaultResource;
-	if (resourceUrl === null) {
-		throw fail('invalid_target')('resource is required (RFC 8707)');
-	}
-	const resource = ctx.resources.get(resourceUrl);
-	if (resource === undefined) {
-		throw fail('invalid_target')(
-			'resource is not one this server issues tokens for',
-		);
-	}
+	const { url: targetUrl, resource } = resolveResource(ctx, resourceUrl, fail);
 
 	const scopeParam = param(params, 'scope', fail('invalid_scope')) ?? '';
 	if (scopeParam.length > MAX_PARAM) {
@@ -51,7 +62,7 @@ export function checkTarget(
 			'a requested scope is not offered for this resource',
 		);
 	}
-	return { resourceUrl, scopes };
+	return { resourceUrl: targetUrl, scopes };
 }
 
 /** The PKCE challenge: present, well formed, and `S256`. */

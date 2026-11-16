@@ -46,6 +46,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 			approve(ctx, who, id, approveOptions),
 		deny: (id) => deny(ctx, id),
 		deviceAuthorization: ctx.device !== null,
+		tokenExchange: ctx.tokenExchange !== false,
 		pushedAuthorizationRequests:
 			ctx.par === null ? false : { required: ctx.par.required },
 		dpop:
