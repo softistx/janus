@@ -1,5 +1,18 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.15.0
+
+### Minor Changes
+
+- [#817](https://github.com/softistx/nxgt-janus/pull/817) [`93f6040`](https://github.com/softistx/nxgt-janus/commit/93f604025bf80409875e7c5b55101e054bc4d4ca) Thanks [@SteveGT96](https://github.com/SteveGT96)! - DPoP (RFC 9449) for `@softistx/janus-oauth`. `createMongoDPoPReplayCache(db)` is the `DPoPReplayCache` of its `dpop` option, in a new TTL collection `oauthDpopReplay` (a unique `_id`, one atomic upsert per proof, a lapsed document counted as unused before the TTL monitor reaps it; `StoreFailure` on an outage), and it passes the replay-cache conformance suite. The store keeps the new optional fields in both layouts: `jkt` on access and refresh tokens, `dpopJkt` on requests and codes, `dpopBoundAccessTokens` on clients.
+  
+  **Run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) before the first write of a new field.** Four validators change (`oauthClients.dpopBoundAccessTokens`, `dpopJkt` on `oauthRequests` and `oauthCodes`, `jkt` on both token collections), and the sync creates `oauthDpopReplay` (nine collections now, the replay cache included in the partitioned sync: its keys carry no partition); a write that carries a new field before it fails with `Document failed validation`. Requires `@softistx/janus-oauth` with `dpop`.
+
+### Patch Changes
+
+- Updated dependencies [[`93f6040`](https://github.com/softistx/nxgt-janus/commit/93f604025bf80409875e7c5b55101e054bc4d4ca)]:
+  - @softistx/janus-oauth@0.15.0
+
 ## 0.14.0
 
 ### Minor Changes
