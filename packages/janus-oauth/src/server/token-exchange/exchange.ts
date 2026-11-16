@@ -1,6 +1,9 @@
 /** The token endpoint's token exchange grant (RFC 8693): trade a subject token for a new access token that acts for its user. */
 
-import { TOKEN_EXCHANGE_GRANT } from '../../store/types';
+import {
+	type OAuthClientRecord,
+	TOKEN_EXCHANGE_GRANT,
+} from '../../store/types';
 import {
 	authenticateClient,
 	type OAuthClientCredentials,
@@ -42,6 +45,59 @@ function checkRequestedType(params: OAuthParams): void {
 	if (type !== undefined && type !== ACCESS_TOKEN_TYPE) {
 		throw invalid(`requested_token_type must be ${ACCESS_TOKEN_TYPE}`);
 	}
+}
+
+type Subject = Awaited<ReturnType<typeof resolveSubject>>;
+
+interface Issue {
+	readonly client: OAuthClientRecord;
+	readonly jkt: string | undefined;
+	readonly subject: Subject;
+	readonly target: ReturnType<typeof resolveTarget>;
+	readonly decision: Awaited<ReturnType<typeof decideExchange>>;
+	readonly actor: Awaited<ReturnType<typeof resolveActor>>;
+	readonly now: Date;
+}
+
+/** Mint under the subject's grant, build the response, then store: nothing is stored unless every step before it passed. */
+async function issueExchanged(
+	ctx: ServerContext,
+	i: Issue,
+): Promise<OAuthTokenResponse> {
+	const { client, subject, target, decision, now } = i;
+	const signingKey = await signingKeyFor(ctx, now);
+	const lifetimeMs = Math.min(
+		ctx.accessTokenMs,
+		subject.token.expiresAt.getTime() - now.getTime(),
+	);
+	const tokens = await mintForGrant(
+		ctx,
+		{
+			grantId: subject.token.grantId,
+			userId: subject.token.userId,
+			clientId: client.id,
+			resource: target.resource,
+		},
+		decision.scopes,
+		signingKey,
+		now,
+		bindingFor(client, i.jkt),
+		{
+			refresh: false,
+			lifetimeMs,
+			...(decision.mode === 'delegation' ? { actor: i.actor } : {}),
+		},
+	);
+	const answer = await tokenResponse(ctx, tokens, decision.scopes, {
+		grantType: TOKEN_EXCHANGE_GRANT,
+		grantId: subject.token.grantId,
+		userId: subject.token.userId,
+		clientId: client.id,
+		resource: target.resource,
+		now,
+	});
+	await storeTokens(ctx, tokens, subject.token.grantId, now);
+	return answer;
 }
 
 /**
@@ -97,37 +153,17 @@ export async function exchangeToken(
 	});
 
 	const now = ctx.clock.now();
-	const signingKey = await signingKeyFor(ctx, now);
-	const lifetimeMs = Math.min(
-		ctx.accessTokenMs,
-		subject.token.expiresAt.getTime() - now.getTime(),
-	);
-	const tokens = await mintForGrant(
-		ctx,
-		{
-			grantId: subject.token.grantId,
-			userId: subject.token.userId,
-			clientId: client.id,
-			resource: target.resource,
-		},
-		decision.scopes,
-		signingKey,
-		now,
-		bindingFor(client, jkt),
-		{
-			refresh: false,
-			lifetimeMs,
-			...(decision.mode === 'delegation' ? { actor } : {}),
-		},
-	);
-	const answer = await tokenResponse(ctx, tokens, decision.scopes, {
-		grantType: TOKEN_EXCHANGE_GRANT,
-		grantId: subject.token.grantId,
-		userId: subject.token.userId,
-		clientId: client.id,
-		resource: target.resource,
+	if (subject.token.expiresAt.getTime() <= now.getTime()) {
+		throw fail('invalid_grant')('the subject token has lapsed');
+	}
+	const answer = await issueExchanged(ctx, {
+		client,
+		jkt,
+		subject,
+		target,
+		decision,
+		actor,
 		now,
 	});
-	await storeTokens(ctx, tokens, subject.token.grantId, now);
 	return { ...answer, issued_token_type: ACCESS_TOKEN_TYPE };
 }

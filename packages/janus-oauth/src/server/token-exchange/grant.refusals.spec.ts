@@ -155,3 +155,23 @@ describe('the token exchange grant: the request', () => {
 		});
 	});
 });
+
+describe('the token exchange grant: a subject that lapses mid-exchange', () => {
+	it('is invalid_grant when the subject expires between its check and the minting, and stores nothing', async () => {
+		const env = await withExchanger(
+			setup({
+				tokenExchange: {
+					policy: () => {
+						env.clock.advance(2 * 3_600_000);
+						return { mode: 'delegation' as const };
+					},
+				},
+			}),
+		);
+		const { token } = await env.issue();
+		const before = env.insertions();
+		const error = await refused(env.exchange(token));
+		expect(error).toMatchObject({ code: 'invalid_grant' });
+		expect(env.insertions()).toBe(before);
+	});
+});
