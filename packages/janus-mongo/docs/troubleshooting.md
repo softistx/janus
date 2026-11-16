@@ -199,7 +199,7 @@ await purgeMongoStoresPartition(db, { partition: tenant.issuer }); // a non-empt
 
 ### `purgeMongoStoresPartition: pass the Db your app opened with @softistx/mongo (got undefined)`
 
-**When:** `purgeMongoStoresPartition(db, { partition })` or `purgeMongoInvitationsPartition(db, { partition })` with a first argument that is `undefined` or `null` (the message ends in `got null` for the latter, and names the function that threw): a `db` read before the client connected, or a JS caller.
+**When:** `purgeMongoStoresPartition(db, { partition })` or `purgeMongoInvitationsPartition(db, { partition })` with a first argument that is `undefined` or `null` (the message ends in `got undefined`, `got null` or the type of any other non-Db, e.g. `got string`, never its value, and names the function that threw): a `db` read before the client connected, or a JS caller.
 
 **Why:** a purge takes the `Db` your app opened, the one its stores were built on; without one there is nothing to delete from, and it is refused with a `TypeError` before any I/O.
 
