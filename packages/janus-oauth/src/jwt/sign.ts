@@ -36,6 +36,17 @@ export const RESERVED_ACCESS_TOKEN_CLAIMS = [
 	'may_act',
 ] as const;
 
+/** The `act` claim of a delegated access token (RFC 8693 §4.1): who acts, and through which client. */
+export function actClaim(actor: {
+	readonly sub: string;
+	readonly clientId?: string;
+}): Readonly<Record<string, string>> {
+	return {
+		sub: actor.sub,
+		...(actor.clientId === undefined ? {} : { client_id: actor.clientId }),
+	};
+}
+
 /** What the `accessTokens.claims` hook is given: data only. */
 export interface AccessTokenClaimsContext {
 	/** The user's id: the `sub` claim. */

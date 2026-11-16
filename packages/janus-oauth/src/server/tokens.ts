@@ -7,6 +7,7 @@ import type {
 	OAuthAccessTokenRecord,
 	OAuthOpenIdFields,
 	OAuthRefreshTokenRecord,
+	OAuthTokenActor,
 	OAuthTokenPair,
 } from '../store/types';
 import { assertBoundStored } from './dpop/bound-store';
@@ -59,7 +60,12 @@ export function mintForGrant(
 	signingKey: SigningKeyRecord | undefined,
 	now: Date,
 	binding: { readonly jkt?: string; readonly refreshJkt?: string },
-	options: { readonly refresh: boolean },
+	options: {
+		readonly refresh: boolean;
+		/** A token exchange: who acts, and the access token's shorter lifetime. */
+		readonly actor?: OAuthTokenActor;
+		readonly lifetimeMs?: number;
+	},
 ): Promise<MintedTokens> {
 	const basis: TokenBasis = {
 		grantId: stored.grantId,
@@ -72,6 +78,10 @@ export function mintForGrant(
 		...(signingKey === undefined ? {} : { signingKey }),
 		absoluteExpiresAt: new Date(now.getTime() + ctx.refreshMaxMs),
 		...binding,
+		...(options.actor === undefined ? {} : { actor: options.actor }),
+		...(options.lifetimeMs === undefined
+			? {}
+			: { lifetimeMs: options.lifetimeMs }),
 	};
 	return options.refresh
 		? buildTokens(ctx, basis)
