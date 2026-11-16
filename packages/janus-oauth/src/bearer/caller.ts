@@ -7,7 +7,7 @@ import { StoreFailure } from '@softistx/janus';
 import type { ProtectedResource } from '../http/protected-resource';
 import type { OAuthPrincipal, OAuthRefusal } from '../server/authenticate';
 import type { OAuthServer } from '../server/create';
-import type { OAuthBound } from '../store/types';
+import type { OAuthBound, OAuthTokenActor } from '../store/types';
 
 /** The key a request authenticated with, as far as the caller needs: an `@softistx/janus` key fits. */
 export interface BearerApiKey {
@@ -67,6 +67,8 @@ export interface BearerCaller {
 	readonly scopes: readonly string[];
 	/** The one object the key or grant acts in; `null` for none. Pin the request to it. */
 	readonly bound: OAuthBound | null;
+	/** Who acts for the user when the token was delegated (RFC 8693); absent for a key and for a token held by the user's own client. */
+	readonly actor?: OAuthTokenActor;
 }
 
 /** Resolves a request to its caller, or to the `Response` to answer instead. */
@@ -144,6 +146,7 @@ const oauthCaller = (principal: OAuthPrincipal): BearerCaller => ({
 	userId: principal.userId,
 	scopes: [...principal.scopes],
 	bound: principal.bound,
+	...(principal.actor === undefined ? {} : { actor: principal.actor }),
 });
 
 /**

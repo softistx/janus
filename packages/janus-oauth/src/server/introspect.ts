@@ -27,6 +27,8 @@ export type OAuthIntrospection =
 			readonly jti?: string;
 			/** Only for a DPoP-bound token (RFC 9449 §6.2): the key's thumbprint. */
 			readonly cnf?: { readonly jkt: string };
+			/** Only for a delegated token (RFC 8693 §4.1): the actor, read from the stored record. */
+			readonly act?: { readonly sub: string; readonly client_id?: string };
 	  };
 
 export interface OAuthIntrospectOptions {
@@ -79,5 +81,15 @@ export async function introspect(
 		iss: ctx.issuer,
 		...(found.jti === null ? {} : { jti: found.jti }),
 		...(jkt === null ? {} : { cnf: { jkt } }),
+		...(token.actor === undefined
+			? {}
+			: {
+					act: {
+						sub: token.actor.sub,
+						...(token.actor.clientId === undefined
+							? {}
+							: { client_id: token.actor.clientId }),
+					},
+				}),
 	};
 }

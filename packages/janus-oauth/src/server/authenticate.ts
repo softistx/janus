@@ -1,6 +1,6 @@
 /** Who an access token belongs to, for the API that accepts the tokens. */
 
-import type { OAuthBound } from '../store/types';
+import type { OAuthBound, OAuthTokenActor } from '../store/types';
 import { resolveAccessToken } from './access';
 import { boundOf } from './bound';
 import { type OAuthRefusal, resourceProofJkt } from './dpop/resource';
@@ -27,6 +27,12 @@ export interface OAuthPrincipal {
 	 * proof this call verified; `null` for a plain bearer token.
 	 */
 	readonly jkt: string | null;
+	/**
+	 * Who acts for the user (RFC 8693 delegation), read from the stored token:
+	 * absent for a token the user's own client holds. The user is still
+	 * `userId`; audit and authorise the actor too.
+	 */
+	readonly actor?: OAuthTokenActor;
 }
 
 export interface OAuthAuthenticateOptions {
@@ -122,6 +128,7 @@ export async function authenticateRequest(
 			scopes: found.scopes,
 			bound: boundOf(found.grant),
 			jkt,
+			...(found.token.actor === undefined ? {} : { actor: found.token.actor }),
 		},
 	};
 }
