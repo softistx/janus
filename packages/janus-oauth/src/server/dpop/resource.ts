@@ -10,6 +10,13 @@ export interface OAuthRefusal {
 	readonly scheme: 'Bearer' | 'DPoP';
 	/** `invalid_request` (no credentials), `invalid_token`, `invalid_dpop_proof` or `use_dpop_nonce`. */
 	readonly error: string;
+	/**
+	 * For `invalid_dpop_proof`: the failed check, in a few words (`htm does not
+	 * match`, `the proof was already used`), the one the token endpoint gives.
+	 * Never the proof, a token, a URL or a key. The challenge's
+	 * `error_description`.
+	 */
+	readonly description?: string;
 	/** For `use_dpop_nonce`: the value of the `DPoP-Nonce` response header. */
 	readonly nonce?: string;
 }
@@ -21,13 +28,22 @@ export interface ProofRequest {
 	readonly url?: string;
 }
 
-const refused = (error: string, nonce?: string): { refused: OAuthRefusal } => ({
+const refused = (
+	error: string,
+	extra: { nonce?: string; description?: string } = {},
+): { refused: OAuthRefusal } => ({
 	refused: {
 		scheme: 'DPoP',
 		error,
-		...(nonce === undefined ? {} : { nonce }),
+		...(extra.description === undefined
+			? {}
+			: { description: extra.description }),
+		...(extra.nonce === undefined ? {} : { nonce: extra.nonce }),
 	},
 });
+
+const badProof = (description: string) =>
+	refused('invalid_dpop_proof', { description });
 
 /**
  * The thumbprint of the key that signed the request's `DPoP` proof, which
@@ -43,12 +59,11 @@ export async function resourceProofJkt(
 	const settings = ctx.dpop;
 	if (settings === null) return refused('invalid_token');
 	const proofs = request.headers.get('dpop');
-	if (
-		proofs === null ||
-		request.method === undefined ||
-		request.url === undefined
-	) {
-		return refused('invalid_dpop_proof');
+	if (proofs === null) return badProof('the request has no DPoP proof');
+	if (request.method === undefined || request.url === undefined) {
+		return badProof(
+			'the request has no method or URL to check the proof against',
+		);
 	}
 	try {
 		const proof = await checkedProof(
@@ -60,10 +75,10 @@ export async function resourceProofJkt(
 		return { jkt: proof.jkt };
 	} catch (error) {
 		if (error instanceof UseDPoPNonceError) {
-			return refused('use_dpop_nonce', error.nonce);
+			return refused('use_dpop_nonce', { nonce: error.nonce });
 		}
 		if (error instanceof OAuthError && error.code === 'invalid_dpop_proof') {
-			return refused('invalid_dpop_proof');
+			return badProof(error.message);
 		}
 		throw error;
 	}

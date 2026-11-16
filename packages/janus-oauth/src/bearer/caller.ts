@@ -95,7 +95,10 @@ type ChallengeError = NonNullable<
 /** The 401 of a refused token: the challenge of its scheme, and the nonce to retry with. */
 function tokenRefusal(
 	resource: BearerCallerOptions['resource'],
-	refused: Pick<OAuthRefusal, 'scheme' | 'error'> & { nonce?: string },
+	refused: Pick<OAuthRefusal, 'scheme' | 'error'> & {
+		nonce?: string;
+		description?: string;
+	},
 ): Response {
 	// No credentials the scheme could read is a bad token, as it always was.
 	const error = (
@@ -109,6 +112,9 @@ function tokenRefusal(
 		'www-authenticate': resource.challengeHeader({
 			error,
 			scheme: refused.scheme,
+			...(refused.description === undefined
+				? {}
+				: { description: refused.description }),
 		}),
 		...(refused.nonce === undefined ? {} : { 'dpop-nonce': refused.nonce }),
 	});

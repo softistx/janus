@@ -86,7 +86,9 @@ describe('authenticateRequest with DPoP', () => {
 				resourceRequest('DPoP', env.bound),
 				options,
 			),
-		).toEqual({ refused: { scheme: 'DPoP', error: 'invalid_dpop_proof' } });
+		).toMatchObject({
+			refused: { scheme: 'DPoP', error: 'invalid_dpop_proof' },
+		});
 	});
 
 	it('refuses several DPoP headers, even valid ones', async () => {
@@ -100,7 +102,9 @@ describe('authenticateRequest with DPoP', () => {
 				resourceRequest('DPoP', env.bound, proofs),
 				options,
 			),
-		).toEqual({ refused: { scheme: 'DPoP', error: 'invalid_dpop_proof' } });
+		).toMatchObject({
+			refused: { scheme: 'DPoP', error: 'invalid_dpop_proof' },
+		});
 	});
 
 	it.each([
@@ -116,7 +120,9 @@ describe('authenticateRequest with DPoP', () => {
 				resourceRequest('DPoP', env.bound, [proof]),
 				options,
 			),
-		).toEqual({ refused: { scheme: 'DPoP', error: 'invalid_dpop_proof' } });
+		).toMatchObject({
+			refused: { scheme: 'DPoP', error: 'invalid_dpop_proof' },
+		});
 	});
 
 	it('refuses a valid proof of another key', async () => {
@@ -141,7 +147,7 @@ describe('authenticateRequest with DPoP', () => {
 		expect(await env.oauth.authenticateRequest(first, options)).toHaveProperty(
 			'ok',
 		);
-		expect(await env.oauth.authenticateRequest(first, options)).toEqual({
+		expect(await env.oauth.authenticateRequest(first, options)).toMatchObject({
 			refused: { scheme: 'DPoP', error: 'invalid_dpop_proof' },
 		});
 	});
@@ -150,9 +156,11 @@ describe('authenticateRequest with DPoP', () => {
 		const env = await boundSetup();
 		const proof = await proofFor(env.key, env.bound);
 		const { headers } = resourceRequest('DPoP', env.bound, [proof]);
-		expect(await env.oauth.authenticateRequest(headers, options)).toEqual({
-			refused: { scheme: 'DPoP', error: 'invalid_dpop_proof' },
-		});
+		expect(await env.oauth.authenticateRequest(headers, options)).toMatchObject(
+			{
+				refused: { scheme: 'DPoP', error: 'invalid_dpop_proof' },
+			},
+		);
 	});
 
 	it('names the scheme the token was sent with when it is unknown', async () => {

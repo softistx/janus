@@ -278,12 +278,12 @@ const mcp = protectedResource({
 export async function handleApi(request: Request): Promise<Response> {
 	const result = await oauth.authenticateRequest(request, { resource: mcp.resourceUrl });
 	if ('refused' in result) {
-		const { scheme, error, nonce } = result.refused;
+		const { scheme, error, description, nonce } = result.refused;
 		// `invalid_request` means no credentials: the bare challenge starts the flow.
 		const challenge = mcp.challenge(
 			error === 'invalid_request'
 				? { scheme }
-				: { scheme, error: error as 'invalid_token' | 'invalid_dpop_proof' | 'use_dpop_nonce' },
+				: { scheme, error: error as 'invalid_token' | 'invalid_dpop_proof' | 'use_dpop_nonce', description },
 		);
 		if (nonce !== undefined) challenge.headers.set('dpop-nonce', nonce);
 		return challenge; // 401
@@ -298,7 +298,7 @@ export async function handleApi(request: Request): Promise<Response> {
 
 | Call | Answers |
 | --- | --- |
-| `oauth.authenticateRequest(request, { resource })` | `{ ok: principal }` or `{ refused: { scheme, error, nonce? } }` |
+| `oauth.authenticateRequest(request, { resource })` | `{ ok: principal }` or `{ refused: { scheme, error, description?, nonce? } }` |
 | `oauth.authenticate(request, { resource })` | the principal, or `null` for any refusal (no reason, no challenge) |
 | `bearerCaller({ accounts, oauth, resource: mcp })` | the same, with API keys too, as a ready 401 / 503 `Response`; see below |
 
@@ -310,10 +310,12 @@ The rules `authenticateRequest` applies:
 | An unknown, lapsed, revoked or other-resource token | `invalid_token` |
 | An unbound token as `Authorization: Bearer` | the principal, `jkt: null` |
 | A **bound** token sent as `Bearer`, or an unbound one sent as `DPoP` | `invalid_token`, scheme `DPoP` |
-| A bound token as `DPoP`, with a proof that is missing, several, wrong (`ath`, `htm`, `htu`, `iat`, signature, replay) | `invalid_dpop_proof`, scheme `DPoP` |
+| A bound token as `DPoP`, with a proof that is missing, several, wrong (`ath`, `htm`, `htu`, `iat`, signature, replay) | `invalid_dpop_proof`, scheme `DPoP`, with a `description` naming the failed check (see below) |
 | The proof lacks the current nonce | `use_dpop_nonce`, scheme `DPoP`, `nonce` set |
 | A proof from another key than the token's | `invalid_token`, scheme `DPoP` |
 | A store outage | **rejects**: answer 503, never 401 |
+
+**The description of a refused proof.** An `invalid_dpop_proof` refusal carries `description`, the one the token endpoint gives for the same check (the [table above](#what-a-proof-is-checked-for): `htm does not match`, `htu does not match`, `ath does not match the access token`, `the proof is too old`, `the proof was already used`, …), plus three that only a resource answers: `the request has no DPoP proof`, `the request has more than one DPoP proof` and `the request has no method or URL to check the proof against`. `bearerCaller` and `challenge({ error, description })` put it in the challenge as `error_description` (`DPoP error="invalid_dpop_proof", error_description="htm does not match", algs="…"`), so a client sees which check failed. It names the check only, never the proof, the token, a URL or a key. The other refusals carry none.
 
 Calling it with a `Request` is enough; with anything else, pass `{ headers, method, url }`. **Behind a proxy pass the public `url`**: the proof's `htu` is compared with the URL as given, minus query and fragment, so the internal `http://localhost:8080/mcp` never matches.
 
