@@ -163,6 +163,9 @@ const page = await oauth.grants.listForClient(clientId); // grants of every user
 // items: { id, userId, clientId, clientName, resource, scopes, createdAt, updatedAt, revokedAt }
 await oauth.grants.revokeForClient(clientId); // standing grants and their tokens; how many grants
 await oauth.deleteClient(clientId); // removes the client first, then the same sweep (exchanged tokens included)
+// With only a store (an admin service, a migration), no server needed: same order, same sweep.
+import { deleteClient } from '@softistx/janus-oauth';
+await deleteClient(store, clientId, { now: new Date() });
 ```
 
 Guard these behind your own admin check: they take no user.

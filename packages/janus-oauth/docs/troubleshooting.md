@@ -458,7 +458,7 @@ const endpoints = createOAuthEndpoints(oauth, {
 
 ### `TypeError: the store has no revokeClientGrants() method`
 
-**When:** `oauth.deleteClient(clientId)`, with a store that lacks the optional `revokeClientGrants`.
+**When:** `oauth.deleteClient(clientId)` or the standalone `deleteClient(store, clientId)`, with a store that lacks the optional `revokeClientGrants`.
 
 **Why:** `deleteClient` deletes the record and then sweeps the client's grants and tokens; without the sweep it would leave tokens open, so it refuses first and the client is left intact.
 
