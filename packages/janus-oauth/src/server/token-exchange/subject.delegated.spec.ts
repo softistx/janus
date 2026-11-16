@@ -15,6 +15,20 @@ describe('resolveSubject: no chains', () => {
 		).toMatchObject({ code: 'invalid_grant' });
 	});
 
+	it('refuses an exchanged token, impersonation included, with invalid_grant', async () => {
+		const env = await exchangeEnv();
+		const { token } = await env.issue();
+		// An exchanged token is issued to the exchanging client, under the subject's grant.
+		const exchanged = await storeVariant(env, token, {
+			clientId: 'exchanger-1',
+		});
+		const error = await refused(resolveSubject(env.ctx, pair(exchanged)));
+		expect(error).toMatchObject({ code: 'invalid_grant' });
+		expect((error as Error).message).toBe(
+			'the subject token was itself exchanged: it cannot be exchanged again',
+		);
+	});
+
 	it('accepts the token it was copied from', async () => {
 		const env = await exchangeEnv();
 		const { token } = await env.issue();

@@ -118,6 +118,13 @@ describe('the token exchange grant: the request', () => {
 		expect(error).toBeInstanceOf(TypeError);
 	});
 
+	it('is a TypeError when the policy answers scopes that are not a list', async () => {
+		for (const scopes of ['read', { includes: () => true }]) {
+			const error = await refusal({ mode: 'delegation', scopes } as never);
+			expect(error).toBeInstanceOf(TypeError);
+		}
+	});
+
 	it('is invalid_scope for a scope the subject token does not hold', async () => {
 		expect(await refusal(undefined, { scope: 'read admin' })).toMatchObject({
 			code: 'invalid_scope',

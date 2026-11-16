@@ -1,6 +1,7 @@
 /** The token endpoint's token exchange grant (RFC 8693): trade a subject token for a new access token that acts for its user. */
 
 import {
+	type OAuthAccessTokenRecord,
 	type OAuthClientRecord,
 	TOKEN_EXCHANGE_GRANT,
 } from '../../store/types';
@@ -8,7 +9,7 @@ import {
 	authenticateClient,
 	type OAuthClientCredentials,
 } from '../client-auth';
-import { assertClientGrant } from '../client-grants';
+import { assertClientGrant, clientGrantTypes } from '../client-grants';
 import { bindingFor } from '../dpop/binding';
 import type { DPoPRequest } from '../dpop/endpoint-proof';
 import { requiredProofJkt } from '../dpop/required';
@@ -59,6 +60,29 @@ interface Issue {
 	readonly now: Date;
 }
 
+/**
+ * Re-reads the exchanging client after the token is stored: a revocation or a
+ * deletion may have run between the first check and the insert, missing the
+ * token just stored (it sits under another client's grant). Then the token is
+ * revoked and the exchange is `invalid_grant`.
+ */
+async function assertClientStillExchanges(
+	ctx: ServerContext,
+	clientId: string,
+	stored: OAuthAccessTokenRecord,
+	now: Date,
+): Promise<void> {
+	const after = await ctx.store.findClient(clientId);
+	if (
+		after !== null &&
+		clientGrantTypes(after).includes(TOKEN_EXCHANGE_GRANT)
+	) {
+		return;
+	}
+	await ctx.store.revokeAccessToken(stored.tokenHash, now);
+	throw new OAuthError('invalid_grant', 'the exchanging client was revoked');
+}
+
 /** Mint under the subject's grant, build the response, then store: nothing is stored unless every step before it passed. */
 async function issueExchanged(
 	ctx: ServerContext,
@@ -97,6 +121,12 @@ async function issueExchanged(
 		now,
 	});
 	await storeTokens(ctx, tokens, subject.token.grantId, now);
+	await assertClientStillExchanges(
+		ctx,
+		client.id,
+		tokens.pair.accessToken,
+		now,
+	);
 	return answer;
 }
 

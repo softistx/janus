@@ -2,8 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { refused } from '../../../test/flow';
 import { hashOAuthSecret } from '../../secrets';
 import { dpopOf, dpopSetup, holder } from '../dpop/endpoint-proof.fixtures';
-import { storeVariant } from './exchange.fixtures';
-import { exchangerId, policyOption, withExchanger } from './grant.fixtures';
+import {
+	exchangerTokenOf,
+	policyOption,
+	withExchanger,
+} from './grant.fixtures';
 
 async function wire() {
 	const env = await withExchanger(
@@ -65,9 +68,7 @@ describe('the token exchange grant: DPoP', () => {
 			['read', 'write'],
 			await env.proof(other),
 		);
-		const actorSecret = await storeVariant(env, actor.token, {
-			clientId: exchangerId,
-		});
+		const actorSecret = await exchangerTokenOf(env, actor);
 		for (const key of [env.key, other]) {
 			expect(
 				await refused(
@@ -93,9 +94,7 @@ describe('the token exchange grant: DPoP', () => {
 			['read', 'write'],
 			await env.proof(),
 		);
-		const actorSecret = await storeVariant(env, actor.token, {
-			clientId: exchangerId,
-		});
+		const actorSecret = await exchangerTokenOf(env, actor);
 		const answer = await env.exchange(
 			subject.token,
 			{ actor_token: actorSecret },
