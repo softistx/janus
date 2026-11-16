@@ -1,4 +1,5 @@
 import type { OAuthStoreCase } from '../../types';
+import { grantAccessOnlyCases } from './access-only';
 import { grantBoundCases } from './bound';
 import { grantRevokeCases } from './revoke';
 import { grantRevokeByResourceCases } from './revoke-by-resource';
@@ -9,4 +10,5 @@ export const grantCases: readonly OAuthStoreCase[] = [
 	...grantRevokeCases,
 	...grantRevokeByResourceCases,
 	...grantBoundCases,
+	...grantAccessOnlyCases,
 ];
