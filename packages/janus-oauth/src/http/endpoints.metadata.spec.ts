@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { issuer, setup } from '../../test/flow';
+import { z } from 'zod';
+import { issuer, resource, setup } from '../../test/flow';
 import { createMemoryDPoPReplayCache } from '../dpop/replay';
 import { DEVICE_GRANT } from '../store/types';
 import { createOAuthEndpoints } from './endpoints';
@@ -34,6 +35,29 @@ describe('metadata (RFC 8414)', () => {
 			authorization_response_iss_parameter_supported: true,
 			client_id_metadata_document_supported: false,
 		});
+	});
+
+	it('lists the declared authorization detail types, and omits the member when there are none (RFC 9396 §10.1)', async () => {
+		const schema = z.object({ type: z.string() });
+		const { endpoints } = wire({
+			resources: {
+				[resource]: {
+					scopes: [],
+					authorizationDetails: { payment: { schema }, account: { schema } },
+				},
+			},
+		});
+		const read = async (e: typeof endpoints) =>
+			(await (
+				await e.metadata(get('/.well-known/oauth-authorization-server'))
+			).json()) as Record<string, unknown>;
+		expect(
+			(await read(endpoints))['authorization_details_types_supported'],
+		).toEqual(['account', 'payment']);
+		expect((await read(endpoints))['scopes_supported']).toEqual([]);
+		expect(
+			'authorization_details_types_supported' in (await read(wire().endpoints)),
+		).toBe(false);
 	});
 
 	it('leaves registration_endpoint out when registration is off, and announces metadata documents', async () => {

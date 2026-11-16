@@ -468,6 +468,45 @@ const answer = await oauth.exchange(
 
 The new token is for the same user, holds at most the subject token's live scopes, never outlives it, and lives under its grant, so revoking the grant (or the client) closes it. `delegation` adds `act` (the JWT claim, the introspection field, `principal.actor`, `caller.actor`); `impersonation` does not. No chains, one DPoP proof key for both tokens, no `id_token` from `@softistx/janus-oidc`. The guide has the request, the policy, the ceilings and every refusal: [Token exchange](docs/guide/token-exchange.md).
 
+### Authorization details (RFC 9396)
+
+A resource declares the rich authorization requests it accepts; a client opts in per type.
+Declaration, parsing and validation only: `/authorize`, consent, tokens, introspection, the device flow and token exchange do not read `authorization_details` yet.
+
+```ts
+import { createMemoryOAuthStore, createOAuthServer } from '@softistx/janus-oauth';
+import { z } from 'zod';
+
+const oauth = createOAuthServer({
+	auth,
+	store: createMemoryOAuthStore(),
+	issuer: 'https://id.example.com',
+	resources: {
+		'https://api.example.com/pay': {
+			scopes: ['read'],
+			authorizationDetails: {
+				payment: {
+					schema: z.strictObject({
+						type: z.literal('payment'),
+						amount: z.number().positive(),
+						currency: z.string().length(3),
+					}),
+				},
+			},
+		},
+	},
+});
+
+oauth.authorizationDetailsTypes; // ['payment'], also `authorization_details_types_supported` in the metadata
+await oauth.createClient({
+	name: 'Bank app',
+	redirectUris: ['https://app.example.com/callback'],
+	authorizationDetailsTypes: ['payment'], // never implied: absent means none
+});
+```
+
+[Guide](docs/guide/authorization-details.md): the limits (4 KiB at `/authorize`, 8 KiB elsewhere, 16 details, depth 8, `type` of 1 to 64 characters, `locations` equal to `[resource]`, safe numbers only) and every refusal.
+
 ### The store
 
 `OAuthStore` holds six kinds of record:
@@ -599,6 +638,7 @@ example to copy.
 | `oauth.pushAuthorizationRequest(params, credentials?)`, `oauth.pushedAuthorizationRequests`, `OAuthPushedAuthorization`, `OAuthPushedRequestOptions` | Pushed authorization requests (RFC 9126), on the server `createOAuthServer({ pushedAuthorizationRequests: {} })` answers; the method throws an `OAuthError` (`invalid_request`) when the option is unset. `OAuthPushedAuthorization` is the endpoint's answer (`requestUri`, `expiresIn`); `OAuthPushedRequestOptions` is `{ required? }` (`required` defaults to `false`; `true` makes every client push). Options `lifetimes.pushedRequest` (`'60s'`, above zero, not longer than `lifetimes.request`), `endpoints.pushedAuthorizationRequest`; a client's `requirePushedAuthorizationRequests` (`createClient`, the record, registration's `require_pushed_authorization_requests`). `OAuthError` gains the code `invalid_request_uri`. [Guide](docs/guide/par.md) |
 | `OAuthDPoPOptions`, `DPoPReplayCache`, `createMemoryDPoPReplayCache()`, `createDPoPNonces()`, `DPoPNonces`, `replayKey()`, `verifyDPoPProof()`, `jwkThumbprint()`, `DPoPProof`, `DPoPProofCheck`, `DPoPAlgorithm`, `DPoPRequest`, `OAuthAuthentication`, `OAuthRefusal`, `OAuthAuthenticateInput`, `UseDPoPNonceError` | DPoP (RFC 9449), on the server `createOAuthServer({ dpop })` answers. `dpop: { algorithms?, proofLifetime?, required?, nonce?, replay? }` (a `TypeError` unless `replay` or `nonce` is given); the replay port `spend(key, expiresAt)` and its memory reference; `oauth.dpop` (`false` or `{ required, algorithms }`); a client's `dpopBoundAccessTokens` (`createClient`, the record, registration's `dpop_bound_access_tokens`); `principal.jkt`; the trailing `DPoPRequest` (`{ proof, method, url }`) of `exchange`, `exchangeCode`, `exchangeRefreshToken`, `exchangeDeviceCode` and `pushAuthorizationRequest`; `UseDPoPNonceError` is the `OAuthError` of `use_dpop_nonce` and carries the `nonce` for the header. `OAuthError` gains the codes `invalid_dpop_proof` and `use_dpop_nonce`. [Guide](docs/guide/dpop.md) |
 | `TOKEN_EXCHANGE_GRANT`, `OAuthTokenExchangeOptions`, `OAuthTokenExchangeContext`, `OAuthTokenExchangePolicy`, `OAuthTokenActor` | The token exchange grant (RFC 8693), on the server `createOAuthServer({ tokenExchange: { policy } })` answers. `policy(context)` gets `{ clientId, subject: { userId, clientId, scopes, resource }, actor, scopes, resource }` and answers `{ mode: 'delegation' \| 'impersonation', scopes? }` or `null` (`access_denied`); a missing function is a `TypeError`. `OAuthTokenResponse.issued_token_type?` is the access-token URN on this grant only; `OAuthPrincipal.actor?` and `BearerCaller.actor?` are an `OAuthTokenActor` (`{ sub, clientId? }`) for a delegated token, and the stored access token record has the same optional `actor`. Introspection answers `act`. `OAuthServer.tokenExchange` is a `boolean`: true when the grant is served. `OAuthError` gains no code. [Guide](docs/guide/token-exchange.md) |
+| `oauth.authorizationDetailsTypes`, `resources[url].authorizationDetails`, `OAuthAuthorizationDetail`, `OAuthAuthorizationDetailType`, `OAuthAuthorizationDetailTypes`, `OAuthJsonValue` | Authorization details (RFC 9396), declaration only. A resource declares `authorizationDetails: { [type]: { schema } }` (a Standard Schema); `oauth.authorizationDetailsTypes` is every declared type, sorted, and the metadata's `authorization_details_types_supported` appears only when it is not empty. A client lists the types it may use as `authorizationDetailsTypes` (`createClient`, the record; never implied; each must be declared, else a `TypeError`). `resources[url].scopes` may be `[]` when a type is declared. Parsing and validation refuse with `OAuthError` code `invalid_authorization_details`, which `OAuthErrorCode` gains. The flow does not read it yet. [Guide](docs/guide/authorization-details.md) |
 | `OAuthDeviceAuthorizations`, `OAuthDeviceAuthorizationRecord`, `OAuthDeviceDecision`, `OAuthDevicePoll`, `OAuthDevicePollExpectation`, `OAUTH_DEVICE_SLOW_DOWN_MS` | The optional store capability of the device grant: four methods, all or none (`insertDeviceAuthorization`, `findDeviceAuthorization`, `decideDeviceAuthorization`, `pollDeviceAuthorization`), the poll's answers, and the 5 000 ms a `slow_down` adds to the interval ([store guide](docs/guide/store.md#device-authorizations-optional-capability)) |
 | `OAuthError` | A refusal in RFC 6749 form: `code` (RFC 8628 adds `authorization_pending`, `slow_down`, `expired_token` and `unauthorized_client`), `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
 | `NoSigningKeyError` | An `OAuthError` `temporarily_unavailable` (status 503): JWT access tokens are on and the key store holds no `current` key. The token endpoint answers 503; the code is not spent |
@@ -753,6 +793,7 @@ replayable secret.
 - [Token exchange](docs/guide/token-exchange.md) — RFC 8693: enabling it, the request, the policy, `act`, DPoP, revocation, the refusals
 - [Pushed authorization requests](docs/guide/par.md) — RFC 9126: pushing the request, `request_uri`, requiring it per server or client, the errors
 - [Device authorization](docs/guide/device.md) — RFC 8628: the flow, the verification page, polling, the security rules
+- [Authorization details](docs/guide/authorization-details.md) — RFC 9396: declaring types with a Standard Schema, the client opt-in, the limits, the metadata (not used by the flow yet)
 - [Signing keys](docs/guide/keys.md) — rotation, the JWKS, writing an adapter
 - [JWT access tokens](docs/guide/jwt.md) — the option, the claims, the JWKS and introspection endpoints, verifying
 - [Several issuers](docs/guide/issuers.md) — `createOAuthIssuers()`, the cache, versions and the traps
@@ -762,7 +803,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Eighty-two plausible mistakes, eighty-two refused at compile time.**
+**Ninety-one plausible mistakes, ninety-one refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare
@@ -771,7 +812,7 @@ that is `'closed'`, a `redirectUris` that is one string, a
 `codeChallengeMethod` other than `'S256'`, a client `source` that is neither
 `'registered'` nor `'metadata'`, a store missing `rotateRefreshToken`, no
 `issuer` or `resources`, a resource whose `scopes` is a string, an `OAuthError`
-code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, a `createClient` with `private_key_jwt`, a `bound` given as its id alone or without its `type`, a write to an `OAuthBound`'s field, a read of `principal.bound.id` without the `null` check, a `bearerCaller` result used as a caller before narrowing out the `Response`, a `bearerCaller` with no `resource`, and a `bound` resolver option whose `allowed` is a flag or missing, and, for the device grant, a grant type written `'device_code'` instead of its URN, `deviceAuthorization: {}` or with a `URL` as its `verificationUri` or a non-boolean `dynamicClients`, a `lifetimes.deviceCode` of `'10 minutes'`, a `beforeUserCodeLookup` that is a label, not a function, an `approveDevice` that binds to a bare id or takes a numeric user code, a `decideDeviceAuthorization` decision that is approved with no `grantId` or is neither approved nor denied, and a `pollDeviceAuthorization` with no `expect` or an `expect` with no `resource`; and, for pushed authorization requests, a `pushedAuthorizationRequests` that is a boolean, a `required` that is a word, a `lifetimes.pushedRequest` of `'60 seconds'`, a client's `requirePushedAuthorizationRequests` that is a word, a write to the answer's `requestUri`, an `expiresIn` read as a string and a `pushAuthorizationRequest` given a bare client id; and, for token exchange, a `tokenExchange` that is a flag or has no `policy`, a grant type written `'token-exchange'` instead of its URN, a policy with no `mode` or a mode that is neither `'delegation'` nor `'impersonation'`, a policy's `scopes` that is a string, a hook that answers a string, and a write to the context's `subject.userId` or push to its `scopes`.
+code RFC 6749 does not define, a push to a record's `redirectUris`, an `OAuthResourceSelector` with both keys or with neither (`{ equals }` and `{ differs }` alone keep compiling), a signing algorithm other than `ES256` or `EdDSA`, a `SigningKeyStore` missing `promote`, a `NewSigningKey` that is already `'retired'`, a private JWK passed where a `PublicJwk` is expected, `accessTokens: { format: 'jwt' }` with no `keys`, an access token format that is neither `'opaque'` nor `'jwt'`, `keys` given to opaque tokens, an introspection `authorize` that answers a string, a `resolve` that answers no `version`, a `build` that answers a server instead of options, an issuers cache `idle` that is not a duration, an `evict` of a number, a `handle` on issuers built without `endpoints`, a client authenticating with `client_secret_post`, a `defaultResource` that is a flag, a `tokenResponse` hook that answers a string, a `createClient` with `private_key_jwt`, a `bound` given as its id alone or without its `type`, a write to an `OAuthBound`'s field, a read of `principal.bound.id` without the `null` check, a `bearerCaller` result used as a caller before narrowing out the `Response`, a `bearerCaller` with no `resource`, and a `bound` resolver option whose `allowed` is a flag or missing, and, for the device grant, a grant type written `'device_code'` instead of its URN, `deviceAuthorization: {}` or with a `URL` as its `verificationUri` or a non-boolean `dynamicClients`, a `lifetimes.deviceCode` of `'10 minutes'`, a `beforeUserCodeLookup` that is a label, not a function, an `approveDevice` that binds to a bare id or takes a numeric user code, a `decideDeviceAuthorization` decision that is approved with no `grantId` or is neither approved nor denied, and a `pollDeviceAuthorization` with no `expect` or an `expect` with no `resource`; and, for pushed authorization requests, a `pushedAuthorizationRequests` that is a boolean, a `required` that is a word, a `lifetimes.pushedRequest` of `'60 seconds'`, a client's `requirePushedAuthorizationRequests` that is a word, a write to the answer's `requestUri`, an `expiresIn` read as a string and a `pushAuthorizationRequest` given a bare client id; and, for token exchange, a `tokenExchange` that is a flag or has no `policy`, a grant type written `'token-exchange'` instead of its URN, a policy with no `mode` or a mode that is neither `'delegation'` nor `'impersonation'`, a policy's `scopes` that is a string, a hook that answers a string, and a write to the context's `subject.userId` or push to its `scopes`; and, for authorization details, a detail with no `type` or a numeric one, `locations` written as one string, a function or a `Date` as a detail field, a declared type with no `schema`, `authorizationDetails` written as a list of names, an error code misspelled `invalid_authorization_detail`, and a resource with no `scopes` (the [authorization details guide](docs/guide/authorization-details.md) explains each).
 
 The device store methods (`insertDeviceAuthorization`, `findDeviceAuthorization`, `decideDeviceAuthorization`, `pollDeviceAuthorization`) are optional on `OAuthStore`, like `listBoundGrants`, so the compiler cannot say that a store has all four or none: that is a run-time check (`assertOAuthStore` throws a `TypeError` naming the missing one, and `createOAuthServer({ deviceAuthorization })` one over a store with none).
 

@@ -49,6 +49,8 @@ export interface OAuthServer {
 	readonly issuer: string;
 	/** Every scope any resource offers, sorted: the metadata's `scopes_supported`. */
 	readonly scopes: readonly string[];
+	/** Every authorization detail type (RFC 9396) any resource declares, sorted: the metadata's `authorization_details_types_supported`. Empty when no resource declares one. */
+	readonly authorizationDetailsTypes: readonly string[];
 	/**
 	 * Validates an `/authorize` request — PKCE `S256`, an exact `redirect_uri`,
 	 * a `resource` this server serves, scopes that resource offers — and keeps
