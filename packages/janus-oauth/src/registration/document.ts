@@ -1,5 +1,6 @@
 /** What a client metadata document must say, checked. */
 
+import { TOKEN_EXCHANGE_GRANT } from '../store/types';
 import { clientName } from './client-name';
 import { ClientMetadataError } from './errors';
 import { redirectUriProblem } from './redirect-uri';
@@ -23,6 +24,7 @@ export function describeDocument(
 		readonly redirect_uris?: unknown;
 		readonly token_endpoint_auth_method?: unknown;
 		readonly client_name?: unknown;
+		readonly grant_types?: unknown;
 	};
 	if (body.client_id !== clientId) {
 		throw new ClientMetadataError(
@@ -43,6 +45,14 @@ export function describeDocument(
 	const method = body.token_endpoint_auth_method;
 	if (method !== undefined && method !== 'none') {
 		throw fail('token_endpoint_auth_method must be none: a public client');
+	}
+	if (
+		Array.isArray(body.grant_types) &&
+		body.grant_types.includes(TOKEN_EXCHANGE_GRANT)
+	) {
+		throw fail(
+			'grant_types: the token exchange grant is not offered to clients known by a metadata document',
+		);
 	}
 	const name = clientName(body.client_name);
 	if ('problem' in name) throw fail(name.problem);

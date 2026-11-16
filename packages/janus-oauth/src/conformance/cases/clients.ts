@@ -1,4 +1,4 @@
-import { DEVICE_GRANT } from '../../store/types';
+import { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from '../../store/types';
 import { equal, ok } from '../assert';
 import { at, clientOf, hashOf } from '../fixtures';
 import type { OAuthStoreCase } from '../types';
@@ -33,6 +33,8 @@ export const clientCases: readonly OAuthStoreCase[] = [
 				[DEVICE_GRANT],
 				['authorization_code'],
 				['refresh_token', DEVICE_GRANT],
+				[TOKEN_EXCHANGE_GRANT],
+				['authorization_code', TOKEN_EXCHANGE_GRANT],
 				[],
 			] as const;
 			for (const grantTypes of lists) {

@@ -5,11 +5,10 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Token exchange (RFC 8693), in progress** — a confidential client trades an access token this server issued for a new one: delegation (the token carries `act`) or impersonation, decided by a policy hook you write, narrowed to the scopes and the resource the subject token already holds. Opt-in per client (`grantTypes`) and per server (`tokenExchange`); dynamic registration never offers it. Breaking for types: `OAuthClientGrantType` and the reserved JWT claims grow (`act`, `may_act`). [#507](https://github.com/softistx/nxgt-janus/issues/507)
 
 ## Next
 
-- **Token exchange** — RFC 8693 delegation and impersonation, with a policy hook; for service-to-service calls and agents acting for a user. [#507](https://github.com/softistx/nxgt-janus/issues/507)
 - **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource and passed to the consent step and to tokens. [#508](https://github.com/softistx/nxgt-janus/issues/508)
 - **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.
 - **Events and webhooks** — OAuth events (grant created, revoked, token reuse) through `@softistx/janus-webhooks`.
