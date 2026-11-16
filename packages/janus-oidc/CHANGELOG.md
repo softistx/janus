@@ -1,5 +1,12 @@
 # @softistx/janus-oidc
 
+## 0.3.25
+
+### Patch Changes
+
+- Updated dependencies [[`7888a07`](https://github.com/softistx/nxgt-janus/commit/7888a07c396916dda558c6261847b829ddce0a4d)]:
+  - @softistx/janus-oauth@0.18.0
+
 ## 0.3.24
 
 ### Patch Changes
