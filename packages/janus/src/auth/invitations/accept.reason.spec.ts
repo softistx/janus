@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { password } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
-import { InvitationInvalidError } from '../../errors/janus-error';
+import {
+	InvitationInvalidError,
+	StoreConflict,
+} from '../../errors/janus-error';
+import { createMemoryInvitations } from '../port/memory';
+import type { InvitationStore } from '../port/types';
 import { DAY, invite, setup } from './invitations.fixtures';
 
 describe('INVITATION_INVALID names why a code was refused', () => {
@@ -66,5 +71,41 @@ describe('INVITATION_INVALID names why a code was refused', () => {
 		expect(await reasonOf(auth.invitations.preview(issued.code))).toBe(
 			'revoked',
 		);
+	});
+
+	it('keeps a deactivated user and a version that moved at unknown, so no account shows', async () => {
+		const real = createMemoryInvitations();
+		const store: InvitationStore = {
+			...real,
+			updateInvitation: async (id, version, patch) => {
+				if (patch.acceptedBy != null) {
+					throw new StoreConflict('version', 'moved', {
+						operation: 'updateInvitation',
+					});
+				}
+				return real.updateInvitation(id, version, patch);
+			},
+		};
+		const { auth } = setup({ store });
+		const lost = await auth.invitations.issue(invite('a@example.com'));
+		expect(
+			await reasonOf(auth.invitations.accept({ code: lost.code, password })),
+		).toBe('unknown');
+
+		const plain = setup();
+		const { user } = await plain.auth.signUp({
+			email: 'grace@example.com',
+			name: 'Grace H',
+			password,
+		});
+		await plain.auth.setActive(user, false);
+		const issued = await plain.auth.invitations.issue(
+			invite('grace@example.com'),
+		);
+		expect(
+			await reasonOf(
+				plain.auth.invitations.accept({ code: issued.code, password }),
+			),
+		).toBe('unknown');
 	});
 });

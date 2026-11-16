@@ -24,7 +24,7 @@ export function statusOf(code: JanusErrorCode): ContentfulStatusCode {
  * can act on — the fields that failed the schema, the policy's minimum, the
  * attempts a challenge has left, the key or passkey limit a user hit, the field of an API key or a passkey's name that was refused, the seconds a throttled sign-in, a
  * throttled request for an e-mail or an app's code past the user's window waits.
- * Never `reason`, `login`, a hash prefix or a cause: those are for your logs.
+ * Never `reason` (an invitation code's refusal reason is GraphQL's alone for now), `login`, a hash prefix or a cause: those are for your logs.
  */
 export function bodyOf(error: JanusError): {
 	readonly code: JanusErrorCode;

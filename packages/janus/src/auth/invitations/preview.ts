@@ -10,6 +10,8 @@ import { isCode } from './input';
 import { configuredType, type InvitedType } from './invited-type';
 import { toPreview } from './to-invitation';
 
+const WHERE = 'invitations.preview';
+
 export async function previewInvitation(
 	invitations: InvitationStore,
 	clock: Clock,

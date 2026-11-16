@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { InvitationInvalidError, InvitationLimitError } from '@softistx/janus';
+import {
+	InvitationInvalidError,
+	InvitationLimitError,
+	TokenError,
+} from '@softistx/janus';
 import { janusGraphQLError } from './errors';
 
 describe('janusGraphQLError() on invitation refusals', () => {
@@ -44,5 +48,20 @@ describe('janusGraphQLError() on invitation refusals', () => {
 		);
 
 		expect('reason' in error.extensions).toBe(false);
+	});
+
+	it('keeps a foreign reason out of the response', () => {
+		const foreign = janusGraphQLError(
+			new InvitationInvalidError('bad', {
+				field: 'code',
+				reason: 'wrongPassword',
+			}),
+		);
+		const other = janusGraphQLError(
+			new TokenError('CODE_INVALID', 'bad', { reason: 'throttled' }),
+		);
+
+		expect('reason' in foreign.extensions).toBe(false);
+		expect('reason' in other.extensions).toBe(false);
 	});
 });
