@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.16.1
+
+### Patch Changes
+
+- [#834](https://github.com/softistx/nxgt-janus/pull/834) [`278494a`](https://github.com/softistx/nxgt-janus/commit/278494ae10a1d72ec215e37977fcc33498e560b9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A DPoP proof refused at a resource now says which check failed: `authenticateRequest`'s `invalid_dpop_proof` refusal carries a `description` (`htm does not match`, `the proof was already used`, …, the token endpoint's own text), and `bearerCaller` puts it in the challenge as `error_description`. It never echoes the proof.
+
 ## 0.16.0
 
 ### Minor Changes
