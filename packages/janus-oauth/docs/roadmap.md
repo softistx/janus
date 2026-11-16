@@ -5,12 +5,11 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource (`resources[url].authorizationDetails`, a Standard Schema per type), opted into per client (`authorizationDetailsTypes`) and carried to the consent step, the grant, the tokens, introspection and the resource. Under way on the `feat/oauth-rar` branch; the types, parsing and wiring have landed there. [#508](https://github.com/softistx/nxgt-janus/issues/508)
 
 ## Next
 
 - **Token exchange, further** — ID tokens, refresh tokens or tokens of another issuer as the subject; issued types other than `access_token`; `may_act`; several resources or audiences in one exchange.
-- **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource and passed to the consent step and to tokens. [#508](https://github.com/softistx/nxgt-janus/issues/508)
 - **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.
 - **Events and webhooks** — OAuth events (grant created, revoked, token reuse) through `@softistx/janus-webhooks`.
 - **Telemetry attributes** — spans and security events for the flow through `@softistx/janus-telemetry`.

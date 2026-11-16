@@ -4,7 +4,7 @@
  * `invalid_redirect_uri` and `invalid_client_metadata`, RFC 8628 §3.5 for
  * `authorization_pending`, `slow_down` and `expired_token`, RFC 9126 §4 for
  * `invalid_request_uri`, RFC 9449 §12 for `invalid_dpop_proof` and
- * `use_dpop_nonce`.
+ * `use_dpop_nonce`, RFC 9396 §5 for `invalid_authorization_details`.
  */
 
 /** The error codes this server answers. */
@@ -26,7 +26,8 @@ export type OAuthErrorCode =
 	| 'unauthorized_client'
 	| 'invalid_request_uri'
 	| 'invalid_dpop_proof'
-	| 'use_dpop_nonce';
+	| 'use_dpop_nonce'
+	| 'invalid_authorization_details';
 
 export interface OAuthErrorOptions {
 	/**
