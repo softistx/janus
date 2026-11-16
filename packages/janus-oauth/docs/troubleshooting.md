@@ -814,7 +814,7 @@ Pushed authorization requests ([guide](guide/par.md)); every refusal is an `OAut
 
 ## DPoP
 
-Sender-constrained tokens ([guide](guide/dpop.md)). A refused proof is an `OAuthError` `invalid_dpop_proof` (status 400 at `/token` and `/par`; a 401 `DPoP error="invalid_dpop_proof"` challenge at a resource, with no description); `use_dpop_nonce` is the same with a `DPoP-Nonce` header. Wiring mistakes are `TypeError`s.
+Sender-constrained tokens ([guide](guide/dpop.md)). A refused proof is an `OAuthError` `invalid_dpop_proof` (status 400 at `/token` and `/par`; a 401 `DPoP error="invalid_dpop_proof", error_description="…"` challenge at a resource, with the same description); `use_dpop_nonce` is the same with a `DPoP-Nonce` header. Wiring mistakes are `TypeError`s.
 
 ### `invalid_dpop_proof`: `this server requires DPoP-bound access tokens: send a DPoP proof` / `this client requires DPoP-bound access tokens: send a DPoP proof`
 
@@ -871,7 +871,7 @@ Sender-constrained tokens ([guide](guide/dpop.md)). A refused proof is an `OAuth
 
 ### `invalid_dpop_proof`: `ath does not match the access token` / `ath is only for a request with an access token`
 
-**When:** the first at a resource (the 401 carries no description): `ath` is not `base64url(sha256(access token))`. The second at `/token` or `/par`: the proof carries an `ath`.
+**When:** the first at a resource: `ath` is not `base64url(sha256(access token))`. The second at `/token` or `/par`: the proof carries an `ath`.
 **Why:** a resource proof names its token; a token-endpoint proof names none, and the server refuses an `ath` there on purpose (stricter than RFC 9449).
 **Fix:** `ath` for resource calls only, computed from the exact token sent.
 
@@ -923,8 +923,8 @@ Sender-constrained tokens ([guide](guide/dpop.md)). A refused proof is an `OAuth
 ### 401 `DPoP error="invalid_dpop_proof"` at a resource
 
 **When:** a bound token whose proof is missing, malformed, replayed, or not for this request.
-**Why:** the bearerCaller message is "The DPoP proof is missing, invalid or not for this request and token." The causes are the entries above, minus the description.
-**Fix:** `htm`, `htu` (the public URL), `ath` of this token, a fresh `iat` and a new `jti`. The server's log (`onError` is for the token endpoints; a resource sees only the refusal) does not name the cause: reproduce with `verifyDPoPProof()`.
+**Why:** the challenge's `error_description` names the failed check, the same text as at the token endpoint (`htm does not match`, `ath does not match the access token`, `the proof is too old`, `the proof was already used`, …; see the entries above), or one of `the request has no DPoP proof`, `the request has more than one DPoP proof`, `the request has no method or URL to check the proof against`. It is also `description` on `authenticateRequest`'s refusal. The bearerCaller's JSON message stays "The DPoP proof is missing, invalid or not for this request and token."
+**Fix:** read the description and fix that check: `htm`, `htu` (the public URL), `ath` of this token, a fresh `iat` and a new `jti`. The description never echoes the proof, so to see the claims decode your own proof, or reproduce with `verifyDPoPProof()`.
 
 ### `TypeError: createOAuthServer: dpop needs dpop.replay (createMemoryDPoPReplayCache() for a single instance, or the Mongo cache of janus-oauth-mongo) unless dpop.nonce is set`
 
