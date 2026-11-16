@@ -160,6 +160,7 @@ OAuth 2.1 authorization server add-on for @softistx/janus: the OAuthStore port t
   - `node_modules/@softistx/janus-oauth/docs/guide/refresh-and-grants.md`: Refresh, revocation and grants
   - `node_modules/@softistx/janus-oauth/docs/guide/registration.md`: Client registration
   - `node_modules/@softistx/janus-oauth/docs/guide/store.md`: The store
+  - `node_modules/@softistx/janus-oauth/docs/guide/token-exchange.md`: Token exchange: delegated access tokens (RFC 8693)
   - `node_modules/@softistx/janus-oauth/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-oauth/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-oauth`
 
