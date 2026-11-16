@@ -36,7 +36,7 @@ export function assertClientGrant(
 	}
 }
 
-/** Whether a code or device exchange hands out a refresh token: a client with no `grantTypes` list does, one whose list leaves out `refresh_token` does not. */
+/** Whether a code or device exchange hands out a refresh token: a client with no `grantTypes` list and a request with no known client do, one whose list leaves out `refresh_token` does not. */
 export function issuesRefreshToken(client: OAuthClientRecord | null): boolean {
 	return client === null || clientGrantTypes(client).includes('refresh_token');
 }

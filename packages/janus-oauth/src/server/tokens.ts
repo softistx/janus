@@ -46,7 +46,7 @@ export async function signingKeyFor(
 		: await currentSigningKey(ctx.signingKeys, now);
 }
 
-/** The token pair for a grant a consumed code or an approved device authorization opens, with the refresh chain capped from `now`. */
+/** The tokens for a grant a consumed code or an approved device authorization opens: a pair, or an access token alone when `refresh` is false, with the refresh chain capped from `now`. */
 export function mintForGrant(
 	ctx: ServerContext,
 	stored: {
@@ -106,7 +106,7 @@ export async function buildTokens(
 }
 
 /**
- * Stores a minted pair, then re-reads the grant: a revoke may have run between
+ * Stores the minted tokens, then re-reads the grant: a revoke may have run between
  * the grant check and the inserts, missing the pair just stored. Then the
  * grant is revoked again and the exchange is `invalid_grant`.
  */

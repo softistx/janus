@@ -13,13 +13,19 @@ const code = (error: unknown) => (error as OAuthError).code;
 
 async function deviceTokens(grantTypes: Parameters<typeof deviceSetup>[1]) {
 	const env = await deviceSetup({}, grantTypes);
+	const inserted: unknown[] = [];
+	const insert = env.store.insertRefreshToken.bind(env.store);
+	env.store.insertRefreshToken = (record) => {
+		inserted.push(record);
+		return insert(record);
+	};
 	const asked = await env.oauth.authorizeDevice(deviceParams());
 	await env.oauth.approveDevice(env.user, asked.user_code);
 	env.clock.advance(6_000);
 	const tokens = await env.oauth.exchangeDeviceCode(
 		pollParams(asked.device_code),
 	);
-	return { ...env, tokens };
+	return { ...env, tokens, inserted };
 }
 
 const refresh = (token: string) => ({
@@ -30,9 +36,10 @@ const refresh = (token: string) => ({
 
 describe('device client: the grantTypes list is taken as written', () => {
 	it('a device-only client gets no refresh token', async () => {
-		const { tokens } = await deviceTokens([DEVICE_GRANT]);
+		const { tokens , inserted } = await deviceTokens([DEVICE_GRANT]);
 		expect(tokens.access_token).toBeString();
 		expect('refresh_token' in tokens).toBe(false);
+		expect(inserted).toHaveLength(0);
 	});
 
 	it('a device client that lists refresh_token gets one', async () => {

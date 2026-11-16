@@ -15,7 +15,7 @@ export const grantAccessOnlyCases: readonly OAuthStoreCase[] = [
 	{
 		id: 'grants.accessOnly',
 		group,
-		name: 'revokes a grant whose only token is an access token by grant, client and resource, and sweeps it once expired',
+		name: 'revokes a grant whose only token is an access token by grant, client and resource, and sweeps its lapsed access token',
 		async run({ store }) {
 			const byGrant = grantOf();
 			const byClient = grantOf({ id: mintId(T0 + 1), clientId: 'client-2' });

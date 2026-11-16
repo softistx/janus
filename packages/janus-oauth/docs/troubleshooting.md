@@ -149,7 +149,7 @@ For stored clients in MongoDB: `db.oauthClients.updateMany({ grantTypes: { $exis
 ### `unauthorized_client`: `this client is not registered for the refresh token grant`
 
 **When:** `/token` with `grant_type=refresh_token` (400), for any refresh token, a valid, unknown or garbage one alike. Nothing is rotated or spent, and the answer does not reveal whether the token exists.
-**Why:** the client's `grantTypes` is explicit and leaves out `refresh_token` (`['authorization_code']`, a device client's `[DEVICE_GRANT]`). Such a client gets no refresh token at sign-in, so only a token issued before the upgrade to 0.16.0 reaches this error ([no `refresh_token` in the token response](#no-refresh_token-in-the-token-response)).
+**Why:** the client's `grantTypes` is explicit and leaves out `refresh_token` (`['authorization_code']`, a device client's `[DEVICE_GRANT]`). Such a client gets no refresh token at sign-in; a token it still holds from before 0.16.0, or any other, is refused here ([no `refresh_token` in the token response](#no-refresh_token-in-the-token-response)).
 **Fix:** add `refresh_token` to the client's list, as in the [entry above](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant).
 
 ---
