@@ -12,8 +12,8 @@ import {
 	serverOptions,
 	tenant,
 } from '../test/flow';
-import { at, hosts, issuerOf, wire } from '../test/issuers';
 import { createOidcProvider } from './create';
+import { at, type hosts, issuerOf, wire } from './issuers.fixtures';
 
 describe('several issuers', () => {
 	test('each issuer has its own discovery document, keys and algorithm', async () => {

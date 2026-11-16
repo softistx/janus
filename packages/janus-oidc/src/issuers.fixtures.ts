@@ -2,14 +2,14 @@ import {
 	createOAuthIssuers,
 	type OAuthServerOptions,
 } from '@softistx/janus-oauth';
-import { createOidcProvider } from '../src/create';
 import {
 	rawOptions,
 	resource,
 	serverOptions,
 	type Tenant,
 	tenant,
-} from './flow';
+} from '../test/flow';
+import { createOidcProvider } from './create';
 
 export const hosts = { a: 'a.example.test', b: 'b.example.test' } as const;
 export const issuerOf = (name: keyof typeof hosts) => `https://${hosts[name]}`;

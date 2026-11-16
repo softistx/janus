@@ -15,8 +15,8 @@ import {
 	type Tenant,
 	tenant,
 } from '../test/flow';
-import { at, hosts, issuerOf } from '../test/issuers';
 import { createOidcProvider } from './create';
+import { at, hosts, issuerOf } from './issuers.fixtures';
 
 describe('the issuer given to claims', () => {
 	async function recorded(includeClaims: boolean) {
