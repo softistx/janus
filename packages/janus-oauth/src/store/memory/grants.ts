@@ -157,6 +157,18 @@ export function grantStore(state: MemoryContext): GrantMethods {
 				// Always: a token stored since the first revoke is closed too.
 				revoke(state, grant.id, at);
 			}
+			// A token minted under another client's grant (a token exchange) is
+			// listed under that grant, so it is found by its own client.
+			for (const [hash, token] of access) {
+				if (token.clientId === clientId && token.revokedAt === null) {
+					access.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
+				}
+			}
+			for (const [hash, token] of refresh) {
+				if (token.clientId === clientId && token.revokedAt === null) {
+					refresh.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
+				}
+			}
 			return revoked;
 		},
 		async revokeGrantsByResource(selector, at, options) {

@@ -1,6 +1,6 @@
 import type { OAuthStore } from '../types';
 import type { MemoryContext } from './context';
-import { copy, copyOrNull, hashed } from './records';
+import { copy, copyAccess, copyOrNull, hashed } from './records';
 
 type TokenMethods = Pick<
 	OAuthStore,
@@ -17,11 +17,12 @@ export function tokenStore({ access, refresh }: MemoryContext): TokenMethods {
 		async insertAccessToken(token) {
 			hashed(token.tokenHash, 'tokenHash');
 			if (!access.has(token.tokenHash)) {
-				access.set(token.tokenHash, copy(token));
+				access.set(token.tokenHash, copyAccess(token));
 			}
 		},
 		async findAccessToken(tokenHash) {
-			return copyOrNull(access.get(tokenHash));
+			const found = access.get(tokenHash);
+			return found === undefined ? null : copyAccess(found);
 		},
 		async revokeAccessToken(tokenHash, at) {
 			const found = access.get(tokenHash);

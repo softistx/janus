@@ -245,6 +245,7 @@ export type {
 	OAuthResourceSelector,
 	OAuthRotation,
 	OAuthStore,
+	OAuthTokenActor,
 	OAuthTokenPair,
 	SecretHash,
 } from './store/types';

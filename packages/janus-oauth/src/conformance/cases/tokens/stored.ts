@@ -188,4 +188,45 @@ export const tokenStoredCases: readonly OAuthStoreCase[] = [
 			);
 		},
 	},
+	{
+		id: 'tokens.actor',
+		group,
+		name: 'answers the actor of a delegated access token as written, and none when it had none',
+		async run({ store }) {
+			const grant = grantOf();
+			const delegated = accessOf(grant, 'delegated', {
+				actor: { sub: 'client-2', clientId: 'client-2' },
+			});
+			const subOnly = accessOf(grant, 'sub-only', { actor: { sub: 'user-9' } });
+			const plain = accessOf(grant, 'plain');
+			for (const record of [delegated, subOnly, plain]) {
+				await store.insertAccessToken(record);
+			}
+			equal(
+				await store.findAccessToken(delegated.tokenHash),
+				delegated,
+				'findAccessToken answers the actor',
+			);
+			equal(
+				(await store.findAccessToken(subOnly.tokenHash))?.actor,
+				{ sub: 'user-9' },
+				'an actor without a client stays without one',
+			);
+			const found = await store.findAccessToken(plain.tokenHash);
+			equal(found?.actor, undefined, 'a token without an actor has none');
+			const mutable = await store.findAccessToken(delegated.tokenHash);
+			if (mutable?.actor !== undefined) {
+				(mutable.actor as { sub: string }).sub = 'tampered';
+			}
+			equal(
+				(await store.findAccessToken(delegated.tokenHash))?.actor,
+				delegated.actor,
+				'a caller mutating a read actor does not reach the store',
+			);
+			ok(
+				found !== null && !('actor' in found),
+				'no actor key on a plain token',
+			);
+		},
+	},
 ];

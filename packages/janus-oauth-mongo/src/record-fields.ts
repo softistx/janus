@@ -24,3 +24,20 @@ export const jkt = (r: { readonly jkt?: string | undefined }) =>
 /** The DPoP key thumbprint a request or a code carries, only when it has one. */
 export const dpopJkt = (r: { readonly dpopJkt?: string | undefined }) =>
 	r.dpopJkt === undefined ? {} : { dpopJkt: r.dpopJkt };
+
+/** The actor of a delegated access token (a copy), only when it has one. */
+export const actor = (r: {
+	readonly actor?:
+		| { readonly sub: string; readonly clientId?: string | undefined }
+		| undefined;
+}) =>
+	r.actor === undefined
+		? {}
+		: {
+				actor: {
+					sub: r.actor.sub,
+					...(r.actor.clientId === undefined
+						? {}
+						: { clientId: r.actor.clientId }),
+				},
+			};

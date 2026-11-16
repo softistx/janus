@@ -33,5 +33,6 @@ export type {
 	OAuthAccessTokenRecord,
 	OAuthRefreshTokenRecord,
 	OAuthRotation,
+	OAuthTokenActor,
 	OAuthTokenPair,
 } from './tokens';
