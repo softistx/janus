@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.66.0
+
+### Minor Changes
+
+- [#848](https://github.com/softistx/nxgt-janus/pull/848) [`32d6288`](https://github.com/softistx/nxgt-janus/commit/32d6288c7538d9716d630f66fb84e63ce8dea046) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Search users by display name: `auth.list({ namePrefix })` and `auth.count({ namePrefix })` keep the users whose name starts with the prefix, case-insensitively and as plain text, beside `emailPrefix` (both must hold). The cursor is the last id, as with `emailPrefix`: pass the same filters with every page. The name is the schema field `displayName` names (`name` when absent), folded by the core (NFKC, lowercase, white space collapsed, first 128 characters) into a new optional `nameKey` on the user record, and searched from an index: `(type, nameKey)` in `@softistx/janus-mongo` (created by `syncMongoStores`) and `users_type_name_key` over a new nullable `name_key` column in `@softistx/janus-drizzle` (**a migration is needed**, and a backfill for users written before). A store of your own gains `UserFilter.namePrefix`, `UserRecord.nameKey` and `UserPatch.nameKey`, and two conformance cases (`users.namePrefix`, `users.nameKeySlot`) carry them; upgrade the adapters with the core, since an adapter that ignores `namePrefix` lists everyone.
+
 ## 0.65.0
 
 ### Minor Changes
