@@ -1,5 +1,24 @@
 # @nxgt/janus-oauth
 
+## 0.16.0
+
+### Minor Changes
+
+- [#830](https://github.com/softistx/nxgt-janus/pull/830) [`8a76b63`](https://github.com/softistx/nxgt-janus/commit/8a76b63efe6c5b97409ae1cb8cf7d7fd4d7c9e8b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - No refresh token for a client that cannot use it. A client whose explicit `grantTypes` leaves out `refresh_token` (`['authorization_code']`, or `[DEVICE_GRANT]` alone) gets an access token alone from the code and device grants: the token response has no `refresh_token` key (never `null`), no refresh row is stored, and the `tokenResponse` hook sees `tokens.refreshToken: null`. A client with no list (the default) and a request with no known client still receive one. The refresh grant is unchanged: it still refuses such a client with `unauthorized_client`. A public client under DPoP without the refresh grant gets a bound access token and no refresh token. The store port does not change; a third-party store passes the new conformance case `grants.accessOnly`.
+  
+  **Type changes that can break a build:**
+  
+  - `OAuthTokenResponse.refresh_token` becomes optional (`refresh_token?: string`): code that reads it as a `string` must handle `undefined`.
+  - The `tokenResponse` hook context's `tokens.refreshToken` becomes `string | null`.
+  
+  **Run-time change:** a client with an explicit `grantTypes` that lacks `refresh_token`, including `[DEVICE_GRANT]` alone, no longer receives a refresh token at sign-in. To keep it, add `'refresh_token'` to the list (in MongoDB: `updateMany({ grantTypes: { $exists: true, $nin: ['refresh_token'] } }, { $addToSet: { grantTypes: 'refresh_token' } })` on `oauthClients` and `oauthPartitionedClients`). Refresh tokens already issued to such clients are not revoked: they expire, and the refresh grant already refused them. Guide: `docs/guide/refresh-and-grants.md`.
+
+### Patch Changes
+
+- Updated dependencies [[`8df5702`](https://github.com/softistx/nxgt-janus/commit/8df570286ff6b872b447cd623da576f9e423c409)]:
+  - @softistx/janus@0.65.0
+  - @softistx/janus-graphql@0.28.4
+
 ## 0.15.0
 
 ### Minor Changes

@@ -1,5 +1,14 @@
 # @softistx/janus-oidc
 
+## 0.3.21
+
+### Patch Changes
+
+- [#830](https://github.com/softistx/nxgt-janus/pull/830) [`8a76b63`](https://github.com/softistx/nxgt-janus/commit/8a76b63efe6c5b97409ae1cb8cf7d7fd4d7c9e8b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Peers `@softistx/janus-oauth` 0.16, which gives a client without the refresh grant no refresh token. The ID Token is unaffected.
+- Updated dependencies [[`8a76b63`](https://github.com/softistx/nxgt-janus/commit/8a76b63efe6c5b97409ae1cb8cf7d7fd4d7c9e8b), [`8df5702`](https://github.com/softistx/nxgt-janus/commit/8df570286ff6b872b447cd623da576f9e423c409)]:
+  - @softistx/janus-oauth@0.16.0
+  - @softistx/janus@0.65.0
+
 ## 0.3.20
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.65.0
+
+### Minor Changes
+
+- [#827](https://github.com/softistx/nxgt-janus/pull/827) [`8df5702`](https://github.com/softistx/nxgt-janus/commit/8df570286ff6b872b447cd623da576f9e423c409) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept WebAuthn related origins: `passkeys.relatedOrigins?: string[]` lists origins on another host than `rpId` (https, or the local dev hosts `origins` already allows; no path). They skip the on-`rpId` check and are accepted beside `origins` by registration and sign-in. `origins` keeps its strict rule, and its off-`rpId` error now points to the new option. The application serves `/.well-known/webauthn` on the `rpId` host.
+
 ## 0.64.0
 
 ### Minor Changes
