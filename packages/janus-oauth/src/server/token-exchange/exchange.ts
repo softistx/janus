@@ -65,7 +65,8 @@ interface Issue {
  * loss of the grant may have run between the first check and the insert. Then
  * the token just stored is revoked and the exchange is `invalid_grant`. A
  * `revokeForClient` sweep that ran in that window is not seen: it leaves the
- * client record alone.
+ * client record alone. `OAuthServer.deleteClient` deletes the record first,
+ * then sweeps, so this re-read sees its deletion.
  */
 async function assertClientStillExchanges(
 	ctx: ServerContext,

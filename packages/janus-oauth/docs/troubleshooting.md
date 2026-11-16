@@ -456,6 +456,14 @@ const endpoints = createOAuthEndpoints(oauth, {
 
 **Fix:** implement the method ([store guide](guide/store.md#listing-clients-and-a-clients-grants)), or use the memory or Mongo store; pass `limit` as a positive integer (default 50, capped at 500).
 
+### `TypeError: the store has no revokeClientGrants() method`
+
+**When:** `oauth.deleteClient(clientId)`, with a store that lacks the optional `revokeClientGrants`.
+
+**Why:** `deleteClient` deletes the record and then sweeps the client's grants and tokens; without the sweep it would leave tokens open, so it refuses first and the client is left intact.
+
+**Fix:** implement `revokeClientGrants` ([store guide](guide/store.md#listing-clients-and-a-clients-grants)), or use the memory or Mongo store. Avoid `store.deleteClient` alone as a workaround: it closes no token.
+
 ### `TypeError: oauth store: pass an OAuthStore` / `the store has no <method>() method`
 
 **When:** `createOAuthServer()` (or `assertOAuthStore(store)` in your own code), with a value that is not a store, or an adapter missing a port method.
@@ -904,7 +912,7 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 
 ### `invalid_grant`: `the exchanging client was deleted or lost the token exchange grant`
 
-**When:** the exchange, valid, while the client is deleted or its `grantTypes` lose the grant. (`revokeForClient` closes the tokens the client holds at that moment; it does not touch one being minted.)
+**When:** the exchange, valid, while the client is deleted or its `grantTypes` lose the grant. (`revokeForClient` closes the tokens the client holds at that moment; it does not touch one being minted. `oauth.deleteClient` deletes the record first, so an exchange in flight finds the client gone and revokes what it stored.)
 **Why:** the client lost the grant between the first check and the storing of the token; the token just stored is revoked and refused, never handed out.
 **Fix:** none for a revoked client; for a retry, restore the client's `grantTypes`.
 

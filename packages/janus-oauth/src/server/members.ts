@@ -1,6 +1,7 @@
 import { createClient } from '../registration/create-client';
 import { registerClient } from '../registration/dynamic';
 import { authenticateClient, clientInfo } from './client-auth';
+import { deleteClient } from './delete-client';
 import { authorizeDevice } from './device/authorize';
 import { approveDevice, denyDevice, deviceRequest } from './device/decide';
 import { exchangeDeviceCode } from './device/exchange';
@@ -61,7 +62,10 @@ export function endpointMembers(
 /** The client registration members of an `OAuthServer`. */
 export function registrationMembers(
 	ctx: ServerContext,
-): Pick<OAuthServer, 'createClient' | 'registration' | 'registerClient'> {
+): Pick<
+	OAuthServer,
+	'createClient' | 'deleteClient' | 'registration' | 'registerClient'
+> {
 	return {
 		createClient: (client) =>
 			createClient(
@@ -73,6 +77,7 @@ export function registrationMembers(
 				},
 				client,
 			),
+		deleteClient: (clientId) => deleteClient(ctx, clientId),
 		registration: {
 			dynamic:
 				ctx.dynamicRegistration === 'off' || ctx.dynamicRegistration === 'open'

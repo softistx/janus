@@ -93,7 +93,7 @@ U+2066 to U+2069, which can make a consent screen read other than it is),
 
 `registerClient()` takes a parsed body and a registration is anonymous: **rate
 limit your endpoint**, and prefer the restricted mode, since every call stores
-a client. Registered clients never expire and `'open'` has no cap: rate limit the endpoint and prune old clients (`store.deleteClient`).
+a client. Registered clients never expire and `'open'` has no cap: rate limit the endpoint and prune old clients with `oauth.deleteClient(clientId)`, which also closes their grants and tokens (`store.deleteClient` alone deletes the record and leaves the tokens open).
 
 ## Client ID Metadata Documents
 

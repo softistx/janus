@@ -161,6 +161,16 @@ export interface OAuthServer {
 	 * rules refuse.
 	 */
 	createClient(client: OAuthNewClient): Promise<OAuthCreatedClient>;
+	/**
+	 * Deletes a client and closes everything it held: the record goes first,
+	 * then `revokeClientGrants` revokes its grants and every token it holds
+	 * (exchanged tokens under another client's grant included), so a token
+	 * exchange in flight revokes what it stored. Answers whether a record was
+	 * deleted; the sweep runs either way. A `TypeError` on a store without
+	 * `revokeClientGrants`, with the client left intact. Prefer it to
+	 * `store.deleteClient`, a raw record delete that closes no token.
+	 */
+	deleteClient(clientId: string): Promise<boolean>;
 	/** Whether `deviceAuthorization` is set: the endpoint and the metadata of RFC 8628 exist only then. */
 	readonly deviceAuthorization: boolean;
 	/** Whether `tokenExchange` is set: the grant (RFC 8693) is served, and listed in the metadata, only then. */
