@@ -1,5 +1,13 @@
 # @nxgt/janus-oauth
 
+## 0.20.1
+
+### Patch Changes
+
+- Republish with the built `dist/`. The previous versions (janus 0.68.1, janus-oauth 0.20.0, janus-oauth-mongo 0.17.0, janus-oidc 0.3.29) were published without their build and cannot be resolved; skip them and take this version instead. No code change.
+- Updated dependencies [`8c6118c`]:
+  - @softistx/janus@0.68.2
+
 ## 0.20.0
 
 ### Minor Changes
