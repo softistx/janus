@@ -43,6 +43,8 @@ export function microsoft(options: MicrosoftOptions): SocialProvider {
 	);
 	return createOidcProvider({
 		credentials: options,
+		// Neither honours `acr_values` (Google ignores it, Entra answers its own `acrs`).
+		perRequestStepUp: false,
 		scopes: ['openid', 'email', 'profile'],
 		server: async () => server,
 		serverForTokens: (fixed, answer) =>

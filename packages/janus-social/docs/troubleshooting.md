@@ -223,12 +223,36 @@ The three sentences are `the visitor refused the authorization` (`reason`
 
 - **Google `hostedDomain`**: the `hd` claim is not the domain you asked for (a personal Gmail account, or another Workspace).
 - **Microsoft**: the token has no usable `tid`, or the account's tenant is not the one `tenant` allows (`consumers` admits only personal accounts; `organizations` refuses them; a tenant id admits only that organization). It means the wrong kind of account tried to sign in, or `tenant` is wrong.
-- **`acrValues`**: the ID token's `acr` is absent or not one of the values you listed (the visitor signed in with a weaker method, or the tenant does not return `acr`).
-- **`maxAge`**: the ID token's `auth_time` is absent, not a number, older than `maxAge` seconds, or more than 60 seconds in the future (clock skew beyond the tolerance; the tenant reused an old session, or does not return `auth_time`).
+- **`acrValues` / `maxAge` of `oidcStepUp`**: no longer here. A fixed step-up the ID token does not prove is [`SOCIAL_STEP_UP_UNMET`](#social_step_up_unmet-from-oidcstepup) since 0.5.0.
 - **No `sub`**: the ID token does not name an account.
 - **No ID token** at all, from an OpenID Connect provider (the `openid` scope was not granted).
 
-**Fix:** sign in with an account the provider is configured for; check `tenant`, `hostedDomain`, `acrValues` and `maxAge`. See [Google](guide/google.md#one-workspace-domain), [OIDC step-up](guide/oidc-step-up.md#step-up) and [Microsoft](guide/microsoft.md#tenants).
+**Fix:** sign in with an account the provider is configured for; check `tenant` and `hostedDomain`. See [Google](guide/google.md#one-workspace-domain), [OIDC step-up](guide/oidc-step-up.md#step-up) and [Microsoft](guide/microsoft.md#tenants).
+
+### `SOCIAL_STEP_UP_UNMET` from `oidcStepUp`
+
+`SocialError`, code `SOCIAL_STEP_UP_UNMET` (403), message `the ID token: the identity provider did not prove the step-up this provider requires`. Before 0.5.0 this was `PROVIDER_ERROR` with `reason: 'refused'`.
+
+**When:** the ID token is read, on a provider with `acrValues` or `maxAge`.
+**Why:**
+
+- **`acrValues`**: the ID token's `acr` is absent or not one of the values you listed (the visitor signed in with a weaker method, or the tenant does not return `acr`).
+- **`maxAge`**: the ID token's `auth_time` is absent, or outside `now - maxAge - 60 s` to `now + 60 s` (the tenant reused an old session, does not return `auth_time`, or the clocks differ by more than the tolerance). `maxAge: 0` means roughly the last minute.
+
+**Fix:** configure the tenant to return `acr` and `auth_time`, or drop the option; check the server's clock. A flow's own `stepUp` request that the core finds unproven is the same code, from the core.
+
+### A step-up flow through `google()` or `microsoft()`: `TypeError` at `start`
+
+**When:** `social.start({ provider: 'google', stepUp: … })`.
+**Why:** `google()` and `microsoft()` have `supportsStepUp: false`: Google ignores `acr_values` and Microsoft answers its own `acrs` values, so the request could not be proven. The core refuses before any token, so a provider that ignored the request never looks as if it had stepped up.
+**Fix:** use `oidcProvider` or `oidcStepUp` for a tenant that honours `acr_values`.
+
+### A step-up flow with no `acr_values` in common with `oidcStepUp`
+
+`PROVIDER_ERROR`, `reason: 'refused'`, raised at `start`.
+
+**Why:** the flow's `acrValues` and the provider's fixed `acrValues` share no value, so no sign-in could satisfy both. The values are not in the message.
+**Fix:** ask for a value the provider lists, or change the provider's `acrValues`.
 
 ### `the account request` / `GitHub /user` / `GitHub /user/emails`: the identity provider refused or answered something unusable
 

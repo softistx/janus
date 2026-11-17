@@ -115,8 +115,8 @@ if (result.status === 'signedIn' && result.stepUp === null) {
   cookie`), before the provider is asked, rather than a flow that is dead on
   arrival.
 - **The provider opts in** with `supportsStepUp: true` (`@softistx/janus-social`'s
-  OIDC presets do from `@softistx/janus-social` 0.5.0; GitHub and plain OAuth
-  do not). Without it `start` throws a
+  `oidcProvider`, `oidcStepUp` (and its `clavix` alias) do from 0.5.0; `google`,
+  `microsoft`, `github` and `oauth2Provider` do not). Without it `start` throws a
   `TypeError` before any token: a provider that ignores `acr_values` would
   otherwise look as if it had stepped up. It then sees the request as
   `flow.stepUp` (`{ acrValues: string[] | null, maxAge: number | null }`, or

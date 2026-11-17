@@ -40,6 +40,9 @@ in the ID token (ask for the `email` scope). The token's `iss`, `aud`, `exp` and
 is sent in the body when the provider lists `client_secret_post`, else as HTTP
 Basic.
 
+A flow's `stepUp` request (`acr_values`, `max_age`) is sent by `oidcProvider` and
+`oidcStepUp` and not by the other presets: see [OIDC step-up](oidc-step-up.md#one-sign-in-at-a-time).
+
 ## Plain OAuth 2.0: `oauth2Provider`
 
 ```ts
@@ -123,6 +126,30 @@ export const provider: SocialProvider = {
 		}
 		// ...trade callback.get('code') with codeVerifier, read the account
 		return { accountId: 'abc', email: null, emailVerified: false };
+	},
+};
+```
+
+### Supporting a step-up
+
+A provider by hand opts in with `supportsStepUp: true`. It then gets `flow.stepUp`
+(`{ acrValues: string[] | null, maxAge: number | null }`, or `null`) on both calls, sends it to the
+authorization server, and reports `acr` and `authTime` (a `Date`) on the identity it answers; the core
+refuses a flow whose identity does not prove the request. Without the flag, a flow asking for a step-up is
+refused at `start`: set it only when the server honours `acr_values`.
+
+```ts
+export const provider: SocialProvider = {
+	supportsStepUp: true,
+	async authorizationUrl({ state, stepUp }) {
+		const url = new URL('https://id.example.com/authorize');
+		url.searchParams.set('state', state);
+		if (stepUp?.acrValues) url.searchParams.set('acr_values', stepUp.acrValues.join(' '));
+		if (stepUp?.maxAge !== null && stepUp?.maxAge !== undefined) url.searchParams.set('max_age', String(stepUp.maxAge));
+		return url;
+	},
+	async exchange() {
+		return { accountId: 'abc', email: null, emailVerified: false, acr: 'urn:example:mfa', authTime: new Date() };
 	},
 };
 ```

@@ -1,13 +1,12 @@
 /** `oidcStepUp`: an OpenID Connect tenant that enforces a step-up. */
 
-import type { SocialProvider } from '@softistx/janus';
+import { SocialError, type SocialProvider } from '@softistx/janus';
 import { checkCredentials, checkSecurity, requireHttps } from './check-options';
 import { identityOf, isTrue } from './claims';
 import { discover } from './discovery';
-import { providerError } from './failure';
 import { createOidcProvider } from './oidc-engine';
 import type { OidcStepUpOptions } from './options';
-import { checkStepUp, holdsStepUp, stepUpParams } from './step-up';
+import { checkStepUp, holdsStepUp } from './step-up';
 import { transport } from './transport';
 
 /**
@@ -15,8 +14,10 @@ import { transport } from './transport';
  * token's `email_verified` is true. With `acrValues` and `maxAge`, the
  * authorization request asks for them and the sign-in is refused unless the
  * ID token's `acr` and `auth_time` prove them: the request parameters are
- * hints the visitor can edit, so the claims are what is trusted. "Now" is
- * `Date.now()` at the exchange.
+ * hints the visitor can edit, so the claims are what is trusted; an unproven
+ * step-up is `SOCIAL_STEP_UP_UNMET`. "Now" is `Date.now()` at the exchange.
+ * A flow's own `stepUp` request is held too, on top of these fixed values
+ * (the `acr_values` both list, the smaller `max_age`).
  */
 export function oidcStepUp(options: OidcStepUpOptions): SocialProvider {
 	const where = 'oidcStepUp';
@@ -25,18 +26,22 @@ export function oidcStepUp(options: OidcStepUpOptions): SocialProvider {
 	checkSecurity(where, options);
 	const { acrValues, maxAge } = options;
 	checkStepUp(where, acrValues, maxAge);
-	const params = stepUpParams(acrValues, maxAge);
 	return createOidcProvider({
 		credentials: options,
 		security: options,
 		scopes: ['openid', 'email', 'profile'],
 		server: discover(options.issuer, transport(options.fetch, options.timeout)),
-		...(Object.keys(params).length === 0
-			? {}
-			: { authorizationParams: params }),
+		fixedStepUp: {
+			...(acrValues === undefined ? {} : { acrValues }),
+			...(maxAge === undefined ? {} : { maxAge }),
+		},
+		perRequestStepUp: true,
 		identity: (claims) => {
 			if (!holdsStepUp(claims, acrValues, maxAge, Date.now())) {
-				throw providerError('the ID token', 'refused');
+				throw new SocialError(
+					'SOCIAL_STEP_UP_UNMET',
+					'the ID token: the identity provider did not prove the step-up this provider requires',
+				);
 			}
 			return identityOf(
 				claims,

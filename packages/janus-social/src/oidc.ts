@@ -31,6 +31,7 @@ export function oidcProvider(options: OidcProviderOptions): SocialProvider {
 		credentials: options,
 		security: options,
 		scopes: scopes.includes('openid') ? scopes : ['openid', ...scopes],
+		perRequestStepUp: true,
 		server: discover(options.issuer, transport(options.fetch, options.timeout)),
 		identity: (claims) =>
 			identityOf(claims, isTrue(claims, 'email_verified'), 'the ID token'),
