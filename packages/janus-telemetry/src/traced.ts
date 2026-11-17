@@ -51,6 +51,7 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'RETURN_TO_INVALID':
 		case 'SOCIAL_PROVIDER_UNKNOWN':
 		case 'SIGN_UP_DISABLED':
+		case 'SOCIAL_STEP_UP_UNMET':
 		case 'EMAIL_NOT_VERIFIED_FOR_LINK':
 		case 'SOCIAL_ACCOUNT_TAKEN':
 		case 'LAST_SIGN_IN_METHOD':
