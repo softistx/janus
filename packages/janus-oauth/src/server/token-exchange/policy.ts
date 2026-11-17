@@ -35,8 +35,8 @@ function narrowedDetails(
 
 /**
  * Calls `tokenExchange.policy` with validated data only. A `null` answer is
- * `access_denied`; its `scopes` can only narrow (an empty result is
- * `invalid_scope`). A policy that answers something else is a `TypeError`:
+ * `access_denied`; its `scopes` can only narrow (no scope and no detail
+ * left is `invalid_scope`). A policy that answers something else is a `TypeError`:
  * the wiring is wrong, not the request.
  */
 export async function decideExchange(
@@ -78,7 +78,7 @@ export async function decideExchange(
 				answer.scopes.some((s) => typeof s !== 'string')))
 	) {
 		throw new TypeError(
-			"tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes? } or null",
+			"tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes?, authorizationDetails? } or null",
 		);
 	}
 	if (
@@ -102,7 +102,7 @@ export async function decideExchange(
 			: target.scopes.filter((s) => answer.scopes?.includes(s));
 	if (scopes.length === 0 && authorizationDetails.length === 0) {
 		throw fail('invalid_scope')(
-			'the policy allows none of the requested scopes',
+			'the policy left no scope and no authorization detail',
 		);
 	}
 	return { mode: answer.mode, scopes, authorizationDetails };

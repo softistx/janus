@@ -161,13 +161,23 @@ describe('the token exchange with authorization details (RFC 9396)', () => {
 		).rejects.toThrow(TypeError);
 	});
 
-	it('is a TypeError when the policy answers details that are not objects', async () => {
-		const env = await wireUp(
-			JSON.parse('{"mode":"delegation","authorizationDetails":["payment"]}'),
-		);
-		await expect(env.exchange(await env.subject([payment]))).rejects.toThrow(
-			TypeError,
-		);
+	it('is a TypeError when the policy answers details that are not a list of objects', async () => {
+		for (const bad of ['"payment"', '{"type":"payment"}', '["payment"]']) {
+			const env = await wireUp(
+				JSON.parse(`{"mode":"delegation","authorizationDetails":${bad}}`),
+			);
+			await expect(env.exchange(await env.subject([payment]))).rejects.toThrow(
+				'tokenExchange.policy answered authorizationDetails that is not a list of objects',
+			);
+		}
+	});
+
+	it('mints a details-only token when the policy answers scopes: []', async () => {
+		const env = await wireUp({ mode: 'delegation', scopes: [] });
+		const answer = await env.exchange(await env.subject([payment]));
+		expect(answer.authorization_details).toEqual([payment]);
+		expect(answer.scope).toBe('');
+		expect((await env.record(answer.access_token))?.scopes).toEqual([]);
 	});
 
 	it('exchanges a token that holds details alone, for the same resource', async () => {

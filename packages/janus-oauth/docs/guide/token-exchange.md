@@ -145,10 +145,10 @@ interface OAuthTokenExchangePolicy {
 | --- | --- |
 | `{ mode: 'delegation' }` | The new token carries `act`: the user is still the subject, and the actor is named |
 | `{ mode: 'impersonation' }` | No `act`: the token reads as the user's own. Use it only where you cannot tell the two apart anyway |
-| `{ mode, scopes }` | The token holds the request's scopes **that are also in `scopes`**. It never widens; none left is `invalid_scope` |
+| `{ mode, scopes }` | The token holds the request's scopes **that are also in `scopes`**. It never widens; no scope and no detail left is `invalid_scope`. `scopes: []` on a subject that holds details mints a details-only token |
 | `{ mode, authorizationDetails }` | The token holds the context's details **that are also in `authorizationDetails`** (compared canonically); `[]` drops them. A detail the context did not hold is a `TypeError`: `tokenExchange.policy answered an authorization detail the exchange does not hold: it can only narrow` |
 | `null` | `access_denied`: `the token exchange policy refused this exchange` |
-| anything else, or `scopes` that is not an array | `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes? } or null`: your wiring is wrong, not the request |
+| anything else, or `scopes` that is not an array | `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes?, authorizationDetails? } or null`: your wiring is wrong, not the request |
 
 The policy may be `async`. **Decide on the subject too.** The subject token may belong to any client, so a policy that checks only `clientId` lets the service exchange any user's token it can get hold of; `subject.clientId`, `subject.userId` and `subject.scopes` are there to be compared:
 
@@ -265,7 +265,7 @@ Every refusal is an `OAuthError` before anything is minted or stored; `invalid_c
 | The request sends `authorization_details` | `invalid_request` | `authorization_details is not accepted at token exchange: the new token inherits the subject token's, narrowed by the policy` |
 | The policy answers `authorizationDetails` that is not a list of objects | `TypeError` | `tokenExchange.policy answered authorizationDetails that is not a list of objects` |
 | The policy answers a detail the exchange does not hold | `TypeError` | `tokenExchange.policy answered an authorization detail the exchange does not hold: it can only narrow` |
-| The policy keeps none of the scopes | `invalid_scope` | `the policy allows none of the requested scopes` |
+| The policy keeps none of the scopes | `invalid_scope` | `the policy left no scope and no authorization detail` |
 | The policy answered `null` | `access_denied` | `the token exchange policy refused this exchange` |
 | Unknown `resource` or `audience` | `invalid_target` | `resource is not one this server issues tokens for` |
 | `resource` and `audience` differ | `invalid_target` | `resource and audience name different targets` |

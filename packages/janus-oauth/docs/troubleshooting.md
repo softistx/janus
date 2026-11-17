@@ -1002,7 +1002,7 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 **Why:** `tokenExchange.policy` answered `null`.
 **Fix:** decide in the policy from what it is given (`clientId`, `subject.clientId`, `subject.userId`, `subject.scopes`, `actor`, `scopes`, `resource`), and log it there: the client is told no more.
 
-### `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes? } or null`
+### `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes?, authorizationDetails? } or null`
 
 **When:** the exchange, after the policy ran.
 **Why:** the policy returned something else (`undefined` for a path that forgot to return, `true`, a mode that is misspelled, or `scopes` that is not an array, such as a string).
@@ -1110,7 +1110,7 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 **Why:** an exchange only narrows, and the ceiling is the scopes the subject token's grant still allows (a scope withdrawn since is not held).
 **Fix:** ask for a subset of `subject.scopes`, or omit `scope` to take them all.
 
-### `invalid_scope`: `no scope is left: the target resource offers none of what the subject token holds and the request asks for` / `the policy allows none of the requested scopes`
+### `invalid_scope`: `no scope is left: the target resource offers none of what the subject token holds and the request asks for` / `the policy left no scope and no authorization detail`
 
 **When:** the exchange, after the scopes were cut.
 **Why:** the intersection of the subject token's scopes, the request's `scope`, the target resource's scopes and (for the second message) the policy's `scopes` is empty, and no authorization detail is left to carry the token (details are inherited only on the subject's own resource, and the policy may drop them).
