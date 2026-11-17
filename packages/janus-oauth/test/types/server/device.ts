@@ -6,9 +6,11 @@
 import { oauthResolvers } from '../../../src/graphql/index';
 import {
 	createOAuthServer,
+	type OAuthAuthorizationDetail,
 	type OAuthClientGrantType,
 	type OAuthDeviceDecision,
 	type OAuthDevicePollExpectation,
+	type OAuthDeviceRequestView,
 	type OAuthStore,
 } from '../../../src/index';
 import { auth, issuer, oauth, resources, store } from '../setup';
@@ -155,3 +157,20 @@ void storeWithDevice.pollDeviceAuthorization(hash, new Date());
 // @ts-expect-error resource is required, null when the request named none
 const noResource: OAuthDevicePollExpectation = { clientId: 'tv' };
 void noResource;
+
+// The view the verification page renders carries every requested detail: a hand-built one cannot leave them out.
+// @ts-expect-error a hand-built OAuthDeviceRequestView needs authorizationDetails
+const noDetails: OAuthDeviceRequestView = {
+	client: { id: 'tv', name: 'TV' },
+	resource: 'https://api.example.test',
+	scopes: ['read'],
+	expiresAt: new Date(),
+};
+void noDetails;
+
+declare const view: OAuthDeviceRequestView;
+const shown: readonly OAuthAuthorizationDetail[] = view.authorizationDetails;
+void shown;
+
+// @ts-expect-error authorizationDetails is readonly
+view.authorizationDetails = [];

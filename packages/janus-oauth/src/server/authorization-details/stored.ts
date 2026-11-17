@@ -1,6 +1,6 @@
 /** A store that drops authorization details would turn a transaction-scoped grant into a broader one. */
 
-import type { OAuthGrantRecord } from '../../store/types';
+import type { OAuthGrantRecord, SecretHash } from '../../store/types';
 import { storeName } from '../dpop/bound-store';
 import type { ServerContext } from '../options';
 import type { MintedTokens } from '../tokens';
@@ -30,6 +30,7 @@ export async function assertGrantDetailsStored(
 	grant: OAuthGrantRecord,
 	written: readonly OAuthAuthorizationDetail[],
 	previous: OAuthGrantRecord | null,
+	where = 'approve',
 ): Promise<void> {
 	if (
 		written.length === 0 &&
@@ -42,7 +43,7 @@ export async function assertGrantDetailsStored(
 		written.length === 0 ? '' : canonicalAuthorizationDetails(written);
 	if (textOf(stored?.authorizationDetails) !== expected) {
 		throw new TypeError(
-			`approve: the store (${storeName(ctx)}) did not keep the authorizationDetails of a grant: its upsertGrant and findGrant must set, replace and remove the record's authorizationDetails field`,
+			`${where}: the store (${storeName(ctx)}) did not keep the authorizationDetails of a grant: its upsertGrant and findGrant must set, replace and remove the record's authorizationDetails field`,
 		);
 	}
 }
@@ -103,5 +104,28 @@ export async function assertTokenDetailsStored(
 				`token: the store (${storeName(ctx)}) did not keep the authorizationDetails of a refresh token: its insertRefreshToken, rotateRefreshToken and findRefreshToken must keep the record's authorizationDetails field`,
 			);
 		}
+	}
+}
+
+/**
+ * After a device authorization is stored, reads it back by its user code: a
+ * record that lost its details would be approved as a plain scope request.
+ * `TypeError` when the store kept others. One read, only when `written`
+ * holds details.
+ */
+export async function assertDeviceDetailsStored(
+	ctx: ServerContext,
+	userCodeHash: SecretHash,
+	written: readonly OAuthAuthorizationDetail[],
+): Promise<void> {
+	if (written.length === 0) return;
+	const stored = await ctx.store.findDeviceAuthorization?.(userCodeHash);
+	if (
+		textOf(stored?.authorizationDetails) !==
+		canonicalAuthorizationDetails(written)
+	) {
+		throw new TypeError(
+			`authorizeDevice: the store (${storeName(ctx)}) did not keep the authorizationDetails of a device authorization: its insertDeviceAuthorization and findDeviceAuthorization must keep the record's authorizationDetails field`,
+		);
 	}
 }

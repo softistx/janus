@@ -40,7 +40,9 @@ export interface ApproveOptions {
 	 *
 	 * The grant's details are replaced by these, as its scopes are: a
 	 * consent that leaves out a detail the standing grant holds revokes the
-	 * grant's tokens first.
+	 * grant's tokens first. The exception is a request that asked for no
+	 * details: the standing grant's are then kept and nothing is revoked,
+	 * whether this is omitted or `[]`.
 	 */
 	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 	/**
@@ -136,6 +138,7 @@ export async function approve(
 		bound,
 		now,
 		authorizationDetails,
+		(pending.authorizationDetails ?? []).length === 0,
 	);
 	const code = mintOAuthSecret();
 	await ctx.store.insertOAuthCode(

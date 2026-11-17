@@ -215,7 +215,7 @@ Dynamic registration and metadata documents cannot set it: `authorization_detail
 in a registration request is `invalid_client_metadata` ("authorization_details_types is not offered
 to dynamically registered clients"), and in a metadata document the document is refused
 ("authorization_details_types is not offered to clients known by a metadata document").
-The flow does not read the list yet.
+Every flow reads it: a detail whose type is not listed is `invalid_authorization_details`.
 
 ## Troubleshooting
 

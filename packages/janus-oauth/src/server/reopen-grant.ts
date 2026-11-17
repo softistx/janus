@@ -69,6 +69,22 @@ export function openGrant(
 	});
 }
 
+/**
+ * The details the grant holds after a consent: the consented ones, or the
+ * standing grant's when the request asked for none (whether the consent
+ * omits `authorizationDetails` or passes `[]`), so a scope-only consent does
+ * not strip them.
+ */
+export function settledDetails(
+	consented: readonly OAuthAuthorizationDetail[],
+	askedNone: boolean,
+	standing: OAuthGrantRecord | null,
+): readonly OAuthAuthorizationDetail[] {
+	return askedNone && consented.length === 0
+		? (standing?.authorizationDetails ?? [])
+		: consented;
+}
+
 /** A consent allows at least one scope or detail: nothing would narrow the standing grant to nothing and revoke it. */
 function assertAllows(
 	scopes: readonly string[],
@@ -93,14 +109,16 @@ export async function reopenGrant(
 	scopes: readonly string[],
 	bound: OAuthBound | undefined,
 	now: Date,
-	authorizationDetails: readonly OAuthAuthorizationDetail[] = [],
+	consented: readonly OAuthAuthorizationDetail[] = [],
+	askedNone = false,
 ) {
-	assertAllows(scopes, authorizationDetails, 'reopenGrant');
+	assertAllows(scopes, consented, 'reopenGrant');
 	const existing = await ctx.store.findUserGrant(
 		userId,
 		taken.clientId,
 		taken.resource,
 	);
+	const authorizationDetails = settledDetails(consented, askedNone, existing);
 	if (narrowsGrant(existing, scopes, bound, authorizationDetails)) {
 		await ctx.store.revokeGrant(existing.id, now);
 	}
@@ -114,7 +132,13 @@ export async function reopenGrant(
 		undefined,
 		authorizationDetails,
 	);
-	await assertGrantDetailsStored(ctx, grant, authorizationDetails, existing);
+	await assertGrantDetailsStored(
+		ctx,
+		grant,
+		authorizationDetails,
+		existing,
+		'approve',
+	);
 	return grant;
 }
 
@@ -126,8 +150,13 @@ interface Approval {
 	readonly standing: OAuthGrantRecord | null;
 	readonly scopes: readonly string[];
 	readonly bound: OAuthBound | undefined;
-	/** The authorization details the approval allows; none when absent. */
-	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
+	/**
+	 * The authorization details the grant holds once the approval settles:
+	 * the consented ones, or the standing grant's when the request asked for
+	 * none (`settledDetails`). A detail the standing grant
+	 * holds that is missing here narrows it.
+	 */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	readonly now: Date;
 	/** The id the decision named: the standing grant's, or a new one. */
 	readonly grantId: string;
@@ -146,10 +175,7 @@ export async function settleApproval(
 	approval: Approval,
 ): Promise<void> {
 	const { userId, pending, standing, scopes, bound, now, grantId } = approval;
-	// Until the device flow carries details (S6), an approval that passes none
-	// keeps the standing grant's, so it never counts as narrowing them.
-	const details =
-		approval.authorizationDetails ?? standing?.authorizationDetails ?? [];
+	const details = approval.authorizationDetails;
 	assertAllows(scopes, details, 'settleApproval');
 	if (narrowsGrant(standing, scopes, bound, details)) {
 		await ctx.store.revokeGrant(standing.id, now, { spare: approval.spare });
@@ -164,7 +190,13 @@ export async function settleApproval(
 		grantId,
 		details,
 	);
-	await assertGrantDetailsStored(ctx, grant, details, standing);
+	await assertGrantDetailsStored(
+		ctx,
+		grant,
+		details,
+		standing,
+		'approveDevice',
+	);
 	if (grant.id !== grantId) {
 		throw new OAuthError(
 			'invalid_request',

@@ -43,6 +43,8 @@ for (const { method, path, handler } of endpoints.routes)
    client_id=acme-cli&scope=read%20write&resource=https%3A%2F%2Fapi.example.com%2Fmcp
    ```
 
+   A client that uses [authorization details](authorization-details.md#the-device-flow) (RFC 9396) adds `authorization_details`, a JSON array of at most 8 KiB, and may then omit `scope`.
+
    The answer is `no-store` JSON (RFC 8628 §3.2):
 
    ```json
@@ -151,6 +153,7 @@ query Lookup($userCode: String!) {
 		expiresAt
 	}
 }
+# oauthDeviceRequest does not return authorization details yet: use oauth.deviceRequest() for them.
 mutation Allow($userCode: String!, $scopes: [String!]) {
 	approveOAuthDeviceRequest(userCode: $userCode, scopes: $scopes)
 }
@@ -178,6 +181,8 @@ app.post('/device/approve', async (c) => {
 	}
 });
 ```
+
+`deviceRequest()` answers `authorizationDetails` too (RFC 9396, `[]` when none were asked) and `approveDevice` takes `authorizationDetails`, a subset of them: see [authorization details, the device flow](authorization-details.md#the-device-flow). **Render every one**: the approval defaults to all of them, on a device the asking client does not control.
 
 The page must show **who asks and for what**: `client.name` is whatever the client claims, so show `client.id` and its host beside it, and the scopes with their labels ([Security](#security)).
 

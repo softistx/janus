@@ -9,11 +9,10 @@ validator refuse.
 > **Read from `/authorize` to the resource.** The token endpoint exchanges a
 > code that holds details (a code with details and no scope exchanges), issues
 > `authorization_details` in its answer and in a JWT access token, introspection
-> reports them and `principal.authorizationDetails` carries them. The refresh
-> grant narrows them and token exchange hands them on (see
-> [Token exchange](#token-exchange)). Only the device flow passes the standing
-> details through without narrowing or asking for them yet. See the
-> [roadmap](../roadmap.md).
+> reports them and `principal.authorizationDetails` carries them. Every
+> flow narrows them: code, refresh, token exchange (which hands them on, see
+> [Token exchange](#token-exchange)) and the device flow (see
+> [The device flow](#the-device-flow)). See the [roadmap](../roadmap.md).
 
 ## The smallest declaration
 
@@ -163,7 +162,7 @@ GET /authorize?response_type=code&client_id=bank-app&redirect_uri=...&resource=h
 - **Prefer `/par`.** Details in a URL are not integrity protected: they land in
   logs, history and `Referer`, and the 4 KiB cap applies. Make `/par` mandatory
   for the clients that use them with `requirePushedAuthorizationRequests`.
-- The device endpoint does not read the parameter yet.
+- The device endpoint reads it too: see [The device flow](#the-device-flow).
 
 ### What the consent screen sees
 
@@ -212,7 +211,9 @@ The code and the grant hold the allowed details. A grant is one per user, client
 and resource, and a consent **replaces** its details as it replaces its scopes:
 a re-consent that leaves out a detail the standing grant holds (or changes one)
 revokes the grant's tokens first, then opens it again. A second payment consent
-therefore closes the first one's tokens. A consent with no details removes them.
+therefore closes the first one's tokens. The exception is a request that asked
+for no details: the standing grant's are then kept and nothing is revoked,
+whether the approval omits `authorizationDetails` or passes `[]`.
 
 ### A store that drops them
 
@@ -326,6 +327,35 @@ const tokenExchange: OAuthTokenExchangeOptions = {
 - The answer's `authorizationDetails` can only narrow: each element must be one of the context's, compared canonically. `[]` drops them all, absent keeps them. A detail the context did not hold is a `TypeError` (your wiring is wrong, not the request).
 - A subject token that holds details and no scope exchanges for the same resource: the new token holds the details and no scope (`scope` is `''`). A re-target of such a token is `invalid_scope`, since nothing is left to carry.
 - The exchanging client's `authorizationDetailsTypes` is not consulted: the policy is the gate.
+
+## The device flow
+
+The device authorization endpoint (`POST /device_authorization`, `oauth.authorizeDevice()`) reads `authorization_details` as `/par` does, since the body is not a URL: at most 8 KiB, the resource's types, the client's `authorizationDetailsTypes` and the type's schema, with the same refusals (`invalid_authorization_details`, status 400, JSON). A request needs at least one scope or one detail. The details are stored on the device authorization.
+
+```http
+POST /device_authorization
+Content-Type: application/x-www-form-urlencoded
+
+client_id=bank-cli&resource=https%3A%2F%2Fapi.example.com%2Fpay
+  &authorization_details=%5B%7B%22type%22%3A%22payment%22%2C%22amount%22%3A12.5%2C%22currency%22%3A%22EUR%22%7D%5D
+```
+
+The verification page sees them, like a consent screen. The user approves on **another device**, away from the one that asked, so show every detail there.
+
+```ts
+const view = await oauth.deviceRequest(userCode);
+// show view.scopes AND every one of view.authorizationDetails ([] when none were asked)
+
+// All of them (the default), or a subset, element by element and compared canonically:
+await oauth.approveDevice(user, userCode, {
+	authorizationDetails: view.authorizationDetails.filter((d) => d.type === 'payment'),
+});
+```
+
+- **A subset, never more.** `approveDevice` takes `authorizationDetails` with the rules of `approve`: a detail that was not asked for is `invalid_authorization_details`, and the code stays pending. No scope and no detail is `invalid_scope`.
+- **The grant is replaced**, as for `approve`: the new consent's details replace the standing grant's, and leaving one out revokes the grant's tokens first. One exception, the same for `approve` and `approveDevice`: a request that asked for no details keeps the standing grant's details and revokes nothing, whether the approval omits `authorizationDetails` or passes `[]`.
+- **The token carries what was approved**, intersected with the grant on every use: the `/token` answer for `device_code` has `authorization_details`, a JWT access token the claim, and introspection reports them.
+- A store that drops the details of a device authorization is a `TypeError`, checked with one read after the insert.
 
 ## JWT, introspection and the resource
 
