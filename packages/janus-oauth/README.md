@@ -680,7 +680,7 @@ example to copy.
 
 ## Traps
 
-**A store that drops authorization details widens a grant.** A transaction-scoped grant (a payment of one amount to one account) read back without its `authorizationDetails` is a broader grant than the user approved. Keep them on every record and answer a corrupt value with a throw, never as absent: the conformance cases check it ([store guide](docs/guide/store.md#authorization-details)).
+**A store that drops authorization details widens a grant.** A transaction-scoped grant (a payment of one amount to one account) read back without its `authorizationDetails` is a broader grant than the user approved. Keep them on every record and answer a corrupt value with a throw, never as absent: the conformance cases check it ([store guide](docs/guide/store.md#authorization-details)). `upsertGrant` replaces a grant's details and removes them when the new grant has none. `OAuthServer` gains a required `authorizationDetailsTypes` (`[]` for none): a hand-built server double must add it.
 
 **DPoP needs a replay cache or a nonce, and one cache across instances.** `dpop: {}` is a `TypeError`; the memory cache is per process, so several instances behind a load balancer each accept a proof once. Use `createMongoDPoPReplayCache(db)` (and `syncMongoOAuth(db)` first: four validators change). Behind a proxy the proof's `htu` is the public URL: set `issuer` to the public origin, and pass the public `url` to `authenticateRequest`. [Troubleshooting](docs/troubleshooting.md#dpop)
 
