@@ -1,6 +1,7 @@
 /** Deciding a pending device authorization: what the user sees, `approveDevice` and `denyDevice`. */
 
 import { mintId } from '@softistx/janus';
+import { assertDeviceDetailsStored } from '../authorization-details/stored';
 import type { OAuthAuthorizationDetail } from '../authorization-details/types';
 import { boundLister, checkBound } from '../bound';
 import { consentDecision, emptyConsent } from '../consent-scopes';
@@ -143,6 +144,12 @@ export async function approveDevice(
 	);
 	// Lost to a concurrent decision (or the code lapsed): nothing was written.
 	if (decided == null) throw gone();
+	await assertDeviceDetailsStored(
+		ctx,
+		userCodeHash,
+		authorizationDetails,
+		'approveDevice',
+	);
 	await settleApproval(ctx, {
 		userId,
 		pending,

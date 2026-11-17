@@ -52,6 +52,17 @@ export async function askedAuthorizationDetails(
 }
 
 /**
+ * The details of `held` that `allowed` names, each compared in its canonical
+ * form (a re-encoded detail is no held one), in `held`'s order.
+ */
+export function detailsWithin(
+	held: readonly OAuthAuthorizationDetail[],
+	allowed: readonly OAuthAuthorizationDetail[],
+): OAuthAuthorizationDetail[] {
+	return held.filter((detail) => isDetailSubset([detail], allowed));
+}
+
+/**
  * The details of the new access token: those of `standing` that `asked` names
  * when it is a subset of them (compared canonically, so a re-encoded detail is
  * no subset), else all of `standing`. Asking for one the grant does not hold is
@@ -68,5 +79,5 @@ export function narrowedAuthorizationDetails(
 			`authorization_details must be a subset of what the ${what} carries`,
 		);
 	}
-	return standing.filter((detail) => isDetailSubset([detail], asked));
+	return detailsWithin(standing, asked);
 }

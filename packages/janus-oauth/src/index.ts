@@ -147,8 +147,7 @@ export type {
 	OAuthPrincipal,
 	OAuthRefusal,
 } from './server/authenticate';
-export type * from './server/authorization-details';
-export { canonicalAuthorizationDetails } from './server/authorization-details/canonical';
+export * from './server/authorization-details';
 export type { AuthorizationView } from './server/authorize';
 export type {
 	AuthenticateClientOptions,

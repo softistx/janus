@@ -34,6 +34,24 @@ describe('canonical form of a detail', () => {
 	it('drops a key whose value is undefined, as JSON does', () => {
 		expect(canonicalJson({ a: undefined, b: 1 } as never)).toBe('{"b":1}');
 	});
+
+	it('refuses a value that is not JSON with a TypeError naming its type', () => {
+		class Money {}
+		const cases: [unknown, RegExp][] = [
+			[new Date(0), /Date/],
+			[() => 1, /function/],
+			[new Map(), /Map/],
+			[new Set(), /Set/],
+			[[undefined], /undefined/],
+			[1n, /bigint/],
+			[Symbol('x'), /symbol/],
+			[new Money(), /Money/],
+		];
+		for (const [value, named] of cases) {
+			expect(() => canonicalJson({ a: value } as never)).toThrow(TypeError);
+			expect(() => canonicalJson({ a: value } as never)).toThrow(named);
+		}
+	});
 });
 
 describe('subsets and repeats', () => {

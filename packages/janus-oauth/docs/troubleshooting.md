@@ -762,7 +762,7 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 
 ### `invalid_authorization_details`: `authorization_details[0].locations must be exactly the request's resource`
 
-**When:** a detail carries `locations` that is not the one-element list of the request's `resource`.
+**When:** a detail carries `locations` that is not the one-element list of the request's `resource`, or its type's schema answers such a `locations` (the check runs on the schema's output, the value that is stored).
 **Why:** a token is for one resource.
 **Fix:** drop `locations`, or send `["https://api.example.com/pay"]`.
 
@@ -999,9 +999,15 @@ const variables = { userCode, details: JSON.stringify(view.authorizationDetails.
 
 **When:** the `authorizationDetails` argument: an element has no `type`, or a wrong one.
 
+### `TypeError: an authorization detail holds a value that is not JSON (type Date)`
+
+**When:** a type's schema answered a detail holding a `Date`, a function, a `Map`, a `Set`, a bigint, a symbol, an `undefined` in a list or a class instance.
+**Why:** a detail is compared and stored as canonical JSON, and such a value has no faithful text. The message names the type, never the value.
+**Fix:** make the schema answer plain JSON (transform the `Date` to an ISO string).
+
 ### `TypeError: authorizeDevice: the store (<Class>) did not keep the authorizationDetails of a device authorization: ...`
 
-**When:** a store's `insertDeviceAuthorization` or `findDeviceAuthorization` dropped or changed the record's `authorizationDetails`; without the check, the user would approve a plain scope request.
+**When:** a store's `insertDeviceAuthorization`, `decideDeviceAuthorization` (`approveDevice:` in the message, read back after the decision) or `findDeviceAuthorization` dropped or changed the record's `authorizationDetails`; without the check, the user would approve a plain scope request.
 **Fix:** keep the field, as the conformance case `device.authorizationDetailsDecision` checks.
 
 ## Pushed authorization requests

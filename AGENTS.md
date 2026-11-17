@@ -229,7 +229,10 @@ Declared here so the review agent does not flag them on every pass.
   trip instead. Like the seventh it is an adapter's defect found at
   call time, never a value from a request: a store that drops the details
   would turn a transaction-scoped grant into a broader one. The message
-  carries the store's class name and no value.
+  carries the store's class name and no value. An adapter's own decode of
+  stored details (`packages/janus-oauth-mongo/src/details-field.ts`) is part
+  of the exception: a stored value that is not a JSON list of objects is an
+  adapter defect and throws a `TypeError`, not a `StoreFailure`.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own

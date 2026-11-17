@@ -3,6 +3,7 @@
 import type { OAuthTokenActor } from '../../store/types';
 import type { ResolvedAccessToken } from '../access';
 import { isDetailSubset } from '../authorization-details/canonical';
+import { detailsWithin } from '../authorization-details/narrow';
 import type { OAuthAuthorizationDetail } from '../authorization-details/types';
 import { fail } from '../errors';
 import type { OAuthTokenExchangePolicy, TokenExchangeContext } from './options';
@@ -30,7 +31,7 @@ function narrowedDetails(
 			'tokenExchange.policy answered an authorization detail the exchange does not hold: it can only narrow',
 		);
 	}
-	return held.filter((detail) => isDetailSubset([detail], answered));
+	return detailsWithin(held, answered);
 }
 
 /**

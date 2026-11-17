@@ -192,6 +192,8 @@ The page must show **who asks and for what**: `client.name` is whatever the clie
 
 **Throttle user-code entry.** There are about 2.5 x 10^10 user codes and one lives 10 minutes by default; unthrottled, a script that tries codes against the verification page can land on a live one. Install `beforeUserCodeLookup` in `oauthResolvers()` ([GraphQL](graphql.md#throttling-the-guesses)), or throttle `deviceRequest`, `approveDevice` and `denyDevice` yourself. Count the misses (a `null` from `deviceRequest`, an `OAuthError`), key them by viewer and by address, and require a signed-in user before any lookup. There is a small timing gap between a live and a dead code (the client is read only for a live one), so the throttle is required whatever the answers look like.
 
+**Answer every `approveDevice` refusal the same way.** An app wiring its own transport must answer every `approveDevice` refusal the same way (as the GraphQL `approveOAuthDeviceRequest` resolver does, `NOT_FOUND`), or a refusal tells a live code from a dead one.
+
 **Anyone holding a user code can deny it.** `denyDevice` takes no approver, as RFC 8628 has none: whoever sees the code on the device's screen can refuse it and cost the user a new request. The GraphQL field needs a signed-in viewer but does not compare it with anyone.
 
 **The hashes can be reversed offline.** The store keeps `sha256(device_code)` and `sha256(user_code)`, never the codes, but a user code has about 34 bits of entropy: a database dump lets an attacker recover the live user codes by brute force. A device code is 256 bits and cannot be recovered. Keep the store's backups as private as its tokens, and let codes lapse quickly.

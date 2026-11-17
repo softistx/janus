@@ -1,7 +1,7 @@
 /** The re-check the token grants make before they mint: grant standing, user active, scopes and details capped. */
 
 import type { OAuthGrantRecord } from '../store/types';
-import { isDetailSubset } from './authorization-details/canonical';
+import { detailsWithin } from './authorization-details/narrow';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
@@ -22,7 +22,7 @@ export function standingDetails(
 	held: readonly OAuthAuthorizationDetail[],
 	allowed: readonly OAuthAuthorizationDetail[],
 ): OAuthAuthorizationDetail[] {
-	return held.filter((detail) => isDetailSubset([detail], allowed));
+	return detailsWithin(held, allowed);
 }
 
 /**
