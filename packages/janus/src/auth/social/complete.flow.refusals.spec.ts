@@ -92,6 +92,33 @@ describe('social.complete: the flow', () => {
 		).toMatchObject({ code: 'PROVIDER_ERROR', reason: 'denied' });
 	});
 
+	it("carries the flow on a provider's own SOCIAL_STEP_UP_UNMET, spending it", async () => {
+		const { auth, google } = social();
+		const start = await auth.social.start({
+			provider: 'google',
+			returnTo: '/home',
+		});
+		google.answer(
+			'c1',
+			new SocialError('SOCIAL_STEP_UP_UNMET', 'unproven', { reason: 'acr' }),
+		);
+
+		expect(
+			await rejection(
+				auth.social.complete({
+					callback: callbackOf(start, 'c1'),
+					flow: start.flow,
+				}),
+			),
+		).toMatchObject({
+			code: 'SOCIAL_STEP_UP_UNMET',
+			provider: 'google',
+			reason: 'acr',
+			returnTo: '/home',
+			flowSpent: true,
+		});
+	});
+
 	it('refuses an identity it cannot keep, as PROVIDER_ERROR', async () => {
 		const { auth, google } = social();
 		const bad = [

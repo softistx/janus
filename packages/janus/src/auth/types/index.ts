@@ -91,10 +91,9 @@ export type {
 export type {
 	SocialApi,
 	SocialCompleted,
-	SocialFlowStart,
-	SocialLink,
 	SocialLinked,
 } from './social';
+export type { SocialFlowStart, SocialLink } from './social-flow';
 export type { SocialStepUp, SocialStepUpProof } from './social-step-up';
 export type {
 	StepUpApi,
