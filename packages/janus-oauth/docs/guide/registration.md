@@ -193,6 +193,30 @@ isMetadataClientId(url); // true: a canonical https URL with a path
 redirectUriAllowed('http://127.0.0.1:5000/callback', ['http://127.0.0.1/callback']); // true
 ```
 
+## Authorization details types
+
+`oauth.createClient()` takes `authorizationDetailsTypes`, the types of
+[authorization details](authorization-details.md) (RFC 9396) the client may use.
+It is an opt-in: absent or `[]` means none, and nothing is implied from what a
+resource declares.
+
+```ts
+await oauth.createClient({
+	name: 'Bank app',
+	redirectUris: ['https://app.example.com/callback'],
+	authorizationDetailsTypes: ['payment'],
+});
+```
+
+Each type must be declared by a resource (`resources[url].authorizationDetails`),
+else a `TypeError`; so is a list that is not strings. Repeats are dropped, and an
+empty list is stored as no field. The record keeps it as `authorizationDetailsTypes`.
+Dynamic registration and metadata documents cannot set it: `authorization_details_types`
+in a registration request is `invalid_client_metadata` ("authorization_details_types is not offered
+to dynamically registered clients"), and in a metadata document the document is refused
+("authorization_details_types is not offered to clients known by a metadata document").
+Every flow reads it: a detail whose type is not listed is `invalid_authorization_details`.
+
 ## Troubleshooting
 
 | You see | Why | Fix |

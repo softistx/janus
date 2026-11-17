@@ -34,6 +34,7 @@ describe('authenticate', () => {
 			clientName: 'Example client',
 			grantId,
 			scopes: ['read'],
+			authorizationDetails: [],
 			bound: null,
 			jkt: null,
 		});

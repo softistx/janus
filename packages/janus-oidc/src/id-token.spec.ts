@@ -4,8 +4,10 @@ import * as oauth4webapi from 'oauth4webapi';
 import {
 	authorizationCodeFlow,
 	clientId,
+	detailsSetup,
 	issuer,
 	localJwks,
+	payment,
 	query,
 	setup,
 	tokensOf,
@@ -224,5 +226,22 @@ describe('failures', () => {
 			},
 		});
 		await expect(tokensOf(env)).rejects.toThrow('directory is down');
+	});
+});
+
+describe('the ID Token and authorization details (RFC 9396)', () => {
+	test('ignores the details of the token response context: no claim, and the answer keeps them', async () => {
+		const env = await detailsSetup();
+		const tokens = await tokensOf(env, {
+			authorization_details: JSON.stringify([payment]),
+		});
+		const jwks = await localJwks(env.oauth);
+		const { payload } = await jwtVerify(tokens['id_token'] ?? '', jwks);
+		expect(payload).not.toHaveProperty('authorization_details');
+		expect(payload).not.toHaveProperty('authorizationDetails');
+		expect(Object.keys(payload).sort()).toEqual(
+			expect.arrayContaining(['aud', 'exp', 'iat', 'iss', 'sub']),
+		);
+		expect(tokens['authorization_details']).toEqual([payment] as never);
 	});
 });

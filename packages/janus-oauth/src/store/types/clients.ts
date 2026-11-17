@@ -68,4 +68,11 @@ export interface OAuthClientRecord {
 	 * but a store keeps them as written.
 	 */
 	readonly dpopBoundAccessTokens?: boolean;
+	/**
+	 * The authorization detail types (RFC 9396 §10.2: `authorization_details_types`)
+	 * the client may use. **Never implied**: absent means none, and a request
+	 * for a type outside the list is `invalid_authorization_details`. A store
+	 * keeps the list as written and answers it back; absent stays absent.
+	 */
+	readonly authorizationDetailsTypes?: readonly string[];
 }

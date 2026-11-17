@@ -1,14 +1,12 @@
 /** Deciding a pending authorization request: `approve` and `deny`. */
 
 import { assertFresh } from '@softistx/janus';
-import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
-import type {
-	OAuthAuthorizationRequestRecord,
-	OAuthBound,
-	OAuthCodeRecord,
-} from '../store/types';
+import { mintOAuthSecret } from '../secrets';
+import type { OAuthBound } from '../store/types';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { boundLister, checkBound } from './bound';
-import { consentScopes } from './consent-scopes';
+import { codeRecordOf } from './code-record';
+import { consentDecision } from './consent-scopes';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { isPushedId } from './par/request-uri';
@@ -33,6 +31,20 @@ export interface ApproveOptions {
 	 * (`invalid_scope` for more, or for none: to refuse, `deny`). Default: all of them.
 	 */
 	readonly scopes?: readonly string[];
+	/**
+	 * The authorization details (RFC 9396) the user allows: a subset of
+	 * `AuthorizationView.authorizationDetails`, element by element (compared
+	 * canonically; `invalid_authorization_details` for one that was not asked
+	 * for or was changed). Default: all of them. A request needs at least one
+	 * scope or detail allowed, so allowing neither is `invalid_scope`.
+	 *
+	 * The grant's details are replaced by these, as its scopes are: a
+	 * consent that leaves out a detail the standing grant holds revokes the
+	 * grant's tokens first. The exception is a request that asked for no
+	 * details: the standing grant's are then kept and nothing is revoked,
+	 * whether this is omitted or `[]`.
+	 */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 	/**
 	 * When the user proved who they are, carried to the ID Token's `auth_time`.
 	 * Default: `authenticatedAt` of the session, when `approve` is given the
@@ -92,45 +104,6 @@ export function validAmr(amr: unknown): readonly string[] | undefined {
 	return amr as readonly string[];
 }
 
-/** The authorization code record `approve` stores: the request's binding plus what the user proved. */
-function codeRecordOf(
-	ctx: ServerContext,
-	input: {
-		readonly code: string;
-		readonly taken: OAuthAuthorizationRequestRecord;
-		readonly userId: string;
-		readonly grantId: string;
-		readonly scopes: readonly string[];
-		readonly authTime: Date | undefined;
-		readonly amr: readonly string[] | undefined;
-		readonly acr: string | undefined;
-		readonly now: Date;
-	},
-): OAuthCodeRecord {
-	const { taken, authTime, amr, acr, now } = input;
-	return {
-		codeHash: hashOAuthSecret(input.code),
-		clientId: taken.clientId,
-		userId: input.userId,
-		grantId: input.grantId,
-		redirectUri: taken.redirectUri,
-		resource: taken.resource,
-		scopes: [...input.scopes],
-		...(taken.nonce === undefined ? {} : { nonce: taken.nonce }),
-		...(authTime === undefined
-			? {}
-			: { authTime: new Date(authTime.getTime()) }),
-		...(amr === undefined ? {} : { amr: [...amr] }),
-		...(acr === undefined ? {} : { acr }),
-		codeChallenge: taken.codeChallenge,
-		codeChallengeMethod: 'S256',
-		...(taken.dpopJkt === undefined ? {} : { dpopJkt: taken.dpopJkt }),
-		createdAt: now,
-		expiresAt: new Date(now.getTime() + ctx.codeMs),
-		consumedAt: null,
-	};
-}
-
 export async function approve(
 	ctx: ServerContext,
 	who: OAuthApprover,
@@ -152,12 +125,21 @@ export async function approve(
 	const pending = await ctx.store.findAuthorizationRequest(id);
 	const now = ctx.clock.now();
 	if (pending === null || pending.expiresAt <= now) throw gone();
-	const scopes = consentScopes(pending.scopes, options.scopes);
+	const { scopes, authorizationDetails } = consentDecision(pending, options);
 	// Only one concurrent caller gets the record: a double-submitted consent decides once.
 	const taken = await ctx.store.consumeAuthorizationRequest(id, now);
 	if (taken === null) throw gone();
 
-	const grant = await reopenGrant(ctx, userId, taken, scopes, bound, now);
+	const grant = await reopenGrant(
+		ctx,
+		userId,
+		taken,
+		scopes,
+		bound,
+		now,
+		authorizationDetails,
+		(pending.authorizationDetails ?? []).length === 0,
+	);
 	const code = mintOAuthSecret();
 	await ctx.store.insertOAuthCode(
 		codeRecordOf(ctx, {
@@ -166,6 +148,7 @@ export async function approve(
 			userId,
 			grantId: grant.id,
 			scopes,
+			authorizationDetails,
 			authTime:
 				options.authTime ??
 				('via' in who ? who.session.authenticatedAt : undefined),

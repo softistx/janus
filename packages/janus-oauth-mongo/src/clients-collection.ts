@@ -35,6 +35,8 @@ export const oauthClients = defineCollection({
 		requirePushedAuthorizationRequests: z.boolean().optional(),
 		/** Absent means not required. */
 		dpopBoundAccessTokens: z.boolean().optional(),
+		/** The authorization details types the client may use (RFC 9396 §10.2); absent means none. */
+		authorizationDetailsTypes: z.array(z.string()).optional(),
 	}),
 	indexes: [
 		{

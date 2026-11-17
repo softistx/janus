@@ -1,4 +1,5 @@
 import type { Id } from '@softistx/janus';
+import type { OAuthAuthorizationDetail } from '../../server/authorization-details/types';
 import type { OAuthClientId, OAuthGrantId } from './ids';
 
 /**
@@ -33,6 +34,10 @@ export interface OAuthGrantRecord {
 	 * (`listBoundGrants`) is handed one, and keeps it.
 	 */
 	readonly bound?: OAuthBound;
+	/**
+	 * The RFC 9396 authorization details the user allowed, replaced at each consent: `upsertGrant` sets them from the grant it is given, as it sets the scopes, and absent removes them, stored and answered verbatim (deep-copied). Absent means none, never `null` or `[]`.
+	 */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 }
 
 /** Where a paged listing starts and how many records it answers. */

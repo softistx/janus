@@ -43,6 +43,14 @@ const dpopBound = (r: {
 		? {}
 		: { dpopBoundAccessTokens: r.dpopBoundAccessTokens };
 
+/** The authorization details types a client has, only when it has them (an empty list stays empty). */
+const detailsTypes = (r: {
+	readonly authorizationDetailsTypes?: readonly string[] | undefined;
+}) =>
+	r.authorizationDetailsTypes === undefined
+		? {}
+		: { authorizationDetailsTypes: [...r.authorizationDetailsTypes] };
+
 export type ClientDocument = DocumentOf<typeof oauthClients>;
 
 export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
@@ -56,6 +64,7 @@ export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
 	...grantTypes(r),
 	...requirePar(r),
 	...dpopBound(r),
+	...detailsTypes(r),
 });
 
 export const toClient = (d: ClientDocument): OAuthClientRecord => ({
@@ -69,4 +78,5 @@ export const toClient = (d: ClientDocument): OAuthClientRecord => ({
 	...grantTypes(d),
 	...requirePar(d),
 	...dpopBound(d),
+	...detailsTypes(d),
 });

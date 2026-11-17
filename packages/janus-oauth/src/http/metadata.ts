@@ -19,6 +19,7 @@ export interface AuthorizationServerMetadata {
 		'client_secret_basic',
 	];
 	readonly scopes_supported: readonly string[];
+	readonly authorization_details_types_supported?: readonly string[];
 	readonly response_types_supported: readonly ['code'];
 	readonly response_modes_supported: readonly ['query'];
 	readonly grant_types_supported: readonly string[];
@@ -83,6 +84,12 @@ export function authorizationServerMetadata(
 			? {}
 			: { dpop_signing_alg_values_supported: oauth.dpop.algorithms }),
 		scopes_supported: oauth.scopes,
+		...(oauth.authorizationDetailsTypes.length === 0
+			? {}
+			: {
+					authorization_details_types_supported:
+						oauth.authorizationDetailsTypes,
+				}),
 		response_types_supported: ['code'],
 		response_modes_supported: ['query'],
 		grant_types_supported: [

@@ -3,6 +3,8 @@
 import { hashOAuthSecret, mintOAuthSecret } from '../../secrets';
 import type { OAuthClientRecord } from '../../store/types';
 import { DEVICE_GRANT } from '../../store/types';
+import { MAX_DETAILS_BYTES } from '../authorization-details/parse';
+import { assertDeviceDetailsStored } from '../authorization-details/stored';
 import { checkTarget } from '../authorize-params';
 import {
 	authenticateClient,
@@ -54,7 +56,13 @@ export async function authorizeDevice(
 ): Promise<OAuthDeviceAuthorization> {
 	const device = requireDevice(ctx.device);
 	const client = await deviceClient(ctx, params, credentials);
-	const { resourceUrl, scopes } = checkTarget(ctx, params, fail);
+	// The same checks as `/par` (8 KiB, types, schema, the client's opt-in): a request body, not a URL.
+	const { resourceUrl, scopes, authorizationDetails } = await checkTarget(
+		ctx,
+		params,
+		fail,
+		{ client, maxDetailsBytes: MAX_DETAILS_BYTES },
+	);
 
 	const { store } = ctx;
 	if (store.insertDeviceAuthorization === undefined) {
@@ -68,12 +76,14 @@ export async function authorizeDevice(
 		// A fresh device code per draw too: a store that refuses on the device code (a collision) is answered by another draw.
 		const deviceCode = mintOAuthSecret();
 		const userCode = generateUserCode();
+		const userCodeHash = hashUserCode(userCode);
 		const stored = await store.insertDeviceAuthorization({
 			deviceCodeHash: hashOAuthSecret(deviceCode),
-			userCodeHash: hashUserCode(userCode),
+			userCodeHash,
 			clientId: client.id,
 			resource: resourceUrl,
 			scopes,
+			...(authorizationDetails.length === 0 ? {} : { authorizationDetails }),
 			intervalMs: device.intervalMs,
 			lastPolledAt: null,
 			status: 'pending',
@@ -82,6 +92,7 @@ export async function authorizeDevice(
 			consumedAt: null,
 		});
 		if (stored !== true) continue;
+		await assertDeviceDetailsStored(ctx, userCodeHash, authorizationDetails);
 		const shown = displayUserCode(userCode);
 		const complete = new URL(device.verificationUri);
 		complete.searchParams.set('user_code', shown);

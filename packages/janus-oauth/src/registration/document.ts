@@ -25,6 +25,7 @@ export function describeDocument(
 		readonly token_endpoint_auth_method?: unknown;
 		readonly client_name?: unknown;
 		readonly grant_types?: unknown;
+		readonly authorization_details_types?: unknown;
 	};
 	if (body.client_id !== clientId) {
 		throw new ClientMetadataError(
@@ -52,6 +53,11 @@ export function describeDocument(
 	) {
 		throw fail(
 			'grant_types: the token exchange grant is not offered to clients known by a metadata document',
+		);
+	}
+	if (body.authorization_details_types !== undefined) {
+		throw fail(
+			'authorization_details_types is not offered to clients known by a metadata document',
 		);
 	}
 	const name = clientName(body.client_name);

@@ -1,5 +1,6 @@
 import { defineCollection } from '@softistx/mongo';
 import { z } from 'zod';
+import { authorizationDetails } from './collection-fields';
 
 const at = z.date();
 
@@ -26,6 +27,7 @@ export const oauthDeviceAuthorizations = defineCollection({
 		createdAt: at,
 		expiresAt: at,
 		consumedAt: at.nullable(),
+		authorizationDetails,
 		nonce: z.string().optional(),
 		authTime: at.optional(),
 		amr: z.array(z.string()).optional(),

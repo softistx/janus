@@ -37,6 +37,7 @@ export interface ClientMetadata {
 	readonly client_name?: unknown;
 	readonly require_pushed_authorization_requests?: unknown;
 	readonly dpop_bound_access_tokens?: unknown;
+	readonly authorization_details_types?: unknown;
 }
 
 export function stringList(
@@ -102,6 +103,11 @@ export function checkedMetadata(
 	}
 	const name = clientName(metadata.client_name);
 	if ('problem' in name) throw invalid(name.problem);
+	if (metadata.authorization_details_types !== undefined) {
+		throw invalid(
+			'authorization_details_types is not offered to dynamically registered clients',
+		);
+	}
 	const requirePar = metadata.require_pushed_authorization_requests;
 	if (requirePar !== undefined && typeof requirePar !== 'boolean') {
 		throw invalid('require_pushed_authorization_requests must be a boolean');

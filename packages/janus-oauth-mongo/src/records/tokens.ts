@@ -5,6 +5,7 @@ import type {
 } from '@softistx/janus-oauth';
 import type { DocumentOf } from '@softistx/mongo';
 import type { oauthAccessTokens, oauthRefreshTokens } from '../collections';
+import { detailsFromDocument, detailsToDocument } from '../details-field';
 import { actor, date, dateOrNull, jkt, openId } from '../record-fields';
 
 export type AccessDocument = DocumentOf<typeof oauthAccessTokens>;
@@ -24,6 +25,7 @@ export const toAccessDocument = (
 	revokedAt: dateOrNull(r.revokedAt),
 	...jkt(r),
 	...actor(r),
+	...detailsToDocument(r),
 	...openId(r),
 });
 
@@ -39,6 +41,7 @@ export const toAccess = (d: AccessDocument): OAuthAccessTokenRecord => ({
 	revokedAt: dateOrNull(d.revokedAt),
 	...jkt(d),
 	...actor(d),
+	...detailsFromDocument(d),
 	...openId(d),
 });
 
@@ -57,6 +60,7 @@ export const toRefreshDocument = (
 	rotatedAt: dateOrNull(r.rotatedAt),
 	revokedAt: dateOrNull(r.revokedAt),
 	...jkt(r),
+	...detailsToDocument(r),
 	...openId(r),
 });
 
@@ -73,5 +77,6 @@ export const toRefresh = (d: RefreshDocument): OAuthRefreshTokenRecord => ({
 	rotatedAt: dateOrNull(d.rotatedAt),
 	revokedAt: dateOrNull(d.revokedAt),
 	...jkt(d),
+	...detailsFromDocument(d),
 	...openId(d),
 });

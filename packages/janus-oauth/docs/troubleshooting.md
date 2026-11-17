@@ -24,8 +24,9 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
 - Bound grants: [`approve: bound must be …`](#typeerror-approve-bound-must-be--type-id--a-type-of-1-to-64-characters-and-an-id-of-1-to-200), [`the store does not implement listBoundGrants`](#typeerror-approve-the-store-does-not-implement-listboundgrants-so-it-cannot-keep-a-grants-bound-object), [GraphQL `bound` errors](#bad_user_input-and-forbidden-from-approveoauthrequest-with-bound)
 - `bearerCaller`: [`Sessions are not accepted here`](#send-an-api-key-or-an-oauth-access-token-as-authorization-bearer-token-sessions-are-not-accepted-here), [`The token is unknown, expired, revoked or for another resource.`](#the-token-is-unknown-expired-revoked-or-for-another-resource), [`The sign-in store cannot answer.`](#the-sign-in-store-cannot-answer-retry-shortly)
-- Device authorization: [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-device-authorization-grant), [`unsupported_grant_type`](#unsupported_grant_type-the-device-authorization-grant-is-not-enabled-on-this-server), [the store capability `TypeError`](#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization), [`expired_token` and `invalid_grant`](#expired_token-and-invalid_grant-on-a-device-poll), [`slow_down`](#slow_down-polled-too-fast-wait-n-seconds-between-polls), [`authorization_pending`](#authorization_pending-the-user-has-not-decided-yet), [`the user code is unknown`](#invalid_request-the-user-code-is-unknown-already-decided-or-lapsed), [`approveDevice: freshWithin is set …`](#typeerror-approvedevice-freshwithin-is-set-so-pass-the-authenticated-that-consent-or-authauthenticate-answered-not-a-bare-user)
-- Token exchange: [`unsupported_grant_type`](#unsupported_grant_type-the-token-exchange-grant-is-not-enabled-on-this-server), [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-token-exchange-grant), [a public client](#invalid_client-client-authentication-is-required-only-a-confidential-client-client_secret_basic-may-do-this), [`access_denied`](#access_denied-the-token-exchange-policy-refused-this-exchange), [the policy's answer](#typeerror-tokenexchangepolicy-must-answer--mode-delegation--impersonation-scopes--or-null), [`tokenExchange.policy must be a function`](#typeerror-createoauthserver-tokenexchangepolicy-must-be-a-function), [`createClient: …`](#typeerror-createclient-the-token-exchange-grant-needs-a-confidential-client-tokenendpointauthmethod-client_secret_basic--createclient-granttypes-lists-the-token-exchange-grant-which-needs-the-server-to-offer-it-the-tokenexchange-option-of-createoauthserver), [registration refuses the URN](#invalid_client_metadata-grant_types-the-token-exchange-grant-is-not-offered-to-dynamically-registered-clients), [the token pair](#invalid_request-subject_token-is-required--subject_token_type-is-given-without-subject_token--subject_token-is-given-without-subject_token_type--subject_token_type-must-be-urnietfparamsoauthtoken-typeaccess_token), [`requested_token_type`](#invalid_request-requested_token_type-must-be-urnietfparamsoauthtoken-typeaccess_token), [an unknown subject or actor token](#invalid_grant-the-subject-token-is-unknown-expired-or-revoked--the-actor-token-is-unknown-expired-or-revoked), [already delegated](#invalid_grant-the-subject-token-is-already-delegated-it-cannot-be-exchanged-again--the-actor-token-is-already-delegated-it-cannot-act-again), [an exchanged token as subject or actor](#invalid_grant-the-subject-token-was-itself-exchanged-it-cannot-be-exchanged-again--the-actor-token-was-itself-exchanged-it-cannot-act), [the client revoked mid-exchange](#invalid_grant-the-exchanging-client-was-deleted-or-lost-the-token-exchange-grant), [another client's actor token](#invalid_grant-the-actor-token-was-not-issued-to-the-exchanging-client), [a bound token with no proof](#invalid_grant-the-subject-token-is-bound-to-a-dpop-key-send-a-proof-of-that-key-and-the-actor-token-), [the proof's key](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-subject-token-is-bound-to-and-the-actor-token-), [`the subject token has lapsed`](#invalid_grant-the-subject-token-has-lapsed), [`scope asks for more`](#invalid_scope-scope-asks-for-more-than-the-subject-token-holds), [no scope left](#invalid_scope-no-scope-is-left-the-target-resource-offers-none-of-what-the-subject-token-holds-and-the-request-asks-for--the-policy-allows-none-of-the-requested-scopes), [`invalid_target`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for--resource-and-audience-name-different-targets)
+- Authorization details: [limits](#invalid_authorization_details-authorization_details-is-longer-than-4096-bytes--8192-bytes--is-nested-deeper-than-8-levels--holds-more-than-16-details--writes-a-key-twice-in-one-object--holds-a-number-outside-the-safe-range), [not an array of objects](#invalid_authorization_details-authorization_details-is-not-valid-json--must-be-a-non-empty-json-array--authorization_details0-must-be-a-json-object), [`type` is not one this client may use](#invalid_authorization_details-authorization_details0type-is-not-one-this-client-may-use), [the other refusals and wiring `TypeError`s](#authorization-details-rfc-9396)
+- Device authorization: [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-device-authorization-grant), [`unsupported_grant_type`](#unsupported_grant_type-the-device-authorization-grant-is-not-enabled-on-this-server), [the store capability `TypeError`](#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization), [`expired_token` and `invalid_grant`](#expired_token-and-invalid_grant-on-a-device-poll), [`slow_down`](#slow_down-polled-too-fast-wait-n-seconds-between-polls), [`authorization_pending`](#authorization_pending-the-user-has-not-decided-yet), [`the user code is unknown`](#invalid_request-the-user-code-is-unknown-already-decided-or-lapsed), [the device endpoint's `authorization_details` refusals](#invalid_authorization_details-at-the-device-endpoint-authorization_details-is-longer-than-8192-bytes--authorization_details0type-is-not-offered-for-this-resource--is-not-one-this-client-may-use), [`a detail was not asked for` on `approveDevice`](#invalid_authorization_details-a-detail-was-not-asked-for-a-user-may-allow-fewer-details-never-more-or-other-ones-approvedevice), [`allow at least one scope or authorization detail` on `approveDevice`](#invalid_scope-allow-at-least-one-scope-or-authorization-detail-or-deny-the-request-approvedevice), the GraphQL `authorizationDetails` selection: [`… is longer than 8192 bytes`](#bad_user_input-authorizationdetails-is-longer-than-8192-bytes-approveoauthdevicerequest), [`… is nested deeper than 8 levels`](#bad_user_input-authorizationdetails-is-nested-deeper-than-8-levels-approveoauthdevicerequest), [`… writes a key twice in one object`](#bad_user_input-authorizationdetails-writes-a-key-twice-in-one-object-approveoauthdevicerequest), [`… holds a number outside the safe range`](#bad_user_input-authorizationdetails-holds-a-number-outside-the-safe-range-approveoauthdevicerequest), [`… is not valid JSON`](#bad_user_input-authorizationdetails-is-not-valid-json-approveoauthdevicerequest), [`… must be a non-empty JSON array`](#bad_user_input-authorizationdetails-must-be-a-non-empty-json-array-approveoauthdevicerequest), [`… holds more than 16 details`](#bad_user_input-authorizationdetails-holds-more-than-16-details-approveoauthdevicerequest), [`…[0] must be a JSON object`](#bad_user_input-authorizationdetails0-must-be-a-json-object-approveoauthdevicerequest), [`…[0].type must be a string of 1 to 64 characters`](#bad_user_input-authorizationdetails0type-must-be-a-string-of-1-to-64-characters-approveoauthdevicerequest), [the `authorizeDevice` store `TypeError`](#typeerror-authorizedevice-the-store-class-did-not-keep-the-authorizationdetails-of-a-device-authorization-), [`approveDevice: freshWithin is set …`](#typeerror-approvedevice-freshwithin-is-set-so-pass-the-authenticated-that-consent-or-authauthenticate-answered-not-a-bare-user)
+- Token exchange: [`unsupported_grant_type`](#unsupported_grant_type-the-token-exchange-grant-is-not-enabled-on-this-server), [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-token-exchange-grant), [a public client](#invalid_client-client-authentication-is-required-only-a-confidential-client-client_secret_basic-may-do-this), [`access_denied`](#access_denied-the-token-exchange-policy-refused-this-exchange), [the policy's answer](#typeerror-tokenexchangepolicy-must-answer--mode-delegation--impersonation-scopes--or-null), [`tokenExchange.policy must be a function`](#typeerror-createoauthserver-tokenexchangepolicy-must-be-a-function), [`createClient: …`](#typeerror-createclient-the-token-exchange-grant-needs-a-confidential-client-tokenendpointauthmethod-client_secret_basic--createclient-granttypes-lists-the-token-exchange-grant-which-needs-the-server-to-offer-it-the-tokenexchange-option-of-createoauthserver), [registration refuses the URN](#invalid_client_metadata-grant_types-the-token-exchange-grant-is-not-offered-to-dynamically-registered-clients), [the token pair](#invalid_request-subject_token-is-required--subject_token_type-is-given-without-subject_token--subject_token-is-given-without-subject_token_type--subject_token_type-must-be-urnietfparamsoauthtoken-typeaccess_token), [`requested_token_type`](#invalid_request-requested_token_type-must-be-urnietfparamsoauthtoken-typeaccess_token), [an unknown subject or actor token](#invalid_grant-the-subject-token-is-unknown-expired-or-revoked--the-actor-token-is-unknown-expired-or-revoked), [already delegated](#invalid_grant-the-subject-token-is-already-delegated-it-cannot-be-exchanged-again--the-actor-token-is-already-delegated-it-cannot-act-again), [an exchanged token as subject or actor](#invalid_grant-the-subject-token-was-itself-exchanged-it-cannot-be-exchanged-again--the-actor-token-was-itself-exchanged-it-cannot-act), [the client revoked mid-exchange](#invalid_grant-the-exchanging-client-was-deleted-or-lost-the-token-exchange-grant), [another client's actor token](#invalid_grant-the-actor-token-was-not-issued-to-the-exchanging-client), [a bound token with no proof](#invalid_grant-the-subject-token-is-bound-to-a-dpop-key-send-a-proof-of-that-key-and-the-actor-token-), [the proof's key](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-subject-token-is-bound-to-and-the-actor-token-), [`the subject token has lapsed`](#invalid_grant-the-subject-token-has-lapsed), [`scope asks for more`](#invalid_scope-scope-asks-for-more-than-the-subject-token-holds), [no scope left](#invalid_scope-no-scope-is-left-the-target-resource-offers-none-of-what-the-subject-token-holds-and-the-request-asks-for--the-policy-allows-none-of-the-requested-scopes), [`invalid_target`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for--resource-and-audience-name-different-targets), [`authorization_details` sent](#invalid_request-authorization_details-is-not-accepted-at-token-exchange-the-new-token-inherits-the-subject-tokens-narrowed-by-the-policy), [a detail the policy widens](#typeerror-tokenexchangepolicy-answered-an-authorization-detail-the-exchange-does-not-hold-it-can-only-narrow), [a policy's non-list details](#typeerror-tokenexchangepolicy-answered-authorizationdetails-that-is-not-a-list-of-objects)
 - Pushed authorization requests: [`invalid_request_uri`](#invalid_request_uri-request_uri-is-unknown-already-used-or-lapsed), [`pushed authorization request required`](#invalid_request-pushed-authorization-request-required), [`this server does not offer`](#invalid_request-this-client-requires-pushed-authorization-requests-which-this-server-does-not-offer), [`lifetimes.pushedRequest`](#typeerror-createoauthserver-lifetimespushedrequest-must-not-be-longer-than-lifetimesrequest), [`createClient: requirePushedAuthorizationRequests`](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)
 - DPoP: [`this server / client requires DPoP-bound access tokens`](#invalid_dpop_proof-this-server-requires-dpop-bound-access-tokens-send-a-dpop-proof--this-client-requires-dpop-bound-access-tokens-send-a-dpop-proof), [the proof's shape and limits](#dpop), [`the proof is too old`](#invalid_dpop_proof-the-proof-is-too-old--the-proof-is-from-the-future), [`htm` / `htu`](#invalid_dpop_proof-htm-does-not-match--htu-does-not-match), [`the proof was already used`](#invalid_dpop_proof-the-proof-was-already-used), [the key a code or refresh token is bound to](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-authorization-request-announced), [`use_dpop_nonce`](#use_dpop_nonce-the-proof-needs-the-current-nonce), [a 401 `DPoP` challenge at a resource](#401-dpop-errorinvalid_token-at-a-resource), [the wiring `TypeError`s](#typeerror-createoauthserver-dpop-needs-dpopreplay-creatememorydpopreplaycache-for-a-single-instance-or-the-mongo-cache-of-janus-oauth-mongo-unless-dpopnonce-is-set)
 - Consent: [`allow at least one scope`](#invalid_scope-allow-at-least-one-scope-or-deny-the-request), [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
@@ -693,7 +694,7 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 
 ### `invalid_scope`: `allow at least one scope, or deny the request`
 
-**When:** `approve` or `approveDevice` with `scopes: []` (GraphQL: `BAD_USER_INPUT` from `approveOAuthRequest` or `approveOAuthDeviceRequest` with `scopes: []`).
+**When:** `approve` or `approveDevice` with `scopes: []` (GraphQL: `approveOAuthRequest` with `scopes: []` answers `BAD_USER_INPUT`; `approveOAuthDeviceRequest` answers `BAD_USER_INPUT` before the code is looked up only for `scopes: []` with no non-empty `authorizationDetails` selected, whatever the code, and `NOT_FOUND` when the server then finds nothing allowed: see [the device entry](#invalid_scope-allow-at-least-one-scope-or-authorization-detail-or-deny-the-request-approvedevice)).
 
 **Why:** an empty consent used to narrow the user's standing grant to nothing, revoke its tokens and then fail. It is refused before anything is decided, so the request stays pending and the grant keeps its tokens.
 
@@ -714,6 +715,151 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 **Why:** a request is consumed atomically by its first decision.
 
 **Fix:** restart from `/authorize`; lengthen `lifetimes.request` if users are slow.
+
+## Authorization details (RFC 9396)
+
+`/authorize`, `/par`, consent, the token endpoint (code and refresh grants), JWT
+access tokens, introspection and the resource read `authorization_details`; token
+exchange inherits and narrows them; the device flow asks for and narrows them too (see the
+[guide](guide/authorization-details.md)).
+Refusals at `/authorize` are redirected, at `/par` answered as JSON.
+
+### `invalid_authorization_details`: `authorization_details is longer than 4096 bytes` / `... 8192 bytes` / `is nested deeper than 8 levels` / `holds more than 16 details` / `writes a key twice in one object` / `holds a number outside the safe range`
+
+**When:** the parameter breaks one of the fixed limits: 4096 bytes at `/authorize`, 8192 elsewhere (bytes, not characters), 8 levels of nesting, 16 details, a key written twice in one object, or a number that is not finite or is past `Number.MAX_SAFE_INTEGER` (`1e400`, `12345678901234567890`).
+**Why:** each is a way two parsers read the same text differently, or a way to make the request big. The description never quotes what the client sent.
+**Fix:** send fewer or smaller details; write numbers as strings when they exceed 2^53; do not repeat a key. A request too big for a URL goes to `/par` (8 KiB).
+
+### `invalid_authorization_details`: `authorization_details is not valid JSON` / `must be a non-empty JSON array` / `authorization_details[0] must be a JSON object`
+
+**When:** the parameter is not JSON, is `{}`, `[]` or a string, or an element is not an object.
+**Why:** RFC 9396 §2 wants a JSON array of objects.
+**Fix:** `authorization_details=[{"type":"payment","amount":12.5,"currency":"EUR"}]`, URL-encoded in a query.
+
+### `invalid_authorization_details`: `authorization_details[0].type must be a string of 1 to 64 characters`
+
+**When:** a detail has no `type`, a numeric one, an empty one or one over 64 characters.
+**Fix:** give every detail a string `type` the resource declares.
+
+### `invalid_authorization_details`: `authorization_details[0].type is not offered for this resource`
+
+**When:** no `resources[url].authorizationDetails` of the request's resource declares that `type`.
+**Fix:** declare it, or send a type the metadata lists in `authorization_details_types_supported`:
+
+```ts
+resources: { 'https://api.example.com/pay': { scopes: ['read'], authorizationDetails: { payment: { schema } } } },
+```
+
+### `invalid_authorization_details`: `authorization_details[0].type is not one this client may use`
+
+**When:** the type is declared, but the client did not opt into it.
+**Why:** the client's `authorizationDetailsTypes` is never implied: absent or `[]` means none.
+**Fix:** list the type when the client is made (a client already stored needs its record updated):
+
+```ts
+await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authorizationDetailsTypes: ['payment'] });
+```
+
+### `invalid_authorization_details`: `authorization_details[0].locations must be exactly the request's resource`
+
+**When:** a detail carries `locations` that is not the one-element list of the request's `resource`, or its type's schema answers such a `locations` (the check runs on the schema's output, the value that is stored).
+**Why:** a token is for one resource.
+**Fix:** drop `locations`, or send `["https://api.example.com/pay"]`.
+
+### `invalid_authorization_details`: `authorization_details[0] does not match its type's schema (1 issue)`
+
+**When:** the detail fails the Standard Schema the resource declared. The count is the schema's issue count; no value is quoted.
+**Fix:** read the schema you wrote (`amount` positive, `currency` three letters, no extra field with `z.strictObject`).
+
+### `invalid_request`: `authorization_details is not supported by this server`
+
+**When:** a request carries `authorization_details` and no resource declares a type.
+**Fix:** declare at least one type on a resource (`resources[url].authorizationDetails`), or stop sending the parameter.
+
+### `invalid_authorization_details`: `authorization_details is repeated`
+
+**When:** the parameter appears twice in the query or body.
+**Fix:** send it once, as one JSON array.
+
+### `invalid_scope`: `scope or authorization_details is required: ask for at least one scope this resource offers, or an authorization detail`
+
+**When:** a request for a resource that declares types has neither a scope nor a detail. (On a resource with no type the older `scope is required: ask for at least one scope this resource offers` stays.)
+**Fix:** send a scope, or an `authorization_details` array.
+
+### `invalid_authorization_details`: `a detail was not asked for: a user may allow fewer details, never more or other ones`
+
+**When:** `approve` is given an `authorizationDetails` element that is not, in canonical form, one of the request's (an extra detail, or an `amount` changed). The request stays pending.
+**Why:** a consent may only narrow what the client asked for and the server validated.
+**Fix:** pass elements of `view.authorizationDetails` (or omit the option to allow all).
+
+### `invalid_scope`: `allow at least one scope or authorization detail, or deny the request`
+
+**When:** the request asked for details and `approve` allows no scope and no detail.
+**Fix:** `deny` to refuse, or allow at least one.
+
+### `TypeError: approve: authorizationDetails must be an array`
+
+**When:** `approve` got an `authorizationDetails` that is not an array.
+
+### `TypeError: approve: the store (<Class>) did not keep the authorizationDetails of a grant: ...` (`approveDevice:` for a device approval) / `authorize: the store (<Class>) did not keep the authorizationDetails of an authorization request: ...`
+
+**When:** the server wrote a request or a grant with details (or replaced a grant's details) and the store read it back with others.
+**Why:** a store that rebuilds records field by field and forgot `authorizationDetails` would silently widen a transaction-scoped grant. The message names the store's class and no value.
+**Fix:** keep the field on `insertAuthorizationRequest`/`findAuthorizationRequest` and `upsertGrant`/`findGrant` (set, replace and remove); run the [conformance cases](guide/store.md#authorization-details).
+
+### `invalid_authorization_details`: `authorization_details must be a subset of what the code carries` (or `the refresh token carries`)
+
+**When:** `/token` got an `authorization_details` with an element that is not, in canonical form, one the code or the refresh token holds. On a refresh nothing is spent: the refresh token stays usable, so retry with a subset or without the parameter.
+**Why:** the token endpoint may only narrow (RFC 9396 section 6.1). The comparison is against the details the code holds that the grant still allows, and a non-subset **spends the code** (a malformed, undeclared or schema-invalid parameter does not: it is refused first).
+**Fix:** send elements of the details the user allowed, or omit the parameter to get them all; after a non-subset the code is gone, so start a new authorization.
+
+### `invalid_request`: `authorization_details is not supported by this server`
+
+**When:** `/token` got `authorization_details` while no resource declares a type.
+**Fix:** declare `resources[url].authorizationDetails`, or drop the parameter.
+
+### `invalid_grant`: `the grant no longer allows any scope or authorization detail of this code` (`token` on a refresh; `scope` only when no detail is involved)
+
+**When:** the grant lost, since the consent, every scope and every detail the code carries.
+**Why:** a token is live on a scope or a detail; with neither left there is nothing to issue.
+**Fix:** start a new authorization.
+
+### `TypeError: token: the store (<Class>) did not keep the authorizationDetails of an access token / a refresh token ...`
+
+**When:** the token endpoint read back an access token or a refresh token that should hold details and they were missing. A code is not read back; the `codes.authorizationDetailsRoundTrip` conformance case checks the store keeps its details.
+**Why:** a store that rebuilt records field by field and forgot `authorizationDetails` would issue a wider token. The message names the class and no value.
+**Fix:** keep the field on `insertAccessToken`/`findAccessToken` and `insertRefreshToken`/`rotateRefreshToken`/`findRefreshToken`; run the [conformance cases](guide/store.md#authorization-details).
+
+### `TypeError: createOAuthServer: the tokenResponse hook returned "authorization_details", a standard token field it may not set` / `createOAuthServer: accessTokens.claims cannot set the reserved claim 'authorization_details'`
+
+**When:** a hook returned `authorization_details` (a reserved claim and a standard token field).
+**Fix:** read `context.authorizationDetails` and leave the field out of the hook's answer.
+
+### `TypeError: authorizationDetails: a type schema must answer an object that keeps its type`
+
+**When:** a declared schema's output is not an object, or its `type` differs from the detail's.
+**Why:** a bug in the application's schema (a transform that drops or renames `type`), so it is a `TypeError`, not a refusal.
+**Fix:** keep `type` in the output (`z.literal('payment')`).
+
+### `TypeError: createOAuthServer: resources["<url>"].authorizationDetails ...`
+
+**When:** `createOAuthServer` is called with `authorizationDetails` that is not an object (`must be an object of types`), a type name of 0 or over 64 characters (`a type name must be 1 to 64 characters`), a type with no Standard Schema (`["payment"].schema must be a Standard Schema`), or a resource with no scope and no type (`resources["<url>"].scopes is empty: ...`).
+**Fix:** `authorizationDetails: { payment: { schema } }` with a Zod, Valibot or ArkType schema; list `scopes`, or declare a type.
+
+### `TypeError: createClient: authorizationDetailsTypes lists a type no resource declares (resources[url].authorizationDetails of createOAuthServer)` / `authorizationDetailsTypes must be a list of strings`
+
+**When:** a client lists a type no resource declares, or the list is not strings.
+**Fix:** declare the type on a resource first; pass `['payment']`.
+
+### `invalid_client_metadata`: `authorization_details_types is not offered to dynamically registered clients`
+
+**When:** a dynamic registration request, or a client metadata document (`authorization_details_types is not offered to clients known by a metadata document`), sets `authorization_details_types`.
+**Fix:** drop the field; make the client with `oauth.createClient({ authorizationDetailsTypes })`.
+
+### `TypeError: an authorization detail holds a number outside the safe range`
+
+**When:** `canonicalAuthorizationDetails()` (or the server's own canonical form) or a detail compare meets `NaN`, an infinity or a number past `Number.MAX_SAFE_INTEGER`.
+**Fix:** hold such values as strings.
 
 ## Device authorization
 
@@ -780,7 +926,7 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? ['au
 
 ### `invalid_request`: `the user code is unknown, already decided, or lapsed`
 
-**When:** `approveDevice` or `denyDevice`; in GraphQL the same case is `NOT_FOUND`, "The authorization request was not found", for every miss (also an unasked scope on approve).
+**When:** `approveDevice` or `denyDevice`; in GraphQL the same case is `NOT_FOUND`, "The authorization request was not found", for every miss (also an unasked scope or authorization detail on approve, and an empty consent after the lookup).
 **Why:** the code was mistyped, lapsed, decided already (a double submit decides once), or its request is another server's. `deviceRequest` answers `null` in these cases.
 **Fix:** ask the user to read the code again, or the device to start a new request. If real users meet it often, check that your page does not add characters: dashes, spaces and case are ignored, other characters are not.
 
@@ -788,6 +934,81 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? ['au
 
 **When:** `approveDevice(user, …)` on a server with `freshWithin`.
 **Fix:** pass the `Authenticated` of the signed-in session, as for [`approve`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated); a stale session throws `StepUpRequiredError` ([`STEP_UP_REQUIRED`](#step_up_required-on-approve)), which `approveOAuthDeviceRequest` answers too.
+
+### `invalid_authorization_details` at the device endpoint: `authorization_details is longer than 8192 bytes` / `authorization_details[0].type is not offered for this resource` / `... is not one this client may use`
+
+**When:** `POST /device_authorization` (`oauth.authorizeDevice()`) carries `authorization_details` that breaks a limit, names a type the resource does not declare, or one the client's `authorizationDetailsTypes` does not list. The checks are the ones of `/par`, with the 8 KiB cap.
+**Fix:** send at most 8 KiB and only declared types, and list the types on the client (`createClient({ authorizationDetailsTypes })`). The refusal names a shape, never a value.
+
+### `invalid_authorization_details`: `a detail was not asked for: a user may allow fewer details, never more or other ones` (`approveDevice`)
+
+**When:** `approveDevice(who, userCode, { authorizationDetails })` names a detail the device authorization did not ask for, or one that was changed. The code stays pending.
+**Fix:** pass elements of `deviceRequest(userCode).authorizationDetails` (a subset); omit the option to allow all.
+
+### `invalid_scope`: `allow at least one scope or authorization detail, or deny the request` (`approveDevice`)
+
+**When:** the approval allows no scope and no detail.
+**Fix:** to refuse, call `denyDevice(userCode)`.
+**In GraphQL:** `approveOAuthDeviceRequest` with `scopes: []` and no selected detail (no `authorizationDetails`, or `"[]"`) is `BAD_USER_INPUT` with this message, before the code is looked up and whatever the code, so it does not tell a live code from a dead one. Any other case this error covers after the lookup (for example `authorizationDetails: "[]"` with `scopes` omitted on a request that asked only for details) is `NOT_FOUND`, like an unasked scope or detail. A request that asked only for details is approved by omitting `scopes`, or with `scopes: []` and a non-empty selection.
+
+### The `authorizationDetails` argument of `approveOAuthDeviceRequest`
+
+The nine entries below share one shape. The argument is a JSON array string of the details to allow, read with the limits of every authorization details input (8 KiB, 16 details, 8 levels, no repeated key, numbers in the safe range). The message gives the shape, never a value, and nothing is decided: the request stays pending.
+
+**Fix, for all of them:** send `JSON.stringify` of elements taken from `oauthDeviceRequest`'s `authorizationDetails` (a subset), or omit the argument to allow all of them. `"[]"` allows no detail.
+
+```ts
+const view = await oauth.deviceRequest(userCode);
+// variables of the mutation: allow the first detail only
+const variables = { userCode, details: JSON.stringify(view.authorizationDetails.slice(0, 1)) };
+```
+
+### `BAD_USER_INPUT`: `authorizationDetails is longer than 8192 bytes` (`approveOAuthDeviceRequest`)
+
+**When:** the `authorizationDetails` argument: the string is over 8 KiB.
+
+### `BAD_USER_INPUT`: `authorizationDetails is nested deeper than 8 levels` (`approveOAuthDeviceRequest`)
+
+**When:** the `authorizationDetails` argument: arrays or objects nest past 8 levels.
+
+### `BAD_USER_INPUT`: `authorizationDetails writes a key twice in one object` (`approveOAuthDeviceRequest`)
+
+**When:** the `authorizationDetails` argument: an object repeats a key.
+
+### `BAD_USER_INPUT`: `authorizationDetails holds a number outside the safe range` (`approveOAuthDeviceRequest`)
+
+**When:** the `authorizationDetails` argument: a number is not finite or past 2^53 - 1.
+
+### `BAD_USER_INPUT`: `authorizationDetails is not valid JSON` (`approveOAuthDeviceRequest`)
+
+**When:** the `authorizationDetails` argument: the string does not parse.
+
+### `BAD_USER_INPUT`: `authorizationDetails must be a non-empty JSON array` (`approveOAuthDeviceRequest`)
+
+**When:** the `authorizationDetails` argument: the string is JSON but not an array.
+
+### `BAD_USER_INPUT`: `authorizationDetails holds more than 16 details` (`approveOAuthDeviceRequest`)
+
+**When:** the `authorizationDetails` argument: the array has over 16 elements.
+
+### `BAD_USER_INPUT`: `authorizationDetails[0] must be a JSON object` (`approveOAuthDeviceRequest`)
+
+**When:** the `authorizationDetails` argument: an element is not an object.
+
+### `BAD_USER_INPUT`: `authorizationDetails[0].type must be a string of 1 to 64 characters` (`approveOAuthDeviceRequest`)
+
+**When:** the `authorizationDetails` argument: an element has no `type`, or a wrong one.
+
+### `TypeError: an authorization detail holds a value that is not JSON (type Date)`
+
+**When:** a type's schema answered a detail holding a `Date`, a function, a `Map`, a `Set`, a bigint, a symbol, an `undefined` in a list or a class instance.
+**Why:** a detail is compared and stored as canonical JSON, and such a value has no faithful text. The message names the type, never the value.
+**Fix:** make the schema answer plain JSON (transform the `Date` to an ISO string).
+
+### `TypeError: authorizeDevice: the store (<Class>) did not keep the authorizationDetails of a device authorization: ...`
+
+**When:** a store's `insertDeviceAuthorization`, `decideDeviceAuthorization` (`approveDevice:` in the message, read back after the decision) or `findDeviceAuthorization` dropped or changed the record's `authorizationDetails`; without the check, the user would approve a plain scope request.
+**Fix:** keep the field, as the conformance case `device.authorizationDetailsDecision` checks.
 
 ## Pushed authorization requests
 
@@ -856,11 +1077,29 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 **Why:** `tokenExchange.policy` answered `null`.
 **Fix:** decide in the policy from what it is given (`clientId`, `subject.clientId`, `subject.userId`, `subject.scopes`, `actor`, `scopes`, `resource`), and log it there: the client is told no more.
 
-### `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes? } or null`
+### `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes?, authorizationDetails? } or null`
 
 **When:** the exchange, after the policy ran.
 **Why:** the policy returned something else (`undefined` for a path that forgot to return, `true`, a mode that is misspelled, or `scopes` that is not an array, such as a string).
 **Fix:** return the object, or `null` to refuse.
+
+### `invalid_request`: `authorization_details is not accepted at token exchange: the new token inherits the subject token's, narrowed by the policy`
+
+**When:** the exchange, with an `authorization_details` parameter (even an empty one).
+**Why:** a token exchange never takes details from the request: the new token inherits the subject token's, and the policy narrows them.
+**Fix:** drop the parameter. To keep fewer details, answer `authorizationDetails` from `tokenExchange.policy`; to ask for others, run a new authorization.
+
+### `TypeError: tokenExchange.policy answered an authorization detail the exchange does not hold: it can only narrow`
+
+**When:** the exchange, after the policy ran, and it answered `authorizationDetails`.
+**Why:** an element of the answer is not one of the context's `authorizationDetails` (compared canonically): a made-up detail, a re-encoded one, or one answered while the exchange re-targets another resource, where none is inherited.
+**Fix:** answer a subset of `context.authorizationDetails`: `authorizationDetails: context.authorizationDetails.filter(...)`.
+
+### `TypeError: tokenExchange.policy answered authorizationDetails that is not a list of objects`
+
+**When:** the exchange, after the policy ran.
+**Why:** the answer's `authorizationDetails` is a string, a single object, or a list holding something that is not an object.
+**Fix:** answer an array of the context's detail objects, or leave the field out to keep them.
 
 ### `TypeError: createOAuthServer: tokenExchange.policy must be a function`
 
@@ -946,10 +1185,10 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 **Why:** an exchange only narrows, and the ceiling is the scopes the subject token's grant still allows (a scope withdrawn since is not held).
 **Fix:** ask for a subset of `subject.scopes`, or omit `scope` to take them all.
 
-### `invalid_scope`: `no scope is left: the target resource offers none of what the subject token holds and the request asks for` / `the policy allows none of the requested scopes`
+### `invalid_scope`: `no scope is left: the target resource offers none of what the subject token holds and the request asks for` / `the policy left no scope and no authorization detail`
 
 **When:** the exchange, after the scopes were cut.
-**Why:** the intersection of the subject token's scopes, the request's `scope`, the target resource's scopes and (for the second message) the policy's `scopes` is empty.
+**Why:** the intersection of the subject token's scopes, the request's `scope`, the target resource's scopes and (for the second message) the policy's `scopes` is empty, and no authorization detail is left to carry the token (details are inherited only on the subject's own resource, and the policy may drop them).
 **Fix:** target a resource that offers one of them, or answer scopes the request can reach from the policy.
 
 ### `invalid_target`: `resource is not one this server issues tokens for` / `resource and audience name different targets`

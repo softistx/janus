@@ -1,7 +1,10 @@
 /** The token endpoint's `device_code` grant (RFC 8628 §3.4 and §3.5). */
 
 import { hashOAuthSecret } from '../../secrets';
-import type { OAuthDevicePoll } from '../../store/types';
+import type {
+	OAuthDeviceAuthorizationRecord,
+	OAuthDevicePoll,
+} from '../../store/types';
 import { DEVICE_GRANT } from '../../store/types';
 import type { OAuthClientCredentials } from '../client-auth';
 import { issuesRefreshToken } from '../client-grants';
@@ -12,7 +15,7 @@ import { fail } from '../errors';
 import type { OAuthTokenResponse } from '../exchange';
 import type { ServerContext } from '../options';
 import { type OAuthParams, param } from '../params';
-import { standingScopes } from '../standing';
+import { standingAccess } from '../standing';
 import { openIdOf } from '../token-builders';
 import { tokenResponse } from '../token-response';
 import { mintForGrant, signingKeyFor, storeTokens } from '../tokens';
@@ -45,6 +48,37 @@ async function pollOutcome(
 			}
 			throw fail('invalid_grant')('the device code was already used');
 	}
+}
+
+/** What an approved record may still open: its standing scopes and details, and the facts the tokens carry. */
+async function openApproval(
+	ctx: ServerContext,
+	stored: OAuthDeviceAuthorizationRecord,
+) {
+	const { grantId, userId } = stored;
+	if (grantId === undefined || userId === undefined) {
+		throw fail('invalid_grant')('the device authorization carries no approval');
+	}
+	const standing = await standingAccess(
+		ctx,
+		{
+			grantId,
+			userId,
+			scopes: stored.scopes,
+			...(stored.authorizationDetails === undefined
+				? {}
+				: { authorizationDetails: stored.authorizationDetails }),
+		},
+		'device authorization',
+	);
+	const source = {
+		...openIdOf(stored),
+		grantId,
+		userId,
+		clientId: stored.clientId,
+		resource: stored.resource,
+	};
+	return { source, standing };
 }
 
 export async function exchangeDeviceCode(
@@ -83,22 +117,9 @@ export async function exchangeDeviceCode(
 	if (stored.expiresAt.getTime() <= now.getTime()) {
 		throw fail('expired_token')('the device code has lapsed');
 	}
-	const { grantId, userId } = stored;
-	if (grantId === undefined || userId === undefined) {
-		throw fail('invalid_grant')('the device authorization carries no approval');
-	}
-	const scopes = await standingScopes(
-		ctx,
-		{ grantId, userId, scopes: stored.scopes },
-		'device authorization',
-	);
-	const source = {
-		...openIdOf(stored),
-		grantId,
-		userId,
-		clientId: stored.clientId,
-		resource: stored.resource,
-	};
+	const { source, standing } = await openApproval(ctx, stored);
+	const { scopes } = standing;
+	const { grantId } = source;
 	const tokens = await mintForGrant(
 		ctx,
 		source,
@@ -106,7 +127,10 @@ export async function exchangeDeviceCode(
 		signingKey,
 		now,
 		bindingFor(client, jkt),
-		{ refresh: issuesRefreshToken(client) },
+		{
+			refresh: issuesRefreshToken(client),
+			authorizationDetails: standing.authorizationDetails,
+		},
 	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...source,

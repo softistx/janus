@@ -79,6 +79,10 @@ type OAuthRequest {
 	"""
 	scopes: [OAuthScope!]!
 	"""
+	The authorization details (RFC 9396) the client asked for, validated, as a JSON array string such as \`[{"type":"payment_initiation","actions":["initiate"]}]\`; null when it asked for none. **Render every one**: approving allows all of them.
+	"""
+	authorizationDetails: String
+	"""
 	When the request lapses, as an ISO-8601 string.
 	"""
 	expiresAt: String!

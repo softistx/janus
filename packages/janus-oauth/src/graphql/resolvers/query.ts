@@ -1,4 +1,5 @@
 import type { OAuthBound } from '../../store/types';
+import { detailsJson } from './details';
 import { clientOf, type ResolverKit } from './shared';
 import type { OAuthGraphQLContext, OAuthResolver } from './types';
 
@@ -18,6 +19,7 @@ export function queryResolvers<Ctx extends OAuthGraphQLContext>(
 				redirectUri: view.redirectUri,
 				redirectHost: new URL(view.redirectUri).host,
 				scopes: view.scopes.map(label),
+				authorizationDetails: detailsJson(view.authorizationDetails),
 				expiresAt: view.expiresAt.toISOString(),
 			};
 		},

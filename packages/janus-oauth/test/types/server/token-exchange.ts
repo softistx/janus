@@ -89,3 +89,28 @@ declare const context: OAuthTokenExchangeContext;
 context.subject.userId = 'someone-else';
 // @ts-expect-error scopes is a read-only list
 context.scopes.push('admin');
+
+// The policy may narrow the authorization details (RFC 9396), as a list of them.
+const narrowed: OAuthTokenExchangePolicy = {
+	mode: 'delegation',
+	authorizationDetails: context.authorizationDetails.filter(
+		(d) => d.type === 'payment',
+	),
+};
+void narrowed;
+const stringDetails: OAuthTokenExchangePolicy = {
+	mode: 'delegation',
+	// @ts-expect-error authorizationDetails is a list of details, not wire text
+	authorizationDetails: '[{"type":"payment"}]',
+};
+void stringDetails;
+// @ts-expect-error authorizationDetails is a read-only list
+context.authorizationDetails.push({ type: 'payment' });
+// @ts-expect-error a hand-built subject must carry its authorizationDetails
+const subject: OAuthTokenExchangeContext['subject'] = {
+	userId: 'user-1',
+	clientId: 'client-1',
+	scopes: ['read'],
+	resource: 'https://api.example.test',
+};
+void subject;

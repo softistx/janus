@@ -1,6 +1,8 @@
 /** The pushed authorization request endpoint (RFC 9126 §2.1): a client sends its request to the server, not through the browser. */
 
 import { hashOAuthSecret, mintOAuthSecret } from '../../secrets';
+import { MAX_DETAILS_BYTES } from '../authorization-details/parse';
+import { assertRequestDetailsStored } from '../authorization-details/stored';
 import { checkAuthorizationParams } from '../authorize-params';
 import {
 	authenticateClient,
@@ -62,19 +64,29 @@ export async function pushAuthorizationRequest(
 			'request_uri must not be sent to the pushed authorization request endpoint',
 		);
 	}
-	const checked = checkAuthorizationParams(ctx, client, params, plain);
+	const checked = await checkAuthorizationParams(
+		ctx,
+		client,
+		params,
+		plain,
+		MAX_DETAILS_BYTES,
+	);
 
 	// After the client and the parameters, before anything is stored.
 	const dpopJkt = await pushedDpopJkt(ctx, checked.dpopJkt, dpop);
 
 	const secret = mintOAuthSecret();
 	const now = ctx.clock.now();
+	const id = PAR_ID_PREFIX + hashOAuthSecret(secret);
 	await ctx.store.insertAuthorizationRequest({
-		id: PAR_ID_PREFIX + hashOAuthSecret(secret),
+		id,
 		clientId: client.id,
 		redirectUri: checked.redirectUri,
 		resource: checked.resource,
 		scopes: checked.scopes,
+		...(checked.authorizationDetails.length === 0
+			? {}
+			: { authorizationDetails: checked.authorizationDetails }),
 		state: checked.state,
 		...(checked.nonce === undefined ? {} : { nonce: checked.nonce }),
 		codeChallenge: checked.challenge,
@@ -83,6 +95,7 @@ export async function pushAuthorizationRequest(
 		createdAt: now,
 		expiresAt: new Date(now.getTime() + par.pushedRequestMs),
 	});
+	await assertRequestDetailsStored(ctx, id, checked.authorizationDetails);
 	return {
 		requestUri: REQUEST_URI_PREFIX + secret,
 		expiresIn: Math.floor(par.pushedRequestMs / 1000),

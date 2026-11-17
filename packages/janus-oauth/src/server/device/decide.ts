@@ -1,8 +1,10 @@
 /** Deciding a pending device authorization: what the user sees, `approveDevice` and `denyDevice`. */
 
 import { mintId } from '@softistx/janus';
+import { assertDeviceDetailsStored } from '../authorization-details/stored';
+import type { OAuthAuthorizationDetail } from '../authorization-details/types';
 import { boundLister, checkBound } from '../bound';
-import { consentScopes, emptyConsent } from '../consent-scopes';
+import { consentDecision, emptyConsent } from '../consent-scopes';
 import {
 	type ApproveOptions,
 	assertApproverFresh,
@@ -11,7 +13,7 @@ import {
 } from '../decide';
 import { OAuthError } from '../errors';
 import type { ServerContext } from '../options';
-import { settleApproval } from '../reopen-grant';
+import { settleApproval, settledDetails } from '../reopen-grant';
 import { requireDevice } from './options';
 import { hashUserCode } from './user-code';
 
@@ -21,6 +23,13 @@ export interface OAuthDeviceRequestView {
 	readonly resource: string;
 	/** What the client asked for; `approveDevice` may allow a subset. */
 	readonly scopes: readonly string[];
+	/**
+	 * The authorization details (RFC 9396) the client asked for, validated:
+	 * `[]` when it asked for none. **Render every one** on the verification
+	 * page, on the device the user holds: `approveDevice` may allow fewer
+	 * (`authorizationDetails`), never more, and allows all of them by default.
+	 */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	readonly expiresAt: Date;
 }
 
@@ -29,6 +38,19 @@ const gone = () =>
 		'invalid_request',
 		'the user code is unknown, already decided, or lapsed',
 	);
+
+/**
+ * What a dead code answers: `{ scopes: [] }` alone is refused as an empty
+ * consent for a live code that asked for no details, so it is refused the
+ * same way here, and a dead code stays indistinguishable from a live one
+ * that cannot be approved this way.
+ */
+function unlessEmptyScopes(options: ApproveOptions): OAuthError {
+	return options.scopes?.length === 0 &&
+		options.authorizationDetails === undefined
+		? emptyConsent()
+		: gone();
+}
 
 /** The pending request `userCode` names, or `null` when unknown, decided or lapsed. */
 export async function deviceRequest(
@@ -52,13 +74,16 @@ export async function deviceRequest(
 		client: { id: client.id, name: client.name },
 		resource: record.resource,
 		scopes: [...record.scopes],
+		authorizationDetails: structuredClone(record.authorizationDetails ?? []),
 		expiresAt: record.expiresAt,
 	};
 }
 
 /**
- * The user allows the request: all its scopes, or a subset (the subset rule
- * is the server's; the store stores what it is given).
+ * The user allows the request: all its scopes and authorization details, or
+ * a subset of each (the subset rule is the server's, and the same as
+ * `approve`'s; the store stores what it is given). `invalid_scope` or
+ * `invalid_authorization_details` for more than was asked.
  */
 export async function approveDevice(
 	ctx: ServerContext,
@@ -68,7 +93,12 @@ export async function approveDevice(
 ): Promise<{ readonly grantId: string }> {
 	requireDevice(ctx.device);
 	// Before the user code is looked up: an empty list must not tell a live code from a dead one.
-	if (options.scopes?.length === 0) throw emptyConsent();
+	if (
+		options.scopes?.length === 0 &&
+		options.authorizationDetails?.length === 0
+	) {
+		throw emptyConsent();
+	}
 	const userId = 'via' in who ? who.user.id : who.id;
 	const amr = validAmr(options.amr);
 	const bound = checkBound(options.bound, 'approveDevice');
@@ -83,9 +113,9 @@ export async function approveDevice(
 		pending.status !== 'pending' ||
 		pending.expiresAt <= now
 	) {
-		throw gone();
+		throw unlessEmptyScopes(options);
 	}
-	const scopes = consentScopes(pending.scopes, options.scopes);
+	const { scopes, authorizationDetails } = consentDecision(pending, options);
 	// The standing grant keeps its id, so the approval can name it before the
 	// grant is touched: the decision is the only write that can lose a race,
 	// and a loser writes nothing.
@@ -105,6 +135,7 @@ export async function approveDevice(
 			userId,
 			grantId,
 			scopes,
+			...(authorizationDetails.length === 0 ? {} : { authorizationDetails }),
 			...(authTime === undefined ? {} : { authTime: new Date(authTime) }),
 			...(amr === undefined ? {} : { amr: [...amr] }),
 			...(options.acr === undefined ? {} : { acr: options.acr }),
@@ -113,11 +144,22 @@ export async function approveDevice(
 	);
 	// Lost to a concurrent decision (or the code lapsed): nothing was written.
 	if (decided == null) throw gone();
+	await assertDeviceDetailsStored(
+		ctx,
+		userCodeHash,
+		authorizationDetails,
+		'approveDevice',
+	);
 	await settleApproval(ctx, {
 		userId,
 		pending,
 		standing,
 		scopes,
+		authorizationDetails: settledDetails(
+			authorizationDetails,
+			(pending.authorizationDetails ?? []).length === 0,
+			standing,
+		),
 		bound,
 		now,
 		grantId,

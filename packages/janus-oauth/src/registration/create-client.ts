@@ -44,6 +44,12 @@ export interface OAuthNewClient {
 	 * option, else a token request of this client is a `TypeError`.
 	 */
 	readonly dpopBoundAccessTokens?: boolean;
+	/**
+	 * The authorization detail types (RFC 9396) the client may use; each must
+	 * be declared by a resource (`resources[url].authorizationDetails`), else a
+	 * `TypeError`. Never implied: absent or `[]` means the client may use none.
+	 */
+	readonly authorizationDetailsTypes?: readonly string[];
 }
 
 /** What `createClient` answers. */
@@ -85,11 +91,33 @@ function checkGrantTypes(
 	}
 }
 
+/** The detail types a client lists must be strings that a resource declares. */
+function checkDetailTypes(
+	listed: readonly string[] | undefined,
+	declared: readonly string[],
+): void {
+	if (listed === undefined) return;
+	if (
+		!Array.isArray(listed) ||
+		listed.some((type) => typeof type !== 'string')
+	) {
+		throw new TypeError(
+			'createClient: authorizationDetailsTypes must be a list of strings',
+		);
+	}
+	if (listed.some((type) => !declared.includes(type))) {
+		throw new TypeError(
+			'createClient: authorizationDetailsTypes lists a type no resource declares (resources[url].authorizationDetails of createOAuthServer)',
+		);
+	}
+}
+
 /** The checks of a new client's fields: the cleaned name and the auth method, or a `TypeError`. */
 function checkedNewClient(
 	client: OAuthNewClient,
 	dpop: boolean,
 	tokenExchange: boolean,
+	detailTypes: readonly string[],
 ): { readonly name: string; readonly method: 'none' | 'client_secret_basic' } {
 	const name = clientName(client.name);
 	if ('problem' in name) throw new TypeError(`createClient: ${name.problem}`);
@@ -142,6 +170,7 @@ function checkedNewClient(
 		}
 	}
 	checkGrantTypes(client, method, tokenExchange);
+	checkDetailTypes(client.authorizationDetailsTypes, detailTypes);
 	return { name: name.name, method };
 }
 
@@ -158,6 +187,8 @@ export async function createClient(
 		readonly dpop?: boolean;
 		/** Does the server offer token exchange (`options.tokenExchange`)? A client listing the grant needs it. */
 		readonly tokenExchange?: boolean;
+		/** The detail types the server's resources declare (`oauth.authorizationDetailsTypes`). */
+		readonly authorizationDetailsTypes?: readonly string[];
 	},
 	client: OAuthNewClient,
 ): Promise<OAuthCreatedClient> {
@@ -165,6 +196,7 @@ export async function createClient(
 		client,
 		input.dpop === true,
 		input.tokenExchange === true,
+		input.authorizationDetailsTypes ?? [],
 	);
 	const secret = method === 'none' ? null : mintOAuthSecret();
 	const record: OAuthClientRecord = {
@@ -186,6 +218,14 @@ export async function createClient(
 		...(client.dpopBoundAccessTokens === undefined
 			? {}
 			: { dpopBoundAccessTokens: client.dpopBoundAccessTokens }),
+		...(client.authorizationDetailsTypes === undefined ||
+		client.authorizationDetailsTypes.length === 0
+			? {}
+			: {
+					authorizationDetailsTypes: [
+						...new Set(client.authorizationDetailsTypes),
+					],
+				}),
 		...(secret === null
 			? {}
 			: {

@@ -1,5 +1,6 @@
 import { publicJwks } from '../keys/jwks';
 import { authenticate, authenticateRequest } from './authenticate';
+import { supportedDetailTypes } from './authorization-details/options';
 import { authorize, request } from './authorize';
 import { approve, deny } from './decide';
 import { createGrants } from './grants';
@@ -32,6 +33,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 		scopes: [
 			...new Set([...ctx.resources.values()].flatMap((r) => r.scopes)),
 		].sort(),
+		authorizationDetailsTypes: supportedDetailTypes(ctx.resources.values()),
 		authorize: (params) => authorize(ctx, params),
 		request: (id) => request(ctx, id),
 		async consent(httpRequest, id) {

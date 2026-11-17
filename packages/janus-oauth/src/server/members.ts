@@ -1,5 +1,6 @@
 import { createClient } from '../registration/create-client';
 import { registerClient } from '../registration/dynamic';
+import { supportedDetailTypes } from './authorization-details/options';
 import { authenticateClient, clientInfo } from './client-auth';
 import { deleteClientOf } from './delete-client';
 import { authorizeDevice } from './device/authorize';
@@ -74,6 +75,9 @@ export function registrationMembers(
 					now: ctx.clock.now(),
 					dpop: ctx.dpop !== null,
 					tokenExchange: ctx.tokenExchange !== false,
+					authorizationDetailsTypes: supportedDetailTypes(
+						ctx.resources.values(),
+					),
 				},
 				client,
 			),

@@ -11,6 +11,7 @@ import {
 } from '../registration/metadata';
 import { assertOAuthStore } from '../store/methods';
 import type { OAuthStore } from '../store/types';
+import { resolveDetailTypes } from './authorization-details/options';
 import {
 	type DeviceContext,
 	type OAuthDeviceOptions,
@@ -150,12 +151,16 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 	const resources = new Map<string, OAuthResource>();
 	for (const [url, resource] of Object.entries(options.resources)) {
 		absoluteUrl(url, 'createOAuthServer: resources');
-		if (resource.scopes.length === 0) {
+		const types = resolveDetailTypes(url, resource.authorizationDetails);
+		if (resource.scopes.length === 0 && types === undefined) {
 			throw new TypeError(
-				`createOAuthServer: resources["${url}"].scopes is empty: a request must ask for at least one scope, so list what the resource offers`,
+				`createOAuthServer: resources["${url}"].scopes is empty: a request must ask for at least one scope, so list what the resource offers (or declare authorizationDetails types)`,
 			);
 		}
-		resources.set(url, { scopes: [...new Set(resource.scopes)] });
+		resources.set(url, {
+			scopes: [...new Set(resource.scopes)],
+			...(types === undefined ? {} : { authorizationDetails: types }),
+		});
 	}
 	if (resources.size === 0) {
 		throw new TypeError(

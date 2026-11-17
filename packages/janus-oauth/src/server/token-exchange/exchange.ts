@@ -48,6 +48,19 @@ function checkRequestedType(params: OAuthParams): void {
 	}
 }
 
+/**
+ * A token exchange never takes `authorization_details`: the new token inherits
+ * the subject's, narrowed by the policy, so a request that asks is `invalid_request`.
+ */
+function refuseAuthorizationDetails(params: OAuthParams): void {
+	const invalid = fail('invalid_request');
+	if (param(params, 'authorization_details', invalid) !== undefined) {
+		throw invalid(
+			"authorization_details is not accepted at token exchange: the new token inherits the subject token's, narrowed by the policy",
+		);
+	}
+}
+
 type Subject = Awaited<ReturnType<typeof resolveSubject>>;
 
 interface Issue {
@@ -113,6 +126,7 @@ async function issueExchanged(
 		bindingFor(client, i.jkt),
 		{
 			refresh: false,
+			authorizationDetails: decision.authorizationDetails,
 			lifetimeMs,
 			...(decision.mode === 'delegation' ? { actor: i.actor } : {}),
 		},
@@ -172,6 +186,7 @@ export async function exchangeToken(
 	}
 	assertClientGrant(client, TOKEN_EXCHANGE_GRANT, fail);
 	checkRequestedType(params);
+	refuseAuthorizationDetails(params);
 	const jkt = await requiredProofJkt(ctx, client, dpop);
 
 	const subject = await resolveSubject(ctx, params, jkt);

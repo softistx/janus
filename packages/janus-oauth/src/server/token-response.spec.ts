@@ -48,6 +48,8 @@ describe('tokenResponse hook', () => {
 		const tokens = await oauth.exchange(tokenRequest(code));
 		expect(tokens).toMatchObject({ id_token: 'a.b.c', extra: 1 });
 		for (const field of STANDARD_TOKEN_FIELDS) {
+			// authorization_details is answered only for a token that holds some.
+			if (field === 'authorization_details') continue;
 			expect(tokens).toHaveProperty(field);
 		}
 		expect(tokens.token_type).toBe('Bearer');

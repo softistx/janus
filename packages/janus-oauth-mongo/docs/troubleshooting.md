@@ -13,6 +13,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`STORE_FAILED` on `rotateRefreshToken`: `Transaction numbers are only allowed on a replica set member or mongos`](#store_failed-on-rotaterefreshtoken-transaction-numbers-are-only-allowed-on-a-replica-set-member-or-mongos)
 - [`STORE_FAILED`: `a duplicate key on … which this adapter never writes on purpose`](#store_failed-a-duplicate-key-on--which-this-adapter-never-writes-on-purpose)
 - [`Document failed validation` (code 121)](#document-failed-validation-code-121)
+- [`the Mongo OAuth store holds authorization details that are not a JSON list of objects`](#the-mongo-oauth-store-holds-authorization-details-that-are-not-a-json-list-of-objects)
 - [`createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`](#createmongooauth-pass-the-db-your-app-opened-with-softistxmongo-got-undefined)
 - [`createMongoOAuth: partition must be a non-empty string`](#createmongooauth-partition-must-be-a-non-empty-string) and [`a stored _id does not belong to this partition`](#store_failed-a-stored-_id-does-not-belong-to-this-partition)
 - [`purgeMongoOAuthPartition: partition must be a non-empty string`](#purgemongooauthpartition-partition-must-be-a-non-empty-string) and the `default` partition's signing keys
@@ -71,7 +72,15 @@ The full text is `oauthStore.<method>: a duplicate key on <index keys>, which th
 
 **Why:** the collection's `$jsonSchema` validator is older than the code.
 
-**Fix:** run `syncMongoOAuth(db)` before deploying the new code. With DPoP the failing write is the first one that carries `jkt`, `dpopJkt` or `dpopBoundAccessTokens`: four validators changed (`oauthClients.dpopBoundAccessTokens`, `dpopJkt` on `oauthRequests` and `oauthCodes`, `jkt` on both token collections), and `oauthDpopReplay` did not exist. The replay cache's `spend` then answers a `StoreFailure`. With token exchange the failing write is the first client with the token-exchange URN in `grantTypes`, or the first delegated access token (`actor`): the `oauthClients` and access-token validators changed.
+**Fix:** run `syncMongoOAuth(db)` before deploying the new code. With authorization details the failing write is the first one that carries `authorizationDetails` or `authorizationDetailsTypes`: seven validators changed (`oauthClients` for `authorizationDetailsTypes`, then `oauthRequests`, `oauthCodes`, `oauthGrants`, both token collections and `oauthDeviceAuthorizations` for `authorizationDetails`). With DPoP the failing write is the first one that carries `jkt`, `dpopJkt` or `dpopBoundAccessTokens`: four validators changed (`oauthClients.dpopBoundAccessTokens`, `dpopJkt` on `oauthRequests` and `oauthCodes`, `jkt` on both token collections), and `oauthDpopReplay` did not exist. The replay cache's `spend` then answers a `StoreFailure`. With token exchange the failing write is the first client with the token-exchange URN in `grantTypes`, or the first delegated access token (`actor`): the `oauthClients` and access-token validators changed.
+
+### `the Mongo OAuth store holds authorization details that are not a JSON list of objects`
+
+**When:** a read of a request, code, grant, token or device authorization throws this `TypeError`.
+
+**Why:** the stored `authorizationDetails` is one canonical JSON string the store wrote itself. A hand-edited document, or a writer other than the store, left something that is not a JSON list of objects. The store refuses to answer it as absent, which would turn a transaction-scoped grant into a broader one. The message never includes the value.
+
+**Fix:** repair the field to a JSON list of objects, or remove it from that document (`$unset: { authorizationDetails: '' }`), and let the user consent again.
 
 ### `createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`
 

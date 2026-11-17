@@ -115,14 +115,51 @@ export function serverOptions(
 export async function setup(
 	over: Partial<OidcProviderOptions> = {},
 	alg: SigningAlg = 'ES256',
+	server: Partial<OAuthServerOptions> = {},
 ) {
 	const oidc = createOidcProvider(rawOptions(over));
 	const t = await tenant(alg);
-	const oauth = createOAuthServer(serverOptions(t, oidc));
+	const oauth = createOAuthServer(serverOptions(t, oidc, server));
 	const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
 	const provider = oidc.endpoints(oauth, endpoints, { resource });
 	const user = await t.auth.create(ada);
 	return { ...t, oidc, oauth, endpoints, provider, user };
+}
+
+export const payment = {
+	type: 'payment',
+	amount: 12.5,
+	currency: 'EUR',
+} as const;
+
+/** One issuer whose resource declares the `payment` detail type (RFC 9396) and whose client opted in to it. */
+export async function detailsSetup() {
+	const env = await setup({}, 'ES256', {
+		resources: {
+			[resource]: {
+				scopes,
+				authorizationDetails: {
+					payment: {
+						schema: z.strictObject({
+							type: z.literal('payment'),
+							amount: z.number(),
+							currency: z.string(),
+						}),
+					},
+				},
+			},
+		},
+	});
+	await env.store.upsertClient({
+		id: clientId,
+		name: 'Example client',
+		redirectUris: [redirectUri],
+		source: 'registered',
+		createdAt: new Date(),
+		expiresAt: null,
+		authorizationDetailsTypes: ['payment'],
+	});
+	return env;
 }
 
 export const challenge = s256Challenge(verifier);

@@ -1,5 +1,6 @@
 import type { OAuthStoreCase } from '../../types';
 import { deviceDecisionCases } from './decide';
+import { deviceDetailsCases } from './details';
 import { devicePollCases } from './poll';
 import { devicePollEdgeCases } from './poll-edges';
 import { deviceRecordCases } from './records';
@@ -14,6 +15,7 @@ import { deviceRevokeCases } from './revoke';
 export const deviceCases: readonly OAuthStoreCase[] = [
 	...deviceRecordCases,
 	...deviceDecisionCases,
+	...deviceDetailsCases,
 	...devicePollCases,
 	...devicePollEdgeCases,
 	...deviceRevokeCases,

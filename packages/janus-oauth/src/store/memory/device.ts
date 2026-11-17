@@ -38,8 +38,11 @@ export function deviceStore({
 			) {
 				return null;
 			}
+			// An approval sets the details it carries and removes the request's
+			// when it carries none; a denial leaves them.
+			const { authorizationDetails: _asked, ...rest } = found;
 			const next: OAuthDeviceAuthorizationRecord = copy({
-				...found,
+				...(decision.status === 'approved' ? rest : found),
 				...decision,
 			});
 			devices.set(found.deviceCodeHash, next);

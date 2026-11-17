@@ -3,6 +3,7 @@
 import type { Duration } from '@softistx/janus';
 import type { OAuthDynamicRegistration } from '../registration/dynamic';
 import type { OAuthMetadataDocumentOptions } from '../registration/metadata';
+import type { OAuthAuthorizationDetailTypes } from './authorization-details/types';
 
 /** The slice of an `@softistx/janus` instance the server reads: `janus()`'s result fits. */
 export interface OAuthAuth {
@@ -23,8 +24,18 @@ export interface OAuthAuth {
 
 /** A protected API the server issues tokens for. */
 export interface OAuthResource {
-	/** The scopes a token for this resource may carry. */
+	/**
+	 * The scopes a token for this resource may carry. May be empty only when
+	 * the resource declares `authorizationDetails`: a request then needs at
+	 * least one scope or one detail.
+	 */
 	readonly scopes: readonly string[];
+	/**
+	 * The authorization detail types (RFC 9396) a request for this resource may
+	 * hold, each with the Standard Schema its details must match. A client
+	 * still lists the types it may use (`authorizationDetailsTypes`).
+	 */
+	readonly authorizationDetails?: OAuthAuthorizationDetailTypes;
 }
 
 export interface OAuthLifetimes {

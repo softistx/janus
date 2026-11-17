@@ -43,6 +43,8 @@ for (const { method, path, handler } of endpoints.routes)
    client_id=acme-cli&scope=read%20write&resource=https%3A%2F%2Fapi.example.com%2Fmcp
    ```
 
+   A client that uses [authorization details](authorization-details.md#the-device-flow) (RFC 9396) adds `authorization_details`, a JSON array of at most 8 KiB, and may then omit `scope`.
+
    The answer is `no-store` JSON (RFC 8628 §3.2):
 
    ```json
@@ -148,11 +150,14 @@ query Lookup($userCode: String!) {
 		client { id name host }
 		resource
 		scopes { name label }
+		authorizationDetails
 		expiresAt
 	}
 }
-mutation Allow($userCode: String!, $scopes: [String!]) {
-	approveOAuthDeviceRequest(userCode: $userCode, scopes: $scopes)
+# authorizationDetails is a JSON array string, null when the device asked for none:
+# render every one, and send back the ones the user allows.
+mutation Allow($userCode: String!, $scopes: [String!], $details: String) {
+	approveOAuthDeviceRequest(userCode: $userCode, scopes: $scopes, authorizationDetails: $details)
 }
 mutation Refuse($userCode: String!) {
 	denyOAuthDeviceRequest(userCode: $userCode)
@@ -179,11 +184,15 @@ app.post('/device/approve', async (c) => {
 });
 ```
 
+`deviceRequest()` answers `authorizationDetails` too (RFC 9396, `[]` when none were asked) and `approveDevice` takes `authorizationDetails`, a subset of them: see [authorization details, the device flow](authorization-details.md#the-device-flow). **Render every one**: the approval defaults to all of them, on a device the asking client does not control.
+
 The page must show **who asks and for what**: `client.name` is whatever the client claims, so show `client.id` and its host beside it, and the scopes with their labels ([Security](#security)).
 
 ## Security
 
 **Throttle user-code entry.** There are about 2.5 x 10^10 user codes and one lives 10 minutes by default; unthrottled, a script that tries codes against the verification page can land on a live one. Install `beforeUserCodeLookup` in `oauthResolvers()` ([GraphQL](graphql.md#throttling-the-guesses)), or throttle `deviceRequest`, `approveDevice` and `denyDevice` yourself. Count the misses (a `null` from `deviceRequest`, an `OAuthError`), key them by viewer and by address, and require a signed-in user before any lookup. There is a small timing gap between a live and a dead code (the client is read only for a live one), so the throttle is required whatever the answers look like.
+
+**Answer every `approveDevice` refusal the same way.** An app wiring its own transport must answer every `approveDevice` refusal the same way (as the GraphQL `approveOAuthDeviceRequest` resolver does, `NOT_FOUND`), or a refusal tells a live code from a dead one.
 
 **Anyone holding a user code can deny it.** `denyDevice` takes no approver, as RFC 8628 has none: whoever sees the code on the device's screen can refuse it and cost the user a new request. The GraphQL field needs a signed-in viewer but does not compare it with anyone.
 

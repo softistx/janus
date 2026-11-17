@@ -46,7 +46,7 @@ The document announces `S256` only, `token_endpoint_auth_methods_supported:
 ["none", "client_secret_basic"]` (see [Client authentication](client-authentication.md)), both grants (and the device URN, with `device_authorization_endpoint`, when `deviceAuthorization` is set), `scopes_supported` (`oauth.scopes`: every scope any
 resource offers; `oauth.issuer` is the issuer), `authorization_response_iss_parameter_supported`,
 `pushed_authorization_request_endpoint` when `pushedAuthorizationRequests` is set (and `require_pushed_authorization_requests: true` when it is `required`), `registration_endpoint` when dynamic registration is on and
-`client_id_metadata_document_supported` when metadata documents are, `jwks_uri` with JWT access tokens and `introspection_endpoint` when introspection is on. It is
+`client_id_metadata_document_supported` when metadata documents are, `jwks_uri` with JWT access tokens and `introspection_endpoint` when introspection is on, and `authorization_details_types_supported` (every type any resource declares, sorted) only when at least one is declared: see [Authorization details](authorization-details.md). It is
 public: `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`.
 
 ### authorize
@@ -80,6 +80,8 @@ another client, spent token, revoked grant, wrong verifier) tell an attacker
 what exists, so they are not sent. `onError(error, request)` receives each
 refusal with its real description, for your logs. Anything that is not an
 `OAuthError` (a `StoreFailure`) is rethrown for your framework's error handling.
+
+`authorization_details` ([RFC 9396](authorization-details.md#the-token-endpoint)) is read at `/authorize` (4 KiB, in the URL), `/par` and `/device_authorization` (8 KiB), and at `/token` on the code and refresh grants, where it can only narrow; the answer carries `authorization_details` when the token holds some. A refusal is `invalid_authorization_details` (redirected at `/authorize`, JSON 400 elsewhere). Details at `/token` for a token exchange are `invalid_request`.
 
 With `tokenExchange` set on the server, `/token` also serves the [token exchange grant](token-exchange.md) (`grant_type=urn:ietf:params:oauth:grant-type:token-exchange`, the client authenticated with Basic): the answer adds `issued_token_type`, never has a `refresh_token`, and the metadata lists the grant in `grant_types_supported` only then.
 
