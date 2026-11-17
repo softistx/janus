@@ -1,7 +1,7 @@
 // The authorization details of a record, in and out of their stored form: one canonical JSON string (see `authorizationDetails` in collection-fields.ts).
 
 import type { OAuthAuthorizationDetail } from '@softistx/janus-oauth';
-import { canonicalJson } from '@softistx/janus-oauth';
+import { canonicalAuthorizationDetails } from '@softistx/janus-oauth';
 
 type Details = readonly OAuthAuthorizationDetail[];
 
@@ -12,10 +12,8 @@ export const detailsToDocument = (r: {
 	r.authorizationDetails === undefined
 		? {}
 		: {
-				authorizationDetails: canonicalJson(
-					r.authorizationDetails as unknown as Parameters<
-						typeof canonicalJson
-					>[0],
+				authorizationDetails: canonicalAuthorizationDetails(
+					r.authorizationDetails,
 				),
 			};
 
