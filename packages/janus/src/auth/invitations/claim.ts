@@ -63,9 +63,9 @@ export function pendingRecord(
 	found: InvitationRecord | null,
 	where: string,
 ): InvitationRecord {
+	if (found === null) throw invalidCode(where);
 	const refusal = refusalOf(clock, found);
-	if (found === null || refusal !== null)
-		throw invalidCode(where, refusal ?? 'unknown');
+	if (refusal !== null) throw invalidCode(where, refusal);
 	return found;
 }
 
