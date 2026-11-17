@@ -6,12 +6,12 @@ letting a client opt in to them, asking for them at `/authorize` and `/par`,
 showing them on the consent screen, and knowing what the parser and the
 validator refuse.
 
-> **Read at `/authorize`, `/par` and consent only.** This release reads
-> `authorization_details` when a client asks, shows it to the consent screen,
-> and stores the allowed details on the code and the grant. The token endpoint,
-> introspection, JWT access tokens, refresh, the device flow and token exchange
-> do not read it yet: a code that holds details cannot be exchanged for a
-> detail-scoped token until a later release. See the [roadmap](../roadmap.md).
+> **Read from `/authorize` to the resource.** The token endpoint exchanges a
+> code that holds details (a code with details and no scope exchanges), issues
+> `authorization_details` in its answer and in a JWT access token, introspection
+> reports them and `principal.authorizationDetails` carries them. Refresh, the
+> device flow and token exchange pass the standing details through but do not
+> narrow or ask for them yet. See the [roadmap](../roadmap.md).
 
 ## The smallest declaration
 
@@ -217,8 +217,36 @@ therefore closes the first one's tokens. A consent with no details removes them.
 After a write that carries details (a request, a grant), or replaces details a
 grant held, the server reads the record once and throws a `TypeError` naming the
 store's class (never a value) when the details did not come back: a store that
-lost them would turn a one-payment grant into a wider one. The code is checked
-by the token endpoint in a later release.
+lost them would turn a one-payment grant into a wider one. The token endpoint
+checks the same way: the code it consumed, and the access and refresh tokens it
+stores.
+
+## The token endpoint
+
+`authorization_details` at `/token` (code grant) may only **narrow**: each
+element must be, in canonical form, one the code carries (RFC 9396 section 6.1).
+Omitted, the token gets everything the code holds. The parameter is read before
+the code is consumed, so a malformed one leaves the code usable.
+
+A token is live while the grant still allows a scope **or** a detail. A code
+with details and no scopes exchanges; details the grant no longer allows are
+dropped from the token, and a code with nothing left is `invalid_grant`.
+
+The answer carries `authorization_details` (RFC 9396 section 7) only when the
+token holds some. It is a standard token field, so the `tokenResponse` hook
+cannot set it; the hook's context gains a required `authorizationDetails` copy.
+
+## JWT, introspection and the resource
+
+- A JWT access token carries the `authorization_details` claim (section 9.1).
+  The claim is reserved: the `accessTokenClaims` hook cannot return it, and its
+  context gains a required `authorizationDetails` copy.
+- Introspection answers `authorization_details` (section 9.2) for an active
+  token that holds some, and leaves it out otherwise.
+- `oauth.authenticateRequest()` and `bearerCaller` give
+  `principal.authorizationDetails` / `caller.authorizationDetails`: a required
+  array, `[]` when none, `[]` for an API key. The resource decides what a
+  detail allows; the package only carries it.
 
 ## Registering a client for types
 
@@ -245,6 +273,14 @@ At `/authorize` and `/par`, besides the parser's and validator's:
 | `invalid_scope` | `scope or authorization_details is required: ask for at least one scope this resource offers, or an authorization detail` | neither, on a resource that declares types |
 | `invalid_authorization_details` | `a detail was not asked for: a user may allow fewer details, never more or other ones` | `approve` |
 | `invalid_scope` | `allow at least one scope or authorization detail, or deny the request` | `approve` allows nothing |
+
+At `/token`:
+
+| Code | Message | Cause |
+| --- | --- | --- |
+| `invalid_request` | `authorization_details is not supported by this server` | no resource declares a type |
+| `invalid_authorization_details` | `authorization_details must be a subset of what the code carries` | an element the code does not hold |
+| `invalid_grant` | `the grant no longer allows any scope or authorization detail of this code` | nothing left to issue |
 
 Every message a consumer can see, with its cause, is in
 [Troubleshooting](../troubleshooting.md#authorization-details-rfc-9396).
