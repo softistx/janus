@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.68.1
+
+### Patch Changes
+
+- [#868](https://github.com/softistx/nxgt-janus/pull/868) [`89a28ca`](https://github.com/softistx/nxgt-janus/commit/89a28cab949b801e1861fcd574190099705d1b2f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Docs: the second-factor throttle window is separate from the regenerate window; troubleshooting entries for the two `secondFactor.throttle` wiring TypeErrors.
+
 ## 0.68.0
 
 ### Minor Changes
