@@ -1,4 +1,9 @@
+import {
+	MAX_DETAILS_BYTES,
+	parseAuthorizationDetails,
+} from '../../server/authorization-details/parse';
 import type { OAuthAuthorizationDetail } from '../../server/authorization-details/types';
+import { OAuthError } from '../../server/errors';
 import { badInput } from '../errors';
 
 /**
@@ -14,30 +19,34 @@ export function detailsJson(
 		: JSON.stringify(details);
 }
 
+const empty = /^\s*\[\s*\]\s*$/;
+
 /**
  * The selection an `authorizationDetails` argument carries: `undefined` for
- * none (allow all of them), else the details the viewer allows. `BAD_USER_INPUT`
- * for a string that is not a JSON array of objects. Whether each one was asked
- * for is the server's rule, not this one's.
+ * none (allow all of them), `[]` for `"[]"` (allow no detail), else the
+ * details the viewer allows, read with the limits every other input has
+ * (size, depth, count, repeated keys, safe numbers). `BAD_USER_INPUT` for a
+ * string that breaks one, its message naming the shape and never a value.
+ * Whether each one was asked for is the server's rule, not this one's.
  */
 export function selectedDetails(
 	json: string | null | undefined,
 ): readonly OAuthAuthorizationDetail[] | undefined {
 	if (json === undefined || json === null) return undefined;
-	let parsed: unknown;
+	if (json.length <= MAX_DETAILS_BYTES && empty.test(json)) return [];
 	try {
-		parsed = JSON.parse(json);
-	} catch {
-		throw badInput('authorizationDetails must be a JSON array');
+		return parseAuthorizationDetails(
+			json,
+			MAX_DETAILS_BYTES,
+			(description) =>
+				new OAuthError('invalid_authorization_details', description),
+		);
+	} catch (error) {
+		if (error instanceof OAuthError) {
+			throw badInput(
+				error.message.replace(/^authorization_details/, 'authorizationDetails'),
+			);
+		}
+		throw error;
 	}
-	if (
-		!Array.isArray(parsed) ||
-		parsed.some(
-			(item) =>
-				typeof item !== 'object' || item === null || Array.isArray(item),
-		)
-	) {
-		throw badInput('authorizationDetails must be a JSON array of objects');
-	}
-	return parsed as OAuthAuthorizationDetail[];
 }

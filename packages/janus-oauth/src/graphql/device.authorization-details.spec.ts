@@ -97,7 +97,7 @@ describe('approveOAuthDeviceRequest authorizationDetails', () => {
 		expect(grant?.authorizationDetails).toEqual([account]);
 	});
 
-	it('approves a request that asked only for details with scopes: []', async () => {
+	it('approves a request that asked only for details with scopes: [] and a non-empty selection, or with scopes omitted', async () => {
 		const env = await detailsGraphql();
 		const { token, user } = await signedIn(env);
 		const auth = await env.oauth.authorizeDevice(
@@ -110,6 +110,7 @@ describe('approveOAuthDeviceRequest authorizationDetails', () => {
 		const { status, body } = await ask(env.yoga, approve, token, {
 			userCode: auth.user_code,
 			scopes: [],
+			details: wire(payment),
 		});
 		expect(status).toBe(200);
 		expect(body.data?.['approveOAuthDeviceRequest']).toBe(true);
@@ -148,6 +149,86 @@ describe('approveOAuthDeviceRequest authorizationDetails', () => {
 		expect(await env.oauth.deviceRequest(userCode)).not.toBeNull();
 	});
 
+	it('approves a details-only request with scopes omitted', async () => {
+		const env = await detailsGraphql();
+		const { token } = await signedIn(env);
+		const auth = await env.oauth.authorizeDevice(
+			deviceParams({
+				scope: undefined,
+				// biome-ignore lint/style/useNamingConvention: an OAuth wire key
+				authorization_details: wire(payment),
+			}),
+		);
+		const { body } = await ask(env.yoga, approve, token, {
+			userCode: auth.user_code,
+		});
+		expect(body.data?.['approveOAuthDeviceRequest']).toBe(true);
+	});
+
+	it('allows all the scopes and no detail for scopes omitted with "[]"', async () => {
+		const env = await detailsGraphql();
+		const { token, user } = await signedIn(env);
+		const userCode = await pending(env);
+		const { body } = await ask(env.yoga, approve, token, {
+			userCode,
+			details: '[]',
+		});
+		expect(body.data?.['approveOAuthDeviceRequest']).toBe(true);
+		const [grant] = await env.store.listUserGrants(user.id);
+		expect(grant?.scopes).toEqual(['read', 'write']);
+		expect(grant?.authorizationDetails ?? []).toEqual([]);
+	});
+
+	it('answers a details-only request approved with scopes omitted and "[]" as a dead code', async () => {
+		const env = await detailsGraphql();
+		const { token } = await signedIn(env);
+		const auth = await env.oauth.authorizeDevice(
+			deviceParams({
+				scope: undefined,
+				// biome-ignore lint/style/useNamingConvention: an OAuth wire key
+				authorization_details: wire(payment),
+			}),
+		);
+		const live = await ask(env.yoga, approve, token, {
+			userCode: auth.user_code,
+			details: '[]',
+		});
+		const dead = await ask(env.yoga, approve, token, {
+			userCode: 'bcdf-ghjk',
+			details: '[]',
+		});
+		expect([live.status, codes(live.body)]).toEqual([404, ['NOT_FOUND']]);
+		expect(live.body).toEqual(dead.body);
+	});
+
+	it('answers a live code and a dead one alike, for every argument combination that allows nothing or more than was asked', async () => {
+		const env = await detailsGraphql();
+		const { token } = await signedIn(env);
+		const plain = await pending(env, false);
+		const withDetails = await pending(env);
+		const combos: Record<string, unknown>[] = [
+			{ scopes: [] },
+			{ scopes: [], details: '[]' },
+			{ details: wire(refund) },
+			{ scopes: ['admin'] },
+		];
+		for (const extra of combos) {
+			const dead = await ask(env.yoga, approve, token, {
+				userCode: 'bcdf-ghjk',
+				...extra,
+			});
+			for (const userCode of [plain, withDetails]) {
+				const live = await ask(env.yoga, approve, token, {
+					userCode,
+					...extra,
+				});
+				expect([live.status, live.body]).toEqual([dead.status, dead.body]);
+			}
+		}
+		expect(await env.oauth.deviceRequest(plain)).not.toBeNull();
+		expect(await env.oauth.deviceRequest(withDetails)).not.toBeNull();
+	});
+
 	it('refuses a selection that is not a JSON array of objects with BAD_USER_INPUT', async () => {
 		const env = await detailsGraphql();
 		const { token } = await signedIn(env);
@@ -158,6 +239,30 @@ describe('approveOAuthDeviceRequest authorizationDetails', () => {
 				details,
 			});
 			expect([status, codes(body)]).toEqual([400, ['BAD_USER_INPUT']]);
+		}
+		expect(await env.oauth.deviceRequest(userCode)).not.toBeNull();
+	});
+
+	it('holds the selection to the limits every input has, and echoes no value', async () => {
+		const env = await detailsGraphql();
+		const { token } = await signedIn(env);
+		const userCode = await pending(env);
+		const secret = 'sEcReT-value';
+		const cases: Record<string, string> = {
+			'is longer than 8192 bytes': `[{"type":"payment","note":"${'x'.repeat(9000)}"}]`,
+			'is nested deeper than 8 levels': `[{"type":"payment","a":${'['.repeat(9)}"${secret}"${']'.repeat(9)}}]`,
+			'holds a number outside the safe range': `[{"type":"payment","amount":1e300,"note":"${secret}"}]`,
+			'writes a key twice in one object': `[{"type":"payment","${secret}":1,"${secret}":2}]`,
+		};
+		for (const [message, details] of Object.entries(cases)) {
+			const { status, body } = await ask(env.yoga, approve, token, {
+				userCode,
+				details,
+			});
+			expect([status, codes(body)]).toEqual([400, ['BAD_USER_INPUT']]);
+			const text = body.errors?.[0]?.message ?? '';
+			expect(text).toBe(`authorizationDetails ${message}`);
+			expect(text).not.toContain(secret);
 		}
 		expect(await env.oauth.deviceRequest(userCode)).not.toBeNull();
 	});
