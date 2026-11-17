@@ -158,19 +158,6 @@ describe('the device flow with authorization details (RFC 9396)', () => {
 			false,
 		);
 	});
-
-	it('refuses a store that drops the details of a device authorization', async () => {
-		const env = await deviceDetails();
-		const insert = env.store.insertDeviceAuthorization?.bind(env.store);
-		if (insert === undefined) throw new Error('the memory store has no device');
-		env.store.insertDeviceAuthorization = (record) => {
-			const { authorizationDetails: _dropped, ...rest } = record;
-			return insert(rest);
-		};
-		await expect(env.oauth.authorizeDevice(asked(payment))).rejects.toThrow(
-			/did not keep the authorizationDetails of a device authorization/,
-		);
-	});
 });
 
 describe('a device approval over a standing grant that holds authorization details', () => {

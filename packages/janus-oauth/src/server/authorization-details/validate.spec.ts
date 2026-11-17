@@ -50,6 +50,36 @@ describe('validating authorization details', () => {
 		]);
 	});
 
+	it('checks locations on the schema output, the value that is stored', async () => {
+		const answering = (value: unknown): Partial<Input> => ({
+			resource: {
+				...paying,
+				authorizationDetails: {
+					payment: {
+						schema: {
+							'~standard': {
+								version: 1,
+								vendor: 'test',
+								validate: () => ({ value }),
+							},
+						} as never,
+					},
+				},
+			},
+		});
+		const error = await refusal(
+			[payment],
+			answering({ type: 'payment', locations: ['https://other.example.test'] }),
+		);
+		expect(error.message).toContain('.locations must be exactly');
+		const date = run(
+			[payment],
+			answering({ type: 'payment', when: new Date(0) }),
+		);
+		await expect(date).rejects.toThrow(TypeError);
+		await expect(date).rejects.toThrow(/Date/);
+	});
+
 	it('refuses a type the resource does not declare', async () => {
 		const error = await refusal([{ type: 'transfer' }], {
 			allowedTypes: ['transfer'],

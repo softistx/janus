@@ -25,9 +25,9 @@ function locatesOnly(detail: OAuthAuthorizationDetail, url: string): boolean {
  *
  * Each detail's type must be declared by `resource` and listed by the client
  * (`allowedTypes`, the record's `authorizationDetailsTypes`: absent means none);
- * `locations`, when present, must be `[resourceUrl]`; the type's schema then
+ * the type's schema then
  * runs and its output replaces the detail (as plain JSON, `undefined` fields
- * dropped). A schema that throws is rethrown: it is a failure, not a refusal.
+ * dropped); `locations`, when present, must be `[resourceUrl]` on the input and again on that output, the value stored (a schema may rewrite it). A schema that throws is rethrown: it is a failure, not a refusal.
  * A schema that answers something other than an object of the same `type` is
  * the application's bug and a `TypeError`.
  */
@@ -75,11 +75,14 @@ export async function validateAuthorizationDetails(input: {
 			);
 		}
 		// A JSON round trip: plain data, no `undefined`, no shared references.
-		checked.push(
-			JSON.parse(
-				canonicalJson(value as OAuthJsonValue),
-			) as OAuthAuthorizationDetail,
-		);
+		const plain = JSON.parse(
+			canonicalJson(value as OAuthJsonValue),
+		) as OAuthAuthorizationDetail;
+		// The check runs on the output: it is the value that is stored.
+		if (!locatesOnly(plain, resourceUrl)) {
+			throw refuse(`${where}.locations must be exactly the request's resource`);
+		}
+		checked.push(plain);
 	}
 	return uniqueDetails(checked);
 }
