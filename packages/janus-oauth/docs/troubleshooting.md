@@ -935,6 +935,26 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? ['au
 **When:** `approveDevice(user, …)` on a server with `freshWithin`.
 **Fix:** pass the `Authenticated` of the signed-in session, as for [`approve`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated); a stale session throws `StepUpRequiredError` ([`STEP_UP_REQUIRED`](#step_up_required-on-approve)), which `approveOAuthDeviceRequest` answers too.
 
+### `invalid_authorization_details` at the device endpoint: `authorization_details is longer than 8192 bytes` / `authorization_details[0].type is not offered for this resource` / `... is not one this client may use`
+
+**When:** `POST /device_authorization` (`oauth.authorizeDevice()`) carries `authorization_details` that breaks a limit, names a type the resource does not declare, or one the client's `authorizationDetailsTypes` does not list. The checks are the ones of `/par`, with the 8 KiB cap.
+**Fix:** send at most 8 KiB and only declared types, and list the types on the client (`createClient({ authorizationDetailsTypes })`). The refusal names a shape, never a value.
+
+### `invalid_authorization_details`: `a detail was not asked for: a user may allow fewer details, never more or other ones` (`approveDevice`)
+
+**When:** `approveDevice(who, userCode, { authorizationDetails })` names a detail the device authorization did not ask for, or one that was changed. The code stays pending.
+**Fix:** pass elements of `deviceRequest(userCode).authorizationDetails` (a subset); omit the option to allow all.
+
+### `invalid_scope`: `allow at least one scope or authorization detail, or deny the request` (`approveDevice`)
+
+**When:** the approval allows no scope and no detail.
+**Fix:** to refuse, call `denyDevice(userCode)`.
+
+### `TypeError: authorizeDevice: the store (<Class>) did not keep the authorizationDetails of a device authorization: ...`
+
+**When:** a store's `insertDeviceAuthorization` or `findDeviceAuthorization` dropped or changed the record's `authorizationDetails`; without the check, the user would approve a plain scope request.
+**Fix:** keep the field, as the conformance case `device.authorizationDetailsDecision` checks.
+
 ## Pushed authorization requests
 
 Pushed authorization requests ([guide](guide/par.md)); every refusal is an `OAuthError`, status 400 (401 for `invalid_client`).

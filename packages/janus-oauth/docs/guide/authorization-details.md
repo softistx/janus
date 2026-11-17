@@ -9,8 +9,9 @@ validator refuse.
 > **Read from `/authorize` to the resource.** The token endpoint exchanges a
 > code that holds details (a code with details and no scope exchanges), issues
 > `authorization_details` in its answer and in a JWT access token, introspection
-> reports them and `principal.authorizationDetails` carries them. Refresh, the
-> device flow and token exchange pass the standing details through but do not
+> reports them and `principal.authorizationDetails` carries them. The device flow
+> asks for and narrows them too (see [The device flow](#the-device-flow)).
+> Refresh and token exchange pass the standing details through but do not
 > narrow or ask for them yet. See the [roadmap](../roadmap.md).
 
 ## The smallest declaration
@@ -161,7 +162,7 @@ GET /authorize?response_type=code&client_id=bank-app&redirect_uri=...&resource=h
 - **Prefer `/par`.** Details in a URL are not integrity protected: they land in
   logs, history and `Referer`, and the 4 KiB cap applies. Make `/par` mandatory
   for the clients that use them with `requirePushedAuthorizationRequests`.
-- The device endpoint does not read the parameter yet.
+- The device endpoint reads it too: see [The device flow](#the-device-flow).
 
 ### What the consent screen sees
 
@@ -276,6 +277,35 @@ dropped from the token, and a code with nothing left is `invalid_grant`.
 The answer carries `authorization_details` (RFC 9396 section 7) only when the
 token holds some. It is a standard token field, so the `tokenResponse` hook
 cannot set it; the hook's context gains a required `authorizationDetails` copy.
+
+## The device flow
+
+The device authorization endpoint (`POST /device_authorization`, `oauth.authorizeDevice()`) reads `authorization_details` as `/par` does, since the body is not a URL: at most 8 KiB, the resource's types, the client's `authorizationDetailsTypes` and the type's schema, with the same refusals (`invalid_authorization_details`, status 400, JSON). A request needs at least one scope or one detail. The details are stored on the device authorization.
+
+```http
+POST /device_authorization
+Content-Type: application/x-www-form-urlencoded
+
+client_id=bank-cli&resource=https%3A%2F%2Fapi.example.com%2Fpay
+  &authorization_details=%5B%7B%22type%22%3A%22payment%22%2C%22amount%22%3A12.5%2C%22currency%22%3A%22EUR%22%7D%5D
+```
+
+The verification page sees them, like a consent screen. The user approves on **another device**, away from the one that asked, so show every detail there.
+
+```ts
+const view = await oauth.deviceRequest(userCode);
+// show view.scopes AND every one of view.authorizationDetails ([] when none were asked)
+
+// All of them (the default), or a subset, element by element and compared canonically:
+await oauth.approveDevice(user, userCode, {
+	authorizationDetails: view.authorizationDetails.filter((d) => d.type === 'payment'),
+});
+```
+
+- **A subset, never more.** `approveDevice` takes `authorizationDetails` with the rules of `approve`: a detail that was not asked for is `invalid_authorization_details`, and the code stays pending. No scope and no detail is `invalid_scope`.
+- **The grant is replaced**, as for `approve`: the new consent's details replace the standing grant's, and leaving one out revokes the grant's tokens first. One exception: a request that asked for no details, approved with none named, keeps the standing grant's details and revokes nothing.
+- **The token carries what was approved**, intersected with the grant on every use: the `/token` answer for `device_code` has `authorization_details`, a JWT access token the claim, and introspection reports them.
+- A store that drops the details of a device authorization is a `TypeError`, checked with one read after the insert.
 
 ## JWT, introspection and the resource
 
