@@ -204,7 +204,7 @@ if (error instanceof JanusError) {
 | `AVATAR_ID_INVALID` | 400 — the id given to `avatar.set` is not a non-empty string of at most 512 characters that every store can keep |
 | `PASSWORD_TOO_SHORT`, `HASH_UNSUPPORTED` | 400 |
 | `CREDENTIALS_INVALID` | 401 — one code for an unknown login, no password, a wrong one, a login throttled for too many, and a passkey sign-in that was not accepted (`reason: 'passkey'`, for your logs); `retryAfter`, when set, belongs in the body and a `Retry-After` header |
-| `CODE_INVALID` | 401 — a one-time code that does not match: a second factor's, or one sent by e-mail; `attemptsLeft` from either `confirm` belongs in the body, and `retryAfter` when `reason` is `'throttled'` (the user's app-code window is spent: wait, a new challenge does not help) |
+| `CODE_INVALID` | 401 — a one-time code that does not match: a second factor's, or one sent by e-mail; `attemptsLeft` from either `confirm` belongs in the body, and `retryAfter` when `reason` is `'throttled'` (the user's app-code window, or the account's second-step window, is spent: wait, a new challenge does not help) |
 | `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` | 409 — the factor is not in the state the call needs |
 | `USER_INACTIVE` | 403 |
 | `EMAIL_UNVERIFIED` | 403 — the right password on an address never verified, on a type with `password.requireVerifiedEmail`; no session was opened. Also `secondFactor.enroll` / `activate` and `passkeys.registrationOptions` / `register` for a user of a type that holds an e-mail never verified: nothing is written. The password case is told only to somebody who knows the password. Also a social sign-up whose provider does not vouch for the e-mail: nobody is created |
@@ -217,7 +217,7 @@ if (error instanceof JanusError) {
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
 | `API_KEY_INVALID` | 400 — a key's name, lifetime, scopes or bound object is refused; `field` says which |
-| `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed), or an invitation field that cannot be kept (`field`) |
+| `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed, told apart by `reason`), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
 | `INVITATION_REFUSED` | 403 — `invitations.beforeAccept` refused the acceptance before anything was written; the invitation stays pending |
@@ -756,7 +756,9 @@ await auth.secondFactor.disable(user);                       // the factor and i
 ```
 
 A TOTP second factor — the six-digit codes of any authenticator app — for
-every user type with a password.
+every user type with a password. A challenge takes five codes, and an account ten per 15 minutes across all its challenges (`secondFactor: { throttle: { attempts, window } }`, `false` to turn it off; [guide](docs/guide/second-factor.md#attempts)).
+
+The `secondFactor.throttle` window is separate from the one `regenerateRecoveryCodes` counts in (shared with an app-code `stepUp.confirm`): neither spends the other's attempts.
 
 Keeping the keys in one variable (`"id:key,id:key"`)? `parseSealingKeys(process.env.TOTP_KEYS ?? '', { refuse: ['dev'], where: 'TOTP_KEYS' })` (`where` names the variable in a refusal) returns the `keys`, first seals, every one opens, and refuses a malformed list or a named development key ([guide](docs/guide/second-factor.md#keeping-the-list-in-one-variable)).
 
@@ -1498,7 +1500,7 @@ Traps: **authorise the inviter yourself**; **rate-limit `preview` and `accept`**
 janus does not; **a GET on the accept page must spend nothing**, mail scanners
 open links; **the accept page must handle `signIn`**, after an error too; and
 `INVITATION_INVALID` is one code for an unknown, accepted, revoked and lapsed
-code. [The invitations guide](docs/guide/invitations.md) has every option, the
+code, with `error.reason` (`unknown`, `expired`, `accepted`, `revoked`). [The invitations guide](docs/guide/invitations.md) has every option, the
 e-mail recipe and every error.
 
 ### Devices — `devices`
@@ -2835,7 +2837,7 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and thirty-four plausible mistakes, three hundred and thirty-four refused at compile time — and
+**Three hundred and thirty-seven plausible mistakes, three hundred and thirty-seven refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2843,9 +2845,9 @@ mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-nine, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and ninety-three, on `janus()`, from the point of view of
+it), `test/types/auth/` (one hundred and ninety-six, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
-five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, four on
+five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
 sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:

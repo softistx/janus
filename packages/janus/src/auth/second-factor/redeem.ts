@@ -9,6 +9,7 @@ import {
 	unknownChallenge,
 } from '../one-time';
 import type { SecondFactorRecord, UserRecord } from '../port/types';
+import { countSignInCodeAttempt } from './app-code-attempts';
 import { isActive, requireSettings, type Settings } from './factor';
 
 /**
@@ -88,6 +89,24 @@ export async function openChallenge(
 		record: { ...record, secondFactor: factor },
 	};
 }
+
+/**
+ * Counts one **code** tried in the account's own window, after the challenge's
+ * count: a refusal here spends nothing — the challenge stays as it was, bar
+ * the attempt it counted. Only the paths that compare a code call it: a
+ * passkey assertion cannot be guessed, so it is never counted nor refused.
+ */
+export const countAccountCode = (
+	context: Context,
+	opened: OpenedChallenge,
+	where: string,
+) =>
+	countSignInCodeAttempt(
+		context,
+		opened.configured.sealer,
+		opened.record,
+		where,
+	);
 
 /** A code that does not match: on the last attempt, the challenge is spent. */
 export async function refuseCode(

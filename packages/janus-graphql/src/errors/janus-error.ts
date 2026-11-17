@@ -4,7 +4,7 @@ import { GraphQLError } from 'graphql';
 /**
  * A `JanusError` as the client may read it: its code and status, and only
  * what the client can act on — `issues`, `minLength`, `attemptsLeft`,
- * `retryAfter`, `maxActive`, `field`, and a social flow's `returnTo` and `flowSpent`. Never `reason`, `login`, `slot` or a cause: those are for
+ * `retryAfter`, `maxActive`, `field`, an invitation code's refusal `reason` (`unknown`, `expired`, `accepted`, `revoked`), and a social flow's `returnTo` and `flowSpent`. Never any other `reason`, `login`, `slot` or a cause: those are for
  * your logs. A throttled sign-in, and a request past its e-mails
  * (`MAIL_THROTTLED`, 429), also carry their `Retry-After` header in
  * `http.headers`, which Yoga answers with.
@@ -105,8 +105,12 @@ function actionable(error: JanusError): Record<string, unknown> {
 			return error.maxActive === undefined
 				? {}
 				: { maxActive: error.maxActive };
-		case 'API_KEY_INVALID':
 		case 'INVITATION_INVALID':
+			return {
+				...(error.field === undefined ? {} : { field: error.field }),
+				...(isInvitationRefusal(error.reason) ? { reason: error.reason } : {}),
+			};
+		case 'API_KEY_INVALID':
 		case 'PASSKEY_INVALID':
 			return error.field === undefined ? {} : { field: error.field };
 		case 'INVALID_CURSOR':
@@ -115,6 +119,20 @@ function actionable(error: JanusError): Record<string, unknown> {
 		default:
 			return {};
 	}
+}
+
+const INVITATION_REFUSALS: readonly unknown[] = [
+	'unknown',
+	'expired',
+	'accepted',
+	'revoked',
+];
+
+/** Only `INVITATION_INVALID`'s own reasons reach the client; any other `reason` stays in the logs. */
+function isInvitationRefusal(
+	reason: unknown,
+): reason is 'unknown' | 'expired' | 'accepted' | 'revoked' {
+	return INVITATION_REFUSALS.includes(reason);
 }
 
 /**

@@ -9,7 +9,12 @@ import { openSession } from '../sessions';
 import { restartSignInCount } from '../sign-in-attempts';
 import type { SecondFactorRequired, SignedIn, SignInOptions } from '../types';
 import { acceptCode, requireSettings } from './factor';
-import { openChallenge, refuseCode, spendChallenge } from './redeem';
+import {
+	countAccountCode,
+	openChallenge,
+	refuseCode,
+	spendChallenge,
+} from './redeem';
 
 /**
  * The challenge `signIn` answers instead of a session, and the code that
@@ -77,6 +82,7 @@ async function confirmChallenge(
 	const where = at('secondFactor.confirm');
 	const device = deviceHint(context, options, where);
 	const opened = await openChallenge(context, type, challenge, where);
+	await countAccountCode(context, opened, where);
 	const { record } = opened;
 
 	const now = context.clock.now();

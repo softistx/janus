@@ -346,8 +346,10 @@ password); it is `true` for a new invitee, for an account whose e-mail was never
 proved, and for a proved account that holds no password. The page shows its
 password field from it, before it calls `accept`. Every code
 that names no pending, unlapsed invitation — unknown, malformed, accepted,
-revoked, lapsed — is the same `INVITATION_INVALID`, so a response cannot tell
-them apart. **Janus does not throttle it**: put a rate limit in front of the
+revoked, lapsed — is the same `INVITATION_INVALID`; `error.reason` tells them
+apart (`'unknown'`, `'expired'`, `'accepted'`, `'revoked'`, typed `InvitationRefusal`: the code is the
+invitee's own secret). A deactivated user, a taken login and a lost race stay
+`'unknown'`. **Janus does not throttle it**: put a rate limit in front of the
 route.
 
 ## Accepting
@@ -410,7 +412,7 @@ are in the scope after they sign in as usual.
 
 | Code | Status | When |
 | --- | --- | --- |
-| `INVITATION_INVALID` | 400 | `preview`/`accept` on a code that names no pending, unlapsed invitation (one code for all), `accept` for a deactivated user, `accept` that lost a race on the invitation's version, or `accept` whose new user's login is taken (`LOGIN_TAKEN` is never shown); `issue` on an input it cannot keep (`field`) |
+| `INVITATION_INVALID` | 400 | `preview`/`accept` on a code that names no pending, unlapsed invitation (one code, `reason` says why: `unknown`, `expired`, `accepted` or `revoked`), `accept` for a deactivated user, `accept` that lost a race on the invitation's version, or `accept` whose new user's login is taken (`LOGIN_TAKEN` is never shown); `issue` on an input it cannot keep (`field`) |
 | `INVITATION_LIMIT` | 409 | `issue`, or `resend` of a lapsed invitation, into a scope holding `maxPending` invitations (`maxActive`) |
 | `INVITATION_NOT_PENDING` | 409 | `resend`/`revoke` on an accepted or revoked invitation |
 | `INVITATION_REFUSED` | 403 | `accept` refused by `beforeAccept`; nothing was written and the invitation is still pending |

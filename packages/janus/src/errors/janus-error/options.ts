@@ -30,6 +30,15 @@ export type CredentialRefusal =
 export type ProviderRefusal = 'denied' | 'refused' | 'unreachable';
 
 /**
+ * Why an invitation code was refused, on `INVITATION_INVALID` for a `code`:
+ * `unknown` (no such code, or one nothing tells from it), `expired`
+ * (pending, past its lifetime), `accepted` or `revoked`. The code is the
+ * invitee's own secret, so naming the reason discloses nothing they do not
+ * hold; `janus-graphql` puts it in `extensions.reason`.
+ */
+export type InvitationRefusal = 'unknown' | 'expired' | 'accepted' | 'revoked';
+
+/**
  * What an error may carry beside its code.
  *
  * **No field here ever holds a secret.** Not a password, not a hash, not a
@@ -48,12 +57,14 @@ export interface JanusErrorOptions {
 	 * app-code window refused — wait `retryAfter`, a new challenge does not
 	 * help; or `'apiKey'` on `STEP_UP_REQUIRED`, when the caller is an API key,
 	 * which can never be fresh; or, on `PASSKEY_INVALID`, why the browser's
-	 * response did not verify.
+	 * response did not verify; or, on `INVITATION_INVALID` for a `code`, why
+	 * the code was refused.
 	 */
 	readonly reason?:
 		| CredentialRefusal
 		| ProviderRefusal
 		| PasskeyRefusalReason
+		| InvitationRefusal
 		| 'apiKey';
 	/** The social provider a refusal names: the application's own name for it. Never an account id. */
 	readonly provider?: string;

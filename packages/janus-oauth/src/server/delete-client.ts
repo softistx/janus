@@ -1,5 +1,6 @@
 /** Deleting a client from your own code: the record first, then everything it holds. */
 
+import type { OAuthStore } from '../store/types';
 import type { ServerContext } from './options';
 
 /**
@@ -10,18 +11,31 @@ import type { ServerContext } from './options';
  * deleted and revokes what it stored. The sweep runs even when the record was
  * already gone, so leftovers of an earlier raw delete are closed too.
  *
+ * It reads only the store and the time, so code that holds a store (an admin
+ * service, a migration) calls it without building a server. `now` stamps the
+ * revocations (default: the current time).
+ *
  * The capability is checked before anything is deleted: a store without
  * `revokeClientGrants` throws a `TypeError` and the client stays.
  */
 export async function deleteClient(
-	ctx: ServerContext,
+	store: OAuthStore,
 	clientId: string,
+	options: { readonly now?: Date } = {},
 ): Promise<boolean> {
-	const revokeClientGrants = ctx.store.revokeClientGrants;
+	const revokeClientGrants = store.revokeClientGrants;
 	if (revokeClientGrants === undefined) {
 		throw new TypeError('the store has no revokeClientGrants() method');
 	}
-	const deleted = await ctx.store.deleteClient(clientId);
-	await revokeClientGrants.call(ctx.store, clientId, ctx.clock.now());
+	const deleted = await store.deleteClient(clientId);
+	await revokeClientGrants.call(store, clientId, options.now ?? new Date());
 	return deleted;
+}
+
+/** The server's `deleteClient`: the standalone one, on the server's clock. */
+export function deleteClientOf(
+	ctx: ServerContext,
+	clientId: string,
+): Promise<boolean> {
+	return deleteClient(ctx.store, clientId, { now: ctx.clock.now() });
 }

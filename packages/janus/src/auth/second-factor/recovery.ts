@@ -7,7 +7,12 @@ import { openSession } from '../sessions';
 import { restartSignInCount } from '../sign-in-attempts';
 import type { RecoveredSignIn, SignedIn, SignInOptions } from '../types';
 import { findRecoveryCode } from './recovery-codes';
-import { openChallenge, refuseCode, spendChallenge } from './redeem';
+import {
+	countAccountCode,
+	openChallenge,
+	refuseCode,
+	spendChallenge,
+} from './redeem';
 
 /**
  * Redeems `signIn`'s challenge with a recovery code instead of an app's
@@ -33,6 +38,7 @@ export async function recoverWithCode(
 	const device = deviceHint(context, given.options, where);
 	const { code } = given;
 	const opened = await openChallenge(context, type, given.challenge, where);
+	await countAccountCode(context, opened, where);
 	const { record } = opened;
 	const factor = record.secondFactor;
 

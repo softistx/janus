@@ -166,6 +166,7 @@ export type {
 	OAuthApprover,
 	Redirection,
 } from './server/decide';
+export { deleteClient } from './server/delete-client';
 export type { OAuthDeviceAuthorization } from './server/device/authorize';
 export type { OAuthDeviceRequestView } from './server/device/decide';
 export type { OAuthDeviceOptions } from './server/device/options';

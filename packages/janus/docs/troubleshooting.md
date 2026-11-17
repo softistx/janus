@@ -54,6 +54,8 @@ How the messages are shaped:
 - [`janus: events must be a function that takes a user event …`](#janus-events-must-be-a-function-that-takes-a-user-event--webhooks---from-nxgtjanus-webhooks-or-your-own)
 - [`janus: signIn.throttle …` wiring messages](#janus-signinthrottle-wiring-messages)
 - [`janus: mail.throttle …` wiring messages](#janus-mailthrottle-wiring-messages)
+- [`janus: secondFactor.throttle must be { attempts, window }, or false to count nothing`](#janus-secondfactorthrottle-must-be--attempts-window--or-false-to-count-nothing)
+- [`janus: secondFactor.throttle.attempts must be a whole number above zero`](#janus-secondfactorthrottleattempts-must-be-a-whole-number-above-zero)
 - [`janus: tokens.<flow> is 5m, shorter than mail.throttle.window, 10m …`](#janus-tokensflow-is-5m-shorter-than-mailthrottlewindow-10m-)
 - [Other `janus:` wiring messages](#other-janus-wiring-messages)
 
@@ -132,6 +134,7 @@ How the messages are shaped:
 - [`TS2339: Property 'hasSecondFactor' does not exist on type 'RecoveryCodesIssued<…>'.`](#ts2339-property-hassecondfactor-does-not-exist-on-type-recoverycodesissued)
 - [`CODE_INVALID` — `<call>: the code does not match, or was already used`](#code_invalid--call-the-code-does-not-match-or-was-already-used)
 - [`totpCode: the secret is not base32` / `totpCode: at is not a valid Date`](#totpcode-the-secret-is-not-base32--totpcode-at-is-not-a-valid-date)
+- [`CODE_INVALID` — `secondFactor.confirm: too many codes tried …` (and `recover`)](#code_invalid--secondfactorconfirm-too-many-codes-tried--wait-for-the-next-15-minute-window)
 - [`CODE_INVALID` — `secondFactor.regenerateRecoveryCodes: too many codes tried …`](#code_invalid--secondfactorregeneraterecoverycodes-too-many-codes-tried--wait-for-the-next-15-minute-window)
 - [The code the authenticator app shows is refused with `CODE_INVALID`](#the-code-the-authenticator-app-shows-is-refused-with-code_invalid)
 - [A recovery code the user kept is refused with `CODE_INVALID`](#a-recovery-code-the-user-kept-is-refused-with-code_invalid)
@@ -703,6 +706,44 @@ and a `janus: mail.throttle.window` that is not a duration.
 **Fix:** `mail: { throttle: { attempts: 5, window: '10m' } }` — the defaults —
 or `mail: { throttle: false }` to count nothing.
 
+### `janus: secondFactor.throttle must be { attempts, window }, or false to count nothing`
+
+`TypeError`, at `janus()`.
+
+**When:** `secondFactor.throttle` is set to something that is neither an object nor `false` — `true`, a number, a string.
+**Why:** the option bounds the codes one account may try at the second step of a sign-in, across all its challenges. It takes its limits as an object, or `false` to count nothing; `true` says nothing about how many.
+**Fix:**
+
+```ts
+janus({
+  // ...
+  secondFactor: {
+    issuer: 'My App',
+    keys,
+    throttle: { attempts: 10, window: '15m' }, // the defaults; `false` counts nothing
+  },
+});
+```
+
+The window is separate from the one `regenerateRecoveryCodes` uses. A `secondFactor.throttle.window` that is not a duration is refused with the duration messages (see the `maxAge` entries above).
+
+### `janus: secondFactor.throttle.attempts must be a whole number above zero`
+
+`TypeError`, at `janus()`.
+
+**When:** `secondFactor.throttle.attempts` is `0`, negative, fractional, `NaN`, or a string such as `'10'`.
+**Why:** the count is compared with a whole number of codes tried; anything else could never trip or never reset.
+**Fix:**
+
+```ts
+janus({
+  // ...
+  secondFactor: { issuer: 'My App', keys, throttle: { attempts: 10 } },
+});
+```
+
+To remove the limit, use `throttle: false` and rate-limit the account yourself; `attempts: 0` is refused.
+
 ### `janus: tokens.<flow> is 5m, shorter than mail.throttle.window, 10m …`
 
 A warning, not an error: `janus()` returns, and emits through
@@ -846,8 +887,8 @@ The same for `expiryNotice` (`listExpiringApiKeys`, `markApiKeyExpiryNotified`),
 `InvitationInvalidError`, 400, with `field: 'code'`. The same message comes from `invitations.accept`, with the prefix `invitations.accept:` (`invitations.accept: this code names no pending invitation`).
 
 **When:** `preview` or `accept` was given a code that names no pending, unlapsed invitation. `accept` also answers it for a deactivated user, when the invitation's version moved under it (a write outside Janus: `revoke` and `resend` refuse a claimed invitation), and when creating the user met a login another user holds (`LOGIN_TAKEN`).
-**Why:** the code is unknown or malformed (a link cut by a mail client, a code copied with its trailing characters missing), or the invitation was accepted, revoked, replaced by a newer `issue` (the old link stops working) or has lapsed (`lifetime`, `'7d'` by default). One code covers all of them on purpose, so a response cannot tell which codes exist. Of two concurrent `accept`s on one code, the loser gets it too. A deactivated user's invitation is refused alike, so the response does not say an account exists; the claim is released.
-**Fix:** answer 400 with a message that fits every cause: "this invitation is no longer valid — ask whoever invited you to send it again". The inviter uses `list(scope)` to see its status and `resend({ id, scope })` for a new code (it also revives a lapsed one). Check the link carries the whole code: `encodeURIComponent(code)` when building it, `searchParams.get('code')` when reading it.
+**Why:** the code is unknown or malformed (a link cut by a mail client, a code copied with its trailing characters missing), or the invitation was accepted, revoked, replaced by a newer `issue` (the old link stops working) or has lapsed (`lifetime`, `'7d'` by default). One code covers all of them, but `error.reason` says which: `'unknown'`, `'expired'`, `'accepted'` or `'revoked'` (a code is its holder's own secret, so naming the reason discloses nothing). A deactivated user, a taken login and a lost race stay `'unknown'`, so a response cannot tell which accounts exist. Of two concurrent `accept`s on one code, the loser gets it too. A deactivated user's invitation is refused alike, so the response does not say an account exists; the claim is released.
+**Fix:** switch on `error.reason` for a precise message (`expired`: ask for a new link; `accepted`: sign in; `revoked`: contact the inviter; `unknown`: check the link), or answer 400 with a message that fits every cause: "this invitation is no longer valid — ask whoever invited you to send it again". The inviter uses `list(scope)` to see its status and `resend({ id, scope })` for a new code (it also revives a lapsed one). Check the link carries the whole code: `encodeURIComponent(code)` when building it, `searchParams.get('code')` when reading it.
 
 ### `INVITATION_INVALID` — `invitations.issue: email must be an address with one "@"` (and the other fields)
 
@@ -1805,6 +1846,23 @@ try {
 
 If the visitor typed the code from the e-mail correctly, see
 [the code from an earlier e-mail](#the-code-from-an-earlier-e-mail-is-refused-with-code_invalid).
+
+### `CODE_INVALID` — `secondFactor.confirm: too many codes tried — wait for the next 15-minute window`
+
+`TokenError`, with `attemptsLeft: 0`, `reason: 'throttled'` and `retryAfter`, the seconds until the window frees. The same for `secondFactor.recover`.
+
+**When:** `secondFactor.confirm` or `recover` on a challenge that still has
+attempts, after ten codes were already tried for that account (default) across
+all its challenges in the current window — the right code included. Nothing
+is compared or written, and the challenge is not spent.
+**Why:** a challenge's five attempts bound that challenge only; a new one
+costs only a first-factor sign-in. `confirmPasskey` is not counted. The account's own window bounds the guesses
+of someone who knows the password. It is separate from the one
+`regenerateRecoveryCodes` uses.
+**Fix:** tell the user to wait `retryAfter` seconds — 15 minutes at most — and
+answer 429 with `Retry-After`. If the user did not try that many codes,
+somebody knows their password and is guessing: reset it. Tune or switch off
+with `secondFactor.throttle: { attempts, window }` or `false`.
 
 ### `CODE_INVALID` — `secondFactor.regenerateRecoveryCodes: too many codes tried — wait for the next 15-minute window`
 

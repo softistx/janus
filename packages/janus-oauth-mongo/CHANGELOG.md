@@ -1,5 +1,28 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.16.5
+
+### Patch Changes
+
+- Updated dependencies [[`d521348`](https://github.com/softistx/nxgt-janus/commit/d521348143c93d2dea80dc115adfb640baf5278a)]:
+  - @softistx/janus@0.68.0
+  - @softistx/janus-oauth@0.19.2
+
+## 0.16.4
+
+### Patch Changes
+
+- Updated dependencies [[`3cd8a84`](https://github.com/softistx/nxgt-janus/commit/3cd8a8462932b8a4015886bcb54c9289b74bc62e)]:
+  - @softistx/janus@0.67.0
+  - @softistx/janus-oauth@0.19.1
+
+## 0.16.3
+
+### Patch Changes
+
+- Updated dependencies [[`b777555`](https://github.com/softistx/nxgt-janus/commit/b777555629fb5b6199f0d2b619c7395221669c84)]:
+  - @softistx/janus-oauth@0.19.0
+
 ## 0.16.2
 
 ### Patch Changes

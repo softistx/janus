@@ -121,7 +121,7 @@ The metadata announces `introspection_endpoint_auth_methods_supported:
 - A client whose record has `tokenEndpointAuthMethod: 'client_secret_basic'` and
   no `secretHash` can never authenticate (it is refused, not treated as public).
 - A client's secret has no expiry. Rotate by creating a client and revoking the old one's grants.
-- Delete a client with `oauth.deleteClient(clientId)`: it removes the record, then revokes the client's grants and every token it holds, exchanged tokens included (`true` when a record was deleted). `store.deleteClient()` alone is a raw record delete. A deleted client is treated as unknown: with no credentials
+- Delete a client with `oauth.deleteClient(clientId)`: it removes the record, then revokes the client's grants and every token it holds, exchanged tokens included (`true` when a record was deleted). Code that holds only a store calls `deleteClient(store, clientId, { now })` from `@softistx/janus-oauth`, the same delete without a server. `store.deleteClient()` alone is a raw record delete. A deleted client is treated as unknown: with no credentials
   the token endpoint refuses its leftover codes and tokens with `invalid_grant`.
 - An existing `/introspect` caller that is not a confidential client now gets 401 `invalid_client`, before your `authorize` hook runs.
 - Behind a proxy, keep the `Authorization` header: some strip it on a route it does not know.
