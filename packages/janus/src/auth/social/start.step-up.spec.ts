@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { rejection } from '../../../test/rejection';
 import { adaGoogle, callbackOf, social } from '../../../test/social';
+import { decodeStepUp, parseStepUp } from './step-up-request';
 
 const start = (
 	auth: ReturnType<typeof social>['auth'],
@@ -93,8 +94,40 @@ describe('social.start with a step-up', () => {
 			const error = await rejection(start(auth, bad));
 			expect(error).toBeInstanceOf(TypeError);
 			expect(String(error)).toContain('social.start: stepUp:');
+			expect(String(error)).not.toContain('has space');
+			expect(String(error)).not.toContain('nul');
 		}
 		expect(google.asked).toHaveLength(0);
+	});
+
+	it('refuses a flow too long for its cookie, before the provider and any token', async () => {
+		const { auth, google } = social({ stepUp: true });
+		const acrValues = Array.from({ length: 10 }, (_, i) => `${i}`.repeat(128));
+		const returnTo = `/${'a'.repeat(2047)}`;
+
+		const error = await rejection(
+			auth.social.start({
+				provider: 'google',
+				returnTo,
+				stepUp: { acrValues },
+			}),
+		);
+
+		expect(error).toBeInstanceOf(TypeError);
+		expect(String(error)).toContain(
+			'returnTo and stepUp together are too long for the flow cookie',
+		);
+		expect(String(error)).not.toContain('0000');
+		expect(google.asked).toHaveLength(0);
+	});
+
+	it('returns the request and its decoded cookie form frozen', () => {
+		const parsed = parseStepUp({ acrValues: ['mfa'], maxAge: 5 }, 'x');
+		expect(Object.isFrozen(parsed)).toBe(true);
+		expect(Object.isFrozen(parsed?.acrValues)).toBe(true);
+		const decoded = decodeStepUp('mfa phr', '5');
+		expect(Object.isFrozen(decoded)).toBe(true);
+		expect(Object.isFrozen(decoded?.acrValues)).toBe(true);
 	});
 
 	it('accepts the limits: ten values of 128 characters, 0 and 30 days', async () => {

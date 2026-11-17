@@ -16,7 +16,8 @@ import { decodeStepUp, encodeStepUp } from './step-up-request';
 const SECRET = /^[A-Za-z0-9_-]{43}$/;
 const BODY = /^[A-Za-z0-9_-]*$/;
 /** More than a type, a provider and a path of 2048 characters can come to. */
-const MAX_FLOW = 4096;
+/** The longest flow cookie value `unpackFlow` reads; `beginFlow` refuses to issue a longer one. */
+export const MAX_FLOW = 4096;
 
 /** The cookie's value for this secret and these contents. */
 export function packFlow(secret: string, meta: FlowMeta): string {

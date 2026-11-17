@@ -108,9 +108,15 @@ if (result.status === 'signedIn' && result.stepUp === null) {
 
 - **Shape.** `acrValues`: 1 to 10 strings, each 1 to 128 visible ASCII
   characters without whitespace. `maxAge`: whole seconds, 0 to 2 592 000. At
-  least one of the two; anything else is a `TypeError` from `start`.
+  least one of the two; anything else is a `TypeError` from `start`. The
+  request travels in the flow cookie, which holds 4 096 characters: a long
+  `returnTo` with many long `acrValues` that no longer fits is a `TypeError`
+  from `start` too (`returnTo and stepUp together are too long for the flow
+  cookie`), before the provider is asked, rather than a flow that is dead on
+  arrival.
 - **The provider opts in** with `supportsStepUp: true` (`@softistx/janus-social`'s
-  OIDC presets do, GitHub and plain OAuth do not). Without it `start` throws a
+  OIDC presets do from `@softistx/janus-social` 0.5.0; GitHub and plain OAuth
+  do not). Without it `start` throws a
   `TypeError` before any token: a provider that ignores `acr_values` would
   otherwise look as if it had stepped up. It then sees the request as
   `flow.stepUp` (`{ acrValues: string[] | null, maxAge: number | null }`, or
@@ -433,6 +439,8 @@ interface SocialIdentity {
 }
 ```
 
+`acr` and `authTime` are checked on **every** identity, plain flow or not: an `acr` that is not a string of at most 256 storable characters, or an `authTime` that is not a valid `Date`, is `PROVIDER_ERROR` (`reason: 'refused'`), so a provider reports them well formed or leaves them out.
+
 The core mints the secret and derives `state`, `nonce` and `codeVerifier` from
 it; the provider owns its client id, its redirect URI and its scopes. **The
 provider must**:
@@ -564,7 +572,7 @@ rows of [the table](#what-complete-decides). Every refusal is a `SocialError` (o
 
 ## See also
 
-- [Errors](errors.md) — the nine social codes and their statuses
+- [Errors](errors.md) — the ten social codes and their statuses
 - [User events](events.md) — `user.socialLinked` and `user.socialUnlinked`
 - [The second factor](second-factor.md), [devices](devices.md) and [step-up](step-up.md) — what `complete` and `link` hand over to
 - [Writing an adapter](adapters.md) — the `socialLinks` slot

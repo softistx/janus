@@ -177,4 +177,4 @@ See [Writing an adapter](adapters.md).
 
 - [Troubleshooting](../troubleshooting.md) — by the message you see
 - [Users](users.md) and [Sessions](sessions.md) — which method rejects with what
-- [Social sign-in](social.md) — where the nine social codes come from
+- [Social sign-in](social.md) — where the ten social codes come from

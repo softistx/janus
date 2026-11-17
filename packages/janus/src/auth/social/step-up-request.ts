@@ -79,10 +79,13 @@ export function parseStepUp(
 			`maxAge must be an integer number of seconds from 0 to ${MAX_AGE_LIMIT}`,
 		);
 	}
-	return {
-		acrValues: acrValues === undefined ? null : [...(acrValues as string[])],
+	return Object.freeze({
+		acrValues:
+			acrValues === undefined
+				? null
+				: Object.freeze([...(acrValues as string[])]),
 		maxAge: maxAge === undefined ? null : (maxAge as number),
-	};
+	});
 }
 
 /** The request as the two texts the cookie and the binding carry: `''` for a part not asked. */
@@ -105,12 +108,13 @@ export function decodeStepUp(
 	maxAge: string,
 ): SocialStepUpRequest | null {
 	if (acr === '' && maxAge === '') return null;
-	const acrValues = acr === '' ? null : acr.split(' ');
-	if (acrValues !== null && acrProblem(acrValues) !== null) return null;
+	const listed = acr === '' ? null : acr.split(' ');
+	if (listed !== null && acrProblem(listed) !== null) return null;
+	const acrValues = listed === null ? null : Object.freeze(listed);
 	let seconds: number | null = null;
 	if (maxAge !== '') {
 		seconds = DIGITS.test(maxAge) ? Number(maxAge) : Number.NaN;
 		if (!maxAgeFits(seconds)) return null;
 	}
-	return { acrValues, maxAge: seconds };
+	return Object.freeze({ acrValues, maxAge: seconds });
 }

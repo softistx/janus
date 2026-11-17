@@ -226,7 +226,7 @@ if (error instanceof JanusError) {
 | `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
 | `PASSKEY_TAKEN` | 409 — the credential is already registered |
 | `PASSKEY_LIMIT` | 409 — the user holds `passkeys.maxPerUser` passkeys; `maxActive` carries the cap |
-| `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow; a flow of the other kind than the `purpose` (`'signIn'` or `'link'`) passed to `social.complete`; a `returnTo` that leaves the site. Start again |
+| `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow (also an older instance reading the six-part cookie of a flow started with `stepUp` during a rolling deploy); a flow of the other kind than the `purpose` (`'signIn'` or `'link'`) passed to `social.complete`; a `returnTo` that leaves the site. Start again |
 | `PROVIDER_ERROR` | 502 — the social provider failed, refused or was unreachable; `reason` (`denied`, `refused`, `unreachable`) is for your logs, never a body |
 | `MAGIC_LINK_DISABLED` | 404 — `magicLink.request`, `prepare` or `confirm` with `magicLink: { enabled: false }`; refused before any store access |
 | `SOCIAL_PROVIDER_UNKNOWN` | 404 — a provider the user type does not configure; `provider` |
@@ -1686,6 +1686,10 @@ interface SocialLink { provider: string; accountId: string; email: string | null
   `SOCIAL_STEP_UP_UNMET`. Every `social.complete` answer carries `stepUp`: the
   proof, or `null` for a plain flow. See
   [step-up per request](docs/guide/social.md#step-up-per-request).
+- **Writing a provider that supports it**: set `SocialProvider.supportsStepUp`,
+  read `flow.stepUp` (`SocialStepUpRequest | null`) on `authorizationUrl` and
+  `exchange`, and report `SocialIdentity.acr` / `authTime`; the option type is
+  `SocialStepUp`. Details in [the guide](docs/guide/social.md#step-up-per-request).
 - **`social.complete({ callback, flow, current?, purpose? }, options?)`** takes the
   callback's query parameters and the cookie's value (`purpose`: `'signIn'` or
   `'link'`, the kind of flow the endpoint accepts, else `FLOW_PURPOSE_MISMATCH`;

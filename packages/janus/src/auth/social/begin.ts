@@ -12,7 +12,7 @@ import { issueOneTime } from '../one-time';
 import { mintSecret } from '../secrets';
 import type { SocialFlowStart } from '../types';
 import { socialCookie } from './cookie';
-import { packFlow } from './flow-cookie-value';
+import { MAX_FLOW, packFlow } from './flow-cookie-value';
 import { bindingOf, deriveFlow, type FlowMeta } from './flow-secret';
 import { callProvider } from './provider-call';
 
@@ -52,6 +52,13 @@ export async function beginFlow(
 		link: userId !== null,
 		stepUp,
 	};
+	const value = packFlow(secret, meta);
+	if (value.length > MAX_FLOW) {
+		// A longer cookie would be refused at `complete`: a flow dead on arrival.
+		throw new TypeError(
+			`${where}: returnTo and stepUp together are too long for the flow cookie`,
+		);
+	}
 	const owner = userId ?? mintId(context.clock.now().getTime());
 	const url = await callProvider(
 		() => configured.authorizationUrl({ ...deriveFlow(secret), stepUp }),
@@ -67,7 +74,6 @@ export async function beginFlow(
 		secret,
 		boundHash: bindingOf(secret, meta, owner),
 	});
-	const value = packFlow(secret, meta);
 	return {
 		url: String(url),
 		flow: value,

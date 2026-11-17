@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { CredentialError } from '@softistx/janus';
+import { CredentialError, SocialError } from '@softistx/janus';
 import { collect, rejection } from '../test/collect';
 import { traced } from './traced';
 
@@ -33,6 +33,24 @@ describe('traced()', () => {
 		const probe = spans.find((span) => span.name === 'janus.probe');
 		expect(probe?.status).toBe('ok');
 		expect(probe?.attributes['janus.refusal']).toBe('CREDENTIALS_INVALID');
+	});
+
+	it('classifies a step-up the provider did not prove as a refusal, span ok', async () => {
+		const unmet = new SocialError('SOCIAL_STEP_UP_UNMET', 'unmet', {
+			provider: 'google',
+			returnTo: null,
+			flowSpent: true,
+			reason: 'acr',
+		});
+		const { spans } = await collect(async () => {
+			await rejection(
+				traced('janus.probe', {}, () => Promise.reject(unmet), broken),
+			);
+		});
+
+		const probe = spans.find((span) => span.name === 'janus.probe');
+		expect(probe?.status).toBe('ok');
+		expect(probe?.attributes['janus.refusal']).toBe('SOCIAL_STEP_UP_UNMET');
 	});
 
 	it('fails the span on a failure code', async () => {
