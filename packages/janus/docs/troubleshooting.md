@@ -54,6 +54,8 @@ How the messages are shaped:
 - [`janus: events must be a function that takes a user event …`](#janus-events-must-be-a-function-that-takes-a-user-event--webhooks---from-nxgtjanus-webhooks-or-your-own)
 - [`janus: signIn.throttle …` wiring messages](#janus-signinthrottle-wiring-messages)
 - [`janus: mail.throttle …` wiring messages](#janus-mailthrottle-wiring-messages)
+- [`janus: secondFactor.throttle must be { attempts, window }, or false to count nothing`](#janus-secondfactorthrottle-must-be--attempts-window--or-false-to-count-nothing)
+- [`janus: secondFactor.throttle.attempts must be a whole number above zero`](#janus-secondfactorthrottleattempts-must-be-a-whole-number-above-zero)
 - [`janus: tokens.<flow> is 5m, shorter than mail.throttle.window, 10m …`](#janus-tokensflow-is-5m-shorter-than-mailthrottlewindow-10m-)
 - [Other `janus:` wiring messages](#other-janus-wiring-messages)
 
@@ -703,6 +705,44 @@ nothing`, `janus: mail.throttle.attempts must be a whole number above zero`,
 and a `janus: mail.throttle.window` that is not a duration.
 **Fix:** `mail: { throttle: { attempts: 5, window: '10m' } }` — the defaults —
 or `mail: { throttle: false }` to count nothing.
+
+### `janus: secondFactor.throttle must be { attempts, window }, or false to count nothing`
+
+`TypeError`, at `janus()`.
+
+**When:** `secondFactor.throttle` is set to something that is neither an object nor `false` — `true`, a number, a string.
+**Why:** the option bounds the codes one account may try at the second step of a sign-in, across all its challenges. It takes its limits as an object, or `false` to count nothing; `true` says nothing about how many.
+**Fix:**
+
+```ts
+janus({
+  // ...
+  secondFactor: {
+    issuer: 'My App',
+    keys,
+    throttle: { attempts: 10, window: '15m' }, // the defaults; `false` counts nothing
+  },
+});
+```
+
+The window is separate from the one `regenerateRecoveryCodes` uses. A `secondFactor.throttle.window` that is not a duration is refused with the duration messages (see the `maxAge` entries above).
+
+### `janus: secondFactor.throttle.attempts must be a whole number above zero`
+
+`TypeError`, at `janus()`.
+
+**When:** `secondFactor.throttle.attempts` is `0`, negative, fractional, `NaN`, or a string such as `'10'`.
+**Why:** the count is compared with a whole number of codes tried; anything else could never trip or never reset.
+**Fix:**
+
+```ts
+janus({
+  // ...
+  secondFactor: { issuer: 'My App', keys, throttle: { attempts: 10 } },
+});
+```
+
+To remove the limit, use `throttle: false` and rate-limit the account yourself; `attempts: 0` is refused.
 
 ### `janus: tokens.<flow> is 5m, shorter than mail.throttle.window, 10m …`
 
