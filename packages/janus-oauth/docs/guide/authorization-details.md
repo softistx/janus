@@ -211,7 +211,9 @@ The code and the grant hold the allowed details. A grant is one per user, client
 and resource, and a consent **replaces** its details as it replaces its scopes:
 a re-consent that leaves out a detail the standing grant holds (or changes one)
 revokes the grant's tokens first, then opens it again. A second payment consent
-therefore closes the first one's tokens. A consent with no details removes them.
+therefore closes the first one's tokens. The exception is a request that asked
+for no details: the standing grant's are then kept and nothing is revoked,
+whether the approval omits `authorizationDetails` or passes `[]`.
 
 ### A store that drops them
 
