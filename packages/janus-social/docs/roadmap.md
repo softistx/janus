@@ -5,8 +5,6 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Step-up per request** — `acr_values` and `max_age` on one sign-in rather than the whole provider: `social.start` / `social.link` take `stepUp`, the core binds it into the flow and checks the `acr` and `authTime` the provider reports, and the OIDC presets opt in. The core part is in `@softistx/janus`; the presets follow in this package. [#643](https://github.com/softistx/nxgt-janus/issues/643)
-
 ## Next
 
 - **GitHub Enterprise Server** — a base URL option on `github()`, for GitHub on your own domain.
@@ -28,3 +26,4 @@ are no dates here, and the version something shipped in is the only number.
 - **The first release, v0.1.0.** `google()`, `github()` and `microsoft()`; `oidcProvider()` for any OpenID Connect provider and `oauth2Provider()` for a plain OAuth 2.0 one; PKCE `S256`, `state` and `nonce`; Google `hostedDomain`; Microsoft tenants and the `xms_edov` e-mail rule; `PROVIDER_ERROR` with a `reason` for logs.
 - **`oidcStepUp()`, v0.2.0.** A preset for an OpenID Connect tenant, by its `issuer`, with an optional fixed step-up: `acrValues` and `maxAge` are sent as `acr_values` and `max_age`, and the sign-in is refused unless the ID token's `acr` and `auth_time` prove them.
 - **Pushed authorization requests and DPoP for OpenID Connect providers.** `oidcProvider()` and `oidcStepUp()` take `pushedAuthorization` (`'auto'` pushes when the server requires it, `'always'`) and `dpop` (`true` or `{ algorithm }`): the request is pushed to the server's endpoint, and the token request carries a DPoP proof with a single nonce retry. [#856](https://github.com/softistx/nxgt-janus/issues/856)
+- **Step-up per request, v0.5.0.** `social.start` / `social.link` take `stepUp` (`acr_values`, `max_age`): `oidcProvider`, `oidcStepUp` and `clavix` send it (PAR included) and report the ID token's `acr` and `auth_time`, the core checks them; `google` and `microsoft` do not support it. `oidcStepUp`'s fixed-value refusal is now `SOCIAL_STEP_UP_UNMET`, with the core's 60 s tolerance both ways. [#643](https://github.com/softistx/nxgt-janus/issues/643)

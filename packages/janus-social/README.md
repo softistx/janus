@@ -124,7 +124,12 @@ interface ProviderCredentials {
 - **`acrValues`, `maxAge`** (`oidcStepUp`, `clavix`): a fixed step-up. Both are sent in the
   authorization request (`acr_values` space-joined, `max_age` in seconds) and
   checked on the ID token: its `acr` must be one of `acrValues`, its `auth_time`
-  must be a number no older than `maxAge`, else `PROVIDER_ERROR` (`'refused'`).
+  must be a number within `maxAge` (plus or minus 60 s), else `SOCIAL_STEP_UP_UNMET`.
+- **`stepUp` on one flow** (`oidcProvider`, `oidcStepUp`, `clavix`): `social.start({ stepUp: { acrValues, maxAge } })`
+  is sent as `acr_values` and `max_age` and the ID token's `acr` and `auth_time` are
+  reported for the core to check (`supportsStepUp: true`). With `oidcStepUp`'s fixed values
+  both hold. `google` and `microsoft` have `supportsStepUp: false`, `github` and
+  `oauth2Provider` none: a flow asking for a step-up through them is refused at `start`.
 - **`pushedAuthorization`** (`oidcProvider`, `oidcStepUp`, `clavix`): `'auto'` (the
   default) or `'always'`. `'auto'` pushes the authorization request (RFC 9126)
   when the server's discovery says `require_pushed_authorization_requests: true`;
@@ -207,9 +212,16 @@ user with none cannot sign up (`EMAIL_UNVERIFIED`). A GitHub App needs the
 parameter is only a hint the visitor can edit.
 
 **OIDC step-up: `acrValues` and `maxAge` are checked on the ID token.** The request
-parameters are only asked for; a token with no `acr` or `auth_time` is refused,
+parameters are only asked for; a token with no `acr` or `auth_time` is refused
+(`SOCIAL_STEP_UP_UNMET`, which replaces the `PROVIDER_ERROR` of earlier versions),
 so a tenant that does not return them cannot be used with these options. "Now"
-is the server's clock at the exchange.
+is the server's clock at the exchange, with 60 s of tolerance either way.
+
+**Google and Entra do not honour `acr_values`.** `google()` and `microsoft()` have
+`supportsStepUp: false`, so a per-request step-up through them is refused at `start`
+with a `TypeError`, before any token: a provider that ignores the request would
+otherwise look as if it had stepped up. Use `oidcProvider` or `oidcStepUp` for a tenant
+that honours it.
 
 **PAR is automatic only when the server requires it.** A server that merely
 supports it keeps getting the URL form unless you set `pushedAuthorization:

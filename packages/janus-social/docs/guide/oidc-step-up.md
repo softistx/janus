@@ -70,14 +70,43 @@ export const strong = oidcStepUp({
 `acrValues` adds `acr_values=urn:example:mfa` (several values are space-joined)
 and `maxAge` adds `max_age=300` to the authorization URL. Those parameters are
 hints the visitor can edit, so the ID token is what is trusted. The sign-in is
-refused with `PROVIDER_ERROR` (`reason: 'refused'`) at "the ID token" when:
+refused with `SOCIAL_STEP_UP_UNMET` (403) when:
 
 - `acrValues` is set and the token's `acr` is missing or not one of the values;
 - `maxAge` is set and `auth_time` is missing, not a number, or older than
-  `maxAge` whole seconds before the server's clock at the exchange, or more
-  than 60 seconds in the future (the tolerance for clock skew).
+  `maxAge` seconds plus 60 s before the server's clock at the exchange, or more
+  than 60 s in the future (the tolerance for clock skew, in both directions,
+  compared in milliseconds: `maxAge: 0` means roughly the last minute).
 
-The step-up is fixed for the provider. Asking for it on one sign-in only is not planned ([#643](https://github.com/softistx/nxgt-janus/issues/643)): build one provider per requirement (for example `strong` beside `provider`) and put each under its own key in `social.providers`.
+Before 0.5.0 this refusal was `PROVIDER_ERROR` with `reason: 'refused'`; code that caught that for a failed
+step-up catches `SOCIAL_STEP_UP_UNMET` now.
+
+## One sign-in at a time
+
+The fixed step-up above applies to every sign-in through that provider. To ask for more on **one**
+sign-in (a sensitive action, a recent re-authentication), pass `stepUp` to `social.start` or
+`social.link` (see the [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md)):
+
+```ts
+const start = await auth.social.start({
+	provider: 'oidcStepUp',
+	stepUp: { acrValues: ['urn:example:mfa'], maxAge: 300 }, // yours: the values your tenant defines
+});
+```
+
+`oidcStepUp` and `oidcProvider` both support it (`supportsStepUp: true`): they send the request as
+`acr_values` and `max_age` (inside the pushed request too, when PAR is on), and report the ID token's
+`acr` and `auth_time` so the core can check them. **The core does the checking**, on its own clock, and
+answers `SOCIAL_STEP_UP_UNMET` when the proof is missing.
+
+With `oidcStepUp`'s fixed values **both hold**: the URL sends the `acr_values` the fixed list and the
+request share (in the request's order) and the smaller `max_age`. When they share no value, `start`
+fails (a `PROVIDER_ERROR` with `reason: 'refused'`, never naming the values) rather than send a request
+nothing could satisfy. A request weaker than the fixed values is never sent alone.
+
+`google()` and `microsoft()` do **not** support it (`supportsStepUp: false`): neither honours
+`acr_values` (Google ignores it; Microsoft answers its own `acrs` values), so `start` refuses
+a step-up flow with a `TypeError` before any token. `github()` and `oauth2Provider()` do not either.
 
 ## Deprecated
 
@@ -86,7 +115,9 @@ The step-up is fixed for the provider. Asking for it on one sign-in only is not 
 ## Traps
 
 - The tenant must return `acr` and `auth_time` in the ID token. When it does
-  not, every sign-in is refused: drop the option, or configure the tenant.
+  not, every sign-in that asks for them is refused (`SOCIAL_STEP_UP_UNMET`): drop the option, or configure the tenant.
+- `acr_values` is only a request: a tenant may ignore it and sign the visitor in
+  anyway, which is why the ID token's `acr` is checked and a missing one is a refusal.
 - An empty `acrValues`, or a `maxAge` that is negative or fractional, is a
   `TypeError` at wiring; so is an `issuer` that is not `https`.
 - An account is one link per instance, like any provider: see the

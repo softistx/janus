@@ -24,6 +24,8 @@ export function google(options: GoogleOptions): SocialProvider {
 	if (domain !== undefined) requireText(where, 'hostedDomain', domain);
 	return createOidcProvider({
 		credentials: options,
+		// Neither honours `acr_values` (Google ignores it, Entra answers its own `acrs`).
+		perRequestStepUp: false,
 		scopes: ['openid', 'email', 'profile'],
 		server: discover(ISSUER, transport(options.fetch, options.timeout)),
 		...(domain === undefined ? {} : { authorizationParams: { hd: domain } }),

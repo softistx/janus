@@ -43,8 +43,7 @@ const now = () => Math.floor(Date.now() / 1000);
 async function refused(run: Promise<unknown>) {
 	const error = await rejection(run);
 	expect(error).toBeInstanceOf(SocialError);
-	expect((error as SocialError).code).toBe('PROVIDER_ERROR');
-	expect((error as SocialError).reason).toBe('refused');
+	expect((error as SocialError).code).toBe('SOCIAL_STEP_UP_UNMET');
 }
 
 describe('oidcStepUp', () => {
@@ -130,21 +129,25 @@ describe('oidcStepUp', () => {
 			expect((await signIn({ maxAge: 300 })).accountId).toBe('account-1');
 		});
 
-		test('compares in whole seconds', async () => {
+		test('compares in milliseconds, 60 s either way', async () => {
 			const real = Date.now;
 			const base = Math.floor(real() / 1000) * 1000 + 700;
 			Date.now = () => base;
 			try {
-				const t = base / 1000 - (base % 1000) / 1000;
-				idp.claims = { auth_time: t };
-				expect((await signIn({ maxAge: 0 })).accountId).toBe('account-1');
-				idp.claims = { auth_time: t - 300 };
-				expect((await signIn({ maxAge: 300 })).accountId).toBe('account-1');
-				idp.claims = { auth_time: t - 301 };
+				const t = base / 1000;
+				const ok = async (authTime: number, maxAge: number) => {
+					idp.claims = { auth_time: authTime };
+					expect((await signIn({ maxAge })).accountId).toBe('account-1');
+				};
+				await ok(t, 0);
+				await ok(t - 60, 0);
+				idp.claims = { auth_time: t - 60.001 };
+				await refused(signIn({ maxAge: 0 }));
+				await ok(t - 360, 300);
+				idp.claims = { auth_time: t - 360.001 };
 				await refused(signIn({ maxAge: 300 }));
-				idp.claims = { auth_time: t + 30 };
-				expect((await signIn({ maxAge: 300 })).accountId).toBe('account-1');
-				idp.claims = { auth_time: t + 61 };
+				await ok(t + 60, 300);
+				idp.claims = { auth_time: t + 60.001 };
 				await refused(signIn({ maxAge: 300 }));
 			} finally {
 				Date.now = real;
@@ -159,8 +162,10 @@ describe('oidcStepUp', () => {
 		test('refuses a missing or non-numeric auth_time', async () => {
 			idp.claims = { auth_time: undefined };
 			await refused(signIn({ maxAge: 300 }));
+			// oauth4webapi itself rejects a string auth_time, before the step-up check.
 			idp.claims = { auth_time: String(now()) };
-			await refused(signIn({ maxAge: 300 }));
+			const error = await rejection(signIn({ maxAge: 300 }));
+			expect((error as SocialError).code).toBe('PROVIDER_ERROR');
 		});
 	});
 

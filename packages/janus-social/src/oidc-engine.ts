@@ -12,6 +12,12 @@ import { dpopAlgorithm } from './dpop';
 import { inStep, providerError } from './failure';
 import type { OidcSecurityOptions, ProviderCredentials } from './options';
 import { push, shouldPush } from './pushed-authorization';
+import {
+	combineStepUp,
+	type FixedStepUp,
+	stepUpClaims,
+	stepUpParams,
+} from './step-up';
 import { clientAuth, transport } from './transport';
 
 /** One OpenID Connect provider, as its preset describes it. */
@@ -29,6 +35,14 @@ export interface OidcEngine {
 		server: oauth.AuthorizationServer,
 		answer: Response,
 	) => Promise<oauth.AuthorizationServer>;
+	/** Step-up values every sign-in must meet (`oidcStepUp`); sent with each request and held by `identity`. */
+	readonly fixedStepUp?: FixedStepUp;
+	/**
+	 * Whether a flow's `stepUp` request is sent and the ID token's `acr` and
+	 * `auth_time` are reported on the identity: the provider's
+	 * `supportsStepUp`. `false` for a server that ignores `acr_values`.
+	 */
+	readonly perRequestStepUp: boolean;
 	/** The account the validated ID token's claims describe. */
 	readonly identity: (claims: oauth.IDToken) => SocialIdentity;
 }
@@ -46,21 +60,24 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 	const http = transport(credentials.fetch, credentials.timeout);
 	const dpop = dpopAlgorithm(engine.security?.dpop);
 	return {
+		supportsStepUp: engine.perRequestStepUp,
 		async authorizationUrl(flow) {
 			const server = await engine.server();
 			const endpoint = server.authorization_endpoint;
 			if (endpoint === undefined) {
 				throw providerError('authorization URL', 'refused');
 			}
+			const stepUp = engine.perRequestStepUp
+				? stepUpParams(combineStepUp(engine.fixedStepUp ?? {}, flow.stepUp))
+				: {};
+			const extra = { ...engine.authorizationParams, ...stepUp };
 			const url = await authorizationUrl(
 				{
 					endpoint,
 					clientId: credentials.clientId,
 					redirectUri: credentials.redirectUri,
 					scopes: engine.scopes,
-					...(engine.authorizationParams === undefined
-						? {}
-						: { extra: engine.authorizationParams }),
+					...(Object.keys(extra).length === 0 ? {} : { extra }),
 				},
 				flow,
 				true,
@@ -98,7 +115,10 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 				flow,
 			);
 			if (claims === undefined) throw providerError('the ID token', 'refused');
-			return inStep('the ID token', () => engine.identity(claims));
+			return inStep('the ID token', () => ({
+				...engine.identity(claims),
+				...(engine.perRequestStepUp ? stepUpClaims(claims) : {}),
+			}));
 		},
 	};
 }
