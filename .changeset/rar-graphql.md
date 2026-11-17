@@ -1,0 +1,5 @@
+---
+"@softistx/janus-oauth": minor
+---
+
+GraphQL shows and selects RFC 9396 `authorization_details`. `OAuthRequest` and `OAuthDeviceRequest` gain `authorizationDetails: String`, the validated details as a JSON array string (`null` when none were asked): render every one. `approveOAuthDeviceRequest` takes an optional `authorizationDetails: String`, a JSON array string of the elements to allow (a subset of what was asked; a detail that was not asked for answers `NOT_FOUND`, a string that is not a JSON array of objects `BAD_USER_INPUT`). The selection is read with the limits every authorization details input has (8 KiB, 16 details, 8 levels, no repeated key, safe numbers). `scopes: []` is `BAD_USER_INPUT` before the lookup unless a non-empty selection is given, whatever the code, so it cannot tell a live code from a dead one; a request that asked only for details is approved by omitting `scopes`. Whatever `approveDevice` refuses after the lookup, an empty consent included, is `NOT_FOUND`. `approveOAuthRequest` takes no selection yet.

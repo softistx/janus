@@ -8,6 +8,7 @@ import {
 	translated,
 } from '../errors';
 import { boundFor } from './bound';
+import { detailsJson, selectedDetails } from './details';
 import { clientOf, type ResolverKit } from './shared';
 import type {
 	OAuthGraphQLContext,
@@ -53,64 +54,97 @@ function deviceQuery<Ctx extends OAuthGraphQLContext>(
 				client: clientOf(view.client.id, view.client.name),
 				resource: view.resource,
 				scopes: view.scopes.map(label),
+				authorizationDetails: detailsJson(view.authorizationDetails),
 				expiresAt: view.expiresAt.toISOString(),
 			};
 		},
 	};
 }
 
-function deviceMutation<Ctx extends OAuthGraphQLContext>(
+interface ApproveArgs {
+	readonly userCode: string;
+	readonly scopes?: readonly string[] | null;
+	readonly authorizationDetails?: string | null;
+	readonly bound?: OAuthBound | null;
+}
+
+/**
+ * Refused before the code is looked up, from the arguments alone, so a live
+ * code and a dead one answer alike: `scopes: []` with no detail selected
+ * allows nothing. A request that asked only for details is approved by
+ * omitting `scopes`, or by `scopes: []` with a non-empty selection.
+ */
+function assertSomethingAllowed(
+	scopes: readonly string[] | null | undefined,
+	selection: readonly unknown[] | undefined,
+): void {
+	if (
+		scopes?.length === 0 &&
+		(selection === undefined || selection.length === 0)
+	) {
+		throw badInput(
+			'allow at least one scope or authorization detail, or deny the request',
+		);
+	}
+}
+
+/** `approveDevice`'s refusals as GraphQL: every miss, an unasked scope or detail and an empty consent included, is `NOT_FOUND`. */
+function approvalError(error: unknown): unknown {
+	if (
+		error instanceof OAuthError &&
+		(error.code === 'invalid_scope' ||
+			error.code === 'invalid_authorization_details')
+	) {
+		return requestNotFound();
+	}
+	return graphqlErrorOf(error);
+}
+
+function approveHandler<Ctx extends OAuthGraphQLContext>(
 	options: OAuthResolversOptions<Ctx>,
 	{ guarded, beforeLookup }: DeviceKit<Ctx>,
-): Record<string, OAuthResolver> {
+): OAuthResolver {
 	const { freshWithin = '5m' } = options;
-	return {
-		approveOAuthDeviceRequest: async (
-			_: unknown,
-			{
+	return async (_: unknown, args: ApproveArgs, ctx: Ctx) => {
+		const { userCode, scopes, authorizationDetails, bound } = args;
+		const { viewer, oauth } = await guarded(ctx);
+		const session = await requireFresh(ctx, freshWithin);
+		const selection = selectedDetails(authorizationDetails);
+		assertSomethingAllowed(scopes, selection);
+		await beforeLookup(ctx);
+		const object = await boundFor(options.bound, viewer, bound, ctx);
+		try {
+			await oauth.approveDevice(
+				{ via: 'session', user: viewer, session },
 				userCode,
-				scopes,
-				bound,
-			}: {
-				userCode: string;
-				scopes?: readonly string[] | null;
-				bound?: OAuthBound | null;
-			},
-			ctx: Ctx,
-		) => {
-			const { viewer, oauth } = await guarded(ctx);
-			const session = await requireFresh(ctx, freshWithin);
-			// Before the code is looked up: an empty list is the caller's mistake, not a miss.
-			if (scopes?.length === 0) {
-				throw badInput('allow at least one scope, or deny the request');
-			}
-			await beforeLookup(ctx);
-			const object = await boundFor(options.bound, viewer, bound, ctx);
-			try {
-				await oauth.approveDevice(
-					{ via: 'session', user: viewer, session },
-					userCode,
-					{
-						...(scopes ? { scopes } : {}),
-						...(object === undefined ? {} : { bound: object }),
-					},
-				);
-			} catch (error) {
-				// An unasked scope is a miss, as an unknown code: see `requestNotFound`.
-				if (error instanceof OAuthError && error.code === 'invalid_scope') {
-					throw requestNotFound();
-				}
-				throw graphqlErrorOf(error);
-			}
-			return true;
-		},
+				{
+					...(scopes ? { scopes } : {}),
+					...(selection === undefined
+						? {}
+						: { authorizationDetails: selection }),
+					...(object === undefined ? {} : { bound: object }),
+				},
+			);
+		} catch (error) {
+			throw approvalError(error);
+		}
+		return true;
+	};
+}
+
+function deviceMutation<Ctx extends OAuthGraphQLContext>(
+	options: OAuthResolversOptions<Ctx>,
+	kit: DeviceKit<Ctx>,
+): Record<string, OAuthResolver> {
+	return {
+		approveOAuthDeviceRequest: approveHandler(options, kit),
 		denyOAuthDeviceRequest: async (
 			_: unknown,
 			{ userCode }: { userCode: string },
 			ctx: Ctx,
 		) => {
-			const { oauth } = await guarded(ctx);
-			await beforeLookup(ctx);
+			const { oauth } = await kit.guarded(ctx);
+			await kit.beforeLookup(ctx);
 			await translated(() => oauth.denyDevice(userCode));
 			return true;
 		},

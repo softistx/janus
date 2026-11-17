@@ -288,10 +288,12 @@ const yoga = createYoga({
 ```
 
 ```graphql
-query { oauthRequest(id: "…") { client { id name host } redirectHost scopes { name label } expiresAt } }
+query { oauthRequest(id: "…") { client { id name host } redirectHost scopes { name label } authorizationDetails expiresAt } }
 mutation { approveOAuthRequest(id: "…", scopes: ["read"]) { redirectTo } }
 query { connectedApps { id client { name } scopes { label } createdAt } }
 ```
+
+`authorizationDetails` is the request's RFC 9396 details as a JSON array string, or `null` when none were asked: render every one, since `approveOAuthRequest` allows all of them (it takes no selection yet).
 
 `approveOAuthRequest` and `denyOAuthRequest` answer where to send the user
 agent; the screen must show `client.id` (and `host`) and `redirectHost`, as
@@ -338,8 +340,8 @@ const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' }); // ad
 Your verification page, over GraphQL (`oauthTypeDefs` carries all three fields):
 
 ```graphql
-query { oauthDeviceRequest(userCode: "bcdf-ghjk") { client { id name host } scopes { name label } expiresAt } }
-mutation { approveOAuthDeviceRequest(userCode: "bcdf-ghjk", scopes: ["read"]) }
+query { oauthDeviceRequest(userCode: "bcdf-ghjk") { client { id name host } scopes { name label } authorizationDetails expiresAt } }
+mutation { approveOAuthDeviceRequest(userCode: "bcdf-ghjk", scopes: ["read"], authorizationDetails: "[{\"type\":\"payment\"}]") }
 mutation { denyOAuthDeviceRequest(userCode: "bcdf-ghjk") }
 ```
 
@@ -719,7 +721,7 @@ example to copy.
 
 - A request must ask for at least one scope: `/authorize` and `/device_authorization` without `scope` answer `invalid_scope` (send `scopes_supported`), and a resource declared with `scopes: []` is a wiring `TypeError` unless it declares an authorization detail type. At `/authorize` and `/par` a request with `authorization_details` needs no scope (the device endpoint reads details too, up to 8 KiB).
 - **The consent screen must show every authorization detail.** `approve` allows all of `AuthorizationView.authorizationDetails` unless told otherwise, so a screen that renders only the scopes approves an unseen payment. Render each one, and pass the subset the user kept. A re-consent replaces the grant's details and revokes its tokens when it leaves one out.
-- `approve` and `approveDevice` refuse an empty `scopes` with an explicitly empty `authorizationDetails` (`{ scopes: [], authorizationDetails: [] }`) with `invalid_scope` before anything is decided, and the request stays pending; `{ scopes: [] }` alone is the consent "no scope", which a request that asked for details allows (the token then carries the details only), and which is refused as `invalid_scope` when nothing else is allowed: allowing nothing is `deny`, never `approve(…, { scopes: [] })`, which used to revoke the grant the user already gave. `approveOAuthRequest` and `approveOAuthDeviceRequest` answer `BAD_USER_INPUT` for `scopes: []`.
+- `approve` and `approveDevice` refuse an empty `scopes` with an explicitly empty `authorizationDetails` (`{ scopes: [], authorizationDetails: [] }`) with `invalid_scope` before anything is decided, and the request stays pending; `{ scopes: [] }` alone is the consent "no scope", which a request that asked for details allows (the token then carries the details only), and which is refused as `invalid_scope` when nothing else is allowed: allowing nothing is `deny`, never `approve(…, { scopes: [] })`, which used to revoke the grant the user already gave. `approveOAuthRequest` answers `BAD_USER_INPUT` for `scopes: []`. `approveOAuthDeviceRequest` answers it before the lookup, whatever the code, for `scopes: []` with no non-empty `authorizationDetails` selected; a request that asked only for details is approved by omitting `scopes`, or with `scopes: []` and a non-empty selection, and whatever `approveDevice` refuses after the lookup is `NOT_FOUND`.
 
 **Client authentication and OpenID hooks** ([guide](docs/guide/client-authentication.md#traps)):
 
@@ -758,7 +760,8 @@ example to copy.
 - A `StoreFailure`, or a throwing `tokenResponse` hook, after the poll consumed the record makes the client's retry a replay: the grant is revoked (a double poll does it too, by design). Once the store has dropped the record (Mongo's TTL, 24 h after expiry, or the memory sweep) a replay answers `invalid_grant` without revoking.
 - Dynamic registration refuses the device URN (`invalid_client_metadata`) unless `deviceAuthorization.dynamicClients` is `true` (default `false`): an anonymous client could otherwise put a code you did not vet on your verification page.
 - `lifetimes.deviceCode` and `lifetimes.devicePollInterval` must be above zero (a wiring `TypeError`).
-- In GraphQL every miss (unknown, lapsed or decided code, an unasked scope on approve, the option off) answers the same `NOT_FOUND`: send `scopes` taken from `oauthDeviceRequest`.
+- In GraphQL every miss (unknown, lapsed or decided code, an unasked scope or authorization detail on approve, the option off) answers the same `NOT_FOUND`: send `scopes` and `authorizationDetails` taken from `oauthDeviceRequest`.
+- `authorizationDetails` in GraphQL is a JSON array string (the package defines no JSON scalar): `null` when the request asked for none, and on approve the elements to allow, taken from the view. Render every one.
 
 **The memory store forgets on restart.** `createMemoryOAuthStore()` is for
 tests: every grant, refresh token and registered client is gone with the

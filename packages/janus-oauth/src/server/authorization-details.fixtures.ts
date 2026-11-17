@@ -38,6 +38,17 @@ const accountSchema = z.strictObject({
 export const wire = (...details: readonly object[]): string =>
 	JSON.stringify(details);
 
+/** The `resources` option of a server that declares `payment` and `account` on `resource`. */
+export const detailsResources = (scopes: string[] = ['read', 'write']) => ({
+	[resource]: {
+		scopes,
+		authorizationDetails: {
+			payment: { schema: paymentSchema },
+			account: { schema: accountSchema },
+		},
+	},
+});
+
 /**
  * A server whose resource declares `payment` and `account` (and offers the
  * scopes `read` and `write`, or none with `scopeless`), ready: `clientId`
@@ -48,15 +59,7 @@ export async function detailsSetup(
 	scopes: string[] = ['read', 'write'],
 ) {
 	const env = setup({
-		resources: {
-			[resource]: {
-				scopes,
-				authorizationDetails: {
-					payment: { schema: paymentSchema },
-					account: { schema: accountSchema },
-				},
-			},
-		},
+		resources: detailsResources(scopes),
 		...overrides,
 	});
 	await env.ready;

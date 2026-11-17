@@ -357,6 +357,21 @@ await oauth.approveDevice(user, userCode, {
 - **The token carries what was approved**, intersected with the grant on every use: the `/token` answer for `device_code` has `authorization_details`, a JWT access token the claim, and introspection reports them.
 - A store that drops the details of a device authorization is a `TypeError`, checked with one read after the insert.
 
+## GraphQL
+
+`oauthRequest` and `oauthDeviceRequest` return `authorizationDetails`: the validated details as one JSON array string (`null` when none were asked). The package defines no JSON scalar, so it cannot collide with the one your schema declares. `approveOAuthDeviceRequest` takes `authorizationDetails: String`, a JSON array string of the elements to allow, taken from the view; omit it or pass `null` for all of them.
+
+```graphql
+query { oauthDeviceRequest(userCode: "bcdf-ghjk") { scopes { name } authorizationDetails } }
+mutation ($details: String) {
+	approveOAuthDeviceRequest(userCode: "bcdf-ghjk", scopes: [], authorizationDetails: $details)
+}
+```
+
+- A detail that was not asked for is `NOT_FOUND`, as an unasked scope (every miss answers alike). A selection that is not a JSON array of objects, or that breaks the limits of every other input (8 KiB, 16 details, 8 levels, no repeated key, numbers in the safe range), is `BAD_USER_INPUT` naming the shape, never a value.
+- **`scopes: []`** with no detail selected (no `authorizationDetails`, or `"[]"`) is `BAD_USER_INPUT` before the code is looked up, whatever the code, so it cannot tell a live code from a dead one. A request that asked only for details is approved by omitting `scopes`, or with `scopes: []` and a non-empty selection. Anything `approveDevice` refuses after the lookup is `NOT_FOUND`.
+- On the consent screen, `oauthRequest(id: "…") { scopes { name } authorizationDetails }` returns the same string. `approveOAuthRequest` takes no selection yet: it allows all of them, so render every one.
+
 ## JWT, introspection and the resource
 
 - A JWT access token carries the `authorization_details` claim (section 9.1).
