@@ -1,6 +1,7 @@
 import type { Id } from '@softistx/janus';
 import type { OAuthDeviceAuthorizationRecord } from '@softistx/janus-oauth';
 import type { DocumentOf } from '@softistx/mongo';
+import { detailsFromDocument, detailsToDocument } from './details-field';
 import type { oauthDeviceAuthorizations } from './device-collection';
 import { date, dateOrNull, openId } from './record-fields';
 
@@ -22,6 +23,7 @@ export const toDeviceDocument = (
 	createdAt: date(r.createdAt),
 	expiresAt: date(r.expiresAt),
 	consumedAt: dateOrNull(r.consumedAt),
+	...detailsToDocument(r),
 	...openId(r),
 });
 
@@ -41,5 +43,6 @@ export const toDevice = (
 	createdAt: date(d.createdAt),
 	expiresAt: date(d.expiresAt),
 	consumedAt: dateOrNull(d.consumedAt),
+	...detailsFromDocument(d),
 	...openId(d),
 });

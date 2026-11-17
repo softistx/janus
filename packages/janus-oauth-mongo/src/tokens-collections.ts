@@ -1,6 +1,11 @@
 import { defineCollection } from '@softistx/mongo';
 import { z } from 'zod';
-import { at, openIdFields, scopes } from './collection-fields';
+import {
+	at,
+	authorizationDetails,
+	openIdFields,
+	scopes,
+} from './collection-fields';
 
 /** What an access token and a refresh token share. */
 const tokenFields = {
@@ -16,6 +21,7 @@ const tokenFields = {
 	revokedAt: at.nullable(),
 	/** The DPoP key thumbprint; absent when not bound. */
 	jkt: z.string().optional(),
+	authorizationDetails,
 	...openIdFields,
 };
 

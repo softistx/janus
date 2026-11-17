@@ -5,6 +5,7 @@ import type {
 } from '@softistx/janus-oauth';
 import type { DocumentOf } from '@softistx/mongo';
 import type { oauthCodes, oauthRequests } from '../collections';
+import { detailsFromDocument, detailsToDocument } from '../details-field';
 import { date, dateOrNull, dpopJkt, openId } from '../record-fields';
 
 export type RequestDocument = DocumentOf<typeof oauthRequests>;
@@ -21,6 +22,7 @@ export const toRequestDocument = (
 	state: r.state,
 	...(r.nonce === undefined ? {} : { nonce: r.nonce }),
 	...dpopJkt(r),
+	...detailsToDocument(r),
 	codeChallenge: r.codeChallenge,
 	codeChallengeMethod: r.codeChallengeMethod,
 	createdAt: date(r.createdAt),
@@ -38,6 +40,7 @@ export const toRequest = (
 	state: d.state,
 	...(d.nonce === undefined ? {} : { nonce: d.nonce }),
 	...dpopJkt(d),
+	...detailsFromDocument(d),
 	codeChallenge: d.codeChallenge,
 	codeChallengeMethod: d.codeChallengeMethod,
 	createdAt: date(d.createdAt),
@@ -58,6 +61,7 @@ export const toCodeDocument = (r: OAuthCodeRecord): CodeDocument => ({
 	expiresAt: date(r.expiresAt),
 	consumedAt: dateOrNull(r.consumedAt),
 	...dpopJkt(r),
+	...detailsToDocument(r),
 	...openId(r),
 });
 
@@ -75,5 +79,6 @@ export const toCode = (d: CodeDocument): OAuthCodeRecord => ({
 	expiresAt: date(d.expiresAt),
 	consumedAt: dateOrNull(d.consumedAt),
 	...dpopJkt(d),
+	...detailsFromDocument(d),
 	...openId(d),
 });

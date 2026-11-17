@@ -1,6 +1,11 @@
 import { defineCollection } from '@softistx/mongo';
 import { z } from 'zod';
-import { at, openIdFields, scopes } from './collection-fields';
+import {
+	at,
+	authorizationDetails,
+	openIdFields,
+	scopes,
+} from './collection-fields';
 
 /** Seconds a lapsed authorization code stays, so a replay is still told from an unknown code: 24 hours. */
 export const CODE_GRACE_SECONDS = 24 * 60 * 60;
@@ -16,6 +21,7 @@ export const oauthRequests = defineCollection({
 		state: z.string().nullable(),
 		nonce: z.string().optional(),
 		dpopJkt: z.string().optional(),
+		authorizationDetails,
 		codeChallenge: z.string(),
 		codeChallengeMethod: z.literal('S256'),
 		createdAt: at,
@@ -41,6 +47,7 @@ export const oauthCodes = defineCollection({
 		expiresAt: at,
 		consumedAt: at.nullable(),
 		dpopJkt: z.string().optional(),
+		authorizationDetails,
 		...openIdFields,
 	}),
 	indexes: [
