@@ -718,9 +718,9 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 
 ## Authorization details (RFC 9396)
 
-`/authorize`, `/par`, consent, the token endpoint (code grant), JWT access tokens,
-introspection and the resource read `authorization_details`; refresh, the device
-flow and token exchange only pass the standing details through (see the
+`/authorize`, `/par`, consent, the token endpoint (code and refresh grants), JWT
+access tokens, introspection and the resource read `authorization_details`; the
+device flow and token exchange only pass the standing details through (see the
 [guide](guide/authorization-details.md)).
 Refusals at `/authorize` are redirected, at `/par` answered as JSON.
 
@@ -809,7 +809,7 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 
 ### `invalid_authorization_details`: `authorization_details must be a subset of what the code carries` (or `the refresh token carries`)
 
-**When:** `/token` got an `authorization_details` with an element that is not, in canonical form, one the code holds.
+**When:** `/token` got an `authorization_details` with an element that is not, in canonical form, one the code or the refresh token holds. On a refresh nothing is spent: the refresh token stays usable, so retry with a subset or without the parameter.
 **Why:** the token endpoint may only narrow (RFC 9396 section 6.1). The comparison is against the details the code holds that the grant still allows, and a non-subset **spends the code** (a malformed, undeclared or schema-invalid parameter does not: it is refused first).
 **Fix:** send elements of the details the user allowed, or omit the parameter to get them all; after a non-subset the code is gone, so start a new authorization.
 

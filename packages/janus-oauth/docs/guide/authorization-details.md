@@ -9,9 +9,9 @@ validator refuse.
 > **Read from `/authorize` to the resource.** The token endpoint exchanges a
 > code that holds details (a code with details and no scope exchanges), issues
 > `authorization_details` in its answer and in a JWT access token, introspection
-> reports them and `principal.authorizationDetails` carries them. Refresh, the
-> device flow and token exchange pass the standing details through but do not
-> narrow or ask for them yet. See the [roadmap](../roadmap.md).
+> reports them and `principal.authorizationDetails` carries them. The refresh
+> grant narrows them too. The device flow and token exchange pass the standing
+> details through but do not narrow or ask for them yet. See the [roadmap](../roadmap.md).
 
 ## The smallest declaration
 
@@ -276,6 +276,30 @@ dropped from the token, and a code with nothing left is `invalid_grant`.
 The answer carries `authorization_details` (RFC 9396 section 7) only when the
 token holds some. It is a standard token field, so the `tokenResponse` hook
 cannot set it; the hook's context gains a required `authorizationDetails` copy.
+
+### Refresh
+
+The refresh grant takes the same parameter (RFC 9396 section 6.2) and may only
+narrow: each element must be one of the details the refresh token holds that
+the grant still allows. Only the new **access** token narrows; the rotated
+refresh token keeps the whole standing set, as it does for `scope`, so the
+client can ask for the rest later. A refresh token is read, not spent, while the
+parameter is checked: a malformed, undeclared, schema-invalid or non-subset
+value is refused with `invalid_authorization_details` and the token stays
+usable.
+
+```http
+POST /token
+
+grant_type=refresh_token&refresh_token=...&client_id=client-1
+&authorization_details=%5B%7B%22type%22%3A%22account%22%2C%22identifier%22%3A%22acc-1%22%7D%5D
+```
+
+The refresh token held `payment` and `account`: the answer's
+`authorization_details` is `[{ "type": "account", "identifier": "acc-1" }]`,
+and the next refresh without the parameter gets both again. A re-consent that
+dropped `payment` from the grant removes it from every later token, and asking
+for it is refused.
 
 ## JWT, introspection and the resource
 
