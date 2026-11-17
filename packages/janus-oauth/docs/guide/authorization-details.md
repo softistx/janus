@@ -218,15 +218,56 @@ After a write that carries details (a request, a grant), or replaces details a
 grant held, the server reads the record once and throws a `TypeError` naming the
 store's class (never a value) when the details did not come back: a store that
 lost them would turn a one-payment grant into a wider one. The token endpoint
-checks the same way: the code it consumed, and the access and refresh tokens it
-stores.
+checks the same way: the access and refresh tokens it stores (a code is not
+read back: the `codes.authorizationDetailsRoundTrip` conformance case holds the
+store to keeping its details).
 
 ## The token endpoint
 
 `authorization_details` at `/token` (code grant) may only **narrow**: each
-element must be, in canonical form, one the code carries (RFC 9396 section 6.1).
-Omitted, the token gets everything the code holds. The parameter is read before
-the code is consumed, so a malformed one leaves the code usable.
+element must be, in canonical form, one of the details the code holds that the
+grant still allows (RFC 9396 section 6.1). Omitted, the token gets all of them.
+
+Before the code is consumed, the parameter goes through the same validation as
+at `/authorize` for the request's `resource` (declared type, `locations`, the
+type's schema and its output). A malformed, undeclared or schema-invalid
+parameter is refused and the code stays usable. A well-formed parameter that is
+**not a subset** is refused after the code was consumed: the code is spent, so
+the client starts a new authorization.
+
+```http
+POST /token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code&code=...&redirect_uri=...&client_id=client-1
+&resource=https%3A%2F%2Fapi.example.test%2Fmcp&code_verifier=...
+&authorization_details=%5B%7B%22type%22%3A%22account%22%2C%22identifier%22%3A%22acc-1%22%7D%5D
+```
+
+The code held `payment` and `account`; the token keeps `account`:
+
+```json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "authorization_details": [{ "type": "account", "identifier": "acc-1" }]
+}
+```
+
+The same claim in a JWT access token (`accessTokens: { format: 'jwt' }`), and
+the introspection answer:
+
+```json
+{ "iss": "https://id.example.test", "aud": "https://api.example.test/mcp",
+  "authorization_details": [{ "type": "account", "identifier": "acc-1" }] }
+```
+
+```json
+{ "active": true, "client_id": "client-1",
+  "authorization_details": [{ "type": "account", "identifier": "acc-1" }] }
+```
 
 A token is live while the grant still allows a scope **or** a detail. A code
 with details and no scopes exchanges; details the grant no longer allows are
@@ -247,6 +288,17 @@ cannot set it; the hook's context gains a required `authorizationDetails` copy.
   `principal.authorizationDetails` / `caller.authorizationDetails`: a required
   array, `[]` when none, `[]` for an API key. The resource decides what a
   detail allows; the package only carries it.
+
+```ts
+const result = await oauth.authenticateRequest(request, { resource });
+if ('ok' in result) {
+  const payments = result.ok.authorizationDetails.filter((d) => d.type === 'payment');
+  // the resource decides what a detail allows
+}
+```
+
+- **The JWT claim shows the client the details**: anyone who holds the token
+  can read `authorization_details`. Keep a detail to what the holder may know.
 
 ## Registering a client for types
 

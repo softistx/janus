@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { clientId, redirectUri, refused, tokenRequest } from '../../test/flow';
+import {
+	clientId,
+	redirectUri,
+	refreshOf,
+	refused,
+	resource,
+	tokenRequest,
+} from '../../test/flow';
 import { createMemoryOAuthStore } from '../store/memory';
 import type { OAuthStore } from '../store/types';
 import {
@@ -9,26 +16,37 @@ import {
 	plainId,
 } from './authorization-details.fixtures';
 
-/** A store that forgets the details of what `forget` names, as a careless third-party adapter would. */
-function forgetting(forget: 'code' | 'access' | 'refresh'): OAuthStore {
-	const base = createMemoryOAuthStore();
-	const strip = <T extends { authorizationDetails?: unknown }>(record: T) => {
-		const { authorizationDetails: _gone, ...rest } = record;
-		return rest;
-	};
-	return Object.assign(Object.create(base), {
-		insertOAuthCode: (code: Parameters<OAuthStore['insertOAuthCode']>[0]) =>
-			base.insertOAuthCode(forget === 'code' ? strip(code) : code),
-		insertAccessToken: (
-			token: Parameters<OAuthStore['insertAccessToken']>[0],
-		) => base.insertAccessToken(forget === 'access' ? strip(token) : token),
-		insertRefreshToken: (
-			token: Parameters<OAuthStore['insertRefreshToken']>[0],
-		) => base.insertRefreshToken(forget === 'refresh' ? strip(token) : token),
-	});
+type Forgotten = 'access' | 'refresh' | 'rotate';
+
+/** `record` without its details: what a careless third-party adapter keeps. */
+function stripped<T extends { readonly authorizationDetails?: unknown }>(
+	record: T,
+): Omit<T, 'authorizationDetails'> {
+	const { authorizationDetails: _gone, ...rest } = record;
+	return rest;
 }
 
-async function withStore(forget: 'code' | 'access' | 'refresh') {
+/** A store that forgets the details of what `forget` names. */
+function forgetting(forget: Forgotten): OAuthStore {
+	const base = createMemoryOAuthStore();
+	return {
+		...base,
+		insertAccessToken: (token) =>
+			base.insertAccessToken(forget === 'access' ? stripped(token) : token),
+		insertRefreshToken: (token) =>
+			base.insertRefreshToken(forget === 'refresh' ? stripped(token) : token),
+		rotateRefreshToken: (currentHash, pair, now) =>
+			base.rotateRefreshToken(
+				currentHash,
+				forget === 'rotate'
+					? { ...pair, refreshToken: stripped(pair.refreshToken) }
+					: pair,
+				now,
+			),
+	};
+}
+
+async function withStore(forget: Forgotten) {
 	const store = forgetting(forget);
 	const env = await detailsSetup({ store });
 	// `setup` stored its clients in its own store: move them to the one under test.
@@ -49,7 +67,6 @@ async function withStore(forget: 'code' | 'access' | 'refresh') {
 
 describe('a store that drops authorization details at the token endpoint', () => {
 	for (const [forget, what] of [
-		['code', 'an authorization code'],
 		['access', 'an access token'],
 		['refresh', 'a refresh token'],
 	] as const) {
@@ -63,6 +80,24 @@ describe('a store that drops authorization details at the token endpoint', () =>
 			expect(message).not.toContain('12.5');
 		});
 	}
+
+	it('is a TypeError when the rotation of a refresh token drops them', async () => {
+		const env = await withStore('rotate');
+		const { code } = await consented(env, { details: [payment] });
+		const first = await env.oauth.exchange(tokenRequest(code));
+		const error = await refused(
+			env.oauth.exchange({
+				grant_type: 'refresh_token',
+				refresh_token: refreshOf(first),
+				client_id: clientId,
+				resource,
+			}),
+		);
+		expect(error).toBeInstanceOf(TypeError);
+		const message = (error as TypeError).message;
+		expect(message).toContain('authorizationDetails of a refresh token');
+		expect(message).not.toContain('12.5');
+	});
 
 	it('costs nothing, and throws nothing, when no detail is involved', async () => {
 		const env = await withStore('access');

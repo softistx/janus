@@ -81,6 +81,7 @@ export async function buildAccess(
 						audience: basis.resource,
 						clientId: basis.clientId,
 						scopes: accessScopes,
+						authorizationDetails: accessDetails,
 						jti: randomUUID(),
 						issuedAt: basis.now,
 						expiresAt: accessExpiresAt,
@@ -93,11 +94,6 @@ export async function buildAccess(
 							audience: basis.resource,
 							authorizationDetails: structuredClone([...accessDetails]),
 						})),
-						...(accessDetails.length === 0
-							? {}
-							: {
-									authorization_details: structuredClone([...accessDetails]),
-								}),
 						...(basis.jkt === undefined ? {} : { cnf: { jkt: basis.jkt } }),
 						...(basis.actor === undefined
 							? {}

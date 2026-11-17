@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { bearer, resource, tokenRequest } from '../../test/flow';
+import { bearer, otherResource, resource, tokenRequest } from '../../test/flow';
 import {
 	account,
 	consented,
@@ -42,6 +42,16 @@ describe('introspection with authorization details (RFC 9396 §9.2)', () => {
 		expect(
 			await env.oauth.introspect({ token: answer.access_token }),
 		).toMatchObject({ authorization_details: [account] });
+	});
+
+	it('answers inactive, with no details, to a resource the token was not issued for', async () => {
+		const env = await issued({ scope: 'read' });
+		expect(
+			await env.oauth.introspect(
+				{ token: env.answer.access_token },
+				{ resources: [otherResource] },
+			),
+		).toEqual({ active: false });
 	});
 
 	it('leaves the key out for a token with none', async () => {

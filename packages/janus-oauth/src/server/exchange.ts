@@ -1,12 +1,15 @@
 /** The token endpoint's `authorization_code` grant (RFC 6749 §4.1.3, RFC 7636, RFC 8707). */
 
 import { hashOAuthSecret } from '../secrets';
-import { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from '../store/types';
+import {
+	DEVICE_GRANT,
+	type OAuthCodeRecord,
+	TOKEN_EXCHANGE_GRANT,
+} from '../store/types';
 import {
 	askedAuthorizationDetails,
 	narrowedAuthorizationDetails,
 } from './authorization-details/narrow';
-import { assertCodeDetailsKept } from './authorization-details/stored';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant, issuesRefreshToken } from './client-grants';
@@ -67,6 +70,31 @@ function codeParams(
 	return { code, redirectUri, verifier, resource };
 }
 
+/** What the request must match in the code it spent: each mismatch spends the code too, so a guessed verifier gets one try. */
+function checkConsumedCode(
+	stored: OAuthCodeRecord,
+	expected: {
+		readonly clientId: string | undefined;
+		readonly redirectUri: string;
+		readonly resource: string;
+		readonly verifier: string;
+	},
+): void {
+	const grantFailed = fail('invalid_grant');
+	if (stored.clientId !== expected.clientId) {
+		throw grantFailed('the code was issued to another client');
+	}
+	if (stored.redirectUri !== expected.redirectUri) {
+		throw grantFailed('redirect_uri differs from the authorization request');
+	}
+	if (stored.resource !== expected.resource) {
+		throw grantFailed('resource differs from the authorization request');
+	}
+	if (!verifyPkce(expected.verifier, stored.codeChallenge)) {
+		throw grantFailed('code_verifier does not match the code_challenge');
+	}
+}
+
 export async function exchangeCode(
 	ctx: ServerContext,
 	params: OAuthParams,
@@ -82,14 +110,16 @@ export async function exchangeCode(
 		);
 	}
 	const { code, redirectUri, verifier, resource } = codeParams(ctx, params);
-	// Before the code is consumed: a malformed parameter must not burn it.
-	const asked = askedAuthorizationDetails(ctx, params);
-
 	// Before the code is consumed: a wrong secret must not burn it.
 	const client = await authenticateClient(ctx, params, credentials);
 	// Before the code is consumed: a client not registered for the grant must not burn it.
 	if (client !== null) assertClientGrant(client, 'authorization_code', fail);
 	const clientId = client?.id ?? param(params, 'client_id', invalid);
+	// Before the code is consumed: a malformed or undeclared detail must not burn it.
+	const asked = await askedAuthorizationDetails(ctx, params, {
+		client,
+		resourceUrl: resource,
+	});
 	// Before the code is consumed: a bad proof must not burn it.
 	const jkt = await requiredProofJkt(ctx, client, dpop);
 	const now = ctx.clock.now();
@@ -108,22 +138,9 @@ export async function exchangeCode(
 		await ctx.store.revokeGrant(stored.grantId, now);
 		throw grantFailed('the code was already used');
 	}
-	// Each mismatch spends the code too: a guessed verifier gets one try.
-	if (stored.clientId !== clientId) {
-		throw grantFailed('the code was issued to another client');
-	}
-	if (stored.redirectUri !== redirectUri) {
-		throw grantFailed('redirect_uri differs from the authorization request');
-	}
-	if (stored.resource !== resource) {
-		throw grantFailed('resource differs from the authorization request');
-	}
-	if (!verifyPkce(verifier, stored.codeChallenge)) {
-		throw grantFailed('code_verifier does not match the code_challenge');
-	}
+	checkConsumedCode(stored, { clientId, redirectUri, resource, verifier });
 	checkCodeKey(stored.dpopJkt, jkt);
 	const standing = await standingAccess(ctx, stored, 'code');
-	assertCodeDetailsKept(ctx, stored, standing.grant);
 	const { scopes } = standing;
 	const accessDetails = narrowedAuthorizationDetails(
 		asked,

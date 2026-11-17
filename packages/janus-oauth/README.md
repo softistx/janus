@@ -666,7 +666,7 @@ example to copy.
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
 | `OAuthAccessTokens`, `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection`, `OAuthIntrospectOptions` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request, client)` answering `boolean \| { resources }` for an authenticated confidential client; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
-| `AccessTokenClaimsHook`, `AccessTokenClaimsContext`, `RESERVED_ACCESS_TOKEN_CLAIMS` | The `accessTokens.claims` option: `{ subject, clientId, scopes, audience }` in, extra JWT claims out; the twelve reserved claims (`cnf`, `act` and `may_act` included) are refused with a `TypeError` |
+| `AccessTokenClaimsHook`, `AccessTokenClaimsContext`, `RESERVED_ACCESS_TOKEN_CLAIMS` | The `accessTokens.claims` option: `{ subject, clientId, scopes, audience, authorizationDetails }` in, extra JWT claims out; the thirteen reserved claims (`cnf`, `act` and `may_act` included) are refused with a `TypeError` |
 | `OAuthTokenResponseHook`, `OAuthTokenResponseContext`, `STANDARD_TOKEN_FIELDS` | The `tokenResponse` option: data in (tokens, client, user, scopes, grant, `nonce`, `authTime`, `amr`, `acr`), extra fields out; the five standard fields are refused |
 | `OAuthClientCredentials`, `OAuthClientInfo`, `OAuthNewClient`, `OAuthCreatedClient`, `basicCredentials()` | Client authentication: the decoded Basic credentials, a client without its `secretHash`, `createClient`'s input and answer, and the header reader |
 | `OAuthOpenIdFields`, `OAuthClientAuthMethod` | The optional record fields (`nonce`, `authTime`, `amr`, `acr`) and `'none' \| 'client_secret_basic'` |
@@ -808,7 +808,7 @@ replayable secret.
 - [Token exchange](docs/guide/token-exchange.md) — RFC 8693: enabling it, the request, the policy, `act`, DPoP, revocation, the refusals
 - [Pushed authorization requests](docs/guide/par.md) — RFC 9126: pushing the request, `request_uri`, requiring it per server or client, the errors
 - [Device authorization](docs/guide/device.md) — RFC 8628: the flow, the verification page, polling, the security rules
-- [Authorization details](docs/guide/authorization-details.md) — RFC 9396: declaring types with a Standard Schema, the client opt-in, the limits, the metadata, the request at `/authorize` and `/par`, consent the token endpoint, the JWT claim, introspection and the principal
+- [Authorization details](docs/guide/authorization-details.md) — RFC 9396: declaring types with a Standard Schema, the client opt-in, the limits, the metadata, the request at `/authorize` and `/par`, consent, the token endpoint, the JWT claim, introspection and the principal
 - [Signing keys](docs/guide/keys.md) — rotation, the JWKS, writing an adapter
 - [JWT access tokens](docs/guide/jwt.md) — the option, the claims, the JWKS and introspection endpoints, verifying
 - [Several issuers](docs/guide/issuers.md) — `createOAuthIssuers()`, the cache, versions and the traps

@@ -16,6 +16,8 @@ export interface AccessTokenClaims {
 	readonly audience: string;
 	readonly clientId: string;
 	readonly scopes: readonly string[];
+	/** The `authorization_details` claim (RFC 9396 §9.1): written only when there are some. */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 	readonly jti: string;
 	readonly issuedAt: Date;
 	readonly expiresAt: Date;
@@ -131,10 +133,14 @@ export async function signAccessToken(
 	extra: Readonly<Record<string, unknown>> = {},
 ): Promise<string> {
 	const secret = await importJWK({ ...key.privateJwk }, key.alg);
+	const details = claims.authorizationDetails ?? [];
 	return new SignJWT({
 		...extra,
 		client_id: claims.clientId,
 		scope: claims.scopes.join(' '),
+		...(details.length === 0
+			? {}
+			: { authorization_details: structuredClone([...details]) }),
 	})
 		.setProtectedHeader({ alg: key.alg, typ: ACCESS_TOKEN_TYP, kid: key.kid })
 		.setIssuer(claims.issuer)

@@ -1,5 +1,6 @@
 /** The `authorization_details` parameter of a token request (RFC 9396 §6.1): a subset of what the grant already holds, never more. */
 
+import type { OAuthClientRecord } from '../../store/types';
 import { fail } from '../errors';
 import type { ServerContext } from '../options';
 import { type OAuthParams, param } from '../params';
@@ -7,19 +8,25 @@ import { isDetailSubset } from './canonical';
 import { supportedDetailTypes } from './options';
 import { MAX_DETAILS_BYTES, parseAuthorizationDetails } from './parse';
 import type { OAuthAuthorizationDetail } from './types';
+import { validateAuthorizationDetails } from './validate';
 
 /**
- * The details a token request asks for, parsed (not yet compared with what
- * the grant holds), or `undefined` when it carries none. Cheap and free of
- * the store, so it runs before a code is consumed: a malformed parameter
- * burns nothing. `invalid_request` on a server where no resource declares a
- * type; `invalid_authorization_details` for malformed JSON or limits. A
- * message reports a shape, never a value.
+ * The details a token request asks for, normalised the way `/authorize` does
+ * (the type declared by `resource`, listed by the client, `locations` equal to
+ * the resource, the type's schema output), or `undefined` when it carries
+ * none. Free of the grant, so it runs before a code is consumed: a malformed,
+ * undeclared or schema-invalid parameter burns nothing. `invalid_request` on a
+ * server where no resource declares a type; `invalid_authorization_details`
+ * for the rest. A message reports a shape, never a value.
  */
-export function askedAuthorizationDetails(
+export async function askedAuthorizationDetails(
 	ctx: ServerContext,
 	params: OAuthParams,
-): OAuthAuthorizationDetail[] | undefined {
+	target: {
+		readonly client: OAuthClientRecord | null;
+		readonly resourceUrl: string;
+	},
+): Promise<OAuthAuthorizationDetail[] | undefined> {
 	const refuse = fail('invalid_authorization_details');
 	const raw = param(params, 'authorization_details', refuse);
 	if (raw === undefined) return undefined;
@@ -28,7 +35,20 @@ export function askedAuthorizationDetails(
 			'authorization_details is not supported by this server',
 		);
 	}
-	return parseAuthorizationDetails(raw, MAX_DETAILS_BYTES, refuse);
+	const details = parseAuthorizationDetails(raw, MAX_DETAILS_BYTES, refuse);
+	const resource = ctx.resources.get(target.resourceUrl);
+	if (resource === undefined) {
+		throw fail('invalid_target')(
+			'resource is not one this server issues tokens for',
+		);
+	}
+	return validateAuthorizationDetails({
+		details,
+		resourceUrl: target.resourceUrl,
+		resource,
+		allowedTypes: target.client?.authorizationDetailsTypes,
+		refuse,
+	});
 }
 
 /**

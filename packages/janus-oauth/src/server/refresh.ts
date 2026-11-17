@@ -1,6 +1,7 @@
 /** The token endpoint's `refresh_token` grant (RFC 6749 §6, RFC 9700 §4.14). */
 
 import { hashOAuthSecret } from '../secrets';
+import type { OAuthRefreshTokenRecord } from '../store/types';
 import { assertTokenDetailsStored } from './authorization-details/stored';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant } from './client-grants';
@@ -15,7 +16,7 @@ import { type OAuthParams, param } from './params';
 import { standingAccess } from './standing';
 import { openIdOf } from './token-builders';
 import { tokenResponse } from './token-response';
-import { buildTokens } from './tokens';
+import { buildTokens, type MintedPair } from './tokens';
 
 /** The grant type, the refresh token and the optional `resource` and `scope` of the request. */
 function refreshParams(params: OAuthParams): {
@@ -49,6 +50,75 @@ function narrowedScopes(
 	return asked.sort();
 }
 
+/** The refresh token the request holds, once it is known, the client's own, for the resource asked and held by the right key. */
+async function heldRefreshToken(
+	ctx: ServerContext,
+	currentHash: string,
+	expected: {
+		readonly clientId: string | undefined;
+		readonly resource: string | undefined;
+		readonly jkt: string | undefined;
+	},
+): Promise<OAuthRefreshTokenRecord> {
+	const grantFailed = fail('invalid_grant');
+	const current = await ctx.store.findRefreshToken(currentHash);
+	if (current === null) {
+		throw grantFailed('the refresh token is unknown, lapsed or revoked');
+	}
+	// A mismatch spends nothing: only the holder of the right client may rotate.
+	if (current.clientId !== expected.clientId) {
+		throw grantFailed('the refresh token was issued to another client');
+	}
+	if (
+		expected.resource !== undefined &&
+		current.resource !== expected.resource
+	) {
+		throw fail('invalid_target')(
+			'resource differs from the one the token was issued for',
+		);
+	}
+	// An unbound token stays unbound here, see checkRefreshHolder.
+	checkRefreshHolder(current.jkt, expected.jkt);
+	return current;
+}
+
+/** Swaps the spent refresh token for its successor, then reads back what the store kept. */
+async function rotateRefreshToken(
+	ctx: ServerContext,
+	input: {
+		readonly currentHash: string;
+		readonly grantId: string;
+		readonly tokens: MintedPair;
+		readonly now: Date;
+	},
+): Promise<void> {
+	const { currentHash, grantId, tokens, now } = input;
+	const grantFailed = fail('invalid_grant');
+	const rotation = await ctx.store.rotateRefreshToken(
+		currentHash,
+		tokens.pair,
+		now,
+	);
+	if (rotation.status === 'reused') {
+		// RFC 9700 §4.14: a spent refresh token shown again may be stolen, so the whole grant goes.
+		await ctx.store.revokeGrant(rotation.previous.grantId, now);
+		throw grantFailed(
+			'the refresh token was already used; the grant is revoked',
+		);
+	}
+	if (rotation.status === 'absent') {
+		throw grantFailed('the refresh token is unknown, lapsed or revoked');
+	}
+	// A revoke may have run between the grant check and the rotation, missing the pair just stored.
+	const after = await ctx.store.findGrant(grantId);
+	if (after === null || after.revokedAt !== null) {
+		await ctx.store.revokeGrant(grantId, now);
+		throw grantFailed('the grant was revoked');
+	}
+	await assertBoundStored(ctx, tokens.pair);
+	await assertTokenDetailsStored(ctx, tokens.pair);
+}
+
 export async function exchangeRefreshToken(
 	ctx: ServerContext,
 	params: OAuthParams,
@@ -65,23 +135,12 @@ export async function exchangeRefreshToken(
 	// Before the token is looked up: a bad proof rotates nothing.
 	const jkt = await requiredProofJkt(ctx, client, dpop);
 	const now = ctx.clock.now();
-	const grantFailed = fail('invalid_grant');
 	const currentHash = hashOAuthSecret(secret);
-	const current = await ctx.store.findRefreshToken(currentHash);
-	if (current === null) {
-		throw grantFailed('the refresh token is unknown, lapsed or revoked');
-	}
-	// A mismatch spends nothing: only the holder of the right client may rotate.
-	if (current.clientId !== clientId) {
-		throw grantFailed('the refresh token was issued to another client');
-	}
-	if (resource !== undefined && current.resource !== resource) {
-		throw fail('invalid_target')(
-			'resource differs from the one the token was issued for',
-		);
-	}
-	// An unbound token stays unbound here, see checkRefreshHolder.
-	checkRefreshHolder(current.jkt, jkt);
+	const current = await heldRefreshToken(ctx, currentHash, {
+		clientId,
+		resource,
+		jkt,
+	});
 	const standing = await standingAccess(ctx, current, 'token');
 	const allowed = standing.scopes;
 	const accessScopes = narrowedScopes(scope, allowed);
@@ -107,28 +166,11 @@ export async function exchangeRefreshToken(
 		grantType: 'refresh_token',
 		now,
 	});
-	const rotation = await ctx.store.rotateRefreshToken(
+	await rotateRefreshToken(ctx, {
 		currentHash,
-		tokens.pair,
+		grantId: current.grantId,
+		tokens,
 		now,
-	);
-	if (rotation.status === 'reused') {
-		// RFC 9700 §4.14: a spent refresh token shown again may be stolen, so the whole grant goes.
-		await ctx.store.revokeGrant(rotation.previous.grantId, now);
-		throw grantFailed(
-			'the refresh token was already used; the grant is revoked',
-		);
-	}
-	if (rotation.status === 'absent') {
-		throw grantFailed('the refresh token is unknown, lapsed or revoked');
-	}
-	// A revoke may have run between the grant check and the rotation, missing the pair just stored.
-	const after = await ctx.store.findGrant(current.grantId);
-	if (after === null || after.revokedAt !== null) {
-		await ctx.store.revokeGrant(current.grantId, now);
-		throw grantFailed('the grant was revoked');
-	}
-	await assertBoundStored(ctx, tokens.pair);
-	await assertTokenDetailsStored(ctx, tokens.pair);
+	});
 	return answer;
 }

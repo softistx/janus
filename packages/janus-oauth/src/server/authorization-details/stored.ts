@@ -1,6 +1,6 @@
 /** A store that drops authorization details would turn a transaction-scoped grant into a broader one. */
 
-import type { OAuthCodeRecord, OAuthGrantRecord } from '../../store/types';
+import type { OAuthGrantRecord } from '../../store/types';
 import { storeName } from '../dpop/bound-store';
 import type { ServerContext } from '../options';
 import type { MintedTokens } from '../tokens';
@@ -67,27 +67,6 @@ export async function assertRequestDetailsStored(
 			`authorize: the store (${storeName(ctx)}) did not keep the authorizationDetails of an authorization request: its insertAuthorizationRequest and findAuthorizationRequest must keep the record's authorizationDetails field`,
 		);
 	}
-}
-
-/**
- * After a code is consumed, checks it against the grant it opened. The store
- * has no read that leaves a code unspent, so the one signal is a code with no
- * details under a grant that holds some and was last written no later than the
- * code was issued: the consent that issued it carried them, so the store
- * dropped them. `TypeError` then, naming the store's class and no value. A
- * later, wider consent writes the grant after the code and is no fault.
- */
-export function assertCodeDetailsKept(
-	ctx: ServerContext,
-	code: OAuthCodeRecord,
-	grant: OAuthGrantRecord,
-): void {
-	if ((code.authorizationDetails ?? []).length > 0) return;
-	if ((grant.authorizationDetails ?? []).length === 0) return;
-	if (grant.updatedAt.getTime() > code.createdAt.getTime()) return;
-	throw new TypeError(
-		`token: the store (${storeName(ctx)}) did not keep the authorizationDetails of an authorization code: its insertOAuthCode and consumeOAuthCode must keep the record's authorizationDetails field`,
-	);
 }
 
 /**
