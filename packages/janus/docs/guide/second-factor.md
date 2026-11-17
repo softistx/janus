@@ -42,12 +42,19 @@ The words — **enrolled**, **active**, **challenge**, **attempt**, **step**,
 | `secondFactor.issuer` | string | — required | Your product's name. The authenticator app shows it beside the account, and it is the first half of the QR code's label |
 | `secondFactor.keys` | `[SealingKey, ...SealingKey[]]` | — required | The **sealing keys**. Every TOTP secret is sealed with the first before a store sees it; every key opens. See [Rotating the keys](#rotating-the-keys) |
 | `secondFactor.challenge` | `Duration` | `'5m'` | How long the challenge `signIn` answers waits for a code |
+| `secondFactor.throttle` | `SecondFactorThrottleConfig \| false` | `{ attempts: 10, window: '15m' }` | The codes one account may try at `confirm` and `recover`, across all its challenges. `false` counts nothing. See [Attempts](#attempts) |
 
 ```ts
 interface SecondFactorConfig {
 	readonly issuer: string;
 	readonly keys: readonly [SealingKey, ...SealingKey[]];
 	readonly challenge?: Duration;
+	readonly throttle?: SecondFactorThrottleConfig | false;
+}
+
+interface SecondFactorThrottleConfig {
+	readonly attempts?: number; // 10
+	readonly window?: Duration; // '15m'
 }
 
 interface SealingKey {
