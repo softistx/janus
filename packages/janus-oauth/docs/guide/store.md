@@ -174,6 +174,29 @@ A store that drops `jkt` is caught: after storing a bound token the server reads
 
 The replay cache is not an `OAuthStore` method: it is the separate `DPoPReplayCache` port ([DPoP](dpop.md#replay-cache-or-nonce)), with its own conformance suite, `describeDPoPReplayCaches`.
 
+### Authorization details
+
+[Rich authorization requests](https://www.rfc-editor.org/rfc/rfc9396) (RFC 9396) add one optional field to six records and one list to the client. **No method and no query is added.** Each is kept as written, absent when not given, **never `null` and never `[]`**:
+
+| Record | Field | Holds |
+| --- | --- | --- |
+| authorization request, code | `authorizationDetails` | the details the request asked for, validated by the server |
+| grant | `authorizationDetails` | the details the user allowed at the last consent |
+| access token, refresh token | `authorizationDetails` | the details the token holds, possibly fewer than the grant's |
+| device authorization | `authorizationDetails` | the details asked for; an approval may narrow them |
+| `OAuthDeviceDecision` (approved) | `authorizationDetails` | the details approved: stored as given |
+| client | `authorizationDetailsTypes` | the types the client may use (RFC 9396 §10.2); absent means none |
+
+A detail is arbitrary JSON (`{ type, locations?, actions?, ... }`), so a store must keep it **exactly**: nested objects and arrays, the order of an array, keys such as `$x`, `a.b` or `__proto__`, unicode and fractions. The order of an object's keys does not matter (the server compares details in a canonical form), the order of the list does. Rules:
+
+- **`upsertGrant`** sets the details from the grant it is given, as it sets the scopes, and **removes them when the grant has none** (a new consent replaces what the last one allowed, as `bound` is). The grant keeps them through a revoke and a re-open.
+- **`rotateRefreshToken`** stores the pair's details as given: the successor's may be narrower than the spent token's, or absent.
+- **`decideDeviceAuthorization`** stores the details of an approved decision, and removes the asked ones when the approval carries none; a denial leaves them.
+- **Every read answers them verbatim, deep-copied**: a caller that changes what it read, or what it wrote, changes nothing in the store.
+- Nothing queries them, so a database may keep them as one string. `@softistx/janus-oauth-mongo` stores a canonical JSON string (`canonicalJson`, exported from `@softistx/janus-oauth`), because a detail's keys collide with MongoDB's field rules; a stored value that does not parse is a `TypeError` naming the store, never the value.
+
+A store that rebuilds records field by field must carry them: dropping them would turn a transaction-scoped grant into a broader one. The conformance cases `requests.authorizationDetailsRoundTrip`, `codes.authorizationDetailsRoundTrip`, `grants.authorizationDetailsRoundTrip`, `tokens.authorizationDetailsRoundTrip`, `tokens.rotateAuthorizationDetails`, `device.authorizationDetailsDecision` and `clients.authorizationDetailsTypesRoundTrip` fail such a store first. **A third-party store must pass them.**
+
 ### Delegated tokens and the actor
 
 A [token exchange](token-exchange.md) stores an access token under the subject token's grant, issued to the exchanging client, with an optional `actor`:

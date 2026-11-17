@@ -1,3 +1,4 @@
+import type { OAuthAuthorizationDetail } from '../../server/authorization-details/types';
 import type { OAuthClientId } from './ids';
 import type { OAuthRequestOpenId } from './openid';
 
@@ -20,4 +21,8 @@ export interface OAuthAuthorizationRequestRecord extends OAuthRequestOpenId {
 	readonly expiresAt: Date;
 	/** The thumbprint of the DPoP key the request announced (`dpop_jkt`, RFC 9449 §10), carried to the code. Absent means none, never `null`. */
 	readonly dpopJkt?: string;
+	/**
+	 * The RFC 9396 authorization details the request asked for, stored and answered verbatim (deep-copied). Absent means none, never `null` or `[]`.
+	 */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 }

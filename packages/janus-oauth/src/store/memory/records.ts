@@ -11,16 +11,18 @@ export function hashed(value: string, what: string): void {
 	}
 }
 
-/** A record copied, so a caller cannot reach the store by mutating what it passed or got back. */
+/** A record copied (its authorization details deeply), so a caller cannot reach the store by mutating what it passed or got back. */
 export function copy<T extends object>(record: T): T {
 	const out: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(record)) {
 		out[key] =
 			value instanceof Date
 				? new Date(value.getTime())
-				: Array.isArray(value)
-					? [...value]
-					: value;
+				: key === 'authorizationDetails' && value !== undefined
+					? structuredClone(value)
+					: Array.isArray(value)
+						? [...value]
+						: value;
 	}
 	return out as T;
 }

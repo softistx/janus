@@ -1,4 +1,5 @@
 import type { Id } from '@softistx/janus';
+import type { OAuthAuthorizationDetail } from '../../server/authorization-details/types';
 import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
 import type { OAuthOpenIdFields } from './openid';
 
@@ -31,6 +32,10 @@ export interface OAuthDeviceAuthorizationRecord extends OAuthOpenIdFields {
 	readonly expiresAt: Date;
 	/** When the approved record was handed to the client; `null` until then. Set by `pollDeviceAuthorization`, never by the caller. */
 	readonly consumedAt: Date | null;
+	/**
+	 * The RFC 9396 authorization details asked for; an approval may narrow them (`decideDeviceAuthorization`), stored and answered verbatim (deep-copied). Absent means none, never `null` or `[]`.
+	 */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 }
 
 /** What a user decided about a device authorization. */
@@ -41,6 +46,8 @@ export type OAuthDeviceDecision =
 			readonly grantId: OAuthGrantId;
 			/** The scopes approved, possibly fewer than were asked. */
 			readonly scopes: readonly string[];
+			/** The authorization details approved, possibly fewer than were asked. Stored as given: absent leaves the record with none. */
+			readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 	  } & Pick<OAuthOpenIdFields, 'authTime' | 'amr' | 'acr'>)
 	| { readonly status: 'denied' };
 

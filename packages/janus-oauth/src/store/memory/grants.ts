@@ -82,13 +82,17 @@ function upsertGrant(state: MemoryContext, grant: OAuthGrantRecord) {
 	let stored: OAuthGrantRecord = fresh;
 	if (held !== undefined) {
 		// The bound is set from `grant` as the scopes are: absent removes it.
-		const { bound: _dropped, ...kept } = held;
+		// The authorization details likewise: absent removes them.
+		const { bound: _bound, authorizationDetails: _details, ...kept } = held;
 		stored = {
 			...kept,
 			scopes: fresh.scopes,
 			updatedAt: fresh.updatedAt,
 			revokedAt: null,
 			...(fresh.bound === undefined ? {} : { bound: fresh.bound }),
+			...(fresh.authorizationDetails === undefined
+				? {}
+				: { authorizationDetails: fresh.authorizationDetails }),
 		};
 	}
 	state.grants.set(stored.id, stored);

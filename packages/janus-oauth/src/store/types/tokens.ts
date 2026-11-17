@@ -1,4 +1,5 @@
 import type { Id } from '@softistx/janus';
+import type { OAuthAuthorizationDetail } from '../../server/authorization-details/types';
 import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
 import type { OAuthOpenIdFields } from './openid';
 
@@ -22,6 +23,10 @@ export interface OAuthAccessTokenRecord extends OAuthOpenIdFields {
 	 * token), never `null`. Not carried by a refresh token.
 	 */
 	readonly actor?: OAuthTokenActor;
+	/**
+	 * The RFC 9396 authorization details the access token holds, stored and answered verbatim (deep-copied). Absent means none, never `null` or `[]`.
+	 */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 }
 
 /** Who acts on behalf of the subject of a delegated access token. */
@@ -51,6 +56,10 @@ export interface OAuthRefreshTokenRecord extends OAuthOpenIdFields {
 	readonly revokedAt: Date | null;
 	/** The DPoP key thumbprint the refresh token is bound to (a public client's); the successor inherits it. Absent means not bound, never `null`. */
 	readonly jkt?: string;
+	/**
+	 * The RFC 9396 authorization details the refresh token holds, stored and answered verbatim (deep-copied). Absent means none, never `null` or `[]`.
+	 */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 }
 
 /** What `rotateRefreshToken` answers. */

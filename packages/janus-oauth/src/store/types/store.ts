@@ -132,7 +132,8 @@ export interface OAuthStore
 	 * the token as it was. A token already rotated answers `reused`; one
 	 * missing, revoked or lapsed answers `absent`; neither writes anything.
 	 * **Atomic**: of concurrent calls on one token, exactly one answers
-	 * `rotated`.
+	 * `rotated`. The pair's `authorizationDetails` are stored as given: the
+	 * successor's may be narrower than the spent token's.
 	 */
 	rotateRefreshToken(
 		currentHash: SecretHash,

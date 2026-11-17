@@ -1,4 +1,5 @@
 import type { Id } from '@softistx/janus';
+import type { OAuthAuthorizationDetail } from '../../server/authorization-details/types';
 import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
 import type { OAuthOpenIdFields } from './openid';
 
@@ -20,6 +21,10 @@ export interface OAuthCodeRecord extends OAuthOpenIdFields {
 	readonly consumedAt: Date | null;
 	/** The thumbprint of the DPoP key the request announced (`dpop_jkt`, RFC 9449 §10); the token request must prove that key. Absent means none, never `null`. */
 	readonly dpopJkt?: string;
+	/**
+	 * The RFC 9396 authorization details the code carries, stored and answered verbatim (deep-copied). Absent means none, never `null` or `[]`.
+	 */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 }
 
 /** What `consumeOAuthCode` answers. */
