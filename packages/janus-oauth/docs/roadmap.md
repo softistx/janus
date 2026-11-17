@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource (`resources[url].authorizationDetails`, a Standard Schema per type), opted into per client (`authorizationDetailsTypes`) and carried to the consent step, the grant, the tokens, introspection and the resource. Slice 3 of 9 has landed: `/authorize`, `/par` and consent read the details, show them on the consent view and let `approve` allow a subset; the store port, the memory store and the conformance cases (slice 2) keep them, and the types, parsing and validation (slice 1) back them. Under way on the `feat/oauth-rar` branch: the tokens, introspection and the resource are to come. [#508](https://github.com/softistx/nxgt-janus/issues/508)
+- **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource (`resources[url].authorizationDetails`, a Standard Schema per type), opted into per client (`authorizationDetailsTypes`) and carried to the consent step, the grant, the tokens, introspection and the resource. Slice 4 of 9 has landed: the token endpoint (code grant) narrows and issues them, JWT access tokens carry the claim, introspection reports them and the resource reads `principal.authorizationDetails`. Slice 3: `/authorize`, `/par` and consent read the details, show them on the consent view and let `approve` allow a subset; the store port, the memory store and the conformance cases (slice 2) keep them, and the types, parsing and validation (slice 1) back them. Under way on the `feat/oauth-rar` branch: refresh, the device flow and token exchange are to come. [#508](https://github.com/softistx/nxgt-janus/issues/508)
 
 ## Next
 

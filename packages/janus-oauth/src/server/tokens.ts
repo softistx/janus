@@ -10,6 +10,8 @@ import type {
 	OAuthTokenActor,
 	OAuthTokenPair,
 } from '../store/types';
+import { assertTokenDetailsStored } from './authorization-details/stored';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { assertBoundStored } from './dpop/bound-store';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
@@ -62,6 +64,10 @@ export function mintForGrant(
 	binding: { readonly jkt?: string; readonly refreshJkt?: string },
 	options: {
 		readonly refresh: boolean;
+		/** The standing details the grant holds for these tokens (the refresh token's). */
+		readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
+		/** A narrower set for the access token only, as the client asked (RFC 9396 §6.1). */
+		readonly accessAuthorizationDetails?: readonly OAuthAuthorizationDetail[];
 		/** A token exchange: who acts, and the access token's shorter lifetime. */
 		readonly actor?: OAuthTokenActor;
 		readonly lifetimeMs?: number;
@@ -78,6 +84,14 @@ export function mintForGrant(
 		...(signingKey === undefined ? {} : { signingKey }),
 		absoluteExpiresAt: new Date(now.getTime() + ctx.refreshMaxMs),
 		...binding,
+		...(options.authorizationDetails === undefined
+			? {}
+			: { authorizationDetails: options.authorizationDetails }),
+		...(options.accessAuthorizationDetails === undefined
+			? {}
+			: {
+					accessAuthorizationDetails: options.accessAuthorizationDetails,
+				}),
 		...(options.actor === undefined ? {} : { actor: options.actor }),
 		...(options.lifetimeMs === undefined
 			? {}
@@ -131,6 +145,7 @@ export async function storeTokens(
 		await ctx.store.insertRefreshToken(tokens.pair.refreshToken);
 	}
 	await assertBoundStored(ctx, tokens.pair);
+	await assertTokenDetailsStored(ctx, tokens.pair);
 	const after = await ctx.store.findGrant(grantId);
 	if (after === null || after.revokedAt !== null) {
 		await ctx.store.revokeGrant(grantId, now);

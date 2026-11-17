@@ -3,7 +3,9 @@
 import { looksLikeJwt, verifyAccessToken } from '../jwt/verify';
 import { hashOAuthSecret } from '../secrets';
 import type { OAuthAccessTokenRecord, OAuthGrantRecord } from '../store/types';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import type { ServerContext } from './options';
+import { standingDetails } from './standing';
 
 export interface ResolvedAccessToken {
 	readonly token: OAuthAccessTokenRecord;
@@ -11,6 +13,8 @@ export interface ResolvedAccessToken {
 	readonly grant: OAuthGrantRecord;
 	/** The scopes the grant still allows. */
 	readonly scopes: readonly string[];
+	/** The authorization details (RFC 9396) the grant still allows of those the token holds; `[]` for none. */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	/** The `jti` of a JWT access token; `null` for an opaque one. */
 	readonly jti: string | null;
 }
@@ -18,7 +22,8 @@ export interface ResolvedAccessToken {
 /**
  * The live record of an access token, or `null` when it is unknown, lapsed,
  * revoked, its user is gone or deactivated, or its grant is revoked or allows
- * none of its scopes. A JWT access token (the server issues them) is verified
+ * none of its scopes and none of its authorization details (either kind
+ * keeps it live). A JWT access token (the server issues them) is verified
  * first, then looked up by its hash like an opaque one, so a revocation
  * always counts. **A store outage rejects.**
  */
@@ -48,6 +53,10 @@ export async function resolveAccessToken(
 	const grant = await ctx.store.findGrant(token.grantId);
 	if (grant === null || grant.revokedAt !== null) return null;
 	const scopes = token.scopes.filter((s) => grant.scopes.includes(s));
-	if (scopes.length === 0) return null;
-	return { token, grant, scopes, jti };
+	const authorizationDetails = standingDetails(
+		token.authorizationDetails ?? [],
+		grant.authorizationDetails ?? [],
+	);
+	if (scopes.length === 0 && authorizationDetails.length === 0) return null;
+	return { token, grant, scopes, authorizationDetails, jti };
 }

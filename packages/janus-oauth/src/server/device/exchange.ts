@@ -12,7 +12,7 @@ import { fail } from '../errors';
 import type { OAuthTokenResponse } from '../exchange';
 import type { ServerContext } from '../options';
 import { type OAuthParams, param } from '../params';
-import { standingScopes } from '../standing';
+import { standingAccess } from '../standing';
 import { openIdOf } from '../token-builders';
 import { tokenResponse } from '../token-response';
 import { mintForGrant, signingKeyFor, storeTokens } from '../tokens';
@@ -87,11 +87,19 @@ export async function exchangeDeviceCode(
 	if (grantId === undefined || userId === undefined) {
 		throw fail('invalid_grant')('the device authorization carries no approval');
 	}
-	const scopes = await standingScopes(
+	const standing = await standingAccess(
 		ctx,
-		{ grantId, userId, scopes: stored.scopes },
+		{
+			grantId,
+			userId,
+			scopes: stored.scopes,
+			...(stored.authorizationDetails === undefined
+				? {}
+				: { authorizationDetails: stored.authorizationDetails }),
+		},
 		'device authorization',
 	);
+	const { scopes } = standing;
 	const source = {
 		...openIdOf(stored),
 		grantId,
@@ -106,7 +114,10 @@ export async function exchangeDeviceCode(
 		signingKey,
 		now,
 		bindingFor(client, jkt),
-		{ refresh: issuesRefreshToken(client) },
+		{
+			refresh: issuesRefreshToken(client),
+			authorizationDetails: standing.authorizationDetails,
+		},
 	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...source,

@@ -83,6 +83,7 @@ describe('bearerCaller: API keys', () => {
 			name: 'Laptop',
 			userId: 'user-1',
 			scopes: ['read'],
+			authorizationDetails: [],
 			bound: W1,
 		});
 	});
@@ -121,6 +122,7 @@ describe('bearerCaller: OAuth access tokens', () => {
 			name: 'Example client',
 			userId: user.id,
 			scopes: ['read'],
+			authorizationDetails: [],
 			bound: W1,
 		});
 	});

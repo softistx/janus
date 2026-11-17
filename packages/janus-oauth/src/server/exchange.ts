@@ -1,7 +1,16 @@
 /** The token endpoint's `authorization_code` grant (RFC 6749 §4.1.3, RFC 7636, RFC 8707). */
 
 import { hashOAuthSecret } from '../secrets';
-import { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from '../store/types';
+import {
+	DEVICE_GRANT,
+	type OAuthCodeRecord,
+	TOKEN_EXCHANGE_GRANT,
+} from '../store/types';
+import {
+	askedAuthorizationDetails,
+	narrowedAuthorizationDetails,
+} from './authorization-details/narrow';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant, issuesRefreshToken } from './client-grants';
 import { exchangeDeviceCode } from './device/exchange';
@@ -13,7 +22,7 @@ import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { verifyPkce } from './pkce';
 import { exchangeRefreshToken } from './refresh';
-import { standingScopes } from './standing';
+import { standingAccess } from './standing';
 import { exchangeToken } from './token-exchange/exchange';
 import { tokenResponse } from './token-response';
 import { mintForGrant, signingKeyFor, storeTokens } from './tokens';
@@ -31,6 +40,12 @@ export interface OAuthTokenResponse {
 	readonly expires_in: number;
 	/** Space-separated; may be narrower than what the client asked. */
 	readonly scope: string;
+	/**
+	 * The authorization details (RFC 9396 §7) the access token holds: only when
+	 * it holds any, never `[]` or `null`. May be a subset of what was asked
+	 * at consent.
+	 */
+	readonly authorization_details?: readonly OAuthAuthorizationDetail[];
 	/** Only on a token exchange answer (RFC 8693 §2.2.1): always the access-token URN. */
 	readonly issued_token_type?: string;
 }
@@ -55,6 +70,31 @@ function codeParams(
 	return { code, redirectUri, verifier, resource };
 }
 
+/** What the request must match in the code it spent: each mismatch spends the code too, so a guessed verifier gets one try. */
+function checkConsumedCode(
+	stored: OAuthCodeRecord,
+	expected: {
+		readonly clientId: string | undefined;
+		readonly redirectUri: string;
+		readonly resource: string;
+		readonly verifier: string;
+	},
+): void {
+	const grantFailed = fail('invalid_grant');
+	if (stored.clientId !== expected.clientId) {
+		throw grantFailed('the code was issued to another client');
+	}
+	if (stored.redirectUri !== expected.redirectUri) {
+		throw grantFailed('redirect_uri differs from the authorization request');
+	}
+	if (stored.resource !== expected.resource) {
+		throw grantFailed('resource differs from the authorization request');
+	}
+	if (!verifyPkce(expected.verifier, stored.codeChallenge)) {
+		throw grantFailed('code_verifier does not match the code_challenge');
+	}
+}
+
 export async function exchangeCode(
 	ctx: ServerContext,
 	params: OAuthParams,
@@ -70,12 +110,16 @@ export async function exchangeCode(
 		);
 	}
 	const { code, redirectUri, verifier, resource } = codeParams(ctx, params);
-
 	// Before the code is consumed: a wrong secret must not burn it.
 	const client = await authenticateClient(ctx, params, credentials);
 	// Before the code is consumed: a client not registered for the grant must not burn it.
 	if (client !== null) assertClientGrant(client, 'authorization_code', fail);
 	const clientId = client?.id ?? param(params, 'client_id', invalid);
+	// Before the code is consumed: a malformed or undeclared detail must not burn it.
+	const asked = await askedAuthorizationDetails(ctx, params, {
+		client,
+		resourceUrl: resource,
+	});
 	// Before the code is consumed: a bad proof must not burn it.
 	const jkt = await requiredProofJkt(ctx, client, dpop);
 	const now = ctx.clock.now();
@@ -94,21 +138,15 @@ export async function exchangeCode(
 		await ctx.store.revokeGrant(stored.grantId, now);
 		throw grantFailed('the code was already used');
 	}
-	// Each mismatch spends the code too: a guessed verifier gets one try.
-	if (stored.clientId !== clientId) {
-		throw grantFailed('the code was issued to another client');
-	}
-	if (stored.redirectUri !== redirectUri) {
-		throw grantFailed('redirect_uri differs from the authorization request');
-	}
-	if (stored.resource !== resource) {
-		throw grantFailed('resource differs from the authorization request');
-	}
-	if (!verifyPkce(verifier, stored.codeChallenge)) {
-		throw grantFailed('code_verifier does not match the code_challenge');
-	}
+	checkConsumedCode(stored, { clientId, redirectUri, resource, verifier });
 	checkCodeKey(stored.dpopJkt, jkt);
-	const scopes = await standingScopes(ctx, stored, 'code');
+	const standing = await standingAccess(ctx, stored, 'code');
+	const { scopes } = standing;
+	const accessDetails = narrowedAuthorizationDetails(
+		asked,
+		standing.authorizationDetails,
+		'code',
+	);
 
 	const tokens = await mintForGrant(
 		ctx,
@@ -117,7 +155,11 @@ export async function exchangeCode(
 		signingKey,
 		now,
 		bindingFor(client, jkt),
-		{ refresh: issuesRefreshToken(client) },
+		{
+			refresh: issuesRefreshToken(client),
+			authorizationDetails: standing.authorizationDetails,
+			accessAuthorizationDetails: accessDetails,
+		},
 	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...stored,

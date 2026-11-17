@@ -718,8 +718,10 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 
 ## Authorization details (RFC 9396)
 
-`/authorize`, `/par` and consent read `authorization_details`; the token endpoint
-and the other endpoints do not yet (see the [guide](guide/authorization-details.md)).
+`/authorize`, `/par`, consent, the token endpoint (code grant), JWT access tokens,
+introspection and the resource read `authorization_details`; refresh, the device
+flow and token exchange only pass the standing details through (see the
+[guide](guide/authorization-details.md)).
 Refusals at `/authorize` are redirected, at `/par` answered as JSON.
 
 ### `invalid_authorization_details`: `authorization_details is longer than 4096 bytes` / `... 8192 bytes` / `is nested deeper than 8 levels` / `holds more than 16 details` / `writes a key twice in one object` / `holds a number outside the safe range`
@@ -804,6 +806,34 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 **When:** the server wrote a request or a grant with details (or replaced a grant's details) and the store read it back with others.
 **Why:** a store that rebuilds records field by field and forgot `authorizationDetails` would silently widen a transaction-scoped grant. The message names the store's class and no value.
 **Fix:** keep the field on `insertAuthorizationRequest`/`findAuthorizationRequest` and `upsertGrant`/`findGrant` (set, replace and remove); run the [conformance cases](guide/store.md#authorization-details).
+
+### `invalid_authorization_details`: `authorization_details must be a subset of what the code carries` (or `the refresh token carries`)
+
+**When:** `/token` got an `authorization_details` with an element that is not, in canonical form, one the code holds.
+**Why:** the token endpoint may only narrow (RFC 9396 section 6.1). The comparison is against the details the code holds that the grant still allows, and a non-subset **spends the code** (a malformed, undeclared or schema-invalid parameter does not: it is refused first).
+**Fix:** send elements of the details the user allowed, or omit the parameter to get them all; after a non-subset the code is gone, so start a new authorization.
+
+### `invalid_request`: `authorization_details is not supported by this server`
+
+**When:** `/token` got `authorization_details` while no resource declares a type.
+**Fix:** declare `resources[url].authorizationDetails`, or drop the parameter.
+
+### `invalid_grant`: `the grant no longer allows any scope or authorization detail of this code` (`token` on a refresh; `scope` only when no detail is involved)
+
+**When:** the grant lost, since the consent, every scope and every detail the code carries.
+**Why:** a token is live on a scope or a detail; with neither left there is nothing to issue.
+**Fix:** start a new authorization.
+
+### `TypeError: token: the store (<Class>) did not keep the authorizationDetails of an access token / a refresh token ...`
+
+**When:** the token endpoint read back an access token or a refresh token that should hold details and they were missing. A code is not read back; the `codes.authorizationDetailsRoundTrip` conformance case checks the store keeps its details.
+**Why:** a store that rebuilt records field by field and forgot `authorizationDetails` would issue a wider token. The message names the class and no value.
+**Fix:** keep the field on `insertAccessToken`/`findAccessToken` and `insertRefreshToken`/`rotateRefreshToken`/`findRefreshToken`; run the [conformance cases](guide/store.md#authorization-details).
+
+### `TypeError: createOAuthServer: the tokenResponse hook returned "authorization_details", a standard token field it may not set` / `createOAuthServer: accessTokens.claims cannot set the reserved claim 'authorization_details'`
+
+**When:** a hook returned `authorization_details` (a reserved claim and a standard token field).
+**Fix:** read `context.authorizationDetails` and leave the field out of the hook's answer.
 
 ### `TypeError: authorizationDetails: a type schema must answer an object that keeps its type`
 

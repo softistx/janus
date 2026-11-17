@@ -6,12 +6,12 @@ letting a client opt in to them, asking for them at `/authorize` and `/par`,
 showing them on the consent screen, and knowing what the parser and the
 validator refuse.
 
-> **Read at `/authorize`, `/par` and consent only.** This release reads
-> `authorization_details` when a client asks, shows it to the consent screen,
-> and stores the allowed details on the code and the grant. The token endpoint,
-> introspection, JWT access tokens, refresh, the device flow and token exchange
-> do not read it yet: a code that holds details cannot be exchanged for a
-> detail-scoped token until a later release. See the [roadmap](../roadmap.md).
+> **Read from `/authorize` to the resource.** The token endpoint exchanges a
+> code that holds details (a code with details and no scope exchanges), issues
+> `authorization_details` in its answer and in a JWT access token, introspection
+> reports them and `principal.authorizationDetails` carries them. Refresh, the
+> device flow and token exchange pass the standing details through but do not
+> narrow or ask for them yet. See the [roadmap](../roadmap.md).
 
 ## The smallest declaration
 
@@ -217,8 +217,88 @@ therefore closes the first one's tokens. A consent with no details removes them.
 After a write that carries details (a request, a grant), or replaces details a
 grant held, the server reads the record once and throws a `TypeError` naming the
 store's class (never a value) when the details did not come back: a store that
-lost them would turn a one-payment grant into a wider one. The code is checked
-by the token endpoint in a later release.
+lost them would turn a one-payment grant into a wider one. The token endpoint
+checks the same way: the access and refresh tokens it stores (a code is not
+read back: the `codes.authorizationDetailsRoundTrip` conformance case holds the
+store to keeping its details).
+
+## The token endpoint
+
+`authorization_details` at `/token` (code grant) may only **narrow**: each
+element must be, in canonical form, one of the details the code holds that the
+grant still allows (RFC 9396 section 6.1). Omitted, the token gets all of them.
+
+Before the code is consumed, the parameter goes through the same validation as
+at `/authorize` for the request's `resource` (declared type, `locations`, the
+type's schema and its output). A malformed, undeclared or schema-invalid
+parameter is refused and the code stays usable. A well-formed parameter that is
+**not a subset** is refused after the code was consumed: the code is spent, so
+the client starts a new authorization.
+
+```http
+POST /token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code&code=...&redirect_uri=...&client_id=client-1
+&resource=https%3A%2F%2Fapi.example.test%2Fmcp&code_verifier=...
+&authorization_details=%5B%7B%22type%22%3A%22account%22%2C%22identifier%22%3A%22acc-1%22%7D%5D
+```
+
+The code held `payment` and `account`; the token keeps `account`:
+
+```json
+{
+  "access_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "...",
+  "authorization_details": [{ "type": "account", "identifier": "acc-1" }]
+}
+```
+
+The same claim in a JWT access token (`accessTokens: { format: 'jwt' }`), and
+the introspection answer:
+
+```json
+{ "iss": "https://id.example.test", "aud": "https://api.example.test/mcp",
+  "authorization_details": [{ "type": "account", "identifier": "acc-1" }] }
+```
+
+```json
+{ "active": true, "client_id": "client-1",
+  "authorization_details": [{ "type": "account", "identifier": "acc-1" }] }
+```
+
+A token is live while the grant still allows a scope **or** a detail. A code
+with details and no scopes exchanges; details the grant no longer allows are
+dropped from the token, and a code with nothing left is `invalid_grant`.
+
+The answer carries `authorization_details` (RFC 9396 section 7) only when the
+token holds some. It is a standard token field, so the `tokenResponse` hook
+cannot set it; the hook's context gains a required `authorizationDetails` copy.
+
+## JWT, introspection and the resource
+
+- A JWT access token carries the `authorization_details` claim (section 9.1).
+  The claim is reserved: the `accessTokenClaims` hook cannot return it, and its
+  context gains a required `authorizationDetails` copy.
+- Introspection answers `authorization_details` (section 9.2) for an active
+  token that holds some, and leaves it out otherwise.
+- `oauth.authenticateRequest()` and `bearerCaller` give
+  `principal.authorizationDetails` / `caller.authorizationDetails`: a required
+  array, `[]` when none, `[]` for an API key. The resource decides what a
+  detail allows; the package only carries it.
+
+```ts
+const result = await oauth.authenticateRequest(request, { resource });
+if ('ok' in result) {
+  const payments = result.ok.authorizationDetails.filter((d) => d.type === 'payment');
+  // the resource decides what a detail allows
+}
+```
+
+- **The JWT claim shows the client the details**: anyone who holds the token
+  can read `authorization_details`. Keep a detail to what the holder may know.
 
 ## Registering a client for types
 
@@ -245,6 +325,14 @@ At `/authorize` and `/par`, besides the parser's and validator's:
 | `invalid_scope` | `scope or authorization_details is required: ask for at least one scope this resource offers, or an authorization detail` | neither, on a resource that declares types |
 | `invalid_authorization_details` | `a detail was not asked for: a user may allow fewer details, never more or other ones` | `approve` |
 | `invalid_scope` | `allow at least one scope or authorization detail, or deny the request` | `approve` allows nothing |
+
+At `/token`:
+
+| Code | Message | Cause |
+| --- | --- | --- |
+| `invalid_request` | `authorization_details is not supported by this server` | no resource declares a type |
+| `invalid_authorization_details` | `authorization_details must be a subset of what the code carries` | an element the code does not hold |
+| `invalid_grant` | `the grant no longer allows any scope or authorization detail of this code` | nothing left to issue |
 
 Every message a consumer can see, with its cause, is in
 [Troubleshooting](../troubleshooting.md#authorization-details-rfc-9396).

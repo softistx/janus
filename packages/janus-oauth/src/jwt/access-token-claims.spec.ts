@@ -30,6 +30,7 @@ describe('accessTokens.claims hook', () => {
 				clientId,
 				scopes: ['read'],
 				audience: resource,
+				authorizationDetails: [],
 			},
 		]);
 		expect(

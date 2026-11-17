@@ -145,6 +145,7 @@ OAuth 2.1 authorization server add-on for @softistx/janus: the OAuthStore port t
 - Read first: `node_modules/@softistx/janus-oauth/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/janus-oauth/docs/README.md`: @softistx/janus-oauth — documentation
+  - `node_modules/@softistx/janus-oauth/docs/guide/authorization-details.md`: Authorization details (RFC 9396)
   - `node_modules/@softistx/janus-oauth/docs/guide/authorization.md`: Authorization
   - `node_modules/@softistx/janus-oauth/docs/guide/client-authentication.md`: Client authentication
   - `node_modules/@softistx/janus-oauth/docs/guide/device.md`: Device authorization (RFC 8628)

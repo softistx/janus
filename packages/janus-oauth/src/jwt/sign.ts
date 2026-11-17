@@ -3,6 +3,7 @@
 import { importJWK, SignJWT } from 'jose';
 import type { SigningKeyStore } from '../keys/store';
 import type { SigningKeyRecord } from '../keys/types';
+import type { OAuthAuthorizationDetail } from '../server/authorization-details/types';
 import { NoSigningKeyError } from '../server/errors';
 
 /** The `typ` header of an access token JWT (RFC 9068 §2.1). */
@@ -15,6 +16,8 @@ export interface AccessTokenClaims {
 	readonly audience: string;
 	readonly clientId: string;
 	readonly scopes: readonly string[];
+	/** The `authorization_details` claim (RFC 9396 §9.1): written only when there are some. */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 	readonly jti: string;
 	readonly issuedAt: Date;
 	readonly expiresAt: Date;
@@ -34,6 +37,7 @@ export const RESERVED_ACCESS_TOKEN_CLAIMS = [
 	'cnf',
 	'act',
 	'may_act',
+	'authorization_details',
 ] as const;
 
 /** The `act` claim of a delegated access token (RFC 8693 §4.1): who acts, and through which client. */
@@ -56,6 +60,12 @@ export interface AccessTokenClaimsContext {
 	readonly scopes: readonly string[];
 	/** The resource the token is for: the `aud` claim. */
 	readonly audience: string;
+	/**
+	 * The authorization details (RFC 9396) the token holds: its
+	 * `authorization_details` claim, `[]` for none. A copy; the hook cannot set
+	 * the claim itself.
+	 */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 }
 
 /**
@@ -123,10 +133,14 @@ export async function signAccessToken(
 	extra: Readonly<Record<string, unknown>> = {},
 ): Promise<string> {
 	const secret = await importJWK({ ...key.privateJwk }, key.alg);
+	const details = claims.authorizationDetails ?? [];
 	return new SignJWT({
 		...extra,
 		client_id: claims.clientId,
 		scope: claims.scopes.join(' '),
+		...(details.length === 0
+			? {}
+			: { authorization_details: structuredClone([...details]) }),
 	})
 		.setProtectedHeader({ alg: key.alg, typ: ACCESS_TOKEN_TYP, kid: key.kid })
 		.setIssuer(claims.issuer)
