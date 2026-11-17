@@ -23,6 +23,7 @@ export type {
 	SocialIdentity,
 	SocialProfile,
 	SocialProvider,
+	SocialStepUpRequest,
 	UserSchema,
 	UserTypeConfig,
 } from './config';
@@ -194,6 +195,8 @@ export type {
 	SocialFlowStart,
 	SocialLink,
 	SocialLinked,
+	SocialStepUp,
+	SocialStepUpProof,
 	SpentRecoveryCode,
 	StepUpApi,
 	StepUpByApp,

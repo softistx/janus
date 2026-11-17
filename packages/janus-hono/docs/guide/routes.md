@@ -987,7 +987,7 @@ app.route(
    `sendSession`, then 302 to the flow's `returnTo`, or `defaultReturnTo`
    (`/` by default). **Linked** (a link flow): 302 likewise, no session.
    **Second factor**: your `onSecondFactor(c, result)` answers.
-3. **Refused** with one of the visitor's refusals (the nine social codes,
+3. **Refused** with one of the visitor's refusals (the ten social codes,
    `USER_INACTIVE`, `EMAIL_UNVERIFIED`, `STEP_UP_REQUIRED`): 302 to the same path with
    `?socialError=<code>` added before any fragment, or your
    `onRefusal(c, error, location)`, which gets that location. Any other

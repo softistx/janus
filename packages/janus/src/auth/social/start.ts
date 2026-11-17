@@ -7,12 +7,14 @@ import { assertFresh } from '../sessions/fresh';
 import type { Authenticated, SocialFlowStart } from '../types';
 import { beginFlow, unknownProvider } from './begin';
 import { checkReturnTo } from './return-to';
+import { parseStepUp } from './step-up-request';
 import { startType } from './types-of';
 
 interface Options {
 	readonly type?: unknown;
 	readonly provider: unknown;
 	readonly returnTo?: unknown;
+	readonly stepUp?: unknown;
 }
 
 /** A sign-in flow for a provider of the type: the URL to send the visitor to, and the cookie. */
@@ -29,6 +31,7 @@ export async function startSignIn(
 		provider: options.provider,
 		returnTo: checkReturnTo(options.returnTo, where),
 		userId: null,
+		stepUp: parseStepUp(options.stepUp, where),
 		where,
 	});
 }
@@ -58,6 +61,7 @@ export async function startLink(
 		provider: options.provider,
 		returnTo: checkReturnTo(options.returnTo, where),
 		userId: current.user.id,
+		stepUp: parseStepUp(options.stepUp, where),
 		where,
 	});
 }

@@ -10,6 +10,7 @@ import type { JanusConfig } from '../config';
 import type { LoginOf, TypesOf, UserOfType } from './inference';
 import type { Authenticated } from './session';
 import type { SecondFactorRequired, SignedIn, SignInOptions } from './sign-in';
+import type { SocialStepUp, SocialStepUpProof } from './social-step-up';
 import type { UserRef } from './user';
 
 /** One linked social account, as application code sees it. */
@@ -50,6 +51,8 @@ export interface SocialLinked<U> {
 	readonly link: SocialLink;
 	/** The path the flow was started with, or `null`. */
 	readonly returnTo: string | null;
+	/** The step-up the flow asked for and proved, or `null` for a plain flow. */
+	readonly stepUp: SocialStepUpProof | null;
 }
 
 /**
@@ -66,7 +69,9 @@ export interface SocialLinked<U> {
  *   `secondFactor.confirm`. Present only when `Challenge` is.
  * - `linked`: a link flow completed.
  *
- * `returnTo` is the path to send the visitor on to, or `null`.
+ * `returnTo` is the path to send the visitor on to, or `null`. `stepUp` is
+ * the proof of the step-up the flow asked for, or `null` for a plain flow;
+ * on `secondFactor` it is echoed here, not again at `secondFactor.confirm`.
  */
 export type SocialCompleted<
 	U,
@@ -77,10 +82,12 @@ export type SocialCompleted<
 			readonly created: boolean;
 			readonly linked: boolean;
 			readonly returnTo: string | null;
+			readonly stepUp: SocialStepUpProof | null;
 	  })
 	| (Challenge & {
 			readonly provider: string;
 			readonly returnTo: string | null;
+			readonly stepUp: SocialStepUpProof | null;
 	  })
 	| SocialLinked<U>;
 
@@ -122,6 +129,7 @@ export interface SocialApi<
 			options: TypeOption<T> & {
 				readonly provider: P;
 				readonly returnTo?: string;
+				readonly stepUp?: SocialStepUp;
 			},
 		): Promise<SocialFlowStart>;
 
@@ -133,7 +141,11 @@ export interface SocialApi<
 		 */
 		link(
 			current: Authenticated<U>,
-			options: { readonly provider: P; readonly returnTo?: string },
+			options: {
+				readonly provider: P;
+				readonly returnTo?: string;
+				readonly stepUp?: SocialStepUp;
+			},
 		): Promise<SocialFlowStart>;
 
 		/**
@@ -145,7 +157,8 @@ export interface SocialApi<
 		 * cookie, a link flow completed by someone else), `FLOW_PURPOSE_MISMATCH`
 		 * (the flow is not of the `purpose` expected), `FLOW_EXPIRED`,
 		 * `PROVIDER_ERROR`, `SOCIAL_ACCOUNT_TAKEN`, `EMAIL_NOT_VERIFIED_FOR_LINK`,
-		 * `SIGN_UP_DISABLED`, `EMAIL_UNVERIFIED` and `USER_INACTIVE`. The flow is
+		 * `SIGN_UP_DISABLED`, `EMAIL_UNVERIFIED`, `USER_INACTIVE` and
+		 * `SOCIAL_STEP_UP_UNMET`. The flow is
 		 * spent whatever happens after the `state` matched; clear the cookie.
 		 * Takes the device options of every sign-in.
 		 */

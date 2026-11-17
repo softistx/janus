@@ -48,7 +48,7 @@ interface Wiring<A extends SocialAuth> {
  * }));
  * ```
  *
- * The callback redirects only for the refusals of a visitor (the nine social
+ * The callback redirects only for the refusals of a visitor (the ten social
  * codes, `USER_INACTIVE`, `EMAIL_UNVERIFIED`, `STEP_UP_REQUIRED`). Every other
  * error — `STORE_FAILED` first — is thrown to `app.onError`: an outage is 503
  * with `janusErrors()`, never a redirect. A bad `returnTo` or an unknown

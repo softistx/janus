@@ -2,7 +2,8 @@
  * Social sign-in: a provider that is not configured, a type that has no
  * social, a social block on a type with no e-mail, a `signUp` that answers
  * the wrong fields or sits on a type signing in by username, a link given a
- * bare user, and a result switch missing a status. Cases S1 to S10.
+ * bare user, and a result switch missing a status. Cases S1 to S11; the
+ * step-up cases S12 to S15 are in `step-up.ts`.
  */
 
 import { z } from 'zod';

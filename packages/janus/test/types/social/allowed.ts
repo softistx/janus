@@ -16,6 +16,13 @@ async function allowedSocial() {
 	const setCookie: string = shape.setCookie;
 	void [url, flow, expiresAt, setCookie];
 
+	// A step-up: either part alone, or both; the proof is on every answer.
+	await one.social.start({ provider: 'google', stepUp: { maxAge: 0 } });
+	await one.social.start({
+		provider: 'google',
+		stepUp: { acrValues: ['mfa'], maxAge: 300 },
+	});
+
 	// Several: the type is named.
 	await clinic.social.start({ type: 'guest', provider: 'github' });
 
@@ -41,7 +48,9 @@ async function allowedSocial() {
 			const created: boolean = result.created;
 			const linked: boolean = result.linked;
 			const returnTo: string | null = result.returnTo;
-			void [token, created, linked, returnTo];
+			const acr: string | null | undefined = result.stepUp?.acr;
+			const authTime: Date | null | undefined = result.stepUp?.authTime;
+			void [token, created, linked, returnTo, acr, authTime];
 			break;
 		}
 		case 'linked': {

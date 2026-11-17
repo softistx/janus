@@ -77,7 +77,7 @@ reading the cookie and for clearing it after `complete`.
 
 An error raised **after** the flow was authenticated (`SOCIAL_ACCOUNT_TAKEN`,
 `EMAIL_NOT_VERIFIED_FOR_LINK`, `SIGN_UP_DISABLED`, `EMAIL_UNVERIFIED`,
-`USER_INACTIVE`, and `PROVIDER_ERROR` from the exchange) has `returnTo`, the
+`USER_INACTIVE`, `SOCIAL_STEP_UP_UNMET`, and `PROVIDER_ERROR` from the exchange) has `returnTo`, the
 path the flow was started with (`null` for none), so a redirect can send the
 visitor back with `?socialError=<code>`. It is **not for logs**. `FLOW_MISMATCH`
 and `FLOW_EXPIRED` never carry it: nobody vouched for that cookie. Nor does
@@ -85,6 +85,65 @@ and `FLOW_EXPIRED` never carry it: nobody vouched for that cookie. Nor does
 refusal of `complete` also has `flowSpent`: `false` for a missing cookie or a
 foreign `state`, refused before anything was spent (keep the cookie, the real
 callback may still come), `true` once the flow was spent (clear it). Read `flowSpent === false` as the only reason to keep the cookie: any other error, `flowSpent` unset included, means the flow is gone.
+
+## Step-up per request
+
+`start` and `link` take an optional `stepUp` to ask the provider for more than
+a plain sign-in on **this** flow: a stronger authentication context
+(`acr_values`), a recent active login (`max_age`), or both.
+
+```ts
+const { url, setCookie } = await auth.social.start({
+	provider: 'work-idp',
+	returnTo: '/billing',
+	stepUp: { acrValues: ['urn:example:mfa'], maxAge: 300 },
+});
+
+const result = await auth.social.complete({ callback, flow });
+if (result.status === 'signedIn' && result.stepUp === null) {
+	// A plain flow: nothing was proven. Treat it as the plain sign-in it is.
+}
+// result.stepUp: { acrValues, maxAge, acr, authTime } — what was asked, what the provider reported
+```
+
+- **Shape.** `acrValues`: 1 to 10 strings, each 1 to 128 visible ASCII
+  characters without whitespace. `maxAge`: whole seconds, 0 to 2 592 000. At
+  least one of the two; anything else is a `TypeError` from `start`. The
+  request travels in the flow cookie, which holds 4 096 characters: a long
+  `returnTo` with many long `acrValues` that no longer fits is a `TypeError`
+  from `start` too (`returnTo and stepUp together are too long for the flow
+  cookie`), before the provider is asked, rather than a flow that is dead on
+  arrival.
+- **The provider opts in** with `supportsStepUp: true` (`@softistx/janus-social`'s
+  OIDC presets do from `@softistx/janus-social` 0.5.0; GitHub and plain OAuth
+  do not). Without it `start` throws a
+  `TypeError` before any token: a provider that ignores `acr_values` would
+  otherwise look as if it had stepped up. It then sees the request as
+  `flow.stepUp` (`{ acrValues: string[] | null, maxAge: number | null }`, or
+  `null` for a plain flow) on `authorizationUrl` **and** `exchange`.
+- **The core checks the proof**, never the provider. After `exchange` the
+  identity must carry `acr` (one of `acrValues`, byte for byte) and `authTime`
+  (a `Date`; within `maxAge` of the core's own clock, with 60 s of tolerance in
+  both directions, so `maxAge: 0` means "within about a minute"). **Evidence
+  that is missing counts as unmet**: `acr_values` is only a request. A flow
+  that does not hold up is `SOCIAL_STEP_UP_UNMET` (403, `reason`: `'acr'` or
+  `'authTime'` for your logs), spent, with nobody signed in or linked.
+- **It is part of the flow.** The request travels in the flow cookie and is
+  bound to the stored token: removing or editing it is `FLOW_MISMATCH`. A flow
+  without `stepUp` keeps the four-part cookie it always had.
+- **Every ending echoes it.** `signedIn`, `secondFactor` and `linked` carry
+  `stepUp: SocialStepUpProof | null`; on `secondFactor` the proof is here, not
+  asked again at `secondFactor.confirm`.
+
+**Check `result.stepUp` yourself.** A plain flow and a step-up flow of the same
+provider complete at the same callback, so a visitor can swap a plain cookie
+into the callback of a flow you started with `stepUp`; it is genuine and signs
+in with `stepUp: null`. When the sensitive action follows the callback, allow
+it only when `result.stepUp !== null` (and, if it matters, that its `acr` or
+`authTime` is what you need).
+
+Rolling deploys: an instance from before this version reading a six-part cookie
+answers `FLOW_MISMATCH`; the visitor starts again.
 
 ## Configuration
 
@@ -353,13 +412,20 @@ const target = isReturnTo(done.returnTo) ? done.returnTo : '/';
 
 ```ts
 interface SocialProvider {
-	authorizationUrl(flow: { state: string; nonce: string; codeVerifier: string }): Promise<URL>;
+	authorizationUrl(flow: {
+		state: string;
+		nonce: string;
+		codeVerifier: string;
+		stepUp: SocialStepUpRequest | null; // see "Step-up per request"
+	}): Promise<URL>;
 	exchange(flow: {
 		callback: URLSearchParams;
 		state: string;
 		nonce: string;
 		codeVerifier: string;
+		stepUp: SocialStepUpRequest | null;
 	}): Promise<SocialIdentity>;
+	readonly supportsStepUp?: boolean; // true: sends stepUp to the provider and reports acr / authTime
 }
 
 interface SocialIdentity {
@@ -368,8 +434,12 @@ interface SocialIdentity {
 	readonly emailVerified: boolean; // the provider's claim; false when it cannot vouch
 	readonly name?: string;
 	readonly picture?: string;
+	readonly acr?: string; // the sign-in's authentication context class (OIDC `acr`), at most 256 characters
+	readonly authTime?: Date; // when the user last actively authenticated (OIDC `auth_time`)
 }
 ```
+
+`acr` and `authTime` are checked on **every** identity, plain flow or not: an `acr` that is not a string of at most 256 storable characters, or an `authTime` that is not a valid `Date`, is `PROVIDER_ERROR` (`reason: 'refused'`), so a provider reports them well formed or leaves them out.
 
 The core mints the secret and derives `state`, `nonce` and `codeVerifier` from
 it; the provider owns its client id, its redirect URI and its scopes. **The
@@ -502,7 +572,7 @@ rows of [the table](#what-complete-decides). Every refusal is a `SocialError` (o
 
 ## See also
 
-- [Errors](errors.md) — the nine social codes and their statuses
+- [Errors](errors.md) — the ten social codes and their statuses
 - [User events](events.md) — `user.socialLinked` and `user.socialUnlinked`
 - [The second factor](second-factor.md), [devices](devices.md) and [step-up](step-up.md) — what `complete` and `link` hand over to
 - [Writing an adapter](adapters.md) — the `socialLinks` slot

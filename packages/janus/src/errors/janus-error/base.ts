@@ -35,6 +35,8 @@ export class JanusError extends Error {
 		| ProviderRefusal
 		| PasskeyRefusalReason
 		| InvitationRefusal
+		| 'acr'
+		| 'authTime'
 		| 'apiKey'
 		| undefined;
 	readonly provider: string | undefined;

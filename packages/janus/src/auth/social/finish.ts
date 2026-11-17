@@ -6,7 +6,7 @@ import type { Context, toUser } from '../context';
 import { type DeviceHint, reportNewDevice } from '../devices';
 import type { Finish } from '../email-sign-in';
 import type { UserRecord } from '../port/types';
-import type { SignInResult } from '../types';
+import type { SignInResult, SocialStepUpProof } from '../types';
 
 /** What the sign-in paths hand `finishSocial`: the type's finish, and the call's details. */
 export interface Ending {
@@ -15,6 +15,8 @@ export interface Ending {
 	readonly finish: Finish;
 	readonly device: DeviceHint;
 	readonly returnTo: string | null;
+	/** What the flow's step-up request proved, or `null` for a plain flow. */
+	readonly stepUp: SocialStepUpProof | null;
 	readonly where: string;
 }
 
@@ -44,7 +46,7 @@ export async function finishSocial(
 		readonly linked: boolean;
 	},
 ) {
-	const { context, type, finish, device, returnTo, where } = ending;
+	const { context, type, finish, device, returnTo, stepUp, where } = ending;
 	if (!record.active) {
 		throw new UserInactiveError(`${where}: the user is inactive`, {
 			userId: record.id,
@@ -59,6 +61,6 @@ export async function finishSocial(
 	);
 	await reportNewDevice(context, result);
 	return result.status === 'signedIn'
-		? { ...result, ...outcome, returnTo }
-		: { ...result, provider: outcome.provider, returnTo };
+		? { ...result, ...outcome, returnTo, stepUp }
+		: { ...result, provider: outcome.provider, returnTo, stepUp };
 }

@@ -25,6 +25,31 @@ export interface SocialIdentity {
 	readonly emailVerified: boolean;
 	readonly name?: string;
 	readonly picture?: string;
+	/**
+	 * The authentication context class the provider reports the sign-in met (an
+	 * OIDC `acr` claim), at most 256 characters. Evidence for a step-up request
+	 * (`SocialStepUpRequest.acrValues`): a flow that asked for one and gets no
+	 * `acr`, or one it did not list, is refused.
+	 */
+	readonly acr?: string;
+	/**
+	 * When the user last actively authenticated at the provider (an OIDC
+	 * `auth_time` claim). Evidence for a step-up request's `maxAge`: a flow that
+	 * asked for one and gets none, or one that is too old, is refused.
+	 */
+	readonly authTime?: Date;
+}
+
+/**
+ * What one `social.start` / `social.link` asked of the provider beyond a
+ * plain sign-in: validated by the core, bound into the flow, and handed to
+ * the provider as `flow.stepUp`. `null` for each part that was not asked.
+ */
+export interface SocialStepUpRequest {
+	/** The `acr_values` wanted, in order of preference; `null` for none. */
+	readonly acrValues: readonly string[] | null;
+	/** The `max_age` wanted, in seconds; `null` for none. */
+	readonly maxAge: number | null;
 }
 
 /** An identity with the provider it came from: what `social.signUp` is given. */
@@ -50,6 +75,8 @@ export interface SocialProvider {
 		readonly state: string;
 		readonly nonce: string;
 		readonly codeVerifier: string;
+		/** The step-up this flow asked for, or `null` for a plain flow. */
+		readonly stepUp: SocialStepUpRequest | null;
 	}): Promise<URL>;
 	/**
 	 * Trades the callback's query parameters for the account's identity,
@@ -61,7 +88,17 @@ export interface SocialProvider {
 		readonly state: string;
 		readonly nonce: string;
 		readonly codeVerifier: string;
+		/** The step-up this flow asked for: the same one `authorizationUrl` saw. */
+		readonly stepUp: SocialStepUpRequest | null;
 	}): Promise<SocialIdentity>;
+	/**
+	 * `true` when the provider sends `stepUp` to the authorization server and
+	 * reports `acr` / `authTime` on the identity it answers. **Absent or
+	 * `false`, a flow asking for a step-up is refused at `start`** with a
+	 * `TypeError`, before any token: a provider that ignores `acr_values`
+	 * would otherwise look as if it had stepped up.
+	 */
+	readonly supportsStepUp?: boolean;
 }
 
 /** Social sign-in for one user type. The type must have an e-mail field. */

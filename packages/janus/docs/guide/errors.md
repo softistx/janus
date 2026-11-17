@@ -88,6 +88,7 @@ that wired the library, so no handler needs to tell it apart.
 | `RETURN_TO_INVALID` | `SocialError` | 400 | `social.start` or `social.link`: `returnTo` is not a path of this site — see [`returnTo`](social.md#returnto). Nothing was started | |
 | `PROVIDER_ERROR` | `SocialError` | 502 | The social provider failed or refused: an error at its authorization endpoint, a failed exchange, a token that did not verify, an unreachable provider, an identity the core cannot keep | `reason`: `'denied'`, `'refused'` or `'unreachable'`, for your logs only; `cause`; `provider` |
 | `SOCIAL_PROVIDER_UNKNOWN` | `SocialError` | 404 | `social.start` or `social.link` for a provider the user type does not configure | `provider` |
+| `SOCIAL_STEP_UP_UNMET` | `SocialError` | 403 | `social.complete`: the flow asked for a `stepUp` and the identity does not prove it — no `acr` or one not asked for, no `authTime` or one too old — or the provider no longer supports it. The flow is spent; nobody signed in or linked. See [step-up per request](social.md#step-up-per-request) | `provider`, `returnTo`, `flowSpent`, `reason` (`'acr'` or `'authTime'`, for logs only) |
 | `SIGN_UP_DISABLED` | `SocialError` | 403 | `social.complete`: nobody holds the account's e-mail and the type has no `social.signUp`. **Reveals that no account exists** | `provider` |
 | `EMAIL_NOT_VERIFIED_FOR_LINK` | `SocialError` | 409 | `social.complete`: a user holds the provider's e-mail, but the provider or the user's account does not vouch for it. Nothing was linked. **Reveals that an account exists** | `provider` |
 | `SOCIAL_ACCOUNT_TAKEN` | `SocialError` | 409 | The provider account is already linked to another user, or to a user of another type: one account links to one user | `provider` |
@@ -176,4 +177,4 @@ See [Writing an adapter](adapters.md).
 
 - [Troubleshooting](../troubleshooting.md) — by the message you see
 - [Users](users.md) and [Sessions](sessions.md) — which method rejects with what
-- [Social sign-in](social.md) — where the nine social codes come from
+- [Social sign-in](social.md) — where the ten social codes come from

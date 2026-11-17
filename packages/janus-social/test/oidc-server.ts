@@ -2,11 +2,12 @@
 
 import { type Call, type Fake, type Handler, json } from './fake-provider';
 
-/** The three values the core derives for a flow, fixed for the specs. */
+/** The values the core derives for a flow (and no step-up), fixed for the specs. */
 export const FLOW = {
 	state: 'state-value-state-value-state-value-0123',
 	nonce: 'nonce-value-nonce-value-nonce-value-0123',
 	codeVerifier: 'verifier-value-verifier-value-verifier-value-0123',
+	stepUp: null,
 } as const;
 
 /** The callback a visitor comes back with after approving. */

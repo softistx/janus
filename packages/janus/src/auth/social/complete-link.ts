@@ -18,7 +18,7 @@ export async function completeLink(
 	provider: string,
 	identity: SocialIdentity,
 ) {
-	const { context, type, returnTo, where } = ending;
+	const { context, type, returnTo, stepUp, where } = ending;
 	const record = await getRecord(context, userId, type.name, where);
 	if (!record.active) {
 		throw new UserInactiveError(`${where}: the user is inactive`, {
@@ -34,5 +34,6 @@ export async function completeLink(
 		user: toUser(record),
 		link: toSocialLink(attached.link),
 		returnTo,
+		stepUp,
 	};
 }

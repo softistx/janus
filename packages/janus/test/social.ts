@@ -5,7 +5,11 @@
  */
 
 import { z } from 'zod';
-import type { SocialIdentity, SocialProvider } from '../src/auth/config';
+import type {
+	SocialIdentity,
+	SocialProvider,
+	SocialStepUpRequest,
+} from '../src/auth/config';
 import type { UserEvent, UserEventListener } from '../src/auth/events';
 import { janus } from '../src/auth/janus';
 import { createMemoryStores } from '../src/auth/port/memory';
@@ -20,21 +24,25 @@ export interface Asked {
 	readonly state: string;
 	readonly nonce: string;
 	readonly codeVerifier: string;
+	/** The step-up the flow asked for. */
+	readonly stepUp: SocialStepUpRequest | null;
 }
 
 /**
  * A provider that does no HTTP. `authorizationUrl` records what it is handed
  * and puts `state` in the URL; `exchange` answers the identity registered for
  * the callback's `code`, or throws what was registered, after checking `state`
- * as a real provider does.
+ * as a real provider does. `supportsStepUp` makes it a provider that takes
+ * a step-up request: both calls record the `stepUp` they were given.
  */
-export function fakeProvider(name = 'idp') {
+export function fakeProvider(name = 'idp', supportsStepUp = false) {
 	const asked: Asked[] = [];
 	const exchanged: Asked[] = [];
 	const answers = new Map<string, SocialIdentity | Error>();
 	let unreachable = false;
 
 	const provider: SocialProvider = {
+		...(supportsStepUp ? { supportsStepUp } : {}),
 		async authorizationUrl(flow) {
 			if (unreachable) throw new Error('connect ECONNREFUSED');
 			asked.push(flow);
@@ -45,6 +53,7 @@ export function fakeProvider(name = 'idp') {
 				state: flow.state,
 				nonce: flow.nonce,
 				codeVerifier: flow.codeVerifier,
+				stepUp: flow.stepUp,
 			});
 			if (flow.callback.get('state') !== flow.state) {
 				throw new Error('state mismatch');
@@ -102,10 +111,12 @@ export function social(
 		events?: UserEventListener;
 		signUp?: false | typeof fields;
 		secondFactor?: boolean;
+		/** Whether the google and github fakes set `supportsStepUp`. */
+		stepUp?: boolean;
 	} = {},
 ) {
-	const google = fakeProvider('google');
-	const github = fakeProvider('github');
+	const google = fakeProvider('google', options.stepUp === true);
+	const github = fakeProvider('github', options.stepUp === true);
 	const clock = fixedClock(Date.UTC(2026, 10, 4));
 	const store = options.store ?? createMemoryStores();
 	const received: UserEvent[] = [];

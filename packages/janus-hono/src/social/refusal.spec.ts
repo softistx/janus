@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { SocialError } from '@softistx/janus';
 import { Hono } from 'hono';
 import {
 	adaIdentity,
@@ -68,6 +69,29 @@ describe('socialRoutes(): the callback keeps or clears the flow cookie', () => {
 		expect(jar(response)[auth.social.cookie.name]).toBe('');
 		expect(await response.text()).toBe('');
 		expect(response.headers.get('location')).not.toContain('secret');
+	});
+
+	it("answers SOCIAL_STEP_UP_UNMET as the visitor's refusal: a redirect, never a 500", async () => {
+		const { auth, idp, routes, location, cookies } = await started();
+		// What the core raises when a flow asked for a step-up the identity does not prove.
+		idp.answer(
+			'c1',
+			new SocialError('SOCIAL_STEP_UP_UNMET', 'step-up not proven', {
+				provider: 'idp',
+				reason: 'acr',
+				returnTo: '/billing',
+				flowSpent: true,
+			}),
+		);
+		const response = await routes.request(callbackFor(location, 'c1'), {
+			headers: { cookie: cookieHeader(cookies) },
+		});
+		expect(response.status).toBe(302);
+		expect(response.headers.get('location')).toBe(
+			'/billing?socialError=SOCIAL_STEP_UP_UNMET',
+		);
+		expect(jar(response)[auth.social.cookie.name]).toBe('');
+		expect(response.headers.get('location')).not.toContain('acr');
 	});
 
 	it('clears the cookie and refuses a replayed callback as expired', async () => {
