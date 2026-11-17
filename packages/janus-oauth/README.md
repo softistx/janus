@@ -293,6 +293,8 @@ mutation { approveOAuthRequest(id: "…", scopes: ["read"]) { redirectTo } }
 query { connectedApps { id client { name } scopes { label } createdAt } }
 ```
 
+`authorizationDetails` is the request's RFC 9396 details as a JSON array string, or `null` when none were asked: render every one, since `approveOAuthRequest` allows all of them (it takes no selection yet).
+
 `approveOAuthRequest` and `denyOAuthRequest` answer where to send the user
 agent; the screen must show `client.id` (and `host`) and `redirectHost`, as
 a client's name is whatever it claims. An older session is `STEP_UP_REQUIRED`:
@@ -719,7 +721,7 @@ example to copy.
 
 - A request must ask for at least one scope: `/authorize` and `/device_authorization` without `scope` answer `invalid_scope` (send `scopes_supported`), and a resource declared with `scopes: []` is a wiring `TypeError` unless it declares an authorization detail type. At `/authorize` and `/par` a request with `authorization_details` needs no scope (the device endpoint reads details too, up to 8 KiB).
 - **The consent screen must show every authorization detail.** `approve` allows all of `AuthorizationView.authorizationDetails` unless told otherwise, so a screen that renders only the scopes approves an unseen payment. Render each one, and pass the subset the user kept. A re-consent replaces the grant's details and revokes its tokens when it leaves one out.
-- `approve` and `approveDevice` refuse an empty `scopes` with an explicitly empty `authorizationDetails` (`{ scopes: [], authorizationDetails: [] }`) with `invalid_scope` before anything is decided, and the request stays pending; `{ scopes: [] }` alone is the consent "no scope", which a request that asked for details allows (the token then carries the details only), and which is refused as `invalid_scope` when nothing else is allowed: allowing nothing is `deny`, never `approve(…, { scopes: [] })`, which used to revoke the grant the user already gave. `approveOAuthRequest` answers `BAD_USER_INPUT` for `scopes: []`. `approveOAuthDeviceRequest` answers it only for `scopes: []` with `authorizationDetails: "[]"` (before the lookup) or when nothing else is allowed; `scopes: []` alone approves a device request that asked for details.
+- `approve` and `approveDevice` refuse an empty `scopes` with an explicitly empty `authorizationDetails` (`{ scopes: [], authorizationDetails: [] }`) with `invalid_scope` before anything is decided, and the request stays pending; `{ scopes: [] }` alone is the consent "no scope", which a request that asked for details allows (the token then carries the details only), and which is refused as `invalid_scope` when nothing else is allowed: allowing nothing is `deny`, never `approve(…, { scopes: [] })`, which used to revoke the grant the user already gave. `approveOAuthRequest` answers `BAD_USER_INPUT` for `scopes: []`. `approveOAuthDeviceRequest` answers it before the lookup, whatever the code, for `scopes: []` with no non-empty `authorizationDetails` selected; a request that asked only for details is approved by omitting `scopes`, or with `scopes: []` and a non-empty selection, and whatever `approveDevice` refuses after the lookup is `NOT_FOUND`.
 
 **Client authentication and OpenID hooks** ([guide](docs/guide/client-authentication.md#traps)):
 
