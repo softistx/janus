@@ -137,7 +137,7 @@ describe('secondFactor.confirm and recover, per account', () => {
 		expect(fresh.recoveryCodes).toHaveLength(10);
 	});
 
-	it('throws the same refusal for confirm and the throttled challenge keeps counting its own attempts', async () => {
+	it('a throttled challenge keeps counting its own attempts and stays unspent', async () => {
 		const context = setup({ secondFactor: { challenge: '30m' } });
 		const { auth, store, codeOf } = context;
 		const { secret } = await enrolled(context);
@@ -230,5 +230,25 @@ describe('secondFactor.confirm and recover, per account', () => {
 		);
 
 		expect(next).toMatchObject({ code: 'CODE_INVALID', attemptsLeft: 4 });
+	});
+
+	it('words a window of whole seconds in seconds', async () => {
+		const context = setup({
+			secondFactor: { throttle: { attempts: 1, window: '90s' } },
+		});
+		const { auth } = context;
+		const { secret } = await enrolled(context);
+		await wrongConfirms(context, await challenged(auth), secret, 1);
+
+		const refused = await rejection(
+			auth.secondFactor.confirm(
+				await challenged(auth),
+				context.wrongCodeOf(secret),
+			),
+		);
+
+		expect(refused).toMatchObject({
+			message: expect.stringContaining('next 90-second window'),
+		});
 	});
 });

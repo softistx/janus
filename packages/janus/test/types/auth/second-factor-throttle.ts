@@ -1,7 +1,7 @@
 /**
  * The second factor's account throttle: what `secondFactor.throttle` takes.
- * The three cases that follow it in `fixtures.ts`' numbering. The shapes that
- * must keep compiling are at the end of this file.
+ * Cases 194–196 of the one hundred and ninety-six — see `fixtures.ts`. The
+ * shapes that must keep compiling are at the end of this file.
  */
 
 import { janus } from '../../../src/index';
@@ -9,7 +9,7 @@ import { hasher, Patient, store } from './fixtures';
 
 const keys = [{ id: 'k1', key: 'a'.repeat(43) + '=' }] as const;
 
-// ── 1. Turning the throttle on with true ───────────────────────────────────
+// ── 194. Turning the throttle on with true ───────────────────────────────────
 // It is on by default; the option takes a limit, or false.
 janus({
 	user: Patient,
@@ -20,7 +20,7 @@ janus({
 	secondFactor: { issuer: 'Clinic', keys, throttle: true },
 });
 
-// ── 2. A limit written as a string ─────────────────────────────────────────
+// ── 195. A limit written as a string ─────────────────────────────────────────
 janus({
 	user: Patient,
 	password: { login: 'email' },
@@ -30,7 +30,7 @@ janus({
 	secondFactor: { issuer: 'Clinic', keys, throttle: { attempts: '10' } },
 });
 
-// ── 3. A window that is not a duration ─────────────────────────────────────
+// ── 196. A window that is not a duration ─────────────────────────────────────
 janus({
 	user: Patient,
 	password: { login: 'email' },
