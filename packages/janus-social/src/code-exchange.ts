@@ -11,7 +11,7 @@
 
 import * as oauth from 'oauth4webapi';
 import { newHandle, withNonceRetry } from './dpop';
-import { inStep } from './failure';
+import { inStep, providerError } from './failure';
 import type { DpopAlgorithm } from './options';
 import type { transport } from './transport';
 
@@ -55,6 +55,21 @@ export function clientOf(clientId: string): oauth.Client {
 	return { client_id: clientId };
 }
 
+/**
+ * The exchange's key pair. A runtime without the algorithm (Ed25519 on an old
+ * engine) is a wiring problem, not an unreachable provider.
+ */
+async function newKey(algorithm: DpopAlgorithm): Promise<oauth.DPoPHandle> {
+	try {
+		return await newHandle(algorithm);
+	} catch (failure) {
+		throw new TypeError(
+			`this runtime cannot generate a "${algorithm}" DPoP key`,
+			{ cause: failure },
+		);
+	}
+}
+
 /** Redeems the callback's code. Every failure leaves as `PROVIDER_ERROR`. */
 export async function redeem(
 	setup: ExchangeSetup,
@@ -64,14 +79,12 @@ export async function redeem(
 	const parameters = await inStep('the authorization response', () =>
 		oauth.validateAuthResponse(setup.server, client, flow.callback, flow.state),
 	);
-	const handle =
-		setup.dpop === undefined
-			? undefined
-			: await inStep('the token request', () =>
-					newHandle(setup.dpop as DpopAlgorithm),
-				);
+	const algorithm = setup.dpop;
+	const handle = algorithm === undefined ? undefined : await newKey(algorithm);
+	const run = <T>(attempt: () => Promise<T>) =>
+		handle === undefined ? attempt() : withNonceRetry(attempt);
 	const tokens = await inStep('the token response', () =>
-		withNonceRetry(async () => {
+		run(async () => {
 			const answer = await inStep('the token request', () =>
 				oauth.authorizationCodeGrantRequest(
 					setup.server,
@@ -87,10 +100,19 @@ export async function redeem(
 				setup.serverForTokens === undefined
 					? setup.server
 					: await setup.serverForTokens(answer.clone());
-			return oauth.processAuthorizationCodeResponse(server, client, answer, {
-				expectedNonce: setup.oidc ? flow.nonce : oauth.expectNoNonce,
-				requireIdToken: setup.oidc,
-			});
+			const processed = await oauth.processAuthorizationCodeResponse(
+				server,
+				client,
+				answer,
+				{
+					expectedNonce: setup.oidc ? flow.nonce : oauth.expectNoNonce,
+					requireIdToken: setup.oidc,
+				},
+			);
+			if (handle !== undefined && processed.token_type !== 'dpop') {
+				throw providerError('the token response', 'refused');
+			}
+			return processed;
 		}),
 	);
 	return { tokens, claims: oauth.getValidatedIdTokenClaims(tokens) };

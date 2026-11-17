@@ -76,6 +76,7 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 					http,
 				},
 				url,
+				endpoint,
 			);
 		},
 		async exchange(flow) {

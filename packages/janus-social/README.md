@@ -136,6 +136,11 @@ interface ProviderCredentials {
   a DPoP proof (RFC 9449) signed by a fresh, non-extractable key made for that
   exchange; on `use_dpop_nonce` it retries once with the server's nonce.
   See [servers that require PAR or DPoP](docs/guide/par-dpop.md).
+
+  ```ts
+  oidcProvider({ ...credentials, issuer,
+    dpop: true, pushedAuthorization: 'always' });
+  ```
 - **`clientAuthentication`** (`oauth2Provider`): `'post'` (default) or `'basic'`.
   `oidcProvider` takes `client_secret_post` when the provider lists it, else basic.
 - **Errors.** The package defines no error class. A wiring mistake is a
@@ -208,7 +213,8 @@ is the server's clock at the exchange.
 
 **PAR is automatic only when the server requires it.** A server that merely
 supports it keeps getting the URL form unless you set `pushedAuthorization:
-'always'`. Google, Microsoft, GitHub and `oauth2Provider` never push.
+'always'`. Google and Microsoft take no option but push when their server requires it;
+GitHub and `oauth2Provider` never push.
 
 **DPoP binds the tokens to a key that is dropped.** The key pair lives for one
 code exchange: janus-social reads the ID token and drops the tokens, so nothing
@@ -243,15 +249,17 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Ten plausible mistakes, ten refused at compile time.**
+**Twenty-one plausible mistakes, twenty-one refused at compile time.**
 `test/types/presets.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (each preset as a `SocialProvider` under
 `social.providers`, the global `fetch` and a plain function as `fetch`): a
 missing secret, a missing `redirectUri`, `oidcProvider` without an `issuer`,
 `oidcStepUp` without an `issuer`, `acrValues` on a preset other than `oidcStepUp`,
 `oauth2Provider` without `identity`, `hostedDomain` on `github`, `tenant` on
-`google`, an `allowInsecureRequests` option, and an `identity` that does not say
-`emailVerified`.
+`google`, an `allowInsecureRequests` option, an `identity` that does not say
+`emailVerified`, and, for `pushedAuthorization` and `dpop`: an unknown mode,
+`dpop: false`, an algorithm other than `ES256` or `EdDSA`, and either option on
+`google`, `microsoft`, `github` and `oauth2Provider` (eleven in all).
 
 ## Licence
 

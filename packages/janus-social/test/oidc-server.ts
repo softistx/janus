@@ -132,7 +132,7 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 		return json(
 			server.tokenResponse ?? {
 				access_token: 'access-token-1',
-				token_type: 'Bearer',
+				token_type: call.headers.has('dpop') ? 'DPoP' : 'Bearer',
 				expires_in: 300,
 				id_token: await signJwt(claims),
 			},

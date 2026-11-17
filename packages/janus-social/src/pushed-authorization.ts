@@ -36,14 +36,23 @@ export interface PushSetup {
  * failure leaves as `PROVIDER_ERROR` at the step "the pushed authorization
  * request", never carrying a parameter.
  */
-export function push(setup: PushSetup, url: URL): Promise<URL> {
+export function push(
+	setup: PushSetup,
+	url: URL,
+	endpoint: string,
+): Promise<URL> {
 	const client = clientOf(setup.clientId);
+	const own = new URL(endpoint).searchParams;
+	const parameters = new URLSearchParams();
+	for (const [key, value] of url.searchParams) {
+		if (!own.has(key) || own.get(key) !== value) parameters.append(key, value);
+	}
 	return inStep(STEP, async () => {
 		const answer = await oauth.pushedAuthorizationRequest(
 			setup.server,
 			client,
 			setup.auth,
-			new URLSearchParams(url.searchParams),
+			parameters,
 			setup.http,
 		);
 		const { request_uri } = await oauth.processPushedAuthorizationResponse(
@@ -51,7 +60,8 @@ export function push(setup: PushSetup, url: URL): Promise<URL> {
 			client,
 			answer,
 		);
-		const sent = new URL(url.origin + url.pathname);
+		// RFC 6749 3.1: the endpoint's own query is kept.
+		const sent = new URL(endpoint);
 		sent.searchParams.set('client_id', setup.clientId);
 		sent.searchParams.set('request_uri', request_uri);
 		return sent;
