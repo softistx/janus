@@ -30,6 +30,17 @@ describe('pushed authorization requests with authorization_details', () => {
 		).toEqual([payment, account]);
 	});
 
+	it('shows the pushed details, never ones added to the /authorize query', async () => {
+		const { oauth } = await detailsSetup({ pushedAuthorizationRequests: {} });
+		const pushed = await oauth.pushAuthorizationRequest(push(wire(payment)));
+		const view = await oauth.authorize({
+			client_id: clientId,
+			request_uri: pushed.requestUri,
+			authorization_details: wire(account),
+		});
+		expect(view.authorizationDetails).toEqual([payment]);
+	});
+
 	it('takes up to 8 KiB, where /authorize takes 4', async () => {
 		const { oauth } = await detailsSetup({ pushedAuthorizationRequests: {} });
 		const big = wire({ ...payment, note: 'x'.repeat(5000) });

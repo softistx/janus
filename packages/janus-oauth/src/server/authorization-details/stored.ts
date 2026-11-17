@@ -11,9 +11,7 @@ function textOf(read: unknown): string | null {
 	if (read === undefined) return '';
 	if (!Array.isArray(read)) return null;
 	try {
-		return read.length === 0
-			? ''
-			: canonicalAuthorizationDetails(read as OAuthAuthorizationDetail[]);
+		return read.length === 0 ? '' : canonicalAuthorizationDetails(read);
 	} catch {
 		return null;
 	}

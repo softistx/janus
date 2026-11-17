@@ -146,7 +146,10 @@ export async function settleApproval(
 	approval: Approval,
 ): Promise<void> {
 	const { userId, pending, standing, scopes, bound, now, grantId } = approval;
-	const details = approval.authorizationDetails ?? [];
+	// Until the device flow carries details (S6), an approval that passes none
+	// keeps the standing grant's, so it never counts as narrowing them.
+	const details =
+		approval.authorizationDetails ?? standing?.authorizationDetails ?? [];
 	assertAllows(scopes, details, 'settleApproval');
 	if (narrowsGrant(standing, scopes, bound, details)) {
 		await ctx.store.revokeGrant(standing.id, now, { spare: approval.spare });
