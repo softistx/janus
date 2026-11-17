@@ -1816,7 +1816,7 @@ attempts, after ten codes were already tried for that account (default) across
 all its challenges in the current window — the right code included. Nothing
 is compared or written, and the challenge is not spent.
 **Why:** a challenge's five attempts bound that challenge only; a new one
-costs only a first-factor sign-in. The account's own window bounds the guesses
+costs only a first-factor sign-in. `confirmPasskey` is not counted. The account's own window bounds the guesses
 of someone who knows the password. It is separate from the one
 `regenerateRecoveryCodes` uses.
 **Fix:** tell the user to wait `retryAfter` seconds — 15 minutes at most — and

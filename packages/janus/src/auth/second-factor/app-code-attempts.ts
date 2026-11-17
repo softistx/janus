@@ -23,6 +23,9 @@ import { hashSecret } from '../secrets';
  * succeeded starts the count again, and so does a sign-in finished with the
  * app.
  *
+ * {@link countSignInCodeAttempt} is the same count for `signIn`'s second step
+ * (`confirm`, `recover`), in a window of its own.
+ *
  * Writing a password spends every `secondFactor` token of the user, this one
  * included. So a spent link **carries** its attempts on to the next — a
  * password written between guesses buys none.
@@ -114,6 +117,13 @@ export async function countSignInCodeAttempt(
 	});
 }
 
+/** `15-minute`, or whole seconds when the window is not whole minutes. */
+function windowLabel(windowMs: number): string {
+	return windowMs % 60_000 === 0
+		? `${windowMs / 60_000}-minute`
+		: `${Math.ceil(windowMs / 1000)}-second`;
+}
+
 async function countAccountAttempt(
 	context: Context,
 	sealer: Sealer,
@@ -141,7 +151,7 @@ async function countAccountAttempt(
 	if (attempts > limit) {
 		throw new TokenError(
 			'CODE_INVALID',
-			`${where}: too many codes tried — wait for the next ${windowMs / 60_000}-minute window`,
+			`${where}: too many codes tried — wait for the next ${windowLabel(windowMs)} window`,
 			{
 				operation: where,
 				userId: record.id,

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, password } from '../../../test/auth';
+import { ada, password, signUpProved } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import { challenged, enrolled, setup } from '../../../test/second-factor';
+import { hashSecret } from '../secrets';
 import { APP_CODE_WINDOW_MS } from './app-code-attempts';
 
 const TOO_MANY = (flow: string) =>
@@ -92,17 +93,89 @@ describe('secondFactor.confirm and recover, per account', () => {
 
 	it('does not count another account', async () => {
 		const context = setup();
-		const { auth } = context;
+		const { auth, codeOf } = context;
 		const { secret } = await enrolled(context);
 		for (let round = 0; round < 3; round += 1) {
 			await wrongConfirms(context, await challenged(auth), secret, 4);
 		}
+		const { user } = await signUpProved(auth, {
+			email: 'grace@example.test',
+			name: 'Grace Hopper',
+			password,
+		});
+		const other = (await auth.secondFactor.enroll(user)).secret;
+		await auth.secondFactor.activate(user, codeOf(other));
+		context.clock.advance(30_000);
+		const signedIn = await auth.signIn({
+			email: 'grace@example.test',
+			password,
+		});
+		if (signedIn.status !== 'secondFactor')
+			throw new Error('expected a challenge');
 
-		const other = await rejection(
-			auth.signIn({ email: 'nobody@example.test', password }),
+		const opened = await auth.secondFactor.confirm(
+			signedIn.challenge,
+			codeOf(other),
 		);
 
-		expect(other).not.toMatchObject({ reason: 'throttled', attemptsLeft: 0 });
+		expect(opened.user.id).toBe(user.id);
+	});
+
+	it('is apart from the app-code window of regenerate', async () => {
+		const context = setup();
+		const { auth, codeOf } = context;
+		const { secret, user } = await enrolled(context);
+		for (let round = 0; round < 3; round += 1) {
+			await wrongConfirms(context, await challenged(auth), secret, 4);
+		}
+
+		const fresh = await auth.secondFactor.regenerateRecoveryCodes(
+			user,
+			codeOf(secret),
+		);
+
+		expect(fresh.recoveryCodes).toHaveLength(10);
+	});
+
+	it('throws the same refusal for confirm and the throttled challenge keeps counting its own attempts', async () => {
+		const context = setup({ secondFactor: { challenge: '30m' } });
+		const { auth, store, codeOf } = context;
+		const { secret } = await enrolled(context);
+		for (let round = 0; round < 3; round += 1) {
+			await wrongConfirms(context, await challenged(auth), secret, 4);
+		}
+		const waiting = await challenged(auth);
+		await rejection(auth.secondFactor.confirm(waiting, codeOf(secret)));
+
+		const token = await store.tokens.countAttempt(
+			hashSecret(waiting),
+			'secondFactor',
+		);
+
+		expect(token?.attempts).toBe(2);
+		expect(token?.spentAt).toBeNull();
+	});
+
+	it('does not restart the count when a recovery code opens the session', async () => {
+		const context = setup();
+		const { auth } = context;
+		const { secret, recoveryCodes } = await enrolled(context);
+		await wrongConfirms(context, await challenged(auth), secret, 4);
+		await wrongConfirms(context, await challenged(auth), secret, 4);
+		await auth.secondFactor.recover(
+			await challenged(auth),
+			recoveryCodes[0] as string,
+		);
+
+		await wrongConfirms(context, await challenged(auth), secret, 1);
+		const refused = await rejection(
+			auth.secondFactor.confirm(
+				await challenged(auth),
+				context.wrongCodeOf(secret),
+			),
+		);
+
+		expect(refused).toMatchObject({ reason: 'throttled' });
 	});
 
 	it('takes the limit from secondFactor.throttle', async () => {

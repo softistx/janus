@@ -429,7 +429,8 @@ challenge spends one attempt, then the account's window refuses with
 `CODE_INVALID`, `attemptsLeft: 0`, `reason: 'throttled'` and `retryAfter` (the
 shape `regenerateRecoveryCodes` answers), the right code included, and nothing
 is spent or written — the challenge is neither used nor burned. A new
-challenge does not help until the window ends. The window is **the account's
+challenge does not help until the window ends. A passkey assertion
+(`confirmPasskey`) is neither counted nor refused: it cannot be guessed. The window is **the account's
 own, apart from the app-code one** that `regenerateRecoveryCodes`,
 `spendRecoveryCode` and a step-up share: a signed-in session guessing there
 cannot lock the account out of signing in, nor the other way round. Counted

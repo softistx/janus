@@ -1,7 +1,8 @@
 /**
- * Resolves the two `{ throttle }` options, which take the same shape and
+ * Resolves the three `{ throttle }` options, which take the same shape and
  * differ in their defaults: `signIn.throttle`, ten passwords per login per
- * fifteen minutes, and `mail.throttle`, five requests per flow, per address
+ * fifteen minutes, `secondFactor.throttle`, ten second-step codes per account
+ * per fifteen minutes, and `mail.throttle`, five requests per flow, per address
  * or user, per ten minutes. Each is on unless `false`.
  */
 
