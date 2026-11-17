@@ -7,7 +7,7 @@
 import { janus } from '../../../src/index';
 import { hasher, Patient, store } from './fixtures';
 
-const keys = [{ id: 'k1', key: 'a'.repeat(43) + '=' }] as const;
+const keys = [{ id: 'k1', key: `${'a'.repeat(43)}=` }] as const;
 
 // ── 194. Turning the throttle on with true ───────────────────────────────────
 // It is on by default; the option takes a limit, or false.
