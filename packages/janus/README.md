@@ -204,7 +204,7 @@ if (error instanceof JanusError) {
 | `AVATAR_ID_INVALID` | 400 — the id given to `avatar.set` is not a non-empty string of at most 512 characters that every store can keep |
 | `PASSWORD_TOO_SHORT`, `HASH_UNSUPPORTED` | 400 |
 | `CREDENTIALS_INVALID` | 401 — one code for an unknown login, no password, a wrong one, a login throttled for too many, and a passkey sign-in that was not accepted (`reason: 'passkey'`, for your logs); `retryAfter`, when set, belongs in the body and a `Retry-After` header |
-| `CODE_INVALID` | 401 — a one-time code that does not match: a second factor's, or one sent by e-mail; `attemptsLeft` from either `confirm` belongs in the body, and `retryAfter` when `reason` is `'throttled'` (the user's app-code window is spent: wait, a new challenge does not help) |
+| `CODE_INVALID` | 401 — a one-time code that does not match: a second factor's, or one sent by e-mail; `attemptsLeft` from either `confirm` belongs in the body, and `retryAfter` when `reason` is `'throttled'` (the user's app-code window, or the account's second-step window, is spent: wait, a new challenge does not help) |
 | `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` | 409 — the factor is not in the state the call needs |
 | `USER_INACTIVE` | 403 |
 | `EMAIL_UNVERIFIED` | 403 — the right password on an address never verified, on a type with `password.requireVerifiedEmail`; no session was opened. Also `secondFactor.enroll` / `activate` and `passkeys.registrationOptions` / `register` for a user of a type that holds an e-mail never verified: nothing is written. The password case is told only to somebody who knows the password. Also a social sign-up whose provider does not vouch for the e-mail: nobody is created |
@@ -756,7 +756,7 @@ await auth.secondFactor.disable(user);                       // the factor and i
 ```
 
 A TOTP second factor — the six-digit codes of any authenticator app — for
-every user type with a password.
+every user type with a password. A challenge takes five codes, and an account ten per 15 minutes across all its challenges (`secondFactor: { throttle: { attempts, window } }`, `false` to turn it off; [guide](docs/guide/second-factor.md#attempts)).
 
 Keeping the keys in one variable (`"id:key,id:key"`)? `parseSealingKeys(process.env.TOTP_KEYS ?? '', { refuse: ['dev'], where: 'TOTP_KEYS' })` (`where` names the variable in a refusal) returns the `keys`, first seals, every one opens, and refuses a malformed list or a named development key ([guide](docs/guide/second-factor.md#keeping-the-list-in-one-variable)).
 

@@ -20,7 +20,7 @@ interface ThrottleOption {
 
 /** The defaults of one option, and the name a refusal gives it. */
 interface Defaults {
-	readonly option: 'signIn' | 'mail';
+	readonly option: 'signIn' | 'mail' | 'secondFactor';
 	readonly attempts: number;
 	readonly window: Duration;
 }
@@ -52,6 +52,22 @@ export function resolveMailThrottle(
 	return resolveThrottle(
 		config,
 		{ option: 'mail', attempts: 5, window: '10m' },
+		where,
+	);
+}
+
+/**
+ * Resolves `secondFactor.throttle`: on unless `false`, ten codes per account
+ * per fifteen minutes — two challenges' worth, where one account's own
+ * sign-ins stay far below it.
+ */
+export function resolveSecondFactorThrottle(
+	config: ThrottleOption,
+	where: string,
+): ResolvedThrottle {
+	return resolveThrottle(
+		config,
+		{ option: 'secondFactor', attempts: 10, window: '15m' },
 		where,
 	);
 }

@@ -5,6 +5,7 @@
  * challenge. No case lives here.
  */
 
+import type { SecondFactorConfig } from '../src/auth/config';
 import type { UserEventListener } from '../src/auth/events';
 import { janus } from '../src/auth/janus';
 import { createMemoryStores } from '../src/auth/port/memory';
@@ -23,6 +24,8 @@ export function setup(
 			...{ id: string; key: string }[],
 		];
 		events?: UserEventListener;
+		/** Extra `secondFactor` options, such as `throttle` or `challenge`. */
+		secondFactor?: Partial<SecondFactorConfig>;
 	} = {},
 ) {
 	const clock = fixedClock(Date.UTC(2026, 8, 26));
@@ -36,6 +39,7 @@ export function setup(
 		secondFactor: {
 			issuer: 'Clinic',
 			keys: options.keys ?? [{ id: 'k1', key: key(1) }],
+			...options.secondFactor,
 		},
 		...(options.events === undefined ? {} : { events: options.events }),
 	});

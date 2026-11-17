@@ -85,6 +85,7 @@ const auth = janus({
 		issuer: 'Example',
 		keys: [sealingKey('2026-09', 'TOTP_KEY_2026_09')],
 		challenge: '3m',
+		// throttle: { attempts: 10, window: '15m' }, // the default; false counts nothing
 	},
 });
 ```
@@ -169,6 +170,8 @@ bare `TypeError` — a wiring mistake, never an answer to a request:
 | `janus: secondFactor.keys: entry <n> has the id of an earlier entry` | a repeated `id` of 43 characters or more, named by position so a `key:id` written the wrong way round is never echoed |
 | `janus: secondFactor.keys: entry <n> is not 32 bytes in base64 …` | a key of another length, or not base64, on an `id` of 43 characters or more |
 | `janus: secondFactor.challenge: …` | a `challenge` that is not a duration |
+| `janus: secondFactor.throttle must be { attempts, window }, or false to count nothing` | a `throttle` that is not an object or `false` |
+| `janus: secondFactor.throttle.attempts must be a whole number above zero` | `attempts` that is zero, negative or fractional |
 
 ### What turning it on changes
 
@@ -403,6 +406,32 @@ guessed right. A new challenge takes a new sign-in, with the password, and
 `signIn`'s throttle allows ten per login per 15-minute window — so the
 password alone buys at most ten challenges a window; a limit per client is
 yours to add.
+
+**The account has its own limit.** A challenge's five attempts bound that
+challenge only, and a new one costs a first-factor sign-in, not a guess. So
+`confirm` and `recover` also count every code tried, on **any** challenge, in a
+per-account window: `secondFactor.throttle`, **ten per account per 15 minutes**
+by default, `false` to count nothing.
+
+```ts
+secondFactor: { issuer: 'Example', keys, throttle: { attempts: 10, window: '15m' } },
+```
+
+The count is made after the challenge's own, before the code is compared: a
+challenge spends one attempt, then the account's window refuses with
+`CODE_INVALID`, `attemptsLeft: 0`, `reason: 'throttled'` and `retryAfter` (the
+shape `regenerateRecoveryCodes` answers), the right code included, and nothing
+is spent or written — the challenge is neither used nor burned. A new
+challenge does not help until the window ends. The window is **the account's
+own, apart from the app-code one** that `regenerateRecoveryCodes`,
+`spendRecoveryCode` and a step-up share: a signed-in session guessing there
+cannot lock the account out of signing in, nor the other way round. Counted
+in fixed windows of the clock by the store, so every process shares it. A code
+the app accepts starts it again, as for the app-code window; a recovery code
+or a password written does not. Someone who keeps trying keeps that account's
+second step shut, window after window, as `signIn.throttle` does for passwords;
+an application that wants a notice listens for the `CODE_INVALID` throttled
+refusals it answers.
 
 A call made through **another user type's** API — `auth.staff.secondFactor.confirm`
 for a patient's challenge — answers `TOKEN_UNKNOWN` and compares nothing, but

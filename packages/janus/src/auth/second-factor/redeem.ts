@@ -9,6 +9,7 @@ import {
 	unknownChallenge,
 } from '../one-time';
 import type { SecondFactorRecord, UserRecord } from '../port/types';
+import { countSignInCodeAttempt } from './app-code-attempts';
 import { isActive, requireSettings, type Settings } from './factor';
 
 /**
@@ -81,6 +82,9 @@ export async function openChallenge(
 			{ operation: where, userId: record.id, userType: type.name },
 		);
 	}
+	// The account's own count, after the challenge's: a refusal here spends
+	// nothing — the challenge stays as it was, bar the attempt it counted.
+	await countSignInCodeAttempt(context, configured.sealer, record, where);
 	return {
 		configured,
 		secret,

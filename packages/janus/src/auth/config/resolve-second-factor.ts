@@ -3,6 +3,7 @@
 import { parseDuration } from '../../time/duration';
 import { resolveSealer } from '../sealing';
 import type { SecondFactorConfig } from './janus-config';
+import { resolveSecondFactorThrottle } from './resolve-throttle';
 import type { ResolvedConfig } from './resolved-config';
 
 export function resolveSecondFactor(
@@ -20,5 +21,6 @@ export function resolveSecondFactor(
 		issuer: config.issuer,
 		sealer: resolveSealer(config.keys, `${at}.keys`),
 		challengeTtlMs: parseDuration(config.challenge ?? '5m', `${at}.challenge`),
+		throttle: resolveSecondFactorThrottle(config, where),
 	};
 }
