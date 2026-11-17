@@ -20,6 +20,7 @@ export type {
 	MailThrottleConfig,
 	MultiTypeConfig,
 	SecondFactorConfig,
+	SecondFactorThrottleConfig,
 	SignInConfig,
 	SignInThrottleConfig,
 	SingleTypeConfig,

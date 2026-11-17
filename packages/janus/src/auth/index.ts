@@ -14,6 +14,7 @@ export type {
 	PasswordConfig,
 	PasswordHasher,
 	SecondFactorConfig,
+	SecondFactorThrottleConfig,
 	SessionConfig,
 	SignInConfig,
 	SignInThrottleConfig,

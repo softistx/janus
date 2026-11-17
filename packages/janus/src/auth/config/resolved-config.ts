@@ -72,6 +72,11 @@ export interface ResolvedConfig {
 		readonly issuer: string;
 		readonly sealer: Sealer;
 		readonly challengeTtlMs: number;
+		/** `null` when `secondFactor.throttle` is `false`. */
+		readonly throttle: {
+			readonly attempts: number;
+			readonly windowMs: number;
+		} | null;
 	} | null;
 	/** `null` without `passkeys`. */
 	readonly passkeys: {

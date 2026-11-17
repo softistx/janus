@@ -188,6 +188,23 @@ export interface SecondFactorConfig {
 	readonly keys: readonly [SealingKey, ...SealingKey[]];
 	/** How long `signIn`'s challenge waits for a code. `'5m'` when absent. */
 	readonly challenge?: Duration;
+	/**
+	 * The codes one **account** may get wrong at `signIn`'s second step —
+	 * `secondFactor.confirm` and `secondFactor.recover`, across all its
+	 * challenges: a challenge's own five attempts bound one challenge, this
+	 * bounds the account, so a new challenge per first-factor sign-in buys no
+	 * fresh guesses. `{ attempts: 10, window: '15m' }` when absent; `false`
+	 * counts nothing — rate-limit the account yourself then.
+	 */
+	readonly throttle?: SecondFactorThrottleConfig | false;
+}
+
+/** How many second-step codes one account may try, and per how long. */
+export interface SecondFactorThrottleConfig {
+	/** Codes tried per account and per window, the right one included. `10` when absent. */
+	readonly attempts?: number;
+	/** How long one window lasts. `'15m'` when absent. */
+	readonly window?: Duration;
 }
 
 /**

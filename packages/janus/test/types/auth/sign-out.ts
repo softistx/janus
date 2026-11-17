@@ -1,7 +1,7 @@
 /**
  * Signing out everywhere with a cut-off: an `issuedBefore` that is a number
  * of milliseconds, or an ISO string. Cases 113 and 114 of the one hundred and
- * ninety-three — see `fixtures.ts`. The shape that must keep compiling follows.
+ * ninety-six — see `fixtures.ts`. The shape that must keep compiling follows.
  */
 
 import { one } from './fixtures';

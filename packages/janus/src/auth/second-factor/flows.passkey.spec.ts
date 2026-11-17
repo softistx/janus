@@ -45,6 +45,29 @@ describe('secondFactor.confirmPasskey', () => {
 		).toMatchObject({ code: 'TOKEN_SPENT' });
 	});
 
+	it('is neither counted nor refused by the account window of wrong codes', async () => {
+		const context = setup();
+		const { auth, codeOf } = context;
+		const { credentialId, secret } = await withPasskey(context);
+		const wrong = String(
+			(Number(codeOf(secret)) + 500_000) % 1_000_000,
+		).padStart(6, '0');
+		for (let round = 0; round < 3; round += 1) {
+			const issued = await secondFactorChallenge(auth);
+			for (let at = 0; at < 4; at += 1) {
+				await rejection(auth.secondFactor.confirm(issued.challenge, wrong));
+			}
+		}
+		const issued = await secondFactorChallenge(auth);
+
+		const signedIn = await auth.secondFactor.confirmPasskey(
+			issued.challenge,
+			assertion(issued.passkeyOptions, credentialId),
+		);
+
+		expect(signedIn.status).toBe('signedIn');
+	});
+
 	it('passes the verifier the challenge derived from the token, the relying party and the stored credential', async () => {
 		const context = setup();
 		const { auth, calls } = context;

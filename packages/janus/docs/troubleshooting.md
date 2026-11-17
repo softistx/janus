@@ -132,6 +132,7 @@ How the messages are shaped:
 - [`TS2339: Property 'hasSecondFactor' does not exist on type 'RecoveryCodesIssued<…>'.`](#ts2339-property-hassecondfactor-does-not-exist-on-type-recoverycodesissued)
 - [`CODE_INVALID` — `<call>: the code does not match, or was already used`](#code_invalid--call-the-code-does-not-match-or-was-already-used)
 - [`totpCode: the secret is not base32` / `totpCode: at is not a valid Date`](#totpcode-the-secret-is-not-base32--totpcode-at-is-not-a-valid-date)
+- [`CODE_INVALID` — `secondFactor.confirm: too many codes tried …` (and `recover`)](#code_invalid--secondfactorconfirm-too-many-codes-tried--wait-for-the-next-15-minute-window)
 - [`CODE_INVALID` — `secondFactor.regenerateRecoveryCodes: too many codes tried …`](#code_invalid--secondfactorregeneraterecoverycodes-too-many-codes-tried--wait-for-the-next-15-minute-window)
 - [The code the authenticator app shows is refused with `CODE_INVALID`](#the-code-the-authenticator-app-shows-is-refused-with-code_invalid)
 - [A recovery code the user kept is refused with `CODE_INVALID`](#a-recovery-code-the-user-kept-is-refused-with-code_invalid)
@@ -1805,6 +1806,23 @@ try {
 
 If the visitor typed the code from the e-mail correctly, see
 [the code from an earlier e-mail](#the-code-from-an-earlier-e-mail-is-refused-with-code_invalid).
+
+### `CODE_INVALID` — `secondFactor.confirm: too many codes tried — wait for the next 15-minute window`
+
+`TokenError`, with `attemptsLeft: 0`, `reason: 'throttled'` and `retryAfter`, the seconds until the window frees. The same for `secondFactor.recover`.
+
+**When:** `secondFactor.confirm` or `recover` on a challenge that still has
+attempts, after ten codes were already tried for that account (default) across
+all its challenges in the current window — the right code included. Nothing
+is compared or written, and the challenge is not spent.
+**Why:** a challenge's five attempts bound that challenge only; a new one
+costs only a first-factor sign-in. `confirmPasskey` is not counted. The account's own window bounds the guesses
+of someone who knows the password. It is separate from the one
+`regenerateRecoveryCodes` uses.
+**Fix:** tell the user to wait `retryAfter` seconds — 15 minutes at most — and
+answer 429 with `Retry-After`. If the user did not try that many codes,
+somebody knows their password and is guessing: reset it. Tune or switch off
+with `secondFactor.throttle: { attempts, window }` or `false`.
 
 ### `CODE_INVALID` — `secondFactor.regenerateRecoveryCodes: too many codes tried — wait for the next 15-minute window`
 

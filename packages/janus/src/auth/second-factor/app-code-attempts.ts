@@ -23,6 +23,9 @@ import { hashSecret } from '../secrets';
  * succeeded starts the count again, and so does a sign-in finished with the
  * app.
  *
+ * {@link countSignInCodeAttempt} is the same count for `signIn`'s second step
+ * (`confirm`, `recover`), in a window of its own.
+ *
  * Writing a password spends every `secondFactor` token of the user, this one
  * included. So a spent link **carries** its attempts on to the next — a
  * password written between guesses buys none.
@@ -31,8 +34,6 @@ import { hashSecret } from '../secrets';
 /** How long the attempts of one window last: fifteen minutes. */
 export const APP_CODE_WINDOW_MS = 15 * 60_000;
 
-const WINDOW_MINUTES = APP_CODE_WINDOW_MS / 60_000;
-
 /**
  * What the key is derived for: never the key that seals a secret itself.
  * Named after the first flow that counted, and kept: renamed, every count
@@ -40,10 +41,18 @@ const WINDOW_MINUTES = APP_CODE_WINDOW_MS / 60_000;
  */
 const PURPOSE = 'janus/second-factor/regenerate-attempts/v1';
 
+/**
+ * What the key is derived for the sign-in's account count. A key of its own:
+ * a stolen session guessing at regenerate never spends the sign-in's budget,
+ * nor the other way round.
+ */
+const SIGN_IN_PURPOSE = 'janus/second-factor/sign-in-attempts/v1';
+
 /** A link's token hash: its secret is never given out, nor stored. */
 function linkHash(
 	sealer: Sealer,
 	record: UserRecord,
+	purpose: string,
 	window: number,
 	link: number,
 ): string {
@@ -54,8 +63,15 @@ function linkHash(
 		String(link),
 	];
 	// The first key is always held: resolveSealer names it from the keys.
-	const key = derivedKey(sealer, PURPOSE) as Buffer;
+	const key = derivedKey(sealer, purpose) as Buffer;
 	return hashSecret(keyedHash(key, parts).toString('base64url'));
+}
+
+/** What one count is for: its key, window and limit. */
+interface Counting {
+	readonly purpose: string;
+	readonly windowMs: number;
+	readonly limit: number;
 }
 
 /**
@@ -65,17 +81,61 @@ function linkHash(
  * code included — until the window ends, with `reason: 'throttled'` and
  * `retryAfter`, the seconds until it does, as a sign-in's throttle does.
  */
-export async function countAppCodeAttempt(
+export function countAppCodeAttempt(
 	context: Context,
 	sealer: Sealer,
 	record: UserRecord,
 	where: string,
 ): Promise<number> {
-	const { attempts, endsAt } = await countInWindow(context, {
+	return countAccountAttempt(context, sealer, record, where, {
+		purpose: PURPOSE,
 		windowMs: APP_CODE_WINDOW_MS,
+		limit: CODE_ATTEMPTS,
+	});
+}
+
+/**
+ * Counts one code tried at `signIn`'s second step — `confirm` or `recover`,
+ * on any challenge of the account — before it is compared, in the account's
+ * own window (`secondFactor.throttle`), apart from the app-code one. Refuses
+ * past the limit as {@link countAppCodeAttempt} does. Nothing is counted
+ * with the throttle off. A code accepted moves the factor's `lastStep`, and
+ * the count starts again, as it does for the app-code window.
+ */
+export async function countSignInCodeAttempt(
+	context: Context,
+	sealer: Sealer,
+	record: UserRecord,
+	where: string,
+): Promise<void> {
+	const throttle = context.config.secondFactor?.throttle;
+	if (throttle === null || throttle === undefined) return;
+	await countAccountAttempt(context, sealer, record, where, {
+		purpose: SIGN_IN_PURPOSE,
+		windowMs: throttle.windowMs,
+		limit: throttle.attempts,
+	});
+}
+
+/** `15-minute`, or whole seconds when the window is not whole minutes. */
+function windowLabel(windowMs: number): string {
+	return windowMs % 60_000 === 0
+		? `${windowMs / 60_000}-minute`
+		: `${Math.ceil(windowMs / 1000)}-second`;
+}
+
+async function countAccountAttempt(
+	context: Context,
+	sealer: Sealer,
+	record: UserRecord,
+	where: string,
+	{ purpose, windowMs, limit }: Counting,
+): Promise<number> {
+	const { attempts, endsAt } = await countInWindow(context, {
+		windowMs,
 		spent: 'carry',
 		userId: record.id,
-		linkHash: (window, link) => linkHash(sealer, record, window, link),
+		linkHash: (window, link) => linkHash(sealer, record, purpose, window, link),
 		// Gone right after it was stored: the user was deleted meanwhile.
 		vanished: () =>
 			new StoreConflict(
@@ -88,10 +148,10 @@ export async function countAppCodeAttempt(
 				},
 			),
 	});
-	if (attempts > CODE_ATTEMPTS) {
+	if (attempts > limit) {
 		throw new TokenError(
 			'CODE_INVALID',
-			`${where}: too many codes tried — wait for the next ${WINDOW_MINUTES}-minute window`,
+			`${where}: too many codes tried — wait for the next ${windowLabel(windowMs)} window`,
 			{
 				operation: where,
 				userId: record.id,
@@ -105,5 +165,5 @@ export async function countAppCodeAttempt(
 			},
 		);
 	}
-	return CODE_ATTEMPTS - attempts;
+	return limit - attempts;
 }
