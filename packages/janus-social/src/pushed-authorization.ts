@@ -62,6 +62,8 @@ export function push(
 		);
 		// RFC 6749 3.1: the endpoint's own query is kept.
 		const sent = new URL(endpoint);
+		// Only the query response mode is read back: the flow cookie is SameSite=Lax.
+		sent.searchParams.delete('response_mode');
 		sent.searchParams.set('client_id', setup.clientId);
 		sent.searchParams.set('request_uri', request_uri);
 		return sent;

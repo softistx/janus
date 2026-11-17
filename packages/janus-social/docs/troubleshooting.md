@@ -276,7 +276,7 @@ oidcProvider({ issuer, clientId, clientSecret, redirectUri, pushedAuthorization:
 
 ### `this runtime cannot generate a "EdDSA" DPoP key`
 
-A `TypeError` (not a `SocialError`), thrown at the exchange.
+Through the core, `complete` fails as `PROVIDER_ERROR` (`complete: the provider "<name>" failed`, reason `refused`) with this `TypeError` as its `cause`. Only a direct `provider.exchange()` throws the bare `TypeError`.
 
 **When:** `dpop: { algorithm: 'EdDSA' }` (or `ES256`) and the code is traded.
 **Why:** the runtime's WebCrypto has no key generation for that algorithm (Ed25519 on an older engine). The `cause` is the engine's `NotSupportedError`.

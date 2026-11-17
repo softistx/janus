@@ -70,7 +70,11 @@ async function newKey(algorithm: DpopAlgorithm): Promise<oauth.DPoPHandle> {
 	}
 }
 
-/** Redeems the callback's code. Every failure leaves as `PROVIDER_ERROR`. */
+/**
+ * Redeems the callback's code. Every failure leaves as `PROVIDER_ERROR`,
+ * except a runtime that cannot generate the DPoP key: a `TypeError` naming
+ * the algorithm (the core wraps it as `PROVIDER_ERROR` with it as the cause).
+ */
 export async function redeem(
 	setup: ExchangeSetup,
 	flow: ExchangeFlow,

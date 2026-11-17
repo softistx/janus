@@ -2,19 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { json } from '../test/fake-provider';
 import { FLOW } from '../test/oidc-server';
 import {
-	callsTo,
 	credentials,
-	fake,
 	ISSUER,
-	provider,
 	pushing,
-	reasonOf,
-	server,
 	useSecuredFake,
 } from './oidc.secured.fixtures';
 import { oidcStepUp } from './oidc-step-up';
 
-useSecuredFake();
+const { fake, server, provider, callsTo, reasonOf } = useSecuredFake();
 
 describe('pushed authorization requests', () => {
 	test('leaves the URL as it was when the server does not require a push', async () => {
@@ -94,16 +89,18 @@ describe('pushed authorization requests', () => {
 		server.metadata = {
 			require_pushed_authorization_requests: true,
 			pushed_authorization_request_endpoint: `${ISSUER}/par`,
-			authorization_endpoint: `${ISSUER}/authorize?p=policy`,
+			authorization_endpoint: `${ISSUER}/authorize?p=policy&response_mode=form_post`,
 		};
 		const url = await provider().authorizationUrl(FLOW);
 		expect(url.searchParams.get('p')).toBe('policy');
+		expect(url.searchParams.has('response_mode')).toBe(false);
 		expect([...url.searchParams.keys()].sort()).toEqual([
 			'client_id',
 			'p',
 			'request_uri',
 		]);
 		expect(callsTo('/par')[0]?.form.has('p')).toBe(false);
+		expect(callsTo('/par')[0]?.form.has('response_mode')).toBe(false);
 	});
 
 	test('pushes the step-up parameters too', async () => {

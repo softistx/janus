@@ -1,21 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import type { Call } from '../test/fake-provider';
 import { json } from '../test/fake-provider';
-import { approved, FLOW } from '../test/oidc-server';
+import { approved, FLOW, rejection } from '../test/oidc-server';
 import type { oidcProvider } from './oidc';
-import {
-	callsTo,
-	fake,
-	HOST,
-	ISSUER,
-	proofOf,
-	provider,
-	reasonOf,
-	server,
-	useSecuredFake,
-} from './oidc.secured.fixtures';
+import { HOST, ISSUER, proofOf, useSecuredFake } from './oidc.secured.fixtures';
 
-useSecuredFake();
+const { fake, server, provider, callsTo, reasonOf } = useSecuredFake();
 
 describe('DPoP', () => {
 	const exchange = (more: Partial<Parameters<typeof oidcProvider>[0]> = {}) =>
@@ -107,6 +97,19 @@ describe('DPoP', () => {
 		);
 		await reasonOf(exchange());
 		expect(callsTo('/token')).toHaveLength(1);
+	});
+
+	test('a runtime that cannot make the key throws a TypeError naming the algorithm', async () => {
+		const spy = spyOn(crypto.subtle, 'generateKey').mockRejectedValueOnce(
+			new DOMException('', 'NotSupportedError'),
+		);
+		try {
+			const error = await rejection(exchange({ dpop: { algorithm: 'EdDSA' } }));
+			expect(error).toBeInstanceOf(TypeError);
+			expect((error as TypeError).message).toContain('"EdDSA"');
+		} finally {
+			spy.mockRestore();
+		}
 	});
 
 	test('rejects a bad dpop option at wiring', () => {
