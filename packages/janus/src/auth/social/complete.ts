@@ -9,6 +9,7 @@ import type { Ending } from './finish';
 import { callProvider, checkIdentity } from './provider-call';
 import { redeemFlow } from './redeem';
 import { signInAccount } from './sign-in';
+import { stepUpOutcome, unsupportedStepUp } from './step-up';
 
 const WHERE = 'social.complete';
 
@@ -18,7 +19,8 @@ const WHERE = 'social.complete';
  * 1. The cookie and the `state` are checked and the flow spent (`redeem.ts`).
  * 2. The provider trades the callback for an identity; whatever it throws
  *    becomes `PROVIDER_ERROR`.
- * 3. A link flow links the account to its user (`complete-link.ts`); a
+ * 3. A flow that asked for a step-up must have it proven (`step-up.ts`).
+ * 4. A link flow links the account to its user (`complete-link.ts`); a
  *    sign-in flow signs in the account's user, a user matched by a verified
  *    e-mail, or a new one (`sign-in.ts`).
  */
@@ -67,9 +69,17 @@ export async function completeFlow(
 		);
 	}
 
+	if (meta.stepUp !== null && configured.supportsStepUp !== true) {
+		throw unsupportedStepUp(meta, WHERE);
+	}
 	const identity = checkIdentity(
 		await callProvider(
-			() => configured.exchange({ callback: input.callback, ...values }),
+			() =>
+				configured.exchange({
+					callback: input.callback,
+					...values,
+					stepUp: meta.stepUp,
+				}),
 			meta.provider,
 			WHERE,
 			meta,
@@ -78,12 +88,14 @@ export async function completeFlow(
 		WHERE,
 		meta,
 	);
+	const stepUp = stepUpOutcome(meta, identity, context.clock.now(), WHERE);
 	const ending: Ending = {
 		context,
 		type,
 		finish,
 		device,
 		returnTo: meta.returnTo,
+		stepUp,
 		where: WHERE,
 	};
 	return redeemed.userId === null

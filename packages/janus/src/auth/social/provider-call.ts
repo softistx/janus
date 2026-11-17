@@ -73,11 +73,12 @@ export function checkIdentity(
 		accountId.length > 512 ||
 		!isStorable(accountId) ||
 		(email !== null && (typeof email !== 'string' || !isStorable(email))) ||
-		typeof emailVerified !== 'boolean'
+		typeof emailVerified !== 'boolean' ||
+		!evidenceFits(found as Partial<SocialIdentity>)
 	) {
 		throw new SocialError(
 			'PROVIDER_ERROR',
-			`${where}: the provider "${provider}" answered no usable identity — accountId, email and emailVerified are required`,
+			`${where}: the provider "${provider}" answered no usable identity — accountId, email and emailVerified are required, acr a string and authTime a valid Date when given`,
 			{
 				provider,
 				reason: 'refused',
@@ -88,4 +89,14 @@ export function checkIdentity(
 		);
 	}
 	return found as SocialIdentity;
+}
+
+/** Whether the step-up evidence a provider reported, when it reported any, is well formed. */
+function evidenceFits({ acr, authTime }: Partial<SocialIdentity>): boolean {
+	return (
+		(acr === undefined ||
+			(typeof acr === 'string' && acr.length <= 256 && isStorable(acr))) &&
+		(authTime === undefined ||
+			(authTime instanceof Date && !Number.isNaN(authTime.getTime())))
+	);
 }

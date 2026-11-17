@@ -38,6 +38,15 @@ export type SocialAndPasskeyCode =
 	 */
 	| 'SOCIAL_PROVIDER_UNKNOWN'
 	/**
+	 * The flow asked for a step-up (`stepUp: { acrValues, maxAge }`) and the
+	 * identity the provider answered does not prove it: no `acr`, one that was
+	 * not asked for, no `authTime` or one that is too old; or the provider no
+	 * longer supports it. **403**; the flow is spent, nobody signed in or
+	 * linked. Carries `provider`, `returnTo` and `flowSpent`; `reason`
+	 * (`acr` or `authTime`) is for your logs, never for a response body.
+	 */
+	| 'SOCIAL_STEP_UP_UNMET'
+	/**
 	 * Nobody holds the e-mail of this social account, and the user type does
 	 * not configure `social.signUp`: no account was created.
 	 */

@@ -10,6 +10,8 @@
  */
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { SocialStepUpRequest } from '../config';
+import { encodeStepUp } from './step-up-request';
 
 /** What the provider is handed, all derived from the secret. */
 export interface FlowValues {
@@ -27,6 +29,8 @@ export interface FlowMeta {
 	readonly returnTo: string | null;
 	/** `true` for `social.link`: the token then belongs to a user. */
 	readonly link: boolean;
+	/** The step-up the flow asked for, or `null` for a plain flow. */
+	readonly stepUp: SocialStepUpRequest | null;
 }
 
 const hmac = (secret: string, label: string): Buffer =>
@@ -51,6 +55,15 @@ export function bindingOf(
 	meta: FlowMeta,
 	userId: string,
 ): string {
+	// A step-up is appended only when there is one, so a plain flow's binding
+	// stays what it always was (`flow-cookie-value.step-up.spec.ts` pins it).
+	const stepUp =
+		meta.stepUp === null
+			? []
+			: [
+					`acr:${encodeStepUp(meta.stepUp).acr}`,
+					`max-age:${encodeStepUp(meta.stepUp).maxAge}`,
+				];
 	return createHmac('sha256', secret)
 		.update(
 			[
@@ -60,6 +73,7 @@ export function bindingOf(
 				meta.provider,
 				meta.link ? 'link' : 'sign-in',
 				meta.returnTo ?? '',
+				...stepUp,
 			].join('\u0000'),
 		)
 		.digest('hex');

@@ -94,6 +94,8 @@ export type {
 	SocialFlowStart,
 	SocialLink,
 	SocialLinked,
+	SocialStepUp,
+	SocialStepUpProof,
 } from './social';
 export type {
 	StepUpApi,

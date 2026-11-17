@@ -6,7 +6,7 @@ import { localPathOr, withSocialError } from './redirect';
 import type { SocialAuth, SocialRoutesOptions } from './types';
 
 /**
- * The codes `complete` refuses a visitor with, answered as a redirect: the nine
+ * The codes `complete` refuses a visitor with, answered as a redirect: the ten
  * of `SocialError`, plus the user's own (`USER_INACTIVE`, `EMAIL_UNVERIFIED`)
  * and `STEP_UP_REQUIRED` of a link. Anything else is not the visitor's refusal
  * (`STORE_FAILED` is an outage, the rest a bug) and goes to `app.onError`.
@@ -18,6 +18,7 @@ const REFUSALS: ReadonlySet<JanusErrorCode> = new Set<JanusErrorCode>([
 	'RETURN_TO_INVALID',
 	'PROVIDER_ERROR',
 	'SOCIAL_PROVIDER_UNKNOWN',
+	'SOCIAL_STEP_UP_UNMET',
 	'SIGN_UP_DISABLED',
 	'EMAIL_NOT_VERIFIED_FOR_LINK',
 	'SOCIAL_ACCOUNT_TAKEN',

@@ -41,6 +41,7 @@ export type {
 	SocialIdentity,
 	SocialProfile,
 	SocialProvider,
+	SocialStepUpRequest,
 } from './social-config';
 export type {
 	FieldsJson,

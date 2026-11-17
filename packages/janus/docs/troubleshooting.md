@@ -201,6 +201,7 @@ How the messages are shaped:
 - [`SIGN_UP_DISABLED` — `social.complete: nobody holds this account's e-mail, and the user type does not sign strangers up`](#sign_up_disabled--socialcomplete-nobody-holds-this-accounts-e-mail-and-the-user-type-does-not-sign-strangers-up)
 - [`EMAIL_NOT_VERIFIED_FOR_LINK` — `social.complete: a user holds this e-mail, and the provider or the account does not vouch for it …`](#email_not_verified_for_link--socialcomplete-a-user-holds-this-e-mail-and-the-provider-or-the-account-does-not-vouch-for-it--sign-in-another-way-then-link-the-account)
 - [`SOCIAL_ACCOUNT_TAKEN` — `social.complete: this social account is already linked to another user`](#social_account_taken--socialcomplete-this-social-account-is-already-linked-to-another-user)
+- [`SOCIAL_STEP_UP_UNMET` — `social.complete: the provider's answer does not prove the step-up the flow asked for`](#social_step_up_unmet--socialcomplete-the-providers-answer-does-not-prove-the-step-up-the-flow-asked-for)
 - [`LAST_SIGN_IN_METHOD` — `social.unlink: this is the user's only way to sign in …`](#last_sign_in_method--socialunlink-this-is-the-users-only-way-to-sign-in--set-a-password-or-link-another-account-first)
 - [`EMAIL_UNVERIFIED` — `social.complete: the provider does not vouch for an e-mail, so no account is created`](#email_unverified--socialcomplete-the-provider-does-not-vouch-for-an-e-mail-so-no-account-is-created)
 - [`janus: the user type "<name>" configures social and store.socialLinks is missing …`](#janus-the-user-type-name-configures-social-and-storesociallinks-is-missing-)
@@ -2709,6 +2710,14 @@ social: { providers: { google }, signUp: (profile) => ({ email: profile.email ??
 **When:** a link flow completes with a provider account another user holds, or a sign-in finds the account linked to a user of another type.
 **Why:** a provider account links to one user per instance, so one Google account cannot be both a patient and a staff member.
 **Fix:** answer 409. The other user unlinks it (`social.unlink`) first, or the visitor uses another provider account.
+
+### `SOCIAL_STEP_UP_UNMET` — `social.complete: the provider's answer does not prove the step-up the flow asked for`
+
+`SocialError`, 403, carrying `provider`, `returnTo`, `flowSpent: true` and `reason` (`'acr'` or `'authTime'`, for logs only).
+
+**When:** a flow started with `stepUp` completes and the identity has no `acr` or one that was not asked for, no `authTime` or one older than `maxAge` plus 60 s, or the provider stopped setting `supportsStepUp` since `start`.
+**Why:** `acr_values` and `max_age` are requests, and the provider may ignore them; the core trusts only the evidence the identity carries, on its own clock, and a missing one is unmet. The flow is spent and nobody signed in or linked.
+**Fix:** answer 403 or send the visitor back with `?socialError=SOCIAL_STEP_UP_UNMET` and offer to try again; log `reason`. If every attempt fails, check that the provider honours `acr_values` (some, such as Google, do not) and reports `acr` / `auth_time`.
 
 ### `LAST_SIGN_IN_METHOD` — `social.unlink: this is the user's only way to sign in — set a password or link another account first`
 

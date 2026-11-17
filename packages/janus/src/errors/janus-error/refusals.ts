@@ -201,6 +201,7 @@ export class SocialError extends JanusError {
 			| 'RETURN_TO_INVALID'
 			| 'PROVIDER_ERROR'
 			| 'SOCIAL_PROVIDER_UNKNOWN'
+			| 'SOCIAL_STEP_UP_UNMET'
 			| 'SIGN_UP_DISABLED'
 			| 'EMAIL_NOT_VERIFIED_FOR_LINK'
 			| 'SOCIAL_ACCOUNT_TAKEN'

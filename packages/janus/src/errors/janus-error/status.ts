@@ -79,6 +79,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'EMAIL_UNVERIFIED':
 		case 'STEP_UP_REQUIRED':
 		case 'SIGN_UP_DISABLED':
+		case 'SOCIAL_STEP_UP_UNMET':
 			return 403;
 		case 'MAIL_THROTTLED':
 			return 429;

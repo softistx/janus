@@ -6,7 +6,7 @@
 
 import { SocialError } from '../../errors/janus-error';
 import { type Id, mintId } from '../../ids/id';
-import type { ResolvedType } from '../config';
+import type { ResolvedType, SocialStepUpRequest } from '../config';
 import type { Context } from '../context';
 import { issueOneTime } from '../one-time';
 import { mintSecret } from '../secrets';
@@ -30,12 +30,19 @@ export async function beginFlow(
 		readonly provider: string;
 		readonly returnTo: string | null;
 		readonly userId: Id | null;
+		readonly stepUp: SocialStepUpRequest | null;
 		readonly where: string;
 	},
 ): Promise<SocialFlowStart> {
-	const { provider, returnTo, userId, where } = flow;
+	const { provider, returnTo, userId, stepUp, where } = flow;
 	const configured = type.social?.providers.get(provider);
 	if (configured === undefined) throw unknownProvider(provider, where);
+
+	if (stepUp !== null && configured.supportsStepUp !== true) {
+		throw new TypeError(
+			`${where}: the provider "${provider}" does not support stepUp — it does not set supportsStepUp, so it may ignore acr_values and max_age; start the flow without stepUp, or use a provider that supports it`,
+		);
+	}
 
 	const secret = mintSecret();
 	const meta: FlowMeta = {
@@ -43,10 +50,11 @@ export async function beginFlow(
 		provider,
 		returnTo,
 		link: userId !== null,
+		stepUp,
 	};
 	const owner = userId ?? mintId(context.clock.now().getTime());
 	const url = await callProvider(
-		() => configured.authorizationUrl(deriveFlow(secret)),
+		() => configured.authorizationUrl({ ...deriveFlow(secret), stepUp }),
 		provider,
 		where,
 	);

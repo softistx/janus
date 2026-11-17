@@ -230,6 +230,7 @@ if (error instanceof JanusError) {
 | `PROVIDER_ERROR` | 502 — the social provider failed, refused or was unreachable; `reason` (`denied`, `refused`, `unreachable`) is for your logs, never a body |
 | `MAGIC_LINK_DISABLED` | 404 — `magicLink.request`, `prepare` or `confirm` with `magicLink: { enabled: false }`; refused before any store access |
 | `SOCIAL_PROVIDER_UNKNOWN` | 404 — a provider the user type does not configure; `provider` |
+| `SOCIAL_STEP_UP_UNMET` | 403 — a social flow asked for a `stepUp` and the identity does not prove it (or the provider no longer supports it); the flow is spent. `provider`, `returnTo`; `reason` (`acr`, `authTime`) for your logs only |
 | `SIGN_UP_DISABLED` | 403 — nobody holds the social account's e-mail and the type has no `social.signUp` |
 | `EMAIL_NOT_VERIFIED_FOR_LINK`, `SOCIAL_ACCOUNT_TAKEN`, `LAST_SIGN_IN_METHOD` | 409 — an e-mail match that either side does not vouch for; an account linked to another user; an unlink that would leave no way in. `provider` |
 
@@ -237,7 +238,7 @@ Each code has its class, all exported: `StoreFailure`, `StoreConflict` (`on:
 'login' | 'version'`), `NotFoundError`, `UserInvalidError`, `AvatarIdInvalidError`, `CredentialError`,
 `UserInactiveError`, `EmailChangeNeedsProofError` (`EMAIL_CHANGE_NEEDS_PROOF`), `StepUpRequiredError`, `MailThrottledError`, `MagicLinkDisabledError` (`MAGIC_LINK_DISABLED`), `TokenError` (the `TOKEN_*` codes and `CODE_INVALID`),
 `SecondFactorError`, `InvalidCursorError`, `CursorFilterMismatchError`, `UnsupportedError`,
-`PermissionDepthError`, `ApiKeyLimitError`, `ApiKeyInvalidError`, `PasskeyError` (`PASSKEY_INVALID`, `PASSKEY_TAKEN`), `PasskeyLimitError` (`PASSKEY_LIMIT`) and `SocialError` (the nine social codes). `StoreFailure` and `StoreConflict` are exported
+`PermissionDepthError`, `ApiKeyLimitError`, `ApiKeyInvalidError`, `PasskeyError` (`PASSKEY_INVALID`, `PASSKEY_TAKEN`), `PasskeyLimitError` (`PASSKEY_LIMIT`) and `SocialError` (the ten social codes). `StoreFailure` and `StoreConflict` are exported
 **because an adapter throws them**. An adapter defines no error class of its own, so `instanceof` holds
 across the two packages.
 
@@ -1659,10 +1660,11 @@ core keeps, so the provider only checks them.
 ```ts
 interface SocialFlowStart { readonly url: string; readonly flow: string; readonly expiresAt: Date; readonly setCookie: string }
 type SocialCompleted<U, Challenge extends SecondFactorRequired = SecondFactorRequired> =
-	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; returnTo: string | null })
-	| (Challenge & { provider: string; returnTo: string | null })
+	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; returnTo: string | null; stepUp: SocialStepUpProof | null })
+	| (Challenge & { provider: string; returnTo: string | null; stepUp: SocialStepUpProof | null })
 	| SocialLinked<U>;
-interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null }
+interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null; stepUp: SocialStepUpProof | null }
+interface SocialStepUpProof { acrValues: readonly string[] | null; maxAge: number | null; acr: string | null; authTime: Date | null }
 interface SocialLink { provider: string; accountId: string; email: string | null; linkedAt: Date }
 ```
 
@@ -1676,7 +1678,14 @@ interface SocialLink { provider: string; accountId: string; email: string | null
   flow waits for its callback. The store needs the `socialLinks` slot.
 - **`social.start`** answers `{ url, flow, expiresAt, setCookie }`; `type` is
   needed only when several user types configure `social`. `returnTo` must be a
-  path of your site, else `RETURN_TO_INVALID`.
+  path of your site, else `RETURN_TO_INVALID`. `stepUp: { acrValues?, maxAge? }`
+  (also on `social.link`) asks the provider for a stronger or more recent
+  sign-in on this flow: the provider opts in with `supportsStepUp` (else a
+  `TypeError`), the core checks the `acr` and `authTime` the identity reports
+  on its own clock, and a flow that does not prove it is
+  `SOCIAL_STEP_UP_UNMET`. Every `social.complete` answer carries `stepUp`: the
+  proof, or `null` for a plain flow. See
+  [step-up per request](docs/guide/social.md#step-up-per-request).
 - **`social.complete({ callback, flow, current?, purpose? }, options?)`** takes the
   callback's query parameters and the cookie's value (`purpose`: `'signIn'` or
   `'link'`, the kind of flow the endpoint accepts, else `FLOW_PURPOSE_MISMATCH`;
@@ -1685,7 +1694,7 @@ interface SocialLink { provider: string; accountId: string; email: string | null
   account), `secondFactor` (a challenge; same as `signIn`) or `linked`. It takes
   the `SignInOptions` of every sign-in (`device`).
 - **Refusals**: `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`,
-  `RETURN_TO_INVALID`, `PROVIDER_ERROR`, `SOCIAL_PROVIDER_UNKNOWN`, `SIGN_UP_DISABLED`,
+  `RETURN_TO_INVALID`, `PROVIDER_ERROR`, `SOCIAL_PROVIDER_UNKNOWN`, `SOCIAL_STEP_UP_UNMET`, `SIGN_UP_DISABLED`,
   `EMAIL_NOT_VERIFIED_FOR_LINK`, `SOCIAL_ACCOUNT_TAKEN`, `LAST_SIGN_IN_METHOD`
   (all `SocialError`), and `EMAIL_UNVERIFIED`, `USER_INACTIVE` and
   `STEP_UP_REQUIRED` from the existing classes. See [Errors](#errors).
@@ -2768,6 +2777,16 @@ password; the next social sign-in then links.
 the second is `SOCIAL_ACCOUNT_TAKEN`. One Google account cannot be both a
 patient and a staff member.
 
+**Check `result.stepUp` when a step-up matters.** A plain flow and a flow
+started with `stepUp` complete at the same callback, so a visitor can swap a
+plain cookie into it: it is genuine, and signs in with `stepUp: null`. Allow
+the sensitive action only when `result.stepUp !== null`. A flow that asked for
+a step-up and did not get it never reaches you as a sign-in: it is
+`SOCIAL_STEP_UP_UNMET`, and a provider that reports no `acr` or `authTime` is
+refused, not trusted (`acr_values` is only a request). `maxAge: 0` means
+"within about a minute" (60 s of tolerance each way, on the core's clock). A
+provider without `supportsStepUp` (GitHub, a plain OAuth one) cannot be asked.
+
 **`LAST_SIGN_IN_METHOD` is checked, not locked.** It counts a password, the
 user's other links and, on a type with no password, a verified e-mail. Two
 concurrent unlinks of a user's last two links can both pass.
@@ -2837,7 +2856,7 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and thirty-seven plausible mistakes, three hundred and thirty-seven refused at compile time — and
+**Three hundred and forty-one plausible mistakes, three hundred and forty-one refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2848,7 +2867,7 @@ the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and ninety-six, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twelve, on `auth.social`: a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (sixteen, on `auth.social`: a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing beyond the first release.
+- **Step-up per request** — `acr_values` and `max_age` on one sign-in rather than the whole provider: `social.start` / `social.link` take `stepUp`, the core binds it into the flow and checks the `acr` and `authTime` the provider reports, and the OIDC presets opt in. The core part is in `@softistx/janus`; the presets follow in this package. [#643](https://github.com/softistx/nxgt-janus/issues/643)
 
 ## Next
 
@@ -20,7 +20,6 @@ Nothing beyond the first release.
 
 ## Not planned
 
-- **Step-up per request** — acr_values or max_age on one sign-in rather than the whole provider; the provider port carries no per-request parameter, so build one provider per requirement. [#643](https://github.com/softistx/nxgt-janus/issues/643)
 - **Verifying the ID token's signature for the direct exchange** — the code goes to the token endpoint over TLS and OpenID Connect Core 3.1.3.7 lets the client trust that answer; oauth4webapi does not verify it either. `iss`, `aud`, `exp` and `nonce` are checked.
 - **An option to allow insecure requests** — endpoints carry secrets; `https` only (a loopback `http` redirect URI excepted).
 

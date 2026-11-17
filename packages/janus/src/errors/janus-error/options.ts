@@ -58,13 +58,16 @@ export interface JanusErrorOptions {
 	 * help; or `'apiKey'` on `STEP_UP_REQUIRED`, when the caller is an API key,
 	 * which can never be fresh; or, on `PASSKEY_INVALID`, why the browser's
 	 * response did not verify; or, on `INVITATION_INVALID` for a `code`, why
-	 * the code was refused.
+	 * the code was refused; or, on `SOCIAL_STEP_UP_UNMET`, which part of the
+	 * step-up was not proven (`'acr'` or `'authTime'`).
 	 */
 	readonly reason?:
 		| CredentialRefusal
 		| ProviderRefusal
 		| PasskeyRefusalReason
 		| InvitationRefusal
+		| 'acr'
+		| 'authTime'
 		| 'apiKey';
 	/** The social provider a refusal names: the application's own name for it. Never an account id. */
 	readonly provider?: string;
