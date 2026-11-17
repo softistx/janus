@@ -7,6 +7,7 @@ import {
 import { decodeProtectedHeader } from 'jose';
 import * as oauth4webapi from 'oauth4webapi';
 import {
+	detailsSetup,
 	issuer,
 	rawOptions,
 	resource,
@@ -130,6 +131,24 @@ describe('discovery', () => {
 			await env.provider.discovery(get(env.provider.urls.discovery))
 		).json()) as Record<string, unknown>;
 		expect(doc['userinfo_endpoint']).toBe(`${issuer}/oidc/me`);
+	});
+});
+
+describe('discovery and authorization details (RFC 9396)', () => {
+	test('passes authorization_details_types_supported through from the OAuth metadata', async () => {
+		const env = await detailsSetup();
+		const doc = (await (
+			await env.provider.discovery(get(env.provider.urls.discovery))
+		).json()) as Record<string, unknown>;
+		expect(doc['authorization_details_types_supported']).toEqual(['payment']);
+	});
+
+	test('leaves it out when no resource declares a type', async () => {
+		const env = await setup();
+		const doc = (await (
+			await env.provider.discovery(get(env.provider.urls.discovery))
+		).json()) as Record<string, unknown>;
+		expect(doc).not.toHaveProperty('authorization_details_types_supported');
 	});
 });
 
