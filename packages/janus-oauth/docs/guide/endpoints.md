@@ -81,6 +81,8 @@ what exists, so they are not sent. `onError(error, request)` receives each
 refusal with its real description, for your logs. Anything that is not an
 `OAuthError` (a `StoreFailure`) is rethrown for your framework's error handling.
 
+`authorization_details` ([RFC 9396](authorization-details.md#the-token-endpoint)) is read at `/authorize` (4 KiB, in the URL), `/par` and `/device_authorization` (8 KiB), and at `/token` on the code and refresh grants, where it can only narrow; the answer carries `authorization_details` when the token holds some. A refusal is `invalid_authorization_details` (redirected at `/authorize`, JSON 400 elsewhere). Details at `/token` for a token exchange are `invalid_request`.
+
 With `tokenExchange` set on the server, `/token` also serves the [token exchange grant](token-exchange.md) (`grant_type=urn:ietf:params:oauth:grant-type:token-exchange`, the client authenticated with Basic): the answer adds `issued_token_type`, never has a `refresh_token`, and the metadata lists the grant in `grant_types_supported` only then.
 
 With `dpop` set on the server, `/token` reads the `DPoP` header (its `htu` is the public token URL) and answers `token_type: "DPoP"`; a `use_dpop_nonce` error carries a `DPoP-Nonce` header, and `/par` takes the header the same way. The metadata gains `dpop_signing_alg_values_supported`. See [DPoP](dpop.md).

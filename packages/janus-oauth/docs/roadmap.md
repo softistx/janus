@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource (`resources[url].authorizationDetails`, a Standard Schema per type), opted into per client (`authorizationDetailsTypes`) and carried to the consent step, the grant, the tokens, introspection and the resource. Slice 4 of 9 has landed: the token endpoint (code grant) narrows and issues them, JWT access tokens carry the claim, introspection reports them and the resource reads `principal.authorizationDetails`. Slice 3: `/authorize`, `/par` and consent read the details, show them on the consent view and let `approve` allow a subset; the store port, the memory store and the conformance cases (slice 2) keep them, and the types, parsing and validation (slice 1) back them. Under way on the `feat/oauth-rar` branch: refresh, the device flow and token exchange are to come. [#508](https://github.com/softistx/nxgt-janus/issues/508)
+Nothing is under way.
 
 ## Next
 
@@ -16,6 +16,10 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Later
 
+- **Enrichment of details by the server** — let an application add to a detail at consent (the account the user picked, say) instead of only allowing a subset of what was asked.
+- **Details kept out of the JWT** — a per-type `inJwt: false`, so a detail reaches the resource through introspection only and the access token does not expose it.
+- **Details across several resources** — one request whose details name more than one resource; today `locations` is the request's own resource and a token has one audience.
+- **Typed details** — typing each detail per type at compile time through the generics of `createOAuthServer`, instead of the structural `OAuthAuthorizationDetail`.
 - **A Redis store** — only if the Mongo store's TTL indexes prove too coarse for the short-lived records (codes, requests).
 
 ## Not planned
@@ -24,6 +28,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Shipped
 
+- **Rich authorization requests** (0.20.0) — RFC 9396 `authorization_details`: a resource declares the types it accepts with a Standard Schema (`resources[url].authorizationDetails`), a client opts in per type (`authorizationDetailsTypes`), and a request may carry details instead of a scope at `/authorize`, `/par` and the device endpoint. The consent view shows them, `approve` and `approveDevice` allow a subset, and the code, refresh and token exchange grants can only narrow them. Tokens carry them: the `/token` answer, a JWT access token claim, introspection and `principal.authorizationDetails`. GraphQL exposes them on the consent and device views, and the metadata lists `authorization_details_types_supported`. Breaking for types: `OAuthErrorCode` gains `invalid_authorization_details`, `RESERVED_ACCESS_TOKEN_CLAIMS` gains `authorization_details`, and `AuthorizationView`, `OAuthPrincipal`, `BearerCaller` and the hook contexts gain a required `authorizationDetails`; a third-party store passes seven new conformance cases. MongoDB deployments run `syncMongoOAuth` first. [#508](https://github.com/softistx/nxgt-janus/issues/508)
 - **`oauth.deleteClient()`** (0.18.0) — deletes a client and closes everything it held: the record goes first, then `revokeClientGrants` revokes its grants and tokens, exchanged tokens included, so a token exchange in flight revokes what it stored. `store.deleteClient` stays a raw record delete; no store or conformance change. [#845](https://github.com/softistx/nxgt-janus/issues/845)
 - **Token exchange** (0.17.0) — RFC 8693: `createOAuthServer({ tokenExchange: { policy } })` lets a confidential client, listing `TOKEN_EXCHANGE_GRANT` in its `grantTypes`, trade a user's access token for a narrower one of its own. Your policy picks delegation (the token carries `act`, in the JWT, in introspection and as `principal.actor` and `caller.actor`) or impersonation, and can only narrow scopes; the token lives under the subject's grant, never outlives it and has no refresh token, no chains, and a bound subject and actor share the proof's key. Dynamic registration and metadata documents refuse the URN. Breaking for types: `OAuthClientGrantType` and the `tokenResponse` context's `grantType` widen, `RESERVED_ACCESS_TOKEN_CLAIMS` gains `act` and `may_act`, and a third-party store passes two new conformance cases (`tokens.actor`, `grants.revokeClientForeign`). [#507](https://github.com/softistx/nxgt-janus/issues/507)
 - **No refresh token for a client that cannot use it** (0.16.0) — a client whose explicit `grantTypes` leaves out `refresh_token` gets an access token alone from the code and device grants: no `refresh_token` in the answer, no refresh row stored. Breaking for the token response type (`refresh_token?`) and the `tokenResponse` hook context (`tokens.refreshToken` may be `null`); the store port does not change, and a third-party store passes the new conformance case `grants.accessOnly`. [#799](https://github.com/softistx/nxgt-janus/issues/799)
