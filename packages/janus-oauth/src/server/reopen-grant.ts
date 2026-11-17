@@ -2,6 +2,9 @@
 
 import { mintId } from '@softistx/janus';
 import type { OAuthBound, OAuthGrantRecord, SecretHash } from '../store/types';
+import { isDetailSubset } from './authorization-details/canonical';
+import { assertGrantDetailsStored } from './authorization-details/stored';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { sameBound } from './bound';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
@@ -12,15 +15,25 @@ interface Taken {
 	readonly resource: string;
 }
 
-/** Whether `existing` must be swept first: the new consent allows fewer scopes, or binds another object. */
+/**
+ * Whether `existing` must be swept first: the new consent allows fewer scopes,
+ * leaves out an authorization detail the grant holds (compared canonically: a
+ * consent replaces the grant's details, so a token's must stay within the
+ * grant's), or binds another object.
+ */
 export function narrowsGrant(
 	existing: OAuthGrantRecord | null,
 	scopes: readonly string[],
 	bound: OAuthBound | undefined,
+	authorizationDetails: readonly OAuthAuthorizationDetail[] = [],
 ): existing is OAuthGrantRecord {
 	return (
 		existing !== null &&
 		(existing.scopes.some((s) => !scopes.includes(s)) ||
+			!isDetailSubset(
+				existing.authorizationDetails ?? [],
+				authorizationDetails,
+			) ||
 			!sameBound(existing.bound, bound))
 	);
 }
@@ -38,6 +51,7 @@ export function openGrant(
 	bound: OAuthBound | undefined,
 	now: Date,
 	id: string = mintId(),
+	authorizationDetails: readonly OAuthAuthorizationDetail[] = [],
 ) {
 	return ctx.store.upsertGrant({
 		id,
@@ -45,6 +59,9 @@ export function openGrant(
 		clientId: taken.clientId,
 		resource: taken.resource,
 		scopes: [...scopes],
+		...(authorizationDetails.length === 0
+			? {}
+			: { authorizationDetails: structuredClone([...authorizationDetails]) }),
 		createdAt: now,
 		updatedAt: now,
 		revokedAt: null,
@@ -52,9 +69,13 @@ export function openGrant(
 	});
 }
 
-/** A consent allows at least one scope: `[]` would narrow the standing grant to nothing and revoke it. */
-function assertScopes(scopes: readonly string[], where: string): void {
-	if (scopes.length === 0) {
+/** A consent allows at least one scope or detail: nothing would narrow the standing grant to nothing and revoke it. */
+function assertAllows(
+	scopes: readonly string[],
+	details: readonly OAuthAuthorizationDetail[],
+	where: string,
+): void {
+	if (scopes.length === 0 && details.length === 0) {
 		throw new TypeError(
 			`${where}: scopes is empty: refuse an empty consent (invalid_scope) before opening a grant`,
 		);
@@ -72,17 +93,29 @@ export async function reopenGrant(
 	scopes: readonly string[],
 	bound: OAuthBound | undefined,
 	now: Date,
+	authorizationDetails: readonly OAuthAuthorizationDetail[] = [],
 ) {
-	assertScopes(scopes, 'reopenGrant');
+	assertAllows(scopes, authorizationDetails, 'reopenGrant');
 	const existing = await ctx.store.findUserGrant(
 		userId,
 		taken.clientId,
 		taken.resource,
 	);
-	if (narrowsGrant(existing, scopes, bound)) {
+	if (narrowsGrant(existing, scopes, bound, authorizationDetails)) {
 		await ctx.store.revokeGrant(existing.id, now);
 	}
-	return openGrant(ctx, userId, taken, scopes, bound, now);
+	const grant = await openGrant(
+		ctx,
+		userId,
+		taken,
+		scopes,
+		bound,
+		now,
+		undefined,
+		authorizationDetails,
+	);
+	await assertGrantDetailsStored(ctx, grant, authorizationDetails, existing);
+	return grant;
 }
 
 /** What `settleApproval` needs: the approval just won and the grant it names. */
@@ -93,6 +126,8 @@ interface Approval {
 	readonly standing: OAuthGrantRecord | null;
 	readonly scopes: readonly string[];
 	readonly bound: OAuthBound | undefined;
+	/** The authorization details the approval allows; none when absent. */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 	readonly now: Date;
 	/** The id the decision named: the standing grant's, or a new one. */
 	readonly grantId: string;
@@ -111,8 +146,9 @@ export async function settleApproval(
 	approval: Approval,
 ): Promise<void> {
 	const { userId, pending, standing, scopes, bound, now, grantId } = approval;
-	assertScopes(scopes, 'settleApproval');
-	if (narrowsGrant(standing, scopes, bound)) {
+	const details = approval.authorizationDetails ?? [];
+	assertAllows(scopes, details, 'settleApproval');
+	if (narrowsGrant(standing, scopes, bound, details)) {
 		await ctx.store.revokeGrant(standing.id, now, { spare: approval.spare });
 	}
 	const grant = await openGrant(
@@ -123,7 +159,9 @@ export async function settleApproval(
 		bound,
 		now,
 		grantId,
+		details,
 	);
+	await assertGrantDetailsStored(ctx, grant, details, standing);
 	if (grant.id !== grantId) {
 		throw new OAuthError(
 			'invalid_request',

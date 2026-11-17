@@ -2,16 +2,16 @@
 
 This page is for declaring the rich authorization requests a resource accepts
 (`authorization_details`, "pay this amount to this account" rather than a scope),
-letting a client opt in to them, and knowing what the parser and the validator
-refuse.
+letting a client opt in to them, asking for them at `/authorize` and `/par`,
+showing them on the consent screen, and knowing what the parser and the
+validator refuse.
 
-> **Not used by the flow yet.** This release exposes the declaration, the
-> metadata, the client opt-in and the [store](store.md#authorization-details)
-> that will keep the details, with the parsing and validation rules below.
-> `/authorize`, `/par`, the consent step, the grant, the tokens, introspection,
-> the device flow and token exchange do not read `authorization_details` yet: a
-> declared type changes the server metadata and the client record, nothing
-> else. Each lands in a later release; see the [roadmap](../roadmap.md).
+> **Read at `/authorize`, `/par` and consent only.** This release reads
+> `authorization_details` when a client asks, shows it to the consent screen,
+> and stores the allowed details on the code and the grant. The token endpoint,
+> introspection, JWT access tokens, refresh, the device flow and token exchange
+> do not read it yet: a code that holds details cannot be exchanged for a
+> detail-scoped token until a later release. See the [roadmap](../roadmap.md).
 
 ## The smallest declaration
 
@@ -59,7 +59,7 @@ const created = await oauth.createClient({
 | --- | --- | --- | --- |
 | `resources[url].authorizationDetails` | `OAuthAuthorizationDetailTypes` | absent | The types a request for this resource may hold. Absent or `{}` declares none |
 | `authorizationDetails[type].schema` | a Standard Schema | required | What a detail of that type must match. Its output replaces the detail the client sent |
-| `resources[url].scopes` | `string[]` | required | May be `[]` only when the resource declares at least one type |
+| `resources[url].scopes` | `string[]` | required | May be `[]` only when the resource declares at least one type; a request then needs a detail |
 
 ```ts
 import type {
@@ -134,6 +134,92 @@ A detail whose `type` the resource does not declare, or the client did not list,
 is refused too. The client list is never implied: absent or `[]` means the
 client may use none.
 
+## Asking for details and consenting
+
+### The request
+
+A client sends `authorization_details` (a JSON array) beside the usual
+parameters, at `/authorize` or `/par`. Both read it in one place, so they
+refuse the same things: `/authorize` redirects a refusal to the client's
+redirect URI (once it is trusted), `/par` answers JSON.
+
+```
+GET /authorize?response_type=code&client_id=bank-app&redirect_uri=...&resource=https%3A%2F%2Fapi.example.com%2Fpay
+  &authorization_details=%5B%7B%22type%22%3A%22payment%22%2C%22amount%22%3A12.5%2C%22currency%22%3A%22EUR%22%7D%5D
+  &code_challenge=...&code_challenge_method=S256
+```
+
+- The parameter passes through the limits above, then each detail through the
+  resource's type, the client's `authorizationDetailsTypes` and the type's
+  schema. A detail is stored as the schema answered it.
+- A request through `request_uri` carries what was pushed.
+- **Scope is optional when a detail is given.** A request needs at least one
+  scope or one detail; a resource may offer `scopes: []`. A request with
+  neither is `invalid_scope`.
+- A server where no resource declares a type refuses the parameter with
+  `invalid_request`: `authorization_details is not supported by this server`.
+- **Prefer `/par`.** Details in a URL are not integrity protected: they land in
+  logs, history and `Referer`, and the 4 KiB cap applies. Make `/par` mandatory
+  for the clients that use them with `requirePushedAuthorizationRequests`.
+- The device endpoint does not read the parameter yet.
+
+### What the consent screen sees
+
+`oauth.authorize()` and `oauth.request(id)` answer an `AuthorizationView` that
+now always carries `authorizationDetails: readonly OAuthAuthorizationDetail[]`
+(`[]` when the client asked for none). It is a copy: changing it changes
+nothing stored.
+
+```ts
+const view = await oauth.authorize(params);
+// show view.scopes AND every one of view.authorizationDetails
+```
+
+**Render every detail.** `approve` allows all of them by default, so a screen
+that shows only the scopes approves a payment the user never saw. A detail is
+data of the type you declared: render it with the application's own wording
+(the amount, the payee), not as raw JSON.
+
+### How approve narrows
+
+```ts
+await oauth.approve(user, view.requestId, {
+	scopes: ['read'],
+	authorizationDetails: [view.authorizationDetails[0]], // only the first
+});
+```
+
+| `authorizationDetails` | Result |
+| --- | --- |
+| absent | all the details asked |
+| a subset | those, in the request's order; a copy with its keys reordered is the same detail (canonical form) |
+| `[]` | none; the grant is stored with no field |
+| a detail not asked for, or one changed (another `amount`) | `invalid_authorization_details`: `a detail was not asked for: a user may allow fewer details, never more or other ones`; the request stays pending |
+| not an array | `TypeError` |
+
+A consent needs at least one scope or one detail: allowing neither is
+`invalid_scope` (`allow at least one scope or authorization detail, or deny the
+request`), and the request stays pending. To refuse, `deny`.
+
+Only fewer is allowed: an application that wants to add something (the account
+the user picked) cannot yet; that is on the [roadmap](../roadmap.md).
+
+### The grant
+
+The code and the grant hold the allowed details. A grant is one per user, client
+and resource, and a consent **replaces** its details as it replaces its scopes:
+a re-consent that leaves out a detail the standing grant holds (or changes one)
+revokes the grant's tokens first, then opens it again. A second payment consent
+therefore closes the first one's tokens. A consent with no details removes them.
+
+### A store that drops them
+
+After a write that carries details (a request, a grant), or replaces details a
+grant held, the server reads the record once and throws a `TypeError` naming the
+store's class (never a value) when the details did not come back: a store that
+lost them would turn a one-payment grant into a wider one. The code is checked
+by the token endpoint in a later release.
+
 ## Registering a client for types
 
 `oauth.createClient({ authorizationDetailsTypes })` stores the list on the
@@ -149,6 +235,16 @@ without repeats. It is absent otherwise. `oauth.authorizationDetailsTypes` reads
 the same list. See [Endpoints and MCP](endpoints.md#metadata-and-the-issuer).
 
 ## Refusals
+
+At `/authorize` and `/par`, besides the parser's and validator's:
+
+| Code | Message | Cause |
+| --- | --- | --- |
+| `invalid_request` | `authorization_details is not supported by this server` | no resource declares a type |
+| `invalid_authorization_details` | `authorization_details is repeated` | the parameter sent twice |
+| `invalid_scope` | `scope or authorization_details is required: ask for at least one scope this resource offers, or an authorization detail` | neither, on a resource that declares types |
+| `invalid_authorization_details` | `a detail was not asked for: a user may allow fewer details, never more or other ones` | `approve` |
+| `invalid_scope` | `allow at least one scope or authorization detail, or deny the request` | `approve` allows nothing |
 
 Every message a consumer can see, with its cause, is in
 [Troubleshooting](../troubleshooting.md#authorization-details-rfc-9396).

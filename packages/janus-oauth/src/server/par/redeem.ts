@@ -6,6 +6,7 @@ import type {
 	OAuthAuthorizationRequestRecord,
 	OAuthClientRecord,
 } from '../../store/types';
+import { assertRequestDetailsStored } from '../authorization-details/stored';
 import { resolveClient } from '../clients';
 import { fail, OAuthError } from '../errors';
 import type { ServerContext } from '../options';
@@ -65,5 +66,10 @@ export async function redeemPushedRequest(
 		expiresAt: new Date(now.getTime() + ctx.requestMs),
 	};
 	await ctx.store.insertAuthorizationRequest(record);
+	await assertRequestDetailsStored(
+		ctx,
+		record.id,
+		record.authorizationDetails ?? [],
+	);
 	return { record, client };
 }

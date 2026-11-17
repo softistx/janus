@@ -5,6 +5,7 @@
 
 import { z } from 'zod';
 import {
+	type AuthorizationView,
 	createOAuthServer,
 	type OAuthAuthorizationDetail,
 	type OAuthAuthorizationDetailType,
@@ -85,3 +86,35 @@ const noScopes: OAuthResource = {
 	authorizationDetails: { payment: { schema } },
 };
 void noScopes;
+
+// What `approve` takes: details to allow, as details.
+const server = createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources: { 'https://api.example.test/pay': declaring },
+});
+void server.approve({ id: 'u' }, 'r', { authorizationDetails: [detail] });
+// @ts-expect-error authorizationDetails is a list of details, not the wire text
+void server.approve({ id: 'u' }, 'r', { authorizationDetails: '[]' });
+void server.approve({ id: 'u' }, 'r', {
+	// @ts-expect-error each allowed detail needs a type
+	authorizationDetails: [{ amount: 1 }],
+});
+
+// The consent view always carries the details, so a screen cannot forget them.
+declare const view: AuthorizationView;
+const shown: readonly OAuthAuthorizationDetail[] = view.authorizationDetails;
+void shown;
+// @ts-expect-error a hand-built AuthorizationView needs authorizationDetails
+const handBuilt: AuthorizationView = {
+	requestId: 'r',
+	client: { id: 'c', name: 'C' },
+	resource: 'https://api.example.test/pay',
+	scopes: [],
+	redirectUri: 'https://client.example.test/callback',
+	expiresAt: new Date(),
+};
+void handBuilt;
+// @ts-expect-error the view's details are read-only: the consent screen cannot edit what it shows
+view.authorizationDetails.push(detail);
