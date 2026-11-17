@@ -65,11 +65,13 @@ describe('the token exchange grant: delegation', () => {
 					userId: env.owner.id,
 					clientId: 'client-1',
 					scopes: ['read', 'write'],
+					authorizationDetails: [],
 					resource,
 				},
 				actor: null,
 				scopes: ['read'],
 				resource,
+				authorizationDetails: [],
 			},
 		]);
 	});
