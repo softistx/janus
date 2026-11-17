@@ -718,9 +718,9 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 
 ## Authorization details (RFC 9396)
 
-Declaration, parsing and validation only: `/authorize`, the tokens and the other
-endpoints do not read `authorization_details` yet (see the [guide](guide/authorization-details.md)),
-so these refusals are the ones the parser and validator raise when called.
+`/authorize`, `/par` and consent read `authorization_details`; the token endpoint
+and the other endpoints do not yet (see the [guide](guide/authorization-details.md)).
+Refusals at `/authorize` are redirected, at `/par` answered as JSON.
 
 ### `invalid_authorization_details`: `authorization_details is longer than 4096 bytes` / `... 8192 bytes` / `is nested deeper than 8 levels` / `holds more than 16 details` / `writes a key twice in one object` / `holds a number outside the safe range`
 
@@ -768,6 +768,42 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 
 **When:** the detail fails the Standard Schema the resource declared. The count is the schema's issue count; no value is quoted.
 **Fix:** read the schema you wrote (`amount` positive, `currency` three letters, no extra field with `z.strictObject`).
+
+### `invalid_request`: `authorization_details is not supported by this server`
+
+**When:** a request carries `authorization_details` and no resource declares a type.
+**Fix:** declare at least one type on a resource (`resources[url].authorizationDetails`), or stop sending the parameter.
+
+### `invalid_authorization_details`: `authorization_details is repeated`
+
+**When:** the parameter appears twice in the query or body.
+**Fix:** send it once, as one JSON array.
+
+### `invalid_scope`: `scope or authorization_details is required: ask for at least one scope this resource offers, or an authorization detail`
+
+**When:** a request for a resource that declares types has neither a scope nor a detail. (On a resource with no type the older `scope is required: ask for at least one scope this resource offers` stays.)
+**Fix:** send a scope, or an `authorization_details` array.
+
+### `invalid_authorization_details`: `a detail was not asked for: a user may allow fewer details, never more or other ones`
+
+**When:** `approve` is given an `authorizationDetails` element that is not, in canonical form, one of the request's (an extra detail, or an `amount` changed). The request stays pending.
+**Why:** a consent may only narrow what the client asked for and the server validated.
+**Fix:** pass elements of `view.authorizationDetails` (or omit the option to allow all).
+
+### `invalid_scope`: `allow at least one scope or authorization detail, or deny the request`
+
+**When:** the request asked for details and `approve` allows no scope and no detail.
+**Fix:** `deny` to refuse, or allow at least one.
+
+### `TypeError: approve: authorizationDetails must be an array`
+
+**When:** `approve` got an `authorizationDetails` that is not an array.
+
+### `TypeError: approve: the store (<Class>) did not keep the authorizationDetails of a grant: ...` / `authorize: the store (<Class>) did not keep the authorizationDetails of an authorization request: ...`
+
+**When:** the server wrote a request or a grant with details (or replaced a grant's details) and the store read it back with others.
+**Why:** a store that rebuilds records field by field and forgot `authorizationDetails` would silently widen a transaction-scoped grant. The message names the store's class and no value.
+**Fix:** keep the field on `insertAuthorizationRequest`/`findAuthorizationRequest` and `upsertGrant`/`findGrant` (set, replace and remove); run the [conformance cases](guide/store.md#authorization-details).
 
 ### `TypeError: authorizationDetails: a type schema must answer an object that keeps its type`
 

@@ -6,6 +6,8 @@
 
 import { redirectUriMatches } from '../registration/redirect-uri';
 import type { OAuthClientRecord } from '../store/types';
+import { requestedAuthorizationDetails } from './authorization-details/request';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { assertClientGrant } from './client-grants';
 import { dpopJktParam } from './dpop/dpop-jkt';
 import { type Fail, fail } from './errors';
@@ -35,15 +37,46 @@ export function resolveResource(
 	return { url, resource };
 }
 
-/** The `resource` (RFC 8707) and the scopes that resource offers. */
-export function checkTarget(
+/**
+ * The `resource` (RFC 8707), the scopes that resource offers and, when a
+ * `client` is given, the authorization details (RFC 9396) it accepts for it.
+ * A request needs at least one scope or one detail; without a `client` (the
+ * device endpoint, which does not read details yet) it needs a scope.
+ * `maxDetailsBytes` is the cap of the `authorization_details` text.
+ */
+export async function checkTarget(
 	ctx: ServerContext,
 	params: OAuthParams,
 	fail: Fail,
-) {
+	details?: {
+		readonly client: OAuthClientRecord;
+		readonly maxDetailsBytes?: number;
+	},
+): Promise<{
+	readonly resourceUrl: string;
+	readonly scopes: string[];
+	readonly authorizationDetails: OAuthAuthorizationDetail[];
+}> {
 	const resourceUrl =
 		param(params, 'resource', fail('invalid_target')) ?? ctx.defaultResource;
 	const { url: targetUrl, resource } = resolveResource(ctx, resourceUrl, fail);
+
+	const authorizationDetails =
+		details === undefined
+			? []
+			: await requestedAuthorizationDetails(
+					ctx,
+					{
+						params,
+						client: details.client,
+						resourceUrl: targetUrl,
+						resource,
+						...(details.maxDetailsBytes === undefined
+							? {}
+							: { maxBytes: details.maxDetailsBytes }),
+					},
+					fail,
+				);
 
 	const scopeParam = param(params, 'scope', fail('invalid_scope')) ?? '';
 	if (scopeParam.length > MAX_PARAM) {
@@ -51,9 +84,11 @@ export function checkTarget(
 	}
 	const asked = scopeParam.split(' ').filter((scope) => scope !== '');
 	const scopes = [...new Set(asked)];
-	if (scopes.length === 0) {
+	if (scopes.length === 0 && authorizationDetails.length === 0) {
 		throw fail('invalid_scope')(
-			'scope is required: ask for at least one scope this resource offers',
+			resource.authorizationDetails === undefined
+				? 'scope is required: ask for at least one scope this resource offers'
+				: 'scope or authorization_details is required: ask for at least one scope this resource offers, or an authorization detail',
 		);
 	}
 	const unknown = scopes.find((scope) => !resource.scopes.includes(scope));
@@ -62,7 +97,7 @@ export function checkTarget(
 			'a requested scope is not offered for this resource',
 		);
 	}
-	return { resourceUrl: targetUrl, scopes };
+	return { resourceUrl: targetUrl, scopes, authorizationDetails };
 }
 
 /** The PKCE challenge: present, well formed, and `S256`. */
@@ -105,6 +140,8 @@ export interface CheckedAuthorizationParams {
 	/** The resource URL, a key of the server's resources. */
 	readonly resource: string;
 	readonly scopes: string[];
+	/** The validated authorization details (RFC 9396); `[]` when the request has none. */
+	readonly authorizationDetails: OAuthAuthorizationDetail[];
 	readonly challenge: string;
 	readonly nonce: string | undefined;
 	/** The `dpop_jkt` (RFC 9449 §10); `undefined` when absent or `dpop` is unset. */
@@ -126,14 +163,16 @@ export function checkState(params: OAuthParams): string | null {
  * Checks the parameters of an authorization request for `client`. The
  * `redirect_uri` and `state` refusals are always plain (shown, never
  * redirected); every later one is built by `failFor(redirectUri, state)`, so
- * `/authorize` redirects them and `/par` answers them as JSON.
+ * `/authorize` redirects them and `/par` answers them as JSON. `maxDetailsBytes`
+ * caps `authorization_details` (default: the `/authorize` cap, 4 KiB).
  */
-export function checkAuthorizationParams(
+export async function checkAuthorizationParams(
 	ctx: ServerContext,
 	client: OAuthClientRecord,
 	params: OAuthParams,
 	failFor: (redirectUri: string, state: string | null) => Fail,
-): CheckedAuthorizationParams {
+	maxDetailsBytes?: number,
+): Promise<CheckedAuthorizationParams> {
 	const redirectUri = checkRedirectUri(client, params);
 
 	const state = checkState(params);
@@ -144,7 +183,15 @@ export function checkAuthorizationParams(
 		throw later('unsupported_response_type')('response_type must be code');
 	}
 
-	const { resourceUrl, scopes } = checkTarget(ctx, params, later);
+	const { resourceUrl, scopes, authorizationDetails } = await checkTarget(
+		ctx,
+		params,
+		later,
+		{
+			client,
+			...(maxDetailsBytes === undefined ? {} : { maxDetailsBytes }),
+		},
+	);
 	const challenge = checkPkce(params, later);
 	const nonce = param(params, 'nonce', later('invalid_request'));
 	if (nonce !== undefined && nonce.length > MAX_PARAM) {
@@ -158,6 +205,7 @@ export function checkAuthorizationParams(
 		state,
 		resource: resourceUrl,
 		scopes,
+		authorizationDetails,
 		challenge,
 		nonce,
 		dpopJkt,

@@ -471,7 +471,7 @@ The new token is for the same user, holds at most the subject token's live scope
 ### Authorization details (RFC 9396)
 
 A resource declares the rich authorization requests it accepts; a client opts in per type.
-Declaration, parsing and validation only: `/authorize`, consent, tokens, introspection, the device flow and token exchange do not read `authorization_details` yet.
+Declaration, `/authorize`, `/par` and consent: a client sends `authorization_details`, the consent view shows it, `approve` allows a subset. The token endpoint, introspection, JWT access tokens, refresh, the device flow and token exchange do not read it yet.
 
 ```ts
 import { createMemoryOAuthStore, createOAuthServer } from '@softistx/janus-oauth';
@@ -505,7 +505,18 @@ await oauth.createClient({
 });
 ```
 
-[Guide](docs/guide/authorization-details.md): the limits (4 KiB at `/authorize`, 8 KiB elsewhere, 16 details, depth 8, `type` of 1 to 64 characters, `locations` equal to `[resource]`, safe numbers only) and every refusal.
+```ts
+// /authorize or /par: authorization_details=[{"type":"payment","amount":12.5,"currency":"EUR"}], no scope needed
+const view = await oauth.authorize(params);
+view.authorizationDetails; // validated, [] when none: render every one on the consent screen
+
+// allow all of them (the default), or a subset, element by element
+await oauth.approve(user, view.requestId, {
+	authorizationDetails: view.authorizationDetails.slice(0, 1),
+});
+```
+
+[Guide](docs/guide/authorization-details.md): the limits (4 KiB at `/authorize`, 8 KiB at `/par`, 16 details, depth 8, `type` of 1 to 64 characters, `locations` equal to `[resource]`, safe numbers only) and every refusal.
 
 ### The store
 
@@ -638,7 +649,8 @@ example to copy.
 | `oauth.pushAuthorizationRequest(params, credentials?)`, `oauth.pushedAuthorizationRequests`, `OAuthPushedAuthorization`, `OAuthPushedRequestOptions` | Pushed authorization requests (RFC 9126), on the server `createOAuthServer({ pushedAuthorizationRequests: {} })` answers; the method throws an `OAuthError` (`invalid_request`) when the option is unset. `OAuthPushedAuthorization` is the endpoint's answer (`requestUri`, `expiresIn`); `OAuthPushedRequestOptions` is `{ required? }` (`required` defaults to `false`; `true` makes every client push). Options `lifetimes.pushedRequest` (`'60s'`, above zero, not longer than `lifetimes.request`), `endpoints.pushedAuthorizationRequest`; a client's `requirePushedAuthorizationRequests` (`createClient`, the record, registration's `require_pushed_authorization_requests`). `OAuthError` gains the code `invalid_request_uri`. [Guide](docs/guide/par.md) |
 | `OAuthDPoPOptions`, `DPoPReplayCache`, `createMemoryDPoPReplayCache()`, `createDPoPNonces()`, `DPoPNonces`, `replayKey()`, `verifyDPoPProof()`, `jwkThumbprint()`, `DPoPProof`, `DPoPProofCheck`, `DPoPAlgorithm`, `DPoPRequest`, `OAuthAuthentication`, `OAuthRefusal`, `OAuthAuthenticateInput`, `UseDPoPNonceError` | DPoP (RFC 9449), on the server `createOAuthServer({ dpop })` answers. `dpop: { algorithms?, proofLifetime?, required?, nonce?, replay? }` (a `TypeError` unless `replay` or `nonce` is given); the replay port `spend(key, expiresAt)` and its memory reference; `oauth.dpop` (`false` or `{ required, algorithms }`); a client's `dpopBoundAccessTokens` (`createClient`, the record, registration's `dpop_bound_access_tokens`); `principal.jkt`; the trailing `DPoPRequest` (`{ proof, method, url }`) of `exchange`, `exchangeCode`, `exchangeRefreshToken`, `exchangeDeviceCode` and `pushAuthorizationRequest`; `UseDPoPNonceError` is the `OAuthError` of `use_dpop_nonce` and carries the `nonce` for the header. `OAuthError` gains the codes `invalid_dpop_proof` and `use_dpop_nonce`. [Guide](docs/guide/dpop.md) |
 | `TOKEN_EXCHANGE_GRANT`, `OAuthTokenExchangeOptions`, `OAuthTokenExchangeContext`, `OAuthTokenExchangePolicy`, `OAuthTokenActor` | The token exchange grant (RFC 8693), on the server `createOAuthServer({ tokenExchange: { policy } })` answers. `policy(context)` gets `{ clientId, subject: { userId, clientId, scopes, resource }, actor, scopes, resource }` and answers `{ mode: 'delegation' \| 'impersonation', scopes? }` or `null` (`access_denied`); a missing function is a `TypeError`. `OAuthTokenResponse.issued_token_type?` is the access-token URN on this grant only; `OAuthPrincipal.actor?` and `BearerCaller.actor?` are an `OAuthTokenActor` (`{ sub, clientId? }`) for a delegated token, and the stored access token record has the same optional `actor`. Introspection answers `act`. `OAuthServer.tokenExchange` is a `boolean`: true when the grant is served. `OAuthError` gains no code. [Guide](docs/guide/token-exchange.md) |
-| `oauth.authorizationDetailsTypes`, `resources[url].authorizationDetails`, `OAuthAuthorizationDetail`, `OAuthAuthorizationDetailType`, `OAuthAuthorizationDetailTypes`, `OAuthJsonValue`, `canonicalAuthorizationDetails()` | Authorization details (RFC 9396), declaration and storage. A resource declares `authorizationDetails: { [type]: { schema } }` (a Standard Schema); `oauth.authorizationDetailsTypes` is every declared type, sorted, and the metadata's `authorization_details_types_supported` appears only when it is not empty. A client lists the types it may use as `authorizationDetailsTypes` (`createClient`, the record; never implied; each must be declared, else a `TypeError`). `resources[url].scopes` may be `[]` when a type is declared. Parsing and validation refuse with `OAuthError` code `invalid_authorization_details`, which `OAuthErrorCode` gains. The store port now carries `authorizationDetails` on requests, codes, grants, tokens and device authorizations and `authorizationDetailsTypes` on clients (absent when not given), the memory store keeps them, and seven new conformance cases must pass in any store; `canonicalAuthorizationDetails(details)` is the canonical JSON text for a store that keeps them as a string. The flows still do not read the details. [Guide](docs/guide/authorization-details.md), [store](docs/guide/store.md#authorization-details) |
+| `oauth.authorizationDetailsTypes`, `resources[url].authorizationDetails`, `OAuthAuthorizationDetail`, `OAuthAuthorizationDetailType`, `OAuthAuthorizationDetailTypes`, `OAuthJsonValue`, `canonicalAuthorizationDetails()` | Authorization details (RFC 9396), declaration and storage. A resource declares `authorizationDetails: { [type]: { schema } }` (a Standard Schema); `oauth.authorizationDetailsTypes` is every declared type, sorted, and the metadata's `authorization_details_types_supported` appears only when it is not empty. A client lists the types it may use as `authorizationDetailsTypes` (`createClient`, the record; never implied; each must be declared, else a `TypeError`). `resources[url].scopes` may be `[]` when a type is declared. Parsing and validation refuse with `OAuthError` code `invalid_authorization_details`, which `OAuthErrorCode` gains. The store port now carries `authorizationDetails` on requests, codes, grants, tokens and device authorizations and `authorizationDetailsTypes` on clients (absent when not given), the memory store keeps them, and seven new conformance cases must pass in any store; `canonicalAuthorizationDetails(details)` is the canonical JSON text for a store that keeps them as a string. `/authorize`, `/par` and consent read them (see the next row); the rest of the flows do not yet. [Guide](docs/guide/authorization-details.md), [store](docs/guide/store.md#authorization-details) |
+| `AuthorizationView.authorizationDetails`, `ApproveOptions.authorizationDetails` | Authorization details at `/authorize`, `/par` and consent (RFC 9396). A request carries `authorization_details` (4 KiB at `/authorize`, 8 KiB at `/par`); it is validated against the resource's types and the client's `authorizationDetailsTypes`, stored on the request, and shown on the view as a required `authorizationDetails` (`[]` for none; **a breaking type change for a hand-built `AuthorizationView`**). A request needs at least one scope **or** one detail, so a resource may offer `scopes: []`. `approve(who, id, { authorizationDetails })` allows a subset, element by element and compared canonically (all by default); more than asked, or a changed detail, is `invalid_authorization_details`, and no scope and no detail is `invalid_scope`. The code and the grant hold the allowed details; a re-consent **replaces** the grant's, and leaving one out revokes the grant's tokens first. The store is read back once after a write that carries details, and a store that dropped them is a `TypeError`. The token endpoint does not issue them yet. [Guide](docs/guide/authorization-details.md#asking-for-details-and-consenting) |
 | `OAuthDeviceAuthorizations`, `OAuthDeviceAuthorizationRecord`, `OAuthDeviceDecision`, `OAuthDevicePoll`, `OAuthDevicePollExpectation`, `OAUTH_DEVICE_SLOW_DOWN_MS` | The optional store capability of the device grant: four methods, all or none (`insertDeviceAuthorization`, `findDeviceAuthorization`, `decideDeviceAuthorization`, `pollDeviceAuthorization`), the poll's answers, and the 5 000 ms a `slow_down` adds to the interval ([store guide](docs/guide/store.md#device-authorizations-optional-capability)) |
 | `OAuthError` | A refusal in RFC 6749 form: `code` (RFC 8628 adds `authorization_pending`, `slow_down`, `expired_token` and `unauthorized_client`), `status`, `redirectTo`, and `toJSON()` → `{ error, error_description }`. Its description names a shape, never a value the client sent |
 | `NoSigningKeyError` | An `OAuthError` `temporarily_unavailable` (status 503): JWT access tokens are on and the key store holds no `current` key. The token endpoint answers 503; the code is not spent |
@@ -705,7 +717,8 @@ example to copy.
 
 **Consent and scopes** ([guide](docs/guide/authorization.md)):
 
-- A request must ask for at least one scope: `/authorize` and `/device_authorization` without `scope` answer `invalid_scope` (send `scopes_supported`), and a resource declared with `scopes: []` is a wiring `TypeError`.
+- A request must ask for at least one scope: `/authorize` and `/device_authorization` without `scope` answer `invalid_scope` (send `scopes_supported`), and a resource declared with `scopes: []` is a wiring `TypeError` unless it declares an authorization detail type. At `/authorize` and `/par` a request with `authorization_details` needs no scope (the device endpoint still does).
+- **The consent screen must show every authorization detail.** `approve` allows all of `AuthorizationView.authorizationDetails` unless told otherwise, so a screen that renders only the scopes approves an unseen payment. Render each one, and pass the subset the user kept. A re-consent replaces the grant's details and revokes its tokens when it leaves one out.
 - `approve` and `approveDevice` refuse an empty `scopes` with `invalid_scope` before anything is decided, and the request stays pending: allowing nothing is `deny`, never `approve(…, { scopes: [] })`, which used to revoke the grant the user already gave. `approveOAuthRequest` and `approveOAuthDeviceRequest` answer `BAD_USER_INPUT` for `scopes: []`.
 
 **Client authentication and OpenID hooks** ([guide](docs/guide/client-authentication.md#traps)):
@@ -795,7 +808,7 @@ replayable secret.
 - [Token exchange](docs/guide/token-exchange.md) — RFC 8693: enabling it, the request, the policy, `act`, DPoP, revocation, the refusals
 - [Pushed authorization requests](docs/guide/par.md) — RFC 9126: pushing the request, `request_uri`, requiring it per server or client, the errors
 - [Device authorization](docs/guide/device.md) — RFC 8628: the flow, the verification page, polling, the security rules
-- [Authorization details](docs/guide/authorization-details.md) — RFC 9396: declaring types with a Standard Schema, the client opt-in, the limits, the metadata (not used by the flow yet)
+- [Authorization details](docs/guide/authorization-details.md) — RFC 9396: declaring types with a Standard Schema, the client opt-in, the limits, the metadata, the request at `/authorize` and `/par`, consent (the token endpoint does not read it yet)
 - [Signing keys](docs/guide/keys.md) — rotation, the JWKS, writing an adapter
 - [JWT access tokens](docs/guide/jwt.md) — the option, the claims, the JWKS and introspection endpoints, verifying
 - [Several issuers](docs/guide/issuers.md) — `createOAuthIssuers()`, the cache, versions and the traps
@@ -805,7 +818,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**Ninety-one plausible mistakes, ninety-one refused at compile time.**
+**Ninety-five plausible mistakes, ninety-five refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare

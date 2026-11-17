@@ -9,6 +9,8 @@ import type {
 	OAuthAuthorizationRequestRecord,
 	OAuthClientRecord,
 } from '../store/types';
+import { assertRequestDetailsStored } from './authorization-details/stored';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import {
 	checkAuthorizationParams,
 	checkRedirectUri,
@@ -29,6 +31,14 @@ export interface AuthorizationView {
 	readonly resource: string;
 	/** The scopes the client asked for; `approve` may allow a subset. */
 	readonly scopes: readonly string[];
+	/**
+	 * The authorization details (RFC 9396) the client asked for, validated:
+	 * `[]` when it asked for none. **Render every one** on the consent screen:
+	 * `approve` may allow fewer (`authorizationDetails`), never more, and
+	 * allows all of them by default, so a detail the user never saw is
+	 * approved unseen.
+	 */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	readonly redirectUri: string;
 	readonly expiresAt: Date;
 }
@@ -42,6 +52,7 @@ function view(
 		client: { id: client.id, name: client.name },
 		resource: request.resource,
 		scopes: [...request.scopes],
+		authorizationDetails: structuredClone(request.authorizationDetails ?? []),
 		redirectUri: request.redirectUri,
 		expiresAt: request.expiresAt,
 	};
@@ -98,7 +109,7 @@ export async function authorize(
 				: 'pushed authorization request required: push the request to the pushed authorization request endpoint first',
 		);
 	}
-	const checked = checkAuthorizationParams(
+	const checked = await checkAuthorizationParams(
 		ctx,
 		client,
 		params,
@@ -113,6 +124,9 @@ export async function authorize(
 		redirectUri: checked.redirectUri,
 		resource: checked.resource,
 		scopes: checked.scopes,
+		...(checked.authorizationDetails.length === 0
+			? {}
+			: { authorizationDetails: checked.authorizationDetails }),
 		state: checked.state,
 		...(checked.nonce === undefined ? {} : { nonce: checked.nonce }),
 		codeChallenge: checked.challenge,
@@ -122,6 +136,11 @@ export async function authorize(
 		expiresAt: new Date(now.getTime() + ctx.requestMs),
 	};
 	await ctx.store.insertAuthorizationRequest(record);
+	await assertRequestDetailsStored(
+		ctx,
+		record.id,
+		checked.authorizationDetails,
+	);
 	return view(record, client);
 }
 

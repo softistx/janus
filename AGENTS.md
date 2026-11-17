@@ -218,6 +218,14 @@ Declared here so the review agent does not flag them on every pass.
   without its `jkt`. That is an adapter's defect found at call time, never a
   value from a request, and a silent downgrade to a bearer token is worse;
   the message carries the store's class name and no value.
+  An eighth (owner decision D13, RFC 9396 rich authorization requests): the
+  store read-back (`packages/janus-oauth/src/server/authorization-details/stored.ts`)
+  throws a `TypeError` at call time when a store read a request, or a grant,
+  back without the `authorizationDetails` just written, or with a value that
+  is no list of details. Like the seventh it is an adapter's defect found at
+  call time, never a value from a request: a store that drops the details
+  would turn a transaction-scoped grant into a broader one. The message
+  carries the store's class name and no value.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own

@@ -54,7 +54,7 @@ export async function authorizeDevice(
 ): Promise<OAuthDeviceAuthorization> {
 	const device = requireDevice(ctx.device);
 	const client = await deviceClient(ctx, params, credentials);
-	const { resourceUrl, scopes } = checkTarget(ctx, params, fail);
+	const { resourceUrl, scopes } = await checkTarget(ctx, params, fail);
 
 	const { store } = ctx;
 	if (store.insertDeviceAuthorization === undefined) {

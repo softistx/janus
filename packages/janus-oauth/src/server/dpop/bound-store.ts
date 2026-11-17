@@ -31,7 +31,7 @@ export async function assertBoundStored(
 	}
 }
 
-const storeName = (ctx: ServerContext): string =>
+export const storeName = (ctx: ServerContext): string =>
 	ctx.store.constructor.name === 'Object'
 		? 'OAuthStore'
 		: ctx.store.constructor.name;
