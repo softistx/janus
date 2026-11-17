@@ -126,8 +126,13 @@ interface Approval {
 	readonly standing: OAuthGrantRecord | null;
 	readonly scopes: readonly string[];
 	readonly bound: OAuthBound | undefined;
-	/** The authorization details the approval allows; none when absent. */
-	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
+	/**
+	 * The authorization details the grant holds once the approval settles:
+	 * the consented ones, or the standing grant's when the approval named
+	 * none for a request that asked for none. A detail the standing grant
+	 * holds that is missing here narrows it.
+	 */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	readonly now: Date;
 	/** The id the decision named: the standing grant's, or a new one. */
 	readonly grantId: string;
@@ -146,10 +151,7 @@ export async function settleApproval(
 	approval: Approval,
 ): Promise<void> {
 	const { userId, pending, standing, scopes, bound, now, grantId } = approval;
-	// Until the device flow carries details (S6), an approval that passes none
-	// keeps the standing grant's, so it never counts as narrowing them.
-	const details =
-		approval.authorizationDetails ?? standing?.authorizationDetails ?? [];
+	const details = approval.authorizationDetails;
 	assertAllows(scopes, details, 'settleApproval');
 	if (narrowsGrant(standing, scopes, bound, details)) {
 		await ctx.store.revokeGrant(standing.id, now, { spare: approval.spare });

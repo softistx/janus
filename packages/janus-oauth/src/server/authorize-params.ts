@@ -40,8 +40,8 @@ export function resolveResource(
 /**
  * The `resource` (RFC 8707), the scopes that resource offers and, when a
  * `client` is given, the authorization details (RFC 9396) it accepts for it.
- * A request needs at least one scope or one detail; without a `client` (the
- * device endpoint, which does not read details yet) it needs a scope.
+ * A request needs at least one scope or one detail; without a `client` the
+ * parameter is not read and it needs a scope.
  * `maxDetailsBytes` is the cap of the `authorization_details` text.
  */
 export async function checkTarget(
