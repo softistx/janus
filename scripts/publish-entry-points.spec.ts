@@ -1,4 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
 	type EntryPointFs,
 	entryPointTargets,
@@ -41,6 +44,15 @@ describe('entryPointTargets', () => {
 		).toEqual(['dist/cli.js', 'dist/x.js']);
 	});
 
+	test('skips a null export and keeps a bin without a leading ./', () => {
+		expect(
+			entryPointTargets({
+				bin: 'dist/cli.js',
+				exports: { './internal': null, '.': './dist/index.js' },
+			}),
+		).toEqual(['dist/cli.js', 'dist/index.js']);
+	});
+
 	test('a manifest with no entry points has no targets', () => {
 		expect(entryPointTargets({ name: 'x' })).toEqual([]);
 	});
@@ -75,5 +87,27 @@ describe('missingEntryPoints', () => {
 		expect(
 			await missingEntryPoints('/p', fsWith(['/p/dist/index.js'])),
 		).toEqual(['dist/index.d.ts']);
+	});
+});
+
+describe('missingEntryPoints on the real filesystem', () => {
+	const dirs: string[] = [];
+	afterAll(() =>
+		Promise.all(dirs.map((dir) => rm(dir, { recursive: true, force: true }))),
+	);
+
+	test('reports the file that is not on disk', async () => {
+		const dir = await mkdtemp(join(tmpdir(), 'janus-entry-points-'));
+		dirs.push(dir);
+		await Bun.write(
+			join(dir, 'package.json'),
+			JSON.stringify({
+				main: './dist/index.js',
+				types: './dist/index.d.ts',
+			}),
+		);
+		await Bun.write(join(dir, 'dist', 'index.js'), '');
+
+		expect(await missingEntryPoints(dir)).toEqual(['dist/index.d.ts']);
 	});
 });
