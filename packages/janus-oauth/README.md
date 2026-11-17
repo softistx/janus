@@ -471,7 +471,7 @@ The new token is for the same user, holds at most the subject token's live scope
 ### Authorization details (RFC 9396)
 
 A resource declares the rich authorization requests it accepts; a client opts in per type.
-Declaration, `/authorize`, `/par` and consent: a client sends `authorization_details`, the consent view shows it, `approve` allows a subset. The token endpoint (code grant) narrows and issues it, JWT access tokens and introspection carry it, and `principal.authorizationDetails` exposes it. Refresh, the device flow and token exchange do not narrow it yet.
+Declaration, `/authorize`, `/par` and consent: a client sends `authorization_details`, the consent view shows it, `approve` allows a subset. The token endpoint (code and refresh grants) narrows and issues it, JWT access tokens and introspection carry it, and `principal.authorizationDetails` exposes it. The device flow and token exchange do not narrow it yet.
 
 ```ts
 import { createMemoryOAuthStore, createOAuthServer } from '@softistx/janus-oauth';

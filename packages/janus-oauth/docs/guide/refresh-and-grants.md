@@ -30,6 +30,11 @@ new **access** token is narrowed to it (RFC 6749 §6); the new refresh token
 keeps the scopes of the one it replaces, so the client can later ask for them
 again. Both are capped by the scopes the user's grant still allows.
 
+`authorization_details` ([RFC 9396](authorization-details.md#refresh)) follows
+the same rule: a subset of the details the token holds narrows the access
+token, the rotated refresh token keeps them all, and a value outside them is
+`invalid_authorization_details` without spending the token.
+
 ### A client's `grantTypes`
 
 The refresh grant is open only to a client that may use it: its `grantTypes`
