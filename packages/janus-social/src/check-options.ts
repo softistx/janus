@@ -3,7 +3,7 @@
  * `TypeError`, naming the option and never its value (a secret is in there).
  */
 
-import type { ProviderCredentials } from './options';
+import type { OidcSecurityOptions, ProviderCredentials } from './options';
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -77,5 +77,29 @@ function parse(text: string): URL | null {
 		return new URL(text);
 	} catch {
 		return null;
+	}
+}
+
+/** Throws unless `pushedAuthorization` and `dpop` are what the options allow. */
+export function checkSecurity(
+	where: string,
+	options: OidcSecurityOptions,
+): void {
+	const { pushedAuthorization, dpop } = options;
+	if (
+		pushedAuthorization !== undefined &&
+		pushedAuthorization !== 'auto' &&
+		pushedAuthorization !== 'always'
+	) {
+		throw new TypeError(
+			`${where}: "pushedAuthorization" must be 'auto' or 'always'`,
+		);
+	}
+	if (dpop === undefined || dpop === true) return;
+	const algorithm = (dpop as { algorithm?: unknown } | null)?.algorithm;
+	if (algorithm !== 'ES256' && algorithm !== 'EdDSA') {
+		throw new TypeError(
+			`${where}: "dpop" must be true or { algorithm: 'ES256' | 'EdDSA' }`,
+		);
 	}
 }

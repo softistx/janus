@@ -115,3 +115,62 @@ oauth2Provider({
 	// @ts-expect-error — the identity must say whether the e-mail is verified
 	identity: async () => ({ accountId: 'x', email: null }),
 });
+
+// Pushed authorization requests and DPoP: OpenID Connect providers only.
+const idp = 'https://idp.example.test';
+
+// @ts-expect-error — pushedAuthorization is 'auto' or 'always'
+oidcProvider({ ...credentials, issuer: idp, pushedAuthorization: 'sometimes' });
+
+// @ts-expect-error — dpop is true or an algorithm, never false
+oidcProvider({ ...credentials, issuer: idp, dpop: false });
+
+// @ts-expect-error — dpop signs with ES256 or EdDSA
+oidcProvider({ ...credentials, issuer: idp, dpop: { algorithm: 'RS256' } });
+
+// @ts-expect-error — google takes no dpop option
+google({ ...credentials, dpop: true });
+
+// @ts-expect-error — google takes no pushedAuthorization option
+google({ ...credentials, pushedAuthorization: 'always' });
+
+// @ts-expect-error — microsoft takes no dpop option
+microsoft({ ...credentials, dpop: true });
+
+// @ts-expect-error — microsoft takes no pushedAuthorization option
+microsoft({ ...credentials, pushedAuthorization: 'always' });
+
+// @ts-expect-error — github takes no dpop option
+github({ ...credentials, dpop: true });
+
+// @ts-expect-error — github takes no pushedAuthorization option
+github({ ...credentials, pushedAuthorization: 'always' });
+
+oauth2Provider({
+	...credentials,
+	authorizationEndpoint: `${idp}/authorize`,
+	tokenEndpoint: `${idp}/token`,
+	scopes: [],
+	identity: async () => ({ accountId: 'x', email: null, emailVerified: false }),
+	// @ts-expect-error — oauth2Provider takes no dpop option
+	dpop: true,
+});
+
+oauth2Provider({
+	...credentials,
+	authorizationEndpoint: `${idp}/authorize`,
+	tokenEndpoint: `${idp}/token`,
+	scopes: [],
+	identity: async () => ({ accountId: 'x', email: null, emailVerified: false }),
+	// @ts-expect-error — oauth2Provider takes no pushedAuthorization option
+	pushedAuthorization: 'always',
+});
+
+// These keep compiling.
+const secured: SocialProvider[] = [
+	oidcProvider({ ...credentials, issuer: idp, dpop: true }),
+	oidcProvider({ ...credentials, issuer: idp, dpop: { algorithm: 'EdDSA' } }),
+	oidcStepUp({ ...credentials, issuer: idp, pushedAuthorization: 'always' }),
+	clavix({ ...credentials, issuer: idp, pushedAuthorization: 'always' }),
+];
+void secured;

@@ -1,7 +1,7 @@
 /** `oidcStepUp`: an OpenID Connect tenant that enforces a step-up. */
 
 import type { SocialProvider } from '@softistx/janus';
-import { checkCredentials, requireHttps } from './check-options';
+import { checkCredentials, checkSecurity, requireHttps } from './check-options';
 import { identityOf, isTrue } from './claims';
 import { discover } from './discovery';
 import { providerError } from './failure';
@@ -22,11 +22,13 @@ export function oidcStepUp(options: OidcStepUpOptions): SocialProvider {
 	const where = 'oidcStepUp';
 	requireHttps(where, 'issuer', options.issuer);
 	checkCredentials(where, options);
+	checkSecurity(where, options);
 	const { acrValues, maxAge } = options;
 	checkStepUp(where, acrValues, maxAge);
 	const params = stepUpParams(acrValues, maxAge);
 	return createOidcProvider({
 		credentials: options,
+		security: options,
 		scopes: ['openid', 'email', 'profile'],
 		server: discover(options.issuer, transport(options.fetch, options.timeout)),
 		...(Object.keys(params).length === 0

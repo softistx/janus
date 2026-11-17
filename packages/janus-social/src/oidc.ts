@@ -1,7 +1,12 @@
 /** `oidcProvider`: any OpenID Connect provider, by its issuer. */
 
 import type { SocialProvider } from '@softistx/janus';
-import { checkCredentials, checkScopes, requireHttps } from './check-options';
+import {
+	checkCredentials,
+	checkScopes,
+	checkSecurity,
+	requireHttps,
+} from './check-options';
 import { identityOf, isTrue } from './claims';
 import { discover } from './discovery';
 import { createOidcProvider } from './oidc-engine';
@@ -20,9 +25,11 @@ export function oidcProvider(options: OidcProviderOptions): SocialProvider {
 	const where = 'oidcProvider';
 	requireHttps(where, 'issuer', options.issuer);
 	checkCredentials(where, options);
+	checkSecurity(where, options);
 	const scopes = checkScopes(where, options.scopes ?? DEFAULT_SCOPES);
 	return createOidcProvider({
 		credentials: options,
+		security: options,
 		scopes: scopes.includes('openid') ? scopes : ['openid', ...scopes],
 		server: discover(options.issuer, transport(options.fetch, options.timeout)),
 		identity: (claims) =>
