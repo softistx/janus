@@ -1,6 +1,7 @@
 /** The token endpoint's `refresh_token` grant (RFC 6749 §6, RFC 9700 §4.14). */
 
 import { hashOAuthSecret } from '../secrets';
+import { assertTokenDetailsStored } from './authorization-details/stored';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant } from './client-grants';
 import { checkRefreshHolder } from './dpop/binding';
@@ -11,7 +12,7 @@ import { fail, OAuthError } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
-import { standingScopes } from './standing';
+import { standingAccess } from './standing';
 import { openIdOf } from './token-builders';
 import { tokenResponse } from './token-response';
 import { buildTokens } from './tokens';
@@ -81,7 +82,8 @@ export async function exchangeRefreshToken(
 	}
 	// An unbound token stays unbound here, see checkRefreshHolder.
 	checkRefreshHolder(current.jkt, jkt);
-	const allowed = await standingScopes(ctx, current, 'token');
+	const standing = await standingAccess(ctx, current, 'token');
+	const allowed = standing.scopes;
 	const accessScopes = narrowedScopes(scope, allowed);
 
 	const tokens = await buildTokens(ctx, {
@@ -91,6 +93,8 @@ export async function exchangeRefreshToken(
 		resource: current.resource,
 		scopes: allowed,
 		accessScopes,
+		// Kept as the standing grant allows them; the subset parameter is S5's.
+		authorizationDetails: standing.authorizationDetails,
 		...openIdOf(current),
 		now,
 		absoluteExpiresAt: current.absoluteExpiresAt,
@@ -125,5 +129,6 @@ export async function exchangeRefreshToken(
 		throw grantFailed('the grant was revoked');
 	}
 	await assertBoundStored(ctx, tokens.pair);
+	await assertTokenDetailsStored(ctx, tokens.pair);
 	return answer;
 }

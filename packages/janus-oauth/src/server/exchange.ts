@@ -2,6 +2,12 @@
 
 import { hashOAuthSecret } from '../secrets';
 import { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from '../store/types';
+import {
+	askedAuthorizationDetails,
+	narrowedAuthorizationDetails,
+} from './authorization-details/narrow';
+import { assertCodeDetailsKept } from './authorization-details/stored';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant, issuesRefreshToken } from './client-grants';
 import { exchangeDeviceCode } from './device/exchange';
@@ -13,7 +19,7 @@ import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 import { verifyPkce } from './pkce';
 import { exchangeRefreshToken } from './refresh';
-import { standingScopes } from './standing';
+import { standingAccess } from './standing';
 import { exchangeToken } from './token-exchange/exchange';
 import { tokenResponse } from './token-response';
 import { mintForGrant, signingKeyFor, storeTokens } from './tokens';
@@ -31,6 +37,12 @@ export interface OAuthTokenResponse {
 	readonly expires_in: number;
 	/** Space-separated; may be narrower than what the client asked. */
 	readonly scope: string;
+	/**
+	 * The authorization details (RFC 9396 §7) the access token holds: only when
+	 * it holds any, never `[]` or `null`. May be a subset of what was asked
+	 * at consent.
+	 */
+	readonly authorization_details?: readonly OAuthAuthorizationDetail[];
 	/** Only on a token exchange answer (RFC 8693 §2.2.1): always the access-token URN. */
 	readonly issued_token_type?: string;
 }
@@ -70,6 +82,8 @@ export async function exchangeCode(
 		);
 	}
 	const { code, redirectUri, verifier, resource } = codeParams(ctx, params);
+	// Before the code is consumed: a malformed parameter must not burn it.
+	const asked = askedAuthorizationDetails(ctx, params);
 
 	// Before the code is consumed: a wrong secret must not burn it.
 	const client = await authenticateClient(ctx, params, credentials);
@@ -108,7 +122,14 @@ export async function exchangeCode(
 		throw grantFailed('code_verifier does not match the code_challenge');
 	}
 	checkCodeKey(stored.dpopJkt, jkt);
-	const scopes = await standingScopes(ctx, stored, 'code');
+	const standing = await standingAccess(ctx, stored, 'code');
+	assertCodeDetailsKept(ctx, stored, standing.grant);
+	const { scopes } = standing;
+	const accessDetails = narrowedAuthorizationDetails(
+		asked,
+		standing.authorizationDetails,
+		'code',
+	);
 
 	const tokens = await mintForGrant(
 		ctx,
@@ -117,7 +138,11 @@ export async function exchangeCode(
 		signingKey,
 		now,
 		bindingFor(client, jkt),
-		{ refresh: issuesRefreshToken(client) },
+		{
+			refresh: issuesRefreshToken(client),
+			authorizationDetails: standing.authorizationDetails,
+			accessAuthorizationDetails: accessDetails,
+		},
 	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
 		...stored,

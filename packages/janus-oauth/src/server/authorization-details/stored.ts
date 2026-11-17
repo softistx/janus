@@ -1,8 +1,9 @@
 /** A store that drops authorization details would turn a transaction-scoped grant into a broader one. */
 
-import type { OAuthGrantRecord } from '../../store/types';
+import type { OAuthCodeRecord, OAuthGrantRecord } from '../../store/types';
 import { storeName } from '../dpop/bound-store';
 import type { ServerContext } from '../options';
+import type { MintedTokens } from '../tokens';
 import { canonicalAuthorizationDetails } from './canonical';
 import type { OAuthAuthorizationDetail } from './types';
 
@@ -65,5 +66,63 @@ export async function assertRequestDetailsStored(
 		throw new TypeError(
 			`authorize: the store (${storeName(ctx)}) did not keep the authorizationDetails of an authorization request: its insertAuthorizationRequest and findAuthorizationRequest must keep the record's authorizationDetails field`,
 		);
+	}
+}
+
+/**
+ * After a code is consumed, checks it against the grant it opened. The store
+ * has no read that leaves a code unspent, so the one signal is a code with no
+ * details under a grant that holds some and was last written no later than the
+ * code was issued: the consent that issued it carried them, so the store
+ * dropped them. `TypeError` then, naming the store's class and no value. A
+ * later, wider consent writes the grant after the code and is no fault.
+ */
+export function assertCodeDetailsKept(
+	ctx: ServerContext,
+	code: OAuthCodeRecord,
+	grant: OAuthGrantRecord,
+): void {
+	if ((code.authorizationDetails ?? []).length > 0) return;
+	if ((grant.authorizationDetails ?? []).length === 0) return;
+	if (grant.updatedAt.getTime() > code.createdAt.getTime()) return;
+	throw new TypeError(
+		`token: the store (${storeName(ctx)}) did not keep the authorizationDetails of an authorization code: its insertOAuthCode and consumeOAuthCode must keep the record's authorizationDetails field`,
+	);
+}
+
+/**
+ * After minted tokens are stored, reads each that carries details back: a
+ * token that lost them would be honoured as a plain scoped one at the
+ * resource. `TypeError` when the store kept others; one read per token that
+ * holds details, none otherwise.
+ */
+export async function assertTokenDetailsStored(
+	ctx: ServerContext,
+	pair: MintedTokens['pair'],
+): Promise<void> {
+	const { accessToken, refreshToken } = pair;
+	const wrote = (record: { authorizationDetails?: readonly unknown[] }) =>
+		(record.authorizationDetails ?? []).length > 0;
+	if (wrote(accessToken)) {
+		const stored = await ctx.store.findAccessToken(accessToken.tokenHash);
+		if (
+			textOf(stored?.authorizationDetails) !==
+			textOf(accessToken.authorizationDetails)
+		) {
+			throw new TypeError(
+				`token: the store (${storeName(ctx)}) did not keep the authorizationDetails of an access token: its insertAccessToken and findAccessToken must keep the record's authorizationDetails field`,
+			);
+		}
+	}
+	if (refreshToken !== null && wrote(refreshToken)) {
+		const stored = await ctx.store.findRefreshToken(refreshToken.tokenHash);
+		if (
+			textOf(stored?.authorizationDetails) !==
+			textOf(refreshToken.authorizationDetails)
+		) {
+			throw new TypeError(
+				`token: the store (${storeName(ctx)}) did not keep the authorizationDetails of a refresh token: its insertRefreshToken, rotateRefreshToken and findRefreshToken must keep the record's authorizationDetails field`,
+			);
+		}
 	}
 }

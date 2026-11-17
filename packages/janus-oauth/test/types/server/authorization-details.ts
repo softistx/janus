@@ -5,12 +5,18 @@
 
 import { z } from 'zod';
 import {
+	type AccessTokenClaimsContext,
 	type AuthorizationView,
+	type BearerCaller,
 	createOAuthServer,
 	type OAuthAuthorizationDetail,
 	type OAuthAuthorizationDetailType,
 	type OAuthErrorCode,
+	type OAuthIntrospection,
+	type OAuthPrincipal,
 	type OAuthResource,
+	type OAuthTokenResponse,
+	type OAuthTokenResponseContext,
 } from '../../../src/index';
 import { auth, issuer, store } from '../setup';
 
@@ -118,3 +124,66 @@ const handBuilt: AuthorizationView = {
 void handBuilt;
 // @ts-expect-error the view's details are read-only: the consent screen cannot edit what it shows
 view.authorizationDetails.push(detail);
+
+// What the token holds: the principal, the caller and the hook contexts always carry the details, so an API cannot forget them.
+declare const principal: OAuthPrincipal;
+const held: readonly OAuthAuthorizationDetail[] =
+	principal.authorizationDetails;
+void held;
+// @ts-expect-error a hand-built OAuthPrincipal needs authorizationDetails
+const handPrincipal: OAuthPrincipal = {
+	userId: 'u',
+	clientId: 'c',
+	clientName: null,
+	grantId: 'g',
+	scopes: [],
+	bound: null,
+	jkt: null,
+};
+void handPrincipal;
+// @ts-expect-error the principal's details are read-only: an API cannot edit what the token holds
+principal.authorizationDetails.push(detail);
+
+declare const caller: BearerCaller;
+// @ts-expect-error a hand-built BearerCaller needs authorizationDetails
+const handCaller: BearerCaller = {
+	kind: 'oauth',
+	id: 'g',
+	name: 'C',
+	userId: 'u',
+	scopes: [],
+	bound: null,
+};
+void handCaller;
+void caller.authorizationDetails;
+
+// The claims hook sees a copy it cannot grow, and the token response hook the same.
+declare const claimsContext: AccessTokenClaimsContext;
+// @ts-expect-error the claims hook's details are read-only
+claimsContext.authorizationDetails.push(detail);
+declare const responseContext: OAuthTokenResponseContext;
+// @ts-expect-error the tokenResponse hook's details are read-only
+responseContext.authorizationDetails.push(detail);
+
+// The answers: the token response and the introspection carry the details as a list of details, only when the token is active.
+const answer: OAuthTokenResponse = {
+	access_token: 'a',
+	token_type: 'Bearer',
+	expires_in: 1,
+	scope: '',
+	authorization_details: [detail],
+};
+void answer;
+const wrongAnswer: OAuthTokenResponse = {
+	access_token: 'a',
+	token_type: 'Bearer',
+	expires_in: 1,
+	scope: '',
+	// @ts-expect-error the token response's authorization_details is a list of details, not the wire text
+	authorization_details: '[]',
+};
+void wrongAnswer;
+declare const introspected: OAuthIntrospection;
+// @ts-expect-error an inactive introspection answer carries no authorization_details
+void introspected.authorization_details;
+if (introspected.active) void introspected.authorization_details;

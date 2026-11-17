@@ -8,6 +8,7 @@ import type {
 	OAuthGrantRecord,
 	OAuthOpenIdFields,
 } from '../store/types';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { clientInfo, type OAuthClientInfo } from './client-auth';
 import { resolveClient } from './clients';
 import { OAuthError } from './errors';
@@ -15,13 +16,14 @@ import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import type { MintedTokens } from './tokens';
 
-/** The fields of RFC 6749 §5.1 the server owns: the hook cannot set them. */
+/** The fields of RFC 6749 §5.1 (and `authorization_details`, RFC 9396 §7) the server owns: the hook cannot set them. */
 export const STANDARD_TOKEN_FIELDS = [
 	'access_token',
 	'token_type',
 	'expires_in',
 	'refresh_token',
 	'scope',
+	'authorization_details',
 ] as const;
 
 /**
@@ -46,6 +48,8 @@ export interface OAuthTokenResponseContext extends OAuthOpenIdFields {
 	readonly user: { readonly id: string };
 	/** The scopes of the access token. */
 	readonly scopes: readonly string[];
+	/** The authorization details (RFC 9396) of the access token, `[]` for none; a copy. */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	readonly resource: string;
 	readonly grant: OAuthGrantRecord;
 	/** When the tokens are issued: the server's clock. */
@@ -109,6 +113,7 @@ export async function tokenResponse(
 	scopes: readonly string[],
 	input: TokenResponseInput,
 ): Promise<OAuthTokenResponse> {
+	const details = tokens.pair.accessToken.authorizationDetails ?? [];
 	const standard: OAuthTokenResponse = {
 		access_token: tokens.accessToken,
 		token_type: tokens.pair.accessToken.jkt === undefined ? 'Bearer' : 'DPoP',
@@ -120,6 +125,9 @@ export async function tokenResponse(
 			? {}
 			: { refresh_token: tokens.refreshToken }),
 		scope: scopes.join(' '),
+		...(details.length === 0
+			? {}
+			: { authorization_details: structuredClone([...details]) }),
 	};
 	if (ctx.tokenResponse === null) return standard;
 
@@ -143,6 +151,7 @@ export async function tokenResponse(
 			issuer: ctx.issuer,
 			user: { id: input.userId },
 			scopes: [...scopes],
+			authorizationDetails: structuredClone([...details]),
 			resource: input.resource,
 			grant: copyOfGrant(grant),
 			issuedAt: input.now,

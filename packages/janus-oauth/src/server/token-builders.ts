@@ -16,6 +16,7 @@ import type {
 	OAuthRefreshTokenRecord,
 	OAuthTokenActor,
 } from '../store/types';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import type { ServerContext } from './options';
 
 export interface TokenBasis extends OAuthOpenIdFields {
@@ -27,6 +28,10 @@ export interface TokenBasis extends OAuthOpenIdFields {
 	readonly scopes: readonly string[];
 	/** A narrower set for the access token only (RFC 6749 §6). */
 	readonly accessScopes?: readonly string[];
+	/** The authorization details (RFC 9396) of the refresh token, and of the access token unless `accessAuthorizationDetails` narrows it; absent means none. */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
+	/** A narrower set for the access token only (RFC 9396 §6.1). */
+	readonly accessAuthorizationDetails?: readonly OAuthAuthorizationDetail[];
 	readonly now: Date;
 	/** The key to sign with (JWT format); resolved here when omitted. Resolve it before consuming anything. */
 	readonly signingKey?: SigningKeyRecord;
@@ -58,6 +63,8 @@ export async function buildAccess(
 	basis: TokenBasis,
 ): Promise<{ accessToken: string; record: OAuthAccessTokenRecord }> {
 	const accessScopes = [...(basis.accessScopes ?? basis.scopes)];
+	const accessDetails =
+		basis.accessAuthorizationDetails ?? basis.authorizationDetails ?? [];
 	const accessExpiresAt = new Date(
 		basis.now.getTime() + (basis.lifetimeMs ?? ctx.accessTokenMs),
 	);
@@ -84,7 +91,13 @@ export async function buildAccess(
 							clientId: basis.clientId,
 							scopes: accessScopes,
 							audience: basis.resource,
+							authorizationDetails: structuredClone([...accessDetails]),
 						})),
+						...(accessDetails.length === 0
+							? {}
+							: {
+									authorization_details: structuredClone([...accessDetails]),
+								}),
 						...(basis.jkt === undefined ? {} : { cnf: { jkt: basis.jkt } }),
 						...(basis.actor === undefined
 							? {}
@@ -96,6 +109,7 @@ export async function buildAccess(
 		record: {
 			...sharedFields(basis),
 			scopes: accessScopes,
+			...detailsOf(accessDetails),
 			tokenHash: hashOAuthSecret(accessToken),
 			expiresAt: accessExpiresAt,
 			...(basis.jkt === undefined ? {} : { jkt: basis.jkt }),
@@ -114,6 +128,7 @@ export function buildRefresh(
 		refreshToken,
 		record: {
 			...sharedFields(basis),
+			...detailsOf(basis.authorizationDetails ?? []),
 			tokenHash: hashOAuthSecret(refreshToken),
 			expiresAt: new Date(
 				Math.min(
@@ -127,6 +142,12 @@ export function buildRefresh(
 		},
 	};
 }
+
+/** The record's `authorizationDetails` field: a deep copy, and no key when there are none. */
+const detailsOf = (details: readonly OAuthAuthorizationDetail[]) =>
+	details.length === 0
+		? {}
+		: { authorizationDetails: structuredClone([...details]) };
 
 const sharedFields = (basis: TokenBasis) => ({
 	...openIdOf(basis),

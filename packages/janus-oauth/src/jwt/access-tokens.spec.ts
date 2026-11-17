@@ -90,6 +90,7 @@ describe('JWT access tokens (RFC 9068)', () => {
 				clientName: 'Example client',
 				grantId,
 				scopes: ['read'],
+				authorizationDetails: [],
 				bound: null,
 				jkt: null,
 			});

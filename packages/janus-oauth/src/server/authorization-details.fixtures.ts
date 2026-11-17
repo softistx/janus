@@ -1,7 +1,16 @@
 /** The authorization details flow specs' shared setup. Specs only: no case lives here. */
 
 import { z } from 'zod';
-import { clientId, redirectUri, resource, setup } from '../../test/flow';
+import {
+	ada,
+	clientId,
+	codeOf,
+	query,
+	redirectUri,
+	resource,
+	setup,
+} from '../../test/flow';
+import type { OAuthAuthorizationDetail } from './authorization-details';
 
 /** A client that never opted in to a type. */
 export const plainId = 'plain-1';
@@ -70,4 +79,37 @@ export async function detailsSetup(
 		expiresAt: null,
 	});
 	return env;
+}
+
+type Env = Awaited<ReturnType<typeof detailsSetup>>;
+
+/**
+ * Signs `ada` in and runs `/authorize` with `details` (the wire parameter, and
+ * `scope` unless it is `undefined`), then `approve` (all of them, or `allow`):
+ * the code that opens the grant, and the ids to inspect it.
+ */
+export async function consented(
+	env: Env,
+	input: {
+		readonly details: readonly object[];
+		readonly scope?: string | undefined;
+		readonly allow?: readonly OAuthAuthorizationDetail[];
+	},
+) {
+	const user = await env.auth.create(ada);
+	const { requestId } = await env.oauth.authorize(
+		query({
+			authorization_details:
+				input.details.length === 0 ? undefined : wire(...input.details),
+			scope: 'scope' in input ? input.scope : 'read',
+		}),
+	);
+	const { redirectTo, grantId } = await env.oauth.approve(
+		user,
+		requestId,
+		input.allow === undefined
+			? undefined
+			: { authorizationDetails: input.allow },
+	);
+	return { user, grantId, code: codeOf(redirectTo) };
 }

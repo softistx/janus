@@ -2,6 +2,7 @@
 
 import type { OAuthBound, OAuthTokenActor } from '../store/types';
 import { resolveAccessToken } from './access';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { boundOf } from './bound';
 import { type OAuthRefusal, resourceProofJkt } from './dpop/resource';
 import type { ServerContext } from './options';
@@ -16,6 +17,13 @@ export interface OAuthPrincipal {
 	readonly clientName: string | null;
 	readonly grantId: string;
 	readonly scopes: readonly string[];
+	/**
+	 * The authorization details (RFC 9396) the token holds that the grant still
+	 * allows, read on each call; `[]` for none. A token may hold details and no
+	 * scope: enforce each detail it names (its amount, account…), the server
+	 * only keeps them standing.
+	 */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	/**
 	 * The object the user bound the grant to at consent (`approve`'s `bound`),
 	 * read from the grant on each call; `null` for a grant bound to none. The
@@ -74,6 +82,7 @@ const refuse = (
  * - no credentials: `{ scheme: 'Bearer', error: 'invalid_request' }`;
  * - a token that is unknown, lapsed, revoked, for another resource, its user
  *   gone or deactivated, or its grant revoked or allowing none of its scopes
+ *   and none of its authorization details
  *   (the grant is looked up on each call; a JWT access token must also carry
  *   a signature of a key still published): `invalid_token`;
  * - a DPoP-bound token sent as `Bearer`, or an unbound one as `DPoP`:
@@ -126,6 +135,7 @@ export async function authenticateRequest(
 			clientName: client?.name ?? null,
 			grantId: found.token.grantId,
 			scopes: found.scopes,
+			authorizationDetails: structuredClone([...found.authorizationDetails]),
 			bound: boundOf(found.grant),
 			jkt,
 			...(found.token.actor === undefined

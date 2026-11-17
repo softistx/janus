@@ -3,6 +3,7 @@
 import { importJWK, SignJWT } from 'jose';
 import type { SigningKeyStore } from '../keys/store';
 import type { SigningKeyRecord } from '../keys/types';
+import type { OAuthAuthorizationDetail } from '../server/authorization-details/types';
 import { NoSigningKeyError } from '../server/errors';
 
 /** The `typ` header of an access token JWT (RFC 9068 §2.1). */
@@ -34,6 +35,7 @@ export const RESERVED_ACCESS_TOKEN_CLAIMS = [
 	'cnf',
 	'act',
 	'may_act',
+	'authorization_details',
 ] as const;
 
 /** The `act` claim of a delegated access token (RFC 8693 §4.1): who acts, and through which client. */
@@ -56,6 +58,12 @@ export interface AccessTokenClaimsContext {
 	readonly scopes: readonly string[];
 	/** The resource the token is for: the `aud` claim. */
 	readonly audience: string;
+	/**
+	 * The authorization details (RFC 9396) the token holds: its
+	 * `authorization_details` claim, `[]` for none. A copy; the hook cannot set
+	 * the claim itself.
+	 */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 }
 
 /**

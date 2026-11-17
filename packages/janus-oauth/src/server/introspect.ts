@@ -2,6 +2,7 @@
 
 import { actClaim } from '../jwt/sign';
 import { resolveAccessToken } from './access';
+import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
@@ -24,6 +25,11 @@ export type OAuthIntrospection =
 			/** The resource. */
 			readonly aud: string;
 			readonly iss: string;
+			/**
+			 * Only when the token holds details that the grant still allows
+			 * (RFC 9396 §9.2): never `[]`.
+			 */
+			readonly authorization_details?: readonly OAuthAuthorizationDetail[];
 			/** Only for a JWT access token. */
 			readonly jti?: string;
 			/** Only for a DPoP-bound token (RFC 9449 §6.2): the key's thumbprint. */
@@ -80,6 +86,13 @@ export async function introspect(
 		sub: token.userId,
 		aud: token.resource,
 		iss: ctx.issuer,
+		...(found.authorizationDetails.length === 0
+			? {}
+			: {
+					authorization_details: structuredClone([
+						...found.authorizationDetails,
+					]),
+				}),
 		...(found.jti === null ? {} : { jti: found.jti }),
 		...(jkt === null ? {} : { cnf: { jkt } }),
 		...(token.actor === undefined ? {} : { act: actClaim(token.actor) }),
