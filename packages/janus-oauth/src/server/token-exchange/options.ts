@@ -1,5 +1,6 @@
 /** The token exchange options (RFC 8693), checked once at wiring time. */
 
+import type { OAuthAuthorizationDetail } from '../authorization-details/types';
 import type { OAuthServerOptions } from '../options';
 
 /** Who a token exchange acts for: the user behind the subject token and what that token holds. */
@@ -10,6 +11,8 @@ export interface OAuthTokenExchangeSubject {
 	readonly clientId: string;
 	/** The scopes the subject token holds now. */
 	readonly scopes: readonly string[];
+	/** The authorization details (RFC 9396) the subject token holds now; `[]` for none. */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	/** The resource the subject token is for. */
 	readonly resource: string;
 }
@@ -33,14 +36,25 @@ export interface OAuthTokenExchangeContext {
 	readonly scopes: readonly string[];
 	/** The resource the request asks for (the subject token's when it names none). */
 	readonly resource: string;
+	/**
+	 * The authorization details the new token inherits unless the policy narrows
+	 * them: the subject's when `resource` is the subject's own, else `[]`.
+	 */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 }
 
-/** What the policy allows. `scopes` can only narrow the request's scopes. */
+/** What the policy allows. `scopes` and `authorizationDetails` can only narrow. */
 export interface OAuthTokenExchangePolicy {
 	/** `'delegation'` mints a token carrying `act`; `'impersonation'` mints one that does not. */
 	readonly mode: 'delegation' | 'impersonation';
 	/** The most the minted token may hold; absent keeps the request's scopes. */
 	readonly scopes?: readonly string[];
+	/**
+	 * The details the minted token may hold, each one of the context's
+	 * `authorizationDetails` (compared canonically); `[]` drops them all and
+	 * absent keeps them. A detail the context did not hold is a `TypeError`.
+	 */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 }
 
 /** `createOAuthServer({ tokenExchange })`: turns on the token exchange grant. */
