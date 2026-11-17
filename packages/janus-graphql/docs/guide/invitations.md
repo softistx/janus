@@ -223,7 +223,7 @@ invitationResolvers({
 
 | Code | Status | When |
 | --- | --- | --- |
-| `INVITATION_INVALID` | 400 | A bad input (`extensions.field` names it), or a code that names no pending, unlapsed invitation: unknown, accepted, revoked, lapsed, with nothing to tell them apart |
+| `INVITATION_INVALID` | 400 | A bad input (`extensions.field` names it), or a code that names no pending, unlapsed invitation: unknown, accepted, revoked, lapsed: `extensions.reason` is `unknown`, `expired`, `accepted` or `revoked` (a deactivated user, a taken login and a lost race stay `unknown`) |
 | `INVITATION_LIMIT` | 409 | The scope holds `maxPending` invitations; `extensions.maxActive` |
 | `INVITATION_NOT_PENDING` | 409 | `resendInvitation` or `revokeInvitation` of an accepted or revoked invitation |
 | `INVITATION_REFUSED` | 403 | `acceptInvitation` refused by the `beforeAccept` hook of `invitations`; nothing was written, the invitation is still pending (`Forbidden`) |
