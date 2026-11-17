@@ -9,9 +9,10 @@ validator refuse.
 > **Read from `/authorize` to the resource.** The token endpoint exchanges a
 > code that holds details (a code with details and no scope exchanges), issues
 > `authorization_details` in its answer and in a JWT access token, introspection
-> reports them and `principal.authorizationDetails` carries them. Refresh, the
-> device flow and token exchange pass the standing details through but do not
-> narrow or ask for them yet. See the [roadmap](../roadmap.md).
+> reports them and `principal.authorizationDetails` carries them. Token
+> exchange hands them on (see [Token exchange](#token-exchange)). Refresh and
+> the device flow pass the standing details through but do not narrow or ask
+> for them yet. See the [roadmap](../roadmap.md).
 
 ## The smallest declaration
 
@@ -276,6 +277,30 @@ dropped from the token, and a code with nothing left is `invalid_grant`.
 The answer carries `authorization_details` (RFC 9396 section 7) only when the
 token holds some. It is a standard token field, so the `tokenResponse` hook
 cannot set it; the hook's context gains a required `authorizationDetails` copy.
+
+## Token exchange
+
+A [token exchange](token-exchange.md) (RFC 8693) never takes `authorization_details`: a request that sends it is `invalid_request`. The new token **inherits** the subject token's live details when it stays on the subject's own resource, and the policy may **narrow** them. Aimed at another resource, it **drops** them: a transaction-scoped token is never re-targeted at an API the policy did not reason about.
+
+```ts
+import type { OAuthTokenExchangeOptions } from '@softistx/janus-oauth';
+
+const tokenExchange: OAuthTokenExchangeOptions = {
+	policy({ clientId, subject, authorizationDetails }) {
+		if (clientId !== 'payments-service' || subject.clientId !== 'web-app') return null;
+		return {
+			mode: 'delegation',
+			// keep the payments, drop every other type
+			authorizationDetails: authorizationDetails.filter((d) => d.type === 'payment'),
+		};
+	},
+};
+```
+
+- `context.subject.authorizationDetails` is what the subject token holds now (`[]` for none); `context.authorizationDetails` is what the new token would inherit: the same list on the subject's resource, `[]` on another.
+- The answer's `authorizationDetails` can only narrow: each element must be one of the context's, compared canonically. `[]` drops them all, absent keeps them. A detail the context did not hold is a `TypeError` (your wiring is wrong, not the request).
+- A subject token that holds details and no scope exchanges for the same resource: the new token holds the details and no scope (`scope` is `''`). A re-target of such a token is `invalid_scope`, since nothing is left to carry.
+- The exchanging client's `authorizationDetailsTypes` is not consulted: the policy is the gate.
 
 ## JWT, introspection and the resource
 
