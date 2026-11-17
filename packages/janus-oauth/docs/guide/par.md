@@ -116,7 +116,13 @@ The same as `/authorize`, in the same way, against the same client:
   and `state` is at most 1024 characters;
 - the client may use the `authorization_code` grant, `response_type=code`;
 - `resource` and `scope` (`invalid_target`, `invalid_scope`);
-- a PKCE `S256` challenge; a `nonce`, when sent.
+- a PKCE `S256` challenge; a `nonce`, when sent;
+- `authorization_details`, when sent (RFC 9396), with the same checks as at
+  `/authorize` (declared type, the client's `authorizationDetailsTypes`, the
+  type's schema), up to 8 KiB here against 4 KiB in a URL, so push the details
+  rather than put them in the query: see
+  [Authorization details](authorization-details.md#the-request). The pushed
+  details are what the later `/authorize?request_uri=` carries.
 
 **An error is never redirected.** The client is talking to the server directly,
 so every refusal is a JSON `400` (or `401` for `invalid_client`) with `error` and

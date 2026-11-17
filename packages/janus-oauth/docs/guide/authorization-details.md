@@ -6,13 +6,12 @@ letting a client opt in to them, asking for them at `/authorize` and `/par`,
 showing them on the consent screen, and knowing what the parser and the
 validator refuse.
 
-> **Read from `/authorize` to the resource.** The token endpoint exchanges a
-> code that holds details (a code with details and no scope exchanges), issues
-> `authorization_details` in its answer and in a JWT access token, introspection
-> reports them and `principal.authorizationDetails` carries them. Every
-> flow narrows them: code, refresh, token exchange (which hands them on, see
-> [Token exchange](#token-exchange)) and the device flow (see
-> [The device flow](#the-device-flow)). See the [roadmap](../roadmap.md).
+> **Where details travel.** A client asks at `/authorize`, `/par` or the device
+> endpoint; the user allows all of them or a subset; the code, the refresh
+> token, the device flow and a [token exchange](token-exchange.md) can only
+> narrow them; the token endpoint, a JWT access token, introspection and
+> `principal.authorizationDetails` report what is left. Each step has a section
+> below.
 
 ## The smallest declaration
 
@@ -161,7 +160,8 @@ GET /authorize?response_type=code&client_id=bank-app&redirect_uri=...&resource=h
   `invalid_request`: `authorization_details is not supported by this server`.
 - **Prefer `/par`.** Details in a URL are not integrity protected: they land in
   logs, history and `Referer`, and the 4 KiB cap applies. Make `/par` mandatory
-  for the clients that use them with `requirePushedAuthorizationRequests`.
+  for the clients that use them with `requirePushedAuthorizationRequests`
+  (see [Pushed authorization requests](par.md#requiring-it)).
 - The device endpoint reads it too: see [The device flow](#the-device-flow).
 
 ### What the consent screen sees
@@ -394,6 +394,22 @@ if ('ok' in result) {
 
 - **The JWT claim shows the client the details**: anyone who holds the token
   can read `authorization_details`. Keep a detail to what the holder may know.
+
+## Revocation
+
+A token's details live and die with its grant, so everything that revokes the
+grant (the user revoking the application, `oauth.grants.revoke`, `revokeAll`,
+`revokeForClient`, a replayed code) closes every token that holds them.
+
+A re-consent that leaves out a detail the grant held (or changes one) revokes
+the grant's tokens before it opens the grant again, see [The grant](#the-grant).
+Tokens are also checked against the grant on every use, so a detail the grant no
+longer allows is never reported, and a token left with no scope and no detail is
+not live: introspection answers `active: false`.
+
+```ts
+await oauth.grants.revoke(user, grantId); // every token holding the payment stops working
+```
 
 ## Registering a client for types
 

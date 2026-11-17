@@ -472,8 +472,7 @@ The new token is for the same user, holds at most the subject token's live scope
 
 ### Authorization details (RFC 9396)
 
-A resource declares the rich authorization requests it accepts; a client opts in per type.
-Declaration, `/authorize`, `/par` and consent: a client sends `authorization_details`, the consent view shows it, `approve` allows a subset. The token endpoint (code and refresh grants) narrows and issues it, JWT access tokens and introspection carry it, and `principal.authorizationDetails` exposes it. Token exchange inherits the subject's details on the same resource, lets the policy narrow them and drops them on another resource (the request may not send the parameter). The device flow asks for it (`/device_authorization`, 8 KiB) and `approveDevice` narrows it: every flow narrows it.
+A resource declares the rich authorization requests it accepts (a payment of this amount to this account, rather than a scope); a client opts in per type. A client sends `authorization_details` at `/authorize`, `/par` or the device endpoint, the consent view shows it and `approve` or `approveDevice` allows a subset. The token endpoint (code and refresh grants) narrows and issues it, JWT access tokens and introspection carry it, and `principal.authorizationDetails` exposes it. Token exchange inherits the subject's details on the same resource, lets the policy narrow them and drops them on another resource. Every flow can only narrow, never widen.
 
 ```ts
 import { createMemoryOAuthStore, createOAuthServer } from '@softistx/janus-oauth';
@@ -720,6 +719,7 @@ example to copy.
 **Consent and scopes** ([guide](docs/guide/authorization.md)):
 
 - A request must ask for at least one scope: `/authorize` and `/device_authorization` without `scope` answer `invalid_scope` (send `scopes_supported`), and a resource declared with `scopes: []` is a wiring `TypeError` unless it declares an authorization detail type. At `/authorize` and `/par` a request with `authorization_details` needs no scope (the device endpoint reads details too, up to 8 KiB).
+- **A JWT access token shows its details to whoever holds it.** With `accessTokens: { format: 'jwt' }` the `authorization_details` claim is readable by the client and anyone it hands the token to: keep a detail to what the holder may know (payee names and account numbers are personal data). Put details in `/par` rather than in the `/authorize` URL, which logs and history keep.
 - **The consent screen must show every authorization detail.** `approve` allows all of `AuthorizationView.authorizationDetails` unless told otherwise, so a screen that renders only the scopes approves an unseen payment. Render each one, and pass the subset the user kept. A re-consent replaces the grant's details and revokes its tokens when it leaves one out.
 - `approve` and `approveDevice` refuse an empty `scopes` with an explicitly empty `authorizationDetails` (`{ scopes: [], authorizationDetails: [] }`) with `invalid_scope` before anything is decided, and the request stays pending; `{ scopes: [] }` alone is the consent "no scope", which a request that asked for details allows (the token then carries the details only), and which is refused as `invalid_scope` when nothing else is allowed: allowing nothing is `deny`, never `approve(…, { scopes: [] })`, which used to revoke the grant the user already gave. `approveOAuthRequest` answers `BAD_USER_INPUT` for `scopes: []`. `approveOAuthDeviceRequest` answers it before the lookup, whatever the code, for `scopes: []` with no non-empty `authorizationDetails` selected; a request that asked only for details is approved by omitting `scopes`, or with `scopes: []` and a non-empty selection, and whatever `approveDevice` refuses after the lookup is `NOT_FOUND`.
 
@@ -811,7 +811,7 @@ replayable secret.
 - [Token exchange](docs/guide/token-exchange.md) — RFC 8693: enabling it, the request, the policy, `act`, DPoP, revocation, the refusals
 - [Pushed authorization requests](docs/guide/par.md) — RFC 9126: pushing the request, `request_uri`, requiring it per server or client, the errors
 - [Device authorization](docs/guide/device.md) — RFC 8628: the flow, the verification page, polling, the security rules
-- [Authorization details](docs/guide/authorization-details.md) — RFC 9396: declaring types with a Standard Schema, the client opt-in, the limits, the metadata, the request at `/authorize` and `/par`, consent, the token endpoint, the JWT claim, introspection and the principal
+- [Authorization details](docs/guide/authorization-details.md) — RFC 9396: declaring types with a Standard Schema, the client opt-in, the limits, the request at `/authorize`, `/par` and the device endpoint, consent, the token endpoint, refresh, token exchange, revocation, the JWT claim, introspection, the principal and the refusals
 - [Signing keys](docs/guide/keys.md) — rotation, the JWKS, writing an adapter
 - [JWT access tokens](docs/guide/jwt.md) — the option, the claims, the JWKS and introspection endpoints, verifying
 - [Several issuers](docs/guide/issuers.md) — `createOAuthIssuers()`, the cache, versions and the traps
