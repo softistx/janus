@@ -42,6 +42,17 @@ async function closeTokens(
 	await collections.refresh.updateMany(open, stamp);
 }
 
+/** The members of a grant a consent without them removes. */
+const unsetOf = (document: {
+	readonly bound?: unknown;
+	readonly authorizationDetails?: unknown;
+}) => [
+	...(document.bound === undefined ? ['bound' as const] : []),
+	...(document.authorizationDetails === undefined
+		? ['authorizationDetails' as const]
+		: []),
+];
+
 function upsertGrant(
 	{ collections, partition }: Ctx,
 	grant: OAuthGrantRecord,
@@ -69,15 +80,23 @@ function upsertGrant(
 							...(document.bound === undefined
 								? {}
 								: { bound: document.bound }),
+							...(document.authorizationDetails === undefined
+								? {}
+								: { authorizationDetails: document.authorizationDetails }),
 						},
 						$setOnInsert: {
 							_id: document._id,
 							createdAt: document.createdAt,
 						},
-						// The new grant's bound object replaces the old one, or none.
-						...(document.bound === undefined
-							? { $unset: { bound: '' as const } }
-							: {}),
+						// The new grant's bound object and details replace the old
+						// ones, or none.
+						...(unsetOf(document).length === 0
+							? {}
+							: {
+									$unset: Object.fromEntries(
+										unsetOf(document).map((k) => [k, '']),
+									),
+								}),
 					},
 					{ upsert: true, returnDocument: 'after' },
 				);

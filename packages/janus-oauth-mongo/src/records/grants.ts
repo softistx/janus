@@ -2,6 +2,7 @@ import type { Id } from '@softistx/janus';
 import type { OAuthGrantRecord } from '@softistx/janus-oauth';
 import type { DocumentOf } from '@softistx/mongo';
 import type { oauthGrants } from '../collections';
+import { detailsFromDocument, detailsToDocument } from '../details-field';
 import { date, dateOrNull } from '../record-fields';
 
 export type GrantDocument = DocumentOf<typeof oauthGrants>;
@@ -18,6 +19,7 @@ export const toGrantDocument = (r: OAuthGrantRecord): GrantDocument => ({
 	...(r.bound === undefined
 		? {}
 		: { bound: { type: r.bound.type, id: r.bound.id } }),
+	...detailsToDocument(r),
 });
 
 export const toGrant = (d: GrantDocument): OAuthGrantRecord => ({
@@ -32,4 +34,5 @@ export const toGrant = (d: GrantDocument): OAuthGrantRecord => ({
 	...(d.bound === undefined
 		? {}
 		: { bound: { type: d.bound.type, id: d.bound.id } }),
+	...detailsFromDocument(d),
 });

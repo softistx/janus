@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing yet.
+- **Authorization details** — the store keeps RFC 9396 `authorizationDetails` and the clients' `authorizationDetailsTypes` (slice 2 of the rich authorization requests, [#508](https://github.com/softistx/nxgt-janus/issues/508)).
 
 ## Next
 

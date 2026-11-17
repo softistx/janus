@@ -74,3 +74,13 @@ export function isDetailSubset(
 	const held = new Set(of.map(canonicalDetail));
 	return subset.every((detail) => held.has(canonicalDetail(detail)));
 }
+
+/**
+ * The canonical JSON text of a list of authorization details, the form a store
+ * that keeps them as one string writes (see `canonicalJson` for what throws).
+ */
+export function canonicalAuthorizationDetails(
+	details: readonly OAuthAuthorizationDetail[],
+): string {
+	return canonicalJson(details as readonly OAuthJsonValue[]);
+}

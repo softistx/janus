@@ -14,7 +14,8 @@ export interface OAuthGrantMethods {
 	 * Stores a grant for its user, client and resource. When one exists, it
 	 * keeps that grant's `id` and `createdAt`, sets the scopes and `updatedAt`
 	 * from `grant`, clears `revokedAt` (a new consent re-opens it), and
-	 * answers what is stored. Atomic: concurrent calls leave one grant.
+	 * answers what is stored. **The `authorizationDetails` are set from `grant`
+	 * as the scopes are, and removed when `grant` has none** (as `bound` is). Atomic: concurrent calls leave one grant.
 	 */
 	upsertGrant(grant: OAuthGrantRecord): Promise<OAuthGrantRecord>;
 	/** The grant with this id, standing or revoked, or `null`. */

@@ -7,6 +7,7 @@ import {
 	type OAuthStore,
 } from '@softistx/janus-oauth';
 import type { Filter } from 'mongodb';
+import { detailsToDocument } from '../details-field';
 import { toDevice, toDeviceDocument } from '../records-device';
 import {
 	duplicateOf,
@@ -34,7 +35,7 @@ type Document = Parameters<
 /** A poll that lost a race with another poll of the same device code reads again; this many rounds, which only a hammering client ever uses up. */
 const POLL_ROUNDS = 5;
 
-/** What a decision writes: its status, and for an approval the user, the grant, the scopes and the OpenID fields it carries. */
+/** What a decision writes: its status, and for an approval the user, the grant, the scopes, the authorization details and the OpenID fields it carries. */
 function decisionFields(
 	decision: OAuthDeviceDecision,
 ): Record<string, unknown> {
@@ -49,6 +50,7 @@ function decisionFields(
 			: { authTime: new Date(decision.authTime.getTime()) }),
 		...(decision.amr === undefined ? {} : { amr: [...decision.amr] }),
 		...(decision.acr === undefined ? {} : { acr: decision.acr }),
+		...detailsToDocument(decision),
 	};
 }
 
@@ -197,7 +199,14 @@ export function deviceStore(context: StoreContext): DeviceMethods {
 						status: 'pending',
 						expiresAt: { $gt: now },
 					},
-					{ $set: decisionFields(decision) },
+					{
+						$set: decisionFields(decision),
+						// An approval carrying no details removes the asked ones.
+						...(decision.status === 'approved' &&
+						decision.authorizationDetails === undefined
+							? { $unset: { authorizationDetails: '' as const } }
+							: {}),
+					},
 					{ returnDocument: 'after' },
 				);
 				return decided === null ? null : toDevice(decode(partition, decided));

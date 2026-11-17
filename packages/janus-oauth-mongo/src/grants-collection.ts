@@ -1,6 +1,6 @@
 import { defineCollection } from '@softistx/mongo';
 import { z } from 'zod';
-import { at, scopes } from './collection-fields';
+import { at, authorizationDetails, scopes } from './collection-fields';
 
 export const oauthGrants = defineCollection({
 	name: 'oauthGrants',
@@ -16,6 +16,7 @@ export const oauthGrants = defineCollection({
 		revokedAt: at.nullable(),
 		/** The one object the grant acts in; absent on a grant bound to none. */
 		bound: z.object({ type: z.string(), id: z.string() }).optional(),
+		authorizationDetails,
 	}),
 	indexes: [
 		/**

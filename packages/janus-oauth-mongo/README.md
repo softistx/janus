@@ -61,7 +61,7 @@ For DPoP-bound tokens (RFC 9449), add the replay cache to the same database: `dp
 | Collection | Key (`_id`) | Dropped by the TTL monitor |
 | --- | --- | --- |
 | `oauthClients` | `client_id` | 24 h after `expiresAt` (a registered client has none and stays) |
-| `oauthRequests` | request id (`par:` + hash for a pushed authorization request) | at `expiresAt` |
+| `oauthRequests` | request id (`par:` + hash for a pushed authorization request); an optional `authorizationDetails` (canonical JSON text, here and on codes, grants, tokens and device authorizations) | at `expiresAt` |
 | `oauthCodes` | `sha256(code)` | 24 h after `expiresAt`, so a replay is still told from an unknown code |
 | `oauthGrants` | grant id | never; unique on `(userId, clientId, resource)` |
 | `oauthAccessTokens` | `sha256(token)`; an optional `actor` (`{ sub, clientId? }`) for a token delegated by a [token exchange](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/token-exchange.md) | at `expiresAt` |
@@ -197,6 +197,8 @@ resealed and the ones after it wait for the next run. Dropping `oldKey` before
 the last run leaves records unreadable: `findKeys` throws `StoreFailure`.
 
 ## Traps
+
+**Run `syncMongoOAuth` (or `syncMongoOAuthPartitioned`) before deploying a version that stores authorization details.** Seven validators gain the `authorizationDetails` field (and clients `authorizationDetailsTypes`), and a write that carries one is refused with code 121 until the sync has run. No data migration ([wiring](docs/guide/wiring.md)).
 
 **The DPoP replay cache reads two clocks.** `createMongoDPoPReplayCache` decides that a spent key has lapsed with the application's clock (`clock`), while the server's TTL monitor reaps documents on its own clock: keep the instances' clocks in sync.
 

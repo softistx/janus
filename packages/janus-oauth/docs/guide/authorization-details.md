@@ -5,8 +5,9 @@ This page is for declaring the rich authorization requests a resource accepts
 letting a client opt in to them, and knowing what the parser and the validator
 refuse.
 
-> **Not used by the flow yet.** This release exposes only the declaration, the
-> metadata and the client opt-in, with the parsing and validation rules below.
+> **Not used by the flow yet.** This release exposes the declaration, the
+> metadata, the client opt-in and the [store](store.md#authorization-details)
+> that will keep the details, with the parsing and validation rules below.
 > `/authorize`, `/par`, the consent step, the grant, the tokens, introspection,
 > the device flow and token exchange do not read `authorization_details` yet: a
 > declared type changes the server metadata and the client record, nothing

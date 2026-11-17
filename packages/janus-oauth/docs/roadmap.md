@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource (`resources[url].authorizationDetails`, a Standard Schema per type), opted into per client (`authorizationDetailsTypes`) and carried to the consent step, the grant, the tokens, introspection and the resource. Under way on the `feat/oauth-rar` branch: the types, parsing and validation have landed there (slice 1 of 9); `/authorize`, consent, the tokens, introspection and the resource are to come. [#508](https://github.com/softistx/nxgt-janus/issues/508)
+- **Rich authorization requests** — RFC 9396 `authorization_details`, declared per resource (`resources[url].authorizationDetails`, a Standard Schema per type), opted into per client (`authorizationDetailsTypes`) and carried to the consent step, the grant, the tokens, introspection and the resource. Slice 2 of 9 has landed: the store port, the memory store and the conformance cases keep the details; the flows do not read them yet. Under way on the `feat/oauth-rar` branch: the types, parsing and validation have landed there (slice 1 of 9); `/authorize`, consent, the tokens, introspection and the resource are to come. [#508](https://github.com/softistx/nxgt-janus/issues/508)
 
 ## Next
 
