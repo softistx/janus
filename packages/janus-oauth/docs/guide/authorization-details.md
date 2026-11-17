@@ -121,7 +121,7 @@ shape, never a value the client sent.
 | Limit | Value |
 | --- | --- |
 | Size at `/authorize` (it travels in a URL) | 4 KiB (4096 bytes) |
-| Size at `/par`, the device endpoint and `/token` | 8 KiB (8192 bytes) |
+| Size at `/par` (a pushed request) | 8 KiB (8192 bytes) |
 | Details in one request | 16 |
 | Nesting depth of arrays and objects | 8 |
 | Length of a detail's `type` | 1 to 64 characters |

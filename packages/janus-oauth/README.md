@@ -516,7 +516,7 @@ await oauth.approve(user, view.requestId, {
 });
 ```
 
-[Guide](docs/guide/authorization-details.md): the limits (4 KiB at `/authorize`, 8 KiB elsewhere, 16 details, depth 8, `type` of 1 to 64 characters, `locations` equal to `[resource]`, safe numbers only) and every refusal.
+[Guide](docs/guide/authorization-details.md): the limits (4 KiB at `/authorize`, 8 KiB at `/par`, 16 details, depth 8, `type` of 1 to 64 characters, `locations` equal to `[resource]`, safe numbers only) and every refusal.
 
 ### The store
 
