@@ -193,7 +193,7 @@ A detail is arbitrary JSON (`{ type, locations?, actions?, ... }`), so a store m
 - **`rotateRefreshToken`** stores the pair's details as given: the successor's may be narrower than the spent token's, or absent.
 - **`decideDeviceAuthorization`** stores the details of an approved decision, and removes the asked ones when the approval carries none; a denial leaves them.
 - **Every read answers them verbatim, deep-copied**: a caller that changes what it read, or what it wrote, changes nothing in the store.
-- Nothing queries them, so a database may keep them as one string. `@softistx/janus-oauth-mongo` stores a canonical JSON string (`canonicalJson`, exported from `@softistx/janus-oauth`), because a detail's keys collide with MongoDB's field rules; a stored value that does not parse is a `TypeError` naming the store, never the value.
+- Nothing queries them, so a database may keep them as one string. `@softistx/janus-oauth-mongo` stores a canonical JSON string (`canonicalAuthorizationDetails(details)`, exported from `@softistx/janus-oauth`), because a detail's keys collide with MongoDB's field rules; a stored value that does not parse is a `TypeError` naming the store, never the value.
 
 A store that rebuilds records field by field must carry them: dropping them would turn a transaction-scoped grant into a broader one. The conformance cases `requests.authorizationDetailsRoundTrip`, `codes.authorizationDetailsRoundTrip`, `grants.authorizationDetailsRoundTrip`, `tokens.authorizationDetailsRoundTrip`, `tokens.rotateAuthorizationDetails`, `device.authorizationDetailsDecision` and `clients.authorizationDetailsTypesRoundTrip` fail such a store first. **A third-party store must pass them.**
 

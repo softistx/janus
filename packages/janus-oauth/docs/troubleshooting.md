@@ -792,7 +792,7 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 
 ### `TypeError: an authorization detail holds a number outside the safe range`
 
-**When:** `canonicalJson` or a detail compare meets `NaN`, an infinity or a number past `Number.MAX_SAFE_INTEGER`.
+**When:** `canonicalAuthorizationDetails()` (or the server's own canonical form) or a detail compare meets `NaN`, an infinity or a number past `Number.MAX_SAFE_INTEGER`.
 **Fix:** hold such values as strings.
 
 ## Device authorization
