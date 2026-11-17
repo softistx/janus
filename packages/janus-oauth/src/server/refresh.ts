@@ -2,6 +2,10 @@
 
 import { hashOAuthSecret } from '../secrets';
 import type { OAuthRefreshTokenRecord } from '../store/types';
+import {
+	askedAuthorizationDetails,
+	narrowedAuthorizationDetails,
+} from './authorization-details/narrow';
 import { assertTokenDetailsStored } from './authorization-details/stored';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { assertClientGrant } from './client-grants';
@@ -141,7 +145,17 @@ export async function exchangeRefreshToken(
 		resource,
 		jkt,
 	});
+	// Read-only so far: a malformed or undeclared detail spends nothing.
+	const asked = await askedAuthorizationDetails(ctx, params, {
+		client,
+		resourceUrl: current.resource,
+	});
 	const standing = await standingAccess(ctx, current, 'token');
+	const accessDetails = narrowedAuthorizationDetails(
+		asked,
+		standing.authorizationDetails,
+		'refresh token',
+	);
 	const allowed = standing.scopes;
 	const accessScopes = narrowedScopes(scope, allowed);
 
@@ -152,8 +166,9 @@ export async function exchangeRefreshToken(
 		resource: current.resource,
 		scopes: allowed,
 		accessScopes,
-		// Kept as the standing grant allows them; the subset parameter is S5's.
+		// The successor keeps the whole standing set; only the access token narrows.
 		authorizationDetails: standing.authorizationDetails,
+		accessAuthorizationDetails: accessDetails,
 		...openIdOf(current),
 		now,
 		absoluteExpiresAt: current.absoluteExpiresAt,

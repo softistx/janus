@@ -1,15 +1,18 @@
 /** Where a token exchange's new token goes and what it may hold: the target resource and the scope ceiling. */
 
 import type { ResolvedAccessToken } from '../access';
+import type { OAuthAuthorizationDetail } from '../authorization-details/types';
 import { MAX_PARAM, resolveResource } from '../authorize-params';
 import { fail } from '../errors';
 import type { ServerContext } from '../options';
 import { type OAuthParams, param } from '../params';
 
-/** The resource and the scopes the new token may hold before the policy narrows them. */
+/** The resource, the scopes and the details the new token may hold before the policy narrows them. */
 export interface ExchangeTarget {
 	readonly resource: string;
 	readonly scopes: readonly string[];
+	/** The subject's details on its own resource, `[]` on another one (a re-target drops them). */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 }
 
 /**
@@ -62,8 +65,9 @@ function askedScopes(
 /**
  * The target of an exchange of `subject`. The ceiling is the subject token's
  * live scopes (what its grant still allows), cut to what the request asks
- * for and to what the target resource offers: an empty result is
- * `invalid_scope`.
+ * for and to what the target resource offers. Its live details go along on
+ * the same resource, and are dropped on another one. No scope and no detail
+ * left is `invalid_scope`.
  */
 export function resolveTarget(
 	ctx: ServerContext,
@@ -74,10 +78,12 @@ export function resolveTarget(
 	const scopes = askedScopes(params, subject.scopes).filter((s) =>
 		target.scopes.includes(s),
 	);
-	if (scopes.length === 0) {
+	const authorizationDetails =
+		target.url === subject.token.resource ? subject.authorizationDetails : [];
+	if (scopes.length === 0 && authorizationDetails.length === 0) {
 		throw fail('invalid_scope')(
 			'no scope is left: the target resource offers none of what the subject token holds and the request asks for',
 		);
 	}
-	return { resource: target.url, scopes };
+	return { resource: target.url, scopes, authorizationDetails };
 }

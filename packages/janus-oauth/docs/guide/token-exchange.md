@@ -113,6 +113,7 @@ A repeated parameter is refused, as at every token endpoint. The answer is the u
 
 ```ts
 import type {
+	OAuthAuthorizationDetail,
 	OAuthTokenExchangeContext,
 	OAuthTokenExchangeOptions,
 	OAuthTokenExchangePolicy,
@@ -124,16 +125,19 @@ interface OAuthTokenExchangeContext {
 		readonly userId: string;
 		readonly clientId: string; // the client the subject token was issued to
 		readonly scopes: readonly string[]; // what the subject token holds now
+		readonly authorizationDetails: readonly OAuthAuthorizationDetail[]; // RFC 9396; [] for none
 		readonly resource: string;
 	};
 	readonly actor: { readonly userId?: string; readonly clientId: string } | null; // null: no actor_token
 	readonly scopes: readonly string[]; // what the request asks for, after the ceilings below
 	readonly resource: string; // the target
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[]; // what the new token inherits: the subject's on its own resource, [] on another
 }
 
 interface OAuthTokenExchangePolicy {
 	readonly mode: 'delegation' | 'impersonation';
 	readonly scopes?: readonly string[]; // can only narrow
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[]; // can only narrow; [] drops them all
 }
 ```
 
@@ -141,9 +145,10 @@ interface OAuthTokenExchangePolicy {
 | --- | --- |
 | `{ mode: 'delegation' }` | The new token carries `act`: the user is still the subject, and the actor is named |
 | `{ mode: 'impersonation' }` | No `act`: the token reads as the user's own. Use it only where you cannot tell the two apart anyway |
-| `{ mode, scopes }` | The token holds the request's scopes **that are also in `scopes`**. It never widens; none left is `invalid_scope` |
+| `{ mode, scopes }` | The token holds the request's scopes **that are also in `scopes`**. It never widens; no scope and no detail left is `invalid_scope`. `scopes: []` on a subject that holds details mints a details-only token |
+| `{ mode, authorizationDetails }` | The token holds the context's details **that are also in `authorizationDetails`** (compared canonically); `[]` drops them. A detail the context did not hold is a `TypeError`: `tokenExchange.policy answered an authorization detail the exchange does not hold: it can only narrow` |
 | `null` | `access_denied`: `the token exchange policy refused this exchange` |
-| anything else, or `scopes` that is not an array | `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes? } or null`: your wiring is wrong, not the request |
+| anything else, or `scopes` that is not an array | `TypeError: tokenExchange.policy must answer { mode: 'delegation' | 'impersonation', scopes?, authorizationDetails? } or null`: your wiring is wrong, not the request |
 
 The policy may be `async`. **Decide on the subject too.** The subject token may belong to any client, so a policy that checks only `clientId` lets the service exchange any user's token it can get hold of; `subject.clientId`, `subject.userId` and `subject.scopes` are there to be compared:
 
@@ -166,6 +171,7 @@ const tokenExchange: OAuthTokenExchangeOptions = {
 ## What the new token holds
 
 - **The ceilings.** Scopes are cut three times, and an empty result is `invalid_scope`. First by the subject token's **live** scopes: what its grant still allows, not what it was issued with, so a scope the user has since withdrawn is gone. Then by the request's `scope`. Then by the scopes the **target resource** offers (`resources[url].scopes`). The policy's `scopes` is the fourth cut. An exchange can only narrow.
+- **Authorization details (RFC 9396).** The new token inherits the subject token's live details when it stays on the subject's resource, and the policy may narrow them; aimed at another resource it holds none. A subject token with details and no scope exchanges for its own resource and the new token holds no scope. A request that sends `authorization_details` is `invalid_request`. See [Authorization details](authorization-details.md#token-exchange).
 - **The resource.** One resource, as above; an unknown one is `invalid_target`.
 - **The lifetime.** `min(accessToken lifetime, the subject token's remaining life)`: the new token never outlives the token it came from. `expires_in` is that value. A subject token that lapses while the request is processed is `invalid_grant`.
 - **No refresh token**, as above.
@@ -256,7 +262,10 @@ Every refusal is an `OAuthError` before anything is minted or stored; `invalid_c
 | The subject token lapsed during the request | `invalid_grant` | `the subject token has lapsed` |
 | `scope` asks for more than the subject token holds | `invalid_scope` | `scope asks for more than the subject token holds` |
 | No scope left after the target's and the request's cuts | `invalid_scope` | `no scope is left: the target resource offers none of what the subject token holds and the request asks for` |
-| The policy keeps none of the scopes | `invalid_scope` | `the policy allows none of the requested scopes` |
+| The request sends `authorization_details` | `invalid_request` | `authorization_details is not accepted at token exchange: the new token inherits the subject token's, narrowed by the policy` |
+| The policy answers `authorizationDetails` that is not a list of objects | `TypeError` | `tokenExchange.policy answered authorizationDetails that is not a list of objects` |
+| The policy answers a detail the exchange does not hold | `TypeError` | `tokenExchange.policy answered an authorization detail the exchange does not hold: it can only narrow` |
+| The policy keeps none of the scopes | `invalid_scope` | `the policy left no scope and no authorization detail` |
 | The policy answered `null` | `access_denied` | `the token exchange policy refused this exchange` |
 | Unknown `resource` or `audience` | `invalid_target` | `resource is not one this server issues tokens for` |
 | `resource` and `audience` differ | `invalid_target` | `resource and audience name different targets` |

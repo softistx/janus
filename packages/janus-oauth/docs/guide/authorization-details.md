@@ -9,10 +9,10 @@ validator refuse.
 > **Read from `/authorize` to the resource.** The token endpoint exchanges a
 > code that holds details (a code with details and no scope exchanges), issues
 > `authorization_details` in its answer and in a JWT access token, introspection
-> reports them and `principal.authorizationDetails` carries them. The device flow
-> asks for and narrows them too (see [The device flow](#the-device-flow)).
-> Refresh and token exchange pass the standing details through but do not
-> narrow or ask for them yet. See the [roadmap](../roadmap.md).
+> reports them and `principal.authorizationDetails` carries them. Every
+> flow narrows them: code, refresh, token exchange (which hands them on, see
+> [Token exchange](#token-exchange)) and the device flow (see
+> [The device flow](#the-device-flow)). See the [roadmap](../roadmap.md).
 
 ## The smallest declaration
 
@@ -277,6 +277,54 @@ dropped from the token, and a code with nothing left is `invalid_grant`.
 The answer carries `authorization_details` (RFC 9396 section 7) only when the
 token holds some. It is a standard token field, so the `tokenResponse` hook
 cannot set it; the hook's context gains a required `authorizationDetails` copy.
+
+### Refresh
+
+The refresh grant takes the same parameter (RFC 9396 section 6.2) and may only
+narrow: each element must be one of the details the refresh token holds that
+the grant still allows. Only the new **access** token narrows; the rotated
+refresh token keeps the whole standing set, as it does for `scope`, so the
+client can ask for the rest later. A refresh token is read, not spent, while the
+parameter is checked: a malformed, undeclared, schema-invalid or non-subset
+value is refused with `invalid_authorization_details` and the token stays
+usable.
+
+```http
+POST /token
+
+grant_type=refresh_token&refresh_token=...&client_id=client-1
+&authorization_details=%5B%7B%22type%22%3A%22account%22%2C%22identifier%22%3A%22acc-1%22%7D%5D
+```
+
+The refresh token held `payment` and `account`: the answer's
+`authorization_details` is `[{ "type": "account", "identifier": "acc-1" }]`,
+and the next refresh without the parameter gets both again. A re-consent that
+dropped `payment` from the grant removes it from every later token, and asking
+for it is refused.
+
+## Token exchange
+
+A [token exchange](token-exchange.md) (RFC 8693) never takes `authorization_details`: a request that sends it is `invalid_request`. The new token **inherits** the subject token's live details when it stays on the subject's own resource, and the policy may **narrow** them. Aimed at another resource, it **drops** them: a transaction-scoped token is never re-targeted at an API the policy did not reason about.
+
+```ts
+import type { OAuthTokenExchangeOptions } from '@softistx/janus-oauth';
+
+const tokenExchange: OAuthTokenExchangeOptions = {
+	policy({ clientId, subject, authorizationDetails }) {
+		if (clientId !== 'payments-service' || subject.clientId !== 'web-app') return null;
+		return {
+			mode: 'delegation',
+			// keep the payments, drop every other type
+			authorizationDetails: authorizationDetails.filter((d) => d.type === 'payment'),
+		};
+	},
+};
+```
+
+- `context.subject.authorizationDetails` is what the subject token holds now (`[]` for none); `context.authorizationDetails` is what the new token would inherit: the same list on the subject's resource, `[]` on another.
+- The answer's `authorizationDetails` can only narrow: each element must be one of the context's, compared canonically. `[]` drops them all, absent keeps them. A detail the context did not hold is a `TypeError` (your wiring is wrong, not the request).
+- A subject token that holds details and no scope exchanges for the same resource: the new token holds the details and no scope (`scope` is `''`). A re-target of such a token is `invalid_scope`, since nothing is left to carry.
+- The exchanging client's `authorizationDetailsTypes` is not consulted: the policy is the gate.
 
 ## The device flow
 
