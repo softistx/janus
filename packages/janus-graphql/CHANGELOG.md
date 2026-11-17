@@ -1,5 +1,16 @@
 # @nxgt/janus-graphql
 
+## 0.29.0
+
+### Minor Changes
+
+- [#857](https://github.com/softistx/nxgt-janus/pull/857) [`3cd8a84`](https://github.com/softistx/nxgt-janus/commit/3cd8a8462932b8a4015886bcb54c9289b74bc62e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Say why an invitation code is refused. `INVITATION_INVALID` keeps its code and its `field: 'code'`, and now carries a `reason`: `unknown` (no such code), `expired` (pending past its lifetime), `accepted` or `revoked`, on `invitations.accept` and `invitations.preview`. `@softistx/janus` exports the `InvitationRefusal` type and sets `JanusError.reason`; `@softistx/janus-graphql` puts it in `extensions.reason` of an `INVITATION_INVALID` (and of no other code). A code the invitation of which cannot be told from an unknown one (an inactive account, a taken login, a claim lost to a concurrent write, a type no longer configured) stays `unknown`. The change is additive.
+
+### Patch Changes
+
+- Updated dependencies [[`3cd8a84`](https://github.com/softistx/nxgt-janus/commit/3cd8a8462932b8a4015886bcb54c9289b74bc62e)]:
+  - @softistx/janus@0.67.0
+
 ## 0.28.5
 
 ### Patch Changes
