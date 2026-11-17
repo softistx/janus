@@ -206,4 +206,38 @@ describe('a device approval over a standing grant that holds authorization detai
 			(await oauth.introspect({ token: tokens.access_token }))?.active,
 		).toBe(true);
 	});
+
+	it('takes { scopes: [] } alone as no scope: the token carries the details only', async () => {
+		const { oauth, user, clock } = await deviceDetails();
+		const auth = await oauth.authorizeDevice(
+			deviceParams({ scope: undefined, authorization_details: wire(payment) }),
+		);
+		await oauth.approveDevice(user, auth.user_code, { scopes: [] });
+		clock.advance(6_000);
+		const tokens = await oauth.exchangeDeviceCode(pollParams(auth.device_code));
+		expect(tokens.authorization_details).toEqual([payment]);
+	});
+
+	it('keeps the standing details when the request asked for none and the approval passes []', async () => {
+		const { oauth, user, store, clock } = await deviceSetup();
+		const now = clock.now();
+		await store.upsertGrant({
+			id: 'grant-with-details',
+			userId: user.id,
+			clientId: 'device-1',
+			resource,
+			scopes: ['read', 'write'],
+			authorizationDetails: [payment],
+			createdAt: now,
+			updatedAt: now,
+			revokedAt: null,
+		});
+		const again = await oauth.authorizeDevice(deviceParams());
+		const { grantId } = await oauth.approveDevice(user, again.user_code, {
+			authorizationDetails: [],
+		});
+		const grant = await store.findGrant(grantId);
+		expect(grant?.authorizationDetails).toEqual([payment]);
+		expect(grant?.revokedAt).toBeNull();
+	});
 });

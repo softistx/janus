@@ -136,6 +136,7 @@ export async function approve(
 		bound,
 		now,
 		authorizationDetails,
+		(pending.authorizationDetails ?? []).length === 0,
 	);
 	const code = mintOAuthSecret();
 	await ctx.store.insertOAuthCode(

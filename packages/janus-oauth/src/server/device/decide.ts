@@ -12,7 +12,7 @@ import {
 } from '../decide';
 import { OAuthError } from '../errors';
 import type { ServerContext } from '../options';
-import { settleApproval } from '../reopen-grant';
+import { settleApproval, settledDetails } from '../reopen-grant';
 import { requireDevice } from './options';
 import { hashUserCode } from './user-code';
 
@@ -37,6 +37,19 @@ const gone = () =>
 		'invalid_request',
 		'the user code is unknown, already decided, or lapsed',
 	);
+
+/**
+ * What a dead code answers: `{ scopes: [] }` alone is refused as an empty
+ * consent for a live code that asked for no details, so it is refused the
+ * same way here, and a dead code stays indistinguishable from a live one
+ * that cannot be approved this way.
+ */
+function unlessEmptyScopes(options: ApproveOptions): OAuthError {
+	return options.scopes?.length === 0 &&
+		options.authorizationDetails === undefined
+		? emptyConsent()
+		: gone();
+}
 
 /** The pending request `userCode` names, or `null` when unknown, decided or lapsed. */
 export async function deviceRequest(
@@ -81,7 +94,7 @@ export async function approveDevice(
 	// Before the user code is looked up: an empty list must not tell a live code from a dead one.
 	if (
 		options.scopes?.length === 0 &&
-		(options.authorizationDetails?.length ?? 0) === 0
+		options.authorizationDetails?.length === 0
 	) {
 		throw emptyConsent();
 	}
@@ -99,7 +112,7 @@ export async function approveDevice(
 		pending.status !== 'pending' ||
 		pending.expiresAt <= now
 	) {
-		throw gone();
+		throw unlessEmptyScopes(options);
 	}
 	const { scopes, authorizationDetails } = consentDecision(pending, options);
 	// The standing grant keeps its id, so the approval can name it before the
@@ -135,12 +148,11 @@ export async function approveDevice(
 		pending,
 		standing,
 		scopes,
-		// A request that asked for no details, approved with none named, leaves the standing grant's alone.
-		authorizationDetails:
-			(pending.authorizationDetails ?? []).length === 0 &&
-			options.authorizationDetails === undefined
-				? (standing?.authorizationDetails ?? [])
-				: authorizationDetails,
+		authorizationDetails: settledDetails(
+			authorizationDetails,
+			(pending.authorizationDetails ?? []).length === 0,
+			standing,
+		),
 		bound,
 		now,
 		grantId,

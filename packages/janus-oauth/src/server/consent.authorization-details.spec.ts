@@ -160,4 +160,24 @@ describe('consent with authorization details (RFC 9396)', () => {
 			});
 		});
 	});
+
+	describe('a request that asked for no details keeps the standing ones', () => {
+		for (const [name, options] of [
+			['omitted', {}],
+			['[]', { authorizationDetails: [] }],
+		] as const) {
+			it(`a scope-only re-consent with authorizationDetails ${name} keeps the grant's details and revokes nothing`, async () => {
+				const { oauth, store, auth } = await detailsSetup();
+				const user = await auth.create(ada);
+				const first = await oauth.authorize(asked(wire(payment)));
+				const { grantId } = await oauth.approve(user, first.requestId);
+				const again = await oauth.authorize(query());
+				const second = await oauth.approve(user, again.requestId, options);
+				expect(second.grantId).toBe(grantId);
+				const grant = await store.findGrant(grantId);
+				expect(grant?.authorizationDetails).toEqual([payment]);
+				expect(grant?.revokedAt).toBeNull();
+			});
+		}
+	});
 });

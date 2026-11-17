@@ -220,7 +220,8 @@ Declared here so the review agent does not flag them on every pass.
   the message carries the store's class name and no value.
   An eighth (owner decision D13, RFC 9396 rich authorization requests): the
   store read-back (`packages/janus-oauth/src/server/authorization-details/stored.ts`)
-  throws a `TypeError` at call time when a store read a request, a grant, an
+  throws a `TypeError` at call time when a store read a request, a device
+  authorization, a grant, an
   access token or a refresh token back without the `authorizationDetails` just
   written, or with a value that is no list of details. A code is not read
   back: the store has no read that leaves it unspent, and the `consumeOAuthCode`

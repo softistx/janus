@@ -30,6 +30,7 @@ export async function assertGrantDetailsStored(
 	grant: OAuthGrantRecord,
 	written: readonly OAuthAuthorizationDetail[],
 	previous: OAuthGrantRecord | null,
+	where = 'approve',
 ): Promise<void> {
 	if (
 		written.length === 0 &&
@@ -42,7 +43,7 @@ export async function assertGrantDetailsStored(
 		written.length === 0 ? '' : canonicalAuthorizationDetails(written);
 	if (textOf(stored?.authorizationDetails) !== expected) {
 		throw new TypeError(
-			`approve: the store (${storeName(ctx)}) did not keep the authorizationDetails of a grant: its upsertGrant and findGrant must set, replace and remove the record's authorizationDetails field`,
+			`${where}: the store (${storeName(ctx)}) did not keep the authorizationDetails of a grant: its upsertGrant and findGrant must set, replace and remove the record's authorizationDetails field`,
 		);
 	}
 }

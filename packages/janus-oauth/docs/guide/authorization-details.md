@@ -303,7 +303,7 @@ await oauth.approveDevice(user, userCode, {
 ```
 
 - **A subset, never more.** `approveDevice` takes `authorizationDetails` with the rules of `approve`: a detail that was not asked for is `invalid_authorization_details`, and the code stays pending. No scope and no detail is `invalid_scope`.
-- **The grant is replaced**, as for `approve`: the new consent's details replace the standing grant's, and leaving one out revokes the grant's tokens first. One exception: a request that asked for no details, approved with none named, keeps the standing grant's details and revokes nothing.
+- **The grant is replaced**, as for `approve`: the new consent's details replace the standing grant's, and leaving one out revokes the grant's tokens first. One exception, the same for `approve` and `approveDevice`: a request that asked for no details keeps the standing grant's details and revokes nothing, whether the approval omits `authorizationDetails` or passes `[]`.
 - **The token carries what was approved**, intersected with the grant on every use: the `/token` answer for `device_code` has `authorization_details`, a JWT access token the claim, and introspection reports them.
 - A store that drops the details of a device authorization is a `TypeError`, checked with one read after the insert.
 
