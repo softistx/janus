@@ -1,5 +1,17 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.17.0
+
+### Minor Changes
+
+- [#859](https://github.com/softistx/nxgt-janus/pull/859) [`46bc124`](https://github.com/softistx/nxgt-janus/commit/46bc124019323c0b7db15eb5e3df94f62c8daca3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Store RFC 9396 authorization details (needs `@softistx/janus-oauth` 0.20.0): a canonical JSON string on requests, codes, grants, tokens and device authorizations, and `authorizationDetailsTypes` on clients. The collection validators change: run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) before deploying the new server, or writes that carry the new fields answer `Document failed validation`. The sync sends `collMod`, which needs the `dbAdmin` role. No data migration: rows already stored are read back unchanged.
+
+### Patch Changes
+
+- Updated dependencies [[`89a28ca`](https://github.com/softistx/nxgt-janus/commit/89a28cab949b801e1861fcd574190099705d1b2f), [`2c3837d`](https://github.com/softistx/nxgt-janus/commit/2c3837d35885371e0d32cb65ed5bb27ddcc85c37)]:
+  - @softistx/janus@0.68.1
+  - @softistx/janus-oauth@0.20.0
+
 ## 0.16.5
 
 ### Patch Changes
