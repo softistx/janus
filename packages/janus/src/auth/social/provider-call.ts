@@ -2,7 +2,8 @@
  * The one place a provider's failure is caught: the `try` holds the provider's
  * call alone — never a store — and the `catch` throws. A `JanusError` passes
  * through (`@softistx/janus-social` throws `PROVIDER_ERROR` with its own
- * `reason`, or `SOCIAL_STEP_UP_UNMET` for a fixed step-up it holds the ID token to); anything else the provider threw is `PROVIDER_ERROR` with the
+ * `reason`, or `SOCIAL_STEP_UP_UNMET` for a fixed step-up it holds the ID
+ * token to); anything else the provider threw is `PROVIDER_ERROR` with the
  * original as `cause`. `outage.scan.spec.ts` allows this file one `catch`.
  */
 
@@ -32,7 +33,8 @@ export async function callProvider<T>(
 /**
  * The error to throw for what a provider threw: a `JanusError` as it is —
  * except a `PROVIDER_ERROR` or a `SOCIAL_STEP_UP_UNMET`, rebuilt to carry the
- * flow's `returnTo` when the flow is authenticated — and anything else as `PROVIDER_ERROR`.
+ * flow's `returnTo` when the flow is authenticated — and anything else as
+ * `PROVIDER_ERROR`.
  */
 function providerFailure(
 	failure: unknown,

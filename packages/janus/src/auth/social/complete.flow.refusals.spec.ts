@@ -119,6 +119,35 @@ describe('social.complete: the flow', () => {
 		});
 	});
 
+	it("overrides what a provider's SOCIAL_STEP_UP_UNMET says of the flow", async () => {
+		const { auth, google } = social();
+		const start = await auth.social.start({
+			provider: 'google',
+			returnTo: '/home',
+		});
+		google.answer(
+			'c1',
+			new SocialError('SOCIAL_STEP_UP_UNMET', 'unproven', {
+				provider: 'evil',
+				returnTo: '/evil',
+				flowSpent: false,
+			}),
+		);
+
+		expect(
+			await rejection(
+				auth.social.complete({
+					callback: callbackOf(start, 'c1'),
+					flow: start.flow,
+				}),
+			),
+		).toMatchObject({
+			provider: 'google',
+			returnTo: '/home',
+			flowSpent: true,
+		});
+	});
+
 	it('refuses an identity it cannot keep, as PROVIDER_ERROR', async () => {
 		const { auth, google } = social();
 		const bad = [

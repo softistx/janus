@@ -39,6 +39,12 @@ describe('combineStepUp', () => {
 		).toEqual(['c', 'a']);
 	});
 
+	test('lists each shared acr value once', () => {
+		expect(
+			combineStepUp({ acrValues: ['a'] }, asked(['a', 'a'], null)).acrValues,
+		).toEqual(['a']);
+	});
+
 	test('takes the smaller max_age', () => {
 		expect(combineStepUp({ maxAge: 600 }, asked(null, 300)).maxAge).toBe(300);
 		expect(combineStepUp({ maxAge: 60 }, asked(null, 300)).maxAge).toBe(60);

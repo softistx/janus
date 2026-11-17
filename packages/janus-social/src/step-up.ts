@@ -73,7 +73,7 @@ export function combineStepUp(
 	let acrValues: readonly string[] | undefined = fixed.acrValues ?? asked;
 	if (fixed.acrValues !== undefined && asked !== undefined) {
 		const held = fixed.acrValues;
-		acrValues = asked.filter((value) => held.includes(value));
+		acrValues = [...new Set(asked.filter((value) => held.includes(value)))];
 		if (acrValues.length === 0) {
 			throw new TypeError(
 				'step-up: the flow asks for no authentication context class the provider is configured to accept',
