@@ -1,5 +1,11 @@
 # @softistx/janus-social
 
+## 0.4.0
+
+### Minor Changes
+
+- [#862](https://github.com/softistx/nxgt-janus/pull/862) [`704f3ac`](https://github.com/softistx/nxgt-janus/commit/704f3ac541c51bdb125f35401fa9c2bee4c5177b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `oidcProvider` and `oidcStepUp` (and the deprecated `clavix`) take `pushedAuthorization` and `dpop`, for OpenID Connect servers that require them. `pushedAuthorization: 'auto'` (the default) pushes the authorization request (RFC 9126) when the server's discovery says `require_pushed_authorization_requests: true`, `'always'` whenever it lists a pushed authorization request endpoint; the visitor's URL then carries only `client_id` and `request_uri`. `dpop: true` (ES256) or `{ algorithm: 'ES256' | 'EdDSA' }` sends a DPoP proof with the token request, signed by a fresh non-extractable key per exchange, with one retry on `use_dpop_nonce`. Failures stay `PROVIDER_ERROR`. Servers that do not require either are unaffected. See [Servers that require PAR or DPoP](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-social/docs/guide/par-dpop.md). [#856](https://github.com/softistx/nxgt-janus/issues/856)
+
 ## 0.3.8
 
 ### Patch Changes
