@@ -23,21 +23,6 @@ function subsetOfScopes(
 }
 
 /**
- * `allowed` (default: all of `asked`), deduplicated and sorted. `invalid_scope`
- * for a scope that was not asked for (a user may allow fewer, never more) and
- * for none at all: an empty consent would narrow the user's standing grant to
- * nothing and revoke it, so refusing is `deny`, never `approve` with `[]`.
- */
-export function consentScopes(
-	asked: readonly string[],
-	allowed: readonly string[] | undefined,
-): string[] {
-	const scopes = subsetOfScopes(asked, allowed);
-	if (scopes.length === 0) throw emptyConsent();
-	return scopes;
-}
-
-/**
  * The details `allowed` names (default: all of `asked`), as the request's own
  * validated elements in its order. Elements are compared canonically, so a
  * reordered copy is the detail asked for and a changed one is not:
