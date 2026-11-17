@@ -718,9 +718,9 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 
 ## Authorization details (RFC 9396)
 
-`/authorize`, `/par`, consent, the token endpoint (code grant), JWT access tokens,
-introspection and the resource read `authorization_details`; refresh, the device
-flow and token exchange only pass the standing details through (see the
+`/authorize`, `/par`, consent, the token endpoint (code and refresh grants), JWT
+access tokens, introspection and the resource read `authorization_details`; the
+device flow and token exchange only pass the standing details through (see the
 [guide](guide/authorization-details.md)).
 Refusals at `/authorize` are redirected, at `/par` answered as JSON.
 

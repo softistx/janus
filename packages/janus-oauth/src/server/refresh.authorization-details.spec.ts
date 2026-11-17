@@ -9,13 +9,14 @@ import {
 	refund,
 	wire,
 } from './authorization-details.fixtures';
-import { refreshRequest } from './refresh.fixtures';
+import { opened as openedPlain, refreshRequest } from './refresh.fixtures';
 
 /** A signed-in grant holding `payment` and `account`, and the first token pair. */
 async function opened() {
 	const env = await detailsSetup();
 	const { code, grantId } = await consented(env, {
 		details: [payment, account],
+		scope: 'read write',
 	});
 	const first = await env.oauth.exchange(tokenRequest(code));
 	return { ...env, grantId, first };
@@ -94,6 +95,36 @@ describe('the refresh grant with authorization details (RFC 9396 §6.2)', () => 
 			(await oauth.exchange(refreshRequest(refreshOf(first))))
 				.authorization_details,
 		).toEqual([payment, account]);
+	});
+
+	it('refuses a parameter on a server where no resource declares a type, and the token stays usable', async () => {
+		const { oauth, first } = await openedPlain();
+		expect(
+			await refused(oauth.exchange(asked(first.refresh_token, wire(payment)))),
+		).toMatchObject({
+			code: 'invalid_request',
+			message: 'authorization_details is not supported by this server',
+		});
+		expect(
+			await oauth.exchange(refreshRequest(first.refresh_token)),
+		).toHaveProperty('access_token');
+	});
+
+	it('narrows scope and details independently, and the rotation keeps both whole', async () => {
+		const { oauth, store, first } = await opened();
+		const answer = await oauth.exchange(
+			refreshRequest(refreshOf(first), {
+				scope: 'read',
+				authorization_details: wire({ ...account }),
+			}),
+		);
+		expect(answer.scope).toBe('read');
+		expect(answer.authorization_details).toEqual([account]);
+		const refresh = await store.findRefreshToken(
+			hashOAuthSecret(refreshOf(answer)),
+		);
+		expect(refresh?.scopes).toEqual(['read', 'write']);
+		expect(refresh?.authorizationDetails).toEqual([payment, account]);
 	});
 
 	it('never echoes a detail in a refusal', async () => {
