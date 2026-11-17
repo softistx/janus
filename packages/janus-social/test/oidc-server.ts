@@ -1,6 +1,6 @@
 /** An OpenID Connect server on the fake: discovery, JWKS and a token endpoint. */
 
-import { type Fake, type Handler, json } from './fake-provider';
+import { type Call, type Fake, type Handler, json } from './fake-provider';
 
 /** The three values the core derives for a flow, fixed for the specs. */
 export const FLOW = {
@@ -66,6 +66,10 @@ export interface OidcServerOptions {
 	readonly tokenPath?: string | readonly string[];
 	/** Advertise RFC 9207 `authorization_response_iss_parameter_supported`. */
 	readonly issParameter?: boolean;
+	/** Merged into the discovery document (a PAR endpoint, `require_pushed_authorization_requests`). */
+	readonly metadata?: Record<string, unknown>;
+	/** Runs before the token endpoint answers; a Response replaces the answer. */
+	readonly beforeToken?: (call: Call) => Response | undefined;
 }
 
 /** Routes an OpenID Connect server for `options.host` on the fake. */
@@ -89,6 +93,7 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 				...(options.issParameter === true
 					? { authorization_response_iss_parameter_supported: true }
 					: {}),
+				...options.metadata,
 				token_endpoint_auth_methods_supported: [
 					'client_secret_post',
 					'client_secret_basic',
@@ -101,6 +106,8 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 		return json({ keys: [{ ...jwk, kid: 'k1', alg: 'RS256', use: 'sig' }] });
 	});
 	const token: Handler = async (call) => {
+		const early = options.beforeToken?.(call);
+		if (early !== undefined) return early;
 		if (server.tokenAnswer !== undefined) return server.tokenAnswer;
 		if (call.form.get('code') !== 'good-code') {
 			return json({ error: 'invalid_grant' }, 400);

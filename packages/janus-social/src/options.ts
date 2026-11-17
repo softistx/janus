@@ -33,8 +33,31 @@ export interface ProviderCredentials {
 	readonly timeout?: number;
 }
 
+/** The algorithms a DPoP key may use. */
+export type DpopAlgorithm = 'ES256' | 'EdDSA';
+
+/** What the OpenID Connect presets add for servers with stricter rules (RFC 9126, RFC 9449). */
+export interface OidcSecurityOptions {
+	/**
+	 * Pushed authorization requests (RFC 9126). `'auto'` (the default) pushes
+	 * when the server's discovery says `require_pushed_authorization_requests`.
+	 * `'always'` pushes whenever the server lists a
+	 * `pushed_authorization_request_endpoint`, and fails with `PROVIDER_ERROR`
+	 * when it lists none. The URL then carries only `client_id` and `request_uri`.
+	 */
+	readonly pushedAuthorization?: 'auto' | 'always';
+	/**
+	 * Sender-constrain the tokens with DPoP (RFC 9449): the token request carries
+	 * a proof signed by a fresh, non-extractable key pair made for that exchange.
+	 * `true` means `ES256`. Off when absent.
+	 */
+	readonly dpop?: true | { readonly algorithm: DpopAlgorithm };
+}
+
 /** An OpenID Connect provider found through its discovery document. */
-export interface OidcProviderOptions extends ProviderCredentials {
+export interface OidcProviderOptions
+	extends ProviderCredentials,
+		OidcSecurityOptions {
 	/** The issuer URL (`https`), whose `/.well-known/openid-configuration` is read on first use. */
 	readonly issuer: string;
 	/** Scopes to ask for; `openid` is always added. `['openid', 'email', 'profile']` when absent. */
@@ -84,7 +107,9 @@ export interface MicrosoftOptions extends ProviderCredentials {
 }
 
 /** An OpenID Connect tenant that can require a step-up (`acr`, `max_age`). */
-export interface OidcStepUpOptions extends ProviderCredentials {
+export interface OidcStepUpOptions
+	extends ProviderCredentials,
+		OidcSecurityOptions {
 	/** The tenant's issuer URL (`https`), whose `/.well-known/openid-configuration` is read on first use. */
 	readonly issuer: string;
 	/**

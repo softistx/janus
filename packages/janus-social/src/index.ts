@@ -22,12 +22,14 @@ export { oauth2Provider } from './oauth2';
 export { oidcProvider } from './oidc';
 export { oidcStepUp } from './oidc-step-up';
 export type {
+	DpopAlgorithm,
 	GithubOptions,
 	GoogleOptions,
 	MicrosoftOptions,
 	OAuth2Identity,
 	OAuth2ProviderOptions,
 	OidcProviderOptions,
+	OidcSecurityOptions,
 	OidcStepUpOptions,
 	ProviderCredentials,
 	SocialFetch,

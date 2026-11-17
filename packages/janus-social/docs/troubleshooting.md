@@ -13,8 +13,8 @@ defines no error class. The refusals the core itself decides (`EMAIL_UNVERIFIED`
 
 ## Index
 
-- Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`oidcStepUp: "acrValues" must be a non-empty array of values with no spaces`](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces), [`oidcStepUp: "maxAge" must be a non-negative integer (seconds)`](#oidcstepup-maxage-must-be-a-non-negative-integer-seconds), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
-- Flow: [`<step>: the visitor refused the authorization`](#step-the-visitor-refused-the-authorization), [`the authorization response: the identity provider refused …`](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable), [`the token request: …`](#the-token-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …`](#the-token-response-the-identity-provider-refused-or-answered-something-unusable), [`the ID token: …`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable), [`the account request: …` / `GitHub /user…`](#the-account-request--github-user--github-useremails-the-identity-provider-refused-or-answered-something-unusable), [`discovery: …` / `authorization URL: …`](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable), [`<step>: the identity provider could not be reached`](#step-the-identity-provider-could-not-be-reached)
+- Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`oidcStepUp: "acrValues" must be a non-empty array of values with no spaces`](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces), [`oidcStepUp: "maxAge" must be a non-negative integer (seconds)`](#oidcstepup-maxage-must-be-a-non-negative-integer-seconds), [`"pushedAuthorization" must be 'auto' or 'always'`](#where-pushedauthorization-must-be-auto-or-always), [`"dpop" must be true or …`](#where-dpop-must-be-true-or--algorithm-es256--eddsa-), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
+- Flow: [`<step>: the visitor refused the authorization`](#step-the-visitor-refused-the-authorization), [`the authorization response: the identity provider refused …`](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable), [`the token request: …`](#the-token-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …`](#the-token-response-the-identity-provider-refused-or-answered-something-unusable), [`the ID token: …`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable), [`the account request: …` / `GitHub /user…`](#the-account-request--github-user--github-useremails-the-identity-provider-refused-or-answered-something-unusable), [`discovery: …` / `authorization URL: …`](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable), [`the pushed authorization request: …`](#the-pushed-authorization-request-the-identity-provider-refused-or-answered-something-unusable), [`<step>: the identity provider could not be reached`](#step-the-identity-provider-could-not-be-reached)
 - At the provider's page: [`redirect_uri_mismatch`](#redirect_uri_mismatch-or-the-providers-own-words)
 - After the sign-in: [`EMAIL_UNVERIFIED` after a Microsoft sign-up](#email_unverified-after-a-microsoft-sign-up), [`EMAIL_UNVERIFIED` after a GitHub sign-up](#email_unverified-after-a-github-sign-up), [every Microsoft user signs up again](#every-microsoft-user-is-a-new-account-after-a-new-app-registration)
 
@@ -138,6 +138,20 @@ const redirectUri = process.env.NODE_ENV === 'production'
 
 ---
 
+### `<where>: "pushedAuthorization" must be 'auto' or 'always'`
+
+`TypeError`, at wiring.
+
+**Why:** the option is neither `'auto'` nor `'always'`.
+**Fix:** use one of the two, or leave it out for `'auto'`.
+
+### `<where>: "dpop" must be true or { algorithm: 'ES256' | 'EdDSA' }`
+
+`TypeError`, at wiring.
+
+**Why:** `dpop` is `false`, or an object whose `algorithm` is not `ES256` or `EdDSA`.
+**Fix:** pass `true` (ES256), `{ algorithm: 'EdDSA' }`, or leave it out.
+
 ## The flow
 
 `PROVIDER_ERROR` messages read `<step>: <what happened>`. The message never has
@@ -231,6 +245,26 @@ The three sentences are `the visitor refused the authorization` (`reason`
 **When:** `social.start`, for `google()` and `oidcProvider()`.
 **Why:** the issuer's `/.well-known/openid-configuration` answered something that is not a discovery document, or its `issuer` is not the one you gave (a trailing slash, a different host), or it has no `authorization_endpoint`.
 **Fix:** open `<issuer>/.well-known/openid-configuration` and give `issuer` exactly the `issuer` it states. A failed discovery is not kept: the next sign-in asks again.
+
+### `the pushed authorization request: the identity provider refused or answered something unusable`
+
+`PROVIDER_ERROR`, `reason: 'refused'`.
+
+**When:** the sign-in starts (`authorizationUrl`), for a provider that pushes.
+**Why:** the server requires a push, or you set `pushedAuthorization: 'always'`, and either its discovery lists no `pushed_authorization_request_endpoint`, or the endpoint refused the request (the `cause` carries the OAuth `error`, such as `invalid_client` for a wrong secret or `invalid_request` for a parameter it dislikes), or its answer has no `request_uri`.
+**Fix:** read the `cause`, check `clientId` and `clientSecret` against the server's registration, and that the discovery document lists the endpoint. A server that needs `dpop_jkt` at PAR is not supported.
+
+```ts
+oidcProvider({ issuer, clientId, clientSecret, redirectUri, pushedAuthorization: 'auto' });
+```
+
+### `the token response: …` with `use_dpop_nonce` in the cause
+
+`PROVIDER_ERROR`, `reason: 'refused'`.
+
+**When:** `dpop` is on and the code is traded.
+**Why:** the server asked for its nonce twice. The package retries once with the nonce of the first refusal; a server that rotates its nonce on every call, or rejects the proof for another reason, ends here.
+**Fix:** check the `cause`'s `error`; look at the server's log for the proof's `htu` and `htm` (the token endpoint's URL and `POST`).
 
 ### `<step>: the identity provider could not be reached`
 

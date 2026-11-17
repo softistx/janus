@@ -8,13 +8,17 @@ import type { SocialIdentity, SocialProvider } from '@softistx/janus';
 import type * as oauth from 'oauth4webapi';
 import { authorizationUrl } from './authorization-url';
 import { redeem } from './code-exchange';
+import { dpopAlgorithm } from './dpop';
 import { inStep, providerError } from './failure';
-import type { ProviderCredentials } from './options';
+import type { OidcSecurityOptions, ProviderCredentials } from './options';
+import { push, shouldPush } from './pushed-authorization';
 import { clientAuth, transport } from './transport';
 
 /** One OpenID Connect provider, as its preset describes it. */
 export interface OidcEngine {
 	readonly credentials: ProviderCredentials;
+	/** `pushedAuthorization` and `dpop`, as the application gave them. */
+	readonly security?: OidcSecurityOptions;
 	readonly scopes: readonly string[];
 	/** The server, read lazily: discovery, or a fixed description. */
 	readonly server: () => Promise<oauth.AuthorizationServer>;
@@ -40,6 +44,7 @@ function methodOf(server: oauth.AuthorizationServer): 'post' | 'basic' {
 export function createOidcProvider(engine: OidcEngine): SocialProvider {
 	const { credentials } = engine;
 	const http = transport(credentials.fetch, credentials.timeout);
+	const dpop = dpopAlgorithm(engine.security?.dpop);
 	return {
 		async authorizationUrl(flow) {
 			const server = await engine.server();
@@ -47,7 +52,7 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 			if (endpoint === undefined) {
 				throw providerError('authorization URL', 'refused');
 			}
-			return authorizationUrl(
+			const url = await authorizationUrl(
 				{
 					endpoint,
 					clientId: credentials.clientId,
@@ -59,6 +64,18 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 				},
 				flow,
 				true,
+			);
+			if (!shouldPush(server, engine.security?.pushedAuthorization ?? 'auto')) {
+				return url;
+			}
+			return push(
+				{
+					server,
+					clientId: credentials.clientId,
+					auth: clientAuth(credentials.clientSecret, methodOf(server)),
+					http,
+				},
+				url,
 			);
 		},
 		async exchange(flow) {
@@ -72,6 +89,7 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 					http,
 					server,
 					oidc: true,
+					...(dpop === undefined ? {} : { dpop }),
 					...(serverForTokens === undefined
 						? {}
 						: { serverForTokens: (answer) => serverForTokens(server, answer) }),
