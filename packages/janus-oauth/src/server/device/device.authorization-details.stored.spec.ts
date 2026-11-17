@@ -32,7 +32,7 @@ describe('the device store read-back (decision D13)', () => {
 			return insert(rest);
 		};
 		await expect(env.oauth.authorizeDevice(asked(payment))).rejects.toThrow(
-			/did not keep the authorizationDetails of a device authorization/,
+			/^authorizeDevice: the store .* did not keep the authorizationDetails of a device authorization/,
 		);
 	});
 
@@ -49,6 +49,8 @@ describe('the device store read-back (decision D13)', () => {
 		};
 		await expect(
 			env.oauth.approveDevice(env.user, asking.user_code, {}),
-		).rejects.toThrow(/did not keep the authorizationDetails/);
+		).rejects.toThrow(
+			/^approveDevice: the store .* did not keep the authorizationDetails of a device authorization/,
+		);
 	});
 });

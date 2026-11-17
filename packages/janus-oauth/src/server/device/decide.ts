@@ -144,7 +144,12 @@ export async function approveDevice(
 	);
 	// Lost to a concurrent decision (or the code lapsed): nothing was written.
 	if (decided == null) throw gone();
-	await assertDeviceDetailsStored(ctx, userCodeHash, authorizationDetails);
+	await assertDeviceDetailsStored(
+		ctx,
+		userCodeHash,
+		authorizationDetails,
+		'approveDevice',
+	);
 	await settleApproval(ctx, {
 		userId,
 		pending,
