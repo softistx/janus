@@ -162,11 +162,12 @@ query Lookup($userCode: String!) {
 		client { id name host }
 		resource
 		scopes { name label }
+		authorizationDetails
 		expiresAt
 	}
 }
-mutation Allow($userCode: String!, $scopes: [String!], $bound: OAuthBoundInput) {
-	approveOAuthDeviceRequest(userCode: $userCode, scopes: $scopes, bound: $bound)
+mutation Allow($userCode: String!, $scopes: [String!], $details: String, $bound: OAuthBoundInput) {
+	approveOAuthDeviceRequest(userCode: $userCode, scopes: $scopes, authorizationDetails: $details, bound: $bound)
 }
 mutation Refuse($userCode: String!) {
 	denyOAuthDeviceRequest(userCode: $userCode)
@@ -174,8 +175,8 @@ mutation Refuse($userCode: String!) {
 ```
 
 - `userCode` is taken as typed: `bcdf ghjk` and `BCDF-GHJK` are the same code.
-- `approveOAuthDeviceRequest` and `denyOAuthDeviceRequest` answer `true`. Approving needs a fresh session (`freshWithin`, default `'5m'`): `STEP_UP_REQUIRED` otherwise, and nothing is decided. `scopes` may only narrow what `oauthDeviceRequest` showed; omit it or pass `null` to allow all of them. An empty list is `BAD_USER_INPUT` (400), answered before the code is looked up: deny the request instead. `bound` is as in `approveOAuthRequest`.
-- **Every miss is the same `NOT_FOUND`** (404, "The authorization request was not found"): an unknown, lapsed or decided code, a scope that was not asked for (where `approveOAuthRequest` answers `BAD_USER_INPUT`), and a server without `deviceAuthorization`. Nothing tells the cases apart, so send `scopes` taken from `oauthDeviceRequest`'s answer.
+- `approveOAuthDeviceRequest` and `denyOAuthDeviceRequest` answer `true`. Approving needs a fresh session (`freshWithin`, default `'5m'`): `STEP_UP_REQUIRED` otherwise, and nothing is decided. `scopes` may only narrow what `oauthDeviceRequest` showed; omit it or pass `null` to allow all of them. `authorizationDetails` is a JSON array string of elements taken from `oauthDeviceRequest`: a subset of what was asked, `null` or omitted for all of them; a detail that was not asked for is `NOT_FOUND`, like an unasked scope, and a string that is not a JSON array of objects is `BAD_USER_INPUT`. `scopes: []` is `BAD_USER_INPUT` (400) unless the request asked for details (then the token carries the details only); `scopes: []` with `authorizationDetails: "[]"` is answered before the code is looked up: deny the request instead. `bound` is as in `approveOAuthRequest`.
+- **Every miss is the same `NOT_FOUND`** (404, "The authorization request was not found"): an unknown, lapsed or decided code, a scope or authorization detail that was not asked for (where `approveOAuthRequest` answers `BAD_USER_INPUT`), and a server without `deviceAuthorization`. Nothing tells the cases apart, so send `scopes` taken from `oauthDeviceRequest`'s answer.
 - Show `client.id` and its `host` beside the name, and the scopes with their labels: [Security](device.md#security) explains why.
 - `ownsRequest` does not apply: a device request has no owner until someone approves it.
 

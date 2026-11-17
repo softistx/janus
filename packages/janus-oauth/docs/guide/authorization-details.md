@@ -357,6 +357,21 @@ await oauth.approveDevice(user, userCode, {
 - **The token carries what was approved**, intersected with the grant on every use: the `/token` answer for `device_code` has `authorization_details`, a JWT access token the claim, and introspection reports them.
 - A store that drops the details of a device authorization is a `TypeError`, checked with one read after the insert.
 
+## GraphQL
+
+`oauthRequest` and `oauthDeviceRequest` return `authorizationDetails`: the validated details as one JSON array string (`null` when none were asked). The package defines no JSON scalar, so it cannot collide with the one your schema declares. `approveOAuthDeviceRequest` takes `authorizationDetails: String`, a JSON array string of the elements to allow, taken from the view; omit it or pass `null` for all of them.
+
+```graphql
+query { oauthDeviceRequest(userCode: "bcdf-ghjk") { scopes { name } authorizationDetails } }
+mutation ($details: String) {
+	approveOAuthDeviceRequest(userCode: "bcdf-ghjk", scopes: [], authorizationDetails: $details)
+}
+```
+
+- A detail that was not asked for is `NOT_FOUND`, as an unasked scope (every miss answers alike); a string that is not a JSON array of objects is `BAD_USER_INPUT`.
+- `scopes: []` approves a request that asked for details, as `approveDevice` does; `scopes: []` with `authorizationDetails: "[]"` allows nothing and is `BAD_USER_INPUT` before the code is looked up.
+- `approveOAuthRequest` takes no selection yet: it allows all the details `oauthRequest` showed.
+
 ## JWT, introspection and the resource
 
 - A JWT access token carries the `authorization_details` claim (section 9.1).

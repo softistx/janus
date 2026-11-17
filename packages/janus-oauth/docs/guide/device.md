@@ -150,12 +150,14 @@ query Lookup($userCode: String!) {
 		client { id name host }
 		resource
 		scopes { name label }
+		authorizationDetails
 		expiresAt
 	}
 }
-# oauthDeviceRequest does not return authorization details yet: use oauth.deviceRequest() for them.
-mutation Allow($userCode: String!, $scopes: [String!]) {
-	approveOAuthDeviceRequest(userCode: $userCode, scopes: $scopes)
+# authorizationDetails is a JSON array string, null when the device asked for none:
+# render every one, and send back the ones the user allows.
+mutation Allow($userCode: String!, $scopes: [String!], $details: String) {
+	approveOAuthDeviceRequest(userCode: $userCode, scopes: $scopes, authorizationDetails: $details)
 }
 mutation Refuse($userCode: String!) {
 	denyOAuthDeviceRequest(userCode: $userCode)
