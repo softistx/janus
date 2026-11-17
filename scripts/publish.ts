@@ -26,6 +26,11 @@
  * each checked and skipped on its own (`publish-registries.ts`). Credentials
  * are `$NPM_REGISTRY_PUBLISH_TOKEN` and `$GITHUB_TOKEN`. Nothing is written to
  * `~/.npmrc`.
+ *
+ * This script never builds. Run `bun run build` first: a package whose
+ * `package.json` points to a file that is not on disk (`main`, `module`,
+ * `types`, `bin`, an `exports` target) fails instead of publishing, and its
+ * dependents are skipped (`publish-entry-points.ts`).
  */
 
 import { appendFile } from 'node:fs/promises';

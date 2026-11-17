@@ -18,12 +18,17 @@ describe('publishPackage', () => {
 	};
 
 	/** `missing` names what each registry lacks; `refusing` those whose publish fails. */
-	function setup(missing: Registry[], refusing: Registry[] = []) {
+	function setup(
+		missing: Registry[],
+		refusing: Registry[] = [],
+		absent: string[] = [],
+	) {
 		const published: string[] = [];
 		const errors: string[] = [];
 		const deps: PublishDeps = {
 			registries: [primary, second],
 			registriesMissing: async () => missing,
+			missingEntryPoints: async () => absent,
 			publishTo: async (registry) => {
 				published.push(registry.label);
 				const ok = !refusing.includes(registry);
@@ -43,6 +48,28 @@ describe('publishPackage', () => {
 			tag: '@softistx/x@1.0.0',
 		});
 		expect(published).toEqual(['primary', 'second']);
+	});
+
+	test('missing entry points: failed, nothing published, says to build', async () => {
+		const { deps, published, errors } = setup(
+			[primary, second],
+			[],
+			['dist/index.js'],
+		);
+		expect(await publishPackage(pkg, deps)).toEqual({
+			failed: true,
+			published: false,
+			tag: undefined,
+		});
+		expect(published).toEqual([]);
+		expect(errors.join('\n')).toContain('@softistx/x@1.0.0');
+		expect(errors.join('\n')).toContain('dist/index.js');
+		expect(errors.join('\n')).toContain('bun run build');
+	});
+
+	test('a version already on every registry is not checked', async () => {
+		const { deps } = setup([], [], ['dist/index.js']);
+		expect((await publishPackage(pkg, deps)).failed).toBe(false);
 	});
 
 	test('the primary refuses: never sent to the second, not tagged, failed', async () => {

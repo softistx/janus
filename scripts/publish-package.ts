@@ -1,5 +1,6 @@
 import { $ } from 'bun';
 import type { Pkg } from './publish';
+import { missingEntryPoints } from './publish-entry-points';
 import {
 	publishTo,
 	REGISTRIES,
@@ -23,6 +24,8 @@ export type PackageOutcome = {
 
 export type PublishDeps = {
 	registriesMissing: typeof registriesMissing;
+	/** The entry points of the package in `dir` that are not on disk. */
+	missingEntryPoints: (dir: string) => Promise<string[]>;
 	publishTo: typeof publishTo;
 	registries: readonly Registry[];
 	log: (line: string) => void;
@@ -31,6 +34,7 @@ export type PublishDeps = {
 
 const defaultDeps: PublishDeps = {
 	registriesMissing,
+	missingEntryPoints: (dir) => missingEntryPoints(dir),
 	publishTo,
 	registries: REGISTRIES,
 	log: console.log,
@@ -42,6 +46,11 @@ const defaultDeps: PublishDeps = {
  * primary (the first) first. When the primary refuses, the version is not
  * sent to the others: GitHub Packages must never hold a version the primary
  * does not. A registry that cannot be asked fails the package.
+ *
+ * A version that needs publishing is first checked against the disk: every
+ * file its `package.json` points to must exist, else the package fails with
+ * nothing published (an unbuilt checkout has no `dist/`). A version already
+ * on every registry is not checked.
  */
 export async function publishPackage(
 	pkg: Pkg,
@@ -61,6 +70,16 @@ export async function publishPackage(
 	} catch (cause) {
 		error(`  FAILED    ${id}: ${(cause as Error).message}`);
 		return { failed: true, published: false, tag: undefined };
+	}
+	if (missing.length > 0) {
+		const absent = await deps.missingEntryPoints(pkg.dir);
+		if (absent.length > 0) {
+			error(
+				`  FAILED    ${id}: entry points missing (${absent.join(', ')}); ` +
+					'run `bun run build` first',
+			);
+			return { failed: true, published: false, tag: undefined };
+		}
 	}
 	let pushed = 0;
 	let failed = false;

@@ -596,8 +596,11 @@ already holds (`scripts/publish-registries.ts`, spec'd beside it). Each
 registry's token, because Bun sends the loaded bunfig's `@softistx` scope
 token to whatever `--registry` names: the repository's own bunfig would hand
 the read token to GitHub. Check each version on both after a publish
-(`npm view @softistx/<pkg>@<v> --registry https://npm.softistx.com`). After the
-30 days the GitHub entry leaves `REGISTRIES`. A consumer's `bun.lock` carries
+(`npm view @softistx/<pkg>@<v> --registry https://npm.softistx.com`).
+`scripts/publish.ts` never builds: run `bun run build` first, and a package
+whose `package.json` points to a file that is not on disk fails instead of
+publishing (`scripts/publish-entry-points.ts`). After the 30 days the GitHub
+entry leaves `REGISTRIES`. A consumer's `bun.lock` carries
 no `npm.pkg.github.com` tarball URL (`grep -c npm.pkg.github.com bun.lock`
 answers 0), or its installs keep spending the GitHub quota. The install error
 and its causes are in `packages/janus/docs/troubleshooting.md`.
