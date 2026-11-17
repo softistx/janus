@@ -235,6 +235,7 @@ Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub and
   - `node_modules/@softistx/janus-social/docs/guide/google.md`: Google
   - `node_modules/@softistx/janus-social/docs/guide/microsoft.md`: Microsoft
   - `node_modules/@softistx/janus-social/docs/guide/oidc-step-up.md`: OIDC with step-up
+  - `node_modules/@softistx/janus-social/docs/guide/par-dpop.md`: Servers that require PAR or DPoP
   - `node_modules/@softistx/janus-social/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-social/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-social`
 
