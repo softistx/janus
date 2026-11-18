@@ -39,6 +39,9 @@ describe('resolveSocial with a resolver', () => {
 		expect(() => resolveSocial({ providers: {} }, type, 'user')).toThrow(
 			/at least one provider, or social\.resolveProvider/,
 		);
+		expect(() => resolveSocial({} as never, type, 'user')).toThrow(
+			/at least one provider, or social\.resolveProvider/,
+		);
 	});
 
 	it('wants the resolver to be a function', () => {

@@ -1668,10 +1668,10 @@ interface SocialStepUpProof { acrValues: readonly string[] | null; maxAge: numbe
 interface SocialLink { provider: string; accountId: string; email: string | null; linkedAt: Date }
 ```
 
-- **`social: { providers, resolveProvider?, signUp?, freshWithin? }`** on a user type
+- **`social: { providers?, resolveProvider?, signUp?, freshWithin? }`** (one of `providers` and `resolveProvider` required) on a user type
   (`users: { patient: { schema, social } }` for several). `providers` maps the
   application's name for each provider (lowercase letters, digits and `-`,
-  starting with a letter, at most 32) to its `SocialProvider`. `resolveProvider(name)` (`Promise<SocialProvider | null>`)
+  starting with a letter, at most 32) to its `SocialProvider`. `resolveProvider(name)` (`SocialProviderResolver`, answering `Promise<SocialProvider | null>`)
   looks up a provider kept outside the configuration, at `start`, `link` and
   `complete`: a name in `providers` wins, a name that fails the pattern never
   reaches it, `null` is `SOCIAL_PROVIDER_UNKNOWN`, a throw propagates untouched
@@ -2213,7 +2213,10 @@ or `TOKEN_EXPIRED`.
 **A provider resolved at request time is looked up on every `start` and `complete`.**
 `social.resolveProvider(name)` is called each time, so read from a cache, not
 from the database on every call; a throw (a `StoreFailure`) reaches the caller
-as it is, never as an unknown provider. Never reuse a name for another identity
+as it is, never as an unknown provider, and at the callback it forces the user to
+restart, since the flow is spent before the lookup. Answer the provider for
+exactly the name asked: one provider for every name merges accounts across
+connections. Never reuse a name for another identity
 provider while links to it exist: the link is keyed by the name, so the new
 provider's accounts would meet the old one's links.
 

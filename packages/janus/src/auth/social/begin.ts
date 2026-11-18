@@ -7,6 +7,7 @@
 import { SocialError } from '../../errors/janus-error';
 import { type Id, mintId } from '../../ids/id';
 import type { ResolvedType, SocialStepUpRequest } from '../config';
+import { PROVIDER_NAME } from '../config/resolve-social';
 import type { Context } from '../context';
 import { issueOneTime } from '../one-time';
 import { mintSecret } from '../secrets';
@@ -93,8 +94,7 @@ export function unknownProvider(
 		'SOCIAL_PROVIDER_UNKNOWN',
 		`${where}: the user type configures no such social provider`,
 		{
-			...(typeof provider === 'string' &&
-			/^[a-z][a-z0-9-]{0,31}$/.test(provider)
+			...(typeof provider === 'string' && PROVIDER_NAME.test(provider)
 				? { provider }
 				: {}),
 			...after,

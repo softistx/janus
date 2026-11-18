@@ -31,14 +31,15 @@ describe('social flows over a resolver that fails', () => {
 		acme.answer('c1', adaGoogle);
 		down = true;
 
-		expect(
-			await rejection(
-				auth.social.complete({
-					callback: callbackOf(start, 'c1'),
-					flow: start.flow,
-				}),
-			),
-		).toBe(failure);
+		const input = { callback: callbackOf(start, 'c1'), flow: start.flow };
+
+		expect(await rejection(auth.social.complete(input))).toBe(failure);
+
+		// The flow was spent before the lookup: the user has to start again.
+		down = false;
+		expect(await rejection(auth.social.complete(input))).toMatchObject({
+			code: 'FLOW_EXPIRED',
+		});
 	});
 
 	it('does not turn any other throw of the resolver into PROVIDER_ERROR', async () => {

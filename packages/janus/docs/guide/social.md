@@ -153,7 +153,7 @@ configures its own; a type that does not configure it has none.
 ```ts
 interface SocialConfig {
 	readonly providers: { readonly [name: string]: SocialProvider };
-	readonly resolveProvider?: (name: string) => Promise<SocialProvider | null>;
+	readonly resolveProvider?: SocialProviderResolver;
 	readonly signUp?: false | ((profile: SocialProfile) => unknown);
 	readonly freshWithin?: Duration;
 }
@@ -162,7 +162,7 @@ interface SocialConfig {
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
 | `social.providers` | `{ [name]: SocialProvider }` | required unless `resolveProvider` is given | The providers, by the application's name for each: lowercase letters, digits and `-`, starting with a letter, at most 32 characters. At least one, unless `resolveProvider` names the rest |
-| `social.resolveProvider` | `(name) => Promise<SocialProvider \| null>` | absent | Looks a provider up at request time, [below](#providers-resolved-at-request-time) |
+| `social.resolveProvider` | `SocialProviderResolver` (`(name) => Promise<SocialProvider \| null>`) | absent | Looks a provider up at request time, [below](#providers-resolved-at-request-time) |
 | `social.signUp` | `false \| (profile: SocialProfile) => fields` | absent: a stranger is refused | Answers the fields of a new user from the profile. Only on a type whose login is its e-mail |
 | `social.freshWithin` | `Duration` | `'10m'` | How recently the session must have proved who it is for `social.link` |
 | `tokens.socialFlow` | `Duration` | `'10m'` | How long a flow waits for its callback |
@@ -216,16 +216,18 @@ its own identity provider, kept in the application's database — give
 `social.resolveProvider` instead of (or beside) `providers`:
 
 ```ts
-import { StoreFailure, type SocialProvider } from '@softistx/janus';
+import type { SocialProvider, SocialProviderResolver } from '@softistx/janus';
 
 declare function connectionOf(name: string): Promise<SocialProvider | null>;
+
+const resolveProvider: SocialProviderResolver = (name) => connectionOf(name);
 
 const auth = janus({
 	user: z.object({ email: z.email() }),
 	store: createMemoryStores(),
 	social: {
 		providers: { google }, // a name listed here always wins
-		resolveProvider: (name) => connectionOf(name), // null: not a connection
+		resolveProvider, // null: not a connection
 	},
 });
 
@@ -243,9 +245,12 @@ await auth.social.start({ provider: 'acme' }); // any name, known at request tim
   spent by then.
 - **A throw propagates untouched**, never turned into `PROVIDER_ERROR`: a
   `StoreFailure` from the application's database keeps its identity, so an
-  outage is not read as an unknown provider.
+  outage is not read as an unknown provider. At the callback the flow is spent
+  before the lookup, so a resolver outage there forces the user to restart.
 - **The answer is checked like a static provider**: an object with
   `authorizationUrl` and `exchange`, else a `TypeError` (the resolver's bug).
+- **Answer the provider for exactly that name.** One provider answered for every
+  name merges accounts across connections.
 - **The name is the connection's identity.** The flow cookie binds the name, and
   the link is keyed by it: two tenants never share a link key. Do not reuse a
   name for another identity provider while links to it exist.

@@ -59,3 +59,10 @@ export const resolving = janus({
 	store,
 	social: { resolveProvider: async () => idp },
 });
+
+/** Literal providers and a resolver: the resolver's names widen `provider` to any string. */
+export const mixed = janus({
+	user: Patient,
+	store,
+	social: { providers: { google: idp }, resolveProvider: async () => idp },
+});

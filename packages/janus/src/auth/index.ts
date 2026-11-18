@@ -23,6 +23,7 @@ export type {
 	SocialIdentity,
 	SocialProfile,
 	SocialProvider,
+	SocialProviderResolver,
 	SocialStepUpRequest,
 	UserSchema,
 	UserTypeConfig,

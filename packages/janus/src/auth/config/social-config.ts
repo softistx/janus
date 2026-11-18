@@ -143,7 +143,9 @@ interface ResolvedProviders extends SocialOptions {
 	/**
 	 * Answers the provider named `name`, **after** the static `providers` (a name
 	 * listed there wins) and only for a name that fits the provider-name pattern.
-	 * `null` is `SOCIAL_PROVIDER_UNKNOWN`; a throw — a `StoreFailure` included —
+	 * **It must answer the provider for exactly that name**: one provider
+	 * answered for every name merges accounts across connections, since a link
+	 * is keyed by the name. `null` is `SOCIAL_PROVIDER_UNKNOWN`; a throw — a `StoreFailure` included —
 	 * propagates untouched. The answer is checked like a static provider.
 	 * Called at `start`, `link` and again at `complete`, so a provider removed
 	 * in between refuses the callback.

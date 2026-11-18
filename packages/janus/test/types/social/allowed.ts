@@ -1,7 +1,7 @@
 /** What must keep compiling: no refusal lives below. */
 
 import type { SocialCompleted, SocialFlowStart } from '../../../src/index';
-import { clinic, one, request, resolving } from './fixtures';
+import { clinic, mixed, one, request, resolving } from './fixtures';
 
 async function allowedSocial() {
 	// One social type: `type` is optional.
@@ -25,6 +25,8 @@ async function allowedSocial() {
 
 	// A resolver: any provider name, known at request time.
 	await resolving.social.start({ provider: 'any-tenant' });
+	await mixed.social.start({ provider: 'google' });
+	await mixed.social.start({ provider: 'any-tenant' });
 
 	// Several: the type is named.
 	await clinic.social.start({ type: 'guest', provider: 'github' });
