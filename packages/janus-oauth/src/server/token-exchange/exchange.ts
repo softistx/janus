@@ -14,6 +14,7 @@ import { bindingFor } from '../dpop/binding';
 import type { DPoPRequest } from '../dpop/endpoint-proof';
 import { requiredProofJkt } from '../dpop/required';
 import { fail, OAuthError } from '../errors';
+import { emitOAuthEvent } from '../events';
 import type { OAuthTokenResponse } from '../exchange';
 import type { ServerContext } from '../options';
 import { type OAuthParams, param } from '../params';
@@ -146,6 +147,17 @@ async function issueExchanged(
 		tokens.pair.accessToken,
 		now,
 	);
+	await emitOAuthEvent(ctx, {
+		type: 'oauth.token.exchanged',
+		clientId: client.id,
+		userId: subject.token.userId,
+		data: {
+			grantId: subject.token.grantId,
+			resource: target.resource,
+			mode: decision.mode,
+			scopes: decision.scopes,
+		},
+	});
 	return answer;
 }
 

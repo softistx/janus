@@ -8,6 +8,7 @@ import { boundLister, checkBound } from './bound';
 import { codeRecordOf } from './code-record';
 import { consentDecision } from './consent-scopes';
 import { OAuthError } from './errors';
+import { emitOAuthEvent } from './events';
 import type { ServerContext } from './options';
 import { isPushedId } from './par/request-uri';
 import { redirectWith } from './params';
@@ -157,6 +158,17 @@ export async function approve(
 			now,
 		}),
 	);
+	await emitOAuthEvent(ctx, {
+		type: 'oauth.grant.created',
+		clientId: taken.clientId,
+		userId,
+		data: {
+			grantId: grant.id,
+			resource: taken.resource,
+			scopes,
+			via: 'authorization_code',
+		},
+	});
 	return {
 		grantId: grant.id,
 		redirectTo: redirectWith(taken.redirectUri, {
@@ -180,6 +192,11 @@ export async function deny(
 			'the authorization request is unknown, already decided, or lapsed',
 		);
 	}
+	await emitOAuthEvent(ctx, {
+		type: 'oauth.request.denied',
+		clientId: taken.clientId,
+		data: { resource: taken.resource },
+	});
 	return {
 		redirectTo: redirectWith(taken.redirectUri, {
 			error: 'access_denied',

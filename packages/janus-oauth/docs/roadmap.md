@@ -11,7 +11,7 @@ Nothing is under way.
 
 - **Token exchange, further** — ID tokens, refresh tokens or tokens of another issuer as the subject; issued types other than `access_token`; `may_act`; several resources or audiences in one exchange.
 - **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.
-- **Events and webhooks** — OAuth events (grant created, revoked, token reuse) through `@softistx/janus-webhooks`.
+- **Delivering OAuth events as webhooks** — send the OAuth events through `@softistx/janus-webhooks` once it takes events of any source.
 - **Telemetry attributes** — spans and security events for the flow through `@softistx/janus-telemetry`.
 
 ## Later
@@ -28,6 +28,7 @@ Nothing is under way.
 
 ## Shipped
 
+- **OAuth events** — `createOAuthServer({ events })` takes a listener or a list (sync or async, errors caught and warned about) and reports `oauth.grant.created`, `oauth.grant.revoked`, `oauth.request.denied`, `oauth.refresh.reused`, `oauth.client.loginFailed`, `oauth.device.decided`, `oauth.token.exchanged` and `oauth.client.registered`, each with its issuer and ids, never a token or a secret. Additive. [#895](https://github.com/softistx/nxgt-janus/issues/895)
 - **Authentication hints on the pending request** — `acr_values`, `max_age`, `prompt` and `login_hint` from `/authorize` and `/par` are validated, kept on the request and shown on `AuthorizationView` (`acrValues`, `maxAge`, `prompt`, `loginHint`) and the GraphQL `OAuthRequest`. The package enforces none: the application decides what proof to demand. Additive; a third-party store passes one new conformance case. [#892](https://github.com/softistx/nxgt-janus/issues/892)
 - **`oauthResolvers({ beforeApprove })`** — a hook that runs once before `approveOAuthRequest` and `approveOAuthDeviceRequest` with the pending request and the viewer's selection; throw to refuse (`invalid_authorization_details` is `BAD_USER_INPUT`) and the request stays pending.
 - **Consent selection and granted details in GraphQL** — `approveOAuthRequest` takes an `authorizationDetails` selection (a subset of what the request asked for, `BAD_USER_INPUT` otherwise; the grant keeps exactly the approved ones), and `OAuthGrantView`, `OAuthClientGrantView` and the GraphQL `OAuthConnectedApp` carry the details the grant holds, so a connected applications screen can show what was granted. Additive. [#883](https://github.com/softistx/nxgt-janus/issues/883)

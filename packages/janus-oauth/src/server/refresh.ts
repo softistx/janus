@@ -14,6 +14,7 @@ import { assertBoundStored } from './dpop/bound-store';
 import type { DPoPRequest } from './dpop/endpoint-proof';
 import { requiredProofJkt } from './dpop/required';
 import { fail, OAuthError } from './errors';
+import { emitOAuthEvent } from './events';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
@@ -106,6 +107,12 @@ async function rotateRefreshToken(
 	if (rotation.status === 'reused') {
 		// RFC 9700 §4.14: a spent refresh token shown again may be stolen, so the whole grant goes.
 		await ctx.store.revokeGrant(rotation.previous.grantId, now);
+		await emitOAuthEvent(ctx, {
+			type: 'oauth.refresh.reused',
+			clientId: rotation.previous.clientId,
+			userId: rotation.previous.userId,
+			data: { grantId: rotation.previous.grantId },
+		});
 		throw grantFailed(
 			'the refresh token was already used; the grant is revoked',
 		);
