@@ -98,6 +98,8 @@ export interface Rig {
 	idToken: string | undefined;
 	/** The JWKS: `[key, kid, alg]` triples. */
 	published: Array<[KeyName, string, string]>;
+	/** Replaces the whole key set (raw JWKs) when set. */
+	jwks: Array<Record<string, unknown>> | undefined;
 	/** Merged into the discovery document. */
 	metadata: Record<string, unknown>;
 	accessToken: string;
@@ -111,6 +113,7 @@ export function defaults(): Rig {
 		kid: 'k1',
 		idToken: undefined,
 		published: [['rsa', 'k1', 'RS256']],
+		jwks: undefined,
 		metadata: {},
 		accessToken: ACCESS,
 	};
@@ -159,9 +162,11 @@ export async function connect(rig: Rig) {
 		),
 		[JWKS]: async () =>
 			answer({
-				keys: await Promise.all(
-					rig.published.map(([key, kid, alg]) => publicJwk(key, kid, alg)),
-				),
+				keys:
+					rig.jwks ??
+					(await Promise.all(
+						rig.published.map(([key, kid, alg]) => publicJwk(key, kid, alg)),
+					)),
 			})(),
 		[`${ISSUER}/token`]: async () =>
 			answer({
@@ -189,7 +194,7 @@ export function redeemOn(
 			http: connection.http,
 			server: connection.as,
 			oidc: true,
-			...idTokenSteps(
+			idToken: idTokenSteps(
 				{ issuer: ISSUER, clientId: CLIENT, ...policy },
 				connection.verifySignature,
 			),

@@ -1,6 +1,6 @@
 /** The steps a connection hands to the code exchange, built from its {@link IdTokenPolicy}. */
 
-import type { ExchangeSetup } from '../code-exchange';
+import type { IdTokenSteps } from '../code-exchange';
 import {
 	algorithmsOf,
 	checkAlgorithm,
@@ -11,11 +11,6 @@ import {
 	requireStepUp,
 	toleranceOf,
 } from './id-token';
-
-type Steps = Pick<
-	ExchangeSetup,
-	'clientExtras' | 'verifySignature' | 'checkIdToken'
->;
 
 /**
  * The exchange's extra steps for a connection. `verifyKeys` is the connection
@@ -29,7 +24,7 @@ type Steps = Pick<
 export function idTokenSteps(
 	policy: IdTokenPolicy,
 	verifyKeys: (answer: Response) => Promise<void>,
-): Steps {
+): IdTokenSteps {
 	const tolerance = toleranceOf(policy.clockTolerance);
 	const algorithms = algorithmsOf(policy.algorithm);
 	const now = policy.now ?? Date.now;

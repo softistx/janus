@@ -7,8 +7,8 @@
  * **For the presets the ID token's signature is not verified** — the code goes
  * to the token endpoint over TLS, and OpenID Connect Core §3.1.3.7 lets a
  * client trust the issuer that answered. oauth4webapi does not verify it
- * either, for this flow. An upstream connection sets `verifySignature` and
- * `checkIdToken` (`connections/id-token.ts`): then the signature is verified
+ * either, for this flow. An upstream connection sets `idToken`
+ * (`connections/id-token-steps.ts`): then the signature is verified
  * after oauth4webapi's checks and before any claim is trusted.
  */
 
@@ -37,20 +37,27 @@ export interface ExchangeSetup {
 	readonly oidc: boolean;
 	/** Sends a DPoP proof with the token request, signed by a key made for this exchange. */
 	readonly dpop?: DpopAlgorithm;
-	/** What oauth4webapi is told about the client beyond its id: `id_token_signed_response_alg` and the clock tolerance. */
-	readonly clientExtras?: ClientExtras;
 	/**
-	 * Verifies the ID token's signature. Runs right after oauth4webapi
-	 * processed the token response (`answer` is the response it processed) and
-	 * before `checkIdToken` and before any claim is trusted. Absent for the
-	 * presets, which keep the unsigned-trust above.
+	 * An upstream connection's ID token handling. Absent for the presets,
+	 * which keep the unsigned-trust above. When set, all three members are
+	 * required, so a connection cannot skip the signature: `verifySignature`
+	 * always runs, right after oauth4webapi processed the token response and
+	 * before `checkIdToken` and before any claim is trusted.
 	 */
-	readonly verifySignature?: (
+	readonly idToken?: IdTokenSteps;
+}
+
+/** The steps of a connection's ID token handling. */
+export interface IdTokenSteps {
+	/** What oauth4webapi is told about the client beyond its id. */
+	readonly clientExtras: ClientExtras;
+	/** Verifies the signature; `answer` is the response oauth4webapi processed. */
+	readonly verifySignature: (
 		answer: Response,
 		tokens: oauth.TokenEndpointResponse,
 	) => Promise<void>;
 	/** Checks the claims once the signature holds. A throw refuses the exchange. */
-	readonly checkIdToken?: (
+	readonly checkIdToken: (
 		tokens: oauth.TokenEndpointResponse,
 		claims: oauth.IDToken,
 	) => Promise<void> | void;
@@ -118,7 +125,7 @@ export async function redeem(
 	setup: ExchangeSetup,
 	flow: ExchangeFlow,
 ): Promise<Redeemed> {
-	const client = clientOf(setup.clientId, setup.clientExtras);
+	const client = clientOf(setup.clientId, setup.idToken?.clientExtras);
 	const parameters = await inStep('the authorization response', () =>
 		oauth.validateAuthResponse(setup.server, client, flow.callback, flow.state),
 	);
@@ -162,18 +169,18 @@ export async function redeem(
 	return { tokens, claims: oauth.getValidatedIdTokenClaims(tokens) };
 }
 
-/** Signature first, then the claims: the connection's extra steps, when it set them. */
+/** Signature first, then the claims: a connection's steps, all required. */
 async function trusted(
 	setup: ExchangeSetup,
 	answer: Response,
 	tokens: oauth.TokenEndpointResponse,
 ): Promise<void> {
-	const { verifySignature, checkIdToken } = setup;
-	if (verifySignature === undefined && checkIdToken === undefined) return;
+	const steps = setup.idToken;
+	if (steps === undefined) return;
 	await inStep('the ID token', async () => {
-		await verifySignature?.(answer, tokens);
+		await steps.verifySignature(answer, tokens);
 		const claims = oauth.getValidatedIdTokenClaims(tokens);
 		if (claims === undefined) throw providerError('the ID token', 'refused');
-		await checkIdToken?.(tokens, claims);
+		await steps.checkIdToken(tokens, claims);
 	});
 }

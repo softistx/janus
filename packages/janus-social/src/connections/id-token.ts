@@ -20,8 +20,10 @@
  * `at_hash`, when present, matches the access token; and a connection's fixed
  * step-up is held by the token's `acr` and `auth_time`.
  *
- * Every refusal is `PROVIDER_ERROR` with reason `refused`; its `cause` names
- * the check (`{ check: 'iat' }`) and never a token, a claim or a key.
+ * Every refusal is `PROVIDER_ERROR` with reason `refused`, its `cause`
+ * naming the check (`{ check: 'iat' }`) and never a token, a claim or a key.
+ * Two exceptions: an unmet step-up is `SOCIAL_STEP_UP_UNMET`, and a failure to
+ * fetch the keys is `PROVIDER_ERROR` with reason `unreachable`.
  */
 
 import { SocialError } from '@softistx/janus';
