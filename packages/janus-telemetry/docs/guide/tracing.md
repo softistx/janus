@@ -557,6 +557,64 @@ await telemetry.close(); // flushes
 received.find((signal) => signal.name === 'janus.signIn'); // the event
 ```
 
+## The OAuth server
+
+`instrumentOAuth(server)` wraps the `createOAuthServer()` object the way
+`instrumentJanus` wraps `janus()`: wrap it where it is created, and hand the
+wrapped one to `createOAuthEndpoints`.
+
+```ts
+import { createOAuthEndpoints, createOAuthServer } from '@softistx/janus-oauth';
+import { instrumentOAuth } from '@softistx/janus-telemetry';
+
+export const oauth = instrumentOAuth(createOAuthServer(options), {
+	// Optional: what only the application knows. Never a token, e-mail or address.
+	attributes: ({ clientId }) => ({ 'app.tenant': tenantOf(clientId) }),
+});
+export const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
+```
+
+One span per endpoint call, named after the endpoint — `oauth.authorize`,
+`oauth.token`, `oauth.par`, `oauth.introspect`, `oauth.revoke`, `oauth.device`,
+`oauth.register`, plus `oauth.deny` and `oauth.denyDevice` for a refused
+consent:
+
+| Attribute | Value |
+| --- | --- |
+| `oauth.endpoint` | the endpoint, as in the span's name |
+| `oauth.client.id` | the `client_id` parameter, or the Basic credentials' id |
+| `oauth.grant_type` | `grant_type` of a token request, device authorization included |
+| `oauth.resource` | the `resource` parameter (RFC 8707) |
+| `oauth.dpop` | `true` when a `DPoP` proof or `dpop_jkt` was sent (`authorize`, `token`, `par`) |
+| `oauth.par` | `true` for a pushed request, or an `/authorize` that redeems a `request_uri` |
+| `oauth.error` | the OAuth error code of a refusal: `invalid_grant`, `invalid_client`, … |
+
+A refusal is an answer: the span is `ok`, `oauth.error` names it, and the
+`OAuthError` reaches the caller unchanged. A server that cannot answer
+(`temporarily_unavailable`, a store that threw) fails the span. Two refusals
+are also warnings, written inside the span so they carry its trace id:
+`oauth.client.refused` (`invalid_client`) and `oauth.dpop.refused`
+(`invalid_dpop_proof`); `oauth.request.denied` is the info event of a denied
+consent. The tokens, codes, code verifiers, client secrets, signing keys,
+e-mails and addresses of a request are never written; the parameters other than
+the three above are not read.
+
+Spans have no per-issuer label of their own, so several issuers add no cost;
+`createOAuthIssuers` wraps each issuer's server once, when it is built:
+
+```ts
+createOAuthIssuers({
+	resolve,
+	build,
+	endpoints,
+	instrument: (server) => instrumentOAuth(server),
+});
+```
+
+Not written yet: refresh-token reuse and counters or a duration histogram — the
+first needs an event from `@softistx/janus-oauth`, the second a metrics signal
+in `@softistx/telemetry`; the span's own duration covers latency until then.
+
 ## See also
 
 - [`@softistx/telemetry`](https://github.com/softistx/nxgt-telemetry/blob/develop/packages/telemetry/README.md) — installing a telemetry, exporters, sampling

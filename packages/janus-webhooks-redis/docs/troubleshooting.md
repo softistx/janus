@@ -12,8 +12,8 @@ kinds of error, both built in or `@softistx/janus`'s:
 - `@softistx/janus`'s `StoreFailure`, with `operation` the queue method, when
   Redis cannot answer — then `cause` is what Bun's Redis client threw — or
   answers a key this adapter did not write, with no `cause`;
-- a `TypeError`, before anything is sent, for a date, a `limit` or a
-  `failed.status` the queue could not read back.
+- a `TypeError`, before anything is sent, for a date, a `limit`, a
+  `failed.status` or an `event.data` the queue could not read back.
 
 `@softistx/janus-webhooks` turns them into its own warnings —
 `JANUS_WEBHOOK_QUEUE_FAILED`, and `JANUS_EVENT_FAILED` for an insert — which
@@ -31,6 +31,7 @@ are in
 - [`STORE_FAILED`: `webhookQueue.<method>: the queue could not answer`](#store_failed-webhookqueuemethod-the-queue-could-not-answer)
 - [`STORE_FAILED`: `webhookQueue.<method>: a reply that is not … — a key under the prefix this adapter did not write`](#store_failed-webhookqueuemethod-a-reply-that-is-not---a-key-under-the-prefix-this-adapter-did-not-write)
 - [`TypeError: webhookQueue.<method>: <name> is a valid Date`](#typeerror-webhookqueuemethod-name-is-a-valid-date)
+- [`TypeError: webhookQueue.insertDeliveries: event.data is a JSON object`](#typeerror-webhookqueueinsertdeliveries-eventdata-is-a-json-object)
 - [`TypeError: webhookQueue.<method>: limit is a whole number of deliveries, 0 or more`](#typeerror-webhookqueuemethod-limit-is-a-whole-number-of-deliveries-0-or-more)
 - [`TypeError: webhookQueue.scheduleRetry: failed.status is null or a whole number`](#typeerror-webhookqueuescheduleretry-failedstatus-is-null-or-a-whole-number)
 - [Every claim of one endpoint fails: a delivery key that cannot be read](#every-claim-of-one-endpoint-fails-a-delivery-key-that-cannot-be-read)
@@ -199,6 +200,19 @@ before 1970 is a negative number, and is kept.
 await queue.insertDeliveries(event, ['crm'], new Date());
 ```
 
+### `TypeError: webhookQueue.insertDeliveries: event.data is a JSON object`
+
+**When:** inserting a delivery of a generic event — one that carries a
+`data` — through the queue directly, as an adapter's test or your own
+wrapper does, with a `data` that is not a JSON object: an array, `null`, a
+`bigint`, a cycle.
+**Why:** the queue stores `data` as JSON in the delivery's hash and reads it
+back at the claim: what it could not read back it refuses before it writes
+anything. Through `webhooks()` the listener has already checked the event
+(`webhooks: an event's data is an object`, `… is JSON — no BigInt, no cycle`),
+so this reaches you only past it.
+**Fix:** pass a plain JSON object as `data`, as the listener does.
+
 ### `TypeError: webhookQueue.<method>: limit is a whole number of deliveries, 0 or more`
 
 **When:** `claimDeliveries` or `claimOrphanedDeliveries` called with a
@@ -256,7 +270,8 @@ redis-cli DEL 'janus:webhooks:delivery:<event id>:<type>:crm'
 
 With your own prefix in place of `janus:webhooks:`. A hash this adapter
 writes holds `eventId`, `type`, `occurredAt` (milliseconds), `userId`,
-`userType`, `endpoint`, `attempts` (digits) and `lease`, and after a failed
+`userType` — or, for a generic event, `data`, a JSON object, in their place —
+`endpoint`, `attempts` (digits) and `lease`, and after a failed
 attempt `status` (digits, or empty) and `error`.
 
 ### `CROSSSLOT Keys in request don't hash to the same slot`, or `Script attempted to access a non local key in a cluster node`

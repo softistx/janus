@@ -75,6 +75,68 @@ describe('createRedisWebhookQueue(), beyond the port suite', () => {
 			expect(claimed?.event).toEqual(linked);
 		}));
 
+	it('keeps the data of an event of any type as JSON in its hash, with no user fields', () =>
+		withCase(async ({ redis, prefix }) => {
+			const queue = createRedisWebhookQueue(redis, { prefix });
+			const generic = {
+				id: 'evt_1',
+				type: 'order.created',
+				occurredAt: at(-1_234),
+				data: { orderId: 'o_1', lines: [{ sku: 'a', qty: 2 }] },
+			};
+			await queue.insertDeliveries(generic, ['tenant-1'], at(0));
+
+			expect(
+				await redis.client.send('HGETALL', [
+					`${prefix}delivery:evt_1:order.created:tenant-1`,
+				]),
+			).toEqual({
+				eventId: 'evt_1',
+				type: 'order.created',
+				occurredAt: String(T0 - 1_234),
+				endpoint: 'tenant-1',
+				attempts: '0',
+				lease: '',
+				data: JSON.stringify(generic.data),
+			});
+			const [claimed] = await queue.claimDeliveries(
+				['tenant-1'],
+				at(0),
+				at(30_000),
+				1,
+			);
+			expect(claimed?.event).toEqual(generic);
+		}));
+
+	it('refuses, before any I/O, a generic event whose data is not a JSON object', () =>
+		withCase(async ({ redis, prefix }) => {
+			const queue = createRedisWebhookQueue(redis, { prefix });
+			const base = { id: 'evt_1', type: 'order.created', occurredAt: at(0) };
+			for (const data of [undefined, [1], 'text', { n: 1n }]) {
+				const result = await settled(
+					queue.insertDeliveries({ ...base, data } as never, ['t'], at(0)),
+				);
+				const error = 'error' in result ? result.error : undefined;
+				expect((error as Error).message).toContain(
+					'event.data is a JSON object',
+				);
+			}
+			expect(await redis.client.send('KEYS', [`${prefix}*`])).toEqual([]);
+		}));
+
+	it('claims every endpoint with an empty list of known ones: what endpoints(event) relies on', () =>
+		withCase(async ({ redis, prefix }) => {
+			const queue = createRedisWebhookQueue(redis, { prefix });
+			await queue.insertDeliveries(eventOf(), ['a', 'b'], at(0));
+			const claimed = await queue.claimOrphanedDeliveries(
+				[],
+				at(0),
+				at(30_000),
+				10,
+			);
+			expect(claimed.map((one) => one.endpoint).sort()).toEqual(['a', 'b']);
+		}));
+
 	it('writes under janus:webhooks: when no prefix is given', async () => {
 		// The default user may write anywhere: the keys it leaves are removed.
 		const redis = await connectRedis(

@@ -1,7 +1,7 @@
-import type { UserEvent } from '@softistx/janus';
+import type { SendableEvent } from '../event-types';
 import type { Settings } from '../options';
 import { createMemoryWebhookQueue } from '../queue/memory';
-import type { Report } from '../report';
+import type { Report, ReportAttempt } from '../report';
 import { abandonWaiting, flush } from './drain';
 import { flightsOf } from './flights';
 import { guardOf } from './guard';
@@ -17,7 +17,7 @@ export interface Worker {
 	 * without waiting for it. Rejects when the queue does: nothing else holds
 	 * them.
 	 */
-	accept(event: UserEvent, keys: readonly string[]): Promise<void>;
+	accept(event: SendableEvent, keys: readonly string[]): Promise<void>;
 	/**
 	 * Waits for the inserts under way, then for the requests and reports.
 	 * Without a queue of the caller's, first sends every delivery due by then
@@ -38,7 +38,11 @@ export interface Worker {
  * Every timer is unref'd: none holds the process open. A request under way
  * does, so the first attempt of an event is never lost to a script's exit.
  */
-export function startWorker(settings: Settings, report: Report): Worker {
+export function startWorker(
+	settings: Settings,
+	report: Report,
+	reportAttempt: ReportAttempt,
+): Worker {
 	const durable = settings.queue !== null;
 	const queue = settings.queue ?? createMemoryWebhookQueue();
 	const keys = settings.targets.map((one) => one.key);
@@ -52,6 +56,7 @@ export function startWorker(settings: Settings, report: Report): Worker {
 		queue,
 		settings,
 		report,
+		reportAttempt,
 		guard,
 		// Without a queue of the caller's, a failure after close() has nowhere
 		// to wait: it is given up. With one, it waits there for the next process.
@@ -70,9 +75,12 @@ export function startWorker(settings: Settings, report: Report): Worker {
 		inFlight: flights.count,
 		start: flights.start,
 	});
-	const sweeper = durable
-		? startSweeper({ queue, settings, guard, sender, keys })
-		: NO_SWEEPER;
+	// With `endpoints(event)` no endpoint is an orphan: a delivery whose
+	// endpoint the function no longer returns is given up at its next attempt.
+	const sweeper =
+		durable && settings.resolve === null
+			? startSweeper({ queue, settings, guard, sender, keys })
+			: NO_SWEEPER;
 
 	return {
 		accept(event, to) {
@@ -100,7 +108,7 @@ export function startWorker(settings: Settings, report: Report): Worker {
 			await sweeper.settled();
 			await flights.all();
 			if (durable) return;
-			await abandonWaiting({ queue, guard, sender, keys });
+			await abandonWaiting({ queue, settings, guard, sender, keys });
 		},
 	};
 }

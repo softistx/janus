@@ -9,6 +9,7 @@ import {
 	until,
 	url,
 } from './deliver.fixtures';
+import type { SendableEvent } from './event-types';
 import { verifyWebhook } from './payload';
 import {
 	now,
@@ -84,7 +85,7 @@ describe('webhooks, on a social link', () => {
 
 	it('hands a queue of yours the provider, and nothing else beyond the five fields', async () => {
 		const memory = createMemoryWebhookQueue();
-		const inserted: UserEvent[] = [];
+		const inserted: SendableEvent[] = [];
 		const queue: WebhookQueue = {
 			...memory,
 			insertDeliveries(given, to, at) {

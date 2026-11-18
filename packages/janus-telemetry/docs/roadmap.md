@@ -13,7 +13,8 @@ Nothing yet.
 
 ## Later
 
-- **Metrics** — sign-ins, refusals and checks as counters, once
+- **Refresh-token reuse** — an `oauth.refresh.reused` warning, once `@softistx/janus-oauth` reports it (its events, #895).
+- **Metrics** — sign-ins, refusals, checks and OAuth endpoint calls as counters and a duration histogram, once
   `@softistx/telemetry` carries metrics as a third signal.
 - **Store spans** — a span per store call, for an adapter with no
   instrumentation of its own. MongoDB has one:
@@ -33,6 +34,7 @@ Nothing yet.
 
 Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
 
+- **The OAuth server** — `instrumentOAuth(server)`: a span per endpoint with `oauth.client.id`, `oauth.grant_type`, `oauth.resource`, `oauth.error`, `oauth.dpop` and `oauth.par`, and warnings for a refused client or DPoP proof. [#894](https://github.com/softistx/nxgt-janus/issues/894)
 - **API keys** (0.18.0) — `janus.auth.via` and `janus.apiKey.id` on the span of a key's authentication, `janus.apiKey.created` and `janus.apiKey.revoked` events with the revoke's count, and never the token, its secret or its hash. [#743](https://github.com/softistx/nxgt-janus/issues/743)
 - **Social login** — 0.16.0. Spans for `social.start`, `link`, `complete` and `unlink`, carrying the provider's name and never an account id, `social.complete` counted with the sign-ins, and audit events for sign-in, link and unlink. [#359](https://github.com/softistx/nxgt-janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (0.15.0) — formerly

@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { UserEvent } from '@softistx/janus';
+import { isWebhookEvent, type SendableEvent } from '../event-types';
 import type { Failure } from '../request';
 import type { QueuedDelivery, WebhookQueue } from './types';
 
 /** One delivery as the map holds it: `due` is the lease's end while claimed. */
 interface Held {
-	readonly event: UserEvent;
+	readonly event: SendableEvent;
 	readonly endpoint: string;
 	attempts: number;
 	failed: Failure | null;
@@ -147,10 +147,18 @@ function queuedOf(id: string, one: Held, lease: string): QueuedDelivery {
 }
 
 /**
- * The five fields of an event, and `provider` when it has one: what an adapter
- * stores.
+ * The five fields of a user event, and `provider` when it has one — or the
+ * four of a generic event, `data` copied: what an adapter stores.
  */
-function copyEvent(event: UserEvent): UserEvent {
+function copyEvent(event: SendableEvent): SendableEvent {
+	if (isWebhookEvent(event)) {
+		return Object.freeze({
+			id: event.id,
+			type: event.type,
+			occurredAt: new Date(event.occurredAt.getTime()),
+			data: structuredClone(event.data),
+		});
+	}
 	return Object.freeze({
 		id: event.id,
 		type: event.type,

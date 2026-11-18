@@ -3,8 +3,8 @@
 [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) user events,
 delivered as signed webhooks by the
 [Standard Webhooks](https://www.standardwebhooks.com) specification: each
-user event is posted to your endpoints, signed with HMAC-SHA256, retried on
-failure — through a queue that can outlive the process — and every delivery
+user event — or an event of your own, of any type — is posted to your
+endpoints, signed with HMAC-SHA256, retried on failure — through a queue that can outlive the process — and every delivery
 given up is reported, never dropped without a word. The receiving side checks
 the signature with `verifyWebhook`, or with any Standard Webhooks library.
 
@@ -153,10 +153,42 @@ process.on('SIGTERM', async () => {
 [queues guide](docs/guide/queues.md) has the contract, leases, endpoint ids,
 and how to write and test an adapter.
 
+### Many tenants, and events of any type — `endpoints(event)`
+
+`webhooks<WebhookEvent>()` sends events of your own — `{ id, type,
+occurredAt, data }`, posted as `{ type, timestamp, data }` with `id` as the
+`webhook-id` header — and `endpoints` may be a **function**, called when the
+event is sent and again at every attempt, so one queue serves every tenant,
+and a rotated secret or a disabled endpoint is honoured by a retry:
+
+```ts
+import { webhooks, type WebhookEvent } from '@softistx/janus-webhooks';
+
+type OrderCreated = WebhookEvent<'order.created', { tenantId: string; orderId: string }>;
+declare const tenants: {
+	endpointsOf(tenantId: string): Promise<{ id: string; url: string; secrets: [string, ...string[]]; disabled: boolean }[]>;
+};
+
+declare const metrics: { record(endpoint: string, status: number | null, ms: number, delivered: boolean): void };
+
+const listener = webhooks<OrderCreated>({
+	endpoints: async (event) => tenants.endpointsOf(event.data.tenantId), // each endpoint needs an id
+	onAttempt: (attempt) => metrics.record(attempt.endpoint, attempt.status, attempt.durationMs, attempt.delivered),
+});
+
+await listener({ id: crypto.randomUUID(), type: 'order.created', occurredAt: new Date(), data: { tenantId: 't1', orderId: 'o1' } });
+```
+
+The [multi-tenant guide](docs/guide/multi-tenant.md) has the tenants' table,
+rotation, disabling an endpoint after repeated failures, sharing one Redis
+between applications by prefix, and the trade-offs.
+
 ### Receiving — `verifyWebhook()`
 
 `verifyWebhook` answers the `UserEvent` a request carries, or `null` when it
-is not one the endpoint's secrets signed. In a fetch-style handler:
+is not one the endpoint's secrets signed. It reads user events only: the
+receiver of an event of your own checks the signature itself, with any
+Standard Webhooks library or [a few lines of `node:crypto`](docs/guide/receiving.md#events-of-your-own). In a fetch-style handler:
 
 ```ts
 import { verifyWebhook } from '@softistx/janus-webhooks';
@@ -194,12 +226,14 @@ it holds 24 to 64 bytes after `whsec_`, the range the specification sets.
 
 | Export | What it is |
 | --- | --- |
-| `webhooks(options)` | The listener for `janus({ events })`, and `close()`. Options: `endpoints` (each `{ url, secrets, types?, id? }`), `retries`, `timeout`, `onGivingUp`, `fetch`, `queue`, `concurrency`, `lease`, `poll`, `orphanGrace`. With a `queue` the listener answers the insert, a `Promise`; without one, or for an event no endpoint takes, `undefined`. Wiring mistakes are a `TypeError` when it is called, and so is an event rebuilt by hand that is not one, when the listener is |
+| `webhooks(options)` | The listener for `janus({ events })`, and `close()`. Type parameter `E` (`UserEvent` by default, or a `WebhookEvent`). Options: `endpoints` (a list of `{ url, secrets, types?, disabled?, id? }`, or a function `(event) => endpoints` — each needs an `id`), `retries`, `timeout`, `onGivingUp`, `onAttempt`, `fetch`, `queue`, `concurrency`, `lease`, `poll`, `orphanGrace`. With a `queue` the listener answers the insert, a `Promise`; without one, or for an event no endpoint takes, `undefined`; with `endpoints` a function, always a `Promise`. Wiring mistakes are a `TypeError` when it is called, and so is an event rebuilt by hand that is not one, when the listener is |
 | `verifyWebhook(options)` | `{ secrets, headers, body, toleranceSeconds?, now? }` → `UserEvent \| null`. Headers as a fetch `Headers` or a Node header record. No secret, a malformed one, a `toleranceSeconds` that is not a finite number of seconds, or a `now` that is not a valid `Date` is a `TypeError` |
 | `mintWebhookSecret()` | A new `whsec_` secret for an endpoint |
 | `createMemoryWebhookQueue()` | The reference `WebhookQueue`, in memory: what `webhooks()` uses without a `queue`, and one to share between two `webhooks()` in a test |
 | `WebhookQueue`, `QueuedDelivery` | The port a durable queue implements, and one delivery as it holds it: the event and the endpoint's id, never the URL or a secret |
-| `WebhooksOptions`, `WebhookEndpoint`, `Webhooks` | What `webhooks()` takes and answers |
+| `WebhooksOptions`, `WebhookEndpoint`, `EndpointResolver`, `Webhooks` | What `webhooks()` takes and answers |
+| `WebhookEvent`, `SendableEvent` | An event of your own — `{ id, type, occurredAt, data }`, `data` a JSON object — and what the listener takes: that or a `UserEvent` |
+| `Attempt` | What `onAttempt` receives: `{ event, url, endpoint, attempt, status, error, durationMs, delivered, willRetry }`. `url` may hold a token |
 | `Delivery`, `GivingUp`, `Failure` | What `onGivingUp` receives: `{ event, url, endpoint, attempts }` — `url` is `null` for `endpointRemoved` — and `{ why, status, error }`: a `GivingUp` is a `Failure`, what the last attempt got, with the reason |
 | `VerifyOptions`, `HeadersLike`, `WebhookBody` | What `verifyWebhook` takes, and the JSON body on the wire |
 | `@softistx/janus-webhooks/conformance` | The suite a queue adapter runs: `describeWebhookQueues({ name, harness, runner })`, `runWebhookQueueCase`, the cases as data (`webhookQueueCases`, `webhookQueueOutageCases`, `allWebhookQueueCases`), `referenceWebhookQueueHarness()`, `SKIP_REASONS`, and their types. It imports no test framework |
@@ -253,6 +287,19 @@ that re-serialises it.
 within `toleranceSeconds` (300) passes, and so does a retry of one you already
 handled: keep the ids handled — `event.id`, the `webhook-id` header — and
 answer a second with a `2xx`, doing nothing.
+
+**`onAttempt` runs inside the attempt's slot.** The slot is held until the
+hook returns, and a hook that throws is a `JANUS_WEBHOOK_REPORT_FAILED`
+warning that changes nothing: keep it quick. Its `url` may hold a token.
+
+**`endpoints(event)` runs at every attempt, inside the delivery's lease.**
+Keep it to one indexed read or a cache. A delivery whose endpoint it no longer
+returns, or returns `disabled`, is given up as `endpointRemoved` at once;
+one that throws at an attempt is a failed attempt, and at send time rejects
+the listener's promise.
+
+**An event of your own is signed like any other, but `verifyWebhook` does not
+read it.** Its receiver verifies the signature itself.
 
 **Rotate a secret in four steps.** Sign with both
 (`secrets: [old, next]`), let the receiver accept both, then drop the old one
@@ -368,7 +415,8 @@ URL of an endpoint no longer configured.
 
 ## Documentation
 
-- [Guides](docs/README.md) — sending, receiving and queues, every option with an example
+- [Guides](docs/README.md) — sending, receiving, queues and many tenants, every option with an example
+- [Multi-tenant, and events of any type](docs/guide/multi-tenant.md) — `endpoints(event)`, `WebhookEvent`, `onAttempt`
 - [Troubleshooting](docs/troubleshooting.md) — by the warning or error you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 

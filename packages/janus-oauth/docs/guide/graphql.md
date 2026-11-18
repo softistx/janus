@@ -235,10 +235,27 @@ oauthResolvers({
 ```
 
 - The argument is an `OAuthApproval` and its `request` an `OAuthApprovalRequest`, both exported from `@softistx/janus-oauth/graphql` to type a hook written apart: `import type { OAuthApproval } from '@softistx/janus-oauth/graphql'`.
-- `approval.flow` is `'authorization_code'` or `'device_code'`; `approval.viewer` is the signed-in viewer; `approval.request` is `{ client, resource, scopes, authorizationDetails, expiresAt }`, what the consent screen showed; `approval.scopes` and `approval.authorizationDetails` are the viewer's selection, `undefined` when omitted.
+- `approval.flow` is `'authorization_code'` or `'device_code'`; `approval.viewer` is the signed-in viewer; `approval.request` is `{ client, resource, scopes, authorizationDetails, expiresAt }` (plus `acrValues`, `maxAge`, `prompt` and `loginHint` in the authorization-code flow), what the consent screen showed; `approval.scopes` and `approval.authorizationDetails` are the viewer's selection, `undefined` when omitted.
 - A thrown GraphQL error reaches the client unchanged. An `OAuthError` of code `invalid_authorization_details` or `invalid_scope` answers `BAD_USER_INPUT` (400), in both flows; any other `OAuthError` answers `NOT_FOUND`.
 - It does not run for an unknown request or code, a stale session (`STEP_UP_REQUIRED`), a bad selection or a refused `bound`: those answer first. `denyOAuthRequest` and `denyOAuthDeviceRequest` never call it.
 - In the device flow the resolver looks the user code up once after `beforeUserCodeLookup`, so the throttle counts the call once; do not look the code up again to throttle it.
+
+### Recording how the viewer authenticated
+
+`approveOptions(approval, ctx)` runs once per approval, right after `beforeApprove`, in both flows, with the same arguments (and may be async). It answers `{ amr, acr, authTime }`, which the resolver passes to `approve` / `approveDevice`, so the code, the tokens and the ID token carry them. Returning `undefined` keeps the default (`authTime` from the session). `approval.request` also carries `acrValues`, `maxAge`, `prompt` and `loginHint` in the authorization-code flow (absent in the device flow), to decide what to record:
+
+```ts
+oauthResolvers({
+	oauth,
+	async approveOptions({ viewer }, ctx) {
+		const proof = await lastProof(ctx, viewer.id); // yours
+		return { amr: proof.methods, acr: proof.level, authTime: proof.at };
+	},
+});
+```
+
+- `amr` must be an array of strings (a `TypeError` otherwise, raised by `approve` after the hook returns, so it is not mapped to a GraphQL error code; see [troubleshooting](../troubleshooting.md#typeerror-approve-amr-must-be-an-array-of-strings)); `acr` a string; `authTime` a `Date`. The type `OAuthApproveOptions` is exported from `@softistx/janus-oauth/graphql`.
+- A thrown error is mapped like `beforeApprove`'s, and the request stays pending.
 
 ## Another account's grants
 
@@ -295,6 +312,7 @@ oauthResolvers({ oauth: async (ctx) => (await issuers.serverFor(ctx.request)) ??
 | `adminFreshWithin` | off | How recently the session proved who it is, to revoke another account's grant (needs `admin`) |
 | `beforeUserCodeLookup` | none | Runs before every user-code lookup of the device fields; throw to refuse ([Throttling the guesses](#throttling-the-guesses)) |
 | `beforeApprove` | none | Runs once before each approval, in both flows, with the pending request and the viewer's selection; throw to refuse, the request stays pending ([Refusing an approval](#refusing-an-approval)) |
+| `approveOptions` | none | Runs once per approval after `beforeApprove`; answers `{ amr, acr, authTime }` for `approve` / `approveDevice` ([Recording how the viewer authenticated](#recording-how-the-viewer-authenticated)) |
 | `bound` | off | Turns on `approveOAuthRequest(bound:)`: `allowed(viewer, bound, ctx)` says whether the viewer may bind access to that object; `required` makes every approval name one |
 | `admin` | off | Turns on the admin fields; answers whether the viewer may manage that account |
 

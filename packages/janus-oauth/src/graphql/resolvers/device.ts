@@ -7,7 +7,7 @@ import {
 	requestNotFound,
 	translated,
 } from '../errors';
-import { beforeApprove } from './approval';
+import { beforeApprove, hasApprovalHook } from './approval';
 import { boundFor } from './bound';
 import { detailsJson, selectedDetails } from './details';
 import { clientOf, type ResolverKit } from './shared';
@@ -114,11 +114,12 @@ function approveHandler<Ctx extends OAuthGraphQLContext>(
 		assertSomethingAllowed(scopes, selection);
 		await beforeLookup(ctx);
 		const object = await boundFor(options.bound, viewer, bound, ctx);
-		if (options.beforeApprove !== undefined) {
+		let authn = {};
+		if (hasApprovalHook(options)) {
 			// The code is looked up here, after `beforeLookup` counted it: one count per call.
 			const request = await translated(() => oauth.deviceRequest(userCode));
 			if (request === null) throw requestNotFound();
-			await beforeApprove(options, {
+			authn = await beforeApprove(options, {
 				flow: 'device_code',
 				viewer,
 				request,
@@ -137,6 +138,7 @@ function approveHandler<Ctx extends OAuthGraphQLContext>(
 						? {}
 						: { authorizationDetails: selection }),
 					...(object === undefined ? {} : { bound: object }),
+					...authn,
 				},
 			);
 		} catch (error) {

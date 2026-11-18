@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { UserEvent } from '@softistx/janus';
 import { webhooks } from './deliver';
 import { endpoint, event, secret, url } from './deliver.fixtures';
+import type { SendableEvent } from './event-types';
 import { verifyWebhook } from './payload';
 import { createMemoryWebhookQueue } from './queue/memory';
 import type { WebhookQueue } from './queue/types';
@@ -53,7 +54,7 @@ describe('webhooks, on a sign-in from a new device', () => {
 
 	it('hands a queue of yours no session id either', async () => {
 		const memory = createMemoryWebhookQueue();
-		const inserted: UserEvent[] = [];
+		const inserted: SendableEvent[] = [];
 		const queue: WebhookQueue = {
 			...memory,
 			insertDeliveries(given, to, at) {

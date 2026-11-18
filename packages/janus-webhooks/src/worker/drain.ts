@@ -1,6 +1,7 @@
+import type { Settings } from '../options';
 import type { WebhookQueue } from '../queue/types';
 import type { Flights } from './flights';
-import { claimed, type Guard } from './guard';
+import { claimDue, type Guard } from './guard';
 import type { Pump } from './pump';
 import type { Sender } from './sender';
 
@@ -36,18 +37,20 @@ export async function flush(
  */
 export async function abandonWaiting(context: {
 	readonly queue: WebhookQueue;
+	readonly settings: Settings;
 	readonly guard: Guard;
 	readonly sender: Sender;
 	readonly keys: readonly string[];
 }): Promise<void> {
-	const { queue, guard, sender, keys } = context;
-	const waiting = await claimed(guard, 'claimDeliveries', () =>
-		queue.claimDeliveries(
-			keys,
-			END_OF_TIME,
-			END_OF_TIME,
-			Number.MAX_SAFE_INTEGER,
-		),
+	const { queue, settings, guard, sender, keys } = context;
+	const waiting = await claimDue(
+		guard,
+		queue,
+		settings,
+		keys,
+		END_OF_TIME,
+		END_OF_TIME,
+		Number.MAX_SAFE_INTEGER,
 	);
 	await Promise.all(
 		(waiting ?? []).map((one) => sender.abandon(one, 'closed')),
