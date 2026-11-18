@@ -11,8 +11,8 @@ Nothing is under way.
 
 - **Token exchange, further** — ID tokens, refresh tokens or tokens of another issuer as the subject; issued types other than `access_token`; `may_act`; several resources or audiences in one exchange.
 - **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.
-- **Events and webhooks** — OAuth events (grant created, revoked, token reuse) through `@softistx/janus-webhooks`.
-- **Telemetry, further** — refresh-token reuse as a security event, with the events and webhooks above.
+- **Delivering OAuth events as webhooks** — send the OAuth events through `@softistx/janus-webhooks` once it takes events of any source.
+- **Telemetry, further** — refresh-token reuse as a security event, from the OAuth events.
 
 ## Later
 
@@ -28,6 +28,7 @@ Nothing is under way.
 
 ## Shipped
 
+- **OAuth events** — `createOAuthServer({ events })` takes a listener or a list (sync or async, errors caught and warned about) and reports `oauth.grant.created`, `oauth.grant.revoked`, `oauth.request.denied`, `oauth.refresh.reused`, `oauth.client.loginFailed`, `oauth.device.decided`, `oauth.token.exchanged` and `oauth.client.registered`, each with its issuer and ids, never a token or a secret. Additive. [#895](https://github.com/softistx/nxgt-janus/issues/895)
 - **`createOAuthIssuers({ instrument })`** — wraps each issuer's server once, when built; `instrumentOAuth` of `@softistx/janus-telemetry` gives it a span per endpoint. Additive. [#894](https://github.com/softistx/nxgt-janus/issues/894)
 - **Authentication hints on the pending request** — `acr_values`, `max_age`, `prompt` and `login_hint` from `/authorize` and `/par` are validated, kept on the request and shown on `AuthorizationView` (`acrValues`, `maxAge`, `prompt`, `loginHint`) and the GraphQL `OAuthRequest`. The package enforces none: the application decides what proof to demand. Additive; a third-party store passes one new conformance case. [#892](https://github.com/softistx/nxgt-janus/issues/892)
 - **`oauthResolvers({ beforeApprove })`** — a hook that runs once before `approveOAuthRequest` and `approveOAuthDeviceRequest` with the pending request and the viewer's selection; throw to refuse (`invalid_authorization_details` is `BAD_USER_INPUT`) and the request stays pending.

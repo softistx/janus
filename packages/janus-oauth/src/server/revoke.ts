@@ -3,6 +3,7 @@
 import { hashOAuthSecret } from '../secrets';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { OAuthError } from './errors';
+import { emitOAuthEvent } from './events';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 
@@ -41,6 +42,12 @@ export async function revoke(
 	if (refresh !== null) {
 		if (refresh.clientId !== clientId) return;
 		await ctx.store.revokeGrant(refresh.grantId, now);
+		await emitOAuthEvent(ctx, {
+			type: 'oauth.grant.revoked',
+			clientId: refresh.clientId,
+			userId: refresh.userId,
+			data: { grantId: refresh.grantId, reason: 'token' },
+		});
 		return;
 	}
 	const access = await ctx.store.findAccessToken(hash);

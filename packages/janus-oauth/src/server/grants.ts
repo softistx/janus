@@ -10,6 +10,7 @@ import type {
 } from '../store/types';
 import type { OAuthAuthorizationDetail } from './authorization-details';
 import { boundLister, boundOf, isOAuthBound, sameBound } from './bound';
+import { emitOAuthEvent } from './events';
 import type { ServerContext } from './options';
 
 /** A user, as far as the grants need: an `@softistx/janus` user fits. */
@@ -172,9 +173,25 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 			const grant = await ctx.store.findGrant(grantId);
 			if (grant === null || grant.userId !== user.id) return false;
 			await ctx.store.revokeGrant(grantId, ctx.clock.now());
+			await emitOAuthEvent(ctx, {
+				type: 'oauth.grant.revoked',
+				clientId: grant.clientId,
+				userId: user.id,
+				data: { grantId, reason: 'user' },
+			});
 			return true;
 		},
-		revokeAll: (user) => ctx.store.revokeUserGrants(user.id, ctx.clock.now()),
+		async revokeAll(user) {
+			const count = await ctx.store.revokeUserGrants(user.id, ctx.clock.now());
+			if (count > 0) {
+				await emitOAuthEvent(ctx, {
+					type: 'oauth.grant.revoked',
+					userId: user.id,
+					data: { reason: 'user.all', count },
+				});
+			}
+			return count;
+		},
 		async revokeAllBound(user, bound) {
 			if (!isOAuthBound(bound)) return 0;
 			const now = ctx.clock.now();
@@ -185,6 +202,12 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 				}
 				await ctx.store.revokeGrant(grant.id, now);
 				revoked += 1;
+				await emitOAuthEvent(ctx, {
+					type: 'oauth.grant.revoked',
+					clientId: grant.clientId,
+					userId: user.id,
+					data: { grantId: grant.id, reason: 'user.bound' },
+				});
 			}
 			return revoked;
 		},
@@ -214,7 +237,19 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 				items: page.items.map((grant) => clientGrantView(grant, name)),
 			};
 		},
-		revokeForClient: (clientId) =>
-			need(ctx, 'revokeClientGrants')(clientId, ctx.clock.now()),
+		async revokeForClient(clientId) {
+			const count = await need(ctx, 'revokeClientGrants')(
+				clientId,
+				ctx.clock.now(),
+			);
+			if (count > 0) {
+				await emitOAuthEvent(ctx, {
+					type: 'oauth.grant.revoked',
+					clientId,
+					data: { reason: 'client', count },
+				});
+			}
+			return count;
+		},
 	};
 }

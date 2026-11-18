@@ -22,6 +22,11 @@ import {
 	type OAuthDPoPOptions,
 	resolveDPoP,
 } from './dpop/options';
+import {
+	type OAuthEventListener,
+	type OAuthEvents,
+	resolveOAuthEvents,
+} from './events';
 import { resolveLifetimes } from './lifetimes';
 import type {
 	OAuthAuth,
@@ -97,6 +102,13 @@ export interface OAuthServerOptions {
 	readonly dpop?: OAuthDPoPOptions;
 	/** Turns on the token exchange grant (RFC 8693): see `OAuthTokenExchangeOptions`. Clients still list the grant in `grantTypes`. */
 	readonly tokenExchange?: OAuthTokenExchangeOptions;
+	/**
+	 * A listener, or a list, called with each `OAuthEvent` (grants, denials,
+	 * refresh reuse, client login failures, device decisions, exchanges,
+	 * registrations) after the write it reports. Sync or async; an error is
+	 * caught and warned about, never failing the request.
+	 */
+	readonly events?: OAuthEvents;
 }
 
 /** What every flow reads: the options, validated once. */
@@ -130,6 +142,8 @@ export interface ServerContext {
 	readonly dpop: DPoPContext | null;
 	/** The token exchange settings, or `false` when the grant is off. */
 	readonly tokenExchange: TokenExchangeContext | false;
+	/** The event listeners, in order; empty for none. */
+	readonly events: readonly OAuthEventListener[];
 	readonly clock: Clock;
 }
 
@@ -205,6 +219,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		par: resolvePar(options, lifetimes, times.requestMs),
 		dpop: resolveDPoP(options),
 		tokenExchange: resolveTokenExchange(options),
+		events: resolveOAuthEvents(options.events),
 		clock: options.clock ?? systemClock,
 	};
 }

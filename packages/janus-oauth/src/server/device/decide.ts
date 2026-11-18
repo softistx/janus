@@ -12,6 +12,7 @@ import {
 	validAmr,
 } from '../decide';
 import { OAuthError } from '../errors';
+import { emitOAuthEvent } from '../events';
 import type { ServerContext } from '../options';
 import { settleApproval, settledDetails } from '../reopen-grant';
 import { requireDevice } from './options';
@@ -165,6 +166,23 @@ export async function approveDevice(
 		grantId,
 		spare: userCodeHash,
 	});
+	await emitOAuthEvent(ctx, {
+		type: 'oauth.grant.created',
+		clientId: pending.clientId,
+		userId,
+		data: {
+			grantId,
+			resource: pending.resource,
+			scopes,
+			via: 'device',
+		},
+	});
+	await emitOAuthEvent(ctx, {
+		type: 'oauth.device.decided',
+		clientId: pending.clientId,
+		userId,
+		data: { decision: 'approved', grantId },
+	});
 	return { grantId };
 }
 
@@ -180,4 +198,9 @@ export async function denyDevice(
 		ctx.clock.now(),
 	);
 	if (decided == null) throw gone();
+	await emitOAuthEvent(ctx, {
+		type: 'oauth.device.decided',
+		clientId: decided.clientId,
+		data: { decision: 'denied' },
+	});
 }
