@@ -175,9 +175,6 @@ describe('connectionIdentity: canonical address', () => {
 				emailVerified: true,
 			});
 		});
-
-			}
-		});
 	}
 
 	test('keeps the local part as sent', () => {
