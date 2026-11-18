@@ -17,6 +17,7 @@ import type {
 export type {
 	OAuthApproval,
 	OAuthApprovalRequest,
+	OAuthApproveOptions,
 	OAuthBoundOptions,
 	OAuthGraphQLContext,
 	OAuthGraphQLServer,

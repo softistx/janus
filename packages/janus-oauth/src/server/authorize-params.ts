@@ -6,6 +6,10 @@
 
 import { redirectUriMatches } from '../registration/redirect-uri';
 import type { OAuthClientRecord } from '../store/types';
+import {
+	type AuthenticationHints,
+	checkAuthenticationHints,
+} from './authentication-hints';
 import { requestedAuthorizationDetails } from './authorization-details/request';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { assertClientGrant } from './client-grants';
@@ -134,7 +138,7 @@ export function checkRedirectUri(
 }
 
 /** What a request that passed every check carries. */
-export interface CheckedAuthorizationParams {
+export interface CheckedAuthorizationParams extends AuthenticationHints {
 	readonly redirectUri: string;
 	readonly state: string | null;
 	/** The resource URL, a key of the server's resources. */
@@ -200,6 +204,7 @@ export async function checkAuthorizationParams(
 		);
 	}
 	const dpopJkt = dpopJktParam(ctx, params, later);
+	const hints = checkAuthenticationHints(params, later);
 	return {
 		redirectUri,
 		state,
@@ -209,5 +214,6 @@ export async function checkAuthorizationParams(
 		challenge,
 		nonce,
 		dpopJkt,
+		...hints,
 	};
 }

@@ -157,6 +157,38 @@ export const requestCases: readonly OAuthStoreCase[] = [
 		},
 	},
 	{
+		id: 'requests.authenticationHintsRoundTrip',
+		group,
+		name: 'answers acrValues, maxAge, prompt and loginHint of a request as written, and none when it had none',
+		async run({ store }) {
+			const hinted = requestOf({
+				id: 'req-hints',
+				acrValues: ['urn:example:mfa', 'urn:example:pwd'],
+				maxAge: 0,
+				prompt: ['login', 'consent'],
+				loginHint: 'ada@example.test',
+			});
+			await store.insertAuthorizationRequest(hinted);
+			equal(
+				await store.findAuthorizationRequest(hinted.id),
+				hinted,
+				'findAuthorizationRequest answers the hints',
+			);
+			equal(
+				await store.consumeAuthorizationRequest(hinted.id, at(0)),
+				hinted,
+				'consumeAuthorizationRequest answers the hints',
+			);
+			const plain = requestOf({ id: 'req-no-hints' });
+			await store.insertAuthorizationRequest(plain);
+			equal(
+				await store.findAuthorizationRequest(plain.id),
+				plain,
+				'a request without them has none of the keys',
+			);
+		},
+	},
+	{
 		id: 'requests.dpopJktRoundTrip',
 		group,
 		name: 'answers the DPoP thumbprint of a request as written, and none when it had none',
