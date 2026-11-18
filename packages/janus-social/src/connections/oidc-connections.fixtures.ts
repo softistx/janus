@@ -65,13 +65,14 @@ export function rig(
 	const fake = startFake();
 	const table = new Map<string, unknown>();
 	const servers: Record<string, OidcServer> = {};
-	for (const id of ids) {
+	for (const [index, id] of ids.entries()) {
 		const row = record(id, records[id]);
 		table.set(id, row);
 		servers[id] = serveOidc(fake, {
 			host: `idp-${id}.test`,
 			issuer: row.issuer,
 			clientId: row.client.id,
+			keyIndex: index,
 			issParameter: advertising.includes(id),
 			metadata: { pushed_authorization_request_endpoint: `${row.issuer}/par` },
 		});

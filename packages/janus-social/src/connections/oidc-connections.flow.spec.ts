@@ -36,6 +36,11 @@ describe('two tenants through the core', () => {
 	test('the same subject at two tenants is two accounts', async () => {
 		const r = start(['acme', 'globex']);
 		const { connections } = r;
+		r.server('acme').claims = { sub: 'same-subject', email: 'ada@acme.test' };
+		r.server('globex').claims = {
+			sub: 'same-subject',
+			email: 'ada@globex.test',
+		};
 		const auth = core(connections);
 		const one = (await (await begin(r, auth, 'acme')).run()) as {
 			user: { id: string };
@@ -55,6 +60,18 @@ describe('two tenants through the core', () => {
 		expect(error.code).toBe('SOCIAL_PROVIDER_UNKNOWN');
 	});
 
+	test('two sign-ins starting at once share one discovery', async () => {
+		const r = start(['acme']);
+		const auth = core(r.connections);
+		await Promise.all([
+			auth.social.start({ provider: 'acme' }),
+			auth.social.start({ provider: 'acme' }),
+		]);
+		expect(r.calls('idp-acme.test', '/.well-known/openid-configuration')).toBe(
+			1,
+		);
+	});
+
 	test('the ID token signature is verified: the keys are fetched', async () => {
 		const r = start(['acme']);
 		const { connections, calls } = r;
@@ -72,7 +89,7 @@ describe('two tenants through the core', () => {
 		expect(error.reason).toBe('refused');
 	});
 
-	test('an unsigned-looking token with a foreign issuer is refused', async () => {
+	test("an ID token whose issuer is not the connection's is refused", async () => {
 		const r = start(['acme']);
 		const { connections } = r;
 		r.server('acme').claims = { iss: 'https://idp-evil.test' };

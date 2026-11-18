@@ -27,7 +27,14 @@ const generate = () =>
 		['sign', 'verify'],
 	);
 
-const key = await generate();
+/** Signing keys by index: each tenant of a spec publishes and signs with its own. */
+const keys = await Promise.all([
+	generate(),
+	generate(),
+	generate(),
+	generate(),
+]);
+const key = keys[0] ?? (await generate());
 /** A key no `/jwks` publishes: a token it signs is a forgery. */
 const stranger = await generate();
 
@@ -44,12 +51,13 @@ function b64(input: string | ArrayBuffer): string {
 export async function signJwt(
 	claims: Record<string, unknown>,
 	signer: Signer = 'published',
+	index = 0,
 ): Promise<string> {
 	const head = b64(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
 	const body = b64(JSON.stringify(claims));
 	const signature = await crypto.subtle.sign(
 		'RSASSA-PKCS1-v1_5',
-		(signer === 'published' ? key : stranger).privateKey,
+		(signer === 'published' ? (keys[index] ?? key) : stranger).privateKey,
 		new TextEncoder().encode(`${head}.${body}`),
 	);
 	return `${head}.${body}.${b64(signature)}`;
@@ -78,6 +86,8 @@ export interface OidcServerOptions {
 	readonly tokenPath?: string | readonly string[];
 	/** Advertise RFC 9207 `authorization_response_iss_parameter_supported`. */
 	readonly issParameter?: boolean;
+	/** Which of the fixture signing keys this issuer publishes and signs with (0 to 3); 0 when absent. */
+	readonly keyIndex?: number;
 	/** Merged into the discovery document (a PAR endpoint, `require_pushed_authorization_requests`). */
 	readonly metadata?: Record<string, unknown>;
 	/** Runs before the token endpoint answers; a Response replaces the answer. */
@@ -115,7 +125,8 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 		);
 	}
 	fake.on(host, '/jwks', async () => {
-		const jwk = await crypto.subtle.exportKey('jwk', key.publicKey);
+		const own = keys[options.keyIndex ?? 0] ?? key;
+		const jwk = await crypto.subtle.exportKey('jwk', own.publicKey);
 		return json({ keys: [{ ...jwk, kid: 'k1', alg: 'RS256', use: 'sig' }] });
 	});
 	const token: Handler = async (call) => {
@@ -147,7 +158,7 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 				access_token: 'access-token-1',
 				token_type: call.headers.has('dpop') ? 'DPoP' : 'Bearer',
 				expires_in: 300,
-				id_token: await signJwt(claims, server.signer),
+				id_token: await signJwt(claims, server.signer, options.keyIndex ?? 0),
 			},
 		);
 	};

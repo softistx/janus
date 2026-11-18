@@ -1,12 +1,10 @@
 /** Wiring-time checks of the `oidcConnections` options: a bad one is a `TypeError` naming it, never its value. */
 
 import { checkCredentials } from '../check-options';
+import { isObject } from './check';
 import type { OidcConnectionsOptions } from './oidc-connections';
 
 const WHERE = 'oidcConnections';
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null;
 
 function positive(name: string, value: unknown): void {
 	if (value !== undefined && !(Number.isInteger(value) && Number(value) > 0)) {

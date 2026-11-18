@@ -273,9 +273,10 @@ missing secret, a missing `redirectUri`, `oidcProvider` without an `issuer`,
 `emailVerified`, and, for `pushedAuthorization` and `dpop`: an unknown mode,
 `dpop: false`, an algorithm other than `ES256` or `EdDSA`, and either option on
 `google`, `microsoft`, `github` and `oauth2Provider` (eleven in all).
-`test/types/connections.ts` adds five for the OIDC connection record: a missing
+`test/types/connections.ts` adds eight: five for the OIDC connection record (a missing
 `issuer`, the algorithms `none` and `HS256`, an unknown `emailTrust`, and a source
-answering `undefined`.
+answering `undefined`), and three for `oidcConnections`: a missing `source`, a missing
+`redirectUri` and an e-mail given as an object.
 
 ## Licence
 

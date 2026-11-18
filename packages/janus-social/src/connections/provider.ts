@@ -2,7 +2,6 @@
 
 import type { SocialProvider } from '@softistx/janus';
 import { createOidcProvider } from '../oidc-engine';
-import type { SocialFetch } from '../options';
 import { connectionIdentity } from './claims';
 import type { IdTokenPolicy } from './id-token';
 import { idTokenSteps } from './id-token-steps';
@@ -13,8 +12,6 @@ import type { OidcConnection } from './types';
 export interface ProviderWiring {
 	readonly servers: ConnectionServers;
 	readonly redirectUri: string;
-	readonly fetch?: SocialFetch | undefined;
-	readonly timeout?: number | undefined;
 }
 
 /**
@@ -41,7 +38,9 @@ function policyOf(connection: OidcConnection): IdTokenPolicy {
  * There is one way to build the exchange: the server, its transport and the
  * signature check all come from one `servers(connection)` lookup, since
  * oauth4webapi keys its key cache on that server object, and `idToken` is
- * always set, so the signature is always verified. Claims go through
+ * always set, so the signature is always verified. The provider holds no
+ * `fetch` of its own: every request goes through the guarded transport of
+ * the server lookup. Claims go through
  * `connectionIdentity`, never a preset's mapping.
  */
 export function connectionProvider(
@@ -56,12 +55,12 @@ export function connectionProvider(
 			clientId: connection.client.id,
 			clientSecret: connection.client.secret,
 			redirectUri: wiring.redirectUri,
-			...(wiring.fetch === undefined ? {} : { fetch: wiring.fetch }),
-			...(wiring.timeout === undefined ? {} : { timeout: wiring.timeout }),
 		},
 		security: connection,
 		scopes: scopes.includes('openid') ? scopes : ['openid', ...scopes],
-		authentication: connection.client.authentication ?? 'post',
+		...(connection.client.authentication === undefined
+			? {}
+			: { authentication: connection.client.authentication }),
 		perRequestStepUp: true,
 		...(connection.stepUp === undefined
 			? {}

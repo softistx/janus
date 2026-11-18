@@ -86,11 +86,13 @@ function methodOf(server: oauth.AuthorizationServer): 'post' | 'basic' {
 /** Builds the `SocialProvider` of an OpenID Connect engine. */
 export function createOidcProvider(engine: OidcEngine): SocialProvider {
 	const { credentials } = engine;
-	const presetHttp = transport(credentials.fetch, credentials.timeout);
 	const dpop = dpopAlgorithm(engine.security?.dpop);
 	const open = async (): Promise<EngineSession> =>
 		engine.session === undefined
-			? { server: await engine.server(), http: presetHttp }
+			? {
+					server: await engine.server(),
+					http: transport(credentials.fetch, credentials.timeout),
+				}
 			: engine.session();
 	const methodFor = (server: oauth.AuthorizationServer) =>
 		engine.authentication ?? methodOf(server);

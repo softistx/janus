@@ -31,3 +31,15 @@ export function normalizeDomain(value: unknown): string | null {
 	const ascii = domainToASCII(trimmed).replace(/\.$/, '');
 	return wellFormed(ascii) ? ascii : null;
 }
+
+/**
+ * The normalised domain of an e-mail address, or `null`: it must hold no
+ * whitespace, one `@`, a non-empty local part and a domain `normalizeDomain`
+ * accepts. The one parser of `forEmail` and of the claim mapping.
+ */
+export function domainOfEmail(address: string): string | null {
+	if (/\s/.test(address)) return null;
+	const at = address.indexOf('@');
+	if (at < 1 || at !== address.lastIndexOf('@')) return null;
+	return normalizeDomain(address.slice(at + 1));
+}

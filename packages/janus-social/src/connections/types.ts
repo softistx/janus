@@ -48,7 +48,7 @@ export interface ConnectionClient {
 	readonly id: string;
 	/** The client secret. Never logged, never put in an error. */
 	readonly secret: string;
-	/** How the secret reaches the token endpoint. `'post'` when absent. */
+	/** How the secret reaches the token endpoint. Absent: the method the server lists (`'post'` when it does, else `'basic'`), as for the presets. */
 	readonly authentication?: 'post' | 'basic';
 	/**
 	 * The one algorithm the ID token must be signed with

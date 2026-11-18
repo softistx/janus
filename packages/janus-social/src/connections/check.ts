@@ -16,7 +16,7 @@ import {
 } from './types';
 
 const WHERE = 'oidcConnection';
-const PROVIDER_NAME = /^[a-z][a-z0-9-]{0,31}$/; // the core's pattern (resolve-social.ts)
+export const PROVIDER_NAME = /^[a-z][a-z0-9-]{0,31}$/; // the core's pattern (resolve-social.ts)
 const TRUSTS = ['claimAndDomain', 'domain', 'claim'] as const;
 const RECORD_KEYS = [
 	'id',
@@ -43,7 +43,7 @@ function collect(problems: string[], run: () => void): void {
 	}
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function refuseUnknown(

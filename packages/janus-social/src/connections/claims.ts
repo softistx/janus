@@ -4,7 +4,7 @@ import type { SocialIdentity } from '@softistx/janus';
 import type { IDToken } from 'oauth4webapi';
 import { isTrue, text } from '../claims';
 import { providerError } from '../failure';
-import { normalizeDomain } from './domain';
+import { domainOfEmail, normalizeDomain } from './domain';
 import type { OidcConnection } from './types';
 
 /** What the mapping reads of a connection record. */
@@ -15,13 +15,13 @@ export type ClaimPolicy = Pick<
 
 /** The canonical address (local part as sent, ASCII lowercase domain) of a well-formed one, or `null`. */
 function canonical(address: string): { email: string; domain: string } | null {
-	if (/\s/.test(address)) return null;
-	const at = address.indexOf('@');
-	if (at < 1 || at !== address.lastIndexOf('@')) return null;
-	const domain = normalizeDomain(address.slice(at + 1));
+	const domain = domainOfEmail(address);
 	return domain === null
 		? null
-		: { email: `${address.slice(0, at)}@${domain}`, domain };
+		: {
+				email: `${address.slice(0, address.indexOf('@'))}@${domain}`,
+				domain,
+			};
 }
 
 /** Whether `domain` is one of the connection's own: an exact match, no subdomain. */

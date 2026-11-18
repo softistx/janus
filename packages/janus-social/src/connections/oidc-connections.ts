@@ -6,8 +6,8 @@
 import type { Clock, SocialProvider } from '@softistx/janus';
 import { providerError } from '../failure';
 import type { SocialFetch } from '../options';
-import { checkConnection } from './check';
-import { normalizeDomain } from './domain';
+import { checkConnection, isObject, PROVIDER_NAME } from './check';
+import { domainOfEmail } from './domain';
 import type { GuardedFetchOptions } from './guarded-fetch';
 import type { IssuerCacheSetting } from './issuer-cache';
 import { connectionProvider } from './provider';
@@ -15,8 +15,6 @@ import { connectionServers } from './server';
 import type { ConnectionSource, OidcConnection } from './types';
 import type { AllowUrl } from './url-policy';
 import { checkOptions } from './wiring';
-
-const PROVIDER_NAME = /^[a-z][a-z0-9-]{0,31}$/; // the core's pattern (resolve-social.ts)
 
 export interface OidcConnectionsOptions {
 	/** Where the connections live: the application's own table. */
@@ -45,7 +43,8 @@ export interface OidcConnectionsOptions {
 export interface OidcConnections {
 	/**
 	 * Answers the provider of connection `name`, for `social.resolveProvider`.
-	 * `null` when the source has no such connection. A failure of the source
+	 * `null` when `name` is not a provider name (it never reaches the source) or
+	 * the source has no such connection. A failure of the source
 	 * propagates untouched; a stored record that fails `checkConnection` (or
 	 * whose `id` is not `name`) is `PROVIDER_ERROR` with the reason `'refused'`
 	 * and one process warning naming the id, never a value.
@@ -56,35 +55,12 @@ export interface OidcConnections {
 	 * `email`, or `null` (unknown domain, or not an address).
 	 */
 	forEmail(email: string): Promise<string | null>;
-	/** Drops the provider kept for `id`; the next `resolve` rebuilds it. */
+	/**
+	 * Kept for compatibility, and a no-op: nothing is kept per connection
+	 * (every `resolve` reads the record and builds the provider again), and
+	 * the discovery cache is per issuer and expires on its own (1 hour).
+	 */
 	forget(id: string): void;
-}
-
-interface Kept {
-	readonly version: string;
-	readonly provider: SocialProvider;
-}
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null;
-
-/** What a record's cache entry is versioned by: `revision` and `issuer` (D8). */
-function versionOf(record: unknown): string | null {
-	if (!isObject(record)) return null;
-	const { revision, issuer } = record;
-	return (typeof revision === 'string' || typeof revision === 'number') &&
-		typeof issuer === 'string'
-		? JSON.stringify([revision, issuer])
-		: null;
-}
-
-/** The refusal of a stored record: one warning naming the id, then `PROVIDER_ERROR`. */
-function refuse(id: string) {
-	process.emitWarning(
-		`oidcConnections: the stored connection "${id}" is malformed and is refused`,
-		{ code: 'JANUS_SOCIAL_CONNECTION_REFUSED' },
-	);
-	return providerError('the connection', 'refused');
 }
 
 /** The facade, with the DNS resolver of the guard replaceable (specs only). */
@@ -102,48 +78,43 @@ export function createConnections(
 		...(options.clock === undefined ? {} : { clock: options.clock }),
 		...(resolveHost === undefined ? {} : { resolveHost }),
 	});
-	const wiring = {
-		servers,
-		redirectUri: options.redirectUri,
-		fetch: options.fetch,
-		timeout: options.timeout,
-	};
-	const kept = new Map<string, Kept>();
+	const wiring = { servers, redirectUri: options.redirectUri };
+	/** Ids whose refusal was already warned about, until they resolve fine. */
+	const warned = new Set<string>();
 
-	function build(name: string, stored: unknown): SocialProvider {
-		let record: OidcConnection;
-		let provider: SocialProvider;
-		try {
-			record = checkConnection(stored);
-			if (record.id !== name) throw new TypeError('id mismatch');
-			provider = connectionProvider(record, wiring);
-		} catch {
-			throw refuse(name);
+	function refuse(id: string) {
+		if (!warned.has(id)) {
+			warned.add(id);
+			process.emitWarning(
+				`oidcConnections: the stored connection "${id}" is malformed and is refused`,
+				{ code: 'JANUS_SOCIAL_CONNECTION_REFUSED' },
+			);
 		}
-		const version = versionOf(record);
-		if (version !== null) kept.set(name, { version, provider });
-		return provider;
+		return providerError('the connection', 'refused');
 	}
 
 	return {
 		async resolve(name) {
+			if (typeof name !== 'string' || !PROVIDER_NAME.test(name)) return null;
 			const stored = await source.findConnection(name);
 			if (stored === null) {
-				kept.delete(name);
+				warned.delete(name);
 				return null;
 			}
-			if (!isObject(stored) || stored['id'] !== name) throw refuse(name);
-			const version = versionOf(stored);
-			const hit = kept.get(name);
-			if (hit !== undefined && version === hit.version) return hit.provider;
-			return build(name, stored);
+			let provider: SocialProvider;
+			try {
+				const record: OidcConnection = checkConnection(stored);
+				if (record.id !== name) throw new TypeError('id mismatch');
+				provider = connectionProvider(record, wiring);
+			} catch {
+				throw refuse(name);
+			}
+			warned.delete(name);
+			return provider;
 		},
 		async forEmail(email) {
 			if (typeof email !== 'string') return null;
-			const address = email.trim();
-			const at = address.indexOf('@');
-			if (at < 1 || at !== address.lastIndexOf('@')) return null;
-			const domain = normalizeDomain(address.slice(at + 1));
+			const domain = domainOfEmail(email);
 			if (domain === null) return null;
 			const found = await source.findConnectionByDomain(domain);
 			return isObject(found) &&
@@ -152,7 +123,7 @@ export function createConnections(
 				? found['id']
 				: null;
 		},
-		forget: (id) => void kept.delete(id),
+		forget: () => {},
 	};
 }
 
