@@ -41,6 +41,7 @@ export type {
 	SocialIdentity,
 	SocialProfile,
 	SocialProvider,
+	SocialProviderResolver,
 	SocialStepUpRequest,
 } from './social-config';
 export type {

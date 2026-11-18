@@ -198,6 +198,9 @@ How the messages are shaped:
 - [`RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site …`](#return_to_invalid--socialstart-returnto-must-be-a-path-of-this-site--starting-with-a-single---with-no--no-empty-or--segment-and-no-scheme)
 - [`PROVIDER_ERROR` — `social.complete: the provider "<name>" failed`](#provider_error--socialcomplete-the-provider-name-failed)
 - [`SOCIAL_PROVIDER_UNKNOWN` — `social.start: the user type configures no such social provider`](#social_provider_unknown--socialstart-the-user-type-configures-no-such-social-provider)
+- [`janus: social.providers must name at least one provider, or social.resolveProvider must be given`](#janus-socialproviders-must-name-at-least-one-provider-or-socialresolveprovider-must-be-given)
+- [`janus: social.resolveProvider must be a function …`](#janus-socialresolveprovider-must-be-a-function-)
+- [`social.resolveProvider("<name>") must answer a provider …`](#socialresolveprovidername-must-answer-a-provider-)
 - [`SIGN_UP_DISABLED` — `social.complete: nobody holds this account's e-mail, and the user type does not sign strangers up`](#sign_up_disabled--socialcomplete-nobody-holds-this-accounts-e-mail-and-the-user-type-does-not-sign-strangers-up)
 - [`EMAIL_NOT_VERIFIED_FOR_LINK` — `social.complete: a user holds this e-mail, and the provider or the account does not vouch for it …`](#email_not_verified_for_link--socialcomplete-a-user-holds-this-e-mail-and-the-provider-or-the-account-does-not-vouch-for-it--sign-in-another-way-then-link-the-account)
 - [`SOCIAL_ACCOUNT_TAKEN` — `social.complete: this social account is already linked to another user`](#social_account_taken--socialcomplete-this-social-account-is-already-linked-to-another-user)
@@ -2675,13 +2678,37 @@ if (error instanceof SocialError && error.code === 'PROVIDER_ERROR') logger.warn
 
 `SocialError`, 404, carrying `provider`. Also `this user's type configures no social provider` when the type has none.
 
-**When:** `social.start` or `social.link` was given a provider name the user type does not list under `social.providers`.
-**Why:** the name came from a URL or a form (`/auth/:provider`) and is not one of yours. Names are lowercase letters, digits and `-`.
-**Fix:** answer 404 and list the providers explicitly:
+**When:** `social.start`, `social.link` or `social.complete` named a provider the user type does not have: the name is not under `social.providers`, **and** either there is no `social.resolveProvider`, the name fails the provider-name pattern (the resolver is never called for it), the resolver answered `null`, or the connection was removed between `start` and `complete` (then the error carries `flowSpent: true` and the flow's `returnTo`).
+**Why:** the name came from a URL or a form (`/auth/:provider`) and is not one of yours. Names are lowercase letters, digits and `-`, starting with a letter, at most 32 characters.
+**Not this:** a `StoreFailure` thrown by `resolveProvider` propagates as itself, it is never an unknown provider: check the resolver's database.
+**Fix:** answer 404 and list the providers explicitly, or make the resolver answer the connection:
 
 ```ts
 const social = { providers: { google, github } }; // a request for /auth/gitlab is SOCIAL_PROVIDER_UNKNOWN
 ```
+
+### `janus: social.providers must name at least one provider, or social.resolveProvider must be given`
+
+A `TypeError` at wiring, and a compile error: `social` has neither a non-empty `providers` nor a `resolveProvider`.
+
+**Fix:** list the providers, give a resolver, or both.
+
+```ts
+social: { providers: { google } }, // or: { resolveProvider: async (name) => lookup(name) }
+```
+
+### `janus: social.resolveProvider must be a function …`
+
+A `TypeError` at wiring: `resolveProvider` is not a function (a map, a provider, a string).
+
+**Fix:** give `(name) => Promise<SocialProvider | null>`; a map of providers goes under `providers`.
+
+### `social.resolveProvider("<name>") must answer a provider …`
+
+A `TypeError` at `start`, `link` or `complete`: the resolver answered something that is neither `null` nor an object with `authorizationUrl` and `exchange` (`undefined` from a missing `return`, a record not turned into a provider).
+
+**Why:** a bug in the resolver, not a refusal. At `complete` the flow was already spent, so the user starts again.
+**Fix:** answer `null` for an unknown name and a built `SocialProvider` otherwise.
 
 ### `SIGN_UP_DISABLED` — `social.complete: nobody holds this account's e-mail, and the user type does not sign strangers up`
 

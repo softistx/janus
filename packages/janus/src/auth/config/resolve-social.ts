@@ -1,4 +1,4 @@
-/** Resolves a user type's `social` block: the providers, `signUp` and the freshness link demands. */
+/** Resolves a user type's `social` block: the providers, the resolver, `signUp` and the freshness link demands. */
 
 import { parseDuration } from '../../time/duration';
 import type { ResolvedSocial } from './resolved-config';
@@ -21,10 +21,16 @@ export function resolveSocial(
 	if (typeof social !== 'object' || social === null) {
 		throw new TypeError(`${at}: social must be an object`);
 	}
-	const entries = Object.entries(social.providers ?? {});
-	if (entries.length === 0) {
+	const resolveProvider = social.resolveProvider ?? null;
+	if (resolveProvider !== null && typeof resolveProvider !== 'function') {
 		throw new TypeError(
-			`${at}: social.providers must name at least one provider`,
+			`${at}: social.resolveProvider must be a function that takes the provider's name and answers the provider, or null`,
+		);
+	}
+	const entries = Object.entries(social.providers ?? {});
+	if (entries.length === 0 && resolveProvider === null) {
+		throw new TypeError(
+			`${at}: social.providers must name at least one provider, or social.resolveProvider must be given`,
 		);
 	}
 	const providers = new Map<string, SocialProvider>();
@@ -34,10 +40,7 @@ export function resolveSocial(
 				`${at}: social.providers: "${name}" must be lowercase letters, digits and "-", starting with a letter, at most 32 characters`,
 			);
 		}
-		if (
-			typeof provider?.authorizationUrl !== 'function' ||
-			typeof provider.exchange !== 'function'
-		) {
+		if (!isSocialProvider(provider)) {
 			throw new TypeError(
 				`${at}: social.providers.${name} must be a provider — an object with authorizationUrl and exchange, such as google() from @softistx/janus-social`,
 			);
@@ -59,10 +62,20 @@ export function resolveSocial(
 
 	return {
 		providers,
+		resolveProvider,
 		signUp,
 		freshWithinMs: parseDuration(
 			social.freshWithin ?? '10m',
 			`${at}: social.freshWithin`,
 		),
 	};
+}
+
+/** Whether `value` has the two calls of a provider: what a configured one and a resolved one must have. */
+export function isSocialProvider(value: unknown): value is SocialProvider {
+	const provider = value as Partial<SocialProvider> | null | undefined;
+	return (
+		typeof provider?.authorizationUrl === 'function' &&
+		typeof provider.exchange === 'function'
+	);
 }

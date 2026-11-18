@@ -60,10 +60,9 @@ export async function completeFlow(
 		},
 		WHERE,
 	);
-	const { type, meta, values } = redeemed;
-	const configured = type.social?.providers.get(meta.provider);
+	const { type, meta, values, provider: configured } = redeemed;
 	const finish = finishers.get(type.name);
-	if (configured === undefined || finish === undefined) {
+	if (finish === undefined) {
 		throw new TypeError(
 			`${WHERE}: the user type lost its social configuration`,
 		);

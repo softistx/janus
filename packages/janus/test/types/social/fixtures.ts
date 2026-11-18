@@ -3,7 +3,7 @@
  * — the instances the other files in this folder are written against. Checked
  * by `tsc --noEmit`, never run (see `../refusals.ts`).
  *
- * **Sixteen plausible mistakes, sixteen refused**, numbered `S1…` across
+ * **Nineteen plausible mistakes, nineteen refused**, numbered `S1…` across
  * `mistakes.ts`; the shapes that must keep compiling are in `allowed.ts`. Add
  * a case whenever the social surface gains something it should refuse; never
  * delete one to make a change pass.
@@ -52,3 +52,17 @@ export const clinic = janus({
 
 /** Social on nothing: `auth.social` does not exist. */
 export const plain = janus({ user: Patient, store });
+
+/** Providers known only at request time: any provider name is a call's. */
+export const resolving = janus({
+	user: Patient,
+	store,
+	social: { resolveProvider: async () => idp },
+});
+
+/** Literal providers and a resolver: the resolver's names widen `provider` to any string. */
+export const mixed = janus({
+	user: Patient,
+	store,
+	social: { providers: { google: idp }, resolveProvider: async () => idp },
+});
