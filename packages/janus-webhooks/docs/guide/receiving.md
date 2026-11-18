@@ -1,7 +1,8 @@
 # Receiving webhooks
 
 This page is for the endpoint's side: checking that a request carries a user
-event the sender signed, answering it so the sender knows whether to retry,
+event the sender signed (an [event of your own](#events-of-your-own) is
+verified by the receiver itself), answering it so the sender knows whether to retry,
 and handling each event once.
 
 ```ts
@@ -241,6 +242,51 @@ verifyWebhook({ secrets: [nextSecret, oldSecret], headers, body });
 
 The steps, on both sides, are in
 [the sending guide](sending.md#secrets-and-rotation).
+
+## Events of your own
+
+`verifyWebhook` reads **user events only**: for a request that carries an
+[event of your own](multi-tenant.md#events-of-any-type) — `{ type, timestamp,
+data }` with a type such as `order.created` — it answers `null`, signed or
+not. The receiver of such events verifies the signature itself, with a
+Standard Webhooks library or, as here, with `node:crypto`: HMAC-SHA256, keyed
+by the bytes the base64 after `whsec_` decodes to, over
+`` `${webhook-id}.${webhook-timestamp}.${body}` ``, written in base64 and
+prefixed `v1,`; the header holds one per secret, separated by a space. Check
+the timestamp against your tolerance too:
+
+```ts
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+interface OrderEvent {
+	readonly type: string;
+	readonly timestamp: string;
+	readonly data: Record<string, unknown>;
+}
+
+/** The event a request carries, or null when none of the secrets signed it. */
+export function verifyOrderEvent(secrets: readonly string[], headers: Headers, body: string): { id: string; event: OrderEvent } | null {
+	const id = headers.get('webhook-id');
+	const timestamp = headers.get('webhook-timestamp');
+	const signatures = headers.get('webhook-signature');
+	if (id === null || timestamp === null || signatures === null) return null;
+	if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return null; // a replay, or a drifted clock
+
+	const signed = secrets.some((secret) => {
+		const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
+		const expected = createHmac('sha256', key).update(`${id}.${timestamp}.${body}`).digest();
+		return signatures.split(' ').some((one) => {
+			const [version, value] = one.split(',');
+			const given = Buffer.from(value ?? '', 'base64');
+			return version === 'v1' && given.length === expected.length && timingSafeEqual(given, expected);
+		});
+	});
+	return signed ? { id, event: JSON.parse(body) as OrderEvent } : null; // `id` is the key to handle it once
+}
+```
+
+The rest of this page holds for them too: the raw body, answering `2xx` once
+handled, and keying what you handled on `webhook-id`.
 
 ## Without this package
 

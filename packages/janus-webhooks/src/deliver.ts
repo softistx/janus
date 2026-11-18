@@ -1,20 +1,23 @@
 import type { Duration, UserEvent } from '@softistx/janus';
+import type { SendableEvent } from './event-types';
 import { settingsOf } from './options';
 import type { WebhookQueue } from './queue/types';
-import { reporterOf } from './report';
+import { attemptReporterOf, reporterOf } from './report';
 import {
 	bodyFor,
 	deliverable,
 	type Failure,
+	type Target,
 	type WebhookEndpoint,
 } from './request';
+import { type EndpointResolver, resolveTargets } from './resolve';
 import { startWorker } from './worker';
 
-export type { Failure, WebhookEndpoint };
+export type { EndpointResolver, Failure, WebhookEndpoint };
 
 /** One event on its way to one endpoint. */
-export interface Delivery {
-	readonly event: UserEvent;
+export interface Delivery<E extends SendableEvent = UserEvent> {
+	readonly event: E;
 	/**
 	 * The endpoint's URL — or `null` for a delivery given up as
 	 * `endpointRemoved`: a queue holds the endpoint's id and never its URL,
@@ -42,8 +45,41 @@ export interface GivingUp extends Failure {
 	readonly why: 'retriesRanOut' | 'closed' | 'endpointRemoved';
 }
 
-export interface WebhooksOptions {
-	readonly endpoints: readonly WebhookEndpoint[];
+/** One request sent — what `onAttempt` is told, once it is settled. */
+export interface Attempt<E extends SendableEvent = UserEvent> {
+	readonly event: E;
+	/** The endpoint's URL. It may hold a token: log it with care. */
+	readonly url: string;
+	/** The endpoint's id, as in a `Delivery`. */
+	readonly endpoint: string;
+	/** Which request this was: `1` for the first. */
+	readonly attempt: number;
+	/** The response's status, or `null` when there was none. */
+	readonly status: number | null;
+	/** The failure's name — `TimeoutError`, `TypeError` — or `null`. */
+	readonly error: string | null;
+	/** From the request's start to its answer or failure. */
+	readonly durationMs: number;
+	/** Whether it got a `2xx`: the delivery is then done. */
+	readonly delivered: boolean;
+	/**
+	 * Whether the delivery waits for another attempt. `false` once it
+	 * succeeded or is given up (`onGivingUp` is told of that one).
+	 */
+	readonly willRetry: boolean;
+}
+
+export interface WebhooksOptions<E extends SendableEvent = UserEvent> {
+	/**
+	 * Where events go: a list, fixed at construction — or a function that
+	 * returns an event's endpoints, called when the event is sent and again at
+	 * each attempt, so that **one queue serves many tenants** and a rotated
+	 * secret or a disabled endpoint is honoured by a retry. Every endpoint it
+	 * returns needs an `id`: the queue keeps nothing else of it.
+	 */
+	readonly endpoints:
+		| readonly WebhookEndpoint<E['type']>[]
+		| EndpointResolver<E>;
 	/**
 	 * How long to wait before each retry. The Standard Webhooks schedule when
 	 * absent — `5s`, `5m`, `30m`, `2h`, `5h`, `10h`, `10h`: eight attempts
@@ -57,9 +93,16 @@ export interface WebhooksOptions {
 	 * `JANUS_WEBHOOK_GAVE_UP` warning says so instead: never silence.
 	 */
 	readonly onGivingUp?: (
-		delivery: Delivery,
+		delivery: Delivery<E>,
 		reason: GivingUp,
 	) => void | Promise<void>;
+	/**
+	 * Called after each request is settled — delivery logs, metrics, disabling
+	 * an endpoint after repeated failures. A hook that throws or rejects
+	 * changes nothing: a `JANUS_WEBHOOK_REPORT_FAILED` warning says so. The
+	 * attempt's slot is held until it returns: keep it quick.
+	 */
+	readonly onAttempt?: (attempt: Attempt<E>) => void | Promise<void>;
 	/** The `fetch` requests go through. The global one when absent. */
 	readonly fetch?: typeof fetch;
 	/**
@@ -92,14 +135,15 @@ export interface WebhooksOptions {
 }
 
 /** What `webhooks()` answers: the listener `janus({ events })` takes, and `close`. */
-export interface Webhooks {
+export interface Webhooks<E extends SendableEvent = UserEvent> {
 	/**
 	 * With a `queue`, resolves once the event's deliveries are in it, and
 	 * rejects when the queue does — `janus` then warns with the event's id.
 	 * Without one, answers nothing: the deliveries wait in memory, which
-	 * cannot fail.
+	 * cannot fail. With `endpoints` a function, always answers a promise, which
+	 * rejects when the function does or returns what is not endpoints.
 	 */
-	(event: UserEvent): Promise<void> | undefined;
+	(event: E): Promise<void> | undefined;
 	/**
 	 * Waits for the inserts under way and the requests in flight. Without a
 	 * `queue`, first sends every delivery due at the call, then gives up what
@@ -126,28 +170,48 @@ export interface Webhooks {
  * insert only: the first request starts at once, and no flow waits on an
  * endpoint.
  */
-export function webhooks(options: WebhooksOptions): Webhooks {
+export function webhooks<E extends SendableEvent = UserEvent>(
+	options: WebhooksOptions<E>,
+): Webhooks<E> {
 	const where = 'webhooks';
-	const settings = settingsOf(options, where);
-	const { targets } = settings;
+	const settings = settingsOf(
+		options as unknown as WebhooksOptions<SendableEvent>,
+		where,
+	);
+	const { targets, resolve } = settings;
 	const durable = settings.queue !== null;
-	const giveUp = reporterOf(options.onGivingUp);
-	const worker = startWorker(settings, giveUp);
+	const giveUp = reporterOf(
+		options.onGivingUp as WebhooksOptions<SendableEvent>['onGivingUp'],
+	);
+	const worker = startWorker(
+		settings,
+		giveUp,
+		attemptReporterOf(
+			options.onAttempt as WebhooksOptions<SendableEvent>['onAttempt'],
+		),
+	);
 	let closed = false;
 
-	const listener = (given: UserEvent): Promise<void> | undefined => {
-		// Once, before any insert: an event that is not one is a mistake of
-		// the caller's, refused at once rather than retried for a day.
-		bodyFor(given, where);
-		const event = deliverable(given);
-		const to = targets.filter(
-			(target) => target.types === null || target.types.has(event.type),
+	/** Sends `event` to the targets whose types take it: waits for the insert with a queue. */
+	const dispatch = (
+		event: SendableEvent,
+		candidates: readonly Target[],
+	): Promise<void> | undefined => {
+		const to = candidates.filter(
+			(target) =>
+				!target.disabled &&
+				(target.types === null || target.types.has(event.type)),
 		);
 		// No endpoint takes this type: nothing to insert, nothing to wait for.
 		if (to.length === 0) return undefined;
 		if (closed && !durable) {
 			for (const { url, endpoint, origin } of to) {
-				const delivery: Delivery = { event, url, endpoint, attempts: 0 };
+				const delivery: Delivery<SendableEvent> = {
+					event,
+					url,
+					endpoint,
+					attempts: 0,
+				};
 				const reason = { why: 'closed', status: null, error: null } as const;
 				void giveUp(delivery, reason, origin);
 			}
@@ -158,6 +222,17 @@ export function webhooks(options: WebhooksOptions): Webhooks {
 			to.map((target) => target.key),
 		);
 		return durable ? inserted : undefined;
+	};
+
+	const listener = (given: E): Promise<void> | undefined => {
+		// Once, before any insert: an event that is not one is a mistake of
+		// the caller's, refused at once rather than retried for a day.
+		bodyFor(given, where);
+		const event = deliverable<SendableEvent>(given);
+		if (resolve === null) return dispatch(event, targets);
+		return (async () => {
+			await dispatch(event, await resolveTargets(resolve, event, where));
+		})();
 	};
 
 	return Object.assign(listener, {

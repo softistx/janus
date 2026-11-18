@@ -31,6 +31,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Generic events persisted** (0.12.0) — a delivery of an event of any type, with its `data` as JSON, is written and read back like a user event's, for `@softistx/janus-webhooks` 0.13.0's `webhooks<WebhookEvent>()`; `prefix` lets several applications share one Redis. Upgrade every process sharing a queue before the first one is sent. [#893](https://github.com/softistx/nxgt-janus/issues/893)
 - **API key events** (0.11.0) — reads back `user.apiKeyCreated` and `user.apiKeyRevoked` deliveries; upgrade every process before the first one is sent.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.

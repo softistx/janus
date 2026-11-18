@@ -1,4 +1,9 @@
-import type { QueuedDelivery, WebhookQueueMethod } from '../queue/types';
+import type { Settings } from '../options';
+import type {
+	QueuedDelivery,
+	WebhookQueue,
+	WebhookQueueMethod,
+} from '../queue/types';
 
 export type Guard = ReturnType<typeof guardOf>;
 
@@ -50,4 +55,28 @@ export function claimed(
 /** What a warning may say of a failure: its name, never its message. */
 export function nameOf(failure: unknown): string {
 	return failure instanceof Error ? failure.name : typeof failure;
+}
+
+/**
+ * What is due at `now`, claimed through the guard. With a static list, the
+ * deliveries of its endpoints, in the order given. With `endpoints(event)`,
+ * the endpoints are not known up front: it takes every delivery due, which is
+ * what a claim for the endpoints **not** in an empty list is.
+ */
+export function claimDue(
+	guard: Guard,
+	queue: WebhookQueue,
+	settings: Settings,
+	keys: readonly string[],
+	now: Date,
+	leaseUntil: Date,
+	limit: number,
+): Promise<readonly QueuedDelivery[] | null> {
+	return settings.resolve === null
+		? claimed(guard, 'claimDeliveries', () =>
+				queue.claimDeliveries(keys, now, leaseUntil, limit),
+			)
+		: claimed(guard, 'claimOrphanedDeliveries', () =>
+				queue.claimOrphanedDeliveries([], now, leaseUntil, limit),
+			);
 }
