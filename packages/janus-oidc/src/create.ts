@@ -24,6 +24,18 @@ function checkedOptions(options: OidcProviderOptions): void {
 	if (typeof options.claims !== 'function') {
 		throw new TypeError('createOidcProvider: claims must be a function');
 	}
+	const acr = options.acrValuesSupported;
+	if (
+		acr !== undefined &&
+		(!Array.isArray(acr) ||
+			acr.some(
+				(one) => typeof one !== 'string' || one === '' || /\s/.test(one),
+			))
+	) {
+		throw new TypeError(
+			'createOidcProvider: acrValuesSupported must be a list of non-empty values without spaces',
+		);
+	}
 	for (const [scope, names] of Object.entries(options.scopeClaims ?? {})) {
 		if (!Array.isArray(names) || names.some((n) => typeof n !== 'string')) {
 			throw new TypeError(
@@ -116,6 +128,7 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 		claims: options.claims,
 		scopeClaims: mergedScopeClaims(options.scopeClaims),
 		userinfoPath: options.paths?.userinfo,
+		acrValuesSupported: [...new Set(options.acrValuesSupported ?? [])],
 		hooked: new Set<string>(),
 	};
 	if (options.paths?.userinfo !== undefined) {

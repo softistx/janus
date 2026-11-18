@@ -69,6 +69,22 @@ type OAuthRequest {
 	"""
 	authorizationDetails: String
 	"""
+	The `acr_values` the client asked for, in its order; empty when it sent none. The server only keeps them: the application decides what proof to demand before `approveOAuthRequest`.
+	"""
+	acrValues: [String!]!
+	"""
+	The `max_age` in seconds the client asked for (the longest time since the viewer last signed in); null when it sent none. Not enforced by the server.
+	"""
+	maxAge: Int
+	"""
+	The `prompt` values the client asked for (`login`, `consent`, `select_account`, `none`); empty when it sent none. Not enforced by the server.
+	"""
+	prompt: [String!]!
+	"""
+	The `login_hint` the client sent, to prefill or route the sign-in; null when it sent none.
+	"""
+	loginHint: String
+	"""
 	When the request lapses, as an ISO-8601 string.
 	"""
 	expiresAt: String!

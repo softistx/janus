@@ -6,7 +6,13 @@ import type {
 import type { DocumentOf } from '@softistx/mongo';
 import type { oauthCodes, oauthRequests } from '../collections';
 import { detailsFromDocument, detailsToDocument } from '../details-field';
-import { date, dateOrNull, dpopJkt, openId } from '../record-fields';
+import {
+	authenticationHints,
+	date,
+	dateOrNull,
+	dpopJkt,
+	openId,
+} from '../record-fields';
 
 export type RequestDocument = DocumentOf<typeof oauthRequests>;
 export type CodeDocument = DocumentOf<typeof oauthCodes>;
@@ -23,6 +29,7 @@ export const toRequestDocument = (
 	...(r.nonce === undefined ? {} : { nonce: r.nonce }),
 	...dpopJkt(r),
 	...detailsToDocument(r),
+	...authenticationHints(r),
 	codeChallenge: r.codeChallenge,
 	codeChallengeMethod: r.codeChallengeMethod,
 	createdAt: date(r.createdAt),
@@ -41,6 +48,7 @@ export const toRequest = (
 	...(d.nonce === undefined ? {} : { nonce: d.nonce }),
 	...dpopJkt(d),
 	...detailsFromDocument(d),
+	...authenticationHints(d),
 	codeChallenge: d.codeChallenge,
 	codeChallengeMethod: d.codeChallengeMethod,
 	createdAt: date(d.createdAt),
