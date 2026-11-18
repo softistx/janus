@@ -229,6 +229,7 @@ oauthResolvers({
 });
 ```
 
+- The argument is an `OAuthApproval` and its `request` an `OAuthApprovalRequest`, both exported from `@softistx/janus-oauth/graphql` to type a hook written apart: `import type { OAuthApproval } from '@softistx/janus-oauth/graphql'`.
 - `approval.flow` is `'authorization_code'` or `'device_code'`; `approval.viewer` is the signed-in viewer; `approval.request` is `{ client, resource, scopes, authorizationDetails, expiresAt }`, what the consent screen showed; `approval.scopes` and `approval.authorizationDetails` are the viewer's selection, `undefined` when omitted.
 - A thrown GraphQL error reaches the client unchanged. An `OAuthError` of code `invalid_authorization_details` or `invalid_scope` answers `BAD_USER_INPUT` (400), in both flows; any other `OAuthError` answers `NOT_FOUND`.
 - It does not run for an unknown request or code, a stale session (`STEP_UP_REQUIRED`), a bad selection or a refused `bound`: those answer first. `denyOAuthRequest` and `denyOAuthDeviceRequest` never call it.
