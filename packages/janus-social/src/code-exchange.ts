@@ -4,9 +4,12 @@
  * verifier, and have oauth4webapi validate the answer (and, for OpenID
  * Connect, the ID token's `iss`, `aud`, `exp` and `nonce`).
  *
- * **The ID token's signature is not verified** — the code goes to the token
- * endpoint over TLS, and OpenID Connect Core §3.1.3.7 lets a client trust the
- * issuer that answered. oauth4webapi does not verify it either, for this flow.
+ * **For the presets the ID token's signature is not verified** — the code goes
+ * to the token endpoint over TLS, and OpenID Connect Core §3.1.3.7 lets a
+ * client trust the issuer that answered. oauth4webapi does not verify it
+ * either, for this flow. An upstream connection sets `verifySignature` and
+ * `checkIdToken` (`connections/id-token.ts`): then the signature is verified
+ * after oauth4webapi's checks and before any claim is trusted.
  */
 
 import * as oauth from 'oauth4webapi';
@@ -34,6 +37,31 @@ export interface ExchangeSetup {
 	readonly oidc: boolean;
 	/** Sends a DPoP proof with the token request, signed by a key made for this exchange. */
 	readonly dpop?: DpopAlgorithm;
+	/** What oauth4webapi is told about the client beyond its id: `id_token_signed_response_alg` and the clock tolerance. */
+	readonly clientExtras?: ClientExtras;
+	/**
+	 * Verifies the ID token's signature. Runs right after oauth4webapi
+	 * processed the token response (`answer` is the response it processed) and
+	 * before `checkIdToken` and before any claim is trusted. Absent for the
+	 * presets, which keep the unsigned-trust above.
+	 */
+	readonly verifySignature?: (
+		answer: Response,
+		tokens: oauth.TokenEndpointResponse,
+	) => Promise<void>;
+	/** Checks the claims once the signature holds. A throw refuses the exchange. */
+	readonly checkIdToken?: (
+		tokens: oauth.TokenEndpointResponse,
+		claims: oauth.IDToken,
+	) => Promise<void> | void;
+}
+
+/** The client settings oauth4webapi reads from the client object. */
+export interface ClientExtras {
+	/** The one `alg` the ID token may carry (`id_token_signed_response_alg`). */
+	readonly idTokenSignedResponseAlg?: string;
+	/** Seconds of clock skew oauth4webapi allows on `exp` and `nbf` (its default is 30). */
+	readonly clockTolerance?: number;
 }
 
 /** What the callback is checked against. */
@@ -51,8 +79,19 @@ export interface Redeemed {
 }
 
 /** The client oauth4webapi is told about, from its id. */
-export function clientOf(clientId: string): oauth.Client {
-	return { client_id: clientId };
+export function clientOf(
+	clientId: string,
+	extras: ClientExtras = {},
+): oauth.Client {
+	return {
+		client_id: clientId,
+		...(extras.idTokenSignedResponseAlg === undefined
+			? {}
+			: { id_token_signed_response_alg: extras.idTokenSignedResponseAlg }),
+		...(extras.clockTolerance === undefined
+			? {}
+			: { [oauth.clockTolerance]: extras.clockTolerance }),
+	};
 }
 
 /**
@@ -79,7 +118,7 @@ export async function redeem(
 	setup: ExchangeSetup,
 	flow: ExchangeFlow,
 ): Promise<Redeemed> {
-	const client = clientOf(setup.clientId);
+	const client = clientOf(setup.clientId, setup.clientExtras);
 	const parameters = await inStep('the authorization response', () =>
 		oauth.validateAuthResponse(setup.server, client, flow.callback, flow.state),
 	);
@@ -116,8 +155,25 @@ export async function redeem(
 			if (handle !== undefined && processed.token_type !== 'dpop') {
 				throw providerError('the token response', 'refused');
 			}
+			await trusted(setup, answer, processed);
 			return processed;
 		}),
 	);
 	return { tokens, claims: oauth.getValidatedIdTokenClaims(tokens) };
+}
+
+/** Signature first, then the claims: the connection's extra steps, when it set them. */
+async function trusted(
+	setup: ExchangeSetup,
+	answer: Response,
+	tokens: oauth.TokenEndpointResponse,
+): Promise<void> {
+	const { verifySignature, checkIdToken } = setup;
+	if (verifySignature === undefined && checkIdToken === undefined) return;
+	await inStep('the ID token', async () => {
+		await verifySignature?.(answer, tokens);
+		const claims = oauth.getValidatedIdTokenClaims(tokens);
+		if (claims === undefined) throw providerError('the ID token', 'refused');
+		await checkIdToken?.(tokens, claims);
+	});
 }
