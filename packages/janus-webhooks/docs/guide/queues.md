@@ -78,7 +78,12 @@ have spent most of it — then every third of it while it runs; when the
 extension answers `false`, another claim holds the delivery and nothing is
 reported.
 
-A delivery that waits for an endpoint id no configuration has — the endpoint
+**With `endpoints` a function, nothing is an orphan.** The endpoint is looked
+up again at each attempt, and one the function no longer returns, or returns
+`disabled`, is given up there as `endpointRemoved` at once, with `delivery.url`
+`null` — no `orphanGrace`, and no orphan sweep runs. See
+[multi-tenant](multi-tenant.md). With a static list: a delivery that waits
+for an endpoint id no configuration has — the endpoint
 was removed, or its URL changed without an `id` — is an **orphan**. Once it
 has been due for `orphanGrace` (`'24h'`), a process gives it up as
 `endpointRemoved`, with `delivery.url` `null`: the queue never held the URL.
@@ -122,7 +127,7 @@ webhooks({
 ```ts
 interface QueuedDelivery {
 	readonly id: string; // `${event.id}:${event.type}:${endpoint}`
-	readonly event: UserEvent;
+	readonly event: SendableEvent; // a UserEvent, or a WebhookEvent: the one with a `data`
 	readonly endpoint: string; // the endpoint's id — never its URL
 	readonly attempts: number; // the claims so far, this one included
 	readonly failed: Failure | null; // what the last failed attempt got
@@ -130,7 +135,7 @@ interface QueuedDelivery {
 }
 
 interface WebhookQueue {
-	insertDeliveries(event: UserEvent, endpoints: readonly string[], dueAt: Date): Promise<number>;
+	insertDeliveries(event: SendableEvent, endpoints: readonly string[], dueAt: Date): Promise<number>;
 	claimDeliveries(endpoints: readonly string[], now: Date, leaseUntil: Date, limit: number): Promise<readonly QueuedDelivery[]>;
 	claimOrphanedDeliveries(known: readonly string[], dueBefore: Date, leaseUntil: Date, limit: number): Promise<readonly QueuedDelivery[]>;
 	extendLease(id: string, lease: string, until: Date): Promise<boolean>;
@@ -245,6 +250,7 @@ harness)` run them with no test framework — and
 | Case | What fails it |
 | --- | --- |
 | `queue.roundTrip` | an event that comes back altered, a date as a string, `attempts` not `1` after one claim |
+| `queue.genericEvent` | an event with a `data` that comes back as a user event, with its `data` altered or dropped, or with a `userId` invented |
 | `queue.provider` | the `provider` of a `user.socialLinked` or `user.socialUnlinked` event dropped, or invented on another event |
 | `queue.everyType` | an event type stored or answered as another, or as a fixed one |
 | `queue.notBeforeDue` | a claim that answers a delivery a millisecond early, or `null` for none |

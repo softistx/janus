@@ -1,8 +1,10 @@
 # Sending webhooks
 
-This page is for delivering `@softistx/janus` user events to your endpoints as
-signed webhooks: wiring `webhooks()` into `janus({ events })`, choosing what
-each endpoint receives, retrying, giving up, and shutting down.
+This page is for delivering `@softistx/janus` user events — and events of
+your own — to your endpoints as signed webhooks: wiring `webhooks()` into
+`janus({ events })`, choosing what each endpoint receives, retrying, giving
+up, watching each attempt, and shutting down. Events of your own, and one
+queue for many tenants, are in [multi-tenant](multi-tenant.md).
 
 ```ts
 import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
@@ -38,15 +40,16 @@ used here — endpoint, delivery, attempt, retry, give up — are defined in
 ## Options
 
 ```ts
-webhooks({ endpoints, retries?, timeout?, onGivingUp?, fetch?, queue?, concurrency?, lease?, poll?, orphanGrace? });
+webhooks({ endpoints, retries?, timeout?, onGivingUp?, onAttempt?, fetch?, queue?, concurrency?, lease?, poll?, orphanGrace? });
 ```
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `endpoints` | `readonly WebhookEndpoint[]` | required, at least one | Where each user event is posted |
+| `endpoints` | `readonly WebhookEndpoint[]`, or `(event) => WebhookEndpoint[] \| Promise<…>` | required, at least one | Where each event is posted. A function is called when the event is sent and again at every attempt, so one queue serves many tenants — see [multi-tenant](multi-tenant.md) |
 | `retries` | `readonly Duration[]` | `['5s', '5m', '30m', '2h', '5h', '10h', '10h']` | How long to wait before each retry. `[]` sends once |
 | `timeout` | `Duration` | `'10s'` | How long one request may take before it counts as failed, a `TimeoutError` |
 | `onGivingUp` | `(delivery: Delivery, reason: GivingUp) => void \| Promise<void>` | a `JANUS_WEBHOOK_GAVE_UP` warning | Called once for each delivery given up |
+| `onAttempt` | `(attempt: Attempt) => void \| Promise<void>` | none | Called after each request is settled and its outcome stored: delivery logs, metrics, disabling an endpoint — see [`onAttempt`](#onattempt) |
 | `fetch` | `typeof fetch` | the global `fetch` | What the requests go through: a proxy, an instrumented `fetch`, a fake in a test |
 | `queue` | `WebhookQueue` | none: deliveries wait in this process's memory | Where deliveries wait, shared by every process that passes the same one — see [queues](queues.md) |
 | `concurrency` | `number` | `64` | How many requests this process sends at once, all endpoints together; the rest wait their turn in the queue |
@@ -63,8 +66,9 @@ A `Duration` is `@softistx/janus`'s: milliseconds as a number, or `'500ms'`,
 | --- | --- | --- | --- |
 | `url` | `string` | required | `https://`, or `http://` to `localhost`, `127.0.0.1` or `[::1]` for development |
 | `secrets` | `readonly [string, ...string[]]` | required, at least one | Each request is signed with every one: two while a secret is [rotated](#secrets-and-rotation) |
-| `types` | `readonly UserEventType[]` | every type | The user event types this endpoint receives |
-| `id` | `string` | a hash of the URL with a `queue`; the position in `endpoints` without one | What a queue knows the endpoint by, and `delivery.endpoint`: 1 to 64 letters, digits, `.`, `_` or `-` |
+| `types` | `readonly string[]` — `UserEventType`s for a user event | every type | The event types this endpoint receives. Any name is accepted: `'order.created'` as well as `'user.created'` |
+| `disabled` | `boolean` | `false` | `true` pauses the endpoint: nothing is sent to it, and a delivery waiting for it is given up as `endpointRemoved` |
+| `id` | `string` | a hash of the URL with a `queue`; the position in `endpoints` without one. **Required** for an endpoint a function returns | What a queue knows the endpoint by, and `delivery.endpoint`: 1 to 64 letters, digits, `.`, `_` or `-` |
 
 ```ts
 const listener = webhooks({
@@ -84,15 +88,16 @@ own: one endpoint down never delays another.
 
 `secrets` is a non-empty tuple, so `secrets: []` does not compile, nor does
 `secrets: [process.env.WEBHOOK_SECRET]` — a `string | undefined`. Check the
-variable first, as the first example does. `types` takes the twenty
-`UserEventType`s — `'user.created'`, `'user.emailVerified'`,
+variable first, as the first example does. For the user events `janus` sends,
+`types` takes the twenty `UserEventType`s — `'user.created'`, `'user.emailVerified'`,
 `'user.passwordReset'`, `'user.passwordChanged'`, `'user.emailChanged'`,
 `'user.secondFactorEnabled'`,
 `'user.secondFactorDisabled'`, `'user.recoveryCodesRegenerated'`,
 `'user.recoveryCodeUsed'`, `'user.newDeviceSignedIn'`, `'user.avatarChanged'`,
 `'user.avatarRemoved'`, `'user.socialLinked'`, `'user.socialUnlinked'`,
-`'user.passkeyAdded'`, `'user.passkeyRemoved'`, `'user.passkeyCloneSuspected'`, `'user.apiKeyCreated'`, `'user.apiKeyRevoked'`, `'user.deleted'` — and nothing
-else.
+`'user.passkeyAdded'`, `'user.passkeyRemoved'`, `'user.passkeyCloneSuspected'`, `'user.apiKeyCreated'`, `'user.apiKeyRevoked'`, `'user.deleted'` — and, for
+an [event of your own](multi-tenant.md#events-of-any-type), any name. The list
+is not checked: a name no event carries is an endpoint that receives nothing.
 
 Every event is posted as the user named by id, and nothing else.
 `user.emailChanged` arrives from `@softistx/janus` with `formerEmail`, the
@@ -140,19 +145,21 @@ webhooks({ endpoints: [{ id: 'crm', url: 'https://crm.example.com/hooks/janus/v2
 
 | Message | Cause |
 | --- | --- |
-| `webhooks: pass at least one endpoint` | `endpoints` absent or `[]` |
+| `webhooks: pass at least one endpoint — or a function that returns them for an event` | `endpoints` absent, `[]`, or neither a list nor a function |
 | `webhooks: an endpoint's url is not a URL` | `new URL(url)` threw: a relative path, a typo |
 | `webhooks: an endpoint's url must be https:// — http:// only to localhost` | `http://` to any other host, or another scheme |
 | `webhooks: an endpoint needs at least one secret` | `secrets` absent or `[]` |
 | `webhooks: a secret is written whsec_<base64> — make one with mintWebhookSecret()` | a secret without the `whsec_` prefix, or not a string |
 | `webhooks: a secret holds at least 24 bytes of base64 after whsec_ — make one with mintWebhookSecret()` | a secret too short, or not base64 |
 | `webhooks: a secret holds at most 64 bytes of base64 after whsec_ — make one with mintWebhookSecret()` | a secret too long: the specification sets 24 to 64 bytes |
-| `webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted` | a type `janus` never sends, or `types` not a list |
+| `webhooks: an endpoint's types are a list of event type names, such as user.created, user.emailVerified` | `types` not a list, or a name that is not a non-empty string |
+| `webhooks: an endpoint's disabled is true or false` | a `disabled` that is not a boolean |
 | `webhooks: retries: …`, `webhooks: timeout: …` | a duration `parseDuration` refuses: `'soon'`, `-1` |
 | `webhooks: retries is a list of durations` | `retries: '5s'`, not `['5s']` |
 | `webhooks: retries wait at most 24 days each` | a delay past 2³¹ − 1 ms, the longest `setTimeout` waits: the retry would be sent early |
 | `webhooks: an endpoint's id is 1 to 64 letters, digits, '.', '_' or '-'` | an `id` that is not a string, is empty or too long, or holds another character — a URL, a space |
 | `webhooks: two endpoints have one id — …` | two `id`s written alike, or, with a `queue`, two endpoints with the same URL and no `id`, or an `id` written that is another's hashed URL. Without a `queue`, an `id` written such as `'1'` may equal another endpoint's position: each is sent under its position |
+| `webhooks: an endpoint that endpoints(event) returns needs an id`, `webhooks: endpoints(event) returns a list of endpoints`, `webhooks: endpoints(event) returned two endpoints with one id` | what the `endpoints` function answered — a `TypeError` that rejects the listener's promise when the event is sent, and counts as a failed attempt later |
 | `webhooks: queue is not a WebhookQueue — it has no <method>` | a `queue` missing one of the port's six methods |
 | `webhooks: concurrency is a whole number of requests, 1 or more` | `concurrency: '4'`, `0`, `2.5` |
 | `webhooks: poll and orphanGrace take effect with a queue only — …` | `poll` or `orphanGrace` without a `queue`: nothing polls a process's own memory |
@@ -162,9 +169,13 @@ webhooks({ endpoints: [{ id: 'crm', url: 'https://crm.example.com/hooks/janus/v2
 | `webhooks: lease waits at most 24 days`, `webhooks: poll waits at most 24 days` | a timer past 2³¹ − 1 ms |
 
 The listener refuses a mistake of its own the same way, thrown at once — only
-an event rebuilt by hand can be one, and every receiver would refuse it:
-`webhooks: the listener takes a user event — …` for a type `janus` never sends
-or a missing `id`, `userId` or `userType`; `webhooks: an event's occurredAt is
+an event rebuilt by hand, or one of your own, can be one, and every receiver
+would refuse it: `webhooks: the listener takes a user event — … or an event
+with a type, an id, an occurredAt and a data` for a user event of a type
+`janus` never sends or missing its `id`, `userId` or `userType`; for an event
+with a `data`, `webhooks: an event's id is 1 to 256 printable characters, …`,
+`an event's type is a name, …`, `an event's data is an object` and `an event's
+data is JSON — no BigInt, no cycle`; and `webhooks: an event's occurredAt is
 a valid Date` for an `occurredAt` that is not one. Nothing is sent, retried or
 given up.
 
@@ -254,8 +265,8 @@ A delivery is given up when it ends without a `2xx`. `onGivingUp` is called
 once for it, with the delivery and the reason:
 
 ```ts
-interface Delivery {
-	readonly event: UserEvent;
+interface Delivery<E extends SendableEvent = UserEvent> {
+	readonly event: E; // a UserEvent, or the WebhookEvent you sent
 	readonly url: string | null; // the endpoint's url, as new URL(url).href writes it — null for endpointRemoved
 	readonly endpoint: string; // the endpoint's id
 	readonly attempts: number; // requests sent: 0 for one given up before its first
@@ -338,6 +349,51 @@ naming the event and the failure's name — never its message:
 (node:4242) [JANUS_WEBHOOK_REPORT_FAILED] Warning: webhooks: onGivingUp failed on user.created 0199…: Error
 ```
 
+### `onAttempt`
+
+`onGivingUp` is told of the end of a delivery; `onAttempt` is told of each
+request on the way — for delivery logs, metrics, or disabling an endpoint that
+keeps failing:
+
+```ts
+interface Attempt<E extends SendableEvent = UserEvent> {
+	readonly event: E;
+	readonly url: string; // may hold a token: log its origin
+	readonly endpoint: string; // the endpoint's id
+	readonly attempt: number; // 1 for the first request
+	readonly status: number | null; // the response's status, or null when there was none
+	readonly error: string | null; // the failure's name — 'TimeoutError', 'TypeError' — or null
+	readonly durationMs: number;
+	readonly delivered: boolean; // a 2xx: the delivery is done
+	readonly willRetry: boolean; // false once delivered or given up (onGivingUp is told of that one)
+}
+```
+
+```ts
+import { webhooks, type Attempt } from '@softistx/janus-webhooks';
+
+const listener = webhooks({
+	endpoints,
+	onAttempt(attempt: Attempt) {
+		logger.info(
+			{ endpoint: attempt.endpoint, attempt: attempt.attempt, status: attempt.status, ms: attempt.durationMs },
+			attempt.delivered ? 'webhook delivered' : 'webhook failed',
+		);
+	},
+});
+```
+
+It is called once the request is settled and its outcome — a deletion, a
+retry scheduled — stored, so what it reads is what the queue holds. A hook
+that throws or rejects changes nothing: a `JANUS_WEBHOOK_REPORT_FAILED`
+warning (`webhooks: onAttempt failed on <type> <id>: <Name>`) says so. The
+attempt's concurrency slot is held until it returns: keep it quick, and move
+slow work to a queue of your own. It is **not called** when no request was
+made — `endpoints(event)` failed, or the endpoint is gone: those are the
+`JANUS_WEBHOOK_RESOLVE_FAILED` warning and `endpointRemoved`. Disabling an
+endpoint after repeated failures is the
+[multi-tenant guide's](multi-tenant.md#disabling-an-endpoint-after-repeated-failures).
+
 ### Without `onGivingUp`
 
 Each delivery given up is a `JANUS_WEBHOOK_GAVE_UP` warning instead, so
@@ -398,7 +454,7 @@ queue, with everything else due, for the next process. Then it depends on the qu
 | An attempt in flight that fails, with a retry left | given up as `closed` | scheduled in the queue as usual |
 | An event after `close()` | given up as `closed`, `attempts: 0` | inserted, and not sent from this process |
 
-An event that is not a user event is still thrown, as before `close()`.
+An event that is neither a user event nor an event with a `data` is still thrown, as before `close()`.
 
 Call it on `SIGTERM`, after the server has stopped taking requests, so no
 flow sends an event to a closed listener:
@@ -438,7 +494,9 @@ Each attempt is a `POST` to the endpoint's `url`:
 | `webhook-signature` | `v1,<base64>`, one per secret, separated by a space |
 
 The body is the Standard Webhooks envelope around the event, a
-`WebhookBody`:
+`WebhookBody`. For an event of your own it is `{ type, timestamp, data }`
+with the `data` you passed and the event's `id` as `webhook-id`; for a user
+event:
 
 ```json
 {
@@ -463,7 +521,8 @@ interface WebhookBody {
 It carries what the user event carries — **the user by id, and nothing
 else**, but for the `provider` of the two social events (your name for it,
 `"google"`): no login, no e-mail, no field, no provider account id. The event's `id` travels as the
-`webhook-id` header, not in the body.
+`webhook-id` header, not in the body, for an event of your own as for a user
+event.
 
 The signature is the specification's: HMAC-SHA256, keyed by the base64 bytes
 after `whsec_`, over `` `${webhook-id}.${webhook-timestamp}.${body}` ``, in
@@ -551,18 +610,29 @@ To test a retry or giving up, answer a failing status and pass short
 ## Signatures
 
 ```ts
-interface WebhookEndpoint {
+interface WebhookEndpoint<T extends string = UserEventType> {
 	readonly url: string;
 	readonly secrets: readonly [string, ...string[]];
-	readonly types?: readonly UserEventType[];
+	readonly types?: readonly T[];
+	readonly disabled?: boolean;
 	readonly id?: string;
 }
 
-interface WebhooksOptions {
-	readonly endpoints: readonly WebhookEndpoint[];
+interface WebhookEvent<T extends string = string, D extends object = Record<string, unknown>> {
+	readonly id: string;
+	readonly type: T;
+	readonly occurredAt: Date;
+	readonly data: D;
+}
+type SendableEvent = UserEvent | WebhookEvent;
+type EndpointResolver<E extends SendableEvent> = (event: E) => readonly WebhookEndpoint<E['type']>[] | Promise<readonly WebhookEndpoint<E['type']>[]>;
+
+interface WebhooksOptions<E extends SendableEvent = UserEvent> {
+	readonly endpoints: readonly WebhookEndpoint<E['type']>[] | EndpointResolver<E>;
 	readonly retries?: readonly Duration[];
 	readonly timeout?: Duration;
-	readonly onGivingUp?: (delivery: Delivery, reason: GivingUp) => void | Promise<void>;
+	readonly onGivingUp?: (delivery: Delivery<E>, reason: GivingUp) => void | Promise<void>;
+	readonly onAttempt?: (attempt: Attempt<E>) => void | Promise<void>;
 	readonly fetch?: typeof fetch;
 	readonly queue?: WebhookQueue;
 	readonly concurrency?: number;
@@ -571,13 +641,14 @@ interface WebhooksOptions {
 	readonly orphanGrace?: Duration;
 }
 
-interface Webhooks {
-	// A UserEventListener: janus({ events: listener }). The insert with a queue, nothing without one.
-	(event: UserEvent): Promise<void> | undefined;
+interface Webhooks<E extends SendableEvent = UserEvent> {
+	// A UserEventListener: janus({ events: listener }). The insert with a queue, nothing without one —
+	// and always a promise when `endpoints` is a function.
+	(event: E): Promise<void> | undefined;
 	close(): Promise<void>;
 }
 
-function webhooks(options: WebhooksOptions): Webhooks;
+function webhooks<E extends SendableEvent = UserEvent>(options: WebhooksOptions<E>): Webhooks<E>;
 function mintWebhookSecret(): string;
 function createMemoryWebhookQueue(): WebhookQueue;
 ```
@@ -586,6 +657,7 @@ function createMemoryWebhookQueue(): WebhookQueue;
 
 ## See also
 
+- [Multi-tenant, and events of any type](multi-tenant.md) — `endpoints` as a function, your own events, `onAttempt`
 - [Queues](queues.md) — deliveries that outlive the process, and writing an adapter
 - [Receiving webhooks](receiving.md) — the other side of the wire
 - [User events in `@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md) — the twenty types, and when the listener runs

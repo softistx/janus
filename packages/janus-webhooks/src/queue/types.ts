@@ -1,4 +1,4 @@
-import type { UserEvent } from '@softistx/janus';
+import type { SendableEvent } from '../event-types';
 import type { Failure } from '../request';
 
 /**
@@ -15,7 +15,7 @@ export interface QueuedDelivery {
 	 * an id under another type — `janus` never does — and is another event.
 	 */
 	readonly id: string;
-	readonly event: UserEvent;
+	readonly event: SendableEvent;
 	/** The endpoint's id, looked up in the running configuration when it is sent. */
 	readonly endpoint: string;
 	/**
@@ -59,7 +59,7 @@ export interface WebhookQueue {
 	 * none. Answers how many were new: an id already held is kept as it is.
 	 */
 	insertDeliveries(
-		event: UserEvent,
+		event: SendableEvent,
 		endpoints: readonly string[],
 		dueAt: Date,
 	): Promise<number>;
