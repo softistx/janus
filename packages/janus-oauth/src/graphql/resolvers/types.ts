@@ -2,6 +2,7 @@ import type { Duration, Principal, Session } from '@softistx/janus';
 import type { OAuthAuthorizationDetail } from '../../server/authorization-details/types';
 import type { AuthorizationView } from '../../server/authorize';
 import type { OAuthServer } from '../../server/create';
+import type { ApproveOptions } from '../../server/decide';
 import type { OAuthBound } from '../../store/types';
 
 /** The part of the GraphQL context the resolvers read: what `useJanus()` puts there. */
@@ -39,6 +40,14 @@ export interface OAuthApprovalRequest {
 	/** The authorization details the client asked for, validated: `[]` for none. */
 	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	readonly expiresAt: Date;
+	/** `acr_values` the client asked for, in the authorization-code flow (`[]` for none); absent in the device flow. */
+	readonly acrValues?: readonly string[];
+	/** `max_age` the client asked for (seconds), `null` for none; absent in the device flow. */
+	readonly maxAge?: number | null;
+	/** `prompt` values the client asked for, in the authorization-code flow (`[]` for none); absent in the device flow. */
+	readonly prompt?: readonly string[];
+	/** `login_hint` the client sent, `null` for none; absent in the device flow. */
+	readonly loginHint?: string | null;
 }
 
 /** What `beforeApprove` receives: the approval about to be made. */
@@ -54,6 +63,12 @@ export interface OAuthApproval {
 	/** The details the viewer allows (a subset of `request.authorizationDetails`); `undefined` allows all of them. */
 	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 }
+
+/** What `approveOptions` may answer: the authentication facts of `ApproveOptions`. */
+export type OAuthApproveOptions = Pick<
+	ApproveOptions,
+	'amr' | 'acr' | 'authTime'
+>;
 
 /** Who is looking, as the hooks see them. */
 export interface OAuthViewer {
@@ -143,6 +158,19 @@ export interface OAuthResolversOptions<
 	 * application can type `ctx` as its own context.
 	 */
 	beforeApprove?(approval: OAuthApproval, ctx: Ctx): void | Promise<void>;
+	/**
+	 * Runs once per approval, right after `beforeApprove`, with the same
+	 * arguments, and answers how the viewer authenticated: `amr`, `acr` and
+	 * `authTime`, passed to `approve` / `approveDevice` (so the code, the
+	 * tokens and the ID token carry them). May be async; `undefined` keeps the
+	 * default (`authTime` from the session). A throw is mapped like
+	 * `beforeApprove`'s. Written as a method so an application can type `ctx`
+	 * as its own context.
+	 */
+	approveOptions?(
+		approval: OAuthApproval,
+		ctx: Ctx,
+	): OAuthApproveOptions | undefined | Promise<OAuthApproveOptions | undefined>;
 }
 
 /** `oauthResolvers({ bound })`: who may bind a grant to what. */
