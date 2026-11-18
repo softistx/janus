@@ -11,6 +11,8 @@
 				"src/oauth2.ts",
 				"src/*.spec.ts",
 				"src/*.fixtures.ts",
+				"src/connections/*.spec.ts",
+				"src/connections/*.fixtures.ts",
 				"test/oidc-server.ts"
 			],
 			"linter": {
