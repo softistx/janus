@@ -15,6 +15,7 @@
 
 export type { ClavixOptions } from './clavix';
 export { clavix } from './clavix';
+export * from './connections/index';
 export { github } from './github';
 export { google } from './google';
 export { microsoft } from './microsoft';
