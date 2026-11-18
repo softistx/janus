@@ -3,6 +3,11 @@
 export { checkConnection } from './check';
 export { createMemoryConnections } from './memory';
 export type {
+	OidcConnections,
+	OidcConnectionsOptions,
+} from './oidc-connections';
+export { oidcConnections } from './oidc-connections';
+export type {
 	ClaimNames,
 	ConnectionAlgorithm,
 	ConnectionClient,

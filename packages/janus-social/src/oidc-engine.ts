@@ -7,7 +7,7 @@
 import type { SocialIdentity, SocialProvider } from '@softistx/janus';
 import type * as oauth from 'oauth4webapi';
 import { authorizationUrl } from './authorization-url';
-import { redeem } from './code-exchange';
+import { type IdTokenSteps, redeem } from './code-exchange';
 import { dpopAlgorithm } from './dpop';
 import { inStep, providerError } from './failure';
 import type { OidcSecurityOptions, ProviderCredentials } from './options';
@@ -20,14 +20,43 @@ import {
 } from './step-up';
 import { clientAuth, transport } from './transport';
 
+/**
+ * What one exchange or authorization URL runs against: the server, the
+ * transport to reach it and, for an upstream connection, the ID token steps.
+ */
+export interface EngineSession {
+	readonly server: oauth.AuthorizationServer;
+	readonly http: ReturnType<typeof transport>;
+	/** Set for a connection: the signature check is then mandatory. Absent for the presets. */
+	readonly idToken?: IdTokenSteps;
+}
+
+/** The server a preset reaches (read lazily) or the session a connection runs in, never both. */
+export type EngineServer =
+	| {
+			/** The server, read lazily: discovery, or a fixed description. */
+			readonly server: () => Promise<oauth.AuthorizationServer>;
+			readonly session?: never;
+	  }
+	| {
+			/**
+			 * Looks up the whole session at once, so the server, its transport
+			 * and the signature check come from the same lookup.
+			 */
+			readonly session: () => Promise<EngineSession>;
+			readonly server?: never;
+	  };
+
 /** One OpenID Connect provider, as its preset describes it. */
-export interface OidcEngine {
+export type OidcEngine = EngineServer & EngineBase;
+
+interface EngineBase {
 	readonly credentials: ProviderCredentials;
 	/** `pushedAuthorization` and `dpop`, as the application gave them. */
 	readonly security?: OidcSecurityOptions;
 	readonly scopes: readonly string[];
-	/** The server, read lazily: discovery, or a fixed description. */
-	readonly server: () => Promise<oauth.AuthorizationServer>;
+	/** How the secret reaches the token endpoint; by default the method the server lists. */
+	readonly authentication?: 'post' | 'basic';
 	/** Parameters the authorization URL carries beside the standard ones. */
 	readonly authorizationParams?: Readonly<Record<string, string>>;
 	/** For a server whose issuer is known only from the token response. */
@@ -57,12 +86,20 @@ function methodOf(server: oauth.AuthorizationServer): 'post' | 'basic' {
 /** Builds the `SocialProvider` of an OpenID Connect engine. */
 export function createOidcProvider(engine: OidcEngine): SocialProvider {
 	const { credentials } = engine;
-	const http = transport(credentials.fetch, credentials.timeout);
 	const dpop = dpopAlgorithm(engine.security?.dpop);
+	const open = async (): Promise<EngineSession> =>
+		engine.session === undefined
+			? {
+					server: await engine.server(),
+					http: transport(credentials.fetch, credentials.timeout),
+				}
+			: engine.session();
+	const methodFor = (server: oauth.AuthorizationServer) =>
+		engine.authentication ?? methodOf(server);
 	return {
 		supportsStepUp: engine.perRequestStepUp,
 		async authorizationUrl(flow) {
-			const server = await engine.server();
+			const { server, http } = await open();
 			const endpoint = server.authorization_endpoint;
 			if (endpoint === undefined) {
 				throw providerError('authorization URL', 'refused');
@@ -89,7 +126,7 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 				{
 					server,
 					clientId: credentials.clientId,
-					auth: clientAuth(credentials.clientSecret, methodOf(server)),
+					auth: clientAuth(credentials.clientSecret, methodFor(server)),
 					http,
 				},
 				url,
@@ -97,16 +134,17 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 			);
 		},
 		async exchange(flow) {
-			const server = await engine.server();
+			const { server, http, idToken } = await open();
 			const { serverForTokens } = engine;
 			const { claims } = await redeem(
 				{
 					clientId: credentials.clientId,
-					auth: clientAuth(credentials.clientSecret, methodOf(server)),
+					auth: clientAuth(credentials.clientSecret, methodFor(server)),
 					redirectUri: credentials.redirectUri,
 					http,
 					server,
 					oidc: true,
+					...(idToken === undefined ? {} : { idToken }),
 					...(dpop === undefined ? {} : { dpop }),
 					...(serverForTokens === undefined
 						? {}
