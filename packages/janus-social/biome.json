@@ -13,6 +13,8 @@
 				"src/*.fixtures.ts",
 				"src/connections/discovery.spec.ts",
 				"src/connections/at-hash.spec.ts",
+				"src/connections/claims.spec.ts",
+				"src/connections/claims.takeover.spec.ts",
 				"src/connections/id-token.fixtures.ts",
 				"src/connections/id-token.headers.spec.ts",
 				"src/connections/id-token.leaks.spec.ts",
