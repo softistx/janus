@@ -694,7 +694,7 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 
 ### `invalid_scope`: `allow at least one scope, or deny the request`
 
-**When:** `approve` or `approveDevice` with `scopes: []` (GraphQL: `approveOAuthRequest` with `scopes: []` answers `BAD_USER_INPUT`; `approveOAuthDeviceRequest` answers `BAD_USER_INPUT` before the code is looked up only for `scopes: []` with no non-empty `authorizationDetails` selected, whatever the code, and `NOT_FOUND` when the server then finds nothing allowed: see [the device entry](#invalid_scope-allow-at-least-one-scope-or-authorization-detail-or-deny-the-request-approvedevice)).
+**When:** `approve` or `approveDevice` with `scopes: []` (GraphQL: `approveOAuthRequest` with `scopes: []` answers `BAD_USER_INPUT` unless a detail is allowed, that is `authorizationDetails` omitted on a request that asked for details, or a non-empty selection; `approveOAuthDeviceRequest` answers `BAD_USER_INPUT` before the code is looked up only for `scopes: []` with no non-empty `authorizationDetails` selected, whatever the code, and `NOT_FOUND` when the server then finds nothing allowed: see [the device entry](#invalid_scope-allow-at-least-one-scope-or-authorization-detail-or-deny-the-request-approvedevice)).
 
 **Why:** an empty consent used to narrow the user's standing grant to nothing, revoke its tokens and then fail. It is refused before anything is decided, so the request stays pending and the grant keeps its tokens.
 
@@ -791,6 +791,7 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 **When:** `approve` is given an `authorizationDetails` element that is not, in canonical form, one of the request's (an extra detail, or an `amount` changed). The request stays pending.
 **Why:** a consent may only narrow what the client asked for and the server validated.
 **Fix:** pass elements of `view.authorizationDetails` (or omit the option to allow all).
+**In GraphQL:** `approveOAuthRequest(authorizationDetails:)` answers `BAD_USER_INPUT` for this, and for a selection that is not a JSON array of objects or breaks the input limits (its message names the shape, never a value); the request stays pending. `approveOAuthDeviceRequest` answers `NOT_FOUND`, as for an unasked scope.
 
 ### `invalid_scope`: `allow at least one scope or authorization detail, or deny the request`
 

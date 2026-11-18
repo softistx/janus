@@ -8,6 +8,7 @@ import type {
 	OAuthPage,
 	OAuthPageOptions,
 } from '../store/types';
+import type { OAuthAuthorizationDetail } from './authorization-details';
 import { boundLister, boundOf, isOAuthBound, sameBound } from './bound';
 import type { ServerContext } from './options';
 
@@ -29,6 +30,12 @@ export interface OAuthGrantView {
 	readonly updatedAt: Date;
 	/** The object the grant is bound to (`approve`'s `bound`); `null` for none. */
 	readonly bound: OAuthBound | null;
+	/**
+	 * The authorization details (RFC 9396) the user allowed, exactly as the
+	 * last consent kept them (`approve`'s `authorizationDetails`); `[]` for a
+	 * grant that holds none. A copy: changing it leaves the grant as it was.
+	 */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 }
 
 /** What `grants.list` keeps. */
@@ -115,6 +122,10 @@ async function namesOf(
 	return names;
 }
 
+/** A copy of the details a grant holds, `[]` for none. */
+const detailsOf = (grant: OAuthGrantRecord): OAuthAuthorizationDetail[] =>
+	structuredClone([...(grant.authorizationDetails ?? [])]);
+
 /** A grant as an admin or object owner sees it. */
 const clientGrantView = (
 	grant: OAuthGrantRecord,
@@ -129,6 +140,7 @@ const clientGrantView = (
 	createdAt: grant.createdAt,
 	updatedAt: grant.updatedAt,
 	bound: boundOf(grant),
+	authorizationDetails: detailsOf(grant),
 	revokedAt: grant.revokedAt,
 });
 
@@ -153,6 +165,7 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 				createdAt: grant.createdAt,
 				updatedAt: grant.updatedAt,
 				bound: boundOf(grant),
+				authorizationDetails: detailsOf(grant),
 			}));
 		},
 		async revoke(user, grantId) {

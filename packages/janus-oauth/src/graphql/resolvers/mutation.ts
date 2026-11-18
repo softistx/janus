@@ -2,6 +2,7 @@ import { denial, requireFresh } from '@softistx/janus-graphql';
 import type { OAuthBound } from '../../store/types';
 import { translated } from '../errors';
 import { boundFor } from './bound';
+import { selectedDetails } from './details';
 import type { ResolverKit } from './shared';
 import type {
 	OAuthGraphQLContext,
@@ -22,22 +23,28 @@ export function mutationResolvers<Ctx extends OAuthGraphQLContext>(
 			{
 				id,
 				scopes,
+				authorizationDetails,
 				bound,
 			}: {
 				id: string;
 				scopes?: readonly string[] | null;
+				authorizationDetails?: string | null;
 				bound?: OAuthBound | null;
 			},
 			ctx: Ctx,
 		) => {
 			const user = await viewerOf(ctx);
 			const session = await requireFresh(ctx, freshWithin);
+			const selection = selectedDetails(authorizationDetails);
 			const oauth = await serverOf(ctx);
 			await pending(oauth, user, id, ctx);
 			const object = await boundFor(options.bound, user, bound, ctx);
 			const approved = await translated(() =>
 				oauth.approve({ via: 'session', user, session }, id, {
 					...(scopes ? { scopes } : {}),
+					...(selection === undefined
+						? {}
+						: { authorizationDetails: selection }),
 					...(object === undefined ? {} : { bound: object }),
 				}),
 			);

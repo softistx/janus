@@ -291,11 +291,11 @@ const yoga = createYoga({
 
 ```graphql
 query { oauthRequest(id: "…") { client { id name host } redirectHost scopes { name label } authorizationDetails expiresAt } }
-mutation { approveOAuthRequest(id: "…", scopes: ["read"]) { redirectTo } }
-query { connectedApps { id client { name } scopes { label } createdAt } }
+mutation ($details: String) { approveOAuthRequest(id: "…", scopes: ["read"], authorizationDetails: $details) { redirectTo } }
+query { connectedApps { id client { name } scopes { label } authorizationDetails createdAt } }
 ```
 
-`authorizationDetails` is the request's RFC 9396 details as a JSON array string, or `null` when none were asked: render every one, since `approveOAuthRequest` allows all of them (it takes no selection yet).
+`authorizationDetails` is the request's RFC 9396 details as a JSON array string, or `null` when none were asked: render every one. `approveOAuthRequest` takes `authorizationDetails: String`, the JSON array of the elements the viewer allows (a subset; omit it to allow all). `connectedApps` returns what was granted in the same shape.
 
 `approveOAuthRequest` and `denyOAuthRequest` answer where to send the user
 agent; the screen must show `client.id` (and `host`) and `redirectHost`, as

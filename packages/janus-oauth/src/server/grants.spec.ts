@@ -148,3 +148,39 @@ describe('grants', () => {
 		).rejects.toBeInstanceOf(TypeError);
 	});
 });
+
+describe('grants carry the authorization details they hold (RFC 9396)', () => {
+	it('lists, per grant, the details the user allowed, and none as an empty array', async () => {
+		const { account, consented, detailsSetup, payment } = await import(
+			'./authorization-details.fixtures'
+		);
+		const env = await detailsSetup();
+		const { user } = await consented(env, {
+			details: [payment, account],
+			allow: [account],
+		});
+		const [view] = await env.oauth.grants.list(user);
+		expect(view?.authorizationDetails).toEqual([account]);
+		const [admin] = (await env.oauth.grants.listForClient(clientId)).items;
+		expect(admin?.authorizationDetails).toEqual([account]);
+
+		const plain = await twoUsers();
+		await consent(plain, plain.a);
+		const [none] = await plain.oauth.grants.list(plain.a);
+		expect(none?.authorizationDetails).toEqual([]);
+	});
+
+	it('hands out a copy: changing the view leaves the stored grant as it was', async () => {
+		const { consented, detailsSetup, payment } = await import(
+			'./authorization-details.fixtures'
+		);
+		const env = await detailsSetup();
+		const { user, grantId } = await consented(env, { details: [payment] });
+		const [view] = await env.oauth.grants.list(user);
+		(view?.authorizationDetails[0] as unknown as { amount: number }).amount =
+			999;
+		expect((await env.store.findGrant(grantId))?.authorizationDetails).toEqual([
+			payment,
+		]);
+	});
+});

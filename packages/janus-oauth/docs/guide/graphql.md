@@ -115,12 +115,13 @@ and `denyOAuthRequest`, and is left pending.
 ## Connected applications
 
 ```graphql
-query { connectedApps { id client { id name host } resource scopes { label } createdAt updatedAt } }
+query { connectedApps { id client { id name host } resource scopes { label } authorizationDetails createdAt updatedAt } }
 mutation Revoke($id: ID!) { revokeConnectedApp(id: $id) }
 ```
 
 `connectedApps` lists the viewer's standing grants, oldest first.
-`updatedAt` is when the allowed scopes were last set by a consent. Revoking
+`updatedAt` is when the allowed scopes were last set by a consent.
+`authorizationDetails` is what the viewer allowed under RFC 9396, as a JSON array string (`null` for none; see [authorization details](authorization-details.md#graphql)). Revoking
 takes back the grant and every token it opened; a grant that is not the
 viewer's is `NOT_FOUND`, like an unknown one.
 
