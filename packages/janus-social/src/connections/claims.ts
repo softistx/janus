@@ -13,12 +13,15 @@ export type ClaimPolicy = Pick<
 	'domains' | 'emailTrust' | 'claims'
 >;
 
-/** The ASCII lowercase domain of a well-formed address, or `null`. */
-function domainOfAddress(address: string): string | null {
+/** The canonical address (local part as sent, ASCII lowercase domain) of a well-formed one, or `null`. */
+function canonical(address: string): { email: string; domain: string } | null {
 	if (/\s/.test(address)) return null;
 	const at = address.indexOf('@');
 	if (at < 1 || at !== address.lastIndexOf('@')) return null;
-	return normalizeDomain(address.slice(at + 1));
+	const domain = normalizeDomain(address.slice(at + 1));
+	return domain === null
+		? null
+		: { email: `${address.slice(0, at)}@${domain}`, domain };
 }
 
 /** Whether `domain` is one of the connection's own: an exact match, no subdomain. */
@@ -45,8 +48,9 @@ export function connectionIdentity(
 	}
 	const names = connection.claims ?? {};
 	const address = text(claims, names.email ?? 'email');
-	const domain = address === undefined ? null : domainOfAddress(address);
-	const email = domain === null ? null : (address ?? null);
+	const parsed = address === undefined ? null : canonical(address);
+	const email = parsed === null ? null : parsed.email;
+	const domain = parsed === null ? null : parsed.domain;
 	const claimed = isTrue(claims, names.emailVerified ?? 'email_verified');
 	const owned = domain !== null && listed(connection.domains, domain);
 	const trust = connection.emailTrust ?? 'claimAndDomain';

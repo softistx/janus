@@ -84,21 +84,6 @@ describe('takeover through a connection', () => {
 		expect(await auth.social.list(user)).toEqual([]);
 	});
 
-	test('a lookalike domain and a double address are not linked either', async () => {
-		for (const email of [
-			'ada@victim.test.hostile.test',
-			'ada@victim.test@hostile.test',
-		]) {
-			const { auth, user, run } = await attempt(tenant, {
-				email,
-				email_verified: true,
-			});
-			const outcome = await run().catch((caught: unknown) => caught);
-			expect(outcome).toBeInstanceOf(Error);
-			expect(await auth.social.list(user)).toEqual([]);
-		}
-	});
-
 	test('the domain policy does not link an address of another domain', async () => {
 		const { auth, user, run } = await attempt(
 			{ ...tenant, emailTrust: 'domain' },

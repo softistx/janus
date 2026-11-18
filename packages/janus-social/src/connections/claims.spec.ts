@@ -154,6 +154,50 @@ describe('connectionIdentity: addresses', () => {
 	});
 });
 
+describe('connectionIdentity: canonical address', () => {
+	const policy: ClaimPolicy = {
+		domains: ['hostile.test', 'xn--bcher-kva.test'],
+	};
+	const forms: readonly [string, string][] = [
+		['ada@hostile.test.', 'ada@hostile.test'],
+		['ada@HOSTILE.test', 'ada@hostile.test'],
+		['ada@\uFF48ostile.test', 'ada@hostile.test'],
+		['ada@hostile.test\u200B', 'ada@hostile.test'],
+		['ada@hostile.test\u3002', 'ada@hostile.test'],
+		['ada@hostile\uFF0Etest', 'ada@hostile.test'],
+		['ada@bücher.test', 'ada@xn--bcher-kva.test'],
+	];
+
+	for (const [sent, wanted] of forms) {
+		test(`returns the address the policy judged for ${JSON.stringify(sent)}`, () => {
+			expect(map(policy, { email: sent, email_verified: true })).toMatchObject({
+				email: wanted,
+				emailVerified: true,
+			});
+		});
+
+			}
+		});
+	}
+
+	test('keeps the local part as sent', () => {
+		expect(
+			map(policy, { email: 'Ada.L@HOSTILE.test', email_verified: true }).email,
+		).toBe('Ada.L@hostile.test');
+	});
+
+	test('a lookalike domain and a double address are unverified', () => {
+		for (const email of [
+			'ada@victim.test.hostile.test',
+			'ada@victim.test@hostile.test',
+		]) {
+			expect(map(policy, { email, email_verified: true }).emailVerified).toBe(
+				false,
+			);
+		}
+	});
+});
+
 describe('connectionIdentity: names and account', () => {
 	test('the account is sub, nothing else', () => {
 		expect(
