@@ -1,5 +1,23 @@
 # @nxgt/janus-oauth
 
+## 0.23.0
+
+### Minor Changes
+
+- [#899](https://github.com/softistx/nxgt-janus/pull/899) [`05b7e8e`](https://github.com/softistx/nxgt-janus/commit/05b7e8e9ff28081dca90689d8a157cceaba51290) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `oauthResolvers({ approveOptions })`: a hook, called once per approval after `beforeApprove` in both `approveOAuthRequest` and `approveOAuthDeviceRequest` with the same `(approval, ctx)` (it may be async), that answers `{ amr, acr, authTime }`. They are passed to `approve` / `approveDevice`, so the code, the tokens and the ID token carry them; `undefined` keeps today's behaviour. `OAuthApprovalRequest` gains the optional `acrValues`, `maxAge`, `prompt` and `loginHint` (authorization-code flow), and `OAuthApproveOptions` is exported from `@softistx/janus-oauth/graphql`.
+
+- [#896](https://github.com/softistx/nxgt-janus/pull/896) [`0c1beb2`](https://github.com/softistx/nxgt-janus/commit/0c1beb26fd4470d5e8623215b71cab95fa646577) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The pending authorization request keeps `acr_values`, `max_age`, `prompt` and `login_hint`, from `/authorize` and from `/par` (kept through the redemption), validated: `max_age` is a non-negative integer, `prompt` a list of `none`, `login`, `consent`, `select_account` (`none` alone), and a bad value is `invalid_request`. `AuthorizationView` gains `acrValues` (`[]`), `maxAge` (`null`), `prompt` (`[]`) and `loginHint` (`null`), and the GraphQL `OAuthRequest` the matching fields. The package keeps and exposes them and enforces none: the application decides what proof to demand. The request record gains four optional members (a third-party store passes the new conformance case `requests.authenticationHintsRoundTrip`), and the Mongo `oauthRequests` collections persist them (run `syncMongoOAuth`). `createOidcProvider({ acrValuesSupported })` publishes `acr_values_supported` in discovery.
+
+- [#901](https://github.com/softistx/nxgt-janus/pull/901) [`36f1d19`](https://github.com/softistx/nxgt-janus/commit/36f1d1984a20854c011bab1e497b8615bb8ac3ef) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `createOAuthServer({ events })` takes a listener, sync or async, or a list of them, called after each write with `{ id, type, occurredAt, issuer, clientId?, userId?, data }`. Eight types: `oauth.grant.created`, `oauth.grant.revoked`, `oauth.request.denied`, `oauth.refresh.reused`, `oauth.client.loginFailed`, `oauth.device.decided`, `oauth.token.exchanged` and `oauth.client.registered`. Events hold ids and codes, never a token, a secret, a signing key or an IP address; each names its issuer. A listener that throws fails nothing: it is an `OAUTH_EVENT_FAILED` process warning. Exports `OAuthEvent`, `OAuthEventType`, `OAuthEventListener` and `OAuthEvents`. Additive: no option, no store method and no event is required. [#895](https://github.com/softistx/nxgt-janus/issues/895)
+
+- [#898](https://github.com/softistx/nxgt-janus/pull/898) [`ad06585`](https://github.com/softistx/nxgt-janus/commit/ad065854fcc729167fa7c4cf93df17ca6d41d17e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `instrumentOAuth(server, options?)` in `@softistx/janus-telemetry`: one span per OAuth endpoint (`oauth.authorize`, `oauth.token`, `oauth.par`, `oauth.introspect`, `oauth.revoke`, `oauth.device`, `oauth.register`, `oauth.deny`, `oauth.denyDevice`) with `oauth.client.id`, `oauth.grant_type`, `oauth.resource`, `oauth.dpop`, `oauth.par` and `oauth.error`, `oauth.client.refused` and `oauth.dpop.refused` warnings, and an `attributes` option for the application's own. A refusal leaves the span `ok`. Never a token, code, secret, e-mail or address. `createOAuthIssuers` in `@softistx/janus-oauth` gains an `instrument(server, resolved)` option that wraps each issuer's server once, when built. [#894](https://github.com/softistx/nxgt-janus/issues/894)
+
+### Patch Changes
+
+- Updated dependencies [[`fc6a247`](https://github.com/softistx/nxgt-janus/commit/fc6a24794c31ad9037ce8996d1eb6e17d7e52218)]:
+  - @softistx/janus@0.70.0
+  - @softistx/janus-graphql@0.29.3
+
 ## 0.22.0
 
 ### Minor Changes

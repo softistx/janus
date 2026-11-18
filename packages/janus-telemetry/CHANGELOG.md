@@ -1,5 +1,16 @@
 # @nxgt/janus-telemetry
 
+## 0.19.0
+
+### Minor Changes
+
+- [#898](https://github.com/softistx/nxgt-janus/pull/898) [`ad06585`](https://github.com/softistx/nxgt-janus/commit/ad065854fcc729167fa7c4cf93df17ca6d41d17e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `instrumentOAuth(server, options?)` in `@softistx/janus-telemetry`: one span per OAuth endpoint (`oauth.authorize`, `oauth.token`, `oauth.par`, `oauth.introspect`, `oauth.revoke`, `oauth.device`, `oauth.register`, `oauth.deny`, `oauth.denyDevice`) with `oauth.client.id`, `oauth.grant_type`, `oauth.resource`, `oauth.dpop`, `oauth.par` and `oauth.error`, `oauth.client.refused` and `oauth.dpop.refused` warnings, and an `attributes` option for the application's own. A refusal leaves the span `ok`. Never a token, code, secret, e-mail or address. `createOAuthIssuers` in `@softistx/janus-oauth` gains an `instrument(server, resolved)` option that wraps each issuer's server once, when built. [#894](https://github.com/softistx/nxgt-janus/issues/894)
+
+### Patch Changes
+
+- Updated dependencies [[`fc6a247`](https://github.com/softistx/nxgt-janus/commit/fc6a24794c31ad9037ce8996d1eb6e17d7e52218)]:
+  - @softistx/janus@0.70.0
+
 ## 0.18.10
 
 ### Patch Changes
