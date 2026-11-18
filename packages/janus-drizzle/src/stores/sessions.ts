@@ -20,7 +20,10 @@ export function sessionStore(
 				// A collision on the token hash is not a retry, and fails.
 				await db
 					.insert(tables.sessions)
-					.values({ ...record, amr: record.amr === undefined ? null : [...record.amr] })
+					.values({
+						...record,
+						amr: record.amr === undefined ? null : [...record.amr],
+					})
 					.onConflictDoNothing({ target: tables.sessions.id });
 			}),
 
