@@ -36,6 +36,9 @@ describe('createMemoryConnections', () => {
 		).toBe('acme');
 		expect(await source.findConnectionByDomain('other.test')).toBeNull();
 		expect(await source.findConnectionByDomain('not a domain')).toBeNull();
+		expect(await source.findConnectionByDomain('acme.test..')).toBeNull();
+		expect(await source.findConnectionByDomain('.acme.test')).toBeNull();
+		expect(await source.findConnectionByDomain('1.2.3.4')).toBeNull();
 	});
 
 	test('refuses a domain two records claim, even in another case', () => {

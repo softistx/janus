@@ -92,7 +92,7 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 | `oidcStepUp(options)` | the credentials, the tenant's `issuer`, optional `acrValues`, `maxAge`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; with `acrValues` or `maxAge`, the ID token's `acr` and `auth_time` must prove them |
 | `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true |
 | `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
-| `checkConnection(record)`, `createMemoryConnections(records)`, types `OidcConnection`, `ConnectionSource` | the record of an upstream OIDC connection (`id`, `issuer`, `client`, `domains`, `revision`, optional `emailTrust`, `claims`, `stepUp`), the read-only source port (`findConnection`, `findConnectionByDomain`; `null` is absent, a throw is a failure) | the building block of the coming `oidcConnections`; nothing signs anyone in with it yet. `checkConnection` is for your admin write path: it throws one `TypeError` listing every problem, never a secret |
+| `checkConnection(record)`, `createMemoryConnections(records)`, types `OidcConnection`, `ConnectionSource`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, and the list `CONNECTION_ALGORITHMS` | the record of an upstream OIDC connection (`id`, `issuer`, `client`, `domains`, `revision`, optional `emailTrust`, `claims`, `stepUp`), the read-only source port (`findConnection`, `findConnectionByDomain`; `null` is absent, a throw is a failure) | the building block of the coming `oidcConnections`; nothing signs anyone in with it yet. `checkConnection` is for your admin write path: it throws one `TypeError` listing every problem, never a secret; it refuses an unknown key, a malformed domain (empty or over-long label, `_`, an IP literal) and an issuer that is not written canonically (lowercase scheme and host, no empty, `.` or `..` segment) |
 
 ```ts
 import type {
@@ -272,7 +272,8 @@ missing secret, a missing `redirectUri`, `oidcProvider` without an `issuer`,
 `google`, an `allowInsecureRequests` option, an `identity` that does not say
 `emailVerified`, and, for `pushedAuthorization` and `dpop`: an unknown mode,
 `dpop: false`, an algorithm other than `ES256` or `EdDSA`, and either option on
-`google`, `microsoft`, `github` and `oauth2Provider` (eleven in all). `test/types/connections.ts` adds five for the OIDC connection record: a missing
+`google`, `microsoft`, `github` and `oauth2Provider` (eleven in all).
+`test/types/connections.ts` adds five for the OIDC connection record: a missing
 `issuer`, the algorithms `none` and `HS256`, an unknown `emailTrust`, and a source
 answering `undefined`.
 

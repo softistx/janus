@@ -3,14 +3,11 @@
  * application's admin write path and again when the memory source is built.
  */
 
-import {
-	checkScopes,
-	checkSecurity,
-	requireHttps,
-	requireText,
-} from '../check-options';
+import { checkScopes, checkSecurity, requireText } from '../check-options';
 import { checkStepUp } from '../step-up';
+import { build, CLAIM_KEYS, CLIENT_KEYS } from './build';
 import { normalizeDomain } from './domain';
+import { checkIssuer } from './issuer';
 import {
 	CONNECTION_ALGORITHMS,
 	type ConnectionAlgorithm,
@@ -21,7 +18,20 @@ import {
 const WHERE = 'oidcConnection';
 const PROVIDER_NAME = /^[a-z][a-z0-9-]{0,31}$/; // the core's pattern (resolve-social.ts)
 const TRUSTS = ['claimAndDomain', 'domain', 'claim'] as const;
-const CLAIM_KEYS = ['email', 'emailVerified', 'name', 'picture'] as const;
+const RECORD_KEYS = [
+	'id',
+	'issuer',
+	'client',
+	'domains',
+	'revision',
+	'emailTrust',
+	'scopes',
+	'claims',
+	'stepUp',
+	'userinfo',
+	'pushedAuthorization',
+	'dpop',
+];
 const DEFAULT_SCOPES = ['openid', 'email', 'profile'];
 
 /** Runs a throwing check and keeps its message instead. */
@@ -36,15 +46,17 @@ function collect(problems: string[], run: () => void): void {
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function checkIssuer(problems: string[], issuer: unknown): void {
-	collect(problems, () => {
-		const url = requireHttps(WHERE, 'issuer', issuer);
-		if (url.search !== '' || url.hash !== '' || url.username !== '') {
-			throw new TypeError(
-				`${WHERE}: "issuer" must have no query, fragment or credentials`,
-			);
+function refuseUnknown(
+	problems: string[],
+	object: Record<string, unknown>,
+	allowed: readonly string[],
+	prefix: string,
+): void {
+	for (const key of Object.keys(object)) {
+		if (!allowed.includes(key)) {
+			problems.push(`${WHERE}: "${prefix}${key}" is not a known field`);
 		}
-	});
+	}
 }
 
 function checkClient(problems: string[], client: unknown): void {
@@ -52,6 +64,7 @@ function checkClient(problems: string[], client: unknown): void {
 		problems.push(`${WHERE}: "client" must be an object`);
 		return;
 	}
+	refuseUnknown(problems, client, CLIENT_KEYS, 'client.');
 	collect(problems, () => requireText(WHERE, 'client.id', client['id']));
 	collect(problems, () =>
 		requireText(WHERE, 'client.secret', client['secret']),
@@ -149,7 +162,15 @@ function checkRevision(problems: string[], revision: unknown): void {
  * Validates a connection record and answers it frozen, with the defaults
  * written in (`scopes`, `emailTrust`) and the domains normalised. Throws one
  * `TypeError` listing every problem by field name, never a value (the
- * secret is in there). Call it before storing a record.
+ * secret is in there). An unknown key, at the top or in `client`, is refused.
+ * Call it before storing a record.
+ *
+ * The answer is built from the validated fields in fresh objects: the
+ * caller's record is never frozen or kept. The issuer is stored and compared
+ * exactly as given (the discovery check compares it byte for byte), so it
+ * must be written with a lowercase `https` scheme and host and no empty, `.`
+ * or `..` path segment. Its host (loopback, private ranges) is not policed
+ * here but by the guarded fetch that reads its discovery document.
  */
 export function checkConnection(record: unknown): OidcConnection {
 	if (!isObject(record)) {
@@ -159,6 +180,7 @@ export function checkConnection(record: unknown): OidcConnection {
 	if (typeof record['id'] !== 'string' || !PROVIDER_NAME.test(record['id'])) {
 		problems.push(`${WHERE}: "id" must match ${PROVIDER_NAME}`);
 	}
+	refuseUnknown(problems, record, RECORD_KEYS, '');
 	checkIssuer(problems, record['issuer']);
 	checkClient(problems, record['client']);
 	const trust = record['emailTrust'] ?? 'claimAndDomain';
@@ -183,18 +205,5 @@ export function checkConnection(record: unknown): OidcConnection {
 	}
 	checkRevision(problems, record['revision']);
 	if (problems.length > 0) throw new TypeError(problems.join('\n'));
-	return freeze({
-		...(record as unknown as OidcConnection),
-		scopes,
-		domains,
-		emailTrust: trust as EmailTrust,
-	});
-}
-
-function freeze<T>(value: T): T {
-	if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-		Object.freeze(value);
-		for (const inner of Object.values(value)) freeze(inner);
-	}
-	return value;
+	return build(record, scopes, domains, trust as EmailTrust);
 }

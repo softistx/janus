@@ -64,15 +64,21 @@ describe('checkConnection', () => {
 		);
 	});
 
-	test.each(['none', 'HS256', 'HS512', 'RS1', 'rs256'])(
-		'refuses the algorithm %s',
-		(alg) => {
-			const message = refusal({
-				client: { ...record.client, idTokenSignedResponseAlg: alg },
-			});
-			expect(message).toContain('idTokenSignedResponseAlg');
-		},
-	);
+	test.each([
+		'none',
+		'None',
+		'NONE',
+		'HS256',
+		'hs256',
+		'HS512',
+		'RS1',
+		'rs256',
+	])('refuses the algorithm %s', (alg) => {
+		const message = refusal({
+			client: { ...record.client, idTokenSignedResponseAlg: alg },
+		});
+		expect(message).toContain('idTokenSignedResponseAlg');
+	});
 
 	test('refuses an unknown emailTrust', () => {
 		expect(refusal({ emailTrust: 'always' })).toContain('"emailTrust"');
@@ -127,5 +133,82 @@ describe('checkConnection', () => {
 	test('refuses what is not an object', () => {
 		expect(() => checkConnection(null)).toThrow(TypeError);
 		expect(() => checkConnection([])).toThrow(TypeError);
+	});
+
+	test("leaves the caller's objects unfrozen", () => {
+		const input = {
+			...record,
+			client: { ...record.client },
+			claims: { email: 'mail' },
+			stepUp: { acrValues: ['urn:mfa'] },
+			domains: ['acme.test'],
+		};
+		const checked = checkConnection(input);
+		for (const value of [input, input.client, input.claims, input.stepUp]) {
+			expect(Object.isFrozen(value)).toBe(false);
+		}
+		expect(Object.isFrozen(input.stepUp.acrValues)).toBe(false);
+		expect(checked.client).not.toBe(input.client);
+		expect(Object.isFrozen(checked.stepUp?.acrValues)).toBe(true);
+	});
+
+	test('refuses an unknown top-level or client key, naming it', () => {
+		expect(refusal({ extra: 1 })).toContain('"extra"');
+		expect(
+			refusal({ client: { ...record.client, tokenUrl: 'https://x.test' } }),
+		).toContain('"client.tokenUrl"');
+	});
+
+	test.each([
+		'https://x.com/a/../b',
+		'https://x.com/./a',
+		'https://idp.example.com//',
+		'https://idp.example.com/a//b',
+		'HTTPS://x.com',
+		'https://X.com',
+	])('refuses the issuer %s', (issuer) => {
+		expect(refusal({ issuer })).toContain('"issuer"');
+	});
+
+	test.each([
+		'https://x.com',
+		'https://x.com/',
+		'https://x.com/tenant/v2.0',
+		'https://x.com/tenant/',
+	])('keeps the issuer %s exactly as given', (issuer) => {
+		expect(checkConnection({ ...record, issuer }).issuer).toBe(issuer);
+	});
+
+	test("holds the provider name to the core's pattern", () => {
+		const id32 = `a${'b'.repeat(31)}`;
+		expect(checkConnection({ ...record, id: id32 }).id).toBe(id32);
+		for (const id of [`${id32}b`, '1acme', 'Acme', 'acme\n', '', 'a_b']) {
+			expect(refusal({ id })).toContain('"id"');
+		}
+		expect(checkConnection({ ...record, id: 'a-1' }).id).toBe('a-1');
+	});
+
+	test.each([
+		'a..acme.test',
+		'.acme.test',
+		'acme.test..',
+		`${'a'.repeat(64)}.test`,
+		`${'a.'.repeat(130)}test`,
+		'-a.acme.test',
+		'a-.acme.test',
+		'1.2.3.4',
+		'a_b.acme.test',
+	])('refuses the domain %s', (domain) => {
+		expect(refusal({ domains: [domain] })).toContain('"domains"');
+	});
+
+	test('accepts one trailing dot, a 63-char label and a fullwidth domain', () => {
+		const long = `${'a'.repeat(63)}.test`;
+		expect(
+			checkConnection({
+				...record,
+				domains: ['Acme.test.', long, 'ａｃｍｅ.test'],
+			}).domains,
+		).toEqual(['acme.test', long]);
 	});
 });
