@@ -92,9 +92,24 @@ async function signingIn() {
 
 // ── Turning the factor on ────────────────────────────────────────────────────
 async function enrolling() {
-	// ── 24. A second factor on a type with no password ────────────────────
-	// @ts-expect-error guests do not sign in, so they have no second factor
+	// ── 24. A second factor on a type with an e-mail and no password ──────
+	// The e-mail is the account name: a guest has one.
 	await twoFactor.guest.secondFactor.enroll(
+		'0190e3b4-0000-7000-8000-000000000000',
+	);
+
+	// A type with neither a password nor an e-mail has no account name.
+	const kiosks = janus({
+		users: { kiosk: { schema: z.object({ serial: z.string() }) } },
+		store,
+		hasher,
+		secondFactor: {
+			issuer: 'Clinic',
+			keys: [{ id: 'k1', key: 'a'.repeat(43) }],
+		},
+	});
+	// @ts-expect-error a kiosk has no e-mail, so no second factor
+	await kiosks.kiosk.secondFactor.enroll(
 		'0190e3b4-0000-7000-8000-000000000000',
 	);
 

@@ -427,7 +427,7 @@ function deviceFromCookieHeader(header: string | null | undefined, options?: Dev
 function deviceCookie(deviceToken: string, options?: DeviceCookieOptions): string; // a Set-Cookie value
 ```
 
-`Answer` is `SignInResult<U>` on a type with a password in an instance given
+`Answer` is `SignInResult<U>` on a type with a password or an e-mail in an instance given
 a `secondFactor`, and `SignedIn<U>` everywhere else. `DevicesConfig`,
 `SignInOptions` and `SealingKey` are exported types of `@softistx/janus`.
 

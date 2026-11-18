@@ -28,13 +28,18 @@ async function allowedSignIn() {
 	const patientByCode: string = (
 		await clinic.patient.signInCode.confirm('challenge', '123456')
 	).token;
-	// A guest has no password, so no second factor: a code signs them in.
-	const guestToken: string = (
-		await twoFactor.guest.signInCode.confirm('challenge', '123456')
-	).token;
-	// And so does a link — a patient's, once narrowed on `status`.
-	const guestByLink: string = (await twoFactor.guest.magicLink.confirm('token'))
-		.token;
+	// A guest has no password but an e-mail: its second factor is asked after a
+	// code too, so the answer is narrowed on `status`.
+	const guestCode = await twoFactor.guest.signInCode.confirm(
+		'challenge',
+		'123456',
+	);
+	const guestToken: string | null =
+		guestCode.status === 'signedIn' ? guestCode.token : null;
+	// And so is a link.
+	const guestLink = await twoFactor.guest.magicLink.confirm('token');
+	const guestByLink: string | null =
+		guestLink.status === 'signedIn' ? guestLink.token : null;
 	const linked = await twoFactor.patient.magicLink.confirm('token');
 	const patientByLink: string | null =
 		linked.status === 'signedIn' ? linked.token : null;

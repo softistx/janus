@@ -186,10 +186,18 @@ bare `TypeError` — a wiring mistake, never an answer to a request:
   [Signing in](#signing-in-switch-on-status). This is the one change that
   breaks a caller: `const { token } = await auth.signIn(…)` no longer
   compiles.
-- **`secondFactor` exists on every user type with a password** —
-  `auth.secondFactor` with one type, `clinic.staff.secondFactor` with several.
-  A type with no password signs nobody in, so it has none; neither does an
+- **`secondFactor` exists on every user type with a password, and on every
+  passwordless type that has an e-mail** — `auth.secondFactor` with one type,
+  `clinic.staff.secondFactor` with several. The authenticator app's entry is
+  named after the login, or after the e-mail when the type has no password.
+  A type with neither a password nor an e-mail has none; neither does an
   instance given no `secondFactor`. Both are compile errors.
+- **On a passwordless type, the sign-in code, the magic link, `signInProven`
+  and the social completion answer `SignInResult` too**: once the user's factor
+  is active they answer a challenge for `secondFactor.confirm` or `recover`,
+  as the password sign-in does. A passkey first-factor sign-in
+  (`passkeys.signIn`, which requires user verification) opens a session and
+  asks for no code.
 - **Every user carries `hasSecondFactor`**: `true` once the factor is active.
   A schema may not declare that field.
 

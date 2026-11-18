@@ -297,7 +297,7 @@ second factor is active.
 
 ```ts
 signInProven(user: UserRef, options?: SignInOptions): Promise<SignInResult<User>>
-// SignedIn<User> on a type that cannot have a second factor
+// SignedIn<User> on a type that cannot have a second factor (no password and no e-mail)
 ```
 
 **It checks no credential: your server carries the proof.** It is a

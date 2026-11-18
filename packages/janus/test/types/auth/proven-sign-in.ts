@@ -6,11 +6,7 @@
  * at the end of this file.
  */
 
-import type {
-	ProvenSignInApi,
-	SignedIn,
-	SignInResult,
-} from '../../../src/index';
+import type { ProvenSignInApi, SignInResult } from '../../../src/index';
 import { clinic, one, twoFactor } from './fixtures';
 
 async function provenSignIn(userId: string) {
@@ -34,15 +30,15 @@ async function allowed(userId: string) {
 	// and guests have it too.
 	const staff = await clinic.staff.signInProven(userId);
 	const badge: number = staff.user.badge;
-	// No password, so no factor: a session, whatever the instance.
-	const guest: SignedIn<{ readonly email: string }> =
+	// No password but an e-mail: its factor may be asked, as a patient's.
+	const guest: SignInResult<{ readonly email: string }> =
 		await twoFactor.guest.signInProven(userId);
 	const result: SignInResult<{ readonly birthDate: string }> =
 		await twoFactor.patient.signInProven({ id: userId }, { device: null });
 	const token: string | undefined =
 		result.status === 'signedIn' ? result.token : undefined;
 	const api: ProvenSignInApi<{ readonly id: string }> = one;
-	return [badge, guest.token, token, api];
+	return [badge, guest.status, token, api];
 }
 
 export const checked = { provenSignIn, allowed };
