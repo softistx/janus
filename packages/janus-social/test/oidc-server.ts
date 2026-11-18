@@ -15,16 +15,24 @@ export function approved(code = 'good-code'): URLSearchParams {
 	return new URLSearchParams({ code, state: FLOW.state });
 }
 
-const key = await crypto.subtle.generateKey(
-	{
-		name: 'RSASSA-PKCS1-v1_5',
-		modulusLength: 2048,
-		publicExponent: new Uint8Array([1, 0, 1]),
-		hash: 'SHA-256',
-	},
-	true,
-	['sign', 'verify'],
-);
+const generate = () =>
+	crypto.subtle.generateKey(
+		{
+			name: 'RSASSA-PKCS1-v1_5',
+			modulusLength: 2048,
+			publicExponent: new Uint8Array([1, 0, 1]),
+			hash: 'SHA-256',
+		},
+		true,
+		['sign', 'verify'],
+	);
+
+const key = await generate();
+/** A key no `/jwks` publishes: a token it signs is a forgery. */
+const stranger = await generate();
+
+/** Which key signs an ID token: the published one or the stranger. */
+export type Signer = 'published' | 'stranger';
 
 function b64(input: string | ArrayBuffer): string {
 	return Buffer.from(
@@ -35,12 +43,13 @@ function b64(input: string | ArrayBuffer): string {
 /** An RS256 JWT with `claims`, signed by the fixture key (`/jwks` publishes it). */
 export async function signJwt(
 	claims: Record<string, unknown>,
+	signer: Signer = 'published',
 ): Promise<string> {
 	const head = b64(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
 	const body = b64(JSON.stringify(claims));
 	const signature = await crypto.subtle.sign(
 		'RSASSA-PKCS1-v1_5',
-		key.privateKey,
+		(signer === 'published' ? key : stranger).privateKey,
 		new TextEncoder().encode(`${head}.${body}`),
 	);
 	return `${head}.${body}.${b64(signature)}`;
@@ -54,6 +63,8 @@ export interface OidcServer {
 	tokenResponse: Record<string, unknown> | undefined;
 	/** Replaces the whole token answer when set. */
 	tokenAnswer: Response | undefined;
+	/** The key that signs the ID token; `'stranger'` forges it. */
+	signer: Signer;
 }
 
 export interface OidcServerOptions {
@@ -73,7 +84,7 @@ export interface OidcServerOptions {
 	readonly beforeToken?: (call: Call) => Response | undefined;
 }
 
-/** Routes an OpenID Connect server for `options.host` on the fake. */
+/** Routes an OpenID Connect server for `options.host` on the fake; call it once per issuer to serve several. */
 export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 	const { host, issuer, clientId } = options;
 	const tokenPaths = [options.tokenPath ?? '/token'].flat();
@@ -82,6 +93,7 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 		claims: {},
 		tokenResponse: undefined,
 		tokenAnswer: undefined,
+		signer: 'published',
 	};
 	if (options.discovery !== false) {
 		fake.on(host, '/.well-known/openid-configuration', () =>
@@ -135,7 +147,7 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 				access_token: 'access-token-1',
 				token_type: call.headers.has('dpop') ? 'DPoP' : 'Bearer',
 				expires_in: 300,
-				id_token: await signJwt(claims),
+				id_token: await signJwt(claims, server.signer),
 			},
 		);
 	};

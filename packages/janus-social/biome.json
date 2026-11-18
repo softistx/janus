@@ -22,6 +22,7 @@
 				"src/connections/id-token.step-up.spec.ts",
 				"src/connections/id-token.unit.spec.ts",
 				"src/connections/jwks.fixtures.ts",
+				"src/connections/oidc-connections.fixtures.ts",
 				"src/connections/server.fixtures.ts",
 				"src/connections/server.jwks.spec.ts",
 				"src/connections/server.size.spec.ts",

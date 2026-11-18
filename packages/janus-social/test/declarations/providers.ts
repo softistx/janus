@@ -3,10 +3,12 @@
 // `@softistx/janus-social` and `@softistx/janus` alone (TS2883 otherwise).
 import type { SocialProvider } from '@softistx/janus';
 import {
+	createMemoryConnections,
 	github,
 	google,
 	microsoft,
 	oauth2Provider,
+	oidcConnections,
 	oidcProvider,
 } from '@softistx/janus-social';
 
@@ -35,3 +37,9 @@ export const providers = {
 };
 
 export const asProvider: SocialProvider = providers.google;
+
+// The facade behind an exported value: its option and result types must be nameable.
+export const connections = oidcConnections({
+	source: createMemoryConnections([]),
+	redirectUri: credentials.redirectUri,
+});

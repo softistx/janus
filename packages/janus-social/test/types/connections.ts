@@ -4,10 +4,12 @@
  * `tsc --noEmit`, never run.
  */
 
+import type { SocialProvider } from '@softistx/janus';
 import {
 	type ConnectionSource,
 	createMemoryConnections,
 	type OidcConnection,
+	oidcConnections,
 } from '../../src/index';
 
 const client = { id: 'client', secret: 'secret' };
@@ -53,3 +55,18 @@ export const undefinedAnswer: ConnectionSource = {
 	findConnection: async () => undefined,
 	findConnectionByDomain: async () => null,
 };
+
+const wiring = { source, redirectUri: 'https://app.example.test/callback' };
+export const facade = oidcConnections(wiring);
+// The facade's resolve fits the core's `social.resolveProvider`.
+export const resolver: (name: string) => Promise<SocialProvider | null> =
+	facade.resolve;
+
+// @ts-expect-error — the source is required
+export const noSource = oidcConnections({ redirectUri: wiring.redirectUri });
+
+// @ts-expect-error — the redirect URI is required
+export const noRedirect = oidcConnections({ source });
+
+// @ts-expect-error — home-realm discovery takes an e-mail address, not an object
+export const wrongEmail = facade.forEmail({ email: 'ada@acme.test' });
