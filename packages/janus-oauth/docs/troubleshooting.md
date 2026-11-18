@@ -414,6 +414,7 @@ const oauth = createOAuthServer({
 - `createOAuthIssuers: cache.max must be a positive integer`, and a `cache.idle` that is not a duration with its unit (`'1h'`, not `'1 hour'`): at wiring.
 - `createOAuthIssuers: resolve must answer null or { issuer, version } with two strings`: `resolve` answered something else (a record without `version`, say), on a request.
 - `createOAuthIssuers: build must answer options whose issuer is the resolved issuer`: `build` answered the options of another issuer than the one `resolve` named, on a request. Serving it would let one tenant's cache entry answer another's.
+- `createOAuthIssuers: instrument must answer a server of the resolved issuer`: the `instrument` option returned a server whose `issuer` is not the resolved one (a wrapper that rebuilt the server from other options). Return the wrapped server itself, as `instrumentOAuth(server)` does.
 - `createOAuthIssuers: endpoints.consentUrl must be a path or an absolute URL`: at wiring, when `endpoints` is a plain object without one.
 - `createOAuthIssuers: build must answer a store of its own: this store already serves another issuer`: `build` answered a store object another issuer already uses, on a request. Codes and tokens of one would be valid on the other.
 

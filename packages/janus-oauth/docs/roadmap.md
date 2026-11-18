@@ -12,7 +12,7 @@ Nothing is under way.
 - **Token exchange, further** — ID tokens, refresh tokens or tokens of another issuer as the subject; issued types other than `access_token`; `may_act`; several resources or audiences in one exchange.
 - **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.
 - **Events and webhooks** — OAuth events (grant created, revoked, token reuse) through `@softistx/janus-webhooks`.
-- **Telemetry attributes** — spans and security events for the flow through `@softistx/janus-telemetry`.
+- **Telemetry, further** — refresh-token reuse as a security event, with the events and webhooks above.
 
 ## Later
 
@@ -28,6 +28,7 @@ Nothing is under way.
 
 ## Shipped
 
+- **`createOAuthIssuers({ instrument })`** — wraps each issuer's server once, when built; `instrumentOAuth` of `@softistx/janus-telemetry` gives it a span per endpoint. Additive. [#894](https://github.com/softistx/nxgt-janus/issues/894)
 - **`oauthResolvers({ beforeApprove })`** — a hook that runs once before `approveOAuthRequest` and `approveOAuthDeviceRequest` with the pending request and the viewer's selection; throw to refuse (`invalid_authorization_details` is `BAD_USER_INPUT`) and the request stays pending.
 - **Consent selection and granted details in GraphQL** — `approveOAuthRequest` takes an `authorizationDetails` selection (a subset of what the request asked for, `BAD_USER_INPUT` otherwise; the grant keeps exactly the approved ones), and `OAuthGrantView`, `OAuthClientGrantView` and the GraphQL `OAuthConnectedApp` carry the details the grant holds, so a connected applications screen can show what was granted. Additive. [#883](https://github.com/softistx/nxgt-janus/issues/883)
 - **Rich authorization requests** (0.20.0) — RFC 9396 `authorization_details`: a resource declares the types it accepts with a Standard Schema (`resources[url].authorizationDetails`), a client opts in per type (`authorizationDetailsTypes`), and a request may carry details instead of a scope at `/authorize`, `/par` and the device endpoint. The consent view shows them, `approve` and `approveDevice` allow a subset, and the code, refresh and token exchange grants can only narrow them. Tokens carry them: the `/token` answer, a JWT access token claim, introspection and `principal.authorizationDetails`. GraphQL exposes them on the consent and device views, and the metadata lists `authorization_details_types_supported`. Breaking for types: `OAuthErrorCode` gains `invalid_authorization_details`, `RESERVED_ACCESS_TOKEN_CLAIMS` gains `authorization_details`, and `AuthorizationView`, `OAuthPrincipal`, `BearerCaller` and the hook contexts gain a required `authorizationDetails`; a third-party store passes seven new conformance cases. MongoDB deployments run `syncMongoOAuth` first. [#508](https://github.com/softistx/nxgt-janus/issues/508)
