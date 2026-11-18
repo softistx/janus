@@ -20,6 +20,8 @@ export interface IssuerCacheOptions {
 	readonly max?: number;
 	/** Milliseconds an issuer may go unused before it is dropped. Default 1 hour. */
 	readonly idleMs?: number;
+	/** A lookup still pending after this many milliseconds is not shared any more. */
+	readonly pendingMs?: number;
 }
 
 interface Entry<V> {
@@ -31,6 +33,9 @@ interface Entry<V> {
 	usedAt: number;
 	failure?: unknown;
 }
+
+/** The `cache` option the application sets: `max` and `idleMs` only. */
+export type IssuerCacheSetting = Pick<IssuerCacheOptions, 'max' | 'idleMs'>;
 
 export interface IssuerCache<V> {
 	/**
@@ -53,6 +58,7 @@ export function createIssuerCache<V>(
 ): IssuerCache<V> {
 	const max = options.max ?? DEFAULT_MAX_ISSUERS;
 	const idleMs = options.idleMs ?? DEFAULT_IDLE_MS;
+	const pendingMs = options.pendingMs ?? Number.POSITIVE_INFINITY;
 	const entries = new Map<string, Entry<V>>();
 	const now = (): number => clock.now().getTime();
 
@@ -93,7 +99,7 @@ export function createIssuerCache<V>(
 			if (entry !== undefined) {
 				const age = at - entry.endedAt;
 				const usable =
-					entry.state === 'pending' ||
+					(entry.state === 'pending' && age < pendingMs) ||
 					(entry.state === 'found' && age < ISSUER_TTL_MS) ||
 					(entry.state === 'failed' && age < FAILURE_COOLDOWN_MS);
 				if (usable) {

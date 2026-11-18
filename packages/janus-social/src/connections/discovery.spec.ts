@@ -127,4 +127,45 @@ describe('connectionServers discovery', () => {
 		await rejection(servers({ issuer: ISSUER }));
 		expect(calls).toEqual([DISCOVERY]);
 	});
+
+	describe('every URL member', () => {
+		const refusedWith = async (over: Record<string, unknown>) => {
+			const { servers } = serversOver(found(over));
+			expect(await reasonOf(servers({ issuer: ISSUER }))).toBe('refused');
+		};
+
+		test('end_session_endpoint on http', () =>
+			refusedWith({ end_session_endpoint: 'http://idp.acme.test/logout' }));
+		test('end_session_endpoint on the metadata address', () =>
+			refusedWith({ end_session_endpoint: 'https://169.254.169.254/logout' }));
+		test('revocation_endpoint on a private address', () =>
+			refusedWith({ revocation_endpoint: 'https://10.1.2.3/revoke' }));
+		test('a member ending in _uri', () =>
+			refusedWith({ op_policy_uri: 'http://idp.acme.test/policy' }));
+		test('check_session_iframe', () =>
+			refusedWith({ check_session_iframe: 'https://127.0.0.1/frame' }));
+		test('an mtls alias on a private address', () =>
+			refusedWith({
+				mtls_endpoint_aliases: { token_endpoint: 'https://10.0.0.9/token' },
+			}));
+		test('authorization_endpoint on http', () =>
+			refusedWith({
+				authorization_endpoint: 'http://idp.acme.test/authorize',
+			}));
+		test('authorization_endpoint on a private address', () =>
+			refusedWith({ authorization_endpoint: 'https://192.168.0.1/authorize' }));
+		test('a non-string endpoint', () =>
+			refusedWith({ revocation_endpoint: { url: 'https://idp.acme.test/r' } }));
+		test('a non-array algorithm list', () =>
+			refusedWith({ id_token_signing_alg_values_supported: 'RS256' }));
+		test('public members are kept', async () => {
+			const { servers } = serversOver(
+				found({
+					end_session_endpoint: `${ISSUER}/logout`,
+					mtls_endpoint_aliases: { token_endpoint: `${ISSUER}/mtls/token` },
+				}),
+			);
+			expect((await servers({ issuer: ISSUER })).as.issuer).toBe(ISSUER);
+		});
+	});
 });

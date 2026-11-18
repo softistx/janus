@@ -1,7 +1,17 @@
 import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
+import { fixedClock } from '@softistx/janus';
+import * as oauth from 'oauth4webapi';
 import { rejection } from '../../test/oidc-server';
 import { type Kid, keyServer, processed } from './jwks.fixtures';
-import { ISSUER, JWKS, reasonOf, serversOver } from './server.fixtures';
+import {
+	answer,
+	DISCOVERY,
+	ISSUER,
+	JWKS,
+	metadata,
+	reasonOf,
+	serversOver,
+} from './server.fixtures';
 
 /**
  * What oauth4webapi 3.8.8 does, measured here (it reads `Date.now()`, which
@@ -108,5 +118,59 @@ describe('connection server signature check', () => {
 			other.verifySignature(await processed(other.as, 'k1')),
 		);
 		expect((failure as { reason?: string }).reason).toBe('refused');
+	});
+
+	test('concurrent verifications on a cold key set make one key request', async () => {
+		const { table } = keyServer();
+		const fake = serversOver(table);
+		const connection = await fake.servers({ issuer: ISSUER });
+		const one = await processed(connection.as, 'k1');
+		const two = await processed(connection.as, 'k1');
+		await Promise.all([
+			connection.verifySignature(one),
+			connection.verifySignature(two),
+		]);
+		expect(fake.calls.filter((url) => url === JWKS)).toHaveLength(1);
+	});
+
+	test('a failed key request is not repeated for 30 s', async () => {
+		setSystemTime(new Date(T0));
+		const clock = fixedClock(T0);
+		const { table } = keyServer();
+		const good = table[JWKS];
+		table[JWKS] = () => {
+			throw new TypeError('fetch failed');
+		};
+		const fake = serversOver(table, { clock });
+		const connection = await fake.servers({ issuer: ISSUER });
+		const ref = await processed(connection.as, 'k1');
+		expect(await reasonOf(connection.verifySignature(ref))).toBe('unreachable');
+		expect(
+			await reasonOf(
+				connection.verifySignature(await processed(connection.as, 'k1')),
+			),
+		).toBe('unreachable');
+		expect(fake.calls.filter((url) => url === JWKS)).toHaveLength(1);
+		table[JWKS] = good;
+		clock.advance(30_000);
+		await connection.verifySignature(await processed(connection.as, 'k1'));
+		expect(fake.calls.filter((url) => url === JWKS)).toHaveLength(2);
+	});
+
+	test('server.http caps userinfo and the key set at 256 KiB, anything else at 64 KiB', async () => {
+		const big = () => answer({ pad: 'x'.repeat(100 * 1024) })();
+		const userinfo = `${ISSUER}/userinfo`;
+		const fake = serversOver({
+			[DISCOVERY]: answer(metadata({ userinfo_endpoint: userinfo })),
+			[userinfo]: big,
+			[JWKS]: big,
+			[`${ISSUER}/token`]: big,
+		});
+		const { http } = await fake.servers({ issuer: ISSUER });
+		const get = http[oauth.customFetch];
+		if (get === undefined) throw new Error('no customFetch');
+		expect((await get(userinfo, {})).status).toBe(200);
+		expect((await (await get(JWKS, {})).json()) as object).toBeDefined();
+		await rejection(get(`${ISSUER}/token`, {}));
 	});
 });

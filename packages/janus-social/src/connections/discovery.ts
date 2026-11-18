@@ -11,10 +11,6 @@ const REQUIRED = [
 	'token_endpoint',
 	'jwks_uri',
 ] as const;
-const OPTIONAL = [
-	'pushed_authorization_request_endpoint',
-	'userinfo_endpoint',
-] as const;
 
 /**
  * Reads the issuer's discovery document and refuses it, as a
@@ -43,14 +39,12 @@ export function discoverIssuer(
 		);
 		if (as.issuer !== issuer) throw providerError('discovery', 'refused');
 		for (const name of REQUIRED) {
-			if (!allowed(as[name], allowUrl)) {
+			if (typeof as[name] !== 'string')
 				throw providerError('discovery', 'refused');
-			}
 		}
-		for (const name of OPTIONAL) {
-			if (as[name] !== undefined && !allowed(as[name], allowUrl)) {
+		for (const value of urlMembers(as)) {
+			if (!allowed(value, allowUrl))
 				throw providerError('discovery', 'refused');
-			}
 		}
 		const algs = as.id_token_signing_alg_values_supported;
 		if (algs !== undefined && (!Array.isArray(algs) || algs.includes('none'))) {
@@ -58,6 +52,29 @@ export function discoverIssuer(
 		}
 		return as;
 	});
+}
+
+/**
+ * Every member that holds a URL the server or a visitor may be sent to: the
+ * names ending in `_endpoint` or `_uri`, `check_session_iframe` and each
+ * `mtls_endpoint_aliases` value. A value that is not a string is kept as is,
+ * so `allowed` refuses it.
+ */
+function urlMembers(as: oauth.AuthorizationServer): unknown[] {
+	const found: unknown[] = [];
+	for (const [name, value] of Object.entries(as)) {
+		if (
+			name.endsWith('_endpoint') ||
+			name.endsWith('_uri') ||
+			name === 'check_session_iframe'
+		) {
+			found.push(value);
+		} else if (name === 'mtls_endpoint_aliases') {
+			if (typeof value !== 'object' || value === null) found.push(value);
+			else found.push(...Object.values(value));
+		}
+	}
+	return found;
 }
 
 function allowed(value: unknown, allowUrl: AllowUrl | undefined): boolean {
