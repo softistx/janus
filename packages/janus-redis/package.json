@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-redis",
-	"version": "0.9.12",
+	"version": "0.10.0",
 	"description": "The Redis adapter for @softistx/janus on @softistx/redis: sessions and one-time tokens, expired by Redis itself",
 	"license": "MIT",
 	"type": "module",
