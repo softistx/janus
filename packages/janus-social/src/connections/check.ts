@@ -14,6 +14,7 @@ import { normalizeDomain } from './domain';
 import {
 	CONNECTION_ALGORITHMS,
 	type ConnectionAlgorithm,
+	type EmailTrust,
 	type OidcConnection,
 } from './types';
 
@@ -186,7 +187,7 @@ export function checkConnection(record: unknown): OidcConnection {
 		...(record as unknown as OidcConnection),
 		scopes,
 		domains,
-		emailTrust: trust as OidcConnection['emailTrust'],
+		emailTrust: trust as EmailTrust,
 	});
 }
 
