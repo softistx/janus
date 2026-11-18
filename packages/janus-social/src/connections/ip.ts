@@ -55,6 +55,7 @@ export function publicV4([a, b, c]: V4): boolean {
 	if (a === 169 && b === 254) return false; // link-local, cloud metadata
 	if (a === 172 && b >= 16 && b <= 31) return false;
 	if (a === 192 && b === 168) return false;
+	if (a === 192 && b === 88 && c === 99) return false; // 6to4 relay anycast
 	if (a === 192 && b === 0 && (c === 0 || c === 2)) return false; // 192.0.0/24, TEST-NET-1
 	if (a === 198 && (b === 18 || b === 19)) return false; // benchmarking
 	if (a === 198 && b === 51 && c === 100) return false; // TEST-NET-2
@@ -87,6 +88,15 @@ export function publicV6(g: readonly number[]): boolean {
 	if ([g0, g1, g2, g3, g4].every((group) => group === 0) && g5 === 0xffff) {
 		return publicV4(embedded(g6, g7));
 	}
+	// SIIT ::ffff:0:a.b.c.d (::ffff:0:0/96)
+	if (
+		[g0, g1, g2, g3].every((group) => group === 0) &&
+		g4 === 0xffff &&
+		g5 === 0
+	) {
+		return publicV4(embedded(g6, g7));
+	}
+	if (g0 === 0x3fff && g1 < 0x1000) return false; // documentation 3fff::/20
 	// NAT64 64:ff9b::/96 carries its IPv4; 64:ff9b:1::/48 is local-use
 	if (g0 === 0x64 && g1 === 0xff9b) {
 		if (g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0) {

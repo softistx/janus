@@ -1,5 +1,6 @@
 /** What an answer may be: JSON, and no larger than a cap. */
 
+import { untilAborted } from './abort';
 import { GuardError } from './guard-error';
 
 /** Bytes an answer may hold when the caller names no other cap. */
@@ -32,15 +33,8 @@ export async function capped(
 	const chunks: Uint8Array[] = [];
 	let total = 0;
 	const reader = response.body?.getReader();
-	const stopped = new Promise<never>((_resolve, reject) => {
-		if (signal.aborted) reject(signal.reason);
-		signal.addEventListener('abort', () => reject(signal.reason), {
-			once: true,
-		});
-	});
-	stopped.catch(() => undefined);
 	while (reader !== undefined) {
-		const { done, value } = await Promise.race([reader.read(), stopped]).catch(
+		const { done, value } = await untilAborted(reader.read(), signal).catch(
 			async (stop: unknown) => {
 				await reader.cancel().catch(() => undefined);
 				throw stop;

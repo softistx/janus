@@ -4,10 +4,11 @@
  *
  * Before each request the URL is checked (`urlRefusal`), its host resolved
  * and every address checked (`addressesRefusal`). The request goes out with
- * `redirect: 'manual'` and any 3xx is refused, so a redirect never leads to
+ * `redirect: 'manual'` and any 3xx (or opaque redirect) is refused, so a redirect never leads to
  * a host the policy did not see. The answer must be JSON and within the cap.
  * Every refusal is a `GuardError`, which the failure mapping reports as
- * `PROVIDER_ERROR` with reason `unreachable`, like a network error.
+ * `PROVIDER_ERROR` with reason `refused`, except a DNS failure (`dns`), which
+ * is `unreachable` like a network error or a timeout.
  *
  * **Known limit, DNS rebinding.** We check what the host resolves to, then
  * `fetch` resolves it again to connect. A DNS server that answers a public
@@ -19,6 +20,7 @@
 
 import { lookup } from 'node:dns/promises';
 import type { SocialFetch } from '../options';
+import { untilAborted } from './abort';
 import { capped, DEFAULT_MAX_BYTES, isJson } from './body-limit';
 import { GuardError } from './guard-error';
 import {
@@ -64,13 +66,20 @@ export function guardedFetch(options: GuardedFetchOptions = {}): SocialFetch {
 			throw new GuardError('url');
 		await checkAddresses(url, resolveHost);
 		const timeout = AbortSignal.timeout(options.timeout ?? GUARD_TIMEOUT);
-		const signal =
-			init?.signal === undefined || init.signal === null
-				? timeout
-				: AbortSignal.any([timeout, init.signal]);
+		const signals = [timeout];
+		if (init?.signal) signals.push(init.signal);
+		if (input instanceof Request) signals.push(input.signal);
+		const signal = AbortSignal.any(signals);
 		signal.throwIfAborted();
-		const response = await send(input, { ...init, redirect: 'manual', signal });
-		if (response.status >= 300 && response.status < 400) {
+		// Raced: an injected fetch that ignores `signal` still ends at the timeout.
+		const response = await untilAborted(
+			send(input, { ...init, redirect: 'manual', signal }),
+			signal,
+		);
+		if (
+			response.type === 'opaqueredirect' ||
+			(response.status >= 300 && response.status < 400)
+		) {
 			await response.body?.cancel().catch(() => undefined);
 			throw new GuardError('redirect');
 		}

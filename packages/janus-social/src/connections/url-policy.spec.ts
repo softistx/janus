@@ -95,6 +95,17 @@ describe('urlRefusal', () => {
 		expect(refused('https://[::ffff:8.8.8.8]/')).toBe(false);
 	});
 
+	test('refuses SIIT, 3fff::/20 and 6to4 relay anycast', () => {
+		expect(refused('https://[::ffff:0:7f00:1]/')).toBe(true);
+		expect(refused('https://[::ffff:0:10.0.0.1]/')).toBe(true);
+		expect(refused('https://[::ffff:0:808:808]/')).toBe(false);
+		expect(refused('https://[3fff::1]/')).toBe(true);
+		expect(refused('https://[3fff:fff:ffff::1]/')).toBe(true);
+		expect(refused('https://[3fff:1000::1]/')).toBe(false);
+		expect(refused('https://192.88.99.1/')).toBe(true);
+		expect(refused('https://192.88.98.1/')).toBe(false);
+	});
+
 	test('refuses NAT64 and 6to4 that embed a private IPv4', () => {
 		expect(refused('https://[64:ff9b::7f00:1]/')).toBe(true);
 		expect(refused('https://[64:ff9b::a9fe:a9fe]/')).toBe(true);

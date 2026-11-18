@@ -10,13 +10,12 @@ export type GuardCode =
 	| 'oversize';
 
 /**
- * A request or an answer the guard refused. **A `TypeError` on purpose**: the
- * failure mapping of this package reads a `TypeError` as "no usable answer",
- * so the step fails as `PROVIDER_ERROR` with reason `unreachable`, as a
- * network error does. `code` is the only detail kept; the message is fixed
- * text, never a URL, a query string, an address, a header or a body.
+ * A request or an answer the guard refused. The failure mapping reports it
+ * as `PROVIDER_ERROR`: reason `unreachable` for `dns`, `refused` for the rest.
+ * `code` is the only detail kept; the message is fixed text, never a URL, a
+ * query string, an address, a header or a body.
  */
-export class GuardError extends TypeError {
+export class GuardError extends Error {
 	readonly code: GuardCode;
 
 	constructor(code: GuardCode) {
