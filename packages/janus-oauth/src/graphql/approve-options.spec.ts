@@ -128,7 +128,34 @@ describe('approveOptions, authorization code', () => {
 	});
 });
 
+describe('approveOptions, bad answer', () => {
+	it('refuses a non-array amr and approves nothing', async () => {
+		const env = await setup(() => ({ amr: 'pwd' }) as never);
+		const { token, user } = await signedIn(env);
+		const { requestId } = await env.oauth.authorize(query());
+		const { body } = await ask(env.yoga, approveCode, token, {
+			id: requestId,
+		});
+		expect(body.errors).toBeDefined();
+		expect(await env.store.listUserGrants(user.id)).toHaveLength(0);
+	});
+});
+
 describe('approveOptions, device flow', () => {
+	it('maps a thrown GraphQL error and leaves the code pending', async () => {
+		const env = await setup(() => {
+			throw denial('FORBIDDEN', 'no');
+		});
+		const { token } = await signedIn(env);
+		const asked = await env.oauth.authorizeDevice(deviceParams());
+		const { status, body } = await ask(env.yoga, approveDevice, token, {
+			userCode: asked.user_code,
+		});
+		expect(status).toBe(403);
+		expect(codes(body)).toEqual(['FORBIDDEN']);
+		expect(await env.oauth.deviceRequest(asked.user_code)).not.toBeNull();
+	});
+
 	it('sets amr, acr and authTime on the device tokens, once', async () => {
 		const seen: OAuthApproval[] = [];
 		const env = await setup((approval) => {
