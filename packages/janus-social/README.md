@@ -315,8 +315,8 @@ document whose `_endpoint` or `_uri` members (those two included) fail the URL p
 tenant cannot point your server at a private address through a metadata field.
 
 **OIDC connections: no userinfo fallback in this version.** The e-mail must be in the ID token
-(the `email` scope, and the claim the provider sends). A record's `userinfo: 'whenMissing'` is
-accepted but not read yet; a follow-up is planned ([roadmap](docs/roadmap.md)).
+(the `email` scope, and the claim the provider sends); a follow-up with an opt-in field is
+planned ([roadmap](docs/roadmap.md)).
 
 **OIDC connections: records are read on every resolve, metadata is cached.** The provider is
 built again from the record each time, so an edit or a deletion takes effect at once. Discovery

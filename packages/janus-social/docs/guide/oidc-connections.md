@@ -68,7 +68,7 @@ import type { OidcConnection } from '@softistx/janus-social';
 export const acme: OidcConnection = {
 	id: 'acme-corp',
 	issuer: 'https://login.acme.example/oauth2/default',
-	client: { id: 'abc123', secret: process.env.ACME_SECRET! }, // yours: the client registered for you
+	client: { id: 'abc123', secret: process.env['ACME_SECRET']! }, // yours: the client registered for you
 	domains: ['acme.example'],
 	revision: 1,
 };
@@ -87,7 +87,6 @@ export const acme: OidcConnection = {
 | `claims` | `{ email?, emailVerified?, name?, picture? }` | the standard names | The ID token claims that fill the identity. `accountId` is always `sub` |
 | `stepUp` | `{ acrValues?, maxAge? }` | absent | Held on every sign-in through this connection, as [`oidcStepUp`](oidc-step-up.md) |
 | `pushedAuthorization`, `dpop` | as [PAR and DPoP](par-dpop.md) | as there | Per connection |
-| `userinfo` | `'whenMissing'` | absent | Accepted by the check, but this version does not call the userinfo endpoint: [the e-mail must be in the ID token](../../README.md#traps) |
 | `revision` | `string \| number` | required | Change it on every edit |
 
 An unknown key is refused, so a typo never silently disables a setting. The ID token's signature is always verified, with the key set the issuer publishes; `none` and the `HS*` algorithms cannot be written and are refused if a stored record holds them.
@@ -158,7 +157,7 @@ Use a **tenant-specific issuer**, one connection per customer tenant: `https://l
 const entra: OidcConnection = {
 	id: 'globex',
 	issuer: 'https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0', // yours: the customer's tenant id
-	client: { id: process.env.GLOBEX_CLIENT_ID!, secret: process.env.GLOBEX_SECRET! },
+	client: { id: process.env['GLOBEX_CLIENT_ID']!, secret: process.env['GLOBEX_SECRET']! },
 	domains: ['globex.example'],
 	emailTrust: 'domain',
 	revision: 1,
@@ -169,19 +168,20 @@ Ask the customer to add the `email` optional claim to the ID token, since the ad
 
 ### Google Workspace
 
-The issuer is the same for every Google account: `https://accounts.google.com`. A connection **does not read the `hd` claim** (the `hostedDomain` option belongs to [`google()`](google.md)): what ties a connection to a Workspace is `domains`, through the e-mail trust policy. Anyone with a Google account can finish the sign-in, but only an address in `domains`, with `email_verified` true, is trusted, so a personal Gmail account cannot sign up or link by e-mail.
+The issuer is the same for every Google account: `https://accounts.google.com`. A connection **does not read the `hd` claim** (the `hostedDomain` option belongs to [`google()`](google.md)): what ties a connection to a Workspace is `domains`, through the e-mail trust policy. Anyone with a Google account can finish the sign-in, but only an address in `domains`, with `email_verified` true, is trusted, so a personal `@gmail.com` account cannot sign up or link by e-mail.
+
+**Limit:** the `hd` claim is not read. An address on your domain that belongs to a personal (unmanaged) Google account also passes as verified under `claimAndDomain`. Until a per-record Workspace rule exists, check `hd` yourself in `signUp`, and refuse a profile whose account is not a Workspace one.
 
 ```ts
 const workspace: OidcConnection = {
 	id: 'initech',
 	issuer: 'https://accounts.google.com',
-	client: { id: process.env.GOOGLE_CLIENT_ID!, secret: process.env.GOOGLE_CLIENT_SECRET! },
+	client: { id: process.env['GOOGLE_CLIENT_ID']!, secret: process.env['GOOGLE_CLIENT_SECRET']! },
 	domains: ['initech.example'], // the Workspace's primary domain
 	revision: 1,
 };
 ```
 
-If the connection is the only door to an organisation's data, also require the domain in your `signUp`.
 
 ### Okta
 
@@ -191,7 +191,7 @@ The issuer is the authorization server's: `https://<org>.okta.com` for the org s
 const okta: OidcConnection = {
 	id: 'umbrella',
 	issuer: 'https://umbrella.okta.com/oauth2/default',
-	client: { id: process.env.UMBRELLA_CLIENT_ID!, secret: process.env.UMBRELLA_SECRET! },
+	client: { id: process.env['UMBRELLA_CLIENT_ID']!, secret: process.env['UMBRELLA_SECRET']! },
 	domains: ['umbrella.example'],
 	revision: 1,
 };

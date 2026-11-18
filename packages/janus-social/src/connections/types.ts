@@ -85,8 +85,6 @@ export interface OidcConnection extends OidcSecurityOptions {
 	readonly claims?: ClaimNames;
 	/** Held on every sign-in through this connection. */
 	readonly stepUp?: FixedStepUp;
-	/** Ask the userinfo endpoint for what the ID token lacks. Off when absent. */
-	readonly userinfo?: 'whenMissing';
 	/** Changed on every edit of the record, so a cache knows it is stale. */
 	readonly revision: string | number;
 }

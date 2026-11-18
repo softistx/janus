@@ -423,7 +423,7 @@ not an add-on with a protocol of its own. `janus-oauth-mongo` throws the core's
 `StoreFailure` and defines none. `@softistx/janus-oauth`'s JOSE library, `jose`, is a `dependency` and not a peer: no type or class of it crosses the package's surface, and a consumer has no reason to pick its version (like `oauth4webapi` in `janus-social`, below).
 
 Another is `@softistx/janus-social`, the providers behind social sign-in
-(`google`, `github`, `microsoft`, `oidcProvider`, `oauth2Provider`). It peers
+(`google`, `github`, `microsoft`, `oidcProvider`, `oauth2Provider`, `oidcConnections`). It peers
 `@softistx/janus`, whose `SocialProvider` it implements and whose `SocialError`
 it throws, and **defines no error class**. It declares one more divergence: its
 protocol library, **`oauth4webapi`, is a `dependency` and not a peer**. The

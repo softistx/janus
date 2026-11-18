@@ -28,7 +28,6 @@ const RECORD_KEYS = [
 	'scopes',
 	'claims',
 	'stepUp',
-	'userinfo',
 	'pushedAuthorization',
 	'dpop',
 ];
@@ -197,12 +196,6 @@ export function checkConnection(record: unknown): OidcConnection {
 	collect(problems, () => checkSecurity(WHERE, record));
 	checkClaimNames(problems, record['claims']);
 	checkStep(problems, record['stepUp']);
-	if (
-		record['userinfo'] !== undefined &&
-		record['userinfo'] !== 'whenMissing'
-	) {
-		problems.push(`${WHERE}: "userinfo" must be 'whenMissing'`);
-	}
 	checkRevision(problems, record['revision']);
 	if (problems.length > 0) throw new TypeError(problems.join('\n'));
 	return build(record, scopes, domains, trust as EmailTrust);
