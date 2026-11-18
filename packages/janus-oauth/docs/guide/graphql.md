@@ -208,6 +208,33 @@ oauthResolvers({
 
 The hook runs before the store is read, so it cannot tell a miss from a hit: limit the attempts per viewer and per address whatever the answer will be. Without the hook, nothing limits the guesses.
 
+### Refusing an approval
+
+`beforeApprove(approval, ctx)` runs once before each approval, `approveOAuthRequest` and `approveOAuthDeviceRequest`, after the viewer, the fresh session, the selection and `bound` are checked and the pending request is read, and before anything is decided. Use it to refuse from the request's `authorizationDetails`, for example a detail whose type, key or value your catalogue no longer defines. Throw to refuse; the request stays pending, so the viewer can still deny it:
+
+```ts
+import { OAuthError } from '@softistx/janus-oauth';
+import { oauthResolvers } from '@softistx/janus-oauth/graphql';
+
+oauthResolvers({
+	oauth,
+	async beforeApprove({ flow, viewer, request, scopes, authorizationDetails }, ctx) {
+		// `request.authorizationDetails`: everything the client asked for.
+		// `authorizationDetails`: the subset the viewer allows (`undefined` allows all of them).
+		const allowed = authorizationDetails ?? request.authorizationDetails;
+		if (!allowed.every((detail) => catalogue.supports(detail))) { // `catalogue` is yours
+			throw new OAuthError('invalid_authorization_details', 'a requested detail is no longer supported');
+		}
+	},
+});
+```
+
+- The argument is an `OAuthApproval` and its `request` an `OAuthApprovalRequest`, both exported from `@softistx/janus-oauth/graphql` to type a hook written apart: `import type { OAuthApproval } from '@softistx/janus-oauth/graphql'`.
+- `approval.flow` is `'authorization_code'` or `'device_code'`; `approval.viewer` is the signed-in viewer; `approval.request` is `{ client, resource, scopes, authorizationDetails, expiresAt }`, what the consent screen showed; `approval.scopes` and `approval.authorizationDetails` are the viewer's selection, `undefined` when omitted.
+- A thrown GraphQL error reaches the client unchanged. An `OAuthError` of code `invalid_authorization_details` or `invalid_scope` answers `BAD_USER_INPUT` (400), in both flows; any other `OAuthError` answers `NOT_FOUND`.
+- It does not run for an unknown request or code, a stale session (`STEP_UP_REQUIRED`), a bad selection or a refused `bound`: those answer first. `denyOAuthRequest` and `denyOAuthDeviceRequest` never call it.
+- In the device flow the resolver looks the user code up once after `beforeUserCodeLookup`, so the throttle counts the call once; do not look the code up again to throttle it.
+
 ## Another account's grants
 
 For support or an administrator, pass `admin` and put `oauthAdminTypeDefs` in
@@ -262,6 +289,7 @@ oauthResolvers({ oauth: async (ctx) => (await issuers.serverFor(ctx.request)) ??
 | `ownsRequest` | any signed-in viewer | Whether this viewer may see and decide this request |
 | `adminFreshWithin` | off | How recently the session proved who it is, to revoke another account's grant (needs `admin`) |
 | `beforeUserCodeLookup` | none | Runs before every user-code lookup of the device fields; throw to refuse ([Throttling the guesses](#throttling-the-guesses)) |
+| `beforeApprove` | none | Runs once before each approval, in both flows, with the pending request and the viewer's selection; throw to refuse, the request stays pending ([Refusing an approval](#refusing-an-approval)) |
 | `bound` | off | Turns on `approveOAuthRequest(bound:)`: `allowed(viewer, bound, ctx)` says whether the viewer may bind access to that object; `required` makes every approval name one |
 | `admin` | off | Turns on the admin fields; answers whether the viewer may manage that account |
 

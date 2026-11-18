@@ -1,4 +1,5 @@
 import type { Duration, Principal, Session } from '@softistx/janus';
+import type { OAuthAuthorizationDetail } from '../../server/authorization-details/types';
 import type { AuthorizationView } from '../../server/authorize';
 import type { OAuthServer } from '../../server/create';
 import type { OAuthBound } from '../../store/types';
@@ -28,6 +29,31 @@ export type OAuthGraphQLServer = Pick<
 export type OAuthServerOf<
 	Ctx extends OAuthGraphQLContext = OAuthGraphQLContext,
 > = (ctx: Ctx) => OAuthGraphQLServer | Promise<OAuthGraphQLServer>;
+
+/** What `beforeApprove` is shown of the pending request, in either flow. */
+export interface OAuthApprovalRequest {
+	readonly client: { readonly id: string; readonly name: string };
+	readonly resource: string;
+	/** The scopes the client asked for. */
+	readonly scopes: readonly string[];
+	/** The authorization details the client asked for, validated: `[]` for none. */
+	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
+	readonly expiresAt: Date;
+}
+
+/** What `beforeApprove` receives: the approval about to be made. */
+export interface OAuthApproval {
+	/** `authorization_code` for `approveOAuthRequest`, `device_code` for `approveOAuthDeviceRequest`. */
+	readonly flow: 'authorization_code' | 'device_code';
+	/** The signed-in viewer approving. */
+	readonly viewer: OAuthViewer;
+	/** The pending request, as the consent screen showed it. */
+	readonly request: OAuthApprovalRequest;
+	/** The scopes the viewer allows; `undefined` allows all of `request.scopes`. */
+	readonly scopes?: readonly string[];
+	/** The details the viewer allows (a subset of `request.authorizationDetails`); `undefined` allows all of them. */
+	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
+}
 
 /** Who is looking, as the hooks see them. */
 export interface OAuthViewer {
@@ -105,6 +131,18 @@ export interface OAuthResolversOptions<
 	 * context.
 	 */
 	beforeUserCodeLookup?(ctx: Ctx): void | Promise<void>;
+	/**
+	 * Runs once before each approval, `approveOAuthRequest` and
+	 * `approveOAuthDeviceRequest`, after the viewer, the fresh session, the
+	 * selection and `bound` are checked and the pending request is read, and
+	 * before anything is decided. Throw to refuse: a GraphQL error reaches the
+	 * client unchanged, an `OAuthError` of code `invalid_authorization_details`
+	 * or `invalid_scope` is `BAD_USER_INPUT` (400), any other `OAuthError` is
+	 * `NOT_FOUND`. The request stays pending, so the viewer can still deny it.
+	 * Not called for an unknown request or code. Written as a method so an
+	 * application can type `ctx` as its own context.
+	 */
+	beforeApprove?(approval: OAuthApproval, ctx: Ctx): void | Promise<void>;
 }
 
 /** `oauthResolvers({ bound })`: who may bind a grant to what. */
