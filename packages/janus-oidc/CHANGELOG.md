@@ -1,5 +1,17 @@
 # @softistx/janus-oidc
 
+## 0.4.0
+
+### Minor Changes
+
+- [#896](https://github.com/softistx/nxgt-janus/pull/896) [`0c1beb2`](https://github.com/softistx/nxgt-janus/commit/0c1beb26fd4470d5e8623215b71cab95fa646577) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The pending authorization request keeps `acr_values`, `max_age`, `prompt` and `login_hint`, from `/authorize` and from `/par` (kept through the redemption), validated: `max_age` is a non-negative integer, `prompt` a list of `none`, `login`, `consent`, `select_account` (`none` alone), and a bad value is `invalid_request`. `AuthorizationView` gains `acrValues` (`[]`), `maxAge` (`null`), `prompt` (`[]`) and `loginHint` (`null`), and the GraphQL `OAuthRequest` the matching fields. The package keeps and exposes them and enforces none: the application decides what proof to demand. The request record gains four optional members (a third-party store passes the new conformance case `requests.authenticationHintsRoundTrip`), and the Mongo `oauthRequests` collections persist them (run `syncMongoOAuth`). `createOidcProvider({ acrValuesSupported })` publishes `acr_values_supported` in discovery.
+
+### Patch Changes
+
+- Updated dependencies [[`05b7e8e`](https://github.com/softistx/nxgt-janus/commit/05b7e8e9ff28081dca90689d8a157cceaba51290), [`0c1beb2`](https://github.com/softistx/nxgt-janus/commit/0c1beb26fd4470d5e8623215b71cab95fa646577), [`36f1d19`](https://github.com/softistx/nxgt-janus/commit/36f1d1984a20854c011bab1e497b8615bb8ac3ef), [`fc6a247`](https://github.com/softistx/nxgt-janus/commit/fc6a24794c31ad9037ce8996d1eb6e17d7e52218), [`ad06585`](https://github.com/softistx/nxgt-janus/commit/ad065854fcc729167fa7c4cf93df17ca6d41d17e)]:
+  - @softistx/janus-oauth@0.23.0
+  - @softistx/janus@0.70.0
+
 ## 0.3.33
 
 ### Patch Changes

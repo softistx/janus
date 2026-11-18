@@ -401,7 +401,7 @@ The symptoms and fixes are in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Eleven plausible mistakes, eleven refused at compile time.**
+**Fourteen plausible mistakes, fourteen refused at compile time.**
 `test/types/webhooks.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`janus({ events: webhooks(…) })`, with and
 without a `queue`): an endpoint with no secret, a secret read from the
@@ -411,7 +411,9 @@ verified event before checking it for `null`, a queue missing a method, a
 `concurrency` written as a string, an endpoint `id` written as a number, a
 `switch` over `reason.why` that forgets `endpointRemoved`, and an
 `onGivingUp` that reads `delivery.url` without checking it for `null` — the
-URL of an endpoint no longer configured.
+URL of an endpoint no longer configured; and, for events of any type, an event
+read as the wrong type, a listener that takes the wrong event, and an
+`endpoints` resolver that returns URLs instead of endpoints.
 
 ## Documentation
 
