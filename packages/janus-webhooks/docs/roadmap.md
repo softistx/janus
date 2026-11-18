@@ -20,15 +20,13 @@ Nothing yet.
 
 ## Not planned
 
-- **Event types beyond those `@softistx/janus` sends** — the package delivers
-  the user events it is handed; it does not invent events of its own. A new
-  event belongs in `@softistx/janus`, and is delivered here once it exists.
 - **Following redirects** — a request succeeds on a `2xx` and nothing else;
   a redirect counts as a failure and is retried at the same URL. Point the
   endpoint at its final address.
 
 ## Shipped
 
+- **Events of any type, endpoints per event, `onAttempt`** (0.13.0) — `webhooks<WebhookEvent>()` sends events of your own, `{ id, type, occurredAt, data }`, posted as `{ type, timestamp, data }`; an endpoint's `types` may name any event type. `endpoints` may be a function `(event) => endpoints`, called at send time and at every attempt, so one queue serves many tenants and a rotated secret or a disabled endpoint is honoured by a retry. `onAttempt` reports each request, to log it, meter it or disable an endpoint after repeated failures. [#893](https://github.com/softistx/nxgt-janus/issues/893)
 - **API key events** (0.12.0) — `user.apiKeyCreated` and `user.apiKeyRevoked` are posted, and known to `types`, `verifyWebhook` and the queue conformance cases.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.

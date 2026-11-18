@@ -295,6 +295,7 @@
       "version": "0.18.10",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
+        "@softistx/janus-oauth": "workspace:^",
         "@softistx/telemetry": "0.3.0",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.7",

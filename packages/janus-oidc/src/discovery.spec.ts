@@ -21,6 +21,31 @@ import { createOidcProvider } from './create';
 const get = (url: string) => new Request(url);
 
 describe('discovery', () => {
+	test('publishes acr_values_supported only when configured', async () => {
+		const plain = await setup();
+		const none = (await (
+			await plain.provider.discovery(get(plain.provider.urls.discovery))
+		).json()) as Record<string, unknown>;
+		expect(none['acr_values_supported']).toBeUndefined();
+
+		const env = await setup({
+			acrValuesSupported: ['urn:example:pwd', 'urn:example:mfa'],
+		});
+		const doc = (await (
+			await env.provider.discovery(get(env.provider.urls.discovery))
+		).json()) as Record<string, unknown>;
+		expect(doc['acr_values_supported']).toEqual([
+			'urn:example:pwd',
+			'urn:example:mfa',
+		]);
+	});
+
+	test('refuses an acrValuesSupported entry with a space', () => {
+		expect(() =>
+			createOidcProvider(rawOptions({ acrValuesSupported: ['a b'] })),
+		).toThrow(TypeError);
+	});
+
 	test('merges the OAuth metadata with what OpenID Connect adds', async () => {
 		const env = await setup();
 		const response = await env.provider.discovery(

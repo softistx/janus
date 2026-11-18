@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import { type Duration, parseDuration } from '@softistx/janus';
 import type { WebhooksOptions } from './deliver';
+import type { SendableEvent } from './event-types';
 import { QUEUE_METHODS, type WebhookQueue } from './queue/types';
-import { type Target, targetOf } from './request';
+import { type Target, targetOf, type WebhookEndpoint } from './request';
+import type { EndpointResolver } from './resolve';
 
 /** The Standard Webhooks retry schedule, after a first attempt at once. */
 const SCHEDULE: readonly Duration[] = [
@@ -25,7 +27,14 @@ const DEFAULT_LEASE_MARGIN = 30_000;
 
 /** `webhooks()`'s options, checked once when it is called. */
 export interface Settings {
+	/** The static endpoints: none when `endpoints` is a function. */
 	readonly targets: readonly Target[];
+	/**
+	 * The `endpoints(event)` function, or `null` for a static list. Every
+	 * delivery is then claimed whatever its endpoint, and its endpoint is
+	 * resolved again at each attempt.
+	 */
+	readonly resolve: EndpointResolver | null;
 	/** The delay before each retry, in ms: `delays[n]` follows attempt `n + 1`. */
 	readonly delays: readonly number[];
 	readonly timeoutMs: number;
@@ -43,9 +52,19 @@ export interface Settings {
 }
 
 /** The options checked, or a wiring refusal: a `TypeError`, never a request's. */
-export function settingsOf(options: WebhooksOptions, where: string): Settings {
-	if (!Array.isArray(options?.endpoints) || options.endpoints.length === 0) {
-		throw new TypeError(`${where}: pass at least one endpoint`);
+export function settingsOf(
+	options: WebhooksOptions<SendableEvent>,
+	where: string,
+): Settings {
+	const resolve: unknown =
+		typeof options?.endpoints === 'function' ? options.endpoints : null;
+	if (
+		resolve === null &&
+		(!Array.isArray(options?.endpoints) || options.endpoints.length === 0)
+	) {
+		throw new TypeError(
+			`${where}: pass at least one endpoint — or a function that returns them for an event`,
+		);
 	}
 	const queue = queueOf(options.queue, where);
 	const timeoutMs = parseDuration(
@@ -53,7 +72,8 @@ export function settingsOf(options: WebhooksOptions, where: string): Settings {
 		`${where}: timeout`,
 	);
 	return {
-		targets: targetsOf(options, queue !== null, where),
+		targets: resolve === null ? targetsOf(options, queue !== null, where) : [],
+		resolve: resolve as EndpointResolver | null,
 		delays: delaysOf(options.retries, where),
 		timeoutMs,
 		send: options.fetch ?? fetch,
@@ -67,14 +87,15 @@ export function settingsOf(options: WebhooksOptions, where: string): Settings {
  * make two endpoints one delivery.
  */
 function targetsOf(
-	options: WebhooksOptions,
+	options: WebhooksOptions<SendableEvent>,
 	durable: boolean,
 	where: string,
 ): Target[] {
+	const endpoints = options.endpoints as readonly WebhookEndpoint<string>[];
 	// With a queue, an id outlives the process, so it cannot be a position:
 	// removing the first endpoint would hand its deliveries to the second.
 	// It is never the URL either, whose query may hold a token.
-	const targets = options.endpoints.map((endpoint, index) => {
+	const targets = endpoints.map((endpoint, index) => {
 		const target = targetOf(endpoint, where, (href) =>
 			durable
 				? createHash('sha256').update(href).digest('hex').slice(0, 32)
@@ -88,9 +109,7 @@ function targetsOf(
 	// the ids written must differ: no position is a key they could take.
 	const named = durable
 		? targets.map((one) => one.endpoint)
-		: options.endpoints.flatMap((one) =>
-				one.id === undefined ? [] : [one.id],
-			);
+		: endpoints.flatMap((one) => (one.id === undefined ? [] : [one.id]));
 	if (new Set(named).size !== named.length) {
 		throw new TypeError(
 			`${where}: two endpoints have one id — give each an id of its own; with a queue, two with the same url need one`,
@@ -101,7 +120,7 @@ function targetsOf(
 
 /** The delay before each retry, in ms. */
 function delaysOf(
-	retries: WebhooksOptions['retries'],
+	retries: WebhooksOptions<SendableEvent>['retries'],
 	where: string,
 ): number[] {
 	const list: unknown = retries ?? SCHEDULE;
@@ -138,7 +157,7 @@ function queueOf(queue: unknown, where: string): WebhookQueue | null {
 
 /** How deliveries are claimed: `concurrency`, `lease`, `poll`, `orphanGrace`. */
 function queueingOf(
-	options: WebhooksOptions,
+	options: WebhooksOptions<SendableEvent>,
 	durable: boolean,
 	timeoutMs: number,
 	where: string,

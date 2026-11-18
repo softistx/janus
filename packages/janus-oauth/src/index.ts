@@ -178,6 +178,12 @@ export {
 	type OAuthErrorOptions,
 	UseDPoPNonceError,
 } from './server/errors';
+export type {
+	OAuthEvent,
+	OAuthEventListener,
+	OAuthEvents,
+	OAuthEventType,
+} from './server/events';
 export type { OAuthTokenResponse } from './server/exchange';
 export type {
 	OAuthClientGrantView,

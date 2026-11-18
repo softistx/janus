@@ -22,6 +22,7 @@ or stated:
 | `response_types_supported` | `['code']` |
 | `scopes_supported` | The scopes of the server's resources |
 | `claims_supported` | The ID Token claims, plus every claim a scope can release (your `scopeClaims` included) |
+| `acr_values_supported` | Your `acrValuesSupported` option; the member is absent when it is unset |
 | `claim_types_supported` | `['normal']` |
 | `claims_parameter_supported`, `request_parameter_supported`, `request_uri_parameter_supported` | `false` |
 

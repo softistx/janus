@@ -50,6 +50,14 @@ export interface OidcProviderOptions {
 	 * the standard `profile`, `email`, `address` and `phone` scopes.
 	 */
 	readonly scopeClaims?: Readonly<Record<string, readonly string[]>>;
+	/**
+	 * The Authentication Context Class References the application can reach,
+	 * published as `acr_values_supported` in discovery (Discovery §3). Unset
+	 * publishes no member. The package keeps `acr_values` on the pending
+	 * request (`AuthorizationView.acrValues`); the application decides what
+	 * proof each one demands.
+	 */
+	readonly acrValuesSupported?: readonly string[];
 	readonly idToken?: {
 		/** How long an ID Token is valid. Default: the access token's lifetime. */
 		readonly lifetime?: Duration;

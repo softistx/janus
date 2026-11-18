@@ -58,8 +58,9 @@ insert, and Redis needs no schema. `redis` is `@softistx/redis`'s connection,
 whose client is Bun's `RedisClient`, so this runs on Bun.
 
 `prefix` starts every key. Every process of one application passes the same;
-two applications sharing one Redis each take their own, as do the tests of
-one application:
+two applications sharing one Redis — or the partitions of one, a region, a
+customer's own deployment — each take their own, as do the tests of one
+application:
 
 ```ts
 createRedisWebhookQueue(redis, { prefix: 'clinic:webhooks:' });
@@ -108,7 +109,7 @@ the keys `~janus:webhooks:*`, or `~<your prefix>*`.
 
 | Key | Holds |
 | --- | --- |
-| `<prefix>delivery:<event id>:<type>:<endpoint id>` | the delivery, as a hash: the event's five fields (and `provider`, on a social event), the endpoint id, `attempts`, the claim's `lease`, and the last failure's `status` and `error` |
+| `<prefix>delivery:<event id>:<type>:<endpoint id>` | the delivery, as a hash: the event's fields — five for a user event (and `provider`, on a social event), `userId` and `userType` among them, and for a generic event its `data`, as JSON, in their place — the endpoint id, `attempts`, the claim's `lease`, and the last failure's `status` and `error` |
 | `<prefix>due:<endpoint id>` | the endpoint's deliveries, as a sorted set scored by when each is due, or when its lease ends while claimed |
 | `<prefix>endpoints` | the endpoint ids with deliveries waiting, as a set: what the orphan claim walks |
 

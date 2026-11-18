@@ -89,6 +89,14 @@ export async function pushAuthorizationRequest(
 			: { authorizationDetails: checked.authorizationDetails }),
 		state: checked.state,
 		...(checked.nonce === undefined ? {} : { nonce: checked.nonce }),
+		...(checked.acrValues === undefined
+			? {}
+			: { acrValues: checked.acrValues }),
+		...(checked.maxAge === undefined ? {} : { maxAge: checked.maxAge }),
+		...(checked.prompt === undefined ? {} : { prompt: checked.prompt }),
+		...(checked.loginHint === undefined
+			? {}
+			: { loginHint: checked.loginHint }),
 		codeChallenge: checked.challenge,
 		codeChallengeMethod: 'S256',
 		...(dpopJkt === undefined ? {} : { dpopJkt }),

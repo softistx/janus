@@ -40,7 +40,7 @@ export function mutationResolvers<Ctx extends OAuthGraphQLContext>(
 			const oauth = await serverOf(ctx);
 			const request = await pending(oauth, user, id, ctx);
 			const object = await boundFor(options.bound, user, bound, ctx);
-			await beforeApprove(options, {
+			const authn = await beforeApprove(options, {
 				flow: 'authorization_code',
 				viewer: user,
 				request,
@@ -55,6 +55,7 @@ export function mutationResolvers<Ctx extends OAuthGraphQLContext>(
 						? {}
 						: { authorizationDetails: selection }),
 					...(object === undefined ? {} : { bound: object }),
+					...authn,
 				}),
 			);
 			return { redirectTo: approved.redirectTo, grantId: approved.grantId };

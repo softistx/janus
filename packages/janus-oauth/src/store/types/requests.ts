@@ -25,4 +25,12 @@ export interface OAuthAuthorizationRequestRecord extends OAuthRequestOpenId {
 	 * The RFC 9396 authorization details the request asked for, stored and answered verbatim (deep-copied). Absent means none, never `null` or `[]`.
 	 */
 	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
+	/** The `acr_values` the request asked for, in order (OpenID Connect Core §3.1.2.1). Absent means none, never `[]`. */
+	readonly acrValues?: readonly string[];
+	/** The `max_age` in seconds: the longest time since the user last authenticated. Absent means none, never `null`. */
+	readonly maxAge?: number;
+	/** The `prompt` values the request asked for (`none`, `login`, `consent`, `select_account`). Absent means none, never `[]`. */
+	readonly prompt?: readonly string[];
+	/** The `login_hint`. Absent means none, never `null`. */
+	readonly loginHint?: string;
 }

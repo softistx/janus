@@ -116,4 +116,46 @@ export const roundTripCases: readonly WebhookQueueCase[] = [
 			);
 		},
 	},
+	{
+		id: 'queue.genericEvent',
+		group,
+		name: 'answers an event of any type with its data, as written, beside a user event',
+		async run({ queue }) {
+			const generic = {
+				id: 'evt_1',
+				type: 'order.created',
+				occurredAt: new Date(T0 - 1_234),
+				data: {
+					orderId: 'o_1',
+					lines: [{ sku: 'Ｒ:1 — ÿ', qty: 2 }],
+					paid: false,
+				},
+			};
+			const user = eventOf();
+			await queue.insertDeliveries(generic, ['crm'], at(0));
+			await queue.insertDeliveries(user, ['crm'], at(0));
+
+			const claimed = await claimAll(queue, ['crm'], at(0));
+			const held = claimed.find((one) => one.event.id === generic.id);
+			equal(
+				held?.event,
+				generic,
+				'claimDeliveries answers a generic event as inserted, its data included',
+			);
+			equal(
+				held?.id,
+				'evt_1:order.created:crm',
+				'claimDeliveries: the id names the type of the generic event',
+			);
+			ok(
+				held?.event.occurredAt instanceof Date,
+				'claimDeliveries: a generic event’s occurredAt is a Date',
+			);
+			equal(
+				claimed.find((one) => one.event.id === user.id)?.event,
+				user,
+				'claimDeliveries answers a user event as inserted, beside a generic one',
+			);
+		},
+	},
 ];

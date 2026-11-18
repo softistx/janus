@@ -262,6 +262,7 @@ Signed webhooks for @softistx/janus user events: Standard Webhooks signatures, r
 - Read first: `node_modules/@softistx/janus-webhooks/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/janus-webhooks/docs/README.md`: @softistx/janus-webhooks — documentation
+  - `node_modules/@softistx/janus-webhooks/docs/guide/multi-tenant.md`: Multi-tenant, and events of any type
   - `node_modules/@softistx/janus-webhooks/docs/guide/queues.md`: Queues
   - `node_modules/@softistx/janus-webhooks/docs/guide/receiving.md`: Receiving webhooks
   - `node_modules/@softistx/janus-webhooks/docs/guide/sending.md`: Sending webhooks

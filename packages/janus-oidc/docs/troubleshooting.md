@@ -12,6 +12,7 @@ class of its own.
 - [`claims` finds the wrong user, or none, with several issuers](#claims-finds-the-wrong-user-or-none-with-several-issuers)
 - [`createOidcProvider: claims must be a function`](#createoidcprovider-claims-must-be-a-function)
 - [`createOidcProvider: scopeClaims.<scope> must be a list of claim names`](#createoidcprovider-scopeclaimsscope-must-be-a-list-of-claim-names)
+- [`createOidcProvider: acrValuesSupported must be a list of non-empty values without spaces`](#createoidcprovider-acrvaluessupported-must-be-a-list-of-non-empty-values-without-spaces)
 - [`idToken.lifetime: "…" is not a duration; write a number followed by ms, s, m, h or d`](#idtokenlifetime-soon-is-not-a-duration-write-a-number-followed-by-ms-s-m-h-or-d-)
 - [`createOidcProvider: paths.userinfo …`](#createoidcprovider-pathsuserinfo-)
 - [`createOidcProvider: keys: …`](#createoidcprovider-keys-)
@@ -33,6 +34,10 @@ class of its own.
 ### `createOidcProvider: scopeClaims.<scope> must be a list of claim names`
 
 **When:** a scope in `scopeClaims` maps to a string, not an array. **Fix:** `{ roles: ['roles'] }`.
+
+### `createOidcProvider: acrValuesSupported must be a list of non-empty values without spaces`
+
+**When:** `acrValuesSupported` is a string, or an entry is empty or holds a space (`acr_values` is space-delimited, so an entry cannot). **Fix:** `acrValuesSupported: ['urn:example:pwd', 'urn:example:mfa']`.
 
 ### `idToken.lifetime: "soon" is not a duration; write a number followed by ms, s, m, h or d …`
 

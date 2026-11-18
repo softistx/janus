@@ -17,6 +17,19 @@ export const openId = (r: {
 	...(r.acr === undefined ? {} : { acr: r.acr }),
 });
 
+/** What the request's authentication parameters left (a copy), only those it has: an absent key stays absent. */
+export const authenticationHints = (r: {
+	readonly acrValues?: readonly string[] | undefined;
+	readonly maxAge?: number | undefined;
+	readonly prompt?: readonly string[] | undefined;
+	readonly loginHint?: string | undefined;
+}) => ({
+	...(r.acrValues === undefined ? {} : { acrValues: [...r.acrValues] }),
+	...(r.maxAge === undefined ? {} : { maxAge: r.maxAge }),
+	...(r.prompt === undefined ? {} : { prompt: [...r.prompt] }),
+	...(r.loginHint === undefined ? {} : { loginHint: r.loginHint }),
+});
+
 /** The DPoP key thumbprint of a token, only when it has one. */
 export const jkt = (r: { readonly jkt?: string | undefined }) =>
 	r.jkt === undefined ? {} : { jkt: r.jkt };

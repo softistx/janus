@@ -1,4 +1,4 @@
-import type { UserEventType } from '@softistx/janus';
+import type { UserEvent, UserEventType } from '@softistx/janus';
 
 /**
  * Every user event type, once: `satisfies` fails to compile the day
@@ -34,4 +34,27 @@ export const USER_EVENT_TYPES = Object.keys(
 
 export function isUserEventType(value: unknown): value is UserEventType {
 	return typeof value === 'string' && Object.hasOwn(EVENT_TYPES, value);
+}
+
+/**
+ * An event of any kind — an order, an invoice, an OAuth grant — in the
+ * Standard Webhooks shape: what a webhook carries is `data`, and `id` is the
+ * `webhook-id` header. `data` is a JSON object, the one a receiver reads.
+ */
+export interface WebhookEvent<
+	T extends string = string,
+	D extends object = Record<string, unknown>,
+> {
+	readonly id: string;
+	readonly type: T;
+	readonly occurredAt: Date;
+	readonly data: D;
+}
+
+/** What `webhooks()` sends: a janus user event, or a `WebhookEvent` of any type. */
+export type SendableEvent = UserEvent | WebhookEvent;
+
+/** Whether an event is a generic one: the only kind that carries `data`. */
+export function isWebhookEvent(event: SendableEvent): event is WebhookEvent {
+	return typeof event === 'object' && event !== null && 'data' in event;
 }

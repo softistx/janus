@@ -7,6 +7,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { hashOAuthSecret } from '../secrets';
 import type { OAuthClientRecord } from '../store/types';
 import { OAuthError } from './errors';
+import { emitOAuthEvent } from './events';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
 
@@ -31,6 +32,21 @@ export interface AuthenticateClientOptions {
 
 const refused = (description: string) =>
 	new OAuthError('invalid_client', description);
+
+/** Reports a client that failed to prove itself, then answers the refusal to throw. */
+async function loginFailed(
+	ctx: ServerContext,
+	clientId: string,
+	reason: 'unknown_client' | 'wrong_secret' | 'secret_missing',
+	description: string,
+): Promise<OAuthError> {
+	await emitOAuthEvent(ctx, {
+		type: 'oauth.client.loginFailed',
+		clientId,
+		data: { reason },
+	});
+	return refused(description);
+}
 
 export function isConfidential(client: OAuthClientRecord): boolean {
 	return client.tokenEndpointAuthMethod === 'client_secret_basic';
@@ -98,7 +114,12 @@ export async function authenticateClient(
 	const client = await ctx.store.findClient(id);
 	if (client === null) {
 		if (credentials === null && options.confidential !== true) return null;
-		throw refused('client authentication failed');
+		throw await loginFailed(
+			ctx,
+			id,
+			'unknown_client',
+			'client authentication failed',
+		);
 	}
 	if (!isConfidential(client)) {
 		if (credentials !== null) {
@@ -114,12 +135,20 @@ export async function authenticateClient(
 		return client;
 	}
 	if (credentials === null) {
-		throw refused(
+		throw await loginFailed(
+			ctx,
+			id,
+			'secret_missing',
 			'client authentication is required: this client uses client_secret_basic',
 		);
 	}
 	if (!secretMatches(client, credentials.clientSecret)) {
-		throw refused('client authentication failed');
+		throw await loginFailed(
+			ctx,
+			id,
+			'wrong_secret',
+			'client authentication failed',
+		);
 	}
 	return client;
 }

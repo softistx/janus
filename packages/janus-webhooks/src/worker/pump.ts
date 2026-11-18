@@ -1,6 +1,6 @@
 import type { Settings } from '../options';
 import type { QueuedDelivery, WebhookQueue } from '../queue/types';
-import { claimed, type Guard } from './guard';
+import { claimDue, type Guard } from './guard';
 
 /** The longest wait after a queue failure: it doubles from `poll` up to this. */
 const BACKOFF_MAX = 30_000;
@@ -148,11 +148,17 @@ async function pumpOnce(
 	}
 	const now = state.heldAt ?? Math.max(Date.now(), state.dueAtLeast);
 	state.dueAtLeast = 0;
-	const first = state.rotation++ % keys.length;
+	const first = keys.length === 0 ? 0 : state.rotation++ % keys.length;
 	const order = [...keys.slice(first), ...keys.slice(0, first)];
 	const leaseUntil = new Date(now + settings.leaseMs);
-	const batch = await claimed(guard, 'claimDeliveries', () =>
-		queue.claimDeliveries(order, new Date(now), leaseUntil, free),
+	const batch = await claimDue(
+		guard,
+		queue,
+		settings,
+		order,
+		new Date(now),
+		leaseUntil,
+		free,
 	);
 	state.claimedNothing = batch === null || batch.length === 0;
 	if (batch === null) {

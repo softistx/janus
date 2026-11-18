@@ -40,6 +40,18 @@ export interface AuthorizationView {
 	 */
 	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	readonly redirectUri: string;
+	/**
+	 * The `acr_values` the client asked for, in its order (OpenID Connect Core
+	 * §3.1.2.1): `[]` for none. The package only keeps them; the application
+	 * decides what proof to demand before it approves.
+	 */
+	readonly acrValues: readonly string[];
+	/** The `max_age` in seconds, or `null`: demand a sign-in at most that old. Not enforced here. */
+	readonly maxAge: number | null;
+	/** The `prompt` values the client asked for (`login`, `consent`, `select_account`, `none`): `[]` for none. Not enforced here; `none` is not handled. */
+	readonly prompt: readonly string[];
+	/** The `login_hint`, or `null`: route or prefill the sign-in with it. */
+	readonly loginHint: string | null;
 	readonly expiresAt: Date;
 }
 
@@ -54,6 +66,10 @@ function view(
 		scopes: [...request.scopes],
 		authorizationDetails: structuredClone(request.authorizationDetails ?? []),
 		redirectUri: request.redirectUri,
+		acrValues: [...(request.acrValues ?? [])],
+		maxAge: request.maxAge ?? null,
+		prompt: [...(request.prompt ?? [])],
+		loginHint: request.loginHint ?? null,
 		expiresAt: request.expiresAt,
 	};
 }
@@ -129,6 +145,14 @@ export async function authorize(
 			: { authorizationDetails: checked.authorizationDetails }),
 		state: checked.state,
 		...(checked.nonce === undefined ? {} : { nonce: checked.nonce }),
+		...(checked.acrValues === undefined
+			? {}
+			: { acrValues: checked.acrValues }),
+		...(checked.maxAge === undefined ? {} : { maxAge: checked.maxAge }),
+		...(checked.prompt === undefined ? {} : { prompt: checked.prompt }),
+		...(checked.loginHint === undefined
+			? {}
+			: { loginHint: checked.loginHint }),
 		codeChallenge: checked.challenge,
 		codeChallengeMethod: 'S256',
 		...(checked.dpopJkt === undefined ? {} : { dpopJkt: checked.dpopJkt }),
