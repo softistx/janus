@@ -66,13 +66,14 @@ query Consent($id: ID!) {
   labelled by its name.
 - `authorizationDetails` is the request's RFC 9396 details as a JSON array
   string, or `null` when none were asked; the package defines no JSON scalar.
-  Render every one: `approveOAuthRequest` allows all of them and takes no
-  selection yet.
+  Render every one: `approveOAuthRequest` allows all of them unless it is
+  given an `authorizationDetails` selection (a subset; see
+  [authorization details](authorization-details.md#graphql)).
 - An unknown, decided or lapsed request is `NOT_FOUND` (404).
 
 ```graphql
-mutation Allow($id: ID!, $scopes: [String!]) {
-	approveOAuthRequest(id: $id, scopes: $scopes) { redirectTo grantId }
+mutation Allow($id: ID!, $scopes: [String!], $details: String) {
+	approveOAuthRequest(id: $id, scopes: $scopes, authorizationDetails: $details) { redirectTo grantId }
 }
 mutation Refuse($id: ID!) {
 	denyOAuthRequest(id: $id) { redirectTo }

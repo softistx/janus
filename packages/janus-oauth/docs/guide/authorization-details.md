@@ -176,7 +176,9 @@ const view = await oauth.authorize(params);
 // show view.scopes AND every one of view.authorizationDetails
 ```
 
-**Render every detail.** `approve` allows all of them by default, so a screen
+**Render every detail.** `approve` allows all of them by default (in GraphQL,
+`approveOAuthRequest` too, unless it gets an [`authorizationDetails`
+selection](#graphql)), so a screen
 that shows only the scopes approves a payment the user never saw. A detail is
 data of the type you declared: render it with the application's own wording
 (the amount, the payee), not as raw JSON.
