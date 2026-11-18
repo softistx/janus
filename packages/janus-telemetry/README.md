@@ -2,7 +2,7 @@
 
 [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) on
 [`@softistx/telemetry`](https://github.com/softistx/nxgt-telemetry/blob/develop/packages/telemetry/README.md): a span per
-flow and per permission check, and the security events an audit reads — who
+flow, per permission check and per OAuth endpoint, and the security events an audit reads — who
 signed up, in and out, who was sent a sign-in code or link, why a sign-in was
 refused, who was asked for a second factor and who enrolled, activated or
 disabled one, which API keys were created and revoked, which users were deleted
@@ -14,10 +14,13 @@ or a session id.**
 ```ts
 import { janus } from '@softistx/janus';
 import { permissions } from '@softistx/janus/permissions';
-import { instrumentJanus, instrumentPermissions } from '@softistx/janus-telemetry';
+import { instrumentJanus, instrumentOAuth, instrumentPermissions } from '@softistx/janus-telemetry';
 
 export const auth = instrumentJanus(janus({ users, hasher, ...mongo }));
 export const access = instrumentPermissions(permissions({ model, store: mongo.relations }));
+
+// With @softistx/janus-oauth: a span per endpoint, never a token or a code
+export const oauth = instrumentOAuth(createOAuthServer(options));
 ```
 
 The instances answer exactly as before, with the same types; everything they
@@ -44,7 +47,7 @@ bun add @softistx/janus-telemetry @softistx/janus @softistx/telemetry
 bun add -d typescript
 ```
 
-Every peer is required: `@softistx/janus` 0.17 (the exact range is in
+`@softistx/janus-oauth` is not a peer: `instrumentOAuth` types the server by its shape. Every other peer is required: `@softistx/janus` 0.17 (the exact range is in
 `peerDependencies`), `@softistx/telemetry` (`>=0.3.0 <1`, any 0.x from 0.3.0) and
 `typescript` (6 or 7). `@softistx/janus` and `@softistx/telemetry` are **peers**: one copy of `@softistx/janus`, so
 `instanceof JanusError` holds, and one of `@softistx/telemetry`, so there is one
@@ -60,7 +63,9 @@ every CI run.
 | --- | --- |
 | `instrumentJanus(auth)` | The same `janus()` instance, frozen, with every flow traced under its call path — `auth.signIn` as `janus.signIn`, `auth.patient.signIn` as `janus.patient.signIn` — and the security events written as logs. `cookie` stays synchronous and untraced |
 | `instrumentPermissions(access)` | The same `permissions()` instance, frozen, with `can`, `list`, `grant`, `revoke` and `replace` traced, and one audit event per tuple written, granted or revoked — for `replace`, one per tuple it added and one per tuple it removed |
-| `JanusLike`, `PermissionsLike` | What each accepts: `instrumentJanus(access)` and `instrumentPermissions(auth)` do not compile. `PermissionsLike.model.subjects`, which `permissions()` answers, tells a user from a subject set; an instance without it has every `{ type, id, relation }` recorded as a set |
+| `instrumentOAuth(server, options?)` | The same `createOAuthServer()` object, frozen, with a span per OAuth endpoint (`oauth.authorize`, `oauth.token`, `oauth.par`, `oauth.introspect`, `oauth.revoke`, `oauth.device`, `oauth.register`, and `oauth.deny` / `oauth.denyDevice`) and the security events of a refused client or DPoP proof. `options.attributes({ endpoint, clientId })` adds your own span attributes (a tenant id). With `createOAuthIssuers`, pass it as `instrument: (server) => instrumentOAuth(server)` |
+| `InstrumentOAuthOptions`, `OAuthCall` | The options of `instrumentOAuth` (`attributes`) and what `attributes` receives: the endpoint and the client id. See [the guide](docs/guide/tracing.md#the-oauth-server) |
+| `JanusLike`, `PermissionsLike`, `OAuthLike` | What each accepts: `instrumentJanus(access)` and `instrumentPermissions(auth)` do not compile. `PermissionsLike.model.subjects`, which `permissions()` answers, tells a user from a subject set; an instance without it has every `{ type, id, relation }` recorded as a set |
 
 ## What is written
 
@@ -72,6 +77,7 @@ every CI run.
 | `janus.can` | `janus.subject.type`, `janus.subject.id`, `janus.permission`, `janus.object.type`, `janus.object.id`, and the answer, `janus.allowed` |
 | `janus.list` | the subject, `janus.permission`, `janus.object.type`, and `janus.page.items`, how many it found |
 | `janus.grant`, `janus.revoke` | the object, `janus.relation`, and the subject — `janus.subject.relation` for a subject set, read as `permissions()` reads it: a user with a field named `relation` is that user, and a set on a user type is one only when `setOf()` made it |
+| `oauth.authorize`, `oauth.token`, `oauth.par`, `oauth.introspect`, `oauth.revoke`, `oauth.device`, `oauth.register`, `oauth.deny`, `oauth.denyDevice` | `oauth.endpoint`; `oauth.client.id` (from the parameters or the Basic credentials, once named); `oauth.grant_type`, `oauth.resource` where the request carries them; `oauth.dpop` (a `DPoP` proof or `dpop_jkt` was sent) and `oauth.par` (the request is pushed, or `/authorize` redeems a `request_uri`) on `authorize`, `token` and `par`; `oauth.error`, the OAuth error code, on a refusal — which leaves the span `ok`. Only `temporarily_unavailable` and what is not an `OAuthError` fail it. Never a token, code, verifier, secret, e-mail or address |
 | `janus.replace` | the object and `janus.relation`; the tuples it added and removed are the audit events, below, each with the object, relation and subject a `grant` or `revoke` writes — a subject set always with its `janus.subject.relation`, since a stored tuple names it |
 
 **A refusal is an answer, not a failure.** A wrong password, a taken login, a
@@ -114,6 +120,9 @@ when the flow knows them — `janus.signOut` carries neither:
 | `janus.password.changed`, `janus.password.set`, `janus.password.reset` | info | the user's change, an admin's, a reset |
 | `janus.email.verified` | info | an e-mail was confirmed — by `verifyEmail.confirm`, or proved on the application's own proof by `verifyEmail.proveFirst`, which adds `janus.email.proveFirst: true` and writes it only when it proved (an e-mail already proved writes nothing) |
 | `janus.email.changed` | info | a user's e-mail moved, with `janus.user.type`, `user.id` and `janus.email.proved` — never the former or the new address. `changeEmail.confirm` writes it with `janus.email.proved: true` (and no `janus.email.verified` besides: the move is the proof); `update` writes it with `janus.email.proved: false` when its patch names the `email` field, even if the address turns out unchanged (the field name janus defaults to — a renamed e-mail field is not seen on `update`, nor an `update` that moved the address and then answered `STORE_FAILED` while spending the change links) |
+| `oauth.client.refused` | **warn** | a client failed to authenticate (`invalid_client`) at any endpoint, with `oauth.endpoint`, `oauth.client.id` and `oauth.error` — never the secret |
+| `oauth.dpop.refused` | **warn** | a DPoP proof was refused (`invalid_dpop_proof`), with `oauth.endpoint`, `oauth.client.id` and `oauth.error` |
+| `oauth.request.denied` | info | `deny` or `denyDevice` refused a consent, with `oauth.endpoint` — no client id, the call only has the request id |
 | `janus.tuple.granted`, `janus.tuple.revoked` | info | a tuple was written by `grant`, `revoke` or `replace` — one event per tuple, `replace` one per tuple added and one per tuple removed — with the object, relation and subject |
 
 ## Traps

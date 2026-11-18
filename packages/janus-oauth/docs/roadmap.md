@@ -12,7 +12,7 @@ Nothing is under way.
 - **Token exchange, further** — ID tokens, refresh tokens or tokens of another issuer as the subject; issued types other than `access_token`; `may_act`; several resources or audiences in one exchange.
 - **A Drizzle store** — `OAuthStore` on PostgreSQL, for applications without MongoDB.
 - **Events and webhooks** — OAuth events (grant created, revoked, token reuse) through `@softistx/janus-webhooks`.
-- **Telemetry attributes** — spans and security events for the flow through `@softistx/janus-telemetry`.
+- **Telemetry, further** — refresh-token reuse as a security event, with the events and webhooks above.
 
 ## Later
 
@@ -28,6 +28,7 @@ Nothing is under way.
 
 ## Shipped
 
+- **`createOAuthIssuers({ instrument })`** — wraps each issuer's server once, when built; `instrumentOAuth` of `@softistx/janus-telemetry` gives it a span per endpoint. Additive. [#894](https://github.com/softistx/nxgt-janus/issues/894)
 - **Authentication hints on the pending request** — `acr_values`, `max_age`, `prompt` and `login_hint` from `/authorize` and `/par` are validated, kept on the request and shown on `AuthorizationView` (`acrValues`, `maxAge`, `prompt`, `loginHint`) and the GraphQL `OAuthRequest`. The package enforces none: the application decides what proof to demand. Additive; a third-party store passes one new conformance case. [#892](https://github.com/softistx/nxgt-janus/issues/892)
 - **`oauthResolvers({ beforeApprove })`** — a hook that runs once before `approveOAuthRequest` and `approveOAuthDeviceRequest` with the pending request and the viewer's selection; throw to refuse (`invalid_authorization_details` is `BAD_USER_INPUT`) and the request stays pending.
 - **`oauthResolvers({ approveOptions })`** — a hook that runs once per approval, in both flows, and answers `{ amr, acr, authTime }` for the code, the tokens and the ID token.

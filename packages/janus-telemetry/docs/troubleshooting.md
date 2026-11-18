@@ -18,6 +18,7 @@ would be without it.
 - [`janus.signIn.refused` with `TOKEN_SPENT` and `janus.signIn.magicLink`, for users who clicked once](#janussigninrefused-with-token_spent-and-janussigninmagiclink-for-users-who-clicked-once)
 - [Every wrong password fails its span](#every-wrong-password-fails-its-span)
 - [`janus.signIn.newDevice` never appears](#janussigninnewdevice-never-appears)
+- [No `oauth.*` span, or a refusal that does not fail its span](#no-oauth-span-or-a-refusal-that-does-not-fail-its-span)
 
 ### No `janus.*` span or event at all
 
@@ -154,4 +155,21 @@ device, `null` when the client holds no token.
 
 ```ts
 await auth.secondFactor.confirm(challenge, code, { device: cookie ?? null });
+```
+
+### No `oauth.*` span, or a refusal that does not fail its span
+
+`instrumentOAuth` traces the object it returns. Pass **that** one to
+`createOAuthEndpoints` (or `instrument` of `createOAuthIssuers`), not the
+plain `createOAuthServer()` result, or the endpoints call the untraced
+methods.
+
+A wrong secret, a spent code or a refused scope is an answer: the span is `ok`
+and `oauth.error` holds the code (`invalid_client`, `invalid_grant`). Only
+`temporarily_unavailable` and what is not an `OAuthError` fail it. Alert on
+`oauth.client.refused` events for refusals.
+
+```ts
+const oauth = instrumentOAuth(createOAuthServer(options));
+const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
 ```

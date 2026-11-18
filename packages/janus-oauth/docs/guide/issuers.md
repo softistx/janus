@@ -115,3 +115,22 @@ and a rejection rejects the field. Passing a plain server still works.
   redeemable on B if both read the same one.
 - Each issuer needs a store object of its own: `build` answering a store that already serves another issuer is a `TypeError`.
 - Without `endpoints` there is no `handle`; `serverFor` and `evict` are always there.
+
+## Tracing every issuer
+
+`instrument` wraps each issuer's server once, when it is built, and `serverFor`
+and `handle` use the wrapped one. With `@softistx/janus-telemetry`:
+
+```ts
+import { instrumentOAuth } from '@softistx/janus-telemetry';
+
+createOAuthIssuers({
+	resolve,
+	build,
+	endpoints,
+	instrument: (server) => instrumentOAuth(server),
+});
+```
+
+**Trap.** `build`'s `issuer` is checked on the server before it is wrapped; a
+wrapper must answer a server of the same issuer.
