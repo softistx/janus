@@ -64,13 +64,14 @@ export function guardedFetch(options: GuardedFetchOptions = {}): SocialFetch {
 		const url = urlOf(input);
 		if (urlRefusal(url, options.allowUrl) !== undefined)
 			throw new GuardError('url');
-		await checkAddresses(url, resolveHost);
+		// The timeout starts before the DNS step: a resolver that never answers ends it too.
 		const timeout = AbortSignal.timeout(options.timeout ?? GUARD_TIMEOUT);
 		const signals = [timeout];
 		if (init?.signal) signals.push(init.signal);
 		if (input instanceof Request) signals.push(input.signal);
 		const signal = AbortSignal.any(signals);
 		signal.throwIfAborted();
+		await checkAddresses(url, resolveHost, signal);
 		// Raced: an injected fetch that ignores `signal` still ends at the timeout.
 		const response = await untilAborted(
 			send(input, { ...init, redirect: 'manual', signal }),
@@ -106,13 +107,19 @@ function urlOf(input: string | URL | Request): URL {
 async function checkAddresses(
 	url: URL,
 	resolveHost: ResolveHost,
+	signal: AbortSignal,
 ): Promise<void> {
 	// An IP literal was checked as part of the URL; a name is resolved.
 	if (literalOf(url.hostname) !== undefined) return;
 	let addresses: readonly string[];
 	try {
-		addresses = await resolveHost(url.hostname.replace(/\.$/, ''));
+		addresses = await untilAborted(
+			resolveHost(url.hostname.replace(/\.$/, '')),
+			signal,
+		);
 	} catch {
+		// A timeout or an abort is not a DNS answer: it ends as itself.
+		signal.throwIfAborted();
 		throw new GuardError('dns');
 	}
 	if (addressesRefusal(addresses) !== undefined)
