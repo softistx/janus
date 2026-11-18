@@ -368,10 +368,9 @@ if (result.status === 'secondFactor') {
 }
 ```
 
-`confirm` answers `SignInResult` on a type whose `signIn` does — a type with
-a password, in an instance given a `secondFactor` — and reading `token`
-before narrowing on `status` is a compile error there. Anywhere else it
-answers `SignedIn`.
+`confirm` answers `SignInResult` on a type with a password or an e-mail, in an
+instance given a `secondFactor`, and reading `token` before narrowing on
+`status` is a compile error there. Anywhere else it answers `SignedIn`.
 
 ### The device
 
@@ -555,8 +554,8 @@ interface PreparedRequest<Issued> {
 }
 ```
 
-`Answer` is `SignInResult<U>` on a type with a password in an instance given
-a `secondFactor`, and `SignedIn<U>` everywhere else. `MagicLinkApi`,
+`Answer` is `SignInResult<U>` on a type with a password or an e-mail in an
+instance given a `secondFactor`, and `SignedIn<U>` everywhere else. `MagicLinkApi`,
 `IssuedToken`, `PreparedRequest` and `SignInOptions` are exported from
 `@softistx/janus`, as types; `SignInOptions` is `{ device?: string | null }` — see
 [devices](devices.md#giving-a-sign-in-the-device).

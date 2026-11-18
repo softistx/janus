@@ -31,12 +31,14 @@ async function allowed(email: string) {
 	const guest = await twoFactor.guest.findByEmail(email);
 	const signedIn =
 		guest === null ? null : await twoFactor.guest.signInProven(guest);
+	const signedInToken: string | null | undefined =
+		signedIn?.status === 'signedIn' ? signedIn.token : null;
 	const type: 'guest' | undefined = guest?.type;
 	const birthDate: string | undefined = (
 		await clinic.patient.findByEmail(email)
 	)?.birthDate;
 	const api: FindByEmailApi<{ readonly id: string }> = one;
-	return [signedIn?.token, type, birthDate, api];
+	return [signedInToken, type, birthDate, api];
 }
 
 export const checked = { findByEmail, allowed };

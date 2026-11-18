@@ -35,7 +35,9 @@ export type SignInAnswer<
 	TwoFactor extends boolean,
 > = TwoFactor extends true
 	? [LoginOf<Def>] extends [never]
-		? SignedIn<UserOfType<Name, Def>>
+		? [EmailOf<Def>] extends [never]
+			? SignedIn<UserOfType<Name, Def>>
+			: SignInResult<UserOfType<Name, Def>>
 		: SignInResult<UserOfType<Name, Def>>
 	: SignedIn<UserOfType<Name, Def>>;
 
@@ -53,7 +55,13 @@ export type TypeApi<
 	AvatarApi<UserOfType<Name, Def>> &
 	ProvenSignInApi<UserOfType<Name, Def>, SignInAnswer<Name, Def, TwoFactor>> &
 	([LoginOf<Def>] extends [never]
-		? unknown
+		? // A passwordless type with an e-mail has a second factor too: its
+			// account name is the e-mail.
+			TwoFactor extends true
+			? [EmailOf<Def>] extends [never]
+				? unknown
+				: SecondFactorApi<UserOfType<Name, Def>>
+			: unknown
 		: TwoFactor extends true
 			? PasswordApi<
 					UserOfType<Name, Def>,

@@ -457,8 +457,10 @@ if (issued !== null) {
 }
 ```
 
-A passwordless type has no second factor either, so its `confirm` always
-answers `SignedIn`, even in an instance given a `secondFactor`:
+A passwordless type with an e-mail has a second factor too (its e-mail names
+the entry in the authenticator app), so in an instance given a `secondFactor`
+its `confirm` answers `SignInResult` like a password type's: narrow on
+`status`:
 
 ```ts
 const clinic = janus({
@@ -472,9 +474,9 @@ const clinic = janus({
 });
 
 const member = await clinic.member.signInCode.confirm(challenge, code);
-member.token; // SignedIn: no status to narrow
+if (member.status === 'signedIn') member.token; // SignInResult: narrow first
 const patient = await clinic.patient.signInCode.confirm(challenge, code);
-if (patient.status === 'signedIn') patient.token; // SignInResult: narrow first
+if (patient.status === 'signedIn') patient.token; // the same for a password type
 ```
 
 A user of a type **with** a password can sign in by code too, whether or not
@@ -611,8 +613,8 @@ interface PreparedCode<U> {
 }
 ```
 
-`Answer` is `SignInResult<U>` on a type with a password in an instance given
-a `secondFactor`, and `SignedIn<U>` everywhere else. `IssuedCode`,
+`Answer` is `SignInResult<U>` on a type with a password or an e-mail in an
+instance given a `secondFactor`, and `SignedIn<U>` everywhere else. `IssuedCode`,
 `PreparedCode`, `SignInCodeApi` and `SignInOptions` are exported from
 `@softistx/janus`, as types; `SignInOptions` is `{ device?: string | null }` — see
 [devices](devices.md#giving-a-sign-in-the-device).

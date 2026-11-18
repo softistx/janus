@@ -147,7 +147,7 @@ How the messages are shaped:
 - [`<call>: the stored secret is not a sealed one`](#call-the-stored-secret-is-not-a-sealed-one)
 - [`<call>: a recovery code is hashed with the key "<id>", which secondFactor.keys no longer holds …`](#call-a-recovery-code-is-hashed-with-the-key-id-which-secondfactorkeys-no-longer-holds--keep-a-key-until-no-secret-or-recovery-code-uses-it)
 - [`<call>: a stored recovery code is not a keyed hash`](#call-a-stored-recovery-code-is-not-a-keyed-hash)
-- [`<call>: the <type> type does not sign in with a password, so it has no second factor`](#call-the-type-type-does-not-sign-in-with-a-password-so-it-has-no-second-factor)
+- [`<call>: the <type> type has no password and the user has no e-mail, so a second factor has no account name`](#call-the-type-type-has-no-password-and-the-user-has-no-e-mail-so-a-second-factor-has-no-account-name)
 - `TOKEN_*`, `USER_INACTIVE` and `VERSION_CONFLICT` from `secondFactor.confirm` and `secondFactor.recover`: in their entries above.
 
 **Sign-in codes**
@@ -1733,7 +1733,7 @@ each of those entries has a paragraph for it.
 
 The same for `session` and `user`.
 
-**When:** `tsc`, wherever `signIn`'s answer is read, once `janus()` is given a `secondFactor` — and `signInCode.confirm`'s and `magicLink.confirm`'s, on a user type with a password.
+**When:** `tsc`, wherever `signIn`'s answer is read, once `janus()` is given a `secondFactor` — and `signInCode.confirm`'s and `magicLink.confirm`'s, on a user type with a password or an e-mail.
 **Why:** `signIn` then answers one of two shapes: `{ status: 'signedIn', user, session, token }`, or `{ status: 'secondFactor', challenge, expiresAt, userId }` for a user whose second factor is active — the password alone opens no session for them. Without `secondFactor`, `signIn` still answers a session.
 **Fix:** switch on `status`:
 
@@ -2058,13 +2058,13 @@ A `TypeError`.
 const { recoveryCodes } = await auth.secondFactor.regenerateRecoveryCodes(current.user, code);
 ```
 
-### `<call>: the <type> type does not sign in with a password, so it has no second factor`
+### `<call>: the <type> type has no password and the user has no e-mail, so a second factor has no account name`
 
 A `TypeError`.
 
-**When:** `secondFactor.enroll`, from JavaScript, on a user type without `password`. In TypeScript, `secondFactor` is absent from such a type.
-**Why:** a second factor is asked for after a password. A type that signs in otherwise has nothing to ask it after, and no login to show in the app.
-**Fix:** enroll only users of a type with `password: { login }`.
+**When:** `secondFactor.enroll` on a passwordless user whose e-mail field is absent (an optional e-mail left empty). In TypeScript, `secondFactor` is absent from a type with neither a password nor an e-mail.
+**Why:** the authenticator app labels its entry with the login, or with the e-mail when the type has no password; there is nothing to show.
+**Fix:** give the user an e-mail before enrolling, or leave a type with no e-mail without a second factor.
 
 ### `totpCode: the secret is not base32` / `totpCode: at is not a valid Date`
 
@@ -2178,7 +2178,7 @@ an e-mail it cannot sign in is `null`. `magicLink.confirm` rejects with
 [`TOKEN_STALE`](#token_stale--call-the-token-was-sent-to-an-e-mail-the-user-no-longer-has),
 [`USER_INACTIVE`](#user_inactive--call-the-user-is-inactive) and
 [`VERSION_CONFLICT`](#version_conflict--call-expected-version-n-found-m);
-each of those entries has a paragraph for it. On a type with a password in
+each of those entries has a paragraph for it. On a type with a password or an e-mail in
 an instance given a `secondFactor`, reading its `token` before narrowing on
 `status` is the `TS2339` of `signIn`'s. [The sign-in link guide](guide/magic-link.md)
 has the whole flow.
@@ -2395,7 +2395,7 @@ never meets this: the step-up asks for their app's code.
 Followed by `Property 'code' does not exist on type 'StepUpByApp<…>'.`
 
 **When:** `tsc`, on `issued.code` after `stepUp.request`, with
-`secondFactor` configured on a type with a password.
+`secondFactor` configured on a type with a password (a passwordless type with an e-mail is untyped here: narrow on `via`).
 **Why:** a user whose factor is active is sent no code — the answer is
 `via: 'secondFactor'`, with a challenge only. `request(user)` without `via`
 answers `StepUpByEmail` or `StepUpByApp`; `request(user, { via: 'passkey' })`

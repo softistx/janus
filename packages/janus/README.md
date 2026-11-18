@@ -757,7 +757,7 @@ await auth.secondFactor.disable(user);                       // the factor and i
 ```
 
 A TOTP second factor — the six-digit codes of any authenticator app — for
-every user type with a password. A challenge takes five codes, and an account ten per 15 minutes across all its challenges (`secondFactor: { throttle: { attempts, window } }`, `false` to turn it off; [guide](docs/guide/second-factor.md#attempts)).
+every user type with a password, and every passwordless type with an e-mail. A challenge takes five codes, and an account ten per 15 minutes across all its challenges (`secondFactor: { throttle: { attempts, window } }`, `false` to turn it off; [guide](docs/guide/second-factor.md#attempts)).
 
 The `secondFactor.throttle` window is separate from the one `regenerateRecoveryCodes` counts in (shared with an app-code `stepUp.confirm`): neither spends the other's attempts.
 
@@ -858,7 +858,7 @@ A six-digit code sent to the user's e-mail signs them in, with no password.
   verified changes nothing.
 - **An active second factor is still asked for** on an e-mail already
   verified: with `secondFactor` configured, `confirm` answers `SignInResult`
-  on a type with a password, and a user whose factor is active gets a
+  on a type with a password or an e-mail, and a user whose factor is active gets a
   challenge for `secondFactor.confirm` — switch on `status`, as after
   `signIn`.
 
