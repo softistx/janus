@@ -2395,7 +2395,7 @@ never meets this: the step-up asks for their app's code.
 Followed by `Property 'code' does not exist on type 'StepUpByApp<…>'.`
 
 **When:** `tsc`, on `issued.code` after `stepUp.request`, with
-`secondFactor` configured on a type with a password (a passwordless type with an e-mail is untyped here: narrow on `via`).
+`secondFactor` configured on a type with a password, or on a passwordless type with an e-mail.
 **Why:** a user whose factor is active is sent no code — the answer is
 `via: 'secondFactor'`, with a challenge only. `request(user)` without `via`
 answers `StepUpByEmail` or `StepUpByApp`; `request(user, { via: 'passkey' })`

@@ -110,11 +110,9 @@ export type TypeApi<
 				StepUpApi<
 					UserOfType<Name, Def>,
 					TwoFactor extends true
-						? [LoginOf<Def>] extends [never]
-							? StepUpByEmail<UserOfType<Name, Def>>
-							:
-									| StepUpByEmail<UserOfType<Name, Def>>
-									| StepUpByApp<UserOfType<Name, Def>>
+						?
+								| StepUpByEmail<UserOfType<Name, Def>>
+								| StepUpByApp<UserOfType<Name, Def>>
 						: StepUpByEmail<UserOfType<Name, Def>>
 				> &
 				// A step-up by passkey needs the password's second factor too.
