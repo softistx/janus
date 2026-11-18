@@ -93,7 +93,12 @@ export function connectionServers(
 		}
 		return cache.get(issuer, async () => {
 			const as = await discoverIssuer(issuer, http, options.allowUrl);
-			const large = new Set([as.jwks_uri, as.userinfo_endpoint]);
+			// The guard compares `url.href`, so the set holds hrefs, not the document's raw strings.
+			const large = new Set(
+				[as.jwks_uri, as.userinfo_endpoint]
+					.filter((value) => value !== undefined)
+					.map((value) => new URL(value).href),
+			);
 			const sized = guardedFetch({
 				...guard,
 				maxBytes: (url) =>
