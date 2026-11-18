@@ -793,6 +793,12 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 **Fix:** pass elements of `view.authorizationDetails` (or omit the option to allow all).
 **In GraphQL:** `approveOAuthRequest(authorizationDetails:)` answers `BAD_USER_INPUT` for this, and for a selection that is not a JSON array of objects or breaks the input limits (its message names the shape, never a value); the request stays pending. `approveOAuthDeviceRequest` answers `NOT_FOUND`, as for an unasked scope.
 
+### `invalid_authorization_details` from `beforeApprove` (your own message)
+
+**When:** `oauthResolvers({ beforeApprove })` throws `new OAuthError('invalid_authorization_details', message)` for an approval, in `approveOAuthRequest` or `approveOAuthDeviceRequest`. Nothing was decided and the request stays pending.
+**Why:** the hook refused it, typically because a requested detail is no longer one your application offers.
+**Fix:** let the user deny the request, or have the client ask again with supported details. In GraphQL the answer is `BAD_USER_INPUT` (400) with your message; throw a GraphQL error instead to choose the code. Any other `OAuthError` thrown from the hook answers `NOT_FOUND`.
+
 ### `invalid_scope`: `allow at least one scope or authorization detail, or deny the request`
 
 **When:** the request asked for details and `approve` allows no scope and no detail.

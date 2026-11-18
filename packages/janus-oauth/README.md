@@ -347,7 +347,7 @@ mutation { approveOAuthDeviceRequest(userCode: "bcdf-ghjk", scopes: ["read"], au
 mutation { denyOAuthDeviceRequest(userCode: "bcdf-ghjk") }
 ```
 
-Install `beforeUserCodeLookup` in `oauthResolvers()` to throttle the guesses ([Traps](#traps)). The flow, the user code, the security rules and the polling answers are in the [device guide](docs/guide/device.md).
+Install `beforeUserCodeLookup` in `oauthResolvers()` to throttle the guesses ([Traps](#traps)), and `beforeApprove` to refuse an approval from the request's details (throw `new OAuthError('invalid_authorization_details', ...)`: `BAD_USER_INPUT`, the request stays pending; [guide](docs/guide/graphql.md#refusing-an-approval)). The flow, the user code, the security rules and the polling answers are in the [device guide](docs/guide/device.md).
 
 ### Pushed authorization requests (RFC 9126)
 
@@ -677,7 +677,7 @@ example to copy.
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
 | `createOAuthIssuers({ resolve, build, endpoints?, cache?, clock? })` | Several issuers in one process: `{ handle(request), serverFor(request), evict(issuer) }` (`handle` only when `endpoints` is given) over a per-issuer LRU cache of built servers (`cache.max` default `100`, `cache.idle` default `'1h'`). `resolve` answers `{ issuer, version }` or `null` (404), `build` answers the `createOAuthServer` options and runs on a miss or a new `version`. [Guide](docs/guide/issuers.md) |
 | `redirectUriProblem()`, `redirectUriAllowed()`, `redirectUriMatches()`, `isPublicAddress()`, `isMetadataClientId()` | The redirect URI and address rules the registration paths apply |
-| `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth: server \| (ctx) => server, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin?, bound?, beforeUserCodeLookup? })`; the device fields `oauthDeviceRequest`, `approveOAuthDeviceRequest`, `denyOAuthDeviceRequest` |
+| `@softistx/janus-oauth/graphql` | `oauthTypeDefs`, `oauthAdminTypeDefs`, `oauthResolvers({ oauth: server \| (ctx) => server, freshWithin?, scopeLabels?, userType?, admin?, adminFreshWithin?, bound?, beforeUserCodeLookup?, beforeApprove? })`; the device fields `oauthDeviceRequest`, `approveOAuthDeviceRequest`, `denyOAuthDeviceRequest` |
 | `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`, and the `OAuthStoreNeed` type of a case's `needs` (a list: normalise it with `[needs ?? []].flat()`); for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
