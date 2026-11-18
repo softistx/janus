@@ -14,6 +14,8 @@ interface OneTimeRequest {
 	readonly userId: string;
 	readonly address: string;
 	readonly ttlMs: number;
+	/** The methods a second-factor challenge's first factor proved; kept only when there are some. */
+	readonly amr?: readonly string[];
 	/**
 	 * The secret to issue under, minted beforehand — a sign-in code's
 	 * challenge, handed to the visitor by `prepare` before the lookup. A
@@ -70,6 +72,9 @@ async function insertOneTime(
 		kind: token.kind,
 		userId: token.userId,
 		address: token.address,
+		...(token.amr === undefined || token.amr.length === 0
+			? {}
+			: { amr: [...token.amr] }),
 		codeHash: code === null ? boundHash : hashCode(secret, code),
 		attempts: 0,
 		expiresAt,

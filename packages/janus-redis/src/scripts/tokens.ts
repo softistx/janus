@@ -4,7 +4,7 @@ import { EXTEND_SET, PRUNE } from './shared';
 
 /**
  * `ARGV`: prefix, tokenHash, kind, userId, address, expiresAt, spentAt,
- * createdAt, codeHash, attempts. The hash is the key, so a token already
+ * createdAt, codeHash, attempts, amr (space-separated, `''` for none). The hash is the key, so a token already
  * there is a retry.
  */
 export const INSERT_TOKEN = `${EXTEND_SET}${PRUNE}
@@ -14,7 +14,7 @@ if redis.call('EXISTS', key) == 1 then return 0 end
 redis.call('HSET', key,
 	'kind', ARGV[3], 'userId', userId, 'address', ARGV[5],
 	'expiresAt', ARGV[6], 'spentAt', ARGV[7], 'createdAt', ARGV[8],
-	'codeHash', ARGV[9], 'attempts', ARGV[10])
+	'codeHash', ARGV[9], 'attempts', ARGV[10], 'amr', ARGV[11])
 redis.call('PEXPIREAT', key, ARGV[6])
 local tokens = p .. 'user:' .. userId .. ':tokens'
 prune(tokens, p .. 'token:')

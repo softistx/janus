@@ -2011,7 +2011,7 @@ describeJanusStores({
 });
 ```
 
-There are 99 cases. They cover:
+There are 101 cases. They cover:
 - round-trip, byte for byte — including every edge character the core lets
   through (control characters, U+FFFF, a surrogate pair);
 - uniqueness, as a constraint: of twenty concurrent inserts of one login,
@@ -2025,7 +2025,7 @@ There are 99 cases. They cover:
   moment; `revokeUserSessions` with `issuedBefore` revokes only the sessions
   created strictly before the cut-off (one created at it stands), with or
   without an `except`;
-- one-time tokens: a token of every kind the port names is stored, counted
+- one-time tokens (a second-factor challenge keeps its optional `amr`): a token of every kind the port names is stored, counted
   and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink`, `changeEmail`, `socialFlow` or `passkeyRegistration` fails
   here — and neither a step-up nor a sign-in link is ever counted, spent nor
   answered as a sign-in code, nor an e-mail change as a verification; of twenty

@@ -14,7 +14,13 @@ export function tokenStore(db: PgDatabase, tables: IdentityTables): TokenStore {
 		insertToken: (record) =>
 			run$('insertToken', async () => {
 				// The hash is the key: a collision is a retry.
-				await db.insert(tables.tokens).values(record).onConflictDoNothing();
+				await db
+					.insert(tables.tokens)
+					.values({
+						...record,
+						amr: record.amr === undefined ? null : [...record.amr],
+					})
+					.onConflictDoNothing();
 			}),
 
 		consumeToken: (tokenHash, kind, at, userId) =>
@@ -110,11 +116,12 @@ async function consumeToken(
 			address: before.address,
 			codeHash: before.codeHash,
 			attempts: before.attempts,
+			amr: before.amr,
 			expiresAt: before.expiresAt,
 			spentAt: before.spentAt,
 			createdAt: before.createdAt,
 		});
-	return spent === undefined ? null : { ...spent, userId: spent.userId as Id };
+	return spent === undefined ? null : toToken(spent);
 }
 
 async function countAttempt(
@@ -137,5 +144,11 @@ async function countAttempt(
 		.returning();
 	const row =
 		counted ?? (await db.select().from(tables.tokens).where(match))[0];
-	return row === undefined ? null : { ...row, userId: row.userId as Id };
+	return row === undefined ? null : toToken(row);
+}
+
+/** A row as the port answers it: no `amr` when none was kept. */
+function toToken(row: IdentityTables['tokens']['$inferSelect']): TokenRecord {
+	const { amr, userId, ...rest } = row;
+	return { ...rest, userId: userId as Id, ...(amr === null ? {} : { amr }) };
 }

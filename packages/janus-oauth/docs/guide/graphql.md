@@ -254,7 +254,7 @@ oauthResolvers({
 });
 ```
 
-With `@softistx/janus` 0.70, the session already holds the proof: `ctx.janus.session()` answers `amr` (the methods proved at sign-in and each step-up) and `authenticatedAt` (the last proof).
+With `@softistx/janus` 0.71 or later, the session already holds the proof: `ctx.janus.session()` answers `amr` (the methods proved at sign-in and each step-up) and `authenticatedAt` (the last proof).
 
 ```ts
 import { isMultiFactor } from '@softistx/janus';

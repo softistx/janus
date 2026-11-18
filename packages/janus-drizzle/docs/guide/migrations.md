@@ -636,14 +636,16 @@ backfilled with a script that calls the same folding as the core, through
 
 **A migration is required**, because the adapter now reads and writes the
 column: `sessions` gains a nullable `amr` (`text[]`, the RFC 8176 methods the
-session proved, `session.amr` in `@softistx/janus`). It is additive: no row is
-rewritten, and existing sessions read `amr: []`.
+session proved, `session.amr` in `@softistx/janus`), and `tokens` one too (the
+methods a second-factor challenge's first factor proved). It is additive: no row
+is rewritten, and existing sessions read `amr: []`.
 
 ```sql
 ALTER TABLE "sessions" ADD COLUMN "amr" text[];
+ALTER TABLE "tokens" ADD COLUMN "amr" text[];
 ```
 
-Until it is applied, every session call fails with `STORE_FAILED`, caused by
+Until it is applied, every session and token call fails with `STORE_FAILED`, caused by
 `column "amr" does not exist`: apply it before deploying the new code.
 
 ## Collecting lapsed sessions and tokens

@@ -82,6 +82,9 @@ export function toToken(
 		// Absent on a token an earlier version wrote: read as none, and no attempt.
 		codeHash: read.optional('codeHash') || null,
 		attempts: read.count('attempts'),
+		...(read.optional('amr') === ''
+			? {}
+			: { amr: read.optional('amr').split(' ') }),
 		expiresAt: read.date('expiresAt'),
 		spentAt: read.dateOrNull('spentAt'),
 		createdAt: read.date('createdAt'),

@@ -268,6 +268,7 @@ interface TokenRecord {
 	readonly kind: TokenKind;
 	readonly userId: Id;
 	readonly address: string; // '' for a secondFactor challenge: nothing was sent; the NEW address for changeEmail
+	readonly amr?: readonly string[]; // a secondFactor challenge's first-factor methods; omit when none, a store may drop it
 	readonly codeHash: string | null; // an e-mailed code, hashed — signInCode, or stepUp by e-mail; changeEmail: the address it replaces, keyed; else null
 	readonly attempts: number; // 0 at insertion
 	readonly expiresAt: Date;
@@ -739,6 +740,7 @@ while you work on it, never to ship:
 | `tokens.countAttempt` | two calls answer `attempts` 1 then 2, `codeHash` as written; `consumeToken` answers the count |
 | `tokens.countAttemptConcurrency` | twenty concurrent calls answer 1 to 20, each once |
 | `tokens.countAttemptRace` | attempts racing one redemption: the counts answered unspent are 1 to the final count, and every answer after the spend carries that final count |
+| `tokens.amr` | a second-factor challenge's optional `amr` read back as written, and absent when none was given |
 | `tokens.challenge` | a second-factor challenge, whose `address` is `''`, kept, counted and spent like any token |
 | `tokens.countAttemptSpent` | a spent token answered unchanged; another kind and an unknown hash answer `null` and count nothing |
 | `outage.countAttempt` | a store that cannot answer rejects, never `null` |

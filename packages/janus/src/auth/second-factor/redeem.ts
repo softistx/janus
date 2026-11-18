@@ -9,7 +9,7 @@ import {
 	unknownChallenge,
 } from '../one-time';
 import type { SecondFactorRecord, UserRecord } from '../port/types';
-import { mergeAmr, unpackAmr } from '../sessions/amr';
+import { mergeAmr } from '../sessions/amr';
 import { countSignInCodeAttempt } from './app-code-attempts';
 import { isActive, requireSettings, type Settings } from './factor';
 
@@ -89,7 +89,7 @@ export async function openChallenge(
 		configured,
 		secret,
 		attemptsLeft,
-		firstFactor: unpackAmr(token.address),
+		firstFactor: [...(token.amr ?? [])],
 		record: { ...record, secondFactor: factor },
 	};
 }

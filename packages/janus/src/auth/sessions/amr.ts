@@ -45,10 +45,3 @@ export function isMultiFactor(session: Pick<Session, 'amr'>): boolean {
 	const { amr } = session;
 	return amr.includes('mfa') || (amr.includes('hwk') && amr.includes('user'));
 }
-
-/** A first factor's methods as a second-factor challenge stores them: space-separated. */
-export const packAmr = (amr: readonly string[]): string => amr.join(' ');
-
-/** What {@link packAmr} wrote; `''` is none. */
-export const unpackAmr = (packed: string): string[] =>
-	packed === '' ? [] : packed.split(' ');

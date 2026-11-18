@@ -23,6 +23,8 @@ export const tokens = defineCollection({
 		/** Absent on a token written before 0.3 — read as `null` and `0`. */
 		codeHash: z.string().nullable().optional(),
 		attempts: z.int().nonnegative().optional(),
+		/** A second-factor challenge's first-factor methods. Absent otherwise. */
+		amr: z.array(z.string()).optional(),
 		expiresAt: at,
 		spentAt: at.nullable(),
 		createdAt: at,
