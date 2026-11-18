@@ -17,6 +17,7 @@
 export {
 	type OAuthApproval,
 	type OAuthApprovalRequest,
+	type OAuthApproveOptions,
 	type OAuthBoundOptions,
 	type OAuthGraphQLContext,
 	type OAuthGraphQLServer,
