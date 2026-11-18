@@ -92,7 +92,9 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 | `oidcStepUp(options)` | the credentials, the tenant's `issuer`, optional `acrValues`, `maxAge`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; with `acrValues` or `maxAge`, the ID token's `acr` and `auth_time` must prove them |
 | `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true |
 | `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
-| `checkConnection(record)`, `createMemoryConnections(records)`, types `OidcConnection`, `ConnectionSource`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, and the list `CONNECTION_ALGORITHMS` | the record of an upstream OIDC connection (`id`, `issuer`, `client`, `domains`, `revision`, optional `emailTrust`, `claims`, `stepUp`), the read-only source port (`findConnection`, `findConnectionByDomain`; `null` is absent, a throw is a failure) | the building block of the coming `oidcConnections`; nothing signs anyone in with it yet. `checkConnection` is for your admin write path: it throws one `TypeError` listing every problem, never a secret; it refuses an unknown key, a malformed domain (empty or over-long label, `_`, an IP literal) and an issuer that is not written canonically (lowercase scheme and host, no empty, `.` or `..` segment) |
+| `oidcConnections(options)` | the `source` (a `ConnectionSource`), `redirectUri`, optional `fetch`, `timeout`, `allowUrl`, `cache`, `clock` | `{ resolve, forEmail, forget }`: `resolve(name)` answers a provider built from the stored record (`null` when absent), for `social.resolveProvider`; `forEmail(email)` is home-realm discovery (the connection id owning the address's domain, or `null`); `forget(id)` is a documented no-op kept for compatibility, since nothing is kept per connection. The account is `sub`; the e-mail counts per the record's `emailTrust`; the ID token's signature is always verified |
+| `checkConnection(record)` | an `OidcConnection` (`id`, `issuer`, `client`, `domains`, `revision`, optional `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`) | the record, normalised. For your admin write path: it throws one `TypeError` listing every problem, never a secret; it refuses an unknown key, a malformed domain (empty or over-long label, `_`, an IP literal) and an issuer that is not written canonically (lowercase scheme and host, no empty, `.` or `..` segment) |
+| `createMemoryConnections(records)`, types `ConnectionSource`, `OidcConnection`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, and the list `CONNECTION_ALGORITHMS` | the records; the read-only port (`findConnection`, `findConnectionByDomain`; `null` is absent, a throw is a failure) | a reference source for specs and examples; you implement the port over your own table |
 
 ```ts
 import type {
@@ -168,8 +170,31 @@ if (error instanceof SocialError && error.code === 'PROVIDER_ERROR') {
 }
 ```
 
-Per-provider detail: [Google](docs/guide/google.md), [GitHub](docs/guide/github.md),
+Per-provider detail: [OIDC connections](docs/guide/oidc-connections.md), [Google](docs/guide/google.md), [GitHub](docs/guide/github.md),
 [Microsoft](docs/guide/microsoft.md), [OIDC step-up](docs/guide/oidc-step-up.md), [PAR and DPoP](docs/guide/par-dpop.md), [your own provider](docs/guide/custom-providers.md).
+
+### OIDC connections
+
+Identity providers your customers bring, stored in your database and read at sign-in, with no restart
+([guide](docs/guide/oidc-connections.md)):
+
+```ts
+import { oidcConnections, type ConnectionSource } from '@softistx/janus-social';
+
+declare const source: ConnectionSource; // yours: findConnection(id) and findConnectionByDomain(domain) over your table
+
+const connections = oidcConnections({
+	source,
+	redirectUri: 'https://app.example.com/auth/sso/callback', // yours: one route for every connection
+});
+
+// in janus({ social: { … } }): providers looked up when a flow starts and when its callback arrives
+const social = { resolveProvider: connections.resolve };
+
+const id = await connections.forEmail('ada@acme.example'); // 'acme-corp', or null: home-realm discovery
+```
+
+Validate every record on your admin write path with `checkConnection(record)`.
 
 ### Deprecated
 
@@ -187,9 +212,9 @@ the token request, the JWKS, GitHub's API calls and the `fetch` handed to your
 path and trailing slash: the provider answers `redirect_uri_mismatch` (or its
 own words) and the flow ends in `PROVIDER_ERROR`.
 
-**The ID token's signature is not verified for the code exchange.** The code goes
-to the token endpoint over TLS and OpenID Connect Core 3.1.3.7 lets a client trust
-the issuer that answered; oauth4webapi does not verify it either. `iss`, `aud`,
+**The presets do not verify the ID token's signature; OIDC connections do.** For the
+presets the code goes to the token endpoint over TLS and OpenID Connect Core 3.1.3.7
+lets a client trust the issuer that answered; oauth4webapi does not verify it either. `iss`, `aud`,
 `exp` and `nonce` are checked. Use `fetch` only to reach the provider, never to
 point at an untrusted server: there is no option to allow insecure requests.
 
@@ -245,6 +270,58 @@ the core links accounts by e-mail on that word.
 **Discovery is read once and kept.** A failed read is not kept, the next
 sign-in asks again. A changed issuer document is seen after a restart.
 
+**OIDC connections: the ID token's signature is mandatory, with asymmetric algorithms
+only.** It is checked against the issuer's published keys. `none` and the `HS*` family
+cannot be written in a record and are refused at runtime (also when the metadata lists
+`none`): the failure is `PROVIDER_ERROR` with reason `'refused'`. `client.idTokenSignedResponseAlg`
+pins one algorithm; otherwise `RS256`, `PS256`, `ES256` and `EdDSA` are accepted.
+
+**OIDC connections: `emailTrust: 'claim'` is opt-in and dangerous.** A tenant controls its
+own `email_verified`, so with `'claim'` an administrator of any tenant can claim any
+address and take over the account that holds it. The default, `'claimAndDomain'`, also
+needs the address in the connection's `domains`; `'domain'` is for providers that send no
+`email_verified`, such as Entra ID.
+
+**OIDC connections: domain uniqueness is your write-side check.** `findConnectionByDomain`
+answers exactly one connection; `checkConnection` cannot see your table. Refuse a write
+that gives a domain to two connections, and add a domain only after the customer proved
+they own it.
+
+**OIDC connections: the URL policy.** Every URL read for a connection must be `https`, with
+no credentials and a public host; loopback, private, link-local, metadata, CGNAT,
+unique-local and reserved addresses, `localhost` and single-label hosts are refused. The host
+is resolved before each request and every address must be public; redirects are refused,
+the answer must be JSON and its size is capped. `allowUrl` can only narrow this, never
+widen it. The check resolves the name and the connection resolves it again, so a DNS-rebinding
+server (public to the check, private to the connection) is not stopped here: an egress firewall
+or proxy that denies private ranges is the complete answer.
+
+**OIDC connections: `id` and `issuer` never change while accounts are linked.** A link is keyed
+by the provider name and `sub`; a record that points the same `id` at another issuer would
+hand its accounts to that issuer. A new issuer is a new `id`.
+
+**OIDC connections: a malformed stored record is refused, not guessed.** `resolve` throws
+`PROVIDER_ERROR` with reason `'refused'` and emits one process warning per id (code
+`JANUS_SOCIAL_CONNECTION_REFUSED`, naming the id and never a value) until the record
+resolves again. Listen with `process.on('warning', …)`, and check records with `checkConnection` before storing them.
+
+**OIDC connections: signing keys rotate within minutes, not at once.** The key set is kept per
+issuer. A token signed with an unknown `kid` refetches it only when the kept set is 60 seconds
+old or more, so a fresh rotation may fail one sign-in; a set 300 seconds old or more is never
+used. A revoked key stays trusted for up to 5 minutes.
+
+**OIDC connections: `op_policy_uri` and `op_tos_uri` are vetted too.** Discovery refuses a
+document whose `_endpoint` or `_uri` members (those two included) fail the URL policy, so a
+tenant cannot point your server at a private address through a metadata field.
+
+**OIDC connections: no userinfo fallback in this version.** The e-mail must be in the ID token
+(the `email` scope, and the claim the provider sends). A record's `userinfo: 'whenMissing'` is
+accepted but not read yet; a follow-up is planned ([roadmap](docs/roadmap.md)).
+
+**OIDC connections: records are read on every resolve, metadata is cached.** The provider is
+built again from the record each time, so an edit or a deletion takes effect at once. Discovery
+and the signing keys stay cached by issuer for up to 1 hour.
+
 **One social account is one link, per instance.** A link is unique per
 `(provider, accountId)`: the same Google account cannot be both a customer's and an
 admin's sign-in on one `janus()` instance. See the
@@ -255,7 +332,7 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
 ## Documentation
 
-- [Guides](docs/README.md) — one page per provider, and your own
+- [Guides](docs/README.md) — one page per provider, OIDC connections, and your own
 - [Troubleshooting](docs/troubleshooting.md) — by the message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 - [Social sign-in in `@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md) — the flow, the cookie, the cases `complete` decides, linking
