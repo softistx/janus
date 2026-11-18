@@ -138,6 +138,10 @@ type OAuthConnectedApp {
 	"""
 	scopes: [OAuthScope!]!
 	"""
+	The authorization details (RFC 9396) the viewer allowed, exactly as the last consent kept them, as a JSON array string such as \`[{"type":"payment_initiation","actions":["initiate"]}]\`; null when the grant holds none.
+	"""
+	authorizationDetails: String
+	"""
 	When the viewer first allowed it, as an ISO-8601 string.
 	"""
 	createdAt: String!
@@ -202,6 +206,10 @@ extend type Mutation {
 		The names of the scopes to allow, a subset of what the request asked for. Omit or pass null to allow all of them. BAD_USER_INPUT when one was not asked for.
 		"""
 		scopes: [String!]
+		"""
+		The authorization details (RFC 9396) to allow, as a JSON array string of elements taken from \`oauthRequest\`, a subset of what the client asked for. Omit or pass null to allow all of them; \`"[]"\` allows none. The grant keeps exactly these. BAD_USER_INPUT when a detail was not asked for or was changed, when the request asked for none, or when the string breaks the limits every authorization details input has (8192 bytes, 16 details, 8 levels deep, no repeated key, numbers in the safe range) or is not a JSON array of objects; its message says the shape, never the value. Allowing neither a scope nor a detail (\`scopes: []\` with \`"[]"\`) is BAD_USER_INPUT.
+		"""
+		authorizationDetails: String
 		"""
 		The one object the access acts in, for example the workspace the viewer picked on the consent screen. Omit or pass null for none. Approving again with another object, or none, revokes the tokens the access opened. BAD_USER_INPUT when the server takes no bound object, or when it needs one and none is given; FORBIDDEN when the viewer may not bind access to it.
 		"""

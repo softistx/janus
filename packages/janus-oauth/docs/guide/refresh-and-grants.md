@@ -214,6 +214,7 @@ const page = await oauth.grants.listBound(bound, { limit: 50 }); // the object o
 - There is still one grant per user, client and resource. Approving again with
   **another bound, or none, revokes the tokens the grant opened** before
   re-opening it, as a narrower consent does; the same bound keeps them.
+- `OAuthGrantView.authorizationDetails` and `OAuthClientGrantView.authorizationDetails` are the RFC 9396 details the last consent kept (`[]` for none), a copy of the stored ones.
 - `OAuthGrantView.bound` and `OAuthClientGrantView.bound` are `null` for none.
   A `bound` of the wrong shape given to `list`, `revokeAllBound` or `listBound`
   matches nothing.

@@ -159,7 +159,7 @@ const yoga = createYoga({
 The screen at `/consent` reads `request_id` from its URL, asks
 `oauthRequest(id)` for the client, the redirect host and the scopes, shows
 `client.id` and `redirectHost` (a client's name is whatever it claims), and
-calls `approveOAuthRequest(id, scopes)` (with `bound`, see [GraphQL](graphql.md#binding-a-grant-to-an-object)) or `denyOAuthRequest(id)`, then sends
+calls `approveOAuthRequest(id, scopes, authorizationDetails)` (`authorizationDetails` is the optional subset of the request's RFC 9396 details to allow; with `bound`, see [GraphQL](graphql.md#binding-a-grant-to-an-object)) or `denyOAuthRequest(id)`, then sends
 the browser to `redirectTo`. `scopes` may be narrowed, never emptied (`BAD_USER_INPUT`): to refuse, call `denyOAuthRequest`. A session older than `freshWithin` answers
 `STEP_UP_REQUIRED`: run your step-up, then call the mutation again. See
 [GraphQL](graphql.md).

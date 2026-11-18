@@ -1,6 +1,7 @@
 import { denial, requireUser } from '@softistx/janus-graphql';
 import type { AuthorizationView } from '../../server/authorize';
 import type { OAuthGrantView } from '../../server/grants';
+import { detailsJson } from './details';
 import type {
 	OAuthGraphQLContext,
 	OAuthGraphQLServer,
@@ -69,6 +70,7 @@ export function resolverKit<Ctx extends OAuthGraphQLContext>(
 		createdAt: grant.createdAt.toISOString(),
 		updatedAt: grant.updatedAt.toISOString(),
 		bound: grant.bound,
+		authorizationDetails: detailsJson(grant.authorizationDetails),
 	});
 	const adminOf = async (ctx: Ctx, userId: string): Promise<void> => {
 		const viewer = await viewerOf(ctx);

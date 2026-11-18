@@ -176,7 +176,9 @@ const view = await oauth.authorize(params);
 // show view.scopes AND every one of view.authorizationDetails
 ```
 
-**Render every detail.** `approve` allows all of them by default, so a screen
+**Render every detail.** `approve` allows all of them by default (in GraphQL,
+`approveOAuthRequest` too, unless it gets an [`authorizationDetails`
+selection](#graphql)), so a screen
 that shows only the scopes approves a payment the user never saw. A detail is
 data of the type you declared: render it with the application's own wording
 (the amount, the payee), not as raw JSON.
@@ -372,7 +374,15 @@ mutation ($details: String) {
 
 - A detail that was not asked for is `NOT_FOUND`, as an unasked scope (every miss answers alike). A selection that is not a JSON array of objects, or that breaks the limits of every other input (8 KiB, 16 details, 8 levels, no repeated key, numbers in the safe range), is `BAD_USER_INPUT` naming the shape, never a value.
 - **`scopes: []`** with no detail selected (no `authorizationDetails`, or `"[]"`) is `BAD_USER_INPUT` before the code is looked up, whatever the code, so it cannot tell a live code from a dead one. A request that asked only for details is approved by omitting `scopes`, or with `scopes: []` and a non-empty selection. Anything `approveDevice` refuses after the lookup is `NOT_FOUND`.
-- On the consent screen, `oauthRequest(id: "…") { scopes { name } authorizationDetails }` returns the same string. `approveOAuthRequest` takes no selection yet: it allows all of them, so render every one.
+- On the consent screen, `oauthRequest(id: "…") { scopes { name } authorizationDetails }` returns the same string. `approveOAuthRequest` takes the same `authorizationDetails: String` selection (the server's `approve({ authorizationDetails })`): omit it or pass `null` to allow all, `"[]"` to allow none, or a JSON array of elements taken from `oauthRequest`. The grant keeps exactly the approved details. A detail the request did not ask for (or one that was changed), and a request that asked for none, answer `BAD_USER_INPUT` (the request is the viewer's own, so, as for an unasked scope, nothing is hidden), and the request stays pending. The size and shape limits are the device mutation's.
+- **What was granted.** `OAuthGrantView.authorizationDetails` (and `OAuthClientGrantView`, from `grants.listForClient` and `grants.listBound`) is the details the last consent kept, `[]` for none, a copy. The GraphQL `OAuthConnectedApp.authorizationDetails` is the same as a JSON array string, `null` for none: render it on a connected applications screen.
+
+```graphql
+mutation ($details: String) {
+	approveOAuthRequest(id: "…", authorizationDetails: $details) { redirectTo }
+}
+query { connectedApps { id authorizationDetails } }
+```
 
 ## JWT, introspection and the resource
 
