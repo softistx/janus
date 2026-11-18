@@ -103,6 +103,14 @@ const oauth = createOAuthServer({
 
 **Fix:** send the scopes the resource offers (a space-separated list, each once) and a short opaque `state`, such as a random id kept in the client's session rather than the state itself.
 
+### `invalid_request`: `max_age must be …` / `prompt must be …` / `acr_values is longer than 1024 characters`
+
+**When:** `/authorize` or `/par`. `max_age` is not a non-negative integer of seconds (at most 2147483647), `prompt` has a value other than `none`, `login`, `consent` or `select_account`, `prompt=none` is combined with another value, or `acr_values` or `login_hint` is over 1024 characters. A repeated parameter is refused too.
+
+**Why:** the four are kept on the pending request and shown on `AuthorizationView`, so each is checked first. The package does not enforce them: acting on them is your application's job ([authentication hints](guide/authorization.md#authentication-hints)).
+
+**Fix:** send `max_age=300`, `prompt=login consent`, `acr_values=urn:example:mfa`.
+
 ### The `iss` or the metadata `issuer` is not the public origin
 
 **When:** a client library refuses the authorization response or the metadata (RFC 9207 `iss` differs from the metadata `issuer`, or the metadata `issuer` differs from the URL the document was fetched from). Typical behind a reverse proxy.

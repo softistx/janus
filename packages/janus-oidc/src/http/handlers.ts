@@ -16,6 +16,8 @@ export interface HandlerContext {
 		context: OidcClaimsContext,
 	) => OidcClaims | Promise<OidcClaims>;
 	readonly userinfoPath: string | undefined;
+	/** The `acr_values_supported` discovery publishes; empty publishes none. */
+	readonly acrValuesSupported: readonly string[];
 	/** The issuers a `tokenResponse` hook was made for: a server of another one signs no ID Token. */
 	readonly hooked: ReadonlySet<string>;
 }

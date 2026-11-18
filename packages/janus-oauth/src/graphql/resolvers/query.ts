@@ -20,6 +20,10 @@ export function queryResolvers<Ctx extends OAuthGraphQLContext>(
 				redirectHost: new URL(view.redirectUri).host,
 				scopes: view.scopes.map(label),
 				authorizationDetails: detailsJson(view.authorizationDetails),
+				acrValues: view.acrValues,
+				maxAge: view.maxAge,
+				prompt: view.prompt,
+				loginHint: view.loginHint,
 				expiresAt: view.expiresAt.toISOString(),
 			};
 		},

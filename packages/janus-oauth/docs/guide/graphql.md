@@ -54,6 +54,10 @@ query Consent($id: ID!) {
 		resource
 		scopes { name label }
 		authorizationDetails
+		acrValues
+		maxAge
+		prompt
+		loginHint
 		expiresAt
 	}
 }
@@ -64,6 +68,7 @@ query Consent($id: ID!) {
   by a metadata document is the URL its owner controls.
 - `scopes` carries the label you gave in `scopeLabels`; a scope without one is
   labelled by its name.
+- `acrValues` (`[String!]!`), `maxAge` (`Int`), `prompt` (`[String!]!`) and `loginHint` (`String`) are the request's `acr_values`, `max_age`, `prompt` and `login_hint`: empty or `null` when it sent none. They are information for your sign-in step; the server enforces none (see [authentication hints](authorization.md#authentication-hints)).
 - `authorizationDetails` is the request's RFC 9396 details as a JSON array
   string, or `null` when none were asked; the package defines no JSON scalar.
   Render every one: `approveOAuthRequest` allows all of them unless it is

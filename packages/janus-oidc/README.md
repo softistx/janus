@@ -90,6 +90,7 @@ Options of `createOidcProvider`:
 | --- | --- | --- |
 | `claims(user, scopes, { issuer })` | required | `user` is `{ id }`; `issuer` is the issuer the request went through (with `issuers()`, the one `resolve` answered), to look the user up in that issuer's partition. A callback may take fewer arguments. Sync or async; returns the standard claims (typed) and any claim of your own. |
 | `scopeClaims` | none | Claims your own scopes release: `{ roles: ['roles'] }`. |
+| `acrValuesSupported` | none | The ACR values your application can reach, published as `acr_values_supported` in discovery. |
 | `idToken.lifetime` | the access token's | A duration: `'10m'`. |
 | `idToken.includeClaims` | `false` | Put the released claims in the ID Token too (Core §5.4); by default they are at userinfo. |
 | `paths.userinfo` | `<issuer>/userinfo` | A path from the origin or an absolute URL. |
@@ -128,7 +129,7 @@ original `auth_time` and no `nonce`.
 - **`claims` may return everything; the scopes release.** A claim no granted
   scope names is dropped, and `sub`, `iss`, `aud`, `exp`, `iat`, `nonce`,
   `at_hash`, `auth_time`, `amr`, `acr` can never be set from it.
-- **`max_age` and `prompt` are not enforced.** The package neither forces a
+- **`acr_values`, `max_age`, `prompt` and `login_hint` are kept, not enforced.** `janus-oauth` stores them on the pending request and shows them on `AuthorizationView` (`acrValues`, `maxAge`, `prompt`, `loginHint`). The package neither forces a
   re-authentication nor answers `login_required` / `consent_required`: the
   consent screen you write must handle them (ask again when the session is
   older than `max_age`) and pass the result to `approve`. `auth_time` is in the
