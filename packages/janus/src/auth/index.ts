@@ -126,6 +126,7 @@ export type {
 } from './port/types';
 export { type PurposeSealer, sealerFor } from './sealer-for';
 export type { SealingKey } from './sealing';
+export { AMR, isMultiFactor } from './sessions/amr';
 export { assertFresh } from './sessions/fresh';
 export { isReturnTo } from './social/return-to';
 export type { StandardSchemaV1 } from './standard-schema';

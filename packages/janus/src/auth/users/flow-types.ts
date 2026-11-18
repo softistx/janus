@@ -16,4 +16,6 @@ export type Finish = (
 	record: UserRecord,
 	where: string,
 	device: DeviceHint,
+	/** What the sign-in proved, as `SessionRecord.amr`; none when omitted. */
+	amr?: readonly string[],
 ) => Promise<SignInResult<AnyUser>>;

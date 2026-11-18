@@ -13,8 +13,8 @@ import type { Session, SignedIn } from '../types';
 
 /** A session as application code sees it: everything but the token's hash. */
 export function toSession(record: SessionRecord): Session {
-	const { tokenHash: _, ...session } = record;
-	return session;
+	const { tokenHash: _, amr, ...session } = record;
+	return { ...session, amr: [...(amr ?? [])] };
 }
 
 /**
@@ -23,7 +23,7 @@ export function toSession(record: SessionRecord): Session {
  *
  * `device` is what the sign-in was told of the device, and the answer says
  * whether it is new to the user; `signUp` mints a first token and is never
- * new. Reporting a new device is the caller's, once its sign-in is complete
+ * new. `amr` is what the user proved (`./amr`). Reporting a new device is the caller's, once its sign-in is complete
  * (`reportNewDevice`).
  */
 export async function openSession(
@@ -32,6 +32,7 @@ export async function openSession(
 	user: UserRecord,
 	device: DeviceHint,
 	signUp = false,
+	amr: readonly string[] = [],
 ): Promise<SignedIn<AnyUser>> {
 	const now = context.clock.now();
 	const token = mintSecret();
@@ -49,6 +50,7 @@ export async function openSession(
 		createdAt: now,
 		...(device.label === undefined ? {} : { device: device.label }),
 		lastUsedAt: now,
+		amr: [...amr],
 	};
 
 	await context.store.sessions.insertSession(record);

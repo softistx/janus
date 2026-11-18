@@ -46,6 +46,52 @@ export const sessionReauthenticationCases: readonly ConformanceCase[] = [
 		},
 	},
 	{
+		id: 'sessions.amr',
+		group,
+		name: 'keeps the methods a session proved, and replaces them only when a step-up gives them',
+		async run({ stores }) {
+			const record = sessionRecord({ amr: ['hwk', 'user'] });
+			await stores.sessions.insertSession(record);
+			equal(
+				(await stores.sessions.findSessionByTokenHash(record.tokenHash))?.amr,
+				['hwk', 'user'],
+				'insertSession should have written amr, and read it back in order',
+			);
+			const now = at('2026-02-01T00:00:00.000Z');
+			equal(
+				(await stores.sessions.reauthenticateSession(record.id, now))?.amr,
+				['hwk', 'user'],
+				'reauthenticateSession without amr should leave amr as it was',
+			);
+			equal(
+				(
+					await stores.sessions.reauthenticateSession(record.id, now, [
+						'hwk',
+						'user',
+						'otp',
+						'mfa',
+					])
+				)?.amr,
+				['hwk', 'user', 'otp', 'mfa'],
+				'reauthenticateSession with amr should replace it',
+			);
+			equal(
+				(await stores.sessions.findSessionByTokenHash(record.tokenHash))?.amr,
+				['hwk', 'user', 'otp', 'mfa'],
+				'the replaced amr should read back the same',
+			);
+
+			const legacy = sessionRecord();
+			await stores.sessions.insertSession(legacy);
+			equal(
+				(await stores.sessions.findSessionByTokenHash(legacy.tokenHash))?.amr ??
+					[],
+				[],
+				'a session written without amr reads as none',
+			);
+		},
+	},
+	{
 		id: 'sessions.reauthenticateRace',
 		group,
 		name: 'never brings back a session whose revocation races its confirmation',

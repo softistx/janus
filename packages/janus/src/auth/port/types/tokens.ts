@@ -57,9 +57,16 @@ export interface TokenRecord {
 	/**
 	 * The e-mail the token was sent to — the one a verification marks
 	 * verified; for `changeEmail`, the new address the user will hold.
-	 * `''` for a second-factor challenge, which nothing was sent for.
 	 */
 	readonly address: string;
+	/**
+	 * For a second-factor challenge, the RFC 8176 methods the first factor
+	 * proved, for the session to open with. Optional and additive: a store
+	 * that does not keep it loses only those methods, and the session then
+	 * opens with the second factor's own. A store that keeps it answers it
+	 * as written, and omits it when none were given.
+	 */
+	readonly amr?: readonly string[];
 	/**
 	 * For a token redeemed with an e-mailed code — `signInCode`, and a
 	 * `stepUp` sent by e-mail — the code's hash, keyed

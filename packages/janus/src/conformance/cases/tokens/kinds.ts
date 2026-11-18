@@ -126,4 +126,34 @@ export const tokenKindCases: readonly ConformanceCase[] = [
 			);
 		},
 	},
+	{
+		id: 'tokens.amr',
+		group,
+		name: 'keeps the methods a second-factor challenge carries, and answers none when none were given',
+		async run({ stores }) {
+			const now = at('2026-02-01T00:00:00.000Z');
+			const carrying = tokenRecord({
+				kind: 'secondFactor',
+				amr: ['hwk', 'user'],
+			});
+			const plain = tokenRecord({ kind: 'secondFactor' });
+			await stores.tokens.insertToken(carrying);
+			await stores.tokens.insertToken(plain);
+
+			equal(
+				await stores.tokens.consumeToken(
+					carrying.tokenHash,
+					'secondFactor',
+					now,
+				),
+				carrying,
+				'consumeToken should answer the challenge with the methods it carried',
+			);
+			equal(
+				await stores.tokens.consumeToken(plain.tokenHash, 'secondFactor', now),
+				plain,
+				'a challenge written without amr should read back without one',
+			);
+		},
+	},
 ];

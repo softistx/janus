@@ -116,6 +116,7 @@ function tokenStore(evaluate: Evaluate, prefix: string): TokenStore {
 					stamp(record.createdAt),
 					record.codeHash ?? '',
 					String(record.attempts),
+					(record.amr ?? []).join(' '),
 				],
 				ignore,
 			),

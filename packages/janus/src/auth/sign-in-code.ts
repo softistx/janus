@@ -21,6 +21,7 @@ import {
 } from './one-time';
 import { sendOnce } from './prepared';
 import { mintSecret } from './secrets';
+import { AMR } from './sessions/amr';
 import type {
 	IssuedCode,
 	PreparedCode,
@@ -175,5 +176,6 @@ async function confirmCode(
 		where,
 		noun: 'code',
 		device,
+		amr: AMR.oneTimeCode,
 	});
 }

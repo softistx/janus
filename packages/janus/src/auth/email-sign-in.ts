@@ -21,6 +21,8 @@ export type Finish = (
 	record: UserRecord,
 	where: string,
 	device: DeviceHint,
+	/** What the sign-in proved, as `SessionRecord.amr`; none when omitted. */
+	amr?: readonly string[],
 ) => Promise<SignInResult<AnyUser>>;
 
 /**
@@ -79,9 +81,11 @@ export async function finishEmailSignIn(
 		readonly where: string;
 		readonly noun: 'token' | 'code';
 		readonly device: DeviceHint;
+		/** The methods the sign-in proved (`./sessions/amr`). */
+		readonly amr: readonly string[];
 	},
 ): Promise<SignInResult<AnyUser>> {
-	const { user, token, where, noun, device } = signIn;
+	const { user, token, where, noun, device, amr } = signIn;
 	refuseStale(type, user, token, where, noun);
 	if (!user.active) {
 		throw new UserInactiveError(`${where}: the user is inactive`, {
@@ -94,7 +98,7 @@ export async function finishEmailSignIn(
 		user.emailVerifiedAt !== null
 			? user
 			: await proveFirstEmail(context, type, user, where);
-	const result = await finish(proved, where, device);
+	const result = await finish(proved, where, device, amr);
 	await reportNewDevice(context, result);
 	return result;
 }

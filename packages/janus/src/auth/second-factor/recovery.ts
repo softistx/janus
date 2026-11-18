@@ -4,6 +4,7 @@ import type { AnyUser, Context } from '../context';
 import { deviceHint, reportNewDevice } from '../devices';
 import { emit } from '../events';
 import { openSession } from '../sessions';
+import { AMR } from '../sessions/amr';
 import { restartSignInCount } from '../sign-in-attempts';
 import type { RecoveredSignIn, SignedIn, SignInOptions } from '../types';
 import { findRecoveryCode } from './recovery-codes';
@@ -11,6 +12,7 @@ import {
 	countAccountCode,
 	openChallenge,
 	refuseCode,
+	secondFactorAmr,
 	spendChallenge,
 } from './redeem';
 
@@ -68,7 +70,14 @@ export async function recoverWithCode(
 	try {
 		await spendChallenge(context, opened.secret, where);
 		await restartSignInCount(context, type, written, where);
-		signedIn = await openSession(context, type, written, device);
+		signedIn = await openSession(
+			context,
+			type,
+			written,
+			device,
+			false,
+			secondFactorAmr(opened, AMR.recoveryCode),
+		);
 	} finally {
 		await emit(context, 'user.recoveryCodeUsed', written, written.updatedAt);
 	}

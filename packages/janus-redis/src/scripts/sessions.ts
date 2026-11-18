@@ -14,8 +14,8 @@ end
 
 /**
  * `ARGV`: prefix, id, tokenHash, userId, authenticatedAt, expiresAt,
- * revokedAt, createdAt, device and lastUsedAt (`''` for none, and then the
- * field is not written). Answers `1` when written, `0` for a retry. A token
+ * revokedAt, createdAt, device, lastUsedAt and amr (space-separated; `''` for
+ * none, and then the field is not written). Answers `1` when written, `0` for a retry. A token
  * hash another session holds is an error: it is not a retry.
  */
 export const INSERT_SESSION = `${EXTEND_SET}${PRUNE}
@@ -32,6 +32,7 @@ redis.call('HSET', key,
 	'expiresAt', ARGV[6], 'revokedAt', ARGV[7], 'createdAt', ARGV[8])
 if ARGV[9] ~= '' then redis.call('HSET', key, 'device', ARGV[9]) end
 if ARGV[10] ~= '' then redis.call('HSET', key, 'lastUsedAt', ARGV[10]) end
+if ARGV[11] ~= '' then redis.call('HSET', key, 'amr', ARGV[11]) end
 redis.call('PEXPIREAT', key, ARGV[6])
 redis.call('SET', tokenKey, id, 'PXAT', ARGV[6])
 local sessions = p .. 'user:' .. userId .. ':sessions'
@@ -71,7 +72,8 @@ return written
 `;
 
 /**
- * `ARGV`: prefix, id, at. Moves `authenticatedAt` of a standing session — a
+ * `ARGV`: prefix, id, at, set (`'1'` to replace `amr`), amr (space-separated).
+ * Moves `authenticatedAt` of a standing session — a
  * step-up — and answers it as written; `nil` for a session absent or
  * revoked, so a confirmation racing a revocation never brings it back. The
  * expiry, and so every key's, stays as it was.
@@ -81,6 +83,7 @@ local key = ARGV[1] .. 'session:' .. ARGV[2]
 if redis.call('EXISTS', key) == 0 then return false end
 if redis.call('HGET', key, 'revokedAt') ~= '' then return false end
 redis.call('HSET', key, 'authenticatedAt', ARGV[3])
+if ARGV[4] == '1' then redis.call('HSET', key, 'amr', ARGV[5]) end
 return session(key, ARGV[2])
 `;
 

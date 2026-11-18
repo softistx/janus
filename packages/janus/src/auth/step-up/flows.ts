@@ -17,6 +17,7 @@ import type { AnyUser, Context } from '../context';
 import { countCodeAttempt } from '../one-time';
 import { requirePasskeys } from '../passkeys/wiring';
 import type { UserRecord } from '../port/types';
+import { AMR, mergeAmr } from '../sessions/amr';
 import { toSession } from '../sessions/open-session';
 import type {
 	RequestLike,
@@ -49,6 +50,9 @@ export function stepUpFlows(
 				request,
 				String(challenge),
 				where,
+				// A challenge without a code hash is the app's (TOTP); the rest were e-mailed.
+				(counted) =>
+					counted.token.codeHash === null ? AMR.appCode : AMR.oneTimeCode,
 				(user, counted) =>
 					checkCode(context, type, user, counted, String(code), where),
 			);
@@ -64,6 +68,7 @@ export function stepUpFlows(
 				request,
 				String(challenge),
 				where,
+				() => AMR.passkeySecondFactor,
 				(user, counted) =>
 					checkPasskey(context, type, user, counted, assertion, where),
 			);
@@ -82,6 +87,7 @@ async function confirmStepUp(
 	request: RequestLike,
 	secret: string,
 	where: string,
+	methods: (counted: CountedStepUp) => readonly string[],
 	check: (user: UserRecord, counted: CountedStepUp) => Promise<void>,
 ): Promise<Session> {
 	const { token, attemptsLeft } = await countCodeAttempt(
@@ -100,11 +106,13 @@ async function confirmStepUp(
 		where,
 	);
 
-	await check(user, { token, secret, attemptsLeft });
+	const counted = { token, secret, attemptsLeft };
+	await check(user, counted);
 
 	const confirmed = await context.store.sessions.reauthenticateSession(
 		session.id,
 		context.clock.now(),
+		mergeAmr(session.amr, methods(counted)),
 	);
 	// Revoked while the code was checked: signed out, and never brought back.
 	if (confirmed === null) {
