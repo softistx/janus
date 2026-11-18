@@ -10,12 +10,19 @@ import type {
 } from '../passkeys/verifier';
 import type { Sealer } from '../sealing';
 import type { InvitationsConfig } from './invitations-config';
-import type { SocialProfile, SocialProvider } from './social-config';
+import type {
+	SocialProfile,
+	SocialProvider,
+	SocialProviderResolver,
+} from './social-config';
 import type { UserSchema } from './user-type';
 
 /** A user type's `social` block, resolved. */
 export interface ResolvedSocial {
+	/** The providers named in the configuration; may be empty with a resolver. */
 	readonly providers: ReadonlyMap<string, SocialProvider>;
+	/** `null` without `resolveProvider`. */
+	readonly resolveProvider: SocialProviderResolver | null;
 	/** `false` when a stranger may not sign up. */
 	readonly signUp: false | ((profile: SocialProfile) => unknown);
 	readonly freshWithinMs: number;

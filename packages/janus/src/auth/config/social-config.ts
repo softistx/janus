@@ -101,13 +101,17 @@ export interface SocialProvider {
 	readonly supportsStepUp?: boolean;
 }
 
-/** Social sign-in for one user type. The type must have an e-mail field. */
-export interface SocialConfig {
-	/**
-	 * The providers, by the application's name for each: lowercase letters,
-	 * digits and `-`, starting with a letter, at most 32 characters.
-	 */
-	readonly providers: { readonly [name: string]: SocialProvider };
+/**
+ * Looks a provider up by name at request time: the provider the application
+ * keeps outside its configuration (a tenant's own identity provider, read from
+ * its database). `null` for a name it does not know.
+ */
+export type SocialProviderResolver = (
+	name: string,
+) => Promise<SocialProvider | null>;
+
+/** What `SocialConfig` holds whichever way its providers are named. */
+interface SocialOptions {
 	/**
 	 * Creates the user when nobody holds the provider's e-mail: given the
 	 * profile, it answers the fields of the new user (no password, no `active`).
@@ -122,3 +126,33 @@ export interface SocialConfig {
 	 */
 	readonly freshWithin?: Duration;
 }
+
+/** The providers named in the configuration; `resolveProvider` may add more. */
+interface StaticProviders extends SocialOptions {
+	/**
+	 * The providers, by the application's name for each: lowercase letters,
+	 * digits and `-`, starting with a letter, at most 32 characters.
+	 */
+	readonly providers: { readonly [name: string]: SocialProvider };
+	readonly resolveProvider?: SocialProviderResolver;
+}
+
+/** Providers known only at request time: `providers` may be left out. */
+interface ResolvedProviders extends SocialOptions {
+	readonly providers?: { readonly [name: string]: SocialProvider };
+	/**
+	 * Answers the provider named `name`, **after** the static `providers` (a name
+	 * listed there wins) and only for a name that fits the provider-name pattern.
+	 * `null` is `SOCIAL_PROVIDER_UNKNOWN`; a throw — a `StoreFailure` included —
+	 * propagates untouched. The answer is checked like a static provider.
+	 * Called at `start`, `link` and again at `complete`, so a provider removed
+	 * in between refuses the callback.
+	 */
+	readonly resolveProvider: SocialProviderResolver;
+}
+
+/**
+ * Social sign-in for one user type. The type must have an e-mail field, and
+ * names its providers in `providers`, in `resolveProvider`, or both.
+ */
+export type SocialConfig = StaticProviders | ResolvedProviders;

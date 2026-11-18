@@ -12,6 +12,7 @@ import { issueOneTime } from '../one-time';
 import { mintSecret } from '../secrets';
 import type { SocialFlowStart } from '../types';
 import { socialCookie } from './cookie';
+import { findProvider } from './find-provider';
 import { MAX_FLOW, packFlow } from './flow-cookie-value';
 import { bindingOf, deriveFlow, type FlowMeta } from './flow-secret';
 import { callProvider } from './provider-call';
@@ -35,8 +36,8 @@ export async function beginFlow(
 	},
 ): Promise<SocialFlowStart> {
 	const { provider, returnTo, userId, stepUp, where } = flow;
-	const configured = type.social?.providers.get(provider);
-	if (configured === undefined) throw unknownProvider(provider, where);
+	const configured = await findProvider(type.social, provider);
+	if (configured === null) throw unknownProvider(provider, where);
 
 	if (stepUp !== null && configured.supportsStepUp !== true) {
 		throw new TypeError(

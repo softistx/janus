@@ -5,10 +5,11 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
+- **OIDC connections at runtime** — create and drop `oidcProvider` connections from stored configuration without a restart, with claim mapping and home-realm discovery by e-mail domain, for enterprise identity providers. [#509](https://github.com/softistx/nxgt-janus/issues/509) The core's `social.resolveProvider` seam comes first.
+
 ## Next
 
 - **GitHub Enterprise Server** — a base URL option on `github()`, for GitHub on your own domain.
-- **OIDC connections at runtime** — create and drop `oidcProvider` connections from stored configuration without a restart, with claim mapping and home-realm discovery by e-mail domain, for enterprise identity providers. [#509](https://github.com/softistx/nxgt-janus/issues/509)
 - **A userinfo fallback for `oidcProvider`** — read the account from the userinfo endpoint when the ID token carries no `email`, for providers that keep claims there.
 
 ## Later
