@@ -12,6 +12,7 @@ import {
 import { deviceHint } from '../devices';
 import { passwordChanged } from '../password-written';
 import { openSession } from '../sessions';
+import { AMR } from '../sessions/amr';
 import type {
 	PasswordApi,
 	SignInOptions,
@@ -49,7 +50,7 @@ export function passwordFlows(
 					checkPassword(type, undefined as unknown as string, where);
 				}
 				const record = await insert(context, type, input, where);
-				return openSession(context, type, record, device, true);
+				return openSession(context, type, record, device, true, AMR.password);
 			},
 			{
 				prepare: (input: Input & { readonly password: string }) =>

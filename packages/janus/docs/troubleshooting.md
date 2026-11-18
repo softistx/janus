@@ -18,6 +18,9 @@ How the messages are shaped:
 
 ## Index
 
+**Sessions**
+- [`session.amr` is `[]`](#sessionamr-is---or-ismultifactor-is-false)
+
 **Background work**
 - [`<name> failed in the background: <error>`](#name-failed-in-the-background-error)
 
@@ -258,6 +261,16 @@ How the messages are shaped:
 - [`consumeToken for a verifyEmail token redeemed as changeEmail`, in `tokens.changeEmailKind`](#consumetoken-for-a-verifyemail-token-redeemed-as-changeemail-in-tokenschangeemailkind)
 
 ---
+
+## Sessions
+
+### `session.amr` is `[]` or `isMultiFactor` is false
+
+A session stored before `amr` existed reads `amr: []`, and `signInProven` records
+nothing (the proof is the application's). A step-up adds its methods, so the
+session reads right after the user proves again. A custom store must write and
+read `SessionRecord.amr` and honour the third argument of `reauthenticateSession`
+(the conformance case `sessions.amr` checks it).
 
 ## Background work
 

@@ -10,7 +10,15 @@ import type { SessionRecord } from '../port/types/sessions';
 import type { ApiKey } from './api-keys';
 
 /** A session, as application code sees it: everything but the token's hash. */
-export type Session = Omit<SessionRecord, 'tokenHash'>;
+export type Session = Omit<SessionRecord, 'tokenHash' | 'amr'> & {
+	/**
+	 * The RFC 8176 methods proved: at the sign-in, extended by each step-up.
+	 * `[]` for a session stored before this field existed. With
+	 * `authenticatedAt`, the time of the last proof, what an OAuth approval
+	 * needs for `amr`, `acr` and `auth_time`.
+	 */
+	readonly amr: readonly string[];
+};
 
 /** Who a request belongs to. */
 export interface Authenticated<U> {

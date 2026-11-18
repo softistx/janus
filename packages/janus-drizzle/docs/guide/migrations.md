@@ -632,6 +632,20 @@ A name with accents or full-width letters that NFKC changes is better
 backfilled with a script that calls the same folding as the core, through
 `auth.update` of each user's name.
 
+### To 0.25: the methods a session proved
+
+**A migration is required**, because the adapter now reads and writes the
+column: `sessions` gains a nullable `amr` (`text[]`, the RFC 8176 methods the
+session proved, `session.amr` in `@softistx/janus`). It is additive: no row is
+rewritten, and existing sessions read `amr: []`.
+
+```sql
+ALTER TABLE "sessions" ADD COLUMN "amr" text[];
+```
+
+Until it is applied, every session call fails with `STORE_FAILED`, caused by
+`column "amr" does not exist`: apply it before deploying the new code.
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays

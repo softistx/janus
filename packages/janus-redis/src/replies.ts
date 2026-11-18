@@ -47,6 +47,10 @@ export function toSession(reply: unknown, call: Call): SessionRecord | null {
 		...(read.optional('lastUsedAt') === ''
 			? {}
 			: { lastUsedAt: read.date('lastUsedAt') }),
+		// Space-separated; RFC 8176 values hold no space. Absent reads as none.
+		...(read.optional('amr') === ''
+			? {}
+			: { amr: read.optional('amr').split(' ') }),
 	};
 }
 

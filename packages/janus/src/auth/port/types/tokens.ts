@@ -57,7 +57,9 @@ export interface TokenRecord {
 	/**
 	 * The e-mail the token was sent to — the one a verification marks
 	 * verified; for `changeEmail`, the new address the user will hold.
-	 * `''` for a second-factor challenge, which nothing was sent for.
+	 * For a second-factor challenge, which nothing was sent for, the methods
+	 * the first factor proved, space-separated (`''` for none): free text, kept
+	 * verbatim, for the session to open with.
 	 */
 	readonly address: string;
 	/**

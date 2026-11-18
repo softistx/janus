@@ -18,6 +18,7 @@ import { type DeviceHint, reportNewDevice } from '../devices';
 import { heldByPassword } from '../password-written';
 import type { UserRecord } from '../port/types';
 import { isActive } from '../second-factor/factor';
+import { AMR } from '../sessions/amr';
 import { countSignInAttempt, restartSignInCount } from '../sign-in-attempts';
 import type { SignInResult } from '../types';
 import { byLogin } from './by-login';
@@ -77,7 +78,7 @@ export async function signIn(
 		await restartSignInCount(context, type, record, where);
 	}
 	const verified = await rehashed(context, record, String(password));
-	const result = await finish(verified, where, device);
+	const result = await finish(verified, where, device, AMR.password);
 	// A password written while this sign-in ran ends it: the password
 	// verified above is no longer the user's.
 	if (

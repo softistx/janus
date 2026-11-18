@@ -71,13 +71,18 @@ export function sessionStore(
 				return written === null ? null : out(written);
 			}),
 
-		reauthenticateSession: (id, at) =>
+		reauthenticateSession: (id, at, amr) =>
 			run$('reauthenticateSession', async () => {
 				// The same filter as an extension's: a confirmation racing a
 				// revocation matches nothing.
 				const written = await collection.raw.findOneAndUpdate(
 					{ _id: keyOf(partition, id), revokedAt: null },
-					{ $set: { authenticatedAt: at } },
+					{
+						$set:
+							amr === undefined
+								? { authenticatedAt: at }
+								: { authenticatedAt: at, amr: [...amr] },
+					},
 					{ returnDocument: 'after' },
 				);
 				return written === null ? null : out(written);

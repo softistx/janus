@@ -39,8 +39,11 @@ export function memorySessionStore(): SessionStore {
 			});
 		},
 
-		async reauthenticateSession(id, at) {
-			return standingWrite(index, id, { authenticatedAt: new Date(at) });
+		async reauthenticateSession(id, at, amr) {
+			return standingWrite(index, id, {
+				authenticatedAt: new Date(at),
+				...(amr === undefined ? {} : { amr: [...amr] }),
+			});
 		},
 
 		async revokeSession(id, at) {
@@ -106,7 +109,7 @@ function standingWrite(
 	id: SessionId,
 	patch: Pick<
 		Partial<SessionRecord>,
-		'expiresAt' | 'authenticatedAt' | 'lastUsedAt'
+		'expiresAt' | 'authenticatedAt' | 'lastUsedAt' | 'amr'
 	>,
 ): SessionRecord | null {
 	const stored = byId.get(id);

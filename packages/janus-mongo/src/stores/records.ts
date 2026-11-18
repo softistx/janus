@@ -123,6 +123,7 @@ export function toSessionDocument(record: SessionRecord): SessionDocument {
 		...(record.lastUsedAt === undefined
 			? {}
 			: { lastUsedAt: record.lastUsedAt }),
+		...(record.amr === undefined ? {} : { amr: [...record.amr] }),
 	};
 }
 
@@ -139,6 +140,7 @@ export function toSession(document: SessionDocument): SessionRecord {
 		...(document.lastUsedAt === undefined
 			? {}
 			: { lastUsedAt: document.lastUsedAt }),
+		...(document.amr === undefined ? {} : { amr: [...document.amr] }),
 	};
 }
 

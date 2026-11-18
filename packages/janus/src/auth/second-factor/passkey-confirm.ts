@@ -5,9 +5,15 @@ import { deviceHint, reportNewDevice } from '../devices';
 import { acceptAssertion } from '../passkeys/assert';
 import { requirePasskeys } from '../passkeys/wiring';
 import { openSession } from '../sessions';
+import { AMR } from '../sessions/amr';
 import { restartSignInCount } from '../sign-in-attempts';
 import type { SignedIn, SignInOptions } from '../types';
-import { openChallenge, refuseCode, spendChallenge } from './redeem';
+import {
+	openChallenge,
+	refuseCode,
+	secondFactorAmr,
+	spendChallenge,
+} from './redeem';
 
 /**
  * Redeems `signIn`'s challenge with a passkey instead of a code.
@@ -52,7 +58,14 @@ export async function confirmWithPasskey(
 	await spendChallenge(context, opened.secret, where);
 	// The sign-in is complete: the password's count starts again.
 	await restartSignInCount(context, type, record, where);
-	const signedIn = await openSession(context, type, record, device);
+	const signedIn = await openSession(
+		context,
+		type,
+		record,
+		device,
+		false,
+		secondFactorAmr(opened, AMR.passkeySecondFactor),
+	);
 	await reportNewDevice(context, signedIn);
 	return signedIn;
 }

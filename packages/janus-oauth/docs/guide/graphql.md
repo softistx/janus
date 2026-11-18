@@ -254,6 +254,23 @@ oauthResolvers({
 });
 ```
 
+With `@softistx/janus` 0.70, the session already holds the proof: `ctx.janus.session()` answers `amr` (the methods proved at sign-in and each step-up) and `authenticatedAt` (the last proof).
+
+```ts
+import { isMultiFactor } from '@softistx/janus';
+
+oauthResolvers({
+	oauth,
+	async approveOptions(_approval, ctx) {
+		const session = await ctx.janus.session();
+		if (session === null) return undefined;
+		return { amr: [...session.amr], acr: isMultiFactor(session) ? 'mfa' : 'pwd', authTime: session.authenticatedAt };
+	},
+});
+```
+
+The `acr` strings are yours to choose; map them to what your clients ask for in `acrValues`.
+
 - `amr` must be an array of strings (a `TypeError` otherwise, raised by `approve` after the hook returns, so it is not mapped to a GraphQL error code; see [troubleshooting](../troubleshooting.md#typeerror-approve-amr-must-be-an-array-of-strings)); `acr` a string; `authTime` a `Date`. The type `OAuthApproveOptions` is exported from `@softistx/janus-oauth/graphql`.
 - A thrown error is mapped like `beforeApprove`'s, and the request stays pending.
 
