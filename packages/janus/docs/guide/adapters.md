@@ -518,7 +518,7 @@ read followed by a write: twenty concurrent inserts leave one record.
 `findSocialLink` answers the record or `null`; `listUserSocialLinks` a list,
 `[]` for none; the **optional** `countSocialLinks(provider)` answers how many
 links go through one provider in the store's partition (`0` for none; what
-`auth.social.countLinks` calls, and a store without it makes that call throw);
+`auth.social.countLinks` calls, and a store without it makes that call throw `UNSUPPORTED`);
 `deleteSocialLink(userId, provider, accountId)` is conditional on
 the owner and answers whether it deleted; `deleteUserSocialLinks` answers a
 count, and is what deleting a user calls. The suite's `socialLinks` cases and

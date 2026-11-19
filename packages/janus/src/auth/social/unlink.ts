@@ -1,6 +1,6 @@
 /** `social.unlink` and `social.list`. */
 
-import { SocialError } from '../../errors/janus-error';
+import { SocialError, UnsupportedError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
 import { type Context, findRecord, refId } from '../context';
 import { emit } from '../events';
@@ -72,8 +72,9 @@ export async function countLinks(
 	if (typeof provider !== 'string') return 0;
 	const store = linkStore(context);
 	if (store.countSocialLinks === undefined) {
-		throw new TypeError(
-			'social.countLinks: store.socialLinks.countSocialLinks is missing — add it to the adapter',
+		throw new UnsupportedError(
+			'social.countLinks: store.socialLinks does not implement countSocialLinks — use a store that does, or implement the method',
+			{ slot: 'socialLinks', operation: 'countSocialLinks' },
 		);
 	}
 	return store.countSocialLinks(provider);

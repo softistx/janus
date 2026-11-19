@@ -6,6 +6,7 @@ import {
 	social,
 	verifiedMember,
 } from '../../../test/social';
+import { UnsupportedError } from '../../errors/janus-error';
 import { createMemoryStores } from '../port/memory';
 
 describe('social.countLinks', () => {
@@ -51,6 +52,8 @@ describe('social.countLinks', () => {
 		const error = await rejection(
 			harness.auth.social.countLinks({ provider: 'google' }),
 		);
+		expect(error).toBeInstanceOf(UnsupportedError);
+		expect((error as UnsupportedError).code).toBe('UNSUPPORTED');
 		expect(String(error)).toContain('countSocialLinks');
 	});
 });

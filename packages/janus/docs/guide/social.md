@@ -446,8 +446,8 @@ while it answers more than `0`. It counts in the partition the instance's
 store is bound to (`createMongoStores(db, { partition })`), so one tenant never
 sees another's links. It needs a store that implements the optional
 `countSocialLinks(provider)`: `createMemoryStores()`, `janus-mongo` and
-`janus-drizzle` do; a store without it makes the call throw a `TypeError`
-naming the method.
+`janus-drizzle` do; a store without it makes the call throw `UNSUPPORTED`
+(`UnsupportedError`, `slot` and `operation` set).
 
 `unlink` refuses with `LAST_SIGN_IN_METHOD` (409) when the link is the user's
 only way to sign in. It counts **a password, the user's other links and, on a

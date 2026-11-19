@@ -148,4 +148,13 @@ describe('assertStores', () => {
 			assertStores({ ...createMemoryStores(), passkeys: 1 }, 'janus'),
 		).toThrow('janus: store.passkeys must be a passkey store or absent');
 	});
+
+	it('refuses a countSocialLinks that is not a function', () => {
+		const stores = createMemoryStores();
+		const socialLinks = { ...stores.socialLinks, countSocialLinks: true };
+
+		expect(() => assertStores({ ...stores, socialLinks }, 'janus')).toThrow(
+			'store.socialLinks.countSocialLinks must be a function or absent',
+		);
+	});
 });
