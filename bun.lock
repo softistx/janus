@@ -30,7 +30,7 @@
       "version": "0.25.3",
       "devDependencies": {
         "@electric-sql/pglite": "0.5.16",
-        "@softistx/drizzle": "0.8.0",
+        "@softistx/drizzle": "0.8.1",
         "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
         "@types/pg": "^8.23.1",
@@ -97,7 +97,7 @@
       },
       "devDependencies": {
         "@electric-sql/pglite": "0.5.16",
-        "@softistx/drizzle": "0.8.0",
+        "@softistx/drizzle": "0.8.1",
         "@softistx/janus": "workspace:^",
         "@softistx/janus-drizzle": "workspace:^",
         "@softistx/janus-mongo": "workspace:^",
@@ -848,7 +848,7 @@
 
     "@sindresorhus/merge-streams": ["@sindresorhus/merge-streams@4.0.0", "", {}, "sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ=="],
 
-    "@softistx/drizzle": ["@softistx/drizzle@0.8.0", "https://npm.softistx.com/@softistx/drizzle/-/drizzle-0.8.0.tgz", { "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.4 <2", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-GsxzXyCwzpzH3yq3U5kx9LOhYfxRPHPudCLq5NqQ2rNqwBe6XMwLb2jTQ497LYs1VtpOczQYbgvuidU7vhf+3w=="],
+    "@softistx/drizzle": ["@softistx/drizzle@0.8.1", "https://npm.softistx.com/@softistx/drizzle/-/drizzle-0.8.1.tgz", { "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.4 <2", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-4prdR/csvT+ESTMJ/PdXuG2OXI5jCtjxlTL0tPTilyN8i4pZ4u2obL+h2X+0xcBUdjTgxX95x8E5fcvSMx4HTA=="],
 
     "@softistx/i18n-vue": ["@softistx/i18n-vue@0.5.0", "https://npm.softistx.com/@softistx/i18n-vue/-/i18n-vue-0.5.0.tgz", { "dependencies": { "@formatjs/icu-messageformat-parser": "3.5.20", "intl-messageformat": "12.1.2" }, "peerDependencies": { "@nuxt/kit": "^4.0.0", "nuxt": "^4.0.0", "typescript": "^6.0.3 || ^7.0.0", "vite": ">=5.0.0", "vue": "^3.5.0" } }, "sha512-tHR+gPSPeyYgq3bYJHe/DO6vEZjURjDjmzZYlGJHip04O1TfKWHTTu74YijN7fnV7FJQKN9QdnWq4A1WdT2FAw=="],
 

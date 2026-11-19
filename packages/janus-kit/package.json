@@ -60,7 +60,7 @@
 	},
 	"devDependencies": {
 		"@electric-sql/pglite": "0.5.16",
-		"@softistx/drizzle": "0.8.0",
+		"@softistx/drizzle": "0.8.1",
 		"@softistx/mongo": "^0.30.1",
 		"@softistx/redis": "0.24.0",
 		"@softistx/telemetry": "0.4.2",
