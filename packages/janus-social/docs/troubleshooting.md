@@ -315,6 +315,13 @@ Through the core, `complete` fails as `PROVIDER_ERROR` (`complete: the provider 
 **Why:** a network error or a timeout reached `fetch` (the request timeout, `timeout`, is 10 seconds by default): DNS, an egress firewall, or a `fetch` you passed that rejects. A refusal with a response is `refused`, not this.
 **Fix:** from the server, request the provider's URL by hand. An egress allow-list needs `accounts.google.com`, `oauth2.googleapis.com`, `github.com`, `api.github.com` or `login.microsoftonline.com`, by provider.
 
+For an **OIDC connection**, the default transport connects straight to the addresses the guard checked ([DNS rebinding](guide/oidc-connections.md#dns-rebinding-the-connection-goes-to-the-checked-address)). A server that reaches the internet only through a proxy must name it in `HTTPS_PROXY` (the requests then go through the platform's `fetch`), or pass its own `fetch`:
+
+```ts
+// Behind a proxy the runtime's fetch knows: hand it over, unpinned.
+oidcConnections({ source, redirectUri, fetch: (input, init) => fetch(input, init) });
+```
+
 ## OIDC connections
 
 Records are checked by `checkConnection` (and by `createMemoryConnections`, which calls it); a record with several problems throws **one** `TypeError` with one line per problem, so read every line. Messages name a field and never a value. `"scopes"`, `"pushedAuthorization"`, `"dpop"`, `"acrValues"` and `"maxAge"` of a record read as in the [wiring entries](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces) above, with `checkConnection:` in front. The `oidcConnections(...)` options are checked at construction.
@@ -566,7 +573,7 @@ A process warning (code `JANUS_SOCIAL_CONNECTION_REFUSED`), emitted once per id,
 `PROVIDER_ERROR`, `reason: 'refused'`.
 
 **When:** the first sign-in through a connection, and again once an hour.
-**Why:** besides the causes [above](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable): the document's `issuer` is not byte for byte the record's `issuer` (Entra's `common` endpoint publishes `{tenantid}`); a required member is missing; an `_endpoint` or `_uri` member (`jwks_uri`, `op_policy_uri`, `op_tos_uri`…) fails the URL policy (`http`, a private address, credentials); or `id_token_signing_alg_values_supported` lists `none`. The cause names a guard code when the request itself was refused: `url`, `address`, `redirect`, `content-type` or `oversize`; `dns` is [`unreachable`](#step-the-identity-provider-could-not-be-reached).
+**Why:** besides the causes [above](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable): the document's `issuer` is not byte for byte the record's `issuer` (Entra's `common` endpoint publishes `{tenantid}`); a required member is missing; an `_endpoint` or `_uri` member (`jwks_uri`, `op_policy_uri`, `op_tos_uri`…) fails the URL policy (`http`, a private address, credentials); or `id_token_signing_alg_values_supported` lists `none`. The cause names a guard code when the request itself was refused: `url`, `address` (the host resolves to an address that is not public, or the connection reached an address other than the checked ones), `redirect`, `content-type` or `oversize`; `dns` is [`unreachable`](#step-the-identity-provider-could-not-be-reached).
 **Fix:** open `<issuer>/.well-known/openid-configuration` from the server and compare. A tenant-specific issuer fixes the Entra case. An internal identity provider is refused on purpose: put it behind a public name, or terminate it elsewhere.
 
 ### `the ID token: the identity provider refused or answered something unusable` with `check` in the cause (connections)
