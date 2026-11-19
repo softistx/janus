@@ -1,5 +1,16 @@
 # @nxgt/janus-graphql
 
+## 0.32.0
+
+### Minor Changes
+
+- [#954](https://github.com/softistx/nxgt-janus/pull/954) [`4729f1c`](https://github.com/softistx/nxgt-janus/commit/4729f1c5e7ad4844c10dfd4564cbfbf3fe1d96e7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat: say which second factor opened the session. `secondFactor.confirm` answers `method: 'totp'`, `secondFactor.recover` `method: 'recovery'` and `secondFactor.confirmPasskey` `method: 'passkey'` (new types `SecondFactorProof` and `SecondFactorSignedIn`), so an application can alert on a recovery-code sign-in or record its own `amr` value. The session's `amr` is unchanged and the method is not stored on it. `confirmSecondFactor` and `recoverSecondFactor` in `@softistx/janus-graphql` answer a new `method` field (`totp` or `recovery`) on `SecondFactorSignedIn`, and `confirmSecondFactorPasskey` answers `method: "passkey"` on `PasskeySignedIn` (null after `passkeySignIn`).
+
+### Patch Changes
+
+- Updated dependencies [[`6c8f694`](https://github.com/softistx/nxgt-janus/commit/6c8f694068c68f763329089fb7b35f5a506da395), [`4729f1c`](https://github.com/softistx/nxgt-janus/commit/4729f1c5e7ad4844c10dfd4564cbfbf3fe1d96e7)]:
+  - @softistx/janus@0.76.0
+
 ## 0.31.0
 
 ### Minor Changes

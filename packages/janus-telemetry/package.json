@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-telemetry",
-	"version": "0.19.6",
+	"version": "0.19.7",
 	"description": "Observability for @softistx/janus on @softistx/telemetry: a span per flow, per permission check and per OAuth endpoint, and the security events worth an audit trail — never a login, an e-mail, a password, a session token, a one-time token or a session id",
 	"license": "MIT",
 	"type": "module",

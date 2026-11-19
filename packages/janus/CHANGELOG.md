@@ -1,5 +1,13 @@
 # @nxgt/janus
 
+## 0.76.0
+
+### Minor Changes
+
+- [#956](https://github.com/softistx/nxgt-janus/pull/956) [`6c8f694`](https://github.com/softistx/nxgt-janus/commit/6c8f694068c68f763329089fb7b35f5a506da395) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Passkey step-up for a passkey-only user. With `passkeys: { firstFactor: true }`, `stepUp.request(user, { via: 'passkey' })` and `stepUp.confirmPasskey` no longer need an active TOTP, and when none stands the options ask for user verification and an assertion without it is refused (`CODE_INVALID`). Default behaviour is unchanged: without `firstFactor`, a passkey stays a second factor beside a TOTP and the step-up is `SECOND_FACTOR_NOT_ENROLLED`. Fixes [#951](https://github.com/softistx/nxgt-janus/issues/951).
+
+- [#954](https://github.com/softistx/nxgt-janus/pull/954) [`4729f1c`](https://github.com/softistx/nxgt-janus/commit/4729f1c5e7ad4844c10dfd4564cbfbf3fe1d96e7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat: say which second factor opened the session. `secondFactor.confirm` answers `method: 'totp'`, `secondFactor.recover` `method: 'recovery'` and `secondFactor.confirmPasskey` `method: 'passkey'` (new types `SecondFactorProof` and `SecondFactorSignedIn`), so an application can alert on a recovery-code sign-in or record its own `amr` value. The session's `amr` is unchanged and the method is not stored on it. `confirmSecondFactor` and `recoverSecondFactor` in `@softistx/janus-graphql` answer a new `method` field (`totp` or `recovery`) on `SecondFactorSignedIn`, and `confirmSecondFactorPasskey` answers `method: "passkey"` on `PasskeySignedIn` (null after `passkeySignIn`).
+
 ## 0.75.0
 
 ### Minor Changes

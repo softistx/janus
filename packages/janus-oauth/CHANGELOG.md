@@ -1,5 +1,19 @@
 # @nxgt/janus-oauth
 
+## 0.24.0
+
+### Minor Changes
+
+- [#958](https://github.com/softistx/nxgt-janus/pull/958) [`f8a1484`](https://github.com/softistx/nxgt-janus/commit/f8a14846610a403f4c8e12271939f2a4e052e404) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `accessTokens.claims` hook context gains the grant's optional `authTime`, `acr` and `amr`, so a JWT access token can carry `auth_time`, `acr` and `amr` (RFC 9068, RFC 9470). They are not added by default, so existing tokens do not change. Fixes [#952](https://github.com/softistx/nxgt-janus/issues/952).
+
+- [#957](https://github.com/softistx/nxgt-janus/pull/957) [`2b35c41`](https://github.com/softistx/nxgt-janus/commit/2b35c4142ab0890837cd6d6820414285a4290afd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `oauth.deny(requestId, { error, description })` refuses a pending authorization request with `unmet_authentication_requirements` (RFC 9470, OpenID Connect Core) or another authorization error, redirecting to the client with that error, `state` and `iss`. The default stays `access_denied`. Exports `DenyOptions` and `DenyError`.
+
+### Patch Changes
+
+- Updated dependencies [[`6c8f694`](https://github.com/softistx/nxgt-janus/commit/6c8f694068c68f763329089fb7b35f5a506da395), [`4729f1c`](https://github.com/softistx/nxgt-janus/commit/4729f1c5e7ad4844c10dfd4564cbfbf3fe1d96e7)]:
+  - @softistx/janus@0.76.0
+  - @softistx/janus-graphql@0.32.0
+
 ## 0.23.8
 
 ### Patch Changes
