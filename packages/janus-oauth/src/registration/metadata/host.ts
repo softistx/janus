@@ -40,12 +40,21 @@ export async function systemResolve(
 	);
 }
 
-/** Refuses a host that is, or resolves to, a non-public address, or a local name. */
+/** Whether the URL's port is one of `allowed`; a URL without a port is on 443. */
+export function portAllowed(url: URL, allowed: readonly number[]): boolean {
+	return allowed.includes(url.port === '' ? 443 : Number(url.port));
+}
+
+/**
+ * Refuses a host that is, or resolves to, a non-public address, or a local
+ * name. Answers the addresses that passed, for the transport to connect to:
+ * none when `resolve` is `false` and the host is a name.
+ */
 export async function checkHost(
 	clientId: string,
 	hostname: string,
 	resolve: Resolver,
-): Promise<void> {
+): Promise<readonly string[]> {
 	const literal = hostname.startsWith('[') || /^[\d.]+$/.test(hostname);
 	if (literal) {
 		if (!isPublicAddress(hostname)) {
@@ -55,7 +64,7 @@ export async function checkHost(
 				'the host is a non-public address',
 			);
 		}
-		return;
+		return [hostname.replace(/^\[|\]$/g, '')];
 	}
 	if (internalName(hostname)) {
 		throw new ClientMetadataError(
@@ -64,7 +73,7 @@ export async function checkHost(
 			'the host is a local name',
 		);
 	}
-	if (resolve === false) return;
+	if (resolve === false) return [];
 	let addresses: readonly string[];
 	try {
 		addresses = await resolve(hostname);
@@ -89,4 +98,5 @@ export async function checkHost(
 			'the host resolves to a non-public address',
 		);
 	}
+	return addresses;
 }

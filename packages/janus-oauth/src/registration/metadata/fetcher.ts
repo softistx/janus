@@ -4,21 +4,30 @@ import { type CacheRules, freshnessMs } from '../cache-control';
 import { ClientMetadataError } from '../errors';
 import { systemResolve } from './host';
 import { type LoadContext, loadDocument } from './load';
+import { type CheckedAddresses, defaultTransport } from './pinned';
 import { metadataUrl } from './url';
 
 export interface OAuthMetadataDocumentOptions {
 	/**
-	 * The transport. Default: the global `fetch`. It is called with
-	 * `redirect: 'manual'` and an abort signal; a 3xx answer is refused
-	 * whatever it does with them. Inject one to test, or one that pins the
-	 * connection to the address that was checked.
+	 * The transport. Default: an HTTPS request to one of the addresses that
+	 * passed the check (the host name is kept for SNI, the certificate and
+	 * `Host`), so the name is not resolved a second time. An injected one is
+	 * called with `redirect: 'manual'` and an abort signal (a 3xx answer is
+	 * refused whatever it does with them), and with the checked addresses as
+	 * `checked.addresses`: connect to one of them, since a `fetch` by URL
+	 * resolves the name again. Inject one to test, or to go through a proxy.
 	 */
-	readonly fetch?: (input: string, init: RequestInit) => Promise<Response>;
+	readonly fetch?: (
+		input: string,
+		init: RequestInit,
+		checked: CheckedAddresses,
+	) => Promise<Response>;
 	/**
 	 * The addresses a host name resolves to, all of which must be public.
 	 * Default: the system resolver (`dns.lookup`, every address). `false`
-	 * skips the check, for a `fetch` that refuses private addresses itself
-	 * (a pinned connection); an address written in the URL is always checked.
+	 * skips the check, for a `fetch` that refuses private addresses itself;
+	 * the transport then gets no address, and the default one falls back to
+	 * the global `fetch`. An address written in the URL is always checked.
 	 */
 	readonly resolve?: ((hostname: string) => Promise<readonly string[]>) | false;
 	/**
@@ -27,6 +36,11 @@ export interface OAuthMetadataDocumentOptions {
 	 * to an allowed host too.
 	 */
 	readonly allowHosts?: readonly string[];
+	/**
+	 * Only these ports may serve a document; a URL without a port is on 443.
+	 * Default: any port. `[443]` keeps the fetch to the standard HTTPS port.
+	 */
+	readonly allowPorts?: readonly number[];
 	/** Default `3000`: the whole fetch, resolution and body included. */
 	readonly timeoutMs?: number;
 	/** Default `5120` (5 KB): the body is cut off, and refused, past this. */
@@ -48,17 +62,18 @@ export type ClientMetadataFetcher = (
  *
  * What it refuses, each with a `ClientMetadataError` reason: a `client_id`
  * that is not a canonical `https:` URL with a path; a host outside
- * `allowHosts`; a host written as, or resolving to, a loopback, private,
+ * `allowHosts`; a port outside `allowPorts`; a host written as, or resolving to, a loopback, private,
  * link-local or otherwise non-public address, or a name kept for local use;
  * a redirect; a non-2xx answer; a body that is not JSON, or longer than
  * `maxBytes`; more time than `timeoutMs`; a document whose `client_id` is not
  * its URL, whose redirect URIs break the redirect URI rules, or that wants a
  * client secret.
  *
- * **Name resolution and the connection are two steps**: with the default
- * transport a host that answers differently the second time (DNS
- * rebinding) is not caught. Close it with an injected `fetch` that connects
- * to the checked address and `resolve: false`, or restrict `allowHosts`.
+ * **The connection goes to a checked address**: the default transport
+ * connects to one of the addresses the check accepted, so a host that
+ * answers differently a second time (DNS rebinding) is not reached. An
+ * injected `fetch` gets those addresses and must do the same; with
+ * `resolve: false` nothing is checked for a host name and nothing is pinned.
  */
 export function createClientMetadataFetcher(
 	options: OAuthMetadataDocumentOptions = {},
@@ -69,16 +84,25 @@ export function createClientMetadataFetcher(
 		defaultMs: parseDuration(options.defaultTtl ?? '1h', 'defaultTtl'),
 		maxMs: parseDuration(options.maxTtl ?? '24h', 'maxTtl'),
 	};
+	const badPort = (options.allowPorts ?? []).find(
+		(port) => !Number.isInteger(port) || port < 1 || port > 65535,
+	);
+	if (badPort !== undefined) {
+		throw new TypeError(
+			`metadata documents: allowPorts holds ${badPort}, not a port (1 to 65535)`,
+		);
+	}
 	if (!(timeoutMs > 0) || !(maxBytes > 0)) {
 		throw new TypeError(
 			'metadata documents: timeoutMs and maxBytes must be positive',
 		);
 	}
 	const context: LoadContext = {
-		send: options.fetch ?? ((input, init) => fetch(input, init)),
+		send: options.fetch ?? defaultTransport(),
 		resolve:
 			options.resolve === false ? false : (options.resolve ?? systemResolve),
 		allowHosts: options.allowHosts,
+		allowPorts: options.allowPorts,
 		maxBytes,
 	};
 

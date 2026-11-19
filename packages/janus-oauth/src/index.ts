@@ -131,6 +131,7 @@ export type {
 	OAuthRegisteredClient,
 } from './registration/dynamic';
 export {
+	type CheckedAddresses,
 	ClientMetadataError,
 	type ClientMetadataFetcher,
 	createClientMetadataFetcher,

@@ -126,16 +126,17 @@ cannot be used to probe your network (`OAuthError.cause` holds the reason).
 | --- | --- |
 | The `client_id` is a canonical `https:` URL with a path, no fragment, credentials or dot segments, at most 2048 characters | `invalid_client_id` |
 | Optional `allowHosts`: exact names, or `*.example.com` for subdomains | `host_not_allowed` |
+| Optional `allowPorts`: the ports a document may be served on (a URL without a port is on 443). Default: any port | `port_not_allowed` |
 | The host is not a public address: written as, or resolving to, a loopback, private, link-local (cloud metadata), CGNAT, multicast, documentation or reserved address (IPv4 and IPv6, including IPv4-mapped, NAT64 and 6to4 forms), or a name kept for local use (`localhost`, `.local`, `.internal`, a single label). Every address a name resolves to must be public | `blocked_address`, `unresolvable` |
 | No redirect is followed: any 3xx answer is refused | `redirect` |
 | The answer is `200` with `application/json` | `status`, `content_type` |
 | The body is at most 5 KB, counted in bytes, and reading stops there | `too_large` |
 | The whole fetch (resolution included) takes at most 3 s, then the request is aborted | `timeout` |
-| The transport itself fails (`fetch` rejects) | `network` |
+| The transport itself fails: no checked address answers, the certificate is not the host's, or an injected `fetch` rejects | `network` |
 | The document is a JSON object whose `client_id` is exactly its URL, with 1 to 20 redirect URIs that follow the rules, no `token_endpoint_auth_method` but `none`, and a `client_name` that is short text | `invalid_json`, `client_id_mismatch`, `invalid_document` |
 
-Tune the fetch with `metadataDocuments: { allowHosts, timeoutMs, maxBytes,
-defaultTtl, maxTtl, fetch, resolve }`.
+Tune the fetch with `metadataDocuments: { allowHosts, allowPorts, timeoutMs,
+maxBytes, defaultTtl, maxTtl, fetch, resolve }`.
 
 ### Caching
 
@@ -152,16 +153,57 @@ not cached, and `no-store` documents are fetched every time: **rate limit
 your `authorize` route**, since each call with a new URL `client_id` makes an
 outbound request (3 s and 5 KB at most). A `client_id` is compared as written,
 so `https://EXAMPLE.com/x` and `https://example.com/x` are two clients, and a
-non-default port is allowed.
+non-default port is allowed unless `allowPorts` says otherwise.
 
-### Name resolution is not the connection
+### The connection goes to a checked address
 
-The default check resolves the host name, then `fetch` resolves it again to
-connect. A host that answers differently the second time (DNS rebinding) is not
-caught. Close that window one of two ways: `allowHosts`, to a few hosts you
-trust; or inject a transport that connects only to an address it checked
-(`fetch`, with `resolve: false` once it does the check itself). An address
-written in the URL is always checked, whatever `resolve` is.
+The check resolves the host name once, and the default transport connects to
+one of the addresses that passed (each in turn until one answers). The host
+name is kept for SNI, certificate validation and the `Host` header, and the
+name is never resolved a second time: a host that answers a public address to
+the check and a private one afterwards (DNS rebinding) is not reached. The
+default transport is `node:https`, so it works on Bun and Node and does not go
+through the global `fetch` (a `fetch` you stubbed globally no longer sees it;
+inject `fetch` instead).
+
+A `fetch` you inject is handed those addresses as a third argument,
+`checked.addresses` (the type is `CheckedAddresses`), and must connect to one
+of them: calling `fetch(url)` resolves the name again and reopens the window.
+
+```ts
+import type { CheckedAddresses } from '@softistx/janus-oauth';
+
+registration: {
+	metadataDocuments: {
+		// Your own client, pinned: connect to checked.addresses[0], with the
+		// URL's host name for SNI, the certificate and Host.
+		fetch: (url: string, init: RequestInit, checked: CheckedAddresses) =>
+			myPinnedRequest(url, init, checked.addresses),
+	},
+},
+```
+
+With `resolve: false` no name is resolved, `checked.addresses` is empty for a
+host name, and the default transport falls back to the global `fetch`: use it
+only with an injected transport that refuses private addresses itself, or
+behind an egress proxy that does. An address written in the URL is always
+checked, whatever `resolve` is.
+
+### Ports
+
+A `client_id` may name any port, so an anonymous caller chooses the port the
+server connects to (on a public address only). Keep the fetch to the standard
+HTTPS port, or to the few you expect, with `allowPorts`:
+
+```ts
+registration: {
+	metadataDocuments: { allowPorts: [443] }, // a URL without a port is on 443
+},
+```
+
+A port outside the list is refused before anything is resolved
+(`port_not_allowed`). The default allows any port, as before; an entry that is
+not an integer from 1 to 65535 is a wiring `TypeError`.
 
 ### Testing
 
@@ -170,7 +212,7 @@ Inject both, so no spec touches the network:
 ```ts
 const url = 'https://app.example/oauth/client.json';
 const callback = 'https://app.example/callback';
-// `fetch` receives (url: string, init: RequestInit).
+// `fetch` receives (url: string, init: RequestInit, checked: CheckedAddresses).
 registration: {
 	metadataDocuments: {
 		resolve: async () => ['93.184.216.34'],
