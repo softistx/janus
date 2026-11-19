@@ -2903,7 +2903,7 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and forty-seven plausible mistakes, three hundred and forty-seven refused at compile time — and
+**Three hundred and forty-eight plausible mistakes, three hundred and forty-eight refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per

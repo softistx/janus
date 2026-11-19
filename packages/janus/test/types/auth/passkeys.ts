@@ -222,10 +222,10 @@ async function passkeyMistakes() {
 	await withPasskeys.passkeys.signInOptions();
 
 	// ── 175b. A sign-in guard that is not a function ──────────────────────
-	// @ts-expect-error the guard is a function of the user: `guard: (user) => { … }`
 	await firstFactor.passkeys.signIn(
 		'challenge',
 		{ anything: true },
+		// @ts-expect-error the guard is a function of the user: `guard: (user) => { … }`
 		{ guard: 'no' },
 	);
 }
