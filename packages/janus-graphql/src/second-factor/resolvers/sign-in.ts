@@ -16,8 +16,13 @@ function signedIn(
 	request: Request,
 	done: SignedIn<AnyUser>,
 	recoveryCodesLeft: number | null,
+	method: SignedInOut['method'],
 ): SignedInOut {
-	return { ...signedInAnswer(deps, request, done), recoveryCodesLeft };
+	return {
+		...signedInAnswer(deps, request, done),
+		recoveryCodesLeft,
+		method,
+	};
 }
 
 /** `confirmSecondFactor`: redeems a sign-in's challenge with the app's code. */
@@ -36,7 +41,7 @@ export function confirmSecondFactor(
 					: { device: deviceOf(request, deps.device) },
 			)
 			.then(undefined, rethrown);
-		return signedIn(deps, request, done, null);
+		return signedIn(deps, request, done, null, 'totp');
 	};
 }
 
@@ -56,6 +61,6 @@ export function recoverSecondFactor(
 					: { device: deviceOf(request, deps.device) },
 			)
 			.then(undefined, rethrown);
-		return signedIn(deps, request, done, done.recoveryCodesLeft);
+		return signedIn(deps, request, done, done.recoveryCodesLeft, 'recovery');
 	};
 }

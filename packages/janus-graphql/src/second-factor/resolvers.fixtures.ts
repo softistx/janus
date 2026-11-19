@@ -61,8 +61,8 @@ export const REGENERATE = `mutation($c: String!) { regenerateRecoveryCodes(code:
 export const DISABLE = `mutation($c: String!) { disableSecondFactor(code: $c) }`;
 export const STATUS = `{ secondFactor { enabled recoveryCodesLeft } }`;
 export const SIGN_IN = `mutation($e: String!, $p: String!) { signIn(email: $e, password: $p) { __typename ... on JanusSecondFactorChallenge { challenge expiresAt methods passkeyOptions } ... on SecondFactorSignedIn { userId token } } }`;
-export const CONFIRM = `mutation($c: String!, $k: String!) { confirmSecondFactor(challenge: $c, code: $k) { token userId expiresAt newDevice recoveryCodesLeft user { email } } }`;
-export const RECOVER = `mutation($c: String!, $k: String!) { recoverSecondFactor(challenge: $c, recoveryCode: $k) { token userId recoveryCodesLeft } }`;
+export const CONFIRM = `mutation($c: String!, $k: String!) { confirmSecondFactor(challenge: $c, code: $k) { token userId expiresAt newDevice recoveryCodesLeft method user { email } } }`;
+export const RECOVER = `mutation($c: String!, $k: String!) { recoverSecondFactor(challenge: $c, recoveryCode: $k) { token userId recoveryCodesLeft method } }`;
 export const REQUEST_STEP_UP = `mutation { requestStepUp { via challenge expiresAt } }`;
 export const CONFIRM_STEP_UP = `mutation($c: String!, $k: String!) { confirmStepUp(challenge: $c, code: $k) { confirmedAt confirmedUntil } }`;
 

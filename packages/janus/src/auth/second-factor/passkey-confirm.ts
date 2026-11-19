@@ -7,7 +7,7 @@ import { requirePasskeys } from '../passkeys/wiring';
 import { openSession } from '../sessions';
 import { AMR } from '../sessions/amr';
 import { restartSignInCount } from '../sign-in-attempts';
-import type { SignedIn, SignInOptions } from '../types';
+import type { SecondFactorSignedIn, SignInOptions } from '../types';
 import {
 	openChallenge,
 	refuseCode,
@@ -35,7 +35,7 @@ export async function confirmWithPasskey(
 		readonly options: SignInOptions | undefined;
 	},
 	at: At,
-): Promise<SignedIn<AnyUser>> {
+): Promise<SecondFactorSignedIn<AnyUser, 'passkey'>> {
 	const where = at('secondFactor.confirmPasskey');
 	// Before any attempt is counted: a wiring mistake costs the user nothing.
 	requirePasskeys(context, where);
@@ -67,5 +67,5 @@ export async function confirmWithPasskey(
 		secondFactorAmr(opened, AMR.passkeySecondFactor),
 	);
 	await reportNewDevice(context, signedIn);
-	return signedIn;
+	return { ...signedIn, method: 'passkey' };
 }

@@ -8,7 +8,7 @@
 
 import type { Id } from '../../ids/id';
 import type { Authenticated } from './session';
-import type { SignedIn, SignInOptions } from './sign-in';
+import type { SecondFactorSignedIn, SignedIn, SignInOptions } from './sign-in';
 import type { UserRef } from './user';
 
 /**
@@ -211,6 +211,6 @@ export interface PasskeySignInApi<U> {
 			challenge: string,
 			assertion: unknown,
 			options?: SignInOptions,
-		): Promise<SignedIn<U>>;
+		): Promise<SecondFactorSignedIn<U, 'passkey'>>;
 	};
 }

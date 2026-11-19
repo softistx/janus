@@ -752,9 +752,9 @@ const { recoveryCodes } = await auth.secondFactor.activate(user, code); // the f
 const result = await auth.signIn({ email, password });
 if (result.status === 'secondFactor') {
 	// no session yet: keep result.challenge for the next request — never in a URL or a log
-	const signedIn = await auth.secondFactor.confirm(result.challenge, code); // { status: 'signedIn', … }
+	const signedIn = await auth.secondFactor.confirm(result.challenge, code); // { status: 'signedIn', method: 'totp', … }
 	// phone gone? a recovery code instead, spent once:
-	// await auth.secondFactor.recover(result.challenge, recoveryCode) // { …, recoveryCodesLeft: 9 }
+	// await auth.secondFactor.recover(result.challenge, recoveryCode) // { method: 'recovery', recoveryCodesLeft: 9, … }
 }
 
 await auth.secondFactor.recoveryCodesLeft(user);             // 9, or null without an active factor
@@ -786,6 +786,12 @@ Sealing a secret of your own with the same keys? `sealerFor(keys, 'integration-k
   (`secondFactor.challenge`) and takes five attempts: a wrong code is
   `CODE_INVALID` with `attemptsLeft`, and the fifth spends the challenge. A
   code is accepted once, so a replay is `CODE_INVALID` too.
+- **Which proof opened the session.** `confirm` answers `method: 'totp'`,
+  `recover` `method: 'recovery'` and `confirmPasskey` `method: 'passkey'`
+  (`SecondFactorProof`), so an application can alert on a recovery-code
+  sign-in or record its own `amr` value. The session's `amr` is unchanged
+  (`otp`, `mfa` for both codes) and the method is not stored on the session:
+  read it from the result.
 - **Recovery codes, for a lost phone.** `activate` answers a
   `RecoveryCodesIssued` — `{ user, recoveryCodes }`, ten single-use codes,
   shown once, stored only as keyed hashes. `recover(challenge, code)` redeems a

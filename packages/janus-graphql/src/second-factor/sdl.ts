@@ -103,6 +103,12 @@ type SecondFactorSignedIn {
 	\`confirmSecondFactor\`.
 	"""
 	recoveryCodesLeft: Int
+	"""
+	The proof that completed the sign-in: \`totp\` after
+	\`confirmSecondFactor\`, \`recovery\` after \`recoverSecondFactor\`. The
+	session's \`amr\` is the same for both, so this tells them apart.
+	"""
+	method: String!
 }
 
 """
