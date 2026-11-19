@@ -93,6 +93,11 @@ export async function buildAccess(
 							scopes: accessScopes,
 							audience: basis.resource,
 							authorizationDetails: structuredClone([...accessDetails]),
+							...(basis.authTime === undefined
+								? {}
+								: { authTime: new Date(basis.authTime.getTime()) }),
+							...(basis.acr === undefined ? {} : { acr: basis.acr }),
+							...(basis.amr === undefined ? {} : { amr: [...basis.amr] }),
 						})),
 						...(basis.jkt === undefined ? {} : { cnf: { jkt: basis.jkt } }),
 						...(basis.actor === undefined

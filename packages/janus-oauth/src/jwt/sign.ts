@@ -66,6 +66,15 @@ export interface AccessTokenClaimsContext {
 	 * the claim itself.
 	 */
 	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
+	/**
+	 * When the user last proved who they are, as the grant carries it (the
+	 * ID token's `auth_time`). Absent when the approval gave none. A copy.
+	 */
+	readonly authTime?: Date;
+	/** The Authentication Context Class Reference reached (`acr`); absent when none. */
+	readonly acr?: string;
+	/** The authentication methods used (`amr`), in order; absent when none. A copy. */
+	readonly amr?: readonly string[];
 }
 
 /**
