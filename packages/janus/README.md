@@ -331,7 +331,7 @@ read it. Where you do show a total, ask for it apart: `auth.count()`, or
 [users](docs/guide/users.md#searching-by-e-mail-prefix)), and `namePrefix` the
 same way for the display name
 ([users](docs/guide/users.md#searching-by-display-name)). `nextCursor` is `string | null` with no `undefined`, so `while (cursor)`
-is the loop.
+is the loop. A page may come back short, even empty, with a `nextCursor`: follow it until it is `null`.
 
 `fixedClock` is **shipped, not test-only** — testing session expiry needs it, and
 so do your own tests.

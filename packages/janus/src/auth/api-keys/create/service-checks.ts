@@ -5,8 +5,9 @@ import {
 	ApiKeyLimitError,
 } from '../../../errors/janus-error';
 import { isStorable } from '../../../stores/storable';
-import { isBound } from '../shape';
-import { checkLifetime, type Settings } from './checks';
+import type { CreateServiceKeyInput } from '../../types';
+import { checkScopes, isBound } from '../shape';
+import { checkLifetime, checkName, type Settings } from './checks';
 
 export const WHERE = 'apiKeys.createService';
 const DETAILS_MAX = 4000;
@@ -70,4 +71,22 @@ export function checkDetails(
 		throw refuse();
 	}
 	return JSON.parse(json) as Record<string, unknown>;
+}
+
+/** The name, owner, scopes, lifetime and details of a service key, checked in that order. */
+export function checkServiceInput(
+	settings: Settings,
+	input: CreateServiceKeyInput<string | number> | undefined,
+) {
+	const name = checkName(input?.name);
+	const owner = checkOwner(input?.owner);
+	const scopes = checkScopes(input?.scopes, WHERE);
+	if (scopes === undefined) {
+		throw new ApiKeyInvalidError(`${WHERE}: a service key needs scopes`, {
+			field: 'scopes',
+		});
+	}
+	const lifetimeMs = checkServiceLifetime(settings, input?.lifetime);
+	const details = checkDetails(input?.details);
+	return { name, owner, scopes, lifetimeMs, details };
 }

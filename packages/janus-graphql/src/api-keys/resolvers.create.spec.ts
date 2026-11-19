@@ -5,6 +5,7 @@ import {
 	codeOf,
 	created,
 	LIFETIMES,
+	serviceKeyMade,
 	setup,
 	signedUp,
 	WORKSPACE,
@@ -244,5 +245,18 @@ describe('apiKeyLifetimes', () => {
 		});
 		const anonymous = await h.ask(LIFETIMES);
 		expect(codeOf(anonymous.body)).toBe('UNAUTHENTICATED');
+	});
+
+	it('answers FORBIDDEN, reason serviceKey, to a service key: it has no user to own a key', async () => {
+		const h = setup({ apiKey: 'service' });
+		const ada = await signedUp(h, 'ada@example.test');
+		const made = await serviceKeyMade(h, ada.as);
+		const done = await h.ask(
+			CREATE,
+			{ n: 'x', d: 30, b: WORKSPACE },
+			{ authorization: `Bearer ${made.token}` },
+		);
+		expect(codeOf(done.body)).toBe('FORBIDDEN');
+		expect(done.body.errors?.[0]?.extensions?.['reason']).toBe('serviceKey');
 	});
 });

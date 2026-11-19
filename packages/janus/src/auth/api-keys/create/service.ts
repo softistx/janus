@@ -1,9 +1,6 @@
 /** `apiKeys.createService`: a key that belongs to an object, not to its creator. */
 
-import {
-	ApiKeyInvalidError,
-	ApiKeyRefusedError,
-} from '../../../errors/janus-error';
+import { ApiKeyRefusedError } from '../../../errors/janus-error';
 import { mintId } from '../../../ids/id';
 import type { Context } from '../../context';
 import type { ApiKeyStore } from '../../port/types';
@@ -15,24 +12,17 @@ import type {
 	Principal,
 } from '../../types';
 import { countOwnedStanding } from '../owned';
-import { boundMethods, checkScopes } from '../shape';
+import { boundMethods } from '../shape';
 import { toApiKey } from '../to-api-key';
 import { apiKeyToken } from '../token';
 import { settleInsert } from './after-insert';
 import {
 	assertFreshCreator,
 	checkCreatorStands,
-	checkName,
 	loadCreator,
 	type Settings,
 } from './checks';
-import {
-	checkDetails,
-	checkOwner,
-	checkServiceLifetime,
-	limitReached,
-	WHERE,
-} from './service-checks';
+import { checkServiceInput, limitReached, WHERE } from './service-checks';
 
 type Current = Principal<{ readonly id: string; readonly type: string }>;
 
@@ -50,16 +40,10 @@ export async function createServiceKey(
 	const { clock } = context;
 	assertFreshCreator(context, settings, current, WHERE);
 
-	const name = checkName(input?.name);
-	const owner = checkOwner(input?.owner);
-	const scopes = checkScopes(input?.scopes, WHERE);
-	if (scopes === undefined) {
-		throw new ApiKeyInvalidError(`${WHERE}: a service key needs scopes`, {
-			field: 'scopes',
-		});
-	}
-	const lifetimeMs = checkServiceLifetime(settings, input?.lifetime);
-	const details = checkDetails(input?.details);
+	const { name, owner, scopes, lifetimeMs, details } = checkServiceInput(
+		settings,
+		input,
+	);
 	// A store without `bound` would drop the owner: a wiring fault, before any write.
 	boundMethods(keys, WHERE);
 

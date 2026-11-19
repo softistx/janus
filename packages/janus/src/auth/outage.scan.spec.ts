@@ -13,7 +13,9 @@ import { join } from 'node:path';
  * answers `null` — and issuers/create.ts, whose one catch wraps the application's `build`,
  * never a store, and only evicts the failed entry (the caller still gets the rejection),
  * and api-keys/create/service-checks.ts, whose one catch wraps a `JSON.stringify` of the
- * caller's details, never a store, and refuses.
+ * caller's details, never a store, and refuses, and
+ * signed-token.ts, whose one catch wraps a `JSON.parse` of the token's own body,
+ * never a store, and answers `null`.
  */
 const GUARD = join(import.meta.dir, '..', 'stores', 'guard.ts');
 const OUTAGE = join(import.meta.dir, 'outage.ts');

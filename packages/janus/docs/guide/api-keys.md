@@ -307,6 +307,8 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
   `api_keys` (see its README). A custom store passes the `service` cases of the
   exported conformance specs.
 
+- **Pages can come back short.** `listBound`, `listOwned` and `expiring` may answer fewer items than `limit`, even none, with a `nextCursor`: follow `nextCursor` until it is `null`.
+
 ## Expiry notices
 
 To warn a user before a key lapses, sweep the keys that expire soon and claim
