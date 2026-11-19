@@ -124,6 +124,7 @@ describe('an optional slot a store lacks', () => {
 
 		expect(needing.map((c) => c.id)).toEqual([
 			'socialLinks.findVerbatim',
+			'socialLinks.countByProvider',
 			'socialLinks.bytesRoundTrip',
 			'socialLinks.listIsolation',
 			'socialLinks.insertIdempotent',
