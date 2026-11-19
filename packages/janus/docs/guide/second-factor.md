@@ -529,15 +529,6 @@ and `recoveryCodesLeft` says how many remain.
 ```ts
 type RecoveredSignIn<U> = SignedIn<U> & { readonly recoveryCodesLeft: number };
 
-interface SecondFactorResealed {
-	readonly scanned: number; // users visited
-	readonly resealed: number; // now under the first key
-	readonly current: number; // already under it
-	readonly skipped: number; // changed meanwhile: run again
-	readonly unreadable: number; // no held key opens them: left alone
-	readonly nextCursor: string | null; // `after` of the next call; null at the end
-}
-
 const signedIn = await auth.secondFactor.recover(challenge, ' 7K2MQ X9D4C ');
 // { status: 'signedIn', user, session, token, newDevice, deviceToken, recoveryCodesLeft: 9 }
 ```
@@ -1100,6 +1091,15 @@ interface RecoveryCodesIssued<U> {
 }
 
 type RecoveredSignIn<U> = SignedIn<U> & { readonly recoveryCodesLeft: number };
+
+interface SecondFactorResealed {
+	readonly scanned: number; // users visited
+	readonly resealed: number; // now under the first key
+	readonly current: number; // already under it
+	readonly skipped: number; // changed meanwhile: run again
+	readonly unreadable: number; // no held key opens them: left alone
+	readonly nextCursor: string | null; // `after` of the next call; null at the end
+}
 ```
 
 `RecoveryCodesIssued`, `RecoveredSignIn` and `SecondFactorResealed` are exported types of
