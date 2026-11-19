@@ -11,6 +11,7 @@ import { isActive } from './factor';
 import { lifecycleFlows } from './lifecycle';
 import { confirmWithPasskey } from './passkey-confirm';
 import { recoverWithCode } from './recovery';
+import { resealSecrets } from './reseal';
 
 /**
  * The second factor of one user type: the flows its API answers, and what
@@ -30,6 +31,8 @@ export function secondFactorFlows(
 			confirmWithPasskey(context, type, { challenge, assertion, options }, at),
 		recover: (challenge, code, options) =>
 			recoverWithCode(context, type, { challenge, code, options }, at),
+		reseal: (input) =>
+			resealSecrets(context, type, input, at('secondFactor.reseal')),
 		recoveryCodesLeft: (user) =>
 			recoveryCodesLeftOf(
 				context,

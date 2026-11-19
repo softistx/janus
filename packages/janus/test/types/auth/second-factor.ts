@@ -180,7 +180,18 @@ async function recoveryCodes() {
 	const spentBirthDate: string = spent.user.birthDate;
 	const stillLeft: number | null =
 		await twoFactor.patient.secondFactor.recoveryCodesLeft(user);
+	const run = await twoFactor.patient.secondFactor.reseal({
+		batch: 10,
+		after: null,
+	});
+	const next: string | null = run.nextCursor;
+	const reseals: number = (await twoFactor.patient.secondFactor.reseal())
+		.resealed;
+	// @ts-expect-error batch is a number
+	await twoFactor.patient.secondFactor.reseal({ batch: '10' });
 	void [
+		next,
+		reseals,
 		left,
 		birthDate,
 		codes,

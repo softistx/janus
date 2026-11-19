@@ -186,6 +186,7 @@ export type {
 	SecondFactorEnrolment,
 	SecondFactorMethod,
 	SecondFactorRequired,
+	SecondFactorResealed,
 	Session,
 	SharedApi,
 	SignedIn,

@@ -70,6 +70,7 @@ export type {
 	RecoveryCodesIssued,
 	SecondFactorApi,
 	SecondFactorEnrolment,
+	SecondFactorResealed,
 	SpentRecoveryCode,
 } from './second-factor';
 export type {

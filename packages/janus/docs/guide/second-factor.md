@@ -834,13 +834,34 @@ hash, so a rotation is a change of order, not a migration:
    old list would meet a secret sealed with a key it does not hold. With a
    single instance, or one that stops before the next starts, step 1 can be
    skipped.
-3. Wait. Every secret sealed under the old key is sealed again under the new
-   one **the next time a code is accepted** for it — at `activate`,
+3. Seal the rest again. Every secret sealed under the old key is sealed again
+   under the new one **the next time a code is accepted** for it — at `activate`,
    `confirm` or `regenerateRecoveryCodes`. A user who does not sign in keeps
    the old sealing. **Recovery codes cannot be hashed again** — only their
    hashes are kept: new ones, from `activate` or
    `regenerateRecoveryCodes`, are hashed under the first key, and the old ones
    keep working while their key is in `keys`.
+
+   For the users who do not sign in, `secondFactor.reseal` does it in batches
+   (an `after` from the previous call's `nextCursor` resumes; no event is
+   sent and no field changes but the secret, `updatedAt` and `version`):
+
+   ```ts
+   let after: string | null = null;
+   do {
+   	const run = await auth.secondFactor.reseal({ batch: 100, after });
+   	// { scanned, resealed, current, skipped, unreadable, nextCursor }
+   	after = run.nextCursor;
+   } while (after !== null);
+   ```
+
+   It is idempotent (a secret already under the first key is left alone) and
+   safe beside sign-ins or a second run: every write is conditional on the
+   version read, and a user who changed meanwhile is counted `skipped`. Run
+   the loop again until `resealed`, `skipped` and `unreadable` are all 0 over
+   a whole pass. `unreadable` counts a secret no key in `keys` opens (a key
+   dropped too early): it is left as it is, never stops the run. Pending
+   enrolments are sealed again too.
 4. Remove the old key only when **no secret is sealed with it and no recovery
    code is hashed with it**. Ask your database, since the key's id is the
    second part of both:
@@ -1052,6 +1073,8 @@ interface SecondFactorApi<U> {
 		confirm(challenge: string, code: string, options?: SignInOptions): Promise<SignedIn<U>>;
 		recover(challenge: string, code: string, options?: SignInOptions): Promise<RecoveredSignIn<U>>; // code: a recovery code
 		recoveryCodesLeft(user: UserRef): Promise<number | null>; // null: no active factor
+		// batch: default and at most 100; an `after` not minted by the store is INVALID_CURSOR
+		reseal(input?: { batch?: number; after?: string | null }): Promise<SecondFactorResealed>;
 	};
 }
 
@@ -1068,9 +1091,18 @@ interface RecoveryCodesIssued<U> {
 }
 
 type RecoveredSignIn<U> = SignedIn<U> & { readonly recoveryCodesLeft: number };
+
+interface SecondFactorResealed {
+	readonly scanned: number; // users visited
+	readonly resealed: number; // now under the first key
+	readonly current: number; // already under it
+	readonly skipped: number; // changed meanwhile: run again
+	readonly unreadable: number; // no held key opens them: left alone
+	readonly nextCursor: string | null; // `after` of the next call; null at the end
+}
 ```
 
-`RecoveryCodesIssued` and `RecoveredSignIn` are exported types of
+`RecoveryCodesIssued`, `RecoveredSignIn` and `SecondFactorResealed` are exported types of
 `@softistx/janus`. `SignInOptions` is `{ device?: string | null }` — see
 [devices](devices.md#giving-a-sign-in-the-device).
 

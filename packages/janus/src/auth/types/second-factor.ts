@@ -28,6 +28,22 @@ export interface RecoveryCodesIssued<U> {
 	readonly recoveryCodes: readonly string[];
 }
 
+/** What one `secondFactor.reseal` call did to its page of users. */
+export interface SecondFactorResealed {
+	/** Users the call visited, with or without a factor. */
+	readonly scanned: number;
+	/** Secrets now sealed under the first key by this call. */
+	readonly resealed: number;
+	/** Secrets already under the first key, left alone. */
+	readonly current: number;
+	/** Users who changed between the read and the write: run again. */
+	readonly skipped: number;
+	/** Secrets no key held opens (a key dropped too early): left as they are, and counted, so one user never stops the run. */
+	readonly unreadable: number;
+	/** Pass it as `after` for the next call; `null` once the last user was visited. */
+	readonly nextCursor: string | null;
+}
+
 /** What `secondFactor.spendRecoveryCode` answers: the user, and how many codes are left. No session. */
 export interface SpentRecoveryCode<U> {
 	readonly user: U;
@@ -153,5 +169,25 @@ export interface SecondFactorApi<U> {
 		 * unknown id. Writes nothing.
 		 */
 		recoveryCodesLeft(user: UserRef): Promise<number | null>;
+		/**
+		 * Seals the TOTP secrets of up to `batch` users (default 100, at most
+		 * 100) again under the first of `secondFactor.keys`, so the old key can
+		 * be dropped without waiting for every user to sign in. Loop on
+		 * `nextCursor` until it is `null`; a run that reports `skipped` or
+		 * `resealed` above 0 is followed by one more pass from the start, until
+		 * both are 0 and `unreadable` is 0.
+		 *
+		 * Sends no event and changes nothing but the secret, `updatedAt` and `version`. Idempotent (a secret already under the first key is left alone), safe
+		 * to run twice at once (each write is conditional on the version read:
+		 * the loser counts `skipped`), and resumable from any `nextCursor`.
+		 * Recovery codes are hashes and cannot be sealed again: new ones come
+		 * from `regenerateRecoveryCodes`. A `batch` that is not a positive
+		 * integer, or an `after` this package did not mint, is a `TypeError` /
+		 * `INVALID_CURSOR`.
+		 */
+		reseal(input?: {
+			readonly batch?: number;
+			readonly after?: string | null;
+		}): Promise<SecondFactorResealed>;
 	};
 }
