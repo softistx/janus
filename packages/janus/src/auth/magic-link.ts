@@ -13,6 +13,7 @@ import {
 import { countMailByAddress } from './mail-requests';
 import { issueOneTime } from './one-time';
 import { sendOnce } from './prepared';
+import { AMR } from './sessions/amr';
 import type {
 	IssuedToken,
 	MagicLinkApi,
@@ -144,5 +145,6 @@ async function confirmLink(
 		where,
 		noun: 'token',
 		device,
+		amr: AMR.oneTimeCode,
 	});
 }

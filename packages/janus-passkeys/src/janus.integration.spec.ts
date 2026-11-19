@@ -297,6 +297,7 @@ describe('janus() over the real passkey verifier: a passkey as a first factor', 
 
 		expect(signed.user.id).toBe(ada.id);
 		expect(signed.session.authenticatedAt).toEqual(clock.now());
+		expect(signed.session.amr).toEqual(['hwk', 'user']);
 		expect(await auth.authenticate(bearer(signed.token))).not.toBeNull();
 	});
 

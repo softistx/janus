@@ -45,6 +45,13 @@ export interface SessionRecord {
 	 * `renewAfter`. Absent on a record written before this field existed.
 	 */
 	readonly lastUsedAt?: Date;
+	/**
+	 * The RFC 8176 authentication methods proved so far (`pwd`, `hwk`, `user`,
+	 * `otp`, `mfa`, `fed`…): those of the sign-in, extended by each step-up on
+	 * this session. Absent on a record written before this field existed,
+	 * which reads as `[]`. `authenticatedAt` is the time of the last proof.
+	 */
+	readonly amr?: readonly string[];
 }
 
 /**
@@ -93,8 +100,16 @@ export interface SessionStore {
 	 * confirmation racing a revocation must never bring the session back.
 	 * Whether the session may be confirmed — standing, not lapsed — is the
 	 * core's decision, made before the call.
+	 *
+	 * When `amr` is given it **replaces** the session's `amr` in the same step
+	 * (the core passes the union of what the session held and what was just
+	 * proved); without it `amr` stays as it was.
 	 */
-	reauthenticateSession(id: SessionId, at: Date): Promise<SessionRecord | null>;
+	reauthenticateSession(
+		id: SessionId,
+		at: Date,
+		amr?: readonly string[],
+	): Promise<SessionRecord | null>;
 
 	/**
 	 * Revokes one session. `true` when the session exists — revoked by this call

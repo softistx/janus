@@ -131,6 +131,7 @@ export function toSession(row: SessionRow): SessionRecord {
 		createdAt: row.createdAt,
 		...(row.device === null ? {} : { device: row.device }),
 		...(row.lastUsedAt === null ? {} : { lastUsedAt: row.lastUsedAt }),
+		...(row.amr === null ? {} : { amr: row.amr }),
 	};
 }
 

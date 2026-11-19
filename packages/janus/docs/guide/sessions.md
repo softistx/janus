@@ -297,7 +297,7 @@ second factor is active.
 
 ```ts
 signInProven(user: UserRef, options?: SignInOptions): Promise<SignInResult<User>>
-// SignedIn<User> on a type that cannot have a second factor
+// SignedIn<User> on a type that cannot have a second factor (no password and no e-mail)
 ```
 
 **It checks no credential: your server carries the proof.** It is a
@@ -463,12 +463,51 @@ it('lapses after seven days', async () => {
 });
 ```
 
+## What the session proved — `amr`
+
+`session.amr` lists the RFC 8176 methods the user proved: those of the sign-in,
+extended by each successful `stepUp.confirm` or `stepUp.confirmPasskey`.
+`session.authenticatedAt` is the time of the last proof. Both are on
+`authenticate`'s `session` and on every `SignedIn`. A session stored before
+the field existed reads `amr: []`.
+
+| Proof | Adds |
+| --- | --- |
+| Password (`signIn`, `signUp`) | `pwd` |
+| E-mailed code, magic link | `otp` |
+| Passkey sign-in (user verified) | `hwk`, `user` |
+| App code (TOTP) as second factor or step-up | `otp`, `mfa` |
+| Recovery code as second factor | `otp`, `mfa` |
+| Passkey as second factor or step-up | `hwk`, `user`, `mfa` |
+| Social sign-in | `fed` |
+| `signInProven` | nothing: the proof is yours |
+
+A second factor adds to its first factor's methods (`['pwd', 'otp', 'mfa']`),
+and a step-up adds to the session's (an e-mailed step-up after a password:
+`['pwd', 'otp']`). Each value once, in the order proved. The table is
+`AMR` in `@softistx/janus`, the one place the mapping lives;
+`isMultiFactor(session)` is true when `mfa` was proved, or a user-verified
+passkey (`hwk` with `user`).
+
+```ts
+import { isMultiFactor } from '@softistx/janus';
+
+const current = await auth.authenticate(request);
+current?.session.amr; // ['pwd', 'otp', 'mfa']
+current && isMultiFactor(current.session); // true
+```
+
+A store of your own writes `SessionRecord.amr` as given and, when
+`reauthenticateSession(id, at, amr)` is given an `amr`, replaces it in the same
+write (the core passes the union). Without one it stays.
+
 ## What is stored
 
 The token is 32 random bytes, handed back once in `SignedIn` and
 `Authenticated`. The store holds only its `sha256`, so a dump of the store
 cannot be replayed. `Session` is the stored record without that hash: `id`,
-`userId`, `authenticatedAt`, `expiresAt`, `revokedAt`, `createdAt`.
+`userId`, `authenticatedAt`, `expiresAt`, `revokedAt`, `createdAt`, and
+`amr` (see above).
 
 ## See also
 

@@ -1,5 +1,5 @@
 /**
- * What a user type with a password answers besides once `janus()` is given a
+ * What a user type with a password, or with an e-mail and no password, answers besides once `janus()` is given a
  * `secondFactor`: a TOTP second factor, from enrolment to the code `signIn`
  * asks for.
  *
@@ -42,7 +42,8 @@ export type RecoveredSignIn<U> = SignedIn<U> & {
 };
 
 /**
- * What a user type with a password answers besides, once `janus()` is given a
+ * What a user type with a password, or with an e-mail and no password,
+ * answers besides, once `janus()` is given a
  * `secondFactor`: a TOTP second factor, from the first QR code to the code
  * `signIn` asks for.
  *

@@ -22,6 +22,8 @@ export function sessionsTable(table: TableFactory) {
 			device: text('device'),
 			/** Moved when the session is extended. Null before it existed. */
 			lastUsedAt: at('last_used_at'),
+			/** The RFC 8176 methods proved. Null before it existed. */
+			amr: text('amr').array(),
 		},
 		(t) => [
 			unique('sessions_token_hash_unique').on(t.tokenHash),

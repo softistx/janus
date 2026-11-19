@@ -6,6 +6,7 @@ import {
 import type {
 	Failure,
 	QueuedDelivery,
+	WebhookEvent,
 	WebhookQueue,
 } from '@softistx/janus-webhooks';
 
@@ -88,14 +89,21 @@ function toDelivery(reply: unknown, operation: Method): QueuedDelivery {
 	const read = readerOf(rest, operation);
 	const lease = read.text('lease');
 	if (lease === '') throw unreadable(operation, 'a delivery claimed');
-	const event: UserEvent = {
-		id: read.text('eventId'),
-		type: read.type('type'),
-		occurredAt: read.date('occurredAt'),
-		userId: read.text('userId'),
-		userType: read.text('userType'),
-		...read.optionalProvider(),
-	};
+	const event = read.has('data')
+		? ({
+				id: read.text('eventId'),
+				type: read.name('type'),
+				occurredAt: read.date('occurredAt'),
+				data: read.json('data'),
+			} satisfies WebhookEvent)
+		: ({
+				id: read.text('eventId'),
+				type: read.type('type'),
+				occurredAt: read.date('occurredAt'),
+				userId: read.text('userId'),
+				userType: read.text('userType'),
+				...read.optionalProvider(),
+			} satisfies UserEvent);
 	return {
 		id,
 		event,
@@ -155,6 +163,26 @@ function readerOf(reply: readonly unknown[], operation: Method) {
 	};
 	return {
 		text,
+		has: (name: string) => fields.has(name),
+		/** A generic event's type: any name, as written. */
+		name: (name: string): string => {
+			const value = text(name);
+			if (value === '') throw unreadable(operation, 'an event type');
+			return value;
+		},
+		/** A generic event's `data`: the JSON object an insert wrote. */
+		json: (name: string): Record<string, unknown> => {
+			let value: unknown;
+			try {
+				value = JSON.parse(text(name));
+			} catch {
+				value = null;
+			}
+			if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+				throw unreadable(operation, `a JSON object in \`${name}\``);
+			}
+			return value as Record<string, unknown>;
+		},
 		count: (name: string) => digits(name, `a count in \`${name}\``),
 		/** As `@softistx/janus-redis` reads one: before 1970 is negative; '' and 'NaN' are not dates. */
 		date: (name: string): Date => {

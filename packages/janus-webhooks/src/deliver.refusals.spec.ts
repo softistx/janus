@@ -25,7 +25,7 @@ describe('an event whose body cannot be built', () => {
 			{ userType: 42 },
 		]) {
 			expect(() => listener({ ...event, ...wrong } as never)).toThrow(
-				'webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted, a userId and a userType',
+				'webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted, a userId and a userType — or an event with a type, an id, an occurredAt and a data',
 			);
 		}
 		await new Promise((resolve) => setTimeout(resolve, 20));
@@ -71,9 +71,14 @@ describe('webhooks({ … }) refuses, as wiring', () => {
 			'webhooks: a secret holds at most 64 bytes of base64 after whsec_',
 		],
 		[
-			'a type that is not a user event type',
-			{ endpoints: [{ url, secrets: [secret], types: ['invoice.paid'] }] },
-			"webhooks: an endpoint's types are user event types",
+			'a type that is not a name',
+			{ endpoints: [{ url, secrets: [secret], types: [''] }] },
+			"webhooks: an endpoint's types are a list of event type names",
+		],
+		[
+			'a disabled that is not a boolean',
+			{ endpoints: [{ url, secrets: [secret], disabled: 'yes' }] },
+			"webhooks: an endpoint's disabled is true or false",
 		],
 		[
 			'a retry that is not a duration',
@@ -103,12 +108,7 @@ describe('webhooks({ … }) refuses, as wiring', () => {
 		[
 			'types that are not a list',
 			{ endpoints: [{ url, secrets: [secret], types: 'user.deleted' }] },
-			"webhooks: an endpoint's types are user event types",
-		],
-		[
-			'a type that is only an Object.prototype key',
-			{ endpoints: [{ url, secrets: [secret], types: ['toString'] }] },
-			"webhooks: an endpoint's types are user event types",
+			"webhooks: an endpoint's types are a list of event type names",
 		],
 		[
 			'retries that are not a list',

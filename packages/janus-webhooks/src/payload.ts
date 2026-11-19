@@ -1,5 +1,9 @@
 import type { UserEvent, UserEventType } from '@softistx/janus';
-import { isUserEventType } from './event-types';
+import {
+	isUserEventType,
+	isWebhookEvent,
+	type SendableEvent,
+} from './event-types';
 import { keyOf, signedBy } from './signature';
 
 /**
@@ -27,7 +31,14 @@ function namesProvider(type: UserEventType): boolean {
 	return type === 'user.socialLinked' || type === 'user.socialUnlinked';
 }
 
-export function bodyOf(event: UserEvent): string {
+export function bodyOf(event: SendableEvent): string {
+	if (isWebhookEvent(event)) {
+		return JSON.stringify({
+			type: event.type,
+			timestamp: event.occurredAt.toISOString(),
+			data: event.data,
+		});
+	}
 	const body: WebhookBody = {
 		type: event.type,
 		timestamp: event.occurredAt.toISOString(),

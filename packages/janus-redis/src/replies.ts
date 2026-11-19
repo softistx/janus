@@ -47,6 +47,10 @@ export function toSession(reply: unknown, call: Call): SessionRecord | null {
 		...(read.optional('lastUsedAt') === ''
 			? {}
 			: { lastUsedAt: read.date('lastUsedAt') }),
+		// Space-separated; RFC 8176 values hold no space. Absent reads as none.
+		...(read.optional('amr') === ''
+			? {}
+			: { amr: read.optional('amr').split(' ') }),
 	};
 }
 
@@ -78,6 +82,9 @@ export function toToken(
 		// Absent on a token an earlier version wrote: read as none, and no attempt.
 		codeHash: read.optional('codeHash') || null,
 		attempts: read.count('attempts'),
+		...(read.optional('amr') === ''
+			? {}
+			: { amr: read.optional('amr').split(' ') }),
 		expiresAt: read.date('expiresAt'),
 		spentAt: read.dateOrNull('spentAt'),
 		createdAt: read.date('createdAt'),

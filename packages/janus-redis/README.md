@@ -90,7 +90,7 @@ The order of the spread matters: whatever comes last provides `sessions` and
 
 | Export | What it is |
 | --- | --- |
-| `createRedisStores(redis, options?)` | Returns `{ sessions, tokens }`, the two slots of `janus()`'s `store`. `redis` is what `connectRedis` returns. It connects to nothing and creates nothing. |
+| `createRedisStores(redis, options?)` | Returns `{ sessions, tokens }`, the two slots of `janus()`'s `store`. `redis` is what `connectRedis` returns. It connects to nothing and creates nothing. The methods a session proved (`amr`, RFC 8176) and a second-factor challenge's first-factor methods are hash fields (space-separated); nothing to migrate. |
 | `RedisStoresOptions` | `{ prefix? }`: what every key starts with, `janus:` by default. |
 | `RedisStores` | The type of what `createRedisStores` returns: `Pick<JanusStores, 'sessions' \| 'tokens'>`. |
 

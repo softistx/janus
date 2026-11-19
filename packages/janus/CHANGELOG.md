@@ -1,5 +1,21 @@
 # @nxgt/janus
 
+## 0.71.0
+
+### Minor Changes
+
+- [#908](https://github.com/softistx/nxgt-janus/pull/908) [`ff9d162`](https://github.com/softistx/nxgt-janus/commit/ff9d162c77b0be6c6703a0ea6d3c156f54692782) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(janus): record the authentication methods a session proved ([#889](https://github.com/softistx/nxgt-janus/issues/889)). `SessionRecord.amr` holds the RFC 8176 methods of the sign-in (`pwd`, `otp`, `hwk` + `user`, `fed`, `mfa` once a second factor is proved), extended by each `stepUp.confirm` and `stepUp.confirmPasskey`; `Session.amr` carries it on `authenticate` and every `SignedIn`, beside `authenticatedAt`, the time of the last proof. `AMR` (the mapping) and `isMultiFactor(session)` are exported. A session stored before reads `amr: []`.
+  
+  Additive. A store of your own: `SessionRecord.amr` and `TokenRecord.amr` (a second-factor challenge carries its first factor's methods; a store that drops it loses only those) are optional and `reauthenticateSession(id, at, amr?)` replaces it when given; the conformance suite has a case (`sessions.amr`). `@softistx/janus-drizzle` needs `ALTER TABLE "sessions" ADD COLUMN "amr" text[]; ALTER TABLE "tokens" ADD COLUMN "amr" text[];` (see its migrations guide); Mongo needs `syncMongoStores(db)` run before deploying (its validators are strict and now list `amr` on sessions and tokens); Redis needs nothing. A second-factor challenge issued before the upgrade loses its first-factor methods, harmlessly, within its short TTL.
+
+## 0.70.0
+
+### Minor Changes
+
+- [#902](https://github.com/softistx/nxgt-janus/pull/902) [`fc6a247`](https://github.com/softistx/nxgt-janus/commit/fc6a24794c31ad9037ce8996d1eb6e17d7e52218) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(janus): add a second factor for a passwordless user type whose identifier is an e-mail ([#891](https://github.com/softistx/nxgt-janus/issues/891)). `secondFactor` (`enroll`, `activate`, `confirm`, `recover`, `regenerateRecoveryCodes`, `disable`, `recoveryCodesLeft`) now exists on such a type, with the e-mail as the authenticator app's account name; the sign-in code, magic link, `signInProven` and social completion answer a second-factor challenge once the factor is active. A passkey first-factor sign-in asks for none. Behaviour of password types is unchanged. In an instance given `secondFactor`, those sign-ins, and `stepUp.request`, on a passwordless type with an e-mail are typed `SignInResult` instead of `SignedIn` and `StepUpByEmail | StepUpByApp` instead of `StepUpByEmail`.
+  
+  Migration: only if you configured `secondFactor` on a passwordless type with an e-mail (it could not be enrolled before, so nothing signed in with a challenge). Those sign-ins now return `SignInResult`: narrow on `status` (`'signedIn'` or `'secondFactor'`) before reading `token`. `stepUp.request` answers `StepUpByEmail | StepUpByApp`: narrow on `via` before reading `code`. Out of scope and still untyped on such a type: `secondFactor.confirmPasskey`.
+
 ## 0.69.0
 
 ### Minor Changes

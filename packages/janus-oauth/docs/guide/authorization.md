@@ -48,7 +48,7 @@ twice is refused. `state` and `scope` are each capped at 1024 characters: a long
 the user, not redirected), a longer `scope` is `invalid_scope` (`scope is longer
 than 1024 characters`). `authorize` also takes `client_id` with a `request_uri` pushed to `/par`: the pushed request is consumed once and kept pending the same way, and every other parameter is ignored ([Pushed authorization requests](par.md)); a `request_uri` that is unknown, used, lapsed or another client's is `invalid_request_uri`, shown and never redirected. A client or a server that requires pushed requests refuses a request without one (`invalid_request`, redirected). A valid request is kept pending and answered as an
 `AuthorizationView`: `requestId`, `client`, `resource`, `scopes`, `redirectUri`,
-`expiresAt`.
+`acrValues`, `maxAge`, `prompt`, `loginHint` ([below](#authentication-hints)), `expiresAt`.
 
 ```ts
 try {
@@ -63,6 +63,39 @@ try {
 
 An error before the client and its redirect URI are checked has no
 `redirectTo`: redirecting it would make the server an open redirector.
+
+#### Authentication hints
+
+`/authorize` and `/par` keep four OpenID Connect parameters on the pending
+request and show them on the view, so a sign-in screen of your own can ask for
+a stronger or fresher proof, or route by the user:
+
+| View member | Parameter | When not sent |
+| --- | --- | --- |
+| `acrValues` | `acr_values`, space-delimited, kept in order without repeats | `[]` |
+| `maxAge` | `max_age`, seconds, a non-negative integer up to 2147483647 | `null` |
+| `prompt` | `prompt`, space-delimited: `none`, `login`, `consent`, `select_account` | `[]` |
+| `loginHint` | `login_hint` | `null` |
+
+An unknown `prompt` value, `none` with another value, a `max_age` that is not
+a non-negative integer, and an `acr_values` or `login_hint` over 1024
+characters are `invalid_request` (redirected at `/authorize`, answered as JSON
+at `/par`). A pushed request keeps them through its redemption.
+
+**The package keeps and exposes them; it enforces none.** Your application
+decides what proof to demand: re-authenticate when `prompt` has `login` or the
+session is older than `maxAge`, step up to a method that reaches an `acrValues`
+entry, prefill the sign-in with `loginHint`, then pass the result to `approve`
+(`authTime`, `acr`, `amr`). `prompt=none` is not handled: the package never
+answers `login_required` or `consent_required`.
+
+```ts
+const view = await oauth.request(requestId);
+const stale =
+	view?.maxAge != null && sessionAgeSeconds > view.maxAge;
+if (view?.prompt.includes('login') || stale) return redirect('/sign-in?again=1');
+const wanted = view?.acrValues[0]; // the client's first choice
+```
 
 ### 2. The consent screen (yours)
 

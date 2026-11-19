@@ -32,14 +32,15 @@ How the messages are shaped:
 ## Index
 
 **Configuring `webhooks()`**
-- [`webhooks: pass at least one endpoint`](#webhooks-pass-at-least-one-endpoint)
+- [`webhooks: pass at least one endpoint — or a function that returns them for an event`](#webhooks-pass-at-least-one-endpoint--or-a-function-that-returns-them-for-an-event)
 - [`webhooks: an endpoint's url is not a URL`](#webhooks-an-endpoints-url-is-not-a-url)
 - [`webhooks: an endpoint's url must be https:// — http:// only to localhost`](#webhooks-an-endpoints-url-must-be-https--http-only-to-localhost)
 - [`webhooks: an endpoint needs at least one secret`](#webhooks-an-endpoint-needs-at-least-one-secret)
 - [`<call>: a secret is written whsec_<base64> — make one with mintWebhookSecret()`](#call-a-secret-is-written-whsec_base64--make-one-with-mintwebhooksecret)
 - [`<call>: a secret holds at least 24 bytes of base64 after whsec_ — make one with mintWebhookSecret()`](#call-a-secret-holds-at-least-24-bytes-of-base64-after-whsec_--make-one-with-mintwebhooksecret)
 - [`<call>: a secret holds at most 64 bytes of base64 after whsec_ — make one with mintWebhookSecret()`](#call-a-secret-holds-at-most-64-bytes-of-base64-after-whsec_--make-one-with-mintwebhooksecret)
-- [`webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted`](#webhooks-an-endpoints-types-are-user-event-types--usercreated-useremailverified-userpasswordreset-userpasswordchanged-useremailchanged-usersecondfactorenabled-usersecondfactordisabled-userrecoverycodesregenerated-userrecoverycodeused-usernewdevicesignedin-useravatarchanged-useravatarremoved-usersociallinked-usersocialunlinked-userpasskeyadded-userpasskeyremoved-userpasskeyclonesuspected-userapikeycreated-userapikeyrevoked-userdeleted)
+- [`webhooks: an endpoint's types are a list of event type names, such as user.created, user.emailVerified`](#webhooks-an-endpoints-types-are-a-list-of-event-type-names-such-as-usercreated-useremailverified)
+- [`webhooks: an endpoint's disabled is true or false`](#webhooks-an-endpoints-disabled-is-true-or-false)
 - [`webhooks: retries: "<value>" is not a duration; write a number followed by ms, s, m, h or d — for example "15m" or "720h"`](#webhooks-retries-value-is-not-a-duration-write-a-number-followed-by-ms-s-m-h-or-d--for-example-15m-or-720h)
 - [`webhooks: retries: a duration in milliseconds must be a finite number above zero`](#webhooks-retries-a-duration-in-milliseconds-must-be-a-finite-number-above-zero)
 - [`webhooks: retries is a list of durations`](#webhooks-retries-is-a-list-of-durations)
@@ -52,7 +53,14 @@ How the messages are shaped:
 - [`webhooks: lease must be at least timeout plus 1s — a request that outlives its lease is sent twice`](#webhooks-lease-must-be-at-least-timeout-plus-1s--a-request-that-outlives-its-lease-is-sent-twice)
 - [`webhooks: timeout is too long — the default lease, timeout plus 30s, waits at most 24 days`](#webhooks-timeout-is-too-long--the-default-lease-timeout-plus-30s-waits-at-most-24-days)
 - [`webhooks: <lease or poll> waits at most 24 days`](#webhooks-lease-or-poll-waits-at-most-24-days)
-- [`webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted, a userId and a userType`](#webhooks-the-listener-takes-a-user-event--an-id-one-of-usercreated-useremailverified-userpasswordreset-userpasswordchanged-useremailchanged-usersecondfactorenabled-usersecondfactordisabled-userrecoverycodesregenerated-userrecoverycodeused-usernewdevicesignedin-useravatarchanged-useravatarremoved-usersociallinked-usersocialunlinked-userpasskeyadded-userpasskeyremoved-userpasskeyclonesuspected-userapikeycreated-userapikeyrevoked-userdeleted-a-userid-and-a-usertype)
+- [`webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted, a userId and a userType — or an event with a type, an id, an occurredAt and a data`](#webhooks-the-listener-takes-a-user-event--an-id-one-of-usercreated-useremailverified-userpasswordreset-userpasswordchanged-useremailchanged-usersecondfactorenabled-usersecondfactordisabled-userrecoverycodesregenerated-userrecoverycodeused-usernewdevicesignedin-useravatarchanged-useravatarremoved-usersociallinked-usersocialunlinked-userpasskeyadded-userpasskeyremoved-userpasskeyclonesuspected-userapikeycreated-userapikeyrevoked-userdeleted-a-userid-and-a-usertype--or-an-event-with-a-type-an-id-an-occurredat-and-a-data)
+- [`webhooks: an event's id is 1 to 256 printable characters, no space — it is the webhook-id header`](#webhooks-an-events-id-is-1-to-256-printable-characters-no-space--it-is-the-webhook-id-header)
+- [`webhooks: an event's type is a name, such as order.created`](#webhooks-an-events-type-is-a-name-such-as-ordercreated)
+- [`webhooks: an event's data is an object`](#webhooks-an-events-data-is-an-object)
+- [`webhooks: an event's data is JSON — no BigInt, no cycle`](#webhooks-an-events-data-is-json--no-bigint-no-cycle)
+- [`webhooks: endpoints(event) returns a list of endpoints`](#webhooks-endpointsevent-returns-a-list-of-endpoints)
+- [`webhooks: an endpoint that endpoints(event) returns needs an id`](#webhooks-an-endpoint-that-endpointsevent-returns-needs-an-id)
+- [`webhooks: endpoints(event) returned two endpoints with one id`](#webhooks-endpointsevent-returned-two-endpoints-with-one-id)
 - [`webhooks: an event's occurredAt is a valid Date`](#webhooks-an-events-occurredat-is-a-valid-date)
 - [`verifyWebhook: pass the endpoint's secrets — at least one`](#verifywebhook-pass-the-endpoints-secrets--at-least-one)
 - [`verifyWebhook: toleranceSeconds is a finite number of seconds, 0 or more`](#verifywebhook-toleranceseconds-is-a-finite-number-of-seconds-0-or-more)
@@ -67,6 +75,8 @@ How the messages are shaped:
 **Delivering**
 - [`[JANUS_WEBHOOK_GAVE_UP] Warning: webhooks: gave up <type> <event id> to <origin> after <n> attempts (<why>, <status or error>)`](#janus_webhook_gave_up-warning-webhooks-gave-up-type-event-id-to-origin-after-n-attempts-why-status-or-error)
 - [`[JANUS_WEBHOOK_REPORT_FAILED] Warning: webhooks: onGivingUp failed on <type> <event id>: <name>`](#janus_webhook_report_failed-warning-webhooks-ongivingup-failed-on-type-event-id-name)
+- [`[JANUS_WEBHOOK_RESOLVE_FAILED] Warning: webhooks: endpoints(event) failed on <type> <event id> (<Name>) — counted as a failed attempt`](#janus_webhook_resolve_failed-warning-webhooks-endpointsevent-failed-on-type-event-id-name--counted-as-a-failed-attempt)
+- [`[JANUS_WEBHOOK_REPORT_FAILED] Warning: webhooks: onAttempt failed on <type> <event id>: <Name>`](#janus_webhook_report_failed-warning-webhooks-onattempt-failed-on-type-event-id-name)
 - [`[JANUS_WEBHOOK_QUEUE_FAILED] Warning: webhooks: the queue failed on <method>: <name> — deliveries wait in it until it answers again`](#janus_webhook_queue_failed-warning-webhooks-the-queue-failed-on-method-name--deliveries-wait-in-it-until-it-answers-again)
 - [`[JANUS_WEBHOOK_QUEUE_FAILED] Warning: webhooks: the queue answered a delivery that cannot be sent (<name>) — counted as a failed attempt`](#janus_webhook_queue_failed-warning-webhooks-the-queue-answered-a-delivery-that-cannot-be-sent-name--counted-as-a-failed-attempt)
 - [`[JANUS_EVENT_FAILED] Warning: janus: the events listener failed on <type> <event id> for user <user id>: <name>`](#janus_event_failed-warning-janus-the-events-listener-failed-on-type-event-id-for-user-user-id-name)
@@ -92,13 +102,17 @@ How the messages are shaped:
 
 ## Configuring `webhooks()`
 
-### `webhooks: pass at least one endpoint`
+### `webhooks: pass at least one endpoint — or a function that returns them for an event`
 
-**When:** calling `webhooks({ … })` with no `endpoints`, or an empty array —
-typically a list built from the environment that came back empty.
-**Why:** a delivery with nowhere to go would drop every event in silence.
-**Fix:** pass at least one endpoint, or do not pass `events` to `janus()` at
-all when there is none:
+**When:** calling `webhooks({ … })` with no `endpoints`, an empty array, or
+a value that is neither an array nor a function — typically a list built from
+the environment that came back empty.
+**Why:** a delivery with nowhere to go would drop every event in silence. A
+function is the other way to say where events go: it is asked for each
+event's endpoints, and may answer none for an event that has none.
+**Fix:** pass at least one endpoint, a function that returns them for an
+event (see [one queue for many tenants](guide/multi-tenant.md)), or do not
+pass `events` to `janus()` at all when there is none:
 
 ```ts
 import { webhooks } from '@softistx/janus-webhooks';
@@ -209,19 +223,34 @@ import { mintWebhookSecret } from '@softistx/janus-webhooks';
 const next = mintWebhookSecret(); // store it beside the old one, then rotate
 ```
 
-### `webhooks: an endpoint's types are user event types — user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted`
+### `webhooks: an endpoint's types are a list of event type names, such as user.created, user.emailVerified`
 
-**When:** calling `webhooks({ … })` with an endpoint whose `types` is not an
-array (`types: 'user.created'`), or names a type `@softistx/janus` does not send
-(`'user.signedIn'`, `'user.updated'`).
-**Why:** a filter on a type that never comes would leave the endpoint waiting
-for nothing. The message lists the types there are.
-**Fix:** an array of those types, or no `types` for every one:
+**When:** calling `webhooks({ … })`, or — with `endpoints` a function — sending
+an event, with an endpoint whose `types` is not an array
+(`types: 'user.created'`), or holds something other than a non-empty string.
+**Why:** `types` filters on the event's `type`. Any name is accepted — an
+endpoint may take `'order.created'` as well as `'user.created'` — so a name
+that no event ever carries is not refused: an endpoint that names only such
+types receives nothing (see
+[An endpoint receives nothing](#an-endpoint-receives-nothing-and-nothing-is-given-up)).
+**Fix:** an array of type names, or no `types` for every one:
 
 ```ts
 webhooks({
   endpoints: [{ url, secrets: [secret], types: ['user.created', 'user.deleted'] }],
 });
+```
+
+### `webhooks: an endpoint's disabled is true or false`
+
+**When:** an endpoint's `disabled` is something other than a boolean —
+`disabled: 'false'`, or a column read from a database as `0` or `null`.
+**Why:** `disabled` pauses an endpoint, and a string such as `'false'` is
+truthy: it is refused rather than read the way you did not mean.
+**Fix:** a boolean, or leave it out:
+
+```ts
+{ id: tenant.id, url: tenant.url, secrets: tenant.secrets, disabled: Boolean(tenant.disabledAt) }
 ```
 
 ### `webhooks: retries: "<value>" is not a duration; write a number followed by ms, s, m, h or d — for example "15m" or "720h"`
@@ -410,17 +439,109 @@ webhooks({ endpoints, queue, timeout: '30s' });
 **Fix:** a shorter one: a poll is seconds, a lease a little more than a
 request can take.
 
-### `webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted, a userId and a userType`
+### `webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted, a userId and a userType — or an event with a type, an id, an occurredAt and a data`
 
 **When:** calling the listener yourself, from JavaScript or through a cast,
-with something that is not a user event — a type `janus` never sends
-(`'user.signedIn'`), or an event without its `id`, `userId` or `userType`.
-`janus` itself never hands one over, and TypeScript refuses one.
-**Why:** every receiver's `verifyWebhook` would answer `null` for it, so the
-delivery could only fail on every retry. It is refused at once instead:
-nothing is sent, retried or given up.
-**Fix:** hand the listener only the events `janus({ events })` gives it, or
-rebuild one whole — see the next entry for its `occurredAt`.
+with something that is neither a user event — a type `janus` never sends
+(`'user.signedIn'`), or an event without its `id`, `userId` or `userType` —
+nor an event of your own with a `data`. `janus` itself never hands one over,
+and TypeScript refuses one.
+**Why:** an event that carries a `data` is a generic event, of any type; one
+without is a user event, whose type is one of `janus`'s twenty. Every
+receiver's `verifyWebhook` would answer `null` for a user event of another
+type, so the delivery could only fail on every retry. It is refused at once
+instead: nothing is sent, retried or given up.
+**Fix:** hand the listener only the events `janus({ events })` gives it, or an
+event of your own whole — `{ id, type, occurredAt, data }`, see the next
+entries.
+
+### `webhooks: an event's id is 1 to 256 printable characters, no space — it is the webhook-id header`
+
+**When:** sending an event of your own whose `id` is empty, longer than 256
+characters, or holds a space, a tab, a line break or a non-ASCII character.
+**Why:** the id travels as the `webhook-id` header and is signed with the
+body, so it must be a header value a receiver reads back unchanged. It is
+refused at once: nothing is sent.
+**Fix:** an identifier made of printable characters — a UUID, an order
+number plus its event:
+
+```ts
+await listener({ id: crypto.randomUUID(), type: 'order.created', occurredAt: new Date(), data: { orderId } });
+```
+
+### `webhooks: an event's type is a name, such as order.created`
+
+**When:** sending an event of your own whose `type` is empty or not a string.
+**Why:** `type` is what an endpoint's `types` filters on, and it is the
+`type` of the body a receiver reads.
+**Fix:** a non-empty string — `'order.created'`.
+
+### `webhooks: an event's data is an object`
+
+**When:** sending an event of your own whose `data` is `null`, an array or a
+primitive. (An event with no `data` at all is read as a user event, and
+refused by the previous entries.)
+**Why:** the body is `{ type, timestamp, data }` and `data` is the object a
+receiver reads.
+**Fix:** an object, even for one value:
+
+```ts
+await listener({ id, type: 'order.shipped', occurredAt: new Date(), data: { orderId } }); // not data: orderId
+```
+
+### `webhooks: an event's data is JSON — no BigInt, no cycle`
+
+**When:** sending an event of your own whose `data` cannot be written as
+JSON: a `bigint`, an object that refers to itself, or a `toJSON` that throws.
+**Why:** `data` is stored as the JSON it is sent as — what the queue holds is
+what the receiver gets — so it must survive `JSON.stringify`.
+**Fix:** convert before sending — `amount: amount.toString()` for a `bigint`,
+a plain object for a class instance:
+
+```ts
+await listener({ id, type: 'invoice.paid', occurredAt: new Date(), data: { total: total.toString() } });
+```
+
+### `webhooks: endpoints(event) returns a list of endpoints`
+
+**When:** `endpoints` is a function, and it returned something that is not an
+array: `undefined` after a missing `return`, `null` for an unknown tenant,
+one endpoint instead of a list.
+**Why:** the function is called for every event and again at every attempt;
+its answer is always a list, which may be empty. When it happens as an event
+is sent, the listener's promise rejects with this `TypeError`, and `janus`
+reports it as `JANUS_EVENT_FAILED`. At a later attempt it is counted as a
+failed attempt with a `JANUS_WEBHOOK_RESOLVE_FAILED` warning.
+**Fix:** always return an array:
+
+```ts
+webhooks<WebhookEvent>({
+  endpoints: async (event) => (await tenants.find(tenantOf(event))) ?? [],
+});
+```
+
+### `webhooks: an endpoint that endpoints(event) returns needs an id`
+
+**When:** `endpoints` is a function and one endpoint it returns has no `id`.
+**Why:** a queue knows an endpoint by nothing else — no URL is ever stored —
+and an id derived from the URL would change with it. With a static list the
+id may be left out; with a function it may not.
+**Fix:** give each returned endpoint a stable id of its own — the tenant's
+id, or the tenant's id and the endpoint's:
+
+```ts
+endpoints: async (event) =>
+  (await endpointsOf(event.data.tenantId)).map((row) => ({ id: row.id, url: row.url, secrets: row.secrets })),
+```
+
+### `webhooks: endpoints(event) returned two endpoints with one id`
+
+**When:** `endpoints` is a function and one answer holds two endpoints with
+the same `id`.
+**Why:** each delivery is held under its endpoint's id: two with one id
+would be one delivery, sent to one of them.
+**Fix:** make the ids distinct within one answer — `` `${tenant.id}-${row.id}` ``
+when two tenants may hold rows with the same id.
 
 ### `webhooks: an event's occurredAt is a valid Date`
 
@@ -631,6 +752,42 @@ was lost, reconcile the receiver's copy against the users themselves, as in
 `@softistx/janus`'s
 [An event you expected never arrived](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#an-event-you-expected-never-arrived).
 
+### `[JANUS_WEBHOOK_RESOLVE_FAILED] Warning: webhooks: endpoints(event) failed on <type> <event id> (<Name>) — counted as a failed attempt`
+
+**When:** `endpoints` is a function, and it threw or rejected — or answered a
+list that is not valid, as in the entries above — while a delivery was being
+sent: the tenant database was down, a record was malformed.
+**Why:** the delivery's endpoint could not be told, so no request was made.
+The attempt is counted as failed, with the error's name, and the delivery is
+retried on the schedule like any other; the warning names the event and the
+failure's name, never its message. `onAttempt` is not called, since there is
+no request. A function that fails at **send** time is not a warning: the
+listener's promise rejects.
+**Fix:** make `endpoints(event)` fast and reliable — it runs inside the
+delivery's lease, so a slow lookup shortens the time left to the request —
+and cache what changes rarely. Return `[]` for a tenant that has none, and
+throw only for a fault worth a retry.
+
+### `[JANUS_WEBHOOK_REPORT_FAILED] Warning: webhooks: onAttempt failed on <type> <event id>: <Name>`
+
+**When:** your `onAttempt` threw or rejected.
+**Why:** a hook's failure has nowhere else to go. The delivery is unchanged —
+the outcome of the request is already stored, and the next attempt is
+scheduled as usual — and the attempt's slot is held until the hook returns.
+The warning names the event and the failure's name, never its message.
+**Fix:** catch inside the hook and fall back to a log line, and keep it
+quick:
+
+```ts
+onAttempt: async (attempt) => {
+  try {
+    await metrics.record(attempt.endpoint, attempt.delivered, attempt.durationMs);
+  } catch {
+    logger.warn({ endpoint: attempt.endpoint, status: attempt.status }, 'webhook attempt not recorded');
+  }
+},
+```
+
 ### `[JANUS_WEBHOOK_QUEUE_FAILED] Warning: webhooks: the queue failed on <method>: <name> — deliveries wait in it until it answers again`
 
 **When:** with a `queue`, a call to it threw — `claimDeliveries` on a poll,
@@ -776,6 +933,9 @@ the old one belongs to no endpoint. Each process gives such a delivery up
 once it has been due for `orphanGrace` (`'24h'`) — long enough that a
 rolling deploy, some processes on the old configuration and some on the new,
 never gives up the other version's deliveries.
+With `endpoints` a function there is no wait: a delivery whose endpoint the
+function no longer returns, or returns `disabled: true`, is given up at its
+next attempt as `endpointRemoved` — no `orphanGrace`, and no orphan sweep.
 **Fix:** give each endpoint an `id`, so its URL can change and its
 deliveries follow:
 
@@ -793,7 +953,11 @@ deliveries are meant to go: shorten `orphanGrace` to see them go sooner.
 `JANUS_WEBHOOK_GAVE_UP` warning.
 **Why:** one of these:
 - the endpoint's `types` does not name the event's type — `types: []` names
-  none, and the endpoint receives nothing at all;
+  none, and the endpoint receives nothing at all, and neither does a name
+  spelled otherwise than the event's (`'order.create'` for `'order.created'`):
+  `types` is not checked against any list;
+- the endpoint is `disabled: true`, or `endpoints(event)` did not return it
+  for this event — see [one queue for many tenants](guide/multi-tenant.md);
 - `janus()` was given another listener than the one `webhooks()` answered, or
   none — each `janus()` instance takes its own `events`;
 - the process exited while a retry waited, without a `queue` — see

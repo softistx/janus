@@ -14,6 +14,7 @@ export const sessions = defineCollection({
 		createdAt: at,
 		device: z.string().optional(),
 		lastUsedAt: at.optional(),
+		amr: z.array(z.string()).optional(),
 	}),
 	indexes: [
 		{

@@ -56,6 +56,9 @@ and kept only when it matches, with file and line. Kinds to look for:
   `syncMongo*()` run **before deploying**;
 - a changed port (`SessionStore`, `TokenStore`, `OAuthStore`, queue): an app's
   own implementation follows it and passes the package's conformance suite;
+  `SessionRecord.amr` and `TokenRecord.amr` are optional (a store that drops
+  them loses only the methods a session proved), and a Drizzle app adds the
+  two `amr text[]` columns (sessions, tokens);
 - a changed error, event name or payload, mail or webhook field, HTTP status or
   cookie.
 

@@ -41,11 +41,17 @@ export async function buildIssuer<T extends OAuthIssuerKey>(
 			'createOAuthIssuers: build must answer a store of its own: this store already serves another issuer',
 		);
 	}
-	const server = createOAuthServer(built);
+	const created = createOAuthServer(built);
 	claims.set(built.store, resolved.issuer);
-	if (server.issuer !== resolved.issuer) {
+	if (created.issuer !== resolved.issuer) {
 		throw new TypeError(
 			'createOAuthIssuers: build must answer options whose issuer is the resolved issuer',
+		);
+	}
+	const server = options.instrument?.(created, resolved) ?? created;
+	if (server.issuer !== resolved.issuer) {
+		throw new TypeError(
+			'createOAuthIssuers: instrument must answer a server of the resolved issuer',
 		);
 	}
 	let endpoints: OAuthEndpoints | undefined;

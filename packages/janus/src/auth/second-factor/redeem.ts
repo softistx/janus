@@ -9,6 +9,7 @@ import {
 	unknownChallenge,
 } from '../one-time';
 import type { SecondFactorRecord, UserRecord } from '../port/types';
+import { mergeAmr } from '../sessions/amr';
 import { countSignInCodeAttempt } from './app-code-attempts';
 import { isActive, requireSettings, type Settings } from './factor';
 
@@ -24,6 +25,8 @@ export interface OpenedChallenge {
 	readonly configured: Settings;
 	readonly secret: string;
 	readonly attemptsLeft: number;
+	/** What the first factor proved, as the challenge was issued with. */
+	readonly firstFactor: readonly string[];
 	readonly record: UserRecord & {
 		readonly secondFactor: SecondFactorRecord & { readonly confirmedAt: Date };
 	};
@@ -86,6 +89,7 @@ export async function openChallenge(
 		configured,
 		secret,
 		attemptsLeft,
+		firstFactor: [...(token.amr ?? [])],
 		record: { ...record, secondFactor: factor },
 	};
 }
@@ -120,3 +124,9 @@ export async function refuseCode(
 	}
 	throw codeInvalid(where, opened.record.id, type.name, opened.attemptsLeft);
 }
+
+/** A session's `amr` once the second factor is proved: the first factor's methods and the second's. */
+export const secondFactorAmr = (
+	opened: Pick<OpenedChallenge, 'firstFactor'>,
+	second: readonly string[],
+): string[] => mergeAmr(opened.firstFactor, second);

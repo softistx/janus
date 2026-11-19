@@ -50,7 +50,7 @@ Install the core and one package per need. Every package below peers
 | Passkeys (WebAuthn) as a second factor | `@softistx/janus-passkeys` |
 | Social sign-in (Google, GitHub, Microsoft, any OIDC or OAuth 2.0 provider, or a tenant's own OIDC connections stored in your database) | `@softistx/janus-social` |
 | The e-mails of the flows, English and French | `@softistx/janus-mail` |
-| Signed webhooks of user events, durable queue | `@softistx/janus-webhooks`, queue `@softistx/janus-webhooks-redis` |
+| Signed webhooks of user events or of events of your own, one queue for many tenants, durable queue | `@softistx/janus-webhooks`, queue `@softistx/janus-webhooks-redis` |
 | Spans and audit events | `@softistx/janus-telemetry` |
 
 The peers each package adds, with their versions, are in `references/packages.md`

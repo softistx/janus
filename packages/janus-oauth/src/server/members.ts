@@ -6,6 +6,7 @@ import { deleteClientOf } from './delete-client';
 import { authorizeDevice } from './device/authorize';
 import { approveDevice, denyDevice, deviceRequest } from './device/decide';
 import { exchangeDeviceCode } from './device/exchange';
+import { emitOAuthEvent } from './events';
 import { exchange, exchangeCode } from './exchange';
 import type { ServerContext } from './options';
 import { pushAuthorizationRequest } from './par/push';
@@ -68,8 +69,8 @@ export function registrationMembers(
 	'createClient' | 'deleteClient' | 'registration' | 'registerClient'
 > {
 	return {
-		createClient: (client) =>
-			createClient(
+		createClient: async (client) => {
+			const created = await createClient(
 				{
 					store: ctx.store,
 					now: ctx.clock.now(),
@@ -80,7 +81,14 @@ export function registrationMembers(
 					),
 				},
 				client,
-			),
+			);
+			await emitOAuthEvent(ctx, {
+				type: 'oauth.client.registered',
+				clientId: created.client.id,
+				data: { via: 'createClient', name: created.client.name },
+			});
+			return created;
+		},
 		deleteClient: (clientId) => deleteClientOf(ctx, clientId),
 		registration: {
 			dynamic:
@@ -89,8 +97,8 @@ export function registrationMembers(
 					: 'restricted',
 			metadataDocuments: ctx.fetchMetadata !== null,
 		},
-		registerClient: (body) =>
-			registerClient(
+		registerClient: async (body) => {
+			const registered = await registerClient(
 				{
 					policy: ctx.dynamicRegistration,
 					store: ctx.store,
@@ -99,6 +107,13 @@ export function registrationMembers(
 					dpop: ctx.dpop !== null,
 				},
 				body,
-			),
+			);
+			await emitOAuthEvent(ctx, {
+				type: 'oauth.client.registered',
+				clientId: registered.client_id,
+				data: { via: 'dynamic', name: registered.client_name },
+			});
+			return registered;
+		},
 	};
 }

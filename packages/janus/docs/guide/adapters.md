@@ -202,7 +202,7 @@ interface SessionStore {
 	insertSession(record: SessionRecord): Promise<void>;
 	findSessionByTokenHash(tokenHash: string): Promise<SessionRecord | null>;
 	extendSession(id: SessionId, expiresAt: Date): Promise<SessionRecord | null>; // null once revoked
-	reauthenticateSession(id: SessionId, at: Date): Promise<SessionRecord | null>; // authenticatedAt only; null once revoked
+	reauthenticateSession(id: SessionId, at: Date, amr?: readonly string[]): Promise<SessionRecord | null>; // authenticatedAt, and amr when given; null once revoked
 	revokeSession(id: SessionId, at: Date): Promise<boolean>;
 	revokeUserSessions(
 		userId: Id,
@@ -268,6 +268,7 @@ interface TokenRecord {
 	readonly kind: TokenKind;
 	readonly userId: Id;
 	readonly address: string; // '' for a secondFactor challenge: nothing was sent; the NEW address for changeEmail
+	readonly amr?: readonly string[]; // a secondFactor challenge's first-factor methods; omit when none, a store may drop it
 	readonly codeHash: string | null; // an e-mailed code, hashed — signInCode, or stepUp by e-mail; changeEmail: the address it replaces, keyed; else null
 	readonly attempts: number; // 0 at insertion
 	readonly expiresAt: Date;
@@ -315,7 +316,10 @@ not count it. The conformance suite accepts both.
 ### `SessionStore.reauthenticateSession`
 
 Moves `authenticatedAt` to `at` — **only while the session is not revoked**
-— and answers the record as written, every other field as it was. It is
+— and, when `amr` is given, **replaces** `SessionRecord.amr` (an optional
+`string[]`, the RFC 8176 methods proved; the core passes the union, and a store
+writes and reads it back like any field, `[]` for a session without one), in
+the same write. It answers the record as written, every other field as it was. It is
 what a step-up calls once a signed-in user proved again who they are, so
 that "signed in less than ten minutes ago" is one field of the session
 `authenticate` already read. `null` for no session, or a revoked one: a
@@ -325,19 +329,19 @@ condition is in the write — the same one `extendSession` has:
 ```ts
 import type { SessionStore } from '@softistx/janus';
 
-export const reauthenticateSession: SessionStore['reauthenticateSession'] = async (id, at) => {
+export const reauthenticateSession: SessionStore['reauthenticateSession'] = async (id, at, amr) => {
 	const written = await sessions.findOneAndUpdate(
 		{ _id: id, revokedAt: null },
-		{ $set: { authenticatedAt: at } },
+		{ $set: amr === undefined ? { authenticatedAt: at } : { authenticatedAt: at, amr: [...amr] } },
 		{ returnDocument: 'after' },
 	);
 	return written === null ? null : toSession(written);
 };
 ```
 
-In SQL, `update … set authenticated_at = $2 where id = $1 and revoked_at is
+In SQL, `update … set authenticated_at = $2 [, amr = $3] where id = $1 and revoked_at is
 null returning *`; in Redis, one Lua script that checks `revokedAt` is empty
-before its `HSET`. The expiry does not move, so neither does a TTL. It has
+before its `HSET`s. The conformance case `sessions.amr` checks the round trip. The expiry does not move, so neither does a TTL. It has
 its own outage case, and `sessions.reauthenticateRace` races it against
 `revokeSession`.
 
@@ -736,6 +740,7 @@ while you work on it, never to ship:
 | `tokens.countAttempt` | two calls answer `attempts` 1 then 2, `codeHash` as written; `consumeToken` answers the count |
 | `tokens.countAttemptConcurrency` | twenty concurrent calls answer 1 to 20, each once |
 | `tokens.countAttemptRace` | attempts racing one redemption: the counts answered unspent are 1 to the final count, and every answer after the spend carries that final count |
+| `tokens.amr` | a second-factor challenge's optional `amr` read back as written, and absent when none was given |
 | `tokens.challenge` | a second-factor challenge, whose `address` is `''`, kept, counted and spent like any token |
 | `tokens.countAttemptSpent` | a spent token answered unchanged; another kind and an unknown hash answer `null` and count nothing |
 | `outage.countAttempt` | a store that cannot answer rejects, never `null` |

@@ -14,7 +14,9 @@
  */
 
 export {
+	type Attempt,
 	type Delivery,
+	type EndpointResolver,
 	type Failure,
 	type GivingUp,
 	type WebhookEndpoint,
@@ -22,6 +24,7 @@ export {
 	type WebhooksOptions,
 	webhooks,
 } from './deliver';
+export type { SendableEvent, WebhookEvent } from './event-types';
 export {
 	type HeadersLike,
 	type VerifyOptions,

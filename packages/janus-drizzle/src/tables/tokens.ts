@@ -31,6 +31,8 @@ export function tokensTable(table: TableFactory) {
 			codeHash: text('code_hash'),
 			/** Codes tried against it. The default fills the rows a migration finds. */
 			attempts: integer('attempts').notNull().default(0),
+			/** A second-factor challenge's first-factor methods (RFC 8176). Null otherwise. */
+			amr: text('amr').array(),
 			expiresAt: at('expires_at').notNull(),
 			spentAt: at('spent_at'),
 			createdAt: at('created_at').notNull(),

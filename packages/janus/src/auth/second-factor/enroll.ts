@@ -1,5 +1,5 @@
 import type { ResolvedType } from '../config';
-import { type Context, writeUser } from '../context';
+import { type Context, emailOf, writeUser } from '../context';
 import type { UserRecord } from '../port/types';
 import { seal } from '../sealing';
 import { mintTotpSecret, otpauthUri } from '../totp';
@@ -58,16 +58,23 @@ export async function enrollFactor(
 	};
 }
 
-/** The login a user signs in with: the account name the app shows. */
+/**
+ * The account name the authenticator app shows: the login a password type
+ * signs in with, else the e-mail of a passwordless type.
+ */
 function accountOf(
 	type: ResolvedType,
 	record: UserRecord,
 	where: string,
 ): string {
-	if (type.password === null) {
+	if (type.password !== null) {
+		return String(record.fields[type.password.login]);
+	}
+	const email = emailOf(type, record.fields);
+	if (email === null) {
 		throw new TypeError(
-			`${where}: the ${type.name} type does not sign in with a password, so it has no second factor`,
+			`${where}: the ${type.name} type has no password and the user has no e-mail, so a second factor has no account name`,
 		);
 	}
-	return String(record.fields[type.password.login]);
+	return email;
 }

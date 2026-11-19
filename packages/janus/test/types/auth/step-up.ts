@@ -46,9 +46,10 @@ async function allowedStepUps() {
 		void sent;
 	}
 
-	// A guest has an e-mail and no password: a step-up, and no second factor.
+	// A guest has an e-mail and no password, but a second factor too: `via` says
+	// which, and narrowed the code is there.
 	const guest = await twoFactor.guest.stepUp.request(id);
-	const guestCode: string = guest.code;
+	const guestCode: string = guest.via === 'email' ? guest.code : '';
 
 	const session = await one.stepUp.confirm(request, byEmail.challenge, code);
 	const at: Date = session.authenticatedAt;

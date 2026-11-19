@@ -6,6 +6,7 @@ import { type AnyUser, type Context, findRecord } from '../context';
 import { deviceHint, reportNewDevice } from '../devices';
 import { spendOneTime, unknownOneTime } from '../one-time';
 import { openSession } from '../sessions';
+import { AMR } from '../sessions/amr';
 import type { SignedIn, SignInOptions } from '../types';
 import { refuseAfterPassword } from '../users/sign-in';
 import { checkAssertion, credentialIdOf } from './assert';
@@ -87,7 +88,14 @@ export async function signInWithPasskey(
 	);
 	if (!accepted) throw refuse();
 
-	const signedIn = await openSession(context, type, record, device);
+	const signedIn = await openSession(
+		context,
+		type,
+		record,
+		device,
+		false,
+		AMR.passkey,
+	);
 	await reportNewDevice(context, signedIn);
 	return signedIn;
 }

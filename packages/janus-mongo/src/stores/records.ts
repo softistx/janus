@@ -123,6 +123,7 @@ export function toSessionDocument(record: SessionRecord): SessionDocument {
 		...(record.lastUsedAt === undefined
 			? {}
 			: { lastUsedAt: record.lastUsedAt }),
+		...(record.amr === undefined ? {} : { amr: [...record.amr] }),
 	};
 }
 
@@ -139,6 +140,7 @@ export function toSession(document: SessionDocument): SessionRecord {
 		...(document.lastUsedAt === undefined
 			? {}
 			: { lastUsedAt: document.lastUsedAt }),
+		...(document.amr === undefined ? {} : { amr: [...document.amr] }),
 	};
 }
 
@@ -150,6 +152,7 @@ export function toTokenDocument(record: TokenRecord): TokenDocument {
 		address: record.address,
 		codeHash: record.codeHash,
 		attempts: record.attempts,
+		...(record.amr === undefined ? {} : { amr: [...record.amr] }),
 		expiresAt: record.expiresAt,
 		spentAt: record.spentAt,
 		createdAt: record.createdAt,
@@ -164,6 +167,7 @@ export function toToken(document: TokenDocument): TokenRecord {
 		address: document.address,
 		codeHash: document.codeHash ?? null,
 		attempts: document.attempts ?? 0,
+		...(document.amr === undefined ? {} : { amr: [...document.amr] }),
 		expiresAt: document.expiresAt,
 		spentAt: document.spentAt,
 		createdAt: document.createdAt,

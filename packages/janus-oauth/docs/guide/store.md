@@ -197,6 +197,10 @@ A detail is arbitrary JSON (`{ type, locations?, actions?, ... }`), so a store m
 
 A store that rebuilds records field by field must carry them: dropping them would turn a transaction-scoped grant into a broader one. The conformance cases `requests.authorizationDetailsRoundTrip`, `codes.authorizationDetailsRoundTrip`, `grants.authorizationDetailsRoundTrip`, `tokens.authorizationDetailsRoundTrip`, `tokens.rotateAuthorizationDetails`, `device.authorizationDetailsDecision` and `clients.authorizationDetailsTypesRoundTrip` fail such a store first. **A third-party store must pass them.**
 
+### Authentication hints on a request
+
+The pending request record carries four optional members from `/authorize` and `/par`: `acrValues` (an ordered list), `maxAge` (seconds), `prompt` (a list) and `loginHint`. **Absent means not given**, never `null` or `[]`. A store that rebuilds records field by field must carry them, and answer them as written from `findAuthorizationRequest` and `consumeAuthorizationRequest`: the conformance case `requests.authenticationHintsRoundTrip` checks it. `@softistx/janus-oauth-mongo` persists them; run `syncMongoOAuth` to update its validators.
+
 ### Delegated tokens and the actor
 
 A [token exchange](token-exchange.md) stores an access token under the subject token's grant, issued to the exchanging client, with an optional `actor`:

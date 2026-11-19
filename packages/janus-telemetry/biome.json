@@ -1,1 +1,12 @@
-{ "root": false, "extends": "//" }
+{
+	"root": false,
+	"extends": "//",
+	"overrides": [
+		{
+			"includes": ["src/oauth.spec.ts", "src/oauth.fixtures.ts"],
+			"linter": {
+				"rules": { "style": { "useNamingConvention": "off" } }
+			}
+		}
+	]
+}

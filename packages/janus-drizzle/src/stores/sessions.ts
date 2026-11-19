@@ -20,7 +20,10 @@ export function sessionStore(
 				// A collision on the token hash is not a retry, and fails.
 				await db
 					.insert(tables.sessions)
-					.values(record)
+					.values({
+						...record,
+						amr: record.amr === undefined ? null : [...record.amr],
+					})
 					.onConflictDoNothing({ target: tables.sessions.id });
 			}),
 
@@ -51,9 +54,9 @@ export function sessionStore(
 				return row === undefined ? null : toSession(row);
 			}),
 
-		reauthenticateSession: (id, at) =>
+		reauthenticateSession: (id, at, amr) =>
 			run$('reauthenticateSession', () =>
-				reauthenticateSession(db, tables, id, at),
+				reauthenticateSession(db, tables, id, at, amr),
 			),
 
 		revokeSession: (id, at) =>
@@ -105,12 +108,17 @@ async function reauthenticateSession(
 	tables: IdentityTables,
 	id: string,
 	at: Date,
+	amr?: readonly string[],
 ): Promise<SessionRecord | null> {
 	// The same condition as an extension's: a confirmation racing a
 	// revocation matches nothing.
 	const [row] = await db
 		.update(tables.sessions)
-		.set({ authenticatedAt: at })
+		.set(
+			amr === undefined
+				? { authenticatedAt: at }
+				: { authenticatedAt: at, amr: [...amr] },
+		)
 		.where(and(eq(tables.sessions.id, id), isNull(tables.sessions.revokedAt)))
 		.returning();
 	return row === undefined ? null : toSession(row);

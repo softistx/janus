@@ -6,6 +6,7 @@ import type { Context, toUser } from '../context';
 import { type DeviceHint, reportNewDevice } from '../devices';
 import type { Finish } from '../email-sign-in';
 import type { UserRecord } from '../port/types';
+import { AMR } from '../sessions/amr';
 import type { SignInResult, SocialStepUpProof } from '../types';
 
 /** What the sign-in paths hand `finishSocial`: the type's finish, and the call's details. */
@@ -58,6 +59,7 @@ export async function finishSocial(
 		record,
 		where,
 		device,
+		AMR.social,
 	);
 	await reportNewDevice(context, result);
 	return result.status === 'signedIn'

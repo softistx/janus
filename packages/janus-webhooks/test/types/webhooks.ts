@@ -4,12 +4,19 @@
  * `tsc --noEmit`, never run.
  */
 
-import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
+import {
+	createMemoryStores,
+	janus,
+	scryptHasher,
+	type UserEvent,
+} from '@softistx/janus';
 import { z } from 'zod';
 import {
+	type Attempt,
 	createMemoryWebhookQueue,
 	type GivingUp,
 	verifyWebhook,
+	type WebhookEvent,
 	type WebhookQueue,
 	webhooks,
 } from '../../src/index';
@@ -124,4 +131,46 @@ const received = verifyWebhook({ secrets: [secret], headers: {}, body: '' });
 // @ts-expect-error UserEvent | null
 const userId: string = received.userId;
 
-export { closing, explain, inserted, shared, userId };
+// Events of any type: the type parameter names them. Left out, the
+// listener takes janus's user events, as before.
+type OrderCreated = WebhookEvent<'order.created', { orderId: string }>;
+const orders = webhooks<OrderCreated>({
+	endpoints: [{ id: 'a', url, secrets: [secret], types: ['order.created'] }],
+});
+orders({
+	id: 'evt_1',
+	type: 'order.created',
+	occurredAt: new Date(),
+	data: { orderId: 'o_1' },
+});
+// @ts-expect-error a user event is not an order
+orders({ ...({} as UserEvent), data: undefined });
+listener({
+	id: 'evt_1',
+	// @ts-expect-error the user listener takes no order
+	type: 'order.created',
+	occurredAt: new Date(),
+	data: {},
+});
+
+// The endpoints of an event, resolved at send time, and what onAttempt gets.
+const tenants = webhooks<OrderCreated>({
+	endpoints: async (event) => [
+		{
+			id: `t-${event.data.orderId}`,
+			url,
+			secrets: [secret, secret],
+			disabled: false,
+		},
+	],
+	onAttempt: (attempt: Attempt<OrderCreated>) => {
+		attempt.event.data.orderId.trim();
+	},
+	onGivingUp: (delivery) => {
+		delivery.event.data.orderId.trim();
+	},
+});
+// @ts-expect-error the resolver must return endpoints, not urls
+webhooks<OrderCreated>({ endpoints: () => [url] });
+
+export { closing, explain, inserted, orders, shared, tenants, userId };

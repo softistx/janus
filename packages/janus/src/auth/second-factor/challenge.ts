@@ -6,6 +6,7 @@ import { issueOneTime } from '../one-time';
 import { assertionOptions } from '../passkeys/assertion-options';
 import type { UserRecord } from '../port/types';
 import { openSession } from '../sessions';
+import { AMR } from '../sessions/amr';
 import { restartSignInCount } from '../sign-in-attempts';
 import type { SecondFactorRequired, SignedIn, SignInOptions } from '../types';
 import { acceptCode, requireSettings } from './factor';
@@ -13,6 +14,7 @@ import {
 	countAccountCode,
 	openChallenge,
 	refuseCode,
+	secondFactorAmr,
 	spendChallenge,
 } from './redeem';
 
@@ -26,6 +28,7 @@ export function challengeFlows(context: Context, type: ResolvedType, at: At) {
 		async issue(
 			record: UserRecord,
 			where: string,
+			firstFactor: readonly string[] = [],
 		): Promise<SecondFactorRequired> {
 			const configured = requireSettings(
 				context,
@@ -37,6 +40,8 @@ export function challengeFlows(context: Context, type: ResolvedType, at: At) {
 				userId: record.id,
 				// Nothing is sent for a challenge: there is no address.
 				address: '',
+				// What the first factor proved, for the session to open with.
+				amr: firstFactor,
 				ttlMs: configured.challengeTtlMs,
 			});
 			const passkeyOptions = await assertionOptions(
@@ -106,7 +111,14 @@ async function confirmChallenge(
 	await spendChallenge(context, opened.secret, where);
 	// The sign-in is complete: the password's count starts again.
 	await restartSignInCount(context, type, written, where);
-	const signedIn = await openSession(context, type, written, device);
+	const signedIn = await openSession(
+		context,
+		type,
+		written,
+		device,
+		false,
+		secondFactorAmr(opened, AMR.appCode),
+	);
 	await reportNewDevice(context, signedIn);
 	return signedIn;
 }

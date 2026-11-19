@@ -43,6 +43,13 @@ export interface OAuthIssuersOptions<T extends OAuthIssuerKey> {
 	readonly endpoints?:
 		| OAuthEndpointsOptions
 		| ((resolved: T) => OAuthEndpointsOptions);
+	/**
+	 * Wraps each built server before it is cached and used, once per build —
+	 * `(server) => instrumentOAuth(server)` from `@softistx/janus-telemetry`
+	 * traces every issuer. It must answer a server of the same issuer; the
+	 * wrapped one is what `serverFor` and `handle` use.
+	 */
+	readonly instrument?: (server: OAuthServer, resolved: T) => OAuthServer;
 	readonly cache?: OAuthIssuersCache;
 	/** Default: the system clock. A spec injects `fixedClock()` to move the idle time. */
 	readonly clock?: Clock;

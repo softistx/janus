@@ -6,6 +6,7 @@ import { publicJson } from './respond';
 
 export interface DiscoveryContext {
 	readonly scopeClaims: Readonly<Record<string, readonly string[]>>;
+	readonly acrValuesSupported: readonly string[];
 }
 
 const ID_TOKEN_CLAIMS = [
@@ -54,6 +55,9 @@ export async function discoveryDocument(
 		id_token_signing_alg_values_supported: algs,
 		subject_types_supported: ['public'],
 		response_types_supported: ['code'],
+		...(ctx.acrValuesSupported.length === 0
+			? {}
+			: { acr_values_supported: [...ctx.acrValuesSupported] }),
 		claim_types_supported: ['normal'],
 		claims_parameter_supported: false,
 		request_parameter_supported: false,

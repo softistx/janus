@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { StoreFailure, type UserEvent } from '@softistx/janus';
-import type { Failure, WebhookQueue } from '@softistx/janus-webhooks';
+import { StoreFailure } from '@softistx/janus';
+import type {
+	Failure,
+	SendableEvent,
+	WebhookQueue,
+} from '@softistx/janus-webhooks';
 import type { RedisConnection } from '@softistx/redis';
 import type { RedisClient } from 'bun';
 import {
@@ -135,9 +139,13 @@ function runner(evaluate: Evaluate, prefix: string): Run {
 	};
 }
 
-/** An event's five fields and its provider (`''` when it has none), when its deliveries fall due, then the endpoints. */
+/**
+ * An event's fields — a user event's five and its provider (`''` when it has
+ * none), or a generic event's id, type, date and its `data` as JSON — when
+ * its deliveries fall due, then the endpoints.
+ */
 function insertArgsOf(
-	event: UserEvent,
+	event: SendableEvent,
 	endpoints: readonly string[],
 	dueAt: Date,
 ): (operation: Method) => readonly string[] {
@@ -145,12 +153,32 @@ function insertArgsOf(
 		event.id,
 		event.type,
 		stampOf(event.occurredAt, operation, 'event.occurredAt'),
-		event.userId,
-		event.userType,
-		event.provider ?? '',
+		'data' in event ? '' : event.userId,
+		'data' in event ? '' : event.userType,
+		'data' in event ? '' : (event.provider ?? ''),
+		'data' in event ? dataOf(event.data, operation) : '',
 		stampOf(dueAt, operation, 'dueAt'),
 		...endpoints,
 	];
+}
+
+/**
+ * A generic event's `data` as the JSON it is stored as — or a `TypeError`,
+ * before any I/O, for what no claim could read back.
+ */
+function dataOf(data: unknown, operation: Method): string {
+	let json: string | undefined;
+	try {
+		json = JSON.stringify(data);
+	} catch {
+		json = undefined;
+	}
+	if (json === undefined || !json.startsWith('{')) {
+		throw new TypeError(
+			`webhookQueue.${operation}: event.data is a JSON object`,
+		);
+	}
+	return json;
 }
 
 /**

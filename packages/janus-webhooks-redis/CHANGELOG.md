@@ -1,5 +1,31 @@
 # @nxgt/janus-webhooks-redis
 
+## 0.12.1
+
+### Patch Changes
+
+- Updated dependencies [[`ff9d162`](https://github.com/softistx/nxgt-janus/commit/ff9d162c77b0be6c6703a0ea6d3c156f54692782)]:
+  - @softistx/janus@0.71.0
+  - @softistx/janus-webhooks@0.13.1
+
+## 0.12.0
+
+### Minor Changes
+
+- [#900](https://github.com/softistx/nxgt-janus/pull/900) [`2a762b5`](https://github.com/softistx/nxgt-janus/commit/2a762b59608d2fcb0cb7556c22b946f2205c3ce4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Webhooks for events of any type, endpoints resolved per event, and an `onAttempt` hook. Fixes [#893](https://github.com/softistx/nxgt-janus/issues/893).
+  
+  - `webhooks<WebhookEvent>()` sends `{ id, type, occurredAt, data }` events of any type, posted as `{ type, timestamp, data }` with the event id as `webhook-id`. The type parameter defaults to `UserEvent`, so existing code is unchanged. An endpoint's `types` may name any event type.
+  - `endpoints` may be a function `(event) => endpoints`, called when the event is sent and again at each attempt, so one queue serves many tenants and a rotated secret or a `disabled` endpoint is honoured by a retry. A delivery whose endpoint is gone or disabled is given up as `endpointRemoved`.
+  - `onAttempt({ event, url, endpoint, attempt, status, error, durationMs, delivered, willRetry })` runs after each request; a hook that throws changes nothing.
+  - `janus-webhooks-redis` stores the data of a generic event, and its `prefix` option lets several applications share one Redis. The queue port and its conformance suite (a new `queue.genericEvent` case) carry the generic event shape.
+  - Two small widenings to know: an endpoint's `types` is no longer checked against the user event types (any non-empty names are accepted, so a typo in a user event type is not refused at wiring), and `QueuedDelivery.event` is now `SendableEvent` (a `UserEvent` or a `WebhookEvent`), so code reading `.event.userId` from `claimDeliveries` narrows first.
+
+### Patch Changes
+
+- Updated dependencies [[`fc6a247`](https://github.com/softistx/nxgt-janus/commit/fc6a24794c31ad9037ce8996d1eb6e17d7e52218), [`2a762b5`](https://github.com/softistx/nxgt-janus/commit/2a762b59608d2fcb0cb7556c22b946f2205c3ce4)]:
+  - @softistx/janus@0.70.0
+  - @softistx/janus-webhooks@0.13.0
+
 ## 0.11.9
 
 ### Patch Changes

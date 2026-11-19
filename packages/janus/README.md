@@ -651,8 +651,23 @@ await tokens.spendUserTokens(userId, 'signInCode', now); // 1: `kept`, now
 await tokens.spendUserTokens(userId, 'signInCode', now); // 0: none left unspent
 ```
 
-`reauthenticateSession(id, at)` moves a standing session's `authenticatedAt`
+`session.amr` lists the RFC 8176 methods a session proved (`pwd`, `otp`,
+`hwk` + `user`, `fed`, `mfa`), extended by each step-up; `authenticatedAt` is
+the last proof. `AMR` is the mapping and `isMultiFactor(session)` answers
+whether more than one factor was proved ([guide](docs/guide/sessions.md#what-the-session-proved--amr)):
+
+```ts
+import { isMultiFactor } from '@softistx/janus';
+
+const current = await auth.authenticate(request);
+current?.session.amr; // ['pwd', 'otp', 'mfa']
+current && isMultiFactor(current.session); // true
+```
+
+`reauthenticateSession(id, at, amr?)` moves a standing session's `authenticatedAt`
 — what a step-up writes once a signed-in user proved again who they are —
+and, when `amr` is given, replaces the session's `amr` (the RFC 8176 methods
+proved, [`session.amr`](docs/guide/sessions.md#what-the-session-proved--amr)),
 and answers `null` for a revoked one, which it never brings back:
 
 ```ts
@@ -757,7 +772,7 @@ await auth.secondFactor.disable(user);                       // the factor and i
 ```
 
 A TOTP second factor — the six-digit codes of any authenticator app — for
-every user type with a password. A challenge takes five codes, and an account ten per 15 minutes across all its challenges (`secondFactor: { throttle: { attempts, window } }`, `false` to turn it off; [guide](docs/guide/second-factor.md#attempts)).
+every user type with a password, and every passwordless type with an e-mail. A challenge takes five codes, and an account ten per 15 minutes across all its challenges (`secondFactor: { throttle: { attempts, window } }`, `false` to turn it off; [guide](docs/guide/second-factor.md#attempts)).
 
 The `secondFactor.throttle` window is separate from the one `regenerateRecoveryCodes` counts in (shared with an app-code `stepUp.confirm`): neither spends the other's attempts.
 
@@ -858,7 +873,7 @@ A six-digit code sent to the user's e-mail signs them in, with no password.
   verified changes nothing.
 - **An active second factor is still asked for** on an e-mail already
   verified: with `secondFactor` configured, `confirm` answers `SignInResult`
-  on a type with a password, and a user whose factor is active gets a
+  on a type with a password or an e-mail, and a user whose factor is active gets a
   challenge for `secondFactor.confirm` — switch on `status`, as after
   `signIn`.
 
@@ -2000,7 +2015,7 @@ describeJanusStores({
 });
 ```
 
-There are 99 cases. They cover:
+There are 101 cases. They cover:
 - round-trip, byte for byte — including every edge character the core lets
   through (control characters, U+FFFF, a surrogate pair);
 - uniqueness, as a constraint: of twenty concurrent inserts of one login,
@@ -2009,12 +2024,12 @@ There are 99 cases. They cover:
 - versions: a refused update writes nothing;
 - **omission**, named after the Kratos `PUT` trap;
 - pagination;
-- sessions: `reauthenticateSession` moves `authenticatedAt` and nothing else,
+- sessions: `reauthenticateSession` moves `authenticatedAt` (and replaces `amr` only when given) and nothing else,
   and never brings back a revoked session, even one revoked at the same
   moment; `revokeUserSessions` with `issuedBefore` revokes only the sessions
   created strictly before the cut-off (one created at it stands), with or
   without an `except`;
-- one-time tokens: a token of every kind the port names is stored, counted
+- one-time tokens (a second-factor challenge keeps its optional `amr`): a token of every kind the port names is stored, counted
   and spent — a `CHECK` or an enum that forgot `stepUp`, `magicLink`, `changeEmail`, `socialFlow` or `passkeyRegistration` fails
   here — and neither a step-up nor a sign-in link is ever counted, spent nor
   answered as a sign-in code, nor an e-mail change as a verification; of twenty

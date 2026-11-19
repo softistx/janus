@@ -86,9 +86,23 @@ the prefix, and what Redis must be configured with.
 | `createRedisWebhookQueue(redis, options?)` | Returns a `WebhookQueue`, for `webhooks({ queue })`. `redis` is what `connectRedis` returns. It connects to nothing and creates nothing: the keys are made by the first insert. |
 | `RedisWebhookQueueOptions` | `{ prefix? }`: what every key starts with, `janus:webhooks:` by default. Every process sharing deliveries passes the same one. |
 
+## Several applications, one Redis
+
+`prefix` starts every key (`janus:webhooks:` by default). Applications, or
+partitions of one, sharing a Redis each take a prefix of their own — and every
+process of one of them the same:
+
+```ts
+import { createRedisWebhookQueue } from '@softistx/janus-webhooks-redis';
+
+const billing = createRedisWebhookQueue(redis, { prefix: 'billing:webhooks:' });
+const orders = createRedisWebhookQueue(redis, { prefix: 'orders:webhooks:' });
+```
+
 ## What Redis holds
 
-Each delivery's event and endpoint id — **never a URL or a secret** — with
+Each delivery's event — a user event's fields, or a generic event's `data` as
+JSON — and endpoint id, **never a URL or a secret** — with
 [one Lua script per method](docs/guide/wiring.md#one-lua-script-per-method),
 so no two claims answer one delivery.
 [Wiring](docs/guide/wiring.md#what-redis-holds-and-for-how-long) has each key
@@ -151,6 +165,10 @@ and how long it stays.
   `user.apiKeyCreated` and `user.apiKeyRevoked` until every process runs
   0.11.0 or later.
 
+- **Send events of your own only once every process sharing a queue is
+  upgraded** to 0.12.0 or later: an earlier process that claims a generic
+  event's delivery cannot read it back (`STORE_FAILED`), and that endpoint's
+  claims fail there until it is upgraded.
 - **Eviction is data loss.** A Redis whose `maxmemory-policy` evicts keys
   drops deliveries without a word — no retry, no `onGivingUp`. Run this on a
   Redis with `noeviction`; a full one then refuses the insert with `OOM`,
@@ -167,7 +185,11 @@ and how long it stays.
   on, and the event is reported as `JANUS_EVENT_FAILED`.
 - **One prefix per application.** Two applications sharing a prefix share
   deliveries, and each gives up the other's endpoints as `endpointRemoved`
-  after `orphanGrace`.
+  after `orphanGrace` — or, with `endpoints` a function, at the delivery's
+  next attempt.
+- **A generic event's `data` is stored as JSON.** `insertDeliveries` refuses,
+  with a `TypeError` and before anything is written, an `event.data` that is
+  not a JSON object (`webhookQueue.insertDeliveries: event.data is a JSON object`).
 
 ## Documentation
 

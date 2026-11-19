@@ -9,6 +9,7 @@ import {
 	until,
 	url,
 } from './deliver.fixtures';
+import type { SendableEvent } from './event-types';
 import { verifyWebhook } from './payload';
 import { createMemoryWebhookQueue } from './queue/memory';
 import type { WebhookQueue } from './queue/types';
@@ -59,7 +60,7 @@ describe('webhooks, on an avatar change', () => {
 
 	it('hands a queue of yours no formerAvatarId either', async () => {
 		const memory = createMemoryWebhookQueue();
-		const inserted: UserEvent[] = [];
+		const inserted: SendableEvent[] = [];
 		const queue: WebhookQueue = {
 			...memory,
 			insertDeliveries(given, to, at) {

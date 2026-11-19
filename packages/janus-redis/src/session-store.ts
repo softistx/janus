@@ -30,6 +30,7 @@ export function sessionStore(evaluate: Evaluate, prefix: string): SessionStore {
 					stamp(record.createdAt),
 					record.device ?? '',
 					record.lastUsedAt === undefined ? '' : stamp(record.lastUsedAt),
+					(record.amr ?? []).join(' '),
 				],
 				ignore,
 			),
@@ -49,11 +50,11 @@ export function sessionStore(evaluate: Evaluate, prefix: string): SessionStore {
 				toSession,
 			),
 
-		reauthenticateSession: (id, at) =>
+		reauthenticateSession: (id, at, amr) =>
 			run(
 				'reauthenticateSession',
 				REAUTHENTICATE_SESSION,
-				[id, stamp(at)],
+				[id, stamp(at), amr === undefined ? '0' : '1', (amr ?? []).join(' ')],
 				toSession,
 			),
 
