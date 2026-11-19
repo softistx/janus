@@ -30,6 +30,7 @@ Embeddable, type-safe identities and permissions: bring your own database
   - `node_modules/@softistx/janus/docs/guide/second-factor.md`: The second factor
   - `node_modules/@softistx/janus/docs/guide/sessions.md`: Sessions
   - `node_modules/@softistx/janus/docs/guide/sign-in-code.md`: Signing in with an e-mailed code
+  - `node_modules/@softistx/janus/docs/guide/signed-tokens.md`: Signed tokens
   - `node_modules/@softistx/janus/docs/guide/social.md`: Social sign-in
   - `node_modules/@softistx/janus/docs/guide/step-up.md`: Confirming a sensitive action — the step-up
   - `node_modules/@softistx/janus/docs/guide/users.md`: Users — `janus()`

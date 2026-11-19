@@ -51,6 +51,10 @@ describe('signToken / verifyToken', () => {
 				clock,
 			}),
 		).toBeNull();
+		// a non-canonical encoding of the same signature (trailing padding)
+		expect(
+			verifyToken(k1, 'p', `${v}.${kid}.${body}.${sig}=`, { clock }),
+		).toBeNull();
 		for (const bad of ['', 'nope', 'v1.k1.a', `${token}.x`, 'v2.k1.a.b']) {
 			expect(verifyToken(k1, 'p', bad, { clock })).toBeNull();
 		}

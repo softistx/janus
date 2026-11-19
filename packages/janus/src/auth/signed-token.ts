@@ -94,7 +94,13 @@ export function signToken(
 	);
 	const head = `v1.${sealer.sealWith}.${body}`;
 	const key = derivedKey(sealer, named) as Buffer;
-	return `${head}.${mac(key, head).toString('base64url')}`;
+	const token = `${head}.${mac(key, head).toString('base64url')}`;
+	if (token.length > MAX_TOKEN) {
+		throw new TypeError(
+			'signToken: the token is over 8 KiB; keep the payload small',
+		);
+	}
+	return token;
 }
 
 /**
@@ -127,6 +133,8 @@ export function verifyToken<T = unknown>(
 	if (key === undefined) return null;
 	const expected = mac(key, `v1.${keyId}.${body}`);
 	const given = Buffer.from(sig, 'base64url');
+	// Buffer decoding is lenient: only the canonical form of a signature counts.
+	if (given.toString('base64url') !== sig) return null;
 	if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
 		return null;
 	}

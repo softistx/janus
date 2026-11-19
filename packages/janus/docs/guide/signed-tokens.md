@@ -42,4 +42,5 @@ verified?.expiresAt; // Date
 
 `TypeError`s (wiring, never a request): an empty or badly formed key list, an
 empty or over 256 characters purpose, a duration that is not above zero, a
-payload JSON cannot carry (`undefined`).
+payload JSON cannot carry (`undefined`, a function), and a payload that makes
+the token longer than 8 KiB (`signToken: the token is over 8 KiB; keep the payload small`).
