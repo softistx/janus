@@ -26,6 +26,36 @@ export type OAuthApprover =
 			};
 	  };
 
+/** The errors an authorization response can carry when the user's request is refused (RFC 6749 §4.1.2.1, OpenID Connect Core §3.1.2.6, RFC 9470 §3). */
+export type DenyError =
+	| 'access_denied'
+	| 'unmet_authentication_requirements'
+	| 'login_required'
+	| 'consent_required'
+	| 'interaction_required'
+	| 'temporarily_unavailable';
+
+const DENY_ERRORS: ReadonlySet<string> = new Set<DenyError>([
+	'access_denied',
+	'unmet_authentication_requirements',
+	'login_required',
+	'consent_required',
+	'interaction_required',
+	'temporarily_unavailable',
+]);
+
+export interface DenyOptions {
+	/**
+	 * The `error` the client is redirected with. Default `access_denied`; use
+	 * `unmet_authentication_requirements` when the session cannot meet the
+	 * `acr_values` or `max_age` the request asked for (RFC 9470).
+	 * Any other value is a `TypeError`, and the request stays pending.
+	 */
+	readonly error?: DenyError;
+	/** The `error_description` the client receives. Default: a sentence for the error. */
+	readonly description?: string;
+}
+
 export interface ApproveOptions {
 	/**
 	 * The scopes the user allows: a non-empty subset of those asked for
@@ -182,7 +212,12 @@ export async function approve(
 export async function deny(
 	ctx: ServerContext,
 	id: string,
+	options: DenyOptions = {},
 ): Promise<Redirection> {
+	const error = options.error ?? 'access_denied';
+	if (!DENY_ERRORS.has(error)) {
+		throw new TypeError(`deny: \`${error}\` is not an authorization error`);
+	}
 	const taken = isPushedId(id)
 		? null
 		: await ctx.store.consumeAuthorizationRequest(id, ctx.clock.now());
@@ -199,8 +234,12 @@ export async function deny(
 	});
 	return {
 		redirectTo: redirectWith(taken.redirectUri, {
-			error: 'access_denied',
-			error_description: 'the user denied the request',
+			error,
+			error_description:
+				options.description ??
+				(error === 'access_denied'
+					? 'the user denied the request'
+					: `the request was refused: ${error}`),
 			state: taken.state,
 			iss: ctx.issuer,
 		}),

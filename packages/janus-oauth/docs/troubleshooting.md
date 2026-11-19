@@ -30,7 +30,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Pushed authorization requests: [`invalid_request_uri`](#invalid_request_uri-request_uri-is-unknown-already-used-or-lapsed), [`pushed authorization request required`](#invalid_request-pushed-authorization-request-required), [`this server does not offer`](#invalid_request-this-client-requires-pushed-authorization-requests-which-this-server-does-not-offer), [`lifetimes.pushedRequest`](#typeerror-createoauthserver-lifetimespushedrequest-must-not-be-longer-than-lifetimesrequest), [`createClient: requirePushedAuthorizationRequests`](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)
 - DPoP: [`this server / client requires DPoP-bound access tokens`](#invalid_dpop_proof-this-server-requires-dpop-bound-access-tokens-send-a-dpop-proof--this-client-requires-dpop-bound-access-tokens-send-a-dpop-proof), [the proof's shape and limits](#dpop), [`the proof is too old`](#invalid_dpop_proof-the-proof-is-too-old--the-proof-is-from-the-future), [`htm` / `htu`](#invalid_dpop_proof-htm-does-not-match--htu-does-not-match), [`the proof was already used`](#invalid_dpop_proof-the-proof-was-already-used), [the key a code or refresh token is bound to](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-authorization-request-announced), [`use_dpop_nonce`](#use_dpop_nonce-the-proof-needs-the-current-nonce), [a 401 `DPoP` challenge at a resource](#401-dpop-errorinvalid_token-at-a-resource), [the wiring `TypeError`s](#typeerror-createoauthserver-dpop-needs-dpopreplay-creatememorydpopreplaycache-for-a-single-instance-or-the-mongo-cache-of-janus-oauth-mongo-unless-dpopnonce-is-set)
 - Events: [`events must be a function`](#typeerror-createoauthserver-events-must-be-a-function-that-takes-an-oauth-event-or-an-array-of-them), [`OAUTH_EVENT_FAILED`](#process-warning-oauth_event_failed-the-events-listener-failed-on-type-id)
-- Consent: [`allow at least one scope`](#invalid_scope-allow-at-least-one-scope-or-deny-the-request), [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
+- Consent: [`deny: … is not an authorization error`](#typeerror-deny-error-is-not-an-authorization-error), [`allow at least one scope`](#invalid_scope-allow-at-least-one-scope-or-deny-the-request), [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
 
@@ -709,6 +709,14 @@ oauthResolvers({ oauth, bound: { allowed: (viewer, bound, ctx) => can(ctx, 'use'
 **Why:** an empty consent used to narrow the user's standing grant to nothing, revoke its tokens and then fail. It is refused before anything is decided, so the request stays pending and the grant keeps its tokens.
 
 **Fix:** to refuse, call `deny` / `denyDevice` (`denyOAuthRequest`). To allow everything asked, omit `scopes` (or pass `null` in GraphQL); do not map an empty checklist to `[]`.
+
+### `TypeError`: `deny: \`<error>\` is not an authorization error`
+
+**When:** `deny(requestId, { error })` with a code outside `DenyError` (for example `invalid_grant`).
+
+**Why:** only the errors an authorization response may carry are redirected to the client. The request stays pending.
+
+**Fix:** pass `access_denied`, `unmet_authentication_requirements`, `login_required`, `consent_required`, `interaction_required` or `temporarily_unavailable`.
 
 ### `Unexpected error.` on `approveOAuthRequest` with a scope that was not asked for
 

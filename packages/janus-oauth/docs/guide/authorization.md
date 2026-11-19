@@ -127,6 +127,26 @@ sign-in: `signIn` already asks for it when the user has one.
 
 `deny(requestId)` redirects with `error=access_denied`, `state` and `iss`.
 
+To refuse for another reason, pass `error` (and a `description`). When the
+session cannot meet the `acr_values` or `max_age` the request asked for, answer
+`unmet_authentication_requirements` (OpenID Connect Core, RFC 9470); the client
+gets the standard error instead of a request left pending:
+
+```ts
+const view = await oauth.request(requestId);
+if (view?.acrValues?.length && !meets(view.acrValues, session)) {
+  const { redirectTo } = await oauth.deny(requestId, {
+    error: 'unmet_authentication_requirements',
+    description: 'a second factor is required',
+  });
+  return redirect(redirectTo); // ?error=unmet_authentication_requirements&state=…&iss=…
+}
+```
+
+`error` is one of `access_denied` (default), `unmet_authentication_requirements`,
+`login_required`, `consent_required`, `interaction_required` and
+`temporarily_unavailable`; any other value is a `TypeError` and the request stays pending.
+
 Approving records the grant: one per user, client and resource, whose scopes
 the latest consent sets.
 
