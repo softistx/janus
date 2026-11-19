@@ -170,7 +170,7 @@ Ask the customer to add the `email` optional claim to the ID token, since the ad
 
 The issuer is the same for every Google account: `https://accounts.google.com`. A connection **does not read the `hd` claim** (the `hostedDomain` option belongs to [`google()`](google.md)): what ties a connection to a Workspace is `domains`, through the e-mail trust policy. Anyone with a Google account can finish the sign-in, but only an address in `domains`, with `email_verified` true, is trusted, so a personal `@gmail.com` account cannot sign up or link by e-mail.
 
-**Limit:** the `hd` claim is not read. An address on your domain that belongs to a personal (unmanaged) Google account also passes as verified under `claimAndDomain`. Until a per-record Workspace rule exists, check `hd` yourself in `signUp`, and refuse a profile whose account is not a Workspace one.
+**Limit:** the `hd` claim is not read. An address on your domain that belongs to a personal (unmanaged) Google account also passes as verified under `claimAndDomain`. Neither the connection nor `signUp` can tell it apart today (the profile carries no `hd`), so a Google connection is not a hard Workspace boundary. If that boundary matters, wait for the per-connection Workspace check on the [roadmap](../roadmap.md).
 
 ```ts
 const workspace: OidcConnection = {
@@ -181,7 +181,6 @@ const workspace: OidcConnection = {
 	revision: 1,
 };
 ```
-
 
 ### Okta
 
