@@ -15,6 +15,8 @@ import {
 	type Attempt,
 	createMemoryWebhookQueue,
 	type GivingUp,
+	type StandardWebhook,
+	verifyStandardWebhook,
 	verifyWebhook,
 	type WebhookEvent,
 	type WebhookQueue,
@@ -131,6 +133,26 @@ const received = verifyWebhook({ secrets: [secret], headers: {}, body: '' });
 // @ts-expect-error UserEvent | null
 const userId: string = received.userId;
 
+// verifyStandardWebhook: the same refusals for any Standard Webhooks sender.
+// @ts-expect-error secrets holds at least one
+verifyStandardWebhook({ secrets: [], headers: {}, body: '' });
+
+declare const fromEnvironment: string | undefined;
+// @ts-expect-error a secret read from the environment may be undefined
+verifyStandardWebhook({ secrets: [fromEnvironment], headers: {}, body: '' });
+
+const message = verifyStandardWebhook({
+	secrets: [secret],
+	headers: {},
+	body: '',
+	toleranceMs: 60_000,
+});
+// @ts-expect-error StandardWebhook | null
+const payload: unknown = message.payload;
+const checked: StandardWebhook | null = message;
+const parts: [string, Date, unknown] | null =
+	checked === null ? null : [checked.id, checked.timestamp, checked.payload];
+
 // Events of any type: the type parameter names them. Left out, the
 // listener takes janus's user events, as before.
 type OrderCreated = WebhookEvent<'order.created', { orderId: string }>;
@@ -173,4 +195,14 @@ const tenants = webhooks<OrderCreated>({
 // @ts-expect-error the resolver must return endpoints, not urls
 webhooks<OrderCreated>({ endpoints: () => [url] });
 
-export { closing, explain, inserted, orders, shared, tenants, userId };
+export {
+	closing,
+	explain,
+	inserted,
+	orders,
+	parts,
+	payload,
+	shared,
+	tenants,
+	userId,
+};

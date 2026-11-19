@@ -9,7 +9,7 @@ error, or a symptom. Search this page for the words of your message.
 How the messages are shaped:
 
 - **Every message starts with the call you wrote**: `webhooks: …` or
-  `verifyWebhook: …`. Below, `<call>` stands for either one, where both can
+  `verifyWebhook: …` or `verifyStandardWebhook: …`. Below, `<call>` stands for any of them, where both can
   print the message. The conformance suite an adapter runs is the exception:
   its messages start with `describeWebhookQueues: …`, or with the case that
   failed.
@@ -26,8 +26,9 @@ How the messages are shaped:
   insert that fails rejects the listener, and `janus` turns that into a
   `JANUS_EVENT_FAILED` warning; a queue failing after that is a
   `JANUS_WEBHOOK_QUEUE_FAILED` warning.
-- **`verifyWebhook` answers `null`** for any request it cannot vouch for, and
-  never says why: a forger learns nothing from the answer.
+- **`verifyWebhook` and `verifyStandardWebhook` answer `null`** for any
+  request they cannot vouch for, and never say why: a forger learns nothing
+  from the answer.
 
 ## Index
 
@@ -65,6 +66,7 @@ How the messages are shaped:
 - [`verifyWebhook: pass the endpoint's secrets — at least one`](#verifywebhook-pass-the-endpoints-secrets--at-least-one)
 - [`verifyWebhook: toleranceSeconds is a finite number of seconds, 0 or more`](#verifywebhook-toleranceseconds-is-a-finite-number-of-seconds-0-or-more)
 - [`verifyWebhook: now is a valid Date`](#verifywebhook-now-is-a-valid-date)
+- [`verifyStandardWebhook: <wiring mistake>`](#verifystandardwebhook-wiring-mistake)
 
 **Types**
 - [`TS2322: Type 'string | undefined' is not assignable to type 'string'.`](#ts2322-type-string--undefined-is-not-assignable-to-type-string)
@@ -604,6 +606,21 @@ would pass.
 
 ```ts
 verifyWebhook({ secrets, headers, body, now: new Date('2026-09-26T12:00:00Z') });
+```
+
+### `verifyStandardWebhook: <wiring mistake>`
+
+**When:** calling `verifyStandardWebhook` with no secret
+(`pass the sender's secrets — at least one`), a secret that is not
+`whsec_<base64>` of 24 to 64 bytes, a `toleranceMs` that is `NaN`, negative or
+`Infinity` (`toleranceMs is a finite number of milliseconds, 0 or more`), or a
+`now` that is not a valid `Date`.
+**Why:** the same as `verifyWebhook`, which this mirrors; the tolerance here is
+in **milliseconds**, where `verifyWebhook`'s is in seconds.
+**Fix:** pass what the sender gave you, and the tolerance in milliseconds:
+
+```ts
+verifyStandardWebhook({ secrets: [secret], headers, body, toleranceMs: 5 * 60_000 });
 ```
 
 ## Types

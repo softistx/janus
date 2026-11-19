@@ -243,50 +243,45 @@ verifyWebhook({ secrets: [nextSecret, oldSecret], headers, body });
 The steps, on both sides, are in
 [the sending guide](sending.md#secrets-and-rotation).
 
-## Events of your own
+## Events of your own, or another sender's
 
 `verifyWebhook` reads **user events only**: for a request that carries an
 [event of your own](multi-tenant.md#events-of-any-type) — `{ type, timestamp,
-data }` with a type such as `order.created` — it answers `null`, signed or
-not. The receiver of such events verifies the signature itself, with a
-Standard Webhooks library or, as here, with `node:crypto`: HMAC-SHA256, keyed
-by the bytes the base64 after `whsec_` decodes to, over
-`` `${webhook-id}.${webhook-timestamp}.${body}` ``, written in base64 and
-prefixed `v1,`; the header holds one per secret, separated by a space. Check
-the timestamp against your tolerance too:
+data }` with a type such as `order.created` — or a message from any other
+Standard Webhooks sender, it answers `null`, signed or not. Use
+`verifyStandardWebhook`: the same check (`whsec_` secrets, `v1` signatures,
+several secrets for a rotation, constant-time compare, a replay window), with
+no opinion on the body.
 
 ```ts
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { verifyStandardWebhook } from '@softistx/janus-webhooks';
 
-interface OrderEvent {
-	readonly type: string;
-	readonly timestamp: string;
-	readonly data: Record<string, unknown>;
-}
-
-/** The event a request carries, or null when none of the secrets signed it. */
-export function verifyOrderEvent(secrets: readonly string[], headers: Headers, body: string): { id: string; event: OrderEvent } | null {
-	const id = headers.get('webhook-id');
-	const timestamp = headers.get('webhook-timestamp');
-	const signatures = headers.get('webhook-signature');
-	if (id === null || timestamp === null || signatures === null) return null;
-	if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return null; // a replay, or a drifted clock
-
-	const signed = secrets.some((secret) => {
-		const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
-		const expected = createHmac('sha256', key).update(`${id}.${timestamp}.${body}`).digest();
-		return signatures.split(' ').some((one) => {
-			const [version, value] = one.split(',');
-			const given = Buffer.from(value ?? '', 'base64');
-			return version === 'v1' && given.length === expected.length && timingSafeEqual(given, expected);
-		});
+export async function receive(request: Request): Promise<Response> {
+	const message = verifyStandardWebhook({
+		secrets: [secret], // both, during a rotation
+		headers: request.headers, // a fetch Headers, or a Node header record
+		body: await request.text(), // the raw body: never request.json()
+		// toleranceMs: 300_000, // the default: 5 minutes either side of now
 	});
-	return signed ? { id, event: JSON.parse(body) as OrderEvent } : null; // `id` is the key to handle it once
+	if (message === null) return new Response(null, { status: 401 });
+	if (await handled.has(message.id)) return new Response(null, { status: 204 });
+
+	await onMessage(message.payload as OrderEvent); // the body, parsed
+	await handled.add(message.id); // message.id is the webhook-id; message.timestamp a Date
+	return new Response(null, { status: 204 });
 }
 ```
 
-The rest of this page holds for them too: the raw body, answering `2xx` once
-handled, and keying what you handled on `webhook-id`.
+It answers `{ id, timestamp, payload }`, or `null` for a missing header, a
+timestamp outside `toleranceMs`, a signature none of the secrets made, or a
+body that is not JSON. `payload` is `unknown`: check its shape before use. A
+secret that is not `whsec_<base64>` of 24 to 64 bytes, an empty `secrets`, a
+`toleranceMs` that is not a finite number of milliseconds (0 or more) or a
+`now` that is not a valid `Date` is a `TypeError`. A replay inside the
+tolerance passes: key what you handled on `id`.
+
+The rest of this page holds for it too: the raw body, answering `2xx` once
+handled, and rotating a secret.
 
 ## Without this package
 
