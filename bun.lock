@@ -103,7 +103,7 @@
         "@softistx/janus-mongo": "workspace:^",
         "@softistx/janus-telemetry": "workspace:^",
         "@softistx/mongo": "^0.29.0",
-        "@softistx/redis": "0.21.1",
+        "@softistx/redis": "0.22.0",
         "@softistx/telemetry": "0.4.2",
         "@types/bun": "^1.4.4",
         "drizzle-kit": "1.0.0-rc.4",
@@ -263,7 +263,7 @@
       "version": "0.10.2",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
-        "@softistx/redis": "0.21.1",
+        "@softistx/redis": "0.22.0",
         "@types/bun": "^1.4.4",
         "redis-memory-server": "0.17.2",
         "zod": "^4.6.7",
@@ -325,7 +325,7 @@
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-webhooks": "workspace:^",
-        "@softistx/redis": "0.21.1",
+        "@softistx/redis": "0.22.0",
         "@types/bun": "^1.4.4",
         "redis-memory-server": "0.17.2",
         "zod": "^4.6.7",
@@ -896,7 +896,7 @@
 
     "@softistx/mongo": ["@softistx/mongo@0.29.0", "https://npm.softistx.com/@softistx/mongo/-/mongo-0.29.0.tgz", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-f9Y4ci1BOW94sj1nGmvxI4TrmyrcYwYSEgT4utL6RuemuO7xqBonTivGC4beXSYcfwhjCFIgsYHvSDqdQ/YmDA=="],
 
-    "@softistx/redis": ["@softistx/redis@0.21.1", "https://npm.softistx.com/@softistx/redis/-/redis-0.21.1.tgz", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" }, "optionalPeers": ["redis-memory-server"] }, "sha512-fa7Z8ZRO4wocxL5meiDMLOyFwYnYgx7bTOIMQuse5u4PLfKuDjaSLwetO5SRs7qfOz0jIeTgaMVFUl8l6B4PRQ=="],
+    "@softistx/redis": ["@softistx/redis@0.22.0", "https://npm.softistx.com/@softistx/redis/-/redis-0.22.0.tgz", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" }, "optionalPeers": ["redis-memory-server"] }, "sha512-K2LvMMHINv54l/TVHDuvQNxTFdNwJGt1cBYAsvE0Ddk48MKxylOcDEUriuwt3x1mRlEM02r915KVhWv5E1/eNA=="],
 
     "@softistx/telemetry": ["@softistx/telemetry@0.4.2", "https://npm.softistx.com/@softistx/telemetry/-/telemetry-0.4.2.tgz", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["typescript"] }, "sha512-eiBFsw4GvWncOb5Zt9nYsTbrQ/8xwGpJkRYRaFqcFq8BuUkMnSzLPgNaLE4h+u4EJq6YcAa9KHG4PktS3xtw4A=="],
 

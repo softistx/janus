@@ -50,7 +50,7 @@
 		]
 	},
 	"devDependencies": {
-		"@softistx/redis": "0.21.1",
+		"@softistx/redis": "0.22.0",
 		"@softistx/janus": "workspace:^",
 		"@softistx/janus-webhooks": "workspace:^",
 		"@types/bun": "^1.4.4",
