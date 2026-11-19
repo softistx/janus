@@ -16,6 +16,8 @@ decision to every record the flow writes:
 | `amr` | `approve(…, { amr: ['pwd', 'otp'] })` (RFC 8176); anything but an array of strings is a `TypeError`, before the request is consumed | The code, the tokens |
 | `acr` | `approve(…, { acr: 'urn:example:mfa' })` | The code, the tokens |
 
+`authTime`, `acr` and `amr` also reach the [`accessTokens.claims` hook](jwt.md#custom-claims), so a JWT access token can carry `auth_time`, `acr` and `amr` (opt-in).
+
 A refresh keeps what the refresh token carries, so the new tokens state the
 authentication they descend from. Absent means "not given": the keys are not
 written as `null`. **They are optional on the store port**: an existing store
