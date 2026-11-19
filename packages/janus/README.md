@@ -773,6 +773,8 @@ Keeping the keys in one variable (`"id:key,id:key"`)? `parseSealingKeys(process.
 
 Sealing a secret of your own with the same keys? `sealerFor(keys, 'integration-keys')` returns `{ seal(id, plaintext), unseal(id, sealed), sealWith, needsReseal(sealed) }` with a key derived for that purpose, so it never shares one with the second factor; `unseal` answers `null` on any failure ([guide](docs/guide/second-factor.md#sealing-your-own-secrets-sealerfor)).
 
+Handing out a signed, expiring link (a download URL, an unsubscribe link)? `signToken(keys, 'download', payload, { expiresIn: '15m' })` returns `v1.<key id>.<payload>.<HMAC>` and `verifyToken(keys, 'download', token)` answers `{ payload, expiresAt, keyId, needsResign }` or `null` (expired, changed, another purpose, a key no longer held), with the same keys and rotation as `sealerFor` ([guide](docs/guide/signed-tokens.md)). Magic links do not use it: they store a hashed one-time secret.
+
 - **`signIn` answers a union once `secondFactor` is configured**:
   `{ status: 'signedIn', user, session, token }`, or
   `{ status: 'secondFactor', challenge, expiresAt, userId }` for a user whose factor
@@ -2262,6 +2264,8 @@ it must not read anything tied to the request (a body stream, a transaction, a
 scoped connection), or it fails and logs `<name> failed in the background: …`.
 Copy what it needs before calling `run`.
 
+**`verifyToken` answers `null` for every bad token.** A renamed `purpose`, a key dropped while tokens it signed are still out, an expired or a changed token all look the same, by design: answer 404 or 410, never say which. Keep a key until its tokens have expired ([guide](docs/guide/signed-tokens.md)).
+
 **`sealerFor` answers a silent `null` when a value cannot open.** Renaming a
 `purpose`, or dropping a key before every value sealed with it was sealed
 again, makes `unseal` answer `null` for those values, as it does for any
@@ -2909,7 +2913,7 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and forty-eight plausible mistakes, three hundred and forty-eight refused at compile time — and
+**Three hundred and fifty-six plausible mistakes, three hundred and fifty-six refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2917,7 +2921,7 @@ mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (forty-nine, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (one hundred and ninety-six, on `janus()`, from the point of view of
+it), `test/types/auth/` (two hundred and four, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
 sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twenty-one, on `auth.social`: a `social` block with neither providers nor a resolver, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
