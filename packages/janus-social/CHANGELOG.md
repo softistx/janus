@@ -1,5 +1,16 @@
 # @softistx/janus-social
 
+## 0.7.0
+
+### Minor Changes
+
+- [#935](https://github.com/softistx/nxgt-janus/pull/935) [`22938c0`](https://github.com/softistx/nxgt-janus/commit/22938c0fdcbe3e90c6f8e8ae5e8efa4d38e970fd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - breaking: the deprecated `clavix` alias and `ClavixOptions` are removed; use `oidcStepUp` and `OidcStepUpOptions`.
+
+### Patch Changes
+
+- Updated dependencies [[`22938c0`](https://github.com/softistx/nxgt-janus/commit/22938c0fdcbe3e90c6f8e8ae5e8efa4d38e970fd)]:
+  - @softistx/janus@0.73.1
+
 ## 0.6.1
 
 ### Patch Changes
