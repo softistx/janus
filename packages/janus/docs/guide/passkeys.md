@@ -191,7 +191,7 @@ at least one. Existing callers that ignore them keep working. The page hands
 result back:
 
 ```ts
-const signedIn = await auth.secondFactor.confirmPasskey(challenge, assertion, { device });
+const signedIn = await auth.secondFactor.confirmPasskey(challenge, assertion, { device }); // signedIn.method === 'passkey'
 ```
 
 - **The WebAuthn challenge is derived, not stored**: an HMAC (SHA-256, base64url)
