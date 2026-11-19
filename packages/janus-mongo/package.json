@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-mongo",
-	"version": "0.30.3",
+	"version": "0.31.0",
 	"description": "The MongoDB adapter for @softistx/janus: users, sessions, one-time tokens and permission tuples",
 	"license": "MIT",
 	"type": "module",
