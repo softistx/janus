@@ -48,6 +48,7 @@ describe('passkeyResolvers({ firstFactor: true }): signing in', () => {
 		expect(done.body.errors).toBeUndefined();
 		expect(done.body.data?.['passkeySignIn']).toMatchObject({
 			token: null,
+			method: null,
 			userId: user.id,
 			user: { email: 'ada@example.test' },
 		});

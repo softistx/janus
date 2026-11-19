@@ -85,7 +85,9 @@ export type {
 export type { SharedApi } from './shared-api';
 export type {
 	SecondFactorMethod,
+	SecondFactorProof,
 	SecondFactorRequired,
+	SecondFactorSignedIn,
 	SignedIn,
 	SignInOptions,
 	SignInResult,

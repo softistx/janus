@@ -31,6 +31,7 @@ describe('secondFactorResolvers: signing in', () => {
 		expect(signedIn.user.email).toBe(email);
 		expect(signedIn.token).toBeNull();
 		expect(signedIn.recoveryCodesLeft).toBeNull();
+		expect(signedIn.method).toBe('totp');
 		const cookie = cookieOf(done.cookies);
 		expect(cookie).toStartWith(`${h.auth.cookie.name}=`);
 		expect(
@@ -78,6 +79,7 @@ describe('secondFactorResolvers: signing in', () => {
 			{ c: challenge, k: recoveryCodes[0] as string },
 		);
 		expect(done.body.data?.['recoverSecondFactor'].recoveryCodesLeft).toBe(9);
+		expect(done.body.data?.['recoverSecondFactor'].method).toBe('recovery');
 		expect(cookieOf(done.cookies)).toStartWith(`${h.auth.cookie.name}=`);
 		const second = await h.ask(SIGN_IN, {}, { e: email, p: password });
 		const again = await h.ask(

@@ -100,8 +100,10 @@ to keep the challenge.
 The client then asks for a code and calls `confirmSecondFactor(challenge,
 code)`, or `recoverSecondFactor(challenge, recoveryCode)` for a lost phone.
 Either sets the session cookie through `useJanus()` and answers
-`SecondFactorSignedIn`: `userId`, `expiresAt`, `newDevice` and, after a
-recovery, `recoveryCodesLeft`. `methods` lists `totp` and, for a user with a
+`SecondFactorSignedIn`: `userId`, `expiresAt`, `newDevice`, `method` (`totp` or
+`recovery`, to tell the two apart; an application building its own
+`SecondFactorSignedIn` must supply it) and, after a recovery,
+`recoveryCodesLeft`. `methods` lists `totp` and, for a user with a
 passkey, `passkey` with its `passkeyOptions` (a JSON string); a passkey
 answer goes to `confirmSecondFactorPasskey` of
 [the passkeys guide](passkeys.md).

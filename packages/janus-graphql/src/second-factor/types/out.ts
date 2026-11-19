@@ -81,6 +81,8 @@ export interface SignedInOut {
 	readonly expiresAt: string;
 	readonly newDevice: boolean;
 	readonly recoveryCodesLeft: number | null;
+	/** `'totp'` after `confirmSecondFactor`, `'recovery'` after `recoverSecondFactor`. */
+	readonly method: 'totp' | 'recovery';
 }
 
 /** What `secondFactorChallengeOut` reads of the core's `secondFactor` sign-in answer. */

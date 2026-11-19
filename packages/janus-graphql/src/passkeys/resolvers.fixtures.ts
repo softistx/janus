@@ -162,7 +162,7 @@ export type Harness = ReturnType<typeof setup>;
 export const OPTIONS = `{ passkeyRegistrationOptions { options challenge expiresAt } }`;
 export const REGISTER = `mutation($c: String!, $r: String!, $n: String!) { registerPasskey(challenge: $c, response: $r, name: $n) { credentialId name transports backupEligible backedUp createdAt lastUsedAt } }`;
 export const LIST = `{ passkeys { credentialId name lastUsedAt } }`;
-export const CONFIRM = `mutation($c: String!, $a: String!) { confirmSecondFactorPasskey(challenge: $c, assertion: $a) { token userId expiresAt newDevice user { email } } }`;
+export const CONFIRM = `mutation($c: String!, $a: String!) { confirmSecondFactorPasskey(challenge: $c, assertion: $a) { token userId expiresAt newDevice method user { email } } }`;
 
 export const cookieOf = (cookies: string[]) =>
 	(cookies[0] ?? '').split(';')[0] ?? '';
