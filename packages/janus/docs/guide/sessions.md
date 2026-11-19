@@ -479,7 +479,7 @@ the field existed reads `amr: []`.
 | App code (TOTP) as second factor or step-up | `otp`, `mfa` |
 | Recovery code as second factor | `otp`, `mfa` |
 | Passkey as second factor or step-up | `hwk`, `user`, `mfa` |
-| Social sign-in | `fed` |
+| Social sign-in | `fed`, plus what the provider's `federatedAmr` grants ([social](social.md)) |
 | `signInProven` | nothing: the proof is yours |
 
 A second factor adds to its first factor's methods (`['pwd', 'otp', 'mfa']`),

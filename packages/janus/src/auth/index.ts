@@ -2,6 +2,7 @@ export type {
 	ApiKeysConfig,
 	CookieConfig,
 	DevicesConfig,
+	FederatedAmr,
 	FieldsJson,
 	InvitationsConfig,
 	JanusConfig,

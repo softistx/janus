@@ -1,6 +1,7 @@
 /** The building blocks of `oidcConnections`: the record, its check and the read-only source. */
 
 export { checkConnection } from './check';
+export type { ResolveHost } from './guarded-fetch';
 export type { IssuerCacheSetting } from './issuer-cache';
 export { createMemoryConnections } from './memory';
 export type {

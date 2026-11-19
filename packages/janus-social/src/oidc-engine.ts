@@ -4,7 +4,11 @@
  * from and how its claims read.
  */
 
-import type { SocialIdentity, SocialProvider } from '@softistx/janus';
+import type {
+	FederatedAmr,
+	SocialIdentity,
+	SocialProvider,
+} from '@softistx/janus';
 import type * as oauth from 'oauth4webapi';
 import { authorizationUrl } from './authorization-url';
 import { type IdTokenSteps, redeem } from './code-exchange';
@@ -72,6 +76,8 @@ interface EngineBase {
 	 * `supportsStepUp`. `false` for a server that ignores `acr_values`.
 	 */
 	readonly perRequestStepUp: boolean;
+	/** The mapping of the ID token's `acr` / `amr` into the session's `amr`. */
+	readonly federatedAmr?: FederatedAmr;
 	/** The account the validated ID token's claims describe. */
 	readonly identity: (claims: oauth.IDToken) => SocialIdentity;
 }
@@ -98,6 +104,9 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 		engine.authentication ?? methodOf(server);
 	return {
 		supportsStepUp: engine.perRequestStepUp,
+		...(engine.federatedAmr === undefined
+			? {}
+			: { federatedAmr: engine.federatedAmr }),
 		async authorizationUrl(flow) {
 			const { server, http } = await open();
 			const endpoint = server.authorization_endpoint;

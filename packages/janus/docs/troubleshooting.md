@@ -205,6 +205,7 @@ How the messages are shaped:
 - [`janus: social.providers must name at least one provider, or social.resolveProvider must be given`](#janus-socialproviders-must-name-at-least-one-provider-or-socialresolveprovider-must-be-given)
 - [`janus: social.resolveProvider must be a function …`](#janus-socialresolveprovider-must-be-a-function-)
 - [`social.resolveProvider("<name>") must answer a provider …`](#socialresolveprovidername-must-answer-a-provider-)
+- [`federatedAmr: …`](#federatedamr-)
 - [`SIGN_UP_DISABLED` — `social.complete: nobody holds this account's e-mail, and the user type does not sign strangers up`](#sign_up_disabled--socialcomplete-nobody-holds-this-accounts-e-mail-and-the-user-type-does-not-sign-strangers-up)
 - [`EMAIL_NOT_VERIFIED_FOR_LINK` — `social.complete: a user holds this e-mail, and the provider or the account does not vouch for it …`](#email_not_verified_for_link--socialcomplete-a-user-holds-this-e-mail-and-the-provider-or-the-account-does-not-vouch-for-it--sign-in-another-way-then-link-the-account)
 - [`SOCIAL_ACCOUNT_TAKEN` — `social.complete: this social account is already linked to another user`](#social_account_taken--socialcomplete-this-social-account-is-already-linked-to-another-user)
@@ -212,6 +213,7 @@ How the messages are shaped:
 - [`LAST_SIGN_IN_METHOD` — `social.unlink: this is the user's only way to sign in …`](#last_sign_in_method--socialunlink-this-is-the-users-only-way-to-sign-in--set-a-password-or-link-another-account-first)
 - [`EMAIL_UNVERIFIED` — `social.complete: the provider does not vouch for an e-mail, so no account is created`](#email_unverified--socialcomplete-the-provider-does-not-vouch-for-an-e-mail-so-no-account-is-created)
 - [`janus: the user type "<name>" configures social and store.socialLinks is missing …`](#janus-the-user-type-name-configures-social-and-storesociallinks-is-missing-)
+- [`social.countLinks: store.socialLinks does not implement countSocialLinks …`](#socialcountlinks-storesociallinks-does-not-implement-countsociallinks-)
 - [`janus: social.signUp needs a type whose login is its e-mail …`](#janus-socialsignup-needs-a-type-whose-login-is-its-e-mail-)
 
 **Passkeys**
@@ -2719,6 +2721,13 @@ A `TypeError` at `start`, `link` or `complete`: the resolver answered something 
 **Why:** a bug in the resolver, not a refusal. At `complete` the flow was already spent, so the user starts again.
 **Fix:** answer `null` for an unknown name and a built `SocialProvider` otherwise.
 
+### `federatedAmr: …`
+
+A `TypeError` at wiring (`social.providers.<name>`) or when `social.resolveProvider("<name>")` answers a provider: the provider's `federatedAmr` has an unknown key, is not `{ acr?, amr? }`, maps an upstream value to something other than a non-empty array, or lists a method outside RFC 8176.
+
+**Why:** the mapping decides what the session records, so a bad one is refused rather than guessed. `fed` is always recorded and cannot be listed.
+**Fix:** keep only `acr` and `amr`, map each upstream value to an array of RFC 8176 methods (`pwd`, `otp`, `hwk`, `user`, `mfa`, `sms`, `swk`, `pin`, `fpt`, `face`, `iris`, `retina`, `mca`, `sc`, `tel`, `vbm`, `geo`, `kba`, `rba`, `wia`), and drop `fed`.
+
 ### `SIGN_UP_DISABLED` — `social.complete: nobody holds this account's e-mail, and the user type does not sign strangers up`
 
 `SocialError`, 403, carrying `provider`.
@@ -2786,6 +2795,18 @@ A `TypeError` at wiring: `<where>: the user type "<name>" configures social and 
 
 ```ts
 const store = { ...createMemoryStores(), ...adapterStores, socialLinks: adapterSocialLinks };
+```
+
+### `social.countLinks: store.socialLinks does not implement countSocialLinks …`
+
+An `UnsupportedError` (`UNSUPPORTED`, 501) when `auth.social.countLinks(...)` is called: `social.countLinks: store.socialLinks does not implement countSocialLinks — use a store that does, or implement the method`.
+
+**When:** `countLinks` on a store whose `socialLinks` slot does not implement the optional `countSocialLinks(provider)`.
+**Why:** the method is optional on the port, so a store written before it compiles and signs in; only the count needs it.
+**Fix:** upgrade `@softistx/janus-mongo` or `@softistx/janus-drizzle`, use `createMemoryStores()`, or add the method to your store:
+
+```ts
+const socialLinks = { ...mine, countSocialLinks: (provider) => countRows({ provider }) };
 ```
 
 ### `janus: social.signUp needs a type whose login is its e-mail …`

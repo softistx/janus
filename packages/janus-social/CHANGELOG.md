@@ -1,5 +1,27 @@
 # @softistx/janus-social
 
+## 0.8.0
+
+### Minor Changes
+
+- [#942](https://github.com/softistx/nxgt-janus/pull/942) [`0adcd8e`](https://github.com/softistx/nxgt-janus/commit/0adcd8e9b5c2eed24e8d1ef656b29a4ca3ccbff7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(social): `oidcConnections({ resolveHost })` replaces the DNS lookup of the URL guard, so a consumer can test discovery without mocking `node:dns/promises`; the `ResolveHost` type is exported. [#936](https://github.com/softistx/nxgt-janus/issues/936)
+
+### Patch Changes
+
+- Updated dependencies [[`554b1de`](https://github.com/softistx/nxgt-janus/commit/554b1de85689324f39aeb35929ea080fe82016e7)]:
+  - @softistx/janus@0.74.0
+
+## 0.7.0
+
+### Minor Changes
+
+- [#935](https://github.com/softistx/nxgt-janus/pull/935) [`22938c0`](https://github.com/softistx/nxgt-janus/commit/22938c0fdcbe3e90c6f8e8ae5e8efa4d38e970fd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - breaking: the deprecated `clavix` alias and `ClavixOptions` are removed; use `oidcStepUp` and `OidcStepUpOptions`.
+
+### Patch Changes
+
+- Updated dependencies [[`22938c0`](https://github.com/softistx/nxgt-janus/commit/22938c0fdcbe3e90c6f8e8ae5e8efa4d38e970fd)]:
+  - @softistx/janus@0.73.1
+
 ## 0.6.1
 
 ### Patch Changes

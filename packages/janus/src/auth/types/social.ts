@@ -172,6 +172,13 @@ export interface SocialApi<
 		/** The user's links, oldest first; none for an unknown user. */
 		list(user: UserRef): Promise<readonly SocialLink[]>;
 
+		/**
+		 * How many accounts are linked through one provider, in this instance's
+		 * partition: `0` for none. Refuse deleting a provider while it is above
+		 * `0`. Needs a store that implements `countSocialLinks`.
+		 */
+		countLinks(query: { readonly provider: P }): Promise<number>;
+
 		/** The flow cookie. Synchronous. */
 		readonly cookie: {
 			readonly name: string;

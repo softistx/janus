@@ -8,7 +8,7 @@ import { providerError } from '../failure';
 import type { SocialFetch } from '../options';
 import { checkConnection, isObject, PROVIDER_NAME } from './check';
 import { domainOfEmail } from './domain';
-import type { GuardedFetchOptions } from './guarded-fetch';
+import type { ResolveHost } from './guarded-fetch';
 import type { IssuerCacheSetting } from './issuer-cache';
 import { connectionProvider } from './provider';
 import { connectionServers } from './server';
@@ -42,6 +42,14 @@ export interface OidcConnectionsOptions {
 	 * clock here never moves them.
 	 */
 	readonly clock?: Clock;
+	/**
+	 * Resolves a host to all its addresses, for the URL guard that checks
+	 * every address before a request. Default: `node:dns/promises`
+	 * `lookup(host, { all: true })`. Give a fake in specs so discovery
+	 * needs no real DNS and no global mock of `node:dns/promises`; the
+	 * addresses it answers are still checked by the policy.
+	 */
+	readonly resolveHost?: ResolveHost;
 }
 
 export interface OidcConnections {
@@ -61,13 +69,14 @@ export interface OidcConnections {
 	forEmail(email: string): Promise<string | null>;
 }
 
-/** The facade, with the DNS resolver of the guard replaceable (specs only). */
+/** The facade. `resolveHost` as a second argument is kept for older specs; the option wins. */
 export function createConnections(
 	options: OidcConnectionsOptions,
-	resolveHost?: GuardedFetchOptions['resolveHost'],
+	resolveHostArgument?: ResolveHost,
 ): OidcConnections {
 	checkOptions(options);
 	const { source } = options;
+	const resolveHost = options.resolveHost ?? resolveHostArgument;
 	const servers = connectionServers({
 		...(options.fetch === undefined ? {} : { fetch: options.fetch }),
 		...(options.timeout === undefined ? {} : { timeout: options.timeout }),

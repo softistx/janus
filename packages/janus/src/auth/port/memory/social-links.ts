@@ -32,6 +32,14 @@ export function memorySocialLinkStore(): SocialLinkStore {
 				.map(copy);
 		},
 
+		async countSocialLinks(provider) {
+			let count = 0;
+			for (const link of byPair.values()) {
+				if (link.provider === provider) count += 1;
+			}
+			return count;
+		},
+
 		async deleteSocialLink(userId, provider, accountId) {
 			const key = keyOf(provider, accountId);
 			if (byPair.get(key)?.userId !== userId) return false;

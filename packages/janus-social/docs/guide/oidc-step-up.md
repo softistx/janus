@@ -108,6 +108,21 @@ nothing could satisfy. A request weaker than the fixed values is never sent alon
 `acr_values` (Google ignores it; Microsoft answers its own `acrs` values), so `start` refuses
 a step-up flow with a `TypeError` before any token. `github()` and `oauth2Provider()` do not either.
 
+## Mapping the tenant's proof into the session
+
+`federatedAmr` (also on `oidcProvider`) maps the ID token's `acr` and `amr`
+claims into the session's `amr`:
+
+```ts
+oidcStepUp({ ...credentials, federatedAmr: { acr: { 'urn:example:mfa': ['mfa'] } } });
+```
+
+The identity carries the token's `amr` (at most 16 short strings; a malformed
+claim is left out). Only the mapped values count, and only methods of RFC 8176;
+see the [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
+Connections read from storage (`oidcConnections`'s `resolve`) take no mapping: a tenant's
+record never grants a method.
+
 ## Traps
 
 - The tenant must return `acr` and `auth_time` in the ID token. When it does

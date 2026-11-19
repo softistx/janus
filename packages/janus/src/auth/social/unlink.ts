@@ -1,6 +1,6 @@
 /** `social.unlink` and `social.list`. */
 
-import { SocialError } from '../../errors/janus-error';
+import { SocialError, UnsupportedError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
 import { type Context, findRecord, refId } from '../context';
 import { emit } from '../events';
@@ -58,6 +58,26 @@ export async function unlinkAccount(
 		provider,
 	});
 	return true;
+}
+
+/**
+ * How many links go through one provider, in the store's partition. A
+ * provider with none, or an unknown name, is `0`.
+ */
+export async function countLinks(
+	context: Context,
+	query: { readonly provider: string },
+): Promise<number> {
+	const { provider } = query ?? {};
+	if (typeof provider !== 'string') return 0;
+	const store = linkStore(context);
+	if (store.countSocialLinks === undefined) {
+		throw new UnsupportedError(
+			'social.countLinks: store.socialLinks does not implement countSocialLinks — use a store that does, or implement the method',
+			{ slot: 'socialLinks', operation: 'countSocialLinks' },
+		);
+	}
+	return store.countSocialLinks(provider);
 }
 
 /** A user's links, oldest first; none for an unknown user. */

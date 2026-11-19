@@ -1,5 +1,20 @@
 # @nxgt/janus-telemetry
 
+## 0.19.5
+
+### Patch Changes
+
+- Updated dependencies [[`554b1de`](https://github.com/softistx/nxgt-janus/commit/554b1de85689324f39aeb35929ea080fe82016e7)]:
+  - @softistx/janus@0.74.0
+
+## 0.19.4
+
+### Patch Changes
+
+- [#935](https://github.com/softistx/nxgt-janus/pull/935) [`d116dec`](https://github.com/softistx/nxgt-janus/commit/d116decfbb9d431e459e008cca9a8cc6add09ae6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - publish to registry.npmjs.org, public; README install section
+- Updated dependencies [[`22938c0`](https://github.com/softistx/nxgt-janus/commit/22938c0fdcbe3e90c6f8e8ae5e8efa4d38e970fd)]:
+  - @softistx/janus@0.73.1
+
 ## 0.19.3
 
 ### Patch Changes

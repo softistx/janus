@@ -123,7 +123,8 @@ describe('connectKit()', () => {
 				}),
 			).then(
 				() => 'resolved',
-				(error: Error & { code?: unknown }) => `${String(error.code)}: ${error.message}`,
+				(error: Error & { code?: unknown }) =>
+					`${String(error.code)}: ${error.message}`,
 			);
 			expect(outcome).toStartWith(
 				'URI_CONFLICT: connectRedis: this URI is already connected with other options.',
