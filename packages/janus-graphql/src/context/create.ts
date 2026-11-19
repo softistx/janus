@@ -1,4 +1,9 @@
-import type { Clock, Principal, RequestLike } from '@softistx/janus';
+import type {
+	Clock,
+	Principal,
+	RequestLike,
+	ServiceKeyAuthenticated,
+} from '@softistx/janus';
 import { memoized } from '../memo';
 import {
 	type AnyUser,
@@ -21,7 +26,7 @@ export interface ContextOptions {
 	readonly type?: string | undefined;
 	readonly clock?: Clock | undefined;
 	/** Accept an API key beside a session: `authenticate(request, { apiKey: true })`. */
-	readonly apiKey?: boolean | undefined;
+	readonly apiKey?: boolean | 'service' | undefined;
 	/** The call the consumer wrote, named by the no-request `TypeError`. */
 	readonly caller?: string;
 }
@@ -50,7 +55,7 @@ export function createJanusContext(
 		context,
 		what = 'request',
 	} = options;
-	let answer: Promise<Principal<AnyUser> | null>;
+	let answer: Promise<Principal<AnyUser> | ServiceKeyAuthenticated | null>;
 	let asked = false;
 	const authenticated = () => {
 		if (!asked) {
@@ -65,7 +70,10 @@ export function createJanusContext(
 					: instanceOf(auth, context, caller, janus, what).then((instance) =>
 							instance.authenticate(request, {
 								...(type === undefined ? {} : { type }),
-								...(apiKey === true ? { apiKey: true } : {}),
+								...(apiKey === true || apiKey === 'service'
+									? { apiKey: true }
+									: {}),
+								...(apiKey === 'service' ? { service: true } : {}),
 							}),
 						);
 		}
@@ -76,12 +84,14 @@ export function createJanusContext(
 		user: () => authenticated().then((current) => current?.user ?? null),
 		session: () => authenticated().then((current) => current?.session ?? null),
 		// Only when `apiKey: true`: a context without it keeps its three keys.
-		...(apiKey === true
+		...(apiKey === true || apiKey === 'service'
 			? {
 					principal: () => authenticated(),
 					apiKey: () =>
 						authenticated().then((current) =>
-							current?.via === 'apiKey' ? current.apiKey : null,
+							current?.via === 'apiKey' || current?.via === 'serviceKey'
+								? current.apiKey
+								: null,
 						),
 				}
 			: {}),

@@ -15,6 +15,7 @@ export type {
 	ApiKeysApi,
 	CreateApiKeyInput,
 	CreatedApiKey,
+	UserApiKey,
 } from './api-keys';
 export type { AvatarApi } from './avatar';
 export type { AnyTypeChangeEmailApi, ChangeEmailApi } from './change-email';
@@ -74,12 +75,14 @@ export type {
 	SecondFactorResealed,
 	SpentRecoveryCode,
 } from './second-factor';
+export type { CreateServiceKeyInput, ServiceKeysApi } from './service-keys';
 export type {
 	Authenticated,
 	HeaderRecord,
 	KeyAuthenticated,
 	Principal,
 	RequestLike,
+	ServiceKeyAuthenticated,
 	Session,
 } from './session';
 export type { SharedApi } from './shared-api';

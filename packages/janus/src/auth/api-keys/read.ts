@@ -4,7 +4,7 @@ import { isId } from '../../ids/id';
 import { invalidCursor, pageLimit } from '../../pagination/cursor-page';
 import { refId } from '../context';
 import type { ApiKeyStore } from '../port/types';
-import type { ApiKeysApi } from '../types';
+import type { ApiKeysApi, UserApiKey } from '../types';
 import { boundMethods, isBound } from './shape';
 import { toApiKey } from './to-api-key';
 import { listUserBound } from './user-bound';
@@ -63,7 +63,9 @@ export function readApi(
 							{ first, after },
 						);
 			return {
-				items: found.items.map((record) => toApiKey(prefix, record)),
+				items: found.items.map(
+					(record) => toApiKey(prefix, record) as UserApiKey,
+				),
 				nextCursor: found.nextCursor,
 			};
 		},

@@ -9,6 +9,7 @@ import type {
 	PasskeyVerifier,
 } from '../passkeys/verifier';
 import type { Sealer } from '../sealing';
+import type { ApiKeysConfig } from './api-keys-config';
 import type { InvitationsConfig } from './invitations-config';
 import type {
 	SocialProfile,
@@ -106,6 +107,13 @@ export interface ResolvedConfig {
 	readonly apiKeys: {
 		readonly prefix: string;
 		readonly lifetimesMs: readonly number[];
+		/** Whether `lifetimes` lists `'never'`. */
+		readonly never: boolean;
+		/** `null` without `apiKeys.service`. */
+		readonly service: {
+			readonly authorize: NonNullable<ApiKeysConfig['service']>['authorize'];
+			readonly maxActive: number;
+		} | null;
 		readonly maxActive: number;
 		readonly freshWithinMs: number;
 		readonly lastUsedEveryMs: number;

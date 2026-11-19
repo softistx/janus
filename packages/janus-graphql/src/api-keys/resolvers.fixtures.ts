@@ -35,7 +35,7 @@ export interface SetupOptions {
 	readonly authorize?: Partial<ApiKeysAuthorize>;
 	readonly resolvers?: Partial<Omit<ApiKeysResolversOptions, 'auth'>>;
 	/** Let a request signed by a key in (`useJanus({ apiKey: true })`). */
-	readonly apiKey?: boolean;
+	readonly apiKey?: boolean | 'service';
 }
 
 /** The key store, which throws `StoreFailure` on every call while `outage.keys` is set. */
@@ -76,6 +76,7 @@ export function setup(options: SetupOptions = {}) {
 			prefix: 'sl_',
 			lifetimes: ['30d', '90d', '365d'],
 			maxActive: 3,
+			service: { authorize: () => true },
 		},
 	});
 	const record = (hook: Asked['hook']) => (subject: object) => {
@@ -109,7 +110,9 @@ export function setup(options: SetupOptions = {}) {
 			useJanus({
 				auth,
 				clock,
-				...(options.apiKey === true ? { apiKey: true } : {}),
+				...(options.apiKey === undefined || options.apiKey === false
+					? {}
+					: { apiKey: options.apiKey }),
 			}),
 		],
 		maskedErrors: { maskError: janusMaskError() },
@@ -178,3 +181,21 @@ export async function created(
 export const codeOf = (body: {
 	errors?: { extensions?: Record<string, unknown> }[];
 }) => body.errors?.[0]?.extensions?.['code'];
+
+/** A service key of `workspace`, made straight on the instance (the schema never makes one): its id. */
+export async function serviceKeyMade(h: Harness, as: Record<string, string>) {
+	const current = await h.auth.authenticate(as);
+	if (current === null) throw new Error('expected a session');
+	const made = await h.auth.apiKeys.createService(current, {
+		name: 'Mailer',
+		owner: { type: 'workspace', id: WORKSPACE },
+		scopes: ['mail:send'],
+		lifetime: '30d',
+	});
+	return made;
+}
+
+/** The id of a service key made as {@link serviceKeyMade} does. */
+export async function serviceKey(h: Harness, as: Record<string, string>) {
+	return (await serviceKeyMade(h, as)).apiKey.id;
+}

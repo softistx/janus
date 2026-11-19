@@ -4,10 +4,11 @@ import { mintId } from '../../../ids/id';
 import type { Context } from '../../context';
 import type { ApiKeyStore } from '../../port/types';
 import { hashSecret, mintSecret } from '../../secrets';
-import type { CreatedApiKey, Principal } from '../../types';
+import type { CreatedApiKey, Principal, UserApiKey } from '../../types';
 import { keyCreated } from '../events';
 import { toApiKey } from '../to-api-key';
 import { apiKeyToken } from '../token';
+import { settleInsert } from './after-insert';
 import {
 	type CreateInput,
 	checkAfterInsert,
@@ -50,32 +51,17 @@ export async function createApiKey(
 	// racing at the limit both insert, both count the other, and both are
 	// refused — so the limit is never exceeded.
 	await keys.insertApiKey(record);
-	const [after] = await Promise.allSettled([
+	await settleInsert(
+		keys,
+		clock,
+		id,
 		checkAfterInsert(context, settings, keys, current, user.id),
-	]);
-	if (after.status === 'rejected') {
-		// No refusal and no outage leaves a standing key nobody holds — unless
-		// the revoke fails too, which is warned of below; the token is only
-		// answered when the checks pass.
-		const [revoked] = await Promise.allSettled([
-			keys.revokeApiKey(id, clock.now()),
-		]);
-		if (revoked.status === 'rejected') {
-			process.emitWarning(
-				`janus: an API key could not be revoked after its creation failed: ${
-					revoked.reason instanceof Error
-						? revoked.reason.name
-						: typeof revoked.reason
-				}`,
-				{ code: 'JANUS_API_KEY_REVOKE_FAILED' },
-			);
-		}
-		throw after.reason;
-	}
+		'an API key',
+	);
 
 	await keyCreated(context, user, createdAt);
 	return {
-		apiKey: toApiKey(settings.prefix, record),
+		apiKey: toApiKey(settings.prefix, record) as UserApiKey,
 		token: apiKeyToken(settings.prefix, id, secret),
 	};
 }

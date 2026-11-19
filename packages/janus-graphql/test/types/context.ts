@@ -33,6 +33,23 @@ export async function keyResolvers(keyed: KeyCtx, plain: Ctx) {
 	return { key, apiKey };
 }
 
+type ServiceCtx = JanusContext<
+	typeof auth,
+	typeof access,
+	'patient' | 'staff',
+	'service'
+>;
+
+export async function serviceResolvers(service: ServiceCtx) {
+	const principal = await service.janus.principal();
+	if (principal?.via === 'serviceKey') {
+		const owner: string = principal.bound.id;
+		void owner;
+		// @ts-expect-error — a service key has no user: `user` is null.
+		principal.user.id;
+	}
+}
+
 export async function resolvers(ctx: Ctx, staff: StaffCtx, bare: NoAccess) {
 	const user = await ctx.janus.user();
 	// 1. An anonymous request reaches a resolver: the user may be null.

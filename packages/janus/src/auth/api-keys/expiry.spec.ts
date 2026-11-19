@@ -1,9 +1,31 @@
 import { describe, expect, it } from 'bun:test';
 import { rejection } from '../../../test/rejection';
 import { createMemoryApiKeys } from '../port/memory';
-import { DAY, setup, signedIn } from './api-keys.fixtures';
+import { DAY, setup, setupService, signedIn } from './api-keys.fixtures';
 
 describe('apiKeys.expiring', () => {
+	it('never lists a service key, even one that lapses within the duration', async () => {
+		const context = setupService({ maxActive: 10 });
+		const { current } = await signedIn(
+			context as unknown as ReturnType<typeof setup>,
+		);
+		const { auth, clock } = context;
+		const mine = await auth.apiKeys.create(current, {
+			name: 'mine',
+			lifetime: '30d',
+		});
+		await auth.apiKeys.createService(current, {
+			name: 'service',
+			owner: { type: 'account', id: 'a1' },
+			scopes: ['mail:send'],
+			lifetime: '30d',
+		});
+		clock.advance(25 * DAY);
+
+		const page = await auth.apiKeys.expiring({ within: '7d' });
+		expect(page.items.map((key) => key.id)).toEqual([mine.apiKey.id]);
+	});
+
 	it('lists the standing keys that lapse within the duration and are not notified, oldest first', async () => {
 		const context = setup({ maxActive: 10 });
 		const { current } = await signedIn(context);

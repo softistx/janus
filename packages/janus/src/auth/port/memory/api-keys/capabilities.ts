@@ -66,6 +66,7 @@ export function expiryNoticeMethods(
 				(key) =>
 					key.revokedAt === null &&
 					key.expiryNotifiedAt === undefined &&
+					key.expiresAt !== null &&
 					key.expiresAt.getTime() > now.getTime() &&
 					key.expiresAt.getTime() <= before.getTime(),
 			);

@@ -5,6 +5,7 @@ import {
 	created,
 	MINE,
 	password,
+	serviceKey,
 	setup,
 	signedUp,
 	WORKSPACE,
@@ -176,6 +177,17 @@ describe('boundApiKeys', () => {
 			hook: 'list',
 			subject: { every: true, bound: { type: 'workspace', id: WORKSPACE } },
 		});
+	});
+
+	it("leaves out the object's service keys: they have no holder to show", async () => {
+		const h = setup();
+		const ada = await signedUp(h, 'ada@example.test');
+		const a = await created(h, ada.as, { n: 'a', b: WORKSPACE });
+		await serviceKey(h, ada.as);
+		const page = (await h.ask(BOUND, { b: WORKSPACE }, ada.as)).body.data?.[
+			'boundApiKeys'
+		];
+		expect(page.items.map((k: { id: string }) => k.id)).toEqual([a.id]);
 	});
 
 	it('answers NOT_FOUND with no object, unknown object, or when authorize.list refuses', async () => {

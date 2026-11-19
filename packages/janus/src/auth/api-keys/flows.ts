@@ -4,18 +4,24 @@ import { NotFoundError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
 import { type Context, refId } from '../context';
 import type { ApiKeyStore } from '../port/types';
-import type { ApiKeysApi } from '../types';
+import type { ApiKeysApi, ServiceKeysApi } from '../types';
 import { boundApi } from './bound';
 import { createApiKey } from './create';
 import { keysRevoked, ownerForEvent } from './events';
 import { expiryApi } from './expiry';
 import { readApi } from './read';
+import { serviceApi } from './service-flows';
 
 /** `ApiKeysApi`, degenericised: `janus()` casts it to the typed form once. */
-type InternalApiKeysApi = ApiKeysApi<{
+type ApiKeysOnly = ApiKeysApi<{
 	readonly id: string;
 	readonly type: string;
 }>['apiKeys'];
+type InternalApiKeysApi = ApiKeysOnly &
+	ServiceKeysApi<{
+		readonly id: string;
+		readonly type: string;
+	}>['apiKeys'];
 
 /** The `apiKeys` of an instance whose `janus()` was given `apiKeys`. */
 export function apiKeysApi(
@@ -28,7 +34,7 @@ export function apiKeysApi(
 	}
 	const { clock } = context;
 
-	return {
+	const api: ApiKeysOnly = {
 		async create(current, input) {
 			return createApiKey(context, settings, keys, current, input);
 		},
@@ -50,7 +56,10 @@ export function apiKeysApi(
 			) {
 				throw missing();
 			}
-			const owner = await ownerForEvent(context, record.userId);
+			const owner =
+				record.userId === null
+					? null
+					: await ownerForEvent(context, record.userId);
 			const at = clock.now();
 			if (!(await keys.revokeApiKey(id, at))) throw missing();
 			// Revoking a revoked key is no revoke, so no event.
@@ -71,4 +80,8 @@ export function apiKeysApi(
 		...boundApi(context, settings.prefix, keys),
 		...expiryApi(context, settings.prefix, keys),
 	};
+	// Without a `service` block the three service methods do not exist.
+	return settings.service === null
+		? (api as InternalApiKeysApi)
+		: { ...api, ...serviceApi(context, settings, keys) };
 }

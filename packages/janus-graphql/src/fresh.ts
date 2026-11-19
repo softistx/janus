@@ -10,6 +10,7 @@ import {
 	type Duration,
 	type Principal,
 	parseDuration,
+	type ServiceKeyAuthenticated,
 	type Session,
 } from '@softistx/janus';
 import { clockOf, janusOf } from './context';
@@ -25,7 +26,9 @@ import { denial, rethrown } from './errors';
 export async function freshSession(
 	janus: {
 		session(): Promise<Session | null>;
-		principal?(): Promise<Principal<{ readonly id: string }> | null>;
+		principal?(): Promise<
+			Principal<{ readonly id: string }> | ServiceKeyAuthenticated | null
+		>;
 	},
 	maxAgeMs: number,
 ): Promise<Session> {
@@ -67,7 +70,9 @@ export async function requireFresh(
 		readonly janus: {
 			user(): Promise<unknown>;
 			session(): Promise<Session | null>;
-			principal?(): Promise<Principal<{ readonly id: string }> | null>;
+			principal?(): Promise<
+				Principal<{ readonly id: string }> | ServiceKeyAuthenticated | null
+			>;
 		};
 	},
 	maxAge: Exclude<Duration, number>,

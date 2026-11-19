@@ -7,7 +7,7 @@ import { authenticateKey, isKeyShaped } from '../api-keys/authenticate-key';
 import type { ResolvedType } from '../config';
 import { type AnyUser, type Context, toUser } from '../context';
 import type { SessionRecord } from '../port/types';
-import type { Principal, RequestLike } from '../types';
+import type { Principal, RequestLike, ServiceKeyAuthenticated } from '../types';
 import { toSession } from './open-session';
 import { presentedCredential } from './presented-token';
 import { absoluteEnd, standingSession } from './standing';
@@ -16,8 +16,12 @@ import { absoluteEnd, standingSession } from './standing';
 export async function authenticate(
 	context: Context,
 	request: RequestLike,
-	options?: { readonly type?: string; readonly apiKey?: boolean },
-): Promise<Principal<AnyUser> | null> {
+	options?: {
+		readonly type?: string;
+		readonly apiKey?: boolean;
+		readonly service?: boolean;
+	},
+): Promise<Principal<AnyUser> | ServiceKeyAuthenticated | null> {
 	const { store, clock, config } = context;
 
 	const settings = config.apiKeys;

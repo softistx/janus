@@ -232,6 +232,83 @@ const unbound = await auth.apiKeys.list(user, { bound: null }); // the user's un
   A store with `listUserBoundApiKeys` answers in one read; without it the core
   reads the user's keys 100 at a time and keeps those that match.
 
+## Service keys
+
+A **service key** belongs to an object (an account, a tenant), not to the user
+who made it: it has no user, it survives its creator, and it may never expire.
+It is for a server calling your API on the object's behalf.
+
+```ts
+const auth = janus({
+	// …
+	apiKeys: {
+		store: createMongoApiKeys(db),
+		prefix: 'sl_',
+		lifetimes: ['30d', '90d', 'never'], // 'never' is the opt-in
+		service: {
+			// who may make one: asked after the step-up, before anything is written
+			authorize: ({ user, owner, scopes }) => isManagerOf(user, owner),
+			maxActive: 5, // standing service keys one owner may hold; 10 when absent
+		},
+	},
+});
+
+const { apiKey, token } = await auth.apiKeys.createService(current, {
+	name: 'Mailer',
+	owner: { type: 'account', id: account.id },
+	scopes: ['mail:send'],
+	lifetime: 'never', // or one of the configured lifetimes, e.g. '90d'
+	details: { domains: ['example.org'] }, // optional, yours, never read by janus
+});
+
+const principal = await auth.authenticate(request, { apiKey: true, service: true });
+if (principal?.via === 'serviceKey') {
+	principal.user; // null: no one
+	principal.bound; // { type: 'account', id: '…' }: the owner
+	principal.scopes; // ['mail:send']
+	principal.apiKey.lastUsedAt; // when it last called
+	principal.apiKey.details; // { domains: ['example.org'] }
+}
+
+await auth.apiKeys.listOwned({ type: 'account', id }); // the owner's service keys, oldest first
+await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
+```
+
+- **Opt-in at both ends.** `createService`, `listOwned` and `revokeOwned` exist
+  only when `apiKeys.service` is configured. A service key authenticates only
+  to `authenticate(request, { apiKey: true, service: true })`; without
+  `service: true` it is anonymous, so a consumer written for user keys never
+  meets a principal with no user. `'never'` in `lifetimes` is taken by
+  `createService` only: a user's `create` refuses it (`API_KEY_INVALID`,
+  `field: 'lifetime'`), as does `createService` when `'never'` is not listed.
+- **Who may make one.** The same fresh proof as `create` (`STEP_UP_REQUIRED`,
+  never from a key principal), for an active user with a verified e-mail, then
+  `service.authorize({ user: { id, type }, owner, scopes })`. Answering `false`
+  is `API_KEY_REFUSED` (403) and nothing is written. Janus decides nothing
+  about owners: your hook checks the user may act for `owner`.
+- **It survives its creator.** The key stores `userId: null`: deleting,
+  deactivating or removing the creator from the owner changes nothing, and
+  `delete(user)`, `revokeAll(user)` and `list(user)` never see it. Revoke it
+  with `revokeOwned` (idempotent; `NOT_FOUND` for a key that is another
+  owner's, a user's, or unknown).
+- **Scopes are required** (1 to 32 tokens, as for `create`), and janus never
+  enforces them: your route checks `principal.scopes` and that
+  `principal.bound` is the object the request touches.
+- `maxActive` counts the owner's standing service keys; past it,
+  `API_KEY_LIMIT` (409). User keys bound to the same owner are not counted
+  and not listed by `listOwned` (`listBound` lists both).
+- No `user.apiKeyCreated` event, since no user holds the key; a service key,
+  never-expiring or dated, is never in `expiring` and gets no expiry notice. `details` is a plain
+  JSON object of at most 4000 characters once serialised.
+- **Stores.** Needs the `bound` capability, and a store that keeps `userId` and
+  `expiresAt` as `null` and `details`. `createMemoryApiKeys()`,
+  `createMongoApiKeys(db)` and `createDrizzleApiKeys()` do; Drizzle needs
+  `user_id` and `expires_at` nullable and a `details` `jsonb` column on
+  `api_keys` (see its README). A custom store passes the `service` cases of the
+  exported conformance specs.
+
+- **Pages can come back short.** `listBound`, `listOwned` and `expiring` may answer fewer items than `limit`, even none, with a `nextCursor`: follow `nextCursor` until it is `null`.
+
 ## Expiry notices
 
 To warn a user before a key lapses, sweep the keys that expire soon and claim
@@ -309,7 +386,7 @@ There is no e-mail notice when a key is created: listen to `user.apiKeyCreated` 
 `expiryNotifiedAt`, each `null` when unset), `CreatedApiKey`
 (`{ apiKey, token }`), `CreateApiKeyInput`, `ApiKeyBound` (`{ type, id }`),
 `ApiKeyPage` (`{ limit?, after? }`; `expiring` takes `{ within } & ApiKeyPage`),
-`ApiKeyListOptions` (`ApiKeyPage & { bound? }`, what `list` takes), `ApiKeysApi`, `ApiKeysConfig`, and for
+`ApiKeyListOptions` (`ApiKeyPage & { bound? }`, what `list` takes), `CreateServiceKeyInput`, `ServiceKeysApi`, `ServiceKeyAuthenticated` (what `authenticate` answers to `{ service: true }` for a service key: `via: 'serviceKey'`, `user: null`, `scopes`, `bound`), `ApiKeysApi`, `ApiKeysConfig`, and for
 the principal of a request, `Principal<U> = Authenticated<U> | KeyAuthenticated<U>`,
 told apart by `via` (`'session'` or `'apiKey'`; a key's has `session: null`,
 and `scopes` and `bound`). `apiKeys`

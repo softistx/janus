@@ -3,6 +3,7 @@ import { apiKeyBoundCases } from './bound';
 import { apiKeyExpiryCases } from './expiry';
 import { apiKeyInsertCases } from './insert';
 import { apiKeyRevokeCases } from './revoke';
+import { apiKeyServiceCases } from './service';
 import { apiKeyTouchCases } from './touch';
 import { apiKeyUserBoundCases } from './user-bound';
 
@@ -13,5 +14,6 @@ export const apiKeyStoreCases: readonly ApiKeyCase[] = [
 	...apiKeyRevokeCases,
 	...apiKeyBoundCases,
 	...apiKeyUserBoundCases,
+	...apiKeyServiceCases,
 	...apiKeyExpiryCases,
 ];

@@ -5,6 +5,7 @@
  * Part of what `janus()` hands back; `./index` gathers it.
  */
 
+import type { Id } from '../../ids/id';
 import type { CursorPage } from '../../pagination/cursor-page';
 import type { Duration } from '../../time/duration';
 import type { ApiKeyBound, ApiKeyRecord } from '../port/types/api-keys';
@@ -19,7 +20,7 @@ import type { UserRef } from './user';
 export interface ApiKey
 	extends Omit<
 		ApiKeyRecord,
-		'secretHash' | 'scopes' | 'bound' | 'expiryNotifiedAt'
+		'secretHash' | 'scopes' | 'bound' | 'expiryNotifiedAt' | 'details'
 	> {
 	/** The start of the token — its prefix and the first characters of its id: `sl_0192ab…`. Safe to display. */
 	readonly hint: string;
@@ -27,9 +28,21 @@ export interface ApiKey
 	readonly scopes: readonly string[] | null;
 	/** The object the key is bound to, as given to `create`; `null` for an unbound key. */
 	readonly bound: ApiKeyBound | null;
+	/** What the application attached to a service key; `null` for none. */
+	readonly details: Readonly<Record<string, unknown>> | null;
 	/** When `markExpiryNotified` recorded the notice; `null` until then. */
 	readonly expiryNotifiedAt: Date | null;
 }
+
+/**
+ * A key a user holds: `userId` is set and `expiresAt` is a date. What
+ * `create`, `list`, `expiring` and a user's key principal answer. A service
+ * key (`userId: null`, perhaps `expiresAt: null`) is an {@link ApiKey} only.
+ */
+export type UserApiKey = ApiKey & {
+	readonly userId: Id;
+	readonly expiresAt: Date;
+};
 
 /** What `apiKeys.create` takes. */
 export interface CreateApiKeyInput<Lifetime extends string | number> {
@@ -70,8 +83,8 @@ export interface ApiKeyListOptions extends ApiKeyPage {
 }
 
 /** A key just created, and the only time its token is available. */
-export interface CreatedApiKey {
-	readonly apiKey: ApiKey;
+export interface CreatedApiKey<K extends ApiKey = UserApiKey> {
+	readonly apiKey: K;
 	/**
 	 * `${prefix}${id}_${secret}`. **Show it to the user once and keep it
 	 * nowhere**: only its hash is stored, so a lost token is a new key.
@@ -108,7 +121,7 @@ export interface ApiKeysApi<
 		 */
 		create(
 			current: Principal<U>,
-			input: CreateApiKeyInput<Lifetime>,
+			input: CreateApiKeyInput<Exclude<Lifetime, 'never'>>,
 		): Promise<CreatedApiKey>;
 
 		/**
@@ -120,7 +133,7 @@ export interface ApiKeysApi<
 		list(
 			user: UserRef,
 			options?: ApiKeyListOptions,
-		): Promise<CursorPage<ApiKey>>;
+		): Promise<CursorPage<UserApiKey>>;
 
 		/**
 		 * One key by id, as `list` answers it, or `null` for none (and for an id
@@ -163,7 +176,7 @@ export interface ApiKeysApi<
 		 */
 		expiring(
 			options: { readonly within: Duration } & ApiKeyPage,
-		): Promise<CursorPage<ApiKey>>;
+		): Promise<CursorPage<UserApiKey>>;
 
 		/**
 		 * Records that the key's expiry notice is sent, so the next sweep leaves

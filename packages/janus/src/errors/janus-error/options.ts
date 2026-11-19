@@ -116,6 +116,8 @@ export interface JanusErrorOptions {
 		| 'lifetime'
 		| 'scopes'
 		| 'bound'
+		| 'owner'
+		| 'details'
 		| 'scope'
 		| 'email'
 		| 'role'

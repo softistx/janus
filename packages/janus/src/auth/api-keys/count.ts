@@ -20,7 +20,10 @@ export async function countStanding(
 			after,
 		});
 		for (const key of page.items) {
-			if (key.revokedAt === null && key.expiresAt.getTime() > now.getTime()) {
+			if (
+				key.revokedAt === null &&
+				(key.expiresAt === null || key.expiresAt.getTime() > now.getTime())
+			) {
 				standing += 1;
 			}
 		}

@@ -94,6 +94,10 @@ export async function principalOf(ctx: Context): Promise<Principal<AnyUser>> {
 		).principal?.();
 	const principal = await answered?.then(undefined, rethrown);
 	if (principal == null) throw denial('UNAUTHENTICATED');
+	// A service key has no user: it cannot create a user's key, as on the guards.
+	if (principal.via === 'serviceKey') {
+		throw denial('FORBIDDEN', undefined, { reason: 'serviceKey' });
+	}
 	return principal;
 }
 

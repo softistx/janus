@@ -49,7 +49,11 @@ export {
 	type BearerCaller,
 	type BearerCallerOf,
 	type BearerCallerOptions,
+	type BearerServiceAccounts,
+	type BearerServiceCallerOptions,
+	type BearerServiceKey,
 	bearerCaller,
+	type ServiceKeyCaller,
 } from './bearer/caller';
 export { createDPoPNonces, type DPoPNonces } from './dpop/nonce';
 export { type DPoPProofCheck, verifyDPoPProof } from './dpop/proof';

@@ -41,20 +41,9 @@ export async function checkBeforeInsert(
 	current: Principal<{ readonly id: string; readonly type: string }>,
 	input: CreateInput,
 ) {
-	const { store, clock } = context;
+	const { clock } = context;
 	const userId = refOf(current);
-	// A key never proves who anyone is, so it is never fresh.
-	if (current.via === 'apiKey') {
-		throw new StepUpRequiredError(
-			`${WHERE}: an API key cannot create a key — it is never fresh; sign in or confirm a step-up`,
-			{ userId, reason: 'apiKey' },
-		);
-	}
-	assertFresh(
-		{ authenticatedAt: current.session.authenticatedAt, userId },
-		settings.freshWithinMs,
-		clock,
-	);
+	assertFreshCreator(context, settings, current);
 
 	const name = checkName(input?.name);
 	const lifetimeMs = checkLifetime(settings, input?.lifetime);
@@ -64,31 +53,7 @@ export async function checkBeforeInsert(
 	// before anything is written; a malformed one was refused above, as 400.
 	if (scopes !== undefined || bound !== undefined) boundMethods(keys, WHERE);
 
-	// Read again: the object in hand may be older than the user's state.
-	const user = await store.users.findUser(userId);
-	if (user === null || !settings.types.has(user.type)) {
-		throw new NotFoundError(`${WHERE}: no such user can hold API keys`, {
-			userId,
-		});
-	}
-	if (!user.active) {
-		throw new UserInactiveError(`${WHERE}: the user is inactive`, { userId });
-	}
-	// A key outlives the session that made it: whoever signed up with an
-	// address and not its inbox must not be able to hold one. A user with no
-	// address has nothing to squat, and could never verify one.
-	const type = context.config.types.get(user.type);
-	if (
-		user.emailVerifiedAt === null &&
-		type !== undefined &&
-		emailOf(type, user.fields) !== null
-	) {
-		throw new EmailUnverifiedError(`${WHERE}: the e-mail is not verified`, {
-			userId,
-			userType: user.type,
-		});
-	}
-	checkPasswordHeld(current, user);
+	const user = await loadCreator(context, settings, current);
 
 	if (
 		(await countStanding(keys, user.id, clock.now(), settings.maxActive)) >=
@@ -107,6 +72,69 @@ export async function checkBeforeInsert(
 			...(bound === undefined ? {} : { bound }),
 		},
 	};
+}
+
+/** A session fresh enough: a key never is, and a stale session needs a step-up. */
+export function assertFreshCreator(
+	context: Context,
+	settings: Settings,
+	current: Principal<{ readonly id: string; readonly type: string }>,
+	where: string = WHERE,
+): void {
+	const userId = refOf(current);
+	// A key never proves who anyone is, so it is never fresh.
+	if ((current as { readonly via: string }).via !== 'session') {
+		throw new StepUpRequiredError(
+			`${where}: an API key cannot create a key — it is never fresh; sign in or confirm a step-up`,
+			{ userId, reason: 'apiKey' },
+		);
+	}
+	assertFresh(
+		{
+			authenticatedAt: (current as { session: { authenticatedAt: Date } })
+				.session.authenticatedAt,
+			userId,
+		},
+		settings.freshWithinMs,
+		context.clock,
+	);
+}
+
+/** The creating user, read again: active, able to hold keys, e-mail proved, password still the one the session proved. */
+export async function loadCreator(
+	context: Context,
+	settings: Settings,
+	current: Principal<{ readonly id: string; readonly type: string }>,
+	where: string = WHERE,
+) {
+	const { store } = context;
+	const userId = refOf(current);
+	// Read again: the object in hand may be older than the user's state.
+	const user = await store.users.findUser(userId);
+	if (user === null || !settings.types.has(user.type)) {
+		throw new NotFoundError(`${where}: no such user can hold API keys`, {
+			userId,
+		});
+	}
+	if (!user.active) {
+		throw new UserInactiveError(`${where}: the user is inactive`, { userId });
+	}
+	// A key outlives the session that made it: whoever signed up with an
+	// address and not its inbox must not be able to hold one. A user with no
+	// address has nothing to squat, and could never verify one.
+	const type = context.config.types.get(user.type);
+	if (
+		user.emailVerifiedAt === null &&
+		type !== undefined &&
+		emailOf(type, user.fields) !== null
+	) {
+		throw new EmailUnverifiedError(`${where}: the e-mail is not verified`, {
+			userId,
+			userType: user.type,
+		});
+	}
+	checkPasswordHeld(current, user);
+	return user;
 }
 
 function limitReached(settings: Settings, userId: string): ApiKeyLimitError {
@@ -154,7 +182,7 @@ export async function checkAfterInsert(
 	current: Principal<{ readonly id: string; readonly type: string }>,
 	userId: string,
 ): Promise<void> {
-	const { store, clock } = context;
+	const { clock } = context;
 	const standing = await countStanding(
 		keys,
 		userId,
@@ -162,15 +190,26 @@ export async function checkAfterInsert(
 		settings.maxActive + 1,
 	);
 	if (standing > settings.maxActive) throw limitReached(settings, userId);
+	await checkCreatorStands(context, current, userId);
+}
+
+/** The creator is still active with the password the session proved, and the session still stands. */
+export async function checkCreatorStands(
+	context: Context,
+	current: Principal<{ readonly id: string; readonly type: string }>,
+	userId: string,
+	where: string = WHERE,
+): Promise<void> {
+	const { store, clock } = context;
 
 	const user = await store.users.findUser(userId);
 	if (user === null) {
-		throw new NotFoundError(`${WHERE}: no such user can hold API keys`, {
+		throw new NotFoundError(`${where}: no such user can hold API keys`, {
 			userId,
 		});
 	}
 	if (!user.active) {
-		throw new UserInactiveError(`${WHERE}: the user is inactive`, { userId });
+		throw new UserInactiveError(`${where}: the user is inactive`, { userId });
 	}
 	checkPasswordHeld(current, user);
 	if (current.via === 'apiKey') return;
@@ -188,7 +227,7 @@ export async function checkAfterInsert(
 		)
 	) {
 		throw new StepUpRequiredError(
-			`${WHERE}: the session ended while the key was made — sign in again`,
+			`${where}: the session ended while the key was made — sign in again`,
 			{ userId },
 		);
 	}
@@ -199,7 +238,7 @@ function refOf(current: Principal<{ readonly id: string }>): string {
 	return typeof id === 'string' ? id : '';
 }
 
-function checkName(name: unknown): string {
+export function checkName(name: unknown): string {
 	const trimmed = typeof name === 'string' ? name.trim() : '';
 	if (trimmed.length < 1 || trimmed.length > NAME_MAX || !isStorable(trimmed)) {
 		throw new ApiKeyInvalidError(
@@ -210,7 +249,7 @@ function checkName(name: unknown): string {
 	return trimmed;
 }
 
-function checkLifetime(settings: Settings, lifetime: unknown): number {
+export function checkLifetime(settings: Settings, lifetime: unknown): number {
 	// Read from a request: refused, never thrown as a TypeError, when it is no
 	// duration at all.
 	const shaped =

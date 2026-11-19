@@ -21,6 +21,7 @@ export type {
 export {
 	ApiKeyInvalidError,
 	ApiKeyLimitError,
+	ApiKeyRefusedError,
 	AvatarIdInvalidError,
 	CredentialError,
 	CursorFilterMismatchError,

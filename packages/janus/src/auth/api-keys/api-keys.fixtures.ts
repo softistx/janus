@@ -47,6 +47,45 @@ export function setup(
 	return { auth, keys, clock };
 }
 
+/** `setup` with service keys on: `'never'` among the lifetimes unless `never: false`. */
+export function setupService(
+	options: {
+		keys?: ApiKeyStore;
+		authorize?: (request: {
+			user: { id: string; type: string };
+			owner: { type: string; id: string };
+			scopes: readonly string[];
+		}) => boolean | Promise<boolean>;
+		maxActive?: number;
+		never?: boolean;
+	} = {},
+) {
+	const clock = fixedClock(Date.UTC(2026, 8, 23));
+	const keys = options.keys ?? createMemoryApiKeys();
+	const auth = janus({
+		user: person,
+		password: { login: 'email' },
+		store: createMemoryStores(),
+		hasher,
+		clock,
+		apiKeys: {
+			store: keys,
+			prefix: 'sl_',
+			lifetimes:
+				options.never === false
+					? (['30d', '90d'] as const)
+					: (['30d', '90d', 'never'] as const),
+			service: {
+				authorize: options.authorize ?? (() => true),
+				...(options.maxActive === undefined
+					? {}
+					: { maxActive: options.maxActive }),
+			},
+		},
+	});
+	return { auth, keys, clock };
+}
+
 /**
  * Ada, signed up, e-mail verified and signed in: the principal `create` takes.
  * `verified: false` leaves the address unproved.

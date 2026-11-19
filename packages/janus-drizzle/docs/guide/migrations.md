@@ -648,6 +648,25 @@ ALTER TABLE "tokens" ADD COLUMN "amr" text[];
 Until it is applied, every session and token call fails with `STORE_FAILED`, caused by
 `column "amr" does not exist`: apply it before deploying the new code.
 
+### To 0.27: service keys
+
+`api_keys` stores keys that belong to an object and have no user, and may never
+expire: `user_id` and `expires_at` drop their `not null`, and a `details jsonb`
+column holds the free-form JSON of a key. **Apply the migration before you
+deploy**: the adapter now reads and writes `details`, so until it runs every
+API-key read and insert fails with `STORE_FAILED`, caused by `column
+"details" does not exist`, user keys included.
+
+```sql
+alter table api_keys alter column user_id drop not null;
+alter table api_keys alter column expires_at drop not null;
+alter table api_keys add column details jsonb;
+```
+
+`drizzle-kit generate` writes the same three statements from the new
+`defineJanusTables()`. Rows already there are untouched. An application
+without API keys has no `api_keys` table and needs nothing.
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays

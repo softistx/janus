@@ -15,9 +15,15 @@ const iso = (date: Date | null): string | null =>
 
 /** A key as the schema reads it; `status` from `now`, the request's clock. */
 export function apiKeyOut(key: ApiKey, now: number): ApiKeyOut {
+	const { userId, expiresAt } = key;
+	// The schema lists a user's own keys, which always have both; a service
+	// key (no user, maybe no expiry) is never listed here.
+	if (userId === null || expiresAt === null) {
+		throw new TypeError('apiKeyOut: a service key is not a user key');
+	}
 	return {
 		id: key.id,
-		userId: key.userId,
+		userId,
 		name: key.name,
 		prefix: key.hint,
 		scopes: key.scopes,
@@ -25,11 +31,11 @@ export function apiKeyOut(key: ApiKey, now: number): ApiKeyOut {
 		status:
 			key.revokedAt !== null
 				? 'REVOKED'
-				: key.expiresAt.getTime() <= now
+				: expiresAt.getTime() <= now
 					? 'EXPIRED'
 					: 'ACTIVE',
 		createdAt: key.createdAt.toISOString(),
-		expiresAt: key.expiresAt.toISOString(),
+		expiresAt: expiresAt.toISOString(),
 		lastUsedAt: iso(key.lastUsedAt),
 		revokedAt: iso(key.revokedAt),
 	};

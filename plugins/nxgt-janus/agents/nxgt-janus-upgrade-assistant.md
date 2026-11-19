@@ -60,7 +60,19 @@ and kept only when it matches, with file and line. Kinds to look for:
   them loses only the methods a session proved), and a Drizzle app adds the
   two `amr text[]` columns (sessions, tokens);
 - a changed error, event name or payload, mail or webhook field, HTTP status or
-  cookie.
+  cookie;
+- **service keys** (`@softistx/janus` and its siblings, #964): `ApiKeyRecord.userId`
+  and `expiresAt` are nullable and `details` is new, so an app's own `ApiKeyStore`
+  follows and passes the exported `service` conformance cases, a Mongo app runs `syncMongoApiKeys(db)` and a Drizzle app migrates
+  `api_keys` (`user_id` and `expires_at` drop `not null`, add `details
+  jsonb`), **both before deploying**, or `createService` (Mongo) and every
+  API-key read and insert (Drizzle) fail with `STORE_FAILED`; `ApiKey.userId`
+  and `expiresAt` are nullable on `get`/`listBound`, so callers null-check, and `apiKeys.lifetimes` may list `'never'` (only
+  `apiKeys.service` and `createService` take it); `authenticate` answers a
+  service key only to `{ apiKey: true, service: true }`, `bearerCaller` only
+  with `serviceKeys: true`, `useJanus` only with `apiKey: 'service'`. Nothing
+  changes for an app that sets none of them. An exhaustive `switch` over the
+  janus error codes gains `API_KEY_REFUSED`.
 
 Present the list before editing anything large; small mechanical ones go
 straight in. Keep versions of the siblings in step: they all peer

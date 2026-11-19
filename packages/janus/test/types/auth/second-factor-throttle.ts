@@ -1,6 +1,6 @@
 /**
  * The second factor's account throttle: what `secondFactor.throttle` takes.
- * Cases 194–196 of the two hundred and six — see `fixtures.ts`. The
+ * Cases 194–196 of the two hundred and eleven — see `fixtures.ts`. The
  * shapes that must keep compiling are at the end of this file.
  */
 

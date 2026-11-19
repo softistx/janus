@@ -8,11 +8,11 @@
  * Typechecked by `tsc --noEmit`, never run.
  */
 
-import type { ApiKey, CursorPage } from '@softistx/janus';
+import type { CursorPage, UserApiKey } from '@softistx/janus';
 import { createMemoryMailer } from '@softistx/mail';
 import { janusMail } from '../../src/index';
 
-declare const page: CursorPage<ApiKey>;
+declare const page: CursorPage<UserApiKey>;
 const [key] = page.items;
 
 const mail = janusMail({

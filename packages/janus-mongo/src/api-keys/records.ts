@@ -20,6 +20,9 @@ export function toDocument(record: ApiKeyRecord): ApiKeyDocument {
 		...(record.bound === undefined
 			? {}
 			: { bound: { type: record.bound.type, id: record.bound.id } }),
+		...(record.details === undefined
+			? {}
+			: { details: structuredClone(record.details) }),
 		...(record.expiryNotifiedAt === undefined
 			? {}
 			: { expiryNotifiedAt: record.expiryNotifiedAt }),
@@ -31,7 +34,7 @@ export function toDocument(record: ApiKeyRecord): ApiKeyDocument {
 export function toRecord(document: ApiKeyDocument): ApiKeyRecord {
 	return {
 		id: document._id,
-		userId: document.userId as Id,
+		userId: document.userId as Id | null,
 		name: document.name,
 		secretHash: document.secretHash,
 		createdAt: document.createdAt,
@@ -42,6 +45,7 @@ export function toRecord(document: ApiKeyDocument): ApiKeyRecord {
 		...(document.bound === undefined
 			? {}
 			: { bound: { type: document.bound.type, id: document.bound.id } }),
+		...(document.details === undefined ? {} : { details: document.details }),
 		...(document.expiryNotifiedAt === undefined
 			? {}
 			: { expiryNotifiedAt: document.expiryNotifiedAt }),

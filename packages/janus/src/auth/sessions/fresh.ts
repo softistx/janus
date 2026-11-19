@@ -7,7 +7,7 @@
 import { StepUpRequiredError } from '../../errors/janus-error';
 import { type Clock, systemClock } from '../../time/clock';
 import { type Duration, parseDuration } from '../../time/duration';
-import type { Principal, Session } from '../types';
+import type { Principal, ServiceKeyAuthenticated, Session } from '../types';
 
 /**
  * Refuses a session whose credentials were last presented `maxAge` ago or
@@ -37,18 +37,26 @@ export function assertFresh(
  * fresh, so the caller needs a signed-in session instead.
  */
 export function assertFresh(
-	principal: Principal<{ readonly id: string }>,
+	principal: Principal<{ readonly id: string }> | ServiceKeyAuthenticated,
 	maxAge: Duration,
 	clock?: Clock,
 ): void;
 export function assertFresh(
 	subject:
 		| Pick<Session, 'authenticatedAt' | 'userId'>
-		| Principal<{ readonly id: string }>,
+		| Principal<{ readonly id: string }>
+		| ServiceKeyAuthenticated,
 	maxAge: Duration,
 	clock: Clock = systemClock,
 ): void {
 	if ('via' in subject) {
+		// A service key has no user and no session either: never fresh.
+		if (subject.via === 'serviceKey') {
+			throw new StepUpRequiredError(
+				'assertFresh: an API key is never fresh — the caller needs a signed-in session',
+				{ reason: 'apiKey' },
+			);
+		}
 		if (subject.via === 'apiKey') {
 			throw new StepUpRequiredError(
 				'assertFresh: an API key is never fresh — the caller needs a signed-in session',

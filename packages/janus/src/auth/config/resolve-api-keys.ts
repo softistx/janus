@@ -29,15 +29,23 @@ export function resolveApiKeys(
 			`${at}.lifetimes must list at least one lifetime: there is no default and no key without an expiry`,
 		);
 	}
-	const lifetimesMs = (config.lifetimes as readonly Duration[]).map((value) => {
-		const ms = parseDuration(value, `${at}.lifetimes`);
-		if (ms < DAY_MS) {
-			throw new TypeError(
-				`${at}.lifetimes: "${String(value)}" is under one day; a key lives at least "1d"`,
-			);
-		}
-		return ms;
-	});
+	const listed = config.lifetimes as readonly (Duration | 'never')[];
+	const never = listed.includes('never');
+	const service = resolveService(config.service, never, at);
+	const lifetimesMs = listed
+		.filter((value): value is Duration => value !== 'never')
+		.map((value) => {
+			const ms = parseDuration(value, `${at}.lifetimes`);
+			if (ms < DAY_MS) {
+				throw new TypeError(
+					`${at}.lifetimes: "${String(value)}" is under one day; a key lives at least "1d"`,
+				);
+			}
+			return ms;
+		});
+	if (lifetimesMs.length === 0 && !never) {
+		throw new TypeError(`${at}.lifetimes must list at least one lifetime`);
+	}
 
 	const maxActive = config.maxActive ?? 10;
 	if (!Number.isInteger(maxActive) || maxActive < 1 || maxActive > 100) {
@@ -52,6 +60,8 @@ export function resolveApiKeys(
 	return {
 		prefix: config.prefix,
 		lifetimesMs,
+		never,
+		service,
 		maxActive,
 		freshWithinMs: parseDuration(
 			config.freshWithin ?? '10m',
@@ -85,4 +95,34 @@ function allowedTypes(
 		}
 	}
 	return new Set(listed);
+}
+
+function resolveService(
+	service: ApiKeysConfig['service'],
+	never: boolean,
+	at: string,
+): NonNullable<ResolvedConfig['apiKeys']>['service'] {
+	if (service === undefined) {
+		if (never) {
+			throw new TypeError(
+				`${at}.lifetimes lists "never", which only service keys take: add ${at}.service`,
+			);
+		}
+		return null;
+	}
+	if (typeof service !== 'object' || service === null) {
+		throw new TypeError(`${at}.service must be an object`);
+	}
+	if (typeof service.authorize !== 'function') {
+		throw new TypeError(
+			`${at}.service.authorize must be a function: it decides who may make a service key`,
+		);
+	}
+	const maxActive = service.maxActive ?? 10;
+	if (!Number.isInteger(maxActive) || maxActive < 1 || maxActive > 100) {
+		throw new TypeError(
+			`${at}.service.maxActive must be an integer from 1 to 100`,
+		);
+	}
+	return { authorize: service.authorize, maxActive };
 }

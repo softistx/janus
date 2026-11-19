@@ -1,10 +1,14 @@
-import type { ApiKeyStore } from '../../../auth/port/types';
+import type { ApiKeyRecord, ApiKeyStore } from '../../../auth/port/types';
 import { JanusError, StoreFailure } from '../../../errors/janus-error';
 import { equal, isOurs, ok, rejects } from '../../assert';
 import { apiKey } from '../fixtures';
 import type { ApiKeyCase, ApiKeyMethod } from '../types';
 
-const seeded = apiKey({ id: '00000000-0000-7000-8000-000000000001' });
+const seeded = apiKey({
+	id: '00000000-0000-7000-8000-000000000001',
+}) as ApiKeyRecord & {
+	readonly userId: string;
+};
 const boundTo = { type: 'workspace', id: 'w1' } as const;
 /** The seed of a `bound` case: only a store with the capability is handed a bound key. */
 const seededBound = { ...seeded, bound: boundTo };

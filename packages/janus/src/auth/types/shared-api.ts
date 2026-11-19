@@ -4,7 +4,13 @@
  * Part of what `janus()` hands back; `./index` gathers it.
  */
 
-import type { Authenticated, Principal, RequestLike, Session } from './session';
+import type {
+	Authenticated,
+	Principal,
+	RequestLike,
+	ServiceKeyAuthenticated,
+	Session,
+} from './session';
 import type { UserRef } from './user';
 
 /** What every configuration answers, whatever its user types. */
@@ -15,6 +21,23 @@ export interface SharedApi<U extends { readonly type: string }> {
 	 * has no session, is never fresh and renews nothing. Without it, a
 	 * key-shaped bearer answers `null` (anonymous). Needs `janus({ apiKeys })`,
 	 * a `TypeError` otherwise.
+	 */
+	authenticate<T extends U['type'] = U['type']>(
+		request: RequestLike,
+		options: {
+			readonly type?: T;
+			readonly apiKey: true;
+			readonly service: true;
+		},
+	): Promise<
+		Principal<Extract<U, { readonly type: T }>> | ServiceKeyAuthenticated | null
+	>;
+	/**
+	 * With `apiKey: true`, a key-shaped bearer is also accepted: it answers a
+	 * {@link Principal} you narrow on `via` (`'session'` or `'apiKey'`). A key
+	 * has no session, is never fresh and renews nothing. A **service key** is
+	 * anonymous here, so existing code never meets a key with no user; add
+	 * `service: true` (above) to accept one.
 	 */
 	authenticate<T extends U['type'] = U['type']>(
 		request: RequestLike,

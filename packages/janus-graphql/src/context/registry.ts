@@ -1,4 +1,9 @@
-import { type Clock, type Principal, systemClock } from '@softistx/janus';
+import {
+	type Clock,
+	type Principal,
+	type ServiceKeyAuthenticated,
+	systemClock,
+} from '@softistx/janus';
 import type { SessionCookie } from '../renewal';
 import type { JanusOnContext } from '../types';
 
@@ -33,7 +38,7 @@ export const clocks = new WeakMap<object, Clock>();
  */
 export const answers = new WeakMap<
 	object,
-	() => Promise<Principal<AnyUser> | null> | undefined
+	() => Promise<Principal<AnyUser> | ServiceKeyAuthenticated | null> | undefined
 >();
 
 /**
@@ -55,7 +60,7 @@ export function cookieOfContext(janus: object): SessionCookie | undefined {
  */
 export function answerOf(
 	janus: object,
-): Promise<Principal<AnyUser> | null> | undefined {
+): Promise<Principal<AnyUser> | ServiceKeyAuthenticated | null> | undefined {
 	return answers.get(janus)?.();
 }
 
