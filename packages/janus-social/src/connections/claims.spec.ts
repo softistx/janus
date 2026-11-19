@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { type ClaimPolicy, connectionIdentity } from './claims';
 
-const base: ClaimPolicy = { domains: ['acme.test', 'bücher.example'] };
+// Stored records hold the form checkConnection writes: lowercase, punycode.
+const base: ClaimPolicy = { domains: ['acme.test', 'xn--bcher-kva.example'] };
 const map = (policy: ClaimPolicy, claims: Record<string, unknown>) =>
 	connectionIdentity(
 		policy,
@@ -120,7 +121,6 @@ describe('connectionIdentity: addresses', () => {
 		expect(
 			map(base, { ...verified, email: 'User@Acme.TEST' }).emailVerified,
 		).toBe(true);
-		expect(map({ domains: ['ACME.test'] }, verified).emailVerified).toBe(true);
 	});
 
 	test('a unicode and a punycode domain are the same', () => {
