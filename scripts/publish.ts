@@ -17,10 +17,9 @@
  * (what `changesets/action@v1` parsed) and, when `$CHANGESETS_OUTPUT` is set,
  * appends one NDJSON `git-tag` event for `@v2`. Do not drop either without
  * checking the action version in `.github/workflows/release.yml` (the Version
- * PR) and `publish.yml`. The action
- * then pushes that tag, so it has to *exist*. `changeset publish` creates it;
- * announcing one without creating it fails the release after every package is
- * already on the registry, which is the worst place to fail.
+ * PR) and `publish.yml`. The tag already exists when `publish.yml` runs (the
+ * release owner pushed it); the local re-tag only keeps `announceTag`'s
+ * contract, that an announced tag exists.
  *
  * Every version goes to registry.npmjs.org and nowhere else (owner,
  * 2026-11-19), from CI only: `.github/workflows/publish.yml` runs it on a tag

@@ -127,9 +127,10 @@ export async function announceTag(
 		tag: string,
 	) => Promise<void>,
 ): Promise<void> {
-	// `changesets/action` pushes this tag straight after, so create it
-	// here the way `changeset publish` would. `--force` because a re-run
-	// after a partial failure must not stop on a tag it already made.
+	// The tag already exists (the release owner pushed it); this local
+	// re-tag only keeps the contract that an announced tag exists. `--force`
+	// because a re-run after a partial failure must not stop on a tag it
+	// already made.
 	const tagged = await $`git tag --force ${tag}`.cwd(root).quiet().nothrow();
 	if (tagged.exitCode !== 0) {
 		console.error(`  warning   could not tag ${tag}`);

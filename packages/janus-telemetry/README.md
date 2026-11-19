@@ -32,15 +32,7 @@ the flows' spans nest under.
 
 ## Install
 
-The package is public on npmjs. The owner's own applications still install it from their registry `npm.softistx.com`, with the scope pointed at it
-in `bunfig.toml` (`NPM_REGISTRY_TOKEN` is the registry's read token, the org
-secret `NPM_REGISTRY_TOKEN` in CI, see
-[Installing `@softistx` packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages)):
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+Public on npmjs:
 
 ```sh
 bun add @softistx/janus-telemetry @softistx/janus @softistx/telemetry

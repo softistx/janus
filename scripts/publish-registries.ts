@@ -60,7 +60,7 @@ export async function isPublished(
 	if (res.status === 404) return false;
 	if (!res.ok) {
 		throw new Error(
-			`${name}: ${registry.label} answered ${res.status} (a 401 or 403 means the token lacks packages access)`,
+			`${name}: ${registry.label} answered ${res.status} (a 401 or 403 means the token lacks publish access to the @softistx scope on npmjs)`,
 		);
 	}
 	const doc = (await res.json().catch(() => null)) as {
