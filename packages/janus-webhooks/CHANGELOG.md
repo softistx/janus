@@ -1,5 +1,16 @@
 # @nxgt/janus-webhooks
 
+## 0.14.0
+
+### Minor Changes
+
+- [#968](https://github.com/softistx/nxgt-janus/pull/968) [`3307d9b`](https://github.com/softistx/nxgt-janus/commit/3307d9b3f9590cca5fe1b91810fe624ef40335b1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `verifyStandardWebhook({ secrets, headers, body, toleranceMs?, now? })`, the receiving side for any Standard Webhooks sender: `whsec_` secrets (several, for a rotation), `v1` signatures, a constant-time compare and a replay window. It answers `{ id, timestamp, payload }`, or `null`.
+
+### Patch Changes
+
+- Updated dependencies [[`d28753d`](https://github.com/softistx/nxgt-janus/commit/d28753ddf3def371d68e660b06e0f88c52f147c3), [`84c83a9`](https://github.com/softistx/nxgt-janus/commit/84c83a9f1c169584b378ec62ba26331911ca0306)]:
+  - @softistx/janus@0.78.0
+
 ## 0.13.8
 
 ### Patch Changes
