@@ -1,14 +1,11 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { REGISTRIES } from './publish-registries';
+import { NPMJS } from './publish-registries';
 
 /** Shared by the `publish-registries.*.spec.ts` files. */
 
-const [primaryOrNone, githubOrNone] = REGISTRIES;
-if (!primaryOrNone || !githubOrNone) throw new Error('two registries expected');
-export const primary = primaryOrNone;
-export const github = githubOrNone;
+export const npmjs = NPMJS;
 
 export async function withTokens<T>(
 	tokens: Record<string, string | undefined>,
@@ -31,7 +28,7 @@ export async function withTokens<T>(
 	}
 }
 
-export const BOTH = { [primary.tokenEnv]: 'a', [github.tokenEnv]: 'b' };
+export const TOKEN = { [npmjs.tokenEnv]: 'a' };
 
 /** A fetch that answers per host: `status` or a packument holding `versions`. */
 export function registries(
@@ -72,7 +69,7 @@ export async function manifestDir(): Promise<string> {
 	const dir = await trackedDir();
 	await writeFile(
 		join(dir, 'package.json'),
-		`${JSON.stringify({ name: '@softistx/x', publishConfig: { registry: primary.url, access: 'restricted' } }, null, '\t')}\n`,
+		`${JSON.stringify({ name: '@softistx/x', publishConfig: { registry: npmjs.url, access: 'public' } }, null, '\t')}\n`,
 	);
 	return dir;
 }

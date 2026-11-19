@@ -1,6 +1,6 @@
 # Troubleshooting `@softistx/janus-kit`
 
-Installing `@softistx/janus*` from npm.softistx.com fails with a 401 or 404? See
+Installing `@softistx/janus*` fails with a 401 or 404? See
 [the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see: a compiler error or a message.
@@ -476,8 +476,8 @@ left open until the process exits.
 
 ## Optional peers are installed as required
 
-**When:** after `bun add @softistx/janus-kit` of a version copied from GitHub Packages (every version up to and including the current one, on either registry), or from a lock resolved on GitHub Packages, `node_modules` holds `@softistx/drizzle`, `@softistx/mongo`, `@softistx/janus-drizzle`, `@softistx/janus-mongo`, `@softistx/janus-telemetry`, `drizzle-orm` and `mongodb`, or a second copy of a library sits beside yours.
-**Why:** GitHub Packages drops `peerDependenciesMeta`, and the `npm.softistx.com` copies of those versions inherited that, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the package document lacks the field. Versions published to `npm.softistx.com` from the next release on keep it. Where you use only one database stack, the other's peers still arrive, and a range that differs from yours can add a duplicate copy.
+**When:** after `bun add @softistx/janus-kit` of version 0.6.14 or older, or from a lock that resolved one, `node_modules` holds `@softistx/drizzle`, `@softistx/mongo`, `@softistx/janus-drizzle`, `@softistx/janus-mongo`, `@softistx/janus-telemetry`, `drizzle-orm` and `mongodb`, or a second copy of a library sits beside yours.
+**Why:** the package document of versions up to 0.6.14 lacks `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the package document lacks the field. The first version published on npmjs, and every later one, keeps it. Where you use only one database stack, the other's peers still arrive, and a range that differs from yours can add a duplicate copy.
 **Fix:** install with `--omit=peer`, which skips every peer, **the required ones too** (verified with Bun 1.4.4), then add the required peers back as direct dependencies, plus the database stack you use: `@softistx/drizzle @softistx/janus-drizzle drizzle-orm` for PostgreSQL, or `@softistx/mongo @softistx/janus-mongo mongodb` for MongoDB (and `@softistx/janus-telemetry` if you use it).
 
 ```bash

@@ -1,103 +1,71 @@
 import { $ } from 'bun';
 import type { Pkg } from './publish';
 import { missingEntryPoints } from './publish-entry-points';
-import {
-	publishTo,
-	REGISTRIES,
-	type Registry,
-	registriesMissing,
-} from './publish-registries';
+import { isPublished, NPMJS, publishTo } from './publish-registries';
 
 /** What one package's publish step came to. */
 export type PackageOutcome = {
-	/** A registry refused, or could not be asked. */
+	/** npmjs refused, or could not be asked. */
 	failed: boolean;
-	/** At least one registry newly took the version, and none refused. */
+	/** npmjs newly took the version. */
 	published: boolean;
-	/**
-	 * The tag to create and announce: set when a registry newly took the
-	 * version and the primary registry holds it (newly or already). A version
-	 * the primary refused is never tagged, nor sent to the next registry.
-	 */
+	/** The tag to create and announce: set only when npmjs newly took the version. */
 	tag: string | undefined;
 };
 
 export type PublishDeps = {
-	registriesMissing: typeof registriesMissing;
+	isPublished: typeof isPublished;
 	/** The entry points of the package in `dir` that are not on disk. */
 	missingEntryPoints: (dir: string) => Promise<string[]>;
 	publishTo: typeof publishTo;
-	registries: readonly Registry[];
 	log: (line: string) => void;
 	error: (line: string) => void;
 };
 
 const defaultDeps: PublishDeps = {
-	registriesMissing,
+	isPublished,
 	missingEntryPoints: (dir) => missingEntryPoints(dir),
 	publishTo,
-	registries: REGISTRIES,
 	log: console.log,
 	error: console.error,
 };
 
 /**
- * Publishes one package to every registry that lacks its version, the
- * primary (the first) first. When the primary refuses, the version is not
- * sent to the others: GitHub Packages must never hold a version the primary
- * does not. A registry that cannot be asked fails the package.
+ * Publishes one package to registry.npmjs.org unless the version is already
+ * there (idempotent: a re-run after a partial failure skips what landed). A
+ * registry that cannot be asked fails the package.
  *
  * A version that needs publishing is first checked against the disk: every
  * file its `package.json` points to must exist, else the package fails with
- * nothing published (an unbuilt checkout has no `dist/`). A version already
- * on every registry is not checked.
+ * nothing published (an unbuilt checkout has no `dist/`).
  */
 export async function publishPackage(
 	pkg: Pkg,
 	deps: PublishDeps = defaultDeps,
 ): Promise<PackageOutcome> {
-	const { log, error, registries } = deps;
+	const { log, error } = deps;
 	const id = `${pkg.name}@${pkg.version}`;
-	const primary = registries[0];
-	let missing: readonly Registry[];
+	const fail = { failed: true, published: false, tag: undefined };
 	try {
-		missing = await deps.registriesMissing(
-			pkg.name,
-			pkg.version,
-			fetch,
-			registries,
-		);
+		if (await deps.isPublished(pkg.name, pkg.version, fetch)) {
+			log(`  skip      ${id} (already on ${NPMJS.label})`);
+			return { failed: false, published: false, tag: undefined };
+		}
 	} catch (cause) {
 		error(`  FAILED    ${id}: ${(cause as Error).message}`);
-		return { failed: true, published: false, tag: undefined };
+		return fail;
 	}
-	if (missing.length > 0) {
-		const absent = await deps.missingEntryPoints(pkg.dir);
-		if (absent.length > 0) {
-			error(
-				`  FAILED    ${id}: entry points missing (${absent.join(', ')}); ` +
-					'run `bun run build` first',
-			);
-			return { failed: true, published: false, tag: undefined };
-		}
+	const absent = await deps.missingEntryPoints(pkg.dir);
+	if (absent.length > 0) {
+		error(
+			`  FAILED    ${id}: entry points missing (${absent.join(', ')}); ` +
+				'run `bun run build` first',
+		);
+		return fail;
 	}
-	let pushed = 0;
-	let failed = false;
-	let primaryHolds = primary !== undefined && !missing.includes(primary);
-	for (const registry of registries) {
-		if (!missing.includes(registry)) {
-			log(`  skip      ${id} (already on ${registry.label})`);
-			continue;
-		}
-		const { ok, output } = await deps.publishTo(registry, pkg.dir);
-		if (ok) {
-			pushed++;
-			if (registry === primary) primaryHolds = true;
-			log(`  published ${id} to ${registry.label}`);
-			continue;
-		}
-		failed = true;
-		error(`  FAILED    ${id} on ${registry.label}`);
+	const { ok, output } = await deps.publishTo(pkg.dir);
+	if (!ok) {
+		error(`  FAILED    ${id} on ${NPMJS.label}`);
 		error(
 			output
 				.trim()
@@ -105,13 +73,10 @@ export async function publishPackage(
 				.map((l) => `            ${l}`)
 				.join('\n'),
 		);
-		if (registry === primary) break;
+		return fail;
 	}
-	return {
-		failed,
-		published: !failed && pushed > 0,
-		tag: pushed > 0 && primaryHolds ? id : undefined,
-	};
+	log(`  published ${id} to ${NPMJS.label}`);
+	return { failed: false, published: true, tag: id };
 }
 
 /** What a whole run came to. */
@@ -162,9 +127,10 @@ export async function announceTag(
 		tag: string,
 	) => Promise<void>,
 ): Promise<void> {
-	// `changesets/action` pushes this tag straight after, so create it
-	// here the way `changeset publish` would. `--force` because a re-run
-	// after a partial failure must not stop on a tag it already made.
+	// The tag already exists (the release owner pushed it); this local
+	// re-tag only keeps the contract that an announced tag exists. `--force`
+	// because a re-run after a partial failure must not stop on a tag it
+	// already made.
 	const tagged = await $`git tag --force ${tag}`.cwd(root).quiet().nothrow();
 	if (tagged.exitCode !== 0) {
 		console.error(`  warning   could not tag ${tag}`);

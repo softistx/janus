@@ -59,15 +59,7 @@ const done = await auth.social.complete({ callback: new URL(request.url).searchP
 
 ## Install
 
-The package is private, on the owner's registry `npm.softistx.com`. Point the scope at it
-in `bunfig.toml` (`NPM_REGISTRY_TOKEN` is the registry's read token, the org
-secret `NPM_REGISTRY_TOKEN` in CI, see
-[Installing `@softistx` packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages)):
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+Public on npmjs:
 
 ```sh
 bun add @softistx/janus-social @softistx/janus
@@ -124,22 +116,22 @@ interface ProviderCredentials {
 - **Tenant** (`microsoft`): `'common'` (the default), `'organizations'`,
   `'consumers'`, a tenant id (a GUID) or a verified domain.
 - **`hostedDomain`** (`google`): only accounts of that Google Workspace domain.
-- **`acrValues`, `maxAge`** (`oidcStepUp`, `clavix`): a fixed step-up. Both are sent in the
+- **`acrValues`, `maxAge`** (`oidcStepUp`): a fixed step-up. Both are sent in the
   authorization request (`acr_values` space-joined, `max_age` in seconds) and
   checked on the ID token: its `acr` must be one of `acrValues`, its `auth_time`
   must be a number within `maxAge` (plus or minus 60 s), else `SOCIAL_STEP_UP_UNMET`.
-- **`stepUp` on one flow** (`oidcProvider`, `oidcStepUp`, `clavix`): `social.start({ stepUp: { acrValues, maxAge } })`
+- **`stepUp` on one flow** (`oidcProvider`, `oidcStepUp`): `social.start({ stepUp: { acrValues, maxAge } })`
   is sent as `acr_values` and `max_age` and the ID token's `acr` and `auth_time` are
   reported for the core to check (`supportsStepUp: true`). With `oidcStepUp`'s fixed values
   both hold. `google` and `microsoft` have `supportsStepUp: false`, `github` and
   `oauth2Provider` none: a flow asking for a step-up through them is refused at `start`.
-- **`pushedAuthorization`** (`oidcProvider`, `oidcStepUp`, `clavix`): `'auto'` (the
+- **`pushedAuthorization`** (`oidcProvider`, `oidcStepUp`): `'auto'` (the
   default) or `'always'`. `'auto'` pushes the authorization request (RFC 9126)
   when the server's discovery says `require_pushed_authorization_requests: true`;
   `'always'` pushes whenever it lists a `pushed_authorization_request_endpoint`.
   Either fails as `PROVIDER_ERROR` when the server lists no endpoint. The visitor's
   URL then carries only `client_id` and `request_uri`.
-- **`dpop`** (`oidcProvider`, `oidcStepUp`, `clavix`): `true` (ES256) or
+- **`dpop`** (`oidcProvider`, `oidcStepUp`): `true` (ES256) or
   `{ algorithm: 'ES256' | 'EdDSA' }`, off when absent. The token request carries
   a DPoP proof (RFC 9449) signed by a fresh, non-extractable key made for that
   exchange; on `use_dpop_nonce` it retries once with the server's nonce.
@@ -195,10 +187,6 @@ const id = await connections.forEmail('ada@acme.example'); // 'acme-corp', or nu
 ```
 
 Validate every record on your admin write path with `checkConnection(record)`.
-
-### Deprecated
-
-`clavix` and `ClavixOptions` are deprecated aliases of `oidcStepUp` and `OidcStepUpOptions`: the same function and type, kept so nothing breaks. Move to the new names. Wiring errors now read `oidcStepUp: …`, whatever name you call it by.
 
 ## Traps
 

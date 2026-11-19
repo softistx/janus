@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { clavix } from './clavix';
 import { github } from './github';
 import { google } from './google';
 import { microsoft } from './microsoft';
@@ -15,10 +14,9 @@ const credentials = {
 const issuer = 'https://idp.example.test';
 
 describe('which presets support a per-request step-up', () => {
-	test('oidcProvider, oidcStepUp and its clavix alias do', () => {
+	test('oidcProvider and oidcStepUp do', () => {
 		expect(oidcProvider({ ...credentials, issuer }).supportsStepUp).toBe(true);
 		expect(oidcStepUp({ ...credentials, issuer }).supportsStepUp).toBe(true);
-		expect(clavix({ ...credentials, issuer }).supportsStepUp).toBe(true);
 	});
 
 	test('google and microsoft say no: they do not honour acr_values', () => {

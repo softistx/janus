@@ -1,16 +1,11 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import {
-	cleanupOnSignal,
-	REGISTRIES,
-	withPublishRegistry,
-} from './publish-registries';
+import { cleanupOnSignal, withPublishRegistry } from './publish-registries';
 import {
 	cleanTempDirs,
-	github,
 	manifestDir,
-	primary,
+	npmjs,
 	trackedDir,
 } from './publish-registries.fixtures';
 
@@ -21,20 +16,18 @@ describe('withPublishRegistry', () => {
 	const publishConfigOf = async (dir: string) =>
 		(JSON.parse(await read(dir)) as { publishConfig: unknown }).publishConfig;
 
-	test('points publishConfig.registry at each target, keeping the rest', async () => {
+	test('points publishConfig.registry at the target, keeping the rest', async () => {
 		const dir = await manifestDir();
-		for (const target of REGISTRIES) {
-			const seen = await withPublishRegistry(dir, target.url, () =>
-				publishConfigOf(dir),
-			);
-			expect(seen).toEqual({ registry: target.url, access: 'restricted' });
-		}
+		const seen = await withPublishRegistry(dir, npmjs.url, () =>
+			publishConfigOf(dir),
+		);
+		expect(seen).toEqual({ registry: npmjs.url, access: 'public' });
 	});
 
 	test('restores the manifest byte for byte after a success', async () => {
 		const dir = await manifestDir();
 		const before = await read(dir);
-		await withPublishRegistry(dir, github.url, async () => 1);
+		await withPublishRegistry(dir, npmjs.url, async () => 1);
 		expect(await read(dir)).toBe(before);
 	});
 
@@ -42,7 +35,7 @@ describe('withPublishRegistry', () => {
 		const dir = await manifestDir();
 		const before = await read(dir);
 		await expect(
-			withPublishRegistry(dir, github.url, async () => {
+			withPublishRegistry(dir, npmjs.url, async () => {
 				throw new Error('publish failed');
 			}),
 		).rejects.toThrow('publish failed');
@@ -73,14 +66,14 @@ describe('an interrupt', () => {
 		] as const) {
 			const dir = await trackedDir();
 			const path = join(dir, 'package.json');
-			const original = `${JSON.stringify({ name: '@softistx/x', publishConfig: { registry: primary.url } }, null, '\t')}\n`;
+			const original = `${JSON.stringify({ name: '@softistx/x', publishConfig: { registry: 'https://example.invalid/' } }, null, '\t')}\n`;
 			await writeFile(path, original);
 			let release = () => {};
 			const held = new Promise<void>((resolve) => {
 				release = resolve;
 			});
 			let during = '';
-			const running = withPublishRegistry(dir, github.url, async () => {
+			const running = withPublishRegistry(dir, npmjs.url, async () => {
 				during = await readFile(path, 'utf8');
 				await held;
 			});

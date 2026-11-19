@@ -1,6 +1,6 @@
 # Troubleshooting `@softistx/janus-oauth`
 
-Installing `@softistx/janus*` from npm.softistx.com fails with a 401 or 404? See
+Installing `@softistx/janus*` fails with a 401 or 404? See
 [the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see. Protocol refusals are an
@@ -1386,8 +1386,8 @@ Sender-constrained tokens ([guide](guide/dpop.md)). A refused proof is an `OAuth
 
 ## Optional peers are installed as required
 
-**When:** after `bun add @softistx/janus-oauth` of a version copied from GitHub Packages (every version up to and including the current one, on either registry), or from a lock resolved on GitHub Packages, `node_modules` holds `@softistx/janus-graphql` and `graphql`, or a second copy of a library sits beside yours.
-**Why:** GitHub Packages drops `peerDependenciesMeta`, and the `npm.softistx.com` copies of those versions inherited that, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the package document lacks the field. Versions published to `npm.softistx.com` from the next release on keep it. Where you do not use the GraphQL resolvers, their peers still arrive, and a second copy of `graphql` can sit beside yours when the ranges differ.
+**When:** after `bun add @softistx/janus-oauth` of version 0.23.5 or older, or from a lock that resolved one, `node_modules` holds `@softistx/janus-graphql` and `graphql`, or a second copy of a library sits beside yours.
+**Why:** the package document of versions up to 0.23.5 lacks `peerDependenciesMeta`, so Bun, which installs peers, treats every optional peer as required. The published `package.json` is right; only the package document lacks the field. The first version published on npmjs, and every later one, keeps it. Where you do not use the GraphQL resolvers, their peers still arrive, and a second copy of `graphql` can sit beside yours when the ranges differ.
 **Fix:** install with `--omit=peer`, which skips every peer, **the required ones too** (verified with Bun 1.4.4), then add the required peers back as direct dependencies, plus `graphql @softistx/janus-graphql` only for the GraphQL resolvers.
 
 ```bash

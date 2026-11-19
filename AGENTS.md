@@ -14,9 +14,9 @@ The surface is **flow-shaped and deliberately not Kratos's**: `user.email`, not
 derived from a schema annotation. Kratos is what this replaces, not the model
 to follow.
 
-It is a **private product**, published under `@softistx` to the owner's registry,
-`npm.softistx.com` (Verdaccio, since 2026-11-14, SteveGT96/nxgt-docker#58), and
-for 30 days to GitHub Packages too (owner, 2026-11-04 for the scope). The parc will be its first user, not its audience. Two things follow from that and they are the
+It is **published under `@softistx` to registry.npmjs.org only** (owner,
+2026-11-19: no npm.softistx.com or GitHub Packages publish, no dual publishing),
+through CI's `publish.yml`. The parc will be its first user, not its audience. Two things follow from that and they are the
 reason most of this file exists: a published entry point is a promise, and
 **type safety is the selling point**, which means it has to be measured rather
 than claimed.
@@ -591,27 +591,33 @@ spec renders from `dist/` alone.
 secret of that name in CI, the read token exported by `~/.zshenv` locally),
 **never a committed `.npmrc`**: an unset variable in an `.npmrc` sends an
 **empty** token, which the registry answers with a 401. The `@softistx` scope
-points at `https://npm.softistx.com/`, and every package's `publishConfig`
-names it too.
+in `bunfig.toml` points at `https://npm.softistx.com/` for installs only; every
+package's `publishConfig` names registry.npmjs.org.
 
-**Publishing goes to both registries for 30 days** (owner, 2026-11-14,
-SteveGT96/nxgt-docker#58): `scripts/publish.ts` publishes each unpublished
-version to npm.softistx.com (primary, `$NPM_REGISTRY_PUBLISH_TOKEN`) and to
-GitHub Packages (`https://npm.pkg.github.com/`, `$GITHUB_TOKEN` with
-`packages: write`), asking each registry on its own and skipping a version it
-already holds (`scripts/publish-registries.ts`, spec'd beside it). Each
-`bun publish` gets a throwaway bunfig through `--config` holding that
-registry's token, because Bun sends the loaded bunfig's `@softistx` scope
-token to whatever `--registry` names: the repository's own bunfig would hand
-the read token to GitHub. Check each version on both after a publish
-(`npm view @softistx/<pkg>@<v> --registry https://npm.softistx.com`).
-`scripts/publish.ts` never builds: run `bun run build` first, and a package
-whose `package.json` points to a file that is not on disk fails instead of
-publishing (`scripts/publish-entry-points.ts`). After the 30 days the GitHub
-entry leaves `REGISTRIES`. A consumer's `bun.lock` carries
-no `npm.pkg.github.com` tarball URL (`grep -c npm.pkg.github.com bun.lock`
-answers 0), or its installs keep spending the GitHub quota. The install error
-and its causes are in `packages/janus/docs/troubleshooting.md`.
+**Publishing goes to registry.npmjs.org only** (owner, 2026-11-19), in CI only
+(`.github/workflows/publish.yml`: a tag `v*` or `<pkg>@<x.y.z>`, a release or a
+manual dispatch; the org secret `NPM_TOKEN`, no `environment:`; the commit must
+be on `develop`). `release.yml` only opens the Version PR. **The release
+recipe**: merge the Version PR, then from an up-to-date `develop` run
+`bunx changeset tag && git push --follow-tags`, then
+`gh workflow run publish.yml --ref develop`: GitHub creates no push event when
+more than three tags are pushed at once, so the dispatch is what starts the
+run. It is idempotent (versions already on npmjs are skipped) and the sha
+concurrency group dedupes it with any tag-triggered run. Every package's
+`publishConfig` is `{ registry: "https://registry.npmjs.org/", access: "public" }`.
+`scripts/publish.ts` publishes each unpublished version in dependency order,
+asking npmjs and skipping a version it already holds (`scripts/publish-registries.ts`,
+spec'd beside it), so a re-run resumes. Each `bun publish` gets a throwaway
+bunfig through `--config` holding `$NPM_TOKEN`, because Bun sends the loaded
+bunfig's `@softistx` scope token to whatever `--registry` names: the repository's
+own bunfig would hand the npm.softistx.com read token to npmjs. Check each version
+after a publish (`npm view @softistx/<pkg>@<v>`). `scripts/publish.ts` never
+builds: run `bun run build` first, and a package whose `package.json` points to a
+file that is not on disk fails instead of publishing
+(`scripts/publish-entry-points.ts`). **Installs are unchanged**: consumers and
+this repository's own `bunfig.toml` still read `@softistx` from npm.softistx.com
+until the owner says otherwise. The install error and its causes are in
+`packages/janus/docs/troubleshooting.md`.
 
 **Every job picks its runner from the org variable `CI_RUNNER_LIBS`** (libraries;
 applications read `CI_RUNNER_APPS`):
@@ -650,7 +656,7 @@ pull request no longer runs: `full` (every package's tests on PostgreSQL 17,
 `janus-drizzle` over node-postgres and postgres.js, and `verify:artifacts`),
 `newest-peers` and `floors`; a red night opens or updates the issue *Nightly
 run failed*. A red nightly run is read, not required. `verify:artifacts`
-also runs in `full` and before every publish (`release.yml`). The check
+also runs in `full` and before every publish (`publish.yml`). The check
 name stays `CI` (branch protection on `develop`); `Floors` is no longer a PR
 check.
 
@@ -731,11 +737,11 @@ The table that exists so a duplication is a decision rather than an accident.
 | --- | --- | --- |
 | `CursorPage`, `pageLimit` | `src/pagination/` | Four fields are not worth a dependency on a package from another repository |
 | `Clock`, `fixedClock` | `src/time/` | Same, and `fixedClock` is **shipped**, not test-only: a consumer testing session expiry needs it |
-| The repository skeleton | root | Copied from nxgt-data. Fourth copy, by the rule above. `scripts/newest-peers.ts` and its spec are byte copies of nxgt-data's, and the `newest-peers` job in `nightly.yml` is nxgt-data's, adapted: it starts PostgreSQL 17, caches mongod and Redis under the `ci` job's keys, and runs `bun install` with `REDISMS_DISABLE_POSTINSTALL`. `scripts/artifacts/` was split here first, and nxgt-data, nxgt-http and nxgt-core now follow it module for module. All four hold the test-code check, the guard that reports an unbuilt package as `no dist/`, and `missingFiles`, whose spec holds that a `files` entry `dis` is not covered by `dist/`. `emit.ts`, the declaration-emit check over `test/declarations/`, comes from alxia (softistx/alxia#87); this copy takes the tsc run as a parameter, has `emit.spec.ts`, and compiles with Bun's types (`types: ['bun']`, `typeRoots` at this repository's `node_modules/@types`) where alxia's #87 had `types: []`, which made a type from `bun` an error type that `skipLibCheck` hid; alxia's copy takes all three back in softistx/alxia#94, and nxgt-http (softistx/nxgt-http#98), nxgt-data (softistx/nxgt-data#146) and nxgt-core (softistx/nxgt-core#173) carry the same module and spec, so the copies are in step. This copy, nxgt-data, nxgt-http (softistx/nxgt-http#97), alxia and bumail also hold the undeclared-import check, `imports.ts` with `declarations.ts` and their specs, and `accessProblems` in `manifest.ts`; `imports.ts` skips a bin's `#!` line before Bun's scanner reads it (softistx/alxia#79). The four files are byte copies of nxgt-data's (softistx/nxgt-data#192), including `scanFailure`, which reports a file Bun's scanner cannot read instead of crashing, and the `#!` strip; the only differences are in `manifest.ts`, where `accessProblems` reads `manifest['name']` in this copy's bracket style, and `manifest.spec.ts` uses `@softistx/janus` names throughout. Only nxgt-core has `browser.ts`, for the `browser` export condition, which no package here declares. This copy and nxgt-data read a sibling's version from the workspace; nxgt-http and nxgt-core read it from the packed manifests. `siblings.ts` and its spec are byte copies of nxgt-data's (softistx/nxgt-data#193, #194), which read each source `package.json` for the exact range its `workspace:` spec produces; `manifest.ts`, `manifest.spec.ts` and `verify-artifacts.ts` take the same change in this copy's own style, as do the other repositories'. Outside `scripts/artifacts/`, `check-nxgt-versions.ts` is in nxgt-data and nxgt-core as well, ported from here (nxgt-data #139, nxgt-core #158); nxgt-http has none, since every `@nxgt/*` package it depends on is a workspace sibling. `check-changesets.ts`, `run-on-peer-floor.ts`, `run-in-floor-project.ts`, `scripts/peer-floor/` and `scripts/floor-project/` are this copy's alone. `types.ts`, `resolve-types.ts` and their specs, the check that each `.d.ts` import's types reach a consumer, are byte copies of nxgt-data's (softistx/nxgt-data#195) in all five repositories, with nxgt-data's `imports.ts`, which exports `RUNTIME_FIELDS` and `isRuntime` for it, and a `typesReachConsumer` stage after `importsDeclared` in `verify-artifacts.ts`. A check added to one copy is a check to port to the others |
+| The repository skeleton | root | Copied from nxgt-data. Fourth copy, by the rule above. `scripts/newest-peers.ts` and its spec are byte copies of nxgt-data's, and the `newest-peers` job in `nightly.yml` is nxgt-data's, adapted: it starts PostgreSQL 17, caches mongod and Redis under the `ci` job's keys, and runs `bun install` with `REDISMS_DISABLE_POSTINSTALL`. `scripts/artifacts/` was split here first, and nxgt-data, nxgt-http and nxgt-core now follow it module for module. All four hold the test-code check, the guard that reports an unbuilt package as `no dist/`, and `missingFiles`, whose spec holds that a `files` entry `dis` is not covered by `dist/`. `emit.ts`, the declaration-emit check over `test/declarations/`, comes from alxia (softistx/alxia#87); this copy takes the tsc run as a parameter, has `emit.spec.ts`, and compiles with Bun's types (`types: ['bun']`, `typeRoots` at this repository's `node_modules/@types`) where alxia's #87 had `types: []`, which made a type from `bun` an error type that `skipLibCheck` hid; alxia's copy takes all three back in softistx/alxia#94, and nxgt-http (softistx/nxgt-http#98), nxgt-data (softistx/nxgt-data#146) and nxgt-core (softistx/nxgt-core#173) carry the same module and spec, so the copies are in step. This copy, nxgt-data, nxgt-http (softistx/nxgt-http#97), alxia and bumail also hold the undeclared-import check, `imports.ts` with `declarations.ts` and their specs, and `accessProblems` in `manifest.ts`; `imports.ts` skips a bin's `#!` line before Bun's scanner reads it (softistx/alxia#79). The four files are byte copies of nxgt-data's (softistx/nxgt-data#192), including `scanFailure`, which reports a file Bun's scanner cannot read instead of crashing, and the `#!` strip; the only differences are in `manifest.ts` and its spec. nxgt-data's `accessProblems` keeps a `PUBLIC_PACKAGES` list (public on npmjs, registry without a trailing slash, no private `@softistx` dependency) and sends every other package to npm.softistx.com as restricted; here every package is public on npmjs, so `accessProblems` takes no list and requires the registry `https://registry.npmjs.org/` (with the trailing slash) and access `public`, in this copy's bracket style (`manifest['name']`), and the spec uses `@softistx/janus` names throughout. Only nxgt-core has `browser.ts`, for the `browser` export condition, which no package here declares. This copy and nxgt-data read a sibling's version from the workspace; nxgt-http and nxgt-core read it from the packed manifests. `siblings.ts` and its spec are byte copies of nxgt-data's (softistx/nxgt-data#193, #194), which read each source `package.json` for the exact range its `workspace:` spec produces; `manifest.ts`, `manifest.spec.ts` and `verify-artifacts.ts` take the same change in this copy's own style, as do the other repositories'. Outside `scripts/artifacts/`, `check-nxgt-versions.ts` is in nxgt-data and nxgt-core as well, ported from here (nxgt-data #139, nxgt-core #158); nxgt-http has none, since every `@nxgt/*` package it depends on is a workspace sibling. `check-changesets.ts`, `run-on-peer-floor.ts`, `run-in-floor-project.ts`, `scripts/peer-floor/` and `scripts/floor-project/` are this copy's alone. `types.ts`, `resolve-types.ts` and their specs, the check that each `.d.ts` import's types reach a consumer, are byte copies of nxgt-data's (softistx/nxgt-data#195) in all five repositories, with nxgt-data's `imports.ts`, which exports `RUNTIME_FIELDS` and `isRuntime` for it, and a `typesReachConsumer` stage after `importsDeclared` in `verify-artifacts.ts`. A check added to one copy is a check to port to the others |
 | The step-up proof — `proveStepUp` and its tolerance | `packages/janus/src/auth/social/step-up-proof.ts`, `packages/janus-social/src/step-up.ts` (`holdsStepUp`) | `@softistx/janus-social` peers `@softistx/janus` for its types and must not import the core's internals; the proof is thirty lines and a security decision, so the preset keeps its own copy for the fixed-value check it has always made (`oidcStepUp`). The core's copy is the one that enforces a flow's request after `exchange`, on the core's clock: acr listed (byte for byte), `authTime` within `maxAge` plus or minus 60 s, no evidence is unmet. Both copies now match: `authTime` within `maxAge` plus or minus 60 s, compared in milliseconds on the clock they are given (`holdsStepUp` on `Date.now()`, the core's on `context.clock`). Change one, change both, and their specs together |
 | The provider-name pattern — `PROVIDER_NAME` | `packages/janus-social/src/connections/check.ts`, copied from `packages/janus/src/auth/config/resolve-social.ts` | The core does not export it, to avoid a public promise and a higher peer floor for `@softistx/janus-social`. Drift fails closed: the core refuses an invalid name at wiring. Change one, change both, and their specs (`check.spec.ts` holds the boundary ids) |
-| The publish skeleton — `scripts/publish.ts` | `scripts/publish.ts` with `scripts/publish-package.ts` and `scripts/publish-registries.ts` | nxgt-http keeps the publish in one file. Here it is split by responsibility: `publish-registries.ts` holds the registries, the packument check, the manifest's `publishConfig.registry` swap and the signal cleanup, `publish-package.ts` `publishPackage` (what one package does on each registry), `publishInOrder` (a dependent of a failed package is skipped) and the tags, and `publish.ts` the package list, the dependency order and the changesets output. The behaviour is the same (the primary first, a version it refuses never goes to GitHub Packages, a tag only when the primary holds the version); a change to one is a change to port to the other |
-| The released-issue closer — `close-released-issues.ts`, `-lib.ts`, `-git.ts` and their spec | `scripts/`, run by the `close-issues` job of `release.yml` | Byte copies of nxgt-core's `plugins/nxgt-issues/scripts/release/` ("The library-repository recipe" in its README), as in every library repository: a release job cannot install a Claude Code plugin. Re-copy on change, never edit; that is why `biome.json` turns `useNamingConvention` off for them (environment names such as `GH_TOKEN`) and why the spec, over 1,100 lines, is not split here |
+| The publish skeleton — `scripts/publish.ts` | `scripts/publish.ts` with `scripts/publish-package.ts` and `scripts/publish-registries.ts` | nxgt-http keeps the publish in one file. Here it is split by responsibility: `publish-registries.ts` holds the npmjs registry, the packument check, the manifest's `publishConfig.registry` swap and the signal cleanup, `publish-package.ts` `publishPackage` (what one package does on npmjs), `publishInOrder` (a dependent of a failed package is skipped) and the tags, and `publish.ts` the package list, the dependency order and the changesets output. The behaviour is the same (a version already on the registry is skipped, a tag only when the registry newly took it); a change to one is a change to port to the other |
+| The released-issue closer — `close-released-issues.ts`, `-lib.ts`, `-git.ts` and their spec | `scripts/`, run by the `close-issues` job of `publish.yml` | Byte copies of nxgt-core's `plugins/nxgt-issues/scripts/release/` ("The library-repository recipe" in its README), as in every library repository: a release job cannot install a Claude Code plugin. Re-copy on change, never edit; that is why `biome.json` turns `useNamingConvention` off for them (environment names such as `GH_TOKEN`) and why the spec, over 1,100 lines, is not split here |
 | `test/server.ts`, the pinned Redis the specs start, and `test/build-lock.ts`, the lock around its build | `packages/janus-redis/test/`, `packages/janus-kit/test/`, `packages/janus-webhooks-redis/test/` | A test helper in one package cannot be imported by another's specs without a shared test package; three copies of 160 lines are cheaper. The Redis version in them keys the one `.cache/redis`, and `$JANUS_REDIS_VERSION` and `$REDIS_BIN` override it the same way in all three. Byte-identical, and the `ci`, `full` and `floors` jobs key their Redis cache on all three `server.ts` — not on `build-lock.ts`, which changes when the build runs, not what it builds. Change one, change all |
 | The Redis script runner and reply reader — `scriptsOver`, `isNoScript`, `runner` and its `Run`, `stamp`, `readerOf`, `unreadable` | `packages/janus-redis/src/{stores,replies}.ts`, `packages/janus-webhooks-redis/src/{queue,replies}.ts` | Two adapters of two ports in two packages, and neither may depend on the other; a shared package for 80 lines would be a third to publish. The runner is the same but for its failure's message: `webhookQueue.<method>: the queue could not answer` with `operation` only, where janus-redis says `<slot>.<operation>: the store could not answer` with `slot` too. `runner` takes no `slot` here, and this copy's `Run` takes a lazy `argsOf(operation)` builder where janus-redis's takes an eager `args` array, so a refusal names the operation before any I/O. The reader reads dates the same way — any number but `''` and `NaN` — and a count's digits the same way, with two differences: janus-redis's field `count` answers `0` for an absent field (a token of an earlier version) where this copy fails, and janus-redis's reply `count` takes any number where this copy's `toCount` requires a safe integer, 0 or more. `unreadable` differs in the same way as the runner. The webhook copy adds `type` and `failure`, and refuses before any I/O what it could not read back. Change one, change both |
 | The per-issuer cache — `createIssuerCache` | `packages/janus/src/auth/issuers/cache.ts`, `packages/janus-oauth/src/issuers/cache.ts` | An LRU with an idle limit, about 70 lines. `janus-oauth` peers the core, but exporting the cache from the core would be a published promise for a helper; the two files differ only in the `Clock` import. Change one, change both |
@@ -955,7 +961,7 @@ named as `<package>: the tarball ships test code: dist/x.fixtures.d.ts`), a
 `link:`, `file:` or unresolved `workspace:` a consumer installs, a package that lists itself, a sibling
 pinned exactly or a range other than the one its spec produces, a required peer on no
 registry, and a package whose `publishConfig` is not `{ registry:
-"https://npm.softistx.com/", access: "restricted" }`; then an install that fails, a subpath that does not load, a class
+"https://registry.npmjs.org/", access: "public" }`; then an install that fails, a subpath that does not load, a class
 defined twice, an import in a built file that the manifest does not declare,
 an import whose types do not reach a consumer, and a bin that does not run. The import check reads each package's built `.js`
 through Bun's own scanner and its `.d.ts` through `declarations.ts` (a
@@ -986,7 +992,7 @@ reference to …"), and nowhere else: inside the workspace a package resolves
 to its own folder through a symlink, so tsc names the type by a relative
 path, even with the declaration build on. The probe installs `typescript` at the root's `devDependencies` range
 (`workspaceTypeScript` in `install.ts`, ported from nxgt-core), so the emit
-runs TypeScript 7 in the `ci` job (when packages are selected), the `full` job and release.yml, and in "Newest peers", whose rewrite to `^7.0.0` no longer changes it; the install prints `typescript <version>`. `janus-hono`'s fixture is an app
+runs TypeScript 7 in the `ci` job (when packages are selected), the `full` job and publish.yml, and in "Newest peers", whose rewrite to `^7.0.0` no longer changes it; the install prints `typescript <version>`. `janus-hono`'s fixture is an app
 made of every middleware — `session`, `provide`, `fresh`, `permission` with
 `byParam`, `sendSession`, `signOut`, `deviceOf`, `janusErrors` — and the same
 routes through `bindJanus`, `j.provide()` included. A middleware or builder whose type ends up in an
@@ -1009,7 +1015,7 @@ across 23 files, `janus-mail`'s two `scripts/*.spec.ts` included a second time.
 one-class-per-entry scan, proven against a real `Bun.build` both with and
 without `splitting`. `scripts/publish.spec.ts` covers the publish order and the skipping of a
 `private` package; `scripts/publish-package.spec.ts` covers `publishPackage`
-(the primary refusing, the second refusing, both present), the tag rules, a
+(npmjs refusing, the version already there), the tag rules, a
 registry that cannot be asked and the skipping of a dependent of a failed
 package; the `scripts/publish-registries.*.spec.ts` files cover the registries'
 answers, the manifest swap and its restore with the signal cleanup, and

@@ -5,11 +5,8 @@ import {
 	publishInOrder,
 	publishPackage,
 } from './publish-package';
-import type { Registry } from './publish-registries';
 
 describe('publishPackage', () => {
-	const primary: Registry = { label: 'primary', url: 'p', tokenEnv: 'P' };
-	const second: Registry = { label: 'second', url: 's', tokenEnv: 'S' };
 	const pkg: Pkg = {
 		name: '@softistx/x',
 		version: '1.0.0',
@@ -17,120 +14,78 @@ describe('publishPackage', () => {
 		deps: new Set(),
 	};
 
-	/** `missing` names what each registry lacks; `refusing` those whose publish fails. */
-	function setup(
-		missing: Registry[],
-		refusing: Registry[] = [],
-		absent: string[] = [],
-	) {
-		const published: string[] = [];
+	/** `onNpm`: the version is already there; `refusing`: the publish fails. */
+	function setup(onNpm: boolean, refusing = false, absent: string[] = []) {
+		let published = 0;
 		const errors: string[] = [];
 		const deps: PublishDeps = {
-			registries: [primary, second],
-			registriesMissing: async () => missing,
+			isPublished: async () => onNpm,
 			missingEntryPoints: async () => absent,
-			publishTo: async (registry) => {
-				published.push(registry.label);
-				const ok = !refusing.includes(registry);
-				return { ok, output: ok ? '' : 'denied' };
+			publishTo: async () => {
+				published++;
+				return { ok: !refusing, output: refusing ? 'denied' : '' };
 			},
 			log: () => {},
 			error: (line) => errors.push(line),
 		};
-		return { deps, published, errors };
+		return { deps, published: () => published, errors };
 	}
 
-	test('both missing, both accept: published to both in order, tagged', async () => {
-		const { deps, published } = setup([primary, second]);
+	test('missing on npmjs, accepted: published and tagged', async () => {
+		const { deps, published } = setup(false);
 		expect(await publishPackage(pkg, deps)).toEqual({
 			failed: false,
 			published: true,
 			tag: '@softistx/x@1.0.0',
 		});
-		expect(published).toEqual(['primary', 'second']);
+		expect(published()).toBe(1);
 	});
 
 	test('missing entry points: failed, nothing published, says to build', async () => {
-		const { deps, published, errors } = setup(
-			[primary, second],
-			[],
-			['dist/index.js'],
-		);
+		const { deps, published, errors } = setup(false, false, ['dist/index.js']);
 		expect(await publishPackage(pkg, deps)).toEqual({
 			failed: true,
 			published: false,
 			tag: undefined,
 		});
-		expect(published).toEqual([]);
+		expect(published()).toBe(0);
 		expect(errors.join('\n')).toContain('@softistx/x@1.0.0');
 		expect(errors.join('\n')).toContain('dist/index.js');
 		expect(errors.join('\n')).toContain('bun run build');
 	});
 
-	test('a version already on every registry is not checked', async () => {
-		const { deps } = setup([], [], ['dist/index.js']);
-		expect((await publishPackage(pkg, deps)).failed).toBe(false);
-	});
-
-	test('the primary refuses: never sent to the second, not tagged, failed', async () => {
-		const { deps, published, errors } = setup([primary, second], [primary]);
-		expect(await publishPackage(pkg, deps)).toEqual({
-			failed: true,
-			published: false,
-			tag: undefined,
-		});
-		expect(published).toEqual(['primary']);
-		expect(errors.join('\n')).toContain(
-			'FAILED    @softistx/x@1.0.0 on primary',
-		);
-	});
-
-	test('the primary accepts, the second refuses: tagged and failed', async () => {
-		const { deps, published } = setup([primary, second], [second]);
-		expect(await publishPackage(pkg, deps)).toEqual({
-			failed: true,
-			published: false,
-			tag: '@softistx/x@1.0.0',
-		});
-		expect(published).toEqual(['primary', 'second']);
-	});
-
-	test('already on the primary, missing on the second: published and tagged', async () => {
-		const { deps, published } = setup([second]);
-		expect((await publishPackage(pkg, deps)).tag).toBe('@softistx/x@1.0.0');
-		expect(published).toEqual(['second']);
-	});
-
-	test('already on the primary, the second refuses: failed, tagged only when a registry took it', async () => {
-		const { deps } = setup([second], [second]);
-		expect(await publishPackage(pkg, deps)).toEqual({
-			failed: true,
-			published: false,
-			tag: undefined,
-		});
-	});
-
-	test('already on both: nothing published, no tag', async () => {
-		const { deps, published } = setup([]);
+	test('a version already on npmjs is skipped without checking the disk', async () => {
+		const { deps, published } = setup(true, false, ['dist/index.js']);
 		expect(await publishPackage(pkg, deps)).toEqual({
 			failed: false,
 			published: false,
 			tag: undefined,
 		});
-		expect(published).toEqual([]);
+		expect(published()).toBe(0);
+	});
+
+	test('npmjs refuses: failed, not tagged, the output shown', async () => {
+		const { deps, errors } = setup(false, true);
+		expect(await publishPackage(pkg, deps)).toEqual({
+			failed: true,
+			published: false,
+			tag: undefined,
+		});
+		expect(errors.join('\n')).toContain('FAILED    @softistx/x@1.0.0 on npmjs');
+		expect(errors.join('\n')).toContain('denied');
 	});
 
 	test('a registry that cannot be asked fails the package and publishes nothing', async () => {
-		const { deps, published, errors } = setup([]);
-		deps.registriesMissing = async () => {
-			throw new Error('npm.softistx.com answered an unreadable document');
+		const { deps, published, errors } = setup(false);
+		deps.isPublished = async () => {
+			throw new Error('npmjs answered an unreadable document');
 		};
 		expect(await publishPackage(pkg, deps)).toEqual({
 			failed: true,
 			published: false,
 			tag: undefined,
 		});
-		expect(published).toEqual([]);
+		expect(published()).toBe(0);
 		expect(errors[0]).toContain('unreadable document');
 	});
 });

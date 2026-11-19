@@ -108,10 +108,6 @@ nothing could satisfy. A request weaker than the fixed values is never sent alon
 `acr_values` (Google ignores it; Microsoft answers its own `acrs` values), so `start` refuses
 a step-up flow with a `TypeError` before any token. `github()` and `oauth2Provider()` do not either.
 
-## Deprecated
-
-`clavix` and `ClavixOptions` are deprecated aliases of `oidcStepUp` and `OidcStepUpOptions`: the same function and type. Wiring errors now read `oidcStepUp: …`.
-
 ## Traps
 
 - The tenant must return `acr` and `auth_time` in the ID token. When it does

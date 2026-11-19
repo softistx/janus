@@ -25,7 +25,7 @@ How the messages are shaped:
 - [`<name> failed in the background: <error>`](#name-failed-in-the-background-error)
 
 **Installing @softistx packages**
-- [`401` / `404` on `bun add` from npm.softistx.com](#installing-softistx-packages)
+- [`401` / `404` on `bun add @softistx/janus*`](#installing-softistx-packages)
 
 **Install and types**
 - [`TS2834: Relative import paths need explicit file extensions …`](#ts2834-relative-import-paths-need-explicit-file-extensions-in-ecmascript-imports-when---moduleresolution-is-node16-or-nodenext)
@@ -292,43 +292,32 @@ A runner lives for the process: do not create one per request, or `settled()` wa
 
 ## Installing @softistx packages
 
-### `error: GET https://npm.softistx.com/@softistx%2fjanus - 401` (or `404 Not Found`) on `bun add` / `bun install`
+### `error: GET https://registry.npmjs.org/@softistx%2fjanus - 401` (or `404 Not Found`) on `bun add` / `bun install`
 
-The `@softistx` packages are private on the owner's registry,
-`npm.softistx.com` (they were on GitHub Packages until 2026-11-14; GitHub
-Packages keeps receiving each version for 30 days from then; do not install
-from it), which
-answers 401 or 404 to a request it cannot authorise. The causes, in the order
-to check them:
+The `@softistx/janus*` packages are public on registry.npmjs.org: installing
+them needs no token and no scope mapping. A 401 or 404 means something still
+sends the request elsewhere. The causes, in the order to check them:
 
-- **The token is unset or expired.** `$NPM_REGISTRY_TOKEN` is read from the
-  environment by `bunfig.toml`; an unset one sends no credential. It is the
-  registry's read token, issued by the owner.
-- **The scope is not mapped.** Your `bunfig.toml` needs:
+- **A stale `@softistx` scope.** A `bunfig.toml` `[install.scopes]` entry or an
+  `.npmrc` line mapping `@softistx` to another registry (with a token that is
+  unset or expired) sends every `@softistx` request there. Remove the entry
+  and the packages resolve from registry.npmjs.org:
 
   ```toml
+  # delete this from bunfig.toml
   [install.scopes]
   "@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
   ```
 
-- **In CI, the secret is not passed.** Use the org secret `NPM_REGISTRY_TOKEN`
-  in the install step:
-
-  ```yaml
-  - run: bun install
-    env:
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
-  ```
-
-- **`secrets.NPM_REGISTRY_TOKEN` is empty.** A repository the org secret's
-  visibility does not cover receives nothing and no credential is sent (401).
-  Widen the org secret's visibility to that repository.
-- **The lockfile still names GitHub Packages.** A `bun.lock` entry whose
-  tarball URL is `https://npm.pkg.github.com/download/…` keeps installing from
-  there, with the old token. Rewrite those entries to
-  `https://npm.softistx.com/<scope>/<name>/-/<name>-<version>.tgz` (the
-  integrity stays the same) and check `grep -c npm.pkg.github.com bun.lock`
-  answers 0.
+- **The lockfile still names another registry.** A `bun.lock` entry whose
+  tarball URL is `https://npm.pkg.github.com/download/…` or
+  `https://npm.softistx.com/…` keeps installing from there. Check
+  `grep -c "npm.pkg.github.com\|npm.softistx.com" bun.lock`; when it is not 0,
+  delete those entries (or the lockfile) and run `bun install` again so they
+  re-resolve from registry.npmjs.org.
+- **The version is not on npmjs.** `npm view @softistx/janus versions` lists
+  what is published; a 404 on a version older than the first npmjs one means
+  the range must move up to a version that is.
 
 ## Install and types
 

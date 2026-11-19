@@ -71,25 +71,25 @@ describe('manifestShapeProblems', () => {
 });
 
 describe('accessProblems', () => {
-	test('accepts a package restricted on npm.softistx.com', () => {
+	test('accepts a package public on registry.npmjs.org', () => {
+		expect(
+			accessProblems({
+				name: '@softistx/janus',
+				publishConfig: {
+					registry: 'https://registry.npmjs.org/',
+					access: 'public',
+				},
+			}),
+		).toEqual([]);
+	});
+
+	test('refuses a package still restricted on npm.softistx.com', () => {
 		expect(
 			accessProblems({
 				name: '@softistx/janus',
 				publishConfig: {
 					registry: 'https://npm.softistx.com/',
 					access: 'restricted',
-				},
-			}),
-		).toEqual([]);
-	});
-
-	test('refuses a package that would be published public on npmjs', () => {
-		expect(
-			accessProblems({
-				name: '@softistx/janus',
-				publishConfig: {
-					registry: 'https://registry.npmjs.org',
-					access: 'public',
 				},
 			}),
 		).toHaveLength(1);
