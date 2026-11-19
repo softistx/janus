@@ -10,6 +10,7 @@ import type {
 	SharedConfig,
 } from './config';
 import { type HealthOf, type Probe, type Probes, probe } from './health';
+import { isUriConflict } from './uri-conflict';
 
 /**
  * What `connectKit` answers, whatever the database: `auth`, `access` when
@@ -200,11 +201,6 @@ async function openRedis(
 	});
 	closers.push(() => connection.close());
 	return connection;
-}
-
-/** `@softistx/redis` 0.24+'s refusal of a URL already connected with other options. */
-function isUriConflict(cause: unknown): boolean {
-	return cause instanceof Error && (cause as { code?: unknown }).code === 'URI_CONFLICT';
 }
 
 /** `@softistx/janus-telemetry`, an optional peer: loaded only when asked for. */
