@@ -37,6 +37,7 @@ export type {
 	ResolvedType,
 } from './resolved-config';
 export type {
+	FederatedAmr,
 	SocialConfig,
 	SocialIdentity,
 	SocialProfile,

@@ -5,6 +5,7 @@ import { deviceHint } from '../devices';
 import type { Finish } from '../email-sign-in';
 import type { SignInOptions } from '../types';
 import { completeLink } from './complete-link';
+import { federatedMethods } from './federated-amr';
 import type { Ending } from './finish';
 import { callProvider, checkIdentity } from './provider-call';
 import { redeemFlow } from './redeem';
@@ -95,6 +96,7 @@ export async function completeFlow(
 		device,
 		returnTo: meta.returnTo,
 		stepUp,
+		amr: federatedMethods(configured.federatedAmr, identity),
 		where: WHERE,
 	};
 	return redeemed.userId === null

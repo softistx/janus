@@ -145,6 +145,46 @@ it only when `result.stepUp !== null` (and, if it matters, that its `acr` or
 Rolling deploys: an instance from before this version reading a six-part cookie
 answers `FLOW_MISMATCH`; the visitor starts again.
 
+## Recording the provider's proof in the session (`federatedAmr`)
+
+A social sign-in records `fed` in `session.amr`. When the provider's ID token
+also says how the user authenticated upstream (`acr: 'urn:example:mfa'`,
+`amr: ['pwd', 'otp']`), a provider you trust can map those claims into the
+session's methods, so step-up policies (`isMultiFactor`, an OAuth approval's
+`amr`) see the federated proof:
+
+```ts
+oidcProvider({
+	issuer: 'https://login.acme.example',
+	clientId, clientSecret, redirectUri,
+	federatedAmr: {
+		acr: { 'urn:example:mfa': ['mfa'] }, // upstream acr -> session methods
+		amr: { otp: ['otp'], hwk: ['hwk', 'user'] }, // each upstream amr value
+	},
+});
+// session.amr after a sign-in with acr 'urn:example:mfa': ['fed', 'mfa']
+```
+
+- The mapping is **fixed configuration of a provider you trust**: nothing in a
+  request, a flow or a stored tenant record can add to it, and unmapped
+  upstream values grant nothing. A resolved provider (`resolveProvider`) that
+  sets it is checked too: only map claims of an issuer whose configuration
+  your own operators control, never a tenant's.
+- Only RFC 8176 methods can be granted (`pwd`, `otp`, `hwk`, `user`, `mfa`,
+  `sms`, `swk`, `pin`, `fpt`, `face`, `iris`, `retina`, `mca`, `sc`, `tel`,
+  `vbm`, `geo`, `kba`, `rba`, `wia`); anything else is a `TypeError`, at wiring
+  or when `resolveProvider` answers the provider, and the core records only
+  those methods whatever the mapping holds.
+  `fed` is always recorded.
+- The provider reports the evidence on `SocialIdentity` (`acr`, `amr`); the
+  core reads at most 16 `amr` values and ignores one that is not an array of
+  strings. `oidcProvider` and `oidcStepUp` read both from the ID
+  token; a provider you write sets them itself.
+- It records methods on the sign-in's session only. A user whose type has a
+  second factor still answers its challenge: the upstream `mfa` does not
+  replace it. The core keeps no separate `acr` on the session; `amr` is the
+  record.
+
 ## Configuration
 
 `social` sits on a user type, beside `password`. With several types, each
@@ -195,6 +235,7 @@ await clinic.social.start({ provider: 'github' }); // only patient has social: `
   `social`; its type then requires it.
 - **`signUp` receives a frozen `SocialProfile`**: `provider`, `accountId`,
   `email`, `emailVerified`, and `name` and `picture` when the provider gave them.
+  It also carries the provider's raw reported `amr` when there is one; that grants nothing (only `federatedAmr` does).
   Answer the schema's fields. The e-mail field must equal the provider's (else
   `USER_INVALID`, nothing written). A `password` or `active` in the answer is
   ignored: the user is created active, verified, with no password.

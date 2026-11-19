@@ -10,7 +10,7 @@
  * | app code (TOTP) as a second factor or step-up | `otp`, `mfa` |
  * | recovery code as a second factor | `otp`, `mfa` |
  * | passkey as a second factor or step-up | `hwk`, `user`, `mfa` |
- * | social provider | `fed` |
+ * | social provider | `fed`, plus what its `federatedAmr` grants |
  * | `signInProven` (the application's own proof) | none |
  *
  * A second factor adds its methods to the first factor's, plus `mfa`.

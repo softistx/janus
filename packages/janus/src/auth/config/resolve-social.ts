@@ -1,6 +1,7 @@
 /** Resolves a user type's `social` block: the providers, the resolver, `signUp` and the freshness link demands. */
 
 import { parseDuration } from '../../time/duration';
+import { checkFederatedAmr } from '../social/federated-amr';
 import type { ResolvedSocial } from './resolved-config';
 import type { SocialConfig, SocialProvider } from './social-config';
 
@@ -45,6 +46,7 @@ export function resolveSocial(
 				`${at}: social.providers.${name} must be a provider — an object with authorizationUrl and exchange, such as google() from @softistx/janus-social`,
 			);
 		}
+		checkFederatedAmr(provider.federatedAmr, `${at}: social.providers.${name}`);
 		providers.set(name, provider);
 	}
 

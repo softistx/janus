@@ -235,7 +235,7 @@ Declared here so the review agent does not flag them on every pass.
   adapter defect and throws a `TypeError`, not a `StoreFailure`.
   A ninth: `social.resolveProvider` answering anything but a provider or `null`
   (`undefined`, a string, an object without `authorizationUrl` and `exchange`)
-  is a `TypeError` at call time (`packages/janus/src/auth/social/find-provider.ts`).
+  is a `TypeError` at call time (`packages/janus/src/auth/social/find-provider.ts`), and so is a resolved provider whose `federatedAmr` is malformed (a method outside RFC 8176, a non-object table).
   The resolver is the application's own code, never a value from a request,
   and a `SOCIAL_PROVIDER_UNKNOWN` would hide its bug as a visitor's mistake.
 - A message reports a **shape and never a value**, names the call the consumer
