@@ -19,7 +19,7 @@ import {
 import { fakeVerifier, password } from './resolvers.fixtures';
 
 export const SIGN_IN_OPTIONS = `{ passkeySignInOptions { options challenge expiresAt } }`;
-export const SIGN_IN = `mutation($c: String!, $a: String!) { passkeySignIn(challenge: $c, assertion: $a) { token userId expiresAt newDevice user { email } } }`;
+export const SIGN_IN = `mutation($c: String!, $a: String!) { passkeySignIn(challenge: $c, assertion: $a) { token userId expiresAt newDevice method user { email } } }`;
 
 /** An instance for `email`, with a first-factor passkey configuration. */
 export function instanceOf(clock = fixedClock(Date.UTC(2026, 10, 6))) {
