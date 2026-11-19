@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-kit",
-	"version": "0.6.13",
+	"version": "0.6.14",
 	"description": "@softistx/janus wired in one call, one subpath per database — PostgreSQL through Drizzle, MongoDB — with sessions in Redis, telemetry, a health check and a close",
 	"license": "MIT",
 	"type": "module",
@@ -62,7 +62,7 @@
 		"@electric-sql/pglite": "0.5.16",
 		"@softistx/drizzle": "0.8.0",
 		"@softistx/mongo": "^0.29.0",
-		"@softistx/redis": "0.23.0",
+		"@softistx/redis": "0.24.0",
 		"@softistx/telemetry": "0.4.2",
 		"@softistx/janus": "workspace:^",
 		"@softistx/janus-drizzle": "workspace:^",

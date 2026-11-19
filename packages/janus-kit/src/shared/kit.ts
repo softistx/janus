@@ -189,8 +189,10 @@ async function openRedis(
 		...redis.clientOptions,
 	}).catch((cause: unknown) => {
 		// A refused configuration — this URL already connected with other
-		// options — is not an outage: it passes through as it is.
-		if (cause instanceof TypeError) throw cause;
+		// options — is not an outage: it passes through as it is. Before
+		// @softistx/redis 0.24 it is a TypeError, from 0.24 a RedisError with
+		// code URI_CONFLICT; the peer range accepts both.
+		if (cause instanceof TypeError || isUriConflict(cause)) throw cause;
 		throw new Error(
 			`connectKit: Redis did not answer. Check \`redis.url\`, or leave \`redis\` out to keep sessions in ${label}.`,
 			{ cause },
@@ -198,6 +200,11 @@ async function openRedis(
 	});
 	closers.push(() => connection.close());
 	return connection;
+}
+
+/** `@softistx/redis` 0.24+'s refusal of a URL already connected with other options. */
+function isUriConflict(cause: unknown): boolean {
+	return cause instanceof Error && (cause as { code?: unknown }).code === 'URI_CONFLICT';
 }
 
 /** `@softistx/janus-telemetry`, an optional peer: loaded only when asked for. */
