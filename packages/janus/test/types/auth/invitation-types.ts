@@ -2,7 +2,7 @@
  * Invitations for several user types: a list that names an unknown, unusable,
  * empty or repeated type, and the `type` of `issue` (not a string, none of the
  * listed names, missing with several). Cases 155–162 of the one hundred and
- * ninety-seven — see `fixtures.ts`. The shape that must keep compiling is at the
+ * ninety-eight — see `fixtures.ts`. The shape that must keep compiling is at the
  * end.
  */
 

@@ -273,6 +273,21 @@ const { options, challenge, expiresAt } = await auth.passkeys.signInOptions();
 const { user, session, token } = await auth.passkeys.signIn(challenge, response, { device });
 ```
 
+A policy that must refuse some users (an e-mail domain that signs in through
+SSO) goes in `guard`, which runs once the assertion verified and before the
+passkey's use is recorded or any session opens, so a refusal leaves no token
+and no cookie to revoke:
+
+```ts
+await auth.passkeys.signIn(challenge, response, {
+	guard: (user) => {
+		if (String(user.email).endsWith('@acme-sso.example.com')) {
+			throw new Error('Use SSO'); // thrown as it is; nothing was opened
+		}
+	},
+});
+```
+
 ```ts
 interface PasskeySignInChallenge {
 	options: Record<string, unknown>; // for navigator.credentials.get
@@ -280,7 +295,7 @@ interface PasskeySignInChallenge {
 	expiresAt: Date;
 }
 signInOptions(): Promise<PasskeySignInChallenge>;
-signIn(challenge: string, response: unknown, options?: SignInOptions): Promise<SignedIn<User>>;
+signIn(challenge: string, response: unknown, options?: PasskeySignInOptions): Promise<SignedIn<User>>;
 ```
 
 `signIn` answers like a password sign-in (`session.authenticatedAt` is now, the

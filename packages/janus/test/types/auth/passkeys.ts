@@ -2,7 +2,7 @@
  * Passkeys: the block without a TOTP or without a store slot, a relying party
  * the types can already see is wrong, no `auth.passkeys` without the block, a
  * key principal that is never fresh, and what a passkey never shows. Cases
- * 119–128, 133–138 and 172–175 of the one hundred and ninety-seven — see `fixtures.ts`. The shapes
+ * 119–128, 133–138 and 172–175 of the one hundred and ninety-eight — see `fixtures.ts`. The shapes
  * that must keep compiling are at the end.
  */
 
@@ -220,10 +220,32 @@ async function passkeyMistakes() {
 	// ── 175. Passwordless options without firstFactor: true ───────────────
 	// @ts-expect-error without firstFactor: true, the passwordless sign-in is not on the type
 	await withPasskeys.passkeys.signInOptions();
+
+	// ── 175b. A sign-in guard that is not a function ──────────────────────
+	await firstFactor.passkeys.signIn(
+		'challenge',
+		{ anything: true },
+		// @ts-expect-error the guard is a function of the user: `guard: (user) => { … }`
+		{ guard: 'no' },
+	);
 }
 
 /** What must keep compiling: no refusal lives below. */
 async function allowedPasskeys() {
+	// The guard reads the typed user and may be async.
+	const guarded = janus({
+		user: User,
+		password: { login: 'email' },
+		store,
+		hasher,
+		secondFactor,
+		passkeys: { ...relyingParty, firstFactor: true },
+	});
+	await guarded.passkeys.signIn(
+		'challenge',
+		{ anything: true },
+		{ guard: async (user) => void user.email },
+	);
 	const current = await withPasskeys.authenticate(request);
 	if (current === null) return;
 

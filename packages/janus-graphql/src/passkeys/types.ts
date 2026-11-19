@@ -136,6 +136,16 @@ export interface PasskeyResolversOptions<
 	 * refuses a device.
 	 */
 	readonly device?: DeviceCookieOptions | true;
+	/**
+	 * Your policy for `passkeySignIn` (with `firstFactor: true`): runs once the
+	 * assertion verified and the user is known, **before the session and its
+	 * cookie exist**; throw to refuse (an e-mail domain that must sign in
+	 * through SSO). A thrown `GraphQLError` is answered as it is. The
+	 * passkey's use is not recorded and no session, cookie or device token
+	 * is made. Needs `@softistx/janus` with the `guard` option of
+	 * `passkeys.signIn`. Off by default.
+	 */
+	readonly signInGuard?: (user: AnyUser, ctx: Ctx) => void | Promise<void>;
 }
 
 /** A GraphQL context as these resolvers read it. */

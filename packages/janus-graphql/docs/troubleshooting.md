@@ -72,6 +72,7 @@ for what causes each.
 - [`TypeError: passkeyResolvers(): the GraphQL context has no request`](#typeerror-passkeyresolvers-the-graphql-context-has-no-request)
 - [`CREDENTIALS_INVALID` or `TOKEN_*` on `passkeySignIn`](#credentials_invalid-or-token_-on-passkeysignin)
 - [`TypeError: … passkeys.firstFactor` on `passkeySignInOptions`](#typeerror--passkeysfirstfactor-on-passkeysigninoptions)
+- [`TypeError: passkeyResolvers: signInGuard …`](#typeerror-passkeyresolvers-signinguard-)
 - [`BAD_USER_INPUT`, 400, on a passkey field](#bad_user_input-400-on-a-passkey-field)
 - [`PASSKEY_INVALID`, `PASSKEY_TAKEN` or `STEP_UP_REQUIRED` on `registerPasskey`](#passkey_invalid-passkey_taken-or-step_up_required-on-registerpasskey)
 - [A passkey sign-in sets no session cookie](#a-passkey-sign-in-sets-no-session-cookie)
@@ -1123,6 +1124,12 @@ device cookies are HTTP.
 **Why:** `passkeyResolvers({ firstFactor: true })` is wired over an instance whose `janus({ passkeys })` has no `firstFactor: true`. TypeScript refuses it at compile time; a cast or a per-request `auth` function answering such an instance reaches the core, which refuses.
 
 **Fix:** give that instance `passkeys: { firstFactor: true }`, or leave `firstFactor` off.
+
+### `TypeError: passkeyResolvers: signInGuard …`
+
+**Why:** `signInGuard` is not a function, or it was given without `firstFactor: true`: it guards `passkeySignIn`, which exists only with `firstFactor`.
+
+**Fix:** pass `firstFactor: true` and a function `(user, ctx) => { … }` that throws to refuse, or drop `signInGuard`.
 
 ### `BAD_USER_INPUT`, 400, on a passkey field
 

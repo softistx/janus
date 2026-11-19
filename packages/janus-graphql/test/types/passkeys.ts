@@ -118,6 +118,14 @@ export function passkeys() {
 	// 52. A function of the context that answers something else than an instance.
 	// @ts-expect-error — `auth` as a function answers the instance (or null), not a string.
 	passkeyResolvers({ auth: (ctx: { host: string }) => ctx.host });
+
+	// 53. A `signInGuard` that is not a function.
+	// @ts-expect-error — `signInGuard` is `(user, ctx) => void | Promise<void>`.
+	passkeyResolvers({
+		auth: withFirstFactor,
+		firstFactor: true,
+		signInGuard: 'no',
+	});
 }
 
 // ── And the shapes that MUST keep compiling ─────────────────────────────────

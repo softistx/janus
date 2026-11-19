@@ -185,6 +185,7 @@ How the messages are shaped:
 - [`TypeError: deviceCookie(): …` (a name, prefix or attribute the browser would refuse)](#typeerror-devicecookie--a-name-prefix-or-attribute-the-browser-would-refuse)
 - [`<call>: a device was given, but janus() has no devices — pass devices: { keys }`](#call-a-device-was-given-but-janus-has-no-devices--pass-devices--keys-)
 - [`<call>: options must be { device }, or left out — the token goes under device`](#call-options-must-be--device--or-left-out--the-token-goes-under-device)
+- [`passkeys.signIn: options.guard must be a function`](#passkeyssignin-optionsguard-must-be-a-function)
 - [`<call>: options.device must be the device token the client holds, or null when it holds none`](#call-optionsdevice-must-be-the-device-token-the-client-holds-or-null-when-it-holds-none)
 - [Every sign-in reports a new device](#every-sign-in-reports-a-new-device)
 - [A new device is never reported: `newDevice` is always `false`](#a-new-device-is-never-reported-newdevice-is-always-false)
@@ -2464,6 +2465,12 @@ be silently untracked: no token, no notice.
 ```ts
 await auth.signIn(credentials, { device: token ?? null });
 ```
+
+### `passkeys.signIn: options.guard must be a function`
+
+**When:** from JavaScript or through a cast, `auth.passkeys.signIn(challenge, response, { guard })` was given something that is not a function.
+**Why:** it is checked before the challenge is spent, so the visitor loses nothing.
+**Fix:** pass `guard: (user) => { … }` (it may be async and throws to refuse), or leave it out.
 
 ### `<call>: options.device must be the device token the client holds, or null when it holds none`
 

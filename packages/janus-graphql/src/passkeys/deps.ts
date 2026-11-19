@@ -88,6 +88,10 @@ export interface Deps {
 	readonly answerToken: boolean;
 	/** The device cookie's attributes, or `undefined` when devices are not tracked. */
 	readonly device: DeviceCookieOptions | undefined;
+	/** The `signInGuard` option: refuses `passkeySignIn` before the session exists. */
+	readonly signInGuard:
+		| ((user: AnyUser, ctx: Context) => void | Promise<void>)
+		| undefined;
 	/** The instance serving this request, bound. */
 	bound(ctx: Context): Promise<Bound>;
 }

@@ -40,6 +40,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **A guard on `passkeySignIn`** — next release. `passkeyResolvers({ signInGuard })` refuses a passkey sign-in by policy before the session and its cookie exist.
 - **Second factor, per-request auth** — next release. `secondFactorResolvers({ auth })` and `secondFactorViewerFields({ auth })` accept a function of the context answering the instance that serves the request (`SecondFactorAuthSource`), as `passkeyResolvers()` and `socialResolvers()` do; no instance is `UNAUTHENTICATED`. [#914](https://github.com/softistx/nxgt-janus/issues/914)
 - **Bound API key pages in one core call** — 0.28.0. `apiKeys(boundTo:)` and `revokeApiKey` use the core's `apiKeys.list(user, { bound })` and `apiKeys.get(id)` instead of reading the key history; an `auth` given to `apiKeysResolvers` needs `apiKeys.get`. [#736](https://github.com/softistx/nxgt-janus/issues/736)
 - **API keys over GraphQL** — 0.27.0. The opt-in SDL `apiKeysTypeDefs` and `apiKeysResolvers({ auth, lifetimes, authorize: { create, list, revoke }, bound? })`: list a user's own keys or every key bound to an object, create one (the secret answered once, behind the step-up) and revoke one. Who may do what is `authorize`; `bound` names the object a key acts in, a workspace say. Needs `@softistx/janus` with bound API keys. [#732](https://github.com/softistx/nxgt-janus/issues/732)

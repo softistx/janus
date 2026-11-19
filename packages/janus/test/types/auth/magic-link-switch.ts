@@ -1,7 +1,7 @@
 /**
  * The switch that turns sign-in links off: `magicLink` is an object with a
  * boolean `enabled`, and the refusal it raises has one code. Cases 176–179 of
- * the one hundred and ninety-seven — see `fixtures.ts`. The shapes that must
+ * the one hundred and ninety-eight — see `fixtures.ts`. The shapes that must
  * keep compiling are at the end of this file.
  */
 
