@@ -39,6 +39,12 @@ export function checkOptions(
 	) {
 		throw new TypeError(`${WHERE}: "allowUrl" must be a function`);
 	}
+	if (
+		options['resolveHost'] !== undefined &&
+		typeof options['resolveHost'] !== 'function'
+	) {
+		throw new TypeError(`${WHERE}: "resolveHost" must be a function`);
+	}
 	const cache = options['cache'];
 	if (cache !== undefined) {
 		if (!isObject(cache)) {
