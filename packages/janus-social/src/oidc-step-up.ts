@@ -36,6 +36,9 @@ export function oidcStepUp(options: OidcStepUpOptions): SocialProvider {
 			...(maxAge === undefined ? {} : { maxAge }),
 		},
 		perRequestStepUp: true,
+		...(options.federatedAmr === undefined
+			? {}
+			: { federatedAmr: options.federatedAmr }),
 		identity: (claims) => {
 			if (!holdsStepUp(claims, acrValues, maxAge, Date.now())) {
 				throw new SocialError(

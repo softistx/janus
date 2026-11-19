@@ -1,6 +1,6 @@
 /** The options of every provider this package builds. */
 
-import type { SocialIdentity } from '@softistx/janus';
+import type { FederatedAmr, SocialIdentity } from '@softistx/janus';
 
 /**
  * The `fetch` a provider calls the identity provider with: the global one
@@ -62,6 +62,14 @@ export interface OidcProviderOptions
 	readonly issuer: string;
 	/** Scopes to ask for; `openid` is always added. `['openid', 'email', 'profile']` when absent. */
 	readonly scopes?: readonly string[];
+	/**
+	 * Maps the ID token's `acr` / `amr` claims into the session's `amr`
+	 * (`FederatedAmr` in `@softistx/janus`): `{ acr: { 'urn:example:mfa':
+	 * ['mfa'] } }`. Absent, only `fed` is recorded. Trust the issuer before
+	 * mapping its claims: the ID token's signature and issuer are checked,
+	 * its claims are then taken as the issuer's word.
+	 */
+	readonly federatedAmr?: FederatedAmr;
 }
 
 /** What a plain OAuth 2.0 provider tells the core about the account. */
@@ -124,4 +132,12 @@ export interface OidcStepUpOptions
 	 * number no older than that.
 	 */
 	readonly maxAge?: number;
+	/**
+	 * Maps the ID token's `acr` / `amr` claims into the session's `amr`
+	 * (`FederatedAmr` in `@softistx/janus`): `{ acr: { 'urn:example:mfa':
+	 * ['mfa'] } }`. Absent, only `fed` is recorded. Trust the issuer before
+	 * mapping its claims: the ID token's signature and issuer are checked,
+	 * its claims are then taken as the issuer's word.
+	 */
+	readonly federatedAmr?: FederatedAmr;
 }

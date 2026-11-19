@@ -130,6 +130,13 @@ export const provider: SocialProvider = {
 };
 ```
 
+### Recording the upstream proof in the session
+
+A provider that reports `acr` and `amr` (an array of strings) on its identity can set
+`federatedAmr: { acr: { 'urn:example:mfa': ['mfa'] }, amr: { otp: ['otp'] } }`: the session's `amr` then
+holds `fed` plus the mapped RFC 8176 methods, and nothing the mapping does not name. Set it only for an
+issuer you operate or trust; see the [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
+
 ### Supporting a step-up
 
 A provider by hand opts in with `supportsStepUp: true`. It then gets `flow.stepUp`

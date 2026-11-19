@@ -13,6 +13,18 @@ const TOLERANCE_MS = 60_000;
 /** The longest `acr` the core keeps. */
 const MAX_ACR = 256;
 
+/** The most `amr` values the core keeps from an ID token. */
+const MAX_AMR = 16;
+
+/** Whether `value` is a list of at most 16 short, non-empty strings. */
+function isAmr(value: unknown): value is string[] {
+	return (
+		Array.isArray(value) &&
+		value.length <= MAX_AMR &&
+		value.every((v) => typeof v === 'string' && v !== '' && v.length <= 64)
+	);
+}
+
 /** A fixed step-up: what a preset is configured to require on every sign-in. */
 export interface FixedStepUp {
 	readonly acrValues?: readonly string[];
@@ -90,14 +102,17 @@ export function combineStepUp(
 
 /**
  * The evidence an ID token gives the core: its `acr` (a non-empty string of at
- * most 256 characters) and `auth_time` (a finite number of seconds). A claim
+ * most 256 characters), `auth_time` (a finite number of seconds) and `amr`
+ * (at most 16 short strings). A claim
  * that is missing or malformed is left out, and the core refuses the flow
  * that needed it.
  */
 export function stepUpClaims(claims: IDToken): {
 	acr?: string;
 	authTime?: Date;
+	amr?: string[];
 } {
+	const amr = claims['amr'];
 	const acr = claims['acr'];
 	const time = claims['auth_time'];
 	const authTime =
@@ -111,6 +126,7 @@ export function stepUpClaims(claims: IDToken): {
 		...(authTime === undefined || Number.isNaN(authTime.getTime())
 			? {}
 			: { authTime }),
+		...(isAmr(amr) ? { amr: [...amr] } : {}),
 	};
 }
 

@@ -6,6 +6,7 @@
 
 import { z } from 'zod';
 import type {
+	FederatedAmr,
 	SocialIdentity,
 	SocialProvider,
 	SocialStepUpRequest,
@@ -35,7 +36,11 @@ export interface Asked {
  * as a real provider does. `supportsStepUp` makes it a provider that takes
  * a step-up request: both calls record the `stepUp` they were given.
  */
-export function fakeProvider(name = 'idp', supportsStepUp = false) {
+export function fakeProvider(
+	name = 'idp',
+	supportsStepUp = false,
+	federatedAmr?: FederatedAmr,
+) {
 	const asked: Asked[] = [];
 	const exchanged: Asked[] = [];
 	const answers = new Map<string, SocialIdentity | Error>();
@@ -43,6 +48,7 @@ export function fakeProvider(name = 'idp', supportsStepUp = false) {
 
 	const provider: SocialProvider = {
 		...(supportsStepUp ? { supportsStepUp } : {}),
+		...(federatedAmr === undefined ? {} : { federatedAmr }),
 		async authorizationUrl(flow) {
 			if (unreachable) throw new Error('connect ECONNREFUSED');
 			asked.push(flow);
@@ -113,9 +119,15 @@ export function social(
 		secondFactor?: boolean;
 		/** Whether the google and github fakes set `supportsStepUp`. */
 		stepUp?: boolean;
+		/** The google fake's `federatedAmr`. */
+		federatedAmr?: FederatedAmr;
 	} = {},
 ) {
-	const google = fakeProvider('google', options.stepUp === true);
+	const google = fakeProvider(
+		'google',
+		options.stepUp === true,
+		options.federatedAmr,
+	);
 	const github = fakeProvider('github', options.stepUp === true);
 	const clock = fixedClock(Date.UTC(2026, 10, 4));
 	const store = options.store ?? createMemoryStores();

@@ -38,6 +38,30 @@ export interface SocialIdentity {
 	 * asked for one and gets none, or one that is too old, is refused.
 	 */
 	readonly authTime?: Date;
+	/**
+	 * The authentication methods the provider reports the sign-in met (an OIDC
+	 * `amr` claim, RFC 8176); the core reads at most 16 values and ignores a
+	 * value that is not an array of strings.
+	 * Evidence only: it reaches the session's `amr` solely through the
+	 * provider's `federatedAmr` mapping.
+	 */
+	readonly amr?: readonly string[];
+}
+
+/**
+ * How a provider's reported `acr` / `amr` become methods on the session
+ * (`SocialProvider.federatedAmr`). **Set by the application on a provider it
+ * trusts, never from a request or a tenant's data**: each key is an upstream
+ * value, each entry the RFC 8176 methods it earns the session. Only these
+ * methods may be granted: `pwd`, `otp`, `hwk`, `user`, `mfa`, `sms`, `swk`,
+ * `pin`, `fpt`, `face`, `iris`, `retina`, `mca`, `sc`, `tel`, `vbm`, `geo`,
+ * `kba`, `rba`, `wia`. `fed` is always recorded and needs no entry.
+ */
+export interface FederatedAmr {
+	/** Upstream `acr` value to the methods it proves: `{ 'urn:example:mfa': ['mfa'] }`. */
+	readonly acr?: Readonly<Record<string, readonly string[]>>;
+	/** Upstream `amr` value to the methods it proves: `{ mfa: ['mfa'], otp: ['otp'] }`. */
+	readonly amr?: Readonly<Record<string, readonly string[]>>;
 }
 
 /**
@@ -99,6 +123,14 @@ export interface SocialProvider {
 	 * would otherwise look as if it had stepped up.
 	 */
 	readonly supportsStepUp?: boolean;
+	/**
+	 * Maps the `acr` / `amr` the provider reports on its identity into the
+	 * session's `amr` (alongside `fed`), so step-up policies see the federated
+	 * proof. Absent, nothing is mapped: a provider's claims never reach the
+	 * session on their own. The provider must report them on the identity
+	 * (`acr`, `amr`) after verifying the ID token.
+	 */
+	readonly federatedAmr?: FederatedAmr;
 }
 
 /**
