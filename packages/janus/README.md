@@ -773,6 +773,8 @@ Keeping the keys in one variable (`"id:key,id:key"`)? `parseSealingKeys(process.
 
 Sealing a secret of your own with the same keys? `sealerFor(keys, 'integration-keys')` returns `{ seal(id, plaintext), unseal(id, sealed), sealWith, needsReseal(sealed) }` with a key derived for that purpose, so it never shares one with the second factor; `unseal` answers `null` on any failure ([guide](docs/guide/second-factor.md#sealing-your-own-secrets-sealerfor)).
 
+Handing out a signed, expiring link (a download URL, an unsubscribe link)? `signToken(keys, 'download', payload, { expiresIn: '15m' })` returns `v1.<key id>.<payload>.<HMAC>` and `verifyToken(keys, 'download', token)` answers `{ payload, expiresAt, keyId, needsResign }` or `null` (expired, changed, another purpose, a key no longer held), with the same keys and rotation as `sealerFor` ([guide](docs/guide/signed-tokens.md)). Magic links do not use it: they store a hashed one-time secret.
+
 - **`signIn` answers a union once `secondFactor` is configured**:
   `{ status: 'signedIn', user, session, token }`, or
   `{ status: 'secondFactor', challenge, expiresAt, userId }` for a user whose factor
@@ -2261,6 +2263,8 @@ runner per process (or per test) and share it. A task runs after the response:
 it must not read anything tied to the request (a body stream, a transaction, a
 scoped connection), or it fails and logs `<name> failed in the background: …`.
 Copy what it needs before calling `run`.
+
+**`verifyToken` answers `null` for every bad token.** A renamed `purpose`, a key dropped while tokens it signed are still out, an expired or a changed token all look the same, by design: answer 404 or 410, never say which. Keep a key until its tokens have expired ([guide](docs/guide/signed-tokens.md)).
 
 **`sealerFor` answers a silent `null` when a value cannot open.** Renaming a
 `purpose`, or dropping a key before every value sealed with it was sealed
