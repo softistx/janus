@@ -47,16 +47,10 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       - name: Build packages
         run: bun run build
-      # Reads the other repositories' private @softistx packages from
-      # npm.softistx.com with the read token.
       - name: Verify the artifacts
         run: bun run verify:artifacts
-        env:
-          NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
       # No publish-script: the action only opens (or updates) the Version PR.
       # Publishing is `publish.yml`, on a tag.
       - name: Version
@@ -71,7 +65,3 @@ jobs:
         env:
           # changelog-github reads GITHUB_TOKEN while versioning.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Read by `changeset:version` (bunfig.toml) for its
-          # `bun install --lockfile-only`, which resolves the private @softistx
-          # peers from npm.softistx.com.
-          NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}

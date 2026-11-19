@@ -2,9 +2,6 @@ name: 'Setup'
 description: 'Common setup steps for CI jobs'
 
 inputs:
-  token:
-    description: 'Token that reads the private @softistx packages (the NPM_REGISTRY_TOKEN secret); a composite action cannot read secrets itself.'
-    required: true
   save-cache:
     description: 'Save the Bun cache at the end of the job. "false" for a job that installs versions bun.lock does not hold: it restores the cache and never writes it.'
     default: 'true'
@@ -44,10 +41,8 @@ runs:
         restore-keys: |
           bun-${{ runner.os }}-
     - name: Install dependencies
-      # bunfig.toml reads NPM_REGISTRY_TOKEN for the @softistx scope (npm.softistx.com,
-      # private): the in-house peers (@softistx/mongo, redis,
-      # drizzle, telemetry, mail*) install from it. The siblings are
-      # workspace links; @nxgt/* still on npmjs need nothing.
+      # Every scope, @softistx/* included, installs from npmjs with no token;
+      # the siblings are workspace links.
       #
       # Without REDISMS_DISABLE_POSTINSTALL this step took 146 to 219 s.
       # redis-memory-server is on Bun's default trusted list, so its postinstall
@@ -59,4 +54,3 @@ runs:
       shell: bash
       env:
         REDISMS_DISABLE_POSTINSTALL: '1'
-        NPM_REGISTRY_TOKEN: ${{ inputs.token }}

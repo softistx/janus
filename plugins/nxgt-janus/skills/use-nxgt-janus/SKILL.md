@@ -57,10 +57,9 @@ The peers each package adds, with their versions, are in `references/packages.md
 and in each README's Install section. The core needs `typescript` 6 or 7 and
 `"moduleResolution": "bundler"`.
 
-The packages are public on npmjs; the owner's own apps still install them from his registry: the app's `bunfig.toml` points
-the `@softistx` scope at `https://npm.softistx.com/` with the registry's read
-token (`$NPM_REGISTRY_TOKEN`). The install section of `janus-kit`'s README has the
-snippet.
+The packages are public on npmjs: an app installs them with no token and no
+scope mapping in its `bunfig.toml`. The install section of `janus-kit`'s README
+has the snippet.
 
 ## 2. The wiring path
 

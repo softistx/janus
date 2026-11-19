@@ -34,15 +34,11 @@ jobs:
     name: Full
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
-    env:
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       - name: Start PostgreSQL
         uses: ./.github/actions/postgres
         with:
@@ -117,8 +113,6 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
-    env:
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     # The same PostgreSQL as the `full` job: @softistx/janus-drizzle's specs run on
     # it when JANUS_POSTGRES_URL names one.
     steps:
@@ -127,7 +121,6 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
         with:
-          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
           # It installs versions bun.lock does not hold, so it restores the
           # Bun cache and never writes it.
           save-cache: 'false'
@@ -202,8 +195,6 @@ jobs:
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 30
     env:
-      # Read by scripts/peer-floor/fetch.ts to fetch the @softistx/* floors.
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
       # Read by test/server.ts, which compiles this version instead of its pin.
       JANUS_REDIS_VERSION: 7.0.15
       # Valkey publishes built binaries per Ubuntu release: `noble` is 24.04,
@@ -219,7 +210,6 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
         with:
-          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
           # The peer floors install outside the lock
           # (scripts/run-on-peer-floor.ts): restore the Bun cache, never write it.
           save-cache: 'false'

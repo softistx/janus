@@ -108,12 +108,6 @@ export async function installAsConsumer(
 		`${JSON.stringify(probe, null, 2)}\n`,
 	);
 
-	// The consumer's registry setup: `@softistx` from npm.softistx.com.
-	await Bun.write(
-		join(workdir, 'bunfig.toml'),
-		await Bun.file(join(ROOT, 'bunfig.toml')).text(),
-	);
-
 	console.log('Installing them as a consumer would…');
 	let install = await $`bun install`.cwd(workdir).quiet().nothrow();
 	const names = Object.keys(overrides);
