@@ -120,7 +120,7 @@ oidcStepUp({ ...credentials, federatedAmr: { acr: { 'urn:example:mfa': ['mfa'] }
 The identity carries the token's `amr` (at most 16 short strings; a malformed
 claim is left out). Only the mapped values count, and only methods of RFC 8176;
 see the [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
-Connections read from storage (`connectionProvider`) take no mapping: a tenant's
+Connections read from storage (`oidcConnections`'s `resolve`) take no mapping: a tenant's
 record never grants a method.
 
 ## Traps

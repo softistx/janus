@@ -80,11 +80,12 @@ describe('federatedAmr: hardening', () => {
 	});
 
 	it('never echoes an upstream value in the refusal', () => {
-		try {
-			social({ federatedAmr: { acr: { 'https://idp.test/mfa': ['x'] } } });
-		} catch (error) {
-			expect((error as Error).message).not.toContain('https://idp.test');
-		}
+		expect(() =>
+			social({ federatedAmr: { acr: { 'https://idp.test/mfa': ['x'] } } }),
+		).toThrow(TypeError);
+		expect(() =>
+			social({ federatedAmr: { acr: { 'https://idp.test/mfa': ['x'] } } }),
+		).not.toThrow(/idp\.test/);
 	});
 
 	it('records only RFC 8176 methods even from an inherited table', async () => {
