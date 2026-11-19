@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.77.0
+
+### Minor Changes
+
+- [#962](https://github.com/softistx/nxgt-janus/pull/962) [`43fea1d`](https://github.com/softistx/nxgt-janus/commit/43fea1d89aee68d530ec6dcfbca467f43111e8aa) Thanks [@SteveGT96](https://github.com/SteveGT96)! - fix(second-factor): record amr `rec` for a recovery code ([#960](https://github.com/softistx/nxgt-janus/issues/960)). A session opened by `secondFactor.recover` (and the GraphQL `recoverSecondFactor` that calls it) now stores `amr: [..., 'rec', 'mfa']` (RFC 8176) instead of `otp`, so tokens built from the session tell a recovery-code sign-in from an authenticator code, which keeps `otp`. `AMR.recoveryCode` is `['rec', 'mfa']`. Sessions already stored keep `otp`; check for `rec` to spot a recovery-code sign-in. The session is on the result as `session.id`.
+
 ## 0.76.0
 
 ### Minor Changes

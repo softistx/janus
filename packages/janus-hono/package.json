@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-hono",
-	"version": "0.11.37",
+	"version": "0.11.38",
 	"description": "Hono middleware for @softistx/janus: the signed-in user on every request, the session cookie, routes guarded by a permission, and every error as its status",
 	"license": "MIT",
 	"type": "module",
