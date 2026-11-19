@@ -55,6 +55,7 @@ The visitor's provider name is the record's `id`: `auth.social.start({ provider:
 | `allowUrl` | `(url: URL) => boolean` | absent | Narrows the URL policy; never widens it |
 | `cache` | `{ max?, idleMs? }` | `{ max: 500, idleMs: 3_600_000 }` | The discovery cache, see [cache](#the-cache) |
 | `clock` | `Clock` | system clock | The metadata cache's time and the key-request cooldown; the key set's age follows the system clock |
+| `resolveHost` | `(host: string) => Promise<readonly string[]>` | `node:dns/promises` `lookup` | Resolves a host to all its addresses for the URL guard. For specs: a fake resolver replaces the real DNS lookup, and the addresses it answers are still checked by the policy |
 
 A bad option is a `TypeError` naming it, at construction.
 
@@ -248,7 +249,16 @@ await connections.forEmail('Ada@ACME.example'); // 'acme-corp'
 await connections.resolve('nobody'); // null
 ```
 
-`forEmail` and an unknown `resolve` touch no network. A full sign-in reads the issuer's discovery document, so a spec that goes that far starts a fake issuer on a public-looking host: give `fetch` a function that answers it, and `allowUrl` stays at its default. The URL guard still resolves the host before calling your `fetch`, so use a name that resolves to a public address.
+`forEmail` and an unknown `resolve` touch no network. A full sign-in reads the issuer's discovery document, so a spec that goes that far starts a fake issuer on a public-looking host: give `fetch` a function that answers it, and `allowUrl` stays at its default. The URL guard still resolves the host before calling your `fetch`, so either use a name that resolves to a public address or pass `resolveHost`, which replaces the DNS lookup without mocking `node:dns/promises`:
+
+```ts
+const connections = oidcConnections({
+	source,
+	redirectUri,
+	fetch: fakeIdp,
+	resolveHost: async () => ['8.8.8.8'], // a public address; a private one is still refused
+});
+```
 
 Your own adapter over your table is checked the same way: `findConnection` answers `null` for an absent id and throws for a failure.
 
