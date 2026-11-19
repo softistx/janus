@@ -83,12 +83,12 @@ describe('accessProblems', () => {
 		).toEqual([]);
 	});
 
-	test('refuses a package still restricted on npm.softistx.com', () => {
+	test('refuses a package published as restricted on another registry', () => {
 		expect(
 			accessProblems({
 				name: '@softistx/janus',
 				publishConfig: {
-					registry: 'https://npm.softistx.com/',
+					registry: 'https://registry.example.test/',
 					access: 'restricted',
 				},
 			}),

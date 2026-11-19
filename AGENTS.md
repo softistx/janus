@@ -77,7 +77,7 @@ refreshed: `@softistx/redis` 0.19.0 (lock refreshed 2026-11-12) and `@softistx/m
 `@softistx/redis/testing` (since 0.8.0): the floors job runs the same specs on
 `@softistx/redis` 0.14.0, which has no such subpath. The newest end of each range is the `Newest
 peers` job's, below. Every floor sits below the lock and is tested in CI by
-the nightly `floors` job, on the floor's tarball from its registry (npm.softistx.com for `@softistx/*`, with `$NPM_REGISTRY_TOKEN`), outside the lock
+the nightly `floors` job, on the floor's tarball from its registry (registry.npmjs.org for every scope, no token), outside the lock
 (`scripts/run-on-peer-floor.ts`), each suite with its typecheck: step *Run
 janus-mongo and the kit's mongo specs on @softistx/mongo 0.27.0*, and the
 `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry` 0.3.0 steps,
@@ -122,7 +122,7 @@ for byte as before. An override added to a catalogue must use the presets'
 kebab-case key. The floor, 1.5.0, is tested in CI, step *Run janus-mail on
 @softistx/mail 1.5.0* of the nightly `floors` job: the `janus-mail` suite and its
 typecheck, rendering the `mails/` this build wrote, on the floor's tarball
-from npm.softistx.com, outside the lock — so every lock bump meets the floor as well as
+from registry.npmjs.org, outside the lock — so every lock bump meets the floor as well as
 the latest. The `mails/` build reads the same under every `@softistx/mail` in
 the range, and **the build checks that it will**: a renderer reads every
 manifest format up to its own, `@softistx/mail` 1.5.0 reads up to format 2, and
@@ -136,7 +136,7 @@ floor rises to an `@softistx/mail` that reads it
 **A new `@nxgt/*` or `@softistx/*` release is found by a schedule, not by memory.** A range
 admits it the day it is published; the specs meet it only once the lock is
 bumped. `bun run nxgt:outdated` (`scripts/check-nxgt-versions.ts`, spec'd in
-`scripts/check-nxgt-versions.spec.ts`) lists every `@nxgt/*` (npm) and `@softistx/*` (npm.softistx.com, read with `$NPM_REGISTRY_TOKEN`, the org secret of the same name in CI) devDependency
+`scripts/check-nxgt-versions.spec.ts`) lists every `@nxgt/*` and `@softistx/*` (both read from registry.npmjs.org, no token) devDependency
 from outside this repository — the mail-* build packages included — whose
 locked version is behind its registry's `latest`: exit 0 when all are current, 1 when
 something is behind, 2 when the registry did not answer, which is never read
@@ -587,12 +587,10 @@ as `createMailRenderer({ files })`, from memory. The package's
 `bundled.spec.ts` bundles an entry with `bun build` and runs it; the artifact
 spec renders from `dist/` alone.
 
-`bunfig.toml` reads the registry token from `$NPM_REGISTRY_TOKEN` (the org
-secret of that name in CI, the read token exported by `~/.zshenv` locally),
-**never a committed `.npmrc`**: an unset variable in an `.npmrc` sends an
-**empty** token, which the registry answers with a 401. The `@softistx` scope
-in `bunfig.toml` points at `https://npm.softistx.com/` for installs only; every
-package's `publishConfig` names registry.npmjs.org.
+**Installs and publishes both use registry.npmjs.org** (owner, 2026-11-19): the
+`@softistx` packages are public there, so the repository has no `bunfig.toml`,
+no registry token and no committed `.npmrc`; `bun.lock` names no other
+registry. Every package's `publishConfig` names registry.npmjs.org.
 
 **Publishing goes to registry.npmjs.org only** (owner, 2026-11-19), in CI only
 (`.github/workflows/publish.yml`: a tag `v*` or `<pkg>@<x.y.z>`, a release or a
@@ -608,15 +606,12 @@ concurrency group dedupes it with any tag-triggered run. Every package's
 `scripts/publish.ts` publishes each unpublished version in dependency order,
 asking npmjs and skipping a version it already holds (`scripts/publish-registries.ts`,
 spec'd beside it), so a re-run resumes. Each `bun publish` gets a throwaway
-bunfig through `--config` holding `$NPM_TOKEN`, because Bun sends the loaded
-bunfig's `@softistx` scope token to whatever `--registry` names: the repository's
-own bunfig would hand the npm.softistx.com read token to npmjs. Check each version
+bunfig through `--config` holding `$NPM_TOKEN`, so the publish token is never
+written to the repository or `~/.npmrc`. Check each version
 after a publish (`npm view @softistx/<pkg>@<v>`). `scripts/publish.ts` never
 builds: run `bun run build` first, and a package whose `package.json` points to a
 file that is not on disk fails instead of publishing
-(`scripts/publish-entry-points.ts`). **Installs are unchanged**: consumers and
-this repository's own `bunfig.toml` still read `@softistx` from npm.softistx.com
-until the owner says otherwise. The install error and its causes are in
+(`scripts/publish-entry-points.ts`). The install error and its causes are in
 `packages/janus/docs/troubleshooting.md`.
 
 **Every job picks its runner from the org variable `CI_RUNNER_LIBS`** (libraries;
