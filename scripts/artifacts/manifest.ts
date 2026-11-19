@@ -38,11 +38,11 @@ import { type Tarball, tarballProblems } from './tarball';
  *     `.gitignore` keeps out of the repository: an unbuilt folder, or a packer
  *     that honours that `.gitignore`, would publish a package whose every
  *     default e-mail fails.
- *   - a **package not published privately to npm.softistx.com**: its
- *     `publishConfig` must name `https://npm.softistx.com/` and
- *     `access: "restricted"`. `bun publish` reads the manifest, not the
- *     changeset config's `access`, and a package left on npmjs's defaults
- *     would be published where these packages must never go.
+ *   - a **package not published publicly to registry.npmjs.org**: its
+ *     `publishConfig` must name `https://registry.npmjs.org/` and
+ *     `access: "public"`. `bun publish` reads the manifest, not the
+ *     changeset config's `access`, and a scoped package left on the defaults
+ *     would be published restricted, or to the wrong registry.
  *   - **test code**: a `*.spec.*` or `*.test.*` file, a snapshot, or a
  *     `<subject>.fixtures.*` file.
  */
@@ -79,18 +79,18 @@ export async function manifestProblems(
 	return problems;
 }
 
-/** A package whose `publishConfig` does not send it, restricted, to npm.softistx.com. */
+/** A package whose `publishConfig` does not send it, public, to registry.npmjs.org. */
 export function accessProblems(manifest: Record<string, unknown>): string[] {
 	const name = manifest['name'] as string;
 	const config = manifest['publishConfig'] as
 		| Record<string, unknown>
 		| undefined;
-	return config?.['registry'] === 'https://npm.softistx.com/' &&
-		config['access'] === 'restricted'
+	return config?.['registry'] === 'https://registry.npmjs.org/' &&
+		config['access'] === 'public'
 		? []
 		: [
-				`${name}: publishConfig must be { registry: "https://npm.softistx.com/", access: "restricted" }; ` +
-					'these packages are private',
+				`${name}: publishConfig must be { registry: "https://registry.npmjs.org/", access: "public" }; ` +
+					'these packages publish to npmjs only',
 			];
 }
 

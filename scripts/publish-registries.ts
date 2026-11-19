@@ -1,10 +1,8 @@
 /**
- * The registries `scripts/publish.ts` publishes to. For 30 days (owner,
- * 2026-11-14, SteveGT96/nxgt-docker#58) every version goes to BOTH:
- * `npm.softistx.com` (Verdaccio, the primary: each package's
- * `publishConfig.registry`) and GitHub Packages. Each registry is checked and
- * published on its own, so a run that stopped after the first resumes on the
- * second.
+ * The registry `scripts/publish.ts` publishes to: registry.npmjs.org, and
+ * nothing else (owner, 2026-11-19; it replaces the 30 days of dual publishing
+ * to npm.softistx.com and GitHub Packages). Installs keep reading
+ * npm.softistx.com through `bunfig.toml`; that is a consumer concern, not ours.
  */
 
 import { rmSync, writeFileSync } from 'node:fs';
@@ -22,18 +20,11 @@ export type Registry = {
 	tokenEnv: string;
 };
 
-export const REGISTRIES: readonly Registry[] = [
-	{
-		label: 'npm.softistx.com',
-		url: 'https://npm.softistx.com/',
-		tokenEnv: 'NPM_REGISTRY_PUBLISH_TOKEN',
-	},
-	{
-		label: 'GitHub Packages',
-		url: 'https://npm.pkg.github.com/',
-		tokenEnv: 'GITHUB_TOKEN',
-	},
-];
+export const NPMJS: Registry = {
+	label: 'npmjs',
+	url: 'https://registry.npmjs.org/',
+	tokenEnv: 'NPM_TOKEN',
+};
 
 function tokenOf(registry: Registry): string {
 	const token = process.env[registry.tokenEnv];
@@ -46,18 +37,17 @@ function tokenOf(registry: Registry): string {
 }
 
 /**
- * Already on this registry at this exact version? Neither registry has a
- * per-version document that answers the same way, so this reads the package's
+ * Already on this registry at this exact version? This reads the package's
  * document and looks the version up. Only a 404 means "never published"; a
  * 401 or 403 is a token problem, a registry that does not answer or answers
  * 5xx is down, and a 200 that is not a package document is unreadable: each
  * throws rather than letting `bun publish` try a version that may exist.
  */
 export async function isPublished(
-	registry: Registry,
 	name: string,
 	version: string,
 	fetcher: typeof fetch = fetch,
+	registry: Registry = NPMJS,
 ): Promise<boolean> {
 	const token = tokenOf(registry);
 	const res = await fetcher(`${registry.url}${name.replace('/', '%2F')}`, {
@@ -83,26 +73,6 @@ export async function isPublished(
 		);
 	}
 	return (versions as Record<string, unknown>)[version] !== undefined;
-}
-
-/**
- * The registries that still lack this version, in publishing order. Each is
- * asked on its own, so a version present on one only comes back with the
- * other, and one present on both with none.
- */
-export async function registriesMissing(
-	name: string,
-	version: string,
-	fetcher: typeof fetch = fetch,
-	registries: readonly Registry[] = REGISTRIES,
-): Promise<Registry[]> {
-	const missing: Registry[] = [];
-	for (const registry of registries) {
-		if (!(await isPublished(registry, name, version, fetcher))) {
-			missing.push(registry);
-		}
-	}
-	return missing;
 }
 
 const cleanups = new Set<() => void>();
@@ -145,7 +115,7 @@ export function cleanupOnSignal(cleanup: () => void): () => void {
  * puts the manifest back byte for byte afterwards, even when `run` throws or
  * the process is interrupted (SIGINT, SIGTERM: written back synchronously).
  * Bun 1.4.4 ignores `--registry` when the manifest has a `publishConfig.registry`,
- * so the second target would otherwise go to the first again.
+ * so the manifest is made to agree with the target.
  */
 export async function withPublishRegistry<T>(
 	dir: string,
@@ -188,17 +158,17 @@ const bunRun: Run = async (command, cwd) => {
  * for the call. The scope's token comes from a throwaway bunfig read through
  * `--config`, because Bun sends the `@softistx` scope token of the bunfig it
  * loads to whichever registry is targeted: with the repository's own bunfig
- * (the read token) the GitHub publish would send that token to GitHub.
+ * (the npm.softistx.com read token) the publish would send that token to npmjs.
  * The bunfig holds `$<ENV>`, never the token, and is removed afterwards, also
  * on an interrupt. Nothing is written to `~/.npmrc`.
  * `dryRun` adds `--dry-run`, which prints the `Registry:` it would use.
  * `run` is how the command is executed; a spec replaces it.
  */
 export async function publishTo(
-	registry: Registry,
 	dir: string,
 	dryRun = false,
 	run: Run = bunRun,
+	registry: Registry = NPMJS,
 ): Promise<{ ok: boolean; output: string }> {
 	tokenOf(registry);
 	const tmp = await mkdtemp(join(tmpdir(), 'janus-publish-'));

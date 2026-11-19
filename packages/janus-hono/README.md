@@ -32,7 +32,7 @@ app.onError(janusErrors()); // CREDENTIALS_INVALID → 401, STORE_FAILED → 503
 
 ## Install
 
-The package is private, on the owner's registry `npm.softistx.com`. Point the scope at it
+The package is public on npmjs. The owner's own applications still install it from their registry `npm.softistx.com`, with the scope pointed at it
 in `bunfig.toml` (`NPM_REGISTRY_TOKEN` is the registry's read token, the org
 secret `NPM_REGISTRY_TOKEN` in CI, see
 [Installing `@softistx` packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages)):

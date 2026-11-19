@@ -29,13 +29,11 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-# Every version is published to npm.softistx.com (NPM_REGISTRY_PUBLISH_TOKEN,
-# the primary) and, for 30 days, to GitHub Packages too: `packages: write` lets
-# the job's GITHUB_TOKEN do the second. No npm token or environment is involved.
+# This workflow publishes nothing: every version goes to registry.npmjs.org
+# only, through `publish.yml` (a tag, `NPM_TOKEN`).
 permissions:
   contents: write
   pull-requests: write
-  packages: write
 
 jobs:
   release:
@@ -60,32 +58,25 @@ jobs:
       - name: Build packages
         run: bun run build
       # Reads the other repositories' private @softistx packages from
-      # npm.softistx.com with the read token, so it runs here, not inside
-      # `changeset:publish`, and that script (build, then publish) is left
-      # with the publish tokens alone.
+      # npm.softistx.com with the read token.
       - name: Verify the artifacts
         run: bun run verify:artifacts
         env:
           NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
-      # No npmrc: `scripts/publish.ts` hands `bun publish` a throwaway bunfig
-      # per registry (`--config`, measured on Bun 1.4.4) holding that
-      # registry's token.
-      - name: Version or publish
+      # No publish-script: the action only opens (or updates) the Version PR.
+      # Publishing is `publish.yml`, on a tag.
+      - name: Version
         id: changesets
         uses: changesets/action@v2
         with:
           version-script: bun run changeset:version
-          publish-script: bun run changeset:publish
           pr-title: 'chore: Version packages'
           commit-message: 'chore: Version packages'
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
-          # changelog-github reads GITHUB_TOKEN while versioning, and
-          # `scripts/publish.ts` publishes with it to GitHub Packages.
+          # changelog-github reads GITHUB_TOKEN while versioning.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # The primary registry's publish token (npm.softistx.com).
-          NPM_REGISTRY_PUBLISH_TOKEN: ${{ secrets.NPM_REGISTRY_PUBLISH_TOKEN }}
           # Read by `changeset:version` (bunfig.toml) for its
           # `bun install --lockfile-only`, which resolves the private @softistx
           # peers from npm.softistx.com.
