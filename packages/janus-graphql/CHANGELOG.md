@@ -1,5 +1,16 @@
 # @nxgt/janus-graphql
 
+## 0.31.0
+
+### Minor Changes
+
+- [#946](https://github.com/softistx/nxgt-janus/pull/946) [`894273f`](https://github.com/softistx/nxgt-janus/commit/894273ff1f6883a2e75531146eeb1ed147fee420) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat: refuse a passkey sign-in by policy before any session exists. `auth.passkeys.signIn(challenge, response, { guard })` runs `guard(user)` once the assertion verified, before the passkey's use is recorded and before the session opens; `passkeyResolvers({ firstFactor: true, signInGuard })` exposes it as `signInGuard(user, ctx)` on `passkeySignIn`, so no session or cookie is created for a refused user. `@softistx/janus-graphql` now needs the `@softistx/janus` release that holds the option.
+
+### Patch Changes
+
+- Updated dependencies [[`49dcac4`](https://github.com/softistx/nxgt-janus/commit/49dcac49cdb8bfb3202f7390faf7e763bc927765), [`894273f`](https://github.com/softistx/nxgt-janus/commit/894273ff1f6883a2e75531146eeb1ed147fee420)]:
+  - @softistx/janus@0.75.0
+
 ## 0.30.2
 
 ### Patch Changes

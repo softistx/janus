@@ -1,5 +1,18 @@
 # @softistx/janus-social
 
+## 0.9.0
+
+### Minor Changes
+
+- [#943](https://github.com/softistx/nxgt-janus/pull/943) [`49dcac4`](https://github.com/softistx/nxgt-janus/commit/49dcac49cdb8bfb3202f7390faf7e763bc927765) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(social): map a provider's upstream `acr` / `amr` into the session's `amr`. A social provider takes `federatedAmr: { acr?, amr? }`, a fixed mapping from upstream values to RFC 8176 methods (`mfa`, `otp`, ...), recorded beside `fed`; `SocialIdentity` gains `amr`, and `oidcProvider` / `oidcStepUp` read the ID token's claims and take the option. Nothing is mapped without it. [#937](https://github.com/softistx/nxgt-janus/issues/937)
+
+- [#947](https://github.com/softistx/nxgt-janus/pull/947) [`f99066d`](https://github.com/softistx/nxgt-janus/commit/f99066d5e0ed0ac73dc67ea25f524bc6c2871173) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(social): export `domainOfEmail` and `normalizeDomain`, the e-mail domain normaliser `oidcConnections().forEmail` matches with, so an app's own domain rules (an allowlist, an "SSO required" rule) agree with it. [#945](https://github.com/softistx/nxgt-janus/issues/945)
+
+### Patch Changes
+
+- Updated dependencies [[`49dcac4`](https://github.com/softistx/nxgt-janus/commit/49dcac49cdb8bfb3202f7390faf7e763bc927765), [`894273f`](https://github.com/softistx/nxgt-janus/commit/894273ff1f6883a2e75531146eeb1ed147fee420)]:
+  - @softistx/janus@0.75.0
+
 ## 0.8.0
 
 ### Minor Changes

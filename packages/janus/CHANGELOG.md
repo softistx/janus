@@ -1,5 +1,13 @@
 # @nxgt/janus
 
+## 0.75.0
+
+### Minor Changes
+
+- [#943](https://github.com/softistx/nxgt-janus/pull/943) [`49dcac4`](https://github.com/softistx/nxgt-janus/commit/49dcac49cdb8bfb3202f7390faf7e763bc927765) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat(social): map a provider's upstream `acr` / `amr` into the session's `amr`. A social provider takes `federatedAmr: { acr?, amr? }`, a fixed mapping from upstream values to RFC 8176 methods (`mfa`, `otp`, ...), recorded beside `fed`; `SocialIdentity` gains `amr`, and `oidcProvider` / `oidcStepUp` read the ID token's claims and take the option. Nothing is mapped without it. [#937](https://github.com/softistx/nxgt-janus/issues/937)
+
+- [#946](https://github.com/softistx/nxgt-janus/pull/946) [`894273f`](https://github.com/softistx/nxgt-janus/commit/894273ff1f6883a2e75531146eeb1ed147fee420) Thanks [@SteveGT96](https://github.com/SteveGT96)! - feat: refuse a passkey sign-in by policy before any session exists. `auth.passkeys.signIn(challenge, response, { guard })` runs `guard(user)` once the assertion verified, before the passkey's use is recorded and before the session opens; `passkeyResolvers({ firstFactor: true, signInGuard })` exposes it as `signInGuard(user, ctx)` on `passkeySignIn`, so no session or cookie is created for a refused user. `@softistx/janus-graphql` now needs the `@softistx/janus` release that holds the option.
+
 ## 0.74.0
 
 ### Minor Changes
