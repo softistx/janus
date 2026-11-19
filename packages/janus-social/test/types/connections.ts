@@ -62,6 +62,36 @@ export const facade = oidcConnections(wiring);
 export const resolver: (name: string) => Promise<SocialProvider | null> =
 	facade.resolve;
 
+// A redirect URI per connection, and the callback bound to the one its URL names.
+export const perConnection = oidcConnections({
+	source,
+	redirectUri: (connection) =>
+		`https://app.example.test/sso/${connection.id}/callback`,
+});
+export const boundCallback: URLSearchParams = perConnection.callback(
+	'acme',
+	new URLSearchParams(),
+);
+export const advertised: Promise<boolean> = facade.advertisesIssParameter({
+	issuer: record.issuer,
+});
+export const strict: OidcConnection = { ...record, requireIssParameter: true };
+
+// @ts-expect-error — a callback is bound from URLSearchParams, not a string
+export const stringCallback = facade.callback('acme', 'code=1');
+
+export const textFlag: OidcConnection = {
+	...record,
+	// @ts-expect-error — the flag is a boolean
+	requireIssParameter: 'true',
+};
+
+export const numberRedirect = oidcConnections({
+	source,
+	// @ts-expect-error — the function answers the URL, a string
+	redirectUri: () => 42,
+});
+
 // @ts-expect-error — the source is required
 export const noSource = oidcConnections({ redirectUri: wiring.redirectUri });
 

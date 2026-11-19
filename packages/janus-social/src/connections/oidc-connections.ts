@@ -6,6 +6,7 @@
 import type { Clock, SocialProvider } from '@softistx/janus';
 import { providerError } from '../failure';
 import type { SocialFetch } from '../options';
+import { bindCallback } from './callback';
 import { checkConnection, isObject, PROVIDER_NAME } from './check';
 import { domainOfEmail } from './domain';
 import type { ResolveHost } from './guarded-fetch';
@@ -14,16 +15,24 @@ import { connectionProvider } from './provider';
 import { connectionServers } from './server';
 import type { ConnectionSource, OidcConnection } from './types';
 import type { AllowUrl } from './url-policy';
-import { checkOptions } from './wiring';
+import { checkOptions, redirectUriOf } from './wiring';
 
 export interface OidcConnectionsOptions {
 	/** Where the connections live: the application's own table. */
 	readonly source: ConnectionSource;
 	/**
-	 * The callback URL registered with every identity provider; the same for
-	 * all connections. `https`, or `http` on a loopback host.
+	 * The callback URL registered with the identity providers: `https`, or
+	 * `http` on a loopback host.
+	 *
+	 * - A string: one URL for every connection.
+	 * - A function of the checked record: a URL per connection
+	 *   (`.../sso/${connection.id}/callback`), which stops an identity
+	 *   provider mix-up. The callback route must then bind what it received
+	 *   to the connection its URL names, with `callback(id, parameters)`: a
+	 *   callback that is not bound to the flow's connection is refused. A
+	 *   bad answer is a `TypeError` at `resolve`.
 	 */
-	readonly redirectUri: string;
+	readonly redirectUri: string | ((connection: OidcConnection) => string);
 	/**
 	 * The `fetch` to call once a request passes the URL guard; the global one
 	 * when absent. It must honour `init.redirect` (the guard sends `'manual'`
@@ -67,6 +76,27 @@ export interface OidcConnections {
 	 * `email`, or `null` (unknown domain, or not an address).
 	 */
 	forEmail(email: string): Promise<string | null>;
+	/**
+	 * Binds a callback to the connection whose callback URL received it: a
+	 * copy of `callback` to give `social.complete`. A provider of this
+	 * package refuses a callback bound to another connection, before any
+	 * request (`PROVIDER_ERROR`, reason `'refused'`); with a `redirectUri`
+	 * function it refuses an unbound one too. `id` is the connection the
+	 * **URL** names, never one read from the flow. Throws a `TypeError` for
+	 * an `id` that is not a provider name or a `callback` that is not a
+	 * `URLSearchParams`.
+	 */
+	callback(id: string, callback: URLSearchParams): URLSearchParams;
+	/**
+	 * Whether the issuer's discovery document advertises the `iss` response
+	 * parameter (`authorization_response_iss_parameter_supported`, RFC 9207):
+	 * such a connection can be stored with `requireIssParameter: true`. Reads
+	 * the document through the same guard and cache as a sign-in; an issuer
+	 * that cannot be read is `PROVIDER_ERROR`, never `false`.
+	 */
+	advertisesIssParameter(
+		connection: Pick<OidcConnection, 'issuer'>,
+	): Promise<boolean>;
 }
 
 /** The facade. `resolveHost` as a second argument is kept for older specs; the option wins. */
@@ -85,7 +115,8 @@ export function createConnections(
 		...(options.clock === undefined ? {} : { clock: options.clock }),
 		...(resolveHost === undefined ? {} : { resolveHost }),
 	});
-	const wiring = { servers, redirectUri: options.redirectUri };
+	const { redirectUri } = options;
+	const boundCallback = typeof redirectUri === 'function';
 	/** Ids whose refusal was already warned about, until they resolve fine. */
 	const warned = new Set<string>();
 
@@ -108,10 +139,21 @@ export function createConnections(
 				warned.delete(name);
 				return null;
 			}
+			let record: OidcConnection;
+			try {
+				record = checkConnection(stored);
+				if (record.id !== name) throw new TypeError('id mismatch');
+			} catch {
+				throw refuse(name);
+			}
+			// The application's own function: its bad answer is a wiring fault, not a malformed record.
+			const wiring = {
+				servers,
+				redirectUri: redirectUriOf(redirectUri, record),
+				boundCallback,
+			};
 			let provider: SocialProvider;
 			try {
-				const record: OidcConnection = checkConnection(stored);
-				if (record.id !== name) throw new TypeError('id mismatch');
 				provider = connectionProvider(record, wiring);
 			} catch {
 				throw refuse(name);
@@ -129,6 +171,11 @@ export function createConnections(
 				PROVIDER_NAME.test(found['id'])
 				? found['id']
 				: null;
+		},
+		callback: bindCallback,
+		async advertisesIssParameter(connection) {
+			const { as } = await servers({ issuer: connection?.issuer });
+			return as.authorization_response_iss_parameter_supported === true;
 		},
 	};
 }

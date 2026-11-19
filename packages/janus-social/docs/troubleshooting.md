@@ -15,7 +15,7 @@ defines no error class. The refusals the core itself decides (`EMAIL_UNVERIFIED`
 
 - Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`oidcStepUp: "acrValues" must be a non-empty array of values with no spaces`](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces), [`oidcStepUp: "maxAge" must be a non-negative integer (seconds)`](#oidcstepup-maxage-must-be-a-non-negative-integer-seconds), [`"pushedAuthorization" must be 'auto' or 'always'`](#where-pushedauthorization-must-be-auto-or-always), [`"dpop" must be true or …`](#where-dpop-must-be-true-or--algorithm-es256--eddsa-), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
 - Flow: [`<step>: the visitor refused the authorization`](#step-the-visitor-refused-the-authorization), [`the authorization response: the identity provider refused …`](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable), [`the token request: …`](#the-token-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …`](#the-token-response-the-identity-provider-refused-or-answered-something-unusable), [`the ID token: …`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable), [`the account request: …` / `GitHub /user…`](#the-account-request--github-user--github-useremails-the-identity-provider-refused-or-answered-something-unusable), [`discovery: …` / `authorization URL: …`](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable), [`the pushed authorization request: …`](#the-pushed-authorization-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …` with `use_dpop_nonce`](#the-token-response--with-use_dpop_nonce-in-the-cause), [`the token response: …` with a Bearer token](#the-token-response--with-a-bearer-token-while-dpop-is-on), [`this runtime cannot generate a "EdDSA" DPoP key`](#this-runtime-cannot-generate-a-eddsa-dpop-key), [`<step>: the identity provider could not be reached`](#step-the-identity-provider-could-not-be-reached)
-- OIDC connections: [the record's `TypeError`s](#checkconnection-the-record-must-be-an-object), [`"claims" must be an object`](#checkconnection-claims-must-be-an-object), [the options'](#oidcconnections-the-options-must-be-an-object), [the stored connection is refused](#oidcconnections-the-stored-connection-id-is-malformed-and-is-refused), [discovery](#discovery-the-identity-provider-refused-or-answered-something-unusable-connections), [the ID token `check`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable-with-check-in-the-cause-connections), [e-mail not vouched for](#email_unverified-or-email_not_verified_for_link-after-an-oidc-connection-sign-in)
+- OIDC connections: [the record's `TypeError`s](#checkconnection-the-record-must-be-an-object), [`"claims" must be an object`](#checkconnection-claims-must-be-an-object), [the options'](#oidcconnections-the-options-must-be-an-object), [the stored connection is refused](#oidcconnections-the-stored-connection-id-is-malformed-and-is-refused), [a callback that is not the connection's](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable-with-no-cause-connections), [`callback`'s `TypeError`s](#oidcconnectionscallback-the-id-must-be-a-provider-name), [`"requireIssParameter" must be a boolean`](#checkconnection-requireissparameter-must-be-a-boolean), [discovery](#discovery-the-identity-provider-refused-or-answered-something-unusable-connections), [the ID token `check`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable-with-check-in-the-cause-connections), [e-mail not vouched for](#email_unverified-or-email_not_verified_for_link-after-an-oidc-connection-sign-in)
 - At the provider's page: [`redirect_uri_mismatch`](#redirect_uri_mismatch-or-the-providers-own-words)
 - After the sign-in: [`EMAIL_UNVERIFIED` after a Microsoft sign-up](#email_unverified-after-a-microsoft-sign-up), [`EMAIL_UNVERIFIED` after a GitHub sign-up](#email_unverified-after-a-github-sign-up), [every Microsoft user signs up again](#every-microsoft-user-is-a-new-account-after-a-new-app-registration)
 
@@ -190,7 +190,7 @@ The three sentences are `the visitor refused the authorization` (`reason`
 
 **When:** the callback is handled.
 **Why:** the callback carries an `error` other than `access_denied`; or has no `code`; or its `iss` (when the provider sends one) is not the provider's. A `state` that is not this flow's is refused by the core first (`FLOW_MISMATCH`).
-**Fix:** read the `cause`: oauth4webapi names the parameter. Check the provider's console for what it reported.
+**Fix:** read the `cause`: oauth4webapi names the parameter. Check the provider's console for what it reported. With no `cause`, on an OIDC connection, see [the next entry](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable-with-no-cause-connections).
 
 ### `the token request: the identity provider refused or answered something unusable`
 
@@ -341,7 +341,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 
 **When:** `checkConnection`, for a top-level key (`"foo"`) or one of `client` (`"client.foo"`).
 **Why:** an unknown key is refused so that a typo does not silently disable a setting (`emailtrust`, `domain`, `idTokenAlg`).
-**Fix:** fix the spelling; the keys are `id`, `issuer`, `client`, `domains`, `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`.
+**Fix:** fix the spelling; the keys are `id`, `issuer`, `client`, `domains`, `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `requireIssParameter`, `pushedAuthorization`, `dpop`.
 
 ### `checkConnection: "issuer" must be an https URL`
 
@@ -479,6 +479,14 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** it is your own bookkeeping, and `janus-social` does not read it; a malformed one is still refused so the record stays clean.
 **Fix:** write a counter or a version string, or leave it out.
 
+### `checkConnection: "requireIssParameter" must be a boolean`
+
+`TypeError`.
+
+**When:** `requireIssParameter` is present and is not `true` or `false`.
+**Why:** the field is mistyped (`'true'`, `1`).
+**Fix:** write a boolean, or leave it out. See [requiring the `iss` response parameter](guide/oidc-connections.md#requiring-the-iss-response-parameter).
+
 ### `createMemoryConnections: duplicate id "<id>"`
 
 `TypeError`.
@@ -543,7 +551,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** `clock` has no `now()`.
 **Fix:** pass a `Clock` such as `fixedClock()`, or leave it out. It drives the discovery cache only.
 
-`oidcConnections` also reports `"redirectUri"`, `"fetch"` and `"timeout"` with the [wiring messages above](#where-name-must-be-an-https-url), `<where>` being `oidcConnections`.
+`oidcConnections` also reports `"redirectUri"`, `"fetch"` and `"timeout"` with the [wiring messages above](#where-name-must-be-an-https-url), `<where>` being `oidcConnections`. A `redirectUri` function is checked on what it answers, at `resolve`: the same two `"redirectUri"` messages then leave `social.start` or `social.complete` as a `TypeError`.
 
 ### `oidcConnections: the stored connection "<id>" is malformed and is refused`
 
@@ -552,6 +560,38 @@ A process warning (code `JANUS_SOCIAL_CONNECTION_REFUSED`), emitted once per id,
 **When:** `connections.resolve(id)` read a record from your source.
 **Why:** the record fails `checkConnection` (a hand-edited row, a column added in a migration, an old record from before a rule), or its `id` is not the name asked for. The warning names the id, never a value. It repeats only after the record resolved fine once.
 **Fix:** run `checkConnection` on the stored row and read the `TypeError`; repair the row. Show the warning with `process.on('warning', (w) => { if (w.code === 'JANUS_SOCIAL_CONNECTION_REFUSED') log(w.message); })`. Validate on your write path so a bad record never reaches the table.
+
+### `the authorization response: the identity provider refused or answered something unusable` with no `cause` (connections)
+
+`PROVIDER_ERROR`, `reason: 'refused'`, before any request to the provider.
+
+**When:** `social.complete` for an OIDC connection.
+**Why:** the callback is not this connection's, which is what an [identity provider mix-up](guide/oidc-connections.md#identity-provider-mix-up) looks like. One of:
+- `redirectUri` is a function and the callback was not bound: `social.complete` received the raw parameters, or a copy of the bound ones;
+- the callback was bound to another connection than the flow's: the response arrived at another connection's callback URL;
+- the record has `requireIssParameter: true` and the response carries no `iss`.
+
+**Fix:** in the callback route, pass `connections.callback(id, new URL(request.url).searchParams)` to `social.complete` as it is, `id` being the connection the URL's path names. For `requireIssParameter`, check `connections.advertisesIssParameter({ issuer })`: a provider that sends no `iss` cannot have the field set. A refusal that persists for one visitor only is an attack stopped, not a fault.
+
+```ts
+await auth.social.complete({ callback: connections.callback(id, received), flow });
+```
+
+### `oidcConnections.callback: the id must be a provider name`
+
+`TypeError`.
+
+**When:** `connections.callback(id, parameters)`.
+**Why:** `id` is not a string matching `/^[a-z][a-z0-9-]{0,31}$/`: a missing route parameter, or a path segment a visitor wrote.
+**Fix:** answer 404 for a path that names no connection; pass the route's `:id` segment.
+
+### `oidcConnections.callback: callback must be the URLSearchParams of the callback URL`
+
+`TypeError`.
+
+**When:** `connections.callback(id, parameters)`.
+**Why:** `parameters` is a string, a `URL` or a plain object.
+**Fix:** pass `new URL(request.url).searchParams`.
 
 ### `the connection: the identity provider refused or answered something unusable`
 
@@ -565,7 +605,7 @@ A process warning (code `JANUS_SOCIAL_CONNECTION_REFUSED`), emitted once per id,
 
 `PROVIDER_ERROR`, `reason: 'refused'`.
 
-**When:** the first sign-in through a connection, and again once an hour.
+**When:** the first sign-in through a connection, and again once an hour; also `connections.advertisesIssParameter({ issuer })`, which reads the same document and throws rather than answer `false`.
 **Why:** besides the causes [above](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable): the document's `issuer` is not byte for byte the record's `issuer` (Entra's `common` endpoint publishes `{tenantid}`); a required member is missing; an `_endpoint` or `_uri` member (`jwks_uri`, `op_policy_uri`, `op_tos_uri`…) fails the URL policy (`http`, a private address, credentials); or `id_token_signing_alg_values_supported` lists `none`. The cause names a guard code when the request itself was refused: `url`, `address`, `redirect`, `content-type` or `oversize`; `dns` is [`unreachable`](#step-the-identity-provider-could-not-be-reached).
 **Fix:** open `<issuer>/.well-known/openid-configuration` from the server and compare. A tenant-specific issuer fixes the Entra case. An internal identity provider is refused on purpose: put it behind a public name, or terminate it elsewhere.
 
