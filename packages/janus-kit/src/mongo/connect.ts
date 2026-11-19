@@ -9,6 +9,7 @@ import { type Db, MongoRuntimeError } from 'mongodb';
 import type { HealthOf } from '../shared/health';
 import { timed } from '../shared/health';
 import { assembleKit, type Closers, type KitOf } from '../shared/kit';
+import { isUriConflict } from '../shared/uri-conflict';
 import {
 	checkConfig,
 	type KitConfig,
@@ -70,8 +71,10 @@ async function openMongo(
 		...mongo.clientOptions,
 	}).catch((cause: unknown) => {
 		// A refused configuration — this URL already connected with other
-		// options — is not an outage: it passes through as it is.
-		if (cause instanceof TypeError) throw cause;
+		// options — is not an outage: it passes through as it is. Before
+		// @softistx/mongo 0.30 it is a TypeError, from 0.30 a UriConflictError
+		// with code URI_CONFLICT; the peer range accepts both.
+		if (cause instanceof TypeError || isUriConflict(cause)) throw cause;
 		// Nor is a URL the driver cannot read, refused before any server is
 		// contacted — as Bun's `SQL` refuses one for `/drizzle`. Never quoted:
 		// it may hold a password. `mongodb-connection-string-url` throws a

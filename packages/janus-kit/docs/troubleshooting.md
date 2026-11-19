@@ -379,6 +379,10 @@ building anything on it.
 
 ### `TypeError: connectMongo: this URI is already connected with other options. …`
 
+From `@softistx/mongo` 0.30 the same message comes as a `UriConflictError`
+(`code: 'URI_CONFLICT'`); the kit passes either through unchanged. Test it
+with `error instanceof UriConflictError` or `error.code === 'URI_CONFLICT'`.
+
 **When:** `connectKit` with `mongo.url`, when your application already
 connected to the same URL with `connectMongo` and other options — without the
 kit's `serverSelectionTimeoutMS: 5_000`, for instance.
