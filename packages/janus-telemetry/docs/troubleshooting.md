@@ -1,6 +1,6 @@
 # Troubleshooting `@softistx/janus-telemetry`
 
-Installing `@softistx/janus*` from npm.softistx.com fails with a 401 or 404? See
+Installing `@softistx/janus*` fails with a 401 or 404? See
 [the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by what you see. This package defines no error class and
