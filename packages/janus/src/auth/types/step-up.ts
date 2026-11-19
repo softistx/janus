@@ -68,7 +68,8 @@ export interface StepUpPasskeyApi<U> {
 		 * Issues a challenge the user answers with a passkey
 		 * (`via: 'passkey'`). Nothing is sent. **One step-up is live per
 		 * user**, as for the other kinds. `SECOND_FACTOR_NOT_ENROLLED` when the
-		 * user holds no passkey, `NOT_FOUND` for no such user, `USER_INACTIVE`
+		 * user holds no passkey, or has no active TOTP while `passkeys.firstFactor`
+		 * is off, `NOT_FOUND` for no such user, `USER_INACTIVE`
 		 * for an inactive one.
 		 */
 		request(
@@ -81,7 +82,8 @@ export interface StepUpPasskeyApi<U> {
 		 * `confirm` does for a code. A challenge takes **five attempts**: an
 		 * assertion that does not verify is `CODE_INVALID` with `attemptsLeft`,
 		 * and the fifth spends it. A counter that went backwards is refused
-		 * the same way and emits `user.passkeyCloneSuspected`. The other
+		 * the same way and emits `user.passkeyCloneSuspected`. With no active TOTP
+		 * (`passkeys.firstFactor`), user verification is required. The other
 		 * refusals are `confirm`'s.
 		 */
 		confirmPasskey(

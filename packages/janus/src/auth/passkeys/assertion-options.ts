@@ -14,6 +14,7 @@ export async function assertionOptions(
 	purpose: AssertionPurpose,
 	secret: string,
 	where: string,
+	requireUserVerified = false,
 ): Promise<Readonly<Record<string, unknown>> | null> {
 	const settings = context.config.passkeys;
 	const store = context.store.passkeys;
@@ -26,7 +27,9 @@ export async function assertionOptions(
 		'a passkey challenge is being made',
 	).sealer;
 	return settings.verifier.authenticationOptions({
-		rp: settings.rp,
+		rp: requireUserVerified
+			? { ...settings.rp, userVerification: 'required' as const }
+			: settings.rp,
 		challenge: assertionChallenge(sealer, purpose, secret),
 		allow: held.map((passkey) => ({
 			credentialId: passkey.credentialId,

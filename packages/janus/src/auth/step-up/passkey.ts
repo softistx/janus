@@ -41,11 +41,13 @@ export async function byPasskey(
 	record: UserRecord,
 	where: string,
 ): Promise<StepUpByPasskey<AnyUser>> {
-	requirePasskeys(context, where);
-	if (!isActive(record.secondFactor)) {
+	const { settings } = requirePasskeys(context, where);
+	// With `firstFactor`, a passkey stands without a TOTP: it is then the
+	// user's only factor, and the assertion must carry user verification.
+	if (!settings.firstFactor && !isActive(record.secondFactor)) {
 		throw new SecondFactorError(
 			'SECOND_FACTOR_NOT_ENROLLED',
-			`${where}: the user has no active second factor — a passkey is only registered beside one`,
+			`${where}: the user has no active second factor — a passkey is only registered beside one (or turn on passkeys.firstFactor)`,
 			{ operation: where, userId: record.id, userType: type.name },
 		);
 	}
@@ -61,6 +63,7 @@ export async function byPasskey(
 		'stepUp',
 		secret,
 		where,
+		!isActive(record.secondFactor),
 	);
 	if (options === null) {
 		// Nothing was shown: the token is spent so it cannot linger.
@@ -99,7 +102,8 @@ export async function checkPasskey(
 	if (token.address !== PASSKEY_MARK) {
 		throw await unknownChallenge(context, token, secret, where);
 	}
-	if (!isActive(user.secondFactor)) {
+	const { settings } = requirePasskeys(context, where);
+	if (!settings.firstFactor && !isActive(user.secondFactor)) {
 		await spendStepUp(context, secret, where);
 		throw new SecondFactorError(
 			'SECOND_FACTOR_NOT_ENROLLED',
@@ -110,7 +114,13 @@ export async function checkPasskey(
 	const accepted = await acceptAssertion(
 		context,
 		user,
-		{ assertion, purpose: 'stepUp', secret },
+		{
+			assertion,
+			purpose: 'stepUp',
+			secret,
+			// A passkey with no TOTP beside it is the whole proof.
+			requireUserVerified: !isActive(user.secondFactor),
+		},
 		where,
 	);
 	if (!accepted) {

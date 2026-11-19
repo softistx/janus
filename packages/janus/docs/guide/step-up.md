@@ -119,6 +119,7 @@ See [passkeys](passkeys.md#stepping-up-with-a-passkey). `request(user)` without
 `via` is unchanged. A passkey step-up token confirmed with `stepUp.confirm`
 (a code), or an app or e-mail token confirmed with `confirmPasskey`, is refused
 `TOKEN_UNKNOWN`.
+With `firstFactor: true` a passkey-only user (no active TOTP) steps up too, with user verification required (an assertion without it is `CODE_INVALID`); without it a user with no active TOTP is `SECOND_FACTOR_NOT_ENROLLED`. `secondFactor` must be configured for it (its keys derive the challenge); the types expose the passkey step-up only then.
 
 A user whose factor is active **confirms with their app, never by e-mail**:
 a step-up is never weaker than the sign-in their account asks for, so
@@ -190,7 +191,7 @@ user's is refused as `TOKEN_UNKNOWN`, as a challenge nobody issued is.
 | `TOKEN_SPENT`, `TOKEN_EXPIRED` | the challenge was used, replaced by a later request, or lapsed |
 | `TOKEN_STALE` | an e-mailed code, and the user changed their e-mail since |
 | `SECOND_FACTOR_ACTIVE` | an e-mailed code, and the user activated a second factor since: request again, the app confirms now |
-| `SECOND_FACTOR_NOT_ENROLLED` | an app's challenge, and the factor was disabled since |
+| `SECOND_FACTOR_NOT_ENROLLED` | an app's challenge, and the factor was disabled since; or a passkey's, with `passkeys.firstFactor` off |
 | `USER_INACTIVE` | the user was deactivated |
 | `VERSION_CONFLICT` | an app's code sent twice at once: the other confirmation stamped the session |
 

@@ -2873,9 +2873,11 @@ Only with `passkeys.firstFactor` off: with it on, a passkey needs no TOTP.
 
 **When:** a user without an **active** TOTP — none, or one enrolled but never activated — asks to register a passkey.
 **Why:** a passkey is a second factor beside TOTP, never instead of it.
-**Fix:** answer 409 and send the user through `secondFactor.enroll` and `activate` first.
+**Fix:** answer 409 and send the user through `secondFactor.enroll` and `activate` first. A passkey-only user is served by `passkeys: { firstFactor: true }`, which also lets `stepUp.request(user, { via: 'passkey' })` work without a TOTP (user verification then required); `stepUp.request` raises the same code, with `a passkey is only registered beside one`, while it is off.
 
 ### `CODE_INVALID` — `secondFactor.confirmPasskey` / `stepUp.confirmPasskey` refused an assertion
+
+A passkey step-up of a user with no active TOTP also refuses an assertion without user verification (`userVerified: false`).
 
 `TokenError`, 401, carrying `attemptsLeft`, `userId` and `userType`.
 
@@ -2893,7 +2895,7 @@ if (result.status === 'secondFactor' && result.methods.includes('passkey')) {
 
 `SecondFactorError`, 409, carrying `userId` and `userType`. Also `stepUp.confirmPasskey: the user no longer has a second factor — request a step-up again` (the TOTP was disabled between the request and the confirmation: the challenge is spent), and `secondFactor.confirmPasskey: the user no longer has a second factor — sign in again`.
 
-**When:** `stepUp.request(user, { via: 'passkey' })` for a user with no passkey (or without an active TOTP).
+**When:** `stepUp.request(user, { via: 'passkey' })` for a user with no passkey, or without an active TOTP while `passkeys.firstFactor` is off.
 **Why:** nothing could answer the challenge, and a code is not silently sent instead.
 **Fix:** for the "no longer has a second factor" form, request a new step-up (or sign in again) with what the user has now. Otherwise offer `stepUp.request(user)` (the app's code) to a user with no passkey, or send them to register one. Read `result.methods` / `passkeys.list(user)` to decide which to offer.
 
