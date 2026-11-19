@@ -64,4 +64,19 @@ describe('instrumentJanus()', () => {
 		const written = JSON.stringify(all);
 		for (const secret of secrets) expect(written).not.toContain(secret);
 	});
+
+	it('traces secondFactor.reseal in a span, writes no log for it, and carries no secret', async () => {
+		const auth = twoFactor();
+		let secret = '';
+		const { spans, logs, all } = await collect(async () => {
+			const { user } = await auth.signUp({ email, password });
+			await auth.verifyEmail.confirm((await auth.verifyEmail.send(user)).token);
+			secret = (await auth.secondFactor.enroll(user)).secret;
+			await auth.secondFactor.reseal({ batch: 10 });
+		});
+		const span = spans.find((one) => one.name === 'janus.secondFactor.reseal');
+		expect(span).toBeDefined();
+		expect(logs.filter((log) => log.name.includes('reseal'))).toEqual([]);
+		expect(JSON.stringify(all)).not.toContain(secret);
+	});
 });
