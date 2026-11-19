@@ -115,7 +115,7 @@ describe('usesPostgres', () => {
 });
 
 describe('changedSince', () => {
-	// Seven git processes in a fresh repository: past bun's 5 s default on a loaded
+	// Ten git processes in a fresh repository: past bun's 5 s default on a loaded
 	// machine, so it gets its own budget.
 	test('a rename across packages lists both paths', async () => {
 		const dir = mkdtempSync(join(tmpdir(), 'affected-'));
