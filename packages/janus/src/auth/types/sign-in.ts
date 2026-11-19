@@ -103,5 +103,22 @@ export interface SecondFactorRequired {
 /** A way to answer a {@link SecondFactorRequired}. */
 export type SecondFactorMethod = 'totp' | 'passkey';
 
+/**
+ * The proof that completed a second factor: the app's code (`'totp'`), a
+ * recovery code (`'recovery'`) or a passkey (`'passkey'`). Unlike
+ * {@link SecondFactorMethod}, which lists what a challenge offers, it names
+ * what was used, so an application can alert on `'recovery'`.
+ */
+export type SecondFactorProof = 'totp' | 'recovery' | 'passkey';
+
+/** A sign-in completed by a second factor, saying which proof completed it. */
+export type SecondFactorSignedIn<
+	U,
+	M extends SecondFactorProof = SecondFactorProof,
+> = SignedIn<U> & {
+	/** The proof used. The session's `amr` is the same for `'totp'` and `'recovery'`. */
+	readonly method: M;
+};
+
 /** What `signIn` answers once a second factor is configured: switch on `status`. */
 export type SignInResult<U> = SignedIn<U> | SecondFactorRequired;

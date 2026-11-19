@@ -82,5 +82,9 @@ export async function recoverWithCode(
 		await emit(context, 'user.recoveryCodeUsed', written, written.updatedAt);
 	}
 	await reportNewDevice(context, signedIn);
-	return { ...signedIn, recoveryCodesLeft: recoveryCodes.length };
+	return {
+		...signedIn,
+		method: 'recovery',
+		recoveryCodesLeft: recoveryCodes.length,
+	};
 }

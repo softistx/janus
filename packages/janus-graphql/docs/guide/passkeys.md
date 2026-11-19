@@ -57,7 +57,7 @@ export const yoga = createYoga({
 | `registerPasskey(challenge: String!, response: String!, name: String!)` | `@authenticated` | `JanusPasskey!`. The core asks for a fresh session |
 | `renamePasskey(credentialId: ID!, name: String!)` | `@authenticated` | `Boolean!`: `false` for a passkey that is not the user's |
 | `removePasskey(credentialId: ID!)` | `@authenticated` | `Boolean!`: whether this call removed it. The core asks for a fresh session |
-| `confirmSecondFactorPasskey(challenge: String!, assertion: String!)` | none | `PasskeySignedIn!`: `token`, `userId`, `expiresAt`, `newDevice` |
+| `confirmSecondFactorPasskey(challenge: String!, assertion: String!)` | none | `PasskeySignedIn!`: `token`, `userId`, `expiresAt`, `newDevice`, `method` (`passkey`) |
 
 `registerPasskey` and `removePasskey` carry no `@fresh`: the core refuses a
 session older than `passkeys.freshWithin` (10 minutes by default) with

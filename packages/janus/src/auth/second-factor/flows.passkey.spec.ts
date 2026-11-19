@@ -25,6 +25,7 @@ describe('secondFactor.confirmPasskey', () => {
 		);
 
 		expect(signedIn.status).toBe('signedIn');
+		expect(signedIn.method).toBe('passkey');
 		expect(signedIn.user.id).toBe(user.id);
 		expect((await auth.authenticate(bearer(signedIn.token)))?.user.id).toBe(
 			user.id,

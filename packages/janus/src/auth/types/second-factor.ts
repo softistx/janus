@@ -6,7 +6,7 @@
  * Part of what `janus()` hands back; `./index` gathers it.
  */
 
-import type { SignedIn, SignInOptions } from './sign-in';
+import type { SecondFactorSignedIn, SignedIn, SignInOptions } from './sign-in';
 import type { UserRef, WriteOptions } from './user';
 
 /** What `secondFactor.enroll` answers: show both, keep neither. */
@@ -53,6 +53,8 @@ export interface SpentRecoveryCode<U> {
 
 /** What `secondFactor.recover` answers: the session, and how many codes are left. */
 export type RecoveredSignIn<U> = SignedIn<U> & {
+	/** Always `'recovery'`: how to tell this sign-in from `confirm`'s `'totp'`. */
+	readonly method: 'recovery';
 	/** The user's recovery codes still unused, this one spent. `0`: regenerate them. */
 	readonly recoveryCodesLeft: number;
 };
@@ -143,7 +145,7 @@ export interface SecondFactorApi<U> {
 			challenge: string,
 			code: string,
 			options?: SignInOptions,
-		): Promise<SignedIn<U>>;
+		): Promise<SecondFactorSignedIn<U, 'totp'>>;
 		/**
 		 * Redeems `signIn`'s challenge with a **recovery code** instead of the
 		 * app's, for a user whose phone is gone, and opens the session. The

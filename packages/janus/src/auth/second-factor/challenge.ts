@@ -8,7 +8,11 @@ import type { UserRecord } from '../port/types';
 import { openSession } from '../sessions';
 import { AMR } from '../sessions/amr';
 import { restartSignInCount } from '../sign-in-attempts';
-import type { SecondFactorRequired, SignedIn, SignInOptions } from '../types';
+import type {
+	SecondFactorRequired,
+	SecondFactorSignedIn,
+	SignInOptions,
+} from '../types';
 import { acceptCode, requireSettings } from './factor';
 import {
 	countAccountCode,
@@ -65,7 +69,7 @@ export function challengeFlows(context: Context, type: ResolvedType, at: At) {
 			challenge: string,
 			code: string,
 			options?: SignInOptions,
-		): Promise<SignedIn<AnyUser>> {
+		): Promise<SecondFactorSignedIn<AnyUser, 'totp'>> {
 			return confirmChallenge(context, type, challenge, code, at, options);
 		},
 	};
@@ -83,7 +87,7 @@ async function confirmChallenge(
 	code: string,
 	at: At,
 	options: SignInOptions | undefined,
-): Promise<SignedIn<AnyUser>> {
+): Promise<SecondFactorSignedIn<AnyUser, 'totp'>> {
 	const where = at('secondFactor.confirm');
 	const device = deviceHint(context, options, where);
 	const opened = await openChallenge(context, type, challenge, where);
@@ -120,5 +124,5 @@ async function confirmChallenge(
 		secondFactorAmr(opened, AMR.appCode),
 	);
 	await reportNewDevice(context, signedIn);
-	return signedIn;
+	return { ...signedIn, method: 'totp' };
 }

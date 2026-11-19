@@ -41,6 +41,7 @@ describe('passkeyResolvers: confirmSecondFactorPasskey', () => {
 		expect(done.body.data?.['confirmSecondFactorPasskey']).toMatchObject({
 			token: null,
 			newDevice: false,
+			method: 'passkey',
 			user: { email },
 		});
 		expect(done.cookies[0]).toStartWith(`${h.auth.cookie.name}=`);

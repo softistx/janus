@@ -82,6 +82,11 @@ type PasskeySignedIn {
 	Whether the session was opened from a device the user had not used.
 	"""
 	newDevice: Boolean!
+	"""
+	`passkey` after `confirmSecondFactorPasskey`, the proof that completed
+	the second factor; null after `passkeySignIn`, a first factor.
+	"""
+	method: String
 }
 
 extend type Query {
