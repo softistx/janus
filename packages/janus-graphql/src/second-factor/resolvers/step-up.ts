@@ -4,7 +4,7 @@ import { rethrown } from '../../errors';
 import { sendNoStore } from '../../renewal';
 import { requestOf } from '../../surface/request';
 import type { SecondFactorResolvers, SecondFactorTypeApi } from '../types';
-import { type Deps, sessionOrDeny } from './deps';
+import { type DepsSource, sessionOrDeny } from './deps';
 
 type Mutations = SecondFactorResolvers['Mutation'];
 
@@ -26,8 +26,9 @@ export function stepUpOf(
  * one through `sendStepUpCode`. Only a session asks: an API key cannot cancel
  * its owner's step-ups.
  */
-export function requestStepUp(deps: Deps): Mutations['requestStepUp'] {
+export function requestStepUp(source: DepsSource): Mutations['requestStepUp'] {
 	return async (_, __, ctx) => {
+		const deps = await source(ctx);
 		const { user } = await sessionOrDeny(deps, ctx);
 		const stepUp = stepUpOf(deps.api, 'requestStepUp');
 		const { sendStepUpCode } = deps.options;
@@ -50,8 +51,9 @@ export function requestStepUp(deps: Deps): Mutations['requestStepUp'] {
 }
 
 /** `confirmStepUp`: the code; the request's session is stamped, and answered with its end. */
-export function confirmStepUp(deps: Deps): Mutations['confirmStepUp'] {
+export function confirmStepUp(source: DepsSource): Mutations['confirmStepUp'] {
 	return async (_, { challenge, code }, ctx) => {
+		const deps = await source(ctx);
 		await sessionOrDeny(deps, ctx);
 		const session = await stepUpOf(deps.api, 'confirmStepUp')
 			.confirm(requestOf(ctx, 'secondFactorResolvers'), challenge, code)

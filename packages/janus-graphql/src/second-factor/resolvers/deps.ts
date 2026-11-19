@@ -13,6 +13,7 @@ import type {
 	Current,
 	SecondFactorAction,
 	SecondFactorAuth,
+	SecondFactorAuthSource,
 	SecondFactorResolversOptions,
 	SecondFactorTypeApi,
 } from '../types';
@@ -25,15 +26,29 @@ export interface Deps {
 	readonly device: DeviceCookieOptions | undefined;
 	readonly freshWithin: Exclude<Duration, number> | undefined;
 	readonly freshMs: number | undefined;
-	readonly options: SecondFactorResolversOptions;
+	readonly options: SecondFactorResolversOptions<
+		SecondFactorAuth,
+		string,
+		never
+	>;
 	/** The request's session; null for no credential and for an API key, which is no session. */
 	session(ctx: Context): Promise<Current | null>;
 	/** `ctx.janus`'s user: for the reads of the viewer's own status. */
 	userOf(ctx: Context): Promise<AnyUser>;
 }
 
-export function depsOf(options: SecondFactorResolversOptions): Deps {
-	const auth: SecondFactorAuth = options.auth;
+/** What `depsOf()` answers: the bound instance serving this request. */
+export type DepsSource = (ctx: Context) => Promise<Deps>;
+
+/**
+ * The instance of each request, bound. A given instance is bound once, at
+ * wiring (a missing surface is a `TypeError` then); a function is asked on
+ * every field, and its answer bound once per instance (a missing surface is
+ * a `TypeError` on that request).
+ */
+export function depsOf(
+	options: SecondFactorResolversOptions<SecondFactorAuth, string, never>,
+): DepsSource {
 	const type: string | undefined = options.type;
 	const only = type === undefined ? {} : { type };
 	const { freshWithin } = options;
@@ -42,7 +57,7 @@ export function depsOf(options: SecondFactorResolversOptions): Deps {
 			"secondFactorResolvers(): freshWithin is a duration with its unit, such as '10m'",
 		);
 	}
-	return {
+	const bind = (auth: SecondFactorAuth): Deps => ({
 		auth,
 		api: apiOf<SecondFactorTypeApi>(auth, type, SURFACE),
 		answerToken: options.answerToken ?? false,
@@ -63,6 +78,25 @@ export function depsOf(options: SecondFactorResolversOptions): Deps {
 				ctx as { readonly janus: { user(): Promise<AnyUser | null> } },
 				type === undefined ? {} : { type },
 			),
+	});
+	const source = options.auth as SecondFactorAuthSource<
+		SecondFactorAuth,
+		Context
+	>;
+	const fixed = typeof source === 'function' ? undefined : bind(source);
+	const chosenBefore = new WeakMap<object, Deps>();
+	return async (ctx) => {
+		if (fixed !== undefined) return fixed;
+		const chosen = await (source as (ctx: Context) => unknown)(ctx);
+		if (chosen === null || chosen === undefined) {
+			throw denial('UNAUTHENTICATED');
+		}
+		const instance = chosen as SecondFactorAuth;
+		const known = chosenBefore.get(instance);
+		if (known !== undefined) return known;
+		const made = bind(instance);
+		chosenBefore.set(instance, made);
+		return made;
 	};
 }
 

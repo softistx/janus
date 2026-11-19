@@ -87,3 +87,12 @@ export interface SecondFactorAuth {
 export type SecondFactorSurface<T extends string> = [T] extends [never]
 	? SecondFactorTypeApi
 	: SecondFactorTypeApi | { readonly [K in T]: SecondFactorTypeApi };
+
+/**
+ * `auth` as `secondFactorResolvers()` takes it: the instance, or a function
+ * of the GraphQL context answering the instance that serves the request
+ * (`null` or `undefined` for none), as `passkeyResolvers()` takes it.
+ */
+export type SecondFactorAuthSource<A, Ctx = { readonly request?: Request }> =
+	| A
+	| ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);

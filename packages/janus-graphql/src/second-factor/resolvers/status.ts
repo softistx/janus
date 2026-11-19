@@ -2,13 +2,14 @@
 
 import { rethrown } from '../../errors';
 import type { SecondFactorResolvers } from '../types';
-import type { Deps } from './deps';
+import type { DepsSource } from './deps';
 
 type Queries = SecondFactorResolvers['Query'];
 
 /** `secondFactor`: whether the factor is active, and the recovery codes left. */
-export function status({ api, userOf }: Deps): Queries['secondFactor'] {
+export function status(source: DepsSource): Queries['secondFactor'] {
 	return async (_, __, ctx) => {
+		const { api, userOf } = await source(ctx);
 		const user = await userOf(ctx);
 		if (user.hasSecondFactor !== true) {
 			return { enabled: false, recoveryCodesLeft: null };
@@ -21,11 +22,11 @@ export function status({ api, userOf }: Deps): Queries['secondFactor'] {
 }
 
 /** `sessionConfirmedUntil`: the session's last proof plus `freshWithin`; null without either. */
-export function sessionConfirmedUntil({
-	session,
-	freshMs,
-}: Deps): Queries['sessionConfirmedUntil'] {
+export function sessionConfirmedUntil(
+	source: DepsSource,
+): Queries['sessionConfirmedUntil'] {
 	return async (_, __, ctx) => {
+		const { session, freshMs } = await source(ctx);
 		if (freshMs === undefined) return null;
 		const current = await session(ctx);
 		if (current === null) return null;

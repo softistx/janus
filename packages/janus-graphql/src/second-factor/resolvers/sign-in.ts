@@ -6,7 +6,7 @@ import { rethrown } from '../../errors';
 import { requestOf } from '../../surface/request';
 import { signedInAnswer } from '../../surface/signed-in';
 import type { AnyUser, SecondFactorResolvers, SignedInOut } from '../types';
-import type { Deps } from './deps';
+import type { Deps, DepsSource } from './deps';
 
 type Mutations = SecondFactorResolvers['Mutation'];
 
@@ -22,9 +22,10 @@ function signedIn(
 
 /** `confirmSecondFactor`: redeems a sign-in's challenge with the app's code. */
 export function confirmSecondFactor(
-	deps: Deps,
+	source: DepsSource,
 ): Mutations['confirmSecondFactor'] {
 	return async (_, { challenge, code }, ctx) => {
+		const deps = await source(ctx);
 		const request = requestOf(ctx, 'secondFactorResolvers');
 		const done = await deps.api.secondFactor
 			.confirm(
@@ -41,9 +42,10 @@ export function confirmSecondFactor(
 
 /** `recoverSecondFactor`: redeems it with a recovery code. */
 export function recoverSecondFactor(
-	deps: Deps,
+	source: DepsSource,
 ): Mutations['recoverSecondFactor'] {
 	return async (_, { challenge, recoveryCode }, ctx) => {
+		const deps = await source(ctx);
 		const request = requestOf(ctx, 'secondFactorResolvers');
 		const done = await deps.api.secondFactor
 			.recover(
