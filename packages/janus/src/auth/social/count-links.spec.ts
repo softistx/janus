@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { createMemoryStores } from '../port/memory';
 import { rejection } from '../../../test/rejection';
 import {
 	adaGoogle,
@@ -7,6 +6,7 @@ import {
 	social,
 	verifiedMember,
 } from '../../../test/social';
+import { createMemoryStores } from '../port/memory';
 
 describe('social.countLinks', () => {
 	it('counts the accounts linked through one provider, and 0 for none', async () => {
@@ -42,10 +42,8 @@ describe('social.countLinks', () => {
 
 	it('refuses a store that cannot count, naming the method', async () => {
 		const stores = createMemoryStores();
-		const { countSocialLinks: _omitted, ...links } = stores.socialLinks as never as Record<
-			string,
-			unknown
-		>;
+		const { countSocialLinks: _omitted, ...links } =
+			stores.socialLinks as never as Record<string, unknown>;
 		const harness = social({
 			store: { ...stores, socialLinks: links as never },
 		});

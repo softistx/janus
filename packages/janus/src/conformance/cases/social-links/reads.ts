@@ -61,18 +61,30 @@ export const socialLinkReadCases: readonly ConformanceCase[] = [
 				accountId: `a-${tag}`,
 			});
 
-			equal(await links.countSocialLinks(provider), 0, 'countSocialLinks of none');
+			equal(
+				await links.countSocialLinks(provider),
+				0,
+				'countSocialLinks of none',
+			);
 			await links.insertSocialLink(first);
 			await links.insertSocialLink(second);
 			await links.insertSocialLink(other);
-			equal(await links.countSocialLinks(provider), 2, 'countSocialLinks of two');
+			equal(
+				await links.countSocialLinks(provider),
+				2,
+				'countSocialLinks of two',
+			);
 			equal(
 				await links.countSocialLinks(provider.toUpperCase()),
 				0,
 				'countSocialLinks compares the provider case-sensitively',
 			);
 			await links.deleteSocialLink(first.userId, provider, first.accountId);
-			equal(await links.countSocialLinks(provider), 1, 'countSocialLinks after a delete');
+			equal(
+				await links.countSocialLinks(provider),
+				1,
+				'countSocialLinks after a delete',
+			);
 		},
 	},
 	{
