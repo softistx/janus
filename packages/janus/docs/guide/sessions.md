@@ -477,7 +477,7 @@ the field existed reads `amr: []`.
 | E-mailed code, magic link | `otp` |
 | Passkey sign-in (user verified) | `hwk`, `user` |
 | App code (TOTP) as second factor or step-up | `otp`, `mfa` |
-| Recovery code as second factor | `otp`, `mfa` |
+| Recovery code as second factor | `rec`, `mfa` |
 | Passkey as second factor or step-up | `hwk`, `user`, `mfa` |
 | Social sign-in | `fed`, plus what the provider's `federatedAmr` grants ([social](social.md)) |
 | `signInProven` | nothing: the proof is yours |
