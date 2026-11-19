@@ -162,6 +162,8 @@ export {
 export type {
 	Approved,
 	ApproveOptions,
+	DenyError,
+	DenyOptions,
 	OAuthApprover,
 	Redirection,
 } from './server/decide';

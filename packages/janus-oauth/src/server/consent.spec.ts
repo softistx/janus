@@ -121,6 +121,41 @@ describe('consent: request, approve, deny', () => {
 		expect(await oauth.request(requestId)).toBeNull();
 	});
 
+	it('deny takes an error: unmet_authentication_requirements with its description, state and iss', async () => {
+		const { oauth, ready } = setup();
+		await ready;
+		const { requestId } = await oauth.authorize(query());
+		const to = new URL(
+			(
+				await oauth.deny(requestId, {
+					error: 'unmet_authentication_requirements',
+					description: 'a second factor is required',
+				})
+			).redirectTo,
+		);
+		expect(to.searchParams.get('error')).toBe(
+			'unmet_authentication_requirements',
+		);
+		expect(to.searchParams.get('error_description')).toBe(
+			'a second factor is required',
+		);
+		expect(to.searchParams.get('state')).toBe('xyz');
+		expect(to.searchParams.get('iss')).toBe(issuer);
+		expect(to.searchParams.has('code')).toBe(false);
+		expect(await oauth.request(requestId)).toBeNull();
+	});
+
+	it('deny refuses an error code an authorization response cannot carry', async () => {
+		const { oauth, ready } = setup();
+		await ready;
+		const { requestId } = await oauth.authorize(query());
+		await expect(
+			// @ts-expect-error not an authorization endpoint error
+			oauth.deny(requestId, { error: 'invalid_grant' }),
+		).rejects.toBeInstanceOf(TypeError);
+		expect(await oauth.request(requestId)).not.toBeNull();
+	});
+
 	describe('the request lapses after 10 minutes', () => {
 		it('is not shown, approved or denied once lapsed', async () => {
 			const { oauth, auth, clock, ready } = setup();

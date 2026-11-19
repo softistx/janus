@@ -22,6 +22,7 @@ import type {
 import type {
 	Approved,
 	ApproveOptions,
+	DenyOptions,
 	OAuthApprover,
 	Redirection,
 } from './decide';
@@ -71,8 +72,8 @@ export interface OAuthServer {
 		requestId: string,
 		options?: ApproveOptions,
 	): Promise<Approved>;
-	/** The user refuses: answers where to redirect, with `access_denied`, `state` and `iss`. */
-	deny(requestId: string): Promise<Redirection>;
+	/** The user refuses: answers where to redirect, with `access_denied` (or `options.error`, e.g. `unmet_authentication_requirements`), `state` and `iss`. A code outside `DenyError` is a `TypeError`. */
+	deny(requestId: string, options?: DenyOptions): Promise<Redirection>;
 	/** The token endpoint's `authorization_code` grant. Throws `OAuthError` (`toJSON()` is the body, `status` the HTTP status); `unauthorized_client` when the client's `grantTypes` leave out `authorization_code`, before the code is spent. */
 	exchangeCode(
 		params: OAuthParams,
