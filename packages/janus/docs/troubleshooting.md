@@ -589,6 +589,9 @@ Also:
 - `sealerFor: purpose must be a well-formed string of 1 to 256 characters`: an empty, longer or badly formed (NUL, lone surrogate) purpose
 - `sealerFor: seal(id, plaintext) takes two strings`: `seal` was called with a non-string
 - `sealerFor: seal(id, plaintext) takes a well-formed id and a non-empty, well-formed plaintext`
+- `signToken: …` / `verifyToken: …`: the same key-list messages, prefixed with the function's name; `signToken: purpose must be a well-formed string of 1 to 256 characters`; `signToken: expiresIn: …` for a duration that is not above zero or not written like `"15m"`
+- `signToken: the payload must be a JSON value`: the payload is `undefined`, a function or a symbol
+- `signToken: the token is over 8 KiB; keep the payload small`: put an id in the payload and look the rest up
 - Warning `JANUS_SEALER_UNKNOWN_KEY` (not an error): `unseal` was given a value sealed with a key id the sealer no longer holds, and answered `null`. Put the key back until every value is sealed again (`needsReseal`). For TOTP secrets, `secondFactor.reseal` seals them again in batches (see Rotating the keys in the second-factor guide).
 
 **When:** `janus({ ..., secondFactor })`, or `sealerFor(keys, purpose)`.

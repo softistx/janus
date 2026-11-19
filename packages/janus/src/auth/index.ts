@@ -131,6 +131,13 @@ export { type PurposeSealer, sealerFor } from './sealer-for';
 export type { SealingKey } from './sealing';
 export { AMR, isMultiFactor } from './sessions/amr';
 export { assertFresh } from './sessions/fresh';
+export {
+	type SignTokenOptions,
+	signToken,
+	type VerifiedToken,
+	type VerifyTokenOptions,
+	verifyToken,
+} from './signed-token';
 export { isReturnTo } from './social/return-to';
 export type { StandardSchemaV1 } from './standard-schema';
 export type {

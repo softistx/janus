@@ -71,7 +71,7 @@ export interface VerifyOptions {
 }
 
 /** One header by its lower-case name, whatever the case of the record's keys. */
-function header(headers: HeadersLike, name: string): string | null {
+export function header(headers: HeadersLike, name: string): string | null {
 	if (headers instanceof Headers) return headers.get(name);
 	const key = Object.keys(headers).find((one) => one.toLowerCase() === name);
 	const value = key === undefined ? undefined : headers[key];
