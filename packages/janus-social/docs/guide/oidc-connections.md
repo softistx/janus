@@ -136,6 +136,22 @@ export async function startFor(email: string) {
 
 It answers `null` for an address that is not one, and for a domain with no connection. It reveals whether a domain has single sign-on, so rate-limit the route that calls it.
 
+### Matching the same domains yourself
+
+An app that keeps its own domain rules (an allowlist, an "SSO required" rule per domain) must read domains exactly as `forEmail` does. The package exports its two helpers, so no copy is needed:
+
+```ts
+import { domainOfEmail, normalizeDomain } from '@softistx/janus-social';
+
+domainOfEmail('Ada@ACME.example.'); // 'acme.example' (lower case, trailing dot dropped)
+domainOfEmail('ada@bücher.example'); // 'xn--bcher-kva.example' (punycode)
+domainOfEmail('not an address'); // null
+normalizeDomain(' ACME.example '); // 'acme.example'
+normalizeDomain('localhost'); // null: a single label is not a mail domain
+```
+
+`normalizeDomain(value)` answers the lower-case ASCII domain, or `null` for anything that is not a plain domain name (an address, a URL, a wildcard, a single label, an IP literal, two trailing dots). `domainOfEmail(address)` answers the normalised domain of an address with exactly one `@`, no whitespace and a non-empty local part, or `null`.
+
 ## E-mail trust
 
 The core links a social sign-in to an existing local account **by e-mail, only when the provider vouches for it**. A tenant controls what its identity provider claims, so a verified claim alone proves little: an administrator of any tenant can assert any address. `emailTrust` says what counts.
