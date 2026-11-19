@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.72.0
+
+### Minor Changes
+
+- [#897](https://github.com/softistx/nxgt-janus/pull/897) [`484100e`](https://github.com/softistx/nxgt-janus/commit/484100eb5b6fd10fc3b7f3278caf9bdf6bf2072b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Resolve social providers at request time: `social.resolveProvider(name)` looks a provider up when a flow starts and again when its callback arrives, for providers kept outside the configuration (a tenant's own identity provider). A name in `providers` of any user type wins without a call to the resolver, a name that fails the provider-name pattern never reaches the resolver, `null` is `SOCIAL_PROVIDER_UNKNOWN`, and a throw (a `StoreFailure` included) propagates untouched. `providers` may be left out when a resolver is given.
+
 ## 0.71.0
 
 ### Minor Changes

@@ -1,5 +1,18 @@
 # @softistx/janus-social
 
+## 0.6.0
+
+### Minor Changes
+
+- [#903](https://github.com/softistx/nxgt-janus/pull/903) [`d683161`](https://github.com/softistx/nxgt-janus/commit/d683161d8222c6bf6b5315d539ba97bec64d12d1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add OIDC connections: upstream OpenID Connect identity providers that your application stores and reads at sign-in, so a tenant's provider can be added, edited or dropped with no restart. `oidcConnections({ source, redirectUri })` answers `{ resolve, forEmail }`: wire `resolve` into `social.resolveProvider` of `@softistx/janus`, and use `forEmail(email)` for home-realm discovery. The record's `revision` is optional, for your own bookkeeping. `checkConnection(record)` validates a record on your admin write path (its errors start with `checkConnection:`; it refuses a `claims` mapping onto a protocol claim name such as `sub` or `nonce`, and domains whose labels are not `a-z`, `0-9` or `-`) and `createMemoryConnections(records)` is a reference `ConnectionSource`; `OidcConnection`, `ConnectionSource`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, `AllowUrl` and `IssuerCacheSetting` are exported.
+  
+  The ID token's signature is always verified, with asymmetric algorithms only (`none` and `HS*` are refused). The e-mail counts per the record's `emailTrust`: `'claimAndDomain'` by default (a true `email_verified` and an address in the connection's `domains`), `'domain'` for providers such as Entra ID, and `'claim'` as a dangerous opt-in. Every URL a tenant names (discovery, token, key set, pushed authorization) must be `https` with a public address; `allowUrl` can only narrow that. Discovery and signing keys are cached per issuer. A malformed stored record is `PROVIDER_ERROR` with the reason `refused` and one process warning (`JANUS_SOCIAL_CONNECTION_REFUSED`). The e-mail must be in the ID token: there is no userinfo fallback yet. The presets are unchanged. See the OIDC connections guide.
+
+### Patch Changes
+
+- Updated dependencies [[`484100e`](https://github.com/softistx/nxgt-janus/commit/484100eb5b6fd10fc3b7f3278caf9bdf6bf2072b)]:
+  - @softistx/janus@0.72.0
+
 ## 0.5.2
 
 ### Patch Changes
