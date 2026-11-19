@@ -120,10 +120,10 @@ export function passkeys() {
 	passkeyResolvers({ auth: (ctx: { host: string }) => ctx.host });
 
 	// 53. A `signInGuard` that is not a function.
-	// @ts-expect-error — `signInGuard` is `(user, ctx) => void | Promise<void>`.
 	passkeyResolvers({
 		auth: withFirstFactor,
 		firstFactor: true,
+		// @ts-expect-error — `signInGuard` is `(user, ctx) => void | Promise<void>`.
 		signInGuard: 'no',
 	});
 }
