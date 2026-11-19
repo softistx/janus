@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import * as oauth from 'oauth4webapi';
-import { GuardError } from './guard-error';
 import {
 	answer,
 	DISCOVERY,
 	ISSUER,
 	metadata,
 	serversOver,
-} from './server.fixtures';
+} from '../../test/issuer';
+import { GuardError } from '../guard-error';
 
 /**
  * The 256 KiB cap is chosen by `url.href`. A document that writes the same URL

@@ -53,6 +53,12 @@ export interface ResolvedType {
 export interface ResolvedConfig {
 	readonly single: boolean;
 	readonly types: ReadonlyMap<string, ResolvedType>;
+	/**
+	 * Every provider name configured in `providers` by any user type. Links are
+	 * keyed by (provider, accountId) across the instance, so a resolver may
+	 * never answer one of these names, for any type.
+	 */
+	readonly staticProviderNames: ReadonlySet<string>;
 	readonly tokenTtlMs: {
 		readonly verifyEmail: number;
 		readonly resetPassword: number;

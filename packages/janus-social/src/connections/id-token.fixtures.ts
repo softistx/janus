@@ -2,11 +2,6 @@
 
 import { expect } from 'bun:test';
 import { SocialError } from '@softistx/janus';
-import { approved, FLOW } from '../../test/oidc-server';
-import { type ExchangeFlow, redeem } from '../code-exchange';
-import { clientAuth } from '../transport';
-import type { IdTokenPolicy } from './id-token';
-import { idTokenSteps } from './id-token-steps';
 import {
 	answer,
 	DISCOVERY,
@@ -14,7 +9,13 @@ import {
 	JWKS,
 	metadata,
 	serversOver,
-} from './server.fixtures';
+} from '../../test/issuer';
+import { signWith } from '../../test/jwt';
+import { approved, FLOW } from '../../test/oidc-server';
+import { type ExchangeFlow, redeem } from '../code-exchange';
+import { clientAuth } from '../transport';
+import type { IdTokenPolicy } from './id-token';
+import { idTokenSteps } from './id-token-steps';
 
 export const CLIENT = 'client-1';
 export const SECRET = 'SECRET-client-secret';
@@ -58,27 +59,13 @@ export const ALGORITHMS: Record<
 	EdDSA: ['ed', { name: 'Ed25519' }],
 };
 
-const b64 = (input: string | ArrayBuffer): string =>
-	Buffer.from(
-		typeof input === 'string' ? input : new Uint8Array(input),
-	).toString('base64url');
-
-/** A JWT signed by `key` with `alg`'s parameters; `header` and `claims` are written as given. */
-export async function sign(
+/** A JWT signed by the named key with `alg`'s parameters; `header` and `claims` are written as given. */
+export const sign = (
 	key: KeyName,
 	params: AlgorithmIdentifier | EcdsaParams,
 	header: Record<string, unknown>,
 	claims: Record<string, unknown>,
-): Promise<string> {
-	const head = b64(JSON.stringify(header));
-	const body = b64(JSON.stringify(claims));
-	const signature = await crypto.subtle.sign(
-		params,
-		KEYS[key].privateKey,
-		new TextEncoder().encode(`${head}.${body}`),
-	);
-	return `${head}.${body}.${b64(signature)}`;
-}
+): Promise<string> => signWith(KEYS[key].privateKey, params, header, claims);
 
 /** The public JWK a key set publishes for `key` under `kid`. */
 export async function publicJwk(key: KeyName, kid: string, alg: string) {

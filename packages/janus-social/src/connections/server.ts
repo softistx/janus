@@ -1,6 +1,6 @@
 /**
  * The authorization server of a connection: its discovered metadata and the
- * way to check a signature against its keys. S5 (the ID token) calls this.
+ * way to check a signature against its keys, for the ID token checks.
  */
 
 import { type Clock, systemClock } from '@softistx/janus';
@@ -22,7 +22,11 @@ import type { OidcConnection } from './types';
 import type { AllowUrl } from './url-policy';
 
 export interface ServerOptions {
-	/** The `fetch` to call once a request passes the guard; the global one when absent. */
+	/**
+	 * The `fetch` to call once a request passes the guard; the global one when
+	 * absent. It must honour `init.redirect` (the guard sends `'manual'`) and
+	 * `init.signal` (the guard's timeout), like the platform's.
+	 */
 	readonly fetch?: SocialFetch;
 	/** Milliseconds per request, body included. Default 10 000. */
 	readonly timeout?: number;
@@ -62,6 +66,16 @@ export interface ConnectionServer {
 export type ConnectionServers = (
 	connection: Pick<OidcConnection, 'issuer'>,
 ) => Promise<ConnectionServer>;
+
+/** What WebCrypto throws for a published key it cannot import or use. */
+function isMalformedKey(failure: unknown): boolean {
+	return (
+		failure instanceof DOMException &&
+		(failure.name === 'DataError' ||
+			failure.name === 'NotSupportedError' ||
+			failure.name === 'OperationError')
+	);
+}
 
 /** Margin added to the request timeout before a pending lookup stops being shared. */
 const PENDING_MARGIN_MS = 5_000;
@@ -110,9 +124,17 @@ export function connectionServers(
 				as,
 				http: sizedHttp,
 				verifySignature: (ref) =>
-					inStep('the ID token signature', () =>
-						oauth.validateApplicationLevelSignature(as, ref, keys),
-					),
+					inStep('the ID token signature', async () => {
+						try {
+							await oauth.validateApplicationLevelSignature(as, ref, keys);
+						} catch (failure) {
+							// A key the provider published that WebCrypto cannot import is its fault, not a network one.
+							if (isMalformedKey(failure)) {
+								throw providerError('the ID token signature', 'refused');
+							}
+							throw failure;
+						}
+					}),
 			};
 		});
 	};

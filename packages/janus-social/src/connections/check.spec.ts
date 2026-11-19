@@ -89,6 +89,26 @@ describe('checkConnection', () => {
 		expect(refusal({ revision: 1.5 })).toContain('"revision"');
 	});
 
+	test('takes a record without a revision, and writes none in', () => {
+		const { revision: _dropped, ...bare } = record;
+		const checked = checkConnection(bare);
+		expect('revision' in checked).toBe(false);
+	});
+
+	test.each([
+		'sub',
+		'iss',
+		'aud',
+		'azp',
+		'nonce',
+		'at_hash',
+		'acr',
+		'amr',
+		'auth_time',
+	])('refuses a claim mapping onto the protocol claim %s', (name) => {
+		expect(refusal({ claims: { email: name } })).toContain('protocol claim');
+	});
+
 	test('refuses domains that are not domain names, and empty ones', () => {
 		expect(refusal({ domains: ['a@acme.test'] })).toContain('"domains"');
 		expect(refusal({ domains: ['*.acme.test'] })).toContain('"domains"');
@@ -199,6 +219,9 @@ describe('checkConnection', () => {
 		'a-.acme.test',
 		'1.2.3.4',
 		'a_b.acme.test',
+		'ac%6de.test',
+		'ac me.test',
+		'acme!.test',
 	])('refuses the domain %s', (domain) => {
 		expect(refusal({ domains: [domain] })).toContain('"domains"');
 	});

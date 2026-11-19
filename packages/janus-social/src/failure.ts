@@ -13,7 +13,7 @@ import {
 	UnsupportedOperationError,
 	WWWAuthenticateChallengeError,
 } from 'oauth4webapi';
-import { GuardError } from './connections/guard-error';
+import { GuardError } from './guard-error';
 
 type Reason = 'denied' | 'refused' | 'unreachable';
 
@@ -70,7 +70,9 @@ function classify(step: string, failure: unknown): SocialError {
 	if (failure instanceof GuardError) {
 		return providerError(
 			step,
-			failure.code === 'dns' ? 'unreachable' : 'refused',
+			failure.code === 'dns' || failure.code === 'server-error'
+				? 'unreachable'
+				: 'refused',
 			scrubbed(failure),
 		);
 	}

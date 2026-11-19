@@ -2,6 +2,7 @@
 
 import type { SocialProvider } from '@softistx/janus';
 import { createOidcProvider } from '../oidc-engine';
+import { DEFAULT_SCOPES } from './check';
 import { connectionIdentity } from './claims';
 import type { IdTokenPolicy } from './id-token';
 import { idTokenSteps } from './id-token-steps';
@@ -49,7 +50,7 @@ export function connectionProvider(
 ): SocialProvider {
 	const policy = policyOf(connection);
 	idTokenSteps(policy, async () => {}); // wiring errors surface here, not on a request
-	const scopes = connection.scopes ?? [];
+	const scopes = connection.scopes ?? DEFAULT_SCOPES;
 	return createOidcProvider({
 		credentials: {
 			clientId: connection.client.id,

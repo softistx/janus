@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { fixedClock } from '@softistx/janus';
-import { rejection } from '../../test/oidc-server';
 import {
 	answer,
 	DISCOVERY,
@@ -8,7 +7,8 @@ import {
 	metadata,
 	reasonOf,
 	serversOver,
-} from './server.fixtures';
+} from '../../test/issuer';
+import { rejection } from '../../test/oidc-server';
 
 const found = (over: Record<string, unknown> = {}) => ({
 	[DISCOVERY]: answer(metadata(over)),

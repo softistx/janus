@@ -12,13 +12,16 @@
  * reads only keys of the issuer's JWKS, takes only an Ed25519 key for `EdDSA`,
  * and refuses an RSA key under 2048 bits.
  *
- * **This module adds**: the `alg` is one of the connection's pinned list
- * *before* any key is fetched (the metadata cannot widen it); `iss` equals the
+ * **This module adds**: the `alg` is one of the connection's accepted list
+ * *before* any key is fetched, so the metadata cannot widen it: the pinned
+ * algorithm, else the intersection of `RS256`, `PS256`, `ES256` and `EdDSA`
+ * with what the metadata lists (`RS256` when it lists none); `iss` equals the
  * connection's issuer byte for byte; `azp`, when present, equals the client id
- * even with one audience; `iat` is at most the tolerance in the future (30 s,
- * 300 s at most); `sub` is a non-empty string of 255 characters or fewer;
- * `at_hash`, when present, matches the access token; and a connection's fixed
- * step-up is held by the token's `acr` and `auth_time`.
+ * even with one audience; `iat` is at most 30 s in the future (the one clock
+ * tolerance, shared with `exp` and `nbf`); `sub` is a non-empty string of 255
+ * characters or fewer; `at_hash`, when present, matches the access token; and
+ * a connection's fixed step-up is held by the token's `acr` and `auth_time`.
+ * No claim is trusted before the signature holds: the checks run in that order.
  *
  * Every refusal is `PROVIDER_ERROR` with reason `refused`, its `cause`
  * naming the check (`{ check: 'iat' }`) and never a token, a claim or a key.
@@ -33,10 +36,8 @@ import { type FixedStepUp, holdsStepUp } from '../step-up';
 import { atHashMatches } from './at-hash';
 import { CONNECTION_ALGORITHMS, type ConnectionAlgorithm } from './types';
 
-/** Seconds of clock skew allowed on `exp`, `nbf` and `iat`, when the connection sets none. */
-export const DEFAULT_CLOCK_TOLERANCE = 30;
-/** The most a connection may set; more is refused at wiring. */
-export const MAX_CLOCK_TOLERANCE = 300;
+/** Seconds of clock skew allowed on `exp`, `nbf` and `iat`: fixed, not a setting. */
+export const CLOCK_TOLERANCE = 30;
 /** The algorithms a connection that pins none accepts. */
 export const DEFAULT_ALGORITHMS: readonly ConnectionAlgorithm[] = [
 	'RS256',
@@ -53,8 +54,6 @@ export interface IdTokenPolicy {
 	readonly clientId: string;
 	/** `client.idTokenSignedResponseAlg`: the one algorithm, when pinned. */
 	readonly algorithm?: ConnectionAlgorithm | undefined;
-	/** Seconds, 0 to 300; 30 when absent. */
-	readonly clockTolerance?: number | undefined;
 	readonly stepUp?: FixedStepUp | undefined;
 	/** Epoch milliseconds; `Date.now()` when absent (oauth4webapi reads it too). */
 	readonly now?: (() => number) | undefined;
@@ -65,17 +64,6 @@ export function refused(check: string): SocialError {
 	return providerError('the ID token', 'refused', { check });
 }
 
-/** The tolerance in seconds; a `TypeError` at wiring unless it is an integer from 0 to 300. */
-export function toleranceOf(value: number | undefined): number {
-	if (value === undefined) return DEFAULT_CLOCK_TOLERANCE;
-	if (!Number.isInteger(value) || value < 0 || value > MAX_CLOCK_TOLERANCE) {
-		throw new TypeError(
-			`clockTolerance must be a whole number of seconds from 0 to ${MAX_CLOCK_TOLERANCE}`,
-		);
-	}
-	return value;
-}
-
 /** The algorithms the connection accepts: its pinned one, else {@link DEFAULT_ALGORITHMS}. */
 export function algorithmsOf(
 	pinned: ConnectionAlgorithm | undefined,
@@ -83,7 +71,7 @@ export function algorithmsOf(
 	if (pinned === undefined) return DEFAULT_ALGORITHMS;
 	if (!CONNECTION_ALGORITHMS.includes(pinned)) {
 		throw new TypeError(
-			'idTokenSignedResponseAlg is not an accepted algorithm',
+			'oidcConnections: "client.idTokenSignedResponseAlg" is not an accepted algorithm',
 		);
 	}
 	return [pinned];
@@ -118,7 +106,6 @@ export function checkAlgorithm(
 export function checkClaims(
 	claims: oauth.IDToken,
 	policy: IdTokenPolicy,
-	tolerance: number,
 	nowSeconds: number,
 ): void {
 	if (claims.iss !== policy.issuer) throw refused('iss');
@@ -131,7 +118,7 @@ export function checkClaims(
 		throw refused('azp');
 	}
 	if (typeof iat !== 'number' || !Number.isFinite(iat)) throw refused('iat');
-	if (iat > nowSeconds + tolerance) throw refused('iat');
+	if (iat > nowSeconds + CLOCK_TOLERANCE) throw refused('iat');
 }
 
 /** `at_hash`, when the token carries one; absent is accepted (the code flow makes it optional). */

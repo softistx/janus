@@ -1,6 +1,7 @@
 /** An OpenID Connect server on the fake: discovery, JWKS and a token endpoint. */
 
 import { type Call, type Fake, type Handler, json } from './fake-provider';
+import { signWith } from './jwt';
 
 /** The values the core derives for a flow (and no step-up), fixed for the specs. */
 export const FLOW = {
@@ -41,26 +42,18 @@ const stranger = await generate();
 /** Which key signs an ID token: the published one or the stranger. */
 export type Signer = 'published' | 'stranger';
 
-function b64(input: string | ArrayBuffer): string {
-	return Buffer.from(
-		typeof input === 'string' ? input : new Uint8Array(input),
-	).toString('base64url');
-}
-
 /** An RS256 JWT with `claims`, signed by the fixture key (`/jwks` publishes it). */
-export async function signJwt(
+export function signJwt(
 	claims: Record<string, unknown>,
 	signer: Signer = 'published',
 	index = 0,
 ): Promise<string> {
-	const head = b64(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
-	const body = b64(JSON.stringify(claims));
-	const signature = await crypto.subtle.sign(
-		'RSASSA-PKCS1-v1_5',
+	return signWith(
 		(signer === 'published' ? (keys[index] ?? key) : stranger).privateKey,
-		new TextEncoder().encode(`${head}.${body}`),
+		'RSASSA-PKCS1-v1_5',
+		{ alg: 'RS256', kid: 'k1', typ: 'JWT' },
+		claims,
 	);
-	return `${head}.${body}.${b64(signature)}`;
 }
 
 /** What a spec tunes on the server it started. */

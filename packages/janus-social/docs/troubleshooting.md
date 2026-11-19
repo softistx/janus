@@ -317,9 +317,9 @@ Through the core, `complete` fails as `PROVIDER_ERROR` (`complete: the provider 
 
 ## OIDC connections
 
-Records are checked by `checkConnection` (and by `createMemoryConnections`, which calls it); a record with several problems throws **one** `TypeError` with one line per problem, so read every line. Messages name a field and never a value. `"scopes"`, `"pushedAuthorization"`, `"dpop"`, `"acrValues"` and `"maxAge"` of a record read as in the [wiring entries](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces) above, with `oidcConnection:` in front. The `oidcConnections(...)` options are checked at construction.
+Records are checked by `checkConnection` (and by `createMemoryConnections`, which calls it); a record with several problems throws **one** `TypeError` with one line per problem, so read every line. Messages name a field and never a value. `"scopes"`, `"pushedAuthorization"`, `"dpop"`, `"acrValues"` and `"maxAge"` of a record read as in the [wiring entries](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces) above, with `checkConnection:` in front. The `oidcConnections(...)` options are checked at construction.
 
-### `oidcConnection: the record must be an object`
+### `checkConnection: the record must be an object`
 
 `TypeError`.
 
@@ -327,7 +327,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** your table answered an empty or mistyped row.
 **Fix:** pass the parsed record; do not pass a JSON string.
 
-### `oidcConnection: "id" must match /^[a-z][a-z0-9-]{0,31}$/`
+### `checkConnection: "id" must match /^[a-z][a-z0-9-]{0,31}$/`
 
 `TypeError`.
 
@@ -335,7 +335,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** `id` is the provider name the sign-in URL and the links carry: lowercase letters, digits and `-`, starting with a letter, at most 32 characters.
 **Fix:** rename it before any account is linked; never rename it afterwards.
 
-### `oidcConnection: "<key>" is not a known field`
+### `checkConnection: "<key>" is not a known field`
 
 `TypeError`.
 
@@ -343,7 +343,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** an unknown key is refused so that a typo does not silently disable a setting (`emailtrust`, `domain`, `idTokenAlg`).
 **Fix:** fix the spelling; the keys are `id`, `issuer`, `client`, `domains`, `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`.
 
-### `oidcConnection: "issuer" must be an https URL`
+### `checkConnection: "issuer" must be an https URL`
 
 `TypeError`.
 
@@ -351,7 +351,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** discovery is read from it, and `http` is never allowed.
 **Fix:** write the issuer as the provider's discovery document states it.
 
-### `oidcConnection: "issuer" must have no query, fragment or credentials`
+### `checkConnection: "issuer" must have no query, fragment or credentials`
 
 `TypeError`.
 
@@ -359,7 +359,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** the issuer is compared byte for byte with the one the discovery document names.
 **Fix:** use the bare issuer URL.
 
-### `oidcConnection: "issuer" must be written with a lowercase https scheme and host`
+### `checkConnection: "issuer" must be written with a lowercase https scheme and host`
 
 `TypeError`.
 
@@ -367,7 +367,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** the stored text is what discovery must repeat, and the provider writes it in lowercase.
 **Fix:** lowercase the scheme and host; keep the path as the provider states it.
 
-### `oidcConnection: "issuer" must have no empty, "." or ".." path segment`
+### `checkConnection: "issuer" must have no empty, "." or ".." path segment`
 
 `TypeError`.
 
@@ -375,7 +375,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** a path the URL parser would rewrite would never equal the issuer the document names.
 **Fix:** remove the segment; a single trailing slash is allowed only if the provider's issuer has it.
 
-### `oidcConnection: "client" must be an object`
+### `checkConnection: "client" must be an object`
 
 `TypeError`.
 
@@ -383,7 +383,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** the record has no client registration.
 **Fix:** give `client: { id, secret }`.
 
-### `oidcConnection: "client.id" must be a non-empty string`
+### `checkConnection: "client.id" must be a non-empty string`
 
 `TypeError`.
 
@@ -391,7 +391,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** a value was not set, usually a secret read from an unset variable.
 **Fix:** set it; the secret is never printed.
 
-### `oidcConnection: "client.authentication" must be 'post' or 'basic'`
+### `checkConnection: "client.authentication" must be 'post' or 'basic'`
 
 `TypeError`.
 
@@ -399,7 +399,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** only those two methods are supported.
 **Fix:** use `'post'` or `'basic'`, or leave it out to follow the server's list.
 
-### `oidcConnection: "client.idTokenSignedResponseAlg" must be one of RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384, ES512, EdDSA (never none or HS*)`
+### `checkConnection: "client.idTokenSignedResponseAlg" must be one of RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384, ES512, EdDSA (never none or HS*)`
 
 `TypeError`.
 
@@ -407,7 +407,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** the ID token's signature is verified with the issuer's public keys, so symmetric and unsigned tokens are refused.
 **Fix:** pin an asymmetric algorithm the provider uses, or leave it out.
 
-### `oidcConnection: "domains" must be an array of e-mail domains`
+### `checkConnection: "domains" must be an array of e-mail domains`
 
 `TypeError`.
 
@@ -415,7 +415,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** the domains are what make an address trusted and what home-realm discovery reads.
 **Fix:** give an array of strings.
 
-### `oidcConnection: "domains" holds a value that is not a domain name`
+### `checkConnection: "domains" holds a value that is not a domain name`
 
 `TypeError`.
 
@@ -423,7 +423,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** only a domain name can own an address.
 **Fix:** write the bare domain (`acme.example`); Unicode names are converted to punycode.
 
-### `oidcConnection: "domains" must not be empty unless emailTrust is 'claim'`
+### `checkConnection: "domains" must not be empty unless emailTrust is 'claim'`
 
 `TypeError`.
 
@@ -431,7 +431,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** the trust policy needs a domain an address can belong to.
 **Fix:** add the customer's domain (proved by them), or choose `'claim'` knowing [its risk](#oidcconnection-emailtrust-must-be-claimanddomain-domain-or-claim).
 
-### `oidcConnection: "emailTrust" must be 'claimAndDomain', 'domain' or 'claim'`
+### `checkConnection: "emailTrust" must be 'claimAndDomain', 'domain' or 'claim'`
 
 `TypeError`.
 
@@ -439,7 +439,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** only three policies exist.
 **Fix:** see [e-mail trust](guide/oidc-connections.md#e-mail-trust). `'claim'` lets a tenant claim any address.
 
-### `oidcConnection: "claims" must be an object`
+### `checkConnection: "claims" must be an object`
 
 `TypeError`.
 
@@ -447,7 +447,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** the field is mistyped.
 **Fix:** give `{ email?, emailVerified?, name?, picture? }`, or leave it out.
 
-### `oidcConnection: "claims.<key>" is not a claim that can be mapped`
+### `checkConnection: "claims.<key>" is not a claim that can be mapped`
 
 `TypeError`.
 
@@ -455,21 +455,29 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** `accountId` is always `sub`; nothing else is mapped.
 **Fix:** remove it.
 
-### `oidcConnection: "stepUp" must be an object`
+### `checkConnection: "claims.<key>" must not name a protocol claim (...)`
 
 `TypeError`.
 
-**When:** `stepUp` is not an object (its `acrValues` and `maxAge` errors read as [`oidcStepUp`'s](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces) with `oidcConnection:` in front).
+**When:** `claims.email`, `claims.name` and the like name one of `sub`, `iss`, `aud`, `azp`, `nonce`, `at_hash`, `acr`, `amr` or `auth_time`.
+**Why:** those claims describe the token, not the visitor; mapping one to the e-mail would let a token's own fields speak for the person.
+**Fix:** map a claim the provider fills with the person's data (`email`, `mail`, `preferred_username`).
+
+### `checkConnection: "stepUp" must be an object`
+
+`TypeError`.
+
+**When:** `stepUp` is not an object (its `acrValues` and `maxAge` errors read as [`oidcStepUp`'s](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces) with `checkConnection:` in front).
 **Why:** the field is mistyped.
 **Fix:** give `{ acrValues?, maxAge? }`.
 
-### `oidcConnection: "revision" must be a non-empty string or a non-negative integer`
+### `checkConnection: "revision" must be a non-empty string or a non-negative integer when given`
 
 `TypeError`.
 
-**When:** `revision` is absent, empty, negative or fractional.
-**Why:** a revision tells caches the record changed.
-**Fix:** bump a counter (or write a version string) on every edit.
+**When:** `revision` is present and is empty, negative, fractional or of another type. An absent `revision` is fine.
+**Why:** it is your own bookkeeping, and `janus-social` does not read it; a malformed one is still refused so the record stays clean.
+**Fix:** write a counter or a version string, or leave it out.
 
 ### `createMemoryConnections: duplicate id "<id>"`
 

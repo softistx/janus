@@ -70,3 +70,22 @@ export const noRedirect = oidcConnections({ source });
 
 // @ts-expect-error — home-realm discovery takes an e-mail address, not an object
 export const wrongEmail = facade.forEmail({ email: 'ada@acme.test' });
+
+export const stringDomains: OidcConnection = {
+	...record,
+	// @ts-expect-error — domains is a list, not a string
+	domains: 'acme.test',
+};
+
+export const flagRevision: OidcConnection = {
+	...record,
+	// @ts-expect-error — a revision is a string or a number
+	revision: true,
+};
+
+// A record without a revision still compiles: it is optional bookkeeping.
+const { revision: _bookkeeping, ...withoutRevision } = record;
+export const noRevision: OidcConnection = withoutRevision;
+
+// @ts-expect-error — the facade has no `forget`: it caches nothing per record
+export const forgotten = facade.forget('acme');

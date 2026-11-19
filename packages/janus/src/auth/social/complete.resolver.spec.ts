@@ -9,6 +9,7 @@ import {
 } from '../../../test/social';
 import { resolved } from '../../../test/social-resolver';
 
+import { SocialError } from '../../errors/janus-error';
 import { packFlow, unpackFlow } from './flow-cookie-value';
 
 describe('social.complete with a resolved provider', () => {
@@ -129,6 +130,35 @@ describe('social.complete with a resolved provider: more flows', () => {
 		expect(acme.exchanged).toHaveLength(0);
 	});
 
+	it('lets a PROVIDER_ERROR of the resolver at complete carry the returnTo, the flow spent', async () => {
+		let down = false;
+		const { auth, acme } = resolved({
+			lookup: async () => {
+				if (down) throw providerError();
+				return acme.provider;
+			},
+		});
+		const start = await auth.social.start({
+			provider: 'acme',
+			returnTo: '/home',
+		});
+		down = true;
+
+		expect(
+			await rejection(
+				auth.social.complete({
+					callback: callbackOf(start, 'c1'),
+					flow: start.flow,
+				}),
+			),
+		).toMatchObject({
+			code: 'PROVIDER_ERROR',
+			reason: 'unreachable',
+			returnTo: '/home',
+			flowSpent: true,
+		});
+	});
+
 	it('never asks the resolver for a name the cookie was edited to', async () => {
 		const { auth, asked } = resolved({
 			lookup: async (name) => fakeProvider(name).provider,
@@ -150,3 +180,9 @@ describe('social.complete with a resolved provider: more flows', () => {
 		expect(asked).toEqual([]);
 	});
 });
+
+function providerError() {
+	return new SocialError('PROVIDER_ERROR', 'the connection: unreachable', {
+		reason: 'unreachable',
+	});
+}

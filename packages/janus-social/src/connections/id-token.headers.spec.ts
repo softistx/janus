@@ -6,6 +6,7 @@ import {
 	setSystemTime,
 	test,
 } from 'bun:test';
+import { b64json } from '../../test/jwt';
 import {
 	ALGORITHMS,
 	baseClaims,
@@ -26,8 +27,6 @@ const BAD_SIGNATURE = 'OAUTH_INVALID_RESPONSE';
 const BAD_KEY = 'OAUTH_KEY_SELECTION_FAILED';
 const rs256 = ALGORITHMS['RS256']?.[1] ?? { name: 'RSASSA-PKCS1-v1_5' };
 const rig = (over: Partial<Rig> = {}): Rig => ({ ...defaults(), ...over });
-const b64 = (value: unknown) =>
-	Buffer.from(JSON.stringify(value)).toString('base64url');
 /** An RS256 token signed by `key`; `header` is merged over `alg` and `kid`. */
 const token = (
 	header: Record<string, unknown> = {},
@@ -100,7 +99,7 @@ describe('ID token header: parameters that name a key or change the format', () 
 
 	test('a five-part JWE is refused', async () => {
 		const idToken = [
-			b64({ alg: 'RSA-OAEP', enc: 'A256GCM', cty: 'JWT' }),
+			b64json({ alg: 'RSA-OAEP', enc: 'A256GCM', cty: 'JWT' }),
 			'a',
 			'b',
 			'c',

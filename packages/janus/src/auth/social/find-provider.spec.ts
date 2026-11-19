@@ -8,7 +8,10 @@ import { findProvider } from './find-provider';
 const google = fakeProvider('google').provider;
 const acme = fakeProvider('acme').provider;
 
-function socialOf(resolveProvider: SocialProviderResolver | null) {
+function socialOf(
+	resolveProvider: SocialProviderResolver | null,
+	others: readonly string[] = [],
+) {
 	const asked: string[] = [];
 	const social: ResolvedSocial = {
 		providers: new Map([['google', google]]),
@@ -22,46 +25,56 @@ function socialOf(resolveProvider: SocialProviderResolver | null) {
 		signUp: false,
 		freshWithinMs: 600_000,
 	};
-	return { social, asked };
+	const names = new Set(['google', ...others]);
+	return { social, asked, names };
 }
 
 describe('findProvider', () => {
 	it('answers null for a type without social', async () => {
-		expect(await findProvider(null, 'google')).toBeNull();
+		expect(await findProvider(null, 'google', new Set())).toBeNull();
 	});
 
 	it('lets a static provider win without asking the resolver', async () => {
-		const { social, asked } = socialOf(async () => acme);
+		const { social, asked, names } = socialOf(async () => acme);
 
-		expect(await findProvider(social, 'google')).toBe(google);
+		expect(await findProvider(social, 'google', names)).toBe(google);
 		expect(asked).toEqual([]);
 	});
 
 	it('asks the resolver for a name the map lacks', async () => {
-		const { social, asked } = socialOf(async () => acme);
+		const { social, asked, names } = socialOf(async () => acme);
 
-		expect(await findProvider(social, 'acme')).toBe(acme);
+		expect(await findProvider(social, 'acme', names)).toBe(acme);
 		expect(asked).toEqual(['acme']);
 	});
 
+	it('never asks the resolver for a name another user type configures statically', async () => {
+		const { social, asked, names } = socialOf(async () => acme, ['github']);
+
+		expect(await findProvider(social, 'github', names)).toBeNull();
+		expect(asked).toEqual([]);
+	});
+
 	it('answers null when there is no resolver', async () => {
-		expect(await findProvider(socialOf(null).social, 'acme')).toBeNull();
+		expect(
+			await findProvider(socialOf(null).social, 'acme', new Set()),
+		).toBeNull();
 	});
 
 	it.each(['Acme', '1acme', '', 'acme_corp', 'a'.repeat(33), '../acme'])(
 		'never lets the name %p reach the resolver',
 		async (name) => {
-			const { social, asked } = socialOf(async () => acme);
+			const { social, asked, names } = socialOf(async () => acme);
 
-			expect(await findProvider(social, name)).toBeNull();
+			expect(await findProvider(social, name, names)).toBeNull();
 			expect(asked).toEqual([]);
 		},
 	);
 
 	it('answers null for the resolver’s null', async () => {
-		const { social } = socialOf(async () => null);
+		const { social, names } = socialOf(async () => null);
 
-		expect(await findProvider(social, 'acme')).toBeNull();
+		expect(await findProvider(social, 'acme', names)).toBeNull();
 	});
 
 	it.each([
@@ -69,9 +82,9 @@ describe('findProvider', () => {
 		['an object with no calls', {}],
 		['a string', 'acme'],
 	])('refuses %s as a provider, with a TypeError', async (_, answer) => {
-		const { social } = socialOf(async () => answer as never);
+		const { social, names } = socialOf(async () => answer as never);
 
-		expect(await rejection(findProvider(social, 'acme'))).toBeInstanceOf(
+		expect(await rejection(findProvider(social, 'acme', names))).toBeInstanceOf(
 			TypeError,
 		);
 	});
@@ -80,10 +93,10 @@ describe('findProvider', () => {
 		const failure = new StoreFailure('connections down', {
 			cause: null,
 		});
-		const { social } = socialOf(async () => {
+		const { social, names } = socialOf(async () => {
 			throw failure;
 		});
 
-		expect(await rejection(findProvider(social, 'acme'))).toBe(failure);
+		expect(await rejection(findProvider(social, 'acme', names))).toBe(failure);
 	});
 });

@@ -85,8 +85,12 @@ export interface OidcConnection extends OidcSecurityOptions {
 	readonly claims?: ClaimNames;
 	/** Held on every sign-in through this connection. */
 	readonly stepUp?: FixedStepUp;
-	/** Changed on every edit of the record, so a cache knows it is stale. */
-	readonly revision: string | number;
+	/**
+	 * For your own bookkeeping (a version of the stored row, say);
+	 * `janus-social` does not read it, since a record is read again on every
+	 * resolve. A non-empty string or a non-negative integer when given.
+	 */
+	readonly revision?: string | number;
 }
 
 /**

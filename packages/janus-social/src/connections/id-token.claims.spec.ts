@@ -6,6 +6,7 @@ import {
 	setSystemTime,
 	test,
 } from 'bun:test';
+import { ISSUER } from '../../test/issuer';
 import {
 	CLIENT,
 	defaults,
@@ -14,7 +15,6 @@ import {
 	type Rig,
 	refusal,
 } from './id-token.fixtures';
-import { ISSUER } from './server.fixtures';
 
 beforeEach(() => setSystemTime(new Date(NOW * 1000)));
 afterEach(() => setSystemTime());
@@ -103,26 +103,12 @@ describe('exp and nbf, with the default tolerance of 30 s', () => {
 		await accepted({ nbf: NOW + 30 });
 		expect(await refused({ nbf: NOW + 31 })).toBe(TIMESTAMP);
 	});
-
-	test('with a tolerance of 0, exp equal to now is refused and one second more is accepted', async () => {
-		expect(await refused({ exp: NOW }, { clockTolerance: 0 })).toBe(TIMESTAMP);
-		await accepted({ exp: NOW + 1 }, { clockTolerance: 0 });
-	});
 });
 
 describe('iat', () => {
 	test('30 s in the future is accepted, 31 s is refused', async () => {
 		await accepted({ iat: NOW + 30 });
 		expect(await refused({ iat: NOW + 31 })).toBe('iat');
-	});
-
-	test('the tolerance moves the line: 0 refuses a second ahead, 300 takes five minutes', async () => {
-		await accepted({ iat: NOW }, { clockTolerance: 0 });
-		expect(await refused({ iat: NOW + 1 }, { clockTolerance: 0 })).toBe('iat');
-		await accepted({ iat: NOW + 300 }, { clockTolerance: 300 });
-		expect(await refused({ iat: NOW + 301 }, { clockTolerance: 300 })).toBe(
-			'iat',
-		);
 	});
 
 	test('a missing or non-number iat is refused', async () => {
@@ -132,29 +118,5 @@ describe('iat', () => {
 
 	test('a far-past iat is not a failure by itself: exp bounds the token', async () => {
 		await accepted({ iat: NOW - 86_400, exp: NOW + 60 });
-	});
-});
-
-describe('the tolerance at wiring', () => {
-	test('above 300 s, negative, fractional or not a number is a TypeError, named and without a value', async () => {
-		for (const clockTolerance of [
-			301,
-			-1,
-			1.5,
-			Number.NaN,
-			Number.POSITIVE_INFINITY,
-		]) {
-			const error = await exchange(defaults(), { clockTolerance }).catch(
-				(e: unknown) => e,
-			);
-			expect(error).toBeInstanceOf(TypeError);
-			expect((error as Error).message).toContain('clockTolerance');
-			expect((error as Error).message).not.toContain(String(clockTolerance));
-		}
-	});
-
-	test('0 and 300 are accepted', async () => {
-		await accepted({}, { clockTolerance: 0 });
-		await accepted({}, { clockTolerance: 300 });
 	});
 });

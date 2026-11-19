@@ -1,14 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { publicDns } from '../../test/issuer';
 import { DEFAULT_MAX_BYTES, LARGE_MAX_BYTES } from './body-limit';
 import { guardedFetch } from './guarded-fetch';
-import {
-	fake,
-	json,
-	ok,
-	publicDns,
-	refusal,
-	URL_OK,
-} from './guarded-fetch.fixtures';
+import { fake, json, ok, refusal, URL_OK } from './guarded-fetch.fixtures';
 
 describe('guardedFetch answers', () => {
 	test('refuses every 3xx', async () => {
@@ -23,6 +17,43 @@ describe('guardedFetch answers', () => {
 			const guarded = guardedFetch({ fetch, resolveHost: publicDns });
 			expect((await refusal(guarded(URL_OK))).code).toBe('redirect');
 		}
+	});
+
+	test('a 5xx with a non-JSON body is a server error, not a content-type refusal', async () => {
+		for (const status of [500, 502, 503]) {
+			const { fetch } = fake(
+				() =>
+					new Response('<html>bad gateway</html>', {
+						status,
+						headers: { 'content-type': 'text/html' },
+					}),
+			);
+			const guarded = guardedFetch({ fetch, resolveHost: publicDns });
+			expect((await refusal(guarded(URL_OK))).code).toBe('server-error');
+		}
+	});
+
+	test('a response that arrives after the timeout has its body cancelled', async () => {
+		let cancelled = false;
+		const fetch = async () => {
+			await new Promise((resolve) => setTimeout(resolve, 60));
+			return new Response(
+				new ReadableStream({
+					cancel() {
+						cancelled = true;
+					},
+				}),
+				{ headers: { 'content-type': 'application/json' } },
+			);
+		};
+		const guarded = guardedFetch({
+			fetch,
+			resolveHost: publicDns,
+			timeout: 10,
+		});
+		await expect(guarded(URL_OK)).rejects.toBeDefined();
+		await new Promise((resolve) => setTimeout(resolve, 120));
+		expect(cancelled).toBe(true);
 	});
 
 	test('refuses a non-JSON content type or none, accepts +json', async () => {

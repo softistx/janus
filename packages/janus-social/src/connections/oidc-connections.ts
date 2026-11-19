@@ -24,7 +24,11 @@ export interface OidcConnectionsOptions {
 	 * all connections. `https`, or `http` on a loopback host.
 	 */
 	readonly redirectUri: string;
-	/** The `fetch` to call once a request passes the URL guard; the global one when absent. */
+	/**
+	 * The `fetch` to call once a request passes the URL guard; the global one
+	 * when absent. It must honour `init.redirect` (the guard sends `'manual'`
+	 * and refuses any 3xx) and `init.signal` (the guard's timeout).
+	 */
 	readonly fetch?: SocialFetch;
 	/** Milliseconds per request, body included. Default 10 000. */
 	readonly timeout?: number;
@@ -55,12 +59,6 @@ export interface OidcConnections {
 	 * `email`, or `null` (unknown domain, or not an address).
 	 */
 	forEmail(email: string): Promise<string | null>;
-	/**
-	 * Kept for compatibility, and a no-op: nothing is kept per connection
-	 * (every `resolve` reads the record and builds the provider again), and
-	 * the discovery cache is per issuer and expires on its own (1 hour).
-	 */
-	forget(id: string): void;
 }
 
 /** The facade, with the DNS resolver of the guard replaceable (specs only). */
@@ -123,7 +121,6 @@ export function createConnections(
 				? found['id']
 				: null;
 		},
-		forget: () => {},
 	};
 }
 

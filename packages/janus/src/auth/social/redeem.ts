@@ -20,6 +20,7 @@ import {
 	type FlowValues,
 	sameText,
 } from './flow-secret';
+import { callResolver } from './provider-call';
 
 /** A flow redeemed: whose it is, what it asked for, and what the provider is given. */
 export interface Redeemed {
@@ -107,7 +108,18 @@ export async function redeemFlow(
 
 	const type = context.config.types.get(meta.type);
 	const provider =
-		type === undefined ? null : await findProvider(type.social, meta.provider);
+		type === undefined
+			? null
+			: await callResolver(
+					() =>
+						findProvider(
+							type.social,
+							meta.provider,
+							context.config.staticProviderNames,
+						),
+					meta.provider,
+					{ returnTo: meta.returnTo },
+				);
 	if (type === undefined || provider === null) {
 		throw unknownProvider(meta.provider, where, {
 			returnTo: meta.returnTo,

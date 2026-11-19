@@ -1688,7 +1688,7 @@ interface SocialLink { provider: string; accountId: string; email: string | null
   application's name for each provider (lowercase letters, digits and `-`,
   starting with a letter, at most 32) to its `SocialProvider`. `resolveProvider(name)` (`SocialProviderResolver`, answering `Promise<SocialProvider | null>`)
   looks up a provider kept outside the configuration, at `start`, `link` and
-  `complete`: a name in `providers` wins, a name that fails the pattern never
+  `complete`: a name in `providers` (of any user type) wins, a name that fails the pattern never
   reaches it, `null` is `SOCIAL_PROVIDER_UNKNOWN`, a throw propagates untouched
   (see the social guide). `providers` may then be left out. `signUp(profile)`
   answers the fields of a new user, whose e-mail must be the provider's; absent or
@@ -2226,10 +2226,11 @@ or `TOKEN_EXPIRED`.
 ## Traps
 
 **A provider resolved at request time is looked up on every `start` and `complete`.**
-`social.resolveProvider(name)` is called each time, so read from a cache, not
-from the database on every call; a throw (a `StoreFailure`) reaches the caller
+`social.resolveProvider(name)` is called each time, so keep it cheap (read one record,
+cache what is slow); a throw (a `StoreFailure`) reaches the caller
 as it is, never as an unknown provider, and at the callback it forces the user to
-restart, since the flow is spent before the lookup. Answer the provider for
+restart, since the flow is spent before the lookup. A name another user type
+configures statically never reaches it. Answer the provider for
 exactly the name asked: one provider for every name merges accounts across
 connections. Never reuse a name for another identity
 provider while links to it exist: the link is keyed by the name, so the new
@@ -2889,7 +2890,7 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and forty-four plausible mistakes, three hundred and forty-four refused at compile time — and
+**Three hundred and forty-five plausible mistakes, three hundred and forty-five refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2900,7 +2901,7 @@ the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (one hundred and ninety-six, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (nineteen, on `auth.social`: a `social` block with neither providers nor a resolver, a `resolveProvider` that answers a name or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twenty, on `auth.social`: a `social` block with neither providers nor a resolver, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

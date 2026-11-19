@@ -92,8 +92,8 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 | `oidcStepUp(options)` | the credentials, the tenant's `issuer`, optional `acrValues`, `maxAge`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; with `acrValues` or `maxAge`, the ID token's `acr` and `auth_time` must prove them |
 | `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true |
 | `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
-| `oidcConnections(options)` | the `source` (a `ConnectionSource`), `redirectUri`, optional `fetch`, `timeout`, `allowUrl`, `cache`, `clock` | `{ resolve, forEmail, forget }`: `resolve(name)` answers a provider built from the stored record (`null` when absent), for `social.resolveProvider`; `forEmail(email)` is home-realm discovery (the connection id owning the address's domain, or `null`); `forget(id)` is a documented no-op kept for compatibility, since nothing is kept per connection. The account is `sub`; the e-mail counts per the record's `emailTrust`; the ID token's signature is always verified |
-| `checkConnection(record)` | an `OidcConnection` (`id`, `issuer`, `client`, `domains`, `revision`, optional `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`) | the record, normalised. For your admin write path: it throws one `TypeError` listing every problem, never a secret; it refuses an unknown key, a malformed domain (empty or over-long label, `_`, an IP literal) and an issuer that is not written canonically (lowercase scheme and host, no empty, `.` or `..` segment) |
+| `oidcConnections(options)` | the `source` (a `ConnectionSource`), `redirectUri`, optional `fetch`, `timeout`, `allowUrl` (an `AllowUrl`), `cache` (an `IssuerCacheSetting`), `clock` | `{ resolve, forEmail }`: `resolve(name)` answers a provider built from the stored record (`null` when absent), for `social.resolveProvider`; `forEmail(email)` is home-realm discovery (the connection id owning the address's domain, or `null`); nothing is kept per connection. The account is `sub`; the e-mail counts per the record's `emailTrust`; the ID token's signature is always verified |
+| `checkConnection(record)` | an `OidcConnection` (`id`, `issuer`, `client`, `domains`, optional `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`) | the record, normalised. For your admin write path: it throws one `TypeError` listing every problem, never a secret; it refuses an unknown key, a malformed domain (empty or over-long label, a character outside `a-z`, `0-9` and `-`, an IP literal) and an issuer that is not written canonically (lowercase scheme and host, no empty, `.` or `..` segment) |
 | `createMemoryConnections(records)`, types `ConnectionSource`, `OidcConnection`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, and the list `CONNECTION_ALGORITHMS` | the records; the read-only port (`findConnection`, `findConnectionByDomain`; `null` is absent, a throw is a failure) | a reference source for specs and examples; you implement the port over your own table |
 
 ```ts
@@ -314,6 +314,14 @@ used. A revoked key stays trusted for up to 5 minutes.
 document whose `_endpoint` or `_uri` members (those two included) fail the URL policy, so a
 tenant cannot point your server at a private address through a metadata field.
 
+**OIDC connections: map `email` only to a claim the identity provider controls.** The mapped
+claim becomes the account's e-mail; a claim the visitor can edit at the provider (a free-text
+profile field) lets them claim any address. Keep the default `email` unless you know the
+provider fills the other one itself.
+
+**OIDC connections: `picture` is any URL the provider sends**, `javascript:` included. Check
+the scheme (`https:`) before putting it in an `<img src>` or a link.
+
 **OIDC connections: no userinfo fallback in this version.** The e-mail must be in the ID token
 (the `email` scope, and the claim the provider sends); a follow-up with an opt-in field is
 planned ([roadmap](docs/roadmap.md)).
@@ -339,7 +347,7 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Twenty-nine plausible mistakes, twenty-nine refused at compile time.**
+**Thirty-two plausible mistakes, thirty-two refused at compile time.**
 `test/types/presets.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (each preset as a `SocialProvider` under
 `social.providers`, the global `fetch` and a plain function as `fetch`): a
@@ -350,10 +358,11 @@ missing secret, a missing `redirectUri`, `oidcProvider` without an `issuer`,
 `emailVerified`, and, for `pushedAuthorization` and `dpop`: an unknown mode,
 `dpop: false`, an algorithm other than `ES256` or `EdDSA`, and either option on
 `google`, `microsoft`, `github` and `oauth2Provider` (eleven in all).
-`test/types/connections.ts` adds eight: five for the OIDC connection record (a missing
-`issuer`, the algorithms `none` and `HS256`, an unknown `emailTrust`, and a source
-answering `undefined`), and three for `oidcConnections`: a missing `source`, a missing
-`redirectUri` and an e-mail given as an object.
+`test/types/connections.ts` adds eleven: seven for the OIDC connection record (a missing
+`issuer`, the algorithms `none` and `HS256`, an unknown `emailTrust`, `domains` given as a
+string, a `revision` of the wrong type, and a source answering `undefined`), and four for
+`oidcConnections`: a missing `source`, a missing `redirectUri`, an e-mail given as an object
+and a `forget` that no longer exists.
 
 ## Licence
 

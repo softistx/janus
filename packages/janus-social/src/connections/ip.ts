@@ -108,6 +108,9 @@ export function publicV6(g: readonly number[]): boolean {
 	if (g0 === 0x2002) return publicV4(embedded(g1, g2));
 	if (g0 === 0x2001 && g1 === 0) return false; // Teredo
 	if (g0 === 0x2001 && g1 === 0xdb8) return false; // documentation
+	if (g0 === 0x2001 && g1 === 2 && g2 === 0) return false; // benchmarking 2001:2::/48
+	if (g0 === 0x2001 && (g1 & 0xfff0) === 0x10) return false; // ORCHID 2001:10::/28
+	if (g0 === 0x2001 && (g1 & 0xfff0) === 0x20) return false; // ORCHIDv2 2001:20::/28
 	if (g0 === 0x100 && g1 === 0 && g2 === 0 && g3 === 0) return false; // discard
 	if ((g0 & 0xfe00) === 0xfc00) return false; // ULA fc00::/7
 	if ((g0 & 0xffc0) === 0xfe80) return false; // link-local fe80::/10

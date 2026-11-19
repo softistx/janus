@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { fixedClock, SocialError } from '@softistx/janus';
-import { rejection } from '../../test/oidc-server';
-import { connectionServers } from './server';
 import {
 	answer,
 	DISCOVERY,
@@ -9,7 +7,9 @@ import {
 	metadata,
 	reasonOf,
 	serversOver,
-} from './server.fixtures';
+} from '../../test/issuer';
+import { rejection } from '../../test/oidc-server';
+import { connectionServers } from './server';
 
 describe('connectionServers guard', () => {
 	test('a resolver that never answers ends at the timeout, and the issuer works again after the cooldown', async () => {

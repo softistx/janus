@@ -151,6 +151,7 @@ OAuth 2.1 authorization server add-on for @softistx/janus: the OAuthStore port t
   - `node_modules/@softistx/janus-oauth/docs/guide/device.md`: Device authorization (RFC 8628)
   - `node_modules/@softistx/janus-oauth/docs/guide/dpop.md`: DPoP: sender-constrained tokens (RFC 9449)
   - `node_modules/@softistx/janus-oauth/docs/guide/endpoints.md`: Endpoints and MCP
+  - `node_modules/@softistx/janus-oauth/docs/guide/events.md`: Events
   - `node_modules/@softistx/janus-oauth/docs/guide/graphql.md`: GraphQL
   - `node_modules/@softistx/janus-oauth/docs/guide/issuers.md`: Several issuers in one process
   - `node_modules/@softistx/janus-oauth/docs/guide/jwt.md`: JWT access tokens
@@ -243,7 +244,7 @@ Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub and
 
 ## @softistx/janus-telemetry
 
-Observability for @softistx/janus on @softistx/telemetry: a span per flow and per permission check, and the security events worth an audit trail — never a login, an e-mail, a password, a session token, a one-time token or a session id
+Observability for @softistx/janus on @softistx/telemetry: a span per flow, per permission check and per OAuth endpoint, and the security events worth an audit trail — never a login, an e-mail, a password, a session token, a one-time token or a session id
 
 - Entry points: `@softistx/janus-telemetry`
 - Peers: `@softistx/telemetry` `>=0.3.0 <1`, `@softistx/janus` `^`, `typescript` `^6.0.3 || ^7.0.0`

@@ -1,7 +1,7 @@
 /** What an answer may be: JSON, and no larger than a cap. */
 
+import { GuardError } from '../guard-error';
 import { untilAborted } from './abort';
-import { GuardError } from './guard-error';
 
 /** Bytes an answer may hold when the caller names no other cap. */
 export const DEFAULT_MAX_BYTES = 64 * 1024;
