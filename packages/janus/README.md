@@ -2183,6 +2183,21 @@ const { options, challenge, expiresAt } = await auth.passkeys.signInOptions();
 const { user, session, token } = await auth.passkeys.signIn(challenge, response, { device });
 ```
 
+A policy that must refuse some users (an e-mail domain that signs in through
+SSO) goes in `guard`, which runs once the assertion verified and before the
+passkey's use is recorded or any session opens, so a refusal leaves no token
+and no cookie to revoke:
+
+```ts
+await auth.passkeys.signIn(challenge, response, {
+	guard: (user) => {
+		if (String(user.email).endsWith('@acme-sso.example.com')) {
+			throw new Error('Use SSO'); // thrown as it is; nothing was opened
+		}
+	},
+});
+```
+
 A refused assertion is `CREDENTIALS_INVALID` with `reason: 'passkey'` (for
 your logs, never a body); a bad, spent or lapsed challenge is a `TOKEN_*` error; no TOTP is asked.
 `signInOptions` is anonymous and stores a token per call: rate-limit it. A type
@@ -2883,7 +2898,7 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and forty-six plausible mistakes, three hundred and forty-six refused at compile time — and
+**Three hundred and forty-seven plausible mistakes, three hundred and forty-seven refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per

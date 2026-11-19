@@ -45,6 +45,17 @@ export function passkeyResolvers<
 	const source = options.auth as PasskeyAuthSource<PasskeyAuth, Context>;
 	const type: string | undefined = options.type;
 	const device = options.device === true ? {} : options.device;
+	if (
+		options.signInGuard !== undefined &&
+		typeof options.signInGuard !== 'function'
+	) {
+		throw new TypeError('passkeyResolvers: signInGuard must be a function.');
+	}
+	if (options.signInGuard !== undefined && firstFactor !== true) {
+		throw new TypeError(
+			'passkeyResolvers: signInGuard guards passkeySignIn, which needs firstFactor: true.',
+		);
+	}
 	const bind = binder(type, firstFactor === true);
 	// An instance is bound once, at wiring; a function is asked on every field.
 	const fixed = typeof source === 'function' ? undefined : bind(source);
@@ -52,6 +63,7 @@ export function passkeyResolvers<
 	const deps: Deps = {
 		answerToken,
 		device,
+		signInGuard: options.signInGuard as Deps['signInGuard'],
 		bound: async (ctx) => {
 			if (fixed !== undefined) return fixed;
 			const chosen = await (source as (ctx: Context) => unknown)(ctx);

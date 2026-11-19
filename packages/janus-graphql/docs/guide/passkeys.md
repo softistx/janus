@@ -145,6 +145,22 @@ await gql(
 
 The session cookie, `answerToken` and `device` work as for `confirmSecondFactorPasskey` above. One attempt per challenge: an assertion the core refuses is `CREDENTIALS_INVALID`, 401, and a missing, spent or lapsed challenge is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or `TOKEN_EXPIRED`; ask for new options each time. A user whose account is inactive is `USER_INACTIVE`, and `EMAIL_UNVERIFIED` follows `password.requireVerifiedEmail`.
 
+## Refusing a sign-in by policy
+
+`passkeyResolvers({ auth, firstFactor: true, signInGuard })` runs `signInGuard(user, ctx)` on `passkeySignIn` once the assertion verified, **before the session, its cookie and the device token exist** and before the passkey's use is recorded. Throw to refuse: a `GraphQLError` is answered as it is, so nothing has to be revoked and the browser holds no cookie.
+
+```ts
+passkeyResolvers({
+	auth,
+	firstFactor: true,
+	signInGuard: (user, ctx) => {
+		if (isSsoOnly(user)) throw new GraphQLError('Use SSO', { extensions: { code: 'SSO_REQUIRED' } });
+	},
+});
+```
+
+It runs after the core's `USER_INACTIVE` and `EMAIL_UNVERIFIED` refusals, so only a holder of the passkey reaches it. It needs `@softistx/janus` with the `guard` option of `passkeys.signIn`.
+
 ## One auth instance per request
 
 `auth` may be a function of the GraphQL context, as `useJanus({ auth })` allows, for a server that builds one `janus()` instance per tenant:

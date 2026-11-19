@@ -171,6 +171,7 @@ export type {
 	PasskeyRegistrationOptions,
 	PasskeySignInApi,
 	PasskeySignInChallenge,
+	PasskeySignInOptions,
 	PasskeysApi,
 	PasswordApi,
 	PreparedCode,

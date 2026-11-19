@@ -2,12 +2,12 @@
 
 import { CredentialError } from '../../errors/janus-error';
 import type { ResolvedType } from '../config';
-import { type AnyUser, type Context, findRecord } from '../context';
+import { type AnyUser, type Context, findRecord, toUser } from '../context';
 import { deviceHint, reportNewDevice } from '../devices';
 import { spendOneTime, unknownOneTime } from '../one-time';
 import { openSession } from '../sessions';
 import { AMR } from '../sessions/amr';
-import type { SignedIn, SignInOptions } from '../types';
+import type { PasskeySignInOptions, SignedIn } from '../types';
 import { refuseAfterPassword } from '../users/sign-in';
 import { checkAssertion, credentialIdOf } from './assert';
 import { SIGN_IN_ADDRESS } from './sign-in-options';
@@ -21,6 +21,9 @@ import { requireFirstFactor } from './wiring';
  * required. The user's state is refused only once the assertion verified, so
  * only a holder is told, and before the use is recorded.
  *
+ * The `guard` option runs last of the refusals, once the assertion verified
+ * and before the use is recorded or a session opened.
+ *
  * No TOTP code is asked: a verified passkey is the whole proof, whether or
  * not the user holds a TOTP.
  */
@@ -30,13 +33,14 @@ export async function signInWithPasskey(
 	given: {
 		readonly challenge: unknown;
 		readonly response: unknown;
-		readonly options: SignInOptions | undefined;
+		readonly options: PasskeySignInOptions<AnyUser> | undefined;
 	},
 	where: string,
 ): Promise<SignedIn<AnyUser>> {
 	// Before anything is spent: a wiring mistake costs the visitor nothing.
 	const { store } = requireFirstFactor(context, where);
 	const device = deviceHint(context, given.options, where);
+	const guard = guardOf(given.options, where);
 	const challenge = given.challenge;
 	if (typeof challenge !== 'string' || challenge === '') {
 		throw unknownOneTime(where, 'challenge');
@@ -82,7 +86,11 @@ export async function signInWithPasskey(
 			assertion: given.response,
 			expectedChallenge: challenge,
 			requireUserVerified: true,
-			beforeRecord: async () => refuseAfterPassword(type, record, where),
+			beforeRecord: async () => {
+				refuseAfterPassword(type, record, where);
+				// Your policy, with nothing opened or recorded yet.
+				await guard?.(toUser(record));
+			},
 		},
 		where,
 	);
@@ -98,6 +106,18 @@ export async function signInWithPasskey(
 	);
 	await reportNewDevice(context, signedIn);
 	return signedIn;
+}
+
+/** The `guard` option, or `undefined`; a `TypeError` for a value that is not a function. */
+function guardOf(
+	options: PasskeySignInOptions<AnyUser> | undefined,
+	where: string,
+): ((user: AnyUser) => void | Promise<void>) | undefined {
+	const guard = options?.guard;
+	if (guard !== undefined && typeof guard !== 'function') {
+		throw new TypeError(`${where}: options.guard must be a function`);
+	}
+	return guard;
 }
 
 /** The user handle a browser's assertion carries, or `null` when it has none. */

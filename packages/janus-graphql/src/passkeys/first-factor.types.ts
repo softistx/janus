@@ -17,7 +17,10 @@ export interface PasskeyFirstFactorTypeApi {
 		signIn(
 			challenge: string,
 			response: unknown,
-			options?: { readonly device?: string | null },
+			options?: {
+				readonly device?: string | null;
+				readonly guard?: (user: AnyUser) => void | Promise<void>;
+			},
 		): Promise<SignedIn<AnyUser>>;
 	};
 }

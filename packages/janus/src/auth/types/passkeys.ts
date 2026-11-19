@@ -50,6 +50,22 @@ export interface PasskeyRegistrationOptions {
 	readonly expiresAt: Date;
 }
 
+/**
+ * What `passkeys.signIn` takes besides the credentials: the options of every
+ * sign-in, and a `guard` of your policy.
+ */
+export interface PasskeySignInOptions<U> extends SignInOptions {
+	/**
+	 * Runs once the assertion verified and the user is known, **before the
+	 * passkey's use is recorded and before any session exists**: throw to
+	 * refuse (an e-mail domain that must sign in through SSO). What is thrown
+	 * is rethrown as it is; nothing is opened, so no token and no cookie
+	 * exist to revoke. It runs after the built-in `USER_INACTIVE` and
+	 * `EMAIL_UNVERIFIED` refusals, so only a holder of the passkey reaches it.
+	 */
+	readonly guard?: (user: U) => void | Promise<void>;
+}
+
 /** What `passkeys.signInOptions` answers. */
 export interface PasskeySignInChallenge {
 	/**
@@ -163,7 +179,7 @@ export interface PasskeyFirstFactorApi<U> {
 		signIn(
 			challenge: string,
 			response: unknown,
-			options?: SignInOptions,
+			options?: PasskeySignInOptions<U>,
 		): Promise<SignedIn<U>>;
 	};
 }
