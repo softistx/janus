@@ -82,14 +82,14 @@ export const acme: OidcConnection = {
 | `client.authentication` | `'post' \| 'basic'` | what the server lists | How the secret reaches the token endpoint |
 | `client.idTokenSignedResponseAlg` | `ConnectionAlgorithm` | the intersection of `RS256`, `PS256`, `ES256`, `EdDSA` with what the metadata lists (`RS256` when it lists none) | Pins the one algorithm the ID token must use |
 | `scopes` | `string[]` | `['openid', 'email', 'profile']` | `openid` is always added |
-| `domains` | `string[]` | required | The e-mail domains this connection is the sign-in of, **verified by your application**. Lowercased and converted to punycode. May be empty only with `emailTrust: 'claim'` |
+| `domains` | `string[]` | required | The e-mail domains this connection is the sign-in of, **verified by your application**. Lowercased and converted to punycode; every label is `a-z`, `0-9` or `-` (no `%`, `_` or other character). Ownership is checked on `checkConnection`'s output. May be empty only with `emailTrust: 'claim'` |
 | `emailTrust` | `'claimAndDomain' \| 'domain' \| 'claim'` | `'claimAndDomain'` | See [e-mail trust](#e-mail-trust) |
-| `claims` | `{ email?, emailVerified?, name?, picture? }` | the standard names | The ID token claims that fill the identity. `accountId` is always `sub` |
+| `claims` | `{ email?, emailVerified?, name?, picture? }` | the standard names | The ID token claims that fill the identity. `accountId` is always `sub`. A protocol claim name (`sub`, `iss`, `aud`, `azp`, `nonce`, `at_hash`, `acr`, `amr`, `auth_time`) is refused |
 | `stepUp` | `{ acrValues?, maxAge? }` | absent | Held on every sign-in through this connection, as [`oidcStepUp`](oidc-step-up.md) |
 | `pushedAuthorization`, `dpop` | as [PAR and DPoP](par-dpop.md) | as there | Per connection |
 | `revision` | `string \| number` | absent | Optional, for your own bookkeeping; `janus-social` does not read it |
 
-An unknown key is refused, so a typo never silently disables a setting. The ID token's signature is always verified, with the key set the issuer publishes; `none` and the `HS*` algorithms cannot be written and are refused if a stored record holds them.
+An unknown key is refused, so a typo never silently disables a setting. The ID token's clock tolerance is pinned at 30 seconds (`exp`, `nbf`, `iat`); there is no option. The ID token's signature is always verified, with the key set the issuer publishes; `none` and the `HS*` algorithms cannot be written and are refused if a stored record holds them.
 
 ## Checking a record before it is stored
 
