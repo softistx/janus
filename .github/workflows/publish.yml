@@ -47,18 +47,12 @@ jobs:
         run: |
           git fetch origin develop
           git merge-base --is-ancestor "$GITHUB_SHA" origin/develop
-      # The install still reads the other @softistx peers from npm.softistx.com
-      # (bunfig.toml), hence the read token; it installs with --frozen-lockfile.
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       - name: Build packages
         run: bun run build
       - name: Verify the artifacts
         run: bun run verify:artifacts
-        env:
-          NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
       # `scripts/publish.ts` hands `bun publish` a throwaway bunfig holding
       # $NPM_TOKEN (the softistx org secret; no `environment:`).
       # CHANGESETS_OUTPUT collects one `git-tag` event per version published
@@ -109,8 +103,6 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       # The JSON goes through env, never into the command line.
       - name: Close the issues this release fixed
         continue-on-error: true

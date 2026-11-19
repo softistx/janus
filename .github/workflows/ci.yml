@@ -33,8 +33,6 @@ jobs:
     # Everything at once measures about 3 minutes plus the install and, cold,
     # the Redis build; past 20, it is hung.
     timeout-minutes: 20
-    env:
-      NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -44,8 +42,6 @@ jobs:
           fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
-        with:
-          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
       # The Biome bun.lock resolved, as `bun run fix` runs it locally: one
       # version, the one biome.json's $schema names, and never `latest`.
       - name: Lint code

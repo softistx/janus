@@ -198,32 +198,12 @@ describe('latestOf', () => {
 		);
 	});
 
-	test('reads a @softistx package from npm.softistx.com dist-tags, with the token', async () => {
-		const saved = process.env['NPM_REGISTRY_TOKEN'];
-		process.env['NPM_REGISTRY_TOKEN'] = 'tok';
-		const spy = answer({ 'dist-tags': { latest: '0.27.0' } });
-		try {
-			expect(await latestOf('@softistx/mongo')).toBe('0.27.0');
-			expect(spy).toHaveBeenCalledWith(
-				'https://npm.softistx.com/@softistx%2fmongo',
-				{ headers: { authorization: 'Bearer tok' } },
-			);
-		} finally {
-			if (saved === undefined) delete process.env['NPM_REGISTRY_TOKEN'];
-			else process.env['NPM_REGISTRY_TOKEN'] = saved;
-		}
-	});
-
-	test('throws for a @softistx package when NPM_REGISTRY_TOKEN is not set', async () => {
-		const saved = process.env['NPM_REGISTRY_TOKEN'];
-		delete process.env['NPM_REGISTRY_TOKEN'];
-		try {
-			await expect(latestOf('@softistx/mongo')).rejects.toThrow(
-				'NPM_REGISTRY_TOKEN is not set for @softistx/mongo',
-			);
-		} finally {
-			if (saved !== undefined) process.env['NPM_REGISTRY_TOKEN'] = saved;
-		}
+	test('reads a @softistx package from npmjs too, with no token', async () => {
+		const spy = answer({ version: '0.27.0' });
+		expect(await latestOf('@softistx/mongo')).toBe('0.27.0');
+		expect(spy).toHaveBeenCalledWith(
+			'https://registry.npmjs.org/@softistx%2fmongo/latest',
+		);
 	});
 
 	test('throws when the registry does not answer 2xx, rather than calling it current', async () => {

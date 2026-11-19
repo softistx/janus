@@ -302,19 +302,19 @@ them needs no token and no scope mapping. A 401 or 404 means something still
 sends the request elsewhere. The causes, in the order to check them:
 
 - **A stale `@softistx` scope.** A `bunfig.toml` `[install.scopes]` entry or an
-  `.npmrc` line mapping `@softistx` to another registry (with a token that is
-  unset or expired) sends every `@softistx` request there. Remove the entry
-  and the packages resolve from registry.npmjs.org:
+  `.npmrc` line mapping `@softistx` to another registry (a retired private
+  one, with a token that is unset or expired) sends every `@softistx` request
+  there. Remove the entry and the packages resolve from registry.npmjs.org:
 
   ```toml
   # delete this from bunfig.toml
   [install.scopes]
-  "@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
+  "@softistx" = { url = "https://registry.example.test/", token = "$REGISTRY_TOKEN" }
   ```
 
 - **The lockfile still names another registry.** A `bun.lock` entry whose
   tarball URL is `https://npm.pkg.github.com/download/…` or
-  `https://npm.softistx.com/…` keeps installing from there. Check
+  a private registry's URL keeps installing from there. Check
   `grep -c "npm.pkg.github.com\|npm.softistx.com" bun.lock`; when it is not 0,
   delete those entries (or the lockfile) and run `bun install` again so they
   re-resolve from registry.npmjs.org.

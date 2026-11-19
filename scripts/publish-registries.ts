@@ -1,8 +1,7 @@
 /**
  * The registry `scripts/publish.ts` publishes to: registry.npmjs.org, and
  * nothing else (owner, 2026-11-19; it replaces the 30 days of dual publishing
- * to npm.softistx.com and GitHub Packages). Installs keep reading
- * npm.softistx.com through `bunfig.toml`; that is a consumer concern, not ours.
+ * to npm.softistx.com and GitHub Packages).
  */
 
 import { rmSync, writeFileSync } from 'node:fs';
@@ -156,11 +155,8 @@ const bunRun: Run = async (command, cwd) => {
 /**
  * `bun publish` to one registry, with `publishConfig.registry` pointed at it
  * for the call. The scope's token comes from a throwaway bunfig read through
- * `--config`, because Bun sends the `@softistx` scope token of the bunfig it
- * loads to whichever registry is targeted: with the repository's own bunfig
- * (the npm.softistx.com read token) the publish would send that token to npmjs.
- * The bunfig holds `$<ENV>`, never the token, and is removed afterwards, also
- * on an interrupt. Nothing is written to `~/.npmrc`.
+ * `--config`. The bunfig holds `$<ENV>`, never the token, and is removed
+ * afterwards, also on an interrupt. Nothing is written to `~/.npmrc`.
  * `dryRun` adds `--dry-run`, which prints the `Registry:` it would use.
  * `run` is how the command is executed; a spec replaces it.
  */
