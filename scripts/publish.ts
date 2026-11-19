@@ -16,16 +16,15 @@
  * Output format: every published package prints `New tag: <name>@<version>`
  * (what `changesets/action@v1` parsed) and, when `$CHANGESETS_OUTPUT` is set,
  * appends one NDJSON `git-tag` event for `@v2`. Do not drop either without
- * checking the action version in `.github/workflows/release.yml`. The action
- * then pushes that tag, so it has to *exist*. `changeset publish` creates it;
- * announcing one without creating it fails the release after every package is
- * already on the registry, which is the worst place to fail.
+ * checking the action version in `.github/workflows/release.yml` (the Version
+ * PR) and `publish.yml`. The tag already exists when `publish.yml` runs (the
+ * release owner pushed it); the local re-tag only keeps `announceTag`'s
+ * contract, that an announced tag exists.
  *
- * Every version goes to both registries for 30 days (owner, 2026-11-14,
- * SteveGT96/nxgt-docker#58): npm.softistx.com first, then GitHub Packages,
- * each checked and skipped on its own (`publish-registries.ts`). Credentials
- * are `$NPM_REGISTRY_PUBLISH_TOKEN` and `$GITHUB_TOKEN`. Nothing is written to
- * `~/.npmrc`.
+ * Every version goes to registry.npmjs.org and nowhere else (owner,
+ * 2026-11-19), from CI only: `.github/workflows/publish.yml` runs it on a tag
+ * with `$NPM_TOKEN` (the org secret). A version already on npmjs is skipped, so
+ * a re-run resumes. Nothing is written to `~/.npmrc`.
  *
  * This script never builds. Run `bun run build` first: a package whose
  * `package.json` points to a file that is not on disk (`main`, `module`,
@@ -132,9 +131,9 @@ async function main(): Promise<void> {
 
 	if (failed > 0 || skipped > 0) {
 		console.error(
-			'\nA publish failed. A 401 or 403 means $NPM_REGISTRY_PUBLISH_TOKEN\n' +
-				'(npm.softistx.com) or $GITHUB_TOKEN (`packages: write`, GitHub\n' +
-				'Packages) lacks access. A skipped package depends on one that failed.\n' +
+			'\nA publish failed. A 401 or 403 means $NPM_TOKEN lacks\n' +
+				'publish access to the @softistx scope on npmjs. A skipped package\n' +
+				'depends on one that failed.\n' +
 				'See AGENTS.md.',
 		);
 		process.exit(1);

@@ -3,11 +3,10 @@ import { existsSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { publishTo } from './publish-registries';
 import {
-	BOTH,
 	cleanTempDirs,
-	github,
+	npmjs,
 	packageDir,
-	primary,
+	TOKEN,
 	withTokens,
 } from './publish-registries.fixtures';
 
@@ -43,15 +42,13 @@ describe('publishTo', () => {
 	test('writes a 0600 bunfig that names the token variable, never the value', async () => {
 		const dir = await packageDir();
 		const { seen, run } = recorder(0);
-		const result = await withTokens(BOTH, () =>
-			publishTo(primary, dir, false, run),
-		);
+		const result = await withTokens(TOKEN, () => publishTo(dir, false, run));
 		expect(result).toEqual({ ok: true, output: 'out' });
 		const [call] = seen;
 		expect(call?.mode).toBe(0o600);
-		expect(call?.config).toContain(`token = "$${primary.tokenEnv}"`);
+		expect(call?.config).toContain(`token = "$${npmjs.tokenEnv}"`);
 		expect(call?.config).not.toContain('"a"');
-		expect(call?.command).toContain(`--registry=${primary.url}`);
+		expect(call?.command).toContain(`--registry=${npmjs.url}`);
 		expect(call?.command).not.toContain('--dry-run');
 	});
 
@@ -63,9 +60,7 @@ describe('publishTo', () => {
 			[0, true],
 		] as const) {
 			const { seen, run } = recorder(exitCode, crash);
-			const outcome = withTokens(BOTH, () =>
-				publishTo(github, dir, false, run),
-			);
+			const outcome = withTokens(TOKEN, () => publishTo(dir, false, run));
 			if (crash) await expect(outcome).rejects.toThrow('spawn failed');
 			else expect((await outcome).ok).toBe(exitCode === 0);
 			expect(existsSync(seen[0]?.path ?? '')).toBe(false);
@@ -75,7 +70,7 @@ describe('publishTo', () => {
 	test('adds --dry-run on request', async () => {
 		const dir = await packageDir();
 		const { seen, run } = recorder(0);
-		await withTokens(BOTH, () => publishTo(primary, dir, true, run));
+		await withTokens(TOKEN, () => publishTo(dir, true, run));
 		expect(seen[0]?.command).toContain('--dry-run');
 	});
 });

@@ -2,9 +2,9 @@ name: Release
 
 # Every consumer of these packages installs a published version, so a merge to
 # develop that changes a package is only half a change until it is on the
-# registry. This workflow is the other half: it turns the changesets sitting in
-# .changeset/ into version bumps, then publishes, then closes the issues the
-# published versions fixed (`close-issues`, at the end).
+# registry. This workflow is the first half of the other half: it turns the
+# changesets sitting in .changeset/ into version bumps. Publishing, and closing
+# the issues the published versions fixed, are `publish.yml`.
 #
 # It opens a "Version Packages" pull request rather than publishing straight
 # from develop; merging that PR is what releases. That keeps the version bump
@@ -29,25 +29,17 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-# Every version is published to npm.softistx.com (NPM_REGISTRY_PUBLISH_TOKEN,
-# the primary) and, for 30 days, to GitHub Packages too: `packages: write` lets
-# the job's GITHUB_TOKEN do the second. No npm token or environment is involved.
+# This workflow publishes nothing: every version goes to registry.npmjs.org
+# only, through `publish.yml` (a tag, `NPM_TOKEN`).
 permissions:
   contents: write
   pull-requests: write
-  packages: write
 
 jobs:
   release:
     name: Release
     # The runner comes from the org variable CI_RUNNER_LIBS (AGENTS.md).
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
-    # Read by close-issues below. `published-packages` is hyphenated: v2 builds
-    # it from the `git-tag` events `scripts/publish.ts` writes to
-    # $CHANGESETS_OUTPUT, and v1's camel-case `publishedPackages` is empty now.
-    outputs:
-      published: ${{ steps.changesets.outputs.published }}
-      published-packages: ${{ steps.changesets.outputs.published-packages }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -60,71 +52,26 @@ jobs:
       - name: Build packages
         run: bun run build
       # Reads the other repositories' private @softistx packages from
-      # npm.softistx.com with the read token, so it runs here, not inside
-      # `changeset:publish`, and that script (build, then publish) is left
-      # with the publish tokens alone.
+      # npm.softistx.com with the read token.
       - name: Verify the artifacts
         run: bun run verify:artifacts
         env:
           NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
-      # No npmrc: `scripts/publish.ts` hands `bun publish` a throwaway bunfig
-      # per registry (`--config`, measured on Bun 1.4.4) holding that
-      # registry's token.
-      - name: Version or publish
+      # No publish-script: the action only opens (or updates) the Version PR.
+      # Publishing is `publish.yml`, on a tag.
+      - name: Version
         id: changesets
         uses: changesets/action@v2
         with:
           version-script: bun run changeset:version
-          publish-script: bun run changeset:publish
           pr-title: 'chore: Version packages'
           commit-message: 'chore: Version packages'
           # v2 ignores GITHUB_TOKEN in env for its own GitHub API calls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
         env:
-          # changelog-github reads GITHUB_TOKEN while versioning, and
-          # `scripts/publish.ts` publishes with it to GitHub Packages.
+          # changelog-github reads GITHUB_TOKEN while versioning.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # The primary registry's publish token (npm.softistx.com).
-          NPM_REGISTRY_PUBLISH_TOKEN: ${{ secrets.NPM_REGISTRY_PUBLISH_TOKEN }}
           # Read by `changeset:version` (bunfig.toml) for its
           # `bun install --lockfile-only`, which resolves the private @softistx
           # peers from npm.softistx.com.
           NPM_REGISTRY_TOKEN: ${{ secrets.NPM_REGISTRY_TOKEN }}
-
-  # Closes the issues filed here that this release fixed: labels each
-  # `released`, closes it, and comments "Fixed in <pkg>@<ver>" once. The
-  # scripts are byte copies of nxgt-core's plugins/nxgt-issues/scripts/release/
-  # ("The library-repository recipe" in its README); re-copy them, never edit.
-  # A job of its own, so `issues: write` never sits beside the publish token;
-  # its `permissions` replace the workflow's, so it lists all three it needs.
-  # `!cancelled()` still runs it when the release failed after publishing, and
-  # `continue-on-error` keeps a failure here from turning the release red.
-  close-issues:
-    name: Close released issues
-    needs: release
-    if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
-    # Unlike the release job's, cutting this one short loses nothing: a
-    # manual `issues.ts released` redoes what it did not.
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: read
-      issues: write
-    steps:
-      # The history and the tags tell apart a PR several changelogs list.
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Setup
-        uses: ./.github/actions/setup
-        with:
-          token: ${{ secrets.NPM_REGISTRY_TOKEN }}
-      # The JSON goes through env, never into the command line.
-      - name: Close the issues this release fixed
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PUBLISHED: ${{ needs.release.outputs.published-packages }}
-        run: bun scripts/close-released-issues.ts --published "$PUBLISHED"

@@ -23,15 +23,7 @@ const current = await auth.authenticate(request); // { user, session, token, ren
 
 ## Install
 
-The package is private, on the owner's registry `npm.softistx.com`. Point the scope at it
-in `bunfig.toml` (`NPM_REGISTRY_TOKEN` is the registry's read token, the org
-secret `NPM_REGISTRY_TOKEN` in CI, see
-[Installing `@softistx` packages](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages)):
-
-```toml
-[install.scopes]
-"@softistx" = { url = "https://npm.softistx.com/", token = "$NPM_REGISTRY_TOKEN" }
-```
+Public on npmjs:
 
 ```sh
 bun add @softistx/janus
@@ -39,7 +31,7 @@ bun add @softistx/janus
 
 **Migrating from `@nxgt/janus*`:** these packages were published on npm under
 `@nxgt/janus*`. Swap each name for its `@softistx/janus*` twin in
-`package.json` and in your imports, and add the `bunfig.toml` scope above.
+`package.json` and in your imports.
 
 No runtime dependency. `typescript` (6 or 7) is a required peer. Your tsconfig resolves as a
 bundler does (`"moduleResolution": "bundler"`, which Bun and every bundler

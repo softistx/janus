@@ -12,8 +12,6 @@ import {
 } from '@softistx/janus';
 import { z } from 'zod';
 import {
-	type ClavixOptions,
-	clavix,
 	github,
 	google,
 	microsoft,
@@ -72,14 +70,6 @@ google({ clientId: 'id', redirectUri: credentials.redirectUri });
 
 // @ts-expect-error — the redirect URI is required
 github({ clientId: 'id', clientSecret: 'secret' });
-
-// The deprecated alias takes the same options as oidcStepUp.
-const legacy: ClavixOptions = {
-	...credentials,
-	issuer: 'https://idp.example.test',
-};
-const viaAlias: SocialProvider = clavix(legacy);
-void viaAlias;
 
 // @ts-expect-error — oidcProvider needs the issuer
 oidcProvider(credentials);
@@ -171,6 +161,5 @@ const secured: SocialProvider[] = [
 	oidcProvider({ ...credentials, issuer: idp, dpop: true }),
 	oidcProvider({ ...credentials, issuer: idp, dpop: { algorithm: 'EdDSA' } }),
 	oidcStepUp({ ...credentials, issuer: idp, pushedAuthorization: 'always' }),
-	clavix({ ...credentials, issuer: idp, pushedAuthorization: 'always' }),
 ];
 void secured;

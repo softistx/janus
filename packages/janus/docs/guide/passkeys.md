@@ -7,9 +7,8 @@ Optionally (`firstFactor: true`, which needs no `secondFactor` at all) it is the
 passwordless sign-in: see [below](#passkey-as-the-first-factor). Registering and managing passkeys, then answering a sign-in's second factor
 and a step-up with one, are on this page.
 
-Install the verifier beside the core: `bun add @softistx/janus-passkeys`, with the
-`@softistx` scope pointed at npm.softistx.com as in the
-[core's install section](../../README.md#install).
+Install the verifier beside the core, from npmjs: `bun add @softistx/janus-passkeys`
+(see the [core's install section](../../README.md#install)).
 
 The core does no WebAuthn. It makes and spends the challenge, checks the user
 and the session, and stores the credential; a `PasskeyVerifier` reads the
