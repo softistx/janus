@@ -421,6 +421,10 @@ bun add @softistx/janus-telemetry @softistx/telemetry
 
 ### `TypeError: connectRedis: this URI is already connected with other options.`
 
+From `@softistx/redis` 0.24 the same message comes as a `RedisError` with
+`code: 'URI_CONFLICT'`; the kit passes either through unchanged. Test it with
+`error instanceof RedisError && error.code === 'URI_CONFLICT'`.
+
 **When:** `connectKit` with `redis.url`, while your application holds a
 connection to the same URL, opened with other options.
 
