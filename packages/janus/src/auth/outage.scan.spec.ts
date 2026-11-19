@@ -30,6 +30,8 @@ const SERVICE_KEY = join(
 	'create',
 	'service-checks.ts',
 );
+/** `JSON.parse` of a signed token's own body: no store is called. */
+const SIGNED_TOKEN = join(import.meta.dir, 'signed-token.ts');
 const ALLOWED = new Set([
 	GUARD,
 	OUTAGE,
@@ -41,6 +43,7 @@ const ALLOWED = new Set([
 	ISSUERS,
 	SEALER_FOR,
 	SERVICE_KEY,
+	SIGNED_TOKEN,
 ]);
 
 /** The body of every `catch` in a file, comments out, whitespace collapsed. */

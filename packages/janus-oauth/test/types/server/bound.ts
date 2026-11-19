@@ -83,11 +83,11 @@ void (async () => {
 	return user;
 })();
 
-// @ts-expect-error serviceKeys is `true` or absent, never `false`
 bearerCaller({
 	accounts: authWithService,
 	oauth,
 	resource,
+	// @ts-expect-error serviceKeys is `true` or absent, never `false`
 	serviceKeys: false,
 });
 
