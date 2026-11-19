@@ -103,8 +103,8 @@
         "@softistx/janus-mongo": "workspace:^",
         "@softistx/janus-telemetry": "workspace:^",
         "@softistx/mongo": "^0.29.0",
-        "@softistx/redis": "0.21.0",
-        "@softistx/telemetry": "0.3.0",
+        "@softistx/redis": "0.21.1",
+        "@softistx/telemetry": "0.4.1",
         "@types/bun": "^1.4.4",
         "drizzle-kit": "1.0.0-rc.4",
         "drizzle-orm": "1.0.0-rc.4",
@@ -263,7 +263,7 @@
       "version": "0.10.1",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
-        "@softistx/redis": "0.21.0",
+        "@softistx/redis": "0.21.1",
         "@types/bun": "^1.4.4",
         "redis-memory-server": "0.17.2",
         "zod": "^4.6.7",
@@ -296,7 +296,7 @@
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-oauth": "workspace:^",
-        "@softistx/telemetry": "0.3.0",
+        "@softistx/telemetry": "0.4.1",
         "@types/bun": "^1.4.4",
         "zod": "^4.6.7",
       },
@@ -325,7 +325,7 @@
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-webhooks": "workspace:^",
-        "@softistx/redis": "0.21.0",
+        "@softistx/redis": "0.21.1",
         "@types/bun": "^1.4.4",
         "redis-memory-server": "0.17.2",
         "zod": "^4.6.7",
@@ -896,9 +896,9 @@
 
     "@softistx/mongo": ["@softistx/mongo@0.29.0", "https://npm.softistx.com/@softistx/mongo/-/mongo-0.29.0.tgz", { "peerDependencies": { "mongodb": ">=7.0.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-f9Y4ci1BOW94sj1nGmvxI4TrmyrcYwYSEgT4utL6RuemuO7xqBonTivGC4beXSYcfwhjCFIgsYHvSDqdQ/YmDA=="],
 
-    "@softistx/redis": ["@softistx/redis@0.21.0", "https://npm.softistx.com/@softistx/redis/-/redis-0.21.0.tgz", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-kN7fYxEGoi8VXu02GI+VxnifhmQ2Vmehn4LzZh3XgnSR1Hl5VI3rzKSwjNTUcWifkPelGR6igU6b9qYO4WwOFw=="],
+    "@softistx/redis": ["@softistx/redis@0.21.1", "https://npm.softistx.com/@softistx/redis/-/redis-0.21.1.tgz", { "peerDependencies": { "redis-memory-server": ">=0.17.1 <0.18", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" }, "optionalPeers": ["redis-memory-server"] }, "sha512-fa7Z8ZRO4wocxL5meiDMLOyFwYnYgx7bTOIMQuse5u4PLfKuDjaSLwetO5SRs7qfOz0jIeTgaMVFUl8l6B4PRQ=="],
 
-    "@softistx/telemetry": ["@softistx/telemetry@0.3.0", "https://npm.softistx.com/@softistx/telemetry/-/telemetry-0.3.0.tgz", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-0uX+DQxx+LundZq8Gd47aqjdKCRMiT1H8d9RKosU9LBk6/pNf9v3i/9NvUUqE8bkre5N1E6pTXhWHtP/f1nOkg=="],
+    "@softistx/telemetry": ["@softistx/telemetry@0.4.1", "https://npm.softistx.com/@softistx/telemetry/-/telemetry-0.4.1.tgz", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-nSSF19VAGwX3GdVcgCg3oPJGAsyA/q6L1zdQq0+NuWAjYna+s2bRwyT0wIxRoOY5zfR8SXqCK2i9p5V+N5dN7w=="],
 
     "@speed-highlight/core": ["@speed-highlight/core@1.2.24", "", {}, "sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw=="],
 
