@@ -5,16 +5,17 @@ import { janusGraphQLError, rethrown } from '../../errors';
 import { sendNoStore } from '../../renewal';
 import { requestOf } from '../../surface/request';
 import type { SecondFactorResolvers } from '../types';
-import { type Deps, writer } from './deps';
+import { type DepsSource, writer } from './deps';
 import { stepUpOf } from './step-up';
 
 type Mutations = SecondFactorResolvers['Mutation'];
 
 /** `enrollSecondFactor`: the secret and the URI to show as a QR code; never cached. */
 export function enrollSecondFactor(
-	deps: Deps,
+	source: DepsSource,
 ): Mutations['enrollSecondFactor'] {
 	return async (_, __, ctx) => {
+		const deps = await source(ctx);
 		const user = await writer(deps, 'enroll', ctx);
 		sendNoStore(requestOf(ctx, 'secondFactorResolvers'));
 		const { secret, uri } = await deps.api.secondFactor
@@ -26,9 +27,10 @@ export function enrollSecondFactor(
 
 /** `activateSecondFactor`: the first code; answers the ten recovery codes, never cached. */
 export function activateSecondFactor(
-	deps: Deps,
+	source: DepsSource,
 ): Mutations['activateSecondFactor'] {
 	return async (_, { code }, ctx) => {
+		const deps = await source(ctx);
 		const user = await writer(deps, 'activate', ctx);
 		sendNoStore(requestOf(ctx, 'secondFactorResolvers'));
 		const { recoveryCodes } = await deps.api.secondFactor
@@ -40,9 +42,10 @@ export function activateSecondFactor(
 
 /** `regenerateRecoveryCodes`: ten new codes on a current code of the app, never cached. */
 export function regenerateRecoveryCodes(
-	deps: Deps,
+	source: DepsSource,
 ): Mutations['regenerateRecoveryCodes'] {
 	return async (_, { code }, ctx) => {
+		const deps = await source(ctx);
 		const user = await writer(deps, 'regenerateRecoveryCodes', ctx);
 		sendNoStore(requestOf(ctx, 'secondFactorResolvers'));
 		const { recoveryCodes } = await deps.api.secondFactor
@@ -67,9 +70,10 @@ const notEnrolled = () =>
  * factor is refused before any step-up is issued.
  */
 export function disableSecondFactor(
-	deps: Deps,
+	source: DepsSource,
 ): Mutations['disableSecondFactor'] {
 	return async (_, { code }, ctx) => {
+		const deps = await source(ctx);
 		const user = await writer(deps, 'disable', ctx);
 		if (user.hasSecondFactor !== true) throw notEnrolled();
 		const stepUp = stepUpOf(deps.api, 'disableSecondFactor');

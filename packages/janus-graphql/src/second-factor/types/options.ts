@@ -2,7 +2,12 @@
 
 import type { Duration, StepUpByEmail } from '@softistx/janus';
 import type { DeviceCookieOptions } from '../../device';
-import type { AnyUser, SecondFactorAuth, SecondFactorSurface } from './surface';
+import type {
+	AnyUser,
+	SecondFactorAuth,
+	SecondFactorAuthSource,
+	SecondFactorSurface,
+} from './surface';
 
 /** A GraphQL context as these resolvers read it. */
 export interface Context {
@@ -19,9 +24,18 @@ export type SecondFactorAction =
 export interface SecondFactorResolversOptions<
 	A extends SecondFactorAuth = SecondFactorAuth,
 	T extends string = string,
+	Ctx = Context,
 > {
-	/** What `janus()` answered; its instance needs `secondFactor`. */
-	readonly auth: A & SecondFactorSurface<T>;
+	/**
+	 * What `janus()` answered; its instance needs `secondFactor`. Or a
+	 * function of the GraphQL context answering the instance that serves the
+	 * request — `(ctx) => instances.get(ctx.host)` — to serve several tenants
+	 * from one schema. It runs on every field, awaited when it returns a
+	 * promise; `null` or `undefined` for none is `UNAUTHENTICATED`, 401. An
+	 * instance that lacks the surface is then a `TypeError` on that request,
+	 * not at wiring. Give `useJanus()` the same function.
+	 */
+	readonly auth: SecondFactorAuthSource<A & SecondFactorSurface<T>, Ctx>;
 	/**
 	 * The user type that holds the factor. Needed when several user types are
 	 * configured (`auth.<type>.secondFactor` is then the surface); it also

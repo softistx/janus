@@ -14,6 +14,7 @@ export type {
 	ChallengeOut,
 	SecondFactorAction,
 	SecondFactorAuth,
+	SecondFactorAuthSource,
 	SecondFactorResolvers,
 	SecondFactorResolversOptions,
 	SecondFactorSurface,

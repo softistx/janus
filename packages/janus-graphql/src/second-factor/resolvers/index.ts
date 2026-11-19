@@ -5,6 +5,7 @@
  */
 
 import type {
+	Context,
 	SecondFactorAuth,
 	SecondFactorResolvers,
 	SecondFactorResolversOptions,
@@ -28,7 +29,8 @@ import {
  * `GraphQLError`, so `janusMaskError()` answers its code and status. Needs
  * `useJanus()` for the directives and to set the cookies of a completed
  * sign-in. Throws a `TypeError` at wiring when `auth` (or `auth[type]`)
- * carries no `secondFactor` surface, or `freshWithin` is not a duration
+ * carries no `secondFactor` surface (with `auth` a function: on the request
+ * that gets such an instance), or `freshWithin` is not a duration
  * string.
  *
  * The writes and `requestStepUp` need a session: an API key (under
@@ -44,24 +46,25 @@ import {
 export function secondFactorResolvers<
 	A extends SecondFactorAuth,
 	const T extends string = never,
->(options: SecondFactorResolversOptions<A, T>): SecondFactorResolvers {
-	const deps = depsOf(options);
+	Ctx = Context,
+>(options: SecondFactorResolversOptions<A, T, Ctx>): SecondFactorResolvers {
+	const source = depsOf(options);
 	return {
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		Query: {
-			secondFactor: status(deps),
-			sessionConfirmedUntil: sessionConfirmedUntil(deps),
+			secondFactor: status(source),
+			sessionConfirmedUntil: sessionConfirmedUntil(source),
 		},
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		Mutation: {
-			confirmSecondFactor: confirmSecondFactor(deps),
-			recoverSecondFactor: recoverSecondFactor(deps),
-			enrollSecondFactor: enrollSecondFactor(deps),
-			activateSecondFactor: activateSecondFactor(deps),
-			regenerateRecoveryCodes: regenerateRecoveryCodes(deps),
-			disableSecondFactor: disableSecondFactor(deps),
-			requestStepUp: requestStepUp(deps),
-			confirmStepUp: confirmStepUp(deps),
+			confirmSecondFactor: confirmSecondFactor(source),
+			recoverSecondFactor: recoverSecondFactor(source),
+			enrollSecondFactor: enrollSecondFactor(source),
+			activateSecondFactor: activateSecondFactor(source),
+			regenerateRecoveryCodes: regenerateRecoveryCodes(source),
+			disableSecondFactor: disableSecondFactor(source),
+			requestStepUp: requestStepUp(source),
+			confirmStepUp: confirmStepUp(source),
 		},
 	};
 }
@@ -78,10 +81,11 @@ export function secondFactorResolvers<
 export function secondFactorViewerFields<
 	A extends SecondFactorAuth,
 	const T extends string = never,
->(options: SecondFactorResolversOptions<A, T>): SecondFactorViewerFields {
-	const deps = depsOf(options);
+	Ctx = Context,
+>(options: SecondFactorResolversOptions<A, T, Ctx>): SecondFactorViewerFields {
+	const source = depsOf(options);
 	return {
-		secondFactor: status(deps),
-		sessionConfirmedUntil: sessionConfirmedUntil(deps),
+		secondFactor: status(source),
+		sessionConfirmedUntil: sessionConfirmedUntil(source),
 	};
 }

@@ -62,6 +62,7 @@ for what causes each.
 - [`UNAUTHENTICATED`, 401, on every social field](#unauthenticated-401-on-every-social-field)
 - [`BAD_USER_INPUT`, 400, on `socialSignInComplete`](#bad_user_input-400-on-socialsignincomplete)
 - [`TypeError: secondFactorResolvers(): auth has no secondFactor surface — …`, `… auth.<type> has no secondFactor — …`](#typeerror-secondfactorresolvers-auth-has-no-secondfactor-surface--)
+- [`UNAUTHENTICATED`, 401, on every second-factor field](#unauthenticated-401-on-every-second-factor-field)
 - [`TypeError: secondFactorResolvers(): freshWithin is a duration with its unit`](#typeerror-secondfactorresolvers-freshwithin-is-a-duration-with-its-unit)
 - [`TypeError: secondFactorResolvers(): the GraphQL context has no request`](#typeerror-secondfactorresolvers-the-graphql-context-has-no-request)
 - [`TypeError: secondFactorResolvers(): a step-up by e-mail needs sendStepUpCode`](#typeerror-secondfactorresolvers-a-step-up-by-e-mail-needs-sendstepupcode)
@@ -1043,11 +1044,17 @@ graphql-ws operation, or a hand-built context).
 
 ### `TypeError: secondFactorResolvers(): auth has no secondFactor surface — …`, `… auth.<type> has no secondFactor — …`
 
-**When:** `secondFactorResolvers()` or `secondFactorViewerFields()` is called at start-up.
+**When:** `secondFactorResolvers()` or `secondFactorViewerFields()` is called at start-up; with `auth` a function of the context, on the request that chose the instance.
 
 **Why:** `auth` carries no `secondFactor`: it is not what `janus()` answered, or, with several user types, the named `type` is not one of them (the surface is `auth.<type>.secondFactor`). A `janus()` without `secondFactor` is refused by the compiler first.
 
-**Fix:** pass what `janus({ secondFactor })` answered, and with several user types name the one that holds the factor: `secondFactorResolvers({ auth, type: 'staff' })`.
+**Fix:** pass what `janus({ secondFactor })` answered, and with several user types name the one that holds the factor: `secondFactorResolvers({ auth, type: 'staff' })`. With `auth` a function of the context, the error comes on the request that chose that instance: make the function answer only instances built with `janus({ secondFactor })`.
+
+### `UNAUTHENTICATED`, 401, on every second-factor field
+
+**Why:** `secondFactorResolvers({ auth })` was given a function (one instance per request) and it answered `null` or `undefined` for this request. No field is run.
+
+**Fix:** make the function answer the tenant's instance for every request that reaches the second-factor fields. [One auth instance per request](guide/second-factor.md#one-auth-instance-per-request).
 
 ### `TypeError: secondFactorResolvers(): freshWithin is a duration with its unit`
 

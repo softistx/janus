@@ -20,6 +20,7 @@ export type {
 	AnyUser,
 	Current,
 	SecondFactorAuth,
+	SecondFactorAuthSource,
 	SecondFactorSurface,
 	SecondFactorTypeApi,
 } from './surface';

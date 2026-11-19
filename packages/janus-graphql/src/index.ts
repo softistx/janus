@@ -148,6 +148,7 @@ export {
 	janusSecondFactorTypeDefs,
 	type SecondFactorAction,
 	type SecondFactorAuth,
+	type SecondFactorAuthSource,
 	type SecondFactorResolvers,
 	type SecondFactorResolversOptions,
 	type SecondFactorSurface,

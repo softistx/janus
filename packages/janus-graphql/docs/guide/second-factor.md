@@ -170,6 +170,39 @@ challenge, and five app codes per user per 15 minutes across
 authenticated form. Activating does not sign the user's other sessions out;
 do it in your own resolver wrapper when your policy asks for it.
 
+## One auth instance per request
+
+`auth` may be a function of the GraphQL context, as `useJanus({ auth })` and
+`passkeyResolvers({ auth })` allow, for a server that builds one `janus()`
+instance per tenant:
+
+```ts
+const authFor = (ctx: { host: string }) => instances.get(ctx.host);
+
+const options = { auth: authFor, freshWithin: '10m' } as const;
+
+createYoga({
+	schema: createSchema({
+		typeDefs,
+		resolvers: mergeResolvers([secondFactorResolvers(options), mine]),
+	}),
+	plugins: [useJanus({ auth: authFor, types: ['user'] })],
+	context: ({ request }) => ({ host: new URL(request.url).host }),
+});
+```
+
+- The function runs on every second-factor field (and on each `Viewer` field of
+  `secondFactorViewerFields()`), may return a promise, and its answer is bound
+  once per instance. `null` or `undefined` (no tenant for this host) is
+  `UNAUTHENTICATED`, 401.
+- An instance is checked when it is chosen: one with no `secondFactor` is a
+  `TypeError` on that request, not at wiring.
+- Give `useJanus()` the same function, so `@authenticated`, `ctx.janus` and the
+  field resolvers agree on the instance. Challenges, the factor and the
+  step-ups live in the chosen instance's store.
+- `type`, `answerToken`, `device`, `freshWithin`, `guard` and `sendStepUpCode`
+  apply to every instance the function answers.
+
 ## Traps
 
 - **The writes need a session, not an API key.** Under `useJanus({ apiKey:
