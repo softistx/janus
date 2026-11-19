@@ -1,8 +1,11 @@
 import { expect } from 'bun:test';
 import { SocialError } from '@softistx/janus';
-import { rejection } from '../../test/oidc-server';
-import type { SocialFetch } from '../options';
-import { connectionServers, type ServerOptions } from './server';
+import {
+	connectionServers,
+	type ServerOptions,
+} from '../src/connections/server';
+import type { SocialFetch } from '../src/options';
+import { rejection } from './oidc-server';
 
 export const ISSUER = 'https://idp.acme.test';
 export const DISCOVERY = `${ISSUER}/.well-known/openid-configuration`;

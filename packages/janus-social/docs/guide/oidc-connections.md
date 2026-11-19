@@ -50,15 +50,15 @@ The visitor's provider name is the record's `id`: `auth.social.start({ provider:
 | --- | --- | --- | --- |
 | `source` | `ConnectionSource` | required | Where the records live |
 | `redirectUri` | `string` | required | `https`, or `http` on a loopback host |
-| `fetch` | `SocialFetch` | global `fetch` | Called once a request passed the URL guard |
+| `fetch` | `SocialFetch` | global `fetch` | Called once a request passed the URL guard. It must honour `init.redirect` (the guard sends `'manual'` and refuses any 3xx) and `init.signal` (the guard's timeout) |
 | `timeout` | `number` | `10000` | Milliseconds each request may take, body included |
 | `allowUrl` | `(url: URL) => boolean` | absent | Narrows the URL policy; never widens it |
 | `cache` | `{ max?, idleMs? }` | `{ max: 500, idleMs: 3_600_000 }` | The discovery cache, see [cache](#the-cache) |
-| `clock` | `Clock` | system clock | The discovery cache's time, and nothing else |
+| `clock` | `Clock` | system clock | The metadata cache's time and the key-request cooldown; the key set's age follows the system clock |
 
 A bad option is a `TypeError` naming it, at construction.
 
-`resolve(name)` answers `null` for a name that is not a provider name (it never reaches your source) and for a connection your source does not have; the core then answers `SOCIAL_PROVIDER_UNKNOWN`. A failure of your source (a thrown `StoreFailure`, say) propagates untouched. `forget(id)` is a documented no-op kept for compatibility: nothing is kept per connection, since the provider is built again on every `resolve`.
+`resolve(name)` answers `null` for a name that is not a provider name (it never reaches your source) and for a connection your source does not have; the core then answers `SOCIAL_PROVIDER_UNKNOWN`. A failure of your source (a thrown `StoreFailure`, say) propagates untouched. Nothing is kept per connection: the provider is built again on every `resolve`.
 
 ## The record
 
@@ -80,16 +80,16 @@ export const acme: OidcConnection = {
 | `issuer` | `string` | required | The issuer URL, `https`, whose discovery document is read. Written exactly as the provider states it (lowercase scheme and host; no query, fragment, credentials, or empty, `.` or `..` path segment). **Never changed while accounts are linked** |
 | `client.id`, `client.secret` | `string` | required | The client you registered. The secret never reaches a message |
 | `client.authentication` | `'post' \| 'basic'` | what the server lists | How the secret reaches the token endpoint |
-| `client.idTokenSignedResponseAlg` | `ConnectionAlgorithm` | `RS256`, `PS256`, `ES256`, `EdDSA` accepted | Pins the one algorithm the ID token must use |
+| `client.idTokenSignedResponseAlg` | `ConnectionAlgorithm` | the intersection of `RS256`, `PS256`, `ES256`, `EdDSA` with what the metadata lists (`RS256` when it lists none) | Pins the one algorithm the ID token must use |
 | `scopes` | `string[]` | `['openid', 'email', 'profile']` | `openid` is always added |
-| `domains` | `string[]` | required | The e-mail domains this connection is the sign-in of, **verified by your application**. Lowercased and converted to punycode. May be empty only with `emailTrust: 'claim'` |
+| `domains` | `string[]` | required | The e-mail domains this connection is the sign-in of, **verified by your application**. Lowercased and converted to punycode; every label is `a-z`, `0-9` or `-` (no `%`, `_` or other character). Ownership is checked on `checkConnection`'s output. May be empty only with `emailTrust: 'claim'` |
 | `emailTrust` | `'claimAndDomain' \| 'domain' \| 'claim'` | `'claimAndDomain'` | See [e-mail trust](#e-mail-trust) |
-| `claims` | `{ email?, emailVerified?, name?, picture? }` | the standard names | The ID token claims that fill the identity. `accountId` is always `sub` |
+| `claims` | `{ email?, emailVerified?, name?, picture? }` | the standard names | The ID token claims that fill the identity. `accountId` is always `sub`. A protocol claim name (`sub`, `iss`, `aud`, `azp`, `nonce`, `at_hash`, `acr`, `amr`, `auth_time`) is refused |
 | `stepUp` | `{ acrValues?, maxAge? }` | absent | Held on every sign-in through this connection, as [`oidcStepUp`](oidc-step-up.md) |
 | `pushedAuthorization`, `dpop` | as [PAR and DPoP](par-dpop.md) | as there | Per connection |
-| `revision` | `string \| number` | required | Change it on every edit |
+| `revision` | `string \| number` | absent | Optional, for your own bookkeeping; `janus-social` does not read it |
 
-An unknown key is refused, so a typo never silently disables a setting. The ID token's signature is always verified, with the key set the issuer publishes; `none` and the `HS*` algorithms cannot be written and are refused if a stored record holds them.
+An unknown key is refused, so a typo never silently disables a setting. The ID token's clock tolerance is pinned at 30 seconds (`exp`, `nbf`, `iat`); there is no option. The ID token's signature is always verified, with the key set the issuer publishes; `none` and the `HS*` algorithms cannot be written and are refused if a stored record holds them.
 
 ## Checking a record before it is stored
 
@@ -105,7 +105,7 @@ export async function saveConnection(input: unknown): Promise<void> {
 		await save(checkConnection(input)); // store what came back, not what came in
 	} catch (error) {
 		if (error instanceof TypeError) {
-			// error.message: one line per problem, e.g. oidcConnection: "domains" holds a value that is not a domain name
+			// error.message: one line per problem, e.g. checkConnection: "domains" holds a value that is not a domain name
 		}
 		throw error;
 	}

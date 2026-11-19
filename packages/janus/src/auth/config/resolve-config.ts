@@ -46,6 +46,11 @@ export function resolveConfig(
 	return {
 		single: !hasUsers,
 		types,
+		staticProviderNames: new Set(
+			[...types.values()].flatMap((type) => [
+				...(type.social?.providers.keys() ?? []),
+			]),
+		),
 		tokenTtlMs: resolveTokenTtls(config, where),
 		cookie: resolveCookie(config.cookie ?? {}, where),
 		signInThrottle: resolveSignInThrottle(config.signIn, where),

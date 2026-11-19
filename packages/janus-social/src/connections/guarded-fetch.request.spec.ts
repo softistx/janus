@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { publicDns } from '../../test/issuer';
 import { guardedFetch } from './guarded-fetch';
-import { fake, ok, publicDns, refusal, URL_OK } from './guarded-fetch.fixtures';
+import { fake, ok, refusal, URL_OK } from './guarded-fetch.fixtures';
 
 describe('guardedFetch requests', () => {
 	test('passes a public request, with redirect manual, and returns the body', async () => {

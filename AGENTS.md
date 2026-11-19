@@ -233,6 +233,11 @@ Declared here so the review agent does not flag them on every pass.
   stored details (`packages/janus-oauth-mongo/src/details-field.ts`) is part
   of the exception: a stored value that is not a JSON list of objects is an
   adapter defect and throws a `TypeError`, not a `StoreFailure`.
+  A ninth: `social.resolveProvider` answering anything but a provider or `null`
+  (`undefined`, a string, an object without `authorizationUrl` and `exchange`)
+  is a `TypeError` at call time (`packages/janus/src/auth/social/find-provider.ts`).
+  The resolver is the application's own code, never a value from a request,
+  and a `SOCIAL_PROVIDER_UNKNOWN` would hide its bug as a visitor's mistake.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own
@@ -425,7 +430,10 @@ not an add-on with a protocol of its own. `janus-oauth-mongo` throws the core's
 Another is `@softistx/janus-social`, the providers behind social sign-in
 (`google`, `github`, `microsoft`, `oidcProvider`, `oauth2Provider`, `oidcConnections`). It peers
 `@softistx/janus`, whose `SocialProvider` it implements and whose `SocialError`
-it throws, and **defines no error class**. It declares one more divergence: its
+it throws, and **defines no exported error class** (an internal `GuardError`,
+`packages/janus-social/src/guard-error.ts`, carries the transport guard's refusal
+to `classify` in `failure.ts` and never leaves it: what a consumer catches is a
+`SocialError`). It declares one more divergence: its
 protocol library, **`oauth4webapi`, is a `dependency` and not a peer**. The
 package is the only code that speaks OAuth 2.0 and OpenID Connect, no other
 package shares that library's types or classes with it, and a consumer has no

@@ -192,14 +192,17 @@ type SocialNames<C> = {
 
 /**
  * The providers those types name: any name for a type with a
- * `resolveProvider` (its providers are known at request time), else the keys
- * of its `providers`.
+ * `resolveProvider` (its providers are known at request time) — the keys of
+ * its `providers` stay suggested when it has both — else the keys of its
+ * `providers`.
  */
 type SocialProviders<C> = {
 	[K in SocialNames<C>]: TypesOf<C>[K] extends {
 		readonly social: { readonly resolveProvider: (...args: never) => unknown };
 	}
-		? string
+		? TypesOf<C>[K] extends { readonly social: { readonly providers: infer P } }
+			? (keyof P & string) | (string & Record<never, never>)
+			: string
 		: TypesOf<C>[K] extends {
 					readonly social: { readonly providers: infer P };
 				}

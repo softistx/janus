@@ -152,7 +152,7 @@ configures its own; a type that does not configure it has none.
 
 ```ts
 interface SocialConfig {
-	readonly providers: { readonly [name: string]: SocialProvider };
+	readonly providers?: { readonly [name: string]: SocialProvider };
 	readonly resolveProvider?: SocialProviderResolver;
 	readonly signUp?: false | ((profile: SocialProfile) => unknown);
 	readonly freshWithin?: Duration;
@@ -235,7 +235,10 @@ await auth.social.start({ provider: 'acme' }); // any name, known at request tim
 ```
 
 - **The static `providers` come first.** A name listed there never reaches the
-  resolver.
+  resolver. This holds for a name of **any** user type's `providers`, not only
+  this one's: a name another type configures statically is
+  `SOCIAL_PROVIDER_UNKNOWN` here, without a call, so a resolver cannot shadow
+  a provider configured elsewhere.
 - **The resolver only receives names that fit the provider-name pattern**
   (lowercase letters, digits and `-`, starting with a letter, at most 32
   characters); any other name is `SOCIAL_PROVIDER_UNKNOWN` without a call.
@@ -259,7 +262,10 @@ await auth.social.start({ provider: 'acme' }); // any name, known at request tim
 - **Types**: with `resolveProvider`, `provider` is any `string` in `start`,
   `link` and `unlink`; the compile-time check of provider names applies to a
   type that lists `providers` only.
-- The resolver runs on every `start` and `complete`: cache what it reads.
+- The resolver runs on every `start` and `complete`: keep it cheap. (`oidcConnections`
+  reads one record per call and caches discovery per issuer.)
+- **A `PROVIDER_ERROR` the resolver throws at `complete`** carries the flow's
+  `returnTo` and `flowSpent: true`, like any provider failure at the callback.
 
 ## What `complete` decides
 

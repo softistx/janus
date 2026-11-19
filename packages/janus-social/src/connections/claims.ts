@@ -4,7 +4,7 @@ import type { SocialIdentity } from '@softistx/janus';
 import type { IDToken } from 'oauth4webapi';
 import { isTrue, text } from '../claims';
 import { providerError } from '../failure';
-import { domainOfEmail, normalizeDomain } from './domain';
+import { domainOfEmail } from './domain';
 import type { OidcConnection } from './types';
 
 /** What the mapping reads of a connection record. */
@@ -26,7 +26,7 @@ function canonical(address: string): { email: string; domain: string } | null {
 
 /** Whether `domain` is one of the connection's own: an exact match, no subdomain. */
 function listed(domains: readonly string[], domain: string): boolean {
-	return domains.some((entry) => normalizeDomain(entry) === domain);
+	return domains.includes(domain);
 }
 
 /**

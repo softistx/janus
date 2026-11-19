@@ -3,7 +3,7 @@
  * — the instances the other files in this folder are written against. Checked
  * by `tsc --noEmit`, never run (see `../refusals.ts`).
  *
- * **Nineteen plausible mistakes, nineteen refused**, numbered `S1…` across
+ * **Twenty plausible mistakes, twenty refused**, numbered `S1…` across
  * `mistakes.ts`; the shapes that must keep compiling are in `allowed.ts`. Add
  * a case whenever the social surface gains something it should refuse; never
  * delete one to make a change pass.

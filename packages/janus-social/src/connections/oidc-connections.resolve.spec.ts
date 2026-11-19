@@ -71,12 +71,6 @@ describe('resolve', () => {
 		expect(all.every((provider) => provider !== null)).toBe(true);
 	});
 
-	test('forget is accepted and changes nothing', async () => {
-		const { connections } = start(['acme']);
-		connections.forget('acme');
-		expect(await connections.resolve('acme')).not.toBeNull();
-	});
-
 	test('a name that is not a provider name never reaches the source or the warning', async () => {
 		let asked = 0;
 		const warn = warnings();

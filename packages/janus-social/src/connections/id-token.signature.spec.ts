@@ -6,6 +6,7 @@ import {
 	setSystemTime,
 	test,
 } from 'bun:test';
+import { b64json } from '../../test/jwt';
 import {
 	ALGORITHMS,
 	baseClaims,
@@ -33,15 +34,13 @@ const rig = (over: Partial<Rig> = {}): Rig => ({ ...defaults(), ...over });
 const rs256 = ALGORITHMS['RS256']?.[1] ?? { name: 'RSASSA-PKCS1-v1_5' };
 const signed = (claims = baseClaims(), header: Record<string, unknown> = {}) =>
 	sign('rsa', rs256, { alg: 'RS256', kid: 'k1', ...header }, claims);
-const b64 = (value: unknown) =>
-	Buffer.from(JSON.stringify(value)).toString('base64url');
 
 async function hmac(
 	secret: string | ArrayBuffer | Uint8Array,
 	claims = baseClaims(),
 ) {
-	const head = b64({ alg: 'HS256', kid: 'k1', typ: 'JWT' });
-	const body = b64(claims);
+	const head = b64json({ alg: 'HS256', kid: 'k1', typ: 'JWT' });
+	const body = b64json(claims);
 	const key = await crypto.subtle.importKey(
 		'raw',
 		typeof secret === 'string'
@@ -85,7 +84,7 @@ describe('ID token signature: accepted', () => {
 describe('ID token signature: refused', () => {
 	test('a tampered payload', async () => {
 		const [head, , signature] = (await signed()).split('.');
-		const forged = b64(baseClaims({ sub: 'admin' }));
+		const forged = b64json(baseClaims({ sub: 'admin' }));
 		expect(
 			await refusal(
 				exchange(rig({ idToken: `${head}.${forged}.${signature}` })),
@@ -102,8 +101,8 @@ describe('ID token signature: refused', () => {
 	});
 
 	test('an unsigned token, alg none, with an empty or a copied signature', async () => {
-		const head = b64({ alg: 'none', kid: 'k1' });
-		const body = b64(baseClaims());
+		const head = b64json({ alg: 'none', kid: 'k1' });
+		const body = b64json(baseClaims());
 		for (const tail of ['', 'AAAA']) {
 			const idToken = `${head}.${body}.${tail}`;
 			// oauth4webapi's own `alg` check stops it first; `alg.spec.ts` holds ours
@@ -208,7 +207,7 @@ describe('ID token signature: refused', () => {
 
 	test('a token with a tampered header alg is refused whatever the key', async () => {
 		const [, body, signature] = (await signed()).split('.');
-		const head = b64({ alg: 'ES256', kid: 'k1' });
+		const head = b64json({ alg: 'ES256', kid: 'k1' });
 		const idToken = `${head}.${body}.${signature}`;
 		expect(
 			await refusal(

@@ -1,6 +1,6 @@
 /** Wiring-time checks of the `oidcConnections` options: a bad one is a `TypeError` naming it, never its value. */
 
-import { checkCredentials } from '../check-options';
+import { checkFetch, checkRedirectUri, checkTimeout } from '../check-options';
 import { isObject } from './check';
 import type { OidcConnectionsOptions } from './oidc-connections';
 
@@ -30,17 +30,9 @@ export function checkOptions(
 		);
 	}
 	// The credentials are the connections' own: only the shared options are checked here.
-	checkCredentials(WHERE, {
-		clientId: 'x',
-		clientSecret: 'x',
-		redirectUri: options['redirectUri'] as string,
-		...(options['fetch'] === undefined
-			? {}
-			: { fetch: options['fetch'] as never }),
-		...(options['timeout'] === undefined
-			? {}
-			: { timeout: options['timeout'] as number }),
-	});
+	checkRedirectUri(WHERE, options['redirectUri']);
+	checkFetch(WHERE, options['fetch']);
+	checkTimeout(WHERE, options['timeout']);
 	if (
 		options['allowUrl'] !== undefined &&
 		typeof options['allowUrl'] !== 'function'

@@ -22,12 +22,52 @@ export async function callProvider<T>(
 	provider: string,
 	where: string,
 	flow?: Flow,
+	wrapOthers = true,
 ): Promise<T> {
 	try {
 		return await call();
 	} catch (failure) {
-		throw providerFailure(failure, provider, where, flow);
+		throw providerFailure(failure, provider, where, flow, wrapOthers);
 	}
+}
+
+/**
+ * Runs the application's `resolveProvider` lookup at a callback, whose flow is
+ * spent: a `PROVIDER_ERROR` it throws leaves with the flow's `returnTo` and
+ * `flowSpent`, like a provider's own, and everything else (a `StoreFailure`, a
+ * `TypeError`) propagates untouched.
+ */
+export function callResolver<T>(
+	call: () => Promise<T>,
+	provider: string,
+	flow: Flow,
+): Promise<T> {
+	return callProvider(call, provider, 'social.complete', flow, false);
+}
+
+/**
+ * A `PROVIDER_ERROR` or `SOCIAL_STEP_UP_UNMET` rebuilt to carry the
+ * authenticated flow's `returnTo` and `flowSpent`; any other failure as it is.
+ */
+export function withFlow(
+	failure: unknown,
+	provider: string,
+	flow: Flow,
+): unknown {
+	if (
+		!(failure instanceof JanusError) ||
+		(failure.code !== 'PROVIDER_ERROR' &&
+			failure.code !== 'SOCIAL_STEP_UP_UNMET')
+	) {
+		return failure;
+	}
+	return new SocialError(failure.code, failure.message, {
+		provider,
+		...(failure.reason === undefined ? {} : { reason: failure.reason }),
+		returnTo: flow.returnTo,
+		flowSpent: true,
+		cause: failure,
+	});
 }
 
 /**
@@ -41,24 +81,14 @@ function providerFailure(
 	provider: string,
 	where: string,
 	flow: Flow | undefined,
+	wrapOthers: boolean,
 ): unknown {
+	if (failure instanceof JanusError) {
+		return flow === undefined ? failure : withFlow(failure, provider, flow);
+	}
+	if (!wrapOthers) return failure;
 	const after =
 		flow === undefined ? {} : { returnTo: flow.returnTo, flowSpent: true };
-	if (failure instanceof JanusError) {
-		const code = failure.code;
-		if (
-			flow === undefined ||
-			(code !== 'PROVIDER_ERROR' && code !== 'SOCIAL_STEP_UP_UNMET')
-		) {
-			return failure;
-		}
-		return new SocialError(code, failure.message, {
-			provider,
-			...(failure.reason === undefined ? {} : { reason: failure.reason }),
-			...after,
-			cause: failure,
-		});
-	}
 	return new SocialError(
 		'PROVIDER_ERROR',
 		`${where}: the provider "${provider}" failed`,

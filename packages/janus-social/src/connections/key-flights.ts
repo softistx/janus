@@ -13,10 +13,12 @@ interface Flight {
 }
 
 /**
- * Wraps a `fetch` so that concurrent GETs of one URL make one request (each
- * caller gets a clone of the answer), and a request that failed makes the
- * next ones within 30 s fail the same way without a call. State is per URL
- * and shared by every wrapped `fetch`.
+ * Wraps a `fetch` so that concurrent requests for one URL make one request
+ * (each caller gets a clone of the answer: the first caller's method, headers
+ * and signal decide it, so use it for GETs only), and a request that failed
+ * makes the next ones within 30 s fail the same way without a call. State is
+ * per URL and shared by every wrapped `fetch`; a failed entry is dropped when
+ * the next call finds it 30 s old.
  */
 export function keyFlights(clock: Clock): (base: SocialFetch) => SocialFetch {
 	const flights = new Map<string, Flight>();

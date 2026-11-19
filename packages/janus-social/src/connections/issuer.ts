@@ -2,7 +2,7 @@
 
 import { requireHttps } from '../check-options';
 
-const WHERE = 'oidcConnection';
+const WHERE = 'checkConnection';
 
 /** Pushes a problem unless `issuer` is an https URL with no query, fragment, credentials, empty, `.` or `..` segment, and a lowercase scheme and host. */
 export function checkIssuer(problems: string[], issuer: unknown): void {

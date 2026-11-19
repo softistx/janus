@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { fixedClock } from '@softistx/janus';
 import * as oauth from 'oauth4webapi';
-import { rejection } from '../../test/oidc-server';
-import { type Kid, keyServer, processed } from './jwks.fixtures';
 import {
 	answer,
 	DISCOVERY,
@@ -11,7 +9,9 @@ import {
 	metadata,
 	reasonOf,
 	serversOver,
-} from './server.fixtures';
+} from '../../test/issuer';
+import { rejection } from '../../test/oidc-server';
+import { type Kid, keyServer, processed } from './jwks.fixtures';
 
 /**
  * What oauth4webapi 3.8.8 does, measured here (it reads `Date.now()`, which
@@ -116,6 +116,25 @@ describe('connection server signature check', () => {
 		const other = await huge.servers({ issuer: ISSUER });
 		const failure = await rejection(
 			other.verifySignature(await processed(other.as, 'k1')),
+		);
+		expect((failure as { reason?: string }).reason).toBe('refused');
+	});
+
+	test('a published key WebCrypto cannot import is refused, not unreachable', async () => {
+		const { table } = keyServer();
+		const broken = serversOver({
+			...table,
+			[JWKS]: () =>
+				new Response(
+					JSON.stringify({
+						keys: [{ kty: 'RSA', kid: 'k1', alg: 'RS256', n: 'AA', e: 'AQAB' }],
+					}),
+					{ headers: { 'content-type': 'application/json' } },
+				),
+		});
+		const connection = await broken.servers({ issuer: ISSUER });
+		const failure = await rejection(
+			connection.verifySignature(await processed(connection.as, 'k1')),
 		);
 		expect((failure as { reason?: string }).reason).toBe('refused');
 	});

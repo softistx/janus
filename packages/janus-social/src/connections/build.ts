@@ -1,5 +1,6 @@
 /** The frozen record `checkConnection` answers, built from validated fields only. */
 
+import { isObject } from './check';
 import type { EmailTrust, OidcConnection } from './types';
 
 export const CLIENT_KEYS = [
@@ -14,9 +15,6 @@ export const CLAIM_KEYS = [
 	'name',
 	'picture',
 ] as const;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The validated fields only, in fresh objects: the caller's input is never frozen. */
 export function build(
@@ -36,8 +34,8 @@ export function build(
 		scopes: [...scopes],
 		domains: [...domains],
 		emailTrust,
-		revision: record['revision'],
 	};
+	if (record['revision'] !== undefined) out['revision'] = record['revision'];
 	if (claims !== undefined) out['claims'] = pick(claims, CLAIM_KEYS);
 	if (stepUp !== undefined) {
 		const copy = pick(stepUp, ['acrValues', 'maxAge']);

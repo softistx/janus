@@ -1,15 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { publicDns } from '../../test/issuer';
 import { inStep } from '../failure';
-import { GuardError } from './guard-error';
+import { GuardError } from '../guard-error';
 import { guardedFetch } from './guarded-fetch';
-import {
-	fake,
-	json,
-	ok,
-	publicDns,
-	refusal,
-	URL_OK,
-} from './guarded-fetch.fixtures';
+import { fake, json, ok, refusal, URL_OK } from './guarded-fetch.fixtures';
 
 describe('guardedFetch time', () => {
 	const hang = (async (_input: unknown, init?: RequestInit) =>

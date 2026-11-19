@@ -7,11 +7,12 @@ export type GuardCode =
 	| 'dns'
 	| 'redirect'
 	| 'content-type'
+	| 'server-error'
 	| 'oversize';
 
 /**
  * A request or an answer the guard refused. The failure mapping reports it
- * as `PROVIDER_ERROR`: reason `unreachable` for `dns`, `refused` for the rest.
+ * as `PROVIDER_ERROR`: reason `unreachable` for `dns` and `server-error`, `refused` for the rest.
  * `code` is the only detail kept; the message is fixed text, never a URL, a
  * query string, an address, a header or a body.
  */

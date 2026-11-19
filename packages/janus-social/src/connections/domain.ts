@@ -10,9 +10,8 @@ function wellFormed(domain: string): boolean {
 	const labels = domain.split('.');
 	for (const label of labels) {
 		if (label === '' || label.length > MAX_LABEL) return false;
-		if (label.startsWith('-') || label.endsWith('-') || label.includes('_')) {
-			return false;
-		}
+		if (!/^[a-z0-9-]+$/.test(label)) return false;
+		if (label.startsWith('-') || label.endsWith('-')) return false;
 	}
 	// An all-numeric last label is an IP literal, not a mail domain.
 	return !/^[0-9]+$/.test(labels[labels.length - 1] ?? '');
@@ -21,13 +20,13 @@ function wellFormed(domain: string): boolean {
 /**
  * The lowercase ASCII form of a domain, or `null` when it is not a plain
  * domain name (empty, an address, a URL, a wildcard, a single label, an empty
- * or over-long label, a label with `_` or an edge `-`, an IP literal). One
+ * or over-long label, a label outside `a-z`, `0-9` and `-` or with an edge `-`, a `%`, an IP literal). One
  * trailing dot is dropped; two are refused.
  */
 export function normalizeDomain(value: unknown): string | null {
 	if (typeof value !== 'string') return null;
 	const trimmed = value.trim().toLowerCase();
-	if (trimmed === '' || /[\s@/:*?#\\]/.test(trimmed)) return null;
+	if (trimmed === '' || /[\s@/:*?#%\\]/.test(trimmed)) return null;
 	const ascii = domainToASCII(trimmed).replace(/\.$/, '');
 	return wellFormed(ascii) ? ascii : null;
 }

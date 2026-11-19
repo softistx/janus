@@ -7,8 +7,9 @@
  * `redirect: 'manual'` and any 3xx (or opaque redirect) is refused, so a redirect never leads to
  * a host the policy did not see. The answer must be JSON and within the cap.
  * Every refusal is a `GuardError`, which the failure mapping reports as
- * `PROVIDER_ERROR` with reason `refused`, except a DNS failure (`dns`), which
- * is `unreachable` like a network error or a timeout.
+ * `PROVIDER_ERROR` with reason `refused`, except a DNS failure (`dns`) and a
+ * 5xx answer that is not JSON (`server-error`), which are `unreachable` like a
+ * network error or a timeout.
  *
  * **Known limit, DNS rebinding.** We check what the host resolves to, then
  * `fetch` resolves it again to connect. A DNS server that answers a public
@@ -19,10 +20,10 @@
  */
 
 import { lookup } from 'node:dns/promises';
+import { GuardError } from '../guard-error';
 import type { SocialFetch } from '../options';
 import { untilAborted } from './abort';
 import { capped, DEFAULT_MAX_BYTES, isJson } from './body-limit';
-import { GuardError } from './guard-error';
 import {
 	type AllowUrl,
 	addressesRefusal,
@@ -55,7 +56,12 @@ export interface GuardedFetchOptions {
 const dnsLookup: ResolveHost = async (host) =>
 	(await lookup(host, { all: true })).map((entry) => entry.address);
 
-/** A `fetch` that refuses what the policy refuses (see the module comment). */
+/**
+ * A `fetch` that refuses what the policy refuses (see the module comment).
+ * The `fetch` it wraps must honour `init.redirect` (the guard sends `'manual'`
+ * and refuses any 3xx; a `fetch` that follows redirects anyway defeats the
+ * check) and `init.signal` (the guard's timeout and the caller's abort).
+ */
 export function guardedFetch(options: GuardedFetchOptions = {}): SocialFetch {
 	const send: SocialFetch =
 		options.fetch ?? ((input, init) => fetch(input, init));
@@ -76,6 +82,7 @@ export function guardedFetch(options: GuardedFetchOptions = {}): SocialFetch {
 		const response = await untilAborted(
 			send(input, { ...init, redirect: 'manual', signal }),
 			signal,
+			(late) => void late.body?.cancel().catch(() => undefined),
 		);
 		if (
 			response.type === 'opaqueredirect' ||
@@ -86,7 +93,10 @@ export function guardedFetch(options: GuardedFetchOptions = {}): SocialFetch {
 		}
 		if (!isJson(response.headers.get('content-type'))) {
 			await response.body?.cancel().catch(() => undefined);
-			throw new GuardError('content-type');
+			// A server error page is the provider being down, not it answering something unusable.
+			throw new GuardError(
+				response.status >= 500 ? 'server-error' : 'content-type',
+			);
 		}
 		const { maxBytes = DEFAULT_MAX_BYTES } = options;
 		const max = typeof maxBytes === 'number' ? maxBytes : maxBytes(url);

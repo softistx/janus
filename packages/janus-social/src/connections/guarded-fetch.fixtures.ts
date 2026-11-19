@@ -1,8 +1,7 @@
 import { expect } from 'bun:test';
-import { GuardError } from './guard-error';
+import { GuardError } from '../guard-error';
 
 export const URL_OK = 'https://idp.acme.test/token?code=SECRET-CODE';
-export const publicDns = async () => ['8.8.8.8'];
 export const json = 'application/json; charset=utf-8';
 
 export interface Seen {

@@ -37,7 +37,11 @@ export async function beginFlow(
 	},
 ): Promise<SocialFlowStart> {
 	const { provider, returnTo, userId, stepUp, where } = flow;
-	const configured = await findProvider(type.social, provider);
+	const configured = await findProvider(
+		type.social,
+		provider,
+		context.config.staticProviderNames,
+	);
 	if (configured === null) throw unknownProvider(provider, where);
 
 	if (stepUp !== null && configured.supportsStepUp !== true) {

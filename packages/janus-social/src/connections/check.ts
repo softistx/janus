@@ -15,7 +15,7 @@ import {
 	type OidcConnection,
 } from './types';
 
-const WHERE = 'oidcConnection';
+const WHERE = 'checkConnection';
 export const PROVIDER_NAME = /^[a-z][a-z0-9-]{0,31}$/; // the core's pattern (resolve-social.ts)
 const TRUSTS = ['claimAndDomain', 'domain', 'claim'] as const;
 const RECORD_KEYS = [
@@ -31,7 +31,20 @@ const RECORD_KEYS = [
 	'pushedAuthorization',
 	'dpop',
 ];
-const DEFAULT_SCOPES = ['openid', 'email', 'profile'];
+/** The scopes of a connection that lists none. */
+export const DEFAULT_SCOPES = ['openid', 'email', 'profile'];
+/** Claims the protocol itself defines: mapping one to the e-mail or the name would let a token's own fields speak for the visitor. */
+const PROTOCOL_CLAIMS = [
+	'sub',
+	'iss',
+	'aud',
+	'azp',
+	'nonce',
+	'at_hash',
+	'acr',
+	'amr',
+	'auth_time',
+];
 
 /** Runs a throwing check and keeps its message instead. */
 function collect(problems: string[], run: () => void): void {
@@ -94,6 +107,7 @@ function checkDomains(
 		problems.push(`${WHERE}: "domains" must be an array of e-mail domains`);
 		return [];
 	}
+	const before = problems.length;
 	const found: string[] = [];
 	for (const domain of domains) {
 		const ascii = normalizeDomain(domain);
@@ -105,7 +119,7 @@ function checkDomains(
 			found.push(ascii);
 		}
 	}
-	if (found.length === 0 && trust !== 'claim' && problems.length === 0) {
+	if (found.length === 0 && trust !== 'claim' && problems.length === before) {
 		problems.push(
 			`${WHERE}: "domains" must not be empty unless emailTrust is 'claim'`,
 		);
@@ -127,8 +141,13 @@ function checkClaimNames(problems: string[], claims: unknown): void {
 		}
 	}
 	for (const key of CLAIM_KEYS) {
-		if (claims[key] !== undefined) {
-			collect(problems, () => requireText(WHERE, `claims.${key}`, claims[key]));
+		const name = claims[key];
+		if (name === undefined) continue;
+		collect(problems, () => requireText(WHERE, `claims.${key}`, name));
+		if (typeof name === 'string' && PROTOCOL_CLAIMS.includes(name.trim())) {
+			problems.push(
+				`${WHERE}: "claims.${key}" must not name a protocol claim (${PROTOCOL_CLAIMS.join(', ')})`,
+			);
 		}
 	}
 }
@@ -145,6 +164,7 @@ function checkStep(problems: string[], stepUp: unknown): void {
 }
 
 function checkRevision(problems: string[], revision: unknown): void {
+	if (revision === undefined) return;
 	const ok =
 		(typeof revision === 'string' && revision !== '') ||
 		(typeof revision === 'number' &&
@@ -152,7 +172,7 @@ function checkRevision(problems: string[], revision: unknown): void {
 			revision >= 0);
 	if (!ok) {
 		problems.push(
-			`${WHERE}: "revision" must be a non-empty string or a non-negative integer`,
+			`${WHERE}: "revision" must be a non-empty string or a non-negative integer when given`,
 		);
 	}
 }

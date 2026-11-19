@@ -24,7 +24,8 @@
 				"src/connections/id-token.unit.spec.ts",
 				"src/connections/jwks.fixtures.ts",
 				"src/connections/oidc-connections.fixtures.ts",
-				"src/connections/server.fixtures.ts",
+				"test/issuer.ts",
+				"test/jwt.ts",
 				"src/connections/server.jwks.spec.ts",
 				"src/connections/server.size.spec.ts",
 				"test/oidc-server.ts"

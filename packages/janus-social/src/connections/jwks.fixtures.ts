@@ -1,7 +1,8 @@
 /** Two signing keys, a signed token response, and a server that publishes the keys it is told to. */
 
 import * as oauth from 'oauth4webapi';
-import { answer, DISCOVERY, ISSUER, JWKS, metadata } from './server.fixtures';
+import { answer, DISCOVERY, ISSUER, JWKS, metadata } from '../../test/issuer';
+import { signWith } from '../../test/jwt';
 
 const generate = () =>
 	crypto.subtle.generateKey(
@@ -18,34 +19,26 @@ const generate = () =>
 const keys = { k1: await generate(), k2: await generate() } as const;
 export type Kid = keyof typeof keys;
 
-const b64 = (input: string | ArrayBuffer): string =>
-	Buffer.from(
-		typeof input === 'string' ? input : new Uint8Array(input),
-	).toString('base64url');
-
 /** A token response (what the token endpoint answers) whose ID token `kid` signed. */
 export async function tokenResponse(kid: Kid): Promise<Response> {
 	const now = Math.floor(Date.now() / 1000);
-	const head = b64(JSON.stringify({ alg: 'RS256', kid, typ: 'JWT' }));
-	const body = b64(
-		JSON.stringify({
+	const idToken = await signWith(
+		keys[kid].privateKey,
+		'RSASSA-PKCS1-v1_5',
+		{ alg: 'RS256', kid, typ: 'JWT' },
+		{
 			iss: ISSUER,
 			sub: 'account-1',
 			aud: 'client-1',
 			iat: now,
 			exp: now + 7200,
-		}),
-	);
-	const signature = await crypto.subtle.sign(
-		'RSASSA-PKCS1-v1_5',
-		keys[kid].privateKey,
-		new TextEncoder().encode(`${head}.${body}`),
+		},
 	);
 	return new Response(
 		JSON.stringify({
 			access_token: 'access-1',
 			token_type: 'bearer',
-			id_token: `${head}.${body}.${b64(signature)}`,
+			id_token: idToken,
 		}),
 		{ headers: { 'content-type': 'application/json' } },
 	);

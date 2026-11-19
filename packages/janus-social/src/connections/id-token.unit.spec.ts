@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { SocialError } from '@softistx/janus';
+import { b64json } from '../../test/jwt';
 import {
 	algorithmsOf,
 	checkAlgorithm,
@@ -7,13 +8,10 @@ import {
 	DEFAULT_ALGORITHMS,
 	headerAlgorithm,
 	requireStepUp,
-	toleranceOf,
 } from './id-token';
 import { refusalOf } from './id-token.fixtures';
 
-const b64 = (value: unknown) =>
-	Buffer.from(JSON.stringify(value)).toString('base64url');
-const tokenWith = (header: unknown) => `${b64(header)}.${b64({})}.sig`;
+const tokenWith = (header: unknown) => `${b64json(header)}.${b64json({})}.sig`;
 const check = (name: string, run: () => unknown) =>
 	expect(refusalOf(run)).toBe(name);
 
@@ -93,51 +91,31 @@ describe('claims oauth4webapi would not see', () => {
 			'https://idp.acme.test ',
 			undefined,
 		]) {
-			check('iss', () =>
-				checkClaims(claims({ iss }) as never, policy, 30, 1_000),
-			);
+			check('iss', () => checkClaims(claims({ iss }) as never, policy, 1_000));
 		}
-		expect(() =>
-			checkClaims(claims({}) as never, policy, 30, 1_000),
-		).not.toThrow();
+		expect(() => checkClaims(claims({}) as never, policy, 1_000)).not.toThrow();
 	});
 
 	test('an array audience of several members with no azp', () => {
 		check('azp', () =>
-			checkClaims(
-				claims({ aud: ['client-1', 'x'] }) as never,
-				policy,
-				30,
-				1_000,
-			),
+			checkClaims(claims({ aud: ['client-1', 'x'] }) as never, policy, 1_000),
 		);
 	});
 
 	test('iat: exactly the tolerance ahead passes, one second more does not', () => {
 		expect(() =>
-			checkClaims(claims({ iat: 1_030 }) as never, policy, 30, 1_000),
+			checkClaims(claims({ iat: 1_030 }) as never, policy, 1_000),
 		).not.toThrow();
 		check('iat', () =>
-			checkClaims(claims({ iat: 1_031 }) as never, policy, 30, 1_000),
+			checkClaims(claims({ iat: 1_031 }) as never, policy, 1_000),
 		);
 		for (const iat of [Number.NaN, Number.POSITIVE_INFINITY, '1000', null]) {
-			check('iat', () =>
-				checkClaims(claims({ iat }) as never, policy, 30, 1_000),
-			);
+			check('iat', () => checkClaims(claims({ iat }) as never, policy, 1_000));
 		}
 	});
 });
 
-describe('tolerance and step-up', () => {
-	test('toleranceOf defaults to 30 and takes whole seconds from 0 to 300', () => {
-		expect(toleranceOf(undefined)).toBe(30);
-		expect(toleranceOf(0)).toBe(0);
-		expect(toleranceOf(300)).toBe(300);
-		for (const bad of [301, -1, 0.5, Number.NaN, Number.NEGATIVE_INFINITY]) {
-			expect(() => toleranceOf(bad)).toThrow(TypeError);
-		}
-	});
-
+describe('step-up', () => {
 	test('a fixed step-up is held by the token, as the presets hold it', () => {
 		const now = 1_800_000_000_000;
 		const held = { acr: 'urn:mfa', auth_time: now / 1000 - 10 } as never;
