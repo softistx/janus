@@ -1,5 +1,13 @@
 # @nxgt/janus-graphql
 
+## 0.32.1
+
+### Patch Changes
+
+- [#962](https://github.com/softistx/nxgt-janus/pull/962) [`43fea1d`](https://github.com/softistx/nxgt-janus/commit/43fea1d89aee68d530ec6dcfbca467f43111e8aa) Thanks [@SteveGT96](https://github.com/SteveGT96)! - docs(second-factor): the `method` field of the signed-in payload says the session's `amr` holds `otp` for `totp` and `rec` for `recovery` ([#960](https://github.com/softistx/nxgt-janus/issues/960)).
+- Updated dependencies [[`43fea1d`](https://github.com/softistx/nxgt-janus/commit/43fea1d89aee68d530ec6dcfbca467f43111e8aa)]:
+  - @softistx/janus@0.77.0
+
 ## 0.32.0
 
 ### Minor Changes
