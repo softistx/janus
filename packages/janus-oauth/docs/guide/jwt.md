@@ -69,7 +69,9 @@ const oauth = createOAuthServer({
 - It is given data only: `subject` (the user's id), `clientId`, `scopes` (this
   token's), `audience` (the resource) and `authorizationDetails` (a required
   copy of this token's [authorization details](authorization-details.md), `[]`
-  when none). It may return a promise, or nothing.
+  when none). It also gets the grant's `authTime` (a `Date`), `acr` and `amr`
+  (the values the approval passed, kept on the grant and across refreshes), each
+  present only when the approval gave it. It may return a promise, or nothing.
 - It runs on every code exchange and every refresh, so a refreshed token carries
   the user's current roles; keep it fast, it sits on the token endpoint.
 - **Reserved claims are refused, not ignored**: returning `iss`, `sub`, `aud`,
@@ -77,7 +79,21 @@ const oauth = createOAuthServer({
   `authorization_details` (`RESERVED_ACCESS_TOKEN_CLAIMS`) throws a `TypeError` and no token is stored,
   so a bug cannot silently forge an identity, a scope, a DPoP key binding (`cnf`, set by the server for a [DPoP-bound](dpop.md) token) or a delegation (`act`, set by a [token exchange](token-exchange.md); `may_act` is reserved for later). The same goes for a
   hook that throws or returns a non-object.
-- Any other name is yours, including `azp`, `sid` and `acr`; the server sets none of them today, so keep to names that no standard gives a meaning you do not intend.
+- **`acr`, `amr` and `auth_time` (RFC 9068 §2.2.1, RFC 9470) are opt-in**: the
+  server does not add them by default, so no existing token changes. Add them
+  from the hook, mind `auth_time` is in seconds:
+
+  ```ts
+  claims: ({ authTime, acr, amr }) => ({
+  	...(acr === undefined ? {} : { acr }),
+  	...(amr === undefined ? {} : { amr }),
+  	...(authTime === undefined ? {} : { auth_time: Math.floor(authTime.getTime() / 1000) }),
+  }),
+  ```
+
+  A resource server then reads them for step-up (RFC 9470). They are only as
+  good as what `approve` was given (`authTime`, `acr`, `amr`).
+- Any other name is yours, including `azp` and `sid`; the server sets none of them today, so keep to names that no standard gives a meaning you do not intend.
 - `claims` needs `format: 'jwt'`; with opaque tokens there is nothing to carry
   it, and wiring it is a `TypeError`.
 - **Introspection does not return them**: the store keeps only the hash of the

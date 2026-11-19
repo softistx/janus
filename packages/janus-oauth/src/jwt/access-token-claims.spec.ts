@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'bun:test';
 import { decodeJwt } from 'jose';
-import { bearer, clientId, resource, setup } from '../../test/flow';
+import {
+	bearer,
+	clientId,
+	codeOf,
+	query,
+	resource,
+	setup,
+	tokenRequest,
+	withRefresh,
+} from '../../test/flow';
 import { createMemorySigningKeys } from '../keys/memory';
 import { issueJwt, jwtSetup } from './jwt.fixtures';
 import {
@@ -145,5 +154,43 @@ describe('accessTokens.claims hook', () => {
 			// biome-ignore lint/suspicious/noExplicitAny: the point is a value the types refuse
 			setup({ accessTokens: { format: 'jwt', keys, claims: {} } } as any),
 		).toThrow('accessTokens.claims must be a function');
+	});
+
+	it("gives the hook the grant's authTime, acr and amr, on issue and on refresh", async () => {
+		const seen: AccessTokenClaimsContext[] = [];
+		const env = await jwtSetup({}, 'ES256', (context) => {
+			seen.push(context);
+			return {
+				acr: context.acr,
+				amr: context.amr,
+				auth_time: context.authTime
+					? Math.floor(context.authTime.getTime() / 1000)
+					: undefined,
+			};
+		});
+		const authTime = new Date(env.clock.now().getTime() - 60_000);
+		const { requestId } = await env.oauth.authorize(query());
+		const { redirectTo } = await env.oauth.approve(env.user, requestId, {
+			scopes: ['read'],
+			authTime,
+			amr: ['pwd', 'otp'],
+			acr: 'urn:example:mfa',
+		});
+		const tokens = withRefresh(
+			await env.oauth.exchangeCode(tokenRequest(codeOf(redirectTo))),
+		);
+		const payload = decodeJwt(tokens.access_token);
+		expect(payload['acr']).toBe('urn:example:mfa');
+		expect(payload['amr']).toEqual(['pwd', 'otp']);
+		expect(payload['auth_time']).toBe(Math.floor(authTime.getTime() / 1000));
+		env.clock.advance(1000);
+		const refreshed = await env.oauth.exchange({
+			grant_type: 'refresh_token',
+			refresh_token: tokens.refresh_token,
+			client_id: clientId,
+			resource,
+		});
+		expect(decodeJwt(refreshed.access_token)['acr']).toBe('urn:example:mfa');
+		expect(seen.at(-1)?.amr).toEqual(['pwd', 'otp']);
 	});
 });
