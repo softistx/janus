@@ -595,6 +595,19 @@ const toleranceSeconds = Number(process.env.WEBHOOK_TOLERANCE ?? 300);
 if (!Number.isFinite(toleranceSeconds)) throw new Error('WEBHOOK_TOLERANCE is not a number');
 ```
 
+### `verifyWebhook: now is a valid Date`
+
+**When:** calling `verifyWebhook({ now, … })` with an Invalid Date —
+`new Date(undefined)`, `new Date('not a date')` — or with something that is
+not a `Date`, such as a number of milliseconds.
+**Why:** the same as the tolerance: against an Invalid Date, every timestamp
+would pass.
+**Fix:** leave `now` out outside tests; in a test, pass a real date:
+
+```ts
+verifyWebhook({ secrets, headers, body, now: new Date('2026-09-26T12:00:00Z') });
+```
+
 ### `verifyStandardWebhook: <wiring mistake>`
 
 **When:** calling `verifyStandardWebhook` with no secret
@@ -608,19 +621,6 @@ in **milliseconds**, where `verifyWebhook`'s is in seconds.
 
 ```ts
 verifyStandardWebhook({ secrets: [secret], headers, body, toleranceMs: 5 * 60_000 });
-```
-
-### `verifyWebhook: now is a valid Date`
-
-**When:** calling `verifyWebhook({ now, … })` with an Invalid Date —
-`new Date(undefined)`, `new Date('not a date')` — or with something that is
-not a `Date`, such as a number of milliseconds.
-**Why:** the same as the tolerance: against an Invalid Date, every timestamp
-would pass.
-**Fix:** leave `now` out outside tests; in a test, pass a real date:
-
-```ts
-verifyWebhook({ secrets, headers, body, now: new Date('2026-09-26T12:00:00Z') });
 ```
 
 ## Types

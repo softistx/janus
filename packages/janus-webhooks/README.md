@@ -313,7 +313,11 @@ one that throws at an attempt is a failed attempt, and at send time rejects
 the listener's promise.
 
 **An event of your own is signed like any other, but `verifyWebhook` does not
-read it.** Its receiver verifies the signature itself.
+read it.** Its receiver calls `verifyStandardWebhook`.
+
+**The two verifiers' tolerances differ in unit.** `verifyStandardWebhook` takes
+`toleranceMs` (milliseconds, 300000 by default), `verifyWebhook` takes
+`toleranceSeconds` (300 by default).
 
 **Rotate a secret in four steps.** Sign with both
 (`secrets: [old, next]`), let the receiver accept both, then drop the old one
@@ -415,13 +419,13 @@ The symptoms and fixes are in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Fourteen plausible mistakes, fourteen refused at compile time.**
+**Seventeen plausible mistakes, seventeen refused at compile time.**
 `test/types/webhooks.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`janus({ events: webhooks(…) })`, with and
 without a `queue`): an endpoint with no secret, a secret read from the
 environment and not checked (`string | undefined`), a type `janus` never
-sends, a retry that is not a `Duration`, a receiver with no secret, reading a
-verified event before checking it for `null`, a queue missing a method, a
+sends, a retry that is not a `Duration`, a receiver with no secret (of either verifier), reading a
+verified event or message before checking it for `null`, a queue missing a method, a
 `concurrency` written as a string, an endpoint `id` written as a number, a
 `switch` over `reason.why` that forgets `endpointRemoved`, and an
 `onGivingUp` that reads `delivery.url` without checking it for `null` — the
