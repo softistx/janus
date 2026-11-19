@@ -180,7 +180,7 @@
     },
     "packages/janus-oauth": {
       "name": "@softistx/janus-oauth",
-      "version": "0.23.3",
+      "version": "0.23.4",
       "dependencies": {
         "jose": "^6.2.18",
       },
@@ -226,7 +226,7 @@
     },
     "packages/janus-oidc": {
       "name": "@softistx/janus-oidc",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "dependencies": {
         "jose": "^6.2.18",
       },

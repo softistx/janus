@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.23.4
+
+### Patch Changes
+
+- [#923](https://github.com/softistx/nxgt-janus/pull/923) [`f85de7b`](https://github.com/softistx/nxgt-janus/commit/f85de7b182dd6e3efedc07a8ec91f7f5c7e20903) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Bump the `jose` dependency range to `^6.2.18`.
+
 ## 0.23.3
 
 ### Patch Changes
