@@ -48,7 +48,7 @@ Install the core and one package per need. Every package below peers
 | Own OAuth 2.1 authorization server | `@softistx/janus-oauth`, store `@softistx/janus-oauth-mongo` |
 | OpenID Connect provider on top of it | `@softistx/janus-oidc` |
 | Passkeys (WebAuthn) as a second factor | `@softistx/janus-passkeys` |
-| Social sign-in (Google, GitHub, Microsoft, any OIDC or OAuth 2.0 provider) | `@softistx/janus-social` |
+| Social sign-in (Google, GitHub, Microsoft, any OIDC or OAuth 2.0 provider, or a tenant's own OIDC connections stored in your database) | `@softistx/janus-social` |
 | The e-mails of the flows, English and French | `@softistx/janus-mail` |
 | Signed webhooks of user events or of events of your own, one queue for many tenants, durable queue | `@softistx/janus-webhooks`, queue `@softistx/janus-webhooks-redis` |
 | Spans and audit events | `@softistx/janus-telemetry` |

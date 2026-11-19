@@ -7,11 +7,13 @@
 import { SocialError } from '../../errors/janus-error';
 import { type Id, mintId } from '../../ids/id';
 import type { ResolvedType, SocialStepUpRequest } from '../config';
+import { PROVIDER_NAME } from '../config/resolve-social';
 import type { Context } from '../context';
 import { issueOneTime } from '../one-time';
 import { mintSecret } from '../secrets';
 import type { SocialFlowStart } from '../types';
 import { socialCookie } from './cookie';
+import { findProvider } from './find-provider';
 import { MAX_FLOW, packFlow } from './flow-cookie-value';
 import { bindingOf, deriveFlow, type FlowMeta } from './flow-secret';
 import { callProvider } from './provider-call';
@@ -35,8 +37,12 @@ export async function beginFlow(
 	},
 ): Promise<SocialFlowStart> {
 	const { provider, returnTo, userId, stepUp, where } = flow;
-	const configured = type.social?.providers.get(provider);
-	if (configured === undefined) throw unknownProvider(provider, where);
+	const configured = await findProvider(
+		type.social,
+		provider,
+		context.config.staticProviderNames,
+	);
+	if (configured === null) throw unknownProvider(provider, where);
 
 	if (stepUp !== null && configured.supportsStepUp !== true) {
 		throw new TypeError(
@@ -92,8 +98,7 @@ export function unknownProvider(
 		'SOCIAL_PROVIDER_UNKNOWN',
 		`${where}: the user type configures no such social provider`,
 		{
-			...(typeof provider === 'string' &&
-			/^[a-z][a-z0-9-]{0,31}$/.test(provider)
+			...(typeof provider === 'string' && PROVIDER_NAME.test(provider)
 				? { provider }
 				: {}),
 			...after,

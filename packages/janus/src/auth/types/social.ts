@@ -184,19 +184,30 @@ export interface SocialApi<
 /** The user types that configure `social`, by name. */
 type SocialNames<C> = {
 	[K in keyof TypesOf<C> & string]: TypesOf<C>[K] extends {
-		readonly social: { readonly providers: object };
+		readonly social: object;
 	}
 		? K
 		: never;
 }[keyof TypesOf<C> & string];
 
-/** The providers those types name. */
+/**
+ * The providers those types name: any name for a type with a
+ * `resolveProvider` (its providers are known at request time) — the keys of
+ * its `providers` stay suggested when it has both — else the keys of its
+ * `providers`.
+ */
 type SocialProviders<C> = {
 	[K in SocialNames<C>]: TypesOf<C>[K] extends {
-		readonly social: { readonly providers: infer P };
+		readonly social: { readonly resolveProvider: (...args: never) => unknown };
 	}
-		? keyof P & string
-		: never;
+		? TypesOf<C>[K] extends { readonly social: { readonly providers: infer P } }
+			? (keyof P & string) | (string & Record<never, never>)
+			: string
+		: TypesOf<C>[K] extends {
+					readonly social: { readonly providers: infer P };
+				}
+			? keyof P & string
+			: never;
 }[SocialNames<C>];
 
 /** Whether `social.complete` may ask for a second factor: a social type with a password, in an instance with a `secondFactor`. */

@@ -1,14 +1,17 @@
 /**
  * Redeeming a flow at its callback: the cookie read, the `state` checked
  * before anything is spent, the token spent once, and the cookie's contents
- * checked against the binding the store holds.
+ * checked against the binding the store holds. The provider is looked up last
+ * (`find-provider.ts`), so a connection removed since `start` is
+ * `SOCIAL_PROVIDER_UNKNOWN`, the flow spent.
  */
 
 import { SocialError } from '../../errors/janus-error';
-import type { ResolvedType } from '../config';
+import type { ResolvedType, SocialProvider } from '../config';
 import type { Context } from '../context';
 import { hashSecret } from '../secrets';
 import { unknownProvider } from './begin';
+import { findProvider } from './find-provider';
 import { unpackFlow } from './flow-cookie-value';
 import {
 	bindingOf,
@@ -17,11 +20,14 @@ import {
 	type FlowValues,
 	sameText,
 } from './flow-secret';
+import { callResolver } from './provider-call';
 
 /** A flow redeemed: whose it is, what it asked for, and what the provider is given. */
 export interface Redeemed {
 	readonly type: ResolvedType;
 	readonly meta: FlowMeta;
+	/** The provider the flow names, looked up once here. */
+	readonly provider: SocialProvider;
 	readonly values: FlowValues;
 	/** For a link flow, the user it belongs to; `null` for a sign-in. */
 	readonly userId: string | null;
@@ -101,11 +107,30 @@ export async function redeemFlow(
 	}
 
 	const type = context.config.types.get(meta.type);
-	if (type?.social == null || !type.social.providers.has(meta.provider)) {
+	const provider =
+		type === undefined
+			? null
+			: await callResolver(
+					() =>
+						findProvider(
+							type.social,
+							meta.provider,
+							context.config.staticProviderNames,
+						),
+					meta.provider,
+					{ returnTo: meta.returnTo },
+				);
+	if (type === undefined || provider === null) {
 		throw unknownProvider(meta.provider, where, {
 			returnTo: meta.returnTo,
 			flowSpent: true,
 		});
 	}
-	return { type, meta, values, userId: meta.link ? token.userId : null };
+	return {
+		type,
+		meta,
+		provider,
+		values,
+		userId: meta.link ? token.userId : null,
+	};
 }

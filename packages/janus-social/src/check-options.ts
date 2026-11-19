@@ -28,15 +28,10 @@ export function requireHttps(where: string, name: string, value: unknown): URL {
 	return url;
 }
 
-/** Throws unless the credentials are text and the redirect URI is `https` or loopback. */
-export function checkCredentials(
-	where: string,
-	options: ProviderCredentials,
-): void {
-	requireText(where, 'clientId', options.clientId);
-	requireText(where, 'clientSecret', options.clientSecret);
-	requireText(where, 'redirectUri', options.redirectUri);
-	const url = parse(options.redirectUri);
+/** Throws unless `redirectUri` is an `https` URL, or `http` on a loopback host. */
+export function checkRedirectUri(where: string, redirectUri: unknown): void {
+	requireText(where, 'redirectUri', redirectUri);
+	const url = parse(redirectUri);
 	const ok =
 		url !== null &&
 		(url.protocol === 'https:' ||
@@ -46,17 +41,35 @@ export function checkCredentials(
 			`${where}: "redirectUri" must be an https URL (http only on localhost)`,
 		);
 	}
-	if (options.fetch !== undefined && typeof options.fetch !== 'function') {
+}
+
+/** Throws unless `fetch` is absent or a function. */
+export function checkFetch(where: string, fetch: unknown): void {
+	if (fetch !== undefined && typeof fetch !== 'function') {
 		throw new TypeError(`${where}: "fetch" must be a function`);
 	}
+}
+
+/** Throws unless `timeout` is absent or a positive number. */
+export function checkTimeout(where: string, timeout: unknown): void {
 	if (
-		options.timeout !== undefined &&
-		(typeof options.timeout !== 'number' ||
-			!Number.isFinite(options.timeout) ||
-			options.timeout <= 0)
+		timeout !== undefined &&
+		(typeof timeout !== 'number' || !Number.isFinite(timeout) || timeout <= 0)
 	) {
 		throw new TypeError(`${where}: "timeout" must be a positive number`);
 	}
+}
+
+/** Throws unless the credentials are text and the redirect URI, `fetch` and `timeout` are what they allow. */
+export function checkCredentials(
+	where: string,
+	options: ProviderCredentials,
+): void {
+	requireText(where, 'clientId', options.clientId);
+	requireText(where, 'clientSecret', options.clientSecret);
+	checkRedirectUri(where, options.redirectUri);
+	checkFetch(where, options.fetch);
+	checkTimeout(where, options.timeout);
 }
 
 /** Throws unless `scopes` is an array of non-empty strings without spaces. */

@@ -152,7 +152,8 @@ configures its own; a type that does not configure it has none.
 
 ```ts
 interface SocialConfig {
-	readonly providers: { readonly [name: string]: SocialProvider };
+	readonly providers?: { readonly [name: string]: SocialProvider };
+	readonly resolveProvider?: SocialProviderResolver;
 	readonly signUp?: false | ((profile: SocialProfile) => unknown);
 	readonly freshWithin?: Duration;
 }
@@ -160,7 +161,8 @@ interface SocialConfig {
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `social.providers` | `{ [name]: SocialProvider }` | required | The providers, by the application's name for each: lowercase letters, digits and `-`, starting with a letter, at most 32 characters. At least one |
+| `social.providers` | `{ [name]: SocialProvider }` | required unless `resolveProvider` is given | The providers, by the application's name for each: lowercase letters, digits and `-`, starting with a letter, at most 32 characters. At least one, unless `resolveProvider` names the rest |
+| `social.resolveProvider` | `SocialProviderResolver` (`(name) => Promise<SocialProvider \| null>`) | absent | Looks a provider up at request time, [below](#providers-resolved-at-request-time) |
 | `social.signUp` | `false \| (profile: SocialProfile) => fields` | absent: a stranger is refused | Answers the fields of a new user from the profile. Only on a type whose login is its e-mail |
 | `social.freshWithin` | `Duration` | `'10m'` | How recently the session must have proved who it is for `social.link` |
 | `tokens.socialFlow` | `Duration` | `'10m'` | How long a flow waits for its callback |
@@ -203,9 +205,67 @@ await clinic.social.start({ provider: 'github' }); // only patient has social: `
 - **The store needs the `socialLinks` slot.** A type that configures `social`
   on stores without it makes `janus()` throw a `TypeError` naming the type;
   `createMemoryStores()` has it, and so does an adapter that implements
-  [`SocialLinkStore`](adapters.md). A bad provider name, no provider, a
+  [`SocialLinkStore`](adapters.md). A bad provider name, no provider and no resolver, a
   `signUp` that is not a function, or a `freshWithin` that is not a duration
   are `TypeError`s at wiring too, and `social` cannot be a user type's name.
+
+## Providers resolved at request time
+
+When the providers are not known at wiring — each tenant of a product brings
+its own identity provider, kept in the application's database — give
+`social.resolveProvider` instead of (or beside) `providers`:
+
+```ts
+import type { SocialProvider, SocialProviderResolver } from '@softistx/janus';
+
+declare function connectionOf(name: string): Promise<SocialProvider | null>;
+
+const resolveProvider: SocialProviderResolver = (name) => connectionOf(name);
+
+const auth = janus({
+	user: z.object({ email: z.email() }),
+	store: createMemoryStores(),
+	social: {
+		providers: { google }, // a name listed here always wins
+		resolveProvider, // null: not a connection
+	},
+});
+
+await auth.social.start({ provider: 'acme' }); // any name, known at request time
+```
+
+- **The static `providers` come first.** A name listed there never reaches the
+  resolver. This holds for a name of **any** user type's `providers`, not only
+  this one's: a name another type configures statically is
+  `SOCIAL_PROVIDER_UNKNOWN` here, without a call, so a resolver cannot shadow
+  a provider configured elsewhere.
+- **The resolver only receives names that fit the provider-name pattern**
+  (lowercase letters, digits and `-`, starting with a letter, at most 32
+  characters); any other name is `SOCIAL_PROVIDER_UNKNOWN` without a call.
+- **`null` is `SOCIAL_PROVIDER_UNKNOWN`.** It is asked at `start`, `link` **and
+  again at `complete`**, so a connection deleted between the two refuses the
+  callback (`flowSpent: true`, with the flow's `returnTo`); the flow is already
+  spent by then.
+- **A throw propagates untouched**, never turned into `PROVIDER_ERROR`: a
+  `StoreFailure` from the application's database keeps its identity, so an
+  outage is not read as an unknown provider. At the callback the flow is spent
+  before the lookup, so a resolver outage there forces the user to restart.
+- **The answer is checked like a static provider**: an object with
+  `authorizationUrl` and `exchange`, else a `TypeError` (the resolver's bug).
+- **Answer the provider for exactly that name.** One provider answered for every
+  name merges accounts across connections.
+- **The name is the connection's identity.** The flow cookie binds the name, and
+  the link is keyed by it: two tenants never share a link key. Do not reuse a
+  name for another identity provider while links to it exist.
+- **A per-request step-up works** with a resolved provider: `supportsStepUp` is
+  read from the object the resolver answers.
+- **Types**: with `resolveProvider`, `provider` is any `string` in `start`,
+  `link` and `unlink`; the compile-time check of provider names applies to a
+  type that lists `providers` only.
+- The resolver runs on every `start` and `complete`: keep it cheap. (`oidcConnections`
+  reads one record per call and caches discovery per issuer.)
+- **A `PROVIDER_ERROR` the resolver throws at `complete`** carries the flow's
+  `returnTo` and `flowSpent: true`, like any provider failure at the callback.
 
 ## What `complete` decides
 

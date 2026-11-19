@@ -13,6 +13,7 @@ import {
 	UnsupportedOperationError,
 	WWWAuthenticateChallengeError,
 } from 'oauth4webapi';
+import { GuardError } from './guard-error';
 
 type Reason = 'denied' | 'refused' | 'unreachable';
 
@@ -66,6 +67,15 @@ function scrubbed(failure: Error): Record<string, string> {
 
 function classify(step: string, failure: unknown): SocialError {
 	if (failure instanceof SocialError) return failure;
+	if (failure instanceof GuardError) {
+		return providerError(
+			step,
+			failure.code === 'dns' || failure.code === 'server-error'
+				? 'unreachable'
+				: 'refused',
+			scrubbed(failure),
+		);
+	}
 	if (failure instanceof AuthorizationResponseError) {
 		return providerError(
 			step,

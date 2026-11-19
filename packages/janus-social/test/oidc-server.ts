@@ -1,6 +1,7 @@
 /** An OpenID Connect server on the fake: discovery, JWKS and a token endpoint. */
 
 import { type Call, type Fake, type Handler, json } from './fake-provider';
+import { signWith } from './jwt';
 
 /** The values the core derives for a flow (and no step-up), fixed for the specs. */
 export const FLOW = {
@@ -15,35 +16,44 @@ export function approved(code = 'good-code'): URLSearchParams {
 	return new URLSearchParams({ code, state: FLOW.state });
 }
 
-const key = await crypto.subtle.generateKey(
-	{
-		name: 'RSASSA-PKCS1-v1_5',
-		modulusLength: 2048,
-		publicExponent: new Uint8Array([1, 0, 1]),
-		hash: 'SHA-256',
-	},
-	true,
-	['sign', 'verify'],
-);
+const generate = () =>
+	crypto.subtle.generateKey(
+		{
+			name: 'RSASSA-PKCS1-v1_5',
+			modulusLength: 2048,
+			publicExponent: new Uint8Array([1, 0, 1]),
+			hash: 'SHA-256',
+		},
+		true,
+		['sign', 'verify'],
+	);
 
-function b64(input: string | ArrayBuffer): string {
-	return Buffer.from(
-		typeof input === 'string' ? input : new Uint8Array(input),
-	).toString('base64url');
-}
+/** Signing keys by index: each tenant of a spec publishes and signs with its own. */
+const keys = await Promise.all([
+	generate(),
+	generate(),
+	generate(),
+	generate(),
+]);
+const key = keys[0] ?? (await generate());
+/** A key no `/jwks` publishes: a token it signs is a forgery. */
+const stranger = await generate();
+
+/** Which key signs an ID token: the published one or the stranger. */
+export type Signer = 'published' | 'stranger';
 
 /** An RS256 JWT with `claims`, signed by the fixture key (`/jwks` publishes it). */
-export async function signJwt(
+export function signJwt(
 	claims: Record<string, unknown>,
+	signer: Signer = 'published',
+	index = 0,
 ): Promise<string> {
-	const head = b64(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
-	const body = b64(JSON.stringify(claims));
-	const signature = await crypto.subtle.sign(
+	return signWith(
+		(signer === 'published' ? (keys[index] ?? key) : stranger).privateKey,
 		'RSASSA-PKCS1-v1_5',
-		key.privateKey,
-		new TextEncoder().encode(`${head}.${body}`),
+		{ alg: 'RS256', kid: 'k1', typ: 'JWT' },
+		claims,
 	);
-	return `${head}.${body}.${b64(signature)}`;
 }
 
 /** What a spec tunes on the server it started. */
@@ -54,6 +64,8 @@ export interface OidcServer {
 	tokenResponse: Record<string, unknown> | undefined;
 	/** Replaces the whole token answer when set. */
 	tokenAnswer: Response | undefined;
+	/** The key that signs the ID token; `'stranger'` forges it. */
+	signer: Signer;
 }
 
 export interface OidcServerOptions {
@@ -67,13 +79,15 @@ export interface OidcServerOptions {
 	readonly tokenPath?: string | readonly string[];
 	/** Advertise RFC 9207 `authorization_response_iss_parameter_supported`. */
 	readonly issParameter?: boolean;
+	/** Which of the fixture signing keys this issuer publishes and signs with (0 to 3); 0 when absent. */
+	readonly keyIndex?: number;
 	/** Merged into the discovery document (a PAR endpoint, `require_pushed_authorization_requests`). */
 	readonly metadata?: Record<string, unknown>;
 	/** Runs before the token endpoint answers; a Response replaces the answer. */
 	readonly beforeToken?: (call: Call) => Response | undefined;
 }
 
-/** Routes an OpenID Connect server for `options.host` on the fake. */
+/** Routes an OpenID Connect server for `options.host` on the fake; call it once per issuer to serve several. */
 export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 	const { host, issuer, clientId } = options;
 	const tokenPaths = [options.tokenPath ?? '/token'].flat();
@@ -82,6 +96,7 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 		claims: {},
 		tokenResponse: undefined,
 		tokenAnswer: undefined,
+		signer: 'published',
 	};
 	if (options.discovery !== false) {
 		fake.on(host, '/.well-known/openid-configuration', () =>
@@ -103,7 +118,8 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 		);
 	}
 	fake.on(host, '/jwks', async () => {
-		const jwk = await crypto.subtle.exportKey('jwk', key.publicKey);
+		const own = keys[options.keyIndex ?? 0] ?? key;
+		const jwk = await crypto.subtle.exportKey('jwk', own.publicKey);
 		return json({ keys: [{ ...jwk, kid: 'k1', alg: 'RS256', use: 'sig' }] });
 	});
 	const token: Handler = async (call) => {
@@ -135,7 +151,7 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 				access_token: 'access-token-1',
 				token_type: call.headers.has('dpop') ? 'DPoP' : 'Bearer',
 				expires_in: 300,
-				id_token: await signJwt(claims),
+				id_token: await signJwt(claims, server.signer, options.keyIndex ?? 0),
 			},
 		);
 	};
