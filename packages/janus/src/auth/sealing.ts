@@ -92,12 +92,12 @@ export function seal(sealer: Sealer, plain: string, boundTo: string): string {
  * of `keys` while secrets it sealed are still stored, or a key changed under
  * the same id. None of them comes from a request.
  */
-export function unseal(
+function open(
 	sealer: Sealer,
 	sealed: string,
 	boundTo: string,
 	where: string,
-): { readonly plain: string; readonly keyId: string } {
+): Opened | TypeError {
 	const parts = sealed.split('.');
 	const [version, keyId, iv, body] = parts;
 	const bytes = Buffer.from(body ?? '', 'base64url');
@@ -109,11 +109,11 @@ export function unseal(
 		iv === undefined ||
 		bytes.length <= TAG_BYTES
 	) {
-		throw new TypeError(`${where}: the stored secret is not a sealed one`);
+		return new TypeError(`${where}: the stored secret is not a sealed one`);
 	}
 	const key = sealer.keys.get(keyId);
 	if (key === undefined) {
-		throw new TypeError(
+		return new TypeError(
 			`${where}: the secret is sealed with the key "${keyId}", which secondFactor.keys no longer holds — keep a key until no secret is sealed with it`,
 		);
 	}
@@ -132,9 +132,33 @@ export function unseal(
 		]).toString('utf8');
 		return { plain, keyId };
 	} catch (cause) {
-		throw new TypeError(
+		return new TypeError(
 			`${where}: the secret does not open with the key "${keyId}" — was that key changed under the same id, or the secret copied from another user?`,
 			{ cause },
 		);
 	}
+}
+
+type Opened = { readonly plain: string; readonly keyId: string };
+
+/** As {@link unseal}, but a secret that does not open is answered as `null`, for a sweep that counts it and goes on. */
+export function tryUnseal(
+	sealer: Sealer,
+	sealed: string,
+	boundTo: string,
+	where: string,
+): Opened | null {
+	const opened = open(sealer, sealed, boundTo, where);
+	return opened instanceof TypeError ? null : opened;
+}
+
+export function unseal(
+	sealer: Sealer,
+	sealed: string,
+	boundTo: string,
+	where: string,
+): Opened {
+	const opened = open(sealer, sealed, boundTo, where);
+	if (opened instanceof TypeError) throw opened;
+	return opened;
 }

@@ -768,6 +768,7 @@ if (result.status === 'secondFactor') {
 await auth.secondFactor.recoveryCodesLeft(user);             // 9, or null without an active factor
 await auth.secondFactor.regenerateRecoveryCodes(user, code); // { user, recoveryCodes }: ten new, the old ones end
 await auth.secondFactor.spendRecoveryCode(user, recoveryCode); // { user, recoveryCodesLeft }: no session, no event, same attempts
+await auth.secondFactor.reseal({ batch: 100, after: null });   // after a key rotation: { scanned, resealed, current, skipped, unreadable, nextCursor }
 await auth.secondFactor.disable(user);                       // the factor and its recovery codes
 ```
 
