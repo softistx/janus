@@ -54,6 +54,8 @@ not touched and both layouts can sit in one database:
   `JSON.stringify([partition, id])` for `_id`, so an id or a token hash of one
   partition is a different key in another. Social links and passkeys keep their
   generated `ObjectId`.
+- `auth.social.countLinks({ provider })` counts within the partition the stores are
+  bound to, served by the `{ partition, provider, accountId }` index.
 - Every index that is not a TTL index starts with `partition`: `loginUnique` is
   `{ partition, type, logins }`, `credentialIdUnique` is `{ partition, credentialId }`,
   `tokenHashUnique` is `{ partition, tokenHash }`, `pendingUnique` is

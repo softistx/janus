@@ -157,6 +157,13 @@ function assertSocialLinks(store: unknown, where: string): void {
 			);
 		}
 	}
+
+	const counter = (store as { countSocialLinks?: unknown }).countSocialLinks;
+	if (counter !== undefined && typeof counter !== 'function') {
+		throw new TypeError(
+			`${where}: store.socialLinks.countSocialLinks must be a function or absent`,
+		);
+	}
 }
 
 /** The optional `passkeys` slot: absent is fine, but present it must answer the whole port. */

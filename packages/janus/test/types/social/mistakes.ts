@@ -35,6 +35,10 @@ async function socialMistakes() {
 	// @ts-expect-error 'facebook' is not a provider of this instance
 	void one.social.unlink('u', { provider: 'facebook', accountId: 'a' });
 
+	// ── S5b. Links counted for a provider that is not configured ──────────
+	// @ts-expect-error 'facebook' is not a provider of this instance
+	void one.social.countLinks({ provider: 'facebook' });
+
 	// ── S6. A link given a bare user reference ────────────────────────────
 	// @ts-expect-error freshness is the session's: `link` takes the Authenticated
 	void one.social.link('user-id', { provider: 'google' });

@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.73.1
+
+### Patch Changes
+
+- [#935](https://github.com/softistx/nxgt-janus/pull/935) [`22938c0`](https://github.com/softistx/nxgt-janus/commit/22938c0fdcbe3e90c6f8e8ae5e8efa4d38e970fd) Thanks [@SteveGT96](https://github.com/SteveGT96)! - docs: the social guide no longer mentions the removed step-up alias.
+
 ## 0.73.0
 
 ### Minor Changes

@@ -31,7 +31,7 @@ describeJanusStores({
 
 | Port | Taken by | Methods |
 | --- | --- | --- |
-| `JanusStores` — `{ users: UserStore, sessions: SessionStore, tokens: TokenStore, socialLinks?: SocialLinkStore, passkeys?: PasskeyStore }` | `janus({ store })` | 6 (+ 1 optional) + 7 (+ 1 optional) + 5 (+ 1 optional) + 5 (the optional `socialLinks` slot) + 7 (the optional `passkeys` slot) |
+| `JanusStores` — `{ users: UserStore, sessions: SessionStore, tokens: TokenStore, socialLinks?: SocialLinkStore, passkeys?: PasskeyStore }` | `janus({ store })` | 6 (+ 1 optional) + 7 (+ 1 optional) + 5 (+ 1 optional) + 5 (+ 1 optional) (the optional `socialLinks` slot) + 7 (the optional `passkeys` slot) |
 | `RelationStore` | `permissions({ store })`, `janus({ relations })` | 6 (+ 1 optional) |
 
 They are separate on purpose: an application that only authenticates
@@ -516,7 +516,10 @@ pair**: its own when it wrote, the holder's when the pair was already linked
 (then nothing is written; the core reads `userId` to learn it lost). Never a
 read followed by a write: twenty concurrent inserts leave one record.
 `findSocialLink` answers the record or `null`; `listUserSocialLinks` a list,
-`[]` for none; `deleteSocialLink(userId, provider, accountId)` is conditional on
+`[]` for none; the **optional** `countSocialLinks(provider)` answers how many
+links go through one provider in the store's partition (`0` for none; what
+`auth.social.countLinks` calls, and a store without it makes that call throw `UNSUPPORTED`);
+`deleteSocialLink(userId, provider, accountId)` is conditional on
 the owner and answers whether it deleted; `deleteUserSocialLinks` answers a
 count, and is what deleting a user calls. The suite's `socialLinks` cases and
 five outage cases run when the harness opens stores with the slot.
@@ -711,7 +714,7 @@ compile error naming the missing method.
 
 | Suite | Cases | Harness opens |
 | --- | --- | --- |
-| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 99: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — twenty-nine of them | `{ stores, faults?, close? }` |
+| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 100: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — twenty-nine of them | `{ stores, faults?, close? }` |
 | `describeRelationStores({ name, harness, runner?, faults?, skip? })` | 16: the relation store, ids of edge characters, and one outage per method | `{ store, faults?, close? }` |
 | `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method; the `bound`, `userBound` and `expiryNotice` cases are skipped, with their reason, for a store without that capability | `{ store, faults?, close? }` |
 | `describeInvitationStores({ name, harness, runner?, faults?, skip? })` | the optional `InvitationStore`: insert and the pending constraint, find by id and by code hash, list, count, the conditional update, delete, and one outage per method | `{ store, faults?, close? }` |

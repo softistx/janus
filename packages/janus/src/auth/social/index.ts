@@ -15,7 +15,7 @@ import { completeFlow } from './complete';
 import { socialCookie } from './cookie';
 import { startLink, startSignIn } from './start';
 import { socialTypes } from './types-of';
-import { listLinks, unlinkAccount } from './unlink';
+import { countLinks, listLinks, unlinkAccount } from './unlink';
 
 export { refuseSocialWithoutSlot } from './wiring';
 
@@ -42,6 +42,7 @@ export function socialApi(context: Context): InternalSocialApi {
 			completeFlow(context, finishers, input, options) as never,
 		unlink: (user, link) => unlinkAccount(context, user, link),
 		list: (user) => listLinks(context, user),
+		countLinks: (query) => countLinks(context, query),
 		cookie: socialCookie(context),
 	};
 }

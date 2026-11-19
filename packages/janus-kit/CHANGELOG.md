@@ -1,5 +1,19 @@
 # @nxgt/janus-kit
 
+## 0.6.15
+
+### Patch Changes
+
+- [#939](https://github.com/softistx/nxgt-janus/pull/939) [`047ebb0`](https://github.com/softistx/nxgt-janus/commit/047ebb044793b1f86a99311a1437ed4db4f52995) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `connectKit` passes `@softistx/mongo` 0.30's `UriConflictError` (`URI_CONFLICT`, a URL already connected with other options) through unchanged, as it did the earlier `TypeError`, instead of reporting it as "MongoDB did not answer".
+
+- [#935](https://github.com/softistx/nxgt-janus/pull/935) [`d116dec`](https://github.com/softistx/nxgt-janus/commit/d116decfbb9d431e459e008cca9a8cc6add09ae6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - publish to registry.npmjs.org, public; README install section
+- Updated dependencies [[`d116dec`](https://github.com/softistx/nxgt-janus/commit/d116decfbb9d431e459e008cca9a8cc6add09ae6), [`22938c0`](https://github.com/softistx/nxgt-janus/commit/22938c0fdcbe3e90c6f8e8ae5e8efa4d38e970fd)]:
+  - @softistx/janus-drizzle@0.25.3
+  - @softistx/janus-mongo@0.30.3
+  - @softistx/janus-redis@0.10.3
+  - @softistx/janus-telemetry@0.19.4
+  - @softistx/janus@0.73.1
+
 ## 0.6.14
 
 ### Patch Changes
