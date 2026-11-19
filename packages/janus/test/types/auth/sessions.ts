@@ -1,7 +1,7 @@
 /**
  * Listing and revoking one user's sessions: a `deviceLabel` that is no
  * string, and a session id that is no string. Cases 184 and 185 of the one
- * hundred and ninety-six — see `fixtures.ts`. The shape that must keep
+ * hundred and ninety-seven — see `fixtures.ts`. The shape that must keep
  * compiling follows.
  */
 
