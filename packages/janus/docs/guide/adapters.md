@@ -31,7 +31,7 @@ describeJanusStores({
 
 | Port | Taken by | Methods |
 | --- | --- | --- |
-| `JanusStores` — `{ users: UserStore, sessions: SessionStore, tokens: TokenStore, socialLinks?: SocialLinkStore, passkeys?: PasskeyStore }` | `janus({ store })` | 6 (+ 1 optional) + 7 (+ 1 optional) + 5 (+ 1 optional) + 5 (the optional `socialLinks` slot) + 7 (the optional `passkeys` slot) |
+| `JanusStores` — `{ users: UserStore, sessions: SessionStore, tokens: TokenStore, socialLinks?: SocialLinkStore, passkeys?: PasskeyStore }` | `janus({ store })` | 6 (+ 1 optional) + 7 (+ 1 optional) + 5 (+ 1 optional) + 5 (+ 1 optional) (the optional `socialLinks` slot) + 7 (the optional `passkeys` slot) |
 | `RelationStore` | `permissions({ store })`, `janus({ relations })` | 6 (+ 1 optional) |
 
 They are separate on purpose: an application that only authenticates
@@ -516,7 +516,10 @@ pair**: its own when it wrote, the holder's when the pair was already linked
 (then nothing is written; the core reads `userId` to learn it lost). Never a
 read followed by a write: twenty concurrent inserts leave one record.
 `findSocialLink` answers the record or `null`; `listUserSocialLinks` a list,
-`[]` for none; `deleteSocialLink(userId, provider, accountId)` is conditional on
+`[]` for none; the **optional** `countSocialLinks(provider)` answers how many
+links go through one provider in the store's partition (`0` for none; what
+`auth.social.countLinks` calls, and a store without it makes that call throw);
+`deleteSocialLink(userId, provider, accountId)` is conditional on
 the owner and answers whether it deleted; `deleteUserSocialLinks` answers a
 count, and is what deleting a user calls. The suite's `socialLinks` cases and
 five outage cases run when the harness opens stores with the slot.

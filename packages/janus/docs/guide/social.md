@@ -438,7 +438,16 @@ export async function link(request: Request): Promise<Response> {
 ```ts
 await auth.social.list(user);                                      // readonly SocialLink[], oldest first; [] for nobody
 await auth.social.unlink(user, { provider: 'github', accountId }); // true if this call deleted it, false for one not theirs or not there
+await auth.social.countLinks({ provider: 'github' });              // how many accounts are linked through it; 0 for none
 ```
+
+`countLinks` is what an admin screen calls before deleting a provider: refuse
+while it answers more than `0`. It counts in the partition the instance's
+store is bound to (`createMongoStores(db, { partition })`), so one tenant never
+sees another's links. It needs a store that implements the optional
+`countSocialLinks(provider)`: `createMemoryStores()`, `janus-mongo` and
+`janus-drizzle` do; a store without it makes the call throw a `TypeError`
+naming the method.
 
 `unlink` refuses with `LAST_SIGN_IN_METHOD` (409) when the link is the user's
 only way to sign in. It counts **a password, the user's other links and, on a

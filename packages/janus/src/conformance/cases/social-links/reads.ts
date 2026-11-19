@@ -41,6 +41,41 @@ export const socialLinkReadCases: readonly ConformanceCase[] = [
 		},
 	},
 	{
+		id: 'socialLinks.countByProvider',
+		group,
+		needs,
+		name: 'counts the links of one provider (when the store counts), 0 for none, and follows a delete',
+		async run({ stores }) {
+			const links = socialLinksOf(stores);
+			if (links.countSocialLinks === undefined) return;
+			const tag = mintId();
+			const provider = `count-${tag}`;
+			const first = socialLinkRecord({ provider, accountId: `a-${tag}` });
+			const second = socialLinkRecord({
+				provider,
+				accountId: `b-${tag}`,
+				userId: mintId(),
+			});
+			const other = socialLinkRecord({
+				provider: `other-${tag}`,
+				accountId: `a-${tag}`,
+			});
+
+			equal(await links.countSocialLinks(provider), 0, 'countSocialLinks of none');
+			await links.insertSocialLink(first);
+			await links.insertSocialLink(second);
+			await links.insertSocialLink(other);
+			equal(await links.countSocialLinks(provider), 2, 'countSocialLinks of two');
+			equal(
+				await links.countSocialLinks(provider.toUpperCase()),
+				0,
+				'countSocialLinks compares the provider case-sensitively',
+			);
+			await links.deleteSocialLink(first.userId, provider, first.accountId);
+			equal(await links.countSocialLinks(provider), 1, 'countSocialLinks after a delete');
+		},
+	},
+	{
 		id: 'socialLinks.bytesRoundTrip',
 		group,
 		needs,

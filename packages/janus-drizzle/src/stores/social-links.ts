@@ -5,7 +5,7 @@ import {
 	type SocialLinkStore,
 	StoreFailure,
 } from '@softistx/janus';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import type { JanusTables } from '../tables';
 import { run } from '../translate';
 import { deleteAndCount } from './count-deleted';
@@ -83,6 +83,16 @@ export function socialLinkStore(
 					.from(socialLinks)
 					.where(eq(socialLinks.userId, userId));
 				return rows.map(toRecord);
+			}),
+
+		countSocialLinks: (provider) =>
+			run$('countSocialLinks', async () => {
+				// The prefix of the primary key `(provider, account_id)`.
+				const [row] = await db
+					.select({ n: count() })
+					.from(socialLinks)
+					.where(eq(socialLinks.provider, provider));
+				return row?.n ?? 0;
 			}),
 
 		deleteSocialLink: (userId, provider, accountId) =>

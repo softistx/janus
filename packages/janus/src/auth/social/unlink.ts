@@ -60,6 +60,25 @@ export async function unlinkAccount(
 	return true;
 }
 
+/**
+ * How many links go through one provider, in the store's partition. A
+ * provider with none, or an unknown name, is `0`.
+ */
+export async function countLinks(
+	context: Context,
+	query: { readonly provider: string },
+): Promise<number> {
+	const { provider } = query ?? {};
+	if (typeof provider !== 'string') return 0;
+	const store = linkStore(context);
+	if (store.countSocialLinks === undefined) {
+		throw new TypeError(
+			'social.countLinks: store.socialLinks.countSocialLinks is missing — add it to the adapter',
+		);
+	}
+	return store.countSocialLinks(provider);
+}
+
 /** A user's links, oldest first; none for an unknown user. */
 export async function listLinks(
 	context: Context,

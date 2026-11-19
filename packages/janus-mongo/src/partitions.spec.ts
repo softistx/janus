@@ -381,6 +381,13 @@ describe('createMongoStores(db, { partition })', () => {
 		expect(await b.socialLinks?.deleteSocialLink(userId, 'google', 'g-1')).toBe(
 			false,
 		);
+		await a.socialLinks?.insertSocialLink({
+			...link,
+			accountId: 'g-2',
+			userId: mintId(),
+		});
+		expect(await a.socialLinks?.countSocialLinks?.('google')).toBe(2);
+		expect(await b.socialLinks?.countSocialLinks?.('google')).toBe(1);
 		expect(await a.socialLinks?.deleteUserSocialLinks(userId)).toBe(1);
 	});
 
