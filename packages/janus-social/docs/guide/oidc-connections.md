@@ -1,0 +1,255 @@
+# OIDC connections
+
+This page is for an application whose customers bring **their own** OpenID Connect identity provider (a company's Entra ID, Okta or Google Workspace): the connections live in your database, are read when someone signs in, and need no restart to add, edit or drop. Presets and `oidcProvider` are fixed at wiring; `oidcConnections` is the same engine, driven by stored records.
+
+Each stored record is an **OIDC connection**: one tenant's identity provider. It is not a database connection.
+
+## Wiring
+
+You write one thing, a read-only `ConnectionSource` over your own table. Everything else is wiring `resolve` into the core.
+
+```ts
+import { createMemoryStores, janus, scryptHasher } from '@softistx/janus';
+import {
+	type ConnectionSource,
+	type OidcConnection,
+	oidcConnections,
+} from '@softistx/janus-social';
+import { z } from 'zod';
+
+declare const table: {
+	byId(id: string): Promise<OidcConnection | null>; // yours: your table
+	byDomain(domain: string): Promise<OidcConnection | null>;
+};
+
+const source: ConnectionSource = {
+	findConnection: (id) => table.byId(id), // null: absent. A throw: the table is down
+	findConnectionByDomain: (domain) => table.byDomain(domain), // exactly one, or null
+};
+
+export const connections = oidcConnections({
+	source,
+	redirectUri: 'https://app.example.com/auth/sso/callback', // yours: one URL for every connection
+});
+
+export const auth = janus({
+	user: z.object({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store: createMemoryStores(), // tests only: use a database store in production
+	hasher: scryptHasher(),
+	social: {
+		resolveProvider: connections.resolve, // looked up at start and again at complete
+		signUp: (profile) => ({ email: profile.email ?? '', name: profile.name ?? 'Unnamed' }),
+	},
+});
+```
+
+The visitor's provider name is the record's `id`: `auth.social.start({ provider: 'acme-corp', returnTo: '/' })` signs in through the connection `acme-corp`. Register the same `redirectUri` with every identity provider; the flow cookie says which connection the callback belongs to. The core side of this is in [providers resolved at request time](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md#providers-resolved-at-request-time).
+
+| Option | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `source` | `ConnectionSource` | required | Where the records live |
+| `redirectUri` | `string` | required | `https`, or `http` on a loopback host |
+| `fetch` | `SocialFetch` | global `fetch` | Called once a request passed the URL guard |
+| `timeout` | `number` | `10000` | Milliseconds each request may take, body included |
+| `allowUrl` | `(url: URL) => boolean` | absent | Narrows the URL policy; never widens it |
+| `cache` | `{ max?, idleMs? }` | `{ max: 500, idleMs: 3_600_000 }` | The discovery cache, see [cache](#the-cache) |
+| `clock` | `Clock` | system clock | The discovery cache's time, and nothing else |
+
+A bad option is a `TypeError` naming it, at construction.
+
+`resolve(name)` answers `null` for a name that is not a provider name (it never reaches your source) and for a connection your source does not have; the core then answers `SOCIAL_PROVIDER_UNKNOWN`. A failure of your source (a thrown `StoreFailure`, say) propagates untouched. `forget(id)` is a documented no-op kept for compatibility: nothing is kept per connection, since the provider is built again on every `resolve`.
+
+## The record
+
+```ts
+import type { OidcConnection } from '@softistx/janus-social';
+
+export const acme: OidcConnection = {
+	id: 'acme-corp',
+	issuer: 'https://login.acme.example/oauth2/default',
+	client: { id: 'abc123', secret: process.env['ACME_SECRET']! }, // yours: the client registered for you
+	domains: ['acme.example'],
+	revision: 1,
+};
+```
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `id` | `string` | required | The provider name: `/^[a-z][a-z0-9-]{0,31}$/`. Links and events carry it. **Never changed while accounts are linked** |
+| `issuer` | `string` | required | The issuer URL, `https`, whose discovery document is read. Written exactly as the provider states it (lowercase scheme and host; no query, fragment, credentials, or empty, `.` or `..` path segment). **Never changed while accounts are linked** |
+| `client.id`, `client.secret` | `string` | required | The client you registered. The secret never reaches a message |
+| `client.authentication` | `'post' \| 'basic'` | what the server lists | How the secret reaches the token endpoint |
+| `client.idTokenSignedResponseAlg` | `ConnectionAlgorithm` | `RS256`, `PS256`, `ES256`, `EdDSA` accepted | Pins the one algorithm the ID token must use |
+| `scopes` | `string[]` | `['openid', 'email', 'profile']` | `openid` is always added |
+| `domains` | `string[]` | required | The e-mail domains this connection is the sign-in of, **verified by your application**. Lowercased and converted to punycode. May be empty only with `emailTrust: 'claim'` |
+| `emailTrust` | `'claimAndDomain' \| 'domain' \| 'claim'` | `'claimAndDomain'` | See [e-mail trust](#e-mail-trust) |
+| `claims` | `{ email?, emailVerified?, name?, picture? }` | the standard names | The ID token claims that fill the identity. `accountId` is always `sub` |
+| `stepUp` | `{ acrValues?, maxAge? }` | absent | Held on every sign-in through this connection, as [`oidcStepUp`](oidc-step-up.md) |
+| `pushedAuthorization`, `dpop` | as [PAR and DPoP](par-dpop.md) | as there | Per connection |
+| `revision` | `string \| number` | required | Change it on every edit |
+
+An unknown key is refused, so a typo never silently disables a setting. The ID token's signature is always verified, with the key set the issuer publishes; `none` and the `HS*` algorithms cannot be written and are refused if a stored record holds them.
+
+## Checking a record before it is stored
+
+`checkConnection` is the gate for your admin write path. It throws one `TypeError` listing every problem by field name, never a value, and answers a normalised copy (defaults written in, domains in punycode) without touching the record you passed.
+
+```ts
+import { checkConnection } from '@softistx/janus-social';
+
+declare function save(record: unknown): Promise<void>; // yours
+
+export async function saveConnection(input: unknown): Promise<void> {
+	try {
+		await save(checkConnection(input)); // store what came back, not what came in
+	} catch (error) {
+		if (error instanceof TypeError) {
+			// error.message: one line per problem, e.g. oidcConnection: "domains" holds a value that is not a domain name
+		}
+		throw error;
+	}
+}
+```
+
+Two checks stay yours, because only your table can make them:
+
+- **A domain belongs to one connection.** `findConnectionByDomain` answers exactly one record; two connections claiming `acme.example` would let one tenant intercept the other's sign-ins. Refuse the write that would duplicate a domain.
+- **Prove the domain.** `domains` is what makes the e-mail trusted: only add a domain the customer proved they own (a DNS TXT challenge, say).
+
+`checkConnection` does not read the network: whether the issuer's host is allowed is decided when its discovery document is fetched.
+
+## Home-realm discovery
+
+`forEmail(email)` answers the id of the connection that owns the address's domain, or `null`. Use it to send a visitor to their company's sign-in after they type their e-mail.
+
+```ts
+import { connections, auth } from './wiring';
+
+export async function startFor(email: string) {
+	const id = await connections.forEmail(email); // 'acme-corp', or null for an unknown domain
+	if (id === null) return null; // show the password form instead
+	return auth.social.start({ provider: id, returnTo: '/' });
+}
+```
+
+It answers `null` for an address that is not one, and for a domain with no connection. It reveals whether a domain has single sign-on, so rate-limit the route that calls it.
+
+## E-mail trust
+
+The core links a social sign-in to an existing local account **by e-mail, only when the provider vouches for it**. A tenant controls what its identity provider claims, so a verified claim alone proves little: an administrator of any tenant can assert any address. `emailTrust` says what counts.
+
+| Policy | The e-mail is verified when | Use it for |
+| --- | --- | --- |
+| `'claimAndDomain'` (default) | `email_verified` is true **and** the address is in `domains` | Okta, Google Workspace, most providers |
+| `'domain'` | the address is in `domains` | Providers that send no `email_verified`, such as Entra ID |
+| `'claim'` | `email_verified` is true | Nothing, unless every tenant is trusted completely. Opt-in and dangerous: a tenant can then take over any account by claiming its address |
+
+An address outside `domains` is still returned as `email`, but never as verified: a hostile tenant's `ceo@victim.example` is not linked to the real account (the core answers `EMAIL_NOT_VERIFIED_FOR_LINK`, or refuses the sign-up as `EMAIL_UNVERIFIED`).
+
+## Per identity provider
+
+### Microsoft Entra ID
+
+Use a **tenant-specific issuer**, one connection per customer tenant: `https://login.microsoftonline.com/<tenant id>/v2.0`. The multi-tenant `common` and `organizations` endpoints publish an issuer with a `{tenantid}` placeholder, which never equals the one you configure, so discovery is refused; and a tenant's ID tokens carry that tenant's id in `iss`. Entra sends no `email_verified`, so use the domain policy:
+
+```ts
+const entra: OidcConnection = {
+	id: 'globex',
+	issuer: 'https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0', // yours: the customer's tenant id
+	client: { id: process.env['GLOBEX_CLIENT_ID']!, secret: process.env['GLOBEX_SECRET']! },
+	domains: ['globex.example'],
+	emailTrust: 'domain',
+	revision: 1,
+};
+```
+
+Ask the customer to add the `email` optional claim to the ID token, since the address is read from it. For the single-tenant preset see [Microsoft](microsoft.md).
+
+### Google Workspace
+
+The issuer is the same for every Google account: `https://accounts.google.com`. A connection **does not read the `hd` claim** (the `hostedDomain` option belongs to [`google()`](google.md)): what ties a connection to a Workspace is `domains`, through the e-mail trust policy. Anyone with a Google account can finish the sign-in, but only an address in `domains`, with `email_verified` true, is trusted, so a personal `@gmail.com` account cannot sign up or link by e-mail.
+
+**Limit:** the `hd` claim is not read. An address on your domain that belongs to a personal (unmanaged) Google account also passes as verified under `claimAndDomain`. Neither the connection nor `signUp` can tell it apart today (the profile carries no `hd`), so a Google connection is not a hard Workspace boundary. If that boundary matters, wait for the per-connection Workspace check on the [roadmap](../roadmap.md).
+
+```ts
+const workspace: OidcConnection = {
+	id: 'initech',
+	issuer: 'https://accounts.google.com',
+	client: { id: process.env['GOOGLE_CLIENT_ID']!, secret: process.env['GOOGLE_CLIENT_SECRET']! },
+	domains: ['initech.example'], // the Workspace's primary domain
+	revision: 1,
+};
+```
+
+### Okta
+
+The issuer is the authorization server's: `https://<org>.okta.com` for the org server, or `https://<org>.okta.com/oauth2/default` (or a custom server id) for an API access management one. Use the one whose discovery document you read. Okta sends `email_verified`, so the default policy applies.
+
+```ts
+const okta: OidcConnection = {
+	id: 'umbrella',
+	issuer: 'https://umbrella.okta.com/oauth2/default',
+	client: { id: process.env['UMBRELLA_CLIENT_ID']!, secret: process.env['UMBRELLA_SECRET']! },
+	domains: ['umbrella.example'],
+	revision: 1,
+};
+```
+
+## The cache
+
+The record is read, checked and the provider built **on every `resolve`**, so an edit to a record, or its deletion, takes effect at once. What is cached is the issuer's metadata, per issuer and not per connection:
+
+- **Discovery** is kept for 1 hour. A failed read is not kept, but the issuer is not asked again for 30 seconds.
+- **At most 500 issuers** are kept (`cache.max`), the least recently used leaving first, and an issuer idle for an hour (`cache.idleMs`) is dropped.
+- **The signing keys** are kept with the metadata. An ID token signed with an unknown `kid` refetches the key set only when the kept one is 60 seconds old or more; a set 300 seconds old or more is never used and is fetched again. A revoked key can therefore still be trusted for up to 5 minutes.
+
+```ts
+oidcConnections({ source, redirectUri, cache: { max: 100, idleMs: 600_000 } });
+```
+
+## Network policy
+
+Every URL read for a connection (discovery, token, key set, pushed authorization) must be `https` with no credentials, a public host and a public address: loopback, private, link-local, metadata, CGNAT, unique-local, reserved and multicast ranges, `localhost` and single-label hosts are refused, including as IPv4-mapped or decimal forms. The host is resolved before each request and **every** address must be public. Redirects are refused, the answer must be JSON, and the body is capped (64 KiB; 256 KiB for the key set). `allowUrl` can only narrow this:
+
+```ts
+oidcConnections({
+	source,
+	redirectUri,
+	allowUrl: (url) => url.hostname.endsWith('.okta.com') || url.hostname === 'login.microsoftonline.com',
+});
+```
+
+The check and the connection resolve the name separately, so a DNS server that answers a public address to one and a private one to the other (DNS rebinding) is not stopped by this layer. The complete answer is an egress firewall or proxy that denies private ranges.
+
+## Testing
+
+`createMemoryConnections(records)` is a `ConnectionSource` over a list. Each record goes through `checkConnection`, and a duplicate id or a domain two records claim is a `TypeError` at creation.
+
+```ts
+import { createMemoryConnections, oidcConnections } from '@softistx/janus-social';
+
+const source = createMemoryConnections([
+	{
+		id: 'acme-corp',
+		issuer: 'https://login.acme.example',
+		client: { id: 'abc', secret: 'shh' },
+		domains: ['acme.example'],
+		revision: 1,
+	},
+]);
+
+const connections = oidcConnections({
+	source,
+	redirectUri: 'https://app.example.com/auth/sso/callback',
+});
+
+await connections.forEmail('Ada@ACME.example'); // 'acme-corp'
+await connections.resolve('nobody'); // null
+```
+
+`forEmail` and an unknown `resolve` touch no network. A full sign-in reads the issuer's discovery document, so a spec that goes that far starts a fake issuer on a public-looking host: give `fetch` a function that answers it, and `allowUrl` stays at its default. The URL guard still resolves the host before calling your `fetch`, so use a name that resolves to a public address.
+
+Your own adapter over your table is checked the same way: `findConnection` answers `null` for an absent id and throws for a failure.
+
+Something fails? See [troubleshooting](../troubleshooting.md#oidc-connections).

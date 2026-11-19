@@ -423,7 +423,7 @@ not an add-on with a protocol of its own. `janus-oauth-mongo` throws the core's
 `StoreFailure` and defines none. `@softistx/janus-oauth`'s JOSE library, `jose`, is a `dependency` and not a peer: no type or class of it crosses the package's surface, and a consumer has no reason to pick its version (like `oauth4webapi` in `janus-social`, below).
 
 Another is `@softistx/janus-social`, the providers behind social sign-in
-(`google`, `github`, `microsoft`, `oidcProvider`, `oauth2Provider`). It peers
+(`google`, `github`, `microsoft`, `oidcProvider`, `oauth2Provider`, `oidcConnections`). It peers
 `@softistx/janus`, whose `SocialProvider` it implements and whose `SocialError`
 it throws, and **defines no error class**. It declares one more divergence: its
 protocol library, **`oauth4webapi`, is a `dependency` and not a peer**. The
@@ -434,8 +434,8 @@ it never imports. Two rules keep it honest. `allowInsecureRequests` is **never
 set**, and no option reaches it: the specs run a `Bun.serve` fake and give the
 providers a `fetch` that rewrites `https://<host>` to it, so the code under
 test sees only `https`. And the ID token's signature is not verified for the
-direct code exchange (OpenID Connect Core §3.1.3.7; oauth4webapi does not
-either): the README's *Traps* says so. A published entry point is a **public promise**, so a subpath appears in
+direct code exchange of the presets (OpenID Connect Core §3.1.3.7; oauth4webapi does not
+either): the README's *Traps* says so. **OIDC connections (`oidcConnections`) are the exception: they always verify the ID token's signature**, with asymmetric algorithms only, because the issuer is a tenant's and not a provider the application chose. A published entry point is a **public promise**, so a subpath appears in
 `exports` only once it exports something a consumer should call.
 
 The fifteenth is `@softistx/janus-passkeys` (published like the others, from its first release `0.1.0`): the WebAuthn verifier, implementing the core's `PasskeyVerifier`. Like `janus-social` it holds its protocol library, `@simplewebauthn/server`, as a `dependency`, and defines no error class: a response that does not verify is a `PasskeyRefusal` answer, never a throw. Its specs run a software authenticator on WebCrypto, no browser; it is shipped as the `/testing` subpath (`src/testing/`), for consumers' tests.

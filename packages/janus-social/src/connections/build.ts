@@ -46,8 +46,8 @@ export function build(
 		}
 		out['stepUp'] = copy;
 	}
-	for (const key of ['userinfo', 'pushedAuthorization'] as const) {
-		if (record[key] !== undefined) out[key] = record[key];
+	if (record['pushedAuthorization'] !== undefined) {
+		out['pushedAuthorization'] = record['pushedAuthorization'];
 	}
 	if (dpop !== undefined) {
 		out['dpop'] = isObject(dpop) ? { ...dpop } : dpop;

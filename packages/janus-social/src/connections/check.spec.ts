@@ -46,7 +46,6 @@ describe('checkConnection', () => {
 			stepUp: { acrValues: ['urn:mfa'], maxAge: 300 },
 			pushedAuthorization: 'always',
 			dpop: true,
-			userinfo: 'whenMissing',
 			client: { ...record.client, idTokenSignedResponseAlg: 'EdDSA' },
 		});
 		expect(checked.emailTrust).toBe('domain');
@@ -100,11 +99,13 @@ describe('checkConnection', () => {
 		).toEqual([]);
 	});
 
-	test('refuses a bad claim mapping, step-up, userinfo, scopes and security option', () => {
+	test('refuses a bad claim mapping, step-up, scopes and security option', () => {
 		expect(refusal({ claims: { sub: 'x' } })).toContain('"claims.sub"');
 		expect(refusal({ claims: { email: '' } })).toContain('"claims.email"');
 		expect(refusal({ stepUp: { acrValues: [] } })).toContain('"acrValues"');
-		expect(refusal({ userinfo: 'always' })).toContain('"userinfo"');
+		expect(refusal({ userinfo: 'whenMissing' })).toContain(
+			'"userinfo" is not a known field',
+		);
 		expect(refusal({ scopes: ['a b'] })).toContain('"scopes"');
 		expect(refusal({ dpop: false })).toContain('"dpop"');
 	});

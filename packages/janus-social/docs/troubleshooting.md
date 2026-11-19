@@ -15,6 +15,7 @@ defines no error class. The refusals the core itself decides (`EMAIL_UNVERIFIED`
 
 - Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`oidcStepUp: "acrValues" must be a non-empty array of values with no spaces`](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces), [`oidcStepUp: "maxAge" must be a non-negative integer (seconds)`](#oidcstepup-maxage-must-be-a-non-negative-integer-seconds), [`"pushedAuthorization" must be 'auto' or 'always'`](#where-pushedauthorization-must-be-auto-or-always), [`"dpop" must be true or …`](#where-dpop-must-be-true-or--algorithm-es256--eddsa-), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
 - Flow: [`<step>: the visitor refused the authorization`](#step-the-visitor-refused-the-authorization), [`the authorization response: the identity provider refused …`](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable), [`the token request: …`](#the-token-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …`](#the-token-response-the-identity-provider-refused-or-answered-something-unusable), [`the ID token: …`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable), [`the account request: …` / `GitHub /user…`](#the-account-request--github-user--github-useremails-the-identity-provider-refused-or-answered-something-unusable), [`discovery: …` / `authorization URL: …`](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable), [`the pushed authorization request: …`](#the-pushed-authorization-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …` with `use_dpop_nonce`](#the-token-response--with-use_dpop_nonce-in-the-cause), [`the token response: …` with a Bearer token](#the-token-response--with-a-bearer-token-while-dpop-is-on), [`this runtime cannot generate a "EdDSA" DPoP key`](#this-runtime-cannot-generate-a-eddsa-dpop-key), [`<step>: the identity provider could not be reached`](#step-the-identity-provider-could-not-be-reached)
+- OIDC connections: [the record's `TypeError`s](#oidcconnection-the-record-must-be-an-object), [`"claims" must be an object`](#oidcconnection-claims-must-be-an-object), [the options'](#oidcconnections-the-options-must-be-an-object), [the stored connection is refused](#oidcconnections-the-stored-connection-id-is-malformed-and-is-refused), [discovery](#discovery-the-identity-provider-refused-or-answered-something-unusable-connections), [the ID token `check`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable-with-check-in-the-cause-connections), [e-mail not vouched for](#email_unverified-or-email_not_verified_for_link-after-an-oidc-connection-sign-in)
 - At the provider's page: [`redirect_uri_mismatch`](#redirect_uri_mismatch-or-the-providers-own-words)
 - After the sign-in: [`EMAIL_UNVERIFIED` after a Microsoft sign-up](#email_unverified-after-a-microsoft-sign-up), [`EMAIL_UNVERIFIED` after a GitHub sign-up](#email_unverified-after-a-github-sign-up), [every Microsoft user signs up again](#every-microsoft-user-is-a-new-account-after-a-new-app-registration)
 
@@ -313,6 +314,278 @@ Through the core, `complete` fails as `PROVIDER_ERROR` (`complete: the provider 
 **When:** any step that makes a request.
 **Why:** a network error or a timeout reached `fetch` (the request timeout, `timeout`, is 10 seconds by default): DNS, an egress firewall, or a `fetch` you passed that rejects. A refusal with a response is `refused`, not this.
 **Fix:** from the server, request the provider's URL by hand. An egress allow-list needs `accounts.google.com`, `oauth2.googleapis.com`, `github.com`, `api.github.com` or `login.microsoftonline.com`, by provider.
+
+## OIDC connections
+
+Records are checked by `checkConnection` (and by `createMemoryConnections`, which calls it); a record with several problems throws **one** `TypeError` with one line per problem, so read every line. Messages name a field and never a value. `"scopes"`, `"pushedAuthorization"`, `"dpop"`, `"acrValues"` and `"maxAge"` of a record read as in the [wiring entries](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces) above, with `oidcConnection:` in front. The `oidcConnections(...)` options are checked at construction.
+
+### `oidcConnection: the record must be an object`
+
+`TypeError`.
+
+**When:** `checkConnection` got something that is not an object (a `null` row, an array, a string).
+**Why:** your table answered an empty or mistyped row.
+**Fix:** pass the parsed record; do not pass a JSON string.
+
+### `oidcConnection: "id" must match /^[a-z][a-z0-9-]{0,31}$/`
+
+`TypeError`.
+
+**When:** `checkConnection`, or `resolve` (the stored record is refused).
+**Why:** `id` is the provider name the sign-in URL and the links carry: lowercase letters, digits and `-`, starting with a letter, at most 32 characters.
+**Fix:** rename it before any account is linked; never rename it afterwards.
+
+### `oidcConnection: "<key>" is not a known field`
+
+`TypeError`.
+
+**When:** `checkConnection`, for a top-level key (`"foo"`) or one of `client` (`"client.foo"`).
+**Why:** an unknown key is refused so that a typo does not silently disable a setting (`emailtrust`, `domain`, `idTokenAlg`).
+**Fix:** fix the spelling; the keys are `id`, `issuer`, `client`, `domains`, `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`.
+
+### `oidcConnection: "issuer" must be an https URL`
+
+`TypeError`.
+
+**When:** the issuer is missing, not a URL, or not `https`.
+**Why:** discovery is read from it, and `http` is never allowed.
+**Fix:** write the issuer as the provider's discovery document states it.
+
+### `oidcConnection: "issuer" must have no query, fragment or credentials`
+
+`TypeError`.
+
+**When:** the issuer carries `?…`, `#…` or `user:pass@`.
+**Why:** the issuer is compared byte for byte with the one the discovery document names.
+**Fix:** use the bare issuer URL.
+
+### `oidcConnection: "issuer" must be written with a lowercase https scheme and host`
+
+`TypeError`.
+
+**When:** `HTTPS://…` or an upper-case host.
+**Why:** the stored text is what discovery must repeat, and the provider writes it in lowercase.
+**Fix:** lowercase the scheme and host; keep the path as the provider states it.
+
+### `oidcConnection: "issuer" must have no empty, "." or ".." path segment`
+
+`TypeError`.
+
+**When:** `https://x.example//tenant`, `/./` or `/../` in the path.
+**Why:** a path the URL parser would rewrite would never equal the issuer the document names.
+**Fix:** remove the segment; a single trailing slash is allowed only if the provider's issuer has it.
+
+### `oidcConnection: "client" must be an object`
+
+`TypeError`.
+
+**When:** `client` is absent or not an object.
+**Why:** the record has no client registration.
+**Fix:** give `client: { id, secret }`.
+
+### `oidcConnection: "client.id" must be a non-empty string`
+
+`TypeError`.
+
+**When:** `client.id` (or `client.secret`, with that name in the message) is absent or blank.
+**Why:** a value was not set, usually a secret read from an unset variable.
+**Fix:** set it; the secret is never printed.
+
+### `oidcConnection: "client.authentication" must be 'post' or 'basic'`
+
+`TypeError`.
+
+**When:** the field holds another value.
+**Why:** only those two methods are supported.
+**Fix:** use `'post'` or `'basic'`, or leave it out to follow the server's list.
+
+### `oidcConnection: "client.idTokenSignedResponseAlg" must be one of RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384, ES512, EdDSA (never none or HS*)`
+
+`TypeError`.
+
+**When:** the pinned algorithm is `none`, `HS256`… or a typo.
+**Why:** the ID token's signature is verified with the issuer's public keys, so symmetric and unsigned tokens are refused.
+**Fix:** pin an asymmetric algorithm the provider uses, or leave it out.
+
+### `oidcConnection: "domains" must be an array of e-mail domains`
+
+`TypeError`.
+
+**When:** `domains` is absent or not an array.
+**Why:** the domains are what make an address trusted and what home-realm discovery reads.
+**Fix:** give an array of strings.
+
+### `oidcConnection: "domains" holds a value that is not a domain name`
+
+`TypeError`.
+
+**When:** an entry is empty, has an empty or over-long label, an `_`, an IP literal, or an address (`ada@acme.example`).
+**Why:** only a domain name can own an address.
+**Fix:** write the bare domain (`acme.example`); Unicode names are converted to punycode.
+
+### `oidcConnection: "domains" must not be empty unless emailTrust is 'claim'`
+
+`TypeError`.
+
+**When:** no domain with `'claimAndDomain'` or `'domain'`.
+**Why:** the trust policy needs a domain an address can belong to.
+**Fix:** add the customer's domain (proved by them), or choose `'claim'` knowing [its risk](#oidcconnection-emailtrust-must-be-claimanddomain-domain-or-claim).
+
+### `oidcConnection: "emailTrust" must be 'claimAndDomain', 'domain' or 'claim'`
+
+`TypeError`.
+
+**When:** another word.
+**Why:** only three policies exist.
+**Fix:** see [e-mail trust](guide/oidc-connections.md#e-mail-trust). `'claim'` lets a tenant claim any address.
+
+### `oidcConnection: "claims" must be an object`
+
+`TypeError`.
+
+**When:** `claims` is present and is not an object (a string, an array).
+**Why:** the field is mistyped.
+**Fix:** give `{ email?, emailVerified?, name?, picture? }`, or leave it out.
+
+### `oidcConnection: "claims.<key>" is not a claim that can be mapped`
+
+`TypeError`.
+
+**When:** `claims` has a key other than `email`, `emailVerified`, `name`, `picture`.
+**Why:** `accountId` is always `sub`; nothing else is mapped.
+**Fix:** remove it.
+
+### `oidcConnection: "stepUp" must be an object`
+
+`TypeError`.
+
+**When:** `stepUp` is not an object (its `acrValues` and `maxAge` errors read as [`oidcStepUp`'s](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces) with `oidcConnection:` in front).
+**Why:** the field is mistyped.
+**Fix:** give `{ acrValues?, maxAge? }`.
+
+### `oidcConnection: "revision" must be a non-empty string or a non-negative integer`
+
+`TypeError`.
+
+**When:** `revision` is absent, empty, negative or fractional.
+**Why:** a revision tells caches the record changed.
+**Fix:** bump a counter (or write a version string) on every edit.
+
+### `createMemoryConnections: duplicate id "<id>"`
+
+`TypeError`.
+
+**When:** `createMemoryConnections(records)`.
+**Why:** two records share an `id`.
+**Fix:** give each connection its own id.
+
+### `createMemoryConnections: the domain "<domain>" belongs to two connections`
+
+`TypeError`.
+
+**When:** `createMemoryConnections(records)`.
+**Why:** two records list the same domain, so home-realm discovery could not answer one. Your own table needs the [same refusal](guide/oidc-connections.md#checking-a-record-before-it-is-stored) on write.
+**Fix:** keep each domain on one connection.
+
+### `oidcConnections: the options must be an object`
+
+`TypeError`, at construction.
+
+**When:** `oidcConnections(options)`.
+**Why:** `oidcConnections()` was called with nothing or a non-object.
+**Fix:** `oidcConnections({ source, redirectUri })`.
+
+### `oidcConnections: "source" must have findConnection and findConnectionByDomain`
+
+`TypeError`, at construction.
+
+**When:** `oidcConnections(options)`.
+**Why:** the `source` is absent or lacks one of the two methods.
+**Fix:** implement both: `findConnection(id)` and `findConnectionByDomain(domain)`, each answering a record or `null`.
+
+### `oidcConnections: "allowUrl" must be a function`
+
+`TypeError`, at construction.
+
+**When:** `oidcConnections(options)`.
+**Why:** `allowUrl` is not a function.
+**Fix:** `(url: URL) => boolean`; it can only narrow the URL policy.
+
+### `oidcConnections: "cache" must be an object`
+
+`TypeError`, at construction.
+
+**When:** `oidcConnections(options)`.
+**Why:** `cache` is not an object.
+**Fix:** `{ max?, idleMs? }`.
+
+### `oidcConnections: "cache.max" must be a positive integer`
+
+`TypeError`, at construction.
+
+**When:** `oidcConnections(options)`.
+**Why:** `cache.max` (or `cache.idleMs`, named in the message) is zero, negative or fractional.
+**Fix:** a whole number of issuers, or of milliseconds.
+
+### `oidcConnections: "clock" must have a now() method`
+
+`TypeError`, at construction.
+
+**When:** `oidcConnections(options)`.
+**Why:** `clock` has no `now()`.
+**Fix:** pass a `Clock` such as `fixedClock()`, or leave it out. It drives the discovery cache only.
+
+`oidcConnections` also reports `"redirectUri"`, `"fetch"` and `"timeout"` with the [wiring messages above](#where-name-must-be-an-https-url), `<where>` being `oidcConnections`.
+
+### `oidcConnections: the stored connection "<id>" is malformed and is refused`
+
+A process warning (code `JANUS_SOCIAL_CONNECTION_REFUSED`), emitted once per id, next to a `PROVIDER_ERROR`.
+
+**When:** `connections.resolve(id)` read a record from your source.
+**Why:** the record fails `checkConnection` (a hand-edited row, a column added in a migration, an old record from before a rule), or its `id` is not the name asked for. The warning names the id, never a value. It repeats only after the record resolved fine once.
+**Fix:** run `checkConnection` on the stored row and read the `TypeError`; repair the row. Show the warning with `process.on('warning', (w) => { if (w.code === 'JANUS_SOCIAL_CONNECTION_REFUSED') log(w.message); })`. Validate on your write path so a bad record never reaches the table.
+
+### `the connection: the identity provider refused or answered something unusable`
+
+`PROVIDER_ERROR`, `reason: 'refused'`, from `resolve`.
+
+**When:** `social.start` or `social.complete` for a connection id.
+**Why:** the warning above: the stored record is malformed.
+**Fix:** as above. A record your source does not have is not this: that is `SOCIAL_PROVIDER_UNKNOWN`, and a failure of your source propagates as itself.
+
+### `discovery: the identity provider refused or answered something unusable` (connections)
+
+`PROVIDER_ERROR`, `reason: 'refused'`.
+
+**When:** the first sign-in through a connection, and again once an hour.
+**Why:** besides the causes [above](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable): the document's `issuer` is not byte for byte the record's `issuer` (Entra's `common` endpoint publishes `{tenantid}`); a required member is missing; an `_endpoint` or `_uri` member (`jwks_uri`, `op_policy_uri`, `op_tos_uri`…) fails the URL policy (`http`, a private address, credentials); or `id_token_signing_alg_values_supported` lists `none`. The cause names a guard code when the request itself was refused: `url`, `address`, `redirect`, `content-type` or `oversize`; `dns` is [`unreachable`](#step-the-identity-provider-could-not-be-reached).
+**Fix:** open `<issuer>/.well-known/openid-configuration` from the server and compare. A tenant-specific issuer fixes the Entra case. An internal identity provider is refused on purpose: put it behind a public name, or terminate it elsewhere.
+
+### `the ID token: the identity provider refused or answered something unusable` with `check` in the cause (connections)
+
+`PROVIDER_ERROR`, `reason: 'refused'`, the `cause` is `{ check: '<name>' }`.
+
+**When:** `social.complete` through a connection, after the token response.
+**Why:** `check` says which rule the ID token broke, never its content:
+
+- **`alg`**: the header's algorithm is `none`, `HS*`, missing, or not the one the record pins (or not in `RS256`, `PS256`, `ES256`, `EdDSA`).
+- **`iss`**: the token's issuer is not the record's. A tenant-specific issuer, or the wrong connection.
+- **`sub`**: absent, empty or over 255 characters.
+- **`azp`**: present and not the client id, or absent while `aud` lists several audiences.
+- **`iat`**: absent, or more than 30 seconds in the future: the server's clock is ahead of the provider's.
+- **`at_hash`**: present and not the hash of the access token.
+- A signature that does not verify, an unknown `kid` (the key set is refetched only if the kept one is 60 s old or more, so a key rotated seconds ago may fail once), a wrong `aud`, `nonce`, `exp` or `nbf`: the cause is oauth4webapi's, with no `check`.
+- A fixed `stepUp` the token does not prove is [`SOCIAL_STEP_UP_UNMET`](#social_step_up_unmet-from-oidcstepup).
+
+**Fix:** check `iss` against the record, sync the server's clock (NTP), retry after a rotation, and pin `client.idTokenSignedResponseAlg` to what the provider signs with.
+
+### `EMAIL_UNVERIFIED` or `EMAIL_NOT_VERIFIED_FOR_LINK` after an OIDC connection sign-in
+
+Core codes.
+
+**When:** a sign-in or sign-up through a connection whose provider returned an e-mail.
+**Why:** the e-mail is returned but never vouched for: it is outside the record's `domains`, or the provider sent no `email_verified` under `'claimAndDomain'` (Entra ID sends none), or the ID token has no `email` at all (no userinfo fallback in this version).
+**Fix:** add the customer's domain, use `emailTrust: 'domain'` for providers with no `email_verified`, and make the provider put `email` in the ID token (scope `email`, optional claim at Entra).
 
 ---
 
