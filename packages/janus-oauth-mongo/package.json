@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-oauth-mongo",
-	"version": "0.18.3",
+	"version": "0.18.4",
 	"description": "The MongoDB store for @softistx/janus-oauth: clients, authorization requests, codes, grants and hashed tokens, with single-document atomic spends and TTL indexes",
 	"license": "MIT",
 	"type": "module",
@@ -50,7 +50,7 @@
 		]
 	},
 	"devDependencies": {
-		"@softistx/mongo": "^0.29.0",
+		"@softistx/mongo": "^0.30.1",
 		"@softistx/janus": "workspace:^",
 		"@softistx/janus-oauth": "workspace:^",
 		"@types/bun": "^1.4.4",

@@ -129,10 +129,11 @@ describe('connectKit() over MongoDB', () => {
 			defineConfig({ mongo: { url }, auth }),
 		).then(
 			() => 'resolved',
-			(error: Error) => `${error.name}: ${error.message}`,
+			(error: Error & { code?: unknown }) =>
+				`${String(error.code)}: ${error.message}`,
 		);
 		expect(outcome).toStartWith(
-			'TypeError: connectMongo: this URI is already connected with other options.',
+			'URI_CONFLICT: connectMongo: this URI is already connected with other options.',
 		);
 		expect(mine.db.databaseName).toBe(db.databaseName);
 	});
