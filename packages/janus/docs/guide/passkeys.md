@@ -44,7 +44,7 @@ const auth = janus({
 | `verifier` | required | A `PasskeyVerifier` |
 | `userVerification` | `'preferred'` | `'required'` asks the authenticator to verify the user (PIN, biometrics) and the core refuses any response, at registration, sign-in or step-up, whose verifier reports `userVerified: false`; at sign-in and step-up the refusal counts as a wrong code (a spent attempt); `'discouraged'` does not |
 | `freshWithin` | `'10m'` | How recently the session must have proved who it is to `register` or `remove` |
-| `firstFactor` | `false` | `true` makes a passkey a first factor: [sign in with one alone](#passkey-as-the-first-factor). `secondFactor` is then optional: configure it only for a TOTP |
+| `firstFactor` | `false` | `true` makes a passkey a first factor: [sign in with one alone](#passkey-as-the-first-factor), and [step up](#stepping-up-with-a-passkey) without a TOTP. `secondFactor` is then optional: configure it for a TOTP, or for a passkey step-up (its keys derive the challenge) |
 | `maxPerUser` | `10` | The passkeys one user may hold: a positive integer. `register` refuses the next with `PASSKEY_LIMIT` (409, `maxActive` carries the cap) |
 
 ### Related origins
@@ -357,7 +357,15 @@ stamped (`authenticatedAt` moves). Its token is marked as a passkey's: a code
 sent to `stepUp.confirm` for it, or an assertion sent to `confirmPasskey` for an
 app's or e-mailed challenge, is `TOKEN_UNKNOWN`. `stepUp.request(user)` without `via` is
 unchanged — the app's code for a user with a second factor, an e-mailed code
-otherwise. A user with no passkey is refused with `SECOND_FACTOR_NOT_ENROLLED`.
+otherwise. A user with no passkey is refused with `SECOND_FACTOR_NOT_ENROLLED`,
+and so is a user with no active TOTP unless `passkeys.firstFactor` is on: a
+passkey stays a second factor beside a TOTP by default (disabling the TOTP
+removes the passkeys, so they never outlive the recovery path). With
+`firstFactor: true` a passkey-only user steps up, and the assertion must carry
+**user verification** (the options ask for `required`, and an assertion with
+`userVerified: false` is `CODE_INVALID`), since the passkey is then the whole
+proof. `secondFactor` keys must still be configured, as they derive the
+challenge.
 The challenge's five attempts and the counter rule are the sign-in's; the
 per-user window the app's codes share is not applied to assertions, which
 cannot be guessed. Like every step-up it exists on types with an e-mail.

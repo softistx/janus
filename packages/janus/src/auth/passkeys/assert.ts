@@ -43,6 +43,8 @@ export async function acceptAssertion(
 		readonly assertion: unknown;
 		readonly purpose: AssertionPurpose;
 		readonly secret: string;
+		/** Asks user verification whatever `passkeys.userVerification` says. */
+		readonly requireUserVerified?: boolean;
 	},
 	where: string,
 ): Promise<boolean> {
@@ -68,7 +70,7 @@ export async function acceptAssertion(
 				given.purpose,
 				given.secret,
 			),
-			requireUserVerified: false,
+			requireUserVerified: given.requireUserVerified ?? false,
 		},
 		where,
 	);

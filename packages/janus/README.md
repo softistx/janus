@@ -2130,7 +2130,7 @@ a store with the `passkeys` slot, and `secondFactor` unless `firstFactor: true`;
 a type refuses the configuration without them. A user who holds one can answer a sign-in's
 second factor with it (`secondFactor.confirmPasskey`) and confirm a step-up
 with it (`stepUp.request(user, { via: 'passkey' })`)
-([guide](docs/guide/passkeys.md)).
+([guide](docs/guide/passkeys.md)). With `firstFactor: true` a passkey-only user (no active TOTP) steps up too, with user verification required (an assertion without it is `CODE_INVALID`); without it a user with no active TOTP is `SECOND_FACTOR_NOT_ENROLLED`. The step-up API is typed only when `secondFactor` is configured, whose keys derive the challenge.
 
 ```ts
 import { simpleWebAuthnVerifier } from '@softistx/janus-passkeys';
@@ -2872,7 +2872,7 @@ and decide (notify the user, remove the passkey).
 
 **`stepUp.request(user)` is still the app's code.** A passkey step-up is asked
 for with `{ via: 'passkey' }`; a user with no passkey is refused
-(`SECOND_FACTOR_NOT_ENROLLED`) rather than silently sent a code. It exists on
+(`SECOND_FACTOR_NOT_ENROLLED`) rather than silently sent a code (so is a user with no active TOTP, unless `passkeys.firstFactor` is on: then the passkey alone steps up, with user verification required). It exists on
 types with an e-mail, like every step-up, and only counts its challenge's five
 attempts, not the per-user window the app's codes share.
 
