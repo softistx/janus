@@ -179,7 +179,7 @@ const yoga = createYoga({
 
 ## API keys: `useJanus({ apiKey: true })`
 
-> **Service keys.** `useJanus({ apiKey: 'service' })` also accepts an object's service key (`janus({ apiKeys: { service } })`): `principal()` may then answer `via: 'serviceKey'` with `user: null`, `scopes` and the owner in `bound`; `user()` is `null`, `session()` is `null`, `apiKey()` answers its key, and the guard directives (`@authenticated`, `@fresh`, `@permission`) answer `UNAUTHENTICATED`, since they need a user: a service key's resolvers read `principal()`. Without `'service'` a service key is anonymous. See [Service keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md#service-keys).
+> **Service keys.** `useJanus({ apiKey: 'service' })` also accepts an object's service key (`janus({ apiKeys: { service } })`): `principal()` may then answer `via: 'serviceKey'` with `user: null`, `scopes` and the owner in `bound`; `user()` is `null`, `session()` is `null`, `apiKey()` answers its key, and the guard directives (`@authenticated`, `@fresh`, `@permission`) answer `FORBIDDEN` (403, `extensions.reason: "serviceKey"`), since they need a user: a service key's resolvers read `principal()`. With `useJanus({ type, apiKey: 'service' })` a service key is anonymous: `type` narrows the server to users of that type. Without `'service'` a service key is anonymous. See [Service keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md#service-keys).
 
 Opt-in, and off by default. A key is read from `Authorization: Bearer` only, never from the cookie or `X-Session-Token`. With `janus({ apiKeys })` wired on `auth`, pass
 `apiKey: true` and a request that presents a key (`Authorization: Bearer

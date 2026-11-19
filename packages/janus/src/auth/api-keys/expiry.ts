@@ -43,9 +43,10 @@ export function expiryApi(
 				after,
 			});
 			return {
-				items: found.items.map(
-					(record) => toApiKey(prefix, record) as UserApiKey,
-				),
+				// A service key has no user to warn: the sweep is for user keys.
+				items: found.items
+					.filter((record) => record.userId !== null)
+					.map((record) => toApiKey(prefix, record) as UserApiKey),
 				nextCursor: found.nextCursor,
 			};
 		},

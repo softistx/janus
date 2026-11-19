@@ -76,6 +76,7 @@ export function setup(options: SetupOptions = {}) {
 			prefix: 'sl_',
 			lifetimes: ['30d', '90d', '365d'],
 			maxActive: 3,
+			service: { authorize: () => true },
 		},
 	});
 	const record = (hook: Asked['hook']) => (subject: object) => {
@@ -178,3 +179,16 @@ export async function created(
 export const codeOf = (body: {
 	errors?: { extensions?: Record<string, unknown> }[];
 }) => body.errors?.[0]?.extensions?.['code'];
+
+/** A service key of `workspace`, made straight on the instance (the schema never makes one): its id. */
+export async function serviceKey(h: Harness, as: Record<string, string>) {
+	const current = await h.auth.authenticate(as);
+	if (current === null) throw new Error('expected a session');
+	const made = await h.auth.apiKeys.createService(current, {
+		name: 'Mailer',
+		owner: { type: 'workspace', id: WORKSPACE },
+		scopes: ['mail:send'],
+		lifetime: '30d',
+	});
+	return made.apiKey.id;
+}

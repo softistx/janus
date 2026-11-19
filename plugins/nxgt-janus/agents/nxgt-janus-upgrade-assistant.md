@@ -63,9 +63,11 @@ and kept only when it matches, with file and line. Kinds to look for:
   cookie;
 - **service keys** (`@softistx/janus` and its siblings, #964): `ApiKeyRecord.userId`
   and `expiresAt` are nullable and `details` is new, so an app's own `ApiKeyStore`
-  follows and passes the exported `service` conformance cases, a Drizzle app
-  migrates `api_keys` (`user_id` and `expires_at` drop `not null`, add
-  `details jsonb`), and `apiKeys.lifetimes` may list `'never'` (only
+  follows and passes the exported `service` conformance cases, a Mongo app runs `syncMongoApiKeys(db)` and a Drizzle app migrates
+  `api_keys` (`user_id` and `expires_at` drop `not null`, add `details
+  jsonb`), **both before deploying**, or `createService` (Mongo) and every
+  API-key read and insert (Drizzle) fail with `STORE_FAILED`; `ApiKey.userId`
+  and `expiresAt` are nullable on `get`/`listBound`, so callers null-check, and `apiKeys.lifetimes` may list `'never'` (only
   `apiKeys.service` and `createService` take it); `authenticate` answers a
   service key only to `{ apiKey: true, service: true }`, `bearerCaller` only
   with `serviceKeys: true`, `useJanus` only with `apiKey: 'service'`. Nothing

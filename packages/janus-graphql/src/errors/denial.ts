@@ -4,10 +4,14 @@ import { GraphQLError } from 'graphql';
 export type DenialCode = 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND';
 
 /** A denial: `UNAUTHENTICATED` 401, `FORBIDDEN` 403 or `NOT_FOUND` 404. */
-export function denial(code: DenialCode, message?: string): GraphQLError {
+export function denial(
+	code: DenialCode,
+	message?: string,
+	extensions: Readonly<Record<string, unknown>> = {},
+): GraphQLError {
 	const [status, fallback] = denialOf(code);
 	return new GraphQLError(message ?? fallback, {
-		extensions: { code, http: { status } },
+		extensions: { ...extensions, code, http: { status } },
 	});
 }
 

@@ -66,7 +66,7 @@ run.
 | `createMongoRelations(db)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` as `relations`. Connects to nothing. |
 | `syncMongoRelations(db, options?)` | Creates the `relations` collection and its indexes. A separate step: an application that uses identities alone keeps no tuples. |
 | `relations` | Its `@softistx/mongo` definition. |
-| `createMongoApiKeys(db)` | The `ApiKeyStore` of `@softistx/janus`' opt-in API key port, with its optional `bound`, `userBound` and `expiryNotice` capabilities (scoped and bound keys, expiry notices, service keys with no user and no expiry; no migration: absent fields read back as `null`). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
+| `createMongoApiKeys(db)` | The `ApiKeyStore` of `@softistx/janus`' opt-in API key port, with its optional `bound`, `userBound` and `expiryNotice` capabilities (scoped and bound keys, expiry notices, service keys with no user and no expiry; run `syncMongoApiKeys(db)` before deploying, see Traps). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. |
 | `syncMongoApiKeys(db, options?)` | Creates the `apiKeys` collection and its indexes. A separate step, like `syncMongoRelations`: `syncMongoAdapter` does not run it. |
 | `apiKeys` | Its `@softistx/mongo` definition. Importing the package registers it, so `syncAll(db)` creates it. |
 | `createMongoInvitations(db, options?)` | The `InvitationStore` of `janus({ invitations })` (with `ref`, `type`, `revokedBy` and `resentBy`, the `role`/`ref` filters, newest-first paging, `countScopeInvitations`, `findPendingInvitation` (served by the existing `pendingUnique` index, no re-sync needed) and a `null` `invitedBy` for an invitation the system issued: re-run `syncMongoInvitations` before deploying), the opt-in invitations port of `@softistx/janus` ([guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)). Opt-in, so it is not part of `createMongoAdapter`. Connects to nothing. **The collection's validator is strict: run `syncMongoInvitations(db)` (or `syncAll(db)`) before deploying 0.21** (it knows `type`, `revokedBy`, `resentBy` and a `null` `invitedBy`; see the upgrade note below). `options.collection` names the collection (default `'invitations'`), for an application that already has one of that name: pass the same name to `syncMongoInvitations`. A name that is not a non-empty string is a `TypeError`. |
@@ -243,6 +243,12 @@ does not create it: run `syncMongoInvitations` for it.
   an avatar fails, with `STORE_FAILED`, caused by `Document failed validation`.
   Sign-up and every other write pass, and no document is rewritten.
   [The sync guide](docs/guide/sync.md) has the detail.
+- **Upgrading to 0.32 (service keys): run `syncMongoApiKeys(db)` before
+  deploying.** A service key stores a `null` `userId`, a `null` `expiresAt` and
+  `details`; the validator the previous sync wrote refuses them. Until it
+  runs, `apiKeys.createService` fails with `STORE_FAILED`, caused by
+  `Document failed validation`; user keys still work. The sync also updates
+  the indexes. No document is rewritten.
 - **Upgrading to 0.27: run `syncMongoApiKeys(db)` before deploying.** API
   keys may carry `scopes`, `bound` and `expiryNotifiedAt`; the validator the
   previous sync wrote refuses them. Until it runs, `apiKeys.create` with

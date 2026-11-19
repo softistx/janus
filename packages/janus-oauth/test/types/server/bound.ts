@@ -10,8 +10,9 @@ import {
 	type OAuthBound,
 	type OAuthPrincipal,
 	protectedResource,
+	type ServiceKeyCaller,
 } from '../../../src/index';
-import { auth, issuer, oauth } from '../setup';
+import { auth, authWithService, issuer, oauth } from '../setup';
 
 declare const user: { readonly id: string };
 declare const requestId: string;
@@ -59,6 +60,36 @@ void (async () => {
 	const known: BearerCaller = caller;
 	return known;
 })();
+
+// Service keys: the instance with `apiKeys.service` answers a caller or a service key's.
+const serviceCallerOf = bearerCaller({
+	accounts: authWithService,
+	oauth,
+	resource,
+	serviceKeys: true,
+});
+void (async () => {
+	const caller = await serviceCallerOf(request);
+	if (caller instanceof Response) return caller;
+	const service: ServiceKeyCaller | BearerCaller = caller;
+	return service;
+})();
+
+void (async () => {
+	const caller = await serviceCallerOf(request);
+	if (caller instanceof Response) return caller;
+	// @ts-expect-error with serviceKeys the caller may be a ServiceKeyCaller: narrow on `kind`
+	const user: BearerCaller = caller;
+	return user;
+})();
+
+// @ts-expect-error serviceKeys is `true` or absent, never `false`
+bearerCaller({
+	accounts: authWithService,
+	oauth,
+	resource,
+	serviceKeys: false,
+});
 
 // @ts-expect-error bearerCaller needs the resource it guards
 bearerCaller({ accounts: auth, oauth });

@@ -2,11 +2,9 @@
 
 import {
 	ApiKeyInvalidError,
-	ApiKeyLimitError,
 	ApiKeyRefusedError,
 } from '../../../errors/janus-error';
 import { mintId } from '../../../ids/id';
-import { isStorable } from '../../../stores/storable';
 import type { Context } from '../../context';
 import type { ApiKeyStore } from '../../port/types';
 import { hashSecret, mintSecret } from '../../secrets';
@@ -17,20 +15,24 @@ import type {
 	Principal,
 } from '../../types';
 import { countOwnedStanding } from '../owned';
-import { boundMethods, checkScopes, isBound } from '../shape';
+import { boundMethods, checkScopes } from '../shape';
 import { toApiKey } from '../to-api-key';
 import { apiKeyToken } from '../token';
+import { settleInsert } from './after-insert';
 import {
 	assertFreshCreator,
 	checkCreatorStands,
-	checkLifetime,
 	checkName,
 	loadCreator,
 	type Settings,
 } from './checks';
-
-export const WHERE = 'apiKeys.createService';
-const DETAILS_MAX = 4000;
+import {
+	checkDetails,
+	checkOwner,
+	checkServiceLifetime,
+	limitReached,
+	WHERE,
+} from './service-checks';
 
 type Current = Principal<{ readonly id: string; readonly type: string }>;
 
@@ -107,7 +109,10 @@ export async function createServiceKey(
 
 	// The count after the insert is the race guard, as for a user's key; the
 	// creator must still stand too, or the key is not theirs to have made.
-	const [after] = await Promise.allSettled([
+	await settleInsert(
+		keys,
+		clock,
+		id,
 		(async () => {
 			const standing = await countOwnedStanding(
 				keys,
@@ -119,87 +124,11 @@ export async function createServiceKey(
 			if (standing > service.maxActive) throw limitReached(service.maxActive);
 			await checkCreatorStands(context, current, user.id, WHERE);
 		})(),
-	]);
-	if (after.status === 'rejected') {
-		const [revoked] = await Promise.allSettled([
-			keys.revokeApiKey(id, clock.now()),
-		]);
-		if (revoked.status === 'rejected') {
-			process.emitWarning(
-				`janus: a service key could not be revoked after its creation failed: ${
-					revoked.reason instanceof Error
-						? revoked.reason.name
-						: typeof revoked.reason
-				}`,
-				{ code: 'JANUS_API_KEY_REVOKE_FAILED' },
-			);
-		}
-		throw after.reason;
-	}
+		'a service key',
+	);
 
 	return {
 		apiKey: toApiKey(settings.prefix, record),
 		token: apiKeyToken(settings.prefix, id, secret),
 	};
-}
-
-function limitReached(maxActive: number): ApiKeyLimitError {
-	return new ApiKeyLimitError(
-		`${WHERE}: the owner already holds ${maxActive} service keys — revoke one first`,
-		{ maxActive },
-	);
-}
-
-function checkOwner(owner: unknown) {
-	if (!isBound(owner)) {
-		throw new ApiKeyInvalidError(
-			`${WHERE}: owner must be { type, id }, a type of 1 to 64 characters and an id of 1 to 200`,
-			{ field: 'owner' },
-		);
-	}
-	return { type: owner.type, id: owner.id };
-}
-
-/** A configured lifetime in ms, or `null` for `'never'` when the configuration lists it. */
-function checkServiceLifetime(
-	settings: Settings,
-	lifetime: unknown,
-): number | null {
-	if (lifetime === 'never') {
-		if (settings.never) return null;
-		throw new ApiKeyInvalidError(
-			`${WHERE}: lifetime "never" is not enabled: list it in apiKeys.lifetimes`,
-			{ field: 'lifetime' },
-		);
-	}
-	return checkLifetime(settings, lifetime);
-}
-
-function checkDetails(
-	details: unknown,
-): Readonly<Record<string, unknown>> | undefined {
-	if (details === undefined) return undefined;
-	const refuse = () =>
-		new ApiKeyInvalidError(
-			`${WHERE}: details must be a plain JSON object of at most ${DETAILS_MAX} characters`,
-			{ field: 'details' },
-		);
-	if (
-		typeof details !== 'object' ||
-		details === null ||
-		Array.isArray(details) ||
-		Object.getPrototypeOf(details) !== Object.prototype
-	) {
-		throw refuse();
-	}
-	let json: string | undefined;
-	try {
-		json = JSON.stringify(details);
-	} catch {
-		throw refuse();
-	}
-	if (json === undefined || json.length > DETAILS_MAX || !isStorable(json)) {
-		throw refuse();
-	}
-	return JSON.parse(json) as Record<string, unknown>;
 }

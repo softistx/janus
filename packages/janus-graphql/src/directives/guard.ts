@@ -22,6 +22,21 @@ export interface Resolving {
 	readonly fresh: boolean;
 }
 
+/**
+ * A service key has no user, so the user guards cannot pass it: it is
+ * forbidden (never unauthenticated, which would send a client to sign in
+ * again), and its resolvers read `principal()`.
+ */
+async function refuseServiceKey(janus: {
+	principal?(): Promise<{ readonly via: string } | null>;
+}): Promise<void> {
+	if (typeof janus.principal !== 'function') return;
+	const principal = await janus.principal().then(undefined, rethrown);
+	if (principal?.via === 'serviceKey') {
+		throw denial('FORBIDDEN', undefined, { reason: 'serviceKey' });
+	}
+}
+
 /** Refuses the request unless it meets `requirement`. */
 export async function enforce(
 	requirement: Requirement,
@@ -29,7 +44,12 @@ export async function enforce(
 ): Promise<void> {
 	const janus = janusOf(ctx, requirement.label);
 	const user = await janus.user().then(undefined, rethrown);
-	if (user === null) throw denial('UNAUTHENTICATED');
+	if (user === null) {
+		await refuseServiceKey(
+			janus as { principal?(): Promise<{ readonly via: string } | null> },
+		);
+		throw denial('UNAUTHENTICATED');
+	}
 	if (requirement.types !== null && !requirement.types.has(user.type)) {
 		throw denial('FORBIDDEN');
 	}

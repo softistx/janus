@@ -62,6 +62,24 @@ describe('bearerCaller with service keys', () => {
 		});
 	});
 
+	it('leaves details off a service key whose stored details are null', async () => {
+		const { oauth } = setup();
+		const callerOf = bearerCaller({
+			accounts: accounts({
+				via: 'serviceKey',
+				apiKey: serviceKey({ details: null }),
+				scopes: ['write'],
+				bound: owner,
+			}),
+			oauth,
+			resource: mcp,
+			serviceKeys: true,
+		});
+		const caller = await callerOf(request);
+		expect(caller).toMatchObject({ kind: 'service-key', id: 'svc-1' });
+		expect(caller).not.toHaveProperty('details');
+	});
+
 	it('still answers a user key as kind "api-key"', async () => {
 		const { oauth } = setup();
 		const callerOf = bearerCaller({

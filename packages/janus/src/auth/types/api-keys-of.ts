@@ -6,8 +6,9 @@
  */
 
 import type { JanusConfig } from '../config';
-import type { ApiKeysApi, ServiceKeysApi } from './api-keys';
+import type { ApiKeysApi } from './api-keys';
 import type { UserOf } from './inference';
+import type { ServiceKeysApi } from './service-keys';
 
 /**
  * `auth.apiKeys` — only when the configuration has the `apiKeys` block, with

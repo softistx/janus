@@ -179,7 +179,8 @@ too. A failure is a `StoreFailure` with `slot: 'apiKeys'`.
 
 **Service keys** (an object's keys, with no user and no expiry) are stored as
 rows with a null `user_id` and a null `expires_at`, plus a `details` `jsonb`
-column. A table created before this release needs one migration:
+column. A table created before this release needs one migration, **applied
+before the code that uses it is deployed**:
 
 ```sql
 alter table api_keys alter column user_id drop not null;
@@ -279,6 +280,13 @@ a code, in the order written; no codes are `null`, read as `[]`.
   manages a schema, and the stores create nothing per request. Without the
   exports in your schema file, the first sign-up fails with `STORE_FAILED`,
   caused by `relation "users" does not exist`.
+- **Upgrading to 0.27 (service keys) needs a migration, applied before
+  deploying.** `api_keys.user_id` and `expires_at` become nullable and a
+  `details jsonb` column is added. The adapter now selects and inserts
+  `details`, so until the migration runs **every API-key read and insert
+  fails** with `STORE_FAILED`, caused by `column "details" does not exist`,
+  user keys included. [To 0.27](docs/guide/migrations.md#to-027-service-keys)
+  shows the SQL.
 - **Keep every export in the schema file.** drizzle-kit writes a
   `DROP TABLE` for a table the schema no longer names.
 - **With a PostgreSQL schema, export it, and pass the adapter its tables.**

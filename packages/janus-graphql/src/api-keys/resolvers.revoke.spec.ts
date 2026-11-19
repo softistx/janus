@@ -4,6 +4,7 @@ import {
 	codeOf,
 	created,
 	REVOKE,
+	serviceKey,
 	setup,
 	signedUp,
 	WORKSPACE,
@@ -156,5 +157,14 @@ describe('revokeApiKey', () => {
 		const h = setup();
 		const done = await h.ask(REVOKE, { i: 'x', b: WORKSPACE });
 		expect(codeOf(done.body)).toBe('UNAUTHENTICATED');
+	});
+
+	it('answers NOT_FOUND for a service key and leaves it standing', async () => {
+		const h = setup();
+		const ada = await signedUp(h, 'ada@example.test');
+		const id = await serviceKey(h, ada.as);
+		const done = await h.ask(REVOKE, { i: id, b: WORKSPACE }, ada.as);
+		expect(codeOf(done.body)).toBe('NOT_FOUND');
+		expect((await h.auth.apiKeys.get(id))?.revokedAt).toBeNull();
 	});
 });

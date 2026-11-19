@@ -57,7 +57,8 @@ export function createApiKey(deps: Deps): Mutations['createApiKey'] {
 async function located(deps: Deps, caller: Caller, id: string) {
 	const { user, bound } = caller;
 	const key = await deps.keys.get(id).then(undefined, rethrown);
-	if (key === null) return null;
+	// A service key has no user: this API neither reads nor revokes it.
+	if (key === null || key.userId === null) return null;
 	const binds = deps.bound !== undefined;
 	if (key.userId === user.id && (!binds || sameBound(key.bound, bound))) {
 		return { key, own: true };

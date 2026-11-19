@@ -95,11 +95,12 @@ describe("useJanus({ apiKey: 'service' })", () => {
 		expect(body.data).toEqual({ via: 'serviceKey', boundId: 'a1' });
 	});
 
-	it('answers a service key UNAUTHENTICATED on the user guards (@fresh), which need a user', async () => {
+	it('answers a service key FORBIDDEN, reason serviceKey, on the user guards (@fresh)', async () => {
 		const { yoga, key } = await setUp('service');
 		const { status, body } = await ask(yoga, '{ email }', key.token);
-		expect(status).toBe(401);
-		expect(codes(body)).toEqual(['UNAUTHENTICATED']);
+		expect(status).toBe(403);
+		expect(codes(body)).toEqual(['FORBIDDEN']);
+		expect(body.errors?.[0]?.extensions?.['reason']).toBe('serviceKey');
 	});
 
 	it('leaves a service key anonymous with apiKey: true', async () => {

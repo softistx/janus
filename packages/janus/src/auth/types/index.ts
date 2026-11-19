@@ -15,8 +15,6 @@ export type {
 	ApiKeysApi,
 	CreateApiKeyInput,
 	CreatedApiKey,
-	CreateServiceKeyInput,
-	ServiceKeysApi,
 	UserApiKey,
 } from './api-keys';
 export type { AvatarApi } from './avatar';
@@ -77,6 +75,7 @@ export type {
 	SecondFactorResealed,
 	SpentRecoveryCode,
 } from './second-factor';
+export type { CreateServiceKeyInput, ServiceKeysApi } from './service-keys';
 export type {
 	Authenticated,
 	HeaderRecord,

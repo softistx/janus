@@ -4,75 +4,27 @@
  */
 
 import { StoreFailure } from '@softistx/janus';
-import type { ProtectedResource } from '../http/protected-resource';
-import type { OAuthPrincipal, OAuthRefusal } from '../server/authenticate';
-import type { OAuthAuthorizationDetail } from '../server/authorization-details/types';
-import type { OAuthServer } from '../server/create';
-import type { OAuthBound, OAuthTokenActor } from '../store/types';
+import type { ProtectedResource } from '../../http/protected-resource';
+import type { OAuthRefusal } from '../../server/authenticate';
+import type { OAuthServer } from '../../server/create';
+import {
+	type BearerServiceAccounts,
+	type ServiceKeyCaller,
+	serviceKeyCaller,
+} from './service';
+import {
+	apiKeyCaller,
+	type BearerAccounts,
+	type BearerCaller,
+	oauthCaller,
+} from './user';
 
-/** The key a request authenticated with, as far as the caller needs: an `@softistx/janus` key fits. */
-export interface BearerApiKey {
-	readonly id: string;
-	readonly name: string;
-	/** `null` for an unscoped key, which holds every scope of the resource. */
-	readonly scopes: readonly string[] | null;
-	readonly bound: OAuthBound | null;
-}
-
-/**
- * The slice of an `@softistx/janus` instance the caller reads: `janus()`'s
- * result fits, configured with `apiKeys`. Only its `Authorization: Bearer`
- * key is read; a session is refused.
- */
-export interface BearerAccounts {
-	authenticate(
-		request: Request,
-		options: { readonly apiKey: true },
-	): Promise<
-		| { readonly via: 'session' }
-		| {
-				readonly via: 'apiKey';
-				readonly user: { readonly id: string };
-				readonly apiKey: BearerApiKey;
-		  }
-		| null
-	>;
-}
-
-/** A service key as far as the caller needs: an `@softistx/janus` key fits. */
-export interface BearerServiceKey {
-	readonly id: string;
-	readonly name: string;
-	readonly scopes: readonly string[] | null;
-	readonly bound: OAuthBound | null;
-	readonly lastUsedAt: Date | null;
-	readonly details?: Readonly<Record<string, unknown>>;
-}
-
-/**
- * The slice of an `@softistx/janus` instance the caller reads when it takes
- * service keys: `janus()`'s result, configured with `apiKeys.service`.
- */
-export interface BearerServiceAccounts {
-	authenticate(
-		request: Request,
-		options: { readonly apiKey: true; readonly service: true },
-	): Promise<
-		| { readonly via: 'session' }
-		| {
-				readonly via: 'apiKey';
-				readonly user: { readonly id: string };
-				readonly apiKey: BearerApiKey;
-		  }
-		| {
-				readonly via: 'serviceKey';
-				readonly apiKey: BearerServiceKey;
-				readonly scopes: readonly string[];
-				readonly bound: OAuthBound;
-		  }
-		| null
-	>;
-}
+export type {
+	BearerServiceAccounts,
+	BearerServiceKey,
+	ServiceKeyCaller,
+} from './service';
+export type { BearerAccounts, BearerApiKey, BearerCaller } from './user';
 
 export interface BearerCallerOptions {
 	/** The users and their API keys: `janus({ apiKeys })`. */
@@ -90,25 +42,6 @@ export interface BearerCallerOptions {
 	>;
 }
 
-/** Who is calling: an API key, or an OAuth grant through its access token. */
-export interface BearerCaller {
-	readonly kind: 'api-key' | 'oauth';
-	/** The key's id, or the grant's: what to count calls by and record in an audit. */
-	readonly id: string;
-	/** The key's name, or the OAuth client's (its id when the client is no longer stored). */
-	readonly name: string;
-	/** The user the key or the grant belongs to. */
-	readonly userId: string;
-	/** What the caller may do: the key's scopes (every scope of the resource for an unscoped key), or the token's that the grant still allows. */
-	readonly scopes: readonly string[];
-	/** The RFC 9396 authorization details the token holds that the grant still allows; `[]` for an API key and for a token with none. Enforce each one. */
-	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
-	/** The one object the key or grant acts in; `null` for none. Pin the request to it. */
-	readonly bound: OAuthBound | null;
-	/** Who acts for the user when the token was delegated (RFC 8693); absent for a key and for a token held by the user's own client. */
-	readonly actor?: OAuthTokenActor;
-}
-
 /** The options of a caller that also takes service keys. */
 export interface BearerServiceCallerOptions
 	extends Omit<BearerCallerOptions, 'accounts'> {
@@ -116,28 +49,6 @@ export interface BearerServiceCallerOptions
 	readonly accounts: BearerServiceAccounts;
 	/** Opts in: a service key is accepted and answers as a {@link ServiceKeyCaller}. */
 	readonly serviceKeys: true;
-}
-
-/**
- * An object's service key: no user, and it never leaves its `bound` object.
- * Told apart from {@link BearerCaller} by `kind`.
- */
-export interface ServiceKeyCaller {
-	readonly kind: 'service-key';
-	/** The key's id: what to count calls by and record in an audit. */
-	readonly id: string;
-	readonly name: string;
-	/** The key belongs to no user. */
-	readonly userId: null;
-	/** What the key may do. */
-	readonly scopes: readonly string[];
-	readonly authorizationDetails: readonly [];
-	/** The object that owns the key. Pin the request to it. */
-	readonly bound: OAuthBound;
-	/** When the key was last used (this call included), `null` when never. */
-	readonly lastUsedAt: Date | null;
-	/** What the application attached to the key at creation; absent for none. */
-	readonly details?: Readonly<Record<string, unknown>>;
 }
 
 /** Resolves a request to its caller, or to the `Response` to answer instead. */
@@ -208,17 +119,6 @@ function refusal(
 	});
 }
 
-const oauthCaller = (principal: OAuthPrincipal): BearerCaller => ({
-	kind: 'oauth',
-	id: principal.grantId,
-	name: principal.clientName ?? principal.clientId,
-	userId: principal.userId,
-	scopes: [...principal.scopes],
-	authorizationDetails: structuredClone([...principal.authorizationDetails]),
-	bound: principal.bound,
-	...(principal.actor === undefined ? {} : { actor: principal.actor }),
-});
-
 /**
  * Who a request's `Authorization: Bearer` (or `DPoP`) credential is: an API key of
  * `accounts`, or an access token `oauth` issued for `resource`.
@@ -277,34 +177,9 @@ export function bearerCaller(
 			: await (accounts as BearerAccounts).authenticate(request, {
 					apiKey: true,
 				});
-		if (principal?.via === 'serviceKey') {
-			const { apiKey } = principal;
-			return {
-				kind: 'service-key',
-				id: apiKey.id,
-				name: apiKey.name,
-				userId: null,
-				scopes: [...principal.scopes],
-				authorizationDetails: [],
-				bound: { type: principal.bound.type, id: principal.bound.id },
-				lastUsedAt: apiKey.lastUsedAt,
-				...(apiKey.details === undefined ? {} : { details: apiKey.details }),
-			};
-		}
+		if (principal?.via === 'serviceKey') return serviceKeyCaller(principal);
 		if (principal?.via === 'apiKey') {
-			const { apiKey } = principal;
-			return {
-				kind: 'api-key',
-				id: apiKey.id,
-				name: apiKey.name,
-				userId: principal.user.id,
-				scopes: [...(apiKey.scopes ?? resource.scopes)],
-				authorizationDetails: [],
-				bound:
-					apiKey.bound === null
-						? null
-						: { type: apiKey.bound.type, id: apiKey.bound.id },
-			};
+			return apiKeyCaller(principal, resource.scopes);
 		}
 		if (principal !== null) return unauthenticated();
 		const found = await oauth.authenticateRequest(request, {

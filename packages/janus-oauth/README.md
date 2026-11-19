@@ -837,7 +837,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**One hundred and seven plausible mistakes, one hundred and seven refused at compile time.**
+**One hundred and nine plausible mistakes, one hundred and seven refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare

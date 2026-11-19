@@ -70,7 +70,10 @@ export function boundApiKeys(deps: Deps): Queries['boundApiKeys'] {
 			.listBound(bound, { limit: page.size, after: page.after })
 			.then(undefined, rethrown);
 		return {
-			items: found.items.map((key) => apiKeyOut(key, now)),
+			// A service key has no user: it is not a key of this API.
+			items: found.items
+				.filter((key) => key.userId !== null)
+				.map((key) => apiKeyOut(key, now)),
 			nextCursor: found.nextCursor,
 		};
 	};

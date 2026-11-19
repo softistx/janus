@@ -2,25 +2,22 @@
 
 import { NotFoundError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
-import { invalidCursor, pageLimit } from '../../pagination/cursor-page';
 import { type Context, refId } from '../context';
 import type { ApiKeyStore } from '../port/types';
 import type { ApiKeysApi, ServiceKeysApi } from '../types';
 import { boundApi } from './bound';
 import { createApiKey } from './create';
-import { createServiceKey } from './create/service';
 import { keysRevoked, ownerForEvent } from './events';
 import { expiryApi } from './expiry';
-import { listOwnedRecords } from './owned';
 import { readApi } from './read';
-import { isBound } from './shape';
-import { toApiKey } from './to-api-key';
+import { serviceApi } from './service-flows';
 
 /** `ApiKeysApi`, degenericised: `janus()` casts it to the typed form once. */
-type InternalApiKeysApi = ApiKeysApi<{
+type ApiKeysOnly = ApiKeysApi<{
 	readonly id: string;
 	readonly type: string;
-}>['apiKeys'] &
+}>['apiKeys'];
+type InternalApiKeysApi = ApiKeysOnly &
 	ServiceKeysApi<{
 		readonly id: string;
 		readonly type: string;
@@ -37,7 +34,7 @@ export function apiKeysApi(
 	}
 	const { clock } = context;
 
-	const api: InternalApiKeysApi = {
+	const api: ApiKeysOnly = {
 		async create(current, input) {
 			return createApiKey(context, settings, keys, current, input);
 		},
@@ -69,47 +66,6 @@ export function apiKeysApi(
 			await keysRevoked(context, owner, at, record.revokedAt === null ? 1 : 0);
 		},
 
-		async createService(current, input) {
-			return createServiceKey(context, settings, keys, current, input);
-		},
-
-		async listOwned(owner, page) {
-			const after = page?.after ?? null;
-			if (after !== null && !isId(after)) {
-				throw invalidCursor('apiKeys.listOwned', after);
-			}
-			const first = pageLimit(page?.limit, 'apiKeys.listOwned');
-			if (!isBound(owner)) return { items: [], nextCursor: null };
-			const found = await listOwnedRecords(
-				keys,
-				owner,
-				{ first, after },
-				'apiKeys.listOwned',
-			);
-			return {
-				items: found.items.map((record) => toApiKey(settings.prefix, record)),
-				nextCursor: found.nextCursor,
-			};
-		},
-
-		async revokeOwned(owner, id) {
-			const missing = () =>
-				new NotFoundError('apiKeys.revokeOwned: no such service key');
-			if (typeof id !== 'string' || !isId(id) || !isBound(owner))
-				throw missing();
-			const record = await keys.findApiKey(id);
-			// A user's key, or another object's, is no service key of this owner.
-			if (
-				record === null ||
-				record.userId !== null ||
-				record.bound?.type !== owner.type ||
-				record.bound.id !== owner.id
-			) {
-				throw missing();
-			}
-			if (!(await keys.revokeApiKey(id, clock.now()))) throw missing();
-		},
-
 		async revokeAll(user) {
 			const owner = refId(user);
 			if (!isId(owner)) return 0;
@@ -125,10 +81,7 @@ export function apiKeysApi(
 		...expiryApi(context, settings.prefix, keys),
 	};
 	// Without a `service` block the three service methods do not exist.
-	if (settings.service === null) {
-		for (const name of ['createService', 'listOwned', 'revokeOwned']) {
-			Reflect.deleteProperty(api, name);
-		}
-	}
-	return api;
+	return settings.service === null
+		? (api as InternalApiKeysApi)
+		: { ...api, ...serviceApi(context, settings, keys) };
 }

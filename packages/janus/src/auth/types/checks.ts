@@ -212,6 +212,23 @@ type CheckInvitations<C> = C extends { readonly invitations: infer I }
 		: Refuse<InvitedProblem<C, 'user'>>
 	: unknown;
 
+/** `'never'` among the `apiKeys` lifetimes needs `apiKeys.service`: only a service key may never expire. */
+type CheckApiKeyNever<C> = C extends {
+	readonly apiKeys: { readonly lifetimes: readonly (infer L)[] };
+}
+	? 'never' extends L
+		? C extends { readonly apiKeys: { readonly service: object } }
+			? unknown
+			: {
+					readonly apiKeys: {
+						readonly lifetimes: {
+							readonly [M in "'never' in apiKeys.lifetimes needs apiKeys.service: only a service key never expires"]: never;
+						};
+					};
+				}
+		: unknown
+	: unknown;
+
 /**
  * The compile-time checks `janus` intersects into its parameter.
  *
@@ -221,6 +238,7 @@ type CheckInvitations<C> = C extends { readonly invitations: infer I }
  * is measured in `nxgt-data/packages/mongo-kit/src/config/types.ts`.
  */
 export type Checked<C> = CheckPasskeys<C> &
+	CheckApiKeyNever<C> &
 	CheckInvitations<C> &
 	(C extends MultiTypeConfig
 		? {

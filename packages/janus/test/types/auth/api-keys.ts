@@ -1,8 +1,8 @@
 /**
  * API keys: no `auth.apiKeys` without the block, a lifetime the block does not
  * list, and a hand-built `Authenticated` with no `via` (cases 115–118), and
- * the scopes, bound object and expiry notices (cases 186–193) of the
- * two hundred and six — see `fixtures.ts`. The shapes that must keep
+ * the scopes, bound object and expiry notices (cases 186–193 and 207–211) of the
+ * two hundred and eleven — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -24,6 +24,19 @@ const withKeys = janus({
 		store: createMemoryApiKeys(),
 		prefix: 'sl_',
 		lifetimes: ['30d', '90d'],
+	},
+});
+
+const withService = janus({
+	user: z.object({ email: z.email(), name: z.string() }),
+	password: { login: 'email' },
+	store,
+	hasher,
+	apiKeys: {
+		store: createMemoryApiKeys(),
+		prefix: 'sl_',
+		lifetimes: ['30d', 'never'],
+		service: { authorize: () => true },
 	},
 });
 
@@ -96,6 +109,45 @@ async function apiKeyMistakes() {
 	// ── 193. A bound filter with no id ────────────────────────────────────
 	// @ts-expect-error `id` is missing
 	void withKeys.apiKeys.list(owner, { bound: { type: 'w' } });
+
+	// ── 207. Service keys on an instance without `apiKeys.service` ────────
+	// @ts-expect-error no `service` block, no `createService`
+	void withKeys.apiKeys.createService;
+
+	// ── 208. `'never'` is no lifetime of a user's key ─────────────────────
+	// @ts-expect-error only `createService` takes 'never'
+	await withService.apiKeys.create(current, { name: 'ci', lifetime: 'never' });
+
+	// ── 209. A service key with no owner or no scopes ─────────────────────
+	// @ts-expect-error `owner` and `scopes` are required
+	await withService.apiKeys.createService(current, {
+		name: 'site',
+		lifetime: 'never',
+	});
+
+	// ── 210. A service key's user read as a user ──────────────────────────
+	const served = await withService.authenticate(request, {
+		apiKey: true,
+		service: true,
+	});
+	if (served?.via === 'serviceKey') {
+		// @ts-expect-error a service key has no user: `user` is null
+		void served.user.id;
+	}
+
+	// ── 211. `'never'` lifetime without `apiKeys.service` ─────────────────
+	janus({
+		user: z.object({ email: z.email(), name: z.string() }),
+		password: { login: 'email' },
+		store,
+		hasher,
+		apiKeys: {
+			store: createMemoryApiKeys(),
+			prefix: 'sl_',
+			// @ts-expect-error 'never' needs apiKeys.service
+			lifetimes: ['30d', 'never'],
+		},
+	});
 }
 
 /** What must keep compiling: no refusal lives below. */
@@ -172,6 +224,26 @@ async function allowedApiKeys() {
 	void page;
 	void revoked;
 	void claimed;
+
+	// Service keys: `createService` takes 'never', the principal has no user.
+	const service = await withService.apiKeys.createService(principal, {
+		name: 'site',
+		owner: { type: 'workspace', id: 'w1' },
+		scopes: ['send'],
+		lifetime: 'never',
+	});
+	const ownerId: string = service.apiKey.bound?.id ?? '';
+	void ownerId;
+	const served = await withService.authenticate(request, {
+		apiKey: true,
+		service: true,
+	});
+	if (served?.via === 'serviceKey') {
+		const user: null = served.user;
+		const scopes: readonly string[] = served.scopes;
+		void user;
+		void scopes;
+	}
 }
 
 export { allowedApiKeys, apiKeyMistakes };

@@ -297,8 +297,8 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
 - `maxActive` counts the owner's standing service keys; past it,
   `API_KEY_LIMIT` (409). User keys bound to the same owner are not counted
   and not listed by `listOwned` (`listBound` lists both).
-- No `user.apiKeyCreated` event, since no user holds the key; a never-expiring
-  key is never in `expiring` and gets no expiry notice. `details` is a plain
+- No `user.apiKeyCreated` event, since no user holds the key; a service key,
+  never-expiring or dated, is never in `expiring` and gets no expiry notice. `details` is a plain
   JSON object of at most 4000 characters once serialised.
 - **Stores.** Needs the `bound` capability, and a store that keeps `userId` and
   `expiresAt` as `null` and `details`. `createMemoryApiKeys()`,
