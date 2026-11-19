@@ -115,6 +115,8 @@ describe('usesPostgres', () => {
 });
 
 describe('changedSince', () => {
+	// Seven git processes in a fresh repository: past bun's 5 s default on a loaded
+	// machine, so it gets its own budget.
 	test('a rename across packages lists both paths', async () => {
 		const dir = mkdtempSync(join(tmpdir(), 'affected-'));
 		scratch.push(dir);
@@ -137,7 +139,7 @@ describe('changedSince', () => {
 			'packages/a/f.ts',
 			'packages/b/f.ts',
 		]);
-	});
+	}, 30_000);
 });
 
 describe('the command line', () => {
