@@ -39,6 +39,41 @@ export interface BearerAccounts {
 	>;
 }
 
+/** A service key as far as the caller needs: an `@softistx/janus` key fits. */
+export interface BearerServiceKey {
+	readonly id: string;
+	readonly name: string;
+	readonly scopes: readonly string[] | null;
+	readonly bound: OAuthBound | null;
+	readonly lastUsedAt: Date | null;
+	readonly details?: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * The slice of an `@softistx/janus` instance the caller reads when it takes
+ * service keys: `janus()`'s result, configured with `apiKeys.service`.
+ */
+export interface BearerServiceAccounts {
+	authenticate(
+		request: Request,
+		options: { readonly apiKey: true; readonly service: true },
+	): Promise<
+		| { readonly via: 'session' }
+		| {
+				readonly via: 'apiKey';
+				readonly user: { readonly id: string };
+				readonly apiKey: BearerApiKey;
+		  }
+		| {
+				readonly via: 'serviceKey';
+				readonly apiKey: BearerServiceKey;
+				readonly scopes: readonly string[];
+				readonly bound: OAuthBound;
+		  }
+		| null
+	>;
+}
+
 export interface BearerCallerOptions {
 	/** The users and their API keys: `janus({ apiKeys })`. */
 	readonly accounts: BearerAccounts;
@@ -74,10 +109,41 @@ export interface BearerCaller {
 	readonly actor?: OAuthTokenActor;
 }
 
+/** The options of a caller that also takes service keys. */
+export interface BearerServiceCallerOptions
+	extends Omit<BearerCallerOptions, 'accounts'> {
+	/** The users and their keys, service keys included: `janus({ apiKeys: { service } })`. */
+	readonly accounts: BearerServiceAccounts;
+	/** Opts in: a service key is accepted and answers as a {@link ServiceKeyCaller}. */
+	readonly serviceKeys: true;
+}
+
+/**
+ * An object's service key: no user, and it never leaves its `bound` object.
+ * Told apart from {@link BearerCaller} by `kind`.
+ */
+export interface ServiceKeyCaller {
+	readonly kind: 'service-key';
+	/** The key's id: what to count calls by and record in an audit. */
+	readonly id: string;
+	readonly name: string;
+	/** The key belongs to no user. */
+	readonly userId: null;
+	/** What the key may do. */
+	readonly scopes: readonly string[];
+	readonly authorizationDetails: readonly [];
+	/** The object that owns the key. Pin the request to it. */
+	readonly bound: OAuthBound;
+	/** When the key was last used (this call included), `null` when never. */
+	readonly lastUsedAt: Date | null;
+	/** What the application attached to the key at creation; absent for none. */
+	readonly details?: Readonly<Record<string, unknown>>;
+}
+
 /** Resolves a request to its caller, or to the `Response` to answer instead. */
-export type BearerCallerOf = (
+export type BearerCallerOf<C = BearerCaller> = (
 	request: Request,
-) => Promise<BearerCaller | Response>;
+) => Promise<C | Response>;
 
 const CREDENTIALS = /^(Bearer|DPoP)\s/i;
 
@@ -182,8 +248,16 @@ const oauthCaller = (principal: OAuthPrincipal): BearerCaller => ({
  *
  * Any other error rejects.
  */
-export function bearerCaller(options: BearerCallerOptions): BearerCallerOf {
-	const { accounts, oauth, resource } = options;
+export function bearerCaller(options: BearerCallerOptions): BearerCallerOf;
+export function bearerCaller(
+	options: BearerServiceCallerOptions,
+): BearerCallerOf<BearerCaller | ServiceKeyCaller>;
+export function bearerCaller(
+	options: BearerCallerOptions | BearerServiceCallerOptions,
+): BearerCallerOf<BearerCaller | ServiceKeyCaller> {
+	const { oauth, resource } = options;
+	const accounts: BearerServiceAccounts | BearerAccounts = options.accounts;
+	const service = 'serviceKeys' in options && options.serviceKeys === true;
 	const unauthenticated = () =>
 		refusal(
 			401,
@@ -192,8 +266,31 @@ export function bearerCaller(options: BearerCallerOptions): BearerCallerOf {
 			{ 'www-authenticate': resource.challengeHeader() },
 		);
 
-	async function resolve(request: Request): Promise<BearerCaller | Response> {
-		const principal = await accounts.authenticate(request, { apiKey: true });
+	async function resolve(
+		request: Request,
+	): Promise<BearerCaller | ServiceKeyCaller | Response> {
+		const principal = service
+			? await (accounts as BearerServiceAccounts).authenticate(request, {
+					apiKey: true,
+					service: true,
+				})
+			: await (accounts as BearerAccounts).authenticate(request, {
+					apiKey: true,
+				});
+		if (principal?.via === 'serviceKey') {
+			const { apiKey } = principal;
+			return {
+				kind: 'service-key',
+				id: apiKey.id,
+				name: apiKey.name,
+				userId: null,
+				scopes: [...principal.scopes],
+				authorizationDetails: [],
+				bound: { type: principal.bound.type, id: principal.bound.id },
+				lastUsedAt: apiKey.lastUsedAt,
+				...(apiKey.details === undefined ? {} : { details: apiKey.details }),
+			};
+		}
 		if (principal?.via === 'apiKey') {
 			const { apiKey } = principal;
 			return {

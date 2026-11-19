@@ -9,7 +9,7 @@
  * Gathered here from the files beside this one.
  */
 
-export type { ApiKeysConfig } from './api-keys-config';
+export type { ApiKeysConfig, ServiceKeysConfig } from './api-keys-config';
 export type { PasswordHasher } from './hasher';
 export type { InvitationsConfig } from './invitations-config';
 export type {

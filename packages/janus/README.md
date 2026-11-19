@@ -207,6 +207,7 @@ if (error instanceof JanusError) {
 | `CURSOR_FILTER_MISMATCH` | 400 |
 | `UNSUPPORTED` | 501 — a wiring mistake, and the message names the store to change |
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
+| `API_KEY_REFUSED` | 403 — `apiKeys.createService` was refused by `apiKeys.service.authorize` |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
 | `API_KEY_INVALID` | 400 — a key's name, lifetime, scopes or bound object is refused; `field` says which |
 | `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed, told apart by `reason`), or an invitation field that cannot be kept (`field`) |

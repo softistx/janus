@@ -93,7 +93,10 @@ export async function principalOf(ctx: Context): Promise<Principal<AnyUser>> {
 			janus as { principal?(): Promise<Principal<AnyUser> | null> }
 		).principal?.();
 	const principal = await answered?.then(undefined, rethrown);
-	if (principal == null) throw denial('UNAUTHENTICATED');
+	// A service key has no user: it cannot create a user's key.
+	if (principal == null || principal.via === 'serviceKey') {
+		throw denial('UNAUTHENTICATED');
+	}
 	return principal;
 }
 

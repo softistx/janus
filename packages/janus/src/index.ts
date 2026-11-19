@@ -30,6 +30,7 @@ export {
 export {
 	ApiKeyInvalidError,
 	ApiKeyLimitError,
+	ApiKeyRefusedError,
 	AvatarIdInvalidError,
 	CredentialError,
 	type CredentialRefusal,

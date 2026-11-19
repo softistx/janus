@@ -25,6 +25,8 @@ export function toRow(record: ApiKeyRecord): Row {
 		scopes: record.scopes === undefined ? null : [...record.scopes],
 		boundType: record.bound?.type ?? null,
 		boundId: record.bound?.id ?? null,
+		details:
+			record.details === undefined ? null : structuredClone(record.details),
 		expiryNotifiedAt: record.expiryNotifiedAt ?? null,
 	};
 }
@@ -34,7 +36,7 @@ export function toRow(record: ApiKeyRecord): Row {
 export function toRecord(row: Row): ApiKeyRecord {
 	return {
 		id: row.id,
-		userId: row.userId as Id,
+		userId: row.userId as Id | null,
 		name: row.name,
 		secretHash: row.secretHash,
 		createdAt: row.createdAt,
@@ -45,6 +47,7 @@ export function toRecord(row: Row): ApiKeyRecord {
 		...(row.boundType === null || row.boundId === null
 			? {}
 			: { bound: { type: row.boundType, id: row.boundId } }),
+		...(row.details === null ? {} : { details: row.details }),
 		...(row.expiryNotifiedAt === null
 			? {}
 			: { expiryNotifiedAt: row.expiryNotifiedAt }),

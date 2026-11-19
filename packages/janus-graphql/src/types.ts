@@ -7,6 +7,7 @@ import type {
 	ApiKey,
 	Clock,
 	Principal,
+	ServiceKeyAuthenticated,
 	Session,
 	SharedApi,
 } from '@softistx/janus';
@@ -50,7 +51,12 @@ export type AuthSource<A, Ctx = AuthContext> =
  * needs beside `access`, typed from its model — see `Loaders` and
  * `Conditions`.
  */
-export type JanusOptions<A, P, T extends string, K extends boolean = false> = {
+export type JanusOptions<
+	A,
+	P,
+	T extends string,
+	K extends boolean | 'service' = false,
+> = {
 	/**
 	 * What `janus()` answered — or a function of the request's context
 	 * answering the instance that serves it, to serve several issuers from one
@@ -85,6 +91,12 @@ export type JanusOptions<A, P, T extends string, K extends boolean = false> = {
 	 *
 	 * With it on, `session()` is `null` for a key, so a resolver that reads
 	 * `session()` must expect it; `@fresh` refuses a key.
+	 *
+	 * `'service'` does the same and also accepts an object's **service key**
+	 * (`authenticate(request, { apiKey: true, service: true })`; needs
+	 * `janus({ apiKeys: { service } })`): `principal()` then may answer
+	 * `via: 'serviceKey'`, with no user (`user()` is `null`) and its owner in
+	 * `bound`. Without `'service'` a service key is anonymous.
 	 */
 	readonly apiKey?: K;
 } & PermissionWiringOf<
@@ -105,7 +117,7 @@ export type JanusOptions<A, P, T extends string, K extends boolean = false> = {
  * time either is asked, and never when neither is: a query that reads no
  * guarded field costs no store call. Both share that one answer.
  */
-export type JanusOnContext<U, P, K extends boolean = false> = {
+export type JanusOnContext<U, P, K extends boolean | 'service' = false> = {
 	/**
 	 * Who the request belongs to, or `null` for an anonymous one. **An outage
 	 * is not anonymous**: a store that cannot answer rejects with
@@ -114,17 +126,28 @@ export type JanusOnContext<U, P, K extends boolean = false> = {
 	user(): Promise<U | null>;
 	/** The session the request presented, or `null` for an anonymous one. */
 	session(): Promise<Session | null>;
-} & ([K] extends [true]
+} & ([K] extends ['service']
 	? {
 			/**
-			 * Whoever the request belongs to — a session or an API key, narrowed
-			 * on `via` — or `null` for an anonymous one. Shares `user()`'s answer.
+			 * Whoever the request belongs to — a session, a user's key or a
+			 * service key, narrowed on `via` — or `null` for an anonymous one.
+			 * Shares `user()`'s answer.
 			 */
-			principal(): Promise<Principal<U> | null>;
-			/** The key the request presented, or `null` for a session or no one. */
+			principal(): Promise<Principal<U> | ServiceKeyAuthenticated | null>;
+			/** The key the request presented, a service key's included, or `null`. */
 			apiKey(): Promise<ApiKey | null>;
 		}
-	: unknown) &
+	: [K] extends [true]
+		? {
+				/**
+				 * Whoever the request belongs to — a session or an API key, narrowed
+				 * on `via` — or `null` for an anonymous one. Shares `user()`'s answer.
+				 */
+				principal(): Promise<Principal<U> | null>;
+				/** The key the request presented, or `null` for a session or no one. */
+				apiKey(): Promise<ApiKey | null>;
+			}
+		: unknown) &
 	([P] extends [undefined] ? unknown : { readonly access: P });
 
 /**
@@ -137,7 +160,7 @@ export type JanusContext<
 	A,
 	P = undefined,
 	T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
-	K extends boolean = false,
+	K extends boolean | 'service' = false,
 > = {
 	readonly janus: JanusOnContext<
 		Extract<UserOfAuth<A>, { readonly type: T }>,

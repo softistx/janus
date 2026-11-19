@@ -15,6 +15,9 @@ export type {
 	ApiKeysApi,
 	CreateApiKeyInput,
 	CreatedApiKey,
+	CreateServiceKeyInput,
+	ServiceKeysApi,
+	UserApiKey,
 } from './api-keys';
 export type { AvatarApi } from './avatar';
 export type { AnyTypeChangeEmailApi, ChangeEmailApi } from './change-email';
@@ -80,6 +83,7 @@ export type {
 	KeyAuthenticated,
 	Principal,
 	RequestLike,
+	ServiceKeyAuthenticated,
 	Session,
 } from './session';
 export type { SharedApi } from './shared-api';

@@ -26,6 +26,7 @@ describe('apiKeys.list', () => {
 		expect(Object.keys(first.items[0] ?? {}).sort()).toEqual([
 			'bound',
 			'createdAt',
+			'details',
 			'expiresAt',
 			'expiryNotifiedAt',
 			'hint',

@@ -6,7 +6,7 @@
  */
 
 import type { JanusConfig } from '../config';
-import type { ApiKeysApi } from './api-keys';
+import type { ApiKeysApi, ServiceKeysApi } from './api-keys';
 import type { UserOf } from './inference';
 
 /**
@@ -16,5 +16,8 @@ import type { UserOf } from './inference';
 export type ApiKeysOf<C extends JanusConfig> = C extends {
 	readonly apiKeys: { readonly lifetimes: readonly (infer L)[] };
 }
-	? ApiKeysApi<UserOf<C>, Extract<L, string | number>>
+	? ApiKeysApi<UserOf<C>, Exclude<Extract<L, string | number>, 'never'>> &
+			(C extends { readonly apiKeys: { readonly service: object } }
+				? ServiceKeysApi<UserOf<C>, Extract<L, string | number>>
+				: unknown)
 	: unknown;

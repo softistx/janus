@@ -1,12 +1,20 @@
-import type { Principal, RequestLike } from '@softistx/janus';
+import type {
+	Principal,
+	RequestLike,
+	ServiceKeyAuthenticated,
+} from '@softistx/janus';
 import type { SessionCookie } from '../renewal';
 import { type AnyUser, cookies } from './registry';
 
 type LooseAuth = {
 	authenticate(
 		request: RequestLike,
-		options?: { readonly type?: string; readonly apiKey?: boolean },
-	): Promise<Principal<AnyUser> | null>;
+		options?: {
+			readonly type?: string;
+			readonly apiKey?: boolean;
+			readonly service?: boolean;
+		},
+	): Promise<Principal<AnyUser> | ServiceKeyAuthenticated | null>;
 };
 
 /** `auth` as the options give it: an instance, or a function answering one. */

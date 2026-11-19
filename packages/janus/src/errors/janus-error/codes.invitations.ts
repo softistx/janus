@@ -16,6 +16,12 @@ export type KeyAndInvitationCode =
 	 */
 	| 'API_KEY_INVALID'
 	/**
+	 * `apiKeys.createService` was refused: the application's
+	 * `apiKeys.service.authorize` hook answered `false` for this user, owner
+	 * and scopes. Nothing was written.
+	 */
+	| 'API_KEY_REFUSED'
+	/**
 	 * The invitation is not one to act on: `invitations.preview` or `accept`
 	 * was given a code that names no pending invitation (unknown, malformed,
 	 * accepted, revoked or lapsed — **one code for all**, so a response cannot

@@ -35,14 +35,26 @@ export interface ApiKeyBound {
  */
 export interface ApiKeyRecord {
 	readonly id: ApiKeyId;
-	readonly userId: Id;
+	/**
+	 * The user who holds the key; `null` for a **service key**, which belongs
+	 * to its `bound` object and outlives whoever created it. A store with the
+	 * `bound` capability stores both, and every method that reads by user
+	 * (`listUserApiKeys`, `revokeUserApiKeys`, `deleteUserApiKeys`) leaves a
+	 * `null` one alone.
+	 */
+	readonly userId: Id | null;
 	/** A label the owner chose, to tell their keys apart. */
 	readonly name: string;
 	/** `sha256` of the secret, hex. */
 	readonly secretHash: string;
 	readonly createdAt: Date;
-	/** Every key expires: there is no unlimited key. */
-	readonly expiresAt: Date;
+	/**
+	 * When the key lapses; `null` for a service key created with the `'never'`
+	 * lifetime, which stands until revoked. Every other key expires. A store
+	 * with the `bound` capability stores `null` and never lists it as expiring
+	 * or deletes it as expired.
+	 */
+	readonly expiresAt: Date | null;
 	/** When the key last authenticated a request, within the throttle; `null` if never. */
 	readonly lastUsedAt: Date | null;
 	/** `null` while the key stands. */
@@ -50,7 +62,7 @@ export interface ApiKeyRecord {
 	/**
 	 * What the key may do, as the application names it (`mcp:read`…); absent
 	 * for a key that may do whatever its user may. Only a store with the
-	 * `bound` capability is handed one.
+	 * `bound` capability is handed one. A service key always has them.
 	 */
 	readonly scopes?: readonly string[];
 	/**
@@ -58,6 +70,12 @@ export interface ApiKeyRecord {
 	 * to nothing. Only a store with the `bound` capability is handed one.
 	 */
 	readonly bound?: ApiKeyBound;
+	/**
+	 * Free-form JSON the application attached to a service key (`domains`…),
+	 * answered verbatim as `apiKey.details`; absent for a key without any. Only a
+	 * store with the `bound` capability is handed one.
+	 */
+	readonly details?: Readonly<Record<string, unknown>>;
 	/** When the expiry notice was recorded; absent until it is. */
 	readonly expiryNotifiedAt?: Date;
 }
@@ -152,7 +170,9 @@ export interface ApiKeyStoreBase {
 
 /**
  * The optional capability `bound`: both methods, or neither. A store that has
- * them also stores `scopes` and `bound` as given, and answers them verbatim.
+ * them also stores `scopes` and `bound` as given, and answers them verbatim,
+ * and stores a **service key**: a record whose `userId` is `null` and whose
+ * `expiresAt` may be `null` (see {@link ApiKeyRecord}).
  */
 export interface ApiKeyBoundMethods {
 	/**

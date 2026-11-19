@@ -177,6 +177,19 @@ schedule it through `auth.collectExpired()` if you want lapsed rows gone, as
 the core already refuses a lapsed key on every read; it deletes revoked keys
 too. A failure is a `StoreFailure` with `slot: 'apiKeys'`.
 
+**Service keys** (an object's keys, with no user and no expiry) are stored as
+rows with a null `user_id` and a null `expires_at`, plus a `details` `jsonb`
+column. A table created before this release needs one migration:
+
+```sql
+alter table api_keys alter column user_id drop not null;
+alter table api_keys alter column expires_at drop not null;
+alter table api_keys add column details jsonb;
+```
+
+Rows already there are untouched. The store's `service` conformance cases
+cover the null columns, and no user listing, revoke or delete reaches such a row.
+
 ## What the database holds
 
 The port's records, one column per field. Nothing is encoded, so a row read in

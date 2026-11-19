@@ -1,5 +1,5 @@
 import type { Duration } from '../../time/duration';
-import type { ApiKeyStore } from '../port/types';
+import type { ApiKeyBound, ApiKeyStore } from '../port/types';
 
 /** What API keys need: their store, a token prefix, and the lifetimes a key may have. */
 export interface ApiKeysConfig {
@@ -14,8 +14,10 @@ export interface ApiKeysConfig {
 	/**
 	 * The lifetimes a key may be created with — at least `'1d'` each. **There
 	 * is no default and no unlimited key**: the user picks one of these.
+	 * `'never'` is the opt-in of **service keys** (it needs `service`): only
+	 * `apiKeys.createService` takes it, a user's key never does.
 	 */
-	readonly lifetimes: readonly [Duration, ...Duration[]];
+	readonly lifetimes: readonly [Duration | 'never', ...(Duration | 'never')[]];
 	/** The standing keys one user may hold, 1 to 100. `10` when absent. */
 	readonly maxActive?: number;
 	/** How recently the session must have proved who it is to create a key. `'10m'` when absent. */
@@ -30,4 +32,27 @@ export interface ApiKeysConfig {
 	 * them. `changePassword` and `signOutEverywhere` never touch keys.
 	 */
 	readonly revokeOnPasswordReset?: boolean;
+	/**
+	 * Turns on service keys — `apiKeys.createService`, `listOwned`,
+	 * `revokeOwned` — keys that belong to an object, outlive their creator and
+	 * may never expire. Absent: no service key can be made.
+	 */
+	readonly service?: ServiceKeysConfig;
+}
+
+/** What service keys need: who may make one, and how many an owner may hold. */
+export interface ServiceKeysConfig {
+	/**
+	 * Called after the session and the user are checked, before anything is
+	 * written. `false` refuses with `API_KEY_REFUSED` (403); a throw is thrown
+	 * as it is. This is where the application checks that `user` may manage
+	 * keys of `owner` and ask for `scopes`.
+	 */
+	readonly authorize: (request: {
+		readonly user: { readonly id: string; readonly type: string };
+		readonly owner: ApiKeyBound;
+		readonly scopes: readonly string[];
+	}) => boolean | Promise<boolean>;
+	/** The standing service keys one owner may hold, 1 to 100. `10` when absent. */
+	readonly maxActive?: number;
 }

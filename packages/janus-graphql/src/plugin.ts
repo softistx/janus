@@ -60,7 +60,7 @@ export function useJanus<
 	A extends Auth<{ readonly type: string; readonly id: string }>,
 	P extends object | undefined = undefined,
 	const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
-	const K extends boolean = false,
+	const K extends boolean | 'service' = false,
 >(
 	options: JanusOptions<A, P, T, K>,
 ): Plugin<JanusContext<A, P, T, K>> & {

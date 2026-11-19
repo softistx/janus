@@ -88,7 +88,9 @@ export function createMemoryApiKeys(): ApiKeyStore &
 		async deleteExpiredApiKeys(before) {
 			return deleteWhere(
 				byId,
-				(stored) => stored.expiresAt.getTime() <= before.getTime(),
+				(stored) =>
+					stored.expiresAt !== null &&
+					stored.expiresAt.getTime() <= before.getTime(),
 			);
 		},
 		...boundMethods(byId),

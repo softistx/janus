@@ -7,7 +7,7 @@
 
 import type { ApiKeyBound } from '../port/types/api-keys';
 import type { SessionRecord } from '../port/types/sessions';
-import type { ApiKey } from './api-keys';
+import type { ApiKey, UserApiKey } from './api-keys';
 
 /** A session, as application code sees it: everything but the token's hash. */
 export type Session = Omit<SessionRecord, 'tokenHash' | 'amr'> & {
@@ -43,7 +43,7 @@ export interface KeyAuthenticated<U> {
 	readonly via: 'apiKey';
 	readonly user: U;
 	/** The key that authenticated the request. */
-	readonly apiKey: ApiKey;
+	readonly apiKey: UserApiKey;
 	/**
 	 * The key's scopes, as `apiKey.scopes`: `null` for an unscoped key. Janus
 	 * does not enforce them; the application does.
@@ -54,6 +54,26 @@ export interface KeyAuthenticated<U> {
 	 * key. Janus does not enforce it; the application does.
 	 */
 	readonly bound: ApiKeyBound | null;
+	readonly session: null;
+	/** The token the request presented. */
+	readonly token: string;
+	readonly renewed: false;
+}
+
+/**
+ * Who a request belongs to when it presented a **service key**: an object's
+ * key with no user. Answered only to `authenticate(request, { apiKey: true,
+ * service: true })`; without `service`, a service key is anonymous.
+ */
+export interface ServiceKeyAuthenticated {
+	readonly via: 'serviceKey';
+	/** No user: the key belongs to `bound`. Told apart from a user's key by `via`. */
+	readonly user: null;
+	readonly apiKey: ApiKey;
+	/** What the key may do, never `null`. Janus does not enforce them; the application does. */
+	readonly scopes: readonly string[];
+	/** The object that owns the key. The application pins the request to it. */
+	readonly bound: ApiKeyBound;
 	readonly session: null;
 	/** The token the request presented. */
 	readonly token: string;

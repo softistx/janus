@@ -151,6 +151,12 @@ export class ApiKeyInvalidError extends JanusError {
 	override readonly code = 'API_KEY_INVALID' as const;
 }
 
+/** `apiKeys.service.authorize` refused the service key, or the key cannot be made as asked: nothing was written. */
+export class ApiKeyRefusedError extends JanusError {
+	override name = 'ApiKeyRefusedError';
+	override readonly code = 'API_KEY_REFUSED' as const;
+}
+
 /** The code or the input given to an `invitations` call is not acceptable. */
 export class InvitationInvalidError extends JanusError {
 	override name = 'InvitationInvalidError';

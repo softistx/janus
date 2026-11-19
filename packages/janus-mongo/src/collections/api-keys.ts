@@ -15,18 +15,22 @@ export const apiKeys = defineCollection({
 	schema: z.object({
 		/** The id the core minted (a UUIDv7, hyphenated, 36 characters), the id in the token. */
 		_id: z.string(),
-		userId: z.string(),
+		/** `null` for a service key, which belongs to its `bound` object. */
+		userId: z.string().nullable(),
 		name: z.string(),
 		/** `sha256` of the secret, hex. The secret itself is never stored. */
 		secretHash: z.string(),
 		createdAt: at,
-		expiresAt: at,
+		/** `null` for a service key that never expires; the TTL index skips it. */
+		expiresAt: at.nullable(),
 		lastUsedAt: at.nullable(),
 		revokedAt: at.nullable(),
 		/** What the key may do, as the application names it; absent on an unscoped key. */
 		scopes: z.array(z.string()).optional(),
 		/** The one object the key acts for; absent on a key bound to none. */
 		bound: z.object({ type: z.string(), id: z.string() }).optional(),
+		/** What the application attached to a service key; absent otherwise. */
+		details: z.record(z.string(), z.unknown()).optional(),
 		/** When the expiry notice was recorded; absent until it is. */
 		expiryNotifiedAt: at.optional(),
 	}),

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, text } from 'drizzle-orm/pg-core';
+import { index, jsonb, text } from 'drizzle-orm/pg-core';
 import { at, key, type TableFactory } from './columns';
 
 /**
@@ -18,17 +18,21 @@ export function apiKeysTable(table: TableFactory) {
 		'api_keys',
 		{
 			id: key('id').primaryKey(),
-			userId: key('user_id').notNull(),
+			/** Null for a service key, which belongs to its bound object. */
+			userId: key('user_id'),
 			name: text('name').notNull(),
 			secretHash: key('secret_hash').notNull(),
 			createdAt: at('created_at').notNull(),
-			expiresAt: at('expires_at').notNull(),
+			/** Null for a service key that never expires. */
+			expiresAt: at('expires_at'),
 			lastUsedAt: at('last_used_at'),
 			revokedAt: at('revoked_at'),
 			/** What the key may do; null for a key that may do whatever its user may. */
 			scopes: text('scopes').array(),
 			boundType: key('bound_type'),
 			boundId: key('bound_id'),
+			/** What the application attached to a service key; null for none. */
+			details: jsonb('details').$type<Record<string, unknown>>(),
 			/** Null until the expiry notice is recorded. */
 			expiryNotifiedAt: at('expiry_notified_at'),
 		},
