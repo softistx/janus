@@ -106,7 +106,7 @@ type SecondFactorSignedIn {
 	"""
 	The proof that completed the sign-in: \`totp\` after
 	\`confirmSecondFactor\`, \`recovery\` after \`recoverSecondFactor\`. The
-	session's \`amr\` is the same for both, so this tells them apart.
+	session's \`amr\` holds \`otp\` for \`totp\` and \`rec\` for \`recovery\`.
 	"""
 	method: String!
 }

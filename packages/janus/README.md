@@ -789,9 +789,9 @@ Sealing a secret of your own with the same keys? `sealerFor(keys, 'integration-k
 - **Which proof opened the session.** `confirm` answers `method: 'totp'`,
   `recover` `method: 'recovery'` and `confirmPasskey` `method: 'passkey'`
   (`SecondFactorProof`), so an application can alert on a recovery-code
-  sign-in or record its own `amr` value. The session's `amr` is unchanged
-  (`otp`, `mfa` for both codes) and the method is not stored on the session:
-  read it from the result.
+  sign-in or record its own `amr` value. The session's `amr` says it too:
+  `otp`, `mfa` for an app code and `rec`, `mfa` for a recovery code
+  (RFC 8176); `session.id` is on the result.
 - **Recovery codes, for a lost phone.** `activate` answers a
   `RecoveryCodesIssued` — `{ user, recoveryCodes }`, ten single-use codes,
   shown once, stored only as keyed hashes. `recover(challenge, code)` redeems a

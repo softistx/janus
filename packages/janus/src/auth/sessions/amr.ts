@@ -8,7 +8,7 @@
  * | e-mailed code, magic link | `otp` |
  * | passkey (user verified) | `hwk`, `user` |
  * | app code (TOTP) as a second factor or step-up | `otp`, `mfa` |
- * | recovery code as a second factor | `otp`, `mfa` |
+ * | recovery code as a second factor | `rec`, `mfa` |
  * | passkey as a second factor or step-up | `hwk`, `user`, `mfa` |
  * | social provider | `fed`, plus what its `federatedAmr` grants |
  * | `signInProven` (the application's own proof) | none |
@@ -24,7 +24,7 @@ export const AMR = {
 	oneTimeCode: ['otp'],
 	passkey: ['hwk', 'user'],
 	appCode: ['otp', 'mfa'],
-	recoveryCode: ['otp', 'mfa'],
+	recoveryCode: ['rec', 'mfa'],
 	passkeySecondFactor: ['hwk', 'user', 'mfa'],
 	social: ['fed'],
 } as const satisfies Record<string, readonly string[]>;

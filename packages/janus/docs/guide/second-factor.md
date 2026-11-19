@@ -29,7 +29,7 @@ if (result.status === 'secondFactor') {
 	// no session yet: ask for a code, then
 	const signedIn = await auth.secondFactor.confirm(result.challenge, '654321');
 	// or, with the phone gone: await auth.secondFactor.recover(result.challenge, '7k2mq-x9d4c')
-	// signedIn.method is 'totp', 'recovery' or 'passkey': alert on 'recovery'; amr is the same for both codes
+	// signedIn.method is 'totp', 'recovery' or 'passkey': alert on 'recovery'; the session's amr holds 'rec' instead of 'otp'
 }
 ```
 

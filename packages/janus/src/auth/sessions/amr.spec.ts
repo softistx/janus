@@ -90,6 +90,7 @@ describe('session.amr', () => {
 			await challenged(auth),
 			recoveryCodes[0] ?? '',
 		);
-		expect(signed.session.amr).toEqual(['pwd', 'otp', 'mfa']);
+		expect(signed.session.amr).toEqual(['pwd', 'rec', 'mfa']);
+		expect(isMultiFactor(signed.session)).toBe(true);
 	});
 });

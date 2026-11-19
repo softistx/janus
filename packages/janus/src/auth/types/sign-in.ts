@@ -116,7 +116,7 @@ export type SecondFactorSignedIn<
 	U,
 	M extends SecondFactorProof = SecondFactorProof,
 > = SignedIn<U> & {
-	/** The proof used. The session's `amr` is the same for `'totp'` and `'recovery'`. */
+	/** The proof used. The session's `amr` holds `otp` for `'totp'` and `rec` for `'recovery'`, beside `mfa`. */
 	readonly method: M;
 };
 

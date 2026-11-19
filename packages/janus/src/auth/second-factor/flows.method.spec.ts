@@ -18,7 +18,7 @@ describe('which second factor opened the session', () => {
 		);
 	});
 
-	it('names a recovery code `recovery`, with the same amr as a code', async () => {
+	it('names a recovery code `recovery`, and records `rec` instead of `otp`', async () => {
 		const context = setup();
 		const { auth, codeOf } = context;
 		const { recoveryCodes, secret } = await enrolled(context);
@@ -34,6 +34,7 @@ describe('which second factor opened the session', () => {
 		);
 
 		expect(recovered.method).toBe('recovery');
-		expect(recovered.session.amr).toEqual(confirmed.session.amr);
+		expect(recovered.session.amr).toEqual(['pwd', 'rec', 'mfa']);
+		expect(confirmed.session.amr).toEqual(['pwd', 'otp', 'mfa']);
 	});
 });
