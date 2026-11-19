@@ -15,6 +15,7 @@ import type {
 	SocialProfile,
 	SocialProvider,
 	SocialProviderResolver,
+	SocialUnverifiedHolder,
 } from './social-config';
 import type { UserSchema } from './user-type';
 
@@ -26,6 +27,8 @@ export interface ResolvedSocial {
 	readonly resolveProvider: SocialProviderResolver | null;
 	/** `false` when a stranger may not sign up. */
 	readonly signUp: false | ((profile: SocialProfile) => unknown);
+	/** `'refuse'` when the configuration names none. */
+	readonly unverifiedHolder: 'refuse' | 'replace' | SocialUnverifiedHolder;
 	readonly freshWithinMs: number;
 }
 

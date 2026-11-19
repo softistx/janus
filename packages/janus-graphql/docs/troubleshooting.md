@@ -996,8 +996,9 @@ token in `SocialSignedIn.token` instead.
 
 **Why:** the BFF did not hand back the `flow` that `socialSignInStart` answered
 (its cookie is missing, `SameSite=Strict`, on another host, or lapsed), the
-`state` in `callbackUrl` is another flow's, or a link flow is completed with no
-session cookie. `extensions.flowSpent` is `false` when nothing was spent: keep
+`state` in `callbackUrl` is another flow's, a link flow is completed with no
+session cookie, or a link flow was started before the user's e-mail was proved
+(the user starts the link again). `extensions.flowSpent` is `false` when nothing was spent: keep
 the cookie, the genuine callback may still come.
 
 **Fix:** keep `flow` in an `HttpOnly`, `SameSite=Lax` cookie of the BFF, send

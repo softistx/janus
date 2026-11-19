@@ -35,7 +35,9 @@ import { isActive } from './second-factor/factor';
  * Drops the password, the avatar and the second factor — active or waiting,
  * and its recovery codes with it — in the same write, and revokes every session and
  * spends what the password opened — reset links and second-factor
- * challenges — **both before the write and after it**.
+ * challenges — and what a session of theirs left waiting — an e-mail change,
+ * a link flow, a passkey registration, a step-up — **both before the write
+ * and after it**.
  *
  * Before, so an outage there leaves the e-mail unproved and the owner's next
  * code or link runs this again; after, so a sign-in landing in between is
@@ -115,9 +117,23 @@ export async function proveFirstEmail(
 }
 
 /**
+ * What a session of whoever held the account left waiting, each a token
+ * that completes with no session: a `changeEmail` link in their own inbox
+ * would move the proved account to their address, a link flow would attach
+ * their social account, a passkey registration their passkey.
+ */
+const LEFT_WAITING = [
+	'changeEmail',
+	'socialFlow',
+	'passkeyRegistration',
+	'stepUp',
+] as const;
+
+/**
  * Every session of the user revoked, then every API key — whoever signed up
  * with the address may have made keys with their password, whatever
- * `revokeOnPasswordReset` says — and what their password opened spent.
+ * `revokeOnPasswordReset` says — and what their password opened spent, then
+ * what their sessions left waiting ({@link LEFT_WAITING}).
  */
 async function endWhatTheSquatterOpened(
 	context: Context,
@@ -133,5 +149,9 @@ async function endWhatTheSquatterOpened(
 			await keysRevoked(context, user, at, count ?? 0);
 		},
 		() => endWhatThePasswordOpened(context, userId),
+		...LEFT_WAITING.map(
+			(kind) => () =>
+				context.store.tokens.spendUserTokens(userId, kind, context.clock.now()),
+		),
 	]);
 }

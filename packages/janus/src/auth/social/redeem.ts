@@ -31,6 +31,8 @@ export interface Redeemed {
 	readonly values: FlowValues;
 	/** For a link flow, the user it belongs to; `null` for a sign-in. */
 	readonly userId: string | null;
+	/** When the flow was started: its token's `createdAt`. */
+	readonly startedAt: Date;
 }
 
 /** `spent`: whether the flow was spent when this was refused. */
@@ -132,5 +134,6 @@ export async function redeemFlow(
 		provider,
 		values,
 		userId: meta.link ? token.userId : null,
+		startedAt: token.createdAt,
 	};
 }

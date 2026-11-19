@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import type {
 	FederatedAmr,
+	SocialConfig,
 	SocialIdentity,
 	SocialProvider,
 	SocialStepUpRequest,
@@ -121,6 +122,8 @@ export function social(
 		stepUp?: boolean;
 		/** The google fake's `federatedAmr`. */
 		federatedAmr?: FederatedAmr;
+		/** `social.unverifiedHolder`; left out, the default (`'refuse'`). */
+		unverifiedHolder?: SocialConfig['unverifiedHolder'];
 	} = {},
 ) {
 	const google = fakeProvider(
@@ -141,6 +144,9 @@ export function social(
 		social: {
 			providers: { google: google.provider, github: github.provider },
 			signUp: options.signUp === undefined ? fields : options.signUp,
+			...(options.unverifiedHolder === undefined
+				? {}
+				: { unverifiedHolder: options.unverifiedHolder }),
 		},
 		events: options.events ?? ((event) => void received.push(event)),
 		...(options.secondFactor === true

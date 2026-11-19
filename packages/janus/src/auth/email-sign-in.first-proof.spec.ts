@@ -76,6 +76,25 @@ for (const [name, signInByEmail] of Object.entries(flows)) {
 		});
 	});
 
+	describe(`${name}.confirm, on an e-mail never proved, and an e-mail change left waiting`, () => {
+		it('spends the change whoever held the account had asked for', async () => {
+			const { auth } = setup();
+			const squatter = await auth.signUp({ ...ada, password });
+			const sent = await auth.changeEmail.send(
+				squatter.user,
+				'eve@example.test',
+			);
+
+			const signedIn = await signInByEmail(auth);
+			if (signedIn.status !== 'signedIn') throw new Error('expected a session');
+
+			expect(
+				await rejection(auth.changeEmail.confirm(sent.token)),
+			).toMatchObject({ code: expect.stringMatching(/^TOKEN_/) });
+			expect((await auth.get(signedIn.user.id)).email).toBe(ada.email);
+		});
+	});
+
 	describe(`${name}.confirm, on an e-mail already proved`, () => {
 		it('keeps the password and every session, and sends nothing', async () => {
 			const { auth, received } = setup();

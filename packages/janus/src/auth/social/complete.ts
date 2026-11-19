@@ -1,5 +1,6 @@
 /** `social.complete`: the callback of a sign-in or a link. */
 
+import type { SocialIdentity } from '../config';
 import type { Context } from '../context';
 import { deviceHint } from '../devices';
 import type { Finish } from '../email-sign-in';
@@ -8,7 +9,7 @@ import { completeLink } from './complete-link';
 import { federatedMethods } from './federated-amr';
 import type { Ending } from './finish';
 import { callProvider, checkIdentity } from './provider-call';
-import { redeemFlow } from './redeem';
+import { type Redeemed, redeemFlow } from './redeem';
 import { signInAccount } from './sign-in';
 import { stepUpOutcome, unsupportedStepUp } from './step-up';
 
@@ -99,7 +100,13 @@ export async function completeFlow(
 		amr: federatedMethods(configured.federatedAmr, identity),
 		where: WHERE,
 	};
-	return redeemed.userId === null
+	return endFlow(ending, redeemed, identity);
+}
+
+/** A sign-in flow signs in; a link flow links the user it belongs to. */
+function endFlow(ending: Ending, redeemed: Redeemed, identity: SocialIdentity) {
+	const { userId, startedAt, meta } = redeemed;
+	return userId === null
 		? signInAccount(ending, meta.provider, identity)
-		: completeLink(ending, redeemed.userId, meta.provider, identity);
+		: completeLink(ending, { userId, startedAt }, meta.provider, identity);
 }

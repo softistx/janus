@@ -37,7 +37,9 @@ export interface SocialLinked<U> {
  * - `signedIn`: a session, as every sign-in answers. `created` is whether a
  *   user was made for this account; `linked` whether this call linked the
  *   account (a sign-up or a match by e-mail), `false` for an account that was
- *   linked already.
+ *   linked already; `replaced` whether this call took over a user who held
+ *   the e-mail and never proved it (`social.unverifiedHolder`): their
+ *   credentials, links and sessions are gone. Record it in the audit trail.
  * - `secondFactor`: the user has an active second factor; confirm it with
  *   `secondFactor.confirm`. Present only when `Challenge` is.
  * - `linked`: a link flow completed.
@@ -54,6 +56,7 @@ export type SocialCompleted<
 			readonly provider: string;
 			readonly created: boolean;
 			readonly linked: boolean;
+			readonly replaced: boolean;
 			readonly returnTo: string | null;
 			readonly stepUp: SocialStepUpProof | null;
 	  })

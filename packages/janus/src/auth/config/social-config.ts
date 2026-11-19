@@ -142,6 +142,18 @@ export type SocialProviderResolver = (
 	name: string,
 ) => Promise<SocialProvider | null>;
 
+/**
+ * Decides what a provider-verified sign-in does with a user who holds the
+ * e-mail and never proved it (`SocialConfig.unverifiedHolder`): given the
+ * holder and the frozen profile, `'replace'` takes the account over,
+ * anything else refuses. Answer from the application's own configuration —
+ * which provider it trusts for which address — never from the request.
+ */
+export type SocialUnverifiedHolder = (
+	holder: { readonly id: string; readonly type: string },
+	profile: SocialProfile,
+) => 'refuse' | 'replace' | Promise<'refuse' | 'replace'>;
+
 /** What `SocialConfig` holds whichever way its providers are named. */
 interface SocialOptions {
 	/**
@@ -152,6 +164,26 @@ interface SocialOptions {
 	 * type with no password, or `password.login` naming the e-mail field.
 	 */
 	readonly signUp?: false | ((profile: SocialProfile) => unknown);
+	/**
+	 * What a sign-in does when the provider vouches for an e-mail that a user
+	 * holds **without ever having proved it**. `'refuse'` when absent.
+	 *
+	 * - `'refuse'`: `EMAIL_NOT_VERIFIED_FOR_LINK`, every time — whoever made
+	 *   the account may hold a credential on it, so nothing is linked.
+	 * - `'replace'`: the provider's proof is the first proof of the address.
+	 *   The user's social links are deleted, then the e-mail is verified with
+	 *   the ending of every first proof (the password, the avatar, the second
+	 *   factor, the passkeys, the API keys and every session go), then the
+	 *   account is linked and signed in, answered with `replaced: true`.
+	 * - a function: asked per sign-in, to allow it only for the providers the
+	 *   application trusts for that address.
+	 *
+	 * **`'replace'` trusts the provider's `emailVerified`**: a provider that
+	 * vouches for addresses it does not control could take over any unverified
+	 * account. A verified user is never replaced, and a provider that does not
+	 * vouch never replaces.
+	 */
+	readonly unverifiedHolder?: 'refuse' | 'replace' | SocialUnverifiedHolder;
 	/**
 	 * How recently the session must have proved who it is to `social.link`.
 	 * `'10m'` when absent.

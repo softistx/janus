@@ -54,7 +54,12 @@ function secondFactorConfig(on: boolean) {
 }
 
 export function setup(
-	options: { secondFactor?: boolean; answerToken?: boolean } = {},
+	options: {
+		secondFactor?: boolean;
+		answerToken?: boolean;
+		/** `social.unverifiedHolder: 'replace'`. */
+		replace?: boolean;
+	} = {},
 ) {
 	const clock = fixedClock(Date.UTC(2026, 10, 4));
 	const google = fakeGoogle();
@@ -74,6 +79,9 @@ export function setup(
 				email: profile.email ?? '',
 				name: profile.name ?? 'Unnamed',
 			}),
+			...(options.replace === true
+				? { unverifiedHolder: 'replace' as const }
+				: {}),
 		},
 	});
 	const typeDefs = /* GraphQL */ `
@@ -127,7 +135,7 @@ export function setup(
 export const START = `mutation($p: String!, $r: String) { socialSignInStart(provider: $p, returnTo: $r) { url flow expiresAt } }`;
 export const COMPLETE = `mutation($u: String!, $f: String!) { socialSignInComplete(callbackUrl: $u, flow: $f) {
 	__typename
-	... on SocialSignedIn { token userId created linked newDevice returnTo user { email } }
+	... on SocialSignedIn { token userId created linked replaced newDevice returnTo user { email } }
 	... on SocialSecondFactor { challenge expiresAt methods passkeyOptions returnTo }
 	... on SocialLinked { returnTo link { provider accountId email linkedAt } }
 } }`;

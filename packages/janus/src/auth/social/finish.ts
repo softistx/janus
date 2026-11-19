@@ -46,6 +46,8 @@ export async function finishSocial(
 		readonly provider: string;
 		readonly created: boolean;
 		readonly linked: boolean;
+		/** Whether an unverified holder of the e-mail was taken over. */
+		readonly replaced: boolean;
 	},
 ) {
 	const { context, type, finish, device, returnTo, stepUp, amr, where } =

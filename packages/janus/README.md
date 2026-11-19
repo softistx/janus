@@ -219,7 +219,7 @@ if (error instanceof JanusError) {
 | `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
 | `PASSKEY_TAKEN` | 409 — the credential is already registered |
 | `PASSKEY_LIMIT` | 409 — the user holds `passkeys.maxPerUser` passkeys; `maxActive` carries the cap |
-| `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow (also an older instance reading the six-part cookie of a flow started with `stepUp` during a rolling deploy); a flow of the other kind than the `purpose` (`'signIn'` or `'link'`) passed to `social.complete`; a `returnTo` that leaves the site. Start again |
+| `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow, or a link flow started before the user's e-mail was proved (also an older instance reading the six-part cookie of a flow started with `stepUp` during a rolling deploy); a flow of the other kind than the `purpose` (`'signIn'` or `'link'`) passed to `social.complete`; a `returnTo` that leaves the site. Start again |
 | `PROVIDER_ERROR` | 502 — the social provider failed, refused or was unreachable; `reason` (`denied`, `refused`, `unreachable`) is for your logs, never a body |
 | `MAGIC_LINK_DISABLED` | 404 — `magicLink.request`, `prepare` or `confirm` with `magicLink: { enabled: false }`; refused before any store access |
 | `SOCIAL_PROVIDER_UNKNOWN` | 404 — a provider the user type does not configure; `provider` |
@@ -1283,8 +1283,9 @@ type with an e-mail; `signInProven` alone proves nothing.
 - **On an e-mail never proved, in one write**: marks it verified and drops
   the password and the second factor — active or waiting, with its recovery
   codes — and the avatar (`user.avatarRemoved` carries its `formerAvatarId`,
-  so delete the image). It revokes every session and every API key and spends the reset links and
-  second-factor challenges, before the write and after it, and sends
+  so delete the image). It revokes every session and every API key and spends the reset links,
+  second-factor challenges and what a session left waiting (an e-mail
+  change, a link flow, a passkey registration, a step-up), before the write and after it, and sends
   `user.emailVerified`, then `user.passwordChanged` when a password was
   dropped and `user.secondFactorDisabled` when an active factor was.
   Answers `{ user, proved: true }`.
@@ -1678,7 +1679,7 @@ core keeps, so the provider only checks them.
 ```ts
 interface SocialFlowStart { readonly url: string; readonly flow: string; readonly expiresAt: Date; readonly setCookie: string }
 type SocialCompleted<U, Challenge extends SecondFactorRequired = SecondFactorRequired> =
-	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; returnTo: string | null; stepUp: SocialStepUpProof | null })
+	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; replaced: boolean; returnTo: string | null; stepUp: SocialStepUpProof | null })
 	| (Challenge & { provider: string; returnTo: string | null; stepUp: SocialStepUpProof | null })
 	| SocialLinked<U>;
 interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null; stepUp: SocialStepUpProof | null }
@@ -1686,7 +1687,7 @@ interface SocialStepUpProof { acrValues: readonly string[] | null; maxAge: numbe
 interface SocialLink { provider: string; accountId: string; email: string | null; linkedAt: Date }
 ```
 
-- **`social: { providers?, resolveProvider?, signUp?, freshWithin? }`** (one of `providers` and `resolveProvider` required) on a user type
+- **`social: { providers?, resolveProvider?, signUp?, unverifiedHolder?, freshWithin? }`** (one of `providers` and `resolveProvider` required) on a user type
   (`users: { patient: { schema, social } }` for several). `providers` maps the
   application's name for each provider (lowercase letters, digits and `-`,
   starting with a letter, at most 32) to its `SocialProvider`. `resolveProvider(name)` (`SocialProviderResolver`, answering `Promise<SocialProvider | null>`)
@@ -1695,7 +1696,11 @@ interface SocialLink { provider: string; accountId: string; email: string | null
   reaches it, `null` is `SOCIAL_PROVIDER_UNKNOWN`, a throw propagates untouched
   (see the social guide). `providers` may then be left out. `signUp(profile)`
   answers the fields of a new user, whose e-mail must be the provider's; absent or
-  `false`, a stranger is refused. `freshWithin` (`'10m'`) is how recent the
+  `false`, a stranger is refused. `unverifiedHolder` (`'refuse'`, `'replace'`
+  or a `SocialUnverifiedHolder`, `(holder, profile) => 'refuse' | 'replace'`;
+  `'refuse'` when absent) decides
+  what a provider-verified sign-in does with a user who holds the e-mail and
+  never proved it: see the trap below. `freshWithin` (`'10m'`) is how recent the
   session must be to `link`. `tokens: { socialFlow }` (`'10m'`) is how long a
   flow waits for its callback. The store needs the `socialLinks` slot.
 - **`social.start`** answers `{ url, flow, expiresAt, setCookie }`; `type` is
@@ -1721,7 +1726,8 @@ interface SocialLink { provider: string; accountId: string; email: string | null
   `'link'`, the kind of flow the endpoint accepts, else `FLOW_PURPOSE_MISMATCH`;
   see [social sign-in](docs/guide/social.md)), and answers
   `signedIn` (`created`: a user was made; `linked`: this call linked the
-  account), `secondFactor` (a challenge; same as `signIn`) or `linked`. It takes
+  account; `replaced`: an unverified holder of the e-mail was taken over,
+  `social.unverifiedHolder`), `secondFactor` (a challenge; same as `signIn`) or `linked`. It takes
   the `SignInOptions` of every sign-in (`device`).
 - **Refusals**: `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`,
   `RETURN_TO_INVALID`, `PROVIDER_ERROR`, `SOCIAL_PROVIDER_UNKNOWN`, `SOCIAL_STEP_UP_UNMET`, `SIGN_UP_DISABLED`,
@@ -1762,19 +1768,19 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `type` | Sent by |
 | --- | --- |
 | `user.created` | `create`, `signUp` |
-| `user.emailVerified` | `verifyEmail.confirm` (with `{ firstProof: true }` it also drops a squatter's password and factor, like the next), `verifyEmail.proveFirst` and `setEmailVerified` (turning the flag on); `changeEmail.confirm`, `resetPassword.confirm`, `magicLink.confirm` and `signInCode.confirm`, whose link or code proves the e-mail too — never for an e-mail already verified |
+| `user.emailVerified` | `verifyEmail.confirm` (with `{ firstProof: true }` it also drops a squatter's password and factor, like the next), `verifyEmail.proveFirst` and `setEmailVerified` (turning the flag on); `changeEmail.confirm`, `resetPassword.confirm`, `magicLink.confirm` and `signInCode.confirm`, whose link or code proves the e-mail too; `social.complete` replacing an unverified holder (`social.unverifiedHolder`), whose provider does — never for an e-mail already verified |
 | `user.passwordReset` | `resetPassword.confirm` |
-| `user.passwordChanged` | `changePassword`, `setPassword` (`first: true` when the user had no password before — skip the "changed" notice); `signInCode.confirm`, `magicLink.confirm` and `verifyEmail.proveFirst` when their first proof of the e-mail dropped a password — never a reset, which is `user.passwordReset` alone |
+| `user.passwordChanged` | `changePassword`, `setPassword` (`first: true` when the user had no password before — skip the "changed" notice); `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst` and `social.complete` replacing an unverified holder (`social.unverifiedHolder`) when their first proof of the e-mail dropped a password — never a reset, which is `user.passwordReset` alone |
 | `user.emailChanged` | `update` and `changeEmail.confirm`, when they changed the e-mail — carrying `formerEmail`, the address before (`null` for none) |
 | `user.secondFactorEnabled` | `secondFactor.activate`, once the factor is active — not `enroll`, which leaves it waiting |
-| `user.secondFactorDisabled` | `secondFactor.disable`, when it removed an active factor; `signInCode.confirm`, `magicLink.confirm` and `verifyEmail.proveFirst` when their first proof of the e-mail removed one, after `user.emailVerified` and any `user.passwordChanged` — never for a user who had none, or one still waiting |
+| `user.secondFactorDisabled` | `secondFactor.disable`, when it removed an active factor; `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst` and `social.complete` replacing an unverified holder (`social.unverifiedHolder`) when their first proof of the e-mail removed one, after `user.emailVerified` and any `user.passwordChanged` — never for a user who had none, or one still waiting |
 | `user.recoveryCodesRegenerated` | `secondFactor.regenerateRecoveryCodes` — not `activate`, whose codes come with `user.secondFactorEnabled` |
 | `user.recoveryCodeUsed` | `secondFactor.recover`, once the recovery code is spent: a sign-in without the user's phone |
 | `user.newDeviceSignedIn` | `signIn`, `secondFactor.confirm`, `secondFactor.recover`, `signInCode.confirm` and `magicLink.confirm`, given a `device` its token did not prove, once the sign-in is complete — carrying `sessionId`, the new session's. Never `signUp`, nor a call given no device |
 | `user.avatarChanged` | `avatar.set`, when it wrote a different id — carrying `formerAvatarId`, the id replaced (`null` for a first avatar) |
 | `user.avatarRemoved` | `avatar.remove`, when the user had one — carrying `formerAvatarId` |
 | `user.socialLinked` | `social.complete`, when it linked an account: a link flow, a user matched by a verified e-mail, or the user a social sign-up created — carrying `provider`. Not for an account already linked to that user |
-| `user.socialUnlinked` | `social.unlink`, when it deleted a link — carrying `provider` |
+| `user.socialUnlinked` | `social.unlink`, when it deleted a link; `social.complete` replacing an unverified holder (`social.unverifiedHolder`), once per link it deleted — carrying `provider` |
 | `user.passkeyAdded` | `passkeys.register`, once the passkey is stored — carrying `passkey: { credentialId, name }` |
 | `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey; `secondFactor.disable`, once per passkey it removed with the factor — carrying `passkey` |
 | `user.passkeyCloneSuspected` | `secondFactor.confirmPasskey` or `stepUp.confirmPasskey`, when an assertion's counter did not move forward (both counters non-zero) — carrying `passkey`; the call is refused and the passkey stays active |
@@ -2831,6 +2837,22 @@ provider. The real owner recovers with `resetPassword`, or `verifyEmail` with
 `{ firstProof: true }`, which prove the address and drop the squatter's
 password; the next social sign-in then links.
 
+**`social.unverifiedHolder: 'replace'` lets the provider's proof be that first
+proof.** Where anyone can create an unverified account for an address (open
+sign-up, a sign-in code that creates the user), the refusal above locks the
+real owner out of a provider sign-in for as long as the account stays
+unverified. With `'replace'`, a sign-in whose provider vouches for the e-mail
+takes the account over: the social accounts linked to it are deleted, then the
+first proof of an e-mail runs (the password, the avatar, the second factor,
+the passkeys, the API keys and every session go; the e-mail is verified), then
+the account is linked and signed in, with `replaced: true` on the answer.
+**Only for providers whose `emailVerified` you trust for that address**: a
+provider that vouches wrongly hands the unverified account over. A function
+`(holder, profile) => 'refuse' | 'replace'` decides per provider and address
+(`profile.provider`, `profile.email`); anything but `'replace'` refuses. A
+verified holder is never replaced, and a provider that does not vouch never
+replaces.
+
 **One provider account links to one user per instance**, whatever the type:
 the second is `SOCIAL_ACCOUNT_TAKEN`. One Google account cannot be both a
 patient and a staff member.
@@ -2914,7 +2936,7 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and sixty-one plausible mistakes, three hundred and sixty-one refused at compile time — and
+**Three hundred and sixty-three plausible mistakes, three hundred and sixty-three refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -2925,7 +2947,7 @@ the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (two hundred and nine, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twenty-one, on `auth.social`: a `social` block with neither providers nor a resolver, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twenty-three, on `auth.social`: a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

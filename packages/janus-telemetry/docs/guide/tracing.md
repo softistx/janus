@@ -222,7 +222,9 @@ attribute they add is `janus.social.provider` — your name for the provider
 name the visitor typed (`SOCIAL_PROVIDER_UNKNOWN`) is never repeated.
 `social.complete` is counted with the sign-ins: its answer sets
 `janus.signIn.status` (`signedIn`, `secondFactor`, or `linked`), writes
-`janus.social.signIn` for a session, `janus.signIn.secondFactor` for a second
+`janus.social.signIn` for a session (with `janus.social.created`,
+`janus.social.linked` and `janus.social.replaced`, the take-over of an
+unverified user who held the e-mail), `janus.signIn.secondFactor` for a second
 factor asked for, and `janus.social.linked` for a link flow; `social.unlink`
 writes `janus.social.unlinked` when it deleted a link.
 

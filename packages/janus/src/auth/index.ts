@@ -27,6 +27,7 @@ export type {
 	SocialProvider,
 	SocialProviderResolver,
 	SocialStepUpRequest,
+	SocialUnverifiedHolder,
 	UserSchema,
 	UserTypeConfig,
 } from './config';

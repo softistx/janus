@@ -89,6 +89,7 @@ export async function signUpNew(
 		provider,
 		created: true,
 		linked: true,
+		replaced: false,
 	});
 }
 

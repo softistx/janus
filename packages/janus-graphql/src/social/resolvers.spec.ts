@@ -46,6 +46,7 @@ describe('socialResolvers', () => {
 		expect(done.body.data?.['socialSignInComplete']).toMatchObject({
 			__typename: 'SocialSignedIn',
 			created: true,
+			replaced: false,
 			returnTo: '/home',
 			user: { email: 'ada@example.test' },
 		});
@@ -59,6 +60,23 @@ describe('socialResolvers', () => {
 		expect(links.body.data?.['socialLinks']).toEqual([
 			{ provider: 'google', email: 'ada@example.test' },
 		]);
+	});
+
+	it('answers replaced: true when the sign-in took over an unverified holder of the e-mail', async () => {
+		const h = setup({ replace: true });
+		await h.auth.signUp({
+			email: 'ada@example.test',
+			name: 'Not Ada',
+			password: 'correct horse battery staple',
+		});
+		const { flow, url } = await callback(h, ada, '/home');
+		const done = await h.ask(COMPLETE, {}, { u: url, f: flow });
+		expect(done.body.data?.['socialSignInComplete']).toMatchObject({
+			__typename: 'SocialSignedIn',
+			created: false,
+			linked: true,
+			replaced: true,
+		});
 	});
 
 	it('answers no token by default, so the cookie stays the hand-over', async () => {

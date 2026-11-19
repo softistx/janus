@@ -46,8 +46,9 @@ import type { Context } from './context';
  *   account: a link flow, an existing user matched by a verified e-mail, or
  *   the account a social sign-up created. Not for an account already linked
  *   to that user. Carries `provider`, never the account's id;
- * - `user.socialUnlinked` — by `social.unlink`, when it deleted a link.
- *   Carries `provider`;
+ * - `user.socialUnlinked` — by `social.unlink`, when it deleted a link, and
+ *   by `social.complete` replacing an unverified holder
+ *   (`social.unverifiedHolder`), once per link it deleted. Carries `provider`;
  * - `user.passkeyAdded` — by `passkeys.register`, once the passkey is stored;
  *   not by `registrationOptions`, which stores no credential;
  * - `user.passkeyRemoved` — by `passkeys.remove`, when it deleted a passkey,
