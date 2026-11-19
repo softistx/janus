@@ -56,7 +56,7 @@ Node.
 
 | Import | What it holds |
 | --- | --- |
-| `@softistx/janus-webhooks` | **Sending and receiving**: `webhooks()`, `verifyWebhook()`, `mintWebhookSecret()`, and the `WebhookQueue` port with its in-memory reference, `createMemoryWebhookQueue()` |
+| `@softistx/janus-webhooks` | **Sending and receiving**: `webhooks()`, `verifyWebhook()`, `verifyStandardWebhook()`, `mintWebhookSecret()`, and the `WebhookQueue` port with its in-memory reference, `createMemoryWebhookQueue()` |
 | `@softistx/janus-webhooks/conformance` | **For queue adapters**: the suite a `WebhookQueue` runs — see [API](#api) |
 
 An adapter's spec runs the suite against a fresh, empty queue per case:
@@ -178,9 +178,9 @@ between applications by prefix, and the trade-offs.
 ### Receiving — `verifyWebhook()`
 
 `verifyWebhook` answers the `UserEvent` a request carries, or `null` when it
-is not one the endpoint's secrets signed. It reads user events only: the
-receiver of an event of your own checks the signature itself, with any
-Standard Webhooks library or [a few lines of `node:crypto`](docs/guide/receiving.md#events-of-your-own). In a fetch-style handler:
+is not one the endpoint's secrets signed. It reads user events only: for an
+event of your own, or any other Standard Webhooks sender, use
+[`verifyStandardWebhook`](#receiving-any-standard-webhooks-sender--verifystandardwebhook). In a fetch-style handler:
 
 ```ts
 import { verifyWebhook } from '@softistx/janus-webhooks';
@@ -203,6 +203,26 @@ export async function receive(request: Request): Promise<Response> {
 The [receiving guide](docs/guide/receiving.md) has the options, every reason
 for `null`, Hono and Node handlers, handling an event once, and a test.
 
+### Receiving any Standard Webhooks sender — `verifyStandardWebhook()`
+
+The same check without the user-event body: `whsec_` secrets (several, for a
+rotation), `v1` signatures, a constant-time compare and a replay window. It
+answers `{ id, timestamp, payload }` — `payload` is the parsed JSON body — or
+`null`.
+
+```ts
+import { verifyStandardWebhook } from '@softistx/janus-webhooks';
+
+const message = verifyStandardWebhook({
+	secrets: [secret],
+	headers: request.headers,
+	body: await request.text(), // the raw body
+	toleranceMs: 300_000, // the default
+});
+if (message === null) return new Response(null, { status: 401 });
+await handle(message.id, message.payload);
+```
+
 ### Secrets — `mintWebhookSecret()`
 
 ```ts
@@ -220,6 +240,7 @@ it holds 24 to 64 bytes after `whsec_`, the range the specification sets.
 | --- | --- |
 | `webhooks(options)` | The listener for `janus({ events })`, and `close()`. Type parameter `E` (`UserEvent` by default, or a `WebhookEvent`). Options: `endpoints` (a list of `{ url, secrets, types?, disabled?, id? }`, or a function `(event) => endpoints` — each needs an `id`), `retries`, `timeout`, `onGivingUp`, `onAttempt`, `fetch`, `queue`, `concurrency`, `lease`, `poll`, `orphanGrace`. With a `queue` the listener answers the insert, a `Promise`; without one, or for an event no endpoint takes, `undefined`; with `endpoints` a function, always a `Promise`. Wiring mistakes are a `TypeError` when it is called, and so is an event rebuilt by hand that is not one, when the listener is |
 | `verifyWebhook(options)` | `{ secrets, headers, body, toleranceSeconds?, now? }` → `UserEvent \| null`. Headers as a fetch `Headers` or a Node header record. No secret, a malformed one, a `toleranceSeconds` that is not a finite number of seconds, or a `now` that is not a valid `Date` is a `TypeError` |
+| `verifyStandardWebhook(options)` | `{ secrets, headers, body, toleranceMs?, now? }` → `{ id, timestamp: Date, payload: unknown } \| null`, for any Standard Webhooks sender. `toleranceMs` is 300000 by default. No secret, a malformed one, a `toleranceMs` that is not a finite number of milliseconds or a `now` that is not a valid `Date` is a `TypeError` |
 | `mintWebhookSecret()` | A new `whsec_` secret for an endpoint |
 | `createMemoryWebhookQueue()` | The reference `WebhookQueue`, in memory: what `webhooks()` uses without a `queue`, and one to share between two `webhooks()` in a test |
 | `WebhookQueue`, `QueuedDelivery` | The port a durable queue implements, and one delivery as it holds it: the event and the endpoint's id, never the URL or a secret |
@@ -228,6 +249,7 @@ it holds 24 to 64 bytes after `whsec_`, the range the specification sets.
 | `Attempt` | What `onAttempt` receives: `{ event, url, endpoint, attempt, status, error, durationMs, delivered, willRetry }`. `url` may hold a token |
 | `Delivery`, `GivingUp`, `Failure` | What `onGivingUp` receives: `{ event, url, endpoint, attempts }` — `url` is `null` for `endpointRemoved` — and `{ why, status, error }`: a `GivingUp` is a `Failure`, what the last attempt got, with the reason |
 | `VerifyOptions`, `HeadersLike`, `WebhookBody` | What `verifyWebhook` takes, and the JSON body on the wire |
+| `VerifyStandardWebhookOptions`, `StandardWebhook` | What `verifyStandardWebhook` takes and answers |
 | `@softistx/janus-webhooks/conformance` | The suite a queue adapter runs: `describeWebhookQueues({ name, harness, runner })`, `runWebhookQueueCase`, the cases as data (`webhookQueueCases`, `webhookQueueOutageCases`, `allWebhookQueueCases`), `referenceWebhookQueueHarness()`, `SKIP_REASONS`, and their types. It imports no test framework |
 
 ## Traps

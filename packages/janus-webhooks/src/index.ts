@@ -7,6 +7,8 @@
  *   retrying on failure, and reports each delivery it gives up;
  * - `verifyWebhook({ secrets, headers, body })` — the receiving side: the
  *   event a request carries, or `null` when it is not one the secrets signed;
+ * - `verifyStandardWebhook({ secrets, headers, body })` — the same check for
+ *   any Standard Webhooks sender: `{ id, timestamp, payload }`, or `null`;
  * - `mintWebhookSecret()` — a new `whsec_` secret for an endpoint;
  * - `WebhookQueue` — the port a durable queue implements, so a delivery
  *   waiting for a retry outlives the process; `createMemoryWebhookQueue()`
@@ -34,3 +36,8 @@ export {
 export { createMemoryWebhookQueue } from './queue/memory';
 export type { QueuedDelivery, WebhookQueue } from './queue/types';
 export { mintWebhookSecret } from './signature';
+export {
+	type StandardWebhook,
+	type VerifyStandardWebhookOptions,
+	verifyStandardWebhook,
+} from './standard';

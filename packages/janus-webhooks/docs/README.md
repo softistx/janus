@@ -6,7 +6,7 @@ give the detail.
 | Page | Read it when |
 | --- | --- |
 | [Sending webhooks](guide/sending.md) | You are wiring `webhooks()` into `janus({ events })`: endpoints, `onAttempt`, the retry schedule, giving up, shutdown, the wire format, rotating a secret, a test |
-| [Receiving webhooks](guide/receiving.md) | You are writing the endpoint: `verifyWebhook`, the raw body, what to answer, handling each event once, a test |
+| [Receiving webhooks](guide/receiving.md) | You are writing the endpoint: `verifyWebhook`, `verifyStandardWebhook` for any other sender, the raw body, what to answer, handling each event once, a test |
 | [Multi-tenant, and events of any type](guide/multi-tenant.md) | You send events of your own (an order, an invoice), or one queue must serve many tenants: `endpoints` as a function, `WebhookEvent`, `onAttempt`, disabling an endpoint after failures, sharing a Redis by prefix |
 | [Queues](guide/queues.md) | Deliveries must survive a restart: the `queue` option, the Redis queue `@softistx/janus-webhooks-redis`, leases, orphans, the `WebhookQueue` port, and writing and testing an adapter |
 | [Troubleshooting](troubleshooting.md) | A `TypeError` at wiring, a `JANUS_WEBHOOK_*` warning, or a receiver that answers `null` for requests you sent |

@@ -78,8 +78,8 @@ Points to know:
   checked against a list: `types: ['order.create']` is an endpoint that
   receives nothing.
 - **`verifyWebhook` reads user events only.** The receiver of a generic event
-  verifies the signature itself — the scheme is the Standard Webhooks one, and
-  [the receiving guide](receiving.md#events-of-your-own) has the code.
+  calls `verifyStandardWebhook`, the same check with no opinion on the body:
+  see [the receiving guide](receiving.md#events-of-your-own-or-another-senders).
 - The event is refused with a `TypeError` when its `id`, `type`, `occurredAt`
   or `data` is not what the type says: see
   [troubleshooting](../troubleshooting.md#webhooks-an-events-id-is-1-to-256-printable-characters-no-space--it-is-the-webhook-id-header).
