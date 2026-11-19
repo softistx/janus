@@ -235,6 +235,7 @@ await clinic.social.start({ provider: 'github' }); // only patient has social: `
   `social`; its type then requires it.
 - **`signUp` receives a frozen `SocialProfile`**: `provider`, `accountId`,
   `email`, `emailVerified`, and `name` and `picture` when the provider gave them.
+  It also carries the provider's raw reported `amr` when there is one; that grants nothing (only `federatedAmr` does).
   Answer the schema's fields. The e-mail field must equal the provider's (else
   `USER_INVALID`, nothing written). A `password` or `active` in the answer is
   ignored: the user is created active, verified, with no password.
