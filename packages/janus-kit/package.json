@@ -62,7 +62,7 @@
 		"@electric-sql/pglite": "0.5.16",
 		"@softistx/drizzle": "0.8.0",
 		"@softistx/mongo": "^0.29.0",
-		"@softistx/redis": "0.23.0",
+		"@softistx/redis": "0.24.0",
 		"@softistx/telemetry": "0.4.2",
 		"@softistx/janus": "workspace:^",
 		"@softistx/janus-drizzle": "workspace:^",

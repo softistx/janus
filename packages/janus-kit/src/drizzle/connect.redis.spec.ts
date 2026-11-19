@@ -123,10 +123,10 @@ describe('connectKit()', () => {
 				}),
 			).then(
 				() => 'resolved',
-				(error: Error) => `${error.name}: ${error.message}`,
+				(error: Error & { code?: unknown }) => `${String(error.code)}: ${error.message}`,
 			);
 			expect(outcome).toStartWith(
-				'TypeError: connectRedis: this URI is already connected with other options.',
+				'URI_CONFLICT: connectRedis: this URI is already connected with other options.',
 			);
 		} finally {
 			await mine.close();
