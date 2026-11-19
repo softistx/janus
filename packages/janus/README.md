@@ -1655,6 +1655,7 @@ if (current !== null) {
 
 await auth.social.list(user);                                       // SocialLink[], oldest first
 await auth.social.unlink(user, { provider: 'google', accountId });  // true | false; LAST_SIGN_IN_METHOD when it is the only way in
+await auth.social.countLinks({ provider: 'google' });               // accounts linked through one provider, in the store's partition; 0 for none
 isReturnTo('/billing');                                             // true; false for '//x', '/.//x', 'https://x': the check start() applies, to run again before a redirect
 ```
 

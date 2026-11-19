@@ -70,6 +70,15 @@ export interface SocialLinkStore {
 	): Promise<boolean>;
 
 	/**
+	 * **Optional.** How many links go through one provider, in the partition
+	 * the store is bound to: `0` for none. What `auth.social.countLinks`
+	 * calls; an application uses it to refuse deleting a provider users still
+	 * sign in through. A store that omits it still compiles, and that call
+	 * then throws.
+	 */
+	countSocialLinks?(provider: string): Promise<number>;
+
+	/**
 	 * Deletes every link of one user and answers how many. `0` is an answer,
 	 * not a failure. What deleting a user calls.
 	 */

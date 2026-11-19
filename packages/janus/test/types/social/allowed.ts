@@ -75,6 +75,8 @@ async function allowedSocial() {
 	const first: string | undefined = links[0]?.accountId;
 	void first;
 	await one.social.unlink('user-id', { provider: 'google', accountId: 'a' });
+	const linked: number = await one.social.countLinks({ provider: 'google' });
+	void linked;
 	const cookie: string = one.social.cookie.clear();
 	void cookie;
 }

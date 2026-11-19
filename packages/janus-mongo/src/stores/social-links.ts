@@ -96,6 +96,12 @@ export function socialLinkStore(
 				);
 			}),
 
+		countSocialLinks: (provider) =>
+			run$('countSocialLinks', () =>
+				// The prefix of the unique `(provider, accountId)` index.
+				collection.raw.countDocuments({ provider, ...where(partition) }),
+			),
+
 		deleteSocialLink: (userId, provider, accountId) =>
 			run$('deleteSocialLink', async () => {
 				// One conditional delete: the owner is in the filter.
