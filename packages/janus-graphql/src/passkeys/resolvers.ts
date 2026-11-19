@@ -199,6 +199,9 @@ function confirmSecondFactorPasskey({
 					: { device: deviceOf(request, device) },
 			)
 			.then(undefined, rethrown);
-		return signedInAnswer({ auth, answerToken, device }, request, done);
+		return {
+			...signedInAnswer({ auth, answerToken, device }, request, done),
+			method: 'passkey',
+		};
 	};
 }

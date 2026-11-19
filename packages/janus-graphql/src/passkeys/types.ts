@@ -249,4 +249,6 @@ export interface SignedInOut {
 	readonly userId: string;
 	readonly expiresAt: string;
 	readonly newDevice: boolean;
+	/** `'passkey'` after `confirmSecondFactorPasskey`; absent after `passkeySignIn`. */
+	readonly method?: 'passkey';
 }
