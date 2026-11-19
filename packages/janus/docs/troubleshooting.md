@@ -211,6 +211,7 @@ How the messages are shaped:
 - [`LAST_SIGN_IN_METHOD` — `social.unlink: this is the user's only way to sign in …`](#last_sign_in_method--socialunlink-this-is-the-users-only-way-to-sign-in--set-a-password-or-link-another-account-first)
 - [`EMAIL_UNVERIFIED` — `social.complete: the provider does not vouch for an e-mail, so no account is created`](#email_unverified--socialcomplete-the-provider-does-not-vouch-for-an-e-mail-so-no-account-is-created)
 - [`janus: the user type "<name>" configures social and store.socialLinks is missing …`](#janus-the-user-type-name-configures-social-and-storesociallinks-is-missing-)
+- [`social.countLinks: store.socialLinks.countSocialLinks is missing …`](#socialcountlinks-storesociallinkscountsociallinks-is-missing-)
 - [`janus: social.signUp needs a type whose login is its e-mail …`](#janus-socialsignup-needs-a-type-whose-login-is-its-e-mail-)
 
 **Passkeys**
@@ -2790,6 +2791,18 @@ A `TypeError` at wiring: `<where>: the user type "<name>" configures social and 
 
 ```ts
 const store = { ...createMemoryStores(), ...adapterStores, socialLinks: adapterSocialLinks };
+```
+
+### `social.countLinks: store.socialLinks.countSocialLinks is missing …`
+
+A `TypeError` when `auth.social.countLinks(...)` is called: `social.countLinks: store.socialLinks.countSocialLinks is missing — add it to the adapter`.
+
+**When:** `countLinks` on a store whose `socialLinks` slot does not implement the optional `countSocialLinks(provider)`.
+**Why:** the method is optional on the port, so a store written before it compiles and signs in; only the count needs it.
+**Fix:** upgrade `@softistx/janus-mongo` or `@softistx/janus-drizzle`, use `createMemoryStores()`, or add the method to your store:
+
+```ts
+const socialLinks = { ...mine, countSocialLinks: (provider) => countRows({ provider }) };
 ```
 
 ### `janus: social.signUp needs a type whose login is its e-mail …`
