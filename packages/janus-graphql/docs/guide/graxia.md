@@ -148,11 +148,11 @@ example `GRAPHQL_VALIDATION_FAILED`). graxia gives a plugin no hook that can
 map those errors without replacing the validator, so they keep their code; map it on the client, or serve
 the operation over SSE.
 
-`onResultChunk` exists in `@softistx/graxia` 0.9, the peer floor: the plugin
-needs nothing newer. Checked on 0.9.0 and 0.11.0, where the mapping is the
-same. One difference is graxia's: the HTTP status of a plain query answer
-follows `extensions.http.status` of its errors on 0.11, so a `status` from
-`mapCode` may not change it on 0.9; the code and message are mapped on both.
+`onResultChunk` exists in every `@softistx/graxia` release (0.15, the peer
+floor, onwards), and the HTTP status of a plain query answer follows
+`extensions.http.status` of its errors, so a `status` from `mapCode` sets it.
+Under the old `@graxia/core` name (janus-graphql 0.37), 0.9 and 0.10 did not
+follow that status; the code and message were mapped on every version.
 
 Only `GraphQLError` instances are mapped, and the plugin never maps an error
 it already mapped (a query over server-sent events passes both hooks).
