@@ -9,7 +9,8 @@ the status it deserves — an outage as 503, never as 401, 403 or 404.
 
 An [envelop](https://the-guild.dev/graphql/envelop) plugin, so it runs in
 [GraphQL Yoga](https://the-guild.dev/graphql/yoga-server) and any server built
-on envelop.
+on envelop — and, from `@softistx/janus-graphql/graxia`, a plugin and an error
+masker for a [graxia](#graxia) server.
 
 ```ts
 import { janusMaskError, janusTypeDefs, type JanusContext, useJanus } from '@softistx/janus-graphql';
@@ -54,7 +55,7 @@ bun add @softistx/janus-graphql @softistx/janus graphql @graphql-tools/utils @en
 bun add -d typescript        # 6 or 7
 ```
 
-Every peer is required but `graphql-ws`:
+Every peer is required but `graphql-ws` and `@graxia/core`:
 
 | Peer | Range | Why |
 | --- | --- | --- |
@@ -63,6 +64,7 @@ Every peer is required but `graphql-ws`:
 | `@graphql-tools/utils` | `>=10.0.0 <14` | `mapSchema` and `getDirective`, which apply the directives |
 | `@envelop/core` | `^5.0.0 \|\| ^6.0.0` | Types only — the `Plugin` `useJanus()` answers. Yoga already brings it |
 | `typescript` | `^6.0.3 \|\| ^7.0.0` | As for `@softistx/janus` |
+| `@graxia/core` | `^0.9.0`, **optional** | Only for the `/graxia` entry point: `janusGraxia()` imports its `definePlugin` |
 | `graphql-ws` | `^6.0.0`, **optional** | Only for subscriptions over a WebSocket, with `janusConnection()`. Nothing here imports it. For `graphql` 17, a `graphql-ws` whose peer range includes it — 6.3.0 does |
 
 The floors are tested, not claimed: the package's specs and its typecheck run
@@ -82,6 +84,7 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | Export | What it is |
 | --- | --- |
 | `useJanus({ auth, types?, access?, type?, clock?, apiKey?, loaders?, conditions? })` | The envelop plugin. `auth` is what `janus()` answered, or a function `(ctx) => instance` that picks the instance per request ([several issuers](#one-server-several-issuers)); `types` names the user types the directives may use when it is a function. Adds `ctx.janus` to every request's context, and applies the directives to every schema the server is given, once. `type` treats a user of any other type as anonymous. `clock` is what `@fresh` and `requireFresh()` read — the one given to `janus()`, when it is not the system's. `loaders` and `conditions` are what `@permission` needs beside `access`. `apiKey: true` also accepts an API key: `ctx.janus` gains `principal()` and `apiKey()`, `session()` is `null` for a key, `@fresh` refuses one (`STEP_UP_REQUIRED`); off, a key is anonymous. `apiKey: 'service'` does the same and also accepts an object's service key (`janus({ apiKeys: { service } })`): `principal()` may answer `via: 'serviceKey'` (`user()` is `null`, the owner is `bound`), `@fresh` refuses it too. Under Yoga, a session `authenticate` renewed is sent again as `Set-Cookie` on the response, to a request that presented it as the cookie |
+| `janusGraxia(options)`, `guardGraxiaSchema(schema, options)`, `janusGraxiaMaskError({ report?, fallback?, mapCode? })` | From `@softistx/janus-graphql/graxia`, for `@graxia/core`: the plugin (`ctx.janus` in `onContext`, the renewed `Set-Cookie` in `onResponse`), the schema transform that applies the directives, and the `maskError` with `janusMaskError()`'s behaviour. See [graxia](#graxia) |
 | `ctx.janus.user()`, `ctx.janus.session()` | Who the request belongs to, and the session it presented — `null` for an anonymous request. `auth.authenticate(request)` runs the first time either is asked, once per request, and never when neither is |
 | `ctx.janus.principal()`, `ctx.janus.apiKey()` | With `useJanus({ apiKey: true })` only: the session or API key principal (narrow on `via`), and the key. See [the context guide](docs/guide/context.md) |
 | `ctx.janus.access` | The `permissions()` instance given to `useJanus()`. Absent from the type — and from the context — without one |
@@ -121,6 +124,30 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | `JanusContext<typeof auth, typeof access?, Type?, ApiKey?>` | What `useJanus()` adds to the context, for your resolvers' `ctx` |
 | `deviceOf(request, options?)` and `sendDevice(request, deviceToken, options?)` | The device cookie of a sign-in mutation ([guide](docs/guide/context.md#a-sign-in-mutation-and-the-device-cookie)), as in `@softistx/janus-hono`: `deviceOf(ctx.request)` is the token the `janus-device` cookie holds, or `null` (an empty value counts as none) — what `signIn` takes as `device`; `sendDevice(ctx.request, result.deviceToken)` sets it on the response through `useJanus()`, in any resolver, beside a renewed session cookie. `DEVICE_COOKIE` is the default name; `DeviceCookieOptions` (`name?`, `domain?`, `path?`, `sameSite?`, `secure?`, `maxAge?`) are the strict defaults — `Path=/`, `SameSite=Lax`, `Secure`, `HttpOnly`, four hundred days — and the same object goes to both. Throws a `RangeError` for a `maxAge` outside 0 to 34560000 and a `TypeError` for a name, `__Host-`/`__Secure-` prefix or attribute a browser would refuse ([troubleshooting](docs/troubleshooting.md#rangeerror-devicecookie-maxage-must-be-a-number-of-seconds-from-0-to-34560000-400-days-got-)). |
 | `JanusOptions`, `JanusOnContext`, `JanusConnectionOptions`, `JanusConnection`, `ConnectionContext`, `JanusDirectivesOptions`, `Loaders`, `Conditions`, `LoadedObject`, `RequireUserOptions`, `Auth`, `UserOfAuth`, `DenialCode`, `MaskError`, `JanusMaskError`, `JanusMaskErrorOptions`, `AvatarOwner`, `AvatarParent`, `AvatarResolvers`, `AvatarResolversOptions`, `SocialAuth`, `SocialAuthSource`, `SocialResolvers`, `SocialResolversOptions`, `PasskeyAuth`, `PasskeyAuthSource`, `PasskeyFirstFactorSurface`, `PasskeyFirstFactorTypeApi`, `PasskeySurface`, `PasskeyResolvers`, `PasskeyResolversOptions`, `PasskeyTypeApi`, `SecondFactorAuth`, `SecondFactorAuthSource`, `SecondFactorSurface`, `SecondFactorResolvers`, `SecondFactorResolversOptions`, `SecondFactorViewerFields`, `SecondFactorTypeApi`, `InvitationAuth`, `InvitationResolvers`, `InvitationResolversOptions`, `InvitationAction`, `SecondFactorAction`, `ChallengeIn`, `ChallengeOut`, `DeviceCookieOptions` | The types of the arguments and answers above |
+
+## graxia
+
+A server on [`@graxia/core`](https://github.com/softistx/graxia) (what
+`@alxia/graphql` 0.17 serves GraphQL with) uses the `/graxia` entry point,
+beside the Yoga one. `@graxia/core` `^0.9.0` is an optional peer.
+
+```ts
+import { createGraxia, createSchema } from '@graxia/core';
+import { janusTypeDefs } from '@softistx/janus-graphql';
+import { guardGraxiaSchema, janusGraxia, janusGraxiaMaskError } from '@softistx/janus-graphql/graxia';
+
+const options = { auth, access }; // what useJanus() takes
+
+export const graxia = createGraxia({
+	schema: guardGraxiaSchema(createSchema()({ typeDefs: [janusTypeDefs, typeDefs], resolvers }), options),
+	plugins: [janusGraxia(options)],
+	maskError: janusGraxiaMaskError(),
+});
+```
+
+`ctx.janus`, the directives, the denials and the renewed session cookie behave
+as under Yoga; a schema using the directives that was not guarded refuses to
+start. See [the graxia guide](docs/guide/graxia.md).
 
 ## Directives
 
@@ -668,7 +695,7 @@ createYoga({
 
 ## Documentation
 
-- [Guides](docs/README.md) — the directives, account avatars, social sign-in, passkeys, the TOTP second factor, invitations, API keys, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
+- [Guides](docs/README.md) — the directives, graxia, account avatars, social sign-in, passkeys, the TOTP second factor, invitations, API keys, the step-up over GraphQL, subscriptions over graphql-ws, the context and the lazy user, errors as statuses, telemetry, and federation
 - [Troubleshooting](docs/troubleshooting.md) — by the message or status you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 

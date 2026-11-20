@@ -18,6 +18,7 @@ for what causes each.
 - [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
 **At start-up**
+- [`TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(…)`](#typeerror-janusgraxia-the-schema-uses-authenticated-fresh-or-permission-but-was-not-made-by-guardgraxiaschema)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names the user type '…', which is not one of …`](#typeerror-applyjanusdirectives-authenticated-on--names-the-user-type--which-is-not-one-of-)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names no user type`](#typeerror-applyjanusdirectives-authenticated-on--names-no-user-type)
 - [`TypeError: applyJanusDirectives(): the @authenticated on … admit no user type in common`](#typeerror-applyjanusdirectives-the-authenticated-on--admit-no-user-type-in-common)
@@ -127,6 +128,27 @@ for what causes each.
 - [`Argument of type '600' is not assignable to parameter of type '`${number}ms` | …'`, on `requireFresh()`](#argument-of-type-600-is-not-assignable-to-parameter-of-type-numberms---on-requirefresh)
 - [`Expected 2 arguments, but got 1`, on `requireFresh()`](#expected-2-arguments-but-got-1-on-requirefresh)
 - [`Type 'number' is not assignable to type 'Clock'`](#type-number-is-not-assignable-to-type-clock)
+
+
+## `TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(…)`
+
+**When.** A `@graxia/core` server starts with `janusGraxia()` over a schema that
+uses the directives and was not returned by `guardGraxiaSchema()`.
+
+**Why.** A graxia plugin cannot replace the schema, so the directives are
+applied before `createGraxia()`; an unapplied schema would leave every guarded
+field open.
+
+**Fix.**
+
+```ts
+createGraxia({
+	schema: guardGraxiaSchema(schema, options), // not `schema`
+	plugins: [janusGraxia(options)],
+});
+```
+
+See [the graxia guide](guide/graxia.md).
 
 ## At start-up
 

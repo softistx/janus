@@ -70,7 +70,7 @@ has the snippet.
    written, and the kit hands them the stores and opens and closes the
    connections. Without the kit, build the store from the adapter's README.
 3. Mount a transport: `janus-hono` (`session()`, `janusErrors()` on
-   `app.onError`) or `janus-graphql` (`useJanus`, `janusMaskError()`). Each
+   `app.onError`) or `janus-graphql` (`useJanus`, `janusMaskError()`; on a `@graxia/core` server, `janusGraxia`, `guardGraxiaSchema` and `janusGraxiaMaskError` from `@softistx/janus-graphql/graxia`). Each
    README's "API" section is the list of exports.
 4. Add the optional packages one at a time, each from its README and guide,
    and run the app's typecheck after each.
