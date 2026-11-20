@@ -1,9 +1,9 @@
 /**
- * `janusGraxia()`, the graxia plugin — `useJanus()` for `@graxia/core`.
+ * `janusGraxia()`, the graxia plugin — `useJanus()` for `@softistx/graxia`.
  */
 
-import type { OnExecuteDone, OnResultChunkPayload } from '@graxia/core';
-import { definePlugin } from '@graxia/core';
+import type { OnExecuteDone, OnResultChunkPayload } from '@softistx/graxia';
+import { definePlugin } from '@softistx/graxia';
 import type { RequestLike } from '@softistx/janus';
 import type { GraphQLSchema } from 'graphql';
 import { acceptedOf } from '../connection/credential';

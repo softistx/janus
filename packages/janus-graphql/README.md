@@ -55,7 +55,7 @@ bun add @softistx/janus-graphql @softistx/janus graphql @graphql-tools/utils @en
 bun add -d typescript        # 6 or 7
 ```
 
-Every peer is required but `graphql-ws` and `@graxia/core`:
+Every peer is required but `graphql-ws` and `@softistx/graxia`:
 
 | Peer | Range | Why |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ Every peer is required but `graphql-ws` and `@graxia/core`:
 | `@graphql-tools/utils` | `>=10.0.0 <14` | `mapSchema` and `getDirective`, which apply the directives |
 | `@envelop/core` | `^5.0.0 \|\| ^6.0.0` | Types only — the `Plugin` `useJanus()` answers. Yoga already brings it |
 | `typescript` | `^6.0.3 \|\| ^7.0.0` | As for `@softistx/janus` |
-| `@graxia/core` | `^0.9.0 \|\| ^0.10.0 \|\| ^0.11.0 \|\| ^0.12.0 \|\| ^0.13.0 \|\| ^0.14.0`, **optional** | Only for the `/graxia` entry point (`janusGraxia()` imports its `definePlugin`); it needs `graphql` `^17.1.0`. `bun add @graxia/core` |
+| `@softistx/graxia` | `^0.15.0`, **optional** | Only for the `/graxia` entry point (`janusGraxia()` imports its `definePlugin`); it needs `graphql` `^17.1.0`. `bun add @softistx/graxia` |
 | `graphql-ws` | `^6.0.0`, **optional** | Only for subscriptions over a WebSocket, with `janusConnection()`. Nothing here imports it. For `graphql` 17, a `graphql-ws` whose peer range includes it — 6.3.0 does |
 
 The floors are tested, not claimed: the package's specs and its typecheck run
@@ -84,7 +84,7 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | Export | What it is |
 | --- | --- |
 | `useJanus({ auth, types?, access?, type?, clock?, apiKey?, loaders?, conditions? })` | The envelop plugin. `auth` is what `janus()` answered, or a function `(ctx) => instance` that picks the instance per request ([several issuers](#one-server-several-issuers)); `types` names the user types the directives may use when it is a function. Adds `ctx.janus` to every request's context, and applies the directives to every schema the server is given, once. `type` treats a user of any other type as anonymous. `clock` is what `@fresh` and `requireFresh()` read — the one given to `janus()`, when it is not the system's. `loaders` and `conditions` are what `@permission` needs beside `access`. `apiKey: true` also accepts an API key: `ctx.janus` gains `principal()` and `apiKey()`, `session()` is `null` for a key, `@fresh` refuses one (`STEP_UP_REQUIRED`); off, a key is anonymous. `apiKey: 'service'` does the same and also accepts an object's service key (`janus({ apiKeys: { service } })`): `principal()` may answer `via: 'serviceKey'` (`user()` is `null`, the owner is `bound`), `@fresh` refuses it too. Under Yoga, a session `authenticate` renewed is sent again as `Set-Cookie` on the response, to a request that presented it as the cookie |
-| `janusGraxia({ …, mapCode? })`, `JanusGraxiaOptions`, `MapCode`, `MappedCode`, `guardGraxiaSchema(schema, options)`, `janusGraxiaMaskError({ report?, fallback?, mapCode? })` | From `@softistx/janus-graphql/graxia`, for `@graxia/core`: the plugin (`ctx.janus` in `onContext`, the renewed `Set-Cookie` in `onResponse`, `mapCode` on the errors of every result, each subscription event included), the schema transform that applies the directives, and the `maskError` with `janusMaskError()`'s behaviour. See [graxia](#graxia) |
+| `janusGraxia({ …, mapCode? })`, `JanusGraxiaOptions`, `MapCode`, `MappedCode`, `guardGraxiaSchema(schema, options)`, `janusGraxiaMaskError({ report?, fallback?, mapCode? })` | From `@softistx/janus-graphql/graxia`, for `@softistx/graxia`: the plugin (`ctx.janus` in `onContext`, the renewed `Set-Cookie` in `onResponse`, `mapCode` on the errors of every result, each subscription event included), the schema transform that applies the directives, and the `maskError` with `janusMaskError()`'s behaviour. See [graxia](#graxia) |
 | `ctx.janus.user()`, `ctx.janus.session()` | Who the request belongs to, and the session it presented — `null` for an anonymous request. `auth.authenticate(request)` runs the first time either is asked, once per request, and never when neither is |
 | `ctx.janus.principal()`, `ctx.janus.apiKey()` | With `useJanus({ apiKey: true })` only: the session or API key principal (narrow on `via`), and the key. See [the context guide](docs/guide/context.md) |
 | `ctx.janus.access` | The `permissions()` instance given to `useJanus()`. Absent from the type — and from the context — without one |
@@ -127,12 +127,12 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 
 ## graxia
 
-A server on [`@graxia/core`](https://github.com/softistx/graxia) (what
+A server on [`@softistx/graxia`](https://github.com/softistx/graxia) (what
 `@alxia/graphql` 0.17 serves GraphQL with) uses the `/graxia` entry point,
-beside the Yoga one. `@graxia/core` `^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^0.14.0` is an optional peer.
+beside the Yoga one. `@softistx/graxia` `^0.15.0` is an optional peer.
 
 ```ts
-import { createGraxia, createSchema } from '@graxia/core';
+import { createGraxia, createSchema } from '@softistx/graxia';
 import { janusTypeDefs } from '@softistx/janus-graphql';
 import { guardGraxiaSchema, janusGraxia, janusGraxiaMaskError } from '@softistx/janus-graphql/graxia';
 
