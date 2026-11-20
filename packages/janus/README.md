@@ -2075,7 +2075,7 @@ There are 101 cases. They cover:
   `ifCounter` (of twenty concurrent uses, one passes), rename and delete are
   owner-only, and a user's passkeys go together and are counted;
 - a social flow's token, kept apart from a verification;
-- **outages**, one case for each of the twenty-nine methods whose honest answer can
+- **outages**, one case for each of the thirty methods whose honest answer can
   be "nothing".
 
 **An optional method a store lacks skips its cases, with the reason** — a
@@ -2182,6 +2182,9 @@ if (result.status === 'secondFactor') {
 	result.passkeyOptions;           // → navigator.credentials.get({ publicKey }); only with 'passkey'
 	// `assertion` is what navigator.credentials.get() resolved to, as JSON, sent by the page
 	const signedIn = await auth.secondFactor.confirmPasskey(result.challenge, assertion, { device });
+	// Holding only the challenge later? Re-read the options: counts no attempt, spends nothing
+	// (needs TokenStore.findToken; see docs/guide/passkeys.md)
+	const options = await auth.secondFactor.passkeyOptions(result.challenge);
 }
 
 // Step-up: nothing is sent, the options come back.
@@ -2227,7 +2230,7 @@ carry its user handle; and the two flows are on the type only with a literal
 `firstFactor: true`, which also types the whole `auth.passkeys` surface for a
 type with no password login. See the [guide](docs/guide/passkeys.md#passkey-as-the-first-factor).
 
-The types are `PasskeySignInApi` (the `secondFactor.confirmPasskey` addition),
+The types are `PasskeySignInApi` (the `secondFactor.confirmPasskey` and `secondFactor.passkeyOptions` addition),
 `StepUpPasskeyApi` (the `stepUp.request(…, { via: 'passkey' })` and
 `stepUp.confirmPasskey` addition), `StepUpByPasskey` (what that request
 answers) and `SecondFactorMethod` (`'totp' | 'passkey'`, the items of
@@ -2936,13 +2939,13 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and sixty-three plausible mistakes, three hundred and sixty-three refused at compile time — and
+**Three hundred and sixty-six plausible mistakes, three hundred and sixty-six refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
-are folders with one file per behaviour: `test/types/port/` (forty-nine, on
+are folders with one file per behaviour: `test/types/port/` (fifty, on
 the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (two hundred and nine, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,

@@ -96,6 +96,17 @@ describe('assertStores', () => {
 		);
 	});
 
+	it('refuses a findToken that is present but not a function', () => {
+		const stores = createMemoryStores();
+
+		expect(() =>
+			assertStores(
+				{ ...stores, tokens: { ...stores.tokens, findToken: 'yes' } },
+				'janus',
+			),
+		).toThrow('janus: store.tokens.findToken must be a function or absent');
+	});
+
 	it('refuses a findUsers that is present but not a function', () => {
 		const stores = createMemoryStores();
 
