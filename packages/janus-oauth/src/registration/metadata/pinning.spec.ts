@@ -71,14 +71,16 @@ describe('the metadata document fetcher', () => {
 			expect(resolved).toBe(false);
 			expect(calls).toHaveLength(0);
 		});
-		it('reads a URL without a port, or with :443, as port 443', async () => {
+		it('reads a URL without a port as port 443, and refuses an explicit :443 as not canonical', async () => {
 			const { fetch } = fetcher((url) => json(document({ client_id: url })), {
 				allowPorts: [443],
 			});
 			await expect(fetch(clientId, now)).resolves.toBeDefined();
-			await expect(
-				fetch('https://client.example:443/oauth/client.json', now),
-			).resolves.toBeDefined();
+			expect(
+				await reason(
+					fetch('https://client.example:443/oauth/client.json', now),
+				),
+			).toBe('invalid_client_id');
 		});
 		it('takes a listed port', async () => {
 			const { fetch } = fetcher((url) => json(document({ client_id: url })), {

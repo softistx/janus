@@ -124,7 +124,7 @@ cannot be used to probe your network (`OAuthError.cause` holds the reason).
 
 | Rule | `reason` |
 | --- | --- |
-| The `client_id` is a canonical `https:` URL with a path, no fragment, credentials or dot segments, at most 2048 characters | `invalid_client_id` |
+| The `client_id` is a canonical `https:` URL with a path, no fragment, credentials, dot segments or explicit `:443`, at most 2048 characters | `invalid_client_id` |
 | Optional `allowHosts`: exact names, or `*.example.com` for subdomains | `host_not_allowed` |
 | Optional `allowPorts`: the ports a document may be served on (a URL without a port is on 443). Default: any port | `port_not_allowed` |
 | The host is not a public address: written as, or resolving to, a loopback, private, link-local (cloud metadata), CGNAT, multicast, documentation or reserved address (IPv4 and IPv6, including IPv4-mapped, NAT64 and 6to4 forms), or a name kept for local use (`localhost`, `.local`, `.internal`, a single label). Every address a name resolves to must be public | `blocked_address`, `unresolvable` |

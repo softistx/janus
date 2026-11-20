@@ -20,6 +20,8 @@ export function metadataUrl(clientId: string): URL | null {
 		url.username !== '' ||
 		url.password !== '' ||
 		url.hostname.endsWith('.') || // `localhost.` is `localhost`
+		// `:443` is the default port: the URL parser drops it, so it would name the same client twice
+		/:443$/.test(clientId.slice(8, clientId.indexOf('/', 8))) ||
 		// the path as written is the path as the URL parser reads it: no dot segments, no odd escapes
 		clientId.slice(clientId.indexOf('/', 8)) !==
 			`${url.pathname}${url.search}` ||
