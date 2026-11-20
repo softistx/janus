@@ -11,7 +11,10 @@ import type {
 	OAuthAuthenticateInput,
 	OAuthAuthenticateOptions,
 	OAuthAuthentication,
+	OAuthClientAuthenticateOptions,
 	OAuthPrincipal,
+	OAuthUserAuthentication,
+	OAuthUserPrincipal,
 } from './authenticate';
 import type { AuthorizationView } from './authorize';
 import type {
@@ -222,11 +225,21 @@ export interface OAuthServer {
 	readonly jwks: (() => Promise<Jwks>) | undefined;
 	/** What users allowed: list it, revoke one, revoke all. */
 	readonly grants: OAuthGrants;
-	/** Who an access token (`Bearer`, or `DPoP` with its proof) belongs to, for the API that is `options.resource`; `null` when it is no good. */
+	/**
+	 * Who an access token (`Bearer`, or `DPoP` with its proof) belongs to, for
+	 * the API that is `options.resource`; `null` when it is no good. A
+	 * client-only token (`client_credentials`) is refused unless
+	 * `options.clientCredentials` is `true`; the principal then narrows on
+	 * `subjectType`, else it is always a user's.
+	 */
+	authenticate(
+		httpRequest: OAuthAuthenticateInput,
+		options: OAuthClientAuthenticateOptions,
+	): Promise<OAuthPrincipal | null>;
 	authenticate(
 		httpRequest: OAuthAuthenticateInput,
 		options: OAuthAuthenticateOptions,
-	): Promise<OAuthPrincipal | null>;
+	): Promise<OAuthUserPrincipal | null>;
 	/**
 	 * `authenticate`, with the reason: `{ ok: principal }`, or `{ refused: {
 	 * scheme, error, nonce? } }` to build the `WWW-Authenticate` challenge (and
@@ -234,6 +247,10 @@ export interface OAuthServer {
 	 */
 	authenticateRequest(
 		httpRequest: OAuthAuthenticateInput,
-		options: OAuthAuthenticateOptions,
+		options: OAuthClientAuthenticateOptions,
 	): Promise<OAuthAuthentication>;
+	authenticateRequest(
+		httpRequest: OAuthAuthenticateInput,
+		options: OAuthAuthenticateOptions,
+	): Promise<OAuthUserAuthentication>;
 }

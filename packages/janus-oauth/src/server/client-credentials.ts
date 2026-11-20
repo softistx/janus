@@ -1,10 +1,14 @@
 /** The token endpoint's `client_credentials` grant (RFC 6749 §4.4): a confidential client asks for an access token of its own. */
 
 import { mintId } from '@softistx/janus';
-import { CLIENT_CREDENTIALS_GRANT } from '../store/types';
+import {
+	CLIENT_CREDENTIALS_GRANT,
+	type OAuthAccessTokenRecord,
+	type OAuthClientRecord,
+} from '../store/types';
 import { MAX_PARAM, resolveResource } from './authorize-params';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
-import { assertClientGrant } from './client-grants';
+import { assertClientGrant, clientGrantTypes } from './client-grants';
 import { bindingFor } from './dpop/binding';
 import type { DPoPRequest } from './dpop/endpoint-proof';
 import { requiredProofJkt } from './dpop/required';
@@ -84,22 +88,32 @@ function openClientGrant(
 	});
 }
 
+/** What `validatedRequest` settles, before anything is minted or stored. */
+interface ValidRequest {
+	readonly client: OAuthClientRecord;
+	/** The resource (its URL) the token is for. */
+	readonly target: string;
+	/** What the token holds. */
+	readonly scopes: readonly string[];
+	/** What the client may ask for on the resource: the grant holds all of it. */
+	readonly allowed: readonly string[];
+	readonly jkt: string | undefined;
+}
+
 /**
- * The grant, validated end to end before anything is minted or stored: the
+ * The request, validated end to end before anything is minted or stored: the
  * client is confidential (authenticated as at every other grant: Basic) and
  * registered for the grant, the `resource` (RFC 8707, else the server's
- * default) is one the server serves, the proof (if any, or if the client
- * requires one) is checked, and the scopes are cut to the client's.
- *
- * The token's subject is the client id, it has no refresh token and no
- * authorization details, and a DPoP-bound client or proof binds it.
+ * default) is one the server serves and that opted in to this grant, the
+ * proof (if any, or if the client requires one) is checked, and the scopes are
+ * cut to the client's.
  */
-export async function exchangeClientCredentials(
+async function validatedRequest(
 	ctx: ServerContext,
 	params: OAuthParams,
-	credentials: OAuthClientCredentials | null = null,
-	dpop?: DPoPRequest,
-): Promise<OAuthTokenResponse> {
+	credentials: OAuthClientCredentials | null,
+	dpop: DPoPRequest | undefined,
+): Promise<ValidRequest> {
 	if (!ctx.clientCredentials) {
 		throw new OAuthError(
 			'unsupported_grant_type',
@@ -128,6 +142,11 @@ export async function exchangeClientCredentials(
 	const url =
 		param(params, 'resource', fail('invalid_target')) ?? ctx.defaultResource;
 	const { url: target, resource } = resolveResource(ctx, url, fail);
+	if (resource.clientCredentials !== true) {
+		throw fail('invalid_target')(
+			'this resource does not accept the client_credentials grant (resources[url].clientCredentials)',
+		);
+	}
 	const allowed = (client.allowedScopes ?? []).filter((s) =>
 		resource.scopes.includes(s),
 	);
@@ -138,16 +157,45 @@ export async function exchangeClientCredentials(
 		resource.scopes,
 	);
 	const jkt = await requiredProofJkt(ctx, client, dpop);
+	return { client, target, scopes, allowed: [...allowed].sort(), jkt };
+}
+
+/**
+ * Re-reads the client after the token is stored: a deletion or a loss of the
+ * grant may have run between the first check and the insert. Then the token
+ * just stored is revoked and the request is `unauthorized_client`.
+ * `OAuthServer.deleteClient` deletes the record first, then sweeps, so this
+ * re-read sees its deletion.
+ */
+async function assertClientStillExchanges(
+	ctx: ServerContext,
+	clientId: string,
+	stored: OAuthAccessTokenRecord,
+	now: Date,
+): Promise<void> {
+	const after = await ctx.store.findClient(clientId);
+	if (
+		after !== null &&
+		clientGrantTypes(after).includes(CLIENT_CREDENTIALS_GRANT)
+	) {
+		return;
+	}
+	await ctx.store.revokeAccessToken(stored.tokenHash, now);
+	throw new OAuthError(
+		'unauthorized_client',
+		'the client was deleted or lost the client_credentials grant',
+	);
+}
+
+/** Mints under the client's grant, builds the response, then stores: nothing is stored unless every step before it passed. */
+async function issue(
+	ctx: ServerContext,
+	v: ValidRequest,
+): Promise<OAuthTokenResponse> {
+	const { client, target, scopes } = v;
 	const now = ctx.clock.now();
 	const signingKey = await signingKeyFor(ctx, now);
-
-	const grant = await openClientGrant(
-		ctx,
-		client.id,
-		target,
-		[...allowed].sort(),
-		now,
-	);
+	const grant = await openClientGrant(ctx, client.id, target, v.allowed, now);
 	const tokens = await mintForGrant(
 		ctx,
 		{
@@ -159,7 +207,7 @@ export async function exchangeClientCredentials(
 		scopes,
 		signingKey,
 		now,
-		bindingFor(client, jkt),
+		bindingFor(client, v.jkt),
 		{ refresh: false },
 	);
 	const answer = await tokenResponse(ctx, tokens, scopes, {
@@ -171,10 +219,31 @@ export async function exchangeClientCredentials(
 		now,
 	});
 	await storeTokens(ctx, tokens, grant.id, now);
+	await assertClientStillExchanges(
+		ctx,
+		client.id,
+		tokens.pair.accessToken,
+		now,
+	);
 	await emitOAuthEvent(ctx, {
 		type: 'oauth.token.issued',
 		clientId: client.id,
-		data: { grantId: grant.id, resource: target, scopes },
+		data: { grantId: grant.id, resource: target, scopes: [...scopes] },
 	});
 	return answer;
+}
+
+/**
+ * The grant (RFC 6749 §4.4): a confidential client asks for an access token of
+ * its own. The token's subject is the client id, it has no refresh token and
+ * no authorization details, and a DPoP-bound client or proof binds it. The
+ * resource must opt in (`resources[url].clientCredentials`).
+ */
+export async function exchangeClientCredentials(
+	ctx: ServerContext,
+	params: OAuthParams,
+	credentials: OAuthClientCredentials | null = null,
+	dpop?: DPoPRequest,
+): Promise<OAuthTokenResponse> {
+	return issue(ctx, await validatedRequest(ctx, params, credentials, dpop));
 }

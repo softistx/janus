@@ -5,8 +5,12 @@
 
 import { StoreFailure } from '@softistx/janus';
 import type { ProtectedResource } from '../../http/protected-resource';
-import type { OAuthRefusal } from '../../server/authenticate';
-import type { OAuthServer } from '../../server/create';
+import type {
+	OAuthAuthenticateOptions,
+	OAuthAuthentication,
+	OAuthRefusal,
+} from '../../server/authenticate';
+import { type ClientCredentialsCaller, clientCaller } from './client';
 import {
 	type BearerServiceAccounts,
 	type ServiceKeyCaller,
@@ -19,6 +23,7 @@ import {
 	oauthCaller,
 } from './user';
 
+export type { ClientCredentialsCaller } from './client';
 export type {
 	BearerServiceAccounts,
 	BearerServiceKey,
@@ -30,7 +35,12 @@ export interface BearerCallerOptions {
 	/** The users and their API keys: `janus({ apiKeys })`. */
 	readonly accounts: BearerAccounts;
 	/** The authorization server whose access tokens are accepted. */
-	readonly oauth: Pick<OAuthServer, 'authenticateRequest'>;
+	readonly oauth: {
+		authenticateRequest(
+			request: Request,
+			options: OAuthAuthenticateOptions,
+		): Promise<OAuthAuthentication>;
+	};
 	/**
 	 * This API, as `protectedResource()` describes it: a token for another
 	 * resource is refused, the 401's challenge points at its metadata, and an
@@ -49,6 +59,18 @@ export interface BearerServiceCallerOptions
 	readonly accounts: BearerServiceAccounts;
 	/** Opts in: a service key is accepted and answers as a {@link ServiceKeyCaller}. */
 	readonly serviceKeys: true;
+}
+
+/** The options of a caller that also takes client-only tokens (`client_credentials`). */
+export interface BearerClientCallerOptions extends BearerCallerOptions {
+	/** Opts in: a client-only token is accepted and answers as a {@link ClientCredentialsCaller}. The resource must also opt in at the server (`resources[url].clientCredentials`). */
+	readonly clientCredentials: true;
+}
+
+/** The options of a caller that takes service keys and client-only tokens. */
+export interface BearerServiceClientCallerOptions
+	extends BearerServiceCallerOptions {
+	readonly clientCredentials: true;
 }
 
 /** Resolves a request to its caller, or to the `Response` to answer instead. */
@@ -143,6 +165,10 @@ function refusal(
  *   DPoP-bound token (`Authorization: DPoP`, plus its `DPoP` proof) that is
  *   sent as a bearer or with a missing, bad or foreign proof, and for a plain
  *   bearer token when the resource requires DPoP;
+ * - **401 `invalid_token`** for a client-only token (`client_credentials`)
+ *   unless `clientCredentials: true` is passed, as for a service key without
+ *   `serviceKeys: true`; with it the caller is a {@link ClientCredentialsCaller}
+ *   (`kind: 'client'`, `userId: null`, `clientId`);
  * - **503 `unavailable`**, with `Retry-After: 5`, when a store throws
  *   `StoreFailure`: an outage is never a 401.
  *
@@ -153,11 +179,23 @@ export function bearerCaller(
 	options: BearerServiceCallerOptions,
 ): BearerCallerOf<BearerCaller | ServiceKeyCaller>;
 export function bearerCaller(
-	options: BearerCallerOptions | BearerServiceCallerOptions,
-): BearerCallerOf<BearerCaller | ServiceKeyCaller> {
+	options: BearerClientCallerOptions,
+): BearerCallerOf<BearerCaller | ClientCredentialsCaller>;
+export function bearerCaller(
+	options: BearerServiceClientCallerOptions,
+): BearerCallerOf<BearerCaller | ServiceKeyCaller | ClientCredentialsCaller>;
+export function bearerCaller(
+	options:
+		| BearerCallerOptions
+		| BearerServiceCallerOptions
+		| BearerClientCallerOptions
+		| BearerServiceClientCallerOptions,
+): BearerCallerOf<BearerCaller | ServiceKeyCaller | ClientCredentialsCaller> {
 	const { oauth, resource } = options;
 	const accounts: BearerServiceAccounts | BearerAccounts = options.accounts;
 	const service = 'serviceKeys' in options && options.serviceKeys === true;
+	const clients =
+		'clientCredentials' in options && options.clientCredentials === true;
 	const unauthenticated = () =>
 		refusal(
 			401,
@@ -168,7 +206,9 @@ export function bearerCaller(
 
 	async function resolve(
 		request: Request,
-	): Promise<BearerCaller | ServiceKeyCaller | Response> {
+	): Promise<
+		BearerCaller | ServiceKeyCaller | ClientCredentialsCaller | Response
+	> {
 		const principal = service
 			? await (accounts as BearerServiceAccounts).authenticate(request, {
 					apiKey: true,
@@ -184,11 +224,21 @@ export function bearerCaller(
 		if (principal !== null) return unauthenticated();
 		const found = await oauth.authenticateRequest(request, {
 			resource: resource.resourceUrl,
+			...(clients ? { clientCredentials: true } : {}),
 		});
 		if ('refused' in found) return tokenRefusal(resource, found.refused);
 		// A resource that requires DPoP takes no plain bearer token.
 		if (resource.dpop?.required === true && found.ok.jkt === null) {
 			return tokenRefusal(resource, { scheme: 'DPoP', error: 'invalid_token' });
+		}
+		if (found.ok.subjectType === 'client') {
+			// Never without the opt-in, whatever `oauth` answered: a machine's token is no user's.
+			return clients
+				? clientCaller(found.ok)
+				: tokenRefusal(resource, {
+						scheme: found.ok.jkt === null ? 'Bearer' : 'DPoP',
+						error: 'invalid_token',
+					});
 		}
 		return oauthCaller(found.ok);
 	}

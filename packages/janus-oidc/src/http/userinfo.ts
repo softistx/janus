@@ -59,8 +59,9 @@ function unauthorized(oauth: OAuthServer, refused: OAuthRefusal): Response {
 
 /**
  * `sub` and the claims the token's scopes release. A token for another
- * resource, a lapsed or revoked one, or a deactivated user is a 401; a token
- * without `openid` is a 403 `insufficient_scope`. A store or `claims` failure
+ * resource, a lapsed or revoked one, or a deactivated user is a 401; a client-only
+ * token (`client_credentials`) is a 401 `invalid_token`, since `userinfo` does
+ * not opt in; a token without `openid` is a 403 `insufficient_scope`. A store or `claims` failure
  * rejects: answer 503, never 401.
  */
 export async function userinfo(
@@ -72,14 +73,11 @@ export async function userinfo(
 	if (request.method !== 'GET' && request.method !== 'POST') {
 		return methodNotAllowed('GET, POST');
 	}
+	// No `clientCredentials` opt-in: a client-only token is refused `invalid_token`, it describes no end user.
 	const result = await oauth.authenticateRequest(request, { resource });
 	if ('refused' in result) return unauthorized(oauth, result.refused);
 	const principal = result.ok;
-	// A client-only token (client_credentials) has no end user to describe.
-	if (
-		principal.subjectType === 'client' ||
-		!principal.scopes.includes('openid')
-	) {
+	if (!principal.scopes.includes('openid')) {
 		return privateJson(
 			{ error: 'insufficient_scope' },
 			403,

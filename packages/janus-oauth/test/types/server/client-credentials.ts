@@ -23,3 +23,27 @@ createOAuthServer({ auth, store, issuer, resources, clientCredentials: {} });
 // @ts-expect-error 'clientCredentials' is not a grant type
 const wrong: OAuthClientGrantType = 'clientCredentials';
 void wrong;
+
+// The principal narrows on `subjectType`; without the opt-in it is always a user's.
+const server = createOAuthServer({ auth, store, issuer, resources });
+declare const incoming: Request;
+const user = await server.authenticate(incoming, { resource: issuer });
+user?.userId satisfies string | undefined;
+const either = await server.authenticate(incoming, {
+	resource: issuer,
+	clientCredentials: true,
+});
+if (either?.subjectType === 'client') {
+	// @ts-expect-error a client-only principal has no userId
+	either.userId;
+} else {
+	either?.userId satisfies string | undefined;
+}
+
+// A resource opts in with a boolean.
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources: { [issuer]: { scopes: ['read'], clientCredentials: true } },
+});

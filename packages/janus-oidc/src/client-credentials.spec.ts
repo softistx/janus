@@ -13,6 +13,7 @@ import {
 	rawOptions,
 	redirectUri,
 	resource,
+	scopes,
 	serverOptions,
 	setup,
 	tenant,
@@ -47,7 +48,7 @@ describe('the id_token hook and the client_credentials grant', () => {
 });
 
 describe('userinfo and a client_credentials token', () => {
-	test('a client-only token with openid is refused, never described as a user', async () => {
+	test('a client-only token with openid is a 401, never described as a user', async () => {
 		const oidc = createOidcProvider(rawOptions());
 		const t = await tenant();
 		const secret = 'machine/secret+1';
@@ -67,6 +68,7 @@ describe('userinfo and a client_credentials token', () => {
 		const oauth = createOAuthServer(
 			serverOptions(t, oidc, {
 				clientCredentials: true,
+				resources: { [resource]: { scopes, clientCredentials: true } },
 				defaultResource: resource,
 			}),
 		);
@@ -88,6 +90,6 @@ describe('userinfo and a client_credentials token', () => {
 		const info = await provider.userinfo(
 			bearer(String(tokens['access_token'])),
 		);
-		expect(info.status).toBe(403);
+		expect(info.status).toBe(401);
 	});
 });

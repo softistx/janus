@@ -12,6 +12,7 @@ import {
 import { assertOAuthStore } from '../store/methods';
 import type { OAuthStore } from '../store/types';
 import { resolveDetailTypes } from './authorization-details/options';
+import { resolveClientCredentials } from './client-credentials-options';
 import {
 	type DeviceContext,
 	type OAuthDeviceOptions,
@@ -105,7 +106,9 @@ export interface OAuthServerOptions {
 	/**
 	 * Turns on the `client_credentials` grant (RFC 6749 §4.4): a confidential
 	 * client that lists the grant in `grantTypes` gets an access token of its
-	 * own (subject: its client id, no user, no refresh token). Default `false`:
+	 * own (subject: its client id, no user, no refresh token), for the
+	 * resources that opt in (`resources[url].clientCredentials: true`; at least
+	 * one must). Default `false`:
 	 * the token endpoint answers `unsupported_grant_type` and the metadata
 	 * does not list the grant.
 	 */
@@ -183,6 +186,9 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		}
 		resources.set(url, {
 			scopes: [...new Set(resource.scopes)],
+			...(resource.clientCredentials === true
+				? { clientCredentials: true }
+				: {}),
 			...(types === undefined ? {} : { authorizationDetails: types }),
 		});
 	}
@@ -195,14 +201,6 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 	if (defaultResource !== null && !resources.has(defaultResource)) {
 		throw new TypeError(
 			'createOAuthServer: defaultResource must be one of the resources',
-		);
-	}
-	if (
-		options.clientCredentials !== undefined &&
-		typeof options.clientCredentials !== 'boolean'
-	) {
-		throw new TypeError(
-			'createOAuthServer: clientCredentials must be a boolean',
 		);
 	}
 	if (
@@ -237,7 +235,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		par: resolvePar(options, lifetimes, times.requestMs),
 		dpop: resolveDPoP(options),
 		tokenExchange: resolveTokenExchange(options),
-		clientCredentials: options.clientCredentials === true,
+		clientCredentials: resolveClientCredentials(options, resources),
 		events: resolveOAuthEvents(options.events),
 		clock: options.clock ?? systemClock,
 	};

@@ -1,6 +1,6 @@
 /** The callers of a user: an API key or an OAuth grant. */
 
-import type { OAuthPrincipal } from '../../server/authenticate';
+import type { OAuthUserPrincipal } from '../../server/authenticate';
 import type { OAuthAuthorizationDetail } from '../../server/authorization-details/types';
 import type { OAuthBound, OAuthTokenActor } from '../../store/types';
 
@@ -40,7 +40,7 @@ export interface BearerCaller {
 	readonly id: string;
 	/** The key's name, or the OAuth client's (its id when the client is no longer stored). */
 	readonly name: string;
-	/** The user the key or the grant belongs to; for a client-only token (`subjectType` `'client'`) the client's own id, not a person: do not look it up as a user. */
+	/** The user the key or the grant belongs to. */
 	readonly userId: string;
 	/** What the caller may do: the key's scopes (every scope of the resource for an unscoped key), or the token's that the grant still allows. */
 	readonly scopes: readonly string[];
@@ -50,8 +50,6 @@ export interface BearerCaller {
 	readonly bound: OAuthBound | null;
 	/** Who acts for the user when the token was delegated (RFC 8693); absent for a key and for a token held by the user's own client. */
 	readonly actor?: OAuthTokenActor;
-	/** `'client'` for a `client_credentials` token (no user: `userId` is the client id); absent means a user or a key. */
-	readonly subjectType?: 'client';
 }
 
 /** The caller an API key makes; an unscoped key holds `resourceScopes`. */
@@ -77,7 +75,7 @@ export const apiKeyCaller = (
 	};
 };
 
-export const oauthCaller = (principal: OAuthPrincipal): BearerCaller => ({
+export const oauthCaller = (principal: OAuthUserPrincipal): BearerCaller => ({
 	kind: 'oauth',
 	id: principal.grantId,
 	name: principal.clientName ?? principal.clientId,
@@ -86,7 +84,4 @@ export const oauthCaller = (principal: OAuthPrincipal): BearerCaller => ({
 	authorizationDetails: structuredClone([...principal.authorizationDetails]),
 	bound: principal.bound,
 	...(principal.actor === undefined ? {} : { actor: principal.actor }),
-	...(principal.subjectType === 'client'
-		? { subjectType: 'client' as const }
-		: {}),
 });

@@ -4,60 +4,21 @@ import {
 	bearer,
 	clientId,
 	confidentialId,
-	confidentialSecret,
 	issuer,
 	otherResource,
 	refused,
 	resource,
 } from '../../test/flow';
-import { get, wire } from '../http/endpoints.fixtures';
 import { jwtSetup } from '../jwt/jwt.fixtures';
 import type { AccessTokenClaimsContext } from '../jwt/sign';
-import { CLIENT_CREDENTIALS_GRANT } from '../store/types';
-import { dpopOf, dpopSetup, holder } from './dpop/endpoint-proof.fixtures';
+import { CLIENT_CREDENTIALS_GRANT, TOKEN_EXCHANGE_GRANT } from '../store/types';
+import {
+	closedResource,
+	creds,
+	granted,
+	request,
+} from './client-credentials.fixtures';
 import type { OAuthEvent } from './events';
-
-const request = (extra: Record<string, string> = {}) => ({
-	grant_type: CLIENT_CREDENTIALS_GRANT,
-	...extra,
-});
-const creds = { clientId: confidentialId, clientSecret: confidentialSecret };
-
-/** A JWT server with the grant on, and the confidential client allowed to use it. */
-async function granted(
-	options: {
-		allowedScopes?: string[];
-		defaultScopes?: string[];
-		grantTypes?: string[] | null;
-		events?: (e: OAuthEvent) => void;
-		claims?: (c: AccessTokenClaimsContext) => Record<string, unknown>;
-	} = {},
-) {
-	const env = await jwtSetup(
-		{
-			clientCredentials: true,
-			defaultResource: resource,
-			...(options.events === undefined ? {} : { events: options.events }),
-		},
-		'ES256',
-		options.claims,
-	);
-	const client = await env.store.findClient(confidentialId);
-	if (client === null) throw new Error('fixture client missing');
-	await env.store.upsertClient({
-		...client,
-		...(options.grantTypes === null
-			? {}
-			: {
-					grantTypes: (options.grantTypes ?? [
-						CLIENT_CREDENTIALS_GRANT,
-					]) as never,
-				}),
-		allowedScopes: options.allowedScopes ?? ['read', 'write'],
-		defaultScopes: options.defaultScopes ?? ['read'],
-	});
-	return env;
-}
 
 describe('client_credentials grant', () => {
 	it('issues a JWT whose subject is the client, with no refresh or id token', async () => {
@@ -179,7 +140,10 @@ describe('client_credentials grant', () => {
 		const env = await granted();
 		const { access_token } = await env.oauth.exchange(request(), creds);
 		expect(
-			await env.oauth.authenticate(bearer(access_token), { resource }),
+			await env.oauth.authenticate(bearer(access_token), {
+				resource,
+				clientCredentials: true,
+			}),
 		).toMatchObject({ subjectType: 'client', clientId: confidentialId });
 		expect(await env.oauth.introspect({ token: access_token })).toMatchObject({
 			active: true,
@@ -206,116 +170,146 @@ describe('client_credentials grant', () => {
 	});
 });
 
-describe('client_credentials grant: DPoP', () => {
-	async function bound(dpopBound: boolean) {
-		const env = await dpopSetup({
-			clientCredentials: true,
-			defaultResource: resource,
-		});
-		const client = await env.store.findClient(confidentialId);
-		if (client === null) throw new Error('fixture client missing');
-		await env.store.upsertClient({
-			...client,
-			grantTypes: [CLIENT_CREDENTIALS_GRANT],
-			allowedScopes: ['read'],
-			defaultScopes: ['read'],
-			...(dpopBound ? { dpopBoundAccessTokens: true } : {}),
-		});
-		return env;
-	}
-
-	it('binds the token to the proof key', async () => {
-		const env = await bound(false);
-		const key = await holder(env.clock.now());
-		const tokens = await env.oauth.exchange(
-			request(),
-			creds,
-			dpopOf(await key.sign()),
-		);
-		expect(tokens.token_type).toBe('DPoP');
+describe('client_credentials grant: resources that opt in', () => {
+	it('is invalid_target for a resource that did not opt in', async () => {
+		const env = await granted();
 		expect(
-			await env.oauth.introspect({ token: tokens.access_token }),
-		).toMatchObject({ cnf: { jkt: key.jkt } });
+			await refused(
+				env.oauth.exchange(request({ resource: closedResource }), creds),
+			),
+		).toMatchObject({ code: 'invalid_target' });
 	});
 
-	it('requires a proof from a client registered for DPoP-bound tokens', async () => {
-		const env = await bound(true);
+	it('is invalid_target when the default resource did not opt in', async () => {
+		const env = await granted({ server: { defaultResource: closedResource } });
 		expect(await refused(env.oauth.exchange(request(), creds))).toMatchObject({
-			code: 'invalid_dpop_proof',
+			code: 'invalid_target',
 		});
-		const key = await holder(env.clock.now());
 		expect(
-			(await env.oauth.exchange(request(), creds, dpopOf(await key.sign())))
-				.token_type,
-		).toBe('DPoP');
+			(await env.oauth.exchange(request({ resource }), creds)).token_type,
+		).toBe('Bearer');
 	});
 });
 
-describe('client_credentials: registration', () => {
-	it('createClient validates the grant and the scope lists', async () => {
-		const on = (await jwtSetup({ clientCredentials: true })).oauth;
-		const off = (await jwtSetup()).oauth;
-		const base = {
-			name: 'Machine',
-			redirectUris: [],
-			tokenEndpointAuthMethod: 'client_secret_basic',
-			grantTypes: [CLIENT_CREDENTIALS_GRANT],
-		} as const;
-		const made = await on.createClient({
-			...base,
-			allowedScopes: ['read', 'read'],
-			defaultScopes: ['read'],
+describe('client_credentials grant: a client that changes or goes away', () => {
+	it('is unauthorized_client, and nothing lives on, when the client is deleted mid-request', async () => {
+		const env = await granted();
+		const upsertGrant = env.store.upsertGrant.bind(env.store);
+		const stored: string[] = [];
+		const insert = env.store.insertAccessToken.bind(env.store);
+		env.store.insertAccessToken = async (record) => {
+			stored.push(record.tokenHash);
+			return insert(record);
+		};
+		env.store.upsertGrant = async (record) => {
+			const grant = await upsertGrant(record);
+			await env.store.deleteClient(confidentialId);
+			return grant;
+		};
+		expect(await refused(env.oauth.exchange(request(), creds))).toMatchObject({
+			code: 'unauthorized_client',
 		});
-		expect(made.clientSecret).toBeString();
-		const bad = [
-			[off, base],
-			[on, { ...base, tokenEndpointAuthMethod: 'none' }],
-			[on, { ...base, defaultScopes: ['read'] }],
-			[on, { ...base, allowedScopes: ['a b'] }],
-			[on, { ...base, allowedScopes: ['read'], defaultScopes: ['write'] }],
-			[
-				on,
-				{
-					name: 'x',
-					redirectUris: ['https://x.example.test/cb'],
-					allowedScopes: ['read'],
-				},
-			],
-		] as const;
-		for (const [server, input] of bad) {
-			expect(await refused(server.createClient(input as never))).toBeInstanceOf(
-				TypeError,
-			);
-		}
+		const [hash] = stored;
+		expect(hash).toBeString();
+		const record = await env.store.findAccessToken(hash as string);
+		expect(record?.revokedAt).toBeInstanceOf(Date);
 	});
 
-	it('lists the grant in the metadata only when enabled', async () => {
-		for (const [clientCredentials, listed] of [
-			[true, true],
-			[false, false],
-		] as const) {
-			const { endpoints } = wire({ clientCredentials });
-			const body = (await (
-				await endpoints.metadata(get('/.well-known/oauth-authorization-server'))
-			).json()) as { grant_types_supported: string[] };
-			expect(
-				body.grant_types_supported.includes(CLIENT_CREDENTIALS_GRANT),
-			).toBe(listed);
-		}
-	});
-
-	it('is not registrable dynamically', async () => {
-		const env = await jwtSetup({
-			clientCredentials: true,
-			registration: { dynamic: 'open' },
+	it('inactivates a token whose client is deleted', async () => {
+		const env = await granted();
+		const { access_token } = await env.oauth.exchange(request(), creds);
+		await env.store.deleteClient(confidentialId);
+		expect(await env.oauth.introspect({ token: access_token })).toEqual({
+			active: false,
 		});
 		expect(
-			await refused(
-				env.oauth.registerClient({
-					redirect_uris: ['https://x.example.test/cb'],
-					grant_types: [CLIENT_CREDENTIALS_GRANT],
+			await env.oauth.authenticate(bearer(access_token), {
+				resource,
+				clientCredentials: true,
+			}),
+		).toBeNull();
+	});
+
+	it('inactivates a token whose client dropped the grant, or no longer allows its scopes', async () => {
+		for (const change of [
+			{ grantTypes: ['authorization_code'] as never },
+			{ allowedScopes: [] },
+		]) {
+			const env = await granted();
+			const { access_token } = await env.oauth.exchange(request(), creds);
+			const client = await env.store.findClient(confidentialId);
+			if (client === null) throw new Error('fixture client missing');
+			await env.store.upsertClient({ ...client, ...change });
+			expect(await env.oauth.introspect({ token: access_token })).toEqual({
+				active: false,
+			});
+			expect(
+				await env.oauth.authenticate(bearer(access_token), {
+					resource,
+					clientCredentials: true,
 				}),
+			).toBeNull();
+		}
+	});
+
+	it('revoking the grant closes its tokens but does not cut the client off: its next request reopens it', async () => {
+		const env = await granted();
+		const first = await env.oauth.exchange(request(), creds);
+		await env.oauth.grants.revokeForClient(confidentialId);
+		expect(await env.oauth.introspect({ token: first.access_token })).toEqual({
+			active: false,
+		});
+		// Documented: revoking a client-only grant does not cut the client off.
+		const again = await env.oauth.exchange(request(), creds);
+		expect(
+			await env.oauth.introspect({ token: again.access_token }),
+		).toMatchObject({ active: true });
+	});
+});
+
+describe('client_credentials grant: who may take the token', () => {
+	it('is refused by authenticate without the opt-in, accepted with it', async () => {
+		const env = await granted();
+		const { access_token } = await env.oauth.exchange(request(), creds);
+		expect(
+			await env.oauth.authenticateRequest(bearer(access_token), { resource }),
+		).toEqual({ refused: { scheme: 'Bearer', error: 'invalid_token' } });
+		expect(
+			await env.oauth.authenticate(bearer(access_token), { resource }),
+		).toBeNull();
+		const principal = await env.oauth.authenticate(bearer(access_token), {
+			resource,
+			clientCredentials: true,
+		});
+		expect(principal).toMatchObject({
+			subjectType: 'client',
+			clientId: confidentialId,
+		});
+		expect(principal).not.toHaveProperty('userId');
+	});
+
+	it('is refused as a subject token by the token exchange', async () => {
+		const env = await granted({
+			server: { tokenExchange: { policy: () => ({ mode: 'delegation' }) } },
+		});
+		const exchanger = await env.store.findClient(confidentialId);
+		if (exchanger === null) throw new Error('fixture client missing');
+		await env.store.upsertClient({
+			...exchanger,
+			grantTypes: [CLIENT_CREDENTIALS_GRANT, TOKEN_EXCHANGE_GRANT],
+		});
+		const { access_token } = await env.oauth.exchange(request(), creds);
+		expect(
+			await refused(
+				env.oauth.exchange(
+					{
+						grant_type: TOKEN_EXCHANGE_GRANT,
+						subject_token: access_token,
+						subject_token_type: 'urn:ietf:params:oauth:token-type:access_token',
+					},
+					creds,
+				),
 			),
-		).toMatchObject({ code: 'invalid_client_metadata' });
+		).toMatchObject({ code: 'invalid_grant' });
 	});
 });
