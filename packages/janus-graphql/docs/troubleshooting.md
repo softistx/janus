@@ -19,6 +19,7 @@ for what causes each.
 
 **At start-up**
 - [`TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(schema, options)`](#typeerror-janusgraxia-the-schema-uses-authenticated-fresh-or-permission-but-was-not-made-by-guardgraxiaschemaschema-options)
+- [A denial keeps its `UNAUTHENTICATED` code under graxia although `janusGraxiaMaskError({ mapCode })` is set](#a-denial-keeps-its-unauthenticated-code-under-graxia-although-janusgraxiamaskerror-mapcode-is-set)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names the user type '…', which is not one of …`](#typeerror-applyjanusdirectives-authenticated-on--names-the-user-type--which-is-not-one-of-)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names no user type`](#typeerror-applyjanusdirectives-authenticated-on--names-no-user-type)
 - [`TypeError: applyJanusDirectives(): the @authenticated on … admit no user type in common`](#typeerror-applyjanusdirectives-the-authenticated-on--admit-no-user-type-in-common)
@@ -415,6 +416,24 @@ createGraxia({
 ```
 
 See [the graxia guide](guide/graxia.md).
+
+### A denial keeps its `UNAUTHENTICATED` code under graxia although `janusGraxiaMaskError({ mapCode })` is set
+
+**When.** A `@graxia/core` server maps codes with `janusGraxiaMaskError({ mapCode })`
+and a janus denial, or a `GraphQLError` that already has an `extensions.code`,
+still reaches the client with the package's code, in a query or in a later
+event of a subscription.
+
+**Why.** graxia calls `maskError` only for an error it masks; those errors
+bypass it.
+
+**Fix.** Give `mapCode` to the plugin, which maps every error of every result:
+
+```ts
+plugins: [janusGraxia({ auth, mapCode })],
+```
+
+See [the graxia guide](guide/graxia.md#your-own-codes-on-every-error-janusgraxia-mapcode).
 
 **Missing `@graxia/core`.** `Cannot find module '@graxia/core'` means the optional peer is not installed: `bun add @graxia/core`. It needs `graphql` `^17.1.0`.
 

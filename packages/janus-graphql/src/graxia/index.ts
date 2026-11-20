@@ -2,9 +2,9 @@
  * `@softistx/janus-graphql/graxia` — `@softistx/janus` in a `@graxia/core`
  * server, beside the Yoga/envelop plugin of the main entry point.
  *
- * - `janusGraxia({ auth, access?, type?, clock?, apiKey?, loaders?, conditions? })`
- *   — the graxia plugin: `ctx.janus` on every request and the renewed session
- *   cookie on the response;
+ * - `janusGraxia({ auth, access?, type?, clock?, apiKey?, loaders?, conditions?, mapCode? })`
+ *   — the graxia plugin: `ctx.janus` on every request, the renewed session
+ *   cookie on the response, and `mapCode` on the errors of every result;
  * - `guardGraxiaSchema(schema, options)` — applies `@authenticated`, `@fresh`
  *   and `@permission` to the schema given to `createGraxia()`;
  * - `janusGraxiaMaskError({ report?, fallback?, mapCode? })` — the `maskError`
@@ -17,4 +17,6 @@ export type {
 	JanusGraxiaMaskErrorOptions,
 } from './mask';
 export { janusGraxiaMaskError } from './mask';
+export type { JanusGraxiaOptions } from './plugin';
 export { guardGraxiaSchema, janusGraxia } from './plugin';
+export type { MapCode } from './remap-result';

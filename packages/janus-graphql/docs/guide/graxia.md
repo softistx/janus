@@ -37,12 +37,12 @@ The three calls, and what each does:
 
 | Export | What it does |
 | --- | --- |
-| `janusGraxia(options)` | The plugin. `onContext` puts `ctx.janus` on every request's context; `onResponse` sends a renewed session as `Set-Cookie` (and the device cookie, and `Cache-Control: no-store` for a secret), as `useJanus()` does under Yoga. `setup` refuses to start over an unguarded schema (below) |
+| `janusGraxia(options)` | The plugin. `options.mapCode` puts your own codes on the errors of every result (below). `onContext` puts `ctx.janus` on every request's context; `onResponse` sends a renewed session as `Set-Cookie` (and the device cookie, and `Cache-Control: no-store` for a secret), as `useJanus()` does under Yoga. `setup` refuses to start over an unguarded schema (below) |
 | `guardGraxiaSchema(schema, options)` | Applies `@authenticated`, `@fresh` and `@permission` to the schema, once, with `applyJanusDirectives()`. A graxia plugin cannot replace the schema it is given, so this is the one step `useJanus()` does in `onSchemaChange` that you do yourself, before `createGraxia()` |
 | `janusGraxiaMaskError({ report?, fallback?, mapCode? })` | The `maskError` option of `createGraxia()`, with `janusMaskError()`'s behaviour |
 
 `options` are `useJanus()`'s: `auth`, `types`, `access`, `type`, `clock`,
-`apiKey`, `loaders` and `conditions`, with the same meaning (see
+`apiKey`, `loaders` and `conditions`, plus `mapCode` (below), with the same meaning (see
 [the context](context.md#wiring)). `auth` may be a function of the context
 too, `(ctx) => instance`, with `ctx.request` the request, to serve several
 issuers from one server; pass `types` then, as under Yoga.
@@ -75,7 +75,8 @@ reach the client as they are.
 - a `JanusError` a resolver let through is answered with its code and status
   (`STORE_FAILED` as `SERVICE_UNAVAILABLE`, never masked into a 500);
 - `report` is called once with every `JanusError` answered 5xx;
-- `mapCode(code, error)` puts your own codes on the answers;
+- `mapCode(code, error)` puts your own codes on the answers it masks (for the
+  errors it never sees, use `janusGraxia({ mapCode })`, below);
 - every other error goes to `fallback`, whose default is graxia's own masker:
   `Unexpected error.`, `INTERNAL_SERVER_ERROR`, the `correlationId` and a
   `fix`, keeping the path and positions. A `fallback` has graxia's shape,
@@ -83,6 +84,51 @@ reach the client as they are.
 
 Unlike Yoga's `maskError`, it has no `isDev`: graxia never shows the original
 error to the client; it reaches `onUnexpected`.
+
+## Your own codes on every error: `janusGraxia({ mapCode })`
+
+`janusGraxiaMaskError({ mapCode })` only reaches what graxia masks, so a
+denial (`UNAUTHENTICATED`, `FORBIDDEN`) or a `GraphQLError` of your own that
+already has an `extensions.code` keeps the package's code. To answer your
+codes (`auth.errors.*`) everywhere, give `mapCode` to the plugin:
+
+```ts
+const options = {
+	auth,
+	access,
+	mapCode: (code: string) =>
+		code === 'UNAUTHENTICATED' ? { code: 'auth.errors.unauthenticated', status: 401 } : undefined,
+};
+
+createGraxia({
+	schema: guardGraxiaSchema(schema, options),
+	plugins: [janusGraxia(options)],
+	maskError: janusGraxiaMaskError(),
+});
+```
+
+It has the shape of the masker's `mapCode`: called with the
+`extensions.code` and the error, it answers `{ code, message?, status? }`, or
+`undefined` to keep the error. The plugin applies it to every result:
+
+- the errors of a query or a mutation (an `onExecute` after-hook, since a
+  plain JSON answer never reaches `onResultChunk`);
+- each event of a subscription, over server-sent events and WebSocket, and
+  each payload of a `@defer`/`@stream` result (`onResultChunk`, before
+  masking), including the failure of a later event.
+
+`onResultChunk` exists in `@graxia/core` 0.9, the peer floor: the plugin
+needs nothing newer. Checked on 0.9.0 and 0.11.0, where the mapping is the
+same. One difference is graxia's: the HTTP status of a plain query answer
+follows `extensions.http.status` of its errors on 0.11, so a `status` from
+`mapCode` may not change it on 0.9; the code and message are mapped on both.
+
+Set `mapCode` on the plugin and leave it off the masker. When it is on both,
+an error the masker mapped is mapped once more by the plugin, so `mapCode`
+must answer `undefined` for your own codes (the usual shape above does). An
+error the plugin has mapped is never mapped twice by it, even when a result
+passes both hooks (a query over server-sent events). Only `GraphQLError`
+instances are mapped.
 
 ## What is not here
 
