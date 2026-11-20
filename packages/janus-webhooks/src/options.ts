@@ -49,6 +49,8 @@ export interface Settings {
 	readonly pollMs: number;
 	/** How long a delivery to an endpoint no longer configured waits before it is given up. */
 	readonly orphanGraceMs: number;
+	/** `false`: insert-only, another process claims and sends. */
+	readonly deliver: boolean;
 }
 
 /** The options checked, or a wiring refusal: a `TypeError`, never a request's. */
@@ -71,7 +73,17 @@ export function settingsOf(
 		options.timeout ?? '10s',
 		`${where}: timeout`,
 	);
+	const deliver: unknown = options.deliver ?? true;
+	if (typeof deliver !== 'boolean') {
+		throw new TypeError(`${where}: deliver is true or false`);
+	}
+	if (!deliver && queue === null) {
+		throw new TypeError(
+			`${where}: deliver: false needs a queue — deliveries wait in it for another process to send`,
+		);
+	}
 	return {
+		deliver,
 		targets: resolve === null ? targetsOf(options, queue !== null, where) : [],
 		resolve: resolve as EndpointResolver | null,
 		delays: delaysOf(options.retries, where),

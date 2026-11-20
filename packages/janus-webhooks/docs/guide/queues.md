@@ -103,6 +103,92 @@ cannot be written as a body â€” an adapter that answers a broken `occurredAt` â€
 is counted as a failed attempt, with a warning, and given up once the
 schedule runs out, instead of looping.
 
+## Insert here, send elsewhere
+
+With a durable `queue`, an API process may only insert, and a separate worker
+process send. Pass `deliver: false` to the first: its listener and
+`redeliver` put deliveries in the queue and it starts no pump, poll, sweeper
+or timer, so it never makes a request. The worker passes the same `queue`
+and endpoints and leaves `deliver` out: it claims what is due, sends it,
+retries it and gives up what runs out, and it is never called as a listener.
+`deliver: false` without a `queue` is a `TypeError`.
+
+```ts
+import { webhooks, type WebhookQueue } from '@softistx/janus-webhooks';
+
+declare const queue: WebhookQueue; // shared, durable: for example createRedisWebhookQueue(redis)
+declare const endpoints: Parameters<typeof webhooks>[0]['endpoints'];
+
+// The API process: inserts only.
+export const outbox = webhooks({ endpoints, queue, deliver: false });
+
+// The worker process: sends what the queue holds.
+export const worker = webhooks({ endpoints, queue, onGivingUp: (delivery, why) => console.warn(delivery.endpoint, why) });
+```
+
+`onGivingUp`, `onAttempt`, `retries`, `timeout` and the other delivery
+options belong to the worker. Keep `endpoints` identical in both: a worker
+whose endpoints lack an id the API inserted gives that delivery up as
+`endpointRemoved` after `orphanGrace`. To resend a stored event to one
+endpoint, call `redeliver(event, endpointId)` in either process.
+
+### A guarded `fetch`
+
+Endpoint URLs that come from users need protection against requests to
+private addresses (SSRF). `webhooks()` only checks that a URL is `https://`
+(or `http://` to localhost), so pass a `fetch` that refuses private,
+loopback and link-local addresses **at each attempt**, and connects to the
+address it checked, not to a second lookup the DNS could answer
+differently (DNS rebinding). With Node and `undici`:
+
+```ts
+import { lookup } from 'node:dns/promises';
+import { BlockList, isIP } from 'node:net';
+import { Agent, fetch as undiciFetch } from 'undici';
+import { webhooks, type WebhookQueue } from '@softistx/janus-webhooks';
+
+declare const queue: WebhookQueue;
+declare const endpoints: Parameters<typeof webhooks>[0]['endpoints'];
+
+const blocked = new BlockList();
+for (const [net, prefix] of [
+	['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
+	['169.254.0.0', 16], ['172.16.0.0', 12], ['192.168.0.0', 16],
+] as const) blocked.addSubnet(net, prefix, 'ipv4');
+for (const [net, prefix] of [['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10]] as const) {
+	blocked.addSubnet(net, prefix, 'ipv6');
+}
+
+// The agent connects to the address it resolved and checked: one lookup.
+const agent = new Agent({
+	connect: {
+		lookup: (hostname, _options, callback) => {
+			lookup(hostname, { all: true }).then(
+				(found) => {
+					const refused = found.find(({ address, family }) => blocked.check(address, family === 6 ? 'ipv6' : 'ipv4'));
+					if (refused || found.length === 0) return callback(new Error(`refused address for ${hostname}`), []);
+					callback(null, found);
+				},
+				(failure) => callback(failure, []),
+			);
+		},
+	},
+});
+
+const guardedFetch = ((input: string, init?: RequestInit) =>
+	undiciFetch(input, { ...(init as object), dispatcher: agent })) as unknown as typeof fetch;
+
+const listener = webhooks({ endpoints, queue, fetch: guardedFetch });
+```
+
+A refused address is a failed attempt like any network error: it is retried
+on the schedule and then given up, reported to `onGivingUp`. Also refuse the
+URL when it is saved (with `isIP` and the same list for a literal address),
+so the user hears of it at once; the guarded `fetch` is the check that
+cannot be skipped. IPv4-mapped IPv6 addresses (`::ffff:10.0.0.1`) need an
+entry of their own in the list. Redirects are never followed, so a
+redirect cannot reach a private address.
+
 ## Choosing the options
 
 ```ts

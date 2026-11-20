@@ -132,6 +132,13 @@ export interface WebhooksOptions<E extends SendableEvent = UserEvent> {
 	 * `queue` only.
 	 */
 	readonly orphanGrace?: Duration;
+	/**
+	 * `false`: insert-only. The listener (and `redeliver`) put deliveries in
+	 * the `queue` and this process claims and sends nothing: a worker
+	 * process, passing the same `queue` and endpoints with `deliver` left
+	 * out, sends them. `true` when absent. Needs a `queue`.
+	 */
+	readonly deliver?: boolean;
 }
 
 /** What `webhooks()` answers: the listener `janus({ events })` takes, and `close`. */
@@ -152,6 +159,19 @@ export interface Webhooks<E extends SendableEvent = UserEvent> {
 	 * and gives up nothing: what waits is sent by the next process.
 	 */
 	close(): Promise<void>;
+	/**
+	 * Puts `event` back in the `queue` for one endpoint, due now, keeping its
+	 * id — so the receiver sees the same `webhook-id` and can deduplicate.
+	 * Pass the event as the application stored it. Answers `true` when a
+	 * delivery was added, `false` when one for that event and endpoint still
+	 * waits (it is kept as it is). Rejects with a `TypeError` when there is
+	 * no `queue`, after `close()`, when `endpointId` is not one of the
+	 * endpoints (for a function, the ones it returns for `event`) or when
+	 * that endpoint is `disabled`. The endpoint's `types` do not apply: the
+	 * redelivery is explicit. The attempts start afresh, with the retry
+	 * schedule, and the secrets are read at each attempt.
+	 */
+	redeliver(event: E, endpointId: string): Promise<boolean>;
 }
 
 /**
@@ -221,7 +241,7 @@ export function webhooks<E extends SendableEvent = UserEvent>(
 			event,
 			to.map((target) => target.key),
 		);
-		return durable ? inserted : undefined;
+		return durable ? inserted.then(() => undefined) : undefined;
 	};
 
 	const listener = (given: E): Promise<void> | undefined => {
@@ -239,6 +259,33 @@ export function webhooks<E extends SendableEvent = UserEvent>(
 		async close() {
 			closed = true;
 			await worker.close();
+		},
+		async redeliver(given: E, endpointId: string): Promise<boolean> {
+			if (!durable) {
+				throw new TypeError(
+					`${where}: redeliver needs a queue — without one a delivery lives in this process's memory only`,
+				);
+			}
+			if (closed)
+				throw new TypeError(`${where}: redeliver after close(): closed`);
+			bodyFor(given, where);
+			const event = deliverable<SendableEvent>(given);
+			const candidates =
+				resolve === null
+					? targets
+					: await resolveTargets(resolve, event, where);
+			const target = candidates.find((one) => one.key === endpointId);
+			if (target === undefined) {
+				throw new TypeError(
+					`${where}: redeliver found no endpoint "${endpointId}" for this event`,
+				);
+			}
+			if (target.disabled) {
+				throw new TypeError(
+					`${where}: redeliver: endpoint "${endpointId}" is disabled`,
+				);
+			}
+			return (await worker.accept(event, [target.key])) > 0;
 		},
 	});
 }

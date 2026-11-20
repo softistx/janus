@@ -1,6 +1,7 @@
 import type { SendableEvent } from '../event-types';
 import type { Settings } from '../options';
 import { createMemoryWebhookQueue } from '../queue/memory';
+import type { WebhookQueue } from '../queue/types';
 import type { Report, ReportAttempt } from '../report';
 import { abandonWaiting, flush } from './drain';
 import { flightsOf } from './flights';
@@ -17,7 +18,7 @@ export interface Worker {
 	 * without waiting for it. Rejects when the queue does: nothing else holds
 	 * them.
 	 */
-	accept(event: SendableEvent, keys: readonly string[]): Promise<void>;
+	accept(event: SendableEvent, keys: readonly string[]): Promise<number>;
 	/**
 	 * Waits for the inserts under way, then for the requests and reports.
 	 * Without a queue of the caller's, first sends every delivery due by then
@@ -45,9 +46,10 @@ export function startWorker(
 ): Worker {
 	const durable = settings.queue !== null;
 	const queue = settings.queue ?? createMemoryWebhookQueue();
+	if (!settings.deliver) return insertOnly(queue);
 	const keys = settings.targets.map((one) => one.key);
 	const guard = guardOf();
-	const inserting = new Set<Promise<void>>();
+	const inserting = new Set<Promise<number>>();
 	const reminders = remindersOf((at) => pump.wake(at));
 	/** `close()` was called: no timer is set, and no failure retried from memory. */
 	let closing = false;
@@ -85,8 +87,9 @@ export function startWorker(
 	return {
 		accept(event, to) {
 			const run = (async () => {
-				await queue.insertDeliveries(event, to, new Date());
+				const added = await queue.insertDeliveries(event, to, new Date());
 				pump.wake();
+				return added;
 			})();
 			inserting.add(run);
 			const done = () => inserting.delete(run);
@@ -109,6 +112,27 @@ export function startWorker(
 			await flights.all();
 			if (durable) return;
 			await abandonWaiting({ queue, settings, guard, sender, keys });
+		},
+	};
+}
+
+/**
+ * The worker of `deliver: false`: it inserts and nothing else — no pump, no
+ * poll, no sweeper, no timer — so another process, passing the same queue and
+ * endpoints, claims and sends.
+ */
+function insertOnly(queue: WebhookQueue): Worker {
+	const inserting = new Set<Promise<number>>();
+	return {
+		accept(event, to) {
+			const run = queue.insertDeliveries(event, to, new Date());
+			inserting.add(run);
+			const done = () => inserting.delete(run);
+			run.then(done, done);
+			return run;
+		},
+		async close() {
+			await Promise.allSettled([...inserting]);
 		},
 	};
 }
