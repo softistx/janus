@@ -3,6 +3,7 @@ import { OAUTH_DEVICE_METHODS } from '../store/methods';
 import type { OAuthStore } from '../store/types';
 import { clientCases } from './cases/clients';
 import { codeCases } from './cases/codes';
+import { countingCases } from './cases/counting';
 import { detailsCases } from './cases/details';
 import { deviceCases } from './cases/device';
 import { grantCases } from './cases/grants';
@@ -21,6 +22,7 @@ export const oauthStoreCases: readonly OAuthStoreCase[] = [
 	...detailsCases,
 	...grantCases,
 	...listingCases,
+	...countingCases,
 	...tokenCases,
 	...deviceCases,
 ];

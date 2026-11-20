@@ -9,6 +9,7 @@ import {
 	setup,
 	tokenRequest,
 } from '../../test/flow';
+import { createMemoryOAuthStore } from '../store/memory';
 
 async function consent(
 	env: ReturnType<typeof setup>,
@@ -146,6 +147,50 @@ describe('grants', () => {
 		await expect(
 			env.oauth.grants.listClients({ limit: 0 }),
 		).rejects.toBeInstanceOf(TypeError);
+	});
+});
+
+describe('grants.countClients', () => {
+	it('counts the clients, all of them or those of one source', async () => {
+		const env = setup();
+		await env.ready;
+		const before = await env.oauth.grants.countClients();
+		const registered = await env.oauth.grants.countClients({
+			source: 'registered',
+		});
+		await env.store.upsertClient({
+			id: 'https://client.example.test/metadata.json',
+			name: 'Metadata client',
+			redirectUris: ['https://client.example.test/cb'],
+			source: 'metadata',
+			createdAt: new Date(0),
+			expiresAt: new Date(1_000),
+		});
+		expect(await env.oauth.grants.countClients()).toBe(before + 1);
+		expect(await env.oauth.grants.countClients({ source: 'registered' })).toBe(
+			registered,
+		);
+		expect(await env.oauth.grants.countClients({ source: 'metadata' })).toBe(
+			before - registered + 1,
+		);
+		expect(registered).toBeGreaterThan(0);
+	});
+
+	it('refuses a source that is no client source with a TypeError', async () => {
+		const env = setup();
+		await env.ready;
+		await expect(
+			env.oauth.grants.countClients({ source: 'imported' as never }),
+		).rejects.toThrow("source must be 'registered' or 'metadata'");
+	});
+
+	it('is a TypeError on a store without countClients', async () => {
+		const { countClients: _gone, ...store } = createMemoryOAuthStore();
+		const env = setup({ store });
+		await env.ready;
+		await expect(env.oauth.grants.countClients()).rejects.toThrow(
+			'the store has no countClients() method',
+		);
 	});
 });
 

@@ -21,6 +21,7 @@ import type { OAuthStoreHarness } from './types';
  */
 const OPTIONAL_METHODS: readonly OAuthOptionalStoreMethod[] = [
 	'listClients',
+	'countClients',
 	'listClientGrants',
 	'revokeClientGrants',
 	'listBoundGrants',

@@ -1,8 +1,10 @@
 /** What a user allowed: listing it and taking it back. */
 
+import { oauthClientCountSource } from '../store/count';
 import { oauthPageLimit } from '../store/page';
 import type {
 	OAuthBound,
+	OAuthClientCountOptions,
 	OAuthClientRecord,
 	OAuthGrantRecord,
 	OAuthPage,
@@ -92,6 +94,15 @@ export interface OAuthGrants {
 	listClients(
 		options?: OAuthPageOptions,
 	): Promise<OAuthPage<OAuthClientRecord>>;
+	/**
+	 * **Admin side.** How many clients are registered: those of
+	 * `options.source`, or all of them without. Counted as stored (a lapsed
+	 * `metadata` client counts until it is deleted). For a quota or a total,
+	 * in place of paging `listClients`. Throws a `TypeError` when the store
+	 * has no `countClients` (the capability is optional on the port), or for a
+	 * `source` that is neither `'registered'` nor `'metadata'`.
+	 */
+	countClients(options?: OAuthClientCountOptions): Promise<number>;
 	/** **Admin side.** One page of one client's grants, standing and revoked, whatever the user, oldest first. */
 	listForClient(
 		clientId: string,
@@ -102,7 +113,11 @@ export interface OAuthGrants {
 }
 
 function need<
-	K extends 'listClients' | 'listClientGrants' | 'revokeClientGrants',
+	K extends
+		| 'listClients'
+		| 'countClients'
+		| 'listClientGrants'
+		| 'revokeClientGrants',
 >(ctx: ServerContext, method: K): NonNullable<ServerContext['store'][K]> {
 	const found = ctx.store[method];
 	if (found === undefined) {
@@ -227,6 +242,10 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 		async listClients(options) {
 			oauthPageLimit(options);
 			return need(ctx, 'listClients')(options);
+		},
+		async countClients(options) {
+			oauthClientCountSource(options);
+			return need(ctx, 'countClients')(options);
 		},
 		async listForClient(clientId, options) {
 			oauthPageLimit(options);

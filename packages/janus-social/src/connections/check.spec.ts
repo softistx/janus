@@ -46,8 +46,10 @@ describe('checkConnection', () => {
 			stepUp: { acrValues: ['urn:mfa'], maxAge: 300 },
 			pushedAuthorization: 'always',
 			dpop: true,
+			requireIssParameter: true,
 			client: { ...record.client, idTokenSignedResponseAlg: 'EdDSA' },
 		});
+		expect(checked.requireIssParameter).toBe(true);
 		expect(checked.emailTrust).toBe('domain');
 		expect(checked.client.idTokenSignedResponseAlg).toBe('EdDSA');
 	});
@@ -128,6 +130,9 @@ describe('checkConnection', () => {
 		);
 		expect(refusal({ scopes: ['a b'] })).toContain('"scopes"');
 		expect(refusal({ dpop: false })).toContain('"dpop"');
+		expect(refusal({ requireIssParameter: 'true' })).toContain(
+			'"requireIssParameter" must be a boolean',
+		);
 	});
 
 	test('collects every problem and never prints a secret', () => {
