@@ -10,6 +10,7 @@ import { recoveryCodesLeftOf } from './codes-left';
 import { isActive } from './factor';
 import { lifecycleFlows } from './lifecycle';
 import { confirmWithPasskey } from './passkey-confirm';
+import { passkeyOptionsOf } from './passkey-options';
 import { recoverWithCode } from './recovery';
 import { resealSecrets } from './reseal';
 
@@ -29,6 +30,8 @@ export function secondFactorFlows(
 		confirm: challenges.confirm,
 		confirmPasskey: (challenge, assertion, options) =>
 			confirmWithPasskey(context, type, { challenge, assertion, options }, at),
+		passkeyOptions: (challenge) =>
+			passkeyOptionsOf(context, type, challenge, at),
 		recover: (challenge, code, options) =>
 			recoverWithCode(context, type, { challenge, code, options }, at),
 		reseal: (input) =>

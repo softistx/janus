@@ -2,6 +2,7 @@ import type { ConformanceCase } from '../../types';
 import { tokenAttemptCases } from './attempts';
 import { tokenChangeEmailCases } from './change-email';
 import { tokenDeletionCases } from './deletion';
+import { tokenFindCases } from './find';
 import { tokenInsertCases } from './inserts';
 import { tokenKindCases } from './kinds';
 import { tokenRedemptionCases } from './redemption';
@@ -12,6 +13,7 @@ import { tokenSpendingCases } from './spending';
 export const tokenStoreCases: readonly ConformanceCase[] = [
 	...tokenRedemptionCases,
 	...tokenAttemptCases,
+	...tokenFindCases,
 	...tokenSpendingCases,
 	...tokenInsertCases,
 	...tokenKindCases,

@@ -181,6 +181,19 @@ export interface TokenStore {
 	deleteUserTokens(userId: Id): Promise<number>;
 
 	/**
+	 * **Optional capability.** Reads a token **as it is**, writing nothing:
+	 * no attempt is counted and nothing is spent. What
+	 * `secondFactor.passkeyOptions` calls to re-derive a challenge's passkey
+	 * options without using the challenge up.
+	 *
+	 * - A token of this `kind` is answered as stored — a spent or lapsed one
+	 *   included, so the core can tell which refusal it is owed.
+	 * - `null` means no token of this `kind` has this hash, including a lapsed
+	 *   one the store has already dropped (a store with its own expiry). A token of another kind is not answered.
+	 */
+	findToken?(tokenHash: string, kind: TokenKind): Promise<TokenRecord | null>;
+
+	/**
 	 * **Optional capability.** Deletes every token — spent or not, of any kind
 	 * and any user — whose `expiresAt` is at or before `before`, and answers how
 	 * many. Never one whose `expiresAt` is later, spent or not: a spent token is

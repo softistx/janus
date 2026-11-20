@@ -20,6 +20,11 @@ export function memoryTokenStore(): TokenStore {
 			return count(byTokenHash, tokenHash, kind);
 		},
 
+		async findToken(tokenHash, kind) {
+			const stored = byTokenHash.get(tokenHash);
+			return stored === undefined || stored.kind !== kind ? null : copy(stored);
+		},
+
 		async spendUserTokens(userId, kind, at, except) {
 			let spent = 0;
 

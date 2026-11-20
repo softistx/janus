@@ -194,6 +194,25 @@ result back:
 const signedIn = await auth.secondFactor.confirmPasskey(challenge, assertion, { device }); // signedIn.method === 'passkey'
 ```
 
+- **Re-reading the options** (`secondFactor.passkeyOptions(challenge)`): a
+  front end that keeps the challenge in a cookie cannot also keep
+  `passkeyOptions` there (a 4 KB cookie, and the options grow with the user's
+  passkeys). It calls `auth.secondFactor.passkeyOptions(challenge)` on the next
+  request: it **reads** the challenge, counting no attempt and spending
+  nothing, and answers the same options `signIn` did, so the assertion built on
+  them confirms through `confirmPasskey`. An unknown, spent or lapsed challenge
+  is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or `TOKEN_EXPIRED`; a user with no passkey
+  (or whose second factor was removed) is `SECOND_FACTOR_NOT_ENROLLED`; an
+  inactive user is `USER_INACTIVE`. It needs the tokens store's optional
+  `findToken` (the memory, MongoDB, Drizzle and Redis stores have it) and is
+  `UNSUPPORTED` without it.
+
+  ```ts
+  const options = await auth.secondFactor.passkeyOptions(challenge); // from the cookie
+  // hand `options` to navigator.credentials.get({ publicKey }), then:
+  await auth.secondFactor.confirmPasskey(challenge, assertion);
+  ```
+
 - **The WebAuthn challenge is derived, not stored**: an HMAC (SHA-256, base64url)
   of the sign-in token's secret, with a key derived from the sealing keys for
   this purpose alone. A step-up derives with another purpose, so an assertion
@@ -372,7 +391,7 @@ cannot be guessed. Like every step-up it exists on types with an e-mail.
 
 Types: the request answers `StepUpByPasskey`; `stepUp.request(user, { via })`
 and `stepUp.confirmPasskey` are the `StepUpPasskeyApi` addition, and
-`secondFactor.confirmPasskey` is `PasskeySignInApi`'s; `methods` is a list of
+`secondFactor.confirmPasskey` and `secondFactor.passkeyOptions` are `PasskeySignInApi`'s; `methods` is a list of
 `SecondFactorMethod` (`'totp' | 'passkey'`). They exist only when `janus()` is given
 `passkeys`; without the block they are absent from the type, and a JavaScript
 caller gets a `TypeError` naming `passkeys` before any attempt is counted.

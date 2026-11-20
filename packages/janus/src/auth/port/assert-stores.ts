@@ -106,6 +106,7 @@ export function assertStores(
 	>;
 	// Present, it must be a function; absent is a store that cannot list.
 	optional(slots, 'sessions', 'listUserSessions', where);
+	optional(slots, 'tokens', 'findToken', where);
 	return {
 		collectExpired: optional(slots, 'sessions', 'deleteExpiredSessions', where),
 		collectExpiredTokens: optional(

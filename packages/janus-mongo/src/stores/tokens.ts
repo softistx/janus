@@ -37,6 +37,15 @@ export function tokenStore(db: Db, partition: Partition = null): TokenStore {
 				countAttempt(collection, partition, tokenHash, kind),
 			),
 
+		findToken: (tokenHash, kind) =>
+			run$('findToken', async () => {
+				const found = await collection.raw.findOne({
+					_id: keyOf(partition, tokenHash),
+					kind,
+				});
+				return found === null ? null : toToken(decode(partition, found));
+			}),
+
 		spendUserTokens: (userId, kind, at, except) =>
 			run$('spendUserTokens', async () => {
 				// Each document is matched and written in one step, as

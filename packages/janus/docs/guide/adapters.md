@@ -220,6 +220,7 @@ interface TokenStore {
 	countAttempt(tokenHash: string, kind: TokenKind): Promise<TokenRecord | null>;
 	spendUserTokens(userId: Id, kind: TokenKind, at: Date, except?: string): Promise<number>; // the unspent ones, but except
 	deleteUserTokens(userId: Id): Promise<number>;
+	findToken?(tokenHash: string, kind: TokenKind): Promise<TokenRecord | null>; // optional: a read that writes nothing
 	deleteExpiredTokens?(before: Date): Promise<number>; // optional: omit it if the database expires on its own
 }
 ```
@@ -442,6 +443,31 @@ Redis, one Lua script over the user's set of tokens, `HSET spentAt` on each
 of the right `kind` whose `spentAt` is empty, skipping the one named by
 `except`. `spendUserTokens` has its own
 outage case.
+
+### `TokenStore.findToken` (optional)
+
+What `secondFactor.passkeyOptions(challenge)` asks for: **read a token as it
+is, and write nothing**. No attempt is counted and nothing is spent, so a
+challenge can be looked at without being used.
+
+| The stored token | Answered |
+| --- | --- |
+| of this `kind`, unspent | as stored, `attempts` untouched |
+| of this `kind`, spent or lapsed | as stored: the core tells which refusal it is owed (a store with its own expiry may already have dropped a lapsed one: `null`) |
+| of another `kind`, or none | `null` |
+
+```ts
+// PostgreSQL through Drizzle
+findToken: async (tokenHash, kind) => {
+	const [row] = await db.select().from(tokens).where(and(eq(tokens.tokenHash, tokenHash), eq(tokens.kind, kind)));
+	return row === undefined ? null : toToken(row);
+},
+```
+
+Leave it out and `passkeyOptions` throws `UNSUPPORTED`; nothing else uses it.
+`janus()` refuses a `findToken` that is there but not a function with a
+`TypeError`. The suite's `tokens.findToken` case checks it and is skipped with
+its reason for a store that leaves it out.
 
 ### `TokenStore.deleteExpiredTokens` (optional)
 

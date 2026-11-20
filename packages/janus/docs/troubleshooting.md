@@ -1697,6 +1697,12 @@ const page = await access.list(user, 'view', 'record', {
 **Why:** neither the sessions store implements the optional `deleteExpiredSessions` nor the tokens store the optional `deleteExpiredTokens` — usually because they expire records themselves (a MongoDB TTL index, a Redis `EXPIRE`). With one of the two, `collectExpired` collects that one and does not throw.
 **Fix:** do not schedule `collectExpired` for those stores. Expiry does not depend on it: the core compares `expiresAt` on every `authenticate` and on every redemption. If your database has no TTL, implement the methods ([adapters](guide/adapters.md#tokenstoredeleteexpiredtokens-optional)).
 
+### `UNSUPPORTED` — `secondFactor.passkeyOptions: store.tokens does not implement the optional findToken — a challenge cannot be re-read without counting an attempt`
+
+**When:** `auth.secondFactor.passkeyOptions(challenge)`.
+**Why:** the tokens store of a store you wrote does not implement the optional `findToken`, the read that counts and spends nothing. The memory, MongoDB, Drizzle and Redis stores of `@softistx/janus*` have it.
+**Fix:** implement `findToken` ([adapters](guide/adapters.md#tokenstorefindtoken-optional)), or keep the options next to the challenge from `signIn`'s answer instead of re-reading them.
+
 ### `UNSUPPORTED` — `sessions.list: store.sessions does not implement listUserSessions`
 
 **When:** `auth.sessions.list(user)` or `auth.sessions.revoke(user, sessionId)`.
