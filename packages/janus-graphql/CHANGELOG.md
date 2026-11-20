@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.38.0
+
+### Minor Changes
+
+- [#1016](https://github.com/softistx/nxgt-janus/pull/1016) [`4e52b62`](https://github.com/softistx/nxgt-janus/commit/4e52b62476fce7ecd051c49d2d52f4406d2439de) Thanks [@SteveGT96](https://github.com/SteveGT96)! - graxia moved to the `@softistx` scope: the optional peer is now `@softistx/graxia` `^0.15.0` (was `@graxia/core` `^0.9.0 || … || ^0.14.0`), and `@softistx/janus-graphql/graxia` imports from it. An app on graxia swaps `@graxia/core` for `@softistx/graxia@^0.15.0` and its imports; nothing else changes. Apps still on `@graxia/core` stay on janus-graphql 0.37.
+
 ## 0.37.3
 
 ### Patch Changes
