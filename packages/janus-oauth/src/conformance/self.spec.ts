@@ -40,6 +40,7 @@ describe('the store suite itself', () => {
 			[
 				...OAUTH_STORE_METHODS,
 				'listClients',
+				'countClients',
 				'listClientGrants',
 				'revokeClientGrants',
 				'listBoundGrants',

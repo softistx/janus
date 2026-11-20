@@ -45,6 +45,7 @@ const METHODS = {
 		keyof OAuthStore,
 		| 'deleteExpiredOAuthRecords'
 		| 'listClients'
+		| 'countClients'
 		| 'listClientGrants'
 		| 'revokeClientGrants'
 		| 'listBoundGrants'
@@ -59,6 +60,7 @@ export type OAuthStoreMethod = keyof typeof METHODS;
 /** The optional listing methods of the port, and the `bound` and `device` capabilities', by name. */
 export type OAuthOptionalStoreMethod =
 	| 'listClients'
+	| 'countClients'
 	| 'listClientGrants'
 	| 'revokeClientGrants'
 	| 'listBoundGrants'

@@ -1,5 +1,6 @@
 export type {
 	OAuthClientAuthMethod,
+	OAuthClientCountOptions,
 	OAuthClientGrantType,
 	OAuthClientRecord,
 	OAuthClientSource,

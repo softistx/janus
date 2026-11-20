@@ -100,6 +100,15 @@ Pushed authorization requests need the same re-sync: a client's `requirePushedAu
 
 `listClients`, `listClientGrants` and `revokeClientGrants` are implemented (`clientId` index on grants, access and refresh tokens): pages are read by `_id` order with a cursor, and a `clientId` index on grants and on both token collections serves them. Run `syncMongoOAuth(db)` to create those indexes on an existing database.
 
+`countClients` is implemented as one `countDocuments` on the clients collection, filtered on the store's partition when it has one and on `source` when one is asked for:
+
+```ts
+const used = await oauth.grants.countClients({ source: 'registered' }); // for a quota, through the server built over the store
+const all = await store.countClients?.(); // on the store itself (optional on the port, hence `?.`): every client, lapsed metadata clients included while stored
+```
+
+An index `source` on `{ source }` (`{ partition, source }` in the partitioned layout, where it also serves the count of a whole partition) serves it. Run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)` with partitions) on an existing database to create it; without it the count is still right, and scans the collection. Do not count in the collection yourself: its name and fields are not a contract.
+
 ## How each method stays atomic
 
 | Method | One driver call |
