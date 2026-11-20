@@ -2,6 +2,7 @@
 
 import { OAuthError } from '../server/errors';
 import {
+	CLIENT_CREDENTIALS_GRANT,
 	DEVICE_GRANT,
 	OAUTH_CLIENT_GRANT_TYPES,
 	type OAuthClientGrantType,
@@ -11,13 +12,15 @@ import { clientName } from './client-name';
 
 const GRANTS: readonly string[] = OAUTH_CLIENT_GRANT_TYPES;
 
-/** `a, b and c` for the grant types a message names: the device one only when it is offered, the token exchange one only when `offerExchange` (never to dynamic registration). */
+/** `a, b and c` for the grant types a message names: the device one only when it is offered, the token exchange and client credentials ones only when `offerExchange` (never to dynamic registration). */
 export function grantList(offerDevice: boolean, offerExchange = false): string {
 	const names: readonly OAuthClientGrantType[] =
 		OAUTH_CLIENT_GRANT_TYPES.filter(
 			(grant) =>
 				(offerDevice || grant !== DEVICE_GRANT) &&
-				(offerExchange || grant !== TOKEN_EXCHANGE_GRANT),
+				(offerExchange ||
+					(grant !== TOKEN_EXCHANGE_GRANT &&
+						grant !== CLIENT_CREDENTIALS_GRANT)),
 		);
 	return names.length < 3
 		? names.join(', ')
@@ -92,6 +95,11 @@ export function checkedMetadata(
 	if (grants?.includes(TOKEN_EXCHANGE_GRANT) === true) {
 		throw invalid(
 			'grant_types: the token exchange grant is not offered to dynamically registered clients',
+		);
+	}
+	if (grants?.includes(CLIENT_CREDENTIALS_GRANT) === true) {
+		throw invalid(
+			'grant_types: the client_credentials grant is not offered to dynamically registered clients',
 		);
 	}
 	if (grants?.some((grant) => !GRANTS.includes(grant)) === true) {

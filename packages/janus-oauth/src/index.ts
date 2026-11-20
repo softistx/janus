@@ -49,10 +49,13 @@ export {
 	type BearerCaller,
 	type BearerCallerOf,
 	type BearerCallerOptions,
+	type BearerClientCallerOptions,
 	type BearerServiceAccounts,
 	type BearerServiceCallerOptions,
+	type BearerServiceClientCallerOptions,
 	type BearerServiceKey,
 	bearerCaller,
+	type ClientCredentialsCaller,
 	type ServiceKeyCaller,
 } from './bearer/caller';
 export { createDPoPNonces, type DPoPNonces } from './dpop/nonce';
@@ -149,8 +152,12 @@ export type {
 	OAuthAuthenticateInput,
 	OAuthAuthenticateOptions,
 	OAuthAuthentication,
+	OAuthClientAuthenticateOptions,
+	OAuthClientPrincipal,
 	OAuthPrincipal,
 	OAuthRefusal,
+	OAuthUserAuthentication,
+	OAuthUserPrincipal,
 } from './server/authenticate';
 export * from './server/authorization-details';
 export type { AuthorizationView } from './server/authorize';
@@ -262,4 +269,8 @@ export type {
 	OAuthTokenPair,
 	SecretHash,
 } from './store/types';
-export { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from './store/types';
+export {
+	CLIENT_CREDENTIALS_GRANT,
+	DEVICE_GRANT,
+	TOKEN_EXCHANGE_GRANT,
+} from './store/types';

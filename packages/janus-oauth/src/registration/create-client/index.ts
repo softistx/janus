@@ -1,19 +1,20 @@
 /** Creating a client from the application's own code (an admin screen, a seed), as `registerClient` does for RFC 7591. */
 
-import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
-import { clientInfo, type OAuthClientInfo } from '../server/client-auth';
+import { hashOAuthSecret, mintOAuthSecret } from '../../secrets';
+import { clientInfo, type OAuthClientInfo } from '../../server/client-auth';
 import {
-	DEVICE_GRANT,
 	OAUTH_CLIENT_GRANT_TYPES,
 	type OAuthClientAuthMethod,
 	type OAuthClientGrantType,
 	type OAuthClientRecord,
 	type OAuthStore,
-	TOKEN_EXCHANGE_GRANT,
-} from '../store/types';
-import { grantList } from './client-metadata';
-import { clientName } from './client-name';
-import { redirectUriProblem } from './redirect-uri';
+} from '../../store/types';
+import { grantList } from '../client-metadata';
+import { clientName } from '../client-name';
+import { redirectUriProblem } from '../redirect-uri';
+import { checkDetailTypes } from './details';
+import { checkGrantTypes } from './grant-types';
+import { checkClientScopes } from './scopes';
 
 export interface OAuthNewClient {
 	readonly name: string;
@@ -50,6 +51,19 @@ export interface OAuthNewClient {
 	 * `TypeError`. Never implied: absent or `[]` means the client may use none.
 	 */
 	readonly authorizationDetailsTypes?: readonly string[];
+	/**
+	 * The scopes the client may ask for at the `client_credentials` grant, non-empty
+	 * strings without a space; one a resource does not offer is cut at the
+	 * request. Never implied: absent or `[]` means none, so every
+	 * `client_credentials` request of this client is `invalid_scope`. Only with
+	 * `grantTypes` listing `client_credentials`, else a `TypeError`.
+	 */
+	readonly allowedScopes?: readonly string[];
+	/**
+	 * The scopes a `client_credentials` request with no `scope` gets: a subset
+	 * of `allowedScopes`. Same rules as `allowedScopes`.
+	 */
+	readonly defaultScopes?: readonly string[];
 }
 
 /** What `createClient` answers. */
@@ -59,64 +73,12 @@ export interface OAuthCreatedClient {
 	readonly clientSecret: string | null;
 }
 
-/** The grant list's own rules: it must leave the client one usable grant, and the token exchange grant needs a server that offers it and a confidential client. */
-function checkGrantTypes(
-	client: OAuthNewClient,
-	method: 'none' | 'client_secret_basic',
-	tokenExchange: boolean,
-): void {
-	// A list that holds none of the code, device and token exchange grants is inert: refuse it.
-	const listed = client.grantTypes;
-	if (
-		listed !== undefined &&
-		!listed.includes('authorization_code') &&
-		!listed.includes(DEVICE_GRANT) &&
-		!listed.includes(TOKEN_EXCHANGE_GRANT)
-	) {
-		throw new TypeError(
-			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT} or ${TOKEN_EXCHANGE_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
-		);
-	}
-	if (listed?.includes(TOKEN_EXCHANGE_GRANT) === true) {
-		if (!tokenExchange) {
-			throw new TypeError(
-				'createClient: grantTypes lists the token exchange grant, which needs the server to offer it (the tokenExchange option of createOAuthServer)',
-			);
-		}
-		if (method !== 'client_secret_basic') {
-			throw new TypeError(
-				'createClient: the token exchange grant needs a confidential client (tokenEndpointAuthMethod: client_secret_basic)',
-			);
-		}
-	}
-}
-
-/** The detail types a client lists must be strings that a resource declares. */
-function checkDetailTypes(
-	listed: readonly string[] | undefined,
-	declared: readonly string[],
-): void {
-	if (listed === undefined) return;
-	if (
-		!Array.isArray(listed) ||
-		listed.some((type) => typeof type !== 'string')
-	) {
-		throw new TypeError(
-			'createClient: authorizationDetailsTypes must be a list of strings',
-		);
-	}
-	if (listed.some((type) => !declared.includes(type))) {
-		throw new TypeError(
-			'createClient: authorizationDetailsTypes lists a type no resource declares (resources[url].authorizationDetails of createOAuthServer)',
-		);
-	}
-}
-
 /** The checks of a new client's fields: the cleaned name and the auth method, or a `TypeError`. */
 function checkedNewClient(
 	client: OAuthNewClient,
 	dpop: boolean,
 	tokenExchange: boolean,
+	clientCredentials: boolean,
 	detailTypes: readonly string[],
 ): { readonly name: string; readonly method: 'none' | 'client_secret_basic' } {
 	const name = clientName(client.name);
@@ -169,7 +131,8 @@ function checkedNewClient(
 			);
 		}
 	}
-	checkGrantTypes(client, method, tokenExchange);
+	checkGrantTypes(client, method, tokenExchange, clientCredentials);
+	checkClientScopes(client);
 	checkDetailTypes(client.authorizationDetailsTypes, detailTypes);
 	return { name: name.name, method };
 }
@@ -187,6 +150,8 @@ export async function createClient(
 		readonly dpop?: boolean;
 		/** Does the server offer token exchange (`options.tokenExchange`)? A client listing the grant needs it. */
 		readonly tokenExchange?: boolean;
+		/** Does the server offer the client credentials grant (`options.clientCredentials`)? A client listing the grant needs it. */
+		readonly clientCredentials?: boolean;
 		/** The detail types the server's resources declare (`oauth.authorizationDetailsTypes`). */
 		readonly authorizationDetailsTypes?: readonly string[];
 	},
@@ -196,6 +161,7 @@ export async function createClient(
 		client,
 		input.dpop === true,
 		input.tokenExchange === true,
+		input.clientCredentials === true,
 		input.authorizationDetailsTypes ?? [],
 	);
 	const secret = method === 'none' ? null : mintOAuthSecret();
@@ -226,6 +192,12 @@ export async function createClient(
 						...new Set(client.authorizationDetailsTypes),
 					],
 				}),
+		...(client.allowedScopes === undefined
+			? {}
+			: { allowedScopes: [...new Set(client.allowedScopes)] }),
+		...(client.defaultScopes === undefined
+			? {}
+			: { defaultScopes: [...new Set(client.defaultScopes)] }),
 		...(secret === null
 			? {}
 			: {

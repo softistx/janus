@@ -36,7 +36,7 @@ const oauth = createOAuthServer({
 
 - `keys` is **one store**: the one given to `accessTokens.keys` and to `tokenResponse`. The ID Token is signed with it and verified with the JWKS the server publishes from it.
 - `tokenResponse` is the `janus-oauth` hook. It cannot override the standard
-  token fields, and it adds nothing unless the granted scopes include `openid`, and nothing on a [token exchange](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/token-exchange.md#janus-oidc) answer, whatever its scopes (the answer's `scope` can include `openid` and still carry no `id_token`).
+  token fields, and it adds nothing unless the granted scopes include `openid`, and nothing on a [token exchange](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/token-exchange.md#janus-oidc) answer, whatever its scopes (the answer's `scope` can include `openid` and still carry no `id_token`), and nothing on a [client credentials](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/client-credentials.md) answer, which has no user.
 - `defaultResource` lets a client that sends no `resource` (most OpenID
   clients do not) get tokens for the userinfo resource.
 - The resource lists the scopes a client may ask for. `openid` is required.

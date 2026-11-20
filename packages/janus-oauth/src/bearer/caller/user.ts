@@ -1,6 +1,6 @@
 /** The callers of a user: an API key or an OAuth grant. */
 
-import type { OAuthPrincipal } from '../../server/authenticate';
+import type { OAuthUserPrincipal } from '../../server/authenticate';
 import type { OAuthAuthorizationDetail } from '../../server/authorization-details/types';
 import type { OAuthBound, OAuthTokenActor } from '../../store/types';
 
@@ -75,7 +75,7 @@ export const apiKeyCaller = (
 	};
 };
 
-export const oauthCaller = (principal: OAuthPrincipal): BearerCaller => ({
+export const oauthCaller = (principal: OAuthUserPrincipal): BearerCaller => ({
 	kind: 'oauth',
 	id: principal.grantId,
 	name: principal.clientName ?? principal.clientId,

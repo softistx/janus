@@ -12,6 +12,7 @@ import {
 import { assertOAuthStore } from '../store/methods';
 import type { OAuthStore } from '../store/types';
 import { resolveDetailTypes } from './authorization-details/options';
+import { resolveClientCredentials } from './client-credentials-options';
 import {
 	type DeviceContext,
 	type OAuthDeviceOptions,
@@ -103,6 +104,16 @@ export interface OAuthServerOptions {
 	/** Turns on the token exchange grant (RFC 8693): see `OAuthTokenExchangeOptions`. Clients still list the grant in `grantTypes`. */
 	readonly tokenExchange?: OAuthTokenExchangeOptions;
 	/**
+	 * Turns on the `client_credentials` grant (RFC 6749 §4.4): a confidential
+	 * client that lists the grant in `grantTypes` gets an access token of its
+	 * own (subject: its client id, no user, no refresh token), for the
+	 * resources that opt in (`resources[url].clientCredentials: true`; at least
+	 * one must). Default `false`:
+	 * the token endpoint answers `unsupported_grant_type` and the metadata
+	 * does not list the grant.
+	 */
+	readonly clientCredentials?: boolean;
+	/**
 	 * A listener, or a list, called with each `OAuthEvent` (grants, denials,
 	 * refresh reuse, client login failures, device decisions, exchanges,
 	 * registrations) after the write it reports. Sync or async; an error is
@@ -142,6 +153,8 @@ export interface ServerContext {
 	readonly dpop: DPoPContext | null;
 	/** The token exchange settings, or `false` when the grant is off. */
 	readonly tokenExchange: TokenExchangeContext | false;
+	/** Whether the `client_credentials` grant is on. */
+	readonly clientCredentials: boolean;
 	/** The event listeners, in order; empty for none. */
 	readonly events: readonly OAuthEventListener[];
 	readonly clock: Clock;
@@ -173,6 +186,9 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		}
 		resources.set(url, {
 			scopes: [...new Set(resource.scopes)],
+			...(resource.clientCredentials === true
+				? { clientCredentials: true }
+				: {}),
 			...(types === undefined ? {} : { authorizationDetails: types }),
 		});
 	}
@@ -219,6 +235,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		par: resolvePar(options, lifetimes, times.requestMs),
 		dpop: resolveDPoP(options),
 		tokenExchange: resolveTokenExchange(options),
+		clientCredentials: resolveClientCredentials(options, resources),
 		events: resolveOAuthEvents(options.events),
 		clock: options.clock ?? systemClock,
 	};

@@ -28,6 +28,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Device authorization: [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-device-authorization-grant), [`unsupported_grant_type`](#unsupported_grant_type-the-device-authorization-grant-is-not-enabled-on-this-server), [the store capability `TypeError`](#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization), [`expired_token` and `invalid_grant`](#expired_token-and-invalid_grant-on-a-device-poll), [`slow_down`](#slow_down-polled-too-fast-wait-n-seconds-between-polls), [`authorization_pending`](#authorization_pending-the-user-has-not-decided-yet), [`the user code is unknown`](#invalid_request-the-user-code-is-unknown-already-decided-or-lapsed), [the device endpoint's `authorization_details` refusals](#invalid_authorization_details-at-the-device-endpoint-authorization_details-is-longer-than-8192-bytes--authorization_details0type-is-not-offered-for-this-resource--is-not-one-this-client-may-use), [`a detail was not asked for` on `approveDevice`](#invalid_authorization_details-a-detail-was-not-asked-for-a-user-may-allow-fewer-details-never-more-or-other-ones-approvedevice), [`allow at least one scope or authorization detail` on `approveDevice`](#invalid_scope-allow-at-least-one-scope-or-authorization-detail-or-deny-the-request-approvedevice), the GraphQL `authorizationDetails` selection: [`… is longer than 8192 bytes`](#bad_user_input-authorizationdetails-is-longer-than-8192-bytes-approveoauthdevicerequest), [`… is nested deeper than 8 levels`](#bad_user_input-authorizationdetails-is-nested-deeper-than-8-levels-approveoauthdevicerequest), [`… writes a key twice in one object`](#bad_user_input-authorizationdetails-writes-a-key-twice-in-one-object-approveoauthdevicerequest), [`… holds a number outside the safe range`](#bad_user_input-authorizationdetails-holds-a-number-outside-the-safe-range-approveoauthdevicerequest), [`… is not valid JSON`](#bad_user_input-authorizationdetails-is-not-valid-json-approveoauthdevicerequest), [`… must be a non-empty JSON array`](#bad_user_input-authorizationdetails-must-be-a-non-empty-json-array-approveoauthdevicerequest), [`… holds more than 16 details`](#bad_user_input-authorizationdetails-holds-more-than-16-details-approveoauthdevicerequest), [`…[0] must be a JSON object`](#bad_user_input-authorizationdetails0-must-be-a-json-object-approveoauthdevicerequest), [`…[0].type must be a string of 1 to 64 characters`](#bad_user_input-authorizationdetails0type-must-be-a-string-of-1-to-64-characters-approveoauthdevicerequest), [the `authorizeDevice` store `TypeError`](#typeerror-authorizedevice-the-store-class-did-not-keep-the-authorizationdetails-of-a-device-authorization-), [`approveDevice: freshWithin is set …`](#typeerror-approvedevice-freshwithin-is-set-so-pass-the-authenticated-that-consent-or-authauthenticate-answered-not-a-bare-user)
 - Token exchange: [`unsupported_grant_type`](#unsupported_grant_type-the-token-exchange-grant-is-not-enabled-on-this-server), [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-token-exchange-grant), [a public client](#invalid_client-client-authentication-is-required-only-a-confidential-client-client_secret_basic-may-do-this), [`access_denied`](#access_denied-the-token-exchange-policy-refused-this-exchange), [the policy's answer](#typeerror-tokenexchangepolicy-must-answer--mode-delegation--impersonation-scopes--or-null), [`tokenExchange.policy must be a function`](#typeerror-createoauthserver-tokenexchangepolicy-must-be-a-function), [`createClient: …`](#typeerror-createclient-the-token-exchange-grant-needs-a-confidential-client-tokenendpointauthmethod-client_secret_basic--createclient-granttypes-lists-the-token-exchange-grant-which-needs-the-server-to-offer-it-the-tokenexchange-option-of-createoauthserver), [registration refuses the URN](#invalid_client_metadata-grant_types-the-token-exchange-grant-is-not-offered-to-dynamically-registered-clients), [the token pair](#invalid_request-subject_token-is-required--subject_token_type-is-given-without-subject_token--subject_token-is-given-without-subject_token_type--subject_token_type-must-be-urnietfparamsoauthtoken-typeaccess_token), [`requested_token_type`](#invalid_request-requested_token_type-must-be-urnietfparamsoauthtoken-typeaccess_token), [an unknown subject or actor token](#invalid_grant-the-subject-token-is-unknown-expired-or-revoked--the-actor-token-is-unknown-expired-or-revoked), [already delegated](#invalid_grant-the-subject-token-is-already-delegated-it-cannot-be-exchanged-again--the-actor-token-is-already-delegated-it-cannot-act-again), [an exchanged token as subject or actor](#invalid_grant-the-subject-token-was-itself-exchanged-it-cannot-be-exchanged-again--the-actor-token-was-itself-exchanged-it-cannot-act), [the client revoked mid-exchange](#invalid_grant-the-exchanging-client-was-deleted-or-lost-the-token-exchange-grant), [another client's actor token](#invalid_grant-the-actor-token-was-not-issued-to-the-exchanging-client), [a bound token with no proof](#invalid_grant-the-subject-token-is-bound-to-a-dpop-key-send-a-proof-of-that-key-and-the-actor-token-), [the proof's key](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-subject-token-is-bound-to-and-the-actor-token-), [`the subject token has lapsed`](#invalid_grant-the-subject-token-has-lapsed), [`scope asks for more`](#invalid_scope-scope-asks-for-more-than-the-subject-token-holds), [no scope left](#invalid_scope-no-scope-is-left-the-target-resource-offers-none-of-what-the-subject-token-holds-and-the-request-asks-for--the-policy-allows-none-of-the-requested-scopes), [`invalid_target`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for--resource-and-audience-name-different-targets), [`authorization_details` sent](#invalid_request-authorization_details-is-not-accepted-at-token-exchange-the-new-token-inherits-the-subject-tokens-narrowed-by-the-policy), [a detail the policy widens](#typeerror-tokenexchangepolicy-answered-an-authorization-detail-the-exchange-does-not-hold-it-can-only-narrow), [a policy's non-list details](#typeerror-tokenexchangepolicy-answered-authorizationdetails-that-is-not-a-list-of-objects)
 - Pushed authorization requests: [`invalid_request_uri`](#invalid_request_uri-request_uri-is-unknown-already-used-or-lapsed), [`pushed authorization request required`](#invalid_request-pushed-authorization-request-required), [`this server does not offer`](#invalid_request-this-client-requires-pushed-authorization-requests-which-this-server-does-not-offer), [`lifetimes.pushedRequest`](#typeerror-createoauthserver-lifetimespushedrequest-must-not-be-longer-than-lifetimesrequest), [`createClient: requirePushedAuthorizationRequests`](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)
+- Client credentials: [`unsupported_grant_type`](#unsupported_grant_type-the-client_credentials-grant-is-not-enabled-on-this-server), [`invalid_client`](#invalid_client-client-authentication-failed-on-the-client-credentials-grant), [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-client-credentials-grant), [`invalid_scope`](#invalid_scope-on-the-client-credentials-grant), [`invalid_target`](#invalid_target-on-the-client-credentials-grant), [`authorization_details`](#invalid_request-authorization_details-is-not-accepted-by-the-client_credentials-grant), [`invalid_dpop_proof`](#invalid_dpop_proof-on-the-client-credentials-grant), [a client-only subject token](#invalid_grant-the-subject-token-belongs-to-a-client-not-a-user-it-cannot-be-exchanged), [the wiring `TypeError`s](#typeerror-client-credentials-wiring), [registration refuses the grant](#invalid_client_metadata-grant_types-the-client_credentials-grant-is-not-offered-to-dynamically-registered-clients), [upgrading](#upgrading-to-the-client_credentials-grant)
 - DPoP: [`this server / client requires DPoP-bound access tokens`](#invalid_dpop_proof-this-server-requires-dpop-bound-access-tokens-send-a-dpop-proof--this-client-requires-dpop-bound-access-tokens-send-a-dpop-proof), [the proof's shape and limits](#dpop), [`the proof is too old`](#invalid_dpop_proof-the-proof-is-too-old--the-proof-is-from-the-future), [`htm` / `htu`](#invalid_dpop_proof-htm-does-not-match--htu-does-not-match), [`the proof was already used`](#invalid_dpop_proof-the-proof-was-already-used), [the key a code or refresh token is bound to](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-authorization-request-announced), [`use_dpop_nonce`](#use_dpop_nonce-the-proof-needs-the-current-nonce), [a 401 `DPoP` challenge at a resource](#401-dpop-errorinvalid_token-at-a-resource), [the wiring `TypeError`s](#typeerror-createoauthserver-dpop-needs-dpopreplay-creatememorydpopreplaycache-for-a-single-instance-or-the-mongo-cache-of-janus-oauth-mongo-unless-dpopnonce-is-set)
 - Events: [`events must be a function`](#typeerror-createoauthserver-events-must-be-a-function-that-takes-an-oauth-event-or-an-array-of-them), [`OAUTH_EVENT_FAILED`](#process-warning-oauth_event_failed-the-events-listener-failed-on-type-id)
 - Consent: [`deny: … is not an authorization error`](#typeerror-deny-error-is-not-an-authorization-error), [`allow at least one scope`](#invalid_scope-allow-at-least-one-scope-or-deny-the-request), [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
@@ -302,16 +303,16 @@ proxy does not rewrite or strip the header.
 **When:** `oauth.createClient()` with a name that is empty or has control or
 bidirectional characters, no redirect URI (required only when `grantTypes` is unset or includes `authorization_code`: a device-only client may pass `redirectUris: []`), a redirect URI the rules refuse
 (`http:` outside localhost, a fragment, …), or a `tokenEndpointAuthMethod` other
-than `none` or `client_secret_basic`, or a `grantTypes` list with none of `authorization_code`, the device URN and the token-exchange URN (`[]`, `['refresh_token']`: such a client could use no grant). The messages: `createClient: name is
+than `none` or `client_secret_basic`, or a `grantTypes` list with none of `authorization_code`, the device URN, the token-exchange URN and `client_credentials` (`[]`, `['refresh_token']`: such a client could use no grant). The messages: `createClient: name is
 required`, `createClient: redirectUris needs at least one URI`,
 `createClient: tokenEndpointAuthMethod must be none or client_secret_basic` and
-`createClient: grantTypes must hold authorization_code or urn:ietf:params:oauth:grant-type:device_code or urn:ietf:params:oauth:grant-type:token-exchange, else the client can use no grant (refresh_token alone, or [], is inert)` and `createClient: requirePushedAuthorizationRequests must be a boolean` ([entry](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)).
+`createClient: grantTypes must hold authorization_code or urn:ietf:params:oauth:grant-type:device_code or urn:ietf:params:oauth:grant-type:token-exchange or client_credentials, else the client can use no grant (refresh_token alone, or [], is inert)` and `createClient: requirePushedAuthorizationRequests must be a boolean` ([entry](#typeerror-createclient-requirepushedauthorizationrequests-must-be-a-boolean)).
 
 **Why:** the input comes from your code, so it is a `TypeError`; the same
 problems from a registration request are `invalid_client_metadata` /
 `invalid_redirect_uri`.
 
-**Fix:** pass a short plain-text `name`, `https:` (or loopback) `redirectUris` and, for `grantTypes`, `authorization_code`, the device URN or the token-exchange URN (with `refresh_token` beside it for a client that refreshes).
+**Fix:** pass a short plain-text `name`, `https:` (or loopback) `redirectUris` and, for `grantTypes`, `authorization_code`, the device URN, the token-exchange URN or `client_credentials` (with `refresh_token` beside it for a client that refreshes).
 
 ### `invalid_client`: `the caller is not allowed to introspect tokens`
 
@@ -370,7 +371,7 @@ registration: {
 
 ### `invalid_client_metadata`
 
-**When:** `POST /register` with a body that is not `application/json` (`the body must be application/json`), is not valid JSON (`the body is not valid JSON`), is not an object (`the registration request must be a JSON object`), or asks for something this server does not offer (a `token_endpoint_auth_method` other than `none` or `client_secret_basic`, another grant type). More descriptions: `grant_types may only hold authorization_code and refresh_token`, `grant_types: the token exchange grant is not offered to dynamically registered clients` ([entry](#invalid_client_metadata-grant_types-the-token-exchange-grant-is-not-offered-to-dynamically-registered-clients)), `response_types may only hold code`, and for `client_name`: `client_name must be a string`, `client_name must not contain control characters`, `client_name must not contain bidirectional controls` (U+202A to U+202E, U+2066 to U+2069), `client_name is longer than 100 characters`.
+**When:** `POST /register` with a body that is not `application/json` (`the body must be application/json`), is not valid JSON (`the body is not valid JSON`), is not an object (`the registration request must be a JSON object`), or asks for something this server does not offer (a `token_endpoint_auth_method` other than `none` or `client_secret_basic`, another grant type). More descriptions: `grant_types may only hold authorization_code and refresh_token`, `grant_types: the token exchange grant is not offered to dynamically registered clients` ([entry](#invalid_client_metadata-grant_types-the-token-exchange-grant-is-not-offered-to-dynamically-registered-clients)), `grant_types: the client_credentials grant is not offered to dynamically registered clients` ([entry](#invalid_client_metadata-grant_types-the-client_credentials-grant-is-not-offered-to-dynamically-registered-clients)), `response_types may only hold code`, and for `client_name`: `client_name must be a string`, `client_name must not contain control characters`, `client_name must not contain bidirectional controls` (U+202A to U+202E, U+2066 to U+2069), `client_name is longer than 100 characters`.
 
 **Why:** only public (`none`) and `client_secret_basic` clients using `authorization_code` and `refresh_token` are registered.
 
@@ -1233,6 +1234,136 @@ await store.upsertClient({ ...client, grantTypes: [...(client.grantTypes ?? []),
 **When:** the exchange with a `resource` or `audience` that is not a key of `resources`, or two that differ.
 **Why:** the target is one configured resource; `audience` is accepted only as the URL of one.
 **Fix:** send `resource` equal to a key of `resources` and drop `audience` (or send the same value); omit both to keep the subject token's resource.
+
+## Client credentials
+
+The grant's guide is [Client credentials](guide/client-credentials.md).
+
+### `unsupported_grant_type`: `the client_credentials grant is not enabled on this server`
+
+**When:** a `/token` request with `grant_type=client_credentials`.
+**Why:** `clientCredentials` is not set on `createOAuthServer`, so the grant is off and the metadata does not list it.
+**Fix:** `createOAuthServer({ …, clientCredentials: true })`, and list the grant on the client (next entries).
+
+### `invalid_client`: `client authentication failed` on the client credentials grant
+
+**When:** the request has no Basic header, a wrong secret, an unknown client id, or the client is public.
+**Why:** the grant is for confidential clients only, and this package authenticates them with `client_secret_basic` alone (`client_secret_post` and `private_key_jwt` are not supported). A public client (`tokenEndpointAuthMethod: 'none'`) is refused even when its record lists the grant.
+**Fix:** create the client as confidential and send `Authorization: Basic base64(client_id:client_secret)`:
+
+```ts
+import { CLIENT_CREDENTIALS_GRANT } from '@softistx/janus-oauth';
+
+const { client, clientSecret } = await oauth.createClient({
+	name: 'Nightly sync',
+	redirectUris: [],
+	tokenEndpointAuthMethod: 'client_secret_basic',
+	grantTypes: [CLIENT_CREDENTIALS_GRANT],
+	allowedScopes: ['read'],
+});
+```
+
+### `unauthorized_client`: `this client is not registered for the client credentials grant`
+
+**When:** the request, with a valid confidential client.
+**Why:** a client takes the grant only by listing `client_credentials` in its `grantTypes`; it is never implied, not even by an absent list.
+**Fix:**
+
+```ts
+import { CLIENT_CREDENTIALS_GRANT } from '@softistx/janus-oauth';
+
+await store.upsertClient({
+	...client,
+	grantTypes: [...(client.grantTypes ?? []), CLIENT_CREDENTIALS_GRANT],
+	allowedScopes: ['read'],
+	defaultScopes: ['read'],
+});
+```
+
+### `invalid_scope` on the client credentials grant
+
+**When:** the request, with a registered client. The descriptions:
+
+- `scope names no scope`: `scope=` is empty or only spaces.
+- `scope names a scope the resource does not offer`: a scope is not in `resources[url].scopes` of the resource the token is for.
+- `no scope is left: this client may not ask for them`: none of the asked scopes is in the client's `allowedScopes` (a client with no `allowedScopes` can ask for none).
+- `scope is required: this client has no default scope the resource offers`: the request sent no `scope`, and the client has no `defaultScopes` the resource offers.
+
+**Why:** the token holds the asked scopes (or the client's `defaultScopes`) that the client may ask for and the resource offers; the rest are dropped, and an empty result is refused.
+**Fix:** ask for scopes the client may have, or widen the client:
+
+```ts
+await store.upsertClient({ ...client, allowedScopes: ['read', 'write'], defaultScopes: ['read'] });
+```
+
+### `invalid_target` on the client credentials grant
+
+**When:** the request names a `resource` the server does not serve, or names none and the server has no `defaultResource`.
+**Why:** the token's audience is `resource` (RFC 8707) or `defaultResource`.
+**Why (opt-in):** a resource serves the grant only with `resources[url].clientCredentials: true`; `defaultResource` must opt in too. Every other resource answers `invalid_target`, so a token issued for a user-facing API is never reachable by a machine client.
+**Fix:** see [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for) and [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707): send a `resource` that is a key of `resources`, or set `defaultResource`.
+
+### `invalid_request`: `authorization_details is not accepted by the client_credentials grant`
+
+**When:** the request carries `authorization_details`.
+**Why:** a client-only token holds no authorization details.
+**Fix:** drop the parameter; use scopes.
+
+### `invalid_dpop_proof` on the client credentials grant
+
+**When:** a client created with `dpopBoundAccessTokens: true` (or a server with `dpop: { required: true }`) asks for a token without a DPoP proof.
+**Why:** the token must be bound to a proof key.
+**Fix:** send the proof as the trailing argument of `oauth.exchange` (the `DPoP` header at `/token`). The messages and the other proof refusals are under [DPoP](#dpop).
+
+### `invalid_grant`: `the subject token belongs to a client, not a user: it cannot be exchanged`
+
+**When:** a token exchange whose `subject_token` came from the `client_credentials` grant.
+**Why:** an exchange acts for a user; a client-only token has none.
+**Fix:** exchange a user's token. A service that needs a narrower token of its own asks for it at the client credentials grant, with fewer scopes.
+
+### `TypeError`: client credentials wiring
+
+**When:** `createOAuthServer()` or `oauth.createClient()`.
+**Why / Fix:** the messages, each with its fix:
+
+- `createOAuthServer: clientCredentials must be a boolean`: pass `true` or `false`.
+- `createOAuthServer: clientCredentials needs a resource that opts in (resources[url].clientCredentials: true)…`: set `clientCredentials: true` on at least one resource (and on `defaultResource`'s entry if you rely on it).
+- `createClient: grantTypes lists the client_credentials grant, which needs the server to offer it (the clientCredentials option of createOAuthServer)`: set `clientCredentials: true` on the server that creates the client.
+- `createClient: the client_credentials grant needs a confidential client (tokenEndpointAuthMethod: client_secret_basic)`: set `tokenEndpointAuthMethod: 'client_secret_basic'`.
+- `createClient: allowedScopes and defaultScopes are for the client_credentials grant: list it in grantTypes`: add `CLIENT_CREDENTIALS_GRANT` to `grantTypes`, or drop the two lists.
+- `createClient: allowedScopes must be a list of scopes (non-empty strings with no space)` (the same for `defaultScopes`): one string per scope.
+- `createClient: defaultScopes must be within allowedScopes`: every default is also allowed.
+
+### `invalid_client_metadata`: `grant_types: the client_credentials grant is not offered to dynamically registered clients`
+
+**When:** `POST /register` with `client_credentials` in `grant_types`; a client metadata document is refused with `grant_types: the client_credentials grant is not offered to clients known by a metadata document` (the `grant_types` member).
+**Why:** a machine client holds a secret and a scope ceiling that only you decide; registration over HTTP never grants it.
+**Fix:** create the client with `oauth.createClient()` from your own code.
+
+### Upgrading to the client_credentials grant
+
+**When:** you bump `@softistx/janus-oauth` to the version that adds the grant.
+**Why:** the release is a minor on 0.x and carries type changes:
+
+- `OAuthServer.clientCredentials` is a new required member: a hand-built `OAuthServer` double must add it.
+- `OAuthClientGrantType` gains `'client_credentials'` and `OAuthEventType` gains `'oauth.token.issued'`: an exhaustive `switch` over either needs the new case.
+- `OAuthPrincipal` is now a union on `subjectType` (`OAuthUserPrincipal | OAuthClientPrincipal`). `authenticate` and `authenticateRequest` still return user principals unless you pass `{ clientCredentials: true }`; a client-only token is `invalid_token` otherwise.
+- `bearerCaller` returns a `ClientCredentialsCaller` (`kind: 'client'`, `userId: null`) only with `clientCredentials: true`; otherwise a client-only token is a 401 `invalid_token`.
+- The store conformance suite has two new cases: `clients.credentialScopesRoundTrip` (round-trip `allowedScopes` and `defaultScopes`) and `grants.reopenRevoked` (`upsertGrant` clears `revokedAt`).
+- Nothing changes for a server that leaves `clientCredentials` unset.
+
+**Fix:**
+
+```ts
+const oauth = createOAuthServer({
+	// …
+	clientCredentials: true,
+	resources: { [api]: { scopes, clientCredentials: true } },
+});
+const caller = await bearerCaller({ oauth, clientCredentials: true })(request);
+```
+
+Revoking a client-only grant (`revokeForClient`) does not cut the client off: it asks for a new token at once. Delete the client, drop `client_credentials` from its `grantTypes`, or rotate its secret.
 
 ## DPoP
 

@@ -36,6 +36,15 @@ export interface OAuthResource {
 	 * still lists the types it may use (`authorizationDetailsTypes`).
 	 */
 	readonly authorizationDetails?: OAuthAuthorizationDetailTypes;
+	/**
+	 * Opts this resource in to the `client_credentials` grant (needs the
+	 * server's `clientCredentials` option): a client-only token is issued for
+	 * it, and the API behind it accepts such tokens (`bearerCaller`'s and
+	 * `authenticate`'s `clientCredentials: true`). Default `false`: the grant
+	 * is `invalid_target` for a resource that did not opt in, and
+	 * `defaultResource` must opt in to serve as the default of this grant.
+	 */
+	readonly clientCredentials?: boolean;
 }
 
 export interface OAuthLifetimes {

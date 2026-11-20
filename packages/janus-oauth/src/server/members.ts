@@ -76,6 +76,7 @@ export function registrationMembers(
 					now: ctx.clock.now(),
 					dpop: ctx.dpop !== null,
 					tokenExchange: ctx.tokenExchange !== false,
+					clientCredentials: ctx.clientCredentials,
 					authorizationDetailsTypes: supportedDetailTypes(
 						ctx.resources.values(),
 					),

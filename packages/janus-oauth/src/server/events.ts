@@ -26,6 +26,9 @@ import type { ServerContext } from './options';
  * - `oauth.token.exchanged` — by the token exchange grant (RFC 8693), once the
  *   new token is stored. `userId` is the subject's. `data`: `grantId`,
  *   `resource`, `mode` (`'delegation'` or `'impersonation'`), `scopes`;
+ * - `oauth.token.issued` — by the `client_credentials` grant (RFC 6749 §4.4),
+ *   once the client-only token is stored. It has **no `userId`**: the token
+ *   has no user. `data`: `grantId`, `resource`, `scopes`;
  * - `oauth.client.registered` — by `createClient` and dynamic registration.
  *   `data`: `via` (`'createClient'` or `'dynamic'`), `name`.
  */
@@ -37,6 +40,7 @@ export type OAuthEventType =
 	| 'oauth.client.loginFailed'
 	| 'oauth.device.decided'
 	| 'oauth.token.exchanged'
+	| 'oauth.token.issued'
 	| 'oauth.client.registered';
 
 /**

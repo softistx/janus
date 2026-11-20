@@ -1,6 +1,6 @@
 /** What a client metadata document must say, checked. */
 
-import { TOKEN_EXCHANGE_GRANT } from '../store/types';
+import { CLIENT_CREDENTIALS_GRANT, TOKEN_EXCHANGE_GRANT } from '../store/types';
 import { clientName } from './client-name';
 import { ClientMetadataError } from './errors';
 import { redirectUriProblem } from './redirect-uri';
@@ -53,6 +53,14 @@ export function describeDocument(
 	) {
 		throw fail(
 			'grant_types: the token exchange grant is not offered to clients known by a metadata document',
+		);
+	}
+	if (
+		Array.isArray(body.grant_types) &&
+		body.grant_types.includes(CLIENT_CREDENTIALS_GRANT)
+	) {
+		throw fail(
+			'grant_types: the client_credentials grant is not offered to clients known by a metadata document',
 		);
 	}
 	if (body.authorization_details_types !== undefined) {

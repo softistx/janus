@@ -1,5 +1,10 @@
 import { publicJwks } from '../keys/jwks';
-import { authenticate, authenticateRequest } from './authenticate';
+import {
+	authenticate,
+	authenticateRequest,
+	type OAuthAuthenticateInput,
+	type OAuthAuthenticateOptions,
+} from './authenticate';
 import { supportedDetailTypes } from './authorization-details/options';
 import { authorize, request } from './authorize';
 import { approve, deny } from './decide';
@@ -49,6 +54,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 		deny: (id, options) => deny(ctx, id, options),
 		deviceAuthorization: ctx.device !== null,
 		tokenExchange: ctx.tokenExchange !== false,
+		clientCredentials: ctx.clientCredentials,
 		pushedAuthorizationRequests:
 			ctx.par === null ? false : { required: ctx.par.required },
 		dpop:
@@ -64,10 +70,24 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 				? undefined
 				: () => publicJwks(signingKeys, ctx.clock.now()),
 		grants: createGrants(ctx),
-		authenticate: (httpRequest, authOptions) =>
-			authenticate(ctx, httpRequest, authOptions),
-		authenticateRequest: (httpRequest, authOptions) =>
-			authenticateRequest(ctx, httpRequest, authOptions),
+		authenticate: ((
+			httpRequest: OAuthAuthenticateInput,
+			authOptions: OAuthAuthenticateOptions,
+		) =>
+			authenticate(
+				ctx,
+				httpRequest,
+				authOptions,
+			)) as OAuthServer['authenticate'],
+		authenticateRequest: ((
+			httpRequest: OAuthAuthenticateInput,
+			authOptions: OAuthAuthenticateOptions,
+		) =>
+			authenticateRequest(
+				ctx,
+				httpRequest,
+				authOptions,
+			)) as OAuthServer['authenticateRequest'],
 	};
 }
 

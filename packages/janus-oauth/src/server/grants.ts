@@ -108,7 +108,12 @@ export interface OAuthGrants {
 		clientId: string,
 		options?: OAuthPageOptions,
 	): Promise<OAuthPage<OAuthClientGrantView>>;
-	/** **Admin side.** Revokes every standing grant of a client and the tokens they opened; answers how many grants. */
+	/**
+	 * **Admin side.** Revokes every standing grant of a client and the tokens they opened; answers how many grants.
+	 *
+	 * Revoking a `client_credentials` grant does not cut the client off: its next token request opens a new
+	 * grant. Delete the client, drop `client_credentials` from its `grantTypes` or rotate its secret instead.
+	 */
 	revokeForClient(clientId: string): Promise<number>;
 }
 

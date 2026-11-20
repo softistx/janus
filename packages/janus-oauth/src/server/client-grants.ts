@@ -1,10 +1,14 @@
 /** Which grant types a client may use at the token and authorization endpoints. */
 
 import type { OAuthClientGrantType, OAuthClientRecord } from '../store/types';
-import { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from '../store/types';
+import {
+	CLIENT_CREDENTIALS_GRANT,
+	DEVICE_GRANT,
+	TOKEN_EXCHANGE_GRANT,
+} from '../store/types';
 import type { Fail } from './errors';
 
-/** What a client with no `grantTypes` list may use: the two browser grants. The device and token exchange grants are never implied. */
+/** What a client with no `grantTypes` list may use: the two browser grants. The device, token exchange and client credentials grants are never implied. */
 export const DEFAULT_CLIENT_GRANTS: readonly OAuthClientGrantType[] = [
 	'authorization_code',
 	'refresh_token',
@@ -15,6 +19,7 @@ const GRANT_NAMES: ReadonlyMap<OAuthClientGrantType, string> = new Map([
 	['refresh_token', 'refresh token'],
 	[DEVICE_GRANT, 'device authorization'],
 	[TOKEN_EXCHANGE_GRANT, 'token exchange'],
+	[CLIENT_CREDENTIALS_GRANT, 'client credentials'],
 ]);
 
 /** The grant types a client may use: its list, or the default when it has none. */

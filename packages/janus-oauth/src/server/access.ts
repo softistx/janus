@@ -2,8 +2,14 @@
 
 import { looksLikeJwt, verifyAccessToken } from '../jwt/verify';
 import { hashOAuthSecret } from '../secrets';
-import type { OAuthAccessTokenRecord, OAuthGrantRecord } from '../store/types';
+import {
+	CLIENT_CREDENTIALS_GRANT,
+	type OAuthAccessTokenRecord,
+	type OAuthGrantRecord,
+} from '../store/types';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
+import { clientGrantTypes } from './client-grants';
+import { subjectTypeOf } from './client-subject';
 import type { ServerContext } from './options';
 import { standingDetails } from './standing';
 
@@ -20,8 +26,31 @@ export interface ResolvedAccessToken {
 }
 
 /**
+ * A client-only token has no user: its client stands for it. It lives only
+ * while the client is stored, still lists the `client_credentials` grant and
+ * still allows each scope the token holds (deleting the client, dropping the
+ * grant or narrowing its scopes cuts the tokens it already holds).
+ */
+async function clientStillIssues(
+	ctx: ServerContext,
+	token: OAuthAccessTokenRecord,
+): Promise<boolean> {
+	const client = await ctx.store.findClient(token.clientId);
+	if (
+		client === null ||
+		!clientGrantTypes(client).includes(CLIENT_CREDENTIALS_GRANT)
+	) {
+		return false;
+	}
+	const allowed = client.allowedScopes ?? [];
+	return token.scopes.every((s) => allowed.includes(s));
+}
+
+/**
  * The live record of an access token, or `null` when it is unknown, lapsed,
- * revoked, its user is gone or deactivated, or its grant is revoked or allows
+ * revoked, its user is gone or deactivated (for a client-only token: its
+ * client is gone, lost the `client_credentials` grant or no longer allows its
+ * scopes), or its grant is revoked or allows
  * none of its scopes and none of its authorization details (either kind
  * keeps it live). A JWT access token (the server issues them) is verified
  * first, then looked up by its hash like an opaque one, so a revocation
@@ -47,8 +76,12 @@ export async function resolveAccessToken(
 	if (token === null || token.revokedAt !== null || token.expiresAt <= now) {
 		return null;
 	}
-	const user = await ctx.auth.findUser(token.userId);
-	if (user === null || !user.active) return null;
+	if (subjectTypeOf(token) === 'user') {
+		const user = await ctx.auth.findUser(token.userId);
+		if (user === null || !user.active) return null;
+	} else if (!(await clientStillIssues(ctx, token))) {
+		return null;
+	}
 	// A later, narrower consent shrinks the grant: a token never carries more than it allows.
 	const grant = await ctx.store.findGrant(token.grantId);
 	if (grant === null || grant.revokedAt !== null) return null;

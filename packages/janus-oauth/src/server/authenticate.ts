@@ -4,14 +4,14 @@ import type { OAuthBound, OAuthTokenActor } from '../store/types';
 import { resolveAccessToken } from './access';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { boundOf } from './bound';
+import { subjectTypeOf } from './client-subject';
 import { type OAuthRefusal, resourceProofJkt } from './dpop/resource';
 import type { ServerContext } from './options';
 
 export type { OAuthRefusal } from './dpop/resource';
 
-/** What a valid token answers. */
-export interface OAuthPrincipal {
-	readonly userId: string;
+/** What every valid token answers, whoever it is about. */
+interface OAuthPrincipalBase {
 	readonly clientId: string;
 	/** The client's name, read on each call; `null` when the client is no longer stored. */
 	readonly clientName: string | null;
@@ -35,6 +35,13 @@ export interface OAuthPrincipal {
 	 * proof this call verified; `null` for a plain bearer token.
 	 */
 	readonly jkt: string | null;
+}
+
+/** A token a user's consent opened: the user is `userId`. */
+export interface OAuthUserPrincipal extends OAuthPrincipalBase {
+	/** Absent for a user's token (the only one `authenticate` answers without `clientCredentials: true`). */
+	readonly subjectType?: 'user';
+	readonly userId: string;
 	/**
 	 * Who acts for the user (RFC 8693 delegation), read from the stored token:
 	 * absent for a token the user's own client holds. The user is still
@@ -43,9 +50,28 @@ export interface OAuthPrincipal {
 	readonly actor?: OAuthTokenActor;
 }
 
+/**
+ * A client-only token (the `client_credentials` grant, RFC 6749 §4.4): the
+ * client acts for itself, there is no user and no `userId`. Only answered
+ * when `authenticate` is called with `clientCredentials: true`.
+ */
+export interface OAuthClientPrincipal extends OAuthPrincipalBase {
+	readonly subjectType: 'client';
+}
+
+/** What a valid token answers: narrow on `subjectType` (`'client'` has no `userId`). */
+export type OAuthPrincipal = OAuthUserPrincipal | OAuthClientPrincipal;
+
 export interface OAuthAuthenticateOptions {
 	/** The resource this API is: a token for another resource is refused. */
 	readonly resource: string;
+	/**
+	 * Opts in to client-only tokens (the `client_credentials` grant): the API
+	 * accepts them and the principal may be an {@link OAuthClientPrincipal}.
+	 * Default `false`: such a token is refused `invalid_token`, as an API that
+	 * only knows users must never take a machine's token for one.
+	 */
+	readonly clientCredentials?: boolean;
 }
 
 /**
@@ -68,6 +94,16 @@ export type OAuthAuthentication =
 	| { readonly ok: OAuthPrincipal }
 	| { readonly refused: OAuthRefusal };
 
+/** The answer of `authenticateRequest` without `clientCredentials: true`: only a user's principal. */
+export type OAuthUserAuthentication =
+	| { readonly ok: OAuthUserPrincipal }
+	| { readonly refused: OAuthRefusal };
+
+/** The options that opt in to client-only tokens. */
+export type OAuthClientAuthenticateOptions = OAuthAuthenticateOptions & {
+	readonly clientCredentials: true;
+};
+
 const CREDENTIALS = /^(Bearer|DPoP) ([A-Za-z0-9\-._~+/]+=*)$/i;
 
 const refuse = (
@@ -85,6 +121,8 @@ const refuse = (
  *   and none of its authorization details
  *   (the grant is looked up on each call; a JWT access token must also carry
  *   a signature of a key still published): `invalid_token`;
+ * - a client-only token (`client_credentials`) unless `options.clientCredentials`
+ *   is `true`: `invalid_token`;
  * - a DPoP-bound token sent as `Bearer`, or an unbound one as `DPoP`:
  *   `invalid_token` with the `DPoP` scheme;
  * - a bound token with a missing, several or bad proof (`ath`, method, URL,
@@ -93,6 +131,16 @@ const refuse = (
  *
  * **A store outage rejects**: answer 503, never 401.
  */
+export async function authenticateRequest(
+	ctx: ServerContext,
+	request: OAuthAuthenticateInput,
+	options: OAuthClientAuthenticateOptions,
+): Promise<OAuthAuthentication>;
+export async function authenticateRequest(
+	ctx: ServerContext,
+	request: OAuthAuthenticateInput,
+	options: OAuthAuthenticateOptions,
+): Promise<OAuthUserAuthentication>;
 export async function authenticateRequest(
 	ctx: ServerContext,
 	request: OAuthAuthenticateInput,
@@ -114,6 +162,10 @@ export async function authenticateRequest(
 	if (found === null || found.token.resource !== options.resource) {
 		return refuse(sent, 'invalid_token');
 	}
+	const subjectType = subjectTypeOf(found.token);
+	if (subjectType === 'client' && options.clientCredentials !== true) {
+		return refuse(sent, 'invalid_token');
+	}
 	const jkt = found.token.jkt ?? null;
 	// RFC 9449 §7.1: a bound token is never honoured as a bearer; D9.
 	if ((jkt === null) !== (sent === 'Bearer'))
@@ -128,16 +180,22 @@ export async function authenticateRequest(
 		if (proof.jkt !== jkt) return refuse('DPoP', 'invalid_token');
 	}
 	const client = await ctx.store.findClient(found.token.clientId);
+	const base = {
+		clientId: found.token.clientId,
+		clientName: client?.name ?? null,
+		grantId: found.token.grantId,
+		scopes: found.scopes,
+		authorizationDetails: structuredClone([...found.authorizationDetails]),
+		bound: boundOf(found.grant),
+		jkt,
+	};
+	if (subjectType === 'client') {
+		return { ok: { ...base, subjectType: 'client' } };
+	}
 	return {
 		ok: {
+			...base,
 			userId: found.token.userId,
-			clientId: found.token.clientId,
-			clientName: client?.name ?? null,
-			grantId: found.token.grantId,
-			scopes: found.scopes,
-			authorizationDetails: structuredClone([...found.authorizationDetails]),
-			bound: boundOf(found.grant),
-			jkt,
 			...(found.token.actor === undefined
 				? {}
 				: { actor: { ...found.token.actor } }),
@@ -151,6 +209,16 @@ export async function authenticateRequest(
  * `authenticateRequest` to answer the right challenge. **A store outage
  * rejects**: answer 503, never 401.
  */
+export async function authenticate(
+	ctx: ServerContext,
+	request: OAuthAuthenticateInput,
+	options: OAuthClientAuthenticateOptions,
+): Promise<OAuthPrincipal | null>;
+export async function authenticate(
+	ctx: ServerContext,
+	request: OAuthAuthenticateInput,
+	options: OAuthAuthenticateOptions,
+): Promise<OAuthUserPrincipal | null>;
 export async function authenticate(
 	ctx: ServerContext,
 	request: OAuthAuthenticateInput,

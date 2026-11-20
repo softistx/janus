@@ -100,6 +100,20 @@ const oauth = createOAuthServer({
   JWT, and the answer stays the fixed RFC 7662 fields. A resource server that
   needs the claims reads the verified JWT.
 
+## Client tokens (`client_credentials`)
+
+A token from the [client credentials grant](client-credentials.md) has `sub` and `client_id` both equal to the client id, `aud` the resource and no `act`. The `claims` hook sees `subjectType: 'client'` (absent for a user token), so it can add claims for a service and none for a user:
+
+```ts
+accessTokens: {
+	format: 'jwt',
+	keys,
+	claims: (context) => (context.subjectType === 'client' ? { kind: 'service' } : { kind: 'user' }),
+},
+```
+
+Introspection answers `sub` the client id.
+
 ## Delegated tokens (`act`)
 
 A token minted by a [token exchange](token-exchange.md) in `delegation` mode carries the RFC 8693 `act` claim beside the usual ones: `act: { sub, client_id }`, the actor and the client it acts through. `sub` stays the user. `impersonation` and every other token have no `act`. Because the claim is reserved, the `claims` hook cannot add or change it.

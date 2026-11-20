@@ -216,4 +216,25 @@ export const listingCases: readonly OAuthStoreCase[] = [
 			);
 		},
 	},
+	{
+		id: 'grants.reopenRevoked',
+		group: 'grants',
+		name: 'upsertGrant re-opens a revoked grant: same id, revokedAt cleared',
+		async run({ store }) {
+			const grant = grantOf({ id: mintId(T0) });
+			await store.upsertGrant(grant);
+			await store.revokeGrant(grant.id, at(10));
+			equal((await store.findGrant(grant.id))?.revokedAt, at(10), 'revoked');
+			const reopened = await store.upsertGrant(
+				grantOf({ id: mintId(T0 + 1), scopes: grant.scopes }),
+			);
+			equal(reopened.id, grant.id, 'the grant keeps its id');
+			equal(reopened.revokedAt, null, 'the answer is standing');
+			equal(
+				(await store.findGrant(grant.id))?.revokedAt,
+				null,
+				'revokedAt is cleared in the store',
+			);
+		},
+	},
 ];

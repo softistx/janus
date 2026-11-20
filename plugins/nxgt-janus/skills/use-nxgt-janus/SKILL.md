@@ -45,7 +45,7 @@ Install the core and one package per need. Every package below peers
 | Everything above composed in one call, with a health check and a close | `@softistx/janus-kit` (`/drizzle` or `/mongo`) |
 | HTTP transport on Hono | `@softistx/janus-hono` |
 | GraphQL transport (envelop plugin, `@authenticated`, `@permission`) | `@softistx/janus-graphql` |
-| Own OAuth 2.1 authorization server | `@softistx/janus-oauth`, store `@softistx/janus-oauth-mongo` |
+| Own OAuth 2.1 authorization server (codes, device, token exchange, client credentials for a service) | `@softistx/janus-oauth`, store `@softistx/janus-oauth-mongo` |
 | OpenID Connect provider on top of it | `@softistx/janus-oidc` |
 | Passkeys (WebAuthn) as a second factor | `@softistx/janus-passkeys` |
 | Social sign-in (Google, GitHub, Microsoft, any OIDC or OAuth 2.0 provider, or a tenant's own OIDC connections stored in your database) | `@softistx/janus-social` |

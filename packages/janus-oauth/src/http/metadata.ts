@@ -1,7 +1,11 @@
 /** The authorization server metadata document (RFC 8414). */
 
 import type { OAuthServer } from '../server/create';
-import { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from '../store/types';
+import {
+	CLIENT_CREDENTIALS_GRANT,
+	DEVICE_GRANT,
+	TOKEN_EXCHANGE_GRANT,
+} from '../store/types';
 
 export interface AuthorizationServerMetadata {
 	readonly issuer: string;
@@ -97,6 +101,7 @@ export function authorizationServerMetadata(
 			'refresh_token',
 			...(urls.deviceAuthorization === undefined ? [] : [DEVICE_GRANT]),
 			...(oauth.tokenExchange ? [TOKEN_EXCHANGE_GRANT] : []),
+			...(oauth.clientCredentials ? [CLIENT_CREDENTIALS_GRANT] : []),
 		],
 		token_endpoint_auth_methods_supported: ['none', 'client_secret_basic'],
 		revocation_endpoint_auth_methods_supported: ['none', 'client_secret_basic'],

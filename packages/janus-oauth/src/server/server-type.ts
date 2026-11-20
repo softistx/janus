@@ -11,7 +11,10 @@ import type {
 	OAuthAuthenticateInput,
 	OAuthAuthenticateOptions,
 	OAuthAuthentication,
+	OAuthClientAuthenticateOptions,
 	OAuthPrincipal,
+	OAuthUserAuthentication,
+	OAuthUserPrincipal,
 } from './authenticate';
 import type { AuthorizationView } from './authorize';
 import type {
@@ -178,6 +181,8 @@ export interface OAuthServer {
 	readonly deviceAuthorization: boolean;
 	/** Whether `tokenExchange` is set: the grant (RFC 8693) is served, and listed in the metadata, only then. */
 	readonly tokenExchange: boolean;
+	/** Whether `clientCredentials` is set: the grant (RFC 6749 §4.4) is served, and listed in the metadata, only then. */
+	readonly clientCredentials: boolean;
 	/** `false` unless `pushedAuthorizationRequests` is set: the `/par` endpoint and its metadata (RFC 9126) exist only then. `required` is the server-wide setting. */
 	readonly pushedAuthorizationRequests: false | { readonly required: boolean };
 	/** `false` unless `dpop` is set (RFC 9449): the algorithms proofs may use (RFC 8414 `dpop_signing_alg_values_supported`) and the server-wide `required` setting. */
@@ -220,11 +225,21 @@ export interface OAuthServer {
 	readonly jwks: (() => Promise<Jwks>) | undefined;
 	/** What users allowed: list it, revoke one, revoke all. */
 	readonly grants: OAuthGrants;
-	/** Who an access token (`Bearer`, or `DPoP` with its proof) belongs to, for the API that is `options.resource`; `null` when it is no good. */
+	/**
+	 * Who an access token (`Bearer`, or `DPoP` with its proof) belongs to, for
+	 * the API that is `options.resource`; `null` when it is no good. A
+	 * client-only token (`client_credentials`) is refused unless
+	 * `options.clientCredentials` is `true`; the principal then narrows on
+	 * `subjectType`, else it is always a user's.
+	 */
+	authenticate(
+		httpRequest: OAuthAuthenticateInput,
+		options: OAuthClientAuthenticateOptions,
+	): Promise<OAuthPrincipal | null>;
 	authenticate(
 		httpRequest: OAuthAuthenticateInput,
 		options: OAuthAuthenticateOptions,
-	): Promise<OAuthPrincipal | null>;
+	): Promise<OAuthUserPrincipal | null>;
 	/**
 	 * `authenticate`, with the reason: `{ ok: principal }`, or `{ refused: {
 	 * scheme, error, nonce? } }` to build the `WWW-Authenticate` challenge (and
@@ -232,6 +247,10 @@ export interface OAuthServer {
 	 */
 	authenticateRequest(
 		httpRequest: OAuthAuthenticateInput,
-		options: OAuthAuthenticateOptions,
+		options: OAuthClientAuthenticateOptions,
 	): Promise<OAuthAuthentication>;
+	authenticateRequest(
+		httpRequest: OAuthAuthenticateInput,
+		options: OAuthAuthenticateOptions,
+	): Promise<OAuthUserAuthentication>;
 }

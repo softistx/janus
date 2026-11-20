@@ -1,6 +1,7 @@
-/** The `tokenResponse` hook: one function, `id_token` for a grant that includes `openid`, except the token-exchange grant, which gets none even with `openid`. */
+/** The `tokenResponse` hook: one function, `id_token` for a grant that includes `openid`, except the token-exchange and client_credentials grants, which get none even with `openid`. */
 
 import {
+	CLIENT_CREDENTIALS_GRANT,
 	type OAuthTokenResponseContext,
 	type OAuthTokenResponseHook,
 	type SigningKeyStore,
@@ -52,6 +53,8 @@ export function idTokenHook(ctx: IdTokenContext): OAuthTokenResponseHook {
 		// The exchanging client never saw the subject authenticate: an id_token
 		// here would pass for a real sign-in, whatever the scopes carry over.
 		if (c.grantType === TOKEN_EXCHANGE_GRANT) return undefined;
+		// A client-only token has no end user: there is nobody to identify.
+		if (c.grantType === CLIENT_CREDENTIALS_GRANT) return undefined;
 		if (!c.scopes.includes('openid')) return undefined;
 		const key = await currentKey(ctx.keys, c.issuedAt);
 		const scopeClaims = ctx.includeClaims

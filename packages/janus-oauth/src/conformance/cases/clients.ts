@@ -1,4 +1,8 @@
-import { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from '../../store/types';
+import {
+	CLIENT_CREDENTIALS_GRANT,
+	DEVICE_GRANT,
+	TOKEN_EXCHANGE_GRANT,
+} from '../../store/types';
 import { equal, ok } from '../assert';
 import { at, clientOf, hashOf } from '../fixtures';
 import type { OAuthStoreCase } from '../types';
@@ -35,6 +39,7 @@ export const clientCases: readonly OAuthStoreCase[] = [
 				['refresh_token', DEVICE_GRANT],
 				[TOKEN_EXCHANGE_GRANT],
 				['authorization_code', TOKEN_EXCHANGE_GRANT],
+				[CLIENT_CREDENTIALS_GRANT],
 				[],
 			] as const;
 			for (const grantTypes of lists) {
@@ -76,6 +81,39 @@ export const clientCases: readonly OAuthStoreCase[] = [
 					?.requirePushedAuthorizationRequests,
 				undefined,
 				'a client upserted without the flag has none, not false',
+			);
+		},
+	},
+	{
+		id: 'clients.credentialScopesRoundTrip',
+		group,
+		name: 'answers the client credentials scopes of a client as written: the order, an empty list, and an absent one stays absent',
+		async run({ store }) {
+			await store.upsertClient(
+				clientOf({
+					grantTypes: [CLIENT_CREDENTIALS_GRANT],
+					allowedScopes: ['write', 'read'],
+					defaultScopes: [],
+				}),
+			);
+			const found = await store.findClient('client-1');
+			equal(
+				found?.allowedScopes,
+				['write', 'read'],
+				'allowedScopes as written',
+			);
+			equal(found?.defaultScopes, [], 'an empty defaultScopes stays empty');
+			await store.upsertClient(clientOf());
+			const bare = await store.findClient('client-1');
+			equal(
+				bare?.allowedScopes,
+				undefined,
+				'an absent allowedScopes stays absent',
+			);
+			equal(
+				bare?.defaultScopes,
+				undefined,
+				'an absent defaultScopes stays absent',
 			);
 		},
 	},

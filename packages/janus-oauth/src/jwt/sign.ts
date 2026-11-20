@@ -53,8 +53,15 @@ export function actClaim(actor: {
 
 /** What the `accessTokens.claims` hook is given: data only. */
 export interface AccessTokenClaimsContext {
-	/** The user's id: the `sub` claim. */
+	/** The user's id (the client's id for a client-only token, see `subjectType`): the `sub` claim. */
 	readonly subject: string;
+	/**
+	 * Whom the token is about: `'client'` for a `client_credentials` token
+	 * (`subject` is then the client id, there is no user, and the
+	 * `authTime`, `acr` and `amr` are absent), `'user'` for every other grant.
+	 * Absent means `'user'`.
+	 */
+	readonly subjectType?: 'user' | 'client';
 	readonly clientId: string;
 	/** The scopes of this access token. */
 	readonly scopes: readonly string[];

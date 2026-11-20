@@ -52,7 +52,7 @@ For DPoP-bound tokens (RFC 9449), add the replay cache to the same database: `dp
 
 | Collection | Key (`_id`) | Dropped by the TTL monitor |
 | --- | --- | --- |
-| `oauthClients` | `client_id` | 24 h after `expiresAt` (a registered client has none and stays) |
+| `oauthClients` | `client_id`; the optional string arrays `allowedScopes` and `defaultScopes` for the [client credentials grant](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/client-credentials.md) (kept as written: the order, `[]` and absent apart) | 24 h after `expiresAt` (a registered client has none and stays) |
 | `oauthRequests` | request id (`par:` + hash for a pushed authorization request); an optional `authorizationDetails` (canonical JSON text, here and on codes, grants, tokens and device authorizations) | at `expiresAt` |
 | `oauthCodes` | `sha256(code)` | 24 h after `expiresAt`, so a replay is still told from an unknown code |
 | `oauthGrants` | grant id | never; unique on `(userId, clientId, resource)` |
@@ -204,6 +204,8 @@ apart from the database. To recover, point a new store at an empty `partition`
 (or drop the documents) and let `rotateSigningKeys` create new keys; tokens signed
 by the lost keys stop verifying once the JWKS no longer lists them. Changing the
 master key you still hold is not a loss: see [rotating the master key](#rotating-the-master-key).
+
+**Run `syncMongoOAuth` before the first `client_credentials` client.** The `oauthClients` validator of an older sync does not list `client_credentials` in `grantTypes` and does not know `allowedScopes` or `defaultScopes`: the write fails with code 121 (a `StoreFailure`). The new fields are optional, so no data is migrated and existing clients read back unchanged.
 
 **Run `syncMongoOAuth` before enabling the device grant.** The `oauthClients` `$jsonSchema` that older syncs wrote lists the `grantTypes` it accepts and refuses the device URN with code 121; the write becomes a `StoreFailure`, and a device client cannot be created. Until the sync has run, the device collection also has no TTL index, so lapsed device authorizations stay. After that the TTL drops a record 24 h after its expiry: a replay of a dropped code answers `invalid_grant` without revoking the grant. `revokeGrant`, `revokeUserGrants`, `revokeClientGrants` and `revokeGrantsByResource` also spend the approved device authorizations they cover (status `denied`, so a poll answers `access_denied`); the `userId`, `clientId` and `grantId` indexes that `syncMongoOAuth` creates serve them, so run the sync after upgrading. The revokes spend held approvals: a held code then polls `access_denied`.
 
