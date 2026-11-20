@@ -220,6 +220,7 @@ interface TokenStore {
 	countAttempt(tokenHash: string, kind: TokenKind): Promise<TokenRecord | null>;
 	spendUserTokens(userId: Id, kind: TokenKind, at: Date, except?: string): Promise<number>; // the unspent ones, but except
 	deleteUserTokens(userId: Id): Promise<number>;
+	findToken?(tokenHash: string, kind: TokenKind): Promise<TokenRecord | null>; // optional: a read that writes nothing
 	deleteExpiredTokens?(before: Date): Promise<number>; // optional: omit it if the database expires on its own
 }
 ```
@@ -442,6 +443,31 @@ Redis, one Lua script over the user's set of tokens, `HSET spentAt` on each
 of the right `kind` whose `spentAt` is empty, skipping the one named by
 `except`. `spendUserTokens` has its own
 outage case.
+
+### `TokenStore.findToken` (optional)
+
+What `secondFactor.passkeyOptions(challenge)` asks for: **read a token as it
+is, and write nothing**. No attempt is counted and nothing is spent, so a
+challenge can be looked at without being used.
+
+| The stored token | Answered |
+| --- | --- |
+| of this `kind`, unspent | as stored, `attempts` untouched |
+| of this `kind`, spent or lapsed | as stored: the core tells which refusal it is owed (a store with its own expiry may already have dropped a lapsed one: `null`) |
+| of another `kind`, or none | `null` |
+
+```ts
+// PostgreSQL through Drizzle
+findToken: async (tokenHash, kind) => {
+	const [row] = await db.select().from(tokens).where(and(eq(tokens.tokenHash, tokenHash), eq(tokens.kind, kind)));
+	return row === undefined ? null : toToken(row);
+},
+```
+
+Leave it out and `passkeyOptions` throws `UNSUPPORTED`; nothing else uses it.
+`janus()` refuses a `findToken` that is there but not a function with a
+`TypeError`. The suite's `tokens.findToken` case checks it and is skipped with
+its reason for a store that leaves it out.
 
 ### `TokenStore.deleteExpiredTokens` (optional)
 
@@ -714,7 +740,7 @@ compile error naming the missing method.
 
 | Suite | Cases | Harness opens |
 | --- | --- | --- |
-| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 100: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — twenty-nine of them | `{ stores, faults?, close? }` |
+| `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 110: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — thirty of them | `{ stores, faults?, close? }` |
 | `describeRelationStores({ name, harness, runner?, faults?, skip? })` | 16: the relation store, ids of edge characters, and one outage per method | `{ store, faults?, close? }` |
 | `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method; the `bound`, `userBound` and `expiryNotice` cases are skipped, with their reason, for a store without that capability | `{ store, faults?, close? }` |
 | `describeInvitationStores({ name, harness, runner?, faults?, skip? })` | the optional `InvitationStore`: insert and the pending constraint, find by id and by code hash, list, count, the conditional update, delete, and one outage per method | `{ store, faults?, close? }` |

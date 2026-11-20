@@ -8,6 +8,7 @@ import {
 	CONSUME_TOKEN,
 	COUNT_ATTEMPT,
 	DELETE_USER_TOKENS,
+	FIND_TOKEN,
 	INSERT_TOKEN,
 	SPEND_USER_TOKENS,
 } from './scripts';
@@ -137,6 +138,11 @@ function tokenStore(evaluate: Evaluate, prefix: string): TokenStore {
 
 		countAttempt: (tokenHash, kind) =>
 			run('countAttempt', COUNT_ATTEMPT, [tokenHash, kind], (reply, call) =>
+				toToken(reply, tokenHash, kind, call),
+			),
+
+		findToken: (tokenHash, kind) =>
+			run('findToken', FIND_TOKEN, [tokenHash, kind], (reply, call) =>
 				toToken(reply, tokenHash, kind, call),
 			),
 

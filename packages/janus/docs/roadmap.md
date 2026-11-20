@@ -5,6 +5,8 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
+- **Re-reading a challenge's passkey options** — `secondFactor.passkeyOptions(challenge)` rebuilds the `passkeyOptions` `signIn` answered from the challenge alone, counting no attempt and spending nothing, through the optional `TokenStore.findToken` (memory, MongoDB, Drizzle and Redis stores), so a front end that keeps the challenge in a cookie need not keep the options there. [#994](https://github.com/softistx/nxgt-janus/issues/994)
+
 - **API keys in the remaining packages** — a table and migration in
   `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the
   `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and

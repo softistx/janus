@@ -13,7 +13,7 @@ import type { CaseContext, ConformanceCase, PortMethod } from '../types';
 import { passkeyOutageCases } from './outage.passkeys';
 
 /**
- * **The invariant, as cases.** For each of the twenty-nine methods whose honest
+ * **The invariant, as cases.** For each of the thirty methods whose honest
  * answer can be "nothing" — `null`, `false`, `0`, an empty page or list — a
  * store that cannot answer must **reject**, and the rejection must not be
  * `NOT_FOUND`.
@@ -205,6 +205,18 @@ export const outageCases: readonly ConformanceCase[] = [
 		({ stores }) => stores.tokens.deleteUserTokens(user.id),
 		seed,
 	),
+	{
+		// Optional: a read that answers null for "no token" must still throw on
+		// a fault, never answer null.
+		...outage(
+			'tokens',
+			'findToken',
+			async ({ stores }) =>
+				stores.tokens.findToken?.call(stores.tokens, 'hash', 'secondFactor'),
+			seed,
+		),
+		needs: ['faults', 'findToken'],
+	},
 	{
 		// Optional: a store with its own expiry has no such method.
 		...outage(

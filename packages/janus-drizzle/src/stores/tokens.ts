@@ -31,6 +31,20 @@ export function tokenStore(db: PgDatabase, tables: IdentityTables): TokenStore {
 		countAttempt: (tokenHash, kind) =>
 			run$('countAttempt', () => countAttempt(db, tables, tokenHash, kind)),
 
+		findToken: (tokenHash, kind) =>
+			run$('findToken', async () => {
+				const [row] = await db
+					.select()
+					.from(tables.tokens)
+					.where(
+						and(
+							eq(tables.tokens.tokenHash, tokenHash),
+							eq(tables.tokens.kind, kind),
+						),
+					);
+				return row === undefined ? null : toToken(row);
+			}),
+
 		spendUserTokens: (userId, kind, at, except) =>
 			run$('spendUserTokens', async () => {
 				// One statement: each row is written under its lock, and

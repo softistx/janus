@@ -1,6 +1,6 @@
 /**
  * The optional capabilities of the API key port, `bound`, `userBound` and
- * `expiryNotice`. Cases 46–49 of the forty-nine — see `fixtures.ts`.
+ * `expiryNotice`. Cases 46–49 of the fifty — see `fixtures.ts`.
  */
 
 import { createMemoryApiKeys } from '../../../src/auth/port/memory';

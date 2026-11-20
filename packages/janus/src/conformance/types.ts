@@ -58,6 +58,7 @@ export type CaseNeed =
 	| 'deleteExpiredSessions'
 	| 'listUserSessions'
 	| 'deleteExpiredTokens'
+	| 'findToken'
 	| 'findUsers'
 	| 'socialLinks'
 	| 'passkeys';

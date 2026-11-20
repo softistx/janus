@@ -2028,7 +2028,7 @@ describeJanusStores({
 });
 ```
 
-There are 101 cases. They cover:
+There are 110 cases. They cover:
 - round-trip, byte for byte — including every edge character the core lets
   through (control characters, U+FFFF, a surrogate pair);
 - uniqueness, as a constraint: of twenty concurrent inserts of one login,
@@ -2075,7 +2075,7 @@ There are 101 cases. They cover:
   `ifCounter` (of twenty concurrent uses, one passes), rename and delete are
   owner-only, and a user's passkeys go together and are counted;
 - a social flow's token, kept apart from a verification;
-- **outages**, one case for each of the twenty-nine methods whose honest answer can
+- **outages**, one case for each of the thirty methods whose honest answer can
   be "nothing".
 
 **An optional method a store lacks skips its cases, with the reason** — a
@@ -2182,6 +2182,9 @@ if (result.status === 'secondFactor') {
 	result.passkeyOptions;           // → navigator.credentials.get({ publicKey }); only with 'passkey'
 	// `assertion` is what navigator.credentials.get() resolved to, as JSON, sent by the page
 	const signedIn = await auth.secondFactor.confirmPasskey(result.challenge, assertion, { device });
+	// Holding only the challenge later? Re-read the options: counts no attempt, spends nothing
+	// (needs TokenStore.findToken; see docs/guide/passkeys.md)
+	const options = await auth.secondFactor.passkeyOptions(result.challenge);
 }
 
 // Step-up: nothing is sent, the options come back.
@@ -2227,7 +2230,7 @@ carry its user handle; and the two flows are on the type only with a literal
 `firstFactor: true`, which also types the whole `auth.passkeys` surface for a
 type with no password login. See the [guide](docs/guide/passkeys.md#passkey-as-the-first-factor).
 
-The types are `PasskeySignInApi` (the `secondFactor.confirmPasskey` addition),
+The types are `PasskeySignInApi` (the `secondFactor.confirmPasskey` and `secondFactor.passkeyOptions` addition),
 `StepUpPasskeyApi` (the `stepUp.request(…, { via: 'passkey' })` and
 `stepUp.confirmPasskey` addition), `StepUpByPasskey` (what that request
 answers) and `SecondFactorMethod` (`'totp' | 'passkey'`, the items of
@@ -2936,18 +2939,18 @@ subdomain) and `https`, except `http://localhost`, `http://<name>.localhost` (su
 
 ## Type safety, counted
 
-**Three hundred and sixty-three plausible mistakes, three hundred and sixty-three refused at compile time — and
+**Three hundred and sixty-six plausible mistakes, three hundred and sixty-six refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
-are folders with one file per behaviour: `test/types/port/` (forty-nine, on
+are folders with one file per behaviour: `test/types/port/` (fifty, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (two hundred and nine, on `janus()`, from the point of view of
+it), `test/types/auth/` (two hundred and thirteen, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty on passkeys and four on the magic-link switch) `test/types/social/` (twenty-three, on `auth.social`: a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys and four on the magic-link switch) `test/types/social/` (twenty-three, on `auth.social`: a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

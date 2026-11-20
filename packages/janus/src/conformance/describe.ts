@@ -32,6 +32,8 @@ export const SKIP_REASONS = {
 		'stores.sessions does not implement the optional listUserSessions',
 	deleteExpiredTokens:
 		'stores.tokens does not implement the optional deleteExpiredTokens',
+	findToken:
+		'stores.tokens does not implement the optional findToken: a challenge cannot be re-read without counting it',
 	findUsers:
 		'stores.users does not implement the optional findUsers: findMany reads with findUser instead',
 	socialLinks:
@@ -92,6 +94,8 @@ function provides(opened: OpenedStores, need: CaseNeed): boolean {
 			return opened.stores.sessions.deleteExpiredSessions !== undefined;
 		case 'deleteExpiredTokens':
 			return opened.stores.tokens.deleteExpiredTokens !== undefined;
+		case 'findToken':
+			return opened.stores.tokens.findToken !== undefined;
 		case 'findUsers':
 			return opened.stores.users.findUsers !== undefined;
 		case 'socialLinks':

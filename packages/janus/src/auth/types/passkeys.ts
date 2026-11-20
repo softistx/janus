@@ -191,6 +191,23 @@ export interface PasskeyFirstFactorApi<U> {
 export interface PasskeySignInApi<U> {
 	readonly secondFactor: {
 		/**
+		 * The `passkeyOptions` of a challenge `signIn` answered, again — for a
+		 * front end that kept only the `challenge` (a cookie has 4 KB, and the
+		 * options grow with the user's passkeys). **Read-only**: it counts no
+		 * attempt and spends nothing, and the options are the same as `signIn`
+		 * made, so the assertion built on them is accepted by
+		 * `confirmPasskey(challenge, assertion)`.
+		 *
+		 * An unknown, spent or lapsed challenge is `TOKEN_UNKNOWN`,
+		 * `TOKEN_SPENT` or `TOKEN_EXPIRED`; a user who holds no passkey (or
+		 * whose second factor was removed) is `SECOND_FACTOR_NOT_ENROLLED`; an
+		 * inactive user is `USER_INACTIVE`. A tokens store without the optional
+		 * `findToken` is `UNSUPPORTED`.
+		 */
+		passkeyOptions(
+			challenge: string,
+		): Promise<Readonly<Record<string, unknown>>>;
+		/**
 		 * Redeems `signIn`'s challenge with the browser's answer to
 		 * `challenge.passkeyOptions` — `assertion`, the JSON
 		 * `navigator.credentials.get` produced, as received — and opens the

@@ -47,6 +47,7 @@ const COMMAND_OF: Record<string, readonly string[]> = {
 	revokeUserSessions: ['update'],
 	consumeToken: ['findAndModify'],
 	countAttempt: ['findAndModify', 'find'],
+	findToken: ['find'],
 	deleteUser: ['delete'],
 	deleteUserSessions: ['delete'],
 	spendUserTokens: ['update'],

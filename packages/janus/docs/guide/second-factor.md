@@ -1083,6 +1083,8 @@ interface SecondFactorApi<U> {
 interface PasskeySignInApi<U> {
 	readonly secondFactor: {
 		confirmPasskey(challenge: string, assertion: unknown, options?: SignInOptions): Promise<SignedIn<U>>;
+		// the challenge's passkey options again, read-only: no attempt counted, nothing spent
+		passkeyOptions(challenge: string): Promise<Readonly<Record<string, unknown>>>;
 	};
 }
 

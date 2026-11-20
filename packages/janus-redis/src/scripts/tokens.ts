@@ -57,6 +57,16 @@ return redis.call('HGETALL', key)
 `;
 
 /**
+ * `ARGV`: prefix, tokenHash, kind. **Reads** the token as it is — nothing is
+ * counted or written. `nil` for no token of this kind.
+ */
+export const FIND_TOKEN = `
+local key = ARGV[1] .. 'token:' .. ARGV[2]
+if redis.call('HGET', key, 'kind') ~= ARGV[3] then return false end
+return redis.call('HGETALL', key)
+`;
+
+/**
  * `ARGV`: prefix, userId, kind, at, except. **Spends every unspent token of
  * the user of this kind** — but the one whose hash is `except`, `''` for
  * none — and answers how many. One script, so a `consumeToken` of

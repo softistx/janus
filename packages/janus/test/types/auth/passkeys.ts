@@ -2,7 +2,7 @@
  * Passkeys: the block without a TOTP or without a store slot, a relying party
  * the types can already see is wrong, no `auth.passkeys` without the block, a
  * key principal that is never fresh, and what a passkey never shows. Cases
- * 119–128, 133–138 and 172–175 of the two hundred and eleven — see `fixtures.ts`. The shapes
+ * 119–128, 133–138 and 172–175, 212 and 213 of the two hundred and thirteen — see `fixtures.ts`. The shapes
  * that must keep compiling are at the end.
  */
 
@@ -171,6 +171,14 @@ async function passkeyMistakes() {
 	const byPasskey = await withPasskeys.stepUp.request(id, { via: 'passkey' });
 	// @ts-expect-error nothing is sent for a passkey: there is no code
 	void byPasskey.code;
+
+	// ── 212. Re-reading the options without the passkeys block ────────────
+	// @ts-expect-error twoFactor was given no `passkeys`: there is no passkeyOptions
+	await twoFactor.patient.secondFactor.passkeyOptions('challenge');
+
+	// ── 213. Re-reading the options with no challenge ─────────────────────
+	// @ts-expect-error the challenge is required: pass the one signIn answered
+	await withPasskeys.secondFactor.passkeyOptions();
 
 	// ── 127. A registration with no name ──────────────────────────────────
 	// @ts-expect-error name is required: the user names the passkey
