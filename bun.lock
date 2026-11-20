@@ -49,7 +49,7 @@
     },
     "packages/janus-graphql": {
       "name": "@softistx/janus-graphql",
-      "version": "0.35.1",
+      "version": "0.36.0",
       "devDependencies": {
         "@envelop/core": "^6.0.1",
         "@graphql-tools/utils": "^13.2.2",
@@ -183,7 +183,7 @@
     },
     "packages/janus-oauth": {
       "name": "@softistx/janus-oauth",
-      "version": "0.27.1",
+      "version": "0.27.2",
       "dependencies": {
         "jose": "^6.2.18",
       },
@@ -311,7 +311,7 @@
     },
     "packages/janus-webhooks": {
       "name": "@softistx/janus-webhooks",
-      "version": "0.15.1",
+      "version": "0.16.0",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.4",
@@ -324,7 +324,7 @@
     },
     "packages/janus-webhooks-redis": {
       "name": "@softistx/janus-webhooks-redis",
-      "version": "0.13.1",
+      "version": "0.13.2",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-webhooks": "workspace:^",
