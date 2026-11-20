@@ -38,7 +38,7 @@ describeWebhookQueues({
 		async open() {
 			const test = await openCase(server);
 			const { prefix, connections } = test;
-			const over = (method: keyof WebhookQueue) =>
+			const over = (method: Exclude<keyof WebhookQueue, 'capsInFlight'>) =>
 				createRedisWebhookQueue(connections[method], { prefix });
 			const queue: WebhookQueue = {
 				insertDeliveries: over('insertDeliveries').insertDeliveries,

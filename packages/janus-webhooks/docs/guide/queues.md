@@ -282,7 +282,8 @@ not change: an insert past `maxPending` leaves the endpoint out, answers the
 count without it, and calls `refuse`. A queue that applies `maxInFlight` also
 sets the optional property `capsInFlight: true` on the queue it returns, so the
 pump claims again as soon as a request ends; without it the pump claims as
-it did before the limits existed.
+it did before the limits existed. A wrapper around a queue forwards
+`capsInFlight` (spread the queue it wraps).
 
 ## Testing an adapter
 

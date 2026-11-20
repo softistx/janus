@@ -37,6 +37,21 @@ describe('createRedisWebhookQueue(), with limits', () => {
 			]);
 		}));
 
+	it('claims orphans without writing the cursor when there are none, and says it caps in flight only with maxInFlight', () =>
+		withCase(async ({ redis, prefix }) => {
+			const queue = createRedisWebhookQueue(redis, { prefix });
+			expect(queue.capsInFlight).toBe(false);
+			expect(
+				createRedisWebhookQueue(redis, { maxInFlight: 2 }).capsInFlight,
+			).toBe(true);
+			await queue.insertDeliveries(eventOf(), ['crm'], at(0));
+			// Every endpoint with deliveries is known: nothing is orphaned.
+			expect(
+				await queue.claimOrphanedDeliveries(['crm'], at(0), at(30_000), 1),
+			).toEqual([]);
+			expect(await redis.client.send('EXISTS', [`${prefix}cursor`])).toBe(0);
+		}));
+
 	it('keeps each claimed delivery in its endpoint’s leased set, moved by an extension, gone at a retry', () =>
 		withCase(async ({ redis, prefix }) => {
 			const queue = createRedisWebhookQueue(redis, { prefix, maxInFlight: 1 });

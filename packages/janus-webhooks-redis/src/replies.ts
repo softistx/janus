@@ -11,7 +11,7 @@ import type {
 } from '@softistx/janus-webhooks';
 
 /** A method of the queue port: what a failure names. */
-export type Method = keyof WebhookQueue & string;
+export type Method = Exclude<keyof WebhookQueue, 'capsInFlight'> & string;
 
 /**
  * What a script answers, read back into the port's deliveries. **A reply

@@ -51,7 +51,7 @@ interface PumpState {
 	saturated: boolean;
 	/**
 	 * The last run claimed some, but fewer than the free slots, from a queue
-	 * of the caller's: it may cap what one endpoint has in flight, so a
+	 * that says it caps what one endpoint has in flight (`capsInFlight`), so a
 	 * request that ends may free a delivery the claim left.
 	 */
 	partial: boolean;
