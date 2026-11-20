@@ -1349,7 +1349,7 @@ await store.upsertClient({ ...client, allowedScopes: ['read', 'write'], defaultS
 - `OAuthClientGrantType` gains `'client_credentials'` and `OAuthEventType` gains `'oauth.token.issued'`: an exhaustive `switch` over either needs the new case.
 - `OAuthPrincipal` is now a union on `subjectType` (`OAuthUserPrincipal | OAuthClientPrincipal`). `authenticate` and `authenticateRequest` still return user principals unless you pass `{ clientCredentials: true }`; a client-only token is `invalid_token` otherwise.
 - `bearerCaller` returns a `ClientCredentialsCaller` (`kind: 'client'`, `userId: null`) only with `clientCredentials: true`; otherwise a client-only token is a 401 `invalid_token`.
-- The store conformance suite has a new case, `clients.credentialScopesRoundTrip`: a custom store must round-trip `allowedScopes` and `defaultScopes`.
+- The store conformance suite has two new cases: `clients.credentialScopesRoundTrip` (round-trip `allowedScopes` and `defaultScopes`) and `grants.reopenRevoked` (`upsertGrant` clears `revokedAt`).
 - Nothing changes for a server that leaves `clientCredentials` unset.
 
 **Fix:**

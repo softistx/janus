@@ -20,6 +20,6 @@ Upgrade notes (types; a minor on 0.x):
 - `OAuthPrincipal` becomes a union on `subjectType` (`OAuthUserPrincipal | OAuthClientPrincipal`).
 - `OAuthServer.clientCredentials` is a new required member: a hand-built double adds it.
 - `OAuthClientGrantType` gains `'client_credentials'`, `OAuthEventType` gains `'oauth.token.issued'`.
-- A custom store passes the new conformance case `clients.credentialScopesRoundTrip`.
+- A custom store passes the new conformance cases `clients.credentialScopesRoundTrip` and `grants.reopenRevoked`.
 
 See "Upgrading to the client_credentials grant" in the troubleshooting page.

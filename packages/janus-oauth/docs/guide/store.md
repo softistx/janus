@@ -75,7 +75,9 @@ rotated. Neither writes. The caller revokes the grant (`code.grantId`,
 There is one grant per user, client and resource. `upsertGrant` creates it,
 or — when it exists — keeps its `id` and `createdAt`, sets the scopes and
 `updatedAt`, and re-opens it if it was revoked. It answers what is stored,
-which may carry a different `id` from the one proposed.
+which may carry a different `id` from the one proposed. The conformance case `grants.reopenRevoked` checks the re-opening (`revokedAt` cleared).
+
+A user id must never equal a client id: the server tells a `client_credentials` token (subject = client id) from a user's by `userId === clientId` (`subjectTypeOf`).
 
 `revokeGrant` marks the grant revoked and makes that visible to `findGrant`
 **before** it sweeps the grant's tokens; never mark and sweep in one
