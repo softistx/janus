@@ -227,6 +227,33 @@ interface Delivery<E extends SendableEvent = UserEvent> {
 - `onGivingUp` stays the report of a delivery's end. Use `onAttempt` for logs,
   metrics, and the decision to disable.
 
+## Keeping one tenant from taking every slot
+
+`concurrency` is shared by every tenant, and so is the queue. One tenant
+whose endpoint answers slowly, or that produces a burst, would hold every
+request in flight and delay the others. Give the queue its caps, counted per
+tenant with `groupOf`:
+
+```ts
+import { createRedisWebhookQueue } from '@softistx/janus-webhooks-redis';
+
+// Endpoint ids are written `<tenant>.<endpoint>`: the tenant is the group.
+const queue = createRedisWebhookQueue(redis, {
+	prefix: 'orders:webhooks:',
+	maxInFlight: 4, // requests in flight per tenant, all processes together
+	maxPending: 1_000, // deliveries held per tenant
+	groupOf: (endpoint) => endpoint.split('.')[0] ?? endpoint,
+	onRefused: ({ event, endpoint, group }) => audit.webhookRefused(group, endpoint, event.id),
+});
+```
+
+A claim then skips a tenant that already has four requests running and takes
+the next tenant's; an insert past a thousand waiting is refused and reported
+to `onRefused`, never queued. Without `groupOf` the caps count per endpoint.
+Even with no cap, the queue starts each claim from another endpoint in turn,
+so a backlog does not take every claim. [Queues](queues.md#limits-per-endpoint-or-per-owner)
+has each option and what to know before turning them on.
+
 ## Sharing one Redis
 
 `createRedisWebhookQueue(redis, { prefix })` starts every key with `prefix`
@@ -274,6 +301,9 @@ up at its next attempt. The queue's keys and what a delivery holds are in
   removed endpoint's deliveries are given up at the next attempt, not after a
   day. A rolling deploy that changes the function therefore changes where
   deliveries go at once.
+- **Tenants share `concurrency`.** Without a cap, a tenant whose endpoint is
+  slow ends up holding the requests in flight: see
+  [keeping one tenant from taking every slot](#keeping-one-tenant-from-taking-every-slot).
 - **`data` is JSON**, kept whole in the queue: keep it small, and put no
   secret in it — it sits in your queue and in every receiver's logs.
 

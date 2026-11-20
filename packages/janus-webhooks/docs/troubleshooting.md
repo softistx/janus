@@ -49,6 +49,8 @@ How the messages are shaped:
 - [`webhooks: an endpoint's id is 1 to 64 letters, digits, '.', '_' or '-'`](#webhooks-an-endpoints-id-is-1-to-64-letters-digits--_-or--)
 - [`webhooks: two endpoints have one id — give each an id of its own; with a queue, two with the same url need one`](#webhooks-two-endpoints-have-one-id--give-each-an-id-of-its-own-with-a-queue-two-with-the-same-url-need-one)
 - [`webhooks: queue is not a WebhookQueue — it has no <method>`](#webhooks-queue-is-not-a-webhookqueue--it-has-no-method)
+- [`<call>: maxInFlight is a whole number of deliveries, 1 or more`](#call-maxinflight-is-a-whole-number-of-deliveries-1-or-more)
+- [`<call>: groupOf answers a non-empty string for every endpoint`](#call-groupof-answers-a-non-empty-string-for-every-endpoint)
 - [`webhooks: concurrency is a whole number of requests, 1 or more`](#webhooks-concurrency-is-a-whole-number-of-requests-1-or-more)
 - [`webhooks: poll and orphanGrace take effect with a queue only — pass one, or leave them out`](#webhooks-poll-and-orphangrace-take-effect-with-a-queue-only--pass-one-or-leave-them-out)
 - [`webhooks: lease must be at least timeout plus 1s — a request that outlives its lease is sent twice`](#webhooks-lease-must-be-at-least-timeout-plus-1s--a-request-that-outlives-its-lease-is-sent-twice)
@@ -79,6 +81,9 @@ How the messages are shaped:
 - [`[JANUS_WEBHOOK_REPORT_FAILED] Warning: webhooks: onGivingUp failed on <type> <event id>: <name>`](#janus_webhook_report_failed-warning-webhooks-ongivingup-failed-on-type-event-id-name)
 - [`[JANUS_WEBHOOK_RESOLVE_FAILED] Warning: webhooks: endpoints(event) failed on <type> <event id> (<Name>) — counted as a failed attempt`](#janus_webhook_resolve_failed-warning-webhooks-endpointsevent-failed-on-type-event-id-name--counted-as-a-failed-attempt)
 - [`[JANUS_WEBHOOK_REPORT_FAILED] Warning: webhooks: onAttempt failed on <type> <event id>: <Name>`](#janus_webhook_report_failed-warning-webhooks-onattempt-failed-on-type-event-id-name)
+- [`[JANUS_WEBHOOK_REFUSED] Warning: webhooks: the queue refused <type> <event id> to endpoint <endpoint>: <n> deliveries already wait (maxPending)`](#janus_webhook_refused-warning-webhooks-the-queue-refused-type-event-id-to-endpoint-endpoint-n-deliveries-already-wait-maxpending)
+- [`[JANUS_WEBHOOK_REPORT_FAILED] Warning: webhooks: onRefused failed on <type> <event id>: <Name>`](#janus_webhook_report_failed-warning-webhooks-onrefused-failed-on-type-event-id-name)
+- [One endpoint's deliveries delay every other endpoint's](#one-endpoints-deliveries-delay-every-other-endpoints)
 - [`[JANUS_WEBHOOK_QUEUE_FAILED] Warning: webhooks: the queue failed on <method>: <name> — deliveries wait in it until it answers again`](#janus_webhook_queue_failed-warning-webhooks-the-queue-failed-on-method-name--deliveries-wait-in-it-until-it-answers-again)
 - [`[JANUS_WEBHOOK_QUEUE_FAILED] Warning: webhooks: the queue answered a delivery that cannot be sent (<name>) — counted as a failed attempt`](#janus_webhook_queue_failed-warning-webhooks-the-queue-answered-a-delivery-that-cannot-be-sent-name--counted-as-a-failed-attempt)
 - [`[JANUS_EVENT_FAILED] Warning: janus: the events listener failed on <type> <event id> for user <user id>: <name>`](#janus_event_failed-warning-janus-the-events-listener-failed-on-type-event-id-for-user-user-id-name)
@@ -377,6 +382,37 @@ against your own:
 
 ```ts
 webhooks({ endpoints, queue: createMyWebhookQueue(db) });
+```
+
+### `<call>: maxInFlight is a whole number of deliveries, 1 or more`
+
+`<call>` is the function that made the queue — `createMemoryWebhookQueue`,
+`createRedisWebhookQueue`. The same refusal names `maxPending`, and
+`<call>: groupOf is a function` or `<call>: onRefused is a function` a hook
+that is not one.
+
+**When:** making a queue with a cap of `0`, a negative number, a fraction or
+a string.
+**Why:** a cap of `0` would claim or hold nothing. No cap is the option left
+out, not `0`.
+**Fix:** leave the option out for no cap, or pass a whole number:
+
+```ts
+createMemoryWebhookQueue({ maxInFlight: 4 });
+```
+
+### `<call>: groupOf answers a non-empty string for every endpoint`
+
+**When:** an event is sent, and `groupOf` answered `undefined`, `''` or
+anything but a string for one of its endpoints. The insert rejects — with a
+`queue`, `janus` warns `JANUS_EVENT_FAILED` — and nothing is inserted.
+**Why:** the group is what the caps count by; an endpoint with none would
+be counted nowhere.
+**Fix:** answer a group for every endpoint id, the endpoint itself when it
+has no owner:
+
+```ts
+groupOf: (endpoint) => ownerOf.get(endpoint) ?? endpoint,
 ```
 
 ### `webhooks: concurrency is a whole number of requests, 1 or more`
@@ -804,6 +840,55 @@ onAttempt: async (attempt) => {
   }
 },
 ```
+
+### `[JANUS_WEBHOOK_REFUSED] Warning: webhooks: the queue refused <type> <event id> to endpoint <endpoint>: <n> deliveries already wait (maxPending)`
+
+**When:** the queue was given `maxPending`, and an event was sent to an
+endpoint — with `groupOf`, to a group of endpoints — that already holds that
+many deliveries.
+**Why:** the cap keeps one endpoint's backlog from filling the queue. The
+delivery was **not queued**: nothing retries it, and `onGivingUp` does not
+report it. The same event's deliveries to other endpoints were inserted. The
+warning is what a queue without `onRefused` writes, so that a refusal is
+never silent.
+**Fix:** pass `onRefused` to record each one, and look at why the endpoint
+holds so much — it is usually down, and its retries wait for about 28 hours
+with the default schedule. Raise `maxPending` if a healthy endpoint reaches
+it:
+
+```ts
+const queue = createMemoryWebhookQueue({
+  maxPending: 1_000,
+  onRefused: ({ event, endpoint, group, maxPending }) =>
+    logger.warn({ event: event.id, endpoint, group, maxPending }, 'webhook refused'),
+});
+```
+
+### `[JANUS_WEBHOOK_REPORT_FAILED] Warning: webhooks: onRefused failed on <type> <event id>: <Name>`
+
+**When:** your `onRefused` threw or rejected.
+**Why:** a hook's failure has nowhere else to go. The insert still answers,
+and the delivery stays refused. The warning names the event and the
+failure's name, never its message.
+**Fix:** catch inside the hook and fall back to a log line, as for
+[`onAttempt`](#janus_webhook_report_failed-warning-webhooks-onattempt-failed-on-type-event-id-name).
+
+### One endpoint's deliveries delay every other endpoint's
+
+**When:** one endpoint answers slowly, or has a long backlog, and deliveries
+to the others arrive late.
+**Why:** `concurrency` is shared. Each claim starts from another endpoint in
+turn, so a backlog does not take every claim — but an endpoint that answers
+slowly keeps each slot it is given for the whole `timeout`, and ends up
+holding most of them. Before 0.15.0, with `endpoints` a function, the claims
+did not rotate either: the queue drained one endpoint before the next.
+**Fix:** cap what one endpoint — or one owner, with `groupOf` — may hold:
+
+```ts
+const queue = createRedisWebhookQueue(redis, { maxInFlight: 4, maxPending: 1_000 });
+```
+
+See [limits per endpoint, or per owner](guide/queues.md#limits-per-endpoint-or-per-owner).
 
 ### `[JANUS_WEBHOOK_QUEUE_FAILED] Warning: webhooks: the queue failed on <method>: <name> — deliveries wait in it until it answers again`
 

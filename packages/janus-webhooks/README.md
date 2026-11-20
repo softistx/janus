@@ -140,6 +140,17 @@ process.on('SIGTERM', async () => {
 });
 ```
 
+A queue takes caps, so one endpoint — or, with `groupOf`, one owner of
+several — neither holds every request in flight nor fills the queue:
+
+```ts
+const queue = createMemoryWebhookQueue({
+	maxInFlight: 4, // requests in flight per endpoint, all processes together
+	maxPending: 1_000, // deliveries held per endpoint; one more is refused
+	onRefused: ({ event, endpoint }) => console.warn(`webhook ${event.id} to ${endpoint} refused`),
+});
+```
+
 `createMemoryWebhookQueue()` is the port's reference, and
 `@softistx/janus-webhooks/conformance` the suite an adapter runs. The
 [queues guide](docs/guide/queues.md) has the contract, leases, endpoint ids,
@@ -242,7 +253,9 @@ it holds 24 to 64 bytes after `whsec_`, the range the specification sets.
 | `verifyWebhook(options)` | `{ secrets, headers, body, toleranceSeconds?, now? }` → `UserEvent \| null`. Headers as a fetch `Headers` or a Node header record. No secret, a malformed one, a `toleranceSeconds` that is not a finite number of seconds, or a `now` that is not a valid `Date` is a `TypeError` |
 | `verifyStandardWebhook(options)` | `{ secrets, headers, body, toleranceMs?, now? }` → `{ id, timestamp: Date, payload: unknown } \| null`, for any Standard Webhooks sender. `toleranceMs` is 300000 by default. No secret, a malformed one, a `toleranceMs` that is not a finite number of milliseconds or a `now` that is not a valid `Date` is a `TypeError` |
 | `mintWebhookSecret()` | A new `whsec_` secret for an endpoint |
-| `createMemoryWebhookQueue()` | The reference `WebhookQueue`, in memory: what `webhooks()` uses without a `queue`, and one to share between two `webhooks()` in a test |
+| `createMemoryWebhookQueue(limits?)` | The reference `WebhookQueue`, in memory: what `webhooks()` uses without a `queue`, and one to share between two `webhooks()` in a test. `limits` is a `WebhookQueueLimits` |
+| `WebhookQueueLimits`, `RefusedDelivery` | A queue's caps, all optional: `maxInFlight` (deliveries of one endpoint claimed at once, across processes), `maxPending` (deliveries of one endpoint held; an insert past it is refused), `groupOf(endpoint)` (count both per group — an owner — instead of per endpoint), `onRefused(refused)` — and what it receives: `{ event, endpoint, group, maxPending }` |
+| `readWebhookQueueLimits(limits, where)`, `CheckedWebhookQueueLimits` | For a queue adapter: checks the limits once — a `TypeError` naming `where` — and answers `{ maxInFlight, maxPending, groupOf, refuse }` |
 | `WebhookQueue`, `QueuedDelivery` | The port a durable queue implements, and one delivery as it holds it: the event and the endpoint's id, never the URL or a secret |
 | `WebhooksOptions`, `WebhookEndpoint`, `EndpointResolver`, `Webhooks` | What `webhooks()` takes and answers |
 | `WebhookEvent`, `SendableEvent` | An event of your own — `{ id, type, occurredAt, data }`, `data` a JSON object — and what the listener takes: that or a `UserEvent` |
@@ -250,7 +263,7 @@ it holds 24 to 64 bytes after `whsec_`, the range the specification sets.
 | `Delivery`, `GivingUp`, `Failure` | What `onGivingUp` receives: `{ event, url, endpoint, attempts }` — `url` is `null` for `endpointRemoved` — and `{ why, status, error }`: a `GivingUp` is a `Failure`, what the last attempt got, with the reason |
 | `VerifyOptions`, `HeadersLike`, `WebhookBody` | What `verifyWebhook` takes, and the JSON body on the wire |
 | `VerifyStandardWebhookOptions`, `StandardWebhook` | What `verifyStandardWebhook` takes and answers |
-| `@softistx/janus-webhooks/conformance` | The suite a queue adapter runs: `describeWebhookQueues({ name, harness, runner })`, `runWebhookQueueCase`, the cases as data (`webhookQueueCases`, `webhookQueueOutageCases`, `allWebhookQueueCases`), `referenceWebhookQueueHarness()`, `SKIP_REASONS`, and their types. It imports no test framework |
+| `@softistx/janus-webhooks/conformance` | The suite a queue adapter runs: `describeWebhookQueues({ name, harness, runner })`, `runWebhookQueueCase`, the cases as data (`webhookQueueCases`, `webhookQueueOutageCases`, `allWebhookQueueCases`), `referenceWebhookQueueHarness()`, `SKIP_REASONS`, and their types; for an adapter that takes limits, `describeWebhookQueueLimits({ name, harness, runner })`, `runWebhookQueueLimitCase` and `webhookQueueLimitCases`. It imports no test framework |
 
 ## Traps
 
@@ -258,6 +271,13 @@ it holds 24 to 64 bytes after `whsec_`, the range the specification sets.
 or an exit without `close()`, loses every retry still waiting, and nothing
 sends it later. With a `queue` every process shares, what one process leaves
 waiting — a retry, a request cut short by a crash — the next one sends.
+
+**One slow endpoint can hold every request in flight.** `concurrency` is
+shared by all endpoints, and an endpoint that answers slowly keeps the slots
+it is given. Pass the queue `maxInFlight` — and `maxPending`, so its backlog
+cannot fill the queue. A delivery refused by `maxPending` is **not queued**:
+it goes to `onRefused`, or a `JANUS_WEBHOOK_REFUSED` warning, and is never
+retried. See [limits](docs/guide/queues.md#limits-per-endpoint-or-per-owner).
 
 **At least once, even across restarts.** A delivery is claimed under a
 lease, and a process that dies mid-request loses nothing: once the lease

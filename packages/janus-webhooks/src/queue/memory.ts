@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { isWebhookEvent, type SendableEvent } from '../event-types';
 import type { Failure } from '../request';
+import {
+	type CheckedWebhookQueueLimits,
+	readWebhookQueueLimits,
+	type WebhookQueueLimits,
+} from './limits';
 import type { QueuedDelivery, WebhookQueue } from './types';
 
 /** One delivery as the map holds it: `due` is the lease's end while claimed. */
@@ -11,6 +16,14 @@ interface Held {
 	failed: Failure | null;
 	lease: string | null;
 	due: number;
+}
+
+/** What one memory queue holds, and the caps it keeps. */
+interface State {
+	readonly held: Map<string, Held>;
+	readonly caps: CheckedWebhookQueueLimits;
+	/** Each endpoint's group, as of its last insert: none without a `groupOf`. */
+	readonly groups: Map<string, string>;
 }
 
 /**
@@ -29,16 +42,39 @@ interface Held {
  *
  * It holds nothing beyond the process: a queue that outlives a restart is an
  * adapter's, on a database every process reaches.
+ *
+ * `limits` caps what one endpoint — or one group of them — may have claimed
+ * at once and waiting: see `WebhookQueueLimits`. Without it nothing is capped.
  */
-export function createMemoryWebhookQueue(): WebhookQueue {
+export function createMemoryWebhookQueue(
+	limits?: WebhookQueueLimits,
+): WebhookQueue {
 	const held = new Map<string, Held>();
+	const caps = readWebhookQueueLimits(limits, 'createMemoryWebhookQueue');
+	const state: State = { held, caps, groups: new Map() };
+	/** The endpoint the last orphan claim took its first delivery from. */
+	let cursor: string | null = null;
 
 	return {
 		async insertDeliveries(event, endpoints, dueAt) {
+			// Every group is read first: a `groupOf` that throws inserts nothing.
+			const targets = [...new Set(endpoints)].map(
+				(endpoint) => [endpoint, caps.groupOf(endpoint)] as const,
+			);
+			const refused: string[] = [];
 			let inserted = 0;
-			for (const endpoint of new Set(endpoints)) {
+			for (const [endpoint, group] of targets) {
 				const id = `${event.id}:${event.type}:${endpoint}`;
 				if (held.has(id)) continue;
+				const unit = group === null ? `e:${endpoint}` : `g:${group}`;
+				if (
+					caps.maxPending !== null &&
+					countOf(state, unit, () => true) >= caps.maxPending
+				) {
+					refused.push(endpoint);
+					continue;
+				}
+				if (group !== null) state.groups.set(endpoint, group);
 				held.set(id, {
 					event: copyEvent(event),
 					endpoint,
@@ -49,19 +85,40 @@ export function createMemoryWebhookQueue(): WebhookQueue {
 				});
 				inserted += 1;
 			}
+			if (refused.length > 0) await caps.refuse(event, refused);
 			return inserted;
 		},
 
 		async claimDeliveries(endpoints, now, leaseUntil, limit) {
-			return claim(held, endpoints, now.getTime(), leaseUntil, limit);
+			return claim(state, endpoints, now.getTime(), leaseUntil, limit);
 		},
 
 		async claimOrphanedDeliveries(known, dueBefore, leaseUntil, limit) {
 			const kept = new Set(known);
-			const orphaned = [...held.values()]
-				.map((one) => one.endpoint)
-				.filter((endpoint) => !kept.has(endpoint));
-			return claim(held, orphaned, dueBefore.getTime(), leaseUntil, limit);
+			const orphaned = [
+				...new Set([...held.values()].map((one) => one.endpoint)),
+			]
+				.filter((endpoint) => !kept.has(endpoint))
+				.sort();
+			// From a rotating start: after the endpoint the last claim began
+			// with, so one endpoint's backlog does not take every claim.
+			const after = cursor;
+			const first =
+				after === null
+					? 0
+					: Math.max(
+							0,
+							orphaned.findIndex((endpoint) => endpoint > after),
+						);
+			const claimed = claim(
+				state,
+				[...orphaned.slice(first), ...orphaned.slice(0, first)],
+				dueBefore.getTime(),
+				leaseUntil,
+				limit,
+			);
+			cursor = claimed[0]?.endpoint ?? cursor;
+			return claimed;
 		},
 
 		async extendLease(id, lease, until) {
@@ -81,8 +138,13 @@ export function createMemoryWebhookQueue(): WebhookQueue {
 		},
 
 		async deleteDelivery(id, lease) {
-			if (leased(held, id, lease) === null) return false;
+			const one = leased(held, id, lease);
+			if (one === null) return false;
 			held.delete(id);
+			const { endpoint } = one;
+			if (![...held.values()].some((other) => other.endpoint === endpoint)) {
+				state.groups.delete(endpoint);
+			}
 			return true;
 		},
 	};
@@ -99,21 +161,54 @@ function dueOf(
 		.sort(([, a], [, b]) => a.due - b.due);
 }
 
+/** What a cap counts for `endpoint`: its group when it has one, or itself. */
+function unitOf(state: State, endpoint: string): string {
+	const group = state.groups.get(endpoint);
+	return group === undefined ? `e:${endpoint}` : `g:${group}`;
+}
+
+/** How many deliveries of `unit` pass `counted`. */
+function countOf(
+	state: State,
+	unit: string,
+	counted: (one: Held) => boolean,
+): number {
+	let count = 0;
+	for (const one of state.held.values()) {
+		if (unitOf(state, one.endpoint) === unit && counted(one)) count += 1;
+	}
+	return count;
+}
+
 /**
  * Claims up to `limit` deliveries due at `at`, endpoint by endpoint in the
- * order given: each counts an attempt, and gets a lease of its own.
+ * order given: each counts an attempt, and gets a lease of its own. With a
+ * `maxInFlight`, an endpoint is left once its unit has that many claimed
+ * under a lease that has not ended at `at`.
  */
 function claim(
-	held: ReadonlyMap<string, Held>,
+	state: State,
 	endpoints: readonly string[],
 	at: number,
 	leaseUntil: Date,
 	limit: number,
 ): QueuedDelivery[] {
+	const { held, caps } = state;
 	const claimed: QueuedDelivery[] = [];
+	const flying = new Map<string, number>();
 	for (const endpoint of new Set(endpoints)) {
+		const unit = unitOf(state, endpoint);
+		if (caps.maxInFlight !== null && !flying.has(unit)) {
+			flying.set(
+				unit,
+				countOf(state, unit, (one) => one.lease !== null && one.due > at),
+			);
+		}
 		for (const [id, one] of dueOf(held, endpoint, at)) {
 			if (claimed.length >= limit) return claimed;
+			const inFlight = flying.get(unit) ?? 0;
+			if (caps.maxInFlight !== null && inFlight >= caps.maxInFlight) break;
+			flying.set(unit, inFlight + 1);
 			one.attempts += 1;
 			one.lease = randomUUID();
 			one.due = leaseUntil.getTime();

@@ -49,6 +49,12 @@ interface PumpState {
 	dueAtLeast: number;
 	/** The last run found no slot free, or filled every one. */
 	saturated: boolean;
+	/**
+	 * The last run claimed some, but fewer than the free slots, from a queue
+	 * of the caller's: it may cap what one endpoint has in flight, so a
+	 * request that ends may free a delivery the claim left.
+	 */
+	partial: boolean;
 	/** Where the next claim starts walking the endpoints. */
 	rotation: number;
 	/** The wait after a queue failure; `0` while the queue answers. */
@@ -78,6 +84,7 @@ export function pumpOf(context: PumpContext): Pump {
 		again: false,
 		dueAtLeast: 0,
 		saturated: false,
+		partial: false,
 		rotation: 0,
 		backoff: 0,
 		tick: undefined,
@@ -116,7 +123,7 @@ export function pumpOf(context: PumpContext): Pump {
 	return {
 		wake,
 		freed() {
-			if (state.saturated) wake();
+			if (state.saturated || state.partial) wake();
 		},
 		hold(at) {
 			state.heldAt = at;
@@ -161,6 +168,8 @@ async function pumpOnce(
 		free,
 	);
 	state.claimedNothing = batch === null || batch.length === 0;
+	state.partial =
+		context.durable && !state.claimedNothing && (batch?.length ?? 0) < free;
 	if (batch === null) {
 		state.backoff = Math.min(
 			Math.max(state.backoff * 2, settings.pollMs),

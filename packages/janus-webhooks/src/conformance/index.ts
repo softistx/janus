@@ -14,9 +14,14 @@
  * - `describeWebhookQueues`, which describes them all under bun:test, vitest
  *   or jest.
  *
+ * A queue that takes `WebhookQueueLimits` also runs the limits cases —
+ * `webhookQueueLimitCases`, `runWebhookQueueLimitCase`,
+ * `describeWebhookQueueLimits` — which the port itself does not ask for.
+ *
  * It imports no test framework and no assertion library.
  */
 
+export { webhookQueueLimitCases } from './cases/limits';
 export { webhookQueueOutageCases } from './cases/outage';
 export {
 	allWebhookQueueCases,
@@ -25,6 +30,10 @@ export {
 	SKIP_REASONS,
 	webhookQueueCases,
 } from './describe';
+export {
+	describeWebhookQueueLimits,
+	runWebhookQueueLimitCase,
+} from './limits';
 export { referenceWebhookQueueHarness } from './reference';
 export type {
 	OpenedWebhookQueue,
@@ -32,5 +41,7 @@ export type {
 	WebhookQueueContext,
 	WebhookQueueFaults,
 	WebhookQueueHarness,
+	WebhookQueueLimitCase,
+	WebhookQueueLimitsHarness,
 	WebhookQueueMethod,
 } from './types';

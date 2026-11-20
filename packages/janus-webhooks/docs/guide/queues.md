@@ -60,7 +60,11 @@ see [handling each event once](receiving.md#handling-each-event-once).
    same event twice keeps one.
 2. **Claim.** One pump per process claims what is due, up to the
    `concurrency` requests it may have in flight, walking the endpoints from a
-   rotating start so one backlog does not take every slot. A claim counts an
+   rotating start so one backlog does not take every claim — with `endpoints`
+   a function too, where the queue itself rotates. A rotating start shares
+   the claims, not the requests in flight: an endpoint that answers slowly
+   still ends up holding them, unless the queue is given
+   [`maxInFlight`](#limits-per-endpoint-or-per-owner). A claim counts an
    attempt and hides the delivery until its **lease** ends: `timeout` plus 30
    seconds by default, so no other process claims a request still running.
 3. **Send.** The delivery's endpoint id is looked up in the running
@@ -121,6 +125,59 @@ webhooks({
   spare the queue; a retry of another process's is then picked up that much
   later.
 - **`orphanGrace`** should exceed the longest a deploy takes to roll out.
+
+## Limits per endpoint, or per owner
+
+A queue takes caps, so that one endpoint — in a sender of several tenants,
+one tenant — neither holds every request in flight nor fills the queue. They
+are the queue's options, not `webhooks()`'s: **every process sharing the
+queue passes the same ones**.
+
+```ts
+import { createMemoryWebhookQueue, webhooks } from '@softistx/janus-webhooks';
+
+const queue = createMemoryWebhookQueue({
+	maxInFlight: 4, // at most 4 requests in flight per owner, all processes together
+	maxPending: 1_000, // at most 1000 deliveries held per owner
+	groupOf: (endpoint) => endpoint.split('.')[0] ?? endpoint, // 'acme.crm' → 'acme'
+	onRefused: ({ event, endpoint, group }) =>
+		console.warn(`webhook ${event.id} to ${endpoint} refused: ${group} is full`),
+});
+
+const listener = webhooks({ endpoints: (event) => endpointsOf(event), queue, concurrency: 64 });
+```
+
+`createRedisWebhookQueue(redis, { maxInFlight, maxPending, groupOf, onRefused })`
+takes the same four. All are optional, and a queue given none claims and
+inserts as it always did.
+
+| Option | What it does |
+| --- | --- |
+| `maxInFlight` | The most deliveries of one endpoint claimed at once, across every process: a claim skips an endpoint that has this many under a lease that has not ended, and takes the others'. A slot is freed by a delivery, a retry scheduled, a giving up — or a lease that lapses |
+| `maxPending` | The most deliveries of one endpoint the queue holds — waiting, claimed, or waiting for a retry. An insert past it is **refused**: not queued, reported to `onRefused`, and not counted in what the insert answers. The same event's deliveries to other endpoints are inserted |
+| `groupOf(endpoint)` | The endpoint's group, a non-empty string — its owner. With it, both caps count **per group**: a tenant with twenty endpoints gets one share, not twenty. It is called at each insert, before any I/O, and must answer the same group for the same endpoint in every process |
+| `onRefused(refused)` | Called once per delivery refused, in the process that inserted, with `{ event, endpoint, group, maxPending }`. Without it each is a `JANUS_WEBHOOK_REFUSED` warning — never silence |
+
+What to know before turning them on:
+
+- **A refused delivery is gone.** It was never queued: nothing retries it and
+  `onGivingUp` does not report it. `onRefused` is where you record it, tell
+  the tenant, or disable the endpoint. Size `maxPending` well above what a
+  healthy endpoint ever holds: with the default schedule a delivery to a dead
+  endpoint waits about 28 hours, so a dead endpoint holds a day of its
+  events.
+- **`maxInFlight` holds across processes, `concurrency` per process.** Four
+  processes with `concurrency: 64` and `maxInFlight: 4` make at most 256
+  requests at once, 4 of them to one owner.
+- **A capped endpoint's next delivery is claimed when one of its requests
+  ends**, not at the next poll: with a `queue`, the pump claims again each
+  time a request ends after a claim that answered fewer than it asked for.
+- **Groups are read when a delivery is inserted.** An endpoint whose
+  deliveries were inserted before `groupOf` was passed is counted alone until
+  its next insert, and changing what `groupOf` answers for an endpoint moves
+  it at its next insert.
+- **An endpoint of a static list is capped too**: the caps are the queue's,
+  whatever `endpoints` is.
 
 ## The port
 
@@ -214,6 +271,14 @@ export function createMyWebhookQueue(db: Db): WebhookQueue {
 of it define two `StoreFailure` classes, and the suite's `instanceof` probe
 fails the adapter that installs its own.
 
+An adapter that takes limits accepts `WebhookQueueLimits` among its options
+and reads them through `readWebhookQueueLimits(options, 'createMyWebhookQueue')`:
+it checks them once — a `TypeError` naming your function — and answers
+`{ maxInFlight, maxPending, groupOf(endpoint), refuse(event, endpoints) }`,
+so every queue refuses and reports the same way. The port's six methods do
+not change: an insert past `maxPending` leaves the endpoint out, answers the
+count without it, and calls `refuse`.
+
 ## Testing an adapter
 
 `@softistx/janus-webhooks/conformance` runs the port's cases against a harness
@@ -268,6 +333,37 @@ harness)` run them with no test framework — and
 | `orphans.onlyUnknownAndOverdue` | an orphan claim that takes a known endpoint's delivery, or one not overdue |
 | `orphans.limit` | an orphan claim that ignores `limit` |
 | `outage.<method>` | a method that answers `[]`, `false` or `0` when the queue cannot answer |
+
+An adapter that takes [limits](#limits-per-endpoint-or-per-owner) runs a
+second suite, whose harness opens a fresh queue **with the limits a case
+asks for**. It is opt-in: an adapter without limits does not run it.
+
+```ts
+import { describe, it } from 'bun:test';
+import { describeWebhookQueueLimits } from '@softistx/janus-webhooks/conformance';
+
+describeWebhookQueueLimits({
+	name: 'my queue',
+	runner: { describe, it },
+	harness: {
+		async open(limits) {
+			const db = await openEmptyDatabase();
+			return { queue: createMyWebhookQueue(db, limits), close: () => db.drop() };
+		},
+	},
+});
+```
+
+| Case | What fails it |
+| --- | --- |
+| `limits.rotatingStart` | an orphan claim that always starts from the same endpoint, so one backlog takes every claim |
+| `limits.maxInFlight` | a claim that answers more than `maxInFlight` of one endpoint at once, or does not free a slot at a delete or a lapsed lease |
+| `limits.maxInFlightOrphans` | an orphan claim that ignores `maxInFlight`, or a retry scheduled that does not free its slot |
+| `limits.maxPending` | an insert past `maxPending` that is queued, counted, not reported — or that keeps the other endpoints out |
+| `limits.groupOf` | caps counted per endpoint when `groupOf` names a group |
+
+`webhookQueueLimitCases` and `runWebhookQueueLimitCase(case, harness)` run
+them with no test framework.
 
 In a test of your own application, share one `createMemoryWebhookQueue()`
 between two `webhooks()` to play two processes: close the first after a

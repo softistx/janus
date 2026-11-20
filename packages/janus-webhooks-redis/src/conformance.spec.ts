@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, it } from 'bun:test';
 import type { WebhookQueue } from '@softistx/janus-webhooks';
-import { describeWebhookQueues } from '@softistx/janus-webhooks/conformance';
+import {
+	describeWebhookQueueLimits,
+	describeWebhookQueues,
+} from '@softistx/janus-webhooks/conformance';
 import { openCase } from '../test/case';
 import { startRedis, type TestServer } from '../test/server';
 import { createRedisWebhookQueue } from './queue';
@@ -47,6 +50,22 @@ describeWebhookQueues({
 				deleteDelivery: over('deleteDelivery').deleteDelivery,
 			};
 			return { queue, faults: { fail: test.fail }, close: test.close };
+		},
+	},
+});
+
+// The caps, and the rotating start of an orphan claim: one queue per case.
+describeWebhookQueueLimits({
+	name: '@softistx/janus-webhooks-redis',
+	runner: { describe, it },
+	harness: {
+		async open(limits) {
+			const test = await openCase(server);
+			const queue = createRedisWebhookQueue(test.redis, {
+				prefix: test.prefix,
+				...limits,
+			});
+			return { queue, close: test.close };
 		},
 	},
 });
