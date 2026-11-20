@@ -151,8 +151,8 @@ the operation over SSE.
 `onResultChunk` exists in every `@softistx/graxia` release (0.15, the peer
 floor, onwards), and the HTTP status of a plain query answer follows
 `extensions.http.status` of its errors, so a `status` from `mapCode` sets it.
-Under the old `@graxia/core` name (janus-graphql 0.37), 0.9 and 0.10 did not
-follow that status; the code and message were mapped on every version.
+Under the old `@graxia/core` name (janus-graphql 0.37), 0.9 may not have
+followed that status (0.11 did); the code and message were mapped on both.
 
 Only `GraphQLError` instances are mapped, and the plugin never maps an error
 it already mapped (a query over server-sent events passes both hooks).
