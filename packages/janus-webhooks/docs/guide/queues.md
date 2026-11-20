@@ -162,12 +162,13 @@ for (const [net, prefix] of [['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::'
 // The agent connects to the address it resolved and checked: one lookup.
 const agent = new Agent({
 	connect: {
-		lookup: (hostname, _options, callback) => {
+		lookup: (hostname, options, callback) => {
 			lookup(hostname, { all: true }).then(
 				(found) => {
 					const refused = found.find(({ address, family }) => blocked.check(address, family === 6 ? 'ipv6' : 'ipv4'));
 					if (refused || found.length === 0) return callback(new Error(`refused address for ${hostname}`), []);
-					callback(null, found);
+					if (options.all) return callback(null, found);
+					callback(null, found[0].address, found[0].family);
 				},
 				(failure) => callback(failure, []),
 			);
@@ -180,6 +181,8 @@ const guardedFetch = ((input: string, init?: RequestInit) =>
 
 const listener = webhooks({ endpoints, queue, fetch: guardedFetch });
 ```
+
+This guard is checked on Node 24 with `undici` 7; under Bun the `undici` agent's `lookup` is not applied, so use Bun's own network controls there.
 
 A refused address is a failed attempt like any network error: it is retried
 on the schedule and then given up, reported to `onGivingUp`. Also refuse the
