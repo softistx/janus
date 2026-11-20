@@ -18,7 +18,7 @@ for what causes each.
 - [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
 **At start-up**
-- [`TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(…)`](#typeerror-janusgraxia-the-schema-uses-authenticated-fresh-or-permission-but-was-not-made-by-guardgraxiaschema)
+- [`TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(schema, options)`](#typeerror-janusgraxia-the-schema-uses-authenticated-fresh-or-permission-but-was-not-made-by-guardgraxiaschemaschema-options)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names the user type '…', which is not one of …`](#typeerror-applyjanusdirectives-authenticated-on--names-the-user-type--which-is-not-one-of-)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names no user type`](#typeerror-applyjanusdirectives-authenticated-on--names-no-user-type)
 - [`TypeError: applyJanusDirectives(): the @authenticated on … admit no user type in common`](#typeerror-applyjanusdirectives-the-authenticated-on--admit-no-user-type-in-common)
@@ -129,26 +129,6 @@ for what causes each.
 - [`Expected 2 arguments, but got 1`, on `requireFresh()`](#expected-2-arguments-but-got-1-on-requirefresh)
 - [`Type 'number' is not assignable to type 'Clock'`](#type-number-is-not-assignable-to-type-clock)
 
-
-## `TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(…)`
-
-**When.** A `@graxia/core` server starts with `janusGraxia()` over a schema that
-uses the directives and was not returned by `guardGraxiaSchema()`.
-
-**Why.** A graxia plugin cannot replace the schema, so the directives are
-applied before `createGraxia()`; an unapplied schema would leave every guarded
-field open.
-
-**Fix.**
-
-```ts
-createGraxia({
-	schema: guardGraxiaSchema(schema, options), // not `schema`
-	plugins: [janusGraxia(options)],
-});
-```
-
-See [the graxia guide](guide/graxia.md).
 
 ## At start-up
 
@@ -414,6 +394,29 @@ is then read, as `graphql-ws/use/ws` sets it:
 ```ts
 janusConnection({ auth, upgrade: (ctx: { readonly extra: { readonly socket: Upgraded } }) => ctx.extra.socket.data.request });
 ```
+
+
+### `TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(schema, options)`
+
+**When.** A `@graxia/core` server starts with `janusGraxia()` over a schema that
+uses the directives and was not returned by `guardGraxiaSchema()`.
+
+**Why.** A graxia plugin cannot replace the schema, so the directives are
+applied before `createGraxia()`; an unapplied schema would leave every guarded
+field open.
+
+**Fix.**
+
+```ts
+createGraxia({
+	schema: guardGraxiaSchema(schema, options), // not `schema`
+	plugins: [janusGraxia(options)],
+});
+```
+
+See [the graxia guide](guide/graxia.md).
+
+**Missing `@graxia/core`.** `Cannot find module '@graxia/core'` means the optional peer is not installed: `bun add @graxia/core`. It needs `graphql` `^17.1.0`.
 
 ## Over graphql-ws
 
