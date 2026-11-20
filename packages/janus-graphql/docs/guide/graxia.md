@@ -87,7 +87,6 @@ error to the client; it reaches `onUnexpected`.
 ## What is not here
 
 - Subscriptions over graphql-ws (`janusConnection()`): graxia serves
-  `graphql-transport-ws` itself. `ctx.janus` over its WebSocket is built from
-  the upgrade request, so a cookie or bearer token the upgrade carried
-  authenticates the connection's operations.
+  `graphql-transport-ws` itself, and this entry point does not cover or test
+  that path.
 - The `useJanus()` hooks themselves stay Yoga/envelop's.

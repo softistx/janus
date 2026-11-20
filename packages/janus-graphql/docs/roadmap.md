@@ -40,6 +40,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **graxia entry point** — next release. `@softistx/janus-graphql/graxia` serves a `@graxia/core` server (what `@alxia/graphql` 0.17 runs on): `janusGraxia()` puts `ctx.janus` on the context and renews the session cookie, `guardGraxiaSchema()` applies the directives, and `janusGraxiaMaskError()` is the `maskError` with `janusMaskError()`'s behaviour. [#1000](https://github.com/softistx/nxgt-janus/issues/1000)
 - **Per-connection callbacks on `socialSignInComplete`** — next release. `socialResolvers({ bindCallback })` binds the callback to the connection whose URL received it (`connections.callback(id, callback)`), so a connection with a per-connection `redirectUri` completes through the resolver. [#987](https://github.com/softistx/nxgt-janus/issues/987)
 - **`replaced` on `SocialSignedIn`** — next release. `replaced: Boolean!` says the sign-in took over an unverified account that held the e-mail (the core's `social.unverifiedHolder`), for the audit trail.
 - **A guard on `passkeySignIn`** — next release. `passkeyResolvers({ signInGuard })` refuses a passkey sign-in by policy before the session and its cookie exist.
