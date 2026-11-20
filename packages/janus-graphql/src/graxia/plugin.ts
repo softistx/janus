@@ -2,15 +2,41 @@
  * `janusGraxia()`, the graxia plugin — `useJanus()` for `@graxia/core`.
  */
 
+import type { OnExecuteDone, OnResultChunkPayload } from '@graxia/core';
 import { definePlugin } from '@graxia/core';
 import type { RequestLike } from '@softistx/janus';
 import type { GraphQLSchema } from 'graphql';
 import { acceptedOf } from '../connection/credential';
 import { createJanusContext } from '../context';
 import { applyJanusDirectives } from '../directives/apply';
+import type { MapCode } from '../map-code';
 import { checkWiring } from '../options';
 import { resendRenewed, track } from '../renewal';
 import type { Auth, JanusContext, JanusOptions, UserOfAuth } from '../types';
+import { remapPayload } from './remap-result';
+
+/** What `janusGraxia()` takes beside `useJanus()`'s options. */
+export interface JanusGraxiaOptions {
+	/**
+	 * Answers a code of yours in place of the one an error carries, in
+	 * **every result the server sends**: a query's or a mutation's, each event
+	 * of a subscription, each payload of a `@defer`/`@stream` result — and so
+	 * the errors graxia never gives to `maskError` (a janus denial, any
+	 * `GraphQLError` that already has an `extensions.code`).
+	 *
+	 * Same function as `janusGraxiaMaskError({ mapCode })`: called with the
+	 * `extensions.code` and the error, returns `{ code, message?, status? }`
+	 * or `undefined` to keep the error.
+	 *
+	 * The plugin maps before graxia masks, so it covers the errors graxia
+	 * exposes and `janusGraxiaMaskError({ mapCode })` the ones it masks (a
+	 * `StoreFailure`, an unexpected error): pass the same `mapCode` to both and
+	 * no error is mapped twice. Not covered: a parse or validation failure
+	 * answered as plain JSON, which graxia gives no hook to map without replacing the validator; the same
+	 * failure sent over SSE or WebSocket is mapped.
+	 */
+	readonly mapCode?: MapCode;
+}
 
 /** The schemas `guardGraxiaSchema()` made: what `janusGraxia()` checks its server was given. */
 const guarded = new WeakSet<GraphQLSchema>();
@@ -85,6 +111,7 @@ export function guardGraxiaSchema<
  *   `@authenticated`, `@fresh` or `@permission` and was not made by
  *   `guardGraxiaSchema()`: unguarded fields would be open.
  *
+ * `mapCode` answers your own codes in every result (see `JanusGraxiaOptions`).
  * It takes `useJanus()`'s options, `auth` as a function of the context
  * included (`ctx.request` is the request).
  *
@@ -102,8 +129,8 @@ export function janusGraxia<
 	P extends object | undefined = undefined,
 	const T extends UserOfAuth<A>['type'] = UserOfAuth<A>['type'],
 	const K extends boolean | 'service' = false,
->(options: JanusOptions<A, P, T, K>) {
-	const { auth, access, type, clock, apiKey } = options;
+>(options: JanusOptions<A, P, T, K> & JanusGraxiaOptions) {
+	const { auth, access, type, clock, apiKey, mapCode } = options;
 	checkWiring('janusGraxia()', { auth, access, clock });
 
 	return definePlugin({
@@ -133,6 +160,21 @@ export function janusGraxia<
 			}
 			return { janus } as unknown as JanusContext<A, P, T, K>;
 		},
+		...(mapCode === undefined
+			? {}
+			: {
+					// A plain JSON answer never reaches `onResultChunk`; streams and
+					// incremental results do, once per payload, before masking.
+					onExecute: () => (done: OnExecuteDone) => {
+						if (done.result !== undefined) {
+							done.setResult(remapPayload(done.result, mapCode));
+						}
+					},
+					onResultChunk: ({ chunk, setChunk }: OnResultChunkPayload) => {
+						const next = remapPayload(chunk, mapCode);
+						if (next !== chunk) setChunk(next);
+					},
+				}),
 		onResponse: ({ request, response }) =>
 			resendRenewed(
 				{ request, response },

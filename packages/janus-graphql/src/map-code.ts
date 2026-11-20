@@ -9,10 +9,13 @@ export interface MappedCode {
 	readonly status?: number;
 }
 
-export function remapped(
+/** `mapCode`: your own code for the `extensions.code` of an error, or `undefined` to keep it. */
+export type MapCode = (
+	code: string,
 	error: GraphQLError,
-	mapCode: (code: string, error: GraphQLError) => MappedCode | undefined,
-): GraphQLError {
+) => MappedCode | undefined;
+
+export function remapped(error: GraphQLError, mapCode: MapCode): GraphQLError {
 	const code = error.extensions?.['code'];
 	const mapped = typeof code === 'string' ? mapCode(code, error) : undefined;
 	if (mapped === undefined) return error;

@@ -1,6 +1,6 @@
 import type { JanusError } from '@softistx/janus';
 import { GraphQLError } from 'graphql';
-import { type MappedCode, remapped } from '../map-code';
+import { type MapCode, remapped } from '../map-code';
 import { maskedError } from '../mask-error';
 import { janusErrorIn, reporting } from '../report';
 import { janusGraphQLError } from './janus-error';
@@ -57,10 +57,7 @@ export interface JanusMaskErrorOptions {
 	 * `extensions.http.status`, when given), keeping its other extensions,
 	 * nodes, source, positions, path and `originalError`.
 	 */
-	readonly mapCode?: (
-		code: string,
-		error: GraphQLError,
-	) => MappedCode | undefined;
+	readonly mapCode?: MapCode;
 }
 
 /**

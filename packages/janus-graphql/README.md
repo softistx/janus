@@ -84,7 +84,7 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 | Export | What it is |
 | --- | --- |
 | `useJanus({ auth, types?, access?, type?, clock?, apiKey?, loaders?, conditions? })` | The envelop plugin. `auth` is what `janus()` answered, or a function `(ctx) => instance` that picks the instance per request ([several issuers](#one-server-several-issuers)); `types` names the user types the directives may use when it is a function. Adds `ctx.janus` to every request's context, and applies the directives to every schema the server is given, once. `type` treats a user of any other type as anonymous. `clock` is what `@fresh` and `requireFresh()` read — the one given to `janus()`, when it is not the system's. `loaders` and `conditions` are what `@permission` needs beside `access`. `apiKey: true` also accepts an API key: `ctx.janus` gains `principal()` and `apiKey()`, `session()` is `null` for a key, `@fresh` refuses one (`STEP_UP_REQUIRED`); off, a key is anonymous. `apiKey: 'service'` does the same and also accepts an object's service key (`janus({ apiKeys: { service } })`): `principal()` may answer `via: 'serviceKey'` (`user()` is `null`, the owner is `bound`), `@fresh` refuses it too. Under Yoga, a session `authenticate` renewed is sent again as `Set-Cookie` on the response, to a request that presented it as the cookie |
-| `janusGraxia(options)`, `guardGraxiaSchema(schema, options)`, `janusGraxiaMaskError({ report?, fallback?, mapCode? })` | From `@softistx/janus-graphql/graxia`, for `@graxia/core`: the plugin (`ctx.janus` in `onContext`, the renewed `Set-Cookie` in `onResponse`), the schema transform that applies the directives, and the `maskError` with `janusMaskError()`'s behaviour. See [graxia](#graxia) |
+| `janusGraxia({ …, mapCode? })`, `JanusGraxiaOptions`, `MapCode`, `MappedCode`, `guardGraxiaSchema(schema, options)`, `janusGraxiaMaskError({ report?, fallback?, mapCode? })` | From `@softistx/janus-graphql/graxia`, for `@graxia/core`: the plugin (`ctx.janus` in `onContext`, the renewed `Set-Cookie` in `onResponse`, `mapCode` on the errors of every result, each subscription event included), the schema transform that applies the directives, and the `maskError` with `janusMaskError()`'s behaviour. See [graxia](#graxia) |
 | `ctx.janus.user()`, `ctx.janus.session()` | Who the request belongs to, and the session it presented — `null` for an anonymous request. `auth.authenticate(request)` runs the first time either is asked, once per request, and never when neither is |
 | `ctx.janus.principal()`, `ctx.janus.apiKey()` | With `useJanus({ apiKey: true })` only: the session or API key principal (narrow on `via`), and the key. See [the context guide](docs/guide/context.md) |
 | `ctx.janus.access` | The `permissions()` instance given to `useJanus()`. Absent from the type — and from the context — without one |
@@ -147,7 +147,9 @@ export const graxia = createGraxia({
 
 `ctx.janus`, the directives, the denials and the renewed session cookie behave
 as under Yoga; a schema using the directives that was not guarded refuses to
-start. See [the graxia guide](docs/guide/graxia.md).
+start. Pass the same `mapCode` to `janusGraxia()` and `janusGraxiaMaskError()`: the
+plugin answers your own codes on the exposed errors of every result, each
+subscription event included, the masker on the masked ones. See [the graxia guide](docs/guide/graxia.md).
 
 ## Directives
 
@@ -503,6 +505,9 @@ createYoga({
 
 ## Traps
 
+- **`janusGraxiaMaskError({ mapCode })` alone never reaches a denial or an
+  already-coded error.** graxia gives `maskError` only the errors it masks; pass
+  `mapCode` to `janusGraxia()` too ([guide](docs/guide/graxia.md#your-own-codes-on-every-error-janusgraxia-mapcode)).
 - **`magicLink: { enabled: false }` reaches the client as `extensions.code:
   "MAGIC_LINK_DISABLED"`, status 404.** The error mapping follows the core's
   `statusOf`; this package defines no magic-link field. Expose
