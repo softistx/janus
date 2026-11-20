@@ -18,7 +18,9 @@ import { signUpNew } from './sign-up';
  *    gone is deleted and the account treated as new.
  * 2. Otherwise a user of the type holding the identity's e-mail is linked and
  *    signed in — **only when the provider and the local account both vouch for
- *    the address**; either unverified is `EMAIL_NOT_VERIFIED_FOR_LINK`.
+ *    the address**; either unverified is `EMAIL_NOT_VERIFIED_FOR_LINK`,
+ *    unless the type's `social.unverifiedHolder` lets a provider that vouches
+ *    replace a user who never proved the address.
  * 3. Otherwise nobody is known: `sign-up.ts`.
  */
 export async function signInAccount(
@@ -37,6 +39,7 @@ export async function signInAccount(
 				provider,
 				created: false,
 				linked: false,
+				replaced: false,
 			});
 		}
 		// The link outlived its user (a sign-up that was taken back mid-race):

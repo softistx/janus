@@ -44,6 +44,7 @@ describe('instrumentJanus() social', () => {
 			'janus.social.provider': 'google',
 			'janus.social.created': true,
 			'janus.social.linked': true,
+			'janus.social.replaced': false,
 		});
 	});
 

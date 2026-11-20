@@ -24,6 +24,7 @@ function socialOf(
 					},
 		signUp: false,
 		freshWithinMs: 600_000,
+		unverifiedHolder: 'refuse',
 	};
 	const names = new Set(['google', ...others]);
 	return { social, asked, names };

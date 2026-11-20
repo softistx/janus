@@ -195,6 +195,13 @@ interface SocialConfig {
 	readonly providers?: { readonly [name: string]: SocialProvider };
 	readonly resolveProvider?: SocialProviderResolver;
 	readonly signUp?: false | ((profile: SocialProfile) => unknown);
+	readonly unverifiedHolder?:
+		| 'refuse'
+		| 'replace'
+		| ((
+				holder: { readonly id: string; readonly type: string },
+				profile: SocialProfile,
+		  ) => 'refuse' | 'replace' | Promise<'refuse' | 'replace'>);
 	readonly freshWithin?: Duration;
 }
 ```
@@ -204,6 +211,7 @@ interface SocialConfig {
 | `social.providers` | `{ [name]: SocialProvider }` | required unless `resolveProvider` is given | The providers, by the application's name for each: lowercase letters, digits and `-`, starting with a letter, at most 32 characters. At least one, unless `resolveProvider` names the rest |
 | `social.resolveProvider` | `SocialProviderResolver` (`(name) => Promise<SocialProvider \| null>`) | absent | Looks a provider up at request time, [below](#providers-resolved-at-request-time) |
 | `social.signUp` | `false \| (profile: SocialProfile) => fields` | absent: a stranger is refused | Answers the fields of a new user from the profile. Only on a type whose login is its e-mail |
+| `social.unverifiedHolder` | `'refuse' \| 'replace' \| (holder, profile) => 'refuse' \| 'replace'` | `'refuse'` | What a provider-verified sign-in does with a user who holds the e-mail and never proved it, [below](#an-unverified-user-holds-the-e-mail) |
 | `social.freshWithin` | `Duration` | `'10m'` | How recently the session must have proved who it is for `social.link` |
 | `tokens.socialFlow` | `Duration` | `'10m'` | How long a flow waits for its callback |
 
@@ -314,17 +322,19 @@ await auth.social.start({ provider: 'acme' }); // any name, known at request tim
 
 ```ts
 type SocialCompleted<U, Challenge extends SecondFactorRequired = SecondFactorRequired> =
-	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; returnTo: string | null })
-	| (Challenge & { provider: string; returnTo: string | null })
+	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; replaced: boolean; returnTo: string | null; stepUp: SocialStepUpProof | null })
+	| (Challenge & { provider: string; returnTo: string | null; stepUp: SocialStepUpProof | null })
 	| SocialLinked<U>;
 
-interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null }
+interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null; stepUp: SocialStepUpProof | null }
 interface SocialLink { provider: string; accountId: string; email: string | null; linkedAt: Date }
 ```
 
 Switch on `status`: `signedIn` has a `session` and a `token` like `signIn`,
 `created` (a user was made for this account) and `linked` (this call linked the
-account: a sign-up or an e-mail match; `false` for one linked already);
+account: a sign-up or an e-mail match; `false` for one linked already) and
+`replaced` (this call took over an unverified user who held the e-mail,
+[below](#an-unverified-user-holds-the-e-mail); `false` otherwise);
 Both sign-in variants carry `provider`, the name you gave the provider that vouched.
 `secondFactor` is a challenge; `linked` answers a link flow. `returnTo` is the
 path the flow was started with, or `null`.
@@ -338,6 +348,7 @@ For a sign-in flow, the provider's identity decides, in this order:
 | Linked user is inactive | `USER_INACTIVE` (403) | none |
 | Not linked; a user of the type holds its e-mail, the provider vouches for it **and** the user verified it | the account is linked, `signedIn`, `linked: true` | `user.socialLinked` |
 | Not linked; a user holds the e-mail, but the provider or the user does not vouch for it | `EMAIL_NOT_VERIFIED_FOR_LINK` (409) | none |
+| …as above, the provider vouches, the user never verified, and `social.unverifiedHolder` answers `'replace'` | the user is taken over, `signedIn`, `linked: true`, `replaced: true` | `user.socialUnlinked` per link deleted, the events of a first proof (`user.emailVerified`, …), then `user.socialLinked` |
 | Not linked; nobody holds the e-mail; `social.signUp` is set; the provider vouches for the e-mail | a user is created, verified, no password; `signedIn`, `created: true`, `linked: true` | `user.created`, then `user.socialLinked` |
 | …as above, but the provider does not vouch for the e-mail, or gave none | `EMAIL_UNVERIFIED` (403); nobody is created | none |
 | …as above, with `social.signUp` absent or `false` | `SIGN_UP_DISABLED` (403) | none |
@@ -348,6 +359,91 @@ loser is linked to it, as an e-mail match is. A sign-up whose link cannot be
 written (the account taken meanwhile, a store outage) is rolled back: the user
 is deleted again, so the application sees `user.created` then `user.deleted`,
 and the original failure is the one thrown.
+
+### An unverified user holds the e-mail
+
+By default a user who holds the provider's e-mail and never proved it blocks
+the sign-in: `EMAIL_NOT_VERIFIED_FOR_LINK`, every time. That is the safe
+answer when somebody may have registered the address with a password of their
+own: linking would leave them a way in. But where anyone can create an
+unverified account for an address (open sign-up, a sign-in code or link that
+creates the user), it also lets them lock the real owner out of the provider
+sign-in, one address at a time, until the account is verified or deleted.
+
+`social.unverifiedHolder` chooses:
+
+```ts
+const auth = janus({
+	user: z.strictObject({ email: z.email(), name: z.string() }),
+	store: createMemoryStores(),
+	social: {
+		providers: { google },
+		// 'refuse' (default) | 'replace' | a function, to decide per provider or address
+		unverifiedHolder: (holder, profile) =>
+			profile.provider === 'google' && profile.email?.endsWith('@example.com')
+				? 'replace'
+				: 'refuse',
+	},
+});
+
+const done = await auth.social.complete({ callback, flow });
+if (done.status === 'signedIn' && done.replaced) {
+	// audit: the unverified account done.user.id was taken over through done.provider
+}
+```
+
+With `'replace'`, the provider's proof counts as the **first proof of the
+e-mail**, with the ending a first sign-in code or `verifyEmail.proveFirst`
+gives it, and more:
+
+1. the user is read again; an inactive one is `USER_INACTIVE`, nothing touched;
+2. every social account linked to the user is deleted (`user.socialUnlinked`
+   each): whoever held the account could have linked their own;
+3. the first proof runs: the e-mail is verified, the password, the avatar, the
+   second factor and its recovery codes, the passkeys and the API keys go,
+   every session is revoked, and what the password opened and what a session
+   left waiting are spent (reset links, second-factor challenges, an e-mail
+   change, a link flow, a passkey registration, a step-up), with the events
+   of a first proof;
+4. links are deleted once more (one linked meanwhile), the provider's account
+   is linked (`user.socialLinked`), and the session opens: `linked: true`,
+   `replaced: true`.
+
+- **Only when the provider vouches.** `emailVerified: false` is
+  `EMAIL_NOT_VERIFIED_FOR_LINK` whatever the option says, and the function is
+  not asked. A verified user is never replaced: they are linked as before,
+  `replaced: false`, and keep everything.
+- **The function** (type `SocialUnverifiedHolder`) **is asked with** the holder (`id`, `type`) and the frozen
+  `SocialProfile` (`provider`, `accountId`, `email`, …). Anything it answers
+  other than `'replace'` refuses; a throw propagates, nothing touched. Answer
+  from your own configuration (which provider owns which domain), never from
+  the request.
+- **Trust is yours to place.** `'replace'` trusts every configured provider's
+  `emailVerified` for every address. A provider that vouches for addresses it
+  does not control (a self-hosted one, a tenant's own) could take over any
+  unverified account: allow those only for the domains they own, with the
+  function.
+- **What the user's fields held stays**: the name and the other schema fields
+  written at sign-up are not reset. Overwrite them from `done.user` and the
+  provider's profile if they matter.
+- **What other packages issued stays too**: the core revokes sessions and API
+  keys, not the OAuth grants and refresh tokens `@softistx/janus-oauth` issued
+  for the user. Revoke them when `replaced` is `true` if an unverified user
+  could approve a client.
+- **A link the holder left at the provider is refused.** A link flow started
+  before the proof and completed after it is `FLOW_MISMATCH`, spent; one not
+  yet at the provider is `FLOW_EXPIRED`. This holds for every first proof of
+  an e-mail, and for a user who verifies their e-mail, or confirms an e-mail
+  change, between `social.link` and its callback: they start the link again.
+- **An outage midway is safe to retry.** Until the e-mail is verified, the
+  next sign-in runs the same steps again; a write landing between the read
+  and the proof is `VERSION_CONFLICT`, and the visitor starts the flow again.
+  An outage after the proof's write still deletes the links, and leaves the
+  account verified with no credential: the next sign-in links it as a
+  verified user's and answers `replaced: false`, so record the takeover from
+  `user.emailVerified` as well if you audit it.
+- A value that is not `'refuse'`, `'replace'` or a function is a `TypeError`
+  at wiring.
 
 **Two of these answers reveal that an account exists**:
 `EMAIL_NOT_VERIFIED_FOR_LINK` and `SIGN_UP_DISABLED` — as `findByEmail` does.
@@ -468,7 +564,8 @@ export async function link(request: Request): Promise<Response> {
   `FLOW_MISMATCH` and is spent. Use `lax` for the session cookie.
 - **A link flow is for the user who started it.** Completed with no `current`,
   or another user's, it is `FLOW_MISMATCH`, and the flow is spent; a link flow
-  cannot be completed as a sign-in.
+  cannot be completed as a sign-in. So is one started before the user's
+  e-mail was proved and completed after: the user starts the link again.
 - **An account already linked to this user** answers `linked` with no write
   and no event. **One linked to another user**, or to a user of another type,
   is `SOCIAL_ACCOUNT_TAKEN`: one provider account links to one user per

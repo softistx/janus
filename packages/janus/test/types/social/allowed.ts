@@ -52,10 +52,11 @@ async function allowedSocial() {
 			const token: string = result.token;
 			const created: boolean = result.created;
 			const linked: boolean = result.linked;
+			const replaced: boolean = result.replaced;
 			const returnTo: string | null = result.returnTo;
 			const acr: string | null | undefined = result.stepUp?.acr;
 			const authTime: Date | null | undefined = result.stepUp?.authTime;
-			void [token, created, linked, returnTo, acr, authTime];
+			void [token, created, linked, replaced, returnTo, acr, authTime];
 			break;
 		}
 		case 'linked': {

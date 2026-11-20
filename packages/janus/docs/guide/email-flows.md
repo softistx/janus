@@ -178,7 +178,7 @@ const user = await auth.verifyEmail.confirm(token, { firstProof: true });
 
 One write marks the e-mail verified and drops the password and the second
 factor (active or waiting, with its recovery codes); every session and API key
-is revoked and the reset links and second-factor challenges are spent, before and after
+is revoked and the reset links, second-factor challenges and what a session left waiting (an e-mail change, a link flow, a passkey registration, a step-up) are spent, before and after
 the write. Events: `user.emailVerified`, then `user.passwordChanged` and
 `user.secondFactorDisabled` when something was dropped. An address **already
 proved** is confirmed exactly as without the option, and a stale token is still
@@ -314,6 +314,11 @@ readonly changeEmail: {
 	confirm(token: string): Promise<User>;
 };
 ```
+
+A change asked for before the **first proof** of the user's e-mail (a sign-in
+code or link, `verifyEmail.proveFirst`, a social sign-in that replaces an
+unverified holder) is spent by that proof: its link no longer confirms, so
+whoever held the account before cannot move it to their address afterwards.
 
 `send` issues a token for the **new** address and changes nothing. The
 address is validated as `update` validates it (`USER_INVALID`), the user must

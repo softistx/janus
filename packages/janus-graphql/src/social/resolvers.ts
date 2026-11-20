@@ -214,6 +214,7 @@ function completedOut(
 			),
 			created: done.created,
 			linked: done.linked,
+			replaced: done.replaced,
 			returnTo: done.returnTo,
 		};
 	}

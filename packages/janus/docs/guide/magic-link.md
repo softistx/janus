@@ -320,7 +320,7 @@ which applies this proof when the proof is your own — an invitation.
   (`hasSecondFactor` turns `false`), and so is the avatar (`avatar` turns
   `null`, `user.avatarRemoved` carries the former id to delete): Ada's sign-in asks for no factor she
   never set. Every session of the user is revoked, and
-  the reset links and second-factor challenges still waiting are spent,
+  the reset links, second-factor challenges and what a session left waiting (an e-mail change, a link flow, a passkey registration, a step-up) are spent,
   before that write and again after it: an outage before it leaves the
   e-mail unproved, so the next link or code runs all of it again.
 - [`user.emailVerified`](events.md) is sent, then `user.passwordChanged`

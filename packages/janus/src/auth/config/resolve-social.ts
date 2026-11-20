@@ -1,4 +1,4 @@
-/** Resolves a user type's `social` block: the providers, the resolver, `signUp` and the freshness link demands. */
+/** Resolves a user type's `social` block: the providers, the resolver, `signUp`, `unverifiedHolder` and the freshness link demands. */
 
 import { parseDuration } from '../../time/duration';
 import { checkFederatedAmr } from '../social/federated-amr';
@@ -62,10 +62,22 @@ export function resolveSocial(
 		);
 	}
 
+	const unverifiedHolder = social.unverifiedHolder ?? 'refuse';
+	if (
+		unverifiedHolder !== 'refuse' &&
+		unverifiedHolder !== 'replace' &&
+		typeof unverifiedHolder !== 'function'
+	) {
+		throw new TypeError(
+			`${at}: social.unverifiedHolder must be 'refuse', 'replace' or a function that takes the holder and the profile and answers one of them`,
+		);
+	}
+
 	return {
 		providers,
 		resolveProvider,
 		signUp,
+		unverifiedHolder,
 		freshWithinMs: parseDuration(
 			social.freshWithin ?? '10m',
 			`${at}: social.freshWithin`,

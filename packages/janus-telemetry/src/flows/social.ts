@@ -82,13 +82,18 @@ export const SOCIAL_WRITTEN: Readonly<
 				}),
 			);
 		} else {
-			const value = outcome.value as { created?: unknown; linked?: unknown };
+			const value = outcome.value as {
+				created?: unknown;
+				linked?: unknown;
+				replaced?: unknown;
+			};
 			log.info(
 				events.socialSignedIn({
 					...signedInFields(call, outcome.value),
 					...fieldsOf({ [PROVIDER]: providerOf(call, outcome) }),
 					'janus.social.created': value.created === true,
 					'janus.social.linked': value.linked === true,
+					'janus.social.replaced': value.replaced === true,
 				}),
 			);
 		}

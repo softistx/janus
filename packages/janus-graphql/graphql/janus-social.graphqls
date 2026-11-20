@@ -74,6 +74,10 @@ type SocialSignedIn {
 	"""
 	linked: Boolean!
 	"""
+	Whether this call took over a user who held the e-mail and never proved it.
+	"""
+	replaced: Boolean!
+	"""
 	Whether the session was opened from a device the user had not used.
 	"""
 	newDevice: Boolean!

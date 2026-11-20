@@ -44,6 +44,7 @@ export type {
 	SocialProvider,
 	SocialProviderResolver,
 	SocialStepUpRequest,
+	SocialUnverifiedHolder,
 } from './social-config';
 export type {
 	FieldsJson,

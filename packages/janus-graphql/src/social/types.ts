@@ -163,6 +163,7 @@ export type CompletedOut =
 			readonly expiresAt: string;
 			readonly created: boolean;
 			readonly linked: boolean;
+			readonly replaced: boolean;
 			readonly newDevice: boolean;
 			readonly returnTo: string | null;
 	  }

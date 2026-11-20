@@ -205,6 +205,7 @@ How the messages are shaped:
 - [`SOCIAL_PROVIDER_UNKNOWN` — `social.start: the user type configures no such social provider`](#social_provider_unknown--socialstart-the-user-type-configures-no-such-social-provider)
 - [`janus: social.providers must name at least one provider, or social.resolveProvider must be given`](#janus-socialproviders-must-name-at-least-one-provider-or-socialresolveprovider-must-be-given)
 - [`janus: social.resolveProvider must be a function …`](#janus-socialresolveprovider-must-be-a-function-)
+- [`janus: social.unverifiedHolder must be 'refuse', 'replace' or a function …`](#janus-socialunverifiedholder-must-be-refuse-replace-or-a-function-)
 - [`social.resolveProvider("<name>") must answer a provider …`](#socialresolveprovidername-must-answer-a-provider-)
 - [`federatedAmr: …`](#federatedamr-)
 - [`SIGN_UP_DISABLED` — `social.complete: nobody holds this account's e-mail, and the user type does not sign strangers up`](#sign_up_disabled--socialcomplete-nobody-holds-this-accounts-e-mail-and-the-user-type-does-not-sign-strangers-up)
@@ -2654,6 +2655,8 @@ null) …` — or give every sign-in a `device`.
 
 **A link flow also ends here when your session cookie is `sameSite: 'strict'`.** The provider's callback is a cross-site navigation, so the browser leaves a Strict cookie out, `authenticate` finds no session, the callback has no `current`, and the flow is spent. Use `sameSite: 'lax'` for the session cookie when users link accounts.
 
+**A link flow started before the user's e-mail was proved ends here too** (`the user's e-mail was proved after this link was started — start it again`): a first proof of the address (a sign-in code or link, `verifyEmail`, `social.unverifiedHolder: 'replace'`) ends what was opened before it, a link waiting at the provider included. Call `social.link` again.
+
 **Fix:** send the cookie with the callback request and give `complete` its value unchanged:
 
 ```ts
@@ -2759,6 +2762,7 @@ social: { providers: { google }, signUp: (profile) => ({ email: profile.email ??
 **When:** the provider's account is not linked, and a user of the type holds its e-mail, but the provider reports `emailVerified: false` or the local account never verified its address.
 **Why:** linking on an address one side has not proved would hand the account to whoever controls the unproven side. Nothing was linked. The answer tells the visitor an account exists for that address.
 **Fix:** the user signs in the way they have, and links from `social.link`, which needs no e-mail match. If the local address is unverified, have them prove it first (`verifyEmail.confirm`). If the account was registered by somebody else, they recover it: `resetPassword`, or `verifyEmail` with `{ firstProof: true }`, which prove the address and drop the squatter's password.
+**Also:** where anyone can create an unverified account for an address, this refusal locks its real owner out of the provider sign-in. `social.unverifiedHolder: 'replace'` (or a function, per provider and address) lets a provider that vouches for the e-mail take the unverified account over: its credentials, links and sessions go first, and the answer carries `replaced: true`. See [social sign-in](guide/social.md#an-unverified-user-holds-the-e-mail).
 
 ### `SOCIAL_ACCOUNT_TAKEN` — `social.complete: this social account is already linked to another user`
 
@@ -2820,6 +2824,23 @@ An `UnsupportedError` (`UNSUPPORTED`, 501) when `auth.social.countLinks(...)` is
 ```ts
 const socialLinks = { ...mine, countSocialLinks: (provider) => countRows({ provider }) };
 ```
+
+### `janus: social.unverifiedHolder must be 'refuse', 'replace' or a function …`
+
+A `TypeError` at wiring: `<at>: social.unverifiedHolder must be 'refuse', 'replace' or a function that takes the holder and the profile and answers one of them`.
+
+**When:** `social: { unverifiedHolder }` is something else: `true`, another word, an object.
+**Why:** the option decides whether a provider may take over an unverified account, so a value that is not understood is refused, not read as a default.
+**Fix:** leave it out (`'refuse'`), or pass `'replace'` or a function:
+
+```ts
+social: {
+	providers: { google },
+	unverifiedHolder: (holder, profile) => (profile.provider === 'google' ? 'replace' : 'refuse'),
+},
+```
+
+See [social sign-in](guide/social.md#an-unverified-user-holds-the-e-mail).
 
 ### `janus: social.signUp needs a type whose login is its e-mail …`
 
