@@ -60,20 +60,19 @@ export async function replaceHolder(
 	const { context, type, where } = ending;
 	// The versioned write comes first: when the account was proved or changed
 	// since it was read (`VERSION_CONFLICT`), nothing of its owner is dropped.
-	let proved: UserRecord;
+	let written = false;
 	try {
-		proved = await proveFirstEmail(context, type, record, where, {
+		return await proveFirstEmail(context, type, record, where, {
 			revokeFirst: false,
+			onWritten: () => {
+				written = true;
+			},
 		});
-	} catch (error) {
-		// A conflict wrote nothing: the account is its owner's, links included.
-		if ((error as { code?: unknown }).code !== 'VERSION_CONFLICT') {
-			await dropLinks(context, record);
-		}
-		throw error;
+	} finally {
+		// Once the proof is written, whatever follows (an outage included)
+		// still drops the links; before it, a conflict wrote nothing.
+		if (written) await dropLinks(context, record);
 	}
-	await dropLinks(context, proved);
-	return proved;
 }
 
 /** Deletes each of the user's links, with `user.socialUnlinked` for each one this call deleted. */

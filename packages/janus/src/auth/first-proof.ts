@@ -54,7 +54,10 @@ export async function proveFirstEmail(
 	type: ResolvedType,
 	user: UserRecord,
 	where: string,
-	options: { readonly revokeFirst?: boolean } = {},
+	options: {
+		readonly revokeFirst?: boolean;
+		readonly onWritten?: () => void;
+	} = {},
 ): Promise<UserRecord> {
 	// `revokeFirst: false` (a provider's proof, `social.unverifiedHolder`): the
 	// versioned write comes first, so a `VERSION_CONFLICT` — the owner proved
@@ -83,6 +86,7 @@ export async function proveFirstEmail(
 			};
 		},
 	);
+	options.onWritten?.();
 	try {
 		// Whoever signed up with this address and not its inbox is signed
 		// out, and a sign-in they left waiting on its second factor cannot
