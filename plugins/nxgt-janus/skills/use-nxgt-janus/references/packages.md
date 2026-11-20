@@ -55,10 +55,10 @@ The PostgreSQL adapter for @softistx/janus on Drizzle and @softistx/drizzle: use
 
 ## @softistx/janus-graphql
 
-GraphQL for @softistx/janus: an envelop plugin with the signed-in user on the context, fields guarded by @authenticated, @fresh and @permission, and every error with the status it deserves
+GraphQL for @softistx/janus: an envelop plugin (and a graxia one) with the signed-in user on the context, fields guarded by @authenticated, @fresh and @permission, and every error with the status it deserves
 
-- Entry points: `@softistx/janus-graphql`
-- Peers: `@envelop/core` `^5.0.0 || ^6.0.0`, `@graphql-tools/utils` `>=10.0.0 <14`, `@softistx/janus` `^`, `graphql` `^16.9.0 || ^17.0.0`, `graphql-ws` `^6.0.0` (optional), `typescript` `^6.0.3 || ^7.0.0`
+- Entry points: `@softistx/janus-graphql`, `@softistx/janus-graphql/graxia`
+- Peers: `@envelop/core` `^5.0.0 || ^6.0.0`, `@graphql-tools/utils` `>=10.0.0 <14`, `@softistx/janus` `^`, `graphql` `^16.9.0 || ^17.0.0`, `graphql-ws` `^6.0.0` (optional), `typescript` `^6.0.3 || ^7.0.0`, `@graxia/core` `^0.9.0` (optional)
 - Read first: `node_modules/@softistx/janus-graphql/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/janus-graphql/docs/README.md`: @softistx/janus-graphql — documentation
@@ -68,6 +68,7 @@ GraphQL for @softistx/janus: an envelop plugin with the signed-in user on the co
   - `node_modules/@softistx/janus-graphql/docs/guide/directives.md`: Directives
   - `node_modules/@softistx/janus-graphql/docs/guide/errors.md`: Errors
   - `node_modules/@softistx/janus-graphql/docs/guide/federation.md`: Federation
+  - `node_modules/@softistx/janus-graphql/docs/guide/graxia.md`: graxia
   - `node_modules/@softistx/janus-graphql/docs/guide/invitations.md`: Invitations
   - `node_modules/@softistx/janus-graphql/docs/guide/passkeys.md`: Passkeys
   - `node_modules/@softistx/janus-graphql/docs/guide/second-factor.md`: The second factor over GraphQL

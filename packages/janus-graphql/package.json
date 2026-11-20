@@ -1,7 +1,7 @@
 {
 	"name": "@softistx/janus-graphql",
 	"version": "0.35.1",
-	"description": "GraphQL for @softistx/janus: an envelop plugin with the signed-in user on the context, fields guarded by @authenticated, @fresh and @permission, and every error with the status it deserves",
+	"description": "GraphQL for @softistx/janus: an envelop plugin (and a graxia one) with the signed-in user on the context, fields guarded by @authenticated, @fresh and @permission, and every error with the status it deserves",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -20,6 +20,11 @@
 			"import": "./dist/index.js",
 			"default": "./dist/index.js"
 		},
+		"./graxia": {
+			"types": "./dist/graxia/index.d.ts",
+			"import": "./dist/graxia/index.js",
+			"default": "./dist/graxia/index.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"keywords": [
@@ -31,7 +36,8 @@
 		"graphql-yoga",
 		"directives",
 		"janus",
-		"typescript"
+		"typescript",
+		"graxia"
 	],
 	"repository": {
 		"type": "git",
@@ -50,12 +56,14 @@
 	},
 	"nxgt": {
 		"entrypoints": [
-			"src/index.ts"
+			"src/index.ts",
+			"src/graxia/index.ts"
 		]
 	},
 	"devDependencies": {
 		"@envelop/core": "^6.0.1",
 		"@graphql-tools/utils": "^13.2.2",
+		"@graxia/core": "^0.9.0",
 		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"@types/ws": "^8.18.2",
@@ -71,10 +79,14 @@
 		"@softistx/janus": "workspace:^",
 		"graphql": "^16.9.0 || ^17.0.0",
 		"graphql-ws": "^6.0.0",
-		"typescript": "^6.0.3 || ^7.0.0"
+		"typescript": "^6.0.3 || ^7.0.0",
+		"@graxia/core": "^0.9.0"
 	},
 	"peerDependenciesMeta": {
 		"graphql-ws": {
+			"optional": true
+		},
+		"@graxia/core": {
 			"optional": true
 		}
 	}
