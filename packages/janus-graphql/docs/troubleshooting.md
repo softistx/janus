@@ -19,7 +19,6 @@ for what causes each.
 
 **At start-up**
 - [`TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(schema, options)`](#typeerror-janusgraxia-the-schema-uses-authenticated-fresh-or-permission-but-was-not-made-by-guardgraxiaschemaschema-options)
-- [A denial keeps its `UNAUTHENTICATED` code under graxia although `janusGraxiaMaskError({ mapCode })` is set](#a-denial-keeps-its-unauthenticated-code-under-graxia-although-janusgraxiamaskerror-mapcode-is-set)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names the user type '…', which is not one of …`](#typeerror-applyjanusdirectives-authenticated-on--names-the-user-type--which-is-not-one-of-)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names no user type`](#typeerror-applyjanusdirectives-authenticated-on--names-no-user-type)
 - [`TypeError: applyJanusDirectives(): the @authenticated on … admit no user type in common`](#typeerror-applyjanusdirectives-the-authenticated-on--admit-no-user-type-in-common)
@@ -51,6 +50,7 @@ for what causes each.
 - [`TypeError: deviceOf(): the GraphQL context has no request — …`](#typeerror-deviceof-the-graphql-context-has-no-request--)
 
 **In a response**
+- [A denial keeps its `UNAUTHENTICATED` code under graxia although `janusGraxiaMaskError({ mapCode })` is set](#a-denial-keeps-its-unauthenticated-code-under-graxia-although-janusgraxiamaskerror-mapcode-is-set)
 - [`UNAUTHENTICATED` for a signed-in user](#unauthenticated-for-a-signed-in-user)
 - [`MAGIC_LINK_DISABLED`, 404, `Not found`](#magic_link_disabled-404-not-found)
 - [`MAIL_THROTTLED`, 429, `Too many requests, retry later`](#mail_throttled-429-too-many-requests-retry-later)
@@ -417,6 +417,8 @@ createGraxia({
 
 See [the graxia guide](guide/graxia.md).
 
+**Missing `@graxia/core`.** `Cannot find module '@graxia/core'` means the optional peer is not installed: `bun add @graxia/core`. It needs `graphql` `^17.1.0`.
+
 ### A denial keeps its `UNAUTHENTICATED` code under graxia although `janusGraxiaMaskError({ mapCode })` is set
 
 **When.** A `@graxia/core` server maps codes with `janusGraxiaMaskError({ mapCode })`
@@ -427,15 +429,10 @@ event of a subscription.
 **Why.** graxia calls `maskError` only for an error it masks; those errors
 bypass it.
 
-**Fix.** Give `mapCode` to the plugin, which maps every error of every result:
-
-```ts
-plugins: [janusGraxia({ auth, mapCode })],
-```
-
-See [the graxia guide](guide/graxia.md#your-own-codes-on-every-error-janusgraxia-mapcode).
-
-**Missing `@graxia/core`.** `Cannot find module '@graxia/core'` means the optional peer is not installed: `bun add @graxia/core`. It needs `graphql` `^17.1.0`.
+**Fix.** Pass the same `mapCode` to the plugin, which maps the exposed errors
+of every result, and keep it on the masker for the masked ones:
+`plugins: [janusGraxia({ auth, mapCode })]`. See
+[the graxia guide](guide/graxia.md#your-own-codes-on-every-error-janusgraxia-mapcode).
 
 ## Over graphql-ws
 

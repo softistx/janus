@@ -76,7 +76,7 @@ reach the client as they are.
   (`STORE_FAILED` as `SERVICE_UNAVAILABLE`, never masked into a 500);
 - `report` is called once with every `JanusError` answered 5xx;
 - `mapCode(code, error)` puts your own codes on the answers it masks (for the
-  errors it never sees, use `janusGraxia({ mapCode })`, below);
+  errors it never sees, pass the same `mapCode` to `janusGraxia()`, below);
 - every other error goes to `fallback`, whose default is graxia's own masker:
   `Unexpected error.`, `INTERNAL_SERVER_ERROR`, the `correlationId` and a
   `fix`, keeping the path and positions. A `fallback` has graxia's shape,
@@ -87,35 +87,46 @@ error to the client; it reaches `onUnexpected`.
 
 ## Your own codes on every error: `janusGraxia({ mapCode })`
 
-`janusGraxiaMaskError({ mapCode })` only reaches what graxia masks, so a
+`janusGraxiaMaskError({ mapCode })` alone only reaches what graxia masks, so a
 denial (`UNAUTHENTICATED`, `FORBIDDEN`) or a `GraphQLError` of your own that
-already has an `extensions.code` keeps the package's code. To answer your
-codes (`auth.errors.*`) everywhere, give `mapCode` to the plugin:
+already has an `extensions.code` keeps the package's code. The plugin maps
+before graxia masks, so pass the **same** `mapCode` to both: the plugin covers
+the errors graxia exposes, the masker the ones it masks (a `StoreFailure` as
+`SERVICE_UNAVAILABLE`, an unexpected error as `INTERNAL_SERVER_ERROR`). They
+never overlap, so an error is mapped once.
 
 ```ts
-const options = {
-	auth,
-	access,
-	mapCode: (code: string) =>
-		code === 'UNAUTHENTICATED' ? { code: 'auth.errors.unauthenticated', status: 401 } : undefined,
-};
+import type { MapCode } from '@softistx/janus-graphql/graxia';
+
+const mapCode: MapCode = (code) =>
+	code === 'UNAUTHENTICATED'
+		? { code: 'auth.errors.unauthenticated', status: 401 }
+		: undefined;
+const options = { auth, access, mapCode };
 
 createGraxia({
 	schema: guardGraxiaSchema(schema, options),
 	plugins: [janusGraxia(options)],
-	maskError: janusGraxiaMaskError(),
+	maskError: janusGraxiaMaskError({ mapCode }),
 });
 ```
 
-It has the shape of the masker's `mapCode`: called with the
-`extensions.code` and the error, it answers `{ code, message?, status? }`, or
-`undefined` to keep the error. The plugin applies it to every result:
+`MapCode` is called with the `extensions.code` and the error, and answers a
+`MappedCode` (`{ code, message?, status? }`) or `undefined` to keep the error;
+`JanusGraxiaOptions` is the plugin's extra option. The plugin applies it to
+every result:
 
 - the errors of a query or a mutation (an `onExecute` after-hook, since a
   plain JSON answer never reaches `onResultChunk`);
-- each event of a subscription, over server-sent events and WebSocket, and
-  each payload of a `@defer`/`@stream` result (`onResultChunk`, before
-  masking), including the failure of a later event.
+- each event of a subscription, over server-sent events and WebSocket, each
+  payload of a `@defer`/`@stream` result, and a parse or validation failure
+  sent as an event (`onResultChunk`, before masking), including the failure
+  of a later event.
+
+**Not covered:** a parse or validation failure answered as plain JSON (for
+example `GRAPHQL_VALIDATION_FAILED`). graxia gives a plugin no hook that can
+replace those errors, so they keep their code; map it on the client, or serve
+the operation over SSE.
 
 `onResultChunk` exists in `@graxia/core` 0.9, the peer floor: the plugin
 needs nothing newer. Checked on 0.9.0 and 0.11.0, where the mapping is the
@@ -123,12 +134,8 @@ same. One difference is graxia's: the HTTP status of a plain query answer
 follows `extensions.http.status` of its errors on 0.11, so a `status` from
 `mapCode` may not change it on 0.9; the code and message are mapped on both.
 
-Set `mapCode` on the plugin and leave it off the masker. When it is on both,
-an error the masker mapped is mapped once more by the plugin, so `mapCode`
-must answer `undefined` for your own codes (the usual shape above does). An
-error the plugin has mapped is never mapped twice by it, even when a result
-passes both hooks (a query over server-sent events). Only `GraphQLError`
-instances are mapped.
+Only `GraphQLError` instances are mapped, and the plugin never maps an error
+it already mapped (a query over server-sent events passes both hooks).
 
 ## What is not here
 

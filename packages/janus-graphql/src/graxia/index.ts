@@ -11,6 +11,7 @@
  *   option of `createGraxia()`, `janusMaskError()`'s behaviour.
  */
 
+export type { MapCode, MappedCode } from '../map-code';
 export type {
 	GraxiaMaskError,
 	GraxiaMaskInfo,
@@ -19,4 +20,3 @@ export type {
 export { janusGraxiaMaskError } from './mask';
 export type { JanusGraxiaOptions } from './plugin';
 export { guardGraxiaSchema, janusGraxia } from './plugin';
-export type { MapCode } from './remap-result';

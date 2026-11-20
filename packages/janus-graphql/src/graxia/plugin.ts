@@ -2,21 +2,18 @@
  * `janusGraxia()`, the graxia plugin — `useJanus()` for `@graxia/core`.
  */
 
-import type {
-	ExecutionOutput,
-	OnExecuteDone,
-	OnResultChunkPayload,
-} from '@graxia/core';
+import type { OnExecuteDone, OnResultChunkPayload } from '@graxia/core';
 import { definePlugin } from '@graxia/core';
 import type { RequestLike } from '@softistx/janus';
 import type { GraphQLSchema } from 'graphql';
 import { acceptedOf } from '../connection/credential';
 import { createJanusContext } from '../context';
 import { applyJanusDirectives } from '../directives/apply';
+import type { MapCode } from '../map-code';
 import { checkWiring } from '../options';
 import { resendRenewed, track } from '../renewal';
 import type { Auth, JanusContext, JanusOptions, UserOfAuth } from '../types';
-import { type MapCode, remapPayload } from './remap-result';
+import { remapPayload } from './remap-result';
 
 /** What `janusGraxia()` takes beside `useJanus()`'s options. */
 export interface JanusGraxiaOptions {
@@ -29,9 +26,14 @@ export interface JanusGraxiaOptions {
 	 *
 	 * Same function as `janusGraxiaMaskError({ mapCode })`: called with the
 	 * `extensions.code` and the error, returns `{ code, message?, status? }`
-	 * or `undefined` to keep the error. Set it here; if it is set on both, an
-	 * error is mapped by the masker first and again here, so `mapCode` must
-	 * return `undefined` for your own codes.
+	 * or `undefined` to keep the error.
+	 *
+	 * The plugin maps before graxia masks, so it covers the errors graxia
+	 * exposes and `janusGraxiaMaskError({ mapCode })` the ones it masks (a
+	 * `StoreFailure`, an unexpected error): pass the same `mapCode` to both and
+	 * no error is mapped twice. Not covered: a parse or validation failure
+	 * answered as plain JSON, for which graxia gives a plugin no hook; the same
+	 * failure sent over SSE or WebSocket is mapped.
 	 */
 	readonly mapCode?: MapCode;
 }
@@ -165,9 +167,7 @@ export function janusGraxia<
 					// incremental results do, once per payload, before masking.
 					onExecute: () => (done: OnExecuteDone) => {
 						if (done.result !== undefined) {
-							done.setResult(
-								remapPayload(done.result, mapCode) as ExecutionOutput,
-							);
+							done.setResult(remapPayload(done.result, mapCode));
 						}
 					},
 					onResultChunk: ({ chunk, setChunk }: OnResultChunkPayload) => {

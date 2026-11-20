@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { JanusError } from '@softistx/janus';
 import { GraphQLError, version } from 'graphql';
 import { setup, users } from '../../test/harness';
 import { janusTypeDefs } from '../sdl';
@@ -17,6 +18,12 @@ const typeDefs = /* GraphQL */ `
 	type Query {
 		me: String @authenticated
 		missing: String
+		store: String
+		page: Page!
+	}
+	type Page {
+		fast: String
+		slow: String
 	}
 	type Subscription {
 		ticks: Int!
@@ -27,8 +34,20 @@ const resolvers = {
 	// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 	Query: {
 		me: () => 'ada',
+		store: () => {
+			throw new JanusError('STORE_FAILED');
+		},
+		page: () => ({ fast: 'f' }),
 		missing: () => {
 			throw new GraphQLError('no such thing', {
+				extensions: { code: 'NOT_FOUND' },
+			});
+		},
+	},
+	// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
+	Page: {
+		slow: () => {
+			throw new GraphQLError('slow refused', {
 				extensions: { code: 'NOT_FOUND' },
 			});
 		},
@@ -129,13 +148,55 @@ describeGraxia('janusGraxia({ mapCode })', () => {
 		expect(text).not.toContain('"FORBIDDEN"');
 	});
 
-	it('does not map twice when janusGraxiaMaskError({ mapCode: map }) is set too', async () => {
-		const graxia = await app(true);
-		expect(codes(await (await post(graxia, '{ me }')).json())).toEqual([
-			'auth.errors.unauthenticated',
+	it('maps once with the same mapCode on the plugin and the masker, a chain included', async () => {
+		const seen: string[] = [];
+		const chain = (code: string) => {
+			seen.push(code);
+			// biome-ignore lint/style/useNamingConvention: the app's own code namespace.
+			return { UNAUTHENTICATED: { code: 'B' }, B: { code: 'C' } }[code as 'B'];
+		};
+		const graxia = await app(true, chain);
+		expect(codes(await (await post(graxia, '{ me }')).json())).toEqual(['B']);
+		expect(seen).toEqual(['UNAUTHENTICATED']);
+	});
+
+	it('maps a masked StoreFailure through the masker, once', async () => {
+		const seen: string[] = [];
+		const graxia = await app(true, (code) => {
+			seen.push(code);
+			// biome-ignore lint/style/useNamingConvention: the app's own code namespace.
+			return { SERVICE_UNAVAILABLE: { code: 'app.errors.unavailable' } }[
+				code as 'SERVICE_UNAVAILABLE'
+			];
+		});
+		expect(codes(await (await post(graxia, '{ store }')).json())).toEqual([
+			'app.errors.unavailable',
 		]);
-		expect(codes(await (await post(graxia, '{ missing }')).json())).toEqual([
-			'app.errors.not-found',
+		expect(seen.filter((c) => c === 'SERVICE_UNAVAILABLE')).toHaveLength(1);
+	});
+
+	it('maps the error of a deferred fragment', async () => {
+		const response = await post(
+			await app(),
+			'{ page { fast ... @defer { slow } } }',
+			'text/event-stream',
+		);
+		const text = await response.text();
+		expect(text).toContain('app.errors.not-found');
+		expect(text).not.toContain('"NOT_FOUND"');
+	});
+
+	it('maps a validation failure sent as an event, not one answered as plain JSON', async () => {
+		const graxia = await app(false, (code) =>
+			code === 'GRAPHQL_VALIDATION_FAILED' ? { code: 'V' } : undefined,
+		);
+		const stream = await (
+			await post(graxia, '{ nope }', 'text/event-stream')
+		).text();
+		expect(stream).toContain('"code":"V"');
+		// graxia runs no hook a plugin can map the plain answer with: the documented limit.
+		expect(codes(await (await post(graxia, '{ nope }')).json())).toEqual([
+			'GRAPHQL_VALIDATION_FAILED',
 		]);
 	});
 

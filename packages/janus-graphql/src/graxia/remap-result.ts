@@ -1,11 +1,5 @@
 import { GraphQLError } from 'graphql';
-import { type MappedCode, remapped } from '../map-code';
-
-/** `mapCode`'s shape, as `janusMaskError()` and `janusGraxia()` take it. */
-export type MapCode = (
-	code: string,
-	error: GraphQLError,
-) => MappedCode | undefined;
+import { type MapCode, remapped } from '../map-code';
 
 /** The errors this module made, so a result that passes two hooks is mapped once. */
 const mapped = new WeakSet<GraphQLError>();
@@ -42,7 +36,7 @@ function remapEntries(entries: unknown, mapCode: MapCode): unknown {
  * when nothing was mapped, a copy otherwise; an error already mapped here is
  * left as it is, and so is any value that is not a result object.
  */
-export function remapPayload(value: unknown, mapCode: MapCode): unknown {
+export function remapPayload<T>(value: T, mapCode: MapCode): T {
 	if (typeof value !== 'object' || value === null) return value;
 	if (Symbol.asyncIterator in value) return value;
 	const record = value as Record<string, unknown>;
@@ -59,5 +53,5 @@ export function remapPayload(value: unknown, mapCode: MapCode): unknown {
 			changed = true;
 		}
 	}
-	return changed ? { ...record, ...out } : value;
+	return changed ? ({ ...record, ...out } as T) : value;
 }
