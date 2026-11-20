@@ -39,9 +39,12 @@ import { isActive } from './second-factor/factor';
  * a link flow, a passkey registration, a step-up — **both before the write
  * and after it**.
  *
- * Before (unless `options.revokeFirst` is `false`), so an outage there leaves
- * the e-mail unproved and the owner's next code or link runs this again; after, so a sign-in landing in between is
+ * Before, so an outage there leaves the e-mail unproved and the owner's next
+ * code or link runs this again; after, so a sign-in landing in between is
  * ended too. An outage after the write is the one that leaves a session live.
+ * `options.revokeFirst: false` skips the sweep before the write (a provider's
+ * proof, `social.unverifiedHolder`): a `VERSION_CONFLICT` then revokes
+ * nothing. `options.onWritten` is called once the write landed.
  *
  * `user.emailVerified` is sent, then `user.passwordChanged` when a password
  * was dropped, `user.secondFactorDisabled` when an active factor was and

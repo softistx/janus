@@ -218,4 +218,34 @@ describe("social.complete with unverifiedHolder: 'replace', and the owner who pr
 			await store.socialLinks?.listUserSocialLinks(harness.user.id),
 		).toHaveLength(1);
 	});
+
+	it('drops no link when the write itself fails with an outage', async () => {
+		const store = createMemoryStores();
+		const failing: JanusStores = {
+			...store,
+			users: {
+				...store.users,
+				async updateUser() {
+					throw new StoreFailure('users down', { cause: null });
+				},
+			},
+		};
+		const harness = await squatted(
+			social({ unverifiedHolder: 'replace', store: failing }),
+		);
+		await store.socialLinks?.insertSocialLink({
+			userId: harness.user.id,
+			provider: 'github',
+			accountId: 'gh-ada',
+			email: null,
+			createdAt: new Date(),
+		});
+
+		expect(await rejection(signInThrough(harness, adaGoogle))).toMatchObject({
+			code: 'STORE_FAILED',
+		});
+		expect(
+			await store.socialLinks?.listUserSocialLinks(harness.user.id),
+		).toHaveLength(1);
+	});
 });
