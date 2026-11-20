@@ -16,9 +16,6 @@ import type { WebhookQueue } from './queue/types';
 
 // The edges of insert-only mode and of redeliver(event, endpointId).
 
-const idOf = (event: { id: string; type: string }) =>
-	`${event.id}:${event.type}:crm`;
-
 describe('webhooks({ deliver: false }) edges', () => {
 	it('never sends a delivery already queued, however long it waits', async () => {
 		const queue = createMemoryWebhookQueue();
@@ -67,7 +64,7 @@ describe('webhooks({ deliver: false }) edges', () => {
 		await accepted;
 		await closing;
 		expect(closed).toBe(true);
-		expect(await waitingIn(real, [idOf(event)])).toBeDefined();
+		expect(await waitingIn(real, ['crm'])).toHaveLength(1);
 	});
 
 	it('close() still settles when an insert rejects', async () => {
