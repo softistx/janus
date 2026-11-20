@@ -9,7 +9,7 @@ const json = { 'content-type': 'application/json' };
 
 let server: TlsServer;
 beforeAll(async () => {
-	server = await tlsServer([NAME, 'localhost'], (path) =>
+	server = await tlsServer([NAME, 'localhost', '127.0.0.1'], (path) =>
 		path === '/moved'
 			? { status: 302, headers: { location: 'https://elsewhere.test/' } }
 			: path === '/empty'

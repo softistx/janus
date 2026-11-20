@@ -7,6 +7,7 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
+import { isIP } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TLSSocket } from 'node:tls';
@@ -54,7 +55,7 @@ export async function tlsServer(
 		'-subj',
 		`/CN=${names[0]}`,
 		'-addext',
-		`subjectAltName=${names.map((name) => `DNS:${name}`).join(',')}`,
+		`subjectAltName=${names.map((name) => `${isIP(name) === 0 ? 'DNS' : 'IP'}:${name}`).join(',')}`,
 	]);
 	if (made.exitCode !== 0) {
 		throw new Error(`openssl could not make the spec's certificate`);
