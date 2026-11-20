@@ -145,7 +145,7 @@ several — neither holds every request in flight nor fills the queue:
 
 ```ts
 const queue = createMemoryWebhookQueue({
-	maxInFlight: 4, // requests in flight per endpoint, all processes together
+	maxInFlight: 4, // requests in flight per endpoint
 	maxPending: 1_000, // deliveries held per endpoint; one more is refused
 	onRefused: ({ event, endpoint }) => console.warn(`webhook ${event.id} to ${endpoint} refused`),
 });

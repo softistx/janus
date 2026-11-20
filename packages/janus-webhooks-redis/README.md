@@ -190,6 +190,13 @@ and how long it stays.
   later.** An earlier process claims without counting, so `maxInFlight` is
   exceeded by what it claims, and it inserts past `maxPending`. Nothing
   breaks meanwhile: the caps hold again once it is upgraded.
+- **A Redis user restricted by ACL needs four more commands from 0.13.0**:
+  `GET` and `SET` (every claim of orphans, or of every endpoint when
+  `endpoints` is a function, reads `<prefix>cursor`, with or without a cap),
+  `ZREMRANGEBYSCORE` (with `maxInFlight`) and `HDEL` (with `groupOf`). Grant
+  them before upgrading: without `GET`, those claims fail with
+  `STORE_FAILED` (`NOPERM`).
+  [The list](docs/guide/wiring.md#what-redis-must-be-configured-with).
 - **The caps are the queue's, in every process.** A process that passes
   another `maxInFlight`, or another `groupOf`, counts differently: pass the
   same options everywhere, as for `prefix`.
@@ -217,7 +224,7 @@ and how long it stays.
 
 ## Documentation
 
-- [Guides](docs/README.md): wiring the queue, the prefix, what Redis must be configured with, what Redis holds and how each method stays atomic
+- [Guides](docs/README.md): wiring the queue, the prefix, the caps per endpoint or per owner, what Redis must be configured with, what Redis holds and how each method stays atomic
 - [Troubleshooting](docs/troubleshooting.md): look up the error message you see
 - [Roadmap](docs/roadmap.md): what is next, and what is not planned
 - [`@softistx/janus-webhooks`'s queues guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/guide/queues.md): claims, leases, orphans, and what a queue must do

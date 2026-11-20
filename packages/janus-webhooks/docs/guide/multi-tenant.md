@@ -237,6 +237,11 @@ tenant with `groupOf`:
 ```ts
 import { createRedisWebhookQueue } from '@softistx/janus-webhooks-redis';
 
+declare const redis: Parameters<typeof createRedisWebhookQueue>[0];
+declare const audit: {
+	webhookRefused(group: string | null, endpoint: string, eventId: string): void;
+};
+
 // Endpoint ids are written `<tenant>.<endpoint>`: the tenant is the group.
 const queue = createRedisWebhookQueue(redis, {
 	prefix: 'orders:webhooks:',

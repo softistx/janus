@@ -137,7 +137,7 @@ queue passes the same ones**.
 import { createMemoryWebhookQueue, webhooks } from '@softistx/janus-webhooks';
 
 const queue = createMemoryWebhookQueue({
-	maxInFlight: 4, // at most 4 requests in flight per owner, all processes together
+	maxInFlight: 4, // at most 4 requests in flight per owner — across processes, with a shared queue
 	maxPending: 1_000, // at most 1000 deliveries held per owner
 	groupOf: (endpoint) => endpoint.split('.')[0] ?? endpoint, // 'acme.crm' → 'acme'
 	onRefused: ({ event, endpoint, group }) =>
