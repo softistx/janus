@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.37.0
+
+### Minor Changes
+
+- [#1008](https://github.com/softistx/nxgt-janus/pull/1008) [`b037b5e`](https://github.com/softistx/nxgt-janus/commit/b037b5e5c6d29cf1477eadbbfd2933a5cc075373) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `janusGraxia({ mapCode })` maps the error codes of every result: a janus denial, an error that already carries a code, each event of a subscription and each `@defer`/`@stream` payload, which `janusGraxiaMaskError({ mapCode })` never reached since graxia gives `maskError` only the errors it masks. It uses graxia's `onResultChunk` (present in the `@graxia/core` 0.9 floor) and an `onExecute` after-hook, and maps an error once.
+
 ## 0.36.2
 
 ### Patch Changes
