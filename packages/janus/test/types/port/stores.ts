@@ -1,7 +1,7 @@
 /**
  * The stores and what their methods answer: a missing method, an absence as
  * undefined, answers too poor to act on, the wrong store in a slot. Cases
- * 1–5, 16, 24, 25, 26 and 27 of the fifty — see `fixtures.ts`.
+ * 1–5, 16, 24, 25, 26 and 50 of the fifty — see `fixtures.ts`.
  */
 
 import { createMemoryStores } from '../../../src/auth/port/memory';
@@ -95,7 +95,7 @@ const silentCollect: TokenStore = {
 	deleteExpiredTokens: async () => {},
 };
 
-// ── 27. findToken answering a count ───────────────────────────────────────
+// ── 50. findToken answering a count ───────────────────────────────────────
 // A read that counted would be countAttempt under another name: the core
 // needs the token as stored, or null.
 const countingRead: TokenStore = {
